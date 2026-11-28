@@ -29,6 +29,9 @@
  *   Stegkraft senkrecht (gemessen wie `teiltoene` des Kandidaten S200; Lage, Pegel frueh, Abklingen nach UL2 a) und ihr
  *   Pegel im Band 20 Hz – 20 kHz (PK1 a, Zeile `kraftband`); der Pegel ueber das ganze Band nur als Meldung.
  *   `LUMIVIZ_34K7D4_TEILTOENE=1` meldet je Fall die Teiltoene und die Baender 1–3 s. Rund 3 s.
+ * - 34k-7d-4 (d): Hoerort und Lautheit an allen 17 Faellen — die Note durch den Kern mit dem Koerper im Auftrag
+ *   (`ZupfKern::rechneAmSteg`), gefaltet mit der Antwort des Bodens (`loop::bodenAntwort`) an allen Hoerorten des
+ *   Koerpers, das Momentary-Maximum und der Pegel 1–2 s gegen 0–0,4 s gemessen wie der Bezug (Zeile `hoerort`).
  * - VL1 a (S224): der Vorlauf der Note — die Quelle mit 2 ms (`kVorlauf`) gegen 20 ms Vorlauf je Instrument tief, mitte,
  *   hoch bei Stufe 0 und −40, vor dem Einsatz ≤ −80 dB (seit VL2 a, VL5 a, VL7 a kausal: gemessen ≤ −101,7 dB);
  *   `LUMIVIZ_VL1_MESSUNG=1` misst dazu die Vorlaeufer gegen 0,3 s und die Kraft einer Note von 6,5 s je 100 ms.
@@ -38,6 +41,7 @@
 
 #include <doctest.h>
 
+#include "InstrumentBody/Antwort.hpp"
 #include "InstrumentBody/KoerperAmSteg.hpp"
 #include "InstrumentCore/Anschlag.hpp"
 #include "InstrumentCore/Fft.hpp"
@@ -48,6 +52,7 @@
 #include "InstrumentModels/zupf/Schleife.hpp"
 #include "InstrumentModels/zupf/UmlaufTafel.hpp"
 #include "InstrumentModels/zupf/ZupfKern.hpp"
+#include "loop/Boden.hpp"
 #include "loop/KernDatei.hpp"
 #include "loop/Koerper.hpp"
 
@@ -71,6 +76,7 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -99,6 +105,12 @@ struct Fall
     std::array<double, 3> kraft{};
     /// dieselben im Band 20 Hz – 20 kHz (S224, PK1 a)
     std::array<double, 3> kraftband{};
+    /// 0,02–0,42 s in den Baendern 4–8 / 8–12 / 12–20 kHz (S225, ZT1 a)
+    std::array<double, 3> kraftoben{};
+    bool hatKraftoben = false;
+    /// `hoerort`: Momentary-Maximum (LUFS, alle Hoerorte des Koerpers) und Pegel 1–2 s gegen 0–0,4 s ab dem Vorlauf (dB)
+    std::array<double, 2> hoerort{};
+    bool hatHoerort = false;
 };
 
 std::vector<Fall> liesBezug()
@@ -162,6 +174,18 @@ std::vector<Fall> liesBezug()
         {
             REQUIRE(!faelle.empty());
             z >> faelle.back().kraftband[0] >> faelle.back().kraftband[1] >> faelle.back().kraftband[2];
+        }
+        else if (art == "kraftoben")
+        {
+            REQUIRE(!faelle.empty());
+            z >> faelle.back().kraftoben[0] >> faelle.back().kraftoben[1] >> faelle.back().kraftoben[2];
+            faelle.back().hatKraftoben = !z.fail();
+        }
+        else if (art == "hoerort")
+        {
+            REQUIRE(!faelle.empty());
+            z >> faelle.back().hoerort[0] >> faelle.back().hoerort[1];
+            faelle.back().hatHoerort = !z.fail();
         }
     }
     return faelle;
@@ -534,6 +558,11 @@ constexpr std::size_t kFrames = 180000;                   // 3,75 s wie `zeit` d
 /// PK1 a: Pegel der Stegkraft im Band 20 Hz – 20 kHz gegen den Bezug, 0–0,1 / 0–1 / 1–3 s (je Fenster ohne Mittelwert mit
 /// Hann-Fenster, `bandDb`). Gemessen S224 an allen 17 Faellen ≤ 0,08 / 0,08 / 0,40 dB (Oud 62 1–3 s).
 constexpr std::array<double, 3> kBandGrenzeDb = {0.1, 0.1, 0.5};
+/// ZT1 a (S225): die Baender der Zeile `kraftoben` (Hz) und ihre Grenze gegen den Bezug, frueh 0,02–0,42 s; geprueft, wo
+/// das Band im Bezug hoechstens kObenAbstandDb unter dem Band 20 Hz – 20 kHz (0–1 s) liegt.
+constexpr std::array<std::array<double, 2>, 3> kObenBaender = {{{4000.0, 8000.0}, {8000.0, 12000.0}, {12000.0, 20000.0}}};
+constexpr double kObenGrenzeDb = 0.6;
+constexpr double kObenAbstandDb = 60.0;
 
 std::filesystem::path repoWurzel()
 {
@@ -613,10 +642,10 @@ std::vector<std::array<double, 3>> teiltoene(const std::vector<double>& x, doubl
     return aus;
 }
 
-/// Der Pegel im Fenster von … bis (s) im Band 20 Hz – 20 kHz: das Stueck ohne seinen Mittelwert mit Hann-Fenster (die
-/// Leistung auf das Mittel des Fensters im Quadrat bezogen), eine FFT ueber das Stueck, ausserhalb null (wie `band_db` des
-/// Bezugs; PK1 a, S224 — die statische Kraft und ihre Auslaeufer zaehlen nicht).
-double bandDb(const std::vector<double>& x, double von, double bis)
+/// Der Pegel im Fenster von … bis (s) im Band unten … oben (Vorgabe 20 Hz – 20 kHz): das Stueck ohne seinen Mittelwert
+/// mit Hann-Fenster (die Leistung auf das Mittel des Fensters im Quadrat bezogen), eine FFT ueber das Stueck, ausserhalb
+/// null (wie `band_db` des Bezugs; PK1 a, S224 — die statische Kraft und ihre Auslaeufer zaehlen nicht).
+double bandDb(const std::vector<double>& x, double von, double bis, double unten = 20.0, double oben = 20000.0)
 {
     const std::size_t a = static_cast<std::size_t>(von * kFs), e = static_cast<std::size_t>(bis * kFs), n = e - a;
     std::vector<double> s(x.begin() + static_cast<std::ptrdiff_t>(a), x.begin() + static_cast<std::ptrdiff_t>(e));
@@ -635,7 +664,7 @@ double bandDb(const std::vector<double>& x, double von, double bis)
     for (std::size_t k = 0; k < X.size(); ++k)
     {
         const double hz = static_cast<double>(k) * kFs / static_cast<double>(n);
-        if (hz < 20.0 || hz > 20000.0) X[k] = 0.0;
+        if (hz < unten || hz > oben) X[k] = 0.0;
     }
     lumi::kern::fft().rueckwaerts(X, s);
     double q = 0.0;
@@ -666,6 +695,70 @@ double rmsDb(const std::vector<double>& x, double von, double bis)
     const std::size_t a = static_cast<std::size_t>(von * kFs), e = static_cast<std::size_t>(bis * kFs);
     double s = 0.0;
     for (std::size_t i = a; i < e; ++i) s += x[i] * x[i];
+    return 10.0 * std::log10(s / static_cast<double>(e - a) + 1e-300);
+}
+
+// --- 34k-7d-4 (d): der Druck an den Hoerorten, gemessen wie der Bezug ---------------------------------------------
+
+/// Das Spiel der Vorlage `koerper` mit der gestimmten Tafel aus `werte/zupf_umlauf.json` (der Weg des Kerns).
+kz::ZupfSpiel spielMitTafel(const std::string& koerper, const QJsonObject& instrumente)
+{
+    const kz::Vorlage* v = nullptr;
+    for (const kz::Vorlage& x : kz::vorlagen())
+        if (x.name == koerper) v = &x;
+    REQUIRE(v != nullptr);
+    kz::ZupfSpiel s = v->spiel;
+    s.umlauf = kz::umlaufTafelEintraege(
+        lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).liste(kz::kUmlaufTafel));
+    return s;
+}
+
+/// Das Momentary-Maximum wie `momentary_max` des Pruefstands S199: K-Filter nach BS.1770 mit den festen Werten fuer
+/// 48 kHz (zwei Abschnitte wie `scipy.signal.sosfilt`), die Quadrate aller Kanaele summiert, Fenster 0,4 s in Schritten
+/// von 0,1 s ab dem ersten Wert. Nicht `AudioCore/Lautheit`: das misst Stereo und gleitet je Wert (Tech 3341) — der Bezug
+/// misst anders, und verglichen wird mit derselben Messkette.
+double momentaryMaxWieBezug(const std::vector<std::vector<double>>& kanaele)
+{
+    struct Abschnitt
+    {
+        double b0, b1, b2, a1, a2;
+    };
+    constexpr Abschnitt kK[2] = {{1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585},
+                                 {1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621}};
+    const std::size_t n = kanaele.front().size();
+    std::vector<double> quadrate(n, 0.0);
+    for (const std::vector<double>& x : kanaele)
+    {
+        double z[2][2] = {{0.0, 0.0}, {0.0, 0.0}};
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            double y = x[i];
+            for (int s = 0; s < 2; ++s)
+            {
+                const Abschnitt& k = kK[s];
+                const double aus = k.b0 * y + z[s][0];
+                z[s][0] = k.b1 * y - k.a1 * aus + z[s][1];
+                z[s][1] = k.b2 * y - k.a2 * aus;
+                y = aus;
+            }
+            quadrate[i] += y * y;
+        }
+    }
+    std::vector<double> c(n + 1, 0.0);
+    for (std::size_t i = 0; i < n; ++i) c[i + 1] = c[i] + quadrate[i];
+    const auto fenster = static_cast<std::size_t>(0.4 * kFs), schritt = static_cast<std::size_t>(0.1 * kFs);
+    double groesstes = 0.0;
+    for (std::size_t a = 0; a + fenster <= n; a += schritt) groesstes = std::max(groesstes, (c[a + fenster] - c[a]) / static_cast<double>(fenster));
+    return -0.691 + 10.0 * std::log10(groesstes);
+}
+
+/// Der Pegel ueber alle Kanaele wie `rms_db` des Pruefstands: Mittel ueber die Werte der Summe der Quadrate, dB.
+double rmsDbKanaele(const std::vector<std::vector<double>>& kanaele, double von, double bis)
+{
+    const std::size_t a = static_cast<std::size_t>(von * kFs), e = static_cast<std::size_t>(bis * kFs);
+    double s = 0.0;
+    for (const std::vector<double>& x : kanaele)
+        for (std::size_t i = a; i < e; ++i) s += x[i] * x[i];
     return 10.0 * std::log10(s / static_cast<double>(e - a) + 1e-300);
 }
 }  // namespace
@@ -741,14 +834,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
         {
             stege[koerper] = lumi::koerper::stegAus(ladeKoerperDatei(koerper));
             // das Spiel der Vorlage mit der gestimmten Tafel (34k-7d-4 (c): der Weg des Kerns, `zupfNote`)
-            const kz::Vorlage* v = nullptr;
-            for (const kz::Vorlage& x : kz::vorlagen())
-                if (x.name == koerper) v = &x;
-            REQUIRE(v != nullptr);
-            kz::ZupfSpiel s = v->spiel;
-            s.umlauf = kz::umlaufTafelEintraege(
-                lumi::loop::werteAusJson(tafelDerListe(), inst.value(QString::fromStdString(koerper)).toObject()).liste(kz::kUmlaufTafel));
-            spiele[koerper] = s;
+            spiele[koerper] = spielMitTafel(koerper, inst);
         }
         const lumi::kern::Steg& steg = stege[koerper];
         const kz::ZupfSpiel& spiel = spiele[koerper];
@@ -857,10 +943,22 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
             CAPTURE(j);
             CHECK(std::abs(kraftband[j] - f.kraftband[j]) <= kBandGrenzeDb[j]);
         }
+        // ZT1 a: ueber 4 kHz frueh — dort lag die Kraft mit z(ω) in der Quelle und festem z am Steg bis +2 dB daneben
+        REQUIRE(f.hatKraftoben);
+        std::ostringstream oben;
+        for (std::size_t j = 0; j < kObenBaender.size(); ++j)
+        {
+            CAPTURE(j);
+            const double d = bandDb(k.senkrecht, v, v + 0.4, kObenBaender[j][0], kObenBaender[j][1]) - f.kraftoben[j];
+            const bool zaehlt = f.kraftoben[j] >= f.kraftband[1] - kObenAbstandDb;
+            if (zaehlt) CHECK(std::abs(d) <= kObenGrenzeDb);
+            oben << " " << d << (zaehlt ? "" : " (leise)");
+        }
         MESSAGE(f.name << ": " << saiten.size() << " Saite(n), " << tt.size() << " Teiltoene, gezaehlt groesster Betrag " << cent << " Cent, Pegel frueh "
                        << frueh << " dB, spaet " << spaet << " dB, Abklingen " << abklingen << " % | Kraft im Band gegen den Bezug " << kraftband[0] - f.kraftband[0] << " / "
                        << kraftband[1] - f.kraftband[1] << " / " << kraftband[2] - f.kraftband[2] << " dB (ganzes Band "
-                       << kraft[0] - f.kraft[0] << " / " << kraft[1] - f.kraft[1] << " / " << kraft[2] - f.kraft[2] << ") | " << sek << " s");
+                       << kraft[0] - f.kraft[0] << " / " << kraft[1] - f.kraft[1] << " / " << kraft[2] - f.kraft[2] << ") | ueber 4 kHz frueh"
+                       << oben.str() << " dB | " << sek << " s");
         if (std::getenv("LUMIVIZ_34K7D4_TEILTOENE") != nullptr)
         {
             std::ostringstream b;
@@ -885,7 +983,157 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
     CHECK(gerechnet == 17);
 }
 
-// ---------------------------------------------------------------- 34k-7d-4 (d): Vorlauf der Note (VL1 a)
+// ---------------------------------------------------------------- 34k-7d-4 (d): Hoerort und Lautheit
+
+TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
+{
+    // Der Weg des Programms bis zum Druck: der Kern rechnet die Note mit dem Koerper im Auftrag (`ZupfKern::rechneAmSteg`,
+    // Steg aus der Koerperdatei ueber `stegAus`), die Kraft wird mit der Antwort des Bodens gefaltet (`loop::alleModen`,
+    // `loop::bodenAntwort`: alle Moden samt gezogenem statistischem Teil, bis −60 dB, mit Vorlauf VB1 a). Die Note beginnt 18 ms nach dem
+    // Anfang, so setzt der Ton mit `kz::kVorlauf` (2 ms) bei 20 ms ein wie im Bezug. Gemessen wie der Bezug
+    // (`momentaryMaxWieBezug`) an allen Hoerorten des Koerpers — das Programm hoert davon links und rechts (SB1 a).
+    // `LUMIVIZ_34K7D4_HOERORT=1` rechnet dazu den Druck genau auf ω − i s₀ wie der Bezug (die Gegenprobe des Kerns).
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    struct Koerperteile
+    {
+        std::shared_ptr<const lumi::kern::Steg> steg;
+        lumi::koerper::Koerper koerper;
+        std::vector<lumi::koerper::ModeImKoerper> moden;
+        double laengeS = 0.0;
+        std::unique_ptr<kz::ZupfKern> kern;
+        double ausgangBezug = 1.0;
+    };
+    std::map<std::string, Koerperteile> teile;
+    const auto versatz = static_cast<lumi::kern::Frames>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
+    REQUIRE(versatz + std::llround(kz::kVorlauf * kFs) == std::llround(kVorlauf * kFs));  // 864 + 96 = 960 Werte
+    int gerechnet = 0;
+    for (const Fall& f : liesBezug())
+    {
+        CAPTURE(f.name);
+        REQUIRE(f.hatHoerort);
+        const std::string name = koerperName(f.instrument);
+        if (!teile.count(name))
+        {
+            Koerperteile t;
+            t.koerper = ladeKoerperDatei(name);
+            t.steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(t.koerper));
+            t.moden = lumi::loop::alleModen(t.koerper);
+            t.laengeS = lumi::koerper::antwortLaengeS(t.moden);
+            const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+            t.ausgangBezug = spiel.ausgangBezug > 0.0 ? spiel.ausgangBezug : 1.0;
+            t.kern = std::make_unique<kz::ZupfKern>(spiel);
+            teile.emplace(name, std::move(t));
+        }
+        const Koerperteile& t = teile.at(name);
+
+        // die Note, gehalten ueber den ganzen Ton (ohne Daempfer wie der Bezug)
+        lumi::kern::Tonauftrag auftrag = lumi::kern::einzelnote(f.taste, 440.0 * std::exp2((f.taste - 69) / 12.0), static_cast<int>(f.stufe),
+                                                                static_cast<lumi::kern::Frames>(kFrames), static_cast<lumi::kern::Frames>(kFrames), kFs);
+        auftrag.noten.front().beginn = versatz;
+        auftrag.noten.front().ende = versatz + static_cast<lumi::kern::Frames>(kFrames);
+        auftrag.steg = t.steg;
+        REQUIRE(lumi::kern::pruefeAuftrag(auftrag).empty());
+        std::vector<lumi::kern::Stegkraft> kraefte;
+        t.kern->rechneAmSteg(auftrag, kraefte, nullptr);
+        REQUIRE(kraefte.size() == 1);
+        const int punkt = lumi::loop::stegpunktVon(t.koerper, kraefte.front().taste);
+        REQUIRE(punkt >= 0);
+        CHECK(kraefte.front().taste == f.stegpunkt);
+        std::vector<double> kraft(kraefte.front().kraft.size());
+        for (std::size_t i = 0; i < kraft.size(); ++i) kraft[i] = static_cast<double>(kraefte.front().kraft[i]) * t.ausgangBezug;
+
+        // der Druck je Hoerort
+        std::vector<std::vector<double>> druck;
+        for (std::size_t h = 0; h < t.koerper.hoerorte.size(); ++h)
+        {
+            // die Antwort mit ihrem Vorlauf (VB1 a): die Faltung ab dem Beginn der Kraft
+            const std::vector<double> antwort = lumi::loop::bodenAntwort(t.moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), t.laengeS);
+            std::vector<double> p = lumi::kern::falte(lumi::kern::fft(), kraft, antwort);
+            p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(lumi::loop::bodenVorlauf(static_cast<int>(kFs))));
+            p.resize(kFrames);
+            druck.push_back(std::move(p));
+        }
+        if (const char* ordner = std::getenv("LUMIVIZ_34K7D4_KRAFT"))
+        {
+            // die Stegkraft des Kerns (N, 48 kHz, ab dem Anfang wie der Bezug) als Rohdatei <fall>.f64 fuer Proben in Python
+            std::ofstream aus(std::filesystem::path(ordner) / (f.name + ".f64"), std::ios::binary);
+            REQUIRE(aus.good());
+            aus.write(reinterpret_cast<const char*>(kraft.data()), static_cast<std::streamsize>(kraft.size() * sizeof(double)));
+        }
+        if (std::getenv("LUMIVIZ_34K7D4_HOERORT") != nullptr)
+        {
+            // Gegenprobe des Kerns: der Druck wie der Bezug — genau im Spektrum auf der Geraden ω − i s₀ (4 s, s₀ = 2 1/s),
+            // ohne Raster und ohne Kuerzen der Antwort; was hier bleibt, liegt an der Kraft
+            const std::size_t N = static_cast<std::size_t>(4.0 * kFs);
+            const double s0 = 2.0;
+            std::vector<double> x(N, 0.0);
+            for (std::size_t i = 0; i < kraft.size(); ++i) x[i] = kraft[i] * std::exp(-s0 * static_cast<double>(i) / kFs);
+            std::vector<std::complex<double>> X(N / 2 + 1);
+            lumi::kern::fft().vorwaerts(x, X);
+            std::vector<std::vector<double>> genau;
+            for (std::size_t h = 0; h < t.koerper.hoerorte.size(); ++h)
+            {
+                std::vector<std::complex<double>> P(X.size());
+                for (std::size_t k = 0; k < X.size(); ++k)
+                {
+                    const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(k) * kFs / static_cast<double>(N), -s0);
+                    std::complex<double> H{0.0, 0.0};
+                    for (const lumi::koerper::ModeImKoerper& m : t.moden)
+                    {
+                        if (static_cast<std::size_t>(punkt) >= m.amStegpunkt.size() || h >= m.abstrahlung.size()) continue;
+                        const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
+                        H += m.senkrechtAm(static_cast<std::size_t>(punkt)) * m.abstrahlung[h] * (-w * w) /
+                             (wn * wn - w * w + std::complex<double>(0.0, 1.0) * m.verlustfaktor * wn * w);
+                    }
+                    P[k] = X[k] * H;
+                }
+                std::vector<double> p(N);
+                lumi::kern::fft().rueckwaerts(P, p);
+                for (std::size_t i = 0; i < N; ++i) p[i] *= std::exp(s0 * static_cast<double>(i) / kFs);
+                p.resize(kFrames);
+                genau.push_back(std::move(p));
+            }
+            {
+                // der Betrag des Umlauf-Filters der ersten Saite gegen den genauen Umlauf, je Band: dB je Umlauf und
+                // aufsummiert ueber 0,4 s (f₀ · 0,4 Umlaeufe) — positiv = das Filter verliert weniger
+                const kz::ZupfNote note = kz::zupfNote(spielMitTafel(name, inst), f.taste, -1, static_cast<int>(f.stufe), static_cast<long long>(kFrames), kFs);
+                REQUIRE(note.fehler.empty());
+                const kz::SchleifenSaite& sa = note.saiten.front();
+                const double f0 = lumi::kern::umlauf::grundtonDerSaite(sa.werte, sa.laenge);
+                std::ostringstream b;
+                for (const double hz : {500.0, 1000.0, 2000.0, 4000.0, 6000.0, 8000.0, 10000.0, 12000.0, 16000.0, 20000.0})
+                {
+                    const double filter = std::abs(sa.filter.antwort(2.0 * std::numbers::pi * hz / kFs));
+                    const double soll = lumi::kern::umlauf::umlaufDerSaite(sa.werte, sa.laenge, hz).betrag;
+                    const double db = 20.0 * std::log10(filter / soll);
+                    b << " " << hz << ": " << db << " / " << db * f0 * 0.4;
+                }
+                MESSAGE("    Umlauf-Filter gegen genau (dB je Umlauf / in 0,4 s), f0 " << f0 << " Hz:" << b.str());
+            }
+            MESSAGE("    genau auf w - i s0: Lautheit " << momentaryMaxWieBezug(genau) - f.hoerort[0] << " LU, Pegel 1-2 s gegen 0-0,4 s "
+                                                        << rmsDbKanaele(genau, 1.0, 2.0) - rmsDbKanaele(genau, kVorlauf, kVorlauf + 0.4) - f.hoerort[1]
+                                                        << " dB gegen den Bezug | Moden " << t.moden.size() << ", Antwort " << t.laengeS << " s");
+        }
+        const double lufs = momentaryMaxWieBezug(druck);
+        const double abfall = rmsDbKanaele(druck, 1.0, 2.0) - rmsDbKanaele(druck, kVorlauf, kVorlauf + 0.4);
+        const double dLufs = lufs - f.hoerort[0], dAbfall = abfall - f.hoerort[1];
+        // Schwellen (Schnittfolge 7d-4): Gitarre ≤ 0,01 LU, Cembalo ≤ 0,14 LU; Laute, Oud, Harfe ≤ 0,05 LU (ZT1 a, S225). Gemessen
+        // S225 nach VB1 a und ZT1 a: Gitarre ≤ 0,005, Laute ≤ 0,034, Oud ≤ 0,006, Harfe ≤ 0,013, Cembalo ≤ 0,107 LU (Cembalo 84:
+        // der Steg im Takt „foh“ nimmt ueber 8 kHz 0,5–1,2 dB zu wenig ab); der Pegel 1–2 s gegen 0–0,4 s ≤ 0,22 dB
+        if (f.instrument == "gitarre") CHECK(std::abs(dLufs) <= 0.01);
+        if (f.instrument == "cembalo") CHECK(std::abs(dLufs) <= 0.14);
+        if (f.instrument == "laute" || f.instrument == "oud" || f.instrument == "harfe") CHECK(std::abs(dLufs) <= 0.05);
+        CHECK(std::abs(dAbfall) <= 0.3);
+        MESSAGE(f.name << ": " << druck.size() << " Hoerort(e), Lautheit " << lufs << " LUFS, gegen den Bezug " << dLufs << " LU | Pegel 1-2 s gegen 0-0,4 s "
+                       << abfall << " dB, gegen den Bezug " << dAbfall << " dB");
+        ++gerechnet;
+    }
+    CHECK(gerechnet == 17);
+}
+
+// ---------------------------------------------------------------- 34k-7d-4: Vorlauf der Note (VL1 a)
 
 TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
 {

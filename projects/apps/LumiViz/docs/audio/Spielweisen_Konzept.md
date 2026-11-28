@@ -2008,7 +2008,7 @@ Hand, der Impuls, `zweierpotenzAb`. Release-clang 4 / 4 (645 Prüfungen); die Ap
 `antwort` und `antwortSpektrum` (H(ω) = Σ φ_n(A) G_n (−ω²)/(ω_n² − ω² + jη_nω_nω) in Pa/N, an den Frequenzpunkten
 der FFT; Real- und Imaginärteil getrennt, die Division von Hand — viermal schneller als `std::complex`), 
 `antwortLaengeS` (bis die langsamste Mode 60 dB gefallen ist, höchstens 8 s). `loop/Boden` — `alleModen` (gerechnet
-und gezogen, ST1 a), `stegpunktVon`, `bodenAntwort` (Zeitreihe je Abtastwert in Pa/N über `Fft`),
+und gezogen, ST1 a), `stegpunktVon`, `bodenAntwort` (Zeitreihe je Abtastwert in Pa/N über `Fft`; seit S225 mit 20 ms vor t = 0, VB1 a in Instrumente_IC_Konzept.md §6 — `falteMitBoden` und `schalldruck` legen die Faltung um ihn nach vorn),
 `schalldruck` (Kraft in Einheiten von `kHammerKraftBezug` gefaltet mit der Antwort). Tests `test_LoopKoerperKlang`:
 Einmassenschwinger gegen a·(g'' + δ) ab 1 ms auf 2·10⁻⁴ (davor das Nachschwingen des Sprungs von g'' bei t = 0,
 1,6·10⁻³), Länge am Steinway 5,11 s. **Messteil** (`LUMIVIZ_31C7_MESSUNG=1`, Release-clang, 49 s): 820 gerechnete und

@@ -16,6 +16,8 @@
  * - Die Laenge der Antwort am Steinway (AW1 a: tiefste Mode 38 Hz, η 1,1 % → rund 5 s); eine Mode, die 22 s
  *   klingt (AW2 a, S151: keine Grenze 8 s mehr); die schnelle Antwort auf dem Raster gegen die exakte (AW3-1 a,
  *   S151) an jedem mitgelieferten Koerper, unter −80 dB der Spitze.
+ * - Der Vorlauf der Antwort (VB1 a, S225): 20 ms vor t = 0 gehoeren zu ihr; davor bleibt sie an jedem mitgelieferten
+ *   Koerper unter −60 dB der Spitze, und mit ihm ist ihre Summe (die Antwort auf eine statische Kraft) klein.
  * - Ein Ton durch den Boden (Schritt 3): um die Antwort laenger, Stereo (Hoerorte `left`/`right`),
  *   links gleich der Faltung von Hand, die Antwort beim zweiten Ton aus dem Tonspeicher, ein
  *   fehlender Koerper aendert nichts. Leert den Tonspeicher vorher und nachher.
@@ -82,8 +84,16 @@ TEST_CASE("Loop Koerper 31c-7 Antwort: ein Einmassenschwinger")
     const std::vector<kp::ModeImKoerper> moden{m};
     const int rate = 48000;
     const double t = 1.0 / rate;
-    const std::vector<double> h = bodenAntwort(moden, 0, 0, rate, 1.0);
-    REQUIRE(h.size() == static_cast<std::size_t>(rate));
+    const std::vector<double> mitVorlauf = bodenAntwort(moden, 0, 0, rate, 1.0);
+    const std::size_t vor = bodenVorlauf(rate);
+    REQUIRE(vor == 960);  // 20 ms (VB1 a)
+    REQUIRE(mitVorlauf.size() == vor + static_cast<std::size_t>(rate));
+    // mit reellem G ist die Antwort kausal: vor t = 0 nur das Nachschwingen des Sprungs (unter 1 % des ersten Werts)
+    double vorher = 0.0;
+    for (std::size_t k = 0; k + 1 < vor; ++k) vorher = std::max(vorher, std::abs(mitVorlauf[k]));
+    MESSAGE("Einmassenschwinger vor t = 0: groesster Wert ", vorher, " (ohne den letzten vor dem Sprung)");
+    CHECK(vorher < 0.01);
+    const std::vector<double> h(mitVorlauf.begin() + static_cast<std::ptrdiff_t>(vor), mitVorlauf.end());
     // geschlossen: g'' = e^(−σt)·((σ² − ω_d²) sin ω_d t − 2σω_d cos ω_d t)/ω_d, je Abtastwert mal T
     const double wn = 2.0 * std::numbers::pi * 100.0, sigma = 0.5 * 0.02 * wn, wd = wn * std::sqrt(1.0 - 0.0001);
     // g'' springt bei t = 0 um 2σ; das bandbegrenzte Signal gibt den Sprung mit einem Nachschwingen wieder,
@@ -113,7 +123,7 @@ TEST_CASE("Loop Koerper 31c-7 Antwort: ein Einmassenschwinger")
     // Kraft → Druck: ein Impuls von einer Einheit (kHammerKraftBezug N) gibt die Antwort mal 200
     std::vector<float> stoss(10, 0.0f);
     stoss[0] = 1.0f;
-    const std::vector<double> p = schalldruck(stoss, h);
+    const std::vector<double> p = schalldruck(stoss, mitVorlauf, rate);
     REQUIRE(p.size() == stoss.size() + h.size() - 1);
     for (std::size_t k = 0; k < 1000; ++k) CHECK(p[k] == doctest::Approx(kHammerKraftBezug * h[k]).epsilon(1e-9).scale(1e-9));
 }
@@ -200,8 +210,10 @@ TEST_CASE("Loop Koerper 31c-8 Antwort: laenger als 8 s (AW2 a)")
     CHECK(laenge > 20.0);
     const int rate = 8000;  // eine kleine Rate genuegt fuer 20 Hz und haelt den Fall kurz
     const double t = 1.0 / rate;
-    const std::vector<double> h = bodenAntwort(moden, 0, 0, rate, laenge);
-    REQUIRE(h.size() == static_cast<std::size_t>(std::ceil(laenge * rate)));
+    const std::vector<double> mitVorlauf = bodenAntwort(moden, 0, 0, rate, laenge);
+    const std::size_t vor = bodenVorlauf(rate);
+    REQUIRE(mitVorlauf.size() == vor + static_cast<std::size_t>(std::ceil(laenge * rate)));
+    const std::vector<double> h(mitVorlauf.begin() + static_cast<std::ptrdiff_t>(vor), mitVorlauf.end());
     // gegen die geschlossene Loesung (wie beim Einmassenschwinger) in der ersten Sekunde und um 8 s, ab 1 ms
     const double wd = wn * std::sqrt(1.0 - 0.005 * 0.005 / 4.0);
     double groesste = 0.0, fehler = 0.0;
@@ -220,6 +232,63 @@ TEST_CASE("Loop Koerper 31c-8 Antwort: laenger als 8 s (AW2 a)")
     double um8 = 0.0;
     for (int k = 8 * rate - 400; k < 8 * rate + 400; ++k) um8 = std::max(um8, std::abs(h[static_cast<std::size_t>(k)]));
     CHECK(um8 > 0.05 * groesste);
+}
+
+TEST_CASE("Loop Koerper Vorlauf der Antwort (VB1 a)")
+{
+    // an jedem mitgelieferten Koerper, je an zwei Stegpunkten und beiden Hoerorten: die Antwort auf 0,5 s mehr gerechnet —
+    // was vor t = 0 liegt, steht am Ende der periodischen Antwort. Vor −20 ms (dem Vorlauf) bleibt sie unter −60 dB der
+    // Spitze; die Summe der Antwort mit Vorlauf (= H(0), die Antwort auf eine statische Kraft) ist klein gegen die ohne
+    const QDir ordner(QStringLiteral("asset/loop/instrument_bodies"));
+    const QStringList namen = ordner.entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name);
+    REQUIRE_MESSAGE(namen.size() >= 3, "die Test-Exe aus dem Projekt-Root starten");
+    const int rate = 48000;
+    const std::size_t vor = bodenVorlauf(rate);
+    const auto raum = static_cast<std::size_t>(rate / 2);
+    for (const QString& name : namen)
+    {
+        CAPTURE(name.toStdString());
+        kp::Koerper koerper;
+        REQUIRE(ladeKoerper(ordner.filePath(name), koerper));
+        const std::vector<kp::ModeImKoerper> moden = alleModen(koerper);
+        const double laengeS = kp::antwortLaengeS(moden);
+        const auto frames = static_cast<std::size_t>(std::ceil(laengeS * rate));
+        const std::size_t n = lumi::kern::zweierpotenzAb(frames + raum);
+        REQUIRE_FALSE(koerper.stegTasten.empty());
+        const bool beide = stegpunktVon(koerper, 30) >= 0 && stegpunktVon(koerper, 80) >= 0;
+        const int tasten[2] = {beide ? 30 : koerper.stegTasten.front(), beide ? 80 : koerper.stegTasten.back()};
+        double frueh = 0.0, energieVor = 0.0, summeOhne = 0.0, summeMit = 0.0;
+        for (const int taste : tasten)
+            for (std::size_t o = 0; o < std::min<std::size_t>(2, koerper.hoerorte.size()); ++o)
+            {
+                const auto j = static_cast<std::size_t>(stegpunktVon(koerper, taste));
+                std::vector<double> zeit(n);
+                lumi::kern::fft().rueckwaerts(kp::antwortSpektrum(moden, j, o, rate, n), zeit);
+                double spitze = 0.0, vorher = 0.0, ev = 0.0, en = 0.0;
+                for (std::size_t k = 0; k < frames; ++k) spitze = std::max(spitze, std::abs(zeit[k]));
+                for (std::size_t k = n - raum; k < n - vor; ++k) vorher = std::max(vorher, std::abs(zeit[k]));
+                for (std::size_t k = n - vor; k < n; ++k) ev += zeit[k] * zeit[k];
+                for (std::size_t k = 0; k < vor; ++k) en += zeit[k] * zeit[k];
+                frueh = std::max(frueh, vorher / spitze);
+                energieVor = std::max(energieVor, ev / en);
+                // die Antwort, wie das Programm sie nimmt: mit Vorlauf, und ohne ihn (bis S224)
+                const std::vector<double> h = bodenAntwort(moden, j, o, rate, laengeS);
+                REQUIRE(h.size() == vor + frames);
+                double ohne = 0.0, mit = 0.0;
+                for (std::size_t k = 0; k < h.size(); ++k)
+                {
+                    mit += h[k];
+                    if (k >= vor) ohne += h[k];
+                }
+                summeOhne = std::max(summeOhne, std::abs(ohne));
+                summeMit = std::max(summeMit, std::abs(mit));
+            }
+        MESSAGE(name.toStdString(), ": vor −20 ms hoechstens ", 20.0 * std::log10(std::max(frueh, 1e-300)),
+                " dB der Spitze; Energie der 20 ms vor t = 0 gegen die 20 ms danach hoechstens ", 10.0 * std::log10(std::max(energieVor, 1e-300)),
+                " dB; Summe der Antwort (Pa/N) ohne Vorlauf bis ", summeOhne, ", mit ", summeMit);
+        CHECK(frueh < 1e-3);
+        CHECK(summeMit <= std::max(0.05 * summeOhne, 1e-4));
+    }
 }
 
 TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
@@ -244,7 +313,8 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     const std::shared_ptr<const Klang> antwort = bodenAntwortFuer(*boden, 60, rate);
     REQUIRE(antwort);
     // ohne Boden die Kraft auf beiden Seiten gleich; mit Boden um die Antwort laenger und Stereo
-    REQUIRE(b.frames() == a.frames() + antwort->frames() - 1);
+    REQUIRE(b.frames() == a.frames() + bodenAusklang(*antwort, rate));
+    REQUIRE(bodenAusklang(*antwort, rate) == antwort->frames() - 1 - static_cast<std::int64_t>(bodenVorlauf(rate)));
     double unterschied = 0.0, spitze = 0.0;
     for (std::int64_t i = 0; i < b.frames(); ++i)
     {
@@ -259,7 +329,8 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     for (std::size_t i = 0; i < kraft.size(); ++i) kraft[i] = a.daten[2 * i];
     std::vector<double> hLinks(static_cast<std::size_t>(antwort->frames()));
     for (std::size_t i = 0; i < hLinks.size(); ++i) hLinks[i] = antwort->daten[2 * i];
-    const std::vector<double> p = schalldruck(kraft, hLinks);
+    const std::vector<double> p = schalldruck(kraft, hLinks, rate);
+    REQUIRE(p.size() == static_cast<std::size_t>(b.frames()));
     double fehler = 0.0;
     for (std::size_t i = 0; i < p.size(); ++i) fehler = std::max(fehler, std::abs(p[i] / kSchalldruckBezug - b.daten[2 * i]));
     MESSAGE("links gegen die Faltung von Hand: ", fehler / spitze, " von der Spitze");
@@ -397,7 +468,7 @@ TEST_CASE("Loop Koerper 31c Hoerproben (LUMIVIZ_31C_WAV)")
                      const std::shared_ptr<const Klang> antwort = bodenAntwortFuer(*boden, hoehe, rate);
                      REQUIRE(antwort);
                      std::vector<float> stereo;
-                     falteMitBoden(kraft, *antwort, stereo);
+                     falteMitBoden(kraft, *antwort, rate, stereo);
                      return stereo;
                  },
                  satz);
@@ -484,7 +555,7 @@ void messeKoerper(const kp::Koerper& koerper)
             const std::vector<double> h = bodenAntwort(moden, j, o, rate, laengeS);
             e.antwortS += sekundenSeit(t);
             t = std::chrono::steady_clock::now();
-            const std::vector<double> p = schalldruck(kraft, h);
+            const std::vector<double> p = schalldruck(kraft, h, rate);
             e.faltungS += sekundenSeit(t);
             for (const double v : p) e.spitzePa[o] = std::max(e.spitzePa[o], std::abs(v));
         }

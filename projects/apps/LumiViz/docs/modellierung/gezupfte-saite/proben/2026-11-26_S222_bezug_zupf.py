@@ -364,8 +364,14 @@ def zahl(x):
     return repr(float(x))
 
 
-def band_db(x, von, bis):
-    """Der Pegel der Kraft im Fenster von ... bis (s) im Band 20 Hz - 20 kHz (S224, PK1 a): das Stueck ohne seinen
+# S225 (ZT1 a): der Pegel der Kraft ueber 4 kHz frueh (0,02-0,42 s) je Band — dort lag die Kraft des Kerns mit der
+# Impedanz z(w) in der Quelle und festem z am Steg bis +2 dB ueber dem Bezug, im Band 20 Hz - 20 kHz unsichtbar
+OBEN = ((4000.0, 8000.0), (8000.0, 12000.0), (12000.0, 20000.0))
+
+
+def band_db(x, von, bis, unten=20.0, oben=20000.0):
+    """Der Pegel der Kraft im Fenster von ... bis (s) im Band unten ... oben (Vorgabe 20 Hz - 20 kHz; S224, PK1 a; die
+    Baender ueber 4 kHz S225, ZT1 a): das Stueck ohne seinen
     Mittelwert, mit Hann-Fenster (die Leistung auf das Mittel des Fensters im Quadrat bezogen), eine FFT ueber das Stueck,
     ausserhalb des Bands null. Die statische Kraft und ihre Auslaeufer zaehlen so nicht: sie bleibt im Bezug nach dem
     Loslassen stehen (Harfe 91 -4,9 N), im Kern klingt sie langsam ab (sein Umlauf-Filter ist bei 0 Hz nicht genau 1) —
@@ -376,7 +382,7 @@ def band_db(x, von, bis):
     s = (s - np.mean(s)) * w
     X = np.fft.rfft(s)
     hz = np.fft.rfftfreq(len(s), 1 / ps.FS)
-    X[(hz < 20.0) | (hz > 20000.0)] = 0.0
+    X[(hz < unten) | (hz > oben)] = 0.0
     y = np.fft.irfft(X, len(s))
     return 10 * np.log10(np.mean(y ** 2) / np.mean(w ** 2) + 1e-300)
 
@@ -420,6 +426,7 @@ def rechne(name, instrument, taste, stufe, kp, roh, w, aus):
         aus.append(f"teilton {n} {zahl(hz)} {zahl(frueh)} {zahl(spaet)}")
     aus.append(f"kraft {zahl(rms(v, v + 0.1))} {zahl(rms(v, v + 1.0))} {zahl(rms(1.0, 3.0))}")
     aus.append(f"kraftband {zahl(band_db(kraft, v, v + 0.1))} {zahl(band_db(kraft, v, v + 1.0))} {zahl(band_db(kraft, 1.0, 3.0))}")
+    aus.append("kraftoben " + " ".join(zahl(band_db(kraft, v, v + 0.4, lo, hi)) for lo, hi in OBEN))
     aus.append(f"hoerort {zahl(ps.momentary_max(p))} {zahl(ps.rms_db(p, 1, 2) - ps.rms_db(p, v, e))}")
     print(f"{name}: {S} Saite(n), Stegpunkt {stegtaste}, x_p {xp:.4f} m, F0 {saiten[0]['T'] * d * laengen[0] / (xp * (laengen[0] - xp)):.4f} N, "
           f"{len(tt)} Teiltoene, Grundton {tt[0][0]:.3f} Hz, Hoerort {ps.momentary_max(p):.2f} LUFS", flush=True)
@@ -514,6 +521,7 @@ def main():
            "# teilton <n> <Hz> <Pegel frueh dB> <Pegel spaet dB>   (Stegkraft senkrecht)",
            "# kraft <dB re 1 N: 0-0,1 s> <0-1 s> <1-3 s>   (ab dem Vorlauf)",
            "# kraftband <dieselben im Band 20 Hz - 20 kHz: je Fenster das Stueck ohne Mittelwert mit Hann-Fenster, FFT, ausserhalb null>",
+           "# kraftoben <0,02-0,42 s wie kraftband in den Baendern 4-8 / 8-12 / 12-20 kHz>",
            "# hoerort <Momentary-Maximum LUFS> <Pegel 1-2 s gegen 0-0,4 s dB>"]
     geladen = {}
     for name, instrument, taste, stufe in faelle():

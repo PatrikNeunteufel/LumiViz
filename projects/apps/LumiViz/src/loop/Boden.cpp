@@ -34,24 +34,36 @@ int stegpunktVon(const koerper::Koerper& koerper, int taste)
     return -1;
 }
 
+std::size_t bodenVorlauf(int rate)
+{
+    return static_cast<std::size_t>(std::llround(kBodenVorlaufS * rate));
+}
+
 std::vector<double> bodenAntwort(const std::vector<koerper::ModeImKoerper>& moden, std::size_t stegpunkt,
                                  std::size_t hoerort, int rate, double laengeS, const kern::Fft& umsetzung)
 {
     const auto frames = static_cast<std::size_t>(std::ceil(laengeS * rate));
     if (frames == 0) return {};
-    const std::size_t n = kern::zweierpotenzAb(frames);
+    const std::size_t vor = bodenVorlauf(rate);
+    const std::size_t n = kern::zweierpotenzAb(frames + vor);
     const std::vector<std::complex<double>> h = koerper::antwortSpektrum(moden, stegpunkt, hoerort, rate, n);
     std::vector<double> zeit(n);
     umsetzung.rueckwaerts(h, zeit);
-    zeit.resize(frames);
-    return zeit;
+    // die periodische Antwort: was vor t = 0 liegt, steht an ihrem Ende (VB1 a)
+    std::vector<double> antwort(vor + frames);
+    std::copy(zeit.end() - static_cast<std::ptrdiff_t>(vor), zeit.end(), antwort.begin());
+    std::copy_n(zeit.begin(), frames, antwort.begin() + static_cast<std::ptrdiff_t>(vor));
+    return antwort;
 }
 
-std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, const kern::Fft& umsetzung)
+std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, int rate, const kern::Fft& umsetzung)
 {
     std::vector<double> f(kraft.size());
     for (std::size_t i = 0; i < kraft.size(); ++i) f[i] = static_cast<double>(kraft[i]) * kern::hammer::kHammerKraftBezug;
-    return kern::falte(umsetzung, f, antwort);
+    std::vector<double> p = kern::falte(umsetzung, f, antwort);
+    const std::size_t vor = std::min(bodenVorlauf(rate), p.size());
+    p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(vor));
+    return p;
 }
 
 namespace
@@ -127,22 +139,29 @@ std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int tas
     return klang;
 }
 
-void falteMitBoden(std::span<const float> kraft, const Klang& antwort, std::vector<float>& stereo, const kern::Fft& umsetzung)
+std::int64_t bodenAusklang(const Klang& antwort, int rate)
+{
+    return std::max<std::int64_t>(0, antwort.frames() - 1 - static_cast<std::int64_t>(bodenVorlauf(rate)));
+}
+
+void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate, std::vector<float>& stereo, const kern::Fft& umsetzung)
 {
     const auto lang = static_cast<std::size_t>(antwort.frames());
-    if (kraft.empty() || lang == 0)
+    const std::size_t vor = bodenVorlauf(rate);
+    if (kraft.empty() || lang <= vor)
     {
         stereo.clear();
         return;
     }
-    const std::size_t laenge = kraft.size() + lang - 1;
+    const std::size_t laenge = kraft.size() + lang - 1;  // die ganze Faltung, ab dem Vorlauf der Antwort
     const std::size_t n = kern::zweierpotenzAb(laenge);
     // die Kraft einmal ins Spektrum, je Seite die Antwort (FT1 a)
     std::vector<double> zeit(n, 0.0);
     for (std::size_t i = 0; i < kraft.size(); ++i) zeit[i] = static_cast<double>(kraft[i]) * kern::hammer::kHammerKraftBezug;
     std::vector<std::complex<double>> f(n / 2 + 1), h(n / 2 + 1);
     umsetzung.vorwaerts(zeit, f);
-    stereo.assign(2 * laenge, 0.0f);
+    const std::size_t aus = laenge - vor;  // ab dem Beginn des Tons (VB1 a)
+    stereo.assign(2 * aus, 0.0f);
     for (std::size_t seite = 0; seite < 2; ++seite)
     {
         std::fill(zeit.begin(), zeit.end(), 0.0);
@@ -150,7 +169,7 @@ void falteMitBoden(std::span<const float> kraft, const Klang& antwort, std::vect
         umsetzung.vorwaerts(zeit, h);
         for (std::size_t k = 0; k < h.size(); ++k) h[k] *= f[k];
         umsetzung.rueckwaerts(h, zeit);
-        for (std::size_t i = 0; i < laenge; ++i) stereo[2 * i + seite] = static_cast<float>(zeit[i] / kern::hammer::kSchalldruckBezug);
+        for (std::size_t i = 0; i < aus; ++i) stereo[2 * i + seite] = static_cast<float>(zeit[vor + i] / kern::hammer::kSchalldruckBezug);
     }
 }
 

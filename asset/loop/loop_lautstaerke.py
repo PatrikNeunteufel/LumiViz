@@ -60,7 +60,7 @@ LAUT = {
     "modelled_instruments/marimba": 1.0,
     "modelled_instruments/melodica": 1.0,
     "modelled_instruments/membrane_demo": 0.3475,
-    "modelled_instruments/modelled_ensemble": 0.2707,
+    "modelled_instruments/modelled_ensemble": 0.2706,
     "modelled_instruments/reed_electric_piano": 1.0,
     "modelled_instruments/snare_drum": 0.6729,
     "modelled_instruments/tabla": 0.7114,

@@ -159,9 +159,9 @@ inst:ghost:81:120	97064	0.0548111498	551.995886
 inst:glockenspiel:36:250	618422	0.333530933	1122.27674
 inst:glockenspiel:60:500	618422	0.41354835	2427.33679
 inst:glockenspiel:81:120	550952	0.318049401	16861.8056
-inst:grand_piano:36:250	121703	0.33531186	2461.56732
-inst:grand_piano:60:500	122743	0.481023639	4279.44379
-inst:grand_piano:81:120	100438	1.36913049	2671.89391
+inst:grand_piano:36:250	121703	0.310467511	2533.8598
+inst:grand_piano:60:500	122743	0.48357895	3932.28718
+inst:grand_piano:81:120	100438	1.11084104	2493.47327
 inst:growl_bass:36:250	14994	0.291426212	3407.97512
 inst:growl_bass:60:500	26019	0.290044904	6239.8916
 inst:growl_bass:81:120	9261	0.291186392	1739.13394
@@ -444,10 +444,10 @@ loop:modelled_instruments/clavinet_modal.lvloop	823200	0.886012435	5251.02811
 loop:modelled_instruments/conga.lvloop	470400	0.886032462	10992.7509
 loop:modelled_instruments/electric_grand_piano.lvloop	470400	0.805868149	40759.5674
 loop:modelled_instruments/free_reeds_demo.lvloop	814154	0.535251677	86914.6869
-loop:modelled_instruments/full/nocturne_demo.lvloop	9621818	1.67235684	557647.92
+loop:modelled_instruments/full/nocturne_demo.lvloop	9621818	1.40723991	569803.719
 loop:modelled_instruments/glockenspiel.lvloop	588000	0.367225677	62555.5927
-loop:modelled_instruments/grand_piano.lvloop	470400	0.708220959	30599.6572
-loop:modelled_instruments/grand_piano_demo.lvloop	1176000	0.807979405	113717.999
+loop:modelled_instruments/grand_piano.lvloop	470400	0.632703602	31505.2822
+loop:modelled_instruments/grand_piano_demo.lvloop	1176000	0.652515352	112971.934
 loop:modelled_instruments/harmonica.lvloop	588000	0.44401896	25588.3247
 loop:modelled_instruments/harmonium.lvloop	588000	0.371176481	36438.9445
 loop:modelled_instruments/honky_tonk_piano.lvloop	588000	0.865008175	38055.6515
@@ -457,7 +457,7 @@ loop:modelled_instruments/low_tom.lvloop	705600	0.886110961	28051.4218
 loop:modelled_instruments/marimba.lvloop	705600	0.350687951	32077.8742
 loop:modelled_instruments/melodica.lvloop	705600	0.452213705	45439.6099
 loop:modelled_instruments/membrane_demo.lvloop	846720	0.885914028	43889.312
-loop:modelled_instruments/modelled_ensemble.lvloop	846720	0.88583076	44211.1402
+loop:modelled_instruments/modelled_ensemble.lvloop	846720	0.886121988	44117.7092
 loop:modelled_instruments/reed_electric_piano.lvloop	705600	0.333570272	45053.7543
 loop:modelled_instruments/snare_drum.lvloop	705600	0.88609606	17406.0628
 loop:modelled_instruments/tabla.lvloop	470400	0.886009037	6749.74938

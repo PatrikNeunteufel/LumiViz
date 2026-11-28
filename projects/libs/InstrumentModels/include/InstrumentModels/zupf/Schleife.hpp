@@ -113,6 +113,10 @@ struct Daempfer
 struct Welle
 {
     std::complex<double> k, z0;
+    /// der verlustfreie Teil der Impedanz T′ k_vf / ω und sein Grenzwert fuer lange Wellen √(T′ μ) (ZT1 a: die Quelle
+    /// nimmt den Anteil der Steife heraus, den die Saite am Steg mit festem z nicht traegt)
+    std::complex<double> zVerlustfrei;
+    double zLang = 0.0;
 };
 [[nodiscard]] Welle welleBei(const umlauf::Saitenwerte& saite, double laenge, std::complex<double> omega);
 

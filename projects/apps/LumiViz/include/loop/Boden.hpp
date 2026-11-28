@@ -31,15 +31,25 @@ namespace lumi::loop
 /// Der Platz des Stegpunkts der Taste im Koerper; −1 = die Taste hat keinen.
 [[nodiscard]] int stegpunktVon(const koerper::Koerper& koerper, int taste);
 
-/// Die Antwort am Hoerort `hoerort` auf eine Kraft am Stegpunkt `stegpunkt`, je Abtastwert in Pa/N,
-/// `laengeS` lang (AW1 a, AW2 a: `antwortLaengeS`, bis −60 dB). Gebildet im Spektrum auf der naechsten
-/// Zweierpotenz — sie ist mindestens so lang wie die Antwort, zurueck faltet sich nur, was unter −60 dB liegt.
+/// Der Vorlauf der Antwort vor t = 0 (VB1 a, S225): die Antwort aus dem Spektrum traegt mit der festen Phase der
+/// Abstrahlung je Mode einen Teil vor dem Anstoss (fast ganz in den 2 ms davor). Er gehoert zu ihr — ohne ihn gilt
+/// H(0) = 0 nicht, und eine statische Kraft am Steg gibt einen bleibenden Druck. 20 ms wie der Vorlauf des Bezugs der
+/// gezupften Saite (`proben/2026-11-26_S222_bezug_zupf.py`).
+inline constexpr double kBodenVorlaufS = 0.02;
+
+/// Der Vorlauf in Abtastwerten bei `rate`.
+[[nodiscard]] std::size_t bodenVorlauf(int rate);
+
+/// Die Antwort am Hoerort `hoerort` auf eine Kraft am Stegpunkt `stegpunkt`, je Abtastwert in Pa/N:
+/// `bodenVorlauf(rate)` Werte vor t = 0, dann `laengeS` lang (AW1 a, AW2 a: `antwortLaengeS`, bis −60 dB; VB1 a).
+/// Gebildet im Spektrum auf der naechsten Zweierpotenz ueber beidem — zurueck faltet sich nur, was unter −60 dB liegt.
 [[nodiscard]] std::vector<double> bodenAntwort(const std::vector<koerper::ModeImKoerper>& moden, std::size_t stegpunkt,
                                                std::size_t hoerort, int rate, double laengeS, const kern::Fft& umsetzung = kern::fft());
 
 /// Der Schalldruck in Pa: die Kraft eines Tons (in Einheiten von `kHammerKraftBezug` N) gefaltet mit
-/// der Antwort (Pa/N). Laenge Ton plus Antwort weniger eins (FT1 a).
-[[nodiscard]] std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort,
+/// der Antwort (Pa/N, mit Vorlauf wie `bodenAntwort`), ab dem Beginn des Tons: Laenge Ton plus Antwort weniger
+/// eins weniger Vorlauf (FT1 a, VB1 a). Was die Antwort vor t = 0 traegt, faellt vor dem Ton weg.
+[[nodiscard]] std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, int rate,
                                               const kern::Fft& umsetzung = kern::fft());
 
 // --- im Klang (Schritt 3: AW1 a, FT1 a, PG1 a, SB1 a) -----------------------------------
@@ -60,15 +70,18 @@ struct BodenImKlang
 /// Von jedem Thread aus benutzbar.
 [[nodiscard]] std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis);
 
-/// Die Antwort einer Taste als Stereo-Klang (links und rechts je Abtastwert in Pa/N), aus dem
+/// Die Antwort einer Taste als Stereo-Klang (links und rechts je Abtastwert in Pa/N, mit Vorlauf), aus dem
 /// Tonspeicher unter Abdruck, Taste und Rate — oder neu gebildet und dort abgelegt (AW1 a).
 /// nullptr = die Taste hat keinen Stegpunkt.
 [[nodiscard]] std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate);
 
-/// Der Ton durch den Boden: die Kraft (Einheiten von `kHammerKraftBezug`) gefaltet mit der Antwort,
-/// links und rechts, in Einheiten von `kSchalldruckBezug` (PG1 a), verschraenkt in `stereo`
-/// (2 × (Ton + Antwort − 1) Werte).
-void falteMitBoden(std::span<const float> kraft, const Klang& antwort, std::vector<float>& stereo,
+/// Der Ton durch den Boden: die Kraft (Einheiten von `kHammerKraftBezug`) gefaltet mit der Antwort
+/// (`bodenAntwortFuer` bei `rate`), links und rechts, in Einheiten von `kSchalldruckBezug` (PG1 a), ab dem Beginn des
+/// Tons verschraenkt in `stereo` (2 × (Ton + `bodenAusklang`) Werte; VB1 a).
+void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate, std::vector<float>& stereo,
                    const kern::Fft& umsetzung = kern::fft());
+
+/// Um so viel macht die Faltung mit `antwort` (bei `rate`) einen Ton laenger: Antwort weniger eins weniger Vorlauf.
+[[nodiscard]] std::int64_t bodenAusklang(const Klang& antwort, int rate);
 
 }  // namespace lumi::loop

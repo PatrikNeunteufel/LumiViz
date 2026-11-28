@@ -3035,7 +3035,7 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
             if (!schicht.koerper.isEmpty())
                 if (const std::shared_ptr<const BodenImKlang> boden = bodenVon(schicht.koerper))
                     bodenKlang = bodenAntwortFuer(*boden, ton, rate);
-            if (bodenKlang) nachBoden = std::max<std::int64_t>(0, bodenKlang->frames() - 1);
+            if (bodenKlang) nachBoden = bodenAusklang(*bodenKlang, rate);
             huelle.aus = tonkern->nachklang(auftrag, hoechstens) + nachBoden;
         }
         huelle.aus = std::min<std::int64_t>(huelle.aus, hoechstens - einsatz - 1);
@@ -3113,7 +3113,7 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                 if (bodenKlang)
                 {
                     std::vector<float> stereo;
-                    falteMitBoden(mono, *bodenKlang, stereo);
+                    falteMitBoden(mono, *bodenKlang, rate, stereo);
                     std::copy_n(stereo.begin(), std::min(stereo.size(), eine.size()), eine.begin());
                 }
                 else

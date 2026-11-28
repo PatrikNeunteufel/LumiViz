@@ -81,7 +81,7 @@ PEGEL = {
     "flute": (0.8, 0.5298),
     "ghost": (0.7, 0.4897),
     "glockenspiel": (0.6842, 0.6842),  # S178 (34g): neu, die Loops fuer den Bezug geschrieben (alt = neu)
-    "grand_piano": (4.4916, 4.4916),  # S187 (HS-3 a, Hammer nach Kartofelev & Stulov 2014): -13.897 LUFS bei 4.2418 -> 4.4916 (alt = neu); S160 (HU4-1 a, Boden mit c = 4,5): -13,833 LUFS bei 4,0355 -> 4,2418; die Loops sind fuer den Bezug geschrieben, darum alt = neu (S159: 4,1788 -> 4,0355)
+    "grand_piano": (4.7215, 4.7215),  # S225 (VB1 a, Vorlauf der Bodenantwort): -13.834 LUFS bei 4.4916 -> 4.7215 (alt = neu); S187 (HS-3 a, Hammer nach Kartofelev & Stulov 2014): -13.897 LUFS bei 4.2418 -> 4.4916 (alt = neu); S160 (HU4-1 a, Boden mit c = 4,5): -13,833 LUFS bei 4,0355 -> 4,2418; die Loops sind fuer den Bezug geschrieben, darum alt = neu (S159: 4,1788 -> 4,0355)
     "growl_bass": (0.55, 0.3081),
     "guitar": (1.0, 2.0941),
     "guitar_old": (1.0, 2.2333),

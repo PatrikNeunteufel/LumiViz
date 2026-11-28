@@ -31,20 +31,32 @@ cplx dreieckIntegral(cplx kappa, double a, double L, double d)
     return d * (Ea - 1.0) / (a * kappa * kappa) - d * (EL - Ea) / ((L - a) * kappa * kappa);
 }
 
+/// Die Impedanz der Saite am Steg im Takt: fest √(T μ), die der langen Wellen ohne Steife.
+double impedanzImTakt(const umlauf::Saitenwerte& sa)
+{
+    return std::sqrt(sa.zug * sa.masse);
+}
+
 /// Die Quelle g(ω) einer Saite (`quelle` des Bezugs, Geschwindigkeit als Kraftstoss); `filter` der Faktor des
 /// Quellfilters an diesem ω (Neigung je Stufe und Bandgrenze, kausal: `quellfilterKausal`, VL2 a, VL5 a).
+///
+/// ZT1 a (S225): die Kraft am Steg ist z (2 v⁺ − u) mit festem z (`impedanzImTakt`), die Quelle v⁺ ∝ f / (2 z(ω)). Mit
+/// z(ω) = T k / ω des Bezugs stand in der Kraft z / z(ω) — an steifen Saiten ueber 4 kHz bis +2 dB (Cembalo 36 +0,10 LU
+/// am Hoerort). Die Quelle nimmt darum den Anteil der Steife heraus: sie rechnet mit z(ω) · √(T′μ) / (T′ k_vf / ω). Der
+/// Verlust bleibt darin — er kuerzt sich mit dem in k (mit festem z allein blieb bei tiefen Frequenzen ein Anteil ∝ 1/ω).
 cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cplx w, cplx filter)
 {
     const Welle wl = welleBei(sa, L, w);
+    const cplx z0 = wl.z0 * wl.zLang / wl.zVerlustfrei;
     const double T = sa.zug, m = sa.masse, xp = z.ort, d = z.auslenkung;
     const cplx arg = w * z.breite / std::sqrt(T / m);
     const cplx breit = std::exp(-(arg * arg)) * filter;
     const cplx f = -(T * d * L / (xp * (L - xp))) / (kI * w) * breit;
-    cplx g = f / (2.0 * wl.z0) * (std::exp(-kI * wl.k * xp) - std::exp(-kI * wl.k * (2.0 * L - xp)));
+    cplx g = f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) - std::exp(-kI * wl.k * (2.0 * L - xp)));
     if (z.tempo != 0.0)
     {
         const cplx q = -m * (z.tempo / d) * breit;  // Kraftstoss je Laenge und Auslenkung: μ v₀(x) = q y₀(x)
-        g += q / (2.0 * wl.z0) *
+        g += q / (2.0 * z0) *
              (dreieckIntegral(wl.k, xp, L, d) - std::exp(-2.0 * kI * wl.k * L) * dreieckIntegral(-wl.k, xp, L, d));
     }
     return g;
@@ -127,8 +139,9 @@ Welle welleBei(const umlauf::Saitenwerte& s, double laenge, cplx w)
     const double T = s.zug, m = s.masse, EI = s.biegesteife;
     const std::shared_ptr<const umlauf::KausalerVerlustAufGerade> v = umlauf::kausalerVerlustAuf(s, -w.imag());
     const umlauf::KausalAngepasst a = umlauf::kausalAngepasst(s, laenge);
-    const cplx k = umlauf::wellenzahlVerlustfrei(T * a.zugFaktor, m, EI * a.steifeFaktor, w) + v->bei(w.real());
-    return {k, T * k / w};
+    const cplx kvf = umlauf::wellenzahlVerlustfrei(T * a.zugFaktor, m, EI * a.steifeFaktor, w);
+    const cplx k = kvf + v->bei(w.real());
+    return {k, T * k / w, T * a.zugFaktor * kvf / w, std::sqrt(T * a.zugFaktor * m)};
 }
 
 std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb)
@@ -241,7 +254,7 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         return x == 0 && y == 0 ? m00 : x == 1 && y == 1 ? m11 : m01;
     };
     std::vector<double> z0(P);
-    for (std::size_t i = 0; i < S; ++i) z0[2 * i] = z0[2 * i + 1] = std::sqrt(a.saiten[i].werte.zug * a.saiten[i].werte.masse);
+    for (std::size_t i = 0; i < S; ++i) z0[2 * i] = z0[2 * i + 1] = impedanzImTakt(a.saiten[i].werte);
     Matrix IMZ(P, P), zM(P, P);
     for (std::size_t p = 0; p < P; ++p)
         for (std::size_t q = 0; q < P; ++q)
