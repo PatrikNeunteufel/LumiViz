@@ -30,7 +30,8 @@ using Vek = std::vector<double>;
 constexpr double kPi = std::numbers::pi;
 constexpr double kKf = 1200.0 / std::numbers::ln2;
 constexpr std::size_t kRaster = 39999;     // 1 … 20 000 Hz in 0,5 Hz
-constexpr std::size_t kNfft = 1u << 16;    // Cepstrum der Vorgabe (bank_voll.py NFFT)
+// Cepstrum der Vorgabe (bank_voll.py NFFT 2^16 bei 48 kHz) — in jedem Takt dieselbe Aufloesung in Hz (SU1 a)
+std::size_t nfftVon(double rate) { return (std::size_t{1} << 16) * static_cast<std::size_t>(std::llround(rate / 48000.0)); }
 constexpr std::size_t kNebenbedingungen = 4097;  // weg2.py WG
 constexpr std::size_t kPruefraster = (1u << 16) + 1;  // bank_voll.py WD
 
@@ -266,16 +267,19 @@ Teiltoene teiltoeneVon(const Vek& betrag, const Vek& verzug)
 // ------------------------------------------------------------------ Verlust (UL3 a)
 struct Vorgabe
 {
+    double rate = 0.0;
     Vek fk, g;
     std::vector<cplx> hd;
 };
 
-Vorgabe vorgabeVon(const Vek& betrag, const Teiltoene& tt)
+Vorgabe vorgabeVon(const Vek& betrag, const Teiltoene& tt, double rate)
 {
     const Vek& F = rasterF();
+    const std::size_t kNfft = nfftVon(rate);
     Vorgabe v;
+    v.rate = rate;
     for (double f : tt.hz)
-        if (f < 0.45 * kRate) v.fk.push_back(f);
+        if (f < 0.45 * rate) v.fk.push_back(f);
     const double f0 = tt.hz.front();
     for (double f : v.fk)
     {
@@ -292,7 +296,7 @@ Vorgabe vorgabeVon(const Vek& betrag, const Teiltoene& tt)
     if (v.fk.size() >= 2) ip.emplace(v.fk, v.g);
     for (std::size_t i = 0; i < nh; ++i)
     {
-        const double fu = static_cast<double>(i) * (kRate / 2.0) / static_cast<double>(nh - 1);
+        const double fu = static_cast<double>(i) * (rate / 2.0) / static_cast<double>(nh - 1);
         double w = fu < v.fk.front() ? v.g.front() : (fu > v.fk.back() ? v.g.back() : (ip ? (*ip)(fu) : v.g.front()));
         gu[i] = std::max(w, 1e-6);
         spek[i] = std::log(gu[i]);
@@ -309,7 +313,7 @@ Vorgabe vorgabeVon(const Vek& betrag, const Teiltoene& tt)
     Vek ph = verzugVon(e);
     for (double& p : ph) p = -p;
     Vek fu(nh);
-    for (std::size_t i = 0; i < nh; ++i) fu[i] = static_cast<double>(i) * (kRate / 2.0) / static_cast<double>(nh - 1);
+    for (std::size_t i = 0; i < nh; ++i) fu[i] = static_cast<double>(i) * (rate / 2.0) / static_cast<double>(nh - 1);
     for (std::size_t k = 0; k < v.fk.size(); ++k) v.hd.push_back(v.g[k] * std::polar(1.0, interp(v.fk[k], fu, ph)));
     return v;
 }
@@ -336,7 +340,7 @@ void nenner(const Vorgabe& v, int N, Vek& b, Vek& a)
     Vek rr(2 * K);
     for (std::size_t k = 0; k < K; ++k)
     {
-        const double x = omegaVon(v.fk[k]);
+        const double x = omegaVon(v.fk[k], v.rate);
         for (int j = 0; j <= N; ++j)
         {
             const cplx e = std::polar(sw[k], -x * j);
@@ -519,7 +523,7 @@ Vek zaehlerPassiv(const Vorgabe& v, const Vek& a, int N)
     Vek f(K);
     for (std::size_t k = 0; k < K; ++k)
     {
-        const double x = omegaVon(v.fk[k]);
+        const double x = omegaVon(v.fk[k], v.rate);
         const double sw = sw0[k] / (2.0 * v.g[k]);
         const double ak2 = betragA2(x);
         for (std::size_t j = 0; j < n; ++j) E(k, j) = (j == 0 ? 1.0 : 2.0) * std::cos(x * static_cast<double>(j)) / ak2 * sw;
@@ -584,15 +588,15 @@ Vek zaehlerPassiv(const Vorgabe& v, const Vek& a, int N)
 }
 
 // der Verlust einer Stelle: Ordnung 8, sonst 4 oder 2; false, wenn zu wenig Teiltoene
-bool verlustEntwurf(const Vek& betrag, const Teiltoene& tt, Vek& b, Vek& a)
+bool verlustEntwurf(const Vek& betrag, const Teiltoene& tt, double rate, Vek& b, Vek& a)
 {
     int K = 0;
     for (double f : tt.hz)
-        if (f < 0.45 * kRate) ++K;
+        if (f < 0.45 * rate) ++K;
     for (int N : {8, 4, 2})
     {
         if (2 * N + 1 > 2 * K) continue;
-        const Vorgabe v = vorgabeVon(betrag, tt);
+        const Vorgabe v = vorgabeVon(betrag, tt, rate);
         nenner(v, N, b, a);
         b = zaehlerPassiv(v, a, N);
         const double mx = maxBetrag(b, a);
@@ -606,6 +610,7 @@ bool verlustEntwurf(const Vek& betrag, const Teiltoene& tt, Vek& b, Vek& a)
 // ------------------------------------------------------------------ eine Stelle
 struct Stelle
 {
+    double rate = kern::umlauf::kRate;  // der Takt des Entwurfs
     double lage = 0.0;  // Buende
     double x = 0.0;     // lage / buende
     Saitenwerte saite;  // fuer das Glied am Grundton (`ku::stimmeAmGrundton`)
@@ -622,7 +627,7 @@ void setzeVerlust(Stelle& s)
 {
     const Vek& F = rasterF();
     std::vector<cplx> hl(kRaster);
-    for (std::size_t i = 0; i < kRaster; ++i) hl[i] = ku::antwort(s.b, s.a, omegaVon(F[i]));
+    for (std::size_t i = 0; i < kRaster; ++i) hl[i] = ku::antwort(s.b, s.a, omegaVon(F[i], s.rate));
     s.verlustBetrag.resize(kRaster);
     for (std::size_t i = 0; i < kRaster; ++i) s.verlustBetrag[i] = std::abs(hl[i]);
     s.verlustVerzug = verzugVon(hl);
@@ -633,9 +638,10 @@ void setzeVerlust(Stelle& s)
 }
 
 // `verlustVon`: nullptr = entwerfen; sonst zwischen den Stellen gemittelt
-Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, const std::vector<Stelle>* verlustVon)
+Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, const std::vector<Stelle>* verlustVon, double rate)
 {
     Stelle s;
+    s.rate = rate;
     s.lage = u;
     s.x = u / buende;
     s.saite = sa;
@@ -646,17 +652,17 @@ Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, con
     for (std::size_t k = 0; k < s.tt.hz.size(); ++k)
     {
         const double f = s.tt.hz[k], sg = s.tt.sigma[k];
-        if (!(f < 0.45 * kRate)) continue;
+        if (!(f < 0.45 * rate)) continue;
         if (sg <= kGrenzeAbklingen || (sg <= kZugabe * kGrenzeAbklingen && f <= 19500.0)) s.fz.push_back(f);
     }
     for (std::size_t k = 0; k < s.fz.size(); ++k)
     {
-        s.wn.push_back(omegaVon(s.fz[k]));
+        s.wn.push_back(omegaVon(s.fz[k], rate));
         s.n.push_back(static_cast<double>(k + 1));
     }
     if (verlustVon == nullptr)
     {
-        if (!verlustEntwurf(s.ziel.betrag, s.tt, s.b, s.a)) return s;
+        if (!verlustEntwurf(s.ziel.betrag, s.tt, rate, s.b, s.a)) return s;
     }
     else
     {
@@ -678,15 +684,15 @@ Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, con
 }
 
 // ------------------------------------------------------------------ Abel & Smith an der Restphase (umlauf_umfang.py)
-void abelSmith(const Vek& rest, double fd, Vek& alpha, Vek& cc, double beta = 0.85)
+void abelSmith(const Vek& rest, double fd, double rate, Vek& alpha, Vek& cc, double beta = 0.85)
 {
     const Vek& F = rasterF();
     alpha.clear();
     cc.clear();
-    const double wd = omegaVon(fd);
+    const double wd = omegaVon(fd, rate);
     const double rd = interpF(fd, rest);
     Vek W(kRaster);
-    for (std::size_t i = 0; i < kRaster; ++i) W[i] = omegaVon(F[i]);
+    for (std::size_t i = 0; i < kRaster; ++i) W[i] = omegaVon(F[i], rate);
     const Vek tau = gradient(rest, W[1] - W[0]);
     const double mu0 = interpF(fd, tau);
     const int nap = static_cast<int>(std::floor((rd - mu0 * wd) / (2.0 * kPi)));
@@ -714,14 +720,14 @@ void abelSmith(const Vek& rest, double fd, Vek& alpha, Vek& cc, double beta = 0.
 int abelSmithZahl(const Stelle& s)
 {
     Vek al, cc;
-    abelSmith(s.rest, std::min(s.fz.back() * 1.02, 19500.0), al, cc);
+    abelSmith(s.rest, std::min(s.fz.back() * 1.02, 19500.0), s.rate, al, cc);
     return static_cast<int>(al.size());
 }
 
-void startVon(const Vek& rest, double fd, int M, Vek& r, Vek& th)
+void startVon(const Vek& rest, double fd, double rate, int M, Vek& r, Vek& th)
 {
     Vek al, cc;
-    abelSmith(rest, fd, al, cc);
+    abelSmith(rest, fd, rate, al, cc);
     r.clear();
     th.clear();
     for (std::size_t k = 0; k < al.size(); ++k)
@@ -754,8 +760,9 @@ std::optional<Werte> werteAn(const Stelle& s, const std::vector<Biquad>& kette, 
 {
     const Vek& F = rasterF();
     Vek kv(kRaster);
-    for (std::size_t i = 0; i < kRaster; ++i) kv[i] = ku::verzugKette(kette, omegaVon(F[i]));
+    for (std::size_t i = 0; i < kRaster; ++i) kv[i] = ku::verzugKette(kette, omegaVon(F[i], s.rate));
     Werte w;
+    w.filter.rate = s.rate;
     w.filter.gliedOrdnung = ordnung;
     w.filter.kette = kette;
     w.filter.b = s.b;
@@ -767,12 +774,12 @@ std::optional<Werte> werteAn(const Stelle& s, const std::vector<Biquad>& kette, 
     const Vek an = ku::thiranNenner(w.filter.gliedVerzug, ordnung);
     const Vek bn(an.rbegin(), an.rend());
     std::vector<cplx> hf(kRaster);
-    for (std::size_t i = 0; i < kRaster; ++i) hf[i] = ku::antwort(bn, an, omegaVon(F[i]));
+    for (std::size_t i = 0; i < kRaster; ++i) hf[i] = ku::antwort(bn, an, omegaVon(F[i], s.rate));
     const Vek gv = verzugVon(hf);
     Vek phm(kRaster);
     for (std::size_t i = 0; i < kRaster; ++i)
     {
-        phm[i] = s.verlustVerzug[i] + kv[i] + gv[i] + omegaVon(F[i]) * w.filter.verzugGanz;
+        phm[i] = s.verlustVerzug[i] + kv[i] + gv[i] + omegaVon(F[i], s.rate) * w.filter.verzugGanz;
         if (i > 0 && phm[i] <= phm[i - 1]) return std::nullopt;
     }
     const Teiltoene tm = teiltoeneVon(s.verlustBetrag, phm);
@@ -1617,6 +1624,7 @@ bool besser(const Werte& neu, const std::optional<Werte>& alt)
 Bewertung bewerte(const Saitenwerte& saite, double laenge, Umlauffilter& filter)
 {
     Stelle s;
+    s.rate = filter.rate;
     s.saite = saite;
     s.laenge = laenge;
     s.ziel = zielVon(saite, laenge);
@@ -1636,7 +1644,7 @@ std::optional<TafelTaste> entwirfJeTaste(const Saitenwerte& saite, double laenge
     const auto t0 = Uhr::now();
     Rechenaufwand aufwand;
     const Lauf lauf{optionen.rangverlust, &aufwand};
-    const Stelle s = stelleVon(saite, laenge, 0.0, 1, nullptr);
+    const Stelle s = stelleVon(saite, laenge, 0.0, 1, nullptr, optionen.rate);
     if (!s.gut) return std::nullopt;
     const int nap = abelSmithZahl(s);
     std::vector<int> leiter;
@@ -1659,7 +1667,7 @@ std::optional<TafelTaste> entwirfJeTaste(const Saitenwerte& saite, double laenge
             for (double fak : {1.02, 1.3})
             {
                 Vek r0, th0;
-                startVon(s.rest, std::min(s.fz.back() * fak, 19500.0), M, r0, th0);
+                startVon(s.rest, std::min(s.fz.back() * fak, 19500.0), s.rate, M, r0, th0);
                 starts.emplace_back(r0, th0);
             }
             if (M <= 4)
@@ -1728,10 +1736,10 @@ Bewertung zeile(const std::vector<Stelle>& stellen, const Reihe& reihe, int ordn
     return b;
 }
 
-std::vector<Stelle> stellenVon(const Saitenwerte& sa, double mensur, int nb, const Vek& lagen, const std::vector<Stelle>* verlust)
+std::vector<Stelle> stellenVon(const Saitenwerte& sa, double mensur, int nb, const Vek& lagen, const std::vector<Stelle>* verlust, double rate)
 {
     std::vector<Stelle> s(lagen.size());
-    kern::parallelJe(lagen.size(), [&](std::size_t i) { s[i] = stelleVon(sa, mensur, lagen[i], nb, verlust); });
+    kern::parallelJe(lagen.size(), [&](std::size_t i) { s[i] = stelleVon(sa, mensur, lagen[i], nb, verlust, rate); });
     return s;
 }
 }  // namespace
@@ -1748,8 +1756,8 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
         for (double q : {0.125, 0.25, 0.375, 0.625, 0.75, 0.875}) l8.push_back(k + q);
     for (int k = 0; k < nb; ++k)
         for (int q = 1; q < 16; q += 2) l16.push_back(k + q / 16.0);
-    const std::vector<Stelle> bund = stellenVon(saite, mensur, nb, lb, nullptr);
-    const std::vector<Stelle> halb = stellenVon(saite, mensur, nb, lh, nullptr);
+    const std::vector<Stelle> bund = stellenVon(saite, mensur, nb, lb, nullptr, optionen.rate);
+    const std::vector<Stelle> halb = stellenVon(saite, mensur, nb, lh, nullptr, optionen.rate);
     for (const Stelle& s : bund)
         if (!s.gut) return std::nullopt;
     for (const Stelle& s : halb)
@@ -1758,7 +1766,7 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
     st.insert(st.end(), bund.begin(), bund.end());
     st.insert(st.end(), halb.begin(), halb.end());
     std::sort(st.begin(), st.end(), [](const Stelle& a, const Stelle& b) { return a.lage < b.lage; });
-    const std::vector<Stelle> achtel = stellenVon(saite, mensur, nb, l8, &st);
+    const std::vector<Stelle> achtel = stellenVon(saite, mensur, nb, l8, &st, optionen.rate);
     int napMax = 0;
     for (const Stelle& s : bund) napMax = std::max(napMax, abelSmithZahl(s));
     const int M = std::max(8, napMax + 2);
@@ -1777,7 +1785,7 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
     for (const auto& [fak, reg] : std::vector<std::pair<double, double>>{{1.02, 0.05}, {1.02, 0.1}, {1.3, 0.05}, {1.3, 0.1}})
     {
         Vek r0, th0;
-        startVon(bund[0].rest, std::min(bund[0].fz.back() * fak, 19500.0), M, r0, th0);
+        startVon(bund[0].rest, std::min(bund[0].fz.back() * fak, 19500.0), optionen.rate, M, r0, th0);
         Reihe reihe;
         try
         {
@@ -1795,6 +1803,7 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
     }
     if (!best) return std::nullopt;
     TafelSaite t;
+    t.rate = optionen.rate;
     t.buende = nb;
     t.mensur = mensur;
     t.grad = P;
@@ -1809,7 +1818,7 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
     t.buendeBewertung = best->b;
     t.halbBewertung = best->h;
     t.achtelBewertung = best->a;
-    const std::vector<Stelle> fremd = stellenVon(saite, mensur, nb, l16, &st);
+    const std::vector<Stelle> fremd = stellenVon(saite, mensur, nb, l16, &st, optionen.rate);
     t.fremdBewertung = zeile(fremd, best->reihe, 5);
     t.aufwand = aufwand;
     t.aufwand.sekundenGesamt = sekundenSeit(t0);
@@ -1819,6 +1828,7 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
 std::optional<Umlauffilter> filterAn(const TafelSaite& tafel, const Saitenwerte& saite, double lage, Bewertung* bewertung)
 {
     Umlauffilter f;
+    f.rate = tafel.rate;
     f.kette = tafel.ketteAn(lage);
     tafel.verlustAn(lage, f.b, f.a);
     const Bewertung b = bewerte(saite, tafel.mensur * std::exp2(-lage / 12.0), f);

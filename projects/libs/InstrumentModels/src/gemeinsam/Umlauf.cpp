@@ -49,7 +49,7 @@ namespace
 std::vector<double> gefaltetesCepstrum(const Saitenwerte& s)
 {
     const std::size_t N = kVerlustFein;
-    const double df = kRate / static_cast<double>(N);
+    const double df = kVerlustRate / static_cast<double>(N);
     std::vector<std::complex<double>> spektrum(N / 2 + 1);
     for (std::size_t j = 0; j < spektrum.size(); ++j)
         spektrum[j] = wellenzahlOhneDispersion(s, 2.0 * kPi * std::max(static_cast<double>(j) * df, 1.0)).imag();
@@ -64,7 +64,7 @@ std::vector<double> gefaltetesCepstrum(const Saitenwerte& s)
 KausalerVerlust rechneKausal(const Saitenwerte& s)
 {
     const std::size_t N = kVerlustFein;
-    const double df = kRate / static_cast<double>(N);
+    const double df = kVerlustRate / static_cast<double>(N);
     std::vector<std::complex<double>> spektrum(N / 2 + 1);
     kern::fft().vorwaerts(gefaltetesCepstrum(s), spektrum);
     KausalerVerlust v;
@@ -79,9 +79,9 @@ KausalerVerlust rechneKausal(const Saitenwerte& s)
 KausalerVerlustAufGerade rechneAufGerade(const Saitenwerte& s, double s0)
 {
     const std::size_t N = kVerlustFein;
-    const double df = kRate / static_cast<double>(N);
+    const double df = kVerlustRate / static_cast<double>(N);
     std::vector<double> c = gefaltetesCepstrum(s);
-    for (std::size_t q = 0; q < N; ++q) c[q] *= std::exp(-s0 * static_cast<double>(q) / kRate);
+    for (std::size_t q = 0; q < N; ++q) c[q] *= std::exp(-s0 * static_cast<double>(q) / kVerlustRate);
     std::vector<std::complex<double>> G(N / 2 + 1);
     kern::fft().vorwaerts(c, G);
     KausalerVerlustAufGerade v;
@@ -406,13 +406,13 @@ bool stimmeAmGrundton(Umlauffilter& filter, const Saitenwerte& saite, double lae
     }
     // der Verzug des Verlusts, abgewickelt vom Anfang des Rasters bis k
     std::vector<std::complex<double>> hl(k + 1);
-    for (std::size_t i = 0; i <= k; ++i) hl[i] = antwort(filter.b, filter.a, omegaVon(rasterHz(i)));
+    for (std::size_t i = 0; i <= k; ++i) hl[i] = antwort(filter.b, filter.a, omegaVon(rasterHz(i), filter.rate));
     const std::vector<double> vv = verzugVon(hl);
     const auto rest = [&](std::size_t i) { return umlaufDerSaite(saite, laenge, rasterHz(i)).verzug - vv[i]; };
-    const auto kette = [&](std::size_t i) { return verzugKette(filter.kette, omegaVon(rasterHz(i))); };
+    const auto kette = [&](std::size_t i) { return verzugKette(filter.kette, omegaVon(rasterHz(i), filter.rate)); };
     const double r = j == k ? rest(j) : rest(j) + u * (rest(k) - rest(j));
     const double kv = j == k ? kette(j) : kette(j) + u * (kette(k) - kette(j));
-    return stimmeGlied(filter, omegaVon(f1), r - kv);
+    return stimmeGlied(filter, omegaVon(f1, filter.rate), r - kv);
 }
 
 double sigmoid(double x) { return 1.0 / (1.0 + std::exp(-std::clamp(x, -kLogitGrenze, kLogitGrenze))); }
@@ -461,6 +461,7 @@ std::optional<Umlauffilter> filterAn(const Saitentafel& tafel, const Saitenwerte
 {
     if (tafel.verlust.empty() || tafel.buende <= 0) return std::nullopt;
     Umlauffilter f;
+    f.rate = tafel.rate;
     f.kette = tafel.ketteAn(lage);
     tafel.verlustAn(lage, f.b, f.a);
     if (!stimmeAmGrundton(f, saite, tafel.mensur * std::exp2(-lage / 12.0))) return std::nullopt;

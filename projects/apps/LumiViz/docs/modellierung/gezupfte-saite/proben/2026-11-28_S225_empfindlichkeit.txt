@@ -1,0 +1,36 @@
+cembalo_84: der Bezug bei Verstimmung (gegen 0 Cent)
+    am Hoerort, Lautheit LU              -3.0: +0.460  -2.0: -0.954  -1.0: -0.775  -0.5: -0.176  +0.0: +0.000  +0.5: -0.467  +1.0: -0.831  +2.0: -0.716  +3.0: +0.237
+    am Hoerort, 1-2 s gegen 0-0,4 s dB   -3.0: +4.949  -2.0: +4.392  -1.0: +2.348  -0.5: +1.006  +0.0: +0.000  +0.5: -0.511  +1.0: -0.949  +2.0: -0.406  +3.0: +1.698
+    geglaettet, Lautheit LU              -3.0: +0.027  -2.0: +0.030  -1.0: +0.019  -0.5: +0.010  +0.0: +0.000  +0.5: -0.011  +1.0: -0.024  +2.0: -0.053  +3.0: -0.094
+    geglaettet, 1-2 s gegen 0-0,4 s dB   -3.0: +1.053  -2.0: +0.556  -1.0: +0.216  -0.5: +0.102  +0.0: +0.000  +0.5: -0.077  +1.0: -0.179  +2.0: -0.365  +3.0: -0.619
+    2000-4000 Hz: 177 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 11.3 Hz
+    4000-8000 Hz: 488 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 8.2 Hz
+    8000-12000 Hz: 711 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 5.6 Hz
+    12000-20000 Hz: 1978 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 4.0 Hz
+cembalo_60: der Bezug bei Verstimmung (gegen 0 Cent)
+    am Hoerort, Lautheit LU              -3.0: -0.755  -2.0: -0.312  -1.0: -0.074  -0.5: -0.019  +0.0: +0.000  +0.5: +0.178  +1.0: +0.258  +2.0: +0.442  +3.0: +0.965
+    am Hoerort, 1-2 s gegen 0-0,4 s dB   -3.0: +0.316  -2.0: +0.121  -1.0: +0.030  -0.5: +0.010  +0.0: +0.000  +0.5: -0.104  +1.0: -0.159  +2.0: -0.296  +3.0: -0.665
+    geglaettet, Lautheit LU              -3.0: -0.091  -2.0: -0.060  -1.0: -0.029  -0.5: -0.016  +0.0: +0.000  +0.5: +0.013  +1.0: +0.026  +2.0: +0.056  +3.0: +0.076
+    geglaettet, 1-2 s gegen 0-0,4 s dB   -3.0: -0.072  -2.0: -0.041  -1.0: -0.008  -0.5: -0.008  +0.0: +0.000  +0.5: +0.007  +1.0: +0.005  +2.0: +0.020  +3.0: +0.008
+    2000-4000 Hz: 177 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 11.3 Hz
+    4000-8000 Hz: 488 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 8.2 Hz
+    8000-12000 Hz: 711 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 5.6 Hz
+    12000-20000 Hz: 1978 Moden, Breite (eta f) im Mittel 9.4 Hz, Abstand 4.0 Hz
+harfe_91: der Bezug bei Verstimmung (gegen 0 Cent)
+    am Hoerort, Lautheit LU              -3.0: -0.220  -2.0: -0.144  -1.0: -0.071  -0.5: -0.035  +0.0: +0.000  +0.5: +0.035  +1.0: +0.069  +2.0: +0.137  +3.0: +0.203
+    am Hoerort, 1-2 s gegen 0-0,4 s dB   -3.0: +0.207  -2.0: +0.142  -1.0: +0.071  -0.5: +0.036  +0.0: +0.000  +0.5: -0.036  +1.0: -0.074  +2.0: -0.155  +3.0: -0.243
+    geglaettet, Lautheit LU              -3.0: -0.002  -2.0: -0.001  -1.0: -0.000  -0.5: -0.000  +0.0: +0.000  +0.5: -0.000  +1.0: -0.000  +2.0: -0.000  +3.0: -0.001
+    geglaettet, 1-2 s gegen 0-0,4 s dB   -3.0: +0.328  -2.0: +0.333  -1.0: +0.129  -0.5: +0.252  +0.0: +0.000  +0.5: +0.265  +1.0: -0.135  +2.0: -0.043  +3.0: +0.100
+    2000-4000 Hz: 72 Moden, Breite (eta f) im Mittel 347.0 Hz, Abstand 27.8 Hz
+    4000-8000 Hz: 201 Moden, Breite (eta f) im Mittel 1566.6 Hz, Abstand 19.9 Hz
+    8000-12000 Hz: 313 Moden, Breite (eta f) im Mittel 4283.8 Hz, Abstand 12.8 Hz
+    12000-20000 Hz: 956 Moden, Breite (eta f) im Mittel 11173.4 Hz, Abstand 8.4 Hz
+gitarre_83: der Bezug bei Verstimmung (gegen 0 Cent)
+    am Hoerort, Lautheit LU              -3.0: +0.220  -2.0: +0.148  -1.0: +0.074  -0.5: +0.037  +0.0: +0.000  +0.5: -0.037  +1.0: -0.073  +2.0: -0.146  +3.0: -0.217
+    am Hoerort, 1-2 s gegen 0-0,4 s dB   -3.0: -1.469  -2.0: -0.962  -1.0: -0.472  -0.5: -0.232  +0.0: +0.000  +0.5: +0.225  +1.0: +0.451  +2.0: +0.877  +3.0: +1.280
+    geglaettet, Lautheit LU              -3.0: -0.202  -2.0: -0.132  -1.0: -0.065  -0.5: -0.032  +0.0: +0.000  +0.5: +0.031  +1.0: +0.062  +2.0: +0.122  +3.0: +0.178
+    geglaettet, 1-2 s gegen 0-0,4 s dB   -3.0: -1.729  -2.0: -1.108  -1.0: -0.589  -0.5: -0.166  +0.0: +0.000  +0.5: +0.094  +1.0: +0.560  +2.0: +0.956  +3.0: +1.485
+    2000-4000 Hz: 108 Moden, Breite (eta f) im Mittel 54.1 Hz, Abstand 18.5 Hz
+    4000-8000 Hz: 175 Moden, Breite (eta f) im Mittel 43.6 Hz, Abstand 22.9 Hz
+    8000-12000 Hz: 167 Moden, Breite (eta f) im Mittel 39.9 Hz, Abstand 24.0 Hz
+    12000-20000 Hz: 354 Moden, Breite (eta f) im Mittel 50.2 Hz, Abstand 22.6 Hz

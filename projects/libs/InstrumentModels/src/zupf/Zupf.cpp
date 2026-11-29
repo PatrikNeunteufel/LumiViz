@@ -58,7 +58,7 @@ void setzeSaitenJeTaste(ZupfSpiel& s, const std::function<std::optional<Tastensa
 ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long halten, double rate)
 {
     ZupfNote n;
-    if (rate != kSchleifenRate)
+    if (rate != kKernRate)
     {
         n.fehler = "the plucked string computes at 48 kHz only";
         return n;
@@ -76,6 +76,11 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
         if (e == s.umlauf.end())
         {
             n.fehler = "the loop filter table has no entry for this key";
+            return n;
+        }
+        if (e->rate() != kSchleifenRate)
+        {
+            n.fehler = "the loop filter table was designed for another rate";
             return n;
         }
         umlauf::Umlauffilter f = e->filter;
@@ -115,6 +120,12 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
             if (e == s.umlauf.end())
             {
                 n.fehler = "the loop filter table has no entry for this string";
+                n.saiten.clear();
+                return n;
+            }
+            if (e->rate() != kSchleifenRate)
+            {
+                n.fehler = "the loop filter table was designed for another rate";
                 n.saiten.clear();
                 return n;
             }

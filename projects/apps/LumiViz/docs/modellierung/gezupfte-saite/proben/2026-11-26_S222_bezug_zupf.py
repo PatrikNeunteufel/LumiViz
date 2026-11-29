@@ -42,7 +42,8 @@ Je Fall stehen in der Datei: die Eingaben (zum Pruefen der Vorgaben des Kerns), 
 1-12 der Stegkraft Frequenz und Pegel frueh (0,05-0,45 s) / spaet (1-2 s) wie der Kandidat (`teiltoene`), der Pegel der
 Stegkraft in 0-0,1 / 0-1 / 1-3 s (dB re 1 N, Effektivwert), derselbe Pegel im Band 20 Hz - 20 kHz (S224, PK1 a: ueber das
 ganze Band traegt ihn die statische Last unter 20 Hz — an der Gitarre 1-3 s 21-40 dB ueber dem Band; `kraftband`), die Lautheit am Hoerort (Momentary-Maximum,
-BS.1770) und der Pegel 1-2 s gegen 0-0,4 s. Zahlen mit 17 Stellen.
+BS.1770) und der Pegel 1-2 s gegen 0-0,4 s, dieselben zwei mit geglaetteter Abstrahlung (S225, GH1 a: `hoerortglatt`,
+`glatte_abstrahlung`). Zahlen mit 17 Stellen.
 """
 import importlib.util
 import json
@@ -387,6 +388,20 @@ def band_db(x, von, bis, unten=20.0, oben=20000.0):
     return 10 * np.log10(np.mean(y ** 2) / np.mean(w ** 2) + 1e-300)
 
 
+# S225 (GH1 a): am genauen Hoerort haengt der Druck an der Lage der Teiltoene zwischen schmalen Moden — der Bezug selbst
+# aendert am Cembalo 84 seine Lautheit um bis 0,95 LU, wenn die Saite um 2 Cent verstimmt wird (S225_empfindlichkeit)
+GLATT_OKTAVEN = 1 / 3
+
+
+def glatte_abstrahlung(Hz, w):
+    """|H| je Hoerort als Leistungsmittel ueber die Werte des Rasters von f 2^(-1/6) bis f 2^(1/6), reell (nullphasig)."""
+    hz = np.abs(w.real) / 2 / np.pi
+    i0 = np.searchsorted(hz, hz * 2 ** (-GLATT_OKTAVEN / 2), "left")
+    i1 = np.maximum(np.searchsorted(hz, hz * 2 ** (GLATT_OKTAVEN / 2), "right"), i0 + 1)
+    c = np.vstack([np.zeros((1, Hz.shape[1])), np.cumsum(np.abs(Hz) ** 2, axis=0)])
+    return np.sqrt(np.maximum(c[i1] - c[i0], 0.0) / (i1 - i0)[:, None])
+
+
 def rechne(name, instrument, taste, stufe, kp, roh, w, aus):
     saiten, laengen, stegtaste, xp, d, winkel, breite, tempo, neigung = eingaben(instrument, taste, stufe)
     punkt = kp["tasten"].index(stegtaste)
@@ -406,6 +421,7 @@ def rechne(name, instrument, taste, stufe, kp, roh, w, aus):
     _, Hz, _ = ps.koerper_kurven2(kp, punkt, w, tan)                # Abstrahlung: alle Moden, nur die Senkrechte
     kraft = ps.zeit(Fz[:, None])[:, 0]
     p = ps.zeit(Fz[:, None] * Hz)
+    pg = ps.zeit(Fz[:, None] * glatte_abstrahlung(Hz, w))
     f0 = 440.0 * 2 ** ((taste - 69) / 12)
     tt = kd.teiltoene(kraft, f0)
     v, e = ps.VORLAUF, ps.VORLAUF + 0.4
@@ -428,6 +444,7 @@ def rechne(name, instrument, taste, stufe, kp, roh, w, aus):
     aus.append(f"kraftband {zahl(band_db(kraft, v, v + 0.1))} {zahl(band_db(kraft, v, v + 1.0))} {zahl(band_db(kraft, 1.0, 3.0))}")
     aus.append("kraftoben " + " ".join(zahl(band_db(kraft, v, v + 0.4, lo, hi)) for lo, hi in OBEN))
     aus.append(f"hoerort {zahl(ps.momentary_max(p))} {zahl(ps.rms_db(p, 1, 2) - ps.rms_db(p, v, e))}")
+    aus.append(f"hoerortglatt {zahl(ps.momentary_max(pg))} {zahl(ps.rms_db(pg, 1, 2) - ps.rms_db(pg, v, e))}")
     print(f"{name}: {S} Saite(n), Stegpunkt {stegtaste}, x_p {xp:.4f} m, F0 {saiten[0]['T'] * d * laengen[0] / (xp * (laengen[0] - xp)):.4f} N, "
           f"{len(tt)} Teiltoene, Grundton {tt[0][0]:.3f} Hz, Hoerort {ps.momentary_max(p):.2f} LUFS", flush=True)
 
@@ -522,7 +539,8 @@ def main():
            "# kraft <dB re 1 N: 0-0,1 s> <0-1 s> <1-3 s>   (ab dem Vorlauf)",
            "# kraftband <dieselben im Band 20 Hz - 20 kHz: je Fenster das Stueck ohne Mittelwert mit Hann-Fenster, FFT, ausserhalb null>",
            "# kraftoben <0,02-0,42 s wie kraftband in den Baendern 4-8 / 8-12 / 12-20 kHz>",
-           "# hoerort <Momentary-Maximum LUFS> <Pegel 1-2 s gegen 0-0,4 s dB>"]
+           "# hoerort <Momentary-Maximum LUFS> <Pegel 1-2 s gegen 0-0,4 s dB>",
+           "# hoerortglatt <dieselben mit |H|^2 am Hoerort als Leistungsmittel ueber 1/3 Oktave, nullphasig>"]
     geladen = {}
     for name, instrument, taste, stufe in faelle():
         if instrument not in geladen:

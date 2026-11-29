@@ -31,7 +31,9 @@
  *   `LUMIVIZ_34K7D4_TEILTOENE=1` meldet je Fall die Teiltoene und die Baender 1–3 s. Rund 3 s.
  * - 34k-7d-4 (d): Hoerort und Lautheit an allen 17 Faellen — die Note durch den Kern mit dem Koerper im Auftrag
  *   (`ZupfKern::rechneAmSteg`), gefaltet mit der Antwort des Bodens (`loop::bodenAntwort`) an allen Hoerorten des
- *   Koerpers, das Momentary-Maximum und der Pegel 1–2 s gegen 0–0,4 s gemessen wie der Bezug (Zeile `hoerort`).
+ *   Koerpers, das Momentary-Maximum und der Pegel 1–2 s gegen 0–0,4 s. GH1 a (S225): gegen den Bezug geprueft mit
+ *   geglaetteter Abstrahlung (|H|² ueber 1/3 Oktave, Zeile `hoerortglatt`); der Weg des Programms am genauen Hoerort gegen
+ *   die genaue Rechnung an derselben Kraft; der Wert am genauen Hoerort gegen den Bezug (Zeile `hoerort`) nur als Meldung.
  * - VL1 a (S224): der Vorlauf der Note — die Quelle mit 2 ms (`kVorlauf`) gegen 20 ms Vorlauf je Instrument tief, mitte,
  *   hoch bei Stufe 0 und −40, vor dem Einsatz ≤ −80 dB (seit VL2 a, VL5 a, VL7 a kausal: gemessen ≤ −101,7 dB);
  *   `LUMIVIZ_VL1_MESSUNG=1` misst dazu die Vorlaeufer gegen 0,3 s und die Kraft einer Note von 6,5 s je 100 ms.
@@ -71,6 +73,7 @@
 #include <numbers>
 #include <cstdio>
 #include <cstdlib>
+#include <thread>
 #include <tuple>
 #include <filesystem>
 #include <fstream>
@@ -111,6 +114,9 @@ struct Fall
     /// `hoerort`: Momentary-Maximum (LUFS, alle Hoerorte des Koerpers) und Pegel 1–2 s gegen 0–0,4 s ab dem Vorlauf (dB)
     std::array<double, 2> hoerort{};
     bool hatHoerort = false;
+    /// dieselben mit geglaetteter Abstrahlung (S225, GH1 a)
+    std::array<double, 2> hoerortGlatt{};
+    bool hatHoerortGlatt = false;
 };
 
 std::vector<Fall> liesBezug()
@@ -186,6 +192,12 @@ std::vector<Fall> liesBezug()
             REQUIRE(!faelle.empty());
             z >> faelle.back().hoerort[0] >> faelle.back().hoerort[1];
             faelle.back().hatHoerort = !z.fail();
+        }
+        else if (art == "hoerortglatt")
+        {
+            REQUIRE(!faelle.empty());
+            z >> faelle.back().hoerortGlatt[0] >> faelle.back().hoerortGlatt[1];
+            faelle.back().hatHoerortGlatt = !z.fail();
         }
     }
     return faelle;
@@ -316,10 +328,6 @@ const std::vector<Instrument>& instrumente()
     return v;
 }
 
-/// UL2 a, bekannte Ausnahme (Herleitung §9): Laute Chor 8.1 (G4), bis 12,2 Cent an Teiltoenen ueber 16 kHz (nach VL7 a
-/// S224 bis 12,3 Cent an fremden Stellen, 9,8 Cent an halben Buenden).
-bool bekannteAusnahme(const std::string& instrument, int chor, int saite) { return instrument == "lute" && chor == 7 && saite == 0; }
-
 }  // namespace
 
 TEST_CASE("InstrumentModels 34k-7d-3 Tafel des Umlauf-Filters als Liste: hin und zurueck, gerichtet, durch coreParams")
@@ -448,10 +456,26 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
         alle.insert(QStringLiteral("written by"),
                     QStringLiteral("test_InstrumentModelsZupfBezug.cpp, LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN (34k-7d-3) - do not edit by hand"));
         alle.insert(QStringLiteral("instruments"), inst);
-        QSaveFile f(pfad);  // erst ganz geschrieben, dann ersetzt: ein Absturz laesst die alte Datei stehen
-        REQUIRE(f.open(QIODevice::WriteOnly));
-        f.write(QJsonDocument(alle).toJson(QJsonDocument::Indented));
-        REQUIRE(f.commit());
+        // erst ganz geschrieben, dann ersetzt: ein Absturz laesst die alte Datei stehen. S225: das Ersetzen schlug nach 42 min
+        // einmal fehl (ein anderer Prozess hielt die Datei kurz offen) — bis zu 20 Versuche im Abstand von 0,5 s
+        const QByteArray text = QJsonDocument(alle).toJson(QJsonDocument::Indented);
+        bool geschrieben = false;
+        QString fehler;
+        for (int versuch = 0; versuch < 20 && !geschrieben; ++versuch)
+        {
+            if (versuch > 0) std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            QSaveFile f(pfad);
+            if (!f.open(QIODevice::WriteOnly))
+            {
+                fehler = f.errorString();
+                continue;
+            }
+            f.write(text);
+            geschrieben = f.commit();
+            if (!geschrieben) fehler = f.errorString();
+        }
+        if (!fehler.isEmpty()) std::fprintf(stderr, "werte/zupf_umlauf.json: %s%s\n", fehler.toStdString().c_str(), geschrieben ? " (dann geschrieben)" : "");
+        REQUIRE(geschrieben);
     };
     for (const Stueck& s : stuecke)
         for (int k = s.von; k <= s.bis; ++k)
@@ -533,10 +557,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel aus werte/zupf_umlauf.json: jede Stel
                     REQUIRE(f);
                     mu::Umlauffilter g = *f;
                     const mu::Bewertung b = mu::bewerte(werte, satz.mensur * std::exp2(-lage / 12.0), g);
-                    if (bekannteAusnahme(i.name, u.chor, u.saite))
-                        CHECK(b.auswertbar);
-                    else
-                        CHECK(b.haelt());
+                    CHECK(b.haelt());  // seit SU1 a (96 kHz) ohne Ausnahme; bei 48 kHz verfehlte Laute Chor 8.1 (G4) bis 12,3 Cent
                     ++stellen;
                 }
             }
@@ -552,7 +573,8 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel aus werte/zupf_umlauf.json: jede Stel
 
 namespace
 {
-constexpr double kFs = lumi::kern::zupf::kSchleifenRate;
+constexpr double kFs = lumi::kern::zupf::kKernRate;      // der Takt des Kerns und des Bezugs
+constexpr double kTakt = lumi::kern::zupf::kSchleifenRate;  // der Takt der Schleife (SU1 a): Quelle und Umlauf-Filter
 constexpr double kVorlauf = 0.02;                         // der Bezug beginnt den Ton bei 0,02 s (Pruefstand VORLAUF)
 constexpr std::size_t kFrames = 180000;                   // 3,75 s wie `zeit` des Pruefstands (4 s ohne das letzte Viertel)
 /// PK1 a: Pegel der Stegkraft im Band 20 Hz – 20 kHz gegen den Bezug, 0–0,1 / 0–1 / 1–3 s (je Fenster ohne Mittelwert mit
@@ -561,8 +583,10 @@ constexpr std::array<double, 3> kBandGrenzeDb = {0.1, 0.1, 0.5};
 /// ZT1 a (S225): die Baender der Zeile `kraftoben` (Hz) und ihre Grenze gegen den Bezug, frueh 0,02–0,42 s; geprueft, wo
 /// das Band im Bezug hoechstens kObenAbstandDb unter dem Band 20 Hz – 20 kHz (0–1 s) liegt.
 constexpr std::array<std::array<double, 2>, 3> kObenBaender = {{{4000.0, 8000.0}, {8000.0, 12000.0}, {12000.0, 20000.0}}};
-constexpr double kObenGrenzeDb = 0.6;
+constexpr double kObenGrenzeDb = 0.3;  // S225 bei 96 kHz (SU1 a): gemessen ≤ 0,20 dB (Cembalo 84), mit ZT1 a bei 48 kHz galt 0,6
 constexpr double kObenAbstandDb = 60.0;
+/// GH1 a (S225): der Weg des Programms (Faltung mit `bodenAntwort`) gegen die genaue Rechnung an derselben Kraft.
+constexpr double kWegGrenzeLu = 0.005;
 
 std::filesystem::path repoWurzel()
 {
@@ -992,7 +1016,11 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
     // `loop::bodenAntwort`: alle Moden samt gezogenem statistischem Teil, bis −60 dB, mit Vorlauf VB1 a). Die Note beginnt 18 ms nach dem
     // Anfang, so setzt der Ton mit `kz::kVorlauf` (2 ms) bei 20 ms ein wie im Bezug. Gemessen wie der Bezug
     // (`momentaryMaxWieBezug`) an allen Hoerorten des Koerpers — das Programm hoert davon links und rechts (SB1 a).
-    // `LUMIVIZ_34K7D4_HOERORT=1` rechnet dazu den Druck genau auf ω − i s₀ wie der Bezug (die Gegenprobe des Kerns).
+    // GH1 a (S225): der Druck dazu genau auf ω − i s₀ wie der Bezug, einmal mit der Abstrahlung des Hoerorts (dagegen der Weg des
+    // Programms: dieselbe Kraft, also prueft es nur die Antwort des Bodens und die Faltung) und einmal mit der ueber 1/3 Oktave
+    // geglaetteten (dagegen der Bezug: prueft die Kraft). Am genauen Hoerort haengt die Lautheit an Bruchteilen eines Cents — der
+    // Bezug selbst aendert sie am Cembalo 84 um bis 0,95 LU, wenn die Saite um 2 Cent verstimmt wird
+    // (`proben/2026-11-28_S225_empfindlichkeit.txt`). `LUMIVIZ_34K7D4_HOERORT=1` meldet dazu das Umlauf-Filter je Band.
     QFile datei(QString::fromStdString(umlaufDatei().string()));
     REQUIRE(datei.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -1013,6 +1041,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
     {
         CAPTURE(f.name);
         REQUIRE(f.hatHoerort);
+        REQUIRE(f.hatHoerortGlatt);
         const std::string name = koerperName(f.instrument);
         if (!teile.count(name))
         {
@@ -1062,39 +1091,56 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
             REQUIRE(aus.good());
             aus.write(reinterpret_cast<const char*>(kraft.data()), static_cast<std::streamsize>(kraft.size() * sizeof(double)));
         }
-        if (std::getenv("LUMIVIZ_34K7D4_HOERORT") != nullptr)
+        // der Druck genau im Spektrum auf der Geraden ω − i s₀ (4 s, s₀ = 2 1/s), ohne Raster und ohne Kuerzen der Antwort
+        std::vector<std::vector<double>> genau, glatt;
         {
-            // Gegenprobe des Kerns: der Druck wie der Bezug — genau im Spektrum auf der Geraden ω − i s₀ (4 s, s₀ = 2 1/s),
-            // ohne Raster und ohne Kuerzen der Antwort; was hier bleibt, liegt an der Kraft
             const std::size_t N = static_cast<std::size_t>(4.0 * kFs);
             const double s0 = 2.0;
             std::vector<double> x(N, 0.0);
-            for (std::size_t i = 0; i < kraft.size(); ++i) x[i] = kraft[i] * std::exp(-s0 * static_cast<double>(i) / kFs);
+            for (std::size_t i = 0; i < kraft.size() && i < N; ++i) x[i] = kraft[i] * std::exp(-s0 * static_cast<double>(i) / kFs);
             std::vector<std::complex<double>> X(N / 2 + 1);
             lumi::kern::fft().vorwaerts(x, X);
-            std::vector<std::vector<double>> genau;
-            for (std::size_t h = 0; h < t.koerper.hoerorte.size(); ++h)
-            {
-                std::vector<std::complex<double>> P(X.size());
-                for (std::size_t k = 0; k < X.size(); ++k)
-                {
-                    const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(k) * kFs / static_cast<double>(N), -s0);
-                    std::complex<double> H{0.0, 0.0};
-                    for (const lumi::koerper::ModeImKoerper& m : t.moden)
-                    {
-                        if (static_cast<std::size_t>(punkt) >= m.amStegpunkt.size() || h >= m.abstrahlung.size()) continue;
-                        const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
-                        H += m.senkrechtAm(static_cast<std::size_t>(punkt)) * m.abstrahlung[h] * (-w * w) /
-                             (wn * wn - w * w + std::complex<double>(0.0, 1.0) * m.verlustfaktor * wn * w);
-                    }
-                    P[k] = X[k] * H;
-                }
+            const auto zurueck = [&](std::vector<std::complex<double>>& P) {
                 std::vector<double> p(N);
                 lumi::kern::fft().rueckwaerts(P, p);
                 for (std::size_t i = 0; i < N; ++i) p[i] *= std::exp(s0 * static_cast<double>(i) / kFs);
                 p.resize(kFrames);
-                genau.push_back(std::move(p));
+                return p;
+            };
+            for (std::size_t h = 0; h < t.koerper.hoerorte.size(); ++h)
+            {
+                std::vector<std::complex<double>> H(X.size());
+                constexpr std::size_t kBlock = 2048;
+                lumi::kern::parallelJe((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
+                    for (std::size_t k = block * kBlock; k < std::min(X.size(), (block + 1) * kBlock); ++k)
+                    {
+                        const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(k) * kFs / static_cast<double>(N), -s0);
+                        for (const lumi::koerper::ModeImKoerper& m : t.moden)
+                        {
+                            if (static_cast<std::size_t>(punkt) >= m.amStegpunkt.size() || h >= m.abstrahlung.size()) continue;
+                            const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
+                            H[k] += m.senkrechtAm(static_cast<std::size_t>(punkt)) * m.abstrahlung[h] * (-w * w) /
+                                    (wn * wn - w * w + std::complex<double>(0.0, 1.0) * m.verlustfaktor * wn * w);
+                        }
+                    }
+                });
+                // GH1 a: |H| als Leistungsmittel ueber die Werte von f · 2^(−1/6) bis f · 2^(1/6), nullphasig (wie `glatte_abstrahlung`)
+                std::vector<double> summe(X.size() + 1, 0.0);
+                for (std::size_t k = 0; k < X.size(); ++k) summe[k + 1] = summe[k] + std::norm(H[k]);
+                std::vector<std::complex<double>> P(X.size()), G(X.size());
+                for (std::size_t k = 0; k < X.size(); ++k)
+                {
+                    const auto i0 = static_cast<std::size_t>(std::ceil(static_cast<double>(k) * std::exp2(-1.0 / 6.0)));
+                    const auto i1 = std::min(X.size(), static_cast<std::size_t>(std::floor(static_cast<double>(k) * std::exp2(1.0 / 6.0))) + 1);
+                    P[k] = X[k] * H[k];
+                    G[k] = X[k] * std::sqrt(std::max(0.0, summe[i1] - summe[i0]) / static_cast<double>(i1 - i0));
+                }
+                genau.push_back(zurueck(P));
+                glatt.push_back(zurueck(G));
             }
+        }
+        if (std::getenv("LUMIVIZ_34K7D4_HOERORT") != nullptr)
+        {
             {
                 // der Betrag des Umlauf-Filters der ersten Saite gegen den genauen Umlauf, je Band: dB je Umlauf und
                 // aufsummiert ueber 0,4 s (f₀ · 0,4 Umlaeufe) — positiv = das Filter verliert weniger
@@ -1105,29 +1151,38 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
                 std::ostringstream b;
                 for (const double hz : {500.0, 1000.0, 2000.0, 4000.0, 6000.0, 8000.0, 10000.0, 12000.0, 16000.0, 20000.0})
                 {
-                    const double filter = std::abs(sa.filter.antwort(2.0 * std::numbers::pi * hz / kFs));
+                    const double filter = std::abs(sa.filter.antwort(2.0 * std::numbers::pi * hz / kTakt));
                     const double soll = lumi::kern::umlauf::umlaufDerSaite(sa.werte, sa.laenge, hz).betrag;
                     const double db = 20.0 * std::log10(filter / soll);
                     b << " " << hz << ": " << db << " / " << db * f0 * 0.4;
                 }
                 MESSAGE("    Umlauf-Filter gegen genau (dB je Umlauf / in 0,4 s), f0 " << f0 << " Hz:" << b.str());
+                // je Saite der Verlust je Umlauf an den Teiltoenen 1-12: Filter gegen genau in Prozent (positiv = verliert mehr)
+                for (std::size_t s = 0; s < note.saiten.size(); ++s)
+                {
+                    const kz::SchleifenSaite& saite = note.saiten[s];
+                    const double grund = lumi::kern::umlauf::grundtonDerSaite(saite.werte, saite.laenge);
+                    std::ostringstream v;
+                    for (int n = 1; n <= 12; ++n)
+                    {
+                        const double hz = grund * n;
+                        const double filter = std::log(std::abs(saite.filter.antwort(2.0 * std::numbers::pi * hz / kTakt)));
+                        v << " " << n << ": " << 100.0 * (filter / std::log(lumi::kern::umlauf::umlaufDerSaite(saite.werte, saite.laenge, hz).betrag) - 1.0);
+                    }
+                    MESSAGE("    Saite " << s << ", " << grund << " Hz, Verlust je Umlauf gegen genau (%):" << v.str());
+                }
             }
-            MESSAGE("    genau auf w - i s0: Lautheit " << momentaryMaxWieBezug(genau) - f.hoerort[0] << " LU, Pegel 1-2 s gegen 0-0,4 s "
-                                                        << rmsDbKanaele(genau, 1.0, 2.0) - rmsDbKanaele(genau, kVorlauf, kVorlauf + 0.4) - f.hoerort[1]
-                                                        << " dB gegen den Bezug | Moden " << t.moden.size() << ", Antwort " << t.laengeS << " s");
         }
-        const double lufs = momentaryMaxWieBezug(druck);
-        const double abfall = rmsDbKanaele(druck, 1.0, 2.0) - rmsDbKanaele(druck, kVorlauf, kVorlauf + 0.4);
-        const double dLufs = lufs - f.hoerort[0], dAbfall = abfall - f.hoerort[1];
-        // Schwellen (Schnittfolge 7d-4): Gitarre ≤ 0,01 LU, Cembalo ≤ 0,14 LU; Laute, Oud, Harfe ≤ 0,05 LU (ZT1 a, S225). Gemessen
-        // S225 nach VB1 a und ZT1 a: Gitarre ≤ 0,005, Laute ≤ 0,034, Oud ≤ 0,006, Harfe ≤ 0,013, Cembalo ≤ 0,107 LU (Cembalo 84:
-        // der Steg im Takt „foh“ nimmt ueber 8 kHz 0,5–1,2 dB zu wenig ab); der Pegel 1–2 s gegen 0–0,4 s ≤ 0,22 dB
-        if (f.instrument == "gitarre") CHECK(std::abs(dLufs) <= 0.01);
-        if (f.instrument == "cembalo") CHECK(std::abs(dLufs) <= 0.14);
-        if (f.instrument == "laute" || f.instrument == "oud" || f.instrument == "harfe") CHECK(std::abs(dLufs) <= 0.05);
+        const auto abfallVon = [](const std::vector<std::vector<double>>& p) { return rmsDbKanaele(p, 1.0, 2.0) - rmsDbKanaele(p, kVorlauf, kVorlauf + 0.4); };
+        const double lufs = momentaryMaxWieBezug(druck), abfall = abfallVon(druck);
+        const double wegLufs = lufs - momentaryMaxWieBezug(genau), wegAbfall = abfall - abfallVon(genau);
+        const double dLufs = momentaryMaxWieBezug(glatt) - f.hoerortGlatt[0], dAbfall = abfallVon(glatt) - f.hoerortGlatt[1];
+        CHECK(std::abs(wegLufs) <= kWegGrenzeLu);
+        CHECK(std::abs(dLufs) <= (f.instrument == "gitarre" ? 0.01 : 0.05));
         CHECK(std::abs(dAbfall) <= 0.3);
-        MESSAGE(f.name << ": " << druck.size() << " Hoerort(e), Lautheit " << lufs << " LUFS, gegen den Bezug " << dLufs << " LU | Pegel 1-2 s gegen 0-0,4 s "
-                       << abfall << " dB, gegen den Bezug " << dAbfall << " dB");
+        MESSAGE(f.name << ": " << druck.size() << " Hoerort(e), geglaettet gegen den Bezug " << dLufs << " LU, 1-2 s gegen 0-0,4 s " << dAbfall
+                       << " dB | Weg des Programms gegen genau " << wegLufs << " LU, " << wegAbfall << " dB | am Hoerort " << lufs
+                       << " LUFS, gegen den Bezug " << lufs - f.hoerort[0] << " LU, " << abfall - f.hoerort[1] << " dB (nur Meldung)");
         ++gerechnet;
     }
     CHECK(gerechnet == 17);
@@ -1146,7 +1201,9 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
     QFile datei(QString::fromStdString(umlaufDatei().string()));
     REQUIRE(datei.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
-    const auto versatz = static_cast<std::size_t>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
+    // die Quelle im Takt der Schleife (SU1 a)
+    const auto versatz = static_cast<std::size_t>(std::llround((kVorlauf - kz::kVorlauf) * kTakt));
+    const std::size_t takte = kFrames * kz::kUeberabtastung;
     double schlimmstVor = -1e300, schlimmstDiff = -1e300;
     for (const kz::Vorlage& v : kz::vorlagen())
     {
@@ -1170,7 +1227,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
                     // wie weit die Quelle vor dem Loslassen reicht: gegen 0,3 s Vorlauf je Vorlauf V die Spitze und die Energie
                     // vor −V; dazu eine Note von 6 s (laenger als 2¹⁸ Werte): die Spitze in den letzten 50 ms vor 2¹⁸
                     const kz::SchleifenSaite& sa = note.saiten.front();
-                    const std::size_t lang = static_cast<std::size_t>(6.0 * kFs);
+                    const std::size_t lang = static_cast<std::size_t>(6.0 * kTakt);
                     const std::vector<double> ref = kz::quelleImTakt(sa.werte, sa.laenge, note.zupf, lang, 0.3);
                     double spitze = 0.0, energie = 0.0;
                     for (double x : ref)
@@ -1182,7 +1239,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
                     for (const double vor : {0.002, 0.02, 0.05, 0.1, 0.2})
                     {
                         double s = 0.0, e = 0.0;
-                        for (std::size_t t = 0; t < static_cast<std::size_t>((0.3 - vor) * kFs); ++t)
+                        for (std::size_t t = 0; t < static_cast<std::size_t>((0.3 - vor) * kTakt); ++t)
                         {
                             s = std::max(s, std::abs(ref[t]));
                             e += ref[t] * ref[t];
@@ -1190,12 +1247,12 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
                         b << " " << vor * 1000.0 << " ms: " << 20.0 * std::log10(s / spitze + 1e-300) << " / " << 10.0 * std::log10(e / energie + 1e-300);
                     }
                     const std::vector<double> g6 = kz::quelleImTakt(sa.werte, sa.laenge, note.zupf, lang, kz::kVorlauf);
-                    const std::size_t n = std::size_t{1} << 18;
+                    const std::size_t n = kz::kQuelleLaenge / 2;
                     double ende = 0.0, s6 = 0.0;
                     for (std::size_t t = 0; t < n; ++t) s6 = std::max(s6, std::abs(g6[t]));
-                    for (std::size_t t = n - static_cast<std::size_t>(0.05 * kFs); t < n; ++t) ende = std::max(ende, std::abs(g6[t]));
+                    for (std::size_t t = n - static_cast<std::size_t>(0.05 * kTakt); t < n; ++t) ende = std::max(ende, std::abs(g6[t]));
                     MESSAGE("VL1 " << v.name << " Taste " << taste << " Stufe " << stufe << ": verloren vor −V (Spitze / Energie dB)" << b.str()
-                                   << " | Note 6 s: letzte 50 ms vor 2^18 " << 20.0 * std::log10(ende / s6 + 1e-300) << " dB");
+                                   << " | Note 6 s: letzte 50 ms vor der halben FFT " << 20.0 * std::log10(ende / s6 + 1e-300) << " dB");
                     // die Kraft am Steg einer gehaltenen Note von 6,5 s: Pegel im Band je 100 ms von 4,8 bis 6,4 s
                     const lumi::kern::Steg steg = lumi::koerper::stegAus(ladeKoerperDatei(v.name));
                     const kz::ZupfNote lange = kz::zupfNote(s, taste, -1, stufe, static_cast<long long>(6.5 * kFs), kFs);
@@ -1214,13 +1271,13 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
                 }
                 for (const kz::SchleifenSaite& sa : note.saiten)
                 {
-                    const std::vector<double> g20 = kz::quelleImTakt(sa.werte, sa.laenge, note.zupf, kFrames, kVorlauf);
-                    const std::vector<double> g2 = kz::quelleImTakt(sa.werte, sa.laenge, note.zupf, kFrames, kz::kVorlauf);
+                    const std::vector<double> g20 = kz::quelleImTakt(sa.werte, sa.laenge, note.zupf, takte, kVorlauf);
+                    const std::vector<double> g2 = kz::quelleImTakt(sa.werte, sa.laenge, note.zupf, takte, kz::kVorlauf);
                     double spitze = 0.0, vor = 0.0, diff = 0.0;
                     for (double x : g20) spitze = std::max(spitze, std::abs(x));
                     REQUIRE(spitze > 0.0);
                     for (std::size_t t = 0; t < versatz; ++t) vor = std::max(vor, std::abs(g20[t]));
-                    for (std::size_t t = 0; t + versatz < kFrames; ++t) diff = std::max(diff, std::abs(g2[t] - g20[t + versatz]));
+                    for (std::size_t t = 0; t + versatz < takte; ++t) diff = std::max(diff, std::abs(g2[t] - g20[t + versatz]));
                     const double vorDb = 20.0 * std::log10(vor / spitze + 1e-300), diffDb = 20.0 * std::log10(diff / spitze + 1e-300);
                     CAPTURE(taste);
                     CAPTURE(stufe);

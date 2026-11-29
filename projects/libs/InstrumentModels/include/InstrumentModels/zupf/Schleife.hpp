@@ -5,7 +5,11 @@
  *        `docs/modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md`)
  *
  * Was der Bezug des Pruefstands (`proben/2026-11-26_S222_bezug_zupf.py`, `werte/zupf_pruefstand.txt`) geschlossen je
- * Frequenz rechnet, hier im Takt (48 kHz) wie der Kandidat S200 (`proben/2026-11-16_S200_zeitbereich_kandidat.py`):
+ * Frequenz rechnet, hier im Takt wie der Kandidat S200 (`proben/2026-11-16_S200_zeitbereich_kandidat.py`) — seit SU1 a
+ * (S225) bei 96 kHz (`kSchleifenRate`), die Kraft zurueck auf den Takt des Kerns (`kKernRate`, 48 kHz) als jeder zweite
+ * Wert: Quelle und Schleife tragen ueber 24 kHz nichts (die Bandgrenze der Quelle, VL5 a, darueber −120 dB; die Schleife
+ * ist linear). Bei 48 kHz nahm der Steg „foh“ ueber 8 kHz 0,5–1,2 dB zu wenig ab — Cembalo 84 +0,066 LU, hohe Teiltoene
+ * 11,5 % zu langsam (`proben/2026-11-28_S225_steg_zaehler.txt`):
  *
  * - **Quelle** (ZU1 a): die Welle, die der Zupf am Steg einspeist, je Saite genau aus der Frequenzantwort und mit einer FFT
  *   in den Takt gebracht (`quelleImTakt`, wie `quelle` des Bezugs): Kraftstufe F0 = T d L / (x_p (L − x_p)), Fingerbreite
@@ -52,16 +56,24 @@
 namespace lumi::kern::zupf
 {
 
-/// Der Takt der Schleife.
-inline constexpr double kSchleifenRate = 48000.0;
+/// Der Takt des Kerns nach aussen (Auftrag, Frames der Noten, Ausgang).
+inline constexpr double kKernRate = 48000.0;
+/// Der Takt der Schleife (SU1 a): Quelle, Umlauf, Steg und Daempfer.
+inline constexpr double kSchleifenRate = umlauf::kRate;
+/// So viele Takte der Schleife je Takt des Kerns.
+inline constexpr std::size_t kUeberabtastung = static_cast<std::size_t>(kSchleifenRate / kKernRate);
+static_assert(static_cast<double>(kUeberabtastung) * kKernRate == kSchleifenRate, "the loop rate is a multiple of the core rate");
 /// Die FFT der Quelle (VL3 a): immer so viele Werte (5,46 s), genutzt die erste Haelfte.
-inline constexpr std::size_t kQuelleLaenge = std::size_t{1} << 18;
+inline constexpr std::size_t kQuelleLaenge = (std::size_t{1} << 18) * kUeberabtastung;
 /// Die Gerade ω − i s₀ der Quelle, 1/s: s₀ · Dauer = 8 wie der Pruefstand (4 s · 2 1/s), VL3 a.
 inline constexpr double kQuelleS0 = 8.0 * kSchleifenRate / static_cast<double>(kQuelleLaenge);
-/// Das Raster der reellen Achse, auf dem das Quellfilter kausal wird (VL2 a, wie `NFEIN` des Bezugs).
-inline constexpr std::size_t kNeigungFein = std::size_t{1} << 21;
-/// Die Bandgrenze der Quelle (VL5 a): Betrag 1 bis hier, darueber mit einem halben Kosinus bis f_s / 2 auf den Boden.
+/// Das Raster der reellen Achse, auf dem das Quellfilter kausal wird (VL2 a, wie `NFEIN` des Bezugs: 2²¹ bei 48 kHz,
+/// dieselbe Aufloesung in Hz).
+inline constexpr std::size_t kNeigungFein = (std::size_t{1} << 21) * kUeberabtastung;
+/// Die Bandgrenze der Quelle (VL5 a): Betrag 1 bis hier, darueber mit einem halben Kosinus bis kBandSperre auf den Boden
+/// (wie der Bezug bis f_s / 2 bei 48 kHz), darueber der Boden.
 inline constexpr double kBandDurchlass = 20000.0;
+inline constexpr double kBandSperre = kKernRate / 2.0;
 inline constexpr double kBandBodenDb = -120.0;
 /// Die Mitten der breiten Moden des Daempfers (GZ5-1 a), Hz, und ihr Verlustfaktor (Q 1,5).
 inline constexpr std::array<double, 7> kDaempferMitten = {6000.0, 7500.0, 9500.0, 12000.0, 15000.0, 19000.0, 23000.0};
@@ -85,8 +97,8 @@ struct SchleifenSaite
     umlauf::Saitenwerte werte;
     double laenge = 0.0;            ///< schwingende Laenge, m
     umlauf::Umlauffilter filter;    ///< mit gestimmtem Glied (N ≥ 1)
-    long long daempferAb = -1;      ///< ZN1 a: ab diesem Frame setzt der Daempfer an; −1 = keiner
-    long long daempferRampe = 0;    ///< so viele Frames bis zum vollen Leitwert (0 = sofort)
+    long long daempferAb = -1;      ///< ZN1 a: ab diesem Frame (Takt des Kerns) setzt der Daempfer an; −1 = keiner
+    long long daempferRampe = 0;    ///< so viele Frames (Takt des Kerns) bis zum vollen Leitwert (0 = sofort)
     double daempferLeitwert = 0.0;  ///< G = 1/R am Ende der Rampe, m/(N s)
 };
 
@@ -125,8 +137,8 @@ struct Welle
 /// Bandgrenze (kBandDurchlass, kBandBodenDb). Je p einmal gerechnet, geteilt.
 [[nodiscard]] std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb);
 
-/// Die Quelle g einer Saite am Steg im Takt (ohne Aufteilung auf die Polarisationen), `frames` Werte, der Ton ab
-/// `vorlauf` Sekunden (siehe Kopf); ab der halben FFT (kQuelleLaenge / 2) null.
+/// Die Quelle g einer Saite am Steg im Takt der Schleife (ohne Aufteilung auf die Polarisationen), `frames` Werte bei
+/// kSchleifenRate, der Ton ab `vorlauf` Sekunden (siehe Kopf); ab der halben FFT (kQuelleLaenge / 2) null.
 [[nodiscard]] std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf,
                                                std::size_t frames, double vorlauf);
 
@@ -137,11 +149,11 @@ struct Schleifenauftrag
     Zupfangabe zupf;
     const Steg* steg = nullptr;          ///< die Moden und die Dichte
     const Steg::Punkt* punkt = nullptr;  ///< der Stegpunkt der Saiten
-    std::size_t frames = 0;
+    std::size_t frames = 0;              ///< im Takt des Kerns (die Schleife rechnet kUeberabtastung-mal so viele)
     double vorlauf = 0.0;                ///< s
 };
 
-/// Die Stegkraft, je Frame.
+/// Die Stegkraft, je Frame im Takt des Kerns.
 struct Schleifenkraft
 {
     std::vector<double> senkrecht;  ///< Summe ueber die Saiten, senkrecht zur Decke (der Ausgang des Kerns)

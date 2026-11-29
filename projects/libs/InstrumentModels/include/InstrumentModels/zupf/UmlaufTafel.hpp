@@ -11,6 +11,10 @@
  * - **je Saite** (Gitarre, Laute, Oud; `chor` ≥ 0, `saite` im Chor): je Biquad die Legendre-Reihen von logit(r / 0,99) und
  *   logit(θ / π), der Verlust an den Buenden und auf halbem Weg (Lage und b, a). Thiran 5.
  *
+ * Jeder Eintrag traegt den Takt, fuer den er entworfen ist (`rate`, SU1 a: `Umlauffilter::rate` bzw. `Saitentafel::rate`;
+ * immer geschrieben, ohne das Feld 48 000 — so entstanden die Tafeln bis S225); der Kern nimmt nur Eintraege seines Takts
+ * (`kSchleifenRate`).
+ *
  * N und D des Glieds stehen nicht darin: der Kern stimmt sie zur Laufzeit am Grundton (`umlauf::stimmeAmGrundton`,
  * Bit fuer Bit wie der Entwurf). Buende und Mensur kommen aus dem Saitensatz, nicht aus der Tafel. Zahlenfolgen stehen als
  * Listen von Eintraegen mit dem Feld `value`.
@@ -37,9 +41,12 @@ struct UmlaufEintrag
     int taste = -1;  ///< je Taste: die Taste; sonst −1
     int chor = -1;   ///< je Saite: der Chor (Saite des Satzes, wie die App sie zaehlt); sonst −1
     int saite = 0;   ///< je Saite: die Saite im Chor (Laute: 1 die Oktavsaite)
-    /// je Taste: Kette, Verlust (b, a) und Ordnung des Glieds; N und D bleiben 0 / 4,5 (der Kern stimmt sie)
+    /// je Taste: Takt, Kette, Verlust (b, a) und Ordnung des Glieds; N und D bleiben 0 / 4,5 (der Kern stimmt sie)
     umlauf::Umlauffilter filter;
-    /// je Saite: Grad, Reihen und Verlust; Buende und Mensur bleiben 0 (der Kern setzt sie aus dem Saitensatz)
+    /// je Saite: Takt, Grad, Reihen und Verlust; Buende und Mensur bleiben 0 (der Kern setzt sie aus dem Saitensatz)
+
+    /// Der Takt des Eintrags (je Taste der des Filters, je Saite der der Tafel).
+    [[nodiscard]] double rate() const { return taste >= 0 ? filter.rate : tafel.rate; }
     umlauf::Saitentafel tafel;
 
     [[nodiscard]] bool operator==(const UmlaufEintrag&) const = default;

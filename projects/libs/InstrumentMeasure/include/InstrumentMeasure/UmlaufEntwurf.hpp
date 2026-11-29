@@ -54,8 +54,8 @@ using kern::umlauf::Umlauffilter;
 
 using kern::umlauf::Saitentafel;
 
-/// Der Takt und die Grenze des Polradius stehen seit 0.7.0 in `InstrumentModels/gemeinsam/Umlauf` (der Kern braucht sie).
-inline constexpr double kRate = kern::umlauf::kRate;
+/// Der Takt (die Vorgabe des Entwurfs) und die Grenze des Polradius stehen seit 0.7.0 in `InstrumentModels/gemeinsam/Umlauf`
+/// (der Kern braucht sie).
 /// UL1 a: zaehlend ist ein Teilton bis zu dieser Abklingrate am starren Steg, 1/s.
 inline constexpr double kGrenzeAbklingen = 100.0;
 /// UL3-1 a nachgeschaerft (a): angepasst wird bis zu diesem Vielfachen der Grenze.
@@ -90,6 +90,8 @@ enum class Rangverlust
 struct EntwurfOptionen
 {
     Rangverlust rangverlust = Rangverlust::KleinsteNorm;
+    /// der Takt des Entwurfs, Hz (SU1 a): die Vorgabe der Takt der Saitenschleife; die Proben S205 rechnen bei 48 kHz
+    double rate = kern::umlauf::kRate;
 };
 
 /// Rechenaufwand eines Entwurfs (RZ2 a): Zaehler und Zeiten der Anpassung, die Zeit der Stellen und Bewertungen ist der
@@ -111,7 +113,7 @@ struct Rechenaufwand
 };
 
 /// Misst ein Filter am Umlauf der Saite der Laenge `laenge` (wie die Vorlage `werte`: das Glied am Grundton nachgestimmt
-/// — `filter` wird dafuer gestimmt).
+/// — `filter` wird dafuer gestimmt), im Takt des Filters.
 [[nodiscard]] Bewertung bewerte(const Saitenwerte& saite, double laenge, Umlauffilter& filter);
 
 /// Die Tafel einer Taste (Harfe, Cembalo).

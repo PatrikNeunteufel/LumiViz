@@ -147,7 +147,7 @@ Welle welleBei(const umlauf::Saitenwerte& s, double laenge, cplx w)
 std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb)
 {
     // VL2 a, VL5 a: der Betrag 10^(p lb(max(f, 20 Hz) / 1 kHz) / 20) mal der Bandgrenze (1 bis kBandDurchlass, darueber mit
-    // einem halben Kosinus bis f_s / 2 auf kBandBodenDb) auf kNeigungFein Werten der reellen Achse, das reelle Cepstrum
+    // einem halben Kosinus bis kBandSperre auf kBandBodenDb, darueber der Boden) auf kNeigungFein Werten der reellen Achse, das reelle Cepstrum
     // gefaltet (kausal), h = IFFT(exp(FFT(gefaltet))) — wie `quellfilter` des Bezugs. Je p einmal gerechnet.
     static std::mutex sperre;
     static std::map<double, std::shared_ptr<const std::vector<double>>> merk;
@@ -161,7 +161,7 @@ std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb)
     {
         const double f = std::max(static_cast<double>(k) * kSchleifenRate / static_cast<double>(N), 20.0);
         const double fk = static_cast<double>(k) * kSchleifenRate / static_cast<double>(N);
-        const double x = std::clamp((fk - kBandDurchlass) / (0.5 * kSchleifenRate - kBandDurchlass), 0.0, 1.0);
+        const double x = std::clamp((fk - kBandDurchlass) / (kBandSperre - kBandDurchlass), 0.0, 1.0);
         const double db = neigungDb * std::log2(f / 1000.0) + kBandBodenDb * 0.5 * (1.0 - std::cos(kPi * x));
         spektrum[k] = db / 20.0 * std::numbers::ln10;  // ln |H|
     }
@@ -222,6 +222,9 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
     const std::size_t S = a.saiten.size(), P = 2 * S;
     for (const SchleifenSaite& s : a.saiten)
         if (s.filter.verzugGanz < 1) throw std::invalid_argument("plucked string loop: the loop filter needs an integer delay of at least 1");
+    // SU1 a: die Schleife im eigenen Takt, die Kraft je kUeberabtastung Takte ein Wert (ueber 24 kHz traegt sie nichts)
+    const std::size_t takte = a.frames * kUeberabtastung;
+    const long long ue = static_cast<long long>(kUeberabtastung);
 
     Schleifenkraft aus;
     aus.senkrecht.assign(a.frames, 0.0);
@@ -280,7 +283,7 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
     std::vector<std::size_t> stelle(P, 0);
     for (std::size_t i = 0; i < S; ++i)
     {
-        g[i] = quelleImTakt(a.saiten[i].werte, a.saiten[i].laenge, a.zupf, a.frames, a.vorlauf);
+        g[i] = quelleImTakt(a.saiten[i].werte, a.saiten[i].laenge, a.zupf, takte, a.vorlauf);
         for (int pol = 0; pol < 2; ++pol)
         {
             lauf.emplace_back(a.saiten[i].filter);
@@ -291,17 +294,17 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
     std::vector<cplx> z(moden.size(), 0.0);
     std::vector<double> v(P), rechts(P), u(P), F(P, 0.0);
     double fs = 0.0, fp = 0.0;  // Summe der Kraefte senkrecht / parallel aus dem letzten Takt
-    for (std::size_t t = 0; t < a.frames; ++t)
+    for (std::size_t t = 0; t < takte; ++t)
     {
         for (std::size_t p = 0; p < P; ++p)
         {
             const SchleifenSaite& sa = a.saiten[p / 2];
             const double quelle = g[p / 2][t] * (p % 2 == 0 ? cz : sz);
             double rueck = lauf[p].schritt(ring[p][stelle[p]]);
-            if (sa.daempferAb >= 0 && static_cast<long long>(t) >= sa.daempferAb)
+            if (sa.daempferAb >= 0 && static_cast<long long>(t) >= sa.daempferAb * ue)
             {
                 const double anteil = sa.daempferRampe > 0
-                                          ? std::min(1.0, static_cast<double>(static_cast<long long>(t) - sa.daempferAb) / static_cast<double>(sa.daempferRampe))
+                                          ? std::min(1.0, static_cast<double>(static_cast<long long>(t) - sa.daempferAb * ue) / static_cast<double>(sa.daempferRampe * ue))
                                           : 1.0;
                 const double zg = z0[p] * sa.daempferLeitwert * anteil;
                 rueck *= (1.0 - zg) / (1.0 + zg);
@@ -337,8 +340,11 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
             ring[p][stelle[p]] = u[p] - v[p];
             stelle[p] = (stelle[p] + 1) % ring[p].size();
         }
-        aus.senkrecht[t] = fs;
-        aus.parallel[t] = fp;
+        if (t % kUeberabtastung == 0)
+        {
+            aus.senkrecht[t / kUeberabtastung] = fs;
+            aus.parallel[t / kUeberabtastung] = fp;
+        }
     }
     return aus;
 }

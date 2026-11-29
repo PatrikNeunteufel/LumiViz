@@ -1,0 +1,15 @@
+cembalo_36: 16 Orte, Kern-Bezug Lautheit -0.0047 LU, Abfall -0.010 dB
+    Bezug -2 Cent: -0.232 LU, Abfall +0.038 dB
+    Bezug -1 Cent: -0.102 LU, Abfall +0.009 dB
+    Bezug +1 Cent: +0.102 LU, Abfall -0.010 dB
+    Bezug +2 Cent: +0.081 LU, Abfall +0.037 dB
+cembalo_60: 16 Orte, Kern-Bezug Lautheit +0.0063 LU, Abfall +0.025 dB
+    Bezug -2 Cent: +0.173 LU, Abfall -0.162 dB
+    Bezug -1 Cent: +0.041 LU, Abfall -0.041 dB
+    Bezug +1 Cent: +0.113 LU, Abfall -0.077 dB
+    Bezug +2 Cent: +0.302 LU, Abfall -0.250 dB
+cembalo_84: 16 Orte, Kern-Bezug Lautheit -0.1748 LU, Abfall -0.094 dB
+    Bezug -2 Cent: -0.234 LU, Abfall +1.533 dB
+    Bezug -1 Cent: -0.365 LU, Abfall +0.762 dB
+    Bezug +1 Cent: +0.121 LU, Abfall -0.146 dB
+    Bezug +2 Cent: +0.427 LU, Abfall -0.821 dB

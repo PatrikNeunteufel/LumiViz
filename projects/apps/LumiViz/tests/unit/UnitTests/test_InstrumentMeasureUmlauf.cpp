@@ -54,6 +54,15 @@ namespace
 namespace ku = lumi::kern::umlauf;
 namespace kz = lumi::kern::zupf;
 namespace mu = lumi::messung::umlauf;
+
+/// Die Proben S205 und S220 rechnen bei 48 kHz: die Faelle, die den Entwurf gegen sie halten, entwerfen in diesem Takt
+/// (SU1 a, S225 — der Kern entwirft bei 96 kHz).
+mu::EntwurfOptionen wieDieProben()
+{
+    mu::EntwurfOptionen o;
+    o.rate = 48000.0;
+    return o;
+}
 using ku::Saitenwerte;
 constexpr double kPi = std::numbers::pi;
 
@@ -240,12 +249,14 @@ TEST_CASE("InstrumentMeasure 34k-7c Tafel je Taste an Stichtasten von Harfe und 
         else
             std::tie(s, L) = cembalo(st.taste);
         const auto t0 = std::chrono::steady_clock::now();
-        const std::optional<mu::TafelTaste> t = mu::entwirfJeTaste(s, L);
+        const std::optional<mu::TafelTaste> t = mu::entwirfJeTaste(s, L, wieDieProben());
         const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         REQUIRE(t);
         MESSAGE(std::string(st.inst) << " T" << st.taste << ": Thiran " << t->filter.gliedOrdnung << ", " << t->filter.kette.size() << " Biquads, "
                         << t->bewertung.centGroesster << " Cent, Abklingen " << t->bewertung.abklingenGroesster << " %, " << sek << " s");
-        CHECK(t->grundHz == doctest::Approx(st.f1).epsilon(1e-4));
+        // die Probe S205 rechnete den Verlust noch nicht kausal: seit VL7 a (S224; T′, EI′ an den Teiltoenen 1–30) liegt der
+        // Grundton der Harfe T27 2,8 Cent hoeher (39,2963 Hz) — die Grenze deckt das, gleich muss er grundtonDerSaite sein
+        CHECK(t->grundHz == doctest::Approx(st.f1).epsilon(2e-3));
         CHECK(t->zaehlendMitZugabe == st.zaehlend);
         CHECK(t->abelSmith == st.abelSmith);
         CHECK(t->bewertung.haelt());
@@ -288,8 +299,8 @@ TEST_CASE("InstrumentMeasure 34k-7c Rechenaufwand und Schalter Rangverlust (RZ2 
     // Harfe T46: kurz, ohne Rangverlust — dort rechnen beide Fassungen denselben Weg
     const auto h = harfe(46);
     REQUIRE(h);
-    const auto vorgabe = mu::entwirfJeTaste(h->first, h->second);
-    mu::EntwurfOptionen scipy;
+    const auto vorgabe = mu::entwirfJeTaste(h->first, h->second, wieDieProben());
+    mu::EntwurfOptionen scipy = wieDieProben();
     scipy.rangverlust = mu::Rangverlust::WieScipy;
     const auto ohneTk2 = mu::entwirfJeTaste(h->first, h->second, scipy);
     REQUIRE(vorgabe);
@@ -320,7 +331,7 @@ TEST_CASE("InstrumentMeasure 34k-7c Tafel je Saite gebunden: Laute Chor 1.1, Oud
     {
         CAPTURE(st.saite.name);
         const auto t0 = std::chrono::steady_clock::now();
-        const std::optional<mu::TafelSaite> t = mu::entwirfJeSaite(st.saite.saite, st.saite.mensur, st.saite.buende);
+        const std::optional<mu::TafelSaite> t = mu::entwirfJeSaite(st.saite.saite, st.saite.mensur, st.saite.buende, wieDieProben());
         const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         REQUIRE(t);
         MESSAGE(st.saite.name << ": " << t->radiusReihe.size() << " Biquads, Start " << t->startFaktor << ", Daempfung " << t->daempfung
@@ -375,11 +386,15 @@ TEST_CASE("InstrumentMeasure 34k-7c Messfall Umlauf-Filter (LUMIVIZ_34K7C_MESSUN
     const char* rvText = std::getenv("LUMIVIZ_34K7C_RANGVERLUST");
     const std::string rv = rvText == nullptr || std::string(rvText).empty() ? "norm" : rvText;
     REQUIRE((rv == "norm" || rv == "scipy" || rv == "beide"));
+    // LUMIVIZ_34K7C_RATE=<Hz> der Takt des Entwurfs (SU1 a); ohne die Variable der des Kerns (96 kHz), 48000 wie die Proben
+    mu::EntwurfOptionen grund;
+    if (const char* r = std::getenv("LUMIVIZ_34K7C_RATE"); r != nullptr && std::string(r).size() > 0) grund.rate = std::stod(r);
+    MESSAGE("Takt des Entwurfs " << grund.rate << " Hz");
     std::vector<std::pair<std::string, mu::EntwurfOptionen>> fassungen;
-    if (rv != "scipy") fassungen.emplace_back("TK2 a", mu::EntwurfOptionen{});
+    if (rv != "scipy") fassungen.emplace_back("TK2 a", grund);
     if (rv != "norm")
     {
-        mu::EntwurfOptionen e;
+        mu::EntwurfOptionen e = grund;
         e.rangverlust = mu::Rangverlust::WieScipy;
         fassungen.emplace_back("scipy", e);
     }

@@ -57,6 +57,7 @@ UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis, const std::function<st
         }
         kern::zupf::UmlaufEintrag u;
         u.taste = taste;
+        u.filter.rate = t->filter.rate;  // SU1 a: der Takt des Entwurfs
         u.filter.gliedOrdnung = t->filter.gliedOrdnung;
         u.filter.kette = t->filter.kette;
         u.filter.b = t->filter.b;

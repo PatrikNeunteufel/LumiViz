@@ -66,7 +66,7 @@ struct Saitenwerte
 
 /// VL7 a: der Verlust der Saite kausal. Der Betrag des Umlaufs bleibt e^(−α x) (α = −Im k ohne Dispersion), die Phase
 /// bekommt die Dispersion Δk, die nach Kramers–Kronig zu ihm gehoert (minimalphasig: das reelle Cepstrum von Im k auf
-/// kVerlustFein Werten der reellen Achse bei kRate, gefaltet; Δk = −Im FFT(gefaltet)) — je Satz Saitenwerte einmal.
+/// kVerlustFein Werten der reellen Achse bei kVerlustRate, gefaltet; Δk = −Im FFT(gefaltet)) — je Satz Saitenwerte einmal.
 /// Damit die Teiltoene bleiben, wo die Quellen sie messen (E_B kommt aus den gemessenen Obertoenen: Lynch-Aird & Woodhouse
 /// 2017 Gl. 17, 18), werden Zug und Biegesteife der verlustfreien Wellenzahl k′ je Saite und Laenge neu angepasst
 /// (`kausalAngepasst`): die Teiltoene 2 L (Re k′(ω_n) + Δk(ω_n)) = 2π n gleich denen der Vorgabe, f_n = √((T q² + EI q⁴) / m)
@@ -81,7 +81,10 @@ struct KausalerVerlust
     /// Δk bei ω (rad/s, Betrag), linear zwischen den Werten.
     [[nodiscard]] double bei(double omega) const;
 };
-inline constexpr std::size_t kVerlustFein = std::size_t{1} << 20;  ///< das Raster des Cepstrums (21,8 s bei kRate)
+/// Der Takt, in dem der kausale Verlust gerechnet wird: sein Band (Kramers–Kronig ueber 0 … 24 kHz) ist Teil des Modells
+/// wie im Bezug (`kausal_verlust` mit FS 48 kHz) — er wandert nicht mit dem Takt der Schleife (SU1 a, S225).
+inline constexpr double kVerlustRate = 48000.0;
+inline constexpr std::size_t kVerlustFein = std::size_t{1} << 20;  ///< das Raster des Cepstrums (21,8 s bei kVerlustRate)
 inline constexpr std::size_t kVerlustAblage = 16;                   ///< jeder 16. Wert wird gemerkt (0,73 Hz)
 
 /// Der kausale Verlust einer Saite; je Satz Saitenwerte einmal gerechnet und geteilt (von mehreren Threads benutzbar).
@@ -89,7 +92,7 @@ inline constexpr std::size_t kVerlustAblage = 16;                   ///< jeder 1
 
 /// Der kausale Verlust auf der Geraden ω − i s₀ (die Quelle und der Bezug rechnen dort): Δk + i Im k als eine analytische
 /// Funktion fortgesetzt. Das gefaltete Cepstrum c von Im k (siehe `KausalerVerlust`) ist kausal; G(ω) = FFT(c) traegt auf
-/// der reellen Achse Im k − i Δk, also Δk + i Im k = i G. Auf der Geraden ist G(ω − i s₀) = FFT(c · e^(−s₀ q / kRate)),
+/// der reellen Achse Im k − i Δk, also Δk + i Im k = i G. Auf der Geraden ist G(ω − i s₀) = FFT(c · e^(−s₀ q / kVerlustRate)),
 /// genau. Bis S224 nahm die Quelle Δk an |Re ω| und fuegte es zur fortgesetzten Wellenzahl k′(ω − i s₀): auf der Geraden
 /// fehlte −i s₀ dΔk/dω gegen den Anteil des angepassten Zugs, im Bezug klang die Laute 38 (T′/T 1,041) so rund 10 %
 /// langsamer ab (`proben/2026-11-28_S224_laute38_kopplung.txt`). Auf der reellen Achse (s₀ = 0) Δk + i Im k mit Im k
@@ -148,9 +151,15 @@ struct Biquad
 /// Die untere Grenze des gebrochenen Verzugs: Thiran der Ordnung N nimmt D in [N − ½ ; N + ½).
 [[nodiscard]] inline double verzugUnten(int ordnung) { return ordnung - 0.5; }
 
+/// Der Takt der Saitenschleife und die Vorgabe des Entwurfs (SU1 a, S225: 96 kHz — der Steg „genau fuer stueckweise
+/// lineare Kraft“ nahm bei 48 kHz ueber 8 kHz 0,5–1,2 dB zu wenig ab). Ein Filter und eine Tafel tragen ihren Takt
+/// (`rate`); der Entwurf rechnet in jedem (`EntwurfOptionen::rate`), die Proben S205 bei 48 kHz.
+inline constexpr double kRate = 96000.0;
+
 /// Das Umlauffilter einer Stelle (einer Taste, oder einer Lage auf einer Saite).
 struct Umlauffilter
 {
+    double rate = kRate;        ///< der Takt, fuer den es entworfen ist, Hz
     int verzugGanz = 0;         ///< N
     int gliedOrdnung = 5;       ///< Thiran
     double gliedVerzug = 4.5;   ///< D
@@ -173,14 +182,12 @@ bool stimmeGlied(Umlauffilter& filter, double omega1, double sollVerzug);
 // Was der Kern braucht, um ein Filter aus der gestimmten Tafel zu bilden: das Glied am Grundton stimmen und die gebundene
 // Tafel einer Saite an einer Lage lesen. Der Entwurf (`InstrumentMeasure/UmlaufEntwurf`) rechnet mit denselben Funktionen.
 
-/// Der Takt des Entwurfs und des Kerns.
-inline constexpr double kRate = 48000.0;
-/// Das Raster des Entwurfs: 1 … 20 000 Hz in 0,5 Hz.
+/// Das Raster des Entwurfs: 1 … 20 000 Hz in 0,5 Hz (in jedem Takt dasselbe).
 inline constexpr std::size_t kRaster = 39999;
 /// Die Frequenz der Stelle `i` des Rasters.
 [[nodiscard]] inline double rasterHz(std::size_t i) { return 1.0 + 0.5 * static_cast<double>(i); }
-/// Hz in rad je Takt.
-[[nodiscard]] inline double omegaVon(double hz) { return 2.0 * std::numbers::pi * hz / kRate; }
+/// Hz in rad je Takt bei `rate`.
+[[nodiscard]] inline double omegaVon(double hz, double rate) { return 2.0 * std::numbers::pi * hz / rate; }
 
 /// Der Verzug −unwrap(arg h) laengs einer Folge von Antworten (wie numpy; die Folge auf dem Raster).
 [[nodiscard]] std::vector<double> verzugVon(const std::vector<std::complex<double>>& h);
@@ -191,7 +198,7 @@ inline constexpr std::size_t kRaster = 39999;
 
 /// Stimmt das Glied eines Filters am Grundton der Saite, wie der Entwurf es nach jeder Anpassung tut: Soll ist der Verzug
 /// des Ziels minus der des Verlusts (abgewickelt auf dem Raster) minus der der Kette, je auf dem Raster bei f₁ linear.
-/// Falsch, wenn die Saite keinen Grundton bis 20 kHz hat oder das Glied nicht passt (`stimmeGlied`).
+/// Falsch, wenn die Saite keinen Grundton bis 20 kHz hat oder das Glied nicht passt (`stimmeGlied`). Im Takt des Filters.
 bool stimmeAmGrundton(Umlauffilter& filter, const Saitenwerte& saite, double laenge);
 
 /// Die obere Grenze des Polradius der Kette.
@@ -207,6 +214,7 @@ inline constexpr double kLogitGrenze = 40.0;
 /// halbe), dazwischen linear. Das Glied stimmt der Kern an der Lage selbst (`filterAn`).
 struct Saitentafel
 {
+    double rate = kRate;  ///< der Takt, fuer den sie entworfen ist, Hz (SU1 a)
     int buende = 0;
     double mensur = 0.0;
     int grad = 3;

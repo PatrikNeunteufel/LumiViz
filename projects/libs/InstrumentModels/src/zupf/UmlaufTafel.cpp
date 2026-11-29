@@ -86,6 +86,7 @@ ParameterAngabe umlaufTafelAngabe()
     f.push_back(angabe("key", "Key", WertArt::Ganzzahl, std::int64_t{-1}, -1, 127));
     f.push_back(angabe("course", "Course", WertArt::Ganzzahl, std::int64_t{-1}, -1, 63));
     f.push_back(angabe("string", "String in the course", WertArt::Ganzzahl, std::int64_t{0}, 0, 7));
+    f.push_back(angabe("rate", "Rate the entry is designed for", WertArt::Ganzzahl, std::int64_t{48000}, 8000, 384000));
     f.push_back(angabe("order", "Order of the fractional delay", WertArt::Ganzzahl, std::int64_t{5}, 1, 9));
     f.push_back(angabe("degree", "Degree of the series", WertArt::Ganzzahl, std::int64_t{3}, 0, 9));
     f.push_back(liste("biquads", "Biquads",
@@ -112,6 +113,7 @@ Liste umlaufTafelListe(const std::vector<UmlaufEintrag>& eintraege)
         e.setze("key", std::int64_t{u.taste});
         e.setze("course", std::int64_t{u.chor});
         e.setze("string", std::int64_t{u.saite});
+        e.setze("rate", static_cast<std::int64_t>(std::llround(u.rate())));
         e.setze("order", std::int64_t{u.taste >= 0 ? u.filter.gliedOrdnung : 5});
         e.setze("degree", std::int64_t{u.taste >= 0 ? 0 : u.tafel.grad});
         Liste biquads, reihen, verlust;
@@ -165,6 +167,9 @@ std::vector<UmlaufEintrag> umlaufTafelEintraege(const Liste& liste)
         u.taste = ganz(e, "key", -1);
         u.chor = ganz(e, "course", -1);
         u.saite = ganz(e, "string", 0);
+        const double rate = ganz(e, "rate", 48000);  // ohne das Feld: eine Tafel bis S225, bei 48 kHz entworfen
+        u.filter.rate = rate;
+        u.tafel.rate = rate;
         const Liste* verlust = listeIn(e, "loss");
         if (u.taste >= 0)
         {
