@@ -188,6 +188,26 @@ def wellen_kausal(sa, L, w):
     T, m, EI = sa["T"], sa["m"], sa["EI"]
     k = verlustfrei(T * pT, m, EI * pE, w) + dk_bei(schritt, wert, w)
     return k, T * k / w
+
+
+# S225 (ZI1 a): die steife Saite am Steg gelenkig (y'' = 0) und genau; x = EI' k'^2 / T' (verlustfrei). Die Kraft am Steg ist
+# F = 2 Zr v+ - Z u, die Reflexion v- = u - v+, mit Zr = z0 (1 + x)^2 / (1 + 2 x), Z = Zr + i z0 x^1,5 sqrt(1 + x) / (1 + 2 x)
+# (Nahfeld) und z0 = T k / w; die Quelle ist f / (2 z0 (1 + x)), am starren Steg also F = f (1 + x) / (1 + 2 x) = f v_ph / v_g.
+# Gegen das direkte Randwertproblem auf 1e-12 (`2026-11-29_S225_impedanz_steife_saite.py` / `.txt`). Bis dahin stand z0 in
+# Quelle und Kraft (`steif="tk"`, so die Ausgaben der Proben vor ZI1 a): am Cembalo 36 +0,25 LU am Hoerort.
+def steife(sa, L, w):
+    pT, pE, _ = kausal_angepasst(sa, L)
+    T, EI = sa["T"] * pT, sa["EI"] * pE
+    k = verlustfrei(T, sa["m"], EI, np.asarray(w, dtype=complex))
+    return EI * k * k / T
+
+
+def stegimpedanz(z0, x):
+    """(Zr, Z) der steifen Saite am Steg (ZI1 a)."""
+    zr = z0 * (1 + x) ** 2 / (1 + 2 * x)
+    return zr, zr + 1j * z0 * x ** 1.5 * np.sqrt(1 + x) / (1 + 2 * x)
+
+
 DAEMPFER_MITTEN = np.array([6000.0, 7500.0, 9500.0, 12000.0, 15000.0, 19000.0, 23000.0])
 DAEMPFER_ETA = 1 / 1.5
 
@@ -275,10 +295,12 @@ def neigung_faktor(w, stufe, kipp):
     return np.fft.rfft(h * np.exp(-s0 * np.arange(n) / ps.FS), n)
 
 
-def quelle(sa, L, xp, d, breite, tempo, stufe, w, geschwindigkeit="impuls", kipp=0.16):
+def quelle(sa, L, xp, d, breite, tempo, stufe, w, geschwindigkeit="impuls", kipp=0.16, steif="genau"):
     """Die Quelle g einer Saite am Steg (ZU1 a: so rechnet der Kern sie, mit einer FFT): Kraftstufe am Zupfpunkt,
     Fingerbreite, Neigung je Stufe (ohne Pegel, den traegt d), dazu die Geschwindigkeit beim Abloesen (siehe `stegkraft`)."""
     k, z0 = wellen_kausal(sa, L, w)                  # VL7 a
+    if steif == "genau":
+        z0 = z0 * (1 + steife(sa, L, w))             # ZI1 a
     T, m = sa["T"], sa["m"]
     breit = np.exp(-(w * breite / np.sqrt(T / m)) ** 2) * quellfilter(w, stufe, kipp)     # VL2 a, VL5 a
     f = -(T * d * L / (xp * (L - xp))) / (1j * w) * breit
@@ -291,7 +313,7 @@ def quelle(sa, L, xp, d, breite, tempo, stufe, w, geschwindigkeit="impuls", kipp
     return g
 
 
-def stegkraft(saiten, laengen, xp, d, winkel, breite, tempo, stufe, Y, w, geschwindigkeit="impuls", kipp=0.16):
+def stegkraft(saiten, laengen, xp, d, winkel, breite, tempo, stufe, Y, w, geschwindigkeit="impuls", kipp=0.16, steif="genau"):
     """Die Kraft am Steg je Saite und Richtung (Frequenz x 2S), wie `ton_mit` des Pruefstands, mit der Neigung je Stufe
     (`staerke_faktor`, GZ6 a) und der Kraftstufe je Saite aus derselben Auslenkung.
 
@@ -302,23 +324,25 @@ def stegkraft(saiten, laengen, xp, d, winkel, breite, tempo, stufe, Y, w, geschw
     (`2026-11-26_S222_harfe_tempo.py`)."""
     S, n = len(saiten), len(w)
     z = np.empty((n, 2 * S), dtype=complex)
+    zr = np.empty((n, 2 * S), dtype=complex)
     E = np.empty((n, 2 * S), dtype=complex)
     g = np.zeros((n, 2 * S), dtype=complex)
     a = np.radians(winkel)
     for i, (sa, L) in enumerate(zip(saiten, laengen)):
         k, z0 = wellen_kausal(sa, L, w)              # VL7 a
-        z[:, 2 * i] = z[:, 2 * i + 1] = z0
+        zri, zi = stegimpedanz(z0, steife(sa, L, w)) if steif == "genau" else (z0, z0)      # ZI1 a
+        zr[:, 2 * i] = zr[:, 2 * i + 1] = zri
+        z[:, 2 * i] = z[:, 2 * i + 1] = zi
         E[:, 2 * i] = E[:, 2 * i + 1] = np.exp(-2j * k * L)
-        gi = quelle(sa, L, xp, d, breite, tempo, stufe, w, geschwindigkeit, kipp)
+        gi = quelle(sa, L, xp, d, breite, tempo, stufe, w, geschwindigkeit, kipp, steif)
         g[:, 2 * i], g[:, 2 * i + 1] = gi * np.cos(a), gi * np.sin(a)
     F = np.empty((n, 2 * S), dtype=complex)
     eins = np.eye(2 * S)
     for b0 in range(0, n, 8192):
         b = slice(b0, b0 + 8192)
-        YZ = Y[b] * z[b][:, None, :]
-        M = np.linalg.solve(eins[None] + YZ, 2 * YZ)
+        M = np.linalg.solve(eins[None] + Y[b] * z[b][:, None, :], 2 * Y[b] * zr[b][:, None, :])
         vplus = np.linalg.solve(eins[None] + E[b][:, :, None] * (M - eins[None]), g[b][:, :, None])[:, :, 0]
-        F[b] = z[b] * (2 * vplus - (M @ vplus[:, :, None])[:, :, 0])
+        F[b] = 2 * zr[b] * vplus - z[b] * (M @ vplus[:, :, None])[:, :, 0]
     return F
 
 
@@ -482,7 +506,9 @@ def gegen_zeitschritt(namen):
         # die Quelle g wie in `stegkraft`, in die Zeit
         sa, L = saiten[0], laengen[0]
         T, m = sa["T"], sa["m"]
-        g1 = quelle(sa, L, xp, d, breite, tempo, neigung, w, kipp=KIPP[instrument])
+        # ZI1 a: wie der Kern — festes z0 am Steg, die Quelle mit Zr / z0 (`quelleBei`)
+        x = steife(sa, L, w)
+        g1 = quelle(sa, L, xp, d, breite, tempo, neigung, w, kipp=KIPP[instrument]) * (1 + x) ** 1.5 / (1 + 2 * x)
         a = np.radians(winkel)
         g = ps.zeit(g1[:, None] * np.array([np.cos(a), np.sin(a)])[None, :])
         h, _ = kd.umlauf_fir(sa, L)

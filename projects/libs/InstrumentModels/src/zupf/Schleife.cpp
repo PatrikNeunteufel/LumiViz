@@ -44,10 +44,14 @@ double impedanzImTakt(const umlauf::Saitenwerte& sa)
 /// z(ω) = T k / ω des Bezugs stand in der Kraft z / z(ω) — an steifen Saiten ueber 4 kHz bis +2 dB (Cembalo 36 +0,10 LU
 /// am Hoerort). Die Quelle nimmt darum den Anteil der Steife heraus: sie rechnet mit z(ω) · √(T′μ) / (T′ k_vf / ω). Der
 /// Verlust bleibt darin — er kuerzt sich mit dem in k (mit festem z allein blieb bei tiefen Frequenzen ein Anteil ∝ 1/ω).
+///
+/// ZI1 a (S225): die steife Saite ist am Steg gelenkig. Ihre Kraft am starren Steg ist f (1 + x) / (1 + 2 x) = f v_ph / v_g
+/// mit x = EI′ k² / T′ — die Quelle traegt diesen Faktor. Die Impedanz am Steg √(T μ) [(1 + x)^1,5 + i x^1,5] / (1 + 2 x)
+/// liegt nahe am festen √(T μ) (am Hoerort ≤ 0,006 LU; `proben/2026-11-29_S225_impedanz_steife_saite.txt`).
 cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cplx w, cplx filter)
 {
     const Welle wl = welleBei(sa, L, w);
-    const cplx z0 = wl.z0 * wl.zLang / wl.zVerlustfrei;
+    const cplx z0 = wl.z0 * wl.zLang / wl.zVerlustfrei * (1.0 + 2.0 * wl.steife) / (1.0 + wl.steife);
     const double T = sa.zug, m = sa.masse, xp = z.ort, d = z.auslenkung;
     const cplx arg = w * z.breite / std::sqrt(T / m);
     const cplx breit = std::exp(-(arg * arg)) * filter;
@@ -141,7 +145,7 @@ Welle welleBei(const umlauf::Saitenwerte& s, double laenge, cplx w)
     const umlauf::KausalAngepasst a = umlauf::kausalAngepasst(s, laenge);
     const cplx kvf = umlauf::wellenzahlVerlustfrei(T * a.zugFaktor, m, EI * a.steifeFaktor, w);
     const cplx k = kvf + v->bei(w.real());
-    return {k, T * k / w, T * a.zugFaktor * kvf / w, std::sqrt(T * a.zugFaktor * m)};
+    return {k, T * k / w, T * a.zugFaktor * kvf / w, std::sqrt(T * a.zugFaktor * m), EI * a.steifeFaktor * kvf * kvf / (T * a.zugFaktor)};
 }
 
 std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb)

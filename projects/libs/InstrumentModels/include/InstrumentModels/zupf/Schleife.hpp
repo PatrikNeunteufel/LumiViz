@@ -129,6 +129,8 @@ struct Welle
     /// nimmt den Anteil der Steife heraus, den die Saite am Steg mit festem z nicht traegt)
     std::complex<double> zVerlustfrei;
     double zLang = 0.0;
+    /// der Anteil der Steife am Zug x = EI′ k_vf² / T′ (ZI1 a: die Kraft der gelenkigen steifen Saite am Steg)
+    std::complex<double> steife;
 };
 [[nodiscard]] Welle welleBei(const umlauf::Saitenwerte& saite, double laenge, std::complex<double> omega);
 
