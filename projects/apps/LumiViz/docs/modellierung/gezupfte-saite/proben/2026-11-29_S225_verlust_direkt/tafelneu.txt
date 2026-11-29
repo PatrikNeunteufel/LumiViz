@@ -1,0 +1,102 @@
+314 s
+
+uebrige Teiltoene mit 1.0: je Saite bzw. Taste: groesster |Fehler| T1 / zaehlend / uebrige heute -> neu; Zwischenstellen zaehlend heute -> neu, groesster Pol, |H|
+gitarre 1.1  T1   0.3 ->  0.44  zaehlend   0.3 ->  0.44  uebrige   0.6 ->   0.0  Pol 0.9974 -> 0.96909 |H| 0.997538 | zwischen   6.0 ->   2.1  T1   0.6 ->   0.6  |H| 0.997520  Pol 0.95382
+gitarre 2.1  T1   0.6 ->  0.18  zaehlend   0.6 ->  0.35  uebrige   2.3 ->   0.0  Pol 0.9788 -> 0.97516 |H| 0.998546 | zwischen   1.4 ->   0.4  T1   0.6 ->   0.1  |H| 0.998536  Pol 0.97515
+gitarre 3.1  T1   0.1 ->  0.06  zaehlend   0.1 ->  0.15  uebrige   0.9 ->   0.0  Pol 0.9858 -> 0.97205 |H| 0.998579 | zwischen   1.1 ->   0.4  T1   0.9 ->   0.3  |H| 0.998569  Pol 0.97193
+gitarre 4.1  T1   1.5 ->  0.01  zaehlend   1.5 ->  0.07  uebrige   4.2 ->   0.0  Pol 1.0000 -> 0.99599 |H| 0.998550 | zwischen   7.1 ->   0.6  T1   6.6 ->   0.6  |H| 0.998515  Pol 0.99548
+gitarre 5.1  T1  14.3 ->  0.01  zaehlend  14.3 ->  0.03  uebrige  15.8 ->   0.0  Pol 0.9999 -> 0.97917 |H| 0.999668 | zwischen  11.2 ->   0.4  T1  11.2 ->   0.4  |H| 0.999580  Pol 0.97835
+gitarre 6.1  T1   2.4 ->  0.00  zaehlend   3.4 ->  0.04  uebrige   0.2 ->   0.0  Pol 0.9994 -> 0.96070 |H| 0.998819 | zwischen   3.4 ->   0.3  T1   2.5 ->   0.1  |H| 0.998812  Pol 0.96054
+laute 1.1    T1   4.5 ->  2.09  zaehlend   8.2 ->  3.83  uebrige  14.9 ->   0.2  Pol 0.9802 -> 0.99741 |H| 1.000000 | zwischen   9.2 ->  17.7  T1   4.2 ->   5.9  |H| 0.999461  Pol 0.99720
+laute 1.2    T1  12.3 -> 12.08  zaehlend  12.3 -> 12.08  uebrige   7.9 ->   2.6  Pol 0.9980 -> 0.99756 |H| 1.000000 | zwischen  12.5 ->  11.9  T1  12.5 ->  11.9  |H| 1.000000  Pol 0.99754
+laute 2.1    T1   4.5 ->  4.36  zaehlend   5.6 ->  5.59  uebrige   8.4 ->   0.2  Pol 0.9807 -> 0.99618 |H| 1.000000 | zwischen   6.3 ->  22.5  T1   4.7 ->   8.3  |H| 1.000000  Pol 0.99616
+laute 2.2    T1   1.5 ->  0.02  zaehlend   3.2 ->  0.36  uebrige   7.9 ->   0.1  Pol 0.9669 -> 0.97759 |H| 0.996760 | zwischen   3.4 ->   0.4  T1   1.5 ->   0.2  |H| 0.996744  Pol 0.97753
+laute 3.1    T1   8.2 ->  6.74  zaehlend   8.2 ->  6.74  uebrige   7.9 ->   0.3  Pol 0.9821 -> 0.99512 |H| 1.000000 | zwischen   8.7 -> 215.5  T1   8.7 ->  85.8  |H| 1.015284  Pol 0.99491
+laute 3.2    T1   1.1 ->  0.05  zaehlend   2.3 ->  0.40  uebrige   6.2 ->   0.1  Pol 0.9664 -> 0.98701 |H| 0.998303 | zwischen   3.6 ->   5.4  T1   1.0 ->   1.4  |H| 0.998276  Pol 0.98698
+laute 4.1    T1   6.4 ->  0.02  zaehlend   6.5 ->  0.27  uebrige   5.7 ->   0.0  Pol 0.9942 -> 0.98400 |H| 0.997773 | zwischen   8.6 ->   0.3  T1   6.2 ->   0.1  |H| 0.997761  Pol 0.98395
+laute 5.1    T1   1.6 ->  0.02  zaehlend   3.2 ->  0.35  uebrige   8.0 ->   0.1  Pol 0.9681 -> 0.97781 |H| 0.996804 | zwischen   4.2 ->   0.7  T1   1.5 ->   0.3  |H| 0.996787  Pol 0.97781
+laute 6.1    T1   1.1 ->  0.00  zaehlend   2.6 ->  0.24  uebrige   9.0 ->   0.0  Pol 0.9684 -> 0.97956 |H| 0.997337 | zwischen   6.1 ->   0.8  T1   1.0 ->   0.5  |H| 0.997320  Pol 0.97953
+laute 7.1    T1   2.4 ->  0.00  zaehlend   3.7 ->  0.06  uebrige   0.2 ->   0.0  Pol 0.9993 -> 0.97227 |H| 0.997288 | zwischen   3.7 ->   2.4  T1   2.5 ->   0.6  |H| 0.997273  Pol 0.97215
+laute 8.1    T1   1.2 ->  0.00  zaehlend   2.4 ->  0.05  uebrige   0.0 ->   0.0  Pol 0.9938 -> 0.96547 |H| 0.997570 | zwischen   3.3 ->   1.4  T1   1.2 ->   0.1  |H| 0.997558  Pol 0.96540
+oud 1.1      T1   1.1 ->  1.16  zaehlend   1.1 ->  1.16  uebrige   0.2 ->   0.1  Pol 0.9863 -> 0.99140 |H| 0.995683 | zwischen   1.1 ->   1.1  T1   1.1 ->   1.1  |H| 0.995652  Pol 0.99134
+oud 2.1      T1   1.2 ->  1.20  zaehlend   1.2 ->  1.20  uebrige   0.4 ->   0.0  Pol 0.9745 -> 0.96860 |H| 0.996742 | zwischen   1.4 ->   1.2  T1   1.1 ->   1.2  |H| 0.996718  Pol 0.96726
+oud 3.1      T1   1.5 ->  0.67  zaehlend   1.5 ->  0.67  uebrige   0.6 ->   0.7  Pol 0.9970 -> 0.99903 |H| 0.998439 | zwischen  10.1 ->  18.8  T1   2.1 ->   1.4  |H| 0.998261  Pol 1.32091
+oud 4.1      T1   0.4 ->  0.01  zaehlend   0.4 ->  0.05  uebrige   2.6 ->   0.0  Pol 0.9974 -> 0.97941 |H| 0.998070 | zwischen   0.9 ->   0.7  T1   0.4 ->   0.1  |H| 0.998056  Pol 0.97922
+oud 5.1      T1   1.1 ->  0.04  zaehlend   2.4 ->  0.37  uebrige   7.0 ->   0.1  Pol 0.9674 -> 0.98874 |H| 0.998313 | zwischen   2.3 ->   8.7  T1   1.2 ->   2.2  |H| 0.998312  Pol 0.98873
+oud 6.1      T1   0.8 ->  0.00  zaehlend   2.3 ->  0.03  uebrige   0.2 ->   0.0  Pol 0.9705 -> 0.97692 |H| 0.997419 | zwischen   2.3 ->   0.7  T1   0.8 ->   0.4  |H| 0.997405  Pol 0.97685
+harfe 25     T1  14.1 ->  0.97  zaehlend  14.1 ->  0.97  uebrige   0.9 ->   0.2  Pol 0.9769 -> 0.94448 |H| 0.984485
+harfe 26     T1   6.4 ->  0.21  zaehlend   6.4 ->  0.28  uebrige   1.0 ->   0.1  Pol 0.9771 -> 0.99678 |H| 0.985224
+harfe 40     T1   1.2 ->  1.21  zaehlend   1.2 ->  1.21  uebrige   0.0 ->   0.0  Pol 0.9804 -> 0.97741 |H| 0.993072
+harfe 41     T1   1.1 ->  1.12  zaehlend   1.1 ->  1.12  uebrige   0.0 ->   0.0  Pol 0.9760 -> 0.97012 |H| 0.993493
+harfe 42     T1   1.0 ->  1.05  zaehlend   1.0 ->  1.05  uebrige   0.0 ->   0.0  Pol 0.9719 -> 0.95113 |H| 0.993856
+harfe 43     T1   1.2 ->  1.22  zaehlend   1.2 ->  1.22  uebrige   0.1 ->   0.0  Pol 0.9664 -> 0.93938 |H| 0.994179
+harfe 44     T1   1.1 ->  1.15  zaehlend   1.1 ->  1.15  uebrige   0.1 ->   0.0  Pol 0.9654 -> 0.94753 |H| 0.994504
+harfe 45     T1   5.5 ->  0.03  zaehlend   8.6 ->  1.19  uebrige   2.5 ->   0.6  Pol 0.9846 -> 0.99389 |H| 0.997758
+harfe 46     T1   3.2 ->  0.13  zaehlend   7.1 ->  0.52  uebrige   1.1 ->   0.3  Pol 0.9887 -> 0.99037 |H| 0.996427
+harfe 47     T1   4.9 ->  5.90  zaehlend   5.9 ->  5.90  uebrige   0.6 ->   0.6  Pol 0.9968 -> 0.99675 |H| 1.000000
+harfe 48     T1   7.6 ->  8.26  zaehlend   7.6 ->  8.26  uebrige   1.0 ->   0.5  Pol 0.9973 -> 0.99734 |H| 1.000000
+harfe 49     T1   1.3 ->  0.15  zaehlend   5.2 ->  0.32  uebrige   3.0 ->   0.2  Pol 0.9934 -> 0.98688 |H| 0.996434
+harfe 50     T1   4.7 ->  5.24  zaehlend   5.5 ->  5.30  uebrige   0.9 ->   0.5  Pol 0.9958 -> 0.99580 |H| 1.000000
+harfe 51     T1   4.1 ->  0.00  zaehlend   6.2 ->  0.10  uebrige   4.0 ->   0.0  Pol 0.9711 -> 0.98305 |H| 0.996479
+harfe 52     T1   4.2 ->  0.00  zaehlend   6.0 ->  0.19  uebrige   2.9 ->   0.1  Pol 0.9651 -> 0.98125 |H| 0.996501
+harfe 53     T1   3.9 ->  0.01  zaehlend   5.9 ->  0.12  uebrige   0.4 ->   0.0  Pol 0.9662 -> 0.98092 |H| 0.996630
+cembalo 29   T1   8.3 ->  0.01  zaehlend   8.3 ->  0.11  uebrige   0.0 ->   0.0  Pol 0.9832 -> 0.99529 |H| 0.998116
+cembalo 30   T1   8.2 ->  0.01  zaehlend   8.2 ->  0.15  uebrige   0.0 ->   0.0  Pol 0.9824 -> 0.99480 |H| 0.998177
+cembalo 31   T1   8.0 ->  0.40  zaehlend   8.0 ->  0.41  uebrige   0.0 ->   0.0  Pol 0.9816 -> 0.99512 |H| 0.998268
+cembalo 32   T1   7.2 ->  0.07  zaehlend   7.2 ->  0.07  uebrige   0.0 ->   0.0  Pol 0.9812 -> 0.99524 |H| 0.998285
+cembalo 33   T1   6.0 ->  0.02  zaehlend   6.0 ->  0.02  uebrige   0.0 ->   0.0  Pol 0.9819 -> 0.99500 |H| 0.998363
+cembalo 46   T1   2.7 ->  0.35  zaehlend   3.4 ->  1.18  uebrige   0.0 ->   0.0  Pol 0.9721 -> 0.98005 |H| 1.000000
+cembalo 47   T1   2.6 ->  0.33  zaehlend   3.4 ->  1.14  uebrige   0.0 ->   0.0  Pol 0.9708 -> 0.97905 |H| 1.000000
+cembalo 65   T1   0.6 ->  0.44  zaehlend   0.9 ->  1.02  uebrige   0.0 ->   0.0  Pol 0.9958 -> 0.99582 |H| 1.000000
+harfe: groesster zaehlend 14.1 -> 8.26; Median 1.04 -> 0.081; ueber 1 %: 41 -> 9 von 80
+cembalo: groesster zaehlend 8.3 -> 1.18; Median 2.53 -> 0.106; ueber 1 %: 36 -> 3 von 61
+
+uebrige Teiltoene mit 0.1: je Saite bzw. Taste: groesster |Fehler| T1 / zaehlend / uebrige heute -> neu; Zwischenstellen zaehlend heute -> neu, groesster Pol, |H|
+gitarre 1.1  T1   0.3 ->  0.44  zaehlend   0.3 ->  0.44  uebrige   0.6 ->   0.6  Pol 0.9974 -> 0.96829 |H| 0.997538 | zwischen   6.0 ->   1.7  T1   0.6 ->   0.6  |H| 0.997520  Pol 0.96652
+gitarre 2.1  T1   0.6 ->  0.18  zaehlend   0.6 ->  0.34  uebrige   2.3 ->   0.1  Pol 0.9788 -> 0.97538 |H| 0.998546 | zwischen   1.4 ->   0.7  T1   0.6 ->   0.2  |H| 0.998536  Pol 0.97536
+gitarre 3.1  T1   0.1 ->  0.06  zaehlend   0.1 ->  0.14  uebrige   0.9 ->   0.1  Pol 0.9858 -> 0.97204 |H| 0.998579 | zwischen   1.1 ->   0.8  T1   0.9 ->   0.2  |H| 0.998569  Pol 0.97198
+gitarre 4.1  T1   1.5 ->  0.00  zaehlend   1.5 ->  0.05  uebrige   4.2 ->   0.2  Pol 1.0000 -> 0.99466 |H| 0.998454 | zwischen   7.1 ->   0.9  T1   6.6 ->   0.2  |H| 0.998442  Pol 0.99432
+gitarre 5.1  T1  14.3 ->  0.00  zaehlend  14.3 ->  0.03  uebrige  15.8 ->   0.2  Pol 0.9999 -> 0.97215 |H| 0.999046 | zwischen  11.2 ->   0.2  T1  11.2 ->   0.2  |H| 0.999025  Pol 0.97193
+gitarre 6.1  T1   2.4 ->  0.00  zaehlend   3.4 ->  0.04  uebrige   0.2 ->   0.1  Pol 0.9994 -> 0.96082 |H| 0.998817 | zwischen   3.4 ->   0.6  T1   2.5 ->   0.1  |H| 0.998811  Pol 0.96067
+laute 1.1    T1   4.5 ->  2.08  zaehlend   8.2 ->  3.79  uebrige  14.9 ->   1.2  Pol 0.9802 -> 0.99356 |H| 0.997285 | zwischen   9.2 ->  10.4  T1   4.2 ->   5.7  |H| 0.997267  Pol 0.98858
+laute 1.2    T1  12.3 ->  0.19  zaehlend  12.3 ->  2.03  uebrige   7.9 ->   1.7  Pol 0.9980 -> 0.99734 |H| 0.997613 | zwischen  12.5 ->   3.2  T1  12.5 ->   3.2  |H| 0.996698  Pol 0.99079
+laute 2.1    T1   4.5 ->  4.38  zaehlend   5.6 ->  5.58  uebrige   8.4 ->   1.4  Pol 0.9807 -> 0.99319 |H| 0.998220 | zwischen   6.3 ->  11.4  T1   4.7 ->   5.3  |H| 0.998174  Pol 0.99305
+laute 2.2    T1   1.5 ->  0.03  zaehlend   3.2 ->  0.35  uebrige   7.9 ->   0.6  Pol 0.9669 -> 0.99366 |H| 1.000000 | zwischen   3.4 ->  86.6  T1   1.5 ->  15.0  |H| 1.000000  Pol 0.99366
+laute 3.1    T1   8.2 ->  6.67  zaehlend   8.2 ->  6.67  uebrige   7.9 ->   1.5  Pol 0.9821 -> 0.99472 |H| 0.999974 | zwischen   8.7 -> 227.4  T1   8.7 ->  80.1  |H| 1.022405  Pol 0.99426
+laute 3.2    T1   1.1 ->  0.06  zaehlend   2.3 ->  0.43  uebrige   6.2 ->   0.2  Pol 0.9664 -> 0.98909 |H| 0.998271 | zwischen   3.6 ->   2.7  T1   1.0 ->   1.1  |H| 0.998266  Pol 0.98904
+laute 4.1    T1   6.4 ->  0.02  zaehlend   6.5 ->  0.25  uebrige   5.7 ->   0.5  Pol 0.9942 -> 0.98409 |H| 0.997792 | zwischen   8.6 ->   0.3  T1   6.2 ->   0.1  |H| 0.997780  Pol 0.98400
+laute 5.1    T1   1.6 ->  0.02  zaehlend   3.2 ->  0.31  uebrige   8.0 ->   1.5  Pol 0.9681 -> 0.99404 |H| 1.000000 | zwischen   4.2 ->  93.2  T1   1.5 ->  18.9  |H| 1.000000  Pol 0.99403
+laute 6.1    T1   1.1 ->  0.03  zaehlend   2.6 ->  0.22  uebrige   9.0 ->   0.2  Pol 0.9684 -> 0.98188 |H| 0.997845 | zwischen   6.1 ->   0.8  T1   1.0 ->   0.4  |H| 0.997828  Pol 0.98186
+laute 7.1    T1   2.4 ->  0.00  zaehlend   3.7 ->  0.06  uebrige   0.2 ->   0.1  Pol 0.9993 -> 0.97169 |H| 0.997333 | zwischen   3.7 ->   2.8  T1   2.5 ->   0.6  |H| 0.997318  Pol 0.97164
+laute 8.1    T1   1.2 ->  0.00  zaehlend   2.4 ->  0.05  uebrige   0.0 ->   0.0  Pol 0.9938 -> 0.96547 |H| 0.997570 | zwischen   3.3 ->   1.4  T1   1.2 ->   0.1  |H| 0.997558  Pol 0.96540
+oud 1.1      T1   1.1 ->  1.16  zaehlend   1.1 ->  1.16  uebrige   0.2 ->   2.2  Pol 0.9863 -> 0.99445 |H| 0.995640 | zwischen   1.1 ->   9.2  T1   1.1 ->   2.9  |H| 0.995613  Pol 1.26918
+oud 2.1      T1   1.2 ->  1.20  zaehlend   1.2 ->  1.20  uebrige   0.4 ->   2.8  Pol 0.9745 -> 0.99620 |H| 0.996742 | zwischen   1.4 ->   8.7  T1   1.1 ->   3.1  |H| 0.996718  Pol 1.34404
+oud 3.1      T1   1.5 ->  1.51  zaehlend   1.5 ->  1.51  uebrige   0.6 ->   0.2  Pol 0.9970 -> 0.98514 |H| 0.997451 | zwischen  10.1 ->   8.3  T1   2.1 ->   2.3  |H| 0.997433  Pol 0.98508
+oud 4.1      T1   0.4 ->  0.01  zaehlend   0.4 ->  0.04  uebrige   2.6 ->   0.2  Pol 0.9974 -> 0.97863 |H| 0.998070 | zwischen   0.9 ->   0.4  T1   0.4 ->   0.0  |H| 0.998056  Pol 0.97850
+oud 5.1      T1   1.1 ->  0.06  zaehlend   2.4 ->  0.38  uebrige   7.0 ->   0.2  Pol 0.9674 -> 0.98731 |H| 0.998279 | zwischen   2.3 ->   1.8  T1   1.2 ->   0.6  |H| 0.998250  Pol 0.98726
+oud 6.1      T1   0.8 ->  0.00  zaehlend   2.3 ->  0.02  uebrige   0.2 ->   0.2  Pol 0.9705 -> 0.97623 |H| 0.997659 | zwischen   2.3 ->   0.3  T1   0.8 ->   0.1  |H| 0.997638  Pol 0.97623
+harfe 25     T1  14.1 ->  0.72  zaehlend  14.1 ->  0.72  uebrige   0.9 ->   0.8  Pol 0.9769 -> 0.94782 |H| 0.984441
+harfe 26     T1   6.4 ->  0.17  zaehlend   6.4 ->  0.23  uebrige   1.0 ->   0.5  Pol 0.9771 -> 0.96065 |H| 0.985216
+harfe 40     T1   1.2 ->  1.21  zaehlend   1.2 ->  1.21  uebrige   0.0 ->   0.0  Pol 0.9804 -> 0.98020 |H| 0.993072
+harfe 41     T1   1.1 ->  1.12  zaehlend   1.1 ->  1.12  uebrige   0.0 ->   0.1  Pol 0.9760 -> 0.97679 |H| 0.993493
+harfe 42     T1   1.0 ->  1.05  zaehlend   1.0 ->  1.05  uebrige   0.0 ->   0.1  Pol 0.9719 -> 0.97312 |H| 0.993856
+harfe 43     T1   1.2 ->  1.22  zaehlend   1.2 ->  1.22  uebrige   0.1 ->   0.1  Pol 0.9664 -> 0.96733 |H| 0.994179
+harfe 45     T1   5.5 ->  0.10  zaehlend   8.6 ->  0.48  uebrige   2.5 ->   3.0  Pol 0.9846 -> 0.99093 |H| 0.996377
+harfe 46     T1   3.2 ->  0.06  zaehlend   7.1 ->  0.60  uebrige   1.1 ->   3.2  Pol 0.9887 -> 0.99184 |H| 0.996894
+harfe 47     T1   4.9 ->  6.00  zaehlend   5.9 ->  6.00  uebrige   0.6 ->   1.6  Pol 0.9968 -> 0.99667 |H| 1.000000
+harfe 48     T1   7.6 ->  8.44  zaehlend   7.6 ->  8.44  uebrige   1.0 ->   1.5  Pol 0.9973 -> 0.99726 |H| 1.000000
+harfe 49     T1   1.3 ->  0.07  zaehlend   5.2 ->  0.35  uebrige   3.0 ->   2.4  Pol 0.9934 -> 0.98768 |H| 0.996551
+harfe 50     T1   4.7 ->  4.85  zaehlend   5.5 ->  4.85  uebrige   0.9 ->   1.7  Pol 0.9958 -> 0.99549 |H| 1.000000
+harfe 51     T1   4.1 ->  0.01  zaehlend   6.2 ->  0.08  uebrige   4.0 ->   0.4  Pol 0.9711 -> 0.98320 |H| 0.996490
+harfe 52     T1   4.2 ->  0.01  zaehlend   6.0 ->  0.17  uebrige   2.9 ->   0.2  Pol 0.9651 -> 0.98143 |H| 0.996510
+harfe 53     T1   3.9 ->  0.00  zaehlend   5.9 ->  0.12  uebrige   0.4 ->   0.1  Pol 0.9662 -> 0.98087 |H| 0.996628
+cembalo 29   T1   8.3 ->  0.01  zaehlend   8.3 ->  0.11  uebrige   0.0 ->   0.0  Pol 0.9832 -> 0.99529 |H| 0.998116
+cembalo 30   T1   8.2 ->  0.01  zaehlend   8.2 ->  0.15  uebrige   0.0 ->   0.0  Pol 0.9824 -> 0.99480 |H| 0.998177
+cembalo 31   T1   8.0 ->  0.40  zaehlend   8.0 ->  0.41  uebrige   0.0 ->   0.0  Pol 0.9816 -> 0.99512 |H| 0.998268
+cembalo 32   T1   7.2 ->  0.07  zaehlend   7.2 ->  0.07  uebrige   0.0 ->   0.0  Pol 0.9812 -> 0.99524 |H| 0.998285
+cembalo 33   T1   6.0 ->  0.02  zaehlend   6.0 ->  0.02  uebrige   0.0 ->   0.0  Pol 0.9819 -> 0.99500 |H| 0.998363
+cembalo 46   T1   2.7 ->  0.35  zaehlend   3.4 ->  1.18  uebrige   0.0 ->   0.0  Pol 0.9721 -> 0.98005 |H| 1.000000
+cembalo 47   T1   2.6 ->  0.33  zaehlend   3.4 ->  1.14  uebrige   0.0 ->   0.0  Pol 0.9708 -> 0.97905 |H| 1.000000
+cembalo 65   T1   0.6 ->  0.44  zaehlend   0.9 ->  1.02  uebrige   0.0 ->   0.0  Pol 0.9958 -> 0.99582 |H| 1.000000
+harfe: groesster zaehlend 14.1 -> 8.44; Median 1.04 -> 0.070; ueber 1 %: 41 -> 7 von 80
+cembalo: groesster zaehlend 8.3 -> 1.18; Median 2.53 -> 0.106; ueber 1 %: 36 -> 3 von 61

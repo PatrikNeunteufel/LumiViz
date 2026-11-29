@@ -287,6 +287,14 @@ std::complex<double> antwort(const std::vector<double>& b, const std::vector<dou
     return zb / za;
 }
 
+std::complex<double> Verlust::antwort(double w) const
+{
+    const std::complex<double> z1 = std::polar(1.0, -w), z2 = std::polar(1.0, -2.0 * w);
+    std::complex<double> h = verstaerkung;
+    for (const Verlustabschnitt& s : abschnitte) h *= (1.0 + s.b1 * z1 + s.b2 * z2) / (1.0 + s.a1 * z1 + s.a2 * z2);
+    return h;
+}
+
 std::vector<double> thiranNenner(double D, int N)
 {
     std::vector<double> a(static_cast<std::size_t>(N) + 1);
@@ -313,7 +321,7 @@ double verzugThiran(double D, int N, double w)
 
 std::complex<double> Umlauffilter::antwort(double w) const
 {
-    std::complex<double> h = umlauf::antwort(b, a, w);
+    std::complex<double> h = verlust.antwort(w);
     const std::complex<double> e = std::polar(1.0, -w);
     for (const Biquad& q : kette)
     {
@@ -406,7 +414,7 @@ bool stimmeAmGrundton(Umlauffilter& filter, const Saitenwerte& saite, double lae
     }
     // der Verzug des Verlusts, abgewickelt vom Anfang des Rasters bis k
     std::vector<std::complex<double>> hl(k + 1);
-    for (std::size_t i = 0; i <= k; ++i) hl[i] = antwort(filter.b, filter.a, omegaVon(rasterHz(i), filter.rate));
+    for (std::size_t i = 0; i <= k; ++i) hl[i] = filter.verlust.antwort(omegaVon(rasterHz(i), filter.rate));
     const std::vector<double> vv = verzugVon(hl);
     const auto rest = [&](std::size_t i) { return umlaufDerSaite(saite, laenge, rasterHz(i)).verzug - vv[i]; };
     const auto kette = [&](std::size_t i) { return verzugKette(filter.kette, omegaVon(rasterHz(i), filter.rate)); };
@@ -444,17 +452,23 @@ std::vector<Biquad> Saitentafel::ketteAn(double lage) const
     return k;
 }
 
-void Saitentafel::verlustAn(double lage, std::vector<double>& b, std::vector<double>& a) const
+Verlust Saitentafel::verlustAn(double lage) const
 {
-    std::size_t k = 0;
-    while (k + 2 < verlust.size() && verlust[k + 1].lage <= lage) ++k;
-    const auto& v0 = verlust[k];
-    const auto& v1 = verlust[std::min(k + 1, verlust.size() - 1)];
-    const double t = v1.lage > v0.lage ? (lage - v0.lage) / (v1.lage - v0.lage) : 0.0;
-    b.assign(std::max(v0.b.size(), v1.b.size()), 0.0);
-    a.assign(std::max(v0.a.size(), v1.a.size()), 0.0);
-    for (std::size_t i = 0; i < b.size(); ++i) b[i] = (1 - t) * (i < v0.b.size() ? v0.b[i] : 0.0) + t * (i < v1.b.size() ? v1.b[i] : 0.0);
-    for (std::size_t i = 0; i < a.size(); ++i) a[i] = (1 - t) * (i < v0.a.size() ? v0.a[i] : 0.0) + t * (i < v1.a.size() ? v1.a[i] : 0.0);
+    const std::vector<double> v = legendre(2.0 * (lage / buende) - 1.0, grad);
+    const auto reihe = [&](const std::vector<double>& r) {
+        double s = 0.0;
+        for (std::size_t j = 0; j < v.size() && j < r.size(); ++j) s += r[j] * v[j];
+        return s;
+    };
+    Verlust w;
+    w.verstaerkung = std::exp(reihe(verlustPegel));
+    for (const Verlustreihe& r : verlust)
+    {
+        const auto [b1, b2] = abschnittAus(reihe(r.zaehlerP), reihe(r.zaehlerQ));
+        const auto [a1, a2] = abschnittAus(reihe(r.nennerP), reihe(r.nennerQ));
+        w.abschnitte.push_back({b1, b2, a1, a2});
+    }
+    return w;
 }
 
 std::optional<Umlauffilter> filterAn(const Saitentafel& tafel, const Saitenwerte& saite, double lage)
@@ -463,7 +477,7 @@ std::optional<Umlauffilter> filterAn(const Saitentafel& tafel, const Saitenwerte
     Umlauffilter f;
     f.rate = tafel.rate;
     f.kette = tafel.ketteAn(lage);
-    tafel.verlustAn(lage, f.b, f.a);
+    f.verlust = tafel.verlustAn(lage);
     if (!stimmeAmGrundton(f, saite, tafel.mensur * std::exp2(-lage / 12.0))) return std::nullopt;
     return f;
 }
@@ -490,8 +504,10 @@ double Iir::schritt(double x)
 
 void Iir::leere() { std::fill(m_z.begin(), m_z.end(), 0.0); }
 
-Umlauflauf::Umlauflauf(const Umlauffilter& f) : m_verlust(f.b, f.a)
+Umlauflauf::Umlauflauf(const Umlauffilter& f) : m_verstaerkung(f.verlust.verstaerkung)
 {
+    for (const Verlustabschnitt& s : f.verlust.abschnitte)
+        m_verlust.emplace_back(std::vector<double>{1.0, s.b1, s.b2}, std::vector<double>{1.0, s.a1, s.a2});
     for (const Biquad& q : f.kette)
     {
         const double c = q.radius * std::cos(q.winkel), r2 = q.radius * q.radius;
@@ -503,14 +519,15 @@ Umlauflauf::Umlauflauf(const Umlauffilter& f) : m_verlust(f.b, f.a)
 
 double Umlauflauf::schritt(double x)
 {
-    double y = m_verlust.schritt(x);
+    double y = m_verstaerkung * x;
+    for (Iir& q : m_verlust) y = q.schritt(y);
     for (Iir& q : m_kette) y = q.schritt(y);
     return m_glied.schritt(y);
 }
 
 void Umlauflauf::leere()
 {
-    m_verlust.leere();
+    for (Iir& q : m_verlust) q.leere();
     for (Iir& q : m_kette) q.leere();
     m_glied.leere();
 }

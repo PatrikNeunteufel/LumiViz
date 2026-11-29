@@ -1,0 +1,97 @@
+je Stelle: Entwurf: Teilton 1 %, groesster zaehlend %, rms zaehlend, groesster uebrige bis 20 kHz, max|H|
+gitarre 1.1 Lage 0: 98/188 zaehlend, Ordnung 8, f1 82.4
+   heute                      T1   +0.28  max   0.30  rms  0.11  uebrige    0.0  |H| 0.992675 
+   gleich gewichtet, direkt   T1   +0.44  max   0.44  rms  0.07  uebrige    0.0  |H| 0.992663 400 Schritte 0.9 s
+   uebrige 0,3                T1   +0.45  max   0.45  rms  0.07  uebrige    0.1  |H| 0.992662 400 Schritte 0.9 s
+   uebrige 0,1                T1   +0.44  max   0.44  rms  0.07  uebrige    0.1  |H| 0.992663 400 Schritte 1.0 s
+   uebrige 0,03               T1   +0.44  max   0.44  rms  0.07  uebrige    0.6  |H| 0.992663 400 Schritte 0.9 s
+gitarre 5.1 Lage 4.5: 32/53 zaehlend, Ordnung 8, f1 319.7
+   heute                      T1   +1.09  max   1.66  rms  0.39  uebrige    0.0  |H| 1.000000 
+   gleich gewichtet, direkt   T1   +0.88  max   1.80  rms  0.39  uebrige    0.0  |H| 1.000000 358 Schritte 0.9 s
+   uebrige 0,3                T1   +0.87  max   1.80  rms  0.39  uebrige    0.0  |H| 1.000000 400 Schritte 1.1 s
+   uebrige 0,1                T1   +0.87  max   1.80  rms  0.39  uebrige    0.0  |H| 1.000000 400 Schritte 1.0 s
+   uebrige 0,03               T1   +0.87  max   1.80  rms  0.39  uebrige    0.0  |H| 1.000000 400 Schritte 0.9 s
+gitarre 5.1 Lage 5: 31/52 zaehlend, Ordnung 8, f1 329.1
+   heute                      T1  +14.26  max  14.26  rms  3.73  uebrige    0.2  |H| 1.000000 
+   gleich gewichtet, direkt   T1   +0.44  max   1.20  rms  0.28  uebrige    0.1  |H| 1.000000 400 Schritte 0.9 s
+   uebrige 0,3                T1   +0.51  max   1.30  rms  0.29  uebrige    0.1  |H| 1.000000 400 Schritte 1.0 s
+   uebrige 0,1                T1   +0.49  max   1.29  rms  0.29  uebrige    0.2  |H| 1.000000 88 Schritte 0.2 s
+   uebrige 0,03               T1   +0.51  max   1.29  rms  0.29  uebrige    0.4  |H| 1.000000 400 Schritte 0.9 s
+laute 1.1 Lage 1.5: 18/82 zaehlend, Ordnung 8, f1 80.1
+   heute                      T1   -4.47  max   8.23  rms  4.53  uebrige   11.4  |H| 0.995859 
+   gleich gewichtet, direkt   T1   +1.46  max   3.06  rms  0.92  uebrige    0.2  |H| 0.995340 400 Schritte 0.9 s
+   uebrige 0,3                T1   +1.50  max   3.16  rms  0.96  uebrige    0.5  |H| 0.995332 400 Schritte 0.9 s
+   uebrige 0,1                T1   +1.51  max   3.01  rms  0.91  uebrige    0.6  |H| 0.995339 400 Schritte 0.9 s
+   uebrige 0,03               T1   +1.45  max   3.04  rms  0.92  uebrige    3.4  |H| 0.995341 400 Schritte 0.7 s
+laute 1.2 Lage 0: 27/84 zaehlend, Ordnung 8, f1 146.8
+   heute                      T1  +12.26  max  12.26  rms  3.45  uebrige    0.7  |H| 1.000000 
+   gleich gewichtet, direkt   T1  +12.08  max  12.08  rms  3.45  uebrige    0.6  |H| 1.000000 34 Schritte 0.1 s
+   uebrige 0,3                T1   -0.12  max   1.91  rms  0.79  uebrige    1.4  |H| 1.000000 196 Schritte 0.4 s
+   uebrige 0,1                T1   +0.01  max   0.18  rms  0.06  uebrige    0.4  |H| 0.994306 400 Schritte 0.9 s
+   uebrige 0,03               T1   +6.90  max   6.90  rms  2.22  uebrige    8.1  |H| 1.000000 178 Schritte 0.3 s
+laute 1.2 Lage 6: 19/59 zaehlend, Ordnung 8, f1 207.7
+   heute                      T1   +2.29  max   4.21  rms  1.24  uebrige    0.3  |H| 0.994492 
+   gleich gewichtet, direkt   T1   +0.00  max   0.03  rms  0.01  uebrige    0.0  |H| 0.995565 400 Schritte 0.7 s
+   uebrige 0,3                T1   +0.00  max   0.03  rms  0.01  uebrige    0.0  |H| 0.995563 400 Schritte 0.8 s
+   uebrige 0,1                T1   +0.00  max   0.03  rms  0.01  uebrige    0.1  |H| 0.995561 400 Schritte 0.9 s
+   uebrige 0,03               T1   +0.00  max   0.03  rms  0.01  uebrige    0.1  |H| 0.995565 400 Schritte 0.8 s
+laute 3.1 Lage 0: 26/95 zaehlend, Ordnung 8, f1 98.0
+   heute                      T1   +8.25  max   8.25  rms  2.56  uebrige    0.3  |H| 0.994906 
+   gleich gewichtet, direkt   T1   +6.73  max   6.73  rms  2.33  uebrige    0.2  |H| 0.995007 400 Schritte 0.9 s
+   uebrige 0,3                T1   +6.74  max   6.74  rms  2.32  uebrige    0.4  |H| 0.995006 400 Schritte 2.2 s
+   uebrige 0,1                T1   +0.31  max   1.22  rms  0.68  uebrige    5.1  |H| 0.997715 400 Schritte 1.5 s
+   uebrige 0,03               T1   +6.04  max   6.04  rms  2.12  uebrige   11.9  |H| 0.995068 400 Schritte 0.9 s
+laute 4.1 Lage 1.5: 32/90 zaehlend, Ordnung 8, f1 142.7
+   heute                      T1   +6.45  max   6.53  rms  2.12  uebrige    1.1  |H| 0.995547 
+   gleich gewichtet, direkt   T1   +0.01  max   0.20  rms  0.05  uebrige    0.0  |H| 0.996521 400 Schritte 1.0 s
+   uebrige 0,3                T1   +0.01  max   0.21  rms  0.05  uebrige    0.0  |H| 0.996520 400 Schritte 1.0 s
+   uebrige 0,1                T1   +0.01  max   0.21  rms  0.05  uebrige    0.2  |H| 0.996520 400 Schritte 0.9 s
+   uebrige 0,03               T1   +0.01  max   0.20  rms  0.05  uebrige    0.3  |H| 0.996522 400 Schritte 0.9 s
+oud 1.1 Lage 0: 83/195 zaehlend, Ordnung 8, f1 65.4
+   heute                      T1   +1.11  max   1.11  rms  0.18  uebrige    0.2  |H| 0.991404 
+   gleich gewichtet, direkt   T1   +1.16  max   1.16  rms  0.17  uebrige    0.0  |H| 0.991400 400 Schritte 0.9 s
+   uebrige 0,3                T1   +1.16  max   1.16  rms  0.17  uebrige    0.0  |H| 0.991400 400 Schritte 0.9 s
+   uebrige 0,1                T1   +1.16  max   1.16  rms  0.17  uebrige    0.1  |H| 0.991400 400 Schritte 1.0 s
+   uebrige 0,03               T1   +1.16  max   1.16  rms  0.17  uebrige    0.2  |H| 0.991400 400 Schritte 0.9 s
+harfe 25 Lage 0.0: 56/188 zaehlend, Ordnung 8, f1 35.0
+   heute                      T1  -14.08  max  14.08  rms  5.69  uebrige    0.9  |H| 0.986641 
+   gleich gewichtet, direkt   T1   -0.76  max   0.76  rms  0.33  uebrige    0.1  |H| 0.984449 400 Schritte 0.9 s
+   uebrige 0,3                T1   -0.71  max   0.71  rms  0.30  uebrige    0.5  |H| 0.984440 400 Schritte 1.1 s
+   uebrige 0,1                T1   -0.67  max   0.67  rms  0.29  uebrige    1.0  |H| 0.984433 400 Schritte 1.1 s
+   uebrige 0,03               T1   -0.62  max   0.66  rms  0.28  uebrige    3.0  |H| 0.984425 400 Schritte 0.9 s
+harfe 26 Lage 0.0: 53/177 zaehlend, Ordnung 8, f1 37.1
+   heute                      T1   -6.43  max   6.43  rms  3.76  uebrige    1.0  |H| 0.986208 
+   gleich gewichtet, direkt   T1   -0.21  max   0.28  rms  0.12  uebrige    0.1  |H| 0.985223 400 Schritte 0.9 s
+   uebrige 0,3                T1   -0.19  max   0.26  rms  0.11  uebrige    0.1  |H| 0.985219 400 Schritte 0.9 s
+   uebrige 0,1                T1   -0.15  max   0.21  rms  0.09  uebrige    0.5  |H| 0.985213 400 Schritte 1.1 s
+   uebrige 0,03               T1   -0.12  max   0.19  rms  0.08  uebrige    0.9  |H| 0.985208 400 Schritte 1.1 s
+harfe 45 Lage 0.0: 28/96 zaehlend, Ordnung 8, f1 110.2
+   heute                      T1   +5.46  max   8.58  rms  4.07  uebrige    2.5  |H| 0.994554 
+   gleich gewichtet, direkt   T1   -0.08  max   0.29  rms  0.17  uebrige    0.2  |H| 0.995987 400 Schritte 0.9 s
+   uebrige 0,3                T1   -0.14  max   0.68  rms  0.42  uebrige    1.2  |H| 0.996682 400 Schritte 0.9 s
+   uebrige 0,1                T1   -0.06  max   0.33  rms  0.20  uebrige    2.3  |H| 0.996157 400 Schritte 0.9 s
+   uebrige 0,03               T1   -0.03  max   0.27  rms  0.17  uebrige    4.8  |H| 0.996080 400 Schritte 1.0 s
+harfe 48 Lage 0.0: 28/90 zaehlend, Ordnung 8, f1 130.3
+   heute                      T1   +7.57  max   7.57  rms  3.01  uebrige    1.0  |H| 1.000000 
+   gleich gewichtet, direkt   T1   +8.26  max   8.26  rms  2.91  uebrige    0.5  |H| 1.000000 181 Schritte 0.4 s
+   uebrige 0,3                T1   +8.45  max   8.45  rms  2.82  uebrige    1.1  |H| 1.000000 115 Schritte 0.2 s
+   uebrige 0,1                T1   +8.44  max   8.44  rms  2.79  uebrige    1.5  |H| 1.000000 54 Schritte 0.1 s
+   uebrige 0,03               T1   +8.50  max   8.50  rms  2.80  uebrige    1.9  |H| 1.000000 70 Schritte 0.1 s
+harfe 60 Lage 0.0: 22/57 zaehlend, Ordnung 8, f1 261.7
+   heute                      T1   +0.41  max   1.24  rms  0.38  uebrige    3.9  |H| 0.996945 
+   gleich gewichtet, direkt   T1   -0.00  max   0.05  rms  0.02  uebrige    0.0  |H| 0.997245 400 Schritte 1.0 s
+   uebrige 0,3                T1   +0.00  max   0.05  rms  0.02  uebrige    0.1  |H| 0.997243 400 Schritte 0.9 s
+   uebrige 0,1                T1   +0.00  max   0.05  rms  0.02  uebrige    0.1  |H| 0.997241 400 Schritte 0.8 s
+   uebrige 0,03               T1   +0.00  max   0.05  rms  0.02  uebrige    0.1  |H| 0.997240 400 Schritte 0.8 s
+cembalo 29 Lage 0.0: 244/244 zaehlend, Ordnung 8, f1 43.7
+   heute                      T1   +8.32  max   8.32  rms  0.84  uebrige    0.0  |H| 0.997594 
+   gleich gewichtet, direkt   T1   +0.06  max   0.39  rms  0.06  uebrige    0.0  |H| 0.998038 400 Schritte 1.0 s
+   uebrige 0,3                T1   +0.06  max   0.39  rms  0.06  uebrige    0.0  |H| 0.998038 400 Schritte 0.9 s
+   uebrige 0,1                T1   +0.06  max   0.39  rms  0.06  uebrige    0.0  |H| 0.998038 400 Schritte 1.0 s
+   uebrige 0,03               T1   +0.06  max   0.39  rms  0.06  uebrige    0.0  |H| 0.998038 400 Schritte 0.9 s
+cembalo 60 Lage 0.0: 73/73 zaehlend, Ordnung 8, f1 261.6
+   heute                      T1   +0.90  max   2.15  rms  0.35  uebrige    0.0  |H| 1.000000 
+   gleich gewichtet, direkt   T1   +0.00  max   0.02  rms  0.01  uebrige    0.0  |H| 0.998916 400 Schritte 1.0 s
+   uebrige 0,3                T1   +0.00  max   0.02  rms  0.01  uebrige    0.0  |H| 0.998916 400 Schritte 0.8 s
+   uebrige 0,1                T1   +0.00  max   0.02  rms  0.01  uebrige    0.0  |H| 0.998916 400 Schritte 0.9 s
+   uebrige 0,03               T1   +0.00  max   0.02  rms  0.01  uebrige    0.0  |H| 0.998916 400 Schritte 1.0 s

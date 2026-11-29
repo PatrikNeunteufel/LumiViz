@@ -12,18 +12,21 @@
  * - **Ziel** auf dem Raster 1 … 20 000 Hz in 0,5 Hz bei 48 kHz: Betrag und Verzug von exp(−2 i k L)
  *   (`kern::umlauf::umlaufDerSaite`); Teiltoene, wo der Verzug 2πn ist, Abklingrate σ = −ln|E| / τ_g.
  * - **Zaehlend** (UL1 a): σ ≤ 100 1/s; angepasst wird bis zur 1,5-fachen Grenze (die Zugabe nur bis 19,5 kHz).
- * - **Verlust** (UL3 a): Vorgabe nach Bank & Vaelimaeki 2003 ohne Glaettung und ohne Hochfrequenz-Vorgabe (unter f₁ der
- *   Wert bei f₁, zwischen den Sollpunkten pchip, darueber der letzte Wert), Mindestphase ueber das reelle Cepstrum
- *   (65 536 Werte); Gewicht 1 / (g ln g)²; Nenner aus dem Gleichungsfehler (instabile Pole gespiegelt), Zaehler ueber
- *   |B|² mit der Nebenbedingung |H| ≤ 1 auf 4097 Stellen (LSI → LDP → NNLS nach Lawson & Hanson 1974), dazu im
- *   Austausch jede Stelle, an der die Loesung sie auf 65 537 Stellen verletzt; dann der Spektralfaktor (eine doppelte
- *   Nullstelle am Einheitskreis wird zu einer zusammengelegt); Ordnung 8, sonst 4 oder 2.
+ * - **Verlust** (VF1 a, S225; ersetzt den Entwurf nach Bank & Vaelimaeki aus UL3 a): vier Abschnitte (Ordnung 8, mit
+ *   weniger als 17 Teiltoenen zwei; unter 64 Teiltoenen auch an Zwischenstellen angepasst) und eine Verstaerkung, direkt an ln|H| / ln|E| je Teilton bis 20 kHz
+ *   angepasst (kleinste Quadrate, `trf`), Teiltoene mit σ ≤ 150 1/s mit Gewicht 1, die uebrigen 0,3, |H| ≤ 1 als Strafe
+ *   auf einem Raster; neun Starts (reelle Pole und Nullstellen logarithmisch verschraenkt, dieselben gestoert, der
+ *   Entwurf nach Bank & Vaelimaeki). Je Saite gebunden: jeder freie Wert eine Legendre-Reihe 3. Grades in der Lage,
+ *   gestartet aus Ketten von Einzelloesungen (`proben/2026-11-29_S225_verlust_direkt`).
  * - **Kette** (UL3 a): Start nach Abel & Smith an der Restphase (β 0,85), danach kleinste Quadrate wie scipy
  *   `least_squares(method="trf", x_scale="jac")` ueber logit(r / 0,99) und logit(θ / π), Fehler je Teilton in Cent, der
  *   Grundton zehnfach.
  * - **Glied** (UL3-1 a): Thiran 5 (je Taste der Reihe nach 5, 3, 1 — das erste, das die Schwelle haelt), in der
  *   zweiten Stufe der Anpassung mit seiner genauen Phase; ausgewertet am Grundton nachgestimmt.
- * - **Schwelle** (UL2 a): Lage 3 Cent je zaehlendem Teilton, Abklingrate −30,1 … +26,2 %.
+ * - **Schwelle** (UL2 a): Lage 3 Cent je zaehlendem Teilton, Abklingrate −30,1 … +26,2 %. Je Taste sucht der Entwurf
+ *   weiter bis 0,3 Cent, mit Ketten bis 60 Biquads (CE1 a, S225: ein um 1 Cent verstimmter Teilton neben einer Koerpermode
+ *   klingt anders aus, Harfe 45 −0,28 dB); der Verlust nimmt die beste Loesung ohne verstecktes Paar aus Pol und Nullstelle
+ *   (Laufzeit bis ein Viertel des Umlaufs).
  *
  * Abweichungen von der Vorlage: die SVD ist eine eigene (einseitiges Jacobi-Verfahren), die zufaelligen Starts kommen
  * aus einem eigenen Generator, und die Nebenbedingung |H| ≤ 1 gilt auch zwischen den 4097 Stellen (Austausch; in der
@@ -63,6 +66,9 @@ inline constexpr double kZugabe = 1.5;
 inline constexpr double kRadiusMax = kern::umlauf::kRadiusMax;
 /// UL2 a.
 inline constexpr double kCentSchwelle = 3.0;
+/// CE1 a (S225): so genau sucht der Entwurf je Taste die Lage, mit Ketten bis zu so vielen Biquads.
+inline constexpr double kCentZiel = 0.3;
+inline constexpr int kKetteZiel = 60;
 inline constexpr double kAbklingenUnten = 100.0 * (1.0 / 1.4309 - 1.0);  ///< −30,1 %
 inline constexpr double kAbklingenOben = 100.0 * (1.0 / 0.7923 - 1.0);   ///< +26,2 %
 
@@ -127,12 +133,12 @@ struct TafelTaste
     Rechenaufwand aufwand;
 };
 
-/// Entwirft das Filter einer Taste (`tafel_je_taste.py`): Glieder Thiran 5, 3, 1, Biquads der Reihe nach, bis UL2 a
-/// haelt; sonst das beste. `std::nullopt`, wenn die Saite zu wenige Teiltoene traegt oder kein Glied in den Umlauf passt.
+/// Entwirft das Filter einer Taste (`tafel_je_taste.py`): Glieder Thiran 5, 3, 1, Biquads der Reihe nach, bis CE1 a
+/// erfuellt ist; sonst das beste. `std::nullopt`, wenn die Saite zu wenige Teiltoene traegt oder kein Glied in den Umlauf passt.
 [[nodiscard]] std::optional<TafelTaste> entwirfJeTaste(const Saitenwerte& saite, double laenge, const EntwurfOptionen& optionen = {});
 
 /// Die Tafel einer Saite, gebunden ueber die Lage (Gitarre, Laute, Oud; UL3-1 a): die Tafel selbst (`Saitentafel`, seit
-/// 0.7.0 in `InstrumentModels`, der Kern liest sie; der Verlust an den Buenden und auf halbem Weg) und was der Entwurf
+/// 0.7.0 in `InstrumentModels`, der Kern liest sie; der Verlust als Reihen, VF1 a) und was der Entwurf
 /// ueber sie weiss.
 struct TafelSaite : Saitentafel
 {

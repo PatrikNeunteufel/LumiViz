@@ -183,48 +183,6 @@ Vek polyAus(const std::vector<cplx>& w)
     return out;
 }
 
-// groesster Betrag auf 0 … π (bank_voll.py maxbetrag)
-double maxBetrag(const Vek& b, const Vek& a)
-{
-    double best = 0.0;
-    std::size_t ib = 0;
-    const double schritt = kPi / static_cast<double>(kPruefraster - 1);
-    for (std::size_t i = 0; i < kPruefraster; ++i)
-    {
-        const double h = std::abs(ku::antwort(b, a, schritt * static_cast<double>(i)));
-        if (h > best)
-        {
-            best = h;
-            ib = i;
-        }
-    }
-    // goldener Schnitt zwischen den Nachbarn
-    double lo = schritt * static_cast<double>(ib == 0 ? 0 : ib - 1), hi = schritt * static_cast<double>(std::min(ib + 1, kPruefraster - 1));
-    const double gr = (std::sqrt(5.0) - 1.0) / 2.0;
-    double c = hi - gr * (hi - lo), d = lo + gr * (hi - lo);
-    double fc = std::abs(ku::antwort(b, a, c)), fd = std::abs(ku::antwort(b, a, d));
-    for (int i = 0; i < 100 && hi - lo > 1e-12; ++i)
-    {
-        if (fc > fd)
-        {
-            hi = d;
-            d = c;
-            fd = fc;
-            c = hi - gr * (hi - lo);
-            fc = std::abs(ku::antwort(b, a, c));
-        }
-        else
-        {
-            lo = c;
-            c = d;
-            fc = fd;
-            d = lo + gr * (hi - lo);
-            fd = std::abs(ku::antwort(b, a, d));
-        }
-    }
-    return std::max({best, fc, fd});
-}
-
 // ------------------------------------------------------------------ Ziel und Teiltoene
 struct Ziel
 {
@@ -587,25 +545,8 @@ Vek zaehlerPassiv(const Vorgabe& v, const Vek& a, int N)
     return spektralfaktor(r);
 }
 
-// der Verlust einer Stelle: Ordnung 8, sonst 4 oder 2; false, wenn zu wenig Teiltoene
-bool verlustEntwurf(const Vek& betrag, const Teiltoene& tt, double rate, Vek& b, Vek& a)
-{
-    int K = 0;
-    for (double f : tt.hz)
-        if (f < 0.45 * rate) ++K;
-    for (int N : {8, 4, 2})
-    {
-        if (2 * N + 1 > 2 * K) continue;
-        const Vorgabe v = vorgabeVon(betrag, tt, rate);
-        nenner(v, N, b, a);
-        b = zaehlerPassiv(v, a, N);
-        const double mx = maxBetrag(b, a);
-        if (mx > 1.0)
-            for (double& x : b) x = x / mx * (1.0 - 1e-12);
-        return true;
-    }
-    return false;
-}
+// der Verlust einer Stelle (VF1 a) — steht hinter `trf`
+bool verlustEntwurf(const Vek& betrag, const Teiltoene& tt, double rate, ku::Verlust& v);
 
 // ------------------------------------------------------------------ eine Stelle
 struct Stelle
@@ -618,7 +559,7 @@ struct Stelle
     Ziel ziel;
     Teiltoene tt;
     Vek fz, wn, n, restN;
-    Vek b, a;
+    ku::Verlust verlust;
     Vek verlustBetrag, verlustVerzug, rest;  // auf F
     bool gut = false;
 };
@@ -627,7 +568,7 @@ void setzeVerlust(Stelle& s)
 {
     const Vek& F = rasterF();
     std::vector<cplx> hl(kRaster);
-    for (std::size_t i = 0; i < kRaster; ++i) hl[i] = ku::antwort(s.b, s.a, omegaVon(F[i], s.rate));
+    for (std::size_t i = 0; i < kRaster; ++i) hl[i] = s.verlust.antwort(omegaVon(F[i], s.rate));
     s.verlustBetrag.resize(kRaster);
     for (std::size_t i = 0; i < kRaster; ++i) s.verlustBetrag[i] = std::abs(hl[i]);
     s.verlustVerzug = verzugVon(hl);
@@ -637,8 +578,8 @@ void setzeVerlust(Stelle& s)
     for (double f : s.fz) s.restN.push_back(interpF(f, s.rest));
 }
 
-// `verlustVon`: nullptr = entwerfen; sonst zwischen den Stellen gemittelt
-Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, const std::vector<Stelle>* verlustVon, double rate)
+// `verlustVon`: nullptr = entwerfen; sonst der Verlust aus der gebundenen Tafel
+Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, const Saitentafel* verlustVon, double rate)
 {
     Stelle s;
     s.rate = rate;
@@ -662,22 +603,10 @@ Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, con
     }
     if (verlustVon == nullptr)
     {
-        if (!verlustEntwurf(s.ziel.betrag, s.tt, rate, s.b, s.a)) return s;
+        if (!verlustEntwurf(s.ziel.betrag, s.tt, rate, s.verlust)) return s;
     }
     else
-    {
-        const auto& st = *verlustVon;
-        std::size_t k = 0;
-        while (k + 2 < st.size() && st[k + 1].lage <= u) ++k;
-        const double t = (u - st[k].lage) / (st[k + 1].lage - st[k].lage);
-        const std::size_t nb = std::max(st[k].b.size(), st[k + 1].b.size()), na = std::max(st[k].a.size(), st[k + 1].a.size());
-        s.b.assign(nb, 0.0);
-        s.a.assign(na, 0.0);
-        for (std::size_t i = 0; i < nb; ++i)
-            s.b[i] = (1 - t) * (i < st[k].b.size() ? st[k].b[i] : 0.0) + t * (i < st[k + 1].b.size() ? st[k + 1].b[i] : 0.0);
-        for (std::size_t i = 0; i < na; ++i)
-            s.a[i] = (1 - t) * (i < st[k].a.size() ? st[k].a[i] : 0.0) + t * (i < st[k + 1].a.size() ? st[k + 1].a[i] : 0.0);
-    }
+        s.verlust = verlustVon->verlustAn(u);
     setzeVerlust(s);
     s.gut = !s.fz.empty();
     return s;
@@ -765,8 +694,7 @@ std::optional<Werte> werteAn(const Stelle& s, const std::vector<Biquad>& kette, 
     w.filter.rate = s.rate;
     w.filter.gliedOrdnung = ordnung;
     w.filter.kette = kette;
-    w.filter.b = s.b;
-    w.filter.a = s.a;
+    w.filter.verlust = s.verlust;
     // das Glied am Grundton, wie der Kern es zur Laufzeit stimmt (0.7.0: eine Rechnung fuer beide; dieselben Zahlen wie
     // vorher interpF(f1, rest) − interpF(f1, kv) mit f1 dem ersten Teilton des Ziels)
     if (!ku::stimmeAmGrundton(w.filter, s.saite, s.laenge)) return std::nullopt;
@@ -801,6 +729,27 @@ std::optional<Werte> werteAn(const Stelle& s, const std::vector<Biquad>& kette, 
     }
     return w;
 }
+
+// ------------------------------------------------------------------ Zufall (eigener Generator, nicht numpy)
+struct Zufall
+{
+    std::uint64_t z;
+    explicit Zufall(std::uint64_t s) : z(s) {}
+    double gleich()
+    {
+        z += 0x9E3779B97F4A7C15ull;
+        std::uint64_t x = z;
+        x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull;
+        x = (x ^ (x >> 27)) * 0x94D049BB133111EBull;
+        x ^= x >> 31;
+        return (static_cast<double>(x >> 11) + 0.5) / 9007199254740992.0;
+    }
+    double normal(double mu, double sigma)
+    {
+        const double u1 = gleich(), u2 = gleich();
+        return mu + sigma * std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * kPi * u2);
+    }
+};
 
 // ------------------------------------------------------------------ trf wie scipy `least_squares` (S220)
 // Die Proben rechnen mit `least_squares(method="trf", x_scale="jac")`; ein eigenes LM fand aus denselben Starts andere
@@ -1432,6 +1381,464 @@ Vek trf(const std::function<Vek(const Vek&)>& resRoh, const std::function<Matrix
     return x;
 }
 
+// ------------------------------------------------------------------ Verlust direkt an ln|H| / ln|E| (VF1 a, S225)
+// Parameter einer Stelle: ln Verstaerkung, je Abschnitt p der Zaehler, q der Zaehler, p der Nenner, q der Nenner
+// (`ku::abschnittAus`), n = 1 + 4 S. Residuen: je Teilton ln|H| / ln|E| − 1 (σ ≤ 150 1/s mit Gewicht 1, darueber 0,3; durch
+// √K), dazu 300 · max(ln|H| + 1e−6, 0) auf einem Raster bis zur halben Rate. Die Nullstellen liegen im Einheitskreis.
+constexpr double kVerlustRest = 0.3;
+constexpr double kVerlustVoll = 150.0;
+constexpr double kVerlustStrafe = 300.0;
+constexpr double kVerlustLuft = 1e-6;
+// so viele Stellen hat die Anpassung mindestens: |E| ist auch zwischen den Teiltoenen bekannt. An wenigen Teiltoenen allein
+// versteckte sie scharfe Paare aus Pol und Nullstelle dazwischen (Cembalo T89, 14 Teiltoene: 0,02 % Fehler, 242 Takte
+// Gruppenlaufzeit)
+constexpr std::size_t kVerlustPunkte = 64;
+
+struct Verluststelle
+{
+    Vek f, lg, gewicht;        // die Teiltoene, bei weniger als kVerlustPunkte dazu gleichmaessig Zwischenstellen
+    std::size_t teiltoene = 0;
+    std::vector<cplx> z;       // e^{−iω} je Teilton
+    std::vector<cplx> zg;      // je Stelle des Rasters
+    Vek betrag;
+    Teiltoene tt;
+    double rate = 0.0;
+    double x = 0.0;
+};
+
+Verluststelle verluststelleVon(const Vek& betrag, const Teiltoene& tt, double rate)
+{
+    Verluststelle s;
+    s.betrag = betrag;
+    s.tt = tt;
+    s.rate = rate;
+    std::size_t K = 0;
+    while (K < tt.hz.size() && tt.hz[K] < 0.45 * rate) ++K;
+    s.teiltoene = K;
+    const std::size_t teile = K > 1 && K < kVerlustPunkte ? (kVerlustPunkte + K - 2) / (K - 1) : 1;
+    for (std::size_t k = 0; k < K; ++k)
+        for (std::size_t j = 0; j < (k + 1 < K ? teile : 1); ++j)
+        {
+            const double t = static_cast<double>(j) / static_cast<double>(teile);
+            const double hz = j == 0 ? tt.hz[k] : tt.hz[k] + t * (tt.hz[k + 1] - tt.hz[k]);
+            const double sigma = j == 0 ? tt.sigma[k] : tt.sigma[k] + t * (tt.sigma[k + 1] - tt.sigma[k]);
+            s.f.push_back(hz);
+            s.lg.push_back(std::log(std::min(interpF(hz, betrag), 1.0 - 1e-12)));
+            s.gewicht.push_back(sigma <= kVerlustVoll ? 1.0 : kVerlustRest);
+            s.z.push_back(std::polar(1.0, -omegaVon(hz, rate)));
+        }
+    for (double& w : s.gewicht) w /= std::sqrt(static_cast<double>(s.f.size()));
+    const auto raster = [&](double hz) { s.zg.push_back(std::polar(1.0, -omegaVon(std::min(hz, 0.5 * rate), rate))); };
+    for (int i = 0; i <= 40; ++i) raster(10.0 * i);
+    const double oben = 0.5 * rate;
+    for (int i = 0; i < 120; ++i) raster(410.0 * std::pow(oben / 410.0, i / 119.0));
+    return s;
+}
+
+// ln|H| und nach Wunsch die Ableitung nach den n Parametern
+double lnBetrag(const double* q, std::size_t S, cplx z, double* ab)
+{
+    double s = q[0];
+    if (ab != nullptr) ab[0] = 1.0;
+    for (int teil = 0; teil < 2; ++teil)
+    {
+        const double vz = teil == 0 ? 1.0 : -1.0;
+        const double* pp = q + 1 + static_cast<std::size_t>(teil) * 2 * S;
+        for (std::size_t k = 0; k < S; ++k)
+        {
+            const double tp = std::tanh(pp[k]), c2 = std::tanh(pp[S + k]);
+            const double c1 = (1.0 + c2) * tp;
+            const cplx d = 1.0 + z * (c1 + c2 * z);
+            const double n = std::max(std::norm(d), 1e-300);
+            s += vz * 0.5 * std::log(n);
+            if (ab != nullptr)
+            {
+                const double g1 = (std::conj(d) * z).real() / n, g2 = (std::conj(d) * z * z).real() / n;
+                const double d2 = 1.0 - c2 * c2;
+                ab[1 + static_cast<std::size_t>(teil) * 2 * S + k] = vz * g1 * (1.0 + c2) * (1.0 - tp * tp);
+                ab[1 + static_cast<std::size_t>(teil) * 2 * S + S + k] = vz * (g1 * tp + g2) * d2;
+            }
+        }
+    }
+    return s;
+}
+
+std::size_t zeilenVon(const Verluststelle& s) { return s.f.size() + s.zg.size(); }
+
+// Residuen einer Stelle ab `aus`, nach Wunsch die Ableitung je Zeile ueber `setze(zeile, n Ableitungen)`
+template <typename Setze>
+void verlustResiduen(const Verluststelle& s, const double* q, std::size_t S, double* aus, const Setze* setze)
+{
+    Vek ab(1 + 4 * S);
+    double* pab = setze != nullptr ? ab.data() : nullptr;
+    for (std::size_t k = 0; k < s.f.size(); ++k)
+    {
+        const double h = lnBetrag(q, S, s.z[k], pab);
+        aus[k] = s.gewicht[k] * (h / s.lg[k] - 1.0);
+        if (setze != nullptr)
+        {
+            for (double& x : ab) x *= s.gewicht[k] / s.lg[k];
+            (*setze)(k, ab);
+        }
+    }
+    for (std::size_t g = 0; g < s.zg.size(); ++g)
+    {
+        const double h = lnBetrag(q, S, s.zg[g], pab) + kVerlustLuft;
+        aus[s.f.size() + g] = h > 0.0 ? kVerlustStrafe * h : 0.0;
+        if (setze != nullptr)
+        {
+            for (double& x : ab) x *= h > 0.0 ? kVerlustStrafe : 0.0;
+            (*setze)(s.f.size() + g, ab);
+        }
+    }
+}
+using SetzeZeile = std::function<void(std::size_t, const Vek&)>;
+
+double kostenVon(const Vek& r) { return 0.5 * punkt(r, r); }
+
+// eine Stelle allein; mit `nachbar` haelt 1e−3 (q − nachbar) die Loesung beim Nachbarn
+Vek verlustAllein(const Verluststelle& s, std::size_t S, const Vek& start, int nfev, const Vek* nachbar, double* kosten)
+{
+    const std::size_t n = 1 + 4 * S, zeilen = zeilenVon(s), alle = zeilen + (nachbar != nullptr ? n : 0);
+    const auto res = [&](const Vek& q) {
+        Vek r(alle, 0.0);
+        verlustResiduen<SetzeZeile>(s, q.data(), S, r.data(), nullptr);
+        if (nachbar != nullptr)
+            for (std::size_t i = 0; i < n; ++i) r[zeilen + i] = 1e-3 * (q[i] - (*nachbar)[i]);
+        return r;
+    };
+    const auto jac = [&](const Vek& q) {
+        Matrix J(alle, n);
+        Vek r(alle, 0.0);
+        const SetzeZeile setze = [&](std::size_t z, const Vek& ab) {
+            for (std::size_t i = 0; i < n; ++i) J(z, i) = ab[i];
+        };
+        verlustResiduen<SetzeZeile>(s, q.data(), S, r.data(), &setze);
+        if (nachbar != nullptr)
+            for (std::size_t i = 0; i < n; ++i) J(zeilen + i, i) = 1e-3;
+        return J;
+    };
+    const Vek unten(n, -std::numeric_limits<double>::infinity()), oben(n, std::numeric_limits<double>::infinity());
+    Vek q = trf(res, jac, start, unten, oben, nfev, 0, Lauf{});
+    if (kosten != nullptr) *kosten = kostenVon(res(q));
+    return q;
+}
+
+// Abschnitte aus den Beiwerten eines Polynoms (gerader Grad): komplexe Paare, reelle Wurzeln der Groesse nach paarweise
+bool abschnitteAus(const Vek& c, std::size_t S, double* p, double* q)
+{
+    const std::vector<cplx> w = wurzeln(c);
+    if (w.size() != 2 * S) return false;
+    std::vector<std::pair<double, double>> so;
+    Vek reell;
+    for (const cplx& x : w)
+    {
+        if (x.imag() > 1e-12) so.emplace_back(-2.0 * x.real(), std::norm(x));
+        else if (x.imag() >= -1e-12) reell.push_back(x.real());
+    }
+    std::sort(reell.begin(), reell.end());
+    for (std::size_t i = 0; i + 1 < reell.size(); i += 2) so.emplace_back(-(reell[i] + reell[i + 1]), reell[i] * reell[i + 1]);
+    if (so.size() != S) return false;
+    for (std::size_t k = 0; k < S; ++k)
+    {
+        const double c2 = std::clamp(so[k].second, -1.0 + 1e-9, 1.0 - 1e-9);
+        p[k] = std::atanh(std::clamp(so[k].first / (1.0 + c2), -1.0 + 1e-9, 1.0 - 1e-9));
+        q[k] = std::atanh(c2);
+    }
+    return true;
+}
+
+// die Starts: reelle Pole und Nullstellen logarithmisch verschraenkt (vier Lagen, dazu je eine gestoerte), der Entwurf nach
+// Bank & Vaelimaeki (Gleichungsfehler, bis S225 der Verlust selbst)
+std::vector<Vek> verlustStarts(const Verluststelle& s, std::size_t S)
+{
+    const std::size_t N = 2 * S, n = 1 + 4 * S;
+    std::vector<Vek> aus;
+    for (const auto& [lo, v] : std::vector<std::pair<double, double>>{{0.7, 0.4}, {0.3, 0.3}, {1.5, 0.5}, {3.0, 0.4}})
+    {
+        const double von = std::max(s.f.front() * lo, 15.0);
+        const double verh = std::pow(21000.0 / von, 1.0 / static_cast<double>(N - 1));
+        Vek q(n, 0.0);
+        for (int teil = 0; teil < 2; ++teil)
+            for (std::size_t k = 0; k < S; ++k)
+            {
+                double r[2];
+                for (std::size_t i = 0; i < 2; ++i)
+                {
+                    const double hz = von * std::pow(verh, static_cast<double>(2 * k + i)) * (teil == 0 ? std::pow(verh, v) : 1.0);
+                    r[i] = std::exp(-omegaVon(std::min(hz, 0.416 * s.rate), s.rate));
+                }
+                const double c2 = r[0] * r[1];
+                q[1 + static_cast<std::size_t>(teil) * N + k] = std::atanh(std::clamp(-(r[0] + r[1]) / (1.0 + c2), -1.0 + 1e-9, 1.0 - 1e-9));
+                q[1 + static_cast<std::size_t>(teil) * N + S + k] = std::atanh(std::clamp(c2, -1.0 + 1e-9, 1.0 - 1e-9));
+            }
+        q[0] = s.lg.front() - lnBetrag(q.data(), S, s.z.front(), nullptr);
+        aus.push_back(std::move(q));
+    }
+    const std::size_t fest = aus.size();
+    if (2 * N + 1 <= 2 * s.teiltoene)
+    {
+        try
+        {
+            const Vorgabe v = vorgabeVon(s.betrag, s.tt, s.rate);
+            Vek b, a;
+            nenner(v, static_cast<int>(N), b, a);
+            b = zaehlerPassiv(v, a, static_cast<int>(N));
+            Vek q(n, 0.0);
+            q[0] = std::log(std::abs(b.front()));
+            if (std::isfinite(q[0]) && abschnitteAus(b, S, &q[1], &q[1 + S]) && abschnitteAus(a, S, &q[1 + N], &q[1 + N + S])) aus.push_back(std::move(q));
+        }
+        catch (const std::exception&)
+        {
+        }
+    }
+    Zufall zufall(225);
+    for (std::size_t i = 0; i < fest; ++i)
+    {
+        Vek q = aus[i];
+        for (double& x : q) x += zufall.normal(0.0, 0.3);
+        aus.push_back(std::move(q));
+    }
+    return aus;
+}
+
+struct Verlustloesung
+{
+    double kosten = std::numeric_limits<double>::infinity();
+    Vek q;
+};
+
+// alle Starts an einer Stelle, der Guete nach
+std::vector<Verlustloesung> verlustLoesungen(const Verluststelle& s, std::size_t S)
+{
+    const std::vector<Vek> starts = verlustStarts(s, S);
+    std::vector<Verlustloesung> l(starts.size());
+    kern::parallelJe(starts.size(), [&](std::size_t i) {
+        try
+        {
+            Verlustloesung x;
+            x.q = verlustAllein(s, S, starts[i], 250, nullptr, &x.kosten);
+            if (std::isfinite(x.kosten)) l[i] = std::move(x);
+        }
+        catch (const std::exception&)
+        {
+        }
+    });
+    std::erase_if(l, [](const Verlustloesung& x) { return x.q.empty(); });
+    std::stable_sort(l.begin(), l.end(), [](const Verlustloesung& x, const Verlustloesung& y) { return x.kosten < y.kosten; });
+    return l;
+}
+
+ku::Verlust verlustAus(const double* q, std::size_t S)
+{
+    ku::Verlust v;
+    v.verstaerkung = std::exp(q[0]);
+    for (std::size_t k = 0; k < S; ++k)
+    {
+        const auto [b1, b2] = ku::abschnittAus(q[1 + k], q[1 + S + k]);
+        const auto [a1, a2] = ku::abschnittAus(q[1 + 2 * S + k], q[1 + 3 * S + k]);
+        v.abschnitte.push_back({b1, b2, a1, a2});
+    }
+    return v;
+}
+
+// der groesste Betrag auf dem Pruefraster
+double maxBetrag(const ku::Verlust& v)
+{
+    double best = 0.0;
+    for (std::size_t i = 0; i < kPruefraster; ++i) best = std::max(best, std::abs(v.antwort(kPi * static_cast<double>(i) / static_cast<double>(kPruefraster - 1))));
+    return best;
+}
+
+// vier Abschnitte (Ordnung 8), unter 17 Teiltoenen zwei (an Harfe und Cembalo ≤ 0,3 %); 0 unter drei Teiltoenen
+std::size_t abschnitteFuer(std::size_t K) { return K >= 17 ? 4 : K >= 3 ? 2 : 0; }
+
+// die groesste Gruppenlaufzeit bis 20 kHz in Takten (Betrag), auf einem Raster und an den Winkeln der Pole und Nullstellen
+double groessteLaufzeit(const ku::Verlust& v, double rate)
+{
+    constexpr int kRasterLaufzeit = 2000;
+    constexpr double h = 1e-6;
+    const double oben = omegaVon(20000.0, rate);
+    double best = 0.0;
+    const auto pruefe = [&](double w) {
+        if (!(w > h && w < oben)) return;
+        best = std::max(best, std::abs(std::arg(v.antwort(w + h) / v.antwort(w - h))) / (2.0 * h));
+    };
+    for (int i = 0; i < kRasterLaufzeit; ++i) pruefe(oben * (i + 0.5) / kRasterLaufzeit);
+    const auto winkel = [&](double c1, double c2) {
+        if (c1 * c1 < 4.0 * c2) pruefe(std::acos(std::clamp(-c1 / (2.0 * std::sqrt(c2)), -1.0, 1.0)));
+    };
+    for (const ku::Verlustabschnitt& a : v.abschnitte)
+    {
+        winkel(a.b1, a.b2);
+        winkel(a.a1, a.a2);
+    }
+    return best;
+}
+
+// so viel Laufzeit, gemessen am Umlauf, darf der Verlust haben: ein scharfes Paar aus Pol und Nullstelle neben den Teiltoenen
+// (Harfe T90: 787 Takte bei 51 Hz, Umlauf 65) sieht die Anpassung nicht, die Kette der Allpaesse muesste es tragen
+constexpr double kVerlustLaufzeit = 0.25;
+
+bool verlustEntwurf(const Vek& betrag, const Teiltoene& tt, double rate, ku::Verlust& v)
+{
+    const Verluststelle s = verluststelleVon(betrag, tt, rate);
+    const std::size_t S = abschnitteFuer(s.teiltoene);
+    if (S == 0) return false;
+    const std::vector<Verlustloesung> l = verlustLoesungen(s, S);
+    if (l.empty()) return false;
+    // die beste Loesung ohne verstecktes Paar, sonst die beste ueberhaupt
+    const double grenze = kVerlustLaufzeit * rate / tt.hz.front();
+    const auto wahl = std::find_if(l.begin(), l.end(), [&](const Verlustloesung& x) { return groessteLaufzeit(verlustAus(x.q.data(), S), rate) <= grenze; });
+    v = verlustAus((wahl != l.end() ? wahl : l.begin())->q.data(), S);
+    const double mx = maxBetrag(v);
+    if (mx > 1.0) v.verstaerkung = v.verstaerkung / mx * (1.0 - 1e-12);
+    return true;
+}
+
+// gebunden ueber die Lage: je Parameter eine Legendre-Reihe vom Grad t.grad. Starts: an drei Buenden (erster, mittlerer,
+// letzter) die vier besten Einzelloesungen, von dort Bund fuer Bund weitergefuehrt, die Reihe durch diese Kette (kleinste
+// Quadrate) und die Einzelloesung als feste Reihe; die drei besten nach einer kurzen Anpassung zu Ende angepasst
+bool verlustGebunden(const Saitenwerte& sa, double mensur, int nb, double rate, Saitentafel& t)
+{
+    const std::size_t nB = static_cast<std::size_t>(nb) + 1, P1 = static_cast<std::size_t>(t.grad) + 1;
+    std::vector<Verluststelle> st(nB);
+    std::vector<Vek> V(nB);
+    std::size_t kMin = std::numeric_limits<std::size_t>::max();
+    for (std::size_t i = 0; i < nB; ++i)
+    {
+        const double u = static_cast<double>(i);
+        const Ziel z = zielVon(sa, mensur * std::exp2(-u / 12.0));
+        const Teiltoene tt = teiltoeneVon(z.betrag, z.verzug);
+        if (tt.hz.empty()) return false;
+        st[i] = verluststelleVon(z.betrag, tt, rate);
+        st[i].x = u / nb;
+        V[i] = ku::legendre(2.0 * st[i].x - 1.0, t.grad);
+        kMin = std::min(kMin, st[i].teiltoene);
+    }
+    const std::size_t S = abschnitteFuer(kMin);
+    if (S == 0) return false;
+    const std::size_t n = 1 + 4 * S, npar = n * P1;
+    std::vector<std::size_t> off(nB + 1, 0);
+    for (std::size_t i = 0; i < nB; ++i) off[i + 1] = off[i] + zeilenVon(st[i]);
+    const std::size_t alle = off[nB] + n * (P1 - 1);
+    const auto qAn = [&](const Vek& c, std::size_t i) {
+        Vek q(n, 0.0);
+        for (std::size_t k = 0; k < n; ++k)
+            for (std::size_t j = 0; j < P1; ++j) q[k] += c[k * P1 + j] * V[i][j];
+        return q;
+    };
+    const auto res = [&](const Vek& c) {
+        Vek r(alle, 0.0);
+        for (std::size_t i = 0; i < nB; ++i)
+        {
+            const Vek q = qAn(c, i);
+            verlustResiduen<SetzeZeile>(st[i], q.data(), S, r.data() + off[i], nullptr);
+        }
+        std::size_t z = off[nB];
+        for (std::size_t k = 0; k < n; ++k)
+            for (std::size_t j = 1; j < P1; ++j) r[z++] = 1e-4 * c[k * P1 + j];
+        return r;
+    };
+    const auto jac = [&](const Vek& c) {
+        Matrix J(alle, npar);
+        Vek r(alle, 0.0);
+        for (std::size_t i = 0; i < nB; ++i)
+        {
+            const Vek q = qAn(c, i);
+            const SetzeZeile setze = [&](std::size_t z, const Vek& ab) {
+                for (std::size_t k = 0; k < n; ++k)
+                    for (std::size_t j = 0; j < P1; ++j) J(off[i] + z, k * P1 + j) = ab[k] * V[i][j];
+            };
+            verlustResiduen<SetzeZeile>(st[i], q.data(), S, r.data() + off[i], &setze);
+        }
+        std::size_t z = off[nB];
+        for (std::size_t k = 0; k < n; ++k)
+            for (std::size_t j = 1; j < P1; ++j) J(z++, k * P1 + j) = 1e-4;
+        return J;
+    };
+    const Vek unten(npar, -std::numeric_limits<double>::infinity()), oben(npar, std::numeric_limits<double>::infinity());
+
+    std::vector<std::pair<std::size_t, Vek>> wurzelLoesungen;  // (Bund, Einzelloesung)
+    for (std::size_t m : {std::size_t{0}, nB / 2, nB - 1})
+    {
+        const std::vector<Verlustloesung> l = verlustLoesungen(st[m], S);
+        for (std::size_t k = 0; k < std::min<std::size_t>(4, l.size()); ++k) wurzelLoesungen.emplace_back(m, l[k].q);
+    }
+    std::vector<Verlustloesung> kandidaten(2 * wurzelLoesungen.size());
+    kern::parallelJe(wurzelLoesungen.size(), [&](std::size_t w) {
+        const auto& [m, q0] = wurzelLoesungen[w];
+        std::vector<Vek> starts;
+        try
+        {
+            std::vector<Vek> kette(nB);
+            kette[m] = q0;
+            for (std::size_t i = m + 1; i < nB; ++i) kette[i] = verlustAllein(st[i], S, kette[i - 1], 40, &kette[i - 1], nullptr);
+            for (std::size_t i = m; i-- > 0;) kette[i] = verlustAllein(st[i], S, kette[i + 1], 40, &kette[i + 1], nullptr);
+            Matrix A(nB, P1);
+            for (std::size_t i = 0; i < nB; ++i)
+                for (std::size_t j = 0; j < P1; ++j) A(i, j) = V[i][j];
+            Vek c(npar, 0.0);
+            for (std::size_t k = 0; k < n; ++k)
+            {
+                Vek y(nB);
+                for (std::size_t i = 0; i < nB; ++i) y[i] = kette[i][k];
+                const Vek x = kleinsteQuadrate(A, y);
+                for (std::size_t j = 0; j < P1; ++j) c[k * P1 + j] = x[j];
+            }
+            starts.push_back(std::move(c));
+        }
+        catch (const std::exception&)
+        {
+            starts.emplace_back();
+        }
+        Vek fest(npar, 0.0);
+        for (std::size_t k = 0; k < n; ++k) fest[k * P1] = q0[k];
+        starts.push_back(std::move(fest));
+        for (std::size_t i = 0; i < starts.size(); ++i)
+        {
+            if (starts[i].empty()) continue;
+            try
+            {
+                Verlustloesung x;
+                x.q = trf(res, jac, starts[i], unten, oben, 30, 0, Lauf{});
+                x.kosten = kostenVon(res(x.q));
+                if (std::isfinite(x.kosten)) kandidaten[2 * w + i] = std::move(x);
+            }
+            catch (const std::exception&)
+            {
+            }
+        }
+    });
+    std::erase_if(kandidaten, [](const Verlustloesung& x) { return x.q.empty(); });
+    if (kandidaten.empty()) return false;
+    std::stable_sort(kandidaten.begin(), kandidaten.end(), [](const Verlustloesung& x, const Verlustloesung& y) { return x.kosten < y.kosten; });
+    std::vector<Verlustloesung> ende(std::min<std::size_t>(3, kandidaten.size()));
+    kern::parallelJe(ende.size(), [&](std::size_t i) {
+        ende[i] = kandidaten[i];
+        try
+        {
+            Vek c = trf(res, jac, kandidaten[i].q, unten, oben, 150, 0, Lauf{});
+            const double k = kostenVon(res(c));
+            if (k < ende[i].kosten) ende[i] = {k, std::move(c)};
+        }
+        catch (const std::exception&)
+        {
+        }
+    });
+    const Vek c = std::min_element(ende.begin(), ende.end(), [](const Verlustloesung& x, const Verlustloesung& y) { return x.kosten < y.kosten; })->q;
+    const auto reihe = [&](std::size_t k) { return Vek(c.begin() + static_cast<std::ptrdiff_t>(k * P1), c.begin() + static_cast<std::ptrdiff_t>((k + 1) * P1)); };
+    t.verlustPegel = reihe(0);
+    t.verlust.clear();
+    for (std::size_t k = 0; k < S; ++k) t.verlust.push_back({reihe(1 + k), reihe(1 + S + k), reihe(1 + 2 * S + k), reihe(1 + 3 * S + k)});
+    // |H| ≤ 1 an jedem Sechzehntelbund
+    std::vector<double> mx(static_cast<std::size_t>(16 * nb) + 1);
+    kern::parallelJe(mx.size(), [&](std::size_t i) { mx[i] = maxBetrag(t.verlustAn(static_cast<double>(i) / 16.0)); });
+    const double m = *std::max_element(mx.begin(), mx.end());
+    if (m > 1.0) t.verlustPegel[0] -= std::log(m) + 1e-12;
+    return true;
+}
+
 // ------------------------------------------------------------------ gebundene Anpassung (gs.gebunden)
 struct Reihe
 {
@@ -1589,27 +1996,6 @@ Reihe gebunden(const std::vector<const Stelle*>& st, int M, int P, const Vek& r0
     return e;
 }
 
-// ------------------------------------------------------------------ Zufall (eigener Generator, nicht numpy)
-struct Zufall
-{
-    std::uint64_t z;
-    explicit Zufall(std::uint64_t s) : z(s) {}
-    double gleich()
-    {
-        z += 0x9E3779B97F4A7C15ull;
-        std::uint64_t x = z;
-        x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull;
-        x = (x ^ (x >> 27)) * 0x94D049BB133111EBull;
-        x ^= x >> 31;
-        return (static_cast<double>(x >> 11) + 0.5) / 9007199254740992.0;
-    }
-    double normal(double mu, double sigma)
-    {
-        const double u1 = gleich(), u2 = gleich();
-        return mu + sigma * std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * kPi * u2);
-    }
-};
-
 bool besser(const Werte& neu, const std::optional<Werte>& alt)
 {
     if (!alt) return true;
@@ -1630,8 +2016,7 @@ Bewertung bewerte(const Saitenwerte& saite, double laenge, Umlauffilter& filter)
     s.ziel = zielVon(saite, laenge);
     s.tt = teiltoeneVon(s.ziel.betrag, s.ziel.verzug);
     if (s.tt.hz.empty()) return {};
-    s.b = filter.b;
-    s.a = filter.a;
+    s.verlust = filter.verlust;
     setzeVerlust(s);
     const std::optional<Werte> w = werteAn(s, filter.kette, filter.gliedOrdnung);
     if (!w) return {};
@@ -1659,10 +2044,14 @@ std::optional<TafelTaste> entwirfJeTaste(const Saitenwerte& saite, double laenge
     Zufall zufall(205);
     std::optional<Werte> bestes;
     const std::vector<const Stelle*> st{&s};
+    // CE1 a: bis kCentZiel weitersuchen, mit Ketten ueber kKetteZiel genuegt UL2 a
+    const auto genug = [](const Werte& w, int M) { return w.bew.haelt() && (w.bew.centGroesster <= kCentZiel || M > kKetteZiel); };
     for (int ordnung : {5, 3, 1})
     {
         for (int M : leiter)
         {
+            // CE1 a: laengere Ketten nur, solange UL2 a nicht haelt
+            if (M > kKetteZiel && bestes && bestes->bew.haelt()) break;
             std::vector<std::pair<Vek, Vek>> starts;
             for (double fak : {1.02, 1.3})
             {
@@ -1695,9 +2084,9 @@ std::optional<TafelTaste> entwirfJeTaste(const Saitenwerte& saite, double laenge
             }
             if (!diese) continue;
             if (besser(*diese, bestes)) bestes = diese;
-            if (diese->bew.haelt()) break;
+            if (genug(*diese, M)) break;
         }
-        if (bestes && bestes->bew.haelt()) break;
+        if (bestes && genug(*bestes, static_cast<int>(bestes->filter.kette.size()))) break;
     }
     if (!bestes) return std::nullopt;
     TafelTaste t;
@@ -1736,7 +2125,7 @@ Bewertung zeile(const std::vector<Stelle>& stellen, const Reihe& reihe, int ordn
     return b;
 }
 
-std::vector<Stelle> stellenVon(const Saitenwerte& sa, double mensur, int nb, const Vek& lagen, const std::vector<Stelle>* verlust, double rate)
+std::vector<Stelle> stellenVon(const Saitenwerte& sa, double mensur, int nb, const Vek& lagen, const Saitentafel* verlust, double rate)
 {
     std::vector<Stelle> s(lagen.size());
     kern::parallelJe(lagen.size(), [&](std::size_t i) { s[i] = stelleVon(sa, mensur, lagen[i], nb, verlust, rate); });
@@ -1756,8 +2145,14 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
         for (double q : {0.125, 0.25, 0.375, 0.625, 0.75, 0.875}) l8.push_back(k + q);
     for (int k = 0; k < nb; ++k)
         for (int q = 1; q < 16; q += 2) l16.push_back(k + q / 16.0);
-    const std::vector<Stelle> bund = stellenVon(saite, mensur, nb, lb, nullptr, optionen.rate);
-    const std::vector<Stelle> halb = stellenVon(saite, mensur, nb, lh, nullptr, optionen.rate);
+    TafelSaite t;
+    t.rate = optionen.rate;
+    t.buende = nb;
+    t.mensur = mensur;
+    t.grad = 3;
+    if (!verlustGebunden(saite, mensur, nb, optionen.rate, t)) return std::nullopt;
+    const std::vector<Stelle> bund = stellenVon(saite, mensur, nb, lb, &t, optionen.rate);
+    const std::vector<Stelle> halb = stellenVon(saite, mensur, nb, lh, &t, optionen.rate);
     for (const Stelle& s : bund)
         if (!s.gut) return std::nullopt;
     for (const Stelle& s : halb)
@@ -1766,7 +2161,7 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
     st.insert(st.end(), bund.begin(), bund.end());
     st.insert(st.end(), halb.begin(), halb.end());
     std::sort(st.begin(), st.end(), [](const Stelle& a, const Stelle& b) { return a.lage < b.lage; });
-    const std::vector<Stelle> achtel = stellenVon(saite, mensur, nb, l8, &st, optionen.rate);
+    const std::vector<Stelle> achtel = stellenVon(saite, mensur, nb, l8, &t, optionen.rate);
     int napMax = 0;
     for (const Stelle& s : bund) napMax = std::max(napMax, abelSmithZahl(s));
     const int M = std::max(8, napMax + 2);
@@ -1802,23 +2197,17 @@ std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur
         if (!best || guete < best->guete) best = Kandidat{guete, reihe, fak, reg, eb, eh, ea};
     }
     if (!best) return std::nullopt;
-    TafelSaite t;
-    t.rate = optionen.rate;
-    t.buende = nb;
-    t.mensur = mensur;
-    t.grad = P;
     for (int m = 0; m < M; ++m)
     {
         t.radiusReihe.emplace_back(best->reihe.A.begin() + m * (P + 1), best->reihe.A.begin() + (m + 1) * (P + 1));
         t.winkelReihe.emplace_back(best->reihe.B.begin() + m * (P + 1), best->reihe.B.begin() + (m + 1) * (P + 1));
     }
-    for (const Stelle& s : st) t.verlust.push_back({s.lage, s.b, s.a});
     t.startFaktor = best->fak;
     t.daempfung = best->reg;
     t.buendeBewertung = best->b;
     t.halbBewertung = best->h;
     t.achtelBewertung = best->a;
-    const std::vector<Stelle> fremd = stellenVon(saite, mensur, nb, l16, &st, optionen.rate);
+    const std::vector<Stelle> fremd = stellenVon(saite, mensur, nb, l16, &t, optionen.rate);
     t.fremdBewertung = zeile(fremd, best->reihe, 5);
     t.aufwand = aufwand;
     t.aufwand.sekundenGesamt = sekundenSeit(t0);
@@ -1830,7 +2219,7 @@ std::optional<Umlauffilter> filterAn(const TafelSaite& tafel, const Saitenwerte&
     Umlauffilter f;
     f.rate = tafel.rate;
     f.kette = tafel.ketteAn(lage);
-    tafel.verlustAn(lage, f.b, f.a);
+    f.verlust = tafel.verlustAn(lage);
     const Bewertung b = bewerte(saite, tafel.mensur * std::exp2(-lage / 12.0), f);
     if (bewertung != nullptr) *bewertung = b;
     if (!b.auswertbar) return std::nullopt;

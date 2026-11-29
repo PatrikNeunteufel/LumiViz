@@ -22,14 +22,14 @@
  *   Der Fall „Tafel aus werte/zupf_umlauf.json“ misst jede Stelle daraus nach UL2 a.
  * - 34k-7d-4 (b): der Koerper am Steg (`InstrumentBody/KoerperAmSteg`, `stegAus`) fuer alle fuenf gezupften Koerper —
  *   senkrecht wie die Datei, die Annahme nach Scherrer (SR1 a) an Stichmoden gegen den Pruefstand.
- * - 34k-7d-4 (a), (c): die Saitenschleife (`InstrumentModels/zupf/Schleife`) an allen 17 Faellen der Bezugsdatei samt
+ * - 34k-7d-4 (a), (c): die Saitenschleife (`InstrumentModels/zupf/Schleife`) an allen 22 Faellen der Bezugsdatei samt
  *   Choeren — der Koerper aus `asset/loop/instrument_bodies/<koerper>.lvinstbody` ueber `stegAus`, die Note wie der Kern sie
  *   baut (`zupfNote` aus der Vorlage mit der Tafel aus `werte/zupf_umlauf.json`; Saiten, Stegpunkt und Zupf gleich den
  *   Zeilen `saite` und `zupf` des Bezugs); geprueft die Gewichte des Daempfers, die Teiltoene der
  *   Stegkraft senkrecht (gemessen wie `teiltoene` des Kandidaten S200; Lage, Pegel frueh, Abklingen nach UL2 a) und ihr
  *   Pegel im Band 20 Hz – 20 kHz (PK1 a, Zeile `kraftband`); der Pegel ueber das ganze Band nur als Meldung.
  *   `LUMIVIZ_34K7D4_TEILTOENE=1` meldet je Fall die Teiltoene und die Baender 1–3 s. Rund 3 s.
- * - 34k-7d-4 (d): Hoerort und Lautheit an allen 17 Faellen — die Note durch den Kern mit dem Koerper im Auftrag
+ * - 34k-7d-4 (d): Hoerort und Lautheit an allen 22 Faellen — die Note durch den Kern mit dem Koerper im Auftrag
  *   (`ZupfKern::rechneAmSteg`), gefaltet mit der Antwort des Bodens (`loop::bodenAntwort`) an allen Hoerorten des
  *   Koerpers, das Momentary-Maximum und der Pegel 1–2 s gegen 0–0,4 s. GH1 a (S225): gegen den Bezug geprueft mit
  *   geglaetteter Abstrahlung (|H|² ueber 1/3 Oktave, Zeile `hoerortglatt`); der Weg des Programms am genauen Hoerort gegen
@@ -253,7 +253,7 @@ void gleich(double ist, double soll, const char* was)
 TEST_CASE("InstrumentModels 34k-7d-3 die Saiten der Vorgaben gegen den Bezug des Pruefstands")
 {
     const std::vector<Fall> faelle = liesBezug();
-    CHECK(faelle.size() == 17);
+    CHECK(faelle.size() == 22);
     for (const Fall& f : faelle)
     {
         CAPTURE(f.name);
@@ -348,7 +348,8 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel des Umlauf-Filters als Liste: hin und
     s.tafel.grad = 3;
     s.tafel.radiusReihe = {{0.1, 0.2, -0.3, 0.04}, {-1.5, 0.5, 0.0, 0.25}};
     s.tafel.winkelReihe = {{-2.0, 0.1, 0.02, -0.01}, {-0.5, -0.2, 0.3, 0.0}};
-    s.tafel.verlust = {{0.0, {0.99, 0.01}, {1.0, 0.002}}, {0.5, {0.98, 0.012}, {1.0, 0.003}}, {1.0, {0.97, 0.02}, {1.0, 0.004}}};
+    s.tafel.verlustPegel = {-0.01, 0.002, 0.0, 0.0001};
+    s.tafel.verlust = {{{-2.0, 0.1, 0.0, 0.0}, {0.5, 0.02, 0.0, 0.0}, {-2.1, 0.1, 0.01, 0.0}, {0.6, 0.02, 0.0, 0.0}}};
     std::vector<kz::UmlaufEintrag> eintraege = e.eintraege;
     eintraege.push_back(s);
 
@@ -452,7 +453,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
         w.setze(std::string(kz::kUmlaufTafel), kz::umlaufTafelListe(eintraege));
         REQUIRE(lumi::kern::richteWerte(t, w).empty());
         inst.insert(schluessel, lumi::loop::werteAlsJson(t, w));
-        alle.insert(QStringLiteral("format"), 1);
+        alle.insert(QStringLiteral("format"), 2);  // VF1 a (S225): der Verlust als Abschnitte bzw. Reihen
         alle.insert(QStringLiteral("written by"),
                     QStringLiteral("test_InstrumentModelsZupfBezug.cpp, LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN (34k-7d-3) - do not edit by hand"));
         alle.insert(QStringLiteral("instruments"), inst);
@@ -1004,7 +1005,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
         }
         ++gerechnet;
     }
-    CHECK(gerechnet == 17);
+    CHECK(gerechnet == 22);
 }
 
 // ---------------------------------------------------------------- 34k-7d-4 (d): Hoerort und Lautheit
@@ -1185,7 +1186,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
                        << " LUFS, gegen den Bezug " << lufs - f.hoerort[0] << " LU, " << abfall - f.hoerort[1] << " dB (nur Meldung)");
         ++gerechnet;
     }
-    CHECK(gerechnet == 17);
+    CHECK(gerechnet == 22);
 }
 
 // ---------------------------------------------------------------- 34k-7d-4: Vorlauf der Note (VL1 a)

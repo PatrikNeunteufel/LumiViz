@@ -1,0 +1,51 @@
+gitarre 2.1  sos  : leer einzeln   0.06 | Buende T1  29.57 zaehlend  29.57 uebrige   21.7 | Viertel T1  23.72 zaehlend  23.72 |H| 0.999999  20 s
+gitarre 3.1  reell: leer einzeln   4.77 | Buende T1   1.22 zaehlend   5.59 uebrige   25.5 | Viertel T1   1.17 zaehlend   5.42 |H| 0.998856  23 s
+gitarre 3.1  sos  : leer einzeln   0.14 | Buende T1   0.15 zaehlend   0.21 uebrige    1.1 | Viertel T1   0.15 zaehlend   0.21 |H| 0.998587  23 s
+gitarre 2.1  reell: leer einzeln   7.39 | Buende T1   1.54 zaehlend   7.33 uebrige   42.3 | Viertel T1   1.53 zaehlend   7.34 |H| 0.998497  24 s
+gitarre 1.1  reell: leer einzeln   8.16 | Buende T1   2.13 zaehlend   8.18 uebrige   46.5 | Viertel T1   2.13 zaehlend   7.92 |H| 0.997518  24 s
+gitarre 1.1  sos  : leer einzeln   0.41 | Buende T1   1.16 zaehlend   1.50 uebrige    6.8 | Viertel T1   1.16 zaehlend   1.22 |H| 0.997559  24 s
+gitarre 4.1  sos  : leer einzeln   0.01 | Buende T1   5.67 zaehlend  19.49 uebrige  155.5 | Viertel T1   4.75 zaehlend  22.11 |H| 1.000000  21 s
+gitarre 5.1  sos  : leer einzeln   0.03 | Buende T1   0.08 zaehlend   0.20 uebrige    3.8 | Viertel T1   0.07 zaehlend   0.18 |H| 0.999999  19 s
+gitarre 5.1  reell: leer einzeln   1.82 | Buende T1   1.19 zaehlend   2.42 uebrige   22.6 | Viertel T1   0.94 zaehlend   2.31 |H| 1.000006  21 s
+gitarre 4.1  reell: leer einzeln   1.05 | Buende T1  11.61 zaehlend  11.61 uebrige   24.1 | Viertel T1  15.22 zaehlend  16.90 |H| 1.000020  23 s
+gitarre 6.1  sos  : leer einzeln   0.04 | Buende T1   0.01 zaehlend   0.06 uebrige    0.1 | Viertel T1   0.01 zaehlend   0.06 |H| 0.998959  22 s
+gitarre 6.1  reell: leer einzeln   2.22 | Buende T1   2.19 zaehlend   2.72 uebrige   12.7 | Viertel T1   1.70 zaehlend   2.63 |H| 1.000006  23 s
+laute 1.1    sos  : leer einzeln   0.14 | Buende T1   2.42 zaehlend   2.78 uebrige   88.2 | Viertel T1   1.36 zaehlend   2.66 |H| 0.996832  12 s
+laute 1.1    reell: leer einzeln   4.12 | Buende T1   5.74 zaehlend   5.74 uebrige   26.1 | Viertel T1   7.03 zaehlend   7.03 |H| 0.996891  14 s
+laute 2.1    sos  : leer einzeln   0.18 | Buende T1   1.05 zaehlend   1.32 uebrige   17.3 | Viertel T1   1.04 zaehlend   1.26 |H| 0.997243  12 s
+laute 1.2    sos  : leer einzeln   0.17 | Buende T1   1.26 zaehlend   4.89 uebrige   71.0 | Viertel T1   1.21 zaehlend   4.52 |H| 0.997289  13 s
+laute 1.2    reell: leer einzeln   1.30 | Buende T1  27.80 zaehlend  27.80 uebrige   36.4 | Viertel T1  19.03 zaehlend  19.03 |H| 0.997841  13 s
+laute 2.1    reell: leer einzeln   0.52 | Buende T1  29.78 zaehlend  65.84 uebrige   86.3 | Viertel T1  26.28 zaehlend  64.02 |H| 1.000014  13 s
+laute 2.2    sos  : leer einzeln   0.35 | Buende T1   1.15 zaehlend   2.20 uebrige    6.5 | Viertel T1   0.80 zaehlend   2.32 |H| 0.996834  13 s
+laute 2.2    reell: leer einzeln   1.25 | Buende T1  42.59 zaehlend  81.56 uebrige   83.4 | Viertel T1  37.14 zaehlend  79.01 |H| 0.999997  12 s
+laute 3.1    sos  : leer einzeln   0.16 | Buende T1   1.74 zaehlend   8.19 uebrige  107.2 | Viertel T1   1.72 zaehlend   7.37 |H| 0.999998  11 s
+laute 3.1    reell: leer einzeln   0.53 | Buende T1   1.83 zaehlend   4.08 uebrige   25.0 | Viertel T1  29.72 zaehlend  29.72 |H| 0.998946  13 s
+laute 3.2    reell: leer einzeln   1.63 | Buende T1   1.20 zaehlend   1.67 uebrige   37.8 | Viertel T1   0.89 zaehlend   1.62 |H| 0.996428  12 s
+laute 3.2    sos  : leer einzeln   0.01 | Buende T1   0.01 zaehlend   0.02 uebrige    0.5 | Viertel T1   0.01 zaehlend   0.02 |H| 0.996902  13 s
+laute 4.1    sos  : leer einzeln   0.27 | Buende T1   0.08 zaehlend   0.34 uebrige    1.3 | Viertel T1   0.05 zaehlend   0.31 |H| 0.997805  14 s
+laute 4.1    reell: leer einzeln   1.58 | Buende T1   6.08 zaehlend   6.08 uebrige   35.9 | Viertel T1   4.66 zaehlend   4.66 |H| 0.998951  13 s
+laute 5.1    sos  : leer einzeln   0.31 | Buende T1   0.48 zaehlend   0.66 uebrige    2.7 | Viertel T1   0.50 zaehlend   0.68 |H| 0.997471  13 s
+laute 5.1    reell: leer einzeln   1.27 | Buende T1  13.06 zaehlend  62.85 uebrige   72.0 | Viertel T1  13.04 zaehlend  62.65 |H| 1.000010  13 s
+laute 6.1    reell: leer einzeln   1.91 | Buende T1   1.94 zaehlend   2.03 uebrige   32.6 | Viertel T1   1.44 zaehlend   1.94 |H| 0.996622  12 s
+laute 6.1    sos  : leer einzeln   0.02 | Buende T1   0.02 zaehlend   0.03 uebrige    0.3 | Viertel T1   0.02 zaehlend   0.02 |H| 0.997991  14 s
+laute 8.1    reell: leer einzeln   1.94 | Buende T1   1.26 zaehlend   3.14 uebrige    0.0 | Viertel T1   0.98 zaehlend   2.86 |H| 1.000004  5 s
+laute 8.1    sos  : leer einzeln   0.00 | Buende T1   1.31 zaehlend   1.31 uebrige    0.0 | Viertel T1   1.36 zaehlend   1.36 |H| 0.999999  10 s
+laute 7.1    sos  : leer einzeln   0.06 | Buende T1   0.01 zaehlend   0.06 uebrige    0.0 | Viertel T1   0.00 zaehlend   0.06 |H| 0.997102  13 s
+laute 7.1    reell: leer einzeln   1.98 | Buende T1   0.91 zaehlend   2.02 uebrige   10.2 | Viertel T1   0.46 zaehlend   1.97 |H| 0.998556  13 s
+oud 1.1      sos  : leer einzeln   1.16 | Buende T1   1.79 zaehlend   1.79 uebrige   16.9 | Viertel T1   1.89 zaehlend   1.89 |H| 0.995707  15 s
+oud 1.1      reell: leer einzeln   5.92 | Buende T1   1.96 zaehlend   5.89 uebrige   48.3 | Viertel T1   1.88 zaehlend   5.75 |H| 0.995715  15 s
+oud 2.1      sos  : leer einzeln   0.07 | Buende T1   1.10 zaehlend   1.76 uebrige   13.7 | Viertel T1   1.16 zaehlend   1.16 |H| 0.996679  13 s
+oud 3.1      sos  : leer einzeln   0.06 | Buende T1   0.19 zaehlend   0.30 uebrige    2.4 | Viertel T1   0.10 zaehlend   0.21 |H| 0.997626  13 s
+oud 2.1      reell: leer einzeln   2.11 | Buende T1  64.17 zaehlend  91.78 uebrige   89.6 | Viertel T1  57.53 zaehlend  89.26 |H| 1.000010  14 s
+oud 3.1      reell: leer einzeln   3.33 | Buende T1   0.85 zaehlend   3.31 uebrige   36.1 | Viertel T1   0.79 zaehlend   3.21 |H| 0.997400  12 s
+oud 4.1      reell: leer einzeln   5.36 | Buende T1   1.62 zaehlend   5.40 uebrige   39.1 | Viertel T1   1.55 zaehlend   5.27 |H| 0.998014  13 s
+oud 4.1      sos  : leer einzeln   0.03 | Buende T1   0.00 zaehlend   0.02 uebrige    0.2 | Viertel T1   0.01 zaehlend   0.02 |H| 0.998084  15 s
+oud 5.1      sos  : leer einzeln   0.01 | Buende T1   0.02 zaehlend   0.04 uebrige    0.5 | Viertel T1   0.01 zaehlend   0.03 |H| 0.997201  14 s
+oud 6.1      reell: leer einzeln   1.93 | Buende T1  34.62 zaehlend  81.62 uebrige   82.1 | Viertel T1  30.41 zaehlend  79.23 |H| 1.000013  11 s
+oud 5.1      reell: leer einzeln   1.64 | Buende T1   4.99 zaehlend   4.99 uebrige   38.1 | Viertel T1   3.45 zaehlend   3.45 |H| 0.996476  13 s
+oud 6.1      sos  : leer einzeln   0.01 | Buende T1   0.00 zaehlend   0.01 uebrige    0.2 | Viertel T1   0.00 zaehlend   0.01 |H| 0.997821  14 s
+harfe sos: T1 1.21 zaehlend groesster 1.21 Median 0.032 ueber 1 % 2 von 80  uebrige 21.3 |H| 0.999999; ueber 1 %: 40: 1.2, 41: 1.1
+harfe reell: T1 1.70 zaehlend groesster 4.63 Median 0.677 ueber 1 % 31 von 80  uebrige 43.6 |H| 0.999999; ueber 1 %: 38: 4.6, 39: 3.5, 40: 3.4, 43: 3.3, 36: 2.8, 41: 2.8, 59: 2.3, 35: 2.3, 37: 2.0, 44: 2.0, 30: 1.9, 33: 1.8, 42: 1.5, 34: 1.4, 47: 1.4, 52: 1.3, 55: 1.3, 56: 1.3, 45: 1.3, 48: 1.3, 51: 1.3, 53: 1.3, 29: 1.2, 57: 1.2, 50: 1.2, 54: 1.2, 46: 1.1, 49: 1.1, 58: 1.1, 60: 1.0, 62: 1.0
+cembalo sos: T1 0.21 zaehlend groesster 0.85 Median 0.032 ueber 1 % 0 von 61  uebrige 0.0 |H| 0.999999; ueber 1 %: 
+cembalo reell: T1 0.20 zaehlend groesster 0.69 Median 0.271 ueber 1 % 0 von 61  uebrige 0.0 |H| 0.999999; ueber 1 %: 
+211 s

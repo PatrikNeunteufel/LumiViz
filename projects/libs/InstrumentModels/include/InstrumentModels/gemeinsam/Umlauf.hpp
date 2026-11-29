@@ -33,6 +33,8 @@
 #include <memory>
 #include <numbers>
 #include <optional>
+#include <utility>
+#include <cmath>
 #include <vector>
 
 namespace lumi::kern::umlauf
@@ -142,6 +144,32 @@ struct Biquad
 /// Die Antwort b(e^{iω}) / a(e^{iω}) = Σ b_k e^{−ikω} / Σ a_k e^{−ikω}.
 [[nodiscard]] std::complex<double> antwort(const std::vector<double>& b, const std::vector<double>& a, double omega);
 
+/// Ein Abschnitt des Verlusts: (1 + b1 z⁻¹ + b2 z⁻²) / (1 + a1 z⁻¹ + a2 z⁻²).
+struct Verlustabschnitt
+{
+    double b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
+
+    [[nodiscard]] bool operator==(const Verlustabschnitt&) const = default;
+};
+
+/// Der Verlust je Umlauf (VF1 a, S225): eine Verstaerkung und Abschnitte zweiter Ordnung. Bis S225 stand er in Direktform
+/// 8. Ordnung — mit Polen um 0,997 bei 96 kHz hebt sich deren Nenner bei tiefen Frequenzen bis auf wenige Stellen weg.
+struct Verlust
+{
+    double verstaerkung = 1.0;
+    std::vector<Verlustabschnitt> abschnitte;
+
+    [[nodiscard]] std::complex<double> antwort(double omega) const;
+    [[nodiscard]] bool operator==(const Verlust&) const = default;
+};
+
+/// Pole und Nullstellen eines Abschnitts aus zwei freien Werten: c2 = tanh q, c1 = (1 + c2) tanh p (das Stabilitaetsdreieck).
+[[nodiscard]] inline std::pair<double, double> abschnittAus(double p, double q)
+{
+    const double c2 = std::tanh(q);
+    return {(1.0 + c2) * std::tanh(p), c2};
+}
+
 /// Der Nenner des Thiran-Allpasses der Ordnung `ordnung` fuer den Verzug `verzug` (a₀ = 1); der Zaehler ist er gespiegelt.
 [[nodiscard]] std::vector<double> thiranNenner(double verzug, int ordnung);
 
@@ -164,7 +192,7 @@ struct Umlauffilter
     int gliedOrdnung = 5;       ///< Thiran
     double gliedVerzug = 4.5;   ///< D
     std::vector<Biquad> kette;
-    std::vector<double> b{1.0}, a{1.0};  ///< Verlust
+    Verlust verlust;
 
     /// Die Antwort ohne z^(−N).
     [[nodiscard]] std::complex<double> antwort(double omega) const;
@@ -210,8 +238,9 @@ inline constexpr double kLogitGrenze = 40.0;
 [[nodiscard]] std::vector<double> legendre(double t, int grad);
 
 /// Die Tafel einer Saite, gebunden ueber die Lage (Gitarre, Laute, Oud; UL3-1 a): je Biquad die Beiwerte von
-/// logit(r / kRadiusMax) und logit(θ / π) als Legendre-Reihe in 2 u / buende − 1, der Verlust an Stellen (Buende und
-/// halbe), dazwischen linear. Das Glied stimmt der Kern an der Lage selbst (`filterAn`).
+/// logit(r / kRadiusMax) und logit(θ / π) als Legendre-Reihe in 2 u / buende − 1, ebenso der Verlust (VF1 a): ln der
+/// Verstaerkung und je Abschnitt die vier freien Werte (`abschnittAus`). Das Glied stimmt der Kern an der Lage selbst
+/// (`filterAn`).
 struct Saitentafel
 {
     double rate = kRate;  ///< der Takt, fuer den sie entworfen ist, Hz (SU1 a)
@@ -219,19 +248,19 @@ struct Saitentafel
     double mensur = 0.0;
     int grad = 3;
     std::vector<std::vector<double>> radiusReihe, winkelReihe;
-    struct Verluststelle
+    struct Verlustreihe
     {
-        double lage = 0.0;  ///< in Buenden
-        std::vector<double> b, a;
+        std::vector<double> zaehlerP, zaehlerQ, nennerP, nennerQ;
 
-        [[nodiscard]] bool operator==(const Verluststelle&) const = default;
+        [[nodiscard]] bool operator==(const Verlustreihe&) const = default;
     };
-    std::vector<Verluststelle> verlust;  ///< aufsteigend
+    std::vector<double> verlustPegel;  ///< ln der Verstaerkung, Legendre-Reihe
+    std::vector<Verlustreihe> verlust;  ///< je Abschnitt
 
     /// Die Kette an der Lage `lage` (Buende, gebrochen).
     [[nodiscard]] std::vector<Biquad> ketteAn(double lage) const;
-    /// Der Verlust an der Lage, zwischen den Nachbarstellen gemittelt.
-    void verlustAn(double lage, std::vector<double>& b, std::vector<double>& a) const;
+    /// Der Verlust an der Lage.
+    [[nodiscard]] Verlust verlustAn(double lage) const;
 
     [[nodiscard]] bool operator==(const Saitentafel&) const = default;
 };
@@ -263,7 +292,8 @@ public:
     void leere();
 
 private:
-    Iir m_verlust;
+    double m_verstaerkung = 1.0;
+    std::vector<Iir> m_verlust;
     std::vector<Iir> m_kette;
     Iir m_glied;
 };

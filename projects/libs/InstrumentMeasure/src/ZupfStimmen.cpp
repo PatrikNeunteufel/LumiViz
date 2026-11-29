@@ -60,8 +60,7 @@ UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis, const std::function<st
         u.filter.rate = t->filter.rate;  // SU1 a: der Takt des Entwurfs
         u.filter.gliedOrdnung = t->filter.gliedOrdnung;
         u.filter.kette = t->filter.kette;
-        u.filter.b = t->filter.b;
-        u.filter.a = t->filter.a;
+        u.filter.verlust = t->filter.verlust;
         e.eintraege.push_back(std::move(u));
         e.bewertungen.emplace_back(name, t->bewertung);
     }

@@ -1,0 +1,146 @@
+29 43.64772923314969 700 5.143272782618253 -4.71835221213363e-17 101
+30 46.243367529973405 696 5.224423044269153 4.978903674414673e-17 96
+31 48.993349927308344 701 5.141545114689612 -1.1918013079927727e-17 92
+32 51.90651988457876 731 4.983163013631757 -1.7962864077230716e-17 88
+33 54.99327729724892 728 4.7029307066021 -7.387300027722392e-17 84
+34 58.2631821617307 763 4.598868384596346 1.6151363013344152e-17 79
+35 61.72795302950251 764 5.459172139699565 3.8796135071233095e-19 73
+36 65.39875447604713 761 4.558257660263832 5.352179087654151e-18 68
+37 69.28742290978563 785 5.371422958513507 -5.525743681298154e-17 61
+38 73.40779962183618 764 5.131863960477233 1.9868241562075308e-17 56
+39 77.77297298647838 747 5.041511938614511 6.454100132114707e-17 51
+40 82.39794996249248 724 4.521190679936707 4.1509019387607316e-17 47
+41 87.29735555092041 742 4.846228174473664 -2.5266363899299586e-18 40
+wh 3 n 60 glatt LU max 47 0.0862 dB max 45 -0.284 genau LU 47 -0.086 dB 47 0.211 | >0,05 LU: [(47, 0.0862)] | >0,3 dB: [] | genau >0,1: 0 | M 154
+wh 1 n 60 glatt LU max 47 0.0228 dB max 91 0.031 genau LU 69 0.006 dB 104 0.035 | >0,05 LU: [] | >0,3 dB: [] | genau >0,1: 0 | M 207
+wh 0.3 n 60 glatt LU max 47 0.0148 dB max 91 0.031 genau LU 45 0.004 dB 91 0.034 | >0,05 LU: [] | >0,3 dB: [] | genau >0,1: 0 | M 224
+wc 3 n 48 glatt LU max 82 -0.0616 dB max 85 0.219 genau LU 83 0.571 dB 83 -1.525 | >0,05 LU: [(82, -0.0616)] | >0,3 dB: [] | genau >0,1: 13 | M 360
+wc 1 n 48 glatt LU max 82 -0.0056 dB max 88 -0.023 genau LU 88 -0.314 dB 88 0.531 | >0,05 LU: [] | >0,3 dB: [] | genau >0,1: 2 | M 408
+wc 0.3 n 48 glatt LU max 82 -0.0056 dB max 85 0.016 genau LU 67 -0.047 dB 67 0.029 | >0,05 LU: [] | >0,3 dB: [] | genau >0,1: 0 | M 598
+cembalo 29 b: 2.00 Cent M 101 glatt +0.0000 LU -0.000 dB, genau +0.000 LU -0.000 dB
+cembalo 30 b: 1.61 Cent M 96 glatt -0.0000 LU -0.000 dB, genau -0.000 LU -0.000 dB
+cembalo 31 b: 2.15 Cent M 92 glatt +0.0000 LU +0.001 dB, genau -0.000 LU +0.001 dB
+cembalo 32 b: 1.77 Cent M 88 glatt -0.0000 LU -0.000 dB, genau +0.000 LU -0.000 dB
+cembalo 33 b: 1.42 Cent M 84 glatt +0.0000 LU +0.001 dB, genau +0.000 LU +0.001 dB
+cembalo 34 b: 1.03 Cent M 79 glatt -0.0001 LU +0.000 dB, genau +0.000 LU -0.000 dB
+cembalo 35 b: 1.14 Cent M 73 glatt -0.0001 LU +0.000 dB, genau -0.001 LU +0.000 dB
+cembalo 36 b: 0.93 Cent M 68 glatt -0.0010 LU -0.003 dB, genau -0.005 LU -0.000 dB
+cembalo 37 b: 1.04 Cent M 61 glatt -0.0002 LU -0.001 dB, genau -0.000 LU +0.002 dB
+cembalo 38 b: 1.08 Cent M 56 glatt +0.0002 LU +0.000 dB, genau +0.005 LU -0.001 dB
+cembalo 39 b: 1.30 Cent M 51 glatt +0.0006 LU +0.004 dB, genau -0.002 LU +0.005 dB
+cembalo 40 b: 1.23 Cent M 47 glatt -0.0004 LU -0.002 dB, genau +0.002 LU -0.001 dB
+cembalo 41 b: 0.96 Cent M 40 glatt -0.0004 LU +0.000 dB, genau +0.001 LU -0.001 dB
+42:36(1.6859s) 43:32(1.2537s) 44:27(0.8014s) 45:24(0.6093s) 46:19(0.4563s) 47:16(0.4028s) 48:20(0.4799s) 49:18(0.4140s) 
+42:38(12.6430s) 43:34(8.7755s) 44:29(3.1266s) 45:26(3.3606s) 46:19(0.4376s) 47:18(1.0984s) 48:22(2.0520s) 49:20(1.5186s) 
+42:57(105.7466s) 43:51(84.0405s) 44:44(48.4022s) 45:39(30.4266s) 46:32(15.5288s) 47:27(10.3387s) 48:33(17.8806s) 49:30(13.8904s) 
+
+[exited with code 0]
+
+harfe 45 3: 2.98 Cent M 5 glatt -0.0393 LU -0.284 dB, genau +0.037 LU -0.038 dB | 1: 0.29 Cent M 7 glatt -0.0049 LU -0.030 dB, genau +0.004 LU -0.010 dB | 0.3: 0.29 Cent M 7 glatt -0.0049 LU -0.030 dB, genau +0.004 LU -0.010 dB
+harfe 46 3: 0.29 Cent M 7 glatt +0.0008 LU +0.002 dB, genau -0.002 LU -0.003 dB | 1: 0.29 Cent M 7 glatt +0.0008 LU +0.002 dB, genau -0.002 LU -0.003 dB | 0.3: 0.29 Cent M 7 glatt +0.0008 LU +0.002 dB, genau -0.002 LU -0.003 dB
+harfe 47 3: 2.46 Cent M 5 glatt +0.0862 LU -0.013 dB, genau -0.086 LU +0.211 dB | 1: 0.35 Cent M 11 glatt +0.0228 LU -0.016 dB, genau -0.004 LU +0.002 dB | 0.3: 0.18 Cent M 14 glatt +0.0148 LU -0.016 dB, genau +0.003 LU -0.013 dB
+harfe 48 3: 1.78 Cent M 5 glatt -0.0024 LU -0.073 dB, genau +0.032 LU -0.035 dB | 1: 0.14 Cent M 7 glatt +0.0005 LU -0.007 dB, genau +0.004 LU -0.003 dB | 0.3: 0.14 Cent M 7 glatt +0.0005 LU -0.007 dB, genau +0.004 LU -0.003 dB
+harfe 49 3: 1.89 Cent M 5 glatt +0.0188 LU +0.016 dB, genau +0.006 LU +0.000 dB | 1: 0.14 Cent M 7 glatt +0.0024 LU +0.000 dB, genau +0.002 LU -0.002 dB | 0.3: 0.14 Cent M 7 glatt +0.0024 LU +0.000 dB, genau +0.002 LU -0.002 dB
+harfe 50 3: 2.97 Cent M 4 glatt +0.0166 LU -0.001 dB, genau +0.013 LU +0.000 dB | 1: 0.25 Cent M 6 glatt +0.0018 LU +0.000 dB, genau +0.001 LU -0.003 dB | 0.3: 0.25 Cent M 6 glatt +0.0018 LU +0.000 dB, genau +0.001 LU -0.003 dB
+harfe 51 3: 0.28 Cent M 6 glatt -0.0036 LU +0.003 dB, genau +0.000 LU +0.004 dB | 1: 0.28 Cent M 6 glatt -0.0036 LU +0.003 dB, genau +0.000 LU +0.004 dB | 0.3: 0.28 Cent M 6 glatt -0.0036 LU +0.003 dB, genau +0.000 LU +0.004 dB
+harfe 52 3: 2.21 Cent M 4 glatt -0.0006 LU +0.020 dB, genau +0.008 LU +0.020 dB | 1: 0.15 Cent M 6 glatt -0.0008 LU +0.004 dB, genau +0.001 LU +0.004 dB | 0.3: 0.15 Cent M 6 glatt -0.0008 LU +0.004 dB, genau +0.001 LU +0.004 dB
+harfe 53 3: 2.26 Cent M 4 glatt -0.0031 LU +0.007 dB, genau -0.006 LU +0.010 dB | 1: 0.15 Cent M 6 glatt -0.0012 LU +0.002 dB, genau -0.001 LU +0.003 dB | 0.3: 0.15 Cent M 6 glatt -0.0012 LU +0.002 dB, genau -0.001 LU +0.003 dB
+harfe 54 3: 1.74 Cent M 4 glatt -0.0038 LU +0.007 dB, genau -0.004 LU +0.012 dB | 1: 0.09 Cent M 6 glatt -0.0011 LU +0.002 dB, genau -0.001 LU +0.002 dB | 0.3: 0.09 Cent M 6 glatt -0.0011 LU +0.002 dB, genau -0.001 LU +0.002 dB
+harfe 55 3: 1.63 Cent M 4 glatt -0.0024 LU +0.006 dB, genau -0.005 LU +0.008 dB | 1: 0.09 Cent M 6 glatt -0.0007 LU +0.001 dB, genau -0.001 LU +0.002 dB | 0.3: 0.09 Cent M 6 glatt -0.0007 LU +0.001 dB, genau -0.001 LU +0.002 dB
+harfe 56 3: 0.25 Cent M 5 glatt -0.0014 LU +0.004 dB, genau -0.001 LU +0.002 dB | 1: 0.25 Cent M 5 glatt -0.0014 LU +0.004 dB, genau -0.001 LU +0.002 dB | 0.3: 0.25 Cent M 5 glatt -0.0014 LU +0.004 dB, genau -0.001 LU +0.002 dB
+harfe 57 3: 0.21 Cent M 5 glatt -0.0009 LU +0.015 dB, genau -0.001 LU +0.011 dB | 1: 0.21 Cent M 5 glatt -0.0009 LU +0.015 dB, genau -0.001 LU +0.011 dB | 0.3: 0.21 Cent M 5 glatt -0.0009 LU +0.015 dB, genau -0.001 LU +0.011 dB
+harfe 58 3: 2.44 Cent M 3 glatt -0.0032 LU +0.007 dB, genau -0.004 LU +0.009 dB | 1: 0.13 Cent M 5 glatt -0.0007 LU +0.002 dB, genau -0.001 LU +0.002 dB | 0.3: 0.13 Cent M 5 glatt -0.0007 LU +0.002 dB, genau -0.001 LU +0.002 dB
+harfe 59 3: 2.37 Cent M 3 glatt -0.0042 LU +0.010 dB, genau -0.004 LU +0.009 dB | 1: 0.12 Cent M 5 glatt -0.0009 LU +0.002 dB, genau -0.001 LU +0.003 dB | 0.3: 0.12 Cent M 5 glatt -0.0009 LU +0.002 dB, genau -0.001 LU +0.003 dB
+harfe 60 3: 1.82 Cent M 3 glatt -0.0024 LU +0.003 dB, genau -0.003 LU +0.002 dB | 1: 0.07 Cent M 5 glatt -0.0007 LU +0.001 dB, genau -0.001 LU +0.001 dB | 0.3: 0.07 Cent M 5 glatt -0.0007 LU +0.001 dB, genau -0.001 LU +0.001 dB
+harfe 61 3: 1.82 Cent M 3 glatt -0.0013 LU +0.008 dB, genau -0.001 LU +0.007 dB | 1: 0.07 Cent M 5 glatt +0.0002 LU -0.000 dB, genau +0.000 LU +0.000 dB | 0.3: 0.07 Cent M 5 glatt +0.0002 LU -0.000 dB, genau +0.000 LU +0.000 dB
+harfe 62 3: 0.23 Cent M 4 glatt -0.0007 LU +0.003 dB, genau -0.001 LU +0.002 dB | 1: 0.23 Cent M 4 glatt -0.0007 LU +0.003 dB, genau -0.001 LU +0.002 dB | 0.3: 0.23 Cent M 4 glatt -0.0007 LU +0.003 dB, genau -0.001 LU +0.002 dB
+harfe 63 3: 0.20 Cent M 4 glatt -0.0008 LU +0.002 dB, genau -0.000 LU +0.003 dB | 1: 0.20 Cent M 4 glatt -0.0008 LU +0.002 dB, genau -0.000 LU +0.003 dB | 0.3: 0.20 Cent M 4 glatt -0.0008 LU +0.002 dB, genau -0.000 LU +0.003 dB
+harfe 64 3: 0.13 Cent M 4 glatt -0.0003 LU +0.007 dB, genau -0.001 LU +0.003 dB | 1: 0.13 Cent M 4 glatt -0.0003 LU +0.007 dB, genau -0.001 LU +0.003 dB | 0.3: 0.13 Cent M 4 glatt -0.0003 LU +0.007 dB, genau -0.001 LU +0.003 dB
+harfe 65 3: 0.14 Cent M 4 glatt -0.0008 LU +0.003 dB, genau -0.001 LU +0.003 dB | 1: 0.14 Cent M 4 glatt -0.0008 LU +0.003 dB, genau -0.001 LU +0.003 dB | 0.3: 0.14 Cent M 4 glatt -0.0008 LU +0.003 dB, genau -0.001 LU +0.003 dB
+harfe 66 3: 2.57 Cent M 2 glatt -0.0061 LU +0.008 dB, genau -0.002 LU +0.012 dB | 1: 0.07 Cent M 4 glatt -0.0009 LU -0.001 dB, genau -0.001 LU -0.001 dB | 0.3: 0.07 Cent M 4 glatt -0.0009 LU -0.001 dB, genau -0.001 LU -0.001 dB
+harfe 67 3: 2.58 Cent M 2 glatt -0.0043 LU +0.006 dB, genau -0.012 LU +0.012 dB | 1: 0.07 Cent M 4 glatt -0.0009 LU -0.000 dB, genau -0.001 LU -0.000 dB | 0.3: 0.07 Cent M 4 glatt -0.0009 LU -0.000 dB, genau -0.001 LU -0.000 dB
+harfe 68 3: 2.50 Cent M 2 glatt -0.0013 LU +0.006 dB, genau -0.003 LU +0.039 dB | 1: 0.06 Cent M 4 glatt -0.0007 LU -0.001 dB, genau -0.001 LU -0.001 dB | 0.3: 0.06 Cent M 4 glatt -0.0007 LU -0.001 dB, genau -0.001 LU -0.001 dB
+harfe 69 3: 2.07 Cent M 2 glatt -0.0037 LU +0.005 dB, genau +0.024 LU -0.013 dB | 1: 0.32 Cent M 3 glatt -0.0011 LU -0.002 dB, genau +0.006 LU -0.003 dB | 0.3: 0.04 Cent M 4 glatt -0.0006 LU -0.001 dB, genau +0.001 LU -0.001 dB
+harfe 70 3: 1.90 Cent M 2 glatt +0.0001 LU +0.008 dB, genau -0.004 LU +0.007 dB | 1: 0.24 Cent M 3 glatt -0.0006 LU -0.002 dB, genau -0.001 LU +0.002 dB | 0.3: 0.24 Cent M 3 glatt -0.0006 LU -0.002 dB, genau -0.001 LU +0.002 dB
+harfe 71 3: 1.39 Cent M 2 glatt -0.0010 LU +0.095 dB, genau -0.005 LU -0.013 dB | 1: 0.25 Cent M 3 glatt -0.0006 LU +0.008 dB, genau -0.002 LU -0.006 dB | 0.3: 0.25 Cent M 3 glatt -0.0006 LU +0.008 dB, genau -0.002 LU -0.006 dB
+harfe 72 3: 1.25 Cent M 2 glatt -0.0018 LU +0.001 dB, genau -0.001 LU -0.000 dB | 1: 0.18 Cent M 3 glatt -0.0003 LU -0.000 dB, genau -0.000 LU -0.001 dB | 0.3: 0.18 Cent M 3 glatt -0.0003 LU -0.000 dB, genau -0.000 LU -0.001 dB
+harfe 73 3: 1.12 Cent M 2 glatt -0.0011 LU +0.004 dB, genau +0.004 LU +0.001 dB | 1: 0.12 Cent M 3 glatt +0.0001 LU +0.000 dB, genau -0.000 LU +0.001 dB | 0.3: 0.12 Cent M 3 glatt +0.0001 LU +0.000 dB, genau -0.000 LU +0.001 dB
+harfe 74 3: 0.87 Cent M 2 glatt -0.0013 LU +0.004 dB, genau -0.002 LU +0.003 dB | 1: 0.87 Cent M 2 glatt -0.0013 LU +0.004 dB, genau -0.002 LU +0.003 dB | 0.3: 0.08 Cent M 3 glatt -0.0007 LU -0.001 dB, genau -0.001 LU -0.001 dB
+harfe 75 3: 0.77 Cent M 2 glatt -0.0015 LU +0.002 dB, genau +0.003 LU -0.003 dB | 1: 0.77 Cent M 2 glatt -0.0015 LU +0.002 dB, genau +0.003 LU -0.003 dB | 0.3: 0.05 Cent M 3 glatt -0.0006 LU -0.000 dB, genau -0.000 LU -0.001 dB
+harfe 76 3: 0.77 Cent M 2 glatt -0.0008 LU +0.004 dB, genau -0.002 LU +0.004 dB | 1: 0.77 Cent M 2 glatt -0.0008 LU +0.004 dB, genau -0.002 LU +0.004 dB | 0.3: 0.07 Cent M 3 glatt -0.0002 LU +0.001 dB, genau -0.000 LU +0.001 dB
+harfe 77 3: 0.75 Cent M 2 glatt -0.0009 LU +0.002 dB, genau -0.000 LU +0.003 dB | 1: 0.75 Cent M 2 glatt -0.0009 LU +0.002 dB, genau -0.000 LU +0.003 dB | 0.3: 0.05 Cent M 3 glatt -0.0003 LU +0.001 dB, genau -0.000 LU +0.001 dB
+harfe 78 3: 0.62 Cent M 2 glatt -0.0012 LU +0.002 dB, genau -0.002 LU +0.001 dB | 1: 0.62 Cent M 2 glatt -0.0012 LU +0.002 dB, genau -0.002 LU +0.001 dB | 0.3: 0.04 Cent M 3 glatt -0.0008 LU -0.002 dB, genau -0.001 LU -0.002 dB
+harfe 79 3: 0.66 Cent M 2 glatt -0.0010 LU +0.003 dB, genau -0.000 LU +0.003 dB | 1: 0.66 Cent M 2 glatt -0.0010 LU +0.003 dB, genau -0.000 LU +0.003 dB | 0.3: 0.04 Cent M 3 glatt -0.0004 LU +0.001 dB, genau -0.000 LU +0.001 dB
+harfe 80 3: 0.54 Cent M 2 glatt -0.0007 LU +0.002 dB, genau -0.001 LU +0.003 dB | 1: 0.54 Cent M 2 glatt -0.0007 LU +0.002 dB, genau -0.001 LU +0.003 dB | 0.3: 0.03 Cent M 3 glatt -0.0001 LU -0.000 dB, genau -0.000 LU +0.000 dB
+harfe 81 3: 2.90 Cent M 1 glatt -0.0013 LU +0.013 dB, genau -0.001 LU +0.013 dB | 1: 0.33 Cent M 2 glatt -0.0004 LU +0.004 dB, genau -0.000 LU +0.001 dB | 0.3: 0.02 Cent M 3 glatt -0.0001 LU +0.001 dB, genau -0.000 LU +0.000 dB
+harfe 82 3: 2.58 Cent M 1 glatt -0.0005 LU +0.009 dB, genau +0.003 LU +0.007 dB | 1: 0.23 Cent M 2 glatt -0.0003 LU +0.001 dB, genau +0.000 LU +0.002 dB | 0.3: 0.23 Cent M 2 glatt -0.0003 LU +0.001 dB, genau +0.000 LU +0.002 dB
+harfe 83 3: 2.84 Cent M 1 glatt -0.0006 LU +0.011 dB, genau +0.002 LU +0.010 dB | 1: 0.32 Cent M 2 glatt -0.0003 LU +0.003 dB, genau +0.000 LU +0.003 dB | 0.3: 0.02 Cent M 3 glatt -0.0001 LU +0.000 dB, genau -0.000 LU +0.000 dB
+harfe 84 3: 2.57 Cent M 1 glatt -0.0007 LU +0.011 dB, genau -0.002 LU +0.010 dB | 1: 0.23 Cent M 2 glatt -0.0001 LU +0.001 dB, genau -0.000 LU +0.002 dB | 0.3: 0.23 Cent M 2 glatt -0.0001 LU +0.001 dB, genau -0.000 LU +0.002 dB
+harfe 85 3: 2.23 Cent M 1 glatt -0.0028 LU +0.013 dB, genau -0.011 LU +0.016 dB | 1: 0.15 Cent M 2 glatt -0.0004 LU +0.003 dB, genau -0.001 LU +0.004 dB | 0.3: 0.15 Cent M 2 glatt -0.0004 LU +0.003 dB, genau -0.001 LU +0.004 dB
+harfe 86 3: 1.80 Cent M 1 glatt -0.0014 LU +0.011 dB, genau -0.003 LU +0.012 dB | 1: 0.14 Cent M 2 glatt -0.0002 LU +0.006 dB, genau -0.001 LU +0.007 dB | 0.3: 0.14 Cent M 2 glatt -0.0002 LU +0.006 dB, genau -0.001 LU +0.007 dB
+harfe 87 3: 2.20 Cent M 1 glatt -0.0028 LU +0.015 dB, genau -0.003 LU +0.014 dB | 1: 0.15 Cent M 2 glatt -0.0005 LU +0.005 dB, genau -0.001 LU +0.004 dB | 0.3: 0.15 Cent M 2 glatt -0.0005 LU +0.005 dB, genau -0.001 LU +0.004 dB
+harfe 88 3: 0.47 Cent M 2 glatt -0.0023 LU +0.000 dB, genau -0.004 LU +0.000 dB | 1: 0.47 Cent M 2 glatt -0.0023 LU +0.000 dB, genau -0.004 LU +0.000 dB | 0.3: 0.03 Cent M 3 glatt -0.0009 LU -0.004 dB, genau -0.001 LU -0.005 dB
+harfe 89 3: 0.29 Cent M 2 glatt -0.0016 LU -0.001 dB, genau -0.001 LU -0.002 dB | 1: 0.29 Cent M 2 glatt -0.0016 LU -0.001 dB, genau -0.001 LU -0.002 dB | 0.3: 0.29 Cent M 2 glatt -0.0016 LU -0.001 dB, genau -0.001 LU -0.002 dB
+harfe 90 3: 0.30 Cent M 2 glatt +0.0004 LU +0.013 dB, genau -0.002 LU +0.020 dB | 1: 0.30 Cent M 2 glatt +0.0004 LU +0.013 dB, genau -0.002 LU +0.020 dB | 0.3: 0.30 Cent M 2 glatt +0.0004 LU +0.013 dB, genau -0.002 LU +0.020 dB
+harfe 91 3: 0.29 Cent M 2 glatt +0.0015 LU +0.031 dB, genau +0.002 LU +0.034 dB | 1: 0.29 Cent M 2 glatt +0.0015 LU +0.031 dB, genau +0.002 LU +0.034 dB | 0.3: 0.29 Cent M 2 glatt +0.0015 LU +0.031 dB, genau +0.002 LU +0.034 dB
+harfe 92 3: 0.27 Cent M 2 glatt +0.0011 LU +0.022 dB, genau +0.001 LU +0.030 dB | 1: 0.27 Cent M 2 glatt +0.0011 LU +0.022 dB, genau +0.001 LU +0.030 dB | 0.3: 0.27 Cent M 2 glatt +0.0011 LU +0.022 dB, genau +0.001 LU +0.030 dB
+harfe 93 3: 0.28 Cent M 2 glatt -0.0011 LU +0.006 dB, genau -0.002 LU +0.006 dB | 1: 0.28 Cent M 2 glatt -0.0011 LU +0.006 dB, genau -0.002 LU +0.006 dB | 0.3: 0.28 Cent M 2 glatt -0.0011 LU +0.006 dB, genau -0.002 LU +0.006 dB
+harfe 94 3: 0.27 Cent M 2 glatt -0.0023 LU -0.004 dB, genau -0.002 LU -0.005 dB | 1: 0.27 Cent M 2 glatt -0.0023 LU -0.004 dB, genau -0.002 LU -0.005 dB | 0.3: 0.27 Cent M 2 glatt -0.0023 LU -0.004 dB, genau -0.002 LU -0.005 dB
+harfe 95 3: 0.23 Cent M 2 glatt -0.0005 LU +0.006 dB, genau -0.001 LU +0.007 dB | 1: 0.23 Cent M 2 glatt -0.0005 LU +0.006 dB, genau -0.001 LU +0.007 dB | 0.3: 0.23 Cent M 2 glatt -0.0005 LU +0.006 dB, genau -0.001 LU +0.007 dB
+harfe 96 3: 2.67 Cent M 1 glatt -0.0042 LU +0.035 dB, genau -0.003 LU +0.037 dB | 1: 0.16 Cent M 2 glatt -0.0006 LU +0.004 dB, genau -0.001 LU +0.004 dB | 0.3: 0.16 Cent M 2 glatt -0.0006 LU +0.004 dB, genau -0.001 LU +0.004 dB
+harfe 97 3: 0.23 Cent M 2 glatt -0.0007 LU +0.007 dB, genau -0.001 LU +0.008 dB | 1: 0.23 Cent M 2 glatt -0.0007 LU +0.007 dB, genau -0.001 LU +0.008 dB | 0.3: 0.23 Cent M 2 glatt -0.0007 LU +0.007 dB, genau -0.001 LU +0.008 dB
+harfe 98 3: 1.55 Cent M 1 glatt -0.0020 LU +0.020 dB, genau -0.001 LU +0.023 dB | 1: 0.04 Cent M 2 glatt -0.0001 LU +0.001 dB, genau -0.000 LU +0.001 dB | 0.3: 0.04 Cent M 2 glatt -0.0001 LU +0.001 dB, genau -0.000 LU +0.001 dB
+harfe 99 3: 1.66 Cent M 1 glatt +0.0012 LU +0.022 dB, genau +0.002 LU +0.032 dB | 1: 0.05 Cent M 2 glatt +0.0002 LU +0.003 dB, genau +0.000 LU +0.005 dB | 0.3: 0.05 Cent M 2 glatt +0.0002 LU +0.003 dB, genau +0.000 LU +0.005 dB
+harfe 100 3: 1.69 Cent M 1 glatt -0.0031 LU +0.033 dB, genau -0.003 LU +0.035 dB | 1: 0.06 Cent M 2 glatt -0.0004 LU +0.003 dB, genau -0.000 LU +0.003 dB | 0.3: 0.06 Cent M 2 glatt -0.0004 LU +0.003 dB, genau -0.000 LU +0.003 dB
+harfe 101 3: 0.85 Cent M 1 glatt -0.0016 LU +0.019 dB, genau -0.002 LU +0.023 dB | 1: 0.85 Cent M 1 glatt -0.0016 LU +0.019 dB, genau -0.002 LU +0.023 dB | 0.3: 0.01 Cent M 2 glatt +0.0000 LU +0.001 dB, genau +0.000 LU +0.002 dB
+harfe 102 3: 1.05 Cent M 1 glatt -0.0025 LU +0.024 dB, genau -0.003 LU +0.030 dB | 1: 0.02 Cent M 2 glatt -0.0002 LU +0.001 dB, genau -0.000 LU +0.001 dB | 0.3: 0.02 Cent M 2 glatt -0.0002 LU +0.001 dB, genau -0.000 LU +0.001 dB
+harfe 103 3: 0.62 Cent M 1 glatt -0.0015 LU +0.008 dB, genau -0.002 LU +0.027 dB | 1: 0.62 Cent M 1 glatt -0.0015 LU +0.008 dB, genau -0.002 LU +0.027 dB | 0.3: 0.00 Cent M 2 glatt -0.0001 LU +0.000 dB, genau -0.000 LU +0.001 dB
+harfe 104 3: 0.78 Cent M 1 glatt -0.0018 LU +0.008 dB, genau -0.002 LU +0.035 dB | 1: 0.78 Cent M 1 glatt -0.0018 LU +0.008 dB, genau -0.002 LU +0.035 dB | 0.3: 0.00 Cent M 2 glatt +0.0000 LU +0.000 dB, genau +0.000 LU +0.002 dB
+cembalo 42 3: 1.16 Cent M 36 glatt +0.0006 LU -0.000 dB, genau +0.002 LU -0.005 dB | 1: 0.57 Cent M 38 glatt +0.0002 LU +0.001 dB, genau +0.001 LU -0.000 dB | 0.3: 0.00 Cent M 57 glatt +0.0001 LU +0.000 dB, genau +0.000 LU -0.000 dB
+cembalo 43 3: 1.27 Cent M 32 glatt +0.0004 LU -0.000 dB, genau +0.004 LU -0.001 dB | 1: 0.61 Cent M 34 glatt +0.0002 LU -0.001 dB, genau -0.002 LU +0.001 dB | 0.3: 0.00 Cent M 51 glatt +0.0000 LU -0.000 dB, genau +0.000 LU -0.000 dB
+cembalo 44 3: 1.12 Cent M 27 glatt +0.0009 LU +0.002 dB, genau +0.000 LU +0.003 dB | 1: 0.51 Cent M 29 glatt -0.0002 LU -0.001 dB, genau +0.002 LU -0.000 dB | 0.3: 0.01 Cent M 44 glatt +0.0001 LU +0.000 dB, genau +0.000 LU +0.001 dB
+cembalo 45 3: 1.19 Cent M 24 glatt +0.0001 LU -0.001 dB, genau +0.022 LU -0.012 dB | 1: 0.52 Cent M 26 glatt -0.0004 LU -0.001 dB, genau +0.006 LU -0.002 dB | 0.3: 0.01 Cent M 39 glatt +0.0000 LU -0.001 dB, genau +0.000 LU +0.000 dB
+cembalo 46 3: 0.98 Cent M 19 glatt -0.0005 LU +0.001 dB, genau -0.000 LU +0.003 dB | 1: 0.98 Cent M 19 glatt -0.0005 LU +0.001 dB, genau -0.000 LU +0.003 dB | 0.3: 0.00 Cent M 32 glatt -0.0000 LU +0.000 dB, genau -0.001 LU +0.001 dB
+cembalo 47 3: 1.37 Cent M 16 glatt +0.0012 LU -0.003 dB, genau -0.022 LU +0.017 dB | 1: 0.55 Cent M 18 glatt +0.0001 LU -0.001 dB, genau +0.003 LU -0.004 dB | 0.3: 0.02 Cent M 27 glatt +0.0001 LU +0.001 dB, genau -0.000 LU -0.000 dB
+cembalo 48 3: 1.20 Cent M 20 glatt -0.0005 LU -0.000 dB, genau -0.001 LU +0.000 dB | 1: 0.47 Cent M 22 glatt +0.0001 LU +0.002 dB, genau +0.001 LU +0.002 dB | 0.3: 0.00 Cent M 33 glatt +0.0000 LU -0.000 dB, genau -0.000 LU -0.000 dB
+cembalo 49 3: 1.24 Cent M 18 glatt -0.0001 LU +0.002 dB, genau -0.002 LU +0.004 dB | 1: 0.47 Cent M 20 glatt +0.0001 LU -0.000 dB, genau +0.005 LU -0.002 dB | 0.3: 0.00 Cent M 30 glatt +0.0000 LU +0.000 dB, genau +0.000 LU +0.000 dB
+cembalo 50 3: 1.33 Cent M 16 glatt +0.0007 LU -0.003 dB, genau -0.006 LU +0.003 dB | 1: 0.49 Cent M 18 glatt +0.0002 LU +0.000 dB, genau -0.005 LU +0.003 dB | 0.3: 0.01 Cent M 27 glatt +0.0000 LU +0.000 dB, genau +0.000 LU +0.000 dB
+cembalo 51 3: 1.71 Cent M 14 glatt +0.0007 LU +0.003 dB, genau +0.009 LU +0.005 dB | 1: 0.64 Cent M 16 glatt +0.0005 LU -0.002 dB, genau -0.007 LU +0.002 dB | 0.3: 0.01 Cent M 24 glatt +0.0000 LU +0.000 dB, genau -0.000 LU +0.001 dB
+cembalo 52 3: 1.47 Cent M 11 glatt -0.0022 LU -0.006 dB, genau -0.021 LU +0.012 dB | 1: 0.48 Cent M 13 glatt -0.0001 LU +0.002 dB, genau +0.004 LU +0.000 dB | 0.3: 0.02 Cent M 20 glatt +0.0000 LU +0.000 dB, genau +0.000 LU +0.000 dB
+cembalo 53 3: 1.34 Cent M 10 glatt -0.0017 LU -0.004 dB, genau +0.016 LU -0.016 dB | 1: 0.41 Cent M 12 glatt -0.0002 LU +0.000 dB, genau -0.001 LU +0.002 dB | 0.3: 0.02 Cent M 18 glatt -0.0000 LU -0.000 dB, genau +0.000 LU -0.001 dB
+cembalo 54 3: 1.49 Cent M 9 glatt -0.0004 LU +0.009 dB, genau +0.034 LU -0.014 dB | 1: 0.37 Cent M 11 glatt -0.0001 LU -0.001 dB, genau -0.000 LU +0.000 dB | 0.3: 0.02 Cent M 17 glatt -0.0000 LU +0.000 dB, genau +0.000 LU +0.000 dB
+cembalo 55 3: 1.68 Cent M 8 glatt -0.0026 LU +0.004 dB, genau -0.014 LU +0.005 dB | 1: 0.40 Cent M 10 glatt +0.0005 LU -0.001 dB, genau -0.006 LU +0.004 dB | 0.3: 0.00 Cent M 15 glatt +0.0000 LU +0.000 dB, genau -0.000 LU +0.000 dB
+cembalo 56 3: 2.18 Cent M 7 glatt -0.0007 LU +0.002 dB, genau +0.022 LU -0.011 dB | 1: 0.53 Cent M 9 glatt -0.0001 LU -0.001 dB, genau -0.014 LU +0.007 dB | 0.3: 0.02 Cent M 14 glatt -0.0001 LU -0.000 dB, genau +0.001 LU -0.000 dB
+cembalo 57 3: 2.88 Cent M 5 glatt -0.0008 LU +0.006 dB, genau +0.052 LU -0.014 dB | 1: 0.65 Cent M 7 glatt -0.0003 LU -0.000 dB, genau -0.002 LU +0.001 dB | 0.3: 0.02 Cent M 11 glatt +0.0001 LU +0.001 dB, genau -0.000 LU +0.000 dB
+cembalo 58 3: 2.06 Cent M 5 glatt -0.0018 LU -0.005 dB, genau -0.004 LU +0.001 dB | 1: 0.37 Cent M 7 glatt +0.0004 LU +0.001 dB, genau -0.002 LU +0.001 dB | 0.3: 0.01 Cent M 11 glatt -0.0000 LU +0.000 dB, genau -0.000 LU -0.000 dB
+cembalo 59 3: 0.57 Cent M 6 glatt -0.0004 LU +0.001 dB, genau -0.002 LU -0.004 dB | 1: 0.57 Cent M 6 glatt -0.0004 LU +0.001 dB, genau -0.002 LU -0.004 dB | 0.3: 0.02 Cent M 9 glatt -0.0000 LU +0.000 dB, genau +0.001 LU -0.006 dB
+cembalo 60 3: 2.41 Cent M 4 glatt -0.0011 LU +0.000 dB, genau -0.002 LU -0.005 dB | 1: 0.37 Cent M 6 glatt +0.0001 LU +0.000 dB, genau +0.009 LU -0.006 dB | 0.3: 0.02 Cent M 9 glatt -0.0000 LU +0.000 dB, genau -0.001 LU +0.000 dB
+cembalo 61 3: 2.08 Cent M 4 glatt -0.0007 LU +0.008 dB, genau -0.014 LU +0.005 dB | 1: 0.28 Cent M 6 glatt +0.0001 LU -0.001 dB, genau +0.003 LU -0.002 dB | 0.3: 0.28 Cent M 6 glatt +0.0001 LU -0.001 dB, genau +0.003 LU -0.002 dB
+cembalo 62 3: 0.68 Cent M 5 glatt +0.0002 LU +0.001 dB, genau +0.010 LU -0.003 dB | 1: 0.68 Cent M 5 glatt +0.0002 LU +0.001 dB, genau +0.010 LU -0.003 dB | 0.3: 0.01 Cent M 8 glatt -0.0000 LU -0.000 dB, genau +0.000 LU +0.000 dB
+cembalo 63 3: 0.59 Cent M 5 glatt +0.0002 LU +0.000 dB, genau -0.017 LU +0.009 dB | 1: 0.59 Cent M 5 glatt +0.0002 LU +0.000 dB, genau -0.017 LU +0.009 dB | 0.3: 0.01 Cent M 8 glatt -0.0000 LU -0.000 dB, genau -0.000 LU +0.000 dB
+cembalo 64 3: 0.42 Cent M 5 glatt +0.0003 LU +0.000 dB, genau -0.012 LU +0.007 dB | 1: 0.42 Cent M 5 glatt +0.0003 LU +0.000 dB, genau -0.012 LU +0.007 dB | 0.3: 0.01 Cent M 8 glatt -0.0001 LU -0.000 dB, genau +0.000 LU -0.000 dB
+cembalo 65 3: 0.47 Cent M 4 glatt +0.0002 LU +0.001 dB, genau -0.024 LU +0.013 dB | 1: 0.47 Cent M 4 glatt +0.0002 LU +0.001 dB, genau -0.024 LU +0.013 dB | 0.3: 0.02 Cent M 6 glatt -0.0001 LU +0.000 dB, genau -0.001 LU +0.001 dB
+cembalo 66 3: 0.39 Cent M 4 glatt -0.0005 LU +0.006 dB, genau -0.001 LU +0.016 dB | 1: 0.39 Cent M 4 glatt -0.0005 LU +0.006 dB, genau -0.001 LU +0.016 dB | 0.3: 0.12 Cent M 6 glatt -0.0007 LU +0.004 dB, genau +0.001 LU +0.010 dB
+cembalo 67 3: 0.30 Cent M 4 glatt -0.0007 LU -0.005 dB, genau -0.047 LU +0.029 dB | 1: 0.30 Cent M 4 glatt -0.0007 LU -0.005 dB, genau -0.047 LU +0.029 dB | 0.3: 0.30 Cent M 4 glatt -0.0007 LU -0.005 dB, genau -0.047 LU +0.029 dB
+cembalo 68 3: 0.21 Cent M 4 glatt -0.0001 LU -0.001 dB, genau +0.006 LU -0.007 dB | 1: 0.21 Cent M 4 glatt -0.0001 LU -0.001 dB, genau +0.006 LU -0.007 dB | 0.3: 0.21 Cent M 4 glatt -0.0001 LU -0.001 dB, genau +0.006 LU -0.007 dB
+cembalo 69 3: 0.20 Cent M 4 glatt -0.0001 LU -0.005 dB, genau -0.008 LU -0.012 dB | 1: 0.20 Cent M 4 glatt -0.0001 LU -0.005 dB, genau -0.008 LU -0.012 dB | 0.3: 0.20 Cent M 4 glatt -0.0001 LU -0.005 dB, genau -0.008 LU -0.012 dB
+cembalo 70 3: 0.12 Cent M 4 glatt -0.0003 LU -0.001 dB, genau +0.004 LU -0.003 dB | 1: 0.12 Cent M 4 glatt -0.0003 LU -0.001 dB, genau +0.004 LU -0.003 dB | 0.3: 0.12 Cent M 4 glatt -0.0003 LU -0.001 dB, genau +0.004 LU -0.003 dB
+cembalo 71 3: 2.92 Cent M 2 glatt +0.0012 LU -0.015 dB, genau -0.347 LU +0.052 dB | 1: 0.11 Cent M 4 glatt -0.0002 LU -0.001 dB, genau +0.013 LU -0.002 dB | 0.3: 0.11 Cent M 4 glatt -0.0002 LU -0.001 dB, genau +0.013 LU -0.002 dB
+cembalo 72 3: 2.72 Cent M 2 glatt +0.0017 LU +0.007 dB, genau +0.147 LU -0.102 dB | 1: 0.58 Cent M 3 glatt -0.0002 LU +0.001 dB, genau +0.011 LU -0.008 dB | 0.3: 0.08 Cent M 4 glatt -0.0001 LU +0.000 dB, genau -0.002 LU +0.004 dB
+cembalo 73 3: 2.47 Cent M 2 glatt +0.0023 LU +0.012 dB, genau +0.288 LU -0.056 dB | 1: 0.48 Cent M 3 glatt -0.0001 LU +0.001 dB, genau -0.052 LU +0.053 dB | 0.3: 0.06 Cent M 4 glatt -0.0001 LU -0.001 dB, genau -0.008 LU +0.005 dB
+cembalo 74 3: 2.18 Cent M 2 glatt +0.0021 LU -0.006 dB, genau -0.138 LU +0.149 dB | 1: 0.38 Cent M 3 glatt -0.0013 LU -0.001 dB, genau -0.023 LU +0.035 dB | 0.3: 0.04 Cent M 4 glatt -0.0004 LU +0.000 dB, genau +0.009 LU -0.007 dB
+cembalo 75 3: 1.86 Cent M 2 glatt -0.0056 LU +0.016 dB, genau -0.483 LU +0.365 dB | 1: 0.29 Cent M 3 glatt -0.0010 LU +0.000 dB, genau -0.010 LU +0.001 dB | 0.3: 0.29 Cent M 3 glatt -0.0010 LU +0.000 dB, genau -0.010 LU +0.001 dB
+cembalo 76 3: 0.71 Cent M 2 glatt +0.0025 LU +0.002 dB, genau -0.053 LU +0.058 dB | 1: 0.71 Cent M 2 glatt +0.0025 LU +0.002 dB, genau -0.053 LU +0.058 dB | 0.3: 0.07 Cent M 3 glatt -0.0003 LU -0.000 dB, genau +0.013 LU -0.010 dB
+cembalo 77 3: 0.54 Cent M 2 glatt +0.0028 LU +0.002 dB, genau +0.163 LU -0.126 dB | 1: 0.54 Cent M 2 glatt +0.0028 LU +0.002 dB, genau +0.163 LU -0.126 dB | 0.3: 0.04 Cent M 3 glatt -0.0001 LU +0.001 dB, genau -0.013 LU +0.011 dB
+cembalo 78 3: 0.51 Cent M 2 glatt +0.0020 LU +0.000 dB, genau -0.023 LU +0.015 dB | 1: 0.51 Cent M 2 glatt +0.0020 LU +0.000 dB, genau -0.023 LU +0.015 dB | 0.3: 0.04 Cent M 3 glatt +0.0002 LU +0.000 dB, genau -0.000 LU +0.001 dB
+cembalo 79 3: 0.33 Cent M 2 glatt -0.0040 LU -0.003 dB, genau +0.077 LU -0.066 dB | 1: 0.33 Cent M 2 glatt -0.0040 LU -0.003 dB, genau +0.077 LU -0.066 dB | 0.3: 0.02 Cent M 3 glatt -0.0004 LU -0.000 dB, genau +0.003 LU -0.001 dB
+cembalo 80 3: 0.31 Cent M 2 glatt -0.0007 LU -0.002 dB, genau -0.005 LU -0.010 dB | 1: 0.31 Cent M 2 glatt -0.0007 LU -0.002 dB, genau -0.005 LU -0.010 dB | 0.3: 0.02 Cent M 3 glatt -0.0002 LU -0.000 dB, genau +0.002 LU -0.004 dB
+cembalo 81 3: 0.28 Cent M 2 glatt +0.0002 LU +0.002 dB, genau +0.002 LU -0.001 dB | 1: 0.28 Cent M 2 glatt +0.0002 LU +0.002 dB, genau +0.002 LU -0.001 dB | 0.3: 0.28 Cent M 2 glatt +0.0002 LU +0.002 dB, genau +0.002 LU -0.001 dB
+cembalo 82 3: 2.98 Cent M 1 glatt -0.0616 LU +0.006 dB, genau +0.466 LU -0.283 dB | 1: 0.24 Cent M 2 glatt -0.0056 LU +0.002 dB, genau -0.019 LU +0.014 dB | 0.3: 0.24 Cent M 2 glatt -0.0056 LU +0.002 dB, genau -0.019 LU +0.014 dB
+cembalo 83 3: 2.13 Cent M 1 glatt -0.0145 LU -0.048 dB, genau +0.571 LU -1.525 dB | 1: 0.12 Cent M 2 glatt -0.0013 LU -0.002 dB, genau +0.033 LU -0.011 dB | 0.3: 0.12 Cent M 2 glatt -0.0013 LU -0.002 dB, genau +0.033 LU -0.011 dB
+cembalo 84 3: 1.91 Cent M 1 glatt -0.0069 LU -0.090 dB, genau -0.295 LU +1.023 dB | 1: 0.09 Cent M 2 glatt -0.0001 LU -0.013 dB, genau +0.008 LU +0.021 dB | 0.3: 0.09 Cent M 2 glatt -0.0001 LU -0.013 dB, genau +0.008 LU +0.021 dB
+cembalo 85 3: 1.62 Cent M 1 glatt +0.0105 LU +0.219 dB, genau +0.107 LU +1.360 dB | 1: 0.06 Cent M 2 glatt +0.0019 LU +0.016 dB, genau +0.025 LU +0.019 dB | 0.3: 0.06 Cent M 2 glatt +0.0019 LU +0.016 dB, genau +0.025 LU +0.019 dB
+cembalo 86 3: 1.34 Cent M 1 glatt -0.0060 LU +0.042 dB, genau -0.479 LU +0.231 dB | 1: 0.05 Cent M 2 glatt -0.0002 LU +0.002 dB, genau +0.002 LU -0.006 dB | 0.3: 0.05 Cent M 2 glatt -0.0002 LU +0.002 dB, genau +0.002 LU -0.006 dB
+cembalo 87 3: 1.05 Cent M 1 glatt +0.0094 LU +0.056 dB, genau +0.113 LU -0.032 dB | 1: 0.03 Cent M 2 glatt +0.0004 LU +0.002 dB, genau +0.005 LU -0.000 dB | 0.3: 0.03 Cent M 2 glatt +0.0004 LU +0.002 dB, genau +0.005 LU -0.000 dB
+cembalo 88 3: 0.83 Cent M 1 glatt -0.0027 LU -0.023 dB, genau -0.314 LU +0.531 dB | 1: 0.83 Cent M 1 glatt -0.0027 LU -0.023 dB, genau -0.314 LU +0.531 dB | 0.3: 0.02 Cent M 2 glatt -0.0001 LU -0.003 dB, genau +0.011 LU -0.007 dB
+cembalo 89 3: 0.95 Cent M 1 glatt +0.0030 LU -0.001 dB, genau -0.067 LU +0.215 dB | 1: 0.95 Cent M 1 glatt +0.0030 LU -0.001 dB, genau -0.067 LU +0.215 dB | 0.3: 0.02 Cent M 2 glatt +0.0001 LU -0.000 dB, genau -0.006 LU +0.008 dB

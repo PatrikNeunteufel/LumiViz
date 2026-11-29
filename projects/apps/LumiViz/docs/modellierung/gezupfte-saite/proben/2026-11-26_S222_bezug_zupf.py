@@ -351,12 +351,14 @@ KOERPER = {"gitarre": "classical_guitar", "laute": "lute", "oud": "oud", "harfe"
 
 def faelle():
     """(Name, Instrument, Taste, Stufe): Stichtasten tief / mitte / hoch je Instrument, an der Gitarre dazu Bund 19
-    (ZW1 a) und eine leise Stufe (Neigung, GZ6 a). Die Laute ohne Chor 8 (UL2 a: Ausnahme Chor 8.1)."""
+    (ZW1 a) und eine leise Stufe (Neigung, GZ6 a). VF1 a (S225): dazu Harfe 25 / 45 / 48 und Laute 39 / 43, wo der
+    fruehere Entwurf des Verlusts den Grundton um 7 bis 14 % verfehlte."""
     return [("gitarre_40", "gitarre", 40, 0.0), ("gitarre_57", "gitarre", 57, 0.0), ("gitarre_57_pp", "gitarre", 57, -18.0),
             ("gitarre_76", "gitarre", 76, 0.0), ("gitarre_83", "gitarre", 83, 0.0),
-            ("laute_38", "laute", 38, 0.0), ("laute_53", "laute", 53, 0.0), ("laute_65", "laute", 65, 0.0),
+            ("laute_38", "laute", 38, 0.0), ("laute_39", "laute", 39, 0.0), ("laute_43", "laute", 43, 0.0), ("laute_53", "laute", 53, 0.0), ("laute_65", "laute", 65, 0.0),
             ("oud_36", "oud", 36, 0.0), ("oud_45", "oud", 45, 0.0), ("oud_62", "oud", 62, 0.0),
-            ("harfe_36", "harfe", 36, 0.0), ("harfe_60", "harfe", 60, 0.0), ("harfe_91", "harfe", 91, 0.0),
+            ("harfe_25", "harfe", 25, 0.0), ("harfe_36", "harfe", 36, 0.0), ("harfe_45", "harfe", 45, 0.0),
+            ("harfe_48", "harfe", 48, 0.0), ("harfe_60", "harfe", 60, 0.0), ("harfe_91", "harfe", 91, 0.0),
             ("cembalo_36", "cembalo", 36, 0.0), ("cembalo_60", "cembalo", 60, 0.0), ("cembalo_84", "cembalo", 84, 0.0)]
 
 

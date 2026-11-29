@@ -41,7 +41,7 @@ struct UmlaufEintrag
     int taste = -1;  ///< je Taste: die Taste; sonst −1
     int chor = -1;   ///< je Saite: der Chor (Saite des Satzes, wie die App sie zaehlt); sonst −1
     int saite = 0;   ///< je Saite: die Saite im Chor (Laute: 1 die Oktavsaite)
-    /// je Taste: Takt, Kette, Verlust (b, a) und Ordnung des Glieds; N und D bleiben 0 / 4,5 (der Kern stimmt sie)
+    /// je Taste: Takt, Kette, Verlust und Ordnung des Glieds; N und D bleiben 0 / 4,5 (der Kern stimmt sie)
     umlauf::Umlauffilter filter;
     /// je Saite: Takt, Grad, Reihen und Verlust; Buende und Mensur bleiben 0 (der Kern setzt sie aus dem Saitensatz)
 

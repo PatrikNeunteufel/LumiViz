@@ -139,8 +139,7 @@ TEST_CASE("InstrumentModels 34k-7c Glieder des Umlaufs im Takt gegen ihre Antwor
     f.gliedOrdnung = 5;
     f.gliedVerzug = 5.3;
     f.kette = {{0.8, 0.4}, {0.5, 1.9}, {0.95, 0.05}};
-    f.b = {0.6, -0.2, 0.05};  // ein Verlust mit |H| < 1
-    f.a = {1.0, -0.5, 0.1};
+    f.verlust = {0.6, {{-1.0 / 3.0, 1.0 / 12.0, -0.5, 0.1}}};  // ein Verlust mit |H| < 1
     ku::Umlauflauf lauf(f);
     std::vector<double> h(6000);
     for (std::size_t n = 0; n < h.size(); ++n) h[n] = lauf.schritt(n == 0 ? 1.0 : 0.0);
@@ -340,7 +339,7 @@ TEST_CASE("InstrumentMeasure 34k-7c Tafel je Saite gebunden: Laute Chor 1.1, Oud
                               << t->fremdBewertung.abklingenGroesster << " % | " << sek << " s");
         pruefeAufwand(t->aufwand);
         CHECK(static_cast<int>(t->radiusReihe.size()) == st.M);
-        CHECK(t->verlust.size() == static_cast<std::size_t>(2 * st.saite.buende + 1));
+        CHECK(t->verlust.size() == 4);  // VF1 a: vier Abschnitte als Reihen
         for (const mu::Bewertung* b : {&t->buendeBewertung, &t->halbBewertung, &t->achtelBewertung, &t->fremdBewertung})
             CHECK(b->haelt());
         // wie die Probe (trf wie scipy, aber eigene SVD und der Verlust mit Austausch: daher eine Zugabe)

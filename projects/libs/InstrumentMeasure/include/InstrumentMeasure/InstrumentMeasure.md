@@ -1,7 +1,7 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.10.0  
-> **Datum:** 2026-11-28  
+> **Version:** 0.11.0  
+> **Datum:** 2026-11-29  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2)  
 > **Modul:** InstrumentMeasure (STATIC, `projects/libs/InstrumentMeasure`)  
@@ -81,6 +81,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.11.0 | 2026-11-29 | Session 225 (Bibliothek 0.11.0). VF1 a, CE1 a (Instrumente_IC_Konzept.md §6): `UmlaufEntwurf` passt den Verlust direkt an ln\|H\| / ln\|E\| an (je Taste und je Saite gebunden, ohne verstecktes Paar aus Pol und Nullstelle) und sucht die Kette je Taste bis 0,3 Cent (`kCentZiel`, `kKetteZiel`). |
 | 0.10.0 | 2026-11-28 | Session 225 (Bibliothek 0.10.0). SU1 a (Instrumente_IC_Konzept.md §6): `UmlaufEntwurf` entwirft in jedem Takt — `EntwurfOptionen::rate` (Vorgabe `kern::umlauf::kRate`, 96 kHz; die Vergleiche mit den Proben S205 bei 48 kHz), der Takt reist mit der Stelle, die Filter und Tafeln tragen ihn (`Umlauffilter::rate`, `Saitentafel::rate`), das Cepstrum der Vorgabe des Verlusts mit derselben Auflösung in Hz; `ZupfStimmen` übernimmt den Takt in die Einträge. `kRate` steht nicht mehr in `messung::umlauf`. |
 | 0.9.0 | 2026-11-27 | Session 224 (Bibliothek 0.9.0). 34k-7d-4 (e), ZB1 a: `ZupfStimmen` stimmt nur noch `loopFilterTable` aus den Saiten der Werte (`tastensaiteAus` bzw. der Saitensatz); der IC-Teil (`delayFactor`, `messeZupfSumme`, `messeZupfTon`, `zupfLaufzeit`, `ZupfTon`) entfernt (Journal J81). Schliesst die Luecke der Doku zu `ZupfStimmen` (0.5.0). |
 | 0.8.0 | 2026-11-27 | Session 224 (Bibliothek 0.8.0). 34k-7d-4 (a): `Matrix`, `loese` (`LevenbergMarquardt`) und `Qr`, `kleinsteQuadrate`, `nnls` (bisher anonym im Entwurf des Umlauf-Filters) wortgleich nach `InstrumentCore/Ausgleich` (Core 0.10.0); hier per `using` in `lumi::messung` bzw. im Entwurf. Bit für Bit: der Schreiber der Tafel entwarf Cembalo T60, T84, Harfe T60 und Laute Chor 1 neu, `werte/zupf_umlauf.json` blieb unverändert; `*InstrumentMeasure*,*InstrumentCore*,*34k-7d*,*Setzen*` 71 / 71 unter Release-clang. |

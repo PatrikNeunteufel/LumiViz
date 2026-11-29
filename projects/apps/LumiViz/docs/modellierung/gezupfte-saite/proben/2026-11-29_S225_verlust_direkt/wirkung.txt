@@ -1,0 +1,25 @@
+Ton gegen den Bezug (geglaettet): Lautheit LU, 1-2 s und 2-3 s gegen 0-0,4 s dB, groesster spaeter Pegel der Teiltoene 1-12 (bis 40 dB unter frueh) dB: heute -> direkt angepasst
+gitarre 40 +0: -0.000 LU +0.005 / +0.002 dB, Teilton 0.03 dB  ->  +0.000 LU -0.003 / +0.003 dB, Teilton 0.04 dB
+gitarre 57 +0: -0.000 LU +0.007 / +0.005 dB, Teilton 0.05 dB  ->  -0.000 LU +0.001 / +0.001 dB, Teilton 0.00 dB
+gitarre 57 -18: -0.000 LU +0.005 / +0.003 dB, Teilton 0.05 dB  ->  -0.000 LU +0.001 / +0.001 dB, Teilton 0.00 dB
+gitarre 76 +0: -0.005 LU -0.040 / -0.010 dB, Teilton 0.05 dB  ->  +0.000 LU +0.001 / +0.000 dB, Teilton 0.00 dB
+gitarre 83 +0: +0.000 LU +0.001 / -0.000 dB, Teilton 0.00 dB  ->  -0.000 LU -0.001 / +0.000 dB, Teilton 0.00 dB
+laute 38 +0: +0.039 LU -0.150 / -0.196 dB, Teilton 1.93 dB  ->  +0.006 LU +0.024 / +0.069 dB, Teilton 0.40 dB
+laute 53 +0: +0.024 LU -0.125 / -0.123 dB, Teilton 0.60 dB  ->  +0.001 LU -0.001 / +0.001 dB, Teilton 0.11 dB
+laute 65 +0: -0.001 LU -0.012 / +0.001 dB, Teilton 0.03 dB  ->  -0.000 LU -0.007 / +0.000 dB, Teilton 0.03 dB
+oud 36 +0: +0.001 LU +0.001 / -0.007 dB, Teilton 0.08 dB  ->  +0.001 LU -0.002 / -0.011 dB, Teilton 0.08 dB
+oud 45 +0: -0.000 LU -0.026 / -0.058 dB, Teilton 0.11 dB  ->  +0.000 LU -0.001 / +0.000 dB, Teilton 0.08 dB
+oud 62 +0: -0.007 LU -0.097 / -0.009 dB, Teilton 0.57 dB  ->  +0.001 LU -0.006 / +0.001 dB, Teilton 0.04 dB
+harfe 36 +0: +0.002 LU +0.005 / -0.003 dB, Teilton 0.05 dB  ->  +0.002 LU +0.005 / -0.002 dB, Teilton 0.05 dB
+harfe 60 +0: -0.004 LU -0.035 / -0.035 dB, Teilton 0.22 dB  ->  -0.000 LU -0.000 / -0.000 dB, Teilton 0.00 dB
+harfe 91 +0: -0.000 LU -0.000 / +0.000 dB, Teilton 0.00 dB  ->  +0.000 LU +0.000 / -0.000 dB, Teilton 0.00 dB
+cembalo 36 +0: -0.000 LU -0.004 / -0.005 dB, Teilton 0.06 dB  ->  -0.000 LU -0.001 / -0.001 dB, Teilton 0.00 dB
+cembalo 60 +0: +0.005 LU +0.064 / +0.114 dB, Teilton 0.12 dB  ->  +0.000 LU +0.001 / +0.002 dB, Teilton 0.01 dB
+cembalo 84 +0: +0.001 LU -0.001 / -0.001 dB, Teilton 0.00 dB  ->  -0.000 LU -0.000 / -0.000 dB, Teilton 0.00 dB
+gitarre 50 +0: +0.000 LU -0.001 / +0.002 dB, Teilton 0.01 dB  ->  +0.001 LU +0.001 / +0.007 dB, Teilton 0.02 dB
+laute 43 +0: +0.045 LU +0.119 / -0.009 dB, Teilton 0.71 dB  ->  +0.041 LU +0.159 / +0.015 dB, Teilton 0.87 dB
+laute 39 +0: -0.007 LU -0.407 / -0.078 dB, Teilton 1.98 dB  ->  +0.002 LU +0.021 / +0.011 dB, Teilton 0.31 dB
+harfe 25 +0: -0.082 LU -0.585 / -0.722 dB, Teilton 1.68 dB  ->  -0.000 LU -0.001 / +0.002 dB, Teilton 0.02 dB
+harfe 45 +0: +0.092 LU +0.519 / +0.123 dB, Teilton 3.07 dB  ->  -0.001 LU -0.004 / -0.002 dB, Teilton 0.02 dB
+harfe 48 +0: +0.064 LU +0.334 / -0.017 dB, Teilton 1.24 dB  ->  -0.000 LU -0.001 / -0.001 dB, Teilton 0.01 dB
+cembalo 29 +0: -0.002 LU -0.016 / -0.024 dB, Teilton 0.12 dB  ->  +0.000 LU -0.000 / -0.000 dB, Teilton 0.00 dB

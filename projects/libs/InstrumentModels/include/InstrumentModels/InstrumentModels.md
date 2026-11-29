@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.15.0  
+> **Version:** 0.16.0  
 > **Datum:** 2026-11-29  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2)  
@@ -177,6 +177,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.16.0 | 2026-11-29 | Session 225 (Bibliothek 0.16.0). VF1 a, CE1 a (Instrumente_IC_Konzept.md §6): `umlauf::Verlust` als Verstärkung und Abschnitte (`Verlustabschnitt`, `abschnittAus`), `Saitentafel::verlustPegel` / `verlust` als Legendre-Reihen mit `verlustAn` (die Mittelung zwischen Stellen entfällt); `UmlaufTafel` mit `lossGain`, `lossSections`, `lossGainSeries`, `lossSeries`. `werte/zupf_umlauf.json` (Format 2), `werte/zupf_pruefstand.txt` (22 Fälle) und `werte/zupf_ic.txt` neu. |
 | 0.15.0 | 2026-11-29 | Session 225 (Bibliothek 0.15.0). ZI1 a (Instrumente_IC_Konzept.md §6): die Quelle mit der Kraft der gelenkigen steifen Saite am Steg (`Welle::steife`, `quelleBei`). `werte/zupf_pruefstand.txt` und `werte/zupf_ic.txt` neu. |
 | 0.14.0 | 2026-11-28 | Session 225 (Bibliothek 0.14.0). SU1 a (Instrumente_IC_Konzept.md §6): die Schleife bei 96 kHz (`kSchleifenRate`, `kKernRate`, `kUeberabtastung`, `kBandSperre`; `kQuelleLaenge` 2¹⁹, `kNeigungFein` 2²²), die Kraft als jeder zweite Wert, die Zeiten des Daempfers im Takt des Kerns; `gemeinsam/Umlauf` — `kRate` 96 kHz, `kVerlustRate` 48 kHz (Band des kausalen Verlusts), `Umlauffilter::rate`, `Saitentafel::rate`, `omegaVon(hz, rate)`, `stimmeAmGrundton` und `filterAn` im Takt des Filters bzw. der Tafel; `zupf/UmlaufTafel` — Feld `rate` je Eintrag (ohne: 48 000), `UmlaufEintrag::rate()`; `zupfNote` lehnt eine Tafel eines anderen Takts ab. `werte/zupf_umlauf.json` und `werte/zupf_ic.txt` neu. |
 | 0.13.0 | 2026-11-28 | Session 225 (Bibliothek 0.13.0). ZT1 a (Instrumente_IC_Konzept.md §6): `zupf/Schleife` — die Quelle rechnet mit z(ω) · √(T′μ) / (T′ k_vf / ω) statt z(ω) = T k / ω, die Saite am Steg mit festem √(T μ) (`impedanzImTakt`); vorher stand in der Stegkraft z / z(ω), an steifen Saiten über 4 kHz bis +2 dB (Cembalo 36 +0,10 LU am Hörort). `Welle` mit `zVerlustfrei`, `zLang`. `werte/zupf_ic.txt` mit den 45 Abdrücken neu. |
