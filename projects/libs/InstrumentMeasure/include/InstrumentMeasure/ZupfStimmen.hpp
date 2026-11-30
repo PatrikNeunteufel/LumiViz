@@ -51,6 +51,9 @@ struct UmlaufTafelEntwurf
 /// Je Taste `von` … `bis` (Harfe, Cembalo); Tasten ohne Saite (`std::nullopt`) fehlen in der Tafel.
 [[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis,
                                                      const std::function<std::optional<kern::zupf::Tastensaite>(int)>& saite);
+/// Die Saiten der Harfe in den Stellungen, die nicht die Saite ihrer Taste sind (PD4 a; `pedalstellungen`), nur die weissen
+/// Tasten `von` … `bis`.
+[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufPedale(const kern::zupf::ZupfSpiel& spiel, int von, int bis);
 /// Je Saite des Satzes (Gitarre, Laute, Oud); eine Saite im Einklang mit der ersten des Chors bekommt keine eigene Tafel
 /// (ihre Verstimmung ist eine Lage auf derselben). Nur die Choere `chorVon` … `chorBis` (Index im Satz von der tiefsten
 /// an; −1 = bis zum letzten) — ein langer Entwurf laesst sich so in Stuecke teilen.

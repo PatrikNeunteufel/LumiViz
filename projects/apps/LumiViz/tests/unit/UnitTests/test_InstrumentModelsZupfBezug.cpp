@@ -321,6 +321,7 @@ const std::vector<Instrument>& instrumente()
     static const std::vector<Instrument> v = {
         {"harpsichord", 29, 89, [](int t) { return std::optional<kz::Tastensaite>(kz::cembaloSaite(t)); }, {}},
         {"concert_harp", 25, 104, [](int t) { return kz::harfenSaite(t); }, {}},
+        {"concert_harp_pedals", 26, 103, {}, {}},  // PD4 a: nur der Schreiber (je weisse Taste die Stellungen ohne eigene Taste)
         {"classical_guitar", 0, -1, {}, [] { return kz::saitensatzGitarre(); }},
         {"lute", 0, -1, {}, [] { return kz::saitensatzLaute(); }},
         {"oud", 0, -1, {}, [] { return kz::saitensatzOud(); }},
@@ -443,11 +444,11 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
             eintraege = kz::umlaufTafelEintraege(lumi::loop::werteAusJson(t, inst.value(schluessel).toObject()).liste(kz::kUmlaufTafel));
         for (const kz::UmlaufEintrag& u : neu)
         {
-            std::erase_if(eintraege, [&](const kz::UmlaufEintrag& x) { return x.taste == u.taste && x.chor == u.chor && x.saite == u.saite; });
+            std::erase_if(eintraege, [&](const kz::UmlaufEintrag& x) { return x.taste == u.taste && x.saitenTaste == u.saitenTaste && x.chor == u.chor && x.saite == u.saite; });
             eintraege.push_back(u);
         }
         std::sort(eintraege.begin(), eintraege.end(), [](const kz::UmlaufEintrag& a, const kz::UmlaufEintrag& b) {
-            return std::tie(a.taste, a.chor, a.saite) < std::tie(b.taste, b.chor, b.saite);
+            return std::tie(a.taste, a.saitenTaste, a.chor, a.saite) < std::tie(b.taste, b.saitenTaste, b.chor, b.saite);
         });
         Werte w;
         w.setze(std::string(kz::kUmlaufTafel), kz::umlaufTafelListe(eintraege));
@@ -482,8 +483,10 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
         for (int k = s.von; k <= s.bis; ++k)
         {
             const Instrument& i = *s.instrument;
-            const lumi::messung::UmlaufTafelEntwurf e = i.satz ? lumi::messung::entwirfUmlaufJeSaite(i.satz(), k - 1, k - 1)
-                                                                : lumi::messung::entwirfUmlaufJeTaste(k, k, i.saite);
+            const bool pedale = i.name == "concert_harp_pedals";
+            const lumi::messung::UmlaufTafelEntwurf e = pedale ? lumi::messung::entwirfUmlaufPedale(kz::baueVorgabeHarfe(), k, k)
+                                                        : i.satz ? lumi::messung::entwirfUmlaufJeSaite(i.satz(), k - 1, k - 1)
+                                                                 : lumi::messung::entwirfUmlaufJeTaste(k, k, i.saite);
             if (e.eintraege.empty() && e.fehler.empty()) continue;  // eine Taste ohne Saite
             std::string zeile = i.name + (i.satz ? " Chor " : " T") + std::to_string(k) + ": " + std::to_string(e.sekunden) + " s";
             for (const auto& [name, b] : e.bewertungen)
@@ -493,7 +496,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
             std::fprintf(stderr, "%s\n", zeile.c_str());  // ungepuffert: nach einem Absturz steht da, wie weit es kam
             std::fflush(stderr);
             CHECK(e.fehler.empty());
-            mische(i.name, e.eintraege);
+            mische(pedale ? std::string("concert_harp") : i.name, e.eintraege);
         }
     MESSAGE("geschrieben: " << umlaufDatei().string());
 }
@@ -510,6 +513,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel aus werte/zupf_umlauf.json: jede Stel
     const Parametertafel t = tafelDerListe();
     for (const Instrument& i : instrumente())
     {
+        if (i.name == "concert_harp_pedals") continue;  // bei der Harfe
         CAPTURE(i.name);
         if (!inst.contains(QString::fromStdString(i.name)))
         {
@@ -527,13 +531,35 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel aus werte/zupf_umlauf.json: jede Stel
                 CAPTURE(taste);
                 const auto saite = i.saite(taste);
                 if (!saite) continue;
-                const auto it = std::find_if(eintraege.begin(), eintraege.end(), [&](const kz::UmlaufEintrag& u) { return u.taste == taste; });
+                const auto it = std::find_if(eintraege.begin(), eintraege.end(), [&](const kz::UmlaufEintrag& u) { return u.taste == taste && u.saitenTaste < 0; });
                 CHECK_MESSAGE(it != eintraege.end(), "die Taste fehlt in der Tafel");
                 if (it == eintraege.end()) continue;
                 ku::Umlauffilter f = it->filter;
                 REQUIRE(ku::stimmeAmGrundton(f, saite->werte, saite->laenge));
                 CHECK(mu::bewerte(saite->werte, saite->laenge, f).haelt());
                 ++stellen;
+            }
+            // PD4 a: an der Harfe dazu je Saite die Stellungen, die nicht die Saite ihrer Taste sind
+            if (i.name == "concert_harp")
+            {
+                const kz::ZupfSpiel harfe = kz::baueVorgabeHarfe();
+                CHECK(kz::pedalstellungen(harfe).size() == 58u);
+                CHECK(eintraege.size() == 138u);
+                for (const kz::Harfensaite& h : kz::pedalstellungen(harfe))
+                {
+                    CAPTURE(h.stamm);
+                    CAPTURE(h.pedal);
+                    const auto saite = kz::tastensaiteAus(harfe, h);
+                    REQUIRE(saite);
+                    CHECK(saite->stegTaste == h.stamm);
+                    const auto it = std::find_if(eintraege.begin(), eintraege.end(), [&](const kz::UmlaufEintrag& u) { return u.taste == h.taste() && u.saitenTaste == h.stamm; });
+                    CHECK_MESSAGE(it != eintraege.end(), "die Stellung fehlt in der Tafel");
+                    if (it == eintraege.end()) continue;
+                    ku::Umlauffilter f = it->filter;
+                    REQUIRE(ku::stimmeAmGrundton(f, saite->werte, saite->laenge));
+                    CHECK(mu::bewerte(saite->werte, saite->laenge, f).haelt());
+                    ++stellen;
+                }
             }
         }
         else
@@ -1200,6 +1226,7 @@ struct MitFall
 {
     std::string name, instrument;
     int taste = 0, gezupft = 0;
+    kz::Pedale pedale{0, 0, 0, 0, 0, 0, 0};  ///< nur `zupf_pedale.txt`
     struct Frei
     {
         int stegpunkt = 0;
@@ -1211,15 +1238,17 @@ struct MitFall
         int taste = 0;
         std::array<double, 2> band{};   ///< 0–1 / 1–3 s
         std::array<double, 3> oben{};   ///< 4–8 / 8–12 / 12–20 kHz frueh
+        std::array<double, 2> filter{}; ///< wie `band`, mit dem Filter der Tafel statt des genauen Umlaufs (`zupf_pedale.txt`)
     };
+    bool hatFilter = false;
     std::vector<Punkt> punkte;
     std::vector<std::array<double, 3>> teiltoene;
     std::array<double, 2> hoerort{}, hoerortGlatt{};
 };
 
-std::vector<MitFall> liesMitschwingen()
+std::vector<MitFall> liesMitschwingen(const char* name)
 {
-    std::ifstream f(std::filesystem::path(__FILE__).parent_path() / "werte" / "zupf_mitschwingen.txt");
+    std::ifstream f(std::filesystem::path(__FILE__).parent_path() / "werte" / name);
     REQUIRE(f.good());
     std::vector<MitFall> faelle;
     std::string zeile, w;
@@ -1238,7 +1267,11 @@ std::vector<MitFall> liesMitschwingen()
         }
         REQUIRE(!faelle.empty());
         MitFall& m = faelle.back();
-        if (art == "frei")
+        if (art == "pedale")
+        {
+            for (int& p : m.pedale) z >> p;
+        }
+        else if (art == "frei")
         {
             MitFall::Frei x;
             z >> w >> x.stegpunkt >> w >> x.laenge >> w >> x.zug >> w >> x.masse;
@@ -1249,6 +1282,16 @@ std::vector<MitFall> liesMitschwingen()
             MitFall::Punkt p;
             z >> p.taste >> p.band[0] >> p.band[1] >> p.oben[0] >> p.oben[1] >> p.oben[2];
             m.punkte.push_back(p);
+        }
+        else if (art == "punktfilter")
+        {
+            int taste = 0;
+            std::array<double, 2> x{};
+            z >> taste >> x[0] >> x[1];
+            const auto it = std::find_if(m.punkte.begin(), m.punkte.end(), [&](const MitFall::Punkt& p) { return p.taste == taste; });
+            REQUIRE(it != m.punkte.end());
+            it->filter = x;
+            m.hatFilter = true;
         }
         else if (art == "teilton")
         {
@@ -1278,14 +1321,19 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen gegen den Bezug")
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
     const auto versatz = static_cast<lumi::kern::Frames>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
     int gerechnet = 0;
-    for (const MitFall& f : liesMitschwingen())
+    std::vector<MitFall> faelle = liesMitschwingen("zupf_mitschwingen.txt");
+    REQUIRE(faelle.size() == 6u);
+    // 34k-7d-6 (PD1 a bis PD4 a): dazu die Harfe mit Pedalstellungen (`proben/2026-11-30_S228_bezug_pedale.py`)
+    for (MitFall& f : liesMitschwingen("zupf_pedale.txt")) faelle.push_back(std::move(f));
+    for (const MitFall& f : faelle)
     {
         CAPTURE(f.name);
         const std::string name = koerperName(f.instrument);
         const lumi::koerper::Koerper koerper = ladeKoerperDatei(name);
         const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
         const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
-        const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+        kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+        spiel.pedale = f.pedale;
         const kz::ZupfKern kern(spiel);
         const double bezug = spiel.ausgangBezug > 0.0 ? spiel.ausgangBezug : 1.0;
 
@@ -1323,7 +1371,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen gegen den Bezug")
         // die Kraft je Stegpunkt
         double lautester = -1e300;
         for (const MitFall::Punkt& p : f.punkte) lautester = std::max(lautester, p.band[0]);
-        std::array<double, 2> groesste{};
+        std::array<double, 2> groesste{}, groessteFilter{};
         std::array<double, 3> oben{};
         const double v = kVorlauf;
         for (std::size_t p = 0; p < kraft.size(); ++p)
@@ -1334,8 +1382,21 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen gegen den Bezug")
             const bool zaehlt = f.punkte[p].band[0] >= lautester - 40.0;
             if (zaehlt)
             {
-                CHECK(std::abs(d[0]) <= (p == 0 ? kBandGrenzeDb[1] : 0.3));
-                CHECK(std::abs(d[1]) <= kBandGrenzeDb[2]);
+                // S228: mit Pedalen koennen zwei Saiten im Einklang haengen — ihre Punkte bewegen sich mit Zehntel-Cent um dB. Die
+                // Abweichung vom genauen Umlauf ist die des Filters (`proben/2026-11-30_S228_pedale_einklang.txt`); geprueft wird dort
+                // die Schleife gegen die geschlossene Rechnung mit dem Filter der Tafel
+                if (p == 0 || !f.hatFilter)
+                {
+                    CHECK(std::abs(d[0]) <= (p == 0 ? kBandGrenzeDb[1] : 0.3));
+                    CHECK(std::abs(d[1]) <= kBandGrenzeDb[2]);
+                }
+                if (f.hatFilter)
+                {
+                    const std::array<double, 2> df = {bandDb(kraft[p], v, v + 1.0) - f.punkte[p].filter[0], bandDb(kraft[p], 1.0, 3.0) - f.punkte[p].filter[1]};
+                    CHECK(std::abs(df[0]) <= 0.1);
+                    CHECK(std::abs(df[1]) <= 0.1);
+                    for (std::size_t j = 0; j < 2; ++j) groessteFilter[j] = std::max(groessteFilter[j], std::abs(df[j]));
+                }
                 for (std::size_t j = 0; j < 2; ++j) groesste[j] = std::max(groesste[j], std::abs(d[j]));
             }
             if (std::getenv("LUMIVIZ_34K7D5_PUNKTE") != nullptr)
@@ -1422,13 +1483,13 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen gegen den Bezug")
         CHECK(std::abs(dLufs) <= (f.instrument == "gitarre" ? 0.01 : 0.05));
         CHECK(std::abs(dAbfall) <= 0.3);
         MESSAGE(f.name << ": " << kraft.size() << " Punkte, " << frei.size() << " frei | Kraft je Punkt groesste Abweichung " << groesste[0] << " / " << groesste[1]
-                       << " dB (0-1 / 1-3 s), ueber 4 kHz " << oben[0] << " " << oben[1] << " " << oben[2] << " | Teiltoene " << cent << " Cent, frueh " << frueh
+                       << " dB (0-1 / 1-3 s), gegen das Filter der Tafel " << groessteFilter[0] << " / " << groessteFilter[1] << " dB, ueber 4 kHz " << oben[0] << " " << oben[1] << " " << oben[2] << " | Teiltoene " << cent << " Cent, frueh " << frueh
                        << " dB, spaet " << spaet << " dB | geglaettet " << dLufs << " LU, " << dAbfall << " dB | genau (nur Meldung) "
                        << momentaryMaxWieBezug(genau) - f.hoerort[0] << " LU, " << abfallVon(genau) - f.hoerort[1] << " dB | Nachklang "
                        << static_cast<double>(kern.nachklang(auftrag, 60 * 48000)) / kFs << " s | " << sek << " s Rechenzeit fuer 3,75 s");
         ++gerechnet;
     }
-    CHECK(gerechnet == 6);
+    CHECK(gerechnet == 11);
 }
 
 TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen: Auswahl je Instrument, ohne Steg, Notenende (NF1 a)")
@@ -1438,13 +1499,13 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen: Auswahl je Instrument, ohne S
     const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
     const kz::ZupfSpiel harfe = spielMitTafel("concert_harp", inst), gitarre = spielMitTafel("classical_guitar", inst);
     CHECK(kz::freieSaiten(spielMitTafel("harpsichord", inst), 60, -1).empty());
-    // die Harfe: an einer schwarzen Taste ist die gespielte Saite die der weissen darunter — dieselben freien Saiten
+    // die Harfe (PD2 a): an C♯ liegt in C-Dur keine Saite im Einklang, in der Quinte oder der Quarte
     const auto tasten = [](const std::vector<kz::FreieSaite>& f) {
         std::vector<int> t;
         for (const kz::FreieSaite& x : f) t.push_back(x.stegTaste);
         return t;
     };
-    CHECK(tasten(kz::freieSaiten(harfe, 61, -1)) == tasten(kz::freieSaiten(harfe, 60, -1)));
+    CHECK(kz::freieSaiten(harfe, 61, -1).empty());
     CHECK(tasten(kz::freieSaiten(harfe, 60, -1)).size() == 19u);
     for (const int t : tasten(kz::freieSaiten(harfe, 60, -1)))
     {
@@ -1496,6 +1557,80 @@ TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen: Auswahl je Instrument, ohne S
     CHECK(freiLaut > pegel(kOhne.front().kraft, 0.5) + 10.0);
     CHECK(mit.nachklang(a, 1 << 22) > ohne.nachklang(a, 1 << 22));
     CHECK(mit.nachklang(a, 24000) == 24000);
+}
+
+TEST_CASE("InstrumentModels 34k-7d-6 Pedale: gespielte Saite, Mitschwingen, Tafel (PD1 a bis PD4 a)")
+{
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    kz::ZupfSpiel harfe = spielMitTafel("concert_harp", inst);
+    using HS = kz::Harfensaite;
+    CHECK(harfe.hatPedale);
+    for (const kz::Vorlage& v : kz::vorlagen()) CHECK(v.spiel.hatPedale == (v.name == "concert_harp"));
+
+    // C-Dur: jede Taste spielt die Saite der Taste (wie vor den Pedalen, KQ22 a)
+    for (int t = harfe.noteMin; t <= harfe.noteMax; ++t)
+    {
+        CAPTURE(t);
+        const HS h = kz::gespielteHarfensaite(harfe, t);
+        CHECK(h == kz::harfensaiteDerTaste(harfe, t));
+        CHECK(h.taste() == t);
+        CHECK(kz::istSaiteDerTaste(harfe, h));
+        const auto a = kz::tastensaiteAus(harfe, h), b = kz::tastensaiteAus(harfe, t);
+        REQUIRE(a);
+        REQUIRE(b);
+        CHECK(a->laenge == b->laenge);
+        CHECK(a->stegTaste == b->stegTaste);
+        const kz::ZupfNote n = kz::zupfNote(harfe, t, -1, 0, 1000, kFs);
+        CHECK(n.fehler.empty());
+        CHECK(n.stegTaste == t);
+    }
+    // PD3 a: ♮ vor ♯ vor ♭; unspielbar: die Saite der Taste mit eigenem Pedal
+    harfe.pedale = {-1, -1, -1, -1, -1, -1, -1};
+    CHECK(kz::gespielteHarfensaite(harfe, 59) == HS{60, -1});
+    CHECK(kz::gespielteHarfensaite(harfe, 60) == HS{60, 0});  // unter Ces-Dur nicht spielbar
+    CHECK(kz::gespielteHarfensaite(harfe, 61) == HS{62, -1});
+    CHECK(kz::zupfNote(harfe, 59, -1, 0, 1000, kFs).stegTaste == 60);
+    harfe.pedale = {0, 1, -1, 1, -1, 0, 1};
+    CHECK(kz::gespielteHarfensaite(harfe, 63) == HS{62, 1});
+    CHECK(kz::gespielteHarfensaite(harfe, 60) == HS{60, 0});
+    // PD2 a: die Saite im Einklang (E♭ zu D♯) schwingt mit, an ihrem eigenen Stegpunkt
+    std::vector<int> punkte;
+    for (const kz::FreieSaite& f : kz::freieSaiten(harfe, 63, -1)) punkte.push_back(f.stegTaste);
+    CHECK(std::find(punkte.begin(), punkte.end(), 64) != punkte.end());
+    CHECK(std::find(punkte.begin(), punkte.end(), 63) == punkte.end());
+
+    // jede Taste in jedem der 2187 Diagramme: die Saite gibt den Ton, und die Tafel hat ihren Eintrag
+    std::map<std::pair<int, int>, bool> da;
+    for (const kz::UmlaufEintrag& u : harfe.umlauf) da[{u.taste, u.saitenTaste}] = true;
+    int falsch = 0, fehlt = 0;
+    for (int code = 0; code < 2187; ++code)
+    {
+        for (int i = 0, c = code; i < 7; ++i, c /= 3) harfe.pedale[static_cast<std::size_t>(i)] = c % 3 - 1;
+        for (int t = harfe.noteMin; t <= harfe.noteMax; ++t)
+        {
+            const HS h = kz::gespielteHarfensaite(harfe, t);
+            falsch += h.taste() != t ? 1 : 0;
+            fehlt += da.count({t, kz::istSaiteDerTaste(harfe, h) ? -1 : h.stamm}) ? 0 : 1;
+        }
+    }
+    CHECK(falsch == 0);
+    CHECK(fehlt == 0);
+
+    // die Werte hin und zurueck durch die Tafel des Kerns
+    harfe.pedale = {-1, 0, 1, 1, 0, -1, 0};
+    const kz::ZupfSpiel z = kz::spielAus(kz::werteAus(harfe));
+    CHECK(z.hatPedale);
+    CHECK(z.pedale == harfe.pedale);
+    // ohne Mechanik (die anderen) wirkt ein Diagramm nicht
+    kz::ZupfSpiel cembalo = spielMitTafel("harpsichord", inst), verstellt = cembalo;
+    verstellt.pedale = {1, 1, 1, 1, 1, 1, 1};
+    const kz::ZupfNote a = kz::zupfNote(cembalo, 60, -1, 0, 1000, kFs), b = kz::zupfNote(verstellt, 60, -1, 0, 1000, kFs);
+    REQUIRE(a.saiten.size() == 1u);
+    REQUIRE(b.saiten.size() == 1u);
+    CHECK(a.saiten.front().laenge == b.saiten.front().laenge);
+    CHECK(a.stegTaste == b.stegTaste);
 }
 
 // ---------------------------------------------------------------- 34k-7d-6: Tastenstoss

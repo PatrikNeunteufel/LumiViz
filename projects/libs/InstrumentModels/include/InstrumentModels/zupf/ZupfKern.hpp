@@ -9,7 +9,7 @@
  * Laute, Oud: der Saitensatz `stringSet` als Liste, ein Eintrag je Saite mit ihrem Chor, dazu Mensur und Buende), *Pluck*
  * (Ort, Auslenkung oder Kraft, Gesetz je Stufe, Winkel, Breite, Abloesetempo, Notenende), *Tunable* (die Tafel des
  * Umlauf-Filters `loopFilterTable`, gestimmt aus den Saiten — ZK1 a), *Output* (Bezug), seit 34k-7d-5 *Sympathetic strings*
- * (welche ungespielten Saiten mitschwingen), seit 34k-7d-6 *Key knock* (der Tastenstoss) und *Buff stop* (der Lautenzug). Wie jeder Wert tragen die Kurven
+ * (welche ungespielten Saiten mitschwingen), seit 34k-7d-6 *Key knock* (der Tastenstoss) *Buff stop* (der Lautenzug) und *Pedals* (das Diagramm der Harfe). Wie jeder Wert tragen die Kurven
  * der Saiten die Vorgabe der ersten Vorlage (das Cembalo); ein Instrument mit Saitensatz traegt sie, liest sie aber nicht —
  * der Satz geht vor (`ZupfSpiel::jeSaite`).
  *
@@ -21,7 +21,8 @@
  * mitschwingende Saite ohne Stegpunkt faellt weg. `rechne` gibt die Summe der Kraefte als Ton (fuer Bezug und Proben). Der
  * Ton setzt `kVorlauf` nach dem Beginn der Note ein. Die Staerke kommt aus der Anschlagstufe (TM1 a). Am Ende der Note
  * daempft der Kern nur die gezupften Saiten, die mitschwingenden klingen frei aus (NF1 a). Der Tastenstoss (GZ10 a) trifft den
- * Boden am Stegpunkt der Note; mit starrem Steg gibt es keinen. Der Lautenzug (GZ11 a) sitzt an den gezupften Saiten. *Pedals* folgen.
+ * Boden am Stegpunkt der Note; mit starrem Steg gibt es keinen. Der Lautenzug (GZ11 a) sitzt an den gezupften Saiten. Die Pedale der Harfe
+ * bestimmen die gespielte Saite und stimmen die mitschwingenden (PD2 a, PD3 a).
  *
  * Reines C++ ohne Qt.
  */

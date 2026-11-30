@@ -22,9 +22,11 @@ Stimmer zupfStimmer()
                        GestimmteWerte aus;
                        if (std::find(namen.begin(), namen.end(), std::string(kUmlaufTafel)) == namen.end()) return aus;
                        const ZupfSpiel s = spielAus(werte);
-                       const UmlaufTafelEntwurf e =
+                       UmlaufTafelEntwurf e =
                            s.jeSaite() ? entwirfUmlaufJeSaite(s.satz)
                                        : entwirfUmlaufJeTaste(s.noteMin, s.noteMax, [&](int t) { return tastensaiteAus(s, t); });
+                       if (!s.jeSaite() && s.hatPedale)
+                           for (UmlaufEintrag& u : entwirfUmlaufPedale(s, s.noteMin, s.noteMax).eintraege) e.eintraege.push_back(std::move(u));
                        aus.emplace_back(std::string(kUmlaufTafel), umlaufTafelListe(e.eintraege));
                        return aus;
                    }};
@@ -38,6 +40,26 @@ double sekundenSeit(std::chrono::steady_clock::time_point t0)
 {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
+
+/// Entwirft eine Saite und haengt den Eintrag an.
+void entwirfSaite(UmlaufTafelEntwurf& e, const std::string& name, const kern::zupf::Tastensaite& s, int taste, int saitenTaste)
+{
+    const std::optional<umlauf::TafelTaste> t = umlauf::entwirfJeTaste(s.werte, s.laenge);
+    if (!t)
+    {
+        e.fehler.push_back(name);
+        return;
+    }
+    kern::zupf::UmlaufEintrag u;
+    u.taste = taste;
+    u.saitenTaste = saitenTaste;
+    u.filter.rate = t->filter.rate;  // SU1 a: der Takt des Entwurfs
+    u.filter.gliedOrdnung = t->filter.gliedOrdnung;
+    u.filter.kette = t->filter.kette;
+    u.filter.verlust = t->filter.verlust;
+    e.eintraege.push_back(std::move(u));
+    e.bewertungen.emplace_back(name, t->bewertung);
+}
 }  // namespace
 
 UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis, const std::function<std::optional<kern::zupf::Tastensaite>(int)>& saite)
@@ -47,22 +69,21 @@ UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis, const std::function<st
     for (int taste = von; taste <= bis; ++taste)
     {
         const std::optional<kern::zupf::Tastensaite> s = saite(taste);
-        if (!s) continue;
-        const std::string name = "T" + std::to_string(taste);
-        const std::optional<umlauf::TafelTaste> t = umlauf::entwirfJeTaste(s->werte, s->laenge);
-        if (!t)
-        {
-            e.fehler.push_back(name);
-            continue;
-        }
-        kern::zupf::UmlaufEintrag u;
-        u.taste = taste;
-        u.filter.rate = t->filter.rate;  // SU1 a: der Takt des Entwurfs
-        u.filter.gliedOrdnung = t->filter.gliedOrdnung;
-        u.filter.kette = t->filter.kette;
-        u.filter.verlust = t->filter.verlust;
-        e.eintraege.push_back(std::move(u));
-        e.bewertungen.emplace_back(name, t->bewertung);
+        if (s) entwirfSaite(e, "T" + std::to_string(taste), *s, taste, -1);
+    }
+    e.sekunden = sekundenSeit(t0);
+    return e;
+}
+
+UmlaufTafelEntwurf entwirfUmlaufPedale(const kern::zupf::ZupfSpiel& spiel, int von, int bis)
+{
+    const auto t0 = std::chrono::steady_clock::now();
+    UmlaufTafelEntwurf e;
+    for (const kern::zupf::Harfensaite& h : kern::zupf::pedalstellungen(spiel))
+    {
+        if (h.stamm < von || h.stamm > bis) continue;
+        if (const std::optional<kern::zupf::Tastensaite> s = kern::zupf::tastensaiteAus(spiel, h))
+            entwirfSaite(e, "Saite " + std::to_string(h.stamm) + (h.pedal < 0 ? " b" : " #"), *s, h.taste(), h.stamm);
     }
     e.sekunden = sekundenSeit(t0);
     return e;

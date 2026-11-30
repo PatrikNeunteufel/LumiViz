@@ -26,6 +26,17 @@ int stammIndex(int note)
 
 }  // namespace
 
+bool istStammton(int note)
+{
+    return stammIndex(note) >= 0;
+}
+
+int pedalVon(int stamm, const Pedale& p)
+{
+    const int i = stammIndex(stamm);
+    return i < 0 ? 0 : std::clamp(p[static_cast<std::size_t>(i)], -1, 1);
+}
+
 std::vector<int> harfenSaiten(int noteMin, int noteMax, const Pedale& p)
 {
     std::vector<int> saiten;

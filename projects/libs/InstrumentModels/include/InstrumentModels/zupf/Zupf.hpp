@@ -19,9 +19,13 @@
  *   Auslenkung im selben Verhaeltnis, ZD1 a).
  * - **Notenende** (ZN1 a): ein Daempfer am Sattel, in `daempfenS` um 60 dB.
  * - **Mitschwingen** (34k-7d-5, GZ3 a, GZ8 a): welche ungespielten Saiten je Note am Koerper mitschwingen — keine
- *   (Cembalo), die uebrigen Saiten des Satzes leer (Gitarre, Laute, Oud) oder die Oktaven, Quinten und Quarten der
- *   gespielten Saite, die Pedale der uebrigen in der Mitte (Harfe, 20 Saiten). Sie klingen nach dem Ende der Note frei
- *   weiter (NF1 a).
+ *   (Cembalo), die uebrigen Saiten des Satzes leer (Gitarre, Laute, Oud) oder die Saiten, deren klingender Ton unter dem
+ *   Diagramm der Pedale 0, 5 oder 7 Halbtoene modulo 12 von der Note liegt (Harfe; PD2 a, ersetzt die Stufe aus GZ8 a —
+ *   in C-Dur an den weissen Tasten ausser F und H dieselben). Sie klingen nach dem Ende der Note frei weiter (NF1 a).
+ * - **Pedale** (34k-7d-6; PD1 a, PD3 a, PD4 a; nur die Harfe): ein festes Diagramm. Es bestimmt, welche Saite die Note spielt
+ *   (geben zwei den Ton: ♮ vor ♯ vor ♭; ist sie nicht spielbar, die Saite der Taste mit eigenem Pedal, KQ22 a), und stimmt
+ *   die mitschwingenden. Je Saite und Stellung ein Eintrag der Tafel des Umlauf-Filters; der Stegpunkt einer Saite in einer
+ *   Stellung, die nicht die Saite der Taste ist, ist der ihrer weissen Taste (dieselbe Oese).
  * - **Tastenstoss** (34k-7d-6; GZ10 a, KQ30 a, KQ75 a; nur das Cembalo): ein Kraftstoss senkrecht auf den Boden am Stegpunkt
  *   der Taste, Gauss 0,4 ms um das Loslassen, 3,8 mN s bei ff an jeder Taste, 10 dB weniger je Stufe ff, mf, pp (10/9 dB je
  *   dB). Ohne Koerper im Auftrag faellt er weg: es gibt keinen Boden, den er trifft.
@@ -33,7 +37,7 @@
  * ohne Angabe die hoechste Saite, deren leere Taste nicht ueber der Note liegt — wie der Pruefstand), das Umlauf-Filter
  * aus der Tafel (je Taste das Glied am Grundton gestimmt; je Saite `filterAn` an der Lage, ein im Einklang verstimmter Chor
  * um −12 lb(Faktor) Buende verschoben), der Zupf und der Tastenstoss nach der Stufe, der Daempfer ab dem Ende der Note.
- * *Pedals* kommen mit 34k-7d-6.
+ *
  *
  * Reines C++ ohne Qt.
  */
@@ -41,6 +45,7 @@
 
 #include "InstrumentCore/Kurve.hpp"
 #include "InstrumentCore/Steg.hpp"
+#include "InstrumentModels/zupf/Pedale.hpp"
 #include "InstrumentModels/zupf/Saiten.hpp"
 #include "InstrumentModels/zupf/Schleife.hpp"
 #include "InstrumentModels/zupf/UmlaufTafel.hpp"
@@ -62,7 +67,7 @@ enum class Mitschwingen
 {
     Keine,                  ///< Cembalo (Daempfer)
     LeereSaiten,            ///< die uebrigen Saiten des Satzes, leer (Gitarre, Laute, Oud)
-    OktavenQuintenQuarten,  ///< Harfe: Stufe 0, 3, 4 modulo 7 gegen die gespielte Saite, Pedale in der Mitte
+    OktavenQuintenQuarten,  ///< Harfe: der klingende Ton 0, 5 oder 7 Halbtoene modulo 12 von der Note (PD2 a)
 };
 
 /// Das Spiel eines Instruments (siehe Kopf).
@@ -88,6 +93,9 @@ struct ZupfSpiel
     double daempfenS = 0.08;       ///< Notenende: in so vielen s um 60 dB (ZN1 a)
     // --- Mitschwingen ---
     Mitschwingen mitschwingen = Mitschwingen::Keine;
+    // --- Pedale (PD1 a) ---
+    bool hatPedale = false;              ///< die Harfe
+    Pedale pedale{0, 0, 0, 0, 0, 0, 0};  ///< das Diagramm C D E F G A H
     // --- Tastenstoss (GZ10 a) ---
     double stossImpuls = 0.0;            ///< N s bei Stufe 0 (0 = keiner)
     double stossBreite = 0.0004;         ///< s, Standardabweichung des Gauss
@@ -106,6 +114,29 @@ struct ZupfSpiel
 
 /// Die Saite einer Taste aus den Kurven (Harfe, Cembalo); `std::nullopt` ausserhalb des Umfangs oder ohne Laenge.
 [[nodiscard]] std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& spiel, int taste);
+
+/// Eine Saite der Harfe in einer Stellung: ihre weisse Taste und das Pedal (−1 ♭, 0 ♮, +1 ♯).
+struct Harfensaite
+{
+    int stamm = 60;
+    int pedal = 0;
+
+    [[nodiscard]] int taste() const { return stamm + pedal; }
+    [[nodiscard]] bool operator==(const Harfensaite&) const = default;
+};
+
+/// Ist die Saite in dieser Stellung die Saite ihrer Taste (KQ22 a: ♮; ♯ an einer schwarzen Taste; die tiefste Saite in ♭)?
+/// Dann traegt die Tafel sie als Taste.
+[[nodiscard]] bool istSaiteDerTaste(const ZupfSpiel& spiel, const Harfensaite& saite);
+/// Die Saite der Taste (KQ22 a).
+[[nodiscard]] Harfensaite harfensaiteDerTaste(const ZupfSpiel& spiel, int taste);
+/// Die Saite, die die Note unter dem Diagramm spielt (PD3 a).
+[[nodiscard]] Harfensaite gespielteHarfensaite(const ZupfSpiel& spiel, int note);
+/// Die Werte der Saite in ihrer Stellung: die Saite der Taste aus den Kurven, sonst aus den Kurven ihrer weissen Taste, die
+/// Laenge und der Zupfort um 2^(−Pedal / 12) (PD4 a), der Stegpunkt der weissen Taste.
+[[nodiscard]] std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& spiel, const Harfensaite& saite);
+/// Die Saiten und Stellungen, die nicht die Saite ihrer Taste sind (PD4 a: an der Harfe 58), von der tiefsten Saite an.
+[[nodiscard]] std::vector<Harfensaite> pedalstellungen(const ZupfSpiel& spiel);
 
 /// Die Kurven der Saiten je Taste aus einer Funktion der Saite (die Vorgaben bauen so ihre Kurven, Belegkraft und
 /// Herkunft wie angegeben); Tasten ohne Saite bekommen keinen Stuetzpunkt.

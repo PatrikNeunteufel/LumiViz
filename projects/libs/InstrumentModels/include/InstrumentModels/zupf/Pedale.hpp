@@ -7,7 +7,7 @@
  * Bericht). Das Diagramm ist eine Passage-Spur mit Umschaltstellen; das Programm schlaegt es aus den Noten vor, der Nutzer
  * kann es aendern (enharmonische Wahl); was mit dem Diagramm nicht spielbar ist, wird markiert. Glissando und Bisbigliando
  * lesen es. Die Wechselzeit eines Pedals ist offen (keine Quelle) — der Vorschlag setzt die Umschaltstelle auf den Anfang
- * der Note, die sie braucht. In die Tafel kommt die Gruppe *Pedals* mit 34k-7d-6 (PD1 a, TM2 a).
+ * der Note, die sie braucht. Die Gruppe *Pedals* der Tafel (34k-7d-6; PD1 a, TM2 a) traegt ein festes Diagramm.
  *
  * Reines C++ ohne Qt.
  */
@@ -35,6 +35,11 @@ struct PedalNote
     double abS = 0.0;
     int note = 60;
 };
+
+/// Eine weisse Taste (ein Stammton)?
+[[nodiscard]] bool istStammton(int note);
+/// Die Stellung des Pedals eines Stammtons (0, wenn `stamm` keiner ist).
+[[nodiscard]] int pedalVon(int stamm, const Pedale& p);
 
 /// Die Tonhoehen aller Saiten der Harfe (Stammtoene in `noteMin` … `noteMax`) unter dem Diagramm.
 [[nodiscard]] std::vector<int> harfenSaiten(int noteMin, int noteMax, const Pedale& p);

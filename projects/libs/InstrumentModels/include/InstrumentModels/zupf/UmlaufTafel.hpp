@@ -8,6 +8,9 @@
  *
  * - **je Taste** (Harfe, Cembalo; `taste` ≥ 0): die Kette als Biquads (r, θ), der Verlust (eine Stelle, b und a) und die
  *   Ordnung des Thiran-Glieds (5, 3 oder 1 — die erste, die UL2 a hielt).
+ * - **je Saite und Pedal** (Harfe, PD4 a; dazu `saitenTaste` ≥ 0): die Saite einer weissen Taste in einer Stellung, die nicht
+ *   die Saite der Taste ist — C♭ ist `taste` 59, `saitenTaste` 60 (das Pedal ist `taste` − `saitenTaste`). Ein Eintrag ohne
+ *   `saitenTaste` ist die Saite der Taste (KQ22 a: die weisse Taste in ♮, die schwarze die Saite darunter in ♯).
  * - **je Saite** (Gitarre, Laute, Oud; `chor` ≥ 0, `saite` im Chor): je Biquad die Legendre-Reihen von logit(r / 0,99) und
  *   logit(θ / π), der Verlust an den Buenden und auf halbem Weg (Lage und b, a). Thiran 5.
  *
@@ -39,6 +42,7 @@ inline constexpr std::string_view kUmlaufTafel = "loopFilterTable";
 struct UmlaufEintrag
 {
     int taste = -1;  ///< je Taste: die Taste; sonst −1
+    int saitenTaste = -1;  ///< Harfe: die weisse Taste der Saite, wenn es nicht die Saite der Taste ist (PD4 a); sonst −1
     int chor = -1;   ///< je Saite: der Chor (Saite des Satzes, wie die App sie zaehlt); sonst −1
     int saite = 0;   ///< je Saite: die Saite im Chor (Laute: 1 die Oktavsaite)
     /// je Taste: Takt, Kette, Verlust und Ordnung des Glieds; N und D bleiben 0 / 4,5 (der Kern stimmt sie)

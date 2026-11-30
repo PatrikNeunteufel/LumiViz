@@ -84,6 +84,7 @@ ParameterAngabe umlaufTafelAngabe()
     constexpr double kPi = std::numbers::pi;
     std::vector<ParameterAngabe> f;
     f.push_back(angabe("key", "Key", WertArt::Ganzzahl, std::int64_t{-1}, -1, 127));
+    f.push_back(angabe("stringKey", "Key of the string (harp pedals)", WertArt::Ganzzahl, std::int64_t{-1}, -1, 127));
     f.push_back(angabe("course", "Course", WertArt::Ganzzahl, std::int64_t{-1}, -1, 63));
     f.push_back(angabe("string", "String in the course", WertArt::Ganzzahl, std::int64_t{0}, 0, 7));
     f.push_back(angabe("rate", "Rate the entry is designed for", WertArt::Ganzzahl, std::int64_t{48000}, 8000, 384000));
@@ -116,6 +117,7 @@ Liste umlaufTafelListe(const std::vector<UmlaufEintrag>& eintraege)
     {
         Werte e;
         e.setze("key", std::int64_t{u.taste});
+        e.setze("stringKey", std::int64_t{u.saitenTaste});
         e.setze("course", std::int64_t{u.chor});
         e.setze("string", std::int64_t{u.saite});
         e.setze("rate", static_cast<std::int64_t>(std::llround(u.rate())));
@@ -178,6 +180,7 @@ std::vector<UmlaufEintrag> umlaufTafelEintraege(const Liste& liste)
     {
         UmlaufEintrag u;
         u.taste = ganz(e, "key", -1);
+        u.saitenTaste = ganz(e, "stringKey", -1);
         u.chor = ganz(e, "course", -1);
         u.saite = ganz(e, "string", 0);
         const double rate = ganz(e, "rate", 48000);  // ohne das Feld: eine Tafel bis S225, bei 48 kHz entworfen

@@ -78,7 +78,8 @@ ZupfSpiel baueVorgabeHarfe()
     s.breite = 0.0075;
     s.tempo = 2.0;  // m/s beim Abloesen, als verteilter Kraftstoss (S222)
     s.daempfenS = 0.15;
-    s.mitschwingen = Mitschwingen::OktavenQuintenQuarten;  // GZ8 a
+    s.mitschwingen = Mitschwingen::OktavenQuintenQuarten;  // GZ8 a, PD2 a
+    s.hatPedale = true;                                    // PD1 a, das Diagramm in C-Dur
     return s;
 }
 

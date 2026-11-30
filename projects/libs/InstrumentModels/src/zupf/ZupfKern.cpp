@@ -31,12 +31,17 @@ constexpr std::string_view kWahlKraft = "force";
 constexpr std::string_view kLautenzug = "buffStop";
 constexpr std::string_view kWahlAus = "off";
 constexpr std::string_view kWahlAn = "on";
+constexpr std::string_view kMechanik = "pedalMechanism";
+constexpr std::string_view kWahlKeine = "none";
+constexpr std::string_view kWahlHarfe = "harp";
+/// Die sieben Pedale in der Reihenfolge von `Pedale`.
+constexpr std::string_view kPedalNamen[] = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
 constexpr std::string_view kMitschwingen = "sympatheticStrings";
 /// Die Wahlen in der Reihenfolge von `Mitschwingen`.
 constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Key knock", "Buff stop", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Pedals", "Key knock", "Buff stop", "Tunable", "Output"};
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -207,6 +212,13 @@ const std::vector<Feld<ZupfSpiel>>& felder()
                                     [](ZupfSpiel& s, const Wert& w) {
                                         if (const auto* g = std::get_if<std::int64_t>(&w)) s.satz.buende = static_cast<int>(*g);
                                     }});
+        Feld<ZupfSpiel> mechanik{angabe(kMechanik, "Pedals that shorten the strings", "Strings", WertArt::Wahl),
+                                 [](const ZupfSpiel& s) { return Wert{std::string(s.hatPedale ? kWahlHarfe : kWahlKeine)}; },
+                                 [](ZupfSpiel& s, const Wert& w) {
+                                     if (const auto* t = std::get_if<std::string>(&w)) s.hatPedale = *t == kWahlHarfe;
+                                 }};
+        mechanik.angabe.wahlen = {std::string(kWahlKeine), std::string(kWahlHarfe)};
+        v.push_back(std::move(mechanik));
         v.push_back(kurve("pluckPoint", "Plucking point per key (from the bridge)", "Pluck", "m", 0.001, 5.0, Skala::Linear, &ZupfSpiel::zupfort));
         Feld<ZupfSpiel> wahl{angabe(kKraftWahl, "Pluck by", "Pluck", WertArt::Wahl),
                              [](const ZupfSpiel& s) { return Wert{std::string(s.kraftGegeben ? kWahlKraft : kWahlAuslenkung)}; },
@@ -232,6 +244,13 @@ const std::vector<Feld<ZupfSpiel>>& felder()
                             }};
         for (const std::string_view w : kMitschwingenWahlen) mit.angabe.wahlen.emplace_back(w);
         v.push_back(std::move(mit));
+        static constexpr std::string_view kPedalTitel[] = {"C", "D", "E", "F", "G", "A", "B"};
+        for (std::size_t i = 0; i < std::size(kPedalNamen); ++i)
+            v.push_back(Feld<ZupfSpiel>{angabe(kPedalNamen[i], std::string(kPedalTitel[i]) + " (−1 flat, 0 natural, +1 sharp)", "Pedals", WertArt::Ganzzahl, "", -1, 1),
+                                        [i](const ZupfSpiel& s) { return Wert{static_cast<std::int64_t>(s.pedale[i])}; },
+                                        [i](ZupfSpiel& s, const Wert& w) {
+                                            if (const auto* g = std::get_if<std::int64_t>(&w)) s.pedale[i] = std::clamp(static_cast<int>(*g), -1, 1);
+                                        }});
         v.push_back(zahl<ZupfSpiel>("knockImpulse", "Impulse on the soundboard (level 0; 0 = none)", "Key knock", "N s", 0.0, 1.0, &ZupfSpiel::stossImpuls));
         v.push_back(zahl<ZupfSpiel>("knockWidth", "Width (standard deviation)", "Key knock", "s", 1e-4, 0.01, &ZupfSpiel::stossBreite));
         v.push_back(zahl<ZupfSpiel>("knockPerStep", "Impulse per level", "Key knock", "dB/dB", 0.0, 4.0, &ZupfSpiel::stossJeStufe));
@@ -276,7 +295,8 @@ void belege(ParameterAngabe& a)
                                   "displacement");
     else if (n == kMitschwingen)
         setze(Belegkraft::Rechnung, "strings that are not played but hang on the body: guitar, lute, oud the other strings of the set, "
-                                    "open; harp octaves, fifths and fourths of the played string (GZ8 a: within 0.43 LU and 2.8 dB of all 46); "
+                                    "open; harp the strings that sound 0, 5 or 7 semitones (modulo 12) from the note under the pedals (GZ8 a, PD2 a: "
+                                    "within 0.40 LU and 1.1 dB of all 46); "
                                     "harpsichord none (dampers)");
     else if (n == "pluckDisplacement")
         setze(Belegkraft::Quelle, "guitar 4 mm at 16 cm (Pavlidou 1997 after Scherrer 2013 Tab. 2.1, GZ6 a); lute, oud 2 mm (transferred); "
@@ -294,6 +314,11 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Quelle, "7.5 mm (Woodhouse 2012) for guitar, lute, oud, harp; harpsichord 3 mm (plectrum, assumption)");
     else if (n == "releaseSpeed")
         setze(Belegkraft::Quelle, "harp 2 m/s at release (Chadefaux et al. 2012), as a distributed impulse over the triangle; the others 0");
+    else if (n == kMechanik)
+        setze(Belegkraft::Quelle, "concert harp: seven pedals, each string in flat, natural or sharp (PD1 a); none for the others");
+    else if (a.gruppe == "Pedals")
+        setze(Belegkraft::Offen, "the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); "
+                                 "C major unless set");
     else if (n == "knockImpulse")
         setze(Belegkraft::Gemessen, "harpsichord 3.8 mN s at ff at the bridge point of the key, vertical (GZ10 a, KQ30 a, KQ75 a: fitted to "
                                     "VCSL recordings, 30–300 Hz in the first 0.2 s, range 1.3–5.4 mN s); place and shape assumed; others 0");

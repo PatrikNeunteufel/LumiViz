@@ -5,8 +5,6 @@
  */
 #include "InstrumentModels/zupf/Zupf.hpp"
 
-#include "InstrumentModels/zupf/Pedale.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -39,6 +37,50 @@ std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& s, int taste)
     return t;
 }
 
+bool istSaiteDerTaste(const ZupfSpiel& s, const Harfensaite& h)
+{
+    if (h.pedal == 0) return true;
+    if (h.pedal > 0) return !istStammton(h.taste());
+    return !istStammton(h.taste()) && (h.taste() < s.noteMin + 1);  // die tiefste Saite leer
+}
+
+Harfensaite harfensaiteDerTaste(const ZupfSpiel& s, int taste)
+{
+    if (istStammton(taste)) return {taste, 0};
+    return taste <= s.noteMin ? Harfensaite{taste + 1, -1} : Harfensaite{taste - 1, 1};
+}
+
+Harfensaite gespielteHarfensaite(const ZupfSpiel& s, int note)
+{
+    for (const int pedal : {0, 1, -1})
+    {
+        const int stamm = note - pedal;
+        if (stamm >= s.noteMin && stamm <= s.noteMax && istStammton(stamm) && pedalVon(stamm, s.pedale) == pedal) return {stamm, pedal};
+    }
+    return harfensaiteDerTaste(s, note);
+}
+
+std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& s, const Harfensaite& h)
+{
+    if (istSaiteDerTaste(s, h)) return tastensaiteAus(s, h.taste());
+    std::optional<Tastensaite> t = tastensaiteAus(s, h.stamm);
+    if (!t) return t;
+    const double faktor = std::exp2(-h.pedal / 12.0);
+    t->laenge *= faktor;
+    t->zupfort *= faktor;
+    return t;  // der Stegpunkt bleibt der der weissen Taste
+}
+
+std::vector<Harfensaite> pedalstellungen(const ZupfSpiel& s)
+{
+    std::vector<Harfensaite> v;
+    if (!s.hatPedale) return v;
+    for (const int stamm : harfenSaiten(s.noteMin, s.noteMax, Pedale{0, 0, 0, 0, 0, 0, 0}))
+        for (const int pedal : {-1, 1})
+            if (const Harfensaite h{stamm, pedal}; !istSaiteDerTaste(s, h) && tastensaiteAus(s, stamm)) v.push_back(h);
+    return v;
+}
+
 void setzeSaitenJeTaste(ZupfSpiel& s, const std::function<std::optional<Tastensaite>(int)>& saite, Belegkraft belegkraft,
                         const std::string& herkunft)
 {
@@ -62,11 +104,13 @@ void setzeSaitenJeTaste(ZupfSpiel& s, const std::function<std::optional<Tastensa
 
 namespace
 {
-/// Die Saite einer Taste (Harfe, Cembalo) mit ihrem Filter; leer mit `fehler`, wenn es nicht geht.
-std::optional<SchleifenSaite> saiteDerTaste(const ZupfSpiel& s, const Tastensaite& t, int taste, bool mitFilter, std::string& fehler)
+/// Die Saite einer Taste (Harfe, Cembalo) mit ihrem Filter; `saitenTaste` wie in der Tafel (−1: die Saite der Taste); leer mit
+/// `fehler`, wenn es nicht geht.
+std::optional<SchleifenSaite> saiteDerTaste(const ZupfSpiel& s, const Tastensaite& t, int taste, int saitenTaste, bool mitFilter,
+                                            std::string& fehler)
 {
     if (!mitFilter) return SchleifenSaite{t.werte, t.laenge, {}};
-    const auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.taste == taste; });
+    const auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.taste == taste && u.saitenTaste == saitenTaste; });
     if (e == s.umlauf.end())
     {
         fehler = "the loop filter table has no entry for this key";
@@ -161,20 +205,20 @@ std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, boo
     }
     else if (s.mitschwingen == Mitschwingen::OktavenQuintenQuarten && !s.jeSaite())
     {
-        // die Saiten mit den Pedalen in der Mitte (C-Dur); die gespielte ist die ihres Stammtons: an einer schwarzen Taste die
-        // der weissen darunter (KQ22 a), unter der tiefsten die tiefste
-        const std::vector<int> tasten = harfenSaiten(s.noteMin, s.noteMax, Pedale{0, 0, 0, 0, 0, 0, 0});
-        if (tasten.empty()) return frei;
-        std::size_t gespielt = 0;
-        for (std::size_t i = 0; i < tasten.size(); ++i)
-            if (tasten[i] <= note) gespielt = i;
-        for (std::size_t i = 0; i < tasten.size(); ++i)
+        // PD2 a: die Saiten in der Stellung ihres Pedals, deren Ton 0, 5 oder 7 Halbtoene modulo 12 von der Note liegt; die
+        // gespielte (PD3 a) nicht
+        const Pedale keine{0, 0, 0, 0, 0, 0, 0};
+        const Pedale& diagramm = s.hatPedale ? s.pedale : keine;
+        const Harfensaite gespielt = s.hatPedale ? gespielteHarfensaite(s, note) : harfensaiteDerTaste(s, note);
+        for (const int stamm : harfenSaiten(s.noteMin, s.noteMax, keine))
         {
-            const std::size_t stufe = (i + 7 * tasten.size() - gespielt) % 7;
-            if (i == gespielt || (stufe != 0 && stufe != 3 && stufe != 4)) continue;
-            const std::optional<Tastensaite> t = tastensaiteAus(s, tasten[i]);
+            const Harfensaite h{stamm, pedalVon(stamm, diagramm)};
+            const int abstand = ((h.taste() - note) % 12 + 12) % 12;
+            if (stamm == gespielt.stamm || (abstand != 0 && abstand != 5 && abstand != 7)) continue;
+            const std::optional<Tastensaite> t = tastensaiteAus(s, h);
             if (!t) continue;
-            if (std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, tasten[i], mitFilter, fehler)) dazu(std::move(*sa), t->stegTaste);
+            const int saitenTaste = istSaiteDerTaste(s, h) ? -1 : stamm;
+            if (std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, h.taste(), saitenTaste, mitFilter, fehler)) dazu(std::move(*sa), t->stegTaste);
         }
     }
     return frei;
@@ -210,13 +254,16 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
     double xp = 0.0;
     if (!s.jeSaite())
     {
-        const std::optional<Tastensaite> t = tastensaiteAus(s, note);
+        // PD3 a: an der Harfe bestimmt das Diagramm die Saite
+        const Harfensaite h = s.hatPedale ? gespielteHarfensaite(s, note) : Harfensaite{note, 0};
+        const bool eigene = s.hatPedale && !istSaiteDerTaste(s, h);
+        const std::optional<Tastensaite> t = eigene ? tastensaiteAus(s, h) : tastensaiteAus(s, note);
         if (!t)
         {
             n.fehler = "no string for this key";
             return n;
         }
-        std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, note, true, n.fehler);
+        std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, note, eigene ? h.stamm : -1, true, n.fehler);
         if (!sa) return n;
         n.saiten.push_back(std::move(*sa));
         n.stegTaste = t->stegTaste;
