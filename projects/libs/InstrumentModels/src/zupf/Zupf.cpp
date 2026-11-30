@@ -5,8 +5,13 @@
  */
 #include "InstrumentModels/zupf/Zupf.hpp"
 
+#include "InstrumentModels/zupf/Pedale.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <complex>
+#include <numbers>
+#include <utility>
 
 namespace lumi::kern::zupf
 {
@@ -55,6 +60,145 @@ void setzeSaitenJeTaste(ZupfSpiel& s, const std::function<std::optional<Tastensa
     }
 }
 
+namespace
+{
+/// Die Saite einer Taste (Harfe, Cembalo) mit ihrem Filter; leer mit `fehler`, wenn es nicht geht.
+std::optional<SchleifenSaite> saiteDerTaste(const ZupfSpiel& s, const Tastensaite& t, int taste, bool mitFilter, std::string& fehler)
+{
+    if (!mitFilter) return SchleifenSaite{t.werte, t.laenge, {}};
+    const auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.taste == taste; });
+    if (e == s.umlauf.end())
+    {
+        fehler = "the loop filter table has no entry for this key";
+        return std::nullopt;
+    }
+    if (e->rate() != kSchleifenRate)
+    {
+        fehler = "the loop filter table was designed for another rate";
+        return std::nullopt;
+    }
+    umlauf::Umlauffilter f = e->filter;
+    if (!umlauf::stimmeAmGrundton(f, t.werte, t.laenge))
+    {
+        fehler = "the loop filter does not fit this string";
+        return std::nullopt;
+    }
+    return SchleifenSaite{t.werte, t.laenge, f};
+}
+
+/// Die Saiten eines Chors in einer Lage; leer mit `fehler`, wenn eine nicht geht.
+std::vector<SchleifenSaite> saitenDesChors(const ZupfSpiel& s, std::size_t c, int lage, bool mitFilter, std::string& fehler)
+{
+    const Saitensatz& satz = s.satz;
+    const Saitenchor& chor = satz.choere[c];
+    std::vector<SchleifenSaite> saiten;
+    for (std::size_t i = 0; i < chor.saiten.size(); ++i)
+    {
+        const Chorsaite& cs = chor.saiten[i];
+        const double laenge = satz.mensur * cs.laengenFaktor * std::exp2(-lage / 12.0);
+        if (!mitFilter)
+        {
+            saiten.push_back({cs.werte, laenge, {}});
+            continue;
+        }
+        // jede Saite hat eine Tafel, im Einklang die der ersten (34k-7d-3)
+        auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(),
+                              [&](const UmlaufEintrag& u) { return u.chor == static_cast<int>(c) && u.saite == static_cast<int>(i); });
+        if (e == s.umlauf.end())
+            e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.chor == static_cast<int>(c) && u.saite == 0; });
+        if (e == s.umlauf.end())
+        {
+            fehler = "the loop filter table has no entry for this string";
+            return {};
+        }
+        if (e->rate() != kSchleifenRate)
+        {
+            fehler = "the loop filter table was designed for another rate";
+            return {};
+        }
+        umlauf::Saitentafel tafel = e->tafel;
+        tafel.buende = satz.buende;
+        tafel.mensur = satz.mensur;
+        // die Lage der Laenge: ein im Einklang verstimmter Chor liegt um −12 lb(Faktor) Buende verschoben
+        const double lageLaenge = lage - 12.0 * std::log2(cs.laengenFaktor);
+        const std::optional<umlauf::Umlauffilter> f = umlauf::filterAn(tafel, cs.werte, lageLaenge);
+        if (!f)
+        {
+            fehler = "the loop filter does not fit this string";
+            return {};
+        }
+        saiten.push_back({cs.werte, laenge, *f});
+    }
+    return saiten;
+}
+
+/// Der Chor einer Note: der angegebene, ohne Angabe der hoechste, dessen leere Taste nicht ueber der Note liegt (wie der
+/// Pruefstand).
+std::size_t chorDerNote(const Saitensatz& satz, int note, int saite)
+{
+    if (saite >= 0 && static_cast<std::size_t>(saite) < satz.choere.size()) return static_cast<std::size_t>(saite);
+    std::size_t c = 0;
+    for (std::size_t i = 0; i < satz.choere.size(); ++i)
+        if (satz.choere[i].leer <= note) c = i;
+    return c;
+}
+}  // namespace
+
+std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, bool mitFilter)
+{
+    std::vector<FreieSaite> frei;
+    std::string fehler;
+    const auto dazu = [&](SchleifenSaite sa, int stegTaste) {
+        sa.gezupft = false;
+        frei.push_back({std::move(sa), stegTaste});
+    };
+    if (s.mitschwingen == Mitschwingen::LeereSaiten && s.jeSaite())
+    {
+        const std::size_t gespielt = chorDerNote(s.satz, note, saite);
+        for (std::size_t c = 0; c < s.satz.choere.size(); ++c)
+            if (c != gespielt)
+                for (SchleifenSaite& sa : saitenDesChors(s, c, 0, mitFilter, fehler)) dazu(std::move(sa), s.satz.choere[c].leer);
+    }
+    else if (s.mitschwingen == Mitschwingen::OktavenQuintenQuarten && !s.jeSaite())
+    {
+        // die Saiten mit den Pedalen in der Mitte (C-Dur); die gespielte ist die ihres Stammtons: an einer schwarzen Taste die
+        // der weissen darunter (KQ22 a), unter der tiefsten die tiefste
+        const std::vector<int> tasten = harfenSaiten(s.noteMin, s.noteMax, Pedale{0, 0, 0, 0, 0, 0, 0});
+        if (tasten.empty()) return frei;
+        std::size_t gespielt = 0;
+        for (std::size_t i = 0; i < tasten.size(); ++i)
+            if (tasten[i] <= note) gespielt = i;
+        for (std::size_t i = 0; i < tasten.size(); ++i)
+        {
+            const std::size_t stufe = (i + 7 * tasten.size() - gespielt) % 7;
+            if (i == gespielt || (stufe != 0 && stufe != 3 && stufe != 4)) continue;
+            const std::optional<Tastensaite> t = tastensaiteAus(s, tasten[i]);
+            if (!t) continue;
+            if (std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, tasten[i], mitFilter, fehler)) dazu(std::move(*sa), t->stegTaste);
+        }
+    }
+    return frei;
+}
+
+double freiBisStille(const FreieSaite& saite, const Steg& steg, const Steg::Punkt& punkt)
+{
+    const double f1 = umlauf::grundtonDerSaite(saite.saite.werte, saite.saite.laenge);
+    if (f1 <= 0.0 || punkt.form.size() != steg.moden.size()) return 0.0;
+    const double w = 2.0 * std::numbers::pi * f1;
+    std::complex<double> Y = 0.0;
+    for (std::size_t n = 0; n < steg.moden.size(); ++n)
+    {
+        const Steg::Mode& m = steg.moden[n];
+        const double phi = punkt.form[n] * std::cos(m.winkelGrad * std::numbers::pi / 180.0);
+        const double wn = 2.0 * std::numbers::pi * m.hz;
+        Y += phi * phi * std::complex<double>(0.0, w) / std::complex<double>(wn * wn - w * w, m.verlust * wn * w);
+    }
+    const double z0 = std::sqrt(saite.saite.werte.zug * saite.saite.werte.masse);
+    const double jeUmlauf = umlauf::umlaufDerSaite(saite.saite.werte, saite.saite.laenge, f1).betrag * std::abs((z0 * Y - 1.0) / (z0 * Y + 1.0));
+    if (jeUmlauf <= 0.0 || jeUmlauf >= 1.0) return 0.0;
+    return std::log(1000.0) / (-std::log(jeUmlauf) * f1);
+}
+
 ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long halten, double rate)
 {
     ZupfNote n;
@@ -72,78 +216,25 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
             n.fehler = "no string for this key";
             return n;
         }
-        const auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.taste == note; });
-        if (e == s.umlauf.end())
-        {
-            n.fehler = "the loop filter table has no entry for this key";
-            return n;
-        }
-        if (e->rate() != kSchleifenRate)
-        {
-            n.fehler = "the loop filter table was designed for another rate";
-            return n;
-        }
-        umlauf::Umlauffilter f = e->filter;
-        if (!umlauf::stimmeAmGrundton(f, t->werte, t->laenge))
-        {
-            n.fehler = "the loop filter does not fit this string";
-            return n;
-        }
-        n.saiten.push_back({t->werte, t->laenge, f});
+        std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, note, true, n.fehler);
+        if (!sa) return n;
+        n.saiten.push_back(std::move(*sa));
         n.stegTaste = t->stegTaste;
         xp = t->zupfort;
     }
     else
     {
         const Saitensatz& satz = s.satz;
-        std::size_t c = 0;
-        if (saite >= 0 && static_cast<std::size_t>(saite) < satz.choere.size())
-            c = static_cast<std::size_t>(saite);
-        else  // ohne Angabe: die hoechste Saite, deren leere Taste nicht ueber der Note liegt (wie der Pruefstand)
-            for (std::size_t i = 0; i < satz.choere.size(); ++i)
-                if (satz.choere[i].leer <= note) c = i;
-        const Saitenchor& chor = satz.choere[c];
-        const int lage = note - chor.leer;
+        const std::size_t c = chorDerNote(satz, note, saite);
+        const int lage = note - satz.choere[c].leer;
         if (lage < 0 || lage > satz.buende)
         {
             n.fehler = "the note is not on this string";
             return n;
         }
-        for (std::size_t i = 0; i < chor.saiten.size(); ++i)
-        {
-            const Chorsaite& cs = chor.saiten[i];
-            // jede Saite hat eine Tafel, im Einklang die der ersten (34k-7d-3)
-            auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(),
-                                  [&](const UmlaufEintrag& u) { return u.chor == static_cast<int>(c) && u.saite == static_cast<int>(i); });
-            if (e == s.umlauf.end())
-                e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.chor == static_cast<int>(c) && u.saite == 0; });
-            if (e == s.umlauf.end())
-            {
-                n.fehler = "the loop filter table has no entry for this string";
-                n.saiten.clear();
-                return n;
-            }
-            if (e->rate() != kSchleifenRate)
-            {
-                n.fehler = "the loop filter table was designed for another rate";
-                n.saiten.clear();
-                return n;
-            }
-            umlauf::Saitentafel tafel = e->tafel;
-            tafel.buende = satz.buende;
-            tafel.mensur = satz.mensur;
-            // die Lage der Laenge: ein im Einklang verstimmter Chor liegt um −12 lb(Faktor) Buende verschoben
-            const double lageLaenge = lage - 12.0 * std::log2(cs.laengenFaktor);
-            const std::optional<umlauf::Umlauffilter> f = umlauf::filterAn(tafel, cs.werte, lageLaenge);
-            if (!f)
-            {
-                n.fehler = "the loop filter does not fit this string";
-                n.saiten.clear();
-                return n;
-            }
-            n.saiten.push_back({cs.werte, satz.mensur * cs.laengenFaktor * std::exp2(-lage / 12.0), *f});
-        }
-        n.stegTaste = chor.leer;
+        n.saiten = saitenDesChors(s, c, lage, true, n.fehler);
+        if (!n.fehler.empty()) return n;
+        n.stegTaste = satz.choere[c].leer;
         xp = wertAn(s.zupfort, note, Skala::Linear);
     }
     // der Zupf nach der Stufe (GZ6 a, GZ10 a, ZD1 a, ZD2 a): Auslenkung bzw. Kraft und das Abloesetempo im selben

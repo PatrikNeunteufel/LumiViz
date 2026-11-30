@@ -901,8 +901,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
             if (chor.saiten[1].oktave == 0) verstimmung = 1200.0 * std::abs(std::log2(chor.saiten[1].laengenFaktor / chor.saiten[0].laengenFaktor));
         }
         a.steg = &steg;
-        a.punkt = steg.punktZu(stegTaste);
-        REQUIRE(a.punkt != nullptr);
+        a.punkte = {steg.punktZu(stegTaste)};
+        REQUIRE(a.punkte.front() != nullptr);
         a.frames = kFrames;
         a.vorlauf = kVorlauf;
         const auto t0 = std::chrono::steady_clock::now();
@@ -910,19 +910,19 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
         const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
         // der Daempfer: dieselbe Streuung und dieselben Gewichte wie der Bezug (scipy nnls)
-        CHECK(k.daempfer.streuung == doctest::Approx(f.streuung).epsilon(1e-12));
-        REQUIRE(f.daempfer.size() == k.daempfer.gewichte.size());
+        CHECK(k.punkte.front().daempfer.streuung == doctest::Approx(f.streuung).epsilon(1e-12));
+        REQUIRE(f.daempfer.size() == k.punkte.front().daempfer.gewichte.size());
         double groesstesGewicht = 0.0;
         for (double x : f.daempfer) groesstesGewicht = std::max(groesstesGewicht, x);
         for (std::size_t j = 0; j < f.daempfer.size(); ++j)
         {
             CAPTURE(j);
-            CHECK(std::abs(k.daempfer.gewichte[j] - f.daempfer[j]) <= 1e-9 * groesstesGewicht);
+            CHECK(std::abs(k.punkte.front().daempfer.gewichte[j] - f.daempfer[j]) <= 1e-9 * groesstesGewicht);
         }
 
         // die Teiltoene der Stegkraft senkrecht
         const double f0 = 440.0 * std::exp2((f.taste - 69) / 12.0);
-        const std::vector<std::array<double, 3>> tt = teiltoene(k.senkrecht, f0);
+        const std::vector<std::array<double, 3>> tt = teiltoene(k.punkte.front().senkrecht, f0);
         REQUIRE(tt.size() == f.teiltoene.size());
         // Gezaehlt werden Teiltoene bis 60 dB unter dem staerksten (frueh) — darunter liegt der Rauschboden der Messung
         // (Gitarre 83: Teilton 12 bei −168 dB, 156 dB unter dem Grundton).
@@ -961,8 +961,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
         // Gerade ω − i s₀; an der Gitarre 1–3 s 21–40 dB ueber dem Band 20 Hz – 20 kHz), auch der Kandidat S200 lag dort 2–13 dB
         // daneben bei gleicher Lautheit am Hoerort — nur als Meldung. Geprueft wird der Pegel im Band.
         const double v = kVorlauf;
-        const std::array<double, 3> kraft = {rmsDb(k.senkrecht, v, v + 0.1), rmsDb(k.senkrecht, v, v + 1.0), rmsDb(k.senkrecht, 1.0, 3.0)};
-        const std::array<double, 3> kraftband = {bandDb(k.senkrecht, v, v + 0.1), bandDb(k.senkrecht, v, v + 1.0), bandDb(k.senkrecht, 1.0, 3.0)};
+        const std::array<double, 3> kraft = {rmsDb(k.punkte.front().senkrecht, v, v + 0.1), rmsDb(k.punkte.front().senkrecht, v, v + 1.0), rmsDb(k.punkte.front().senkrecht, 1.0, 3.0)};
+        const std::array<double, 3> kraftband = {bandDb(k.punkte.front().senkrecht, v, v + 0.1), bandDb(k.punkte.front().senkrecht, v, v + 1.0), bandDb(k.punkte.front().senkrecht, 1.0, 3.0)};
         for (std::size_t j = 0; j < 3; ++j)
         {
             CAPTURE(j);
@@ -974,7 +974,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
         for (std::size_t j = 0; j < kObenBaender.size(); ++j)
         {
             CAPTURE(j);
-            const double d = bandDb(k.senkrecht, v, v + 0.4, kObenBaender[j][0], kObenBaender[j][1]) - f.kraftoben[j];
+            const double d = bandDb(k.punkte.front().senkrecht, v, v + 0.4, kObenBaender[j][0], kObenBaender[j][1]) - f.kraftoben[j];
             const bool zaehlt = f.kraftoben[j] >= f.kraftband[1] - kObenAbstandDb;
             if (zaehlt) CHECK(std::abs(d) <= kObenGrenzeDb);
             oben << " " << d << (zaehlt ? "" : " (leise)");
@@ -988,14 +988,14 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
         {
             std::ostringstream b;
             for (const auto [lo, hi] : {std::pair{20.0, 100.0}, std::pair{100.0, 300.0}, std::pair{300.0, 1000.0}, std::pair{1000.0, 5000.0}, std::pair{5000.0, 20000.0}})
-                b << " " << lo << "-" << hi << ": " << rmsDb(imBand(k.senkrecht, lo, hi, true), 1.0, 3.0);
+                b << " " << lo << "-" << hi << ": " << rmsDb(imBand(k.punkte.front().senkrecht, lo, hi, true), 1.0, 3.0);
             MESSAGE("    1-3 s je Band" << b.str() << " dB | Mittel 1-2 s " << [&] {
                 double m = 0.0;
-                for (std::size_t i = 48000; i < 96000; ++i) m += k.senkrecht[i];
+                for (std::size_t i = 48000; i < 96000; ++i) m += k.punkte.front().senkrecht[i];
                 return m / 48000.0;
             }() << " N, 3-3,75 s " << [&] {
                 double m = 0.0;
-                for (std::size_t i = 144000; i < kFrames; ++i) m += k.senkrecht[i];
+                for (std::size_t i = 144000; i < kFrames; ++i) m += k.punkte.front().senkrecht[i];
                 return m / static_cast<double>(kFrames - 144000);
             }() << " N");
             for (std::size_t n = 0; n < tt.size(); ++n)
@@ -1051,7 +1051,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
             t.steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(t.koerper));
             t.moden = lumi::loop::alleModen(t.koerper);
             t.laengeS = lumi::koerper::antwortLaengeS(t.moden);
-            const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+            kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+            spiel.mitschwingen = kz::Mitschwingen::Keine;  // der Bezug dieser Faelle rechnet die gespielte(n) Saite(n) allein
             t.ausgangBezug = spiel.ausgangBezug > 0.0 ? spiel.ausgangBezug : 1.0;
             t.kern = std::make_unique<kz::ZupfKern>(spiel);
             teile.emplace(name, std::move(t));
@@ -1189,6 +1190,313 @@ TEST_CASE("InstrumentModels 34k-7d-4 Hoerort und Lautheit gegen den Bezug")
     CHECK(gerechnet == 22);
 }
 
+// ---------------------------------------------------------------- 34k-7d-5: Mitschwingen
+
+namespace
+{
+/// Ein Fall von `werte/zupf_mitschwingen.txt` (`proben/2026-11-30_S227_bezug_mitschwingen.py`).
+struct MitFall
+{
+    std::string name, instrument;
+    int taste = 0, gezupft = 0;
+    struct Frei
+    {
+        int stegpunkt = 0;
+        double laenge = 0.0, zug = 0.0, masse = 0.0;
+    };
+    std::vector<Frei> frei;
+    struct Punkt
+    {
+        int taste = 0;
+        std::array<double, 2> band{};   ///< 0–1 / 1–3 s
+        std::array<double, 3> oben{};   ///< 4–8 / 8–12 / 12–20 kHz frueh
+    };
+    std::vector<Punkt> punkte;
+    std::vector<std::array<double, 3>> teiltoene;
+    std::array<double, 2> hoerort{}, hoerortGlatt{};
+};
+
+std::vector<MitFall> liesMitschwingen()
+{
+    std::ifstream f(std::filesystem::path(__FILE__).parent_path() / "werte" / "zupf_mitschwingen.txt");
+    REQUIRE(f.good());
+    std::vector<MitFall> faelle;
+    std::string zeile, w;
+    while (std::getline(f, zeile))
+    {
+        if (zeile.empty() || zeile[0] == '#') continue;
+        std::istringstream z(zeile);
+        std::string art;
+        z >> art;
+        if (art == "fall")
+        {
+            MitFall x;
+            z >> x.name >> x.instrument >> w >> x.taste >> w >> x.gezupft;
+            faelle.push_back(x);
+            continue;
+        }
+        REQUIRE(!faelle.empty());
+        MitFall& m = faelle.back();
+        if (art == "frei")
+        {
+            MitFall::Frei x;
+            z >> w >> x.stegpunkt >> w >> x.laenge >> w >> x.zug >> w >> x.masse;
+            m.frei.push_back(x);
+        }
+        else if (art == "punkt")
+        {
+            MitFall::Punkt p;
+            z >> p.taste >> p.band[0] >> p.band[1] >> p.oben[0] >> p.oben[1] >> p.oben[2];
+            m.punkte.push_back(p);
+        }
+        else if (art == "teilton")
+        {
+            int n = 0;
+            std::array<double, 3> x{};
+            z >> n >> x[0] >> x[1] >> x[2];
+            m.teiltoene.push_back(x);
+        }
+        else if (art == "hoerort") z >> m.hoerort[0] >> m.hoerort[1];
+        else if (art == "hoerortglatt") z >> m.hoerortGlatt[0] >> m.hoerortGlatt[1];
+        REQUIRE_FALSE(z.fail());
+    }
+    return faelle;
+}
+}  // namespace
+
+TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen gegen den Bezug")
+{
+    // Der Weg des Programms bis zur Kraft je Stegpunkt (`ZupfKern::rechneAmSteg` mit dem Koerper im Auftrag), gegen den Bezug mit
+    // denselben mitschwingenden Saiten (GZ3 a, GZ8 a): die Auswahl der Saiten, die Kraft an jedem Punkt, die Teiltoene am
+    // gespielten Punkt, die Lautheit am Hoerort mit geglaetteter Abstrahlung (GH1 a; je Punkt und Hoerort ein Kanal).
+    // Schwellen wie in 7d-4; an den Punkten der mitschwingenden Saiten 0,3 statt 0,1 dB in 0-1 s (gemessen S227 ≤ 0,25 dB, Harfe 72
+    // am Punkt 84, 26 dB unter dem gespielten: eine leere Saite antwortet auf Teiltoene, die fast ihre eigenen treffen, dort
+    // haengt sie staerker an Lage und Verlust des Umlauf-Filters); Punkte mehr als 40 dB unter dem lautesten sind nur Meldung.
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    const auto versatz = static_cast<lumi::kern::Frames>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
+    int gerechnet = 0;
+    for (const MitFall& f : liesMitschwingen())
+    {
+        CAPTURE(f.name);
+        const std::string name = koerperName(f.instrument);
+        const lumi::koerper::Koerper koerper = ladeKoerperDatei(name);
+        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+        const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
+        const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+        const kz::ZupfKern kern(spiel);
+        const double bezug = spiel.ausgangBezug > 0.0 ? spiel.ausgangBezug : 1.0;
+
+        // die Auswahl der mitschwingenden Saiten
+        const std::vector<kz::FreieSaite> frei = kz::freieSaiten(spiel, f.taste, -1);
+        REQUIRE(frei.size() == f.frei.size());
+        for (std::size_t i = 0; i < frei.size(); ++i)
+        {
+            CAPTURE(i);
+            CHECK(frei[i].stegTaste == f.frei[i].stegpunkt);
+            CHECK_FALSE(frei[i].saite.gezupft);
+            CHECK(frei[i].saite.daempferAb < 0);  // NF1 a
+            gleich(frei[i].saite.laenge, f.frei[i].laenge, "laenge");
+            gleich(frei[i].saite.werte.zug, f.frei[i].zug, "T");
+            gleich(frei[i].saite.werte.masse, f.frei[i].masse, "m");
+        }
+
+        lumi::kern::Tonauftrag auftrag = lumi::kern::einzelnote(f.taste, 440.0 * std::exp2((f.taste - 69) / 12.0), 0,
+                                                                static_cast<lumi::kern::Frames>(kFrames), static_cast<lumi::kern::Frames>(kFrames), kFs);
+        auftrag.noten.front().beginn = versatz;
+        auftrag.noten.front().ende = versatz + static_cast<lumi::kern::Frames>(kFrames);
+        auftrag.steg = steg;
+        std::vector<lumi::kern::Stegkraft> kraefte;
+        const auto t0 = std::chrono::steady_clock::now();
+        kern.rechneAmSteg(auftrag, kraefte, nullptr);
+        const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        REQUIRE(kraefte.size() == f.punkte.size());
+        std::vector<std::vector<double>> kraft;
+        for (const lumi::kern::Stegkraft& k : kraefte)
+        {
+            kraft.emplace_back(k.kraft.size());
+            for (std::size_t i = 0; i < k.kraft.size(); ++i) kraft.back()[i] = static_cast<double>(k.kraft[i]) * bezug;
+        }
+
+        // die Kraft je Stegpunkt
+        double lautester = -1e300;
+        for (const MitFall::Punkt& p : f.punkte) lautester = std::max(lautester, p.band[0]);
+        std::array<double, 2> groesste{};
+        std::array<double, 3> oben{};
+        const double v = kVorlauf;
+        for (std::size_t p = 0; p < kraft.size(); ++p)
+        {
+            CAPTURE(p);
+            CHECK(kraefte[p].taste == f.punkte[p].taste);
+            const std::array<double, 2> d = {bandDb(kraft[p], v, v + 1.0) - f.punkte[p].band[0], bandDb(kraft[p], 1.0, 3.0) - f.punkte[p].band[1]};
+            const bool zaehlt = f.punkte[p].band[0] >= lautester - 40.0;
+            if (zaehlt)
+            {
+                CHECK(std::abs(d[0]) <= (p == 0 ? kBandGrenzeDb[1] : 0.3));
+                CHECK(std::abs(d[1]) <= kBandGrenzeDb[2]);
+                for (std::size_t j = 0; j < 2; ++j) groesste[j] = std::max(groesste[j], std::abs(d[j]));
+            }
+            if (std::getenv("LUMIVIZ_34K7D5_PUNKTE") != nullptr)
+                MESSAGE("    Punkt " << kraefte[p].taste << ": " << f.punkte[p].band[0] << " / " << f.punkte[p].band[1] << " dB, Kern " << d[0] << " / " << d[1]
+                                     << (zaehlt ? "" : " (leise)"));
+            for (std::size_t j = 0; p == 0 && j < kObenBaender.size(); ++j)
+            {
+                oben[j] = bandDb(kraft[p], v, v + 0.4, kObenBaender[j][0], kObenBaender[j][1]) - f.punkte[p].oben[j];
+                if (f.punkte[p].oben[j] >= f.punkte[p].band[0] - kObenAbstandDb) CHECK(std::abs(oben[j]) <= kObenGrenzeDb);
+            }
+        }
+
+        // die Teiltoene am gespielten Punkt
+        const std::vector<std::array<double, 3>> tt = teiltoene(kraft.front(), 440.0 * std::exp2((f.taste - 69) / 12.0));
+        REQUIRE(tt.size() == f.teiltoene.size());
+        double staerkster = -1e300, cent = 0.0, frueh = 0.0, spaet = 0.0;
+        for (const auto& t : f.teiltoene) staerkster = std::max(staerkster, t[1]);
+        for (std::size_t n = 0; n < tt.size(); ++n)
+        {
+            if (f.teiltoene[n][1] < staerkster - 60.0) continue;
+            CAPTURE(n + 1);
+            const double dc = std::abs(1200.0 * std::log2(tt[n][0] / f.teiltoene[n][0])), df = std::abs(tt[n][1] - f.teiltoene[n][1]);
+            CHECK(dc <= 1.0);
+            CHECK(df <= (f.teiltoene[n][1] >= staerkster - 40.0 ? 1.0 : 2.0));
+            cent = std::max(cent, dc);
+            frueh = std::max(frueh, df);
+            if (f.teiltoene[n][2] > f.teiltoene[n][1] - 60.0) spaet = std::max(spaet, std::abs(tt[n][2] - f.teiltoene[n][2]));
+        }
+
+        // der Druck auf ω − i s₀ wie in 7d-4 (d): genau (alle Punkte zusammen, nur Meldung) und geglaettet je Punkt
+        constexpr std::size_t N = 192000;
+        const double s0 = 2.0;
+        const std::size_t orte = koerper.hoerorte.size();
+        std::vector<std::vector<std::complex<double>>> summe(orte, std::vector<std::complex<double>>(N / 2 + 1));
+        std::vector<std::vector<double>> genau, glatt;
+        const auto zurueck = [&](std::vector<std::complex<double>>& X) {
+            std::vector<double> p(N);
+            lumi::kern::fft().rueckwaerts(X, p);
+            for (std::size_t i = 0; i < N; ++i) p[i] *= std::exp(s0 * static_cast<double>(i) / kFs);
+            p.resize(kFrames);
+            return p;
+        };
+        for (std::size_t p = 0; p < kraft.size(); ++p)
+        {
+            const int punkt = lumi::loop::stegpunktVon(koerper, kraefte[p].taste);
+            REQUIRE(punkt >= 0);
+            std::vector<double> x(N, 0.0);
+            for (std::size_t i = 0; i < kraft[p].size() && i < N; ++i) x[i] = kraft[p][i] * std::exp(-s0 * static_cast<double>(i) / kFs);
+            std::vector<std::complex<double>> X(N / 2 + 1);
+            lumi::kern::fft().vorwaerts(x, X);
+            std::vector<std::vector<std::complex<double>>> H(orte, std::vector<std::complex<double>>(X.size()));
+            constexpr std::size_t kBlock = 2048;
+            lumi::kern::parallelJe((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
+                for (std::size_t k = block * kBlock; k < std::min(X.size(), (block + 1) * kBlock); ++k)
+                {
+                    const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(k) * kFs / static_cast<double>(N), -s0);
+                    for (const lumi::koerper::ModeImKoerper& m : moden)
+                    {
+                        const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
+                        const std::complex<double> c = m.senkrechtAm(static_cast<std::size_t>(punkt)) * (-w * w) /
+                                                       (wn * wn - w * w + std::complex<double>(0.0, 1.0) * m.verlustfaktor * wn * w);
+                        for (std::size_t h = 0; h < orte; ++h) H[h][k] += c * m.abstrahlung[h];
+                    }
+                }
+            });
+            for (std::size_t h = 0; h < orte; ++h)
+            {
+                std::vector<double> kum(X.size() + 1, 0.0);
+                for (std::size_t k = 0; k < X.size(); ++k) kum[k + 1] = kum[k] + std::norm(H[h][k]);
+                std::vector<std::complex<double>> Gl(X.size());
+                for (std::size_t k = 0; k < X.size(); ++k)
+                {
+                    const auto i0 = static_cast<std::size_t>(std::ceil(static_cast<double>(k) * std::exp2(-1.0 / 6.0)));
+                    const auto i1 = std::min(X.size(), static_cast<std::size_t>(std::floor(static_cast<double>(k) * std::exp2(1.0 / 6.0))) + 1);
+                    summe[h][k] += X[k] * H[h][k];
+                    Gl[k] = X[k] * std::sqrt(std::max(0.0, kum[i1] - kum[i0]) / static_cast<double>(i1 - i0));
+                }
+                glatt.push_back(zurueck(Gl));
+            }
+        }
+        for (auto& X : summe) genau.push_back(zurueck(X));
+        const auto abfallVon = [](const std::vector<std::vector<double>>& p) { return rmsDbKanaele(p, 1.0, 2.0) - rmsDbKanaele(p, kVorlauf, kVorlauf + 0.4); };
+        const double dLufs = momentaryMaxWieBezug(glatt) - f.hoerortGlatt[0], dAbfall = abfallVon(glatt) - f.hoerortGlatt[1];
+        CHECK(std::abs(dLufs) <= (f.instrument == "gitarre" ? 0.01 : 0.05));
+        CHECK(std::abs(dAbfall) <= 0.3);
+        MESSAGE(f.name << ": " << kraft.size() << " Punkte, " << frei.size() << " frei | Kraft je Punkt groesste Abweichung " << groesste[0] << " / " << groesste[1]
+                       << " dB (0-1 / 1-3 s), ueber 4 kHz " << oben[0] << " " << oben[1] << " " << oben[2] << " | Teiltoene " << cent << " Cent, frueh " << frueh
+                       << " dB, spaet " << spaet << " dB | geglaettet " << dLufs << " LU, " << dAbfall << " dB | genau (nur Meldung) "
+                       << momentaryMaxWieBezug(genau) - f.hoerort[0] << " LU, " << abfallVon(genau) - f.hoerort[1] << " dB | Nachklang "
+                       << static_cast<double>(kern.nachklang(auftrag, 60 * 48000)) / kFs << " s | " << sek << " s Rechenzeit fuer 3,75 s");
+        ++gerechnet;
+    }
+    CHECK(gerechnet == 6);
+}
+
+TEST_CASE("InstrumentModels 34k-7d-5 Mitschwingen: Auswahl je Instrument, ohne Steg, Notenende (NF1 a)")
+{
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    const kz::ZupfSpiel harfe = spielMitTafel("concert_harp", inst), gitarre = spielMitTafel("classical_guitar", inst);
+    CHECK(kz::freieSaiten(spielMitTafel("harpsichord", inst), 60, -1).empty());
+    // die Harfe: an einer schwarzen Taste ist die gespielte Saite die der weissen darunter — dieselben freien Saiten
+    const auto tasten = [](const std::vector<kz::FreieSaite>& f) {
+        std::vector<int> t;
+        for (const kz::FreieSaite& x : f) t.push_back(x.stegTaste);
+        return t;
+    };
+    CHECK(tasten(kz::freieSaiten(harfe, 61, -1)) == tasten(kz::freieSaiten(harfe, 60, -1)));
+    CHECK(tasten(kz::freieSaiten(harfe, 60, -1)).size() == 19u);
+    for (const int t : tasten(kz::freieSaiten(harfe, 60, -1)))
+    {
+        CAPTURE(t);
+        const int halb = (t % 12 + 12) % 12;
+        CHECK((halb == 0 || halb == 5 || halb == 7));  // C, F, G
+        CHECK(t != 60);
+    }
+    // die Gitarre: alle Saiten ausser der gespielten, auch wenn die Note eine andere Saite nennt (ZK2 a)
+    CHECK(tasten(kz::freieSaiten(gitarre, 57, -1)) == std::vector<int>{40, 45, 50, 59, 64});
+    CHECK(tasten(kz::freieSaiten(gitarre, 57, 2)) == std::vector<int>{40, 45, 55, 59, 64});
+
+    // ohne Steg: eine Kraft, wie ohne Mitschwingen; mit Steg: je Punkt eine, `rechne` gibt die Summe
+    kz::ZupfSpiel allein = gitarre;
+    allein.mitschwingen = kz::Mitschwingen::Keine;
+    const kz::ZupfKern mit(gitarre), ohne(allein);
+    lumi::kern::Tonauftrag a = lumi::kern::einzelnote(57, 220.0, 0, 9600, 48000, kFs);
+    std::vector<lumi::kern::Stegkraft> kMit, kOhne;
+    mit.rechneAmSteg(a, kMit);
+    ohne.rechneAmSteg(a, kOhne);
+    REQUIRE(kMit.size() == 1u);
+    CHECK(kMit.front().kraft == kOhne.front().kraft);
+    CHECK(mit.nachklang(a, 1 << 22) == ohne.nachklang(a, 1 << 22));
+    const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei("classical_guitar")));
+    a.steg = steg;
+    mit.rechneAmSteg(a, kMit);
+    ohne.rechneAmSteg(a, kOhne);
+    REQUIRE(kMit.size() == 6u);
+    REQUIRE(kOhne.size() == 1u);
+    CHECK(kMit.front().taste == 55);
+    std::vector<float> ton;
+    mit.rechne(a, ton);
+    std::vector<float> summe(ton.size(), 0.0f);
+    for (const lumi::kern::Stegkraft& k : kMit)
+        for (std::size_t i = 0; i < summe.size(); ++i) summe[i] += k.kraft[i];
+    CHECK(ton == summe);
+    // NF1 a: nach dem Ende der Note (0,2 s, gedaempft in 80 ms) traegt die Kraft der freien Saiten noch, die der gespielten
+    // faellt; der Nachklang reicht entsprechend weiter
+    const auto pegel = [&](const std::vector<float>& k, double von) {
+        std::vector<double> d(k.begin(), k.end());
+        return bandDb(d, von, von + 0.2);
+    };
+    double freiLaut = -1e300;
+    for (std::size_t p = 1; p < kMit.size(); ++p) freiLaut = std::max(freiLaut, pegel(kMit[p].kraft, 0.5));
+    MESSAGE("nach dem Notenende (0,5-0,7 s): gespielt allein " << pegel(kOhne.front().kraft, 0.5) << " dB, mit " << pegel(kMit.front().kraft, 0.5)
+                                                               << " dB, lauteste freie " << freiLaut << " dB; Nachklang "
+                                                               << static_cast<double>(mit.nachklang(a, 1 << 22)) / kFs << " s gegen "
+                                                               << static_cast<double>(ohne.nachklang(a, 1 << 22)) / kFs << " s");
+    CHECK(freiLaut > pegel(kOhne.front().kraft, 0.5) + 10.0);
+    CHECK(mit.nachklang(a, 1 << 22) > ohne.nachklang(a, 1 << 22));
+    CHECK(mit.nachklang(a, 24000) == 24000);
+}
+
 // ---------------------------------------------------------------- 34k-7d-4: Vorlauf der Note (VL1 a)
 
 TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
@@ -1261,13 +1569,13 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
                     a.saiten = lange.saiten;
                     a.zupf = lange.zupf;
                     a.steg = &steg;
-                    a.punkt = steg.punktZu(lange.stegTaste);
-                    REQUIRE(a.punkt != nullptr);
+                    a.punkte = {steg.punktZu(lange.stegTaste)};
+                    REQUIRE(a.punkte.front() != nullptr);
                     a.frames = static_cast<std::size_t>(6.5 * kFs);
                     a.vorlauf = kz::kVorlauf;
                     const kz::Schleifenkraft k = kz::rechneSchleife(a);
                     std::ostringstream z;
-                    for (double t = 4.8; t < 6.35; t += 0.1) z << " " << bandDb(k.senkrecht, t, t + 0.1);
+                    for (double t = 4.8; t < 6.35; t += 0.1) z << " " << bandDb(k.punkte.front().senkrecht, t, t + 0.1);
                     MESSAGE("    Band je 100 ms ab 4,8 s:" << z.str());
                 }
                 for (const kz::SchleifenSaite& sa : note.saiten)
@@ -1320,16 +1628,16 @@ TEST_CASE("InstrumentModels 34k-7d-4 Note laenger als die Quelle (VL3 a)")
             a.saiten = note.saiten;
             a.zupf = note.zupf;
             a.steg = &steg;
-            a.punkt = steg.punktZu(note.stegTaste);
-            REQUIRE(a.punkt != nullptr);
+            a.punkte = {steg.punktZu(note.stegTaste)};
+            REQUIRE(a.punkte.front() != nullptr);
             a.frames = frames;
             a.vorlauf = kz::kVorlauf;
             const kz::Schleifenkraft k = kz::rechneSchleife(a);
-            double vorher = bandDb(k.senkrecht, 0.9, 1.0), anstieg = -1e300;
+            double vorher = bandDb(k.punkte.front().senkrecht, 0.9, 1.0), anstieg = -1e300;
             std::ostringstream z;
             for (double t = 1.0; t + 0.1 <= 12.0 + 1e-9; t += 0.1)
             {
-                const double jetzt = bandDb(k.senkrecht, t, t + 0.1);
+                const double jetzt = bandDb(k.punkte.front().senkrecht, t, t + 0.1);
                 anstieg = std::max(anstieg, jetzt - vorher);
                 if (std::fmod(t + 1e-9, 1.0) < 0.05) z << " " << jetzt;
                 vorher = jetzt;

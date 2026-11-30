@@ -28,9 +28,12 @@ constexpr std::string_view kSatz = "stringSet";
 constexpr std::string_view kKraftWahl = "pluckBy";
 constexpr std::string_view kWahlAuslenkung = "displacement";
 constexpr std::string_view kWahlKraft = "force";
+constexpr std::string_view kMitschwingen = "sympatheticStrings";
+/// Die Wahlen in der Reihenfolge von `Mitschwingen`.
+constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Tunable", "Output"};
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -217,6 +220,15 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("fingerWidth", "Width of finger or plectrum", "Pluck", "m", 0.0, 0.05, &ZupfSpiel::breite));
         v.push_back(zahl<ZupfSpiel>("releaseSpeed", "Speed at release (level 0)", "Pluck", "m/s", 0.0, 20.0, &ZupfSpiel::tempo));
         v.push_back(zahl<ZupfSpiel>("dampingTime", "Damping at the end of the note (−60 dB)", "Pluck", "s", 1e-3, 10.0, &ZupfSpiel::daempfenS));
+        Feld<ZupfSpiel> mit{angabe(kMitschwingen, "Sympathetic strings", "Sympathetic strings", WertArt::Wahl),
+                            [](const ZupfSpiel& s) { return Wert{std::string(kMitschwingenWahlen[static_cast<std::size_t>(s.mitschwingen)])}; },
+                            [](ZupfSpiel& s, const Wert& w) {
+                                if (const auto* t = std::get_if<std::string>(&w))
+                                    for (std::size_t i = 0; i < std::size(kMitschwingenWahlen); ++i)
+                                        if (*t == kMitschwingenWahlen[i]) s.mitschwingen = static_cast<Mitschwingen>(i);
+                            }};
+        for (const std::string_view w : kMitschwingenWahlen) mit.angabe.wahlen.emplace_back(w);
+        v.push_back(std::move(mit));
         Feld<ZupfSpiel> umlauf{umlaufTafelAngabe(),
                                [](const ZupfSpiel& s) { return Wert{umlaufTafelListe(s.umlauf)}; },
                                [](ZupfSpiel& s, const Wert& w) {
@@ -247,6 +259,10 @@ void belege(ParameterAngabe& a)
     else if (n == kKraftWahl)
         setze(Belegkraft::Quelle, "the harpsichord's plectrum releases at a force, not a displacement (GZ13 a, Perng 2011); the others by "
                                   "displacement");
+    else if (n == kMitschwingen)
+        setze(Belegkraft::Rechnung, "strings that are not played but hang on the body: guitar, lute, oud the other strings of the set, "
+                                    "open; harp octaves, fifths and fourths of the played string (GZ8 a: within 0.43 LU and 2.8 dB of all 46); "
+                                    "harpsichord none (dampers)");
     else if (n == "pluckDisplacement")
         setze(Belegkraft::Quelle, "guitar 4 mm at 16 cm (Pavlidou 1997 after Scherrer 2013 Tab. 2.1, GZ6 a); lute, oud 2 mm (transferred); "
                                   "harp 4 mm (Chadefaux et al. 2012)");
@@ -405,7 +421,10 @@ Frames ZupfKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
     if (auftrag.steg)
         for (const Steg::Mode& m : auftrag.steg->moden)
             if (m.hz > 0.0 && m.verlust > 0.0) moden = std::max(moden, std::log(1000.0) / (std::numbers::pi * m.hz * m.verlust));
-    const double s = kVorlauf + m_spiel.daempfenS + moden + 0.02;
+    double s = kVorlauf + m_spiel.daempfenS + moden + 0.02;
+    if (auftrag.steg)  // NF1 a: die mitschwingenden Saiten klingen frei aus
+        for (const FreieSaite& f : freieSaiten(m_spiel, auftrag.noten.front().note, auftrag.noten.front().saite, false))
+            if (const Steg::Punkt* p = auftrag.steg->punktZu(f.stegTaste)) s = std::max(s, kVorlauf + freiBisStille(f, *auftrag.steg, *p));
     return std::clamp<Frames>(static_cast<Frames>(std::ceil(s * auftrag.rate)), 1, std::max<Frames>(1, hoechstens));
 }
 
@@ -432,23 +451,47 @@ void ZupfKern::rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& k
     Steg starr;
     const Steg* steg = auftrag.steg.get();
     const Steg::Punkt* punkt = steg != nullptr ? steg->punktZu(note.stegTaste) : nullptr;
+    Schleifenauftrag a;
+    a.saiten = note.saiten;
+    std::vector<int> tasten{note.stegTaste};
     if (punkt == nullptr)
     {
         steg = &starrerSteg(note.stegTaste, starr);
-        punkt = &steg->punkte.front();
+        a.punkte.push_back(&steg->punkte.front());
     }
-    Schleifenauftrag a;
-    a.saiten = note.saiten;
+    else
+    {
+        a.punkte.push_back(punkt);
+        for (FreieSaite& f : freieSaiten(m_spiel, n.note, n.saite))
+        {
+            const Steg::Punkt* q = steg->punktZu(f.stegTaste);
+            if (q == nullptr) continue;
+            const auto da = std::find(a.punkte.begin(), a.punkte.end(), q);
+            f.saite.punkt = static_cast<std::size_t>(da - a.punkte.begin());
+            if (da == a.punkte.end())
+            {
+                a.punkte.push_back(q);
+                tasten.push_back(f.stegTaste);
+            }
+            a.saiten.push_back(std::move(f.saite));
+        }
+    }
     a.zupf = note.zupf;
     a.steg = steg;
-    a.punkt = punkt;
     a.frames = static_cast<std::size_t>(auftrag.frames - n.beginn);
     a.vorlauf = kVorlauf;
     const Schleifenkraft kraft = rechneSchleife(a);
     const double faktor = m_spiel.ausgangBezug > 0.0 ? 1.0 / m_spiel.ausgangBezug : 1.0;
-    for (std::size_t i = 0; i < kraft.senkrecht.size(); ++i)
-        k.kraft[static_cast<std::size_t>(n.beginn) + i] = static_cast<float>(kraft.senkrecht[i] * faktor);
-    kraefte.push_back(std::move(k));
+    for (std::size_t p = 0; p < kraft.punkte.size(); ++p)
+    {
+        Stegkraft je;
+        je.taste = tasten[p];
+        je.kraft.assign(frames, 0.0f);
+        const std::vector<double>& senkrecht = kraft.punkte[p].senkrecht;
+        for (std::size_t i = 0; i < senkrecht.size(); ++i)
+            je.kraft[static_cast<std::size_t>(n.beginn) + i] = static_cast<float>(senkrecht[i] * faktor);
+        kraefte.push_back(std::move(je));
+    }
 }
 
 void ZupfKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere) const
@@ -456,6 +499,8 @@ void ZupfKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere
     std::vector<Stegkraft> k;
     rechneAmSteg(auftrag, k, innere);
     ton = std::move(k.front().kraft);
+    for (std::size_t p = 1; p < k.size(); ++p)
+        for (std::size_t i = 0; i < ton.size(); ++i) ton[i] += k[p].kraft[i];
 }
 
 }  // namespace lumi::kern::zupf

@@ -8,16 +8,20 @@
  * eigenen in `noteMin`/`noteMax` (Gruppe *Keys*). Gruppen: *Strings* (Harfe, Cembalo: die Saiten je Taste als Kurven; Gitarre,
  * Laute, Oud: der Saitensatz `stringSet` als Liste, ein Eintrag je Saite mit ihrem Chor, dazu Mensur und Buende), *Pluck*
  * (Ort, Auslenkung oder Kraft, Gesetz je Stufe, Winkel, Breite, Abloesetempo, Notenende), *Tunable* (die Tafel des
- * Umlauf-Filters `loopFilterTable`, gestimmt aus den Saiten — ZK1 a), *Output* (Bezug). Wie jeder Wert tragen die Kurven
+ * Umlauf-Filters `loopFilterTable`, gestimmt aus den Saiten — ZK1 a), *Output* (Bezug), seit 34k-7d-5 *Sympathetic strings*
+ * (welche ungespielten Saiten mitschwingen). Wie jeder Wert tragen die Kurven
  * der Saiten die Vorgabe der ersten Vorlage (das Cembalo); ein Instrument mit Saitensatz traegt sie, liest sie aber nicht —
  * der Satz geht vor (`ZupfSpiel::jeSaite`).
  *
  * **Adapter** (Rechenweg Note): die erste Note des Auftrags, Saite und Bund aus ihr (ZK2 a), gehalten bis zu ihrem Ende,
  * danach daempft der Daempfer am Sattel in `dampingTime` um 60 dB (ZN1 a). Der Kern rechnet den Koerper am Steg in seiner
- * Saitenschleife (`stegImAuftrag`, GZ5 a, GZ7 a): `rechneAmSteg` gibt die Kraft senkrecht zur Decke an dem Stegpunkt der
- * Note aus, durch den Bezug geteilt; ohne `Steg` im Auftrag (oder ohne den Stegpunkt darin) rechnet er mit starrem Steg.
- * `rechne` gibt dieselbe Kraft als Ton (fuer Bezug und Proben). Der Ton setzt `kVorlauf` nach dem Beginn der Note ein.
- * Die Staerke kommt aus der Anschlagstufe (TM1 a). Mitschwingen, Tastenstoss, Lautenzug, *Pedals* folgen mit 34k-7d-5, -6.
+ * Saitenschleife (`stegImAuftrag`, GZ5 a, GZ7 a): `rechneAmSteg` gibt die Kraft senkrecht zur Decke je Stegpunkt aus — den
+ * der Note zuerst, dann die der mitschwingenden Saiten (34k-7d-5) — durch den Bezug geteilt; ohne `Steg` im Auftrag (oder
+ * ohne den Stegpunkt der Note darin) rechnet er mit starrem Steg und ohne Mitschwingen (nichts koppelt die Saiten); eine
+ * mitschwingende Saite ohne Stegpunkt faellt weg. `rechne` gibt die Summe der Kraefte als Ton (fuer Bezug und Proben). Der
+ * Ton setzt `kVorlauf` nach dem Beginn der Note ein. Die Staerke kommt aus der Anschlagstufe (TM1 a). Am Ende der Note
+ * daempft der Kern nur die gezupften Saiten, die mitschwingenden klingen frei aus (NF1 a). Tastenstoss, Lautenzug, *Pedals*
+ * folgen mit 34k-7d-6.
  *
  * Reines C++ ohne Qt.
  */
@@ -72,11 +76,12 @@ public:
     explicit ZupfKern(ZupfSpiel spiel);
 
     /// Nach dem Ende der Note: Vorlauf, `dampingTime`, die langsamste Mode des Stegs im Auftrag bis −60 dB
-    /// (ln 1000 / (π f η)), dazu 20 ms.
+    /// (ln 1000 / (π f η)), dazu 20 ms; mit Steg und mitschwingenden Saiten wenigstens bis die langsamste von ihnen ab dem
+    /// Ende der Note um 60 dB gefallen ist (`freiBisStille`, NF1 a).
     [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
-    /// Die Kraft am Stegpunkt der Note als Ton (`auftrag.frames` Werte); ohne Note still.
+    /// Die Summe der Kraefte an den Stegpunkten als Ton (`auftrag.frames` Werte); ohne Note still.
     void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
-    /// Die Kraft am Stegpunkt der Note (eine `Stegkraft`, Taste des Stegpunkts; ohne Note Taste −1, still).
+    /// Die Kraft je Stegpunkt: der der Note zuerst, dann die der mitschwingenden Saiten (ohne Note eine, Taste −1, still).
     void rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere* innere = nullptr) const override;
 
     [[nodiscard]] const ZupfSpiel& spiel() const { return m_spiel; }

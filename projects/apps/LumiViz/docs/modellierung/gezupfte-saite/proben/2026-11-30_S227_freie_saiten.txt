@@ -1,0 +1,6 @@
+Pegel in 0,1 s ab t, dB gegen den ganzen Ton in 0-0,4 s: gezupfte / leere Saiten; t = 0.02  0.1  0.25  0.5  1  2  3 s
+gitarre_57   5 leere: +7/-3  +4/-0  +2/-0  -1/-3  -7/-8  -18/-20  -29/-33 | leere Saiten -12.1 dB/s, -60 dB nach 5.3 s
+laute_43    13 leere: +3/-5  +1/-2  -2/-9  -5/-11  -10/-16  -20/-28  -29/-41 | leere Saiten -12.5 dB/s, -60 dB nach 4.5 s
+oud_45       9 leere: +4/-12  -0/-13  -5/-26  -15/-38  -22/-46  -29/-58  -34/-67 | leere Saiten -11.8 dB/s, -60 dB nach 2.2 s
+harfe_48    19 leere: +4/-7  +3/-2  -0/-1  -3/-1  -8/-6  -14/-14  -22/-23 | leere Saiten -7.9 dB/s, -60 dB nach 7.8 s
+harfe_72    19 leere: +2/-19  +1/-16  -2/-25  -7/-20  -15/-36  -33/-38  -51/-53 | leere Saiten -10.9 dB/s, -60 dB nach 3.6 s

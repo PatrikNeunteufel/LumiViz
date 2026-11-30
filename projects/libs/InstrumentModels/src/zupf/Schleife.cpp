@@ -70,10 +70,9 @@ cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cpl
 struct TaktMode
 {
     cplx pol, b0, b1;
-    double senkrecht = 0.0, parallel = 0.0;  ///< e: Formwert mal Richtung
 };
 
-TaktMode taktMode(double hz, double eta, double senkrecht, double parallel)
+TaktMode taktMode(double hz, double eta)
 {
     const double dt = 1.0 / kSchleifenRate;
     const double wn = 2.0 * kPi * hz;
@@ -87,8 +86,6 @@ TaktMode taktMode(double hz, double eta, double senkrecht, double parallel)
     m.pol = pol;
     m.b0 = c * (pol - 1.0 - x) / (lam * x);
     m.b1 = c * (pol * (x - 1.0) + 1.0) / (lam * x);
-    m.senkrecht = senkrecht;
-    m.parallel = parallel;
     return m;
 }
 }  // namespace
@@ -219,66 +216,92 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
 
 Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
 {
-    if (a.saiten.empty() || a.steg == nullptr || a.punkt == nullptr)
-        throw std::invalid_argument("plucked string loop: strings, bridge and bridge point are required");
-    if (a.punkt->form.size() != a.steg->moden.size())
-        throw std::invalid_argument("plucked string loop: the bridge point does not carry a value for every mode");
-    const std::size_t S = a.saiten.size(), P = 2 * S;
+    if (a.saiten.empty() || a.steg == nullptr || a.punkte.empty())
+        throw std::invalid_argument("plucked string loop: strings, bridge and bridge points are required");
+    for (const Steg::Punkt* p : a.punkte)
+        if (p == nullptr || p->form.size() != a.steg->moden.size())
+            throw std::invalid_argument("plucked string loop: a bridge point does not carry a value for every mode");
+    const std::size_t S = a.saiten.size(), P = 2 * S, K = a.punkte.size(), D = 2 * K, N = a.steg->moden.size();
     for (const SchleifenSaite& s : a.saiten)
+    {
         if (s.filter.verzugGanz < 1) throw std::invalid_argument("plucked string loop: the loop filter needs an integer delay of at least 1");
+        if (s.punkt >= K) throw std::invalid_argument("plucked string loop: a string without a bridge point");
+    }
     // SU1 a: die Schleife im eigenen Takt, die Kraft je kUeberabtastung Takte ein Wert (ueber 24 kHz traegt sie nichts)
     const std::size_t takte = a.frames * kUeberabtastung;
     const long long ue = static_cast<long long>(kUeberabtastung);
 
     Schleifenkraft aus;
-    aus.senkrecht.assign(a.frames, 0.0);
-    aus.parallel.assign(a.frames, 0.0);
-    aus.daempfer = daempferAn(a.steg->dichte, a.punkt->streuung);
+    aus.punkte.resize(K);
+    for (std::size_t k = 0; k < K; ++k)
+    {
+        aus.punkte[k].senkrecht.assign(a.frames, 0.0);
+        aus.punkte[k].parallel.assign(a.frames, 0.0);
+        aus.punkte[k].daempfer = daempferAn(a.steg->dichte, a.punkte[k]->streuung);
+    }
 
-    // die Moden am Stegpunkt: die der Datei, dann der Daempfer nur senkrecht
-    std::vector<TaktMode> moden;
-    moden.reserve(a.steg->moden.size() + kDaempferMitten.size());
-    for (std::size_t n = 0; n < a.steg->moden.size(); ++n)
+    // die Moden der Datei, je Feld hintereinander; die Formwerte je Richtung d (2 · Punkt: senkrecht, + 1: parallel)
+    std::vector<double> polR(N), polI(N), b0R(N), b0I(N), b1R(N), b1I(N), zR(N, 0.0), zI(N, 0.0), ef(N, 0.0), e(N * D);
+    for (std::size_t n = 0; n < N; ++n)
     {
         const Steg::Mode& m = a.steg->moden[n];
-        const double w = m.winkelGrad * kPi / 180.0, phi = a.punkt->form[n];
-        moden.push_back(taktMode(m.hz, m.verlust, phi * std::cos(w), phi * std::sin(w)));
-    }
-    for (std::size_t j = 0; j < kDaempferMitten.size(); ++j)
-        if (aus.daempfer.gewichte[j] > 0.0)
-            moden.push_back(taktMode(kDaempferMitten[j], kDaempferVerlust, std::sqrt(aus.daempfer.gewichte[j]), 0.0));
-
-    // der Durchgriff: M = Σ Re B0 e eᵀ (je Saite dieselben zwei Richtungen), Z je Saite √(T m)
-    double m00 = 0.0, m01 = 0.0, m11 = 0.0;
-    for (const TaktMode& m : moden)
-    {
-        m00 += m.b0.real() * m.senkrecht * m.senkrecht;
-        m01 += m.b0.real() * m.senkrecht * m.parallel;
-        m11 += m.b0.real() * m.parallel * m.parallel;
-    }
-    const auto mVon = [&](std::size_t p, std::size_t q) {
-        const std::size_t x = p % 2, y = q % 2;
-        return x == 0 && y == 0 ? m00 : x == 1 && y == 1 ? m11 : m01;
-    };
-    std::vector<double> z0(P);
-    for (std::size_t i = 0; i < S; ++i) z0[2 * i] = z0[2 * i + 1] = impedanzImTakt(a.saiten[i].werte);
-    Matrix IMZ(P, P), zM(P, P);
-    for (std::size_t p = 0; p < P; ++p)
-        for (std::size_t q = 0; q < P; ++q)
+        const TaktMode t = taktMode(m.hz, m.verlust);
+        polR[n] = t.pol.real(), polI[n] = t.pol.imag();
+        b0R[n] = t.b0.real(), b0I[n] = t.b0.imag();
+        b1R[n] = t.b1.real(), b1I[n] = t.b1.imag();
+        const double w = m.winkelGrad * kPi / 180.0;
+        for (std::size_t k = 0; k < K; ++k)
         {
-            IMZ(p, q) = (p == q ? 1.0 : 0.0) + mVon(p, q) * z0[q];
-            zM(p, q) = 2.0 * mVon(p, q) * z0[q];
+            e[2 * k * N + n] = a.punkte[k]->form[n] * std::cos(w);
+            e[(2 * k + 1) * N + n] = a.punkte[k]->form[n] * std::sin(w);
         }
-    Matrix A(P, P);  // (I + M Z)⁻¹, spaltenweise
+    }
+    // der Daempfer, an jedem Punkt fuer sich und nur senkrecht
+    struct DaempferMode
+    {
+        std::size_t d = 0;
+        TaktMode t;
+        double e = 0.0;
+        cplx z = 0.0;
+        double ef = 0.0;
+    };
+    std::vector<DaempferMode> breite;
+    for (std::size_t k = 0; k < K; ++k)
+        for (std::size_t j = 0; j < kDaempferMitten.size(); ++j)
+            if (aus.punkte[k].daempfer.gewichte[j] > 0.0)
+                breite.push_back({2 * k, taktMode(kDaempferMitten[j], kDaempferVerlust), std::sqrt(aus.punkte[k].daempfer.gewichte[j])});
+
+    // der Durchgriff ueber alle Punkte (DSP1 a): M = Σ Re B0 e eᵀ je Paar von Richtungen, A = (I + M Z)⁻¹ mit Z je Saite √(T m)
+    Matrix M(D, D);
+    for (std::size_t c = 0; c < D; ++c)
+        for (std::size_t d = 0; d < D; ++d)
+        {
+            double s = 0.0;
+            for (std::size_t n = 0; n < N; ++n) s += b0R[n] * e[c * N + n] * e[d * N + n];
+            M(c, d) = s;
+        }
+    for (const DaempferMode& m : breite) M(m.d, m.d) += m.t.b0.real() * m.e * m.e;
+    std::vector<double> z0(P);
+    std::vector<std::size_t> richtung(P);
+    for (std::size_t i = 0; i < S; ++i)
+    {
+        z0[2 * i] = z0[2 * i + 1] = impedanzImTakt(a.saiten[i].werte);
+        richtung[2 * i] = 2 * a.saiten[i].punkt;
+        richtung[2 * i + 1] = 2 * a.saiten[i].punkt + 1;
+    }
+    Matrix IMZ(P, P);
+    for (std::size_t p = 0; p < P; ++p)
+        for (std::size_t q = 0; q < P; ++q) IMZ(p, q) = (p == q ? 1.0 : 0.0) + M(richtung[p], richtung[q]) * z0[q];
+    std::vector<double> A(P * P);  // (I + M Z)⁻¹, spaltenweise
     for (std::size_t q = 0; q < P; ++q)
     {
-        std::vector<double> e(P, 0.0);
-        e[q] = 1.0;
-        const std::vector<double> x = loese(IMZ, e);
-        for (std::size_t p = 0; p < P; ++p) A(p, q) = x[p];
+        std::vector<double> eins(P, 0.0);
+        eins[q] = 1.0;
+        const std::vector<double> x = loese(IMZ, eins);
+        std::copy(x.begin(), x.end(), A.begin() + static_cast<std::ptrdiff_t>(q * P));
     }
 
-    // die Quelle je Saite, der Umlauf je Saite und Polarisation
+    // die Quelle je gezupfter Saite, der Umlauf je Saite und Polarisation
     const double wz = a.zupf.winkelGrad * kPi / 180.0;
     const double cz = std::cos(wz), sz = std::sin(wz);
     std::vector<std::vector<double>> g(S);
@@ -287,7 +310,7 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
     std::vector<std::size_t> stelle(P, 0);
     for (std::size_t i = 0; i < S; ++i)
     {
-        g[i] = quelleImTakt(a.saiten[i].werte, a.saiten[i].laenge, a.zupf, takte, a.vorlauf);
+        if (a.saiten[i].gezupft) g[i] = quelleImTakt(a.saiten[i].werte, a.saiten[i].laenge, a.zupf, takte, a.vorlauf);
         for (int pol = 0; pol < 2; ++pol)
         {
             lauf.emplace_back(a.saiten[i].filter);
@@ -295,15 +318,12 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         }
     }
 
-    std::vector<cplx> z(moden.size(), 0.0);
-    std::vector<double> v(P), rechts(P), u(P), F(P, 0.0);
-    double fs = 0.0, fp = 0.0;  // Summe der Kraefte senkrecht / parallel aus dem letzten Takt
+    std::vector<double> v(P), w(P), uf(D), kraft(D, 0.0);  // w = 2 v⁺ − u: die Kraft je Impedanz
     for (std::size_t t = 0; t < takte; ++t)
     {
         for (std::size_t p = 0; p < P; ++p)
         {
             const SchleifenSaite& sa = a.saiten[p / 2];
-            const double quelle = g[p / 2][t] * (p % 2 == 0 ? cz : sz);
             double rueck = lauf[p].schritt(ring[p][stelle[p]]);
             if (sa.daempferAb >= 0 && static_cast<long long>(t) >= sa.daempferAb * ue)
             {
@@ -313,42 +333,74 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
                 const double zg = z0[p] * sa.daempferLeitwert * anteil;
                 rueck *= (1.0 - zg) / (1.0 + zg);
             }
-            v[p] = quelle - rueck;
+            v[p] = sa.gezupft ? g[p / 2][t] * (p % 2 == 0 ? cz : sz) - rueck : -rueck;
         }
-        double uf0 = 0.0, uf1 = 0.0;
-        for (std::size_t n = 0; n < moden.size(); ++n)
+        // die Moden einen Takt weiter (`ef` ist ihre Kraft aus dem letzten Takt), die Bewegung je Richtung — in vier festen
+        // Bahnen summiert: das Ergebnis haengt nicht davon ab, wie der Compiler vektorisiert
+        for (std::size_t n = 0; n < N; ++n)
         {
-            TaktMode& m = moden[n];
-            z[n] = z[n] * m.pol + m.b1 * (m.senkrecht * fs + m.parallel * fp);
-            uf0 += m.senkrecht * z[n].real();
-            uf1 += m.parallel * z[n].real();
+            const double r = zR[n] * polR[n] - zI[n] * polI[n] + b1R[n] * ef[n];
+            zI[n] = zR[n] * polI[n] + zI[n] * polR[n] + b1I[n] * ef[n];
+            zR[n] = r;
+        }
+        for (std::size_t d = 0; d < D; ++d)
+        {
+            const double* ed = e.data() + d * N;
+            double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+            std::size_t n = 0;
+            for (; n + 4 <= N; n += 4)
+            {
+                s0 += ed[n] * zR[n];
+                s1 += ed[n + 1] * zR[n + 1];
+                s2 += ed[n + 2] * zR[n + 2];
+                s3 += ed[n + 3] * zR[n + 3];
+            }
+            for (; n < N; ++n) s0 += ed[n] * zR[n];
+            uf[d] = (s0 + s1) + (s2 + s3);
+        }
+        for (DaempferMode& m : breite)
+        {
+            m.z = m.z * m.t.pol + m.t.b1 * m.ef;
+            uf[m.d] += m.e * m.z.real();
+        }
+        // F = Z A (2 v⁺ − u_frei)
+        std::fill(w.begin(), w.end(), 0.0);
+        for (std::size_t q = 0; q < P; ++q)
+        {
+            const double x = 2.0 * v[q] - uf[richtung[q]];
+            const double* spalte = A.data() + q * P;
+            for (std::size_t p = 0; p < P; ++p) w[p] += spalte[p] * x;
+        }
+        std::fill(kraft.begin(), kraft.end(), 0.0);
+        for (std::size_t p = 0; p < P; ++p) kraft[richtung[p]] += z0[p] * w[p];
+        std::fill(ef.begin(), ef.end(), 0.0);
+        for (std::size_t d = 0; d < D; ++d)
+        {
+            const double* ed = e.data() + d * N;
+            const double fd = kraft[d];
+            for (std::size_t n = 0; n < N; ++n) ef[n] += ed[n] * fd;
+        }
+        for (std::size_t n = 0; n < N; ++n)
+        {
+            zR[n] += b0R[n] * ef[n];
+            zI[n] += b0I[n] * ef[n];
+        }
+        for (DaempferMode& m : breite)
+        {
+            m.ef = m.e * kraft[m.d];
+            m.z += m.t.b0 * m.ef;
         }
         for (std::size_t p = 0; p < P; ++p)
         {
-            double s = p % 2 == 0 ? uf0 : uf1;
-            for (std::size_t q = 0; q < P; ++q) s += zM(p, q) * v[q];
-            rechts[p] = s;
-        }
-        fs = fp = 0.0;
-        for (std::size_t p = 0; p < P; ++p)
-        {
-            double s = 0.0;
-            for (std::size_t q = 0; q < P; ++q) s += A(p, q) * rechts[q];
-            u[p] = s;
-            F[p] = z0[p] * (2.0 * v[p] - u[p]);
-            (p % 2 == 0 ? fs : fp) += F[p];
-        }
-        for (std::size_t n = 0; n < moden.size(); ++n) z[n] += moden[n].b0 * (moden[n].senkrecht * fs + moden[n].parallel * fp);
-        for (std::size_t p = 0; p < P; ++p)
-        {
-            ring[p][stelle[p]] = u[p] - v[p];
-            stelle[p] = (stelle[p] + 1) % ring[p].size();
+            ring[p][stelle[p]] = v[p] - w[p];  // u − v⁺
+            if (++stelle[p] == ring[p].size()) stelle[p] = 0;
         }
         if (t % kUeberabtastung == 0)
-        {
-            aus.senkrecht[t / kUeberabtastung] = fs;
-            aus.parallel[t / kUeberabtastung] = fp;
-        }
+            for (std::size_t k = 0; k < K; ++k)
+            {
+                aus.punkte[k].senkrecht[t / kUeberabtastung] = kraft[2 * k];
+                aus.punkte[k].parallel[t / kUeberabtastung] = kraft[2 * k + 1];
+            }
     }
     return aus;
 }

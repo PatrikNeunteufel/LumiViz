@@ -1,7 +1,7 @@
 /**
  * @file Schleife.hpp
- * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: die Saitenschleife einer Note an einem Stegpunkt
- *        (Instrumente_IC_Konzept.md GZ5 a, GZ5-1 a, ZU1 a, UL3 a; Schnittfolge 34k-7d-4 (a); Herleitung
+ * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: die Saitenschleife einer Note an ihren Stegpunkten
+ *        (Instrumente_IC_Konzept.md GZ5 a, GZ5-1 a, ZU1 a, UL3 a, GZ8 a, DSP1 a; Schnittfolge 34k-7d-4 (a), 7d-5; Herleitung
  *        `docs/modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md`)
  *
  * Was der Bezug des Pruefstands (`proben/2026-11-26_S222_bezug_zupf.py`, `werte/zupf_pruefstand.txt`) geschlossen je
@@ -28,17 +28,20 @@
  *   z[n] = pol z[n−1] + B1 (e F)[n−1] + B0 (e F)[n], u = Re Σ e z), dazu der **Daempfer** ueber 5 kHz (GZ5-1 a) als sieben
  *   breite Moden (Q 1,5; Mitten 6 … 23 kHz) nur senkrecht, die Gewichte φ² ≥ 0 per NNLS an Re Y = n(f) φ_rms² / 4
  *   angepasst (`daempferAn`, wie `daempfer` des Bezugs). Der **Durchgriff** B0 macht den Steg in einem Schritt loesbar:
- *   (I + M Z) u = u_frei + 2 M Z v⁺ mit M = Σ Re B0 e eᵀ und Z = diag(√(T m)) je Saite und Polarisation, dann
- *   F = Z (2 v⁺ − u).
+ *   (I + M Z) u = u_frei + 2 M Z v⁺ mit M = Σ Re B0 e eᵀ und Z = diag(√(T m)) je Saite und Polarisation, gleich
+ *   F = Z A (2 v⁺ − u_frei) mit A = (I + M Z)⁻¹.
+ * - **Mehrere Stegpunkte** (34k-7d-5, GZ8 a): die Moden der Datei koppeln sie, der Daempfer sitzt an jedem Punkt fuer
+ *   sich (die dichten Moden sind von Punkt zu Punkt unabhaengig). Der Durchgriff geht ueber alle Punkte zugleich (DSP1 a;
+ *   nur je Punkt geloest waere der Steg nicht passiv, `proben/2026-11-30_S227_durchgriff_punkte.txt`). Eine mitschwingende
+ *   Saite (`gezupft` falsch) hat keine Quelle.
  * - **Notenende** (ZN1 a): ein Daempfer am Sattel — derselbe Baustein wie der Lautenzug (GZ11 a). Ein Widerstand R dicht
  *   am Sattel (R ≫ Z₀) reflektiert die Welle mit (R − Z₀) / (R + Z₀) statt 1, fuer alle Teiltoene gleich (Herleitung §7);
  *   hier als Leitwert G = 1/R, ab `daempferAb` ueber `daempferRampe` Frames linear von 0 auf `daempferLeitwert` gefahren,
  *   Faktor (1 − Z₀ G) / (1 + Z₀ G) auf die zurueckkehrende Welle. `leitwertFuerAbklingen` gibt den Leitwert, mit dem die
  *   Saite ueber die Rampe um 60 dB faellt.
- * - **Ausgang**: die Stegkraft je Saite und Polarisation; die Summe senkrecht zur Decke gibt der Kern aus (GZ5 a).
+ * - **Ausgang**: die Stegkraft je Stegpunkt; die senkrecht zur Decke gibt der Kern aus (GZ5 a).
  *
- * Mehrere Saiten eines Chors haengen am selben Stegpunkt und koppeln ueber ihn. Mitschwingen ueber mehrere Stegpunkte
- * kommt mit 7d-5.
+ * Mehrere Saiten eines Chors haengen am selben Stegpunkt und koppeln ueber ihn.
  *
  * Reines C++ ohne Qt.
  */
@@ -100,6 +103,8 @@ struct SchleifenSaite
     long long daempferAb = -1;      ///< ZN1 a: ab diesem Frame (Takt des Kerns) setzt der Daempfer an; −1 = keiner
     long long daempferRampe = 0;    ///< so viele Frames (Takt des Kerns) bis zum vollen Leitwert (0 = sofort)
     double daempferLeitwert = 0.0;  ///< G = 1/R am Ende der Rampe, m/(N s)
+    std::size_t punkt = 0;          ///< welcher Stegpunkt des Auftrags
+    bool gezupft = true;            ///< falsch: schwingt nur mit (keine Quelle)
 };
 
 /// ZN1 a: der Leitwert G, mit dem eine Saite (Wellenwiderstand `z0`, `umlaeufe` Umlaeufe je Sekunde — ihr Grundton) ueber
@@ -147,10 +152,10 @@ struct Welle
 /// Was die Schleife rechnet.
 struct Schleifenauftrag
 {
-    std::vector<SchleifenSaite> saiten;  ///< am selben Stegpunkt (ein Chor: zusammen gezupft)
+    std::vector<SchleifenSaite> saiten;  ///< je Saite ihr Stegpunkt (ein Chor: am selben, zusammen gezupft)
     Zupfangabe zupf;
     const Steg* steg = nullptr;          ///< die Moden und die Dichte
-    const Steg::Punkt* punkt = nullptr;  ///< der Stegpunkt der Saiten
+    std::vector<const Steg::Punkt*> punkte;  ///< die Stegpunkte (verschieden), auf die `SchleifenSaite::punkt` zeigt
     std::size_t frames = 0;              ///< im Takt des Kerns (die Schleife rechnet kUeberabtastung-mal so viele)
     double vorlauf = 0.0;                ///< s
 };
@@ -158,13 +163,18 @@ struct Schleifenauftrag
 /// Die Stegkraft, je Frame im Takt des Kerns.
 struct Schleifenkraft
 {
-    std::vector<double> senkrecht;  ///< Summe ueber die Saiten, senkrecht zur Decke (der Ausgang des Kerns)
-    std::vector<double> parallel;   ///< Summe ueber die Saiten, parallel zur Decke
-    Daempfer daempfer;
+    /// An einem Stegpunkt.
+    struct Punkt
+    {
+        std::vector<double> senkrecht;  ///< Summe ueber die Saiten am Punkt, senkrecht zur Decke (der Ausgang des Kerns)
+        std::vector<double> parallel;   ///< Summe ueber die Saiten am Punkt, parallel zur Decke
+        Daempfer daempfer;
+    };
+    std::vector<Punkt> punkte;  ///< wie `Schleifenauftrag::punkte`
 };
 
-/// Rechnet die Schleife (siehe Kopf). Wirft `std::invalid_argument`, wenn Saiten, Steg oder Punkt fehlen, der Punkt
-/// nicht so viele Formwerte wie der Steg Moden traegt oder ein Filter N < 1 hat.
+/// Rechnet die Schleife (siehe Kopf). Wirft `std::invalid_argument`, wenn Saiten, Steg oder Punkte fehlen, ein Punkt
+/// nicht so viele Formwerte wie der Steg Moden traegt, eine Saite auf keinen Punkt zeigt oder ein Filter N < 1 hat.
 [[nodiscard]] Schleifenkraft rechneSchleife(const Schleifenauftrag& auftrag);
 
 }  // namespace lumi::kern::zupf

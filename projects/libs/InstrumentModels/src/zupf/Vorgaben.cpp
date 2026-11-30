@@ -75,6 +75,7 @@ ZupfSpiel baueVorgabeHarfe()
     s.breite = 0.0075;
     s.tempo = 2.0;  // m/s beim Abloesen, als verteilter Kraftstoss (S222)
     s.daempfenS = 0.15;
+    s.mitschwingen = Mitschwingen::OktavenQuintenQuarten;  // GZ8 a
     return s;
 }
 
@@ -91,6 +92,7 @@ ZupfSpiel baueVorgabeGitarre()
     s.winkelGrad = 30.0;
     s.breite = 0.0075;
     s.daempfenS = 0.08;
+    s.mitschwingen = Mitschwingen::LeereSaiten;  // GZ3 a, GZ8 a
     return s;
 }
 
@@ -107,6 +109,7 @@ ZupfSpiel baueVorgabeLaute()
     s.winkelGrad = 30.0;
     s.breite = 0.0075;
     s.daempfenS = 0.08;
+    s.mitschwingen = Mitschwingen::LeereSaiten;  // GZ3 a, GZ8 a
     return s;
 }
 
@@ -123,6 +126,7 @@ ZupfSpiel baueVorgabeOud()
     s.winkelGrad = 30.0;
     s.breite = 0.0075;
     s.daempfenS = 0.08;
+    s.mitschwingen = Mitschwingen::LeereSaiten;  // GZ3 a, GZ8 a
     return s;
 }
 

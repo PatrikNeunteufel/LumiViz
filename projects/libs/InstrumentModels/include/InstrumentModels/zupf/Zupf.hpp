@@ -18,6 +18,10 @@
  *   Harfe 0, ZD1-1 a; Cembalo 0), Winkel, Fingerbreite und die Geschwindigkeit beim Abloesen (Harfe 2 m/s, mit der
  *   Auslenkung im selben Verhaeltnis, ZD1 a).
  * - **Notenende** (ZN1 a): ein Daempfer am Sattel, in `daempfenS` um 60 dB.
+ * - **Mitschwingen** (34k-7d-5, GZ3 a, GZ8 a): welche ungespielten Saiten je Note am Koerper mitschwingen — keine
+ *   (Cembalo), die uebrigen Saiten des Satzes leer (Gitarre, Laute, Oud) oder die Oktaven, Quinten und Quarten der
+ *   gespielten Saite, die Pedale der uebrigen in der Mitte (Harfe, 20 Saiten). Sie klingen nach dem Ende der Note frei
+ *   weiter (NF1 a).
  * - **Umlauf-Filter** (ZK1 a): die Tafel `loopFilterTable`, gestimmt (`zupf/UmlaufTafel`).
  * - **Bezug** des Ausgangs.
  *
@@ -49,6 +53,14 @@ namespace lumi::kern::zupf
 /// Bandgrenze), faellt hierhin; so viel spaeter setzt der Ton ein (2 ms).
 inline constexpr double kVorlauf = 0.002;
 
+/// Welche ungespielten Saiten je Note mitschwingen (GZ3 a, GZ8 a).
+enum class Mitschwingen
+{
+    Keine,                  ///< Cembalo (Daempfer)
+    LeereSaiten,            ///< die uebrigen Saiten des Satzes, leer (Gitarre, Laute, Oud)
+    OktavenQuintenQuarten,  ///< Harfe: Stufe 0, 3, 4 modulo 7 gegen die gespielte Saite, Pedale in der Mitte
+};
+
 /// Das Spiel eines Instruments (siehe Kopf).
 struct ZupfSpiel
 {
@@ -70,6 +82,8 @@ struct ZupfSpiel
     double breite = 0.0075;        ///< m
     double tempo = 0.0;            ///< m/s beim Abloesen bei Stufe 0
     double daempfenS = 0.08;       ///< Notenende: in so vielen s um 60 dB (ZN1 a)
+    // --- Mitschwingen ---
+    Mitschwingen mitschwingen = Mitschwingen::Keine;
     // --- Umlauf-Filter (gestimmt) ---
     std::vector<UmlaufEintrag> umlauf;
     double ausgangBezug = 1.0;
@@ -98,6 +112,21 @@ struct ZupfNote
 /// Die Note `note` bei Stufe `stufe` (dB): Saite und Bund aus der Note (−1 = ohne Angabe), gehalten `halten` Frames, dann
 /// gedaempft (siehe Kopf).
 [[nodiscard]] ZupfNote zupfNote(const ZupfSpiel& spiel, int note, int saite, int stufe, long long halten, double rate);
+
+/// Eine mitschwingende Saite: ohne Zupf und ohne Daempfer (NF1 a), an ihrem Stegpunkt.
+struct FreieSaite
+{
+    SchleifenSaite saite;  ///< `gezupft` falsch, `punkt` setzt der Kern
+    int stegTaste = -1;
+};
+
+/// Die mitschwingenden Saiten zur Note (siehe Kopf), von der tiefsten an; eine Saite ohne passenden Eintrag der Tafel
+/// faellt weg. Ohne `mitFilter` bleiben die Umlauf-Filter leer (fuer den Nachklang).
+[[nodiscard]] std::vector<FreieSaite> freieSaiten(const ZupfSpiel& spiel, int note, int saite, bool mitFilter = true);
+
+/// Wie lange eine frei schwingende Saite bis −60 dB klingt, s: ihr Verlust je Umlauf am Grundton mal dem Betrag der
+/// Reflexion am Steg (z₀ Y − 1) / (z₀ Y + 1) mit der Admittanz senkrecht an ihrem Punkt; 0 ohne Grundton.
+[[nodiscard]] double freiBisStille(const FreieSaite& saite, const Steg& steg, const Steg::Punkt& punkt);
 
 /// Die Vorgaben der fuenf Instrumente ohne gestimmte Tafel und Bezug (die setzt `InstrumentTuneTool`).
 [[nodiscard]] ZupfSpiel baueVorgabeCembalo();

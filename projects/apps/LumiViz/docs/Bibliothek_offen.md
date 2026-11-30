@@ -98,3 +98,12 @@ der Klasse 10; die Vorgaben je Taste (34j-5) stützen sich auf wenige Ankerpunkt
 | 2 | St. Hilaire, Wilson, Beavers: „Aerodynamic excitation of the harmonium reed“, J. Fluid Mech. 49, 803–816 (1971), DOI 10.1017/s0022112071002374 | Schwelle, Trägheit der Anströmung | Bezahlschranke |
 | 2 | Milne, H. F.: *The Reed Organ: Its Design and Construction* (1930) | Zungen- und Zellenmaße je Fußlage, Winddruck (archive.org nur Ausleihe, OCR verstümmelt — S. 27–45, 138–149) | Buch |
 | 3 | Johnston, Acoustics Australia 15, 69–75 (1987); Braasch & Ahrens 2000; Tonon 2009; Millot 1999 (Dissertation), Millot 2001; Gellerman, *The American Reed Organ*; Benetoux, *The Ins and the Outs of the Accordion* (2002) | Mundharmonika-Bend, Harmonium, Akkordeonbau | nicht erreicht bzw. Buch |
+
+## Modellierung — Harfe, ganze Harfe und gotische Harfe (Anlass: S227, Werkbank Auftrag 36)
+
+Titel, Band, Seiten und DOI aus der Crossref-API (S227, 2026-11-30); frei nach HAL-API und OpenAlex nicht zu finden, nicht gelesen.
+
+| Vorrang | Quelle | Wofür | Stand |
+|---|---|---|---|
+| 2 | Chomette & Le Carrou: „Operational modal analysis applied to the concert harp“, Mech. Syst. Signal Process. 56–57, 81–91 (2015), DOI 10.1016/j.ymssp.2014.10.011 | Moden der ganzen, gespielten Harfe (KQ70 a) | Bezahlschranke; HAL hal-01460002 nur Eintrag ohne Datei |
+| 3 | Daltrop u. a.: „Vibroacoustic characteristics of a gothic harp“, JASA 131(1), 837–843 (2012), DOI 10.1121/1.3651223 | Kasten und Luft einer Harfe, FE-Vergleich | Bezahlschranke |
