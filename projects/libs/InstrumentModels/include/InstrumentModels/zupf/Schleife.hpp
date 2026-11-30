@@ -39,6 +39,12 @@
  *   hier als Leitwert G = 1/R, ab `daempferAb` ueber `daempferRampe` Frames linear von 0 auf `daempferLeitwert` gefahren,
  *   Faktor (1 − Z₀ G) / (1 + Z₀ G) auf die zurueckkehrende Welle. `leitwertFuerAbklingen` gibt den Leitwert, mit dem die
  *   Saite ueber die Rampe um 60 dB faellt.
+ * - **Lautenzug** (34k-7d-6; GZ11 a): ein Daempfer R im Abstand a vom Sattel (40 N s/m, 0,5 mm). Das Stueck dahinter ist kurz
+ *   gegen jede Welle, eine Feder K = T / a; die Reflexion am Sattel im Takt ist ρ = F(z) A(z) z^m mit
+ *   F = ((z₀ − R) s − K) / ((z₀ + R) s + K), bilinear (passiv fuer jedes R ≥ 0), und dem Vorziehen um Δ = 2 a f_s / c Takte:
+ *   der Ring m = ⌊Δ + 0,3⌋ + 1 Takte kuerzer, der Rest m − Δ ein Allpass 1. Ordnung. |F| ≤ 1, |A| = 1 — die Schleife bleibt
+ *   so passiv wie ohne (der Kipppunkt von GZ11 a, ZN1 a tritt nicht ein; gegen den geschlossenen Sattel ≤ 0,02 LU,
+ *   `proben/2026-11-30_S228_lautenzug_takt.txt`). Die Quelle traegt die geschlossene Reflexion (`sattelBei`).
  * - **Tastenstoss** (34k-7d-6; GZ10 a, KQ30 a): ein Kraftstoss senkrecht auf den Boden am ersten Stegpunkt, ein Gauss um
  *   `vorlauf`. Er bewegt den Steg, an dem die Saiten haengen: u = u_frei + M (Z w + f), also F = Z A (2 v⁺ − u_frei − M f);
  *   der Boden traegt F + f (gegen die einfache Summe am Hoerort ≤ 0,06 LU,
@@ -107,6 +113,8 @@ struct SchleifenSaite
     long long daempferAb = -1;      ///< ZN1 a: ab diesem Frame (Takt des Kerns) setzt der Daempfer an; −1 = keiner
     long long daempferRampe = 0;    ///< so viele Frames (Takt des Kerns) bis zum vollen Leitwert (0 = sofort)
     double daempferLeitwert = 0.0;  ///< G = 1/R am Ende der Rampe, m/(N s)
+    double sattelWiderstand = 0.0;  ///< Lautenzug: R, N s/m (0 = starrer Sattel)
+    double sattelAbstand = 0.0005;  ///< Lautenzug: a, m vom Sattel
     std::size_t punkt = 0;          ///< welcher Stegpunkt des Auftrags
     bool gezupft = true;            ///< falsch: schwingt nur mit (keine Quelle)
 };
@@ -148,10 +156,35 @@ struct Welle
 /// Bandgrenze (kBandDurchlass, kBandBodenDb). Je p einmal gerechnet, geteilt.
 [[nodiscard]] std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb);
 
+/// Die Reflexion am Sattel mit einem Daempfer R im Abstand a davor, auf die Sattelebene bezogen (wie `sattel` der Probe S200):
+/// (z₀ − z_l) / (z₀ + z_l) e^(2 i k a), z_l = R + z₀ / (i tan k a); ohne Daempfer (R = 0) −1.
+[[nodiscard]] std::complex<double> sattelBei(std::complex<double> k, std::complex<double> z0, double widerstand, double abstand);
+
+/// Dieselbe Reflexion im Takt der Schleife (siehe Kopf, Lautenzug): `vorziehen` Takte vom Ring, dann `schritt`.
+struct Sattelfilter
+{
+    std::size_t vorziehen = 0;          ///< m
+    double b0 = 1.0, b1 = 0.0, a1 = 0.0;  ///< −F
+    double g = 0.0;                     ///< der Allpass
+    double fx = 0.0, fy = 0.0, ax = 0.0, ay = 0.0;
+
+    double schritt(double x)
+    {
+        fy = b0 * x + b1 * fx - a1 * fy;
+        fx = x;
+        ay = g * fy + ax - g * ay;
+        ax = fy;
+        return ay;
+    }
+};
+[[nodiscard]] Sattelfilter sattelfilterFuer(const umlauf::Saitenwerte& saite, double widerstand, double abstand);
+
 /// Die Quelle g einer Saite am Steg im Takt der Schleife (ohne Aufteilung auf die Polarisationen), `frames` Werte bei
-/// kSchleifenRate, der Ton ab `vorlauf` Sekunden (siehe Kopf); ab der halben FFT (kQuelleLaenge / 2) null.
+/// kSchleifenRate, der Ton ab `vorlauf` Sekunden (siehe Kopf); ab der halben FFT (kQuelleLaenge / 2) null. Mit
+/// `sattelWiderstand` > 0 spiegelt der Sattel mit Lautenzug.
 [[nodiscard]] std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf,
-                                               std::size_t frames, double vorlauf);
+                                               std::size_t frames, double vorlauf, double sattelWiderstand = 0.0,
+                                               double sattelAbstand = 0.0005);
 
 /// Was die Schleife rechnet.
 struct Schleifenauftrag
@@ -180,7 +213,8 @@ struct Schleifenkraft
 };
 
 /// Rechnet die Schleife (siehe Kopf). Wirft `std::invalid_argument`, wenn Saiten, Steg oder Punkte fehlen, ein Punkt
-/// nicht so viele Formwerte wie der Steg Moden traegt, eine Saite auf keinen Punkt zeigt oder ein Filter N < 1 hat.
+/// nicht so viele Formwerte wie der Steg Moden traegt, eine Saite auf keinen Punkt zeigt, ein Filter N < 1 hat oder der
+/// Lautenzug mehr Takte vorzieht, als der Ring traegt (N ≤ m).
 [[nodiscard]] Schleifenkraft rechneSchleife(const Schleifenauftrag& auftrag);
 
 }  // namespace lumi::kern::zupf

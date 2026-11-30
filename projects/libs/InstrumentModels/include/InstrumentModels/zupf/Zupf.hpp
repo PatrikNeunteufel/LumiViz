@@ -25,6 +25,7 @@
  * - **Tastenstoss** (34k-7d-6; GZ10 a, KQ30 a, KQ75 a; nur das Cembalo): ein Kraftstoss senkrecht auf den Boden am Stegpunkt
  *   der Taste, Gauss 0,4 ms um das Loslassen, 3,8 mN s bei ff an jeder Taste, 10 dB weniger je Stufe ff, mf, pp (10/9 dB je
  *   dB). Ohne Koerper im Auftrag faellt er weg: es gibt keinen Boden, den er trifft.
+ * - **Lautenzug** (34k-7d-6; GZ11 a; nur das Cembalo, aus): ein Daempfer am Sattel, 40 N s/m im Abstand 0,5 mm an jeder Taste.
  * - **Umlauf-Filter** (ZK1 a): die Tafel `loopFilterTable`, gestimmt (`zupf/UmlaufTafel`).
  * - **Bezug** des Ausgangs.
  *
@@ -32,7 +33,7 @@
  * ohne Angabe die hoechste Saite, deren leere Taste nicht ueber der Note liegt — wie der Pruefstand), das Umlauf-Filter
  * aus der Tafel (je Taste das Glied am Grundton gestimmt; je Saite `filterAn` an der Lage, ein im Einklang verstimmter Chor
  * um −12 lb(Faktor) Buende verschoben), der Zupf und der Tastenstoss nach der Stufe, der Daempfer ab dem Ende der Note.
- * Lautenzug und *Pedals* kommen mit 34k-7d-6.
+ * *Pedals* kommen mit 34k-7d-6.
  *
  * Reines C++ ohne Qt.
  */
@@ -91,6 +92,10 @@ struct ZupfSpiel
     double stossImpuls = 0.0;            ///< N s bei Stufe 0 (0 = keiner)
     double stossBreite = 0.0004;         ///< s, Standardabweichung des Gauss
     double stossJeStufe = 10.0 / 9.0;    ///< dB je dB Stufe
+    // --- Lautenzug (GZ11 a) ---
+    bool lautenzug = false;
+    double filzWiderstand = 40.0;        ///< N s/m
+    double filzAbstand = 0.0005;         ///< m vom Sattel
     // --- Umlauf-Filter (gestimmt) ---
     std::vector<UmlaufEintrag> umlauf;
     double ausgangBezug = 1.0;

@@ -48,7 +48,7 @@ double impedanzImTakt(const umlauf::Saitenwerte& sa)
 /// ZI1 a (S225): die steife Saite ist am Steg gelenkig. Ihre Kraft am starren Steg ist f (1 + x) / (1 + 2 x) = f v_ph / v_g
 /// mit x = EI′ k² / T′ — die Quelle traegt diesen Faktor. Die Impedanz am Steg √(T μ) [(1 + x)^1,5 + i x^1,5] / (1 + 2 x)
 /// liegt nahe am festen √(T μ) (am Hoerort ≤ 0,006 LU; `proben/2026-11-29_S225_impedanz_steife_saite.txt`).
-cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cplx w, cplx filter)
+cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cplx w, cplx filter, double R, double a)
 {
     const Welle wl = welleBei(sa, L, w);
     const cplx z0 = wl.z0 * wl.zLang / wl.zVerlustfrei * (1.0 + 2.0 * wl.steife) / (1.0 + wl.steife);
@@ -56,12 +56,15 @@ cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cpl
     const cplx arg = w * z.breite / std::sqrt(T / m);
     const cplx breit = std::exp(-(arg * arg)) * filter;
     const cplx f = -(T * d * L / (xp * (L - xp))) / (kI * w) * breit;
-    cplx g = f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) - std::exp(-kI * wl.k * (2.0 * L - xp)));
+    const bool filz = R > 0.0;  // Lautenzug: die Spiegelung am Sattel
+    const cplx rho = filz ? sattelBei(wl.k, wl.z0, R, a) : cplx(-1.0);
+    cplx g = filz ? f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) + rho * std::exp(-kI * wl.k * (2.0 * L - xp)))
+                  : f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) - std::exp(-kI * wl.k * (2.0 * L - xp)));
     if (z.tempo != 0.0)
     {
         const cplx q = -m * (z.tempo / d) * breit;  // Kraftstoss je Laenge und Auslenkung: μ v₀(x) = q y₀(x)
         g += q / (2.0 * z0) *
-             (dreieckIntegral(wl.k, xp, L, d) - std::exp(-2.0 * kI * wl.k * L) * dreieckIntegral(-wl.k, xp, L, d));
+             (dreieckIntegral(wl.k, xp, L, d) + (filz ? rho : cplx(-1.0)) * std::exp(-2.0 * kI * wl.k * L) * dreieckIntegral(-wl.k, xp, L, d));
     }
     return g;
 }
@@ -180,7 +183,31 @@ std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb)
     return merk.emplace(neigungDb, std::move(fertig)).first->second;
 }
 
-std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf, std::size_t frames, double vorlauf)
+cplx sattelBei(cplx k, cplx z0, double R, double a)
+{
+    if (R <= 0.0) return -1.0;
+    const cplx zl = R + z0 / (kI * std::tan(k * a));
+    return (z0 - zl) / (z0 + zl) * std::exp(2.0 * kI * k * a);
+}
+
+Sattelfilter sattelfilterFuer(const umlauf::Saitenwerte& sa, double R, double a)
+{
+    Sattelfilter f;
+    if (R <= 0.0 || a <= 0.0) return f;
+    const double z0 = std::sqrt(sa.zug * sa.masse), K = sa.zug / a, c2 = 2.0 * kSchleifenRate;
+    const double n = (z0 + R) * c2 + K;
+    f.b0 = -((z0 - R) * c2 - K) / n;
+    f.b1 = ((z0 - R) * c2 + K) / n;
+    f.a1 = (K - (z0 + R) * c2) / n;
+    const double delta = 2.0 * a * kSchleifenRate / std::sqrt(sa.zug / sa.masse);
+    f.vorziehen = static_cast<std::size_t>(std::floor(delta + 0.3)) + 1;
+    const double rest = static_cast<double>(f.vorziehen) - delta;
+    f.g = (1.0 - rest) / (1.0 + rest);
+    return f;
+}
+
+std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf, std::size_t frames, double vorlauf,
+                                 double sattelWiderstand, double sattelAbstand)
 {
     // VL3 a: die FFT richtet sich nach der Quelle, nicht nach der Note — immer kQuelleLaenge Werte auf der Geraden
     // ω − i s₀ mit s₀ · Dauer = 8 (wie der Bezug: 4 s · 2 1/s); genutzt wird nur die erste Haelfte. Was vor dem Loslassen
@@ -204,7 +231,7 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
     for (std::size_t k = 0; k < spektrum.size(); ++k)
     {
         const cplx w(2.0 * kPi * static_cast<double>(k) * kSchleifenRate / static_cast<double>(n), -s0);
-        spektrum[k] = quelleBei(saite, laenge, zupf, w, filter[k]) * std::exp(-kI * w * vorlauf);
+        spektrum[k] = quelleBei(saite, laenge, zupf, w, filter[k], sattelWiderstand, sattelAbstand) * std::exp(-kI * w * vorlauf);
     }
     std::vector<double> zeit(n);
     fft().rueckwaerts(spektrum, zeit);
@@ -225,6 +252,9 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
     for (const SchleifenSaite& s : a.saiten)
     {
         if (s.filter.verzugGanz < 1) throw std::invalid_argument("plucked string loop: the loop filter needs an integer delay of at least 1");
+        if (s.sattelWiderstand > 0.0 &&
+            sattelfilterFuer(s.werte, s.sattelWiderstand, s.sattelAbstand).vorziehen >= static_cast<std::size_t>(s.filter.verzugGanz))
+            throw std::invalid_argument("plucked string loop: the buff stop is too far from the nut for this string");
         if (s.punkt >= K) throw std::invalid_argument("plucked string loop: a string without a bridge point");
     }
     // SU1 a: die Schleife im eigenen Takt, die Kraft je kUeberabtastung Takte ein Wert (ueber 24 kHz traegt sie nichts)
@@ -306,15 +336,18 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
     const double cz = std::cos(wz), sz = std::sin(wz);
     std::vector<std::vector<double>> g(S);
     std::vector<umlauf::Umlauflauf> lauf;
+    std::vector<Sattelfilter> sattel;
     std::vector<std::vector<double>> ring(P);
     std::vector<std::size_t> stelle(P, 0);
     for (std::size_t i = 0; i < S; ++i)
     {
-        if (a.saiten[i].gezupft) g[i] = quelleImTakt(a.saiten[i].werte, a.saiten[i].laenge, a.zupf, takte, a.vorlauf);
+        const SchleifenSaite& sa = a.saiten[i];
+        if (sa.gezupft) g[i] = quelleImTakt(sa.werte, sa.laenge, a.zupf, takte, a.vorlauf, sa.sattelWiderstand, sa.sattelAbstand);
         for (int pol = 0; pol < 2; ++pol)
         {
             lauf.emplace_back(a.saiten[i].filter);
-            ring[2 * i + static_cast<std::size_t>(pol)].assign(static_cast<std::size_t>(a.saiten[i].filter.verzugGanz), 0.0);
+            sattel.push_back(sattelfilterFuer(sa.werte, sa.sattelWiderstand, sa.sattelAbstand));
+            ring[2 * i + static_cast<std::size_t>(pol)].assign(static_cast<std::size_t>(sa.filter.verzugGanz) - sattel.back().vorziehen, 0.0);
         }
     }
 
@@ -329,6 +362,7 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         {
             const SchleifenSaite& sa = a.saiten[p / 2];
             double rueck = lauf[p].schritt(ring[p][stelle[p]]);
+            if (sa.sattelWiderstand > 0.0) rueck = sattel[p].schritt(rueck);
             if (sa.daempferAb >= 0 && static_cast<long long>(t) >= sa.daempferAb * ue)
             {
                 const double anteil = sa.daempferRampe > 0

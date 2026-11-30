@@ -28,12 +28,15 @@ constexpr std::string_view kSatz = "stringSet";
 constexpr std::string_view kKraftWahl = "pluckBy";
 constexpr std::string_view kWahlAuslenkung = "displacement";
 constexpr std::string_view kWahlKraft = "force";
+constexpr std::string_view kLautenzug = "buffStop";
+constexpr std::string_view kWahlAus = "off";
+constexpr std::string_view kWahlAn = "on";
 constexpr std::string_view kMitschwingen = "sympatheticStrings";
 /// Die Wahlen in der Reihenfolge von `Mitschwingen`.
 constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Key knock", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Key knock", "Buff stop", "Tunable", "Output"};
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -232,6 +235,15 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("knockImpulse", "Impulse on the soundboard (level 0; 0 = none)", "Key knock", "N s", 0.0, 1.0, &ZupfSpiel::stossImpuls));
         v.push_back(zahl<ZupfSpiel>("knockWidth", "Width (standard deviation)", "Key knock", "s", 1e-4, 0.01, &ZupfSpiel::stossBreite));
         v.push_back(zahl<ZupfSpiel>("knockPerStep", "Impulse per level", "Key knock", "dB/dB", 0.0, 4.0, &ZupfSpiel::stossJeStufe));
+        Feld<ZupfSpiel> zug{angabe(kLautenzug, "Buff stop (lute stop)", "Buff stop", WertArt::Wahl),
+                            [](const ZupfSpiel& s) { return Wert{std::string(s.lautenzug ? kWahlAn : kWahlAus)}; },
+                            [](ZupfSpiel& s, const Wert& w) {
+                                if (const auto* t = std::get_if<std::string>(&w)) s.lautenzug = *t == kWahlAn;
+                            }};
+        zug.angabe.wahlen = {std::string(kWahlAus), std::string(kWahlAn)};
+        v.push_back(std::move(zug));
+        v.push_back(zahl<ZupfSpiel>("buffResistance", "Resistance of the pad", "Buff stop", "N s/m", 0.01, 10000.0, &ZupfSpiel::filzWiderstand));
+        v.push_back(zahl<ZupfSpiel>("buffDistance", "Distance from the nut", "Buff stop", "m", 1e-5, 0.005, &ZupfSpiel::filzAbstand));
         Feld<ZupfSpiel> umlauf{umlaufTafelAngabe(),
                                [](const ZupfSpiel& s) { return Wert{umlaufTafelListe(s.umlauf)}; },
                                [](ZupfSpiel& s, const Wert& w) {
@@ -289,6 +301,9 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Offen, "0.4 ms, a Gaussian around the release (assumption, GZ10 a)");
     else if (n == "knockPerStep")
         setze(Belegkraft::Quelle, "10 dB less per step ff, mf, pp = level 0, −9, −18 (Penttinen 2006, body modes below 300 Hz; GZ10 a)");
+    else if (n == kLautenzug || n == "buffResistance" || n == "buffDistance")
+        setze(Belegkraft::Gemessen, "harpsichord: a pad at the nut, 40 N s/m at 0.5 mm for every key (GZ11 a: fitted to the English harpsichord "
+                                    "of VCSL, lute against normal, 27 keys — level, early decay, pitch); off unless drawn");
     else if (n == "dampingTime")
         setze(Belegkraft::Offen, "a damper at the nut brings the string down by 60 dB in this time (ZN1 a): harpsichord 60 ms, harp "
                                  "150 ms, the others 80 ms (the values of the former IC model, open)");

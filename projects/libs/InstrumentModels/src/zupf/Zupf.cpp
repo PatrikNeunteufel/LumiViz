@@ -255,6 +255,16 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
     {
         const double z0 = std::sqrt(sa.werte.zug * sa.werte.masse);
         const double f1 = umlauf::grundtonDerSaite(sa.werte, sa.laenge);
+        if (s.lautenzug)  // GZ11 a
+        {
+            if (sattelfilterFuer(sa.werte, s.filzWiderstand, s.filzAbstand).vorziehen >= static_cast<std::size_t>(std::max(1, sa.filter.verzugGanz)))
+            {
+                n.fehler = "the buff stop is too far from the nut for this string";
+                return n;
+            }
+            sa.sattelWiderstand = s.filzWiderstand;
+            sa.sattelAbstand = s.filzAbstand;
+        }
         sa.daempferAb = ab;
         sa.daempferRampe = std::llround(s.daempfenS * rate);
         sa.daempferLeitwert = f1 > 0.0 ? leitwertFuerAbklingen(z0, f1, s.daempfenS) : 0.0;
