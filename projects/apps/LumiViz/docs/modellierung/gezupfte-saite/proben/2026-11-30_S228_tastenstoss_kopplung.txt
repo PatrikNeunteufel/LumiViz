@@ -1,0 +1,15 @@
+Taste | Lautheit ohne Stoss LUFS genau / glatt | + Stoss einfach / gekoppelt (LU, genau; glatt) | gekoppelt minus einfach (LU genau; glatt) | Band 30-300 Hz 0-0,2 s einfach / gekoppelt (dB gegen ohne) | 1-2 s gegen 0-0,4 s: ohne / einfach / gekoppelt (dB)
+ 36 |  -23.15 /  -23.61 | +0.501 / +0.443; +0.424 / +0.410 | -0.057; -0.014 | +1.03 / +1.00 | -7.08 / -7.68 / -7.63
+      Teiltoene 1-12 der Kraft der Saite, gekoppelt minus ohne (frueh / spaet dB): +0.00/+0.00  +0.00/+0.00  -0.00/-0.00  +0.01/+0.01  -0.04/-0.04  +0.13/+0.12  -0.48/-0.45  +0.35/+0.35  +0.26/+0.28  -0.35/-0.28  +0.03/+0.03  -0.03/-0.03
+ 48 |  -23.05 /  -23.35 | +0.474 / +0.455; +0.464 / +0.448 | -0.019; -0.016 | +2.69 / +2.67 | -8.17 / -8.84 / -8.84
+      Teiltoene 1-12 der Kraft der Saite, gekoppelt minus ohne (frueh / spaet dB): -0.02/-0.02  +0.01/+0.01  -0.10/-0.10  +0.02/+0.02  -0.03/-0.03  +0.01/+0.01  -0.22/-0.19  -0.02/-0.02  +0.00/+0.00  -0.00/-0.00  +0.00/+0.00  -0.00/-0.00
+ 60 |  -21.99 /  -20.29 | +0.660 / +0.650; +0.383 / +0.384 | -0.010; +0.000 | +7.77 / +7.77 | -11.09 / -12.02 / -12.03
+      Teiltoene 1-12 der Kraft der Saite, gekoppelt minus ohne (frueh / spaet dB): -0.01/-0.01  +0.02/+0.02  -0.02/-0.02  +0.01/+0.01  -0.00/-0.00  -0.00/-0.00  +0.00/+0.00  -0.00/-0.00  +0.00/+0.00  +0.00/-0.00  +0.00/+0.00  -0.00/-0.00
+ 72 |  -20.98 /  -20.34 | +0.457 / +0.442; +0.407 / +0.388 | -0.015; -0.019 | +15.26 / +15.25 | -13.48 / -14.20 / -14.20
+      Teiltoene 1-12 der Kraft der Saite, gekoppelt minus ohne (frueh / spaet dB): -0.04/-0.03  +0.01/+0.01  -0.00/-0.00  -0.00/-0.00  -0.00/+0.00  -0.00/+0.00  -0.00/+0.00  -0.00/+0.00  +0.00/+0.00  -0.00/-0.00  +0.00/+0.00  +0.00/+0.00
+ 84 |  -21.45 /  -22.40 | +0.271 / +0.269; +0.315 / +0.312 | -0.002; -0.002 | +24.15 / +24.15 | -27.84 / -28.38 / -28.39
+      Teiltoene 1-12 der Kraft der Saite, gekoppelt minus ohne (frueh / spaet dB): -0.01/-0.02  -0.00/-0.00  -0.00/-0.00  +0.00/-0.00  +0.00/+0.00  -0.00/+0.00  -0.00/-0.00  -0.00/+0.00  -0.00/+0.00  -0.00/+0.00  +0.00/-0.00
+10/9 dB je dB (GZ10 a: 10 dB je Stufe), einfach: pp-ff 1.48 1.46 1.65 1.45 1.27 | pp-mf 0.57 0.56 0.58 0.55 0.53 | mf-ff 0.91 0.91 1.07 0.90 0.74 | rms gegen die Mediane 0.586 dB, gegen Tab. 1 0.331 dB
+10/9 dB je dB (GZ10 a: 10 dB je Stufe), gekoppelt: pp-ff 1.43 1.44 1.64 1.43 1.27 | pp-mf 0.56 0.55 0.57 0.55 0.53 | mf-ff 0.87 0.89 1.07 0.89 0.74 | rms gegen die Mediane 0.588 dB, gegen Tab. 1 0.338 dB
+1 dB je dB (Probe S220), einfach: pp-ff 1.47 1.46 1.64 1.44 1.27 | pp-mf 0.58 0.57 0.59 0.56 0.53 | mf-ff 0.89 0.89 1.05 0.88 0.73 | rms gegen die Mediane 0.583 dB, gegen Tab. 1 0.328 dB
+1 dB je dB (Probe S220), gekoppelt: pp-ff 1.42 1.44 1.63 1.43 1.26 | pp-mf 0.57 0.56 0.59 0.56 0.53 | mf-ff 0.86 0.88 1.04 0.87 0.73 | rms gegen die Mediane 0.585 dB, gegen Tab. 1 0.336 dB

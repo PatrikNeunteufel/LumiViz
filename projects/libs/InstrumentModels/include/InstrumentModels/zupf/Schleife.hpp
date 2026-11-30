@@ -39,7 +39,11 @@
  *   hier als Leitwert G = 1/R, ab `daempferAb` ueber `daempferRampe` Frames linear von 0 auf `daempferLeitwert` gefahren,
  *   Faktor (1 − Z₀ G) / (1 + Z₀ G) auf die zurueckkehrende Welle. `leitwertFuerAbklingen` gibt den Leitwert, mit dem die
  *   Saite ueber die Rampe um 60 dB faellt.
- * - **Ausgang**: die Stegkraft je Stegpunkt; die senkrecht zur Decke gibt der Kern aus (GZ5 a).
+ * - **Tastenstoss** (34k-7d-6; GZ10 a, KQ30 a): ein Kraftstoss senkrecht auf den Boden am ersten Stegpunkt, ein Gauss um
+ *   `vorlauf`. Er bewegt den Steg, an dem die Saiten haengen: u = u_frei + M (Z w + f), also F = Z A (2 v⁺ − u_frei − M f);
+ *   der Boden traegt F + f (gegen die einfache Summe am Hoerort ≤ 0,06 LU,
+ *   `proben/2026-11-30_S228_tastenstoss_kopplung.txt`).
+ * - **Ausgang**: die Stegkraft je Stegpunkt (samt Tastenstoss); die senkrecht zur Decke gibt der Kern aus (GZ5 a).
  *
  * Mehrere Saiten eines Chors haengen am selben Stegpunkt und koppeln ueber ihn.
  *
@@ -158,6 +162,8 @@ struct Schleifenauftrag
     std::vector<const Steg::Punkt*> punkte;  ///< die Stegpunkte (verschieden), auf die `SchleifenSaite::punkt` zeigt
     std::size_t frames = 0;              ///< im Takt des Kerns (die Schleife rechnet kUeberabtastung-mal so viele)
     double vorlauf = 0.0;                ///< s
+    double stossImpuls = 0.0;            ///< Tastenstoss, N s (0 = keiner), am ersten Stegpunkt senkrecht
+    double stossBreite = 0.0004;         ///< Standardabweichung des Gauss, s
 };
 
 /// Die Stegkraft, je Frame im Takt des Kerns.
@@ -166,7 +172,7 @@ struct Schleifenkraft
     /// An einem Stegpunkt.
     struct Punkt
     {
-        std::vector<double> senkrecht;  ///< Summe ueber die Saiten am Punkt, senkrecht zur Decke (der Ausgang des Kerns)
+        std::vector<double> senkrecht;  ///< Summe ueber die Saiten am Punkt und Tastenstoss, senkrecht zur Decke (der Ausgang)
         std::vector<double> parallel;   ///< Summe ueber die Saiten am Punkt, parallel zur Decke
         Daempfer daempfer;
     };

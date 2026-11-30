@@ -318,6 +318,10 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         }
     }
 
+    // der Tastenstoss (GZ10 a): ein Gauss um den Vorlauf, senkrecht am ersten Punkt
+    const bool stoss = a.stossImpuls != 0.0 && a.stossBreite > 0.0;
+    const double stossSpitze = stoss ? a.stossImpuls / (a.stossBreite * std::sqrt(2.0 * kPi)) : 0.0;
+
     std::vector<double> v(P), w(P), uf(D), kraft(D, 0.0);  // w = 2 v⁺ − u: die Kraft je Impedanz
     for (std::size_t t = 0; t < takte; ++t)
     {
@@ -363,6 +367,13 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
             m.z = m.z * m.t.pol + m.t.b1 * m.ef;
             uf[m.d] += m.e * m.z.real();
         }
+        double fStoss = 0.0;
+        if (stoss)
+        {
+            const double x = (static_cast<double>(t) / kSchleifenRate - a.vorlauf) / a.stossBreite;
+            fStoss = stossSpitze * std::exp(-0.5 * x * x);
+            for (std::size_t d = 0; d < D; ++d) uf[d] += M(d, 0) * fStoss;  // sein Durchgriff
+        }
         // F = Z A (2 v⁺ − u_frei)
         std::fill(w.begin(), w.end(), 0.0);
         for (std::size_t q = 0; q < P; ++q)
@@ -373,6 +384,7 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         }
         std::fill(kraft.begin(), kraft.end(), 0.0);
         for (std::size_t p = 0; p < P; ++p) kraft[richtung[p]] += z0[p] * w[p];
+        if (stoss) kraft[0] += fStoss;  // der Boden traegt Saite und Stoss
         std::fill(ef.begin(), ef.end(), 0.0);
         for (std::size_t d = 0; d < D; ++d)
         {

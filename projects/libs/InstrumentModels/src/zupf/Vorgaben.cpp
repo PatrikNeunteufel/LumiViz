@@ -56,6 +56,9 @@ ZupfSpiel baueVorgabeCembalo()
     s.breite = 0.003;
     s.tempo = 0.0;
     s.daempfenS = 0.06;
+    s.stossImpuls = 0.0038;        // GZ10 a, KQ30 a, KQ75 a: 3,8 mN s bei ff
+    s.stossBreite = 0.0004;
+    s.stossJeStufe = 10.0 / 9.0;   // ff, mf, pp = Stufe 0, −9, −18: je 10 dB
     return s;
 }
 

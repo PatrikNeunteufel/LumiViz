@@ -22,14 +22,17 @@
  *   (Cembalo), die uebrigen Saiten des Satzes leer (Gitarre, Laute, Oud) oder die Oktaven, Quinten und Quarten der
  *   gespielten Saite, die Pedale der uebrigen in der Mitte (Harfe, 20 Saiten). Sie klingen nach dem Ende der Note frei
  *   weiter (NF1 a).
+ * - **Tastenstoss** (34k-7d-6; GZ10 a, KQ30 a, KQ75 a; nur das Cembalo): ein Kraftstoss senkrecht auf den Boden am Stegpunkt
+ *   der Taste, Gauss 0,4 ms um das Loslassen, 3,8 mN s bei ff an jeder Taste, 10 dB weniger je Stufe ff, mf, pp (10/9 dB je
+ *   dB). Ohne Koerper im Auftrag faellt er weg: es gibt keinen Boden, den er trifft.
  * - **Umlauf-Filter** (ZK1 a): die Tafel `loopFilterTable`, gestimmt (`zupf/UmlaufTafel`).
  * - **Bezug** des Ausgangs.
  *
  * Die Note in der Schleife (`schleifeFuer`): die Saite(n) der Taste bzw. des Chors (Saite und Bund aus `KettenNote`, ZK2 a;
  * ohne Angabe die hoechste Saite, deren leere Taste nicht ueber der Note liegt — wie der Pruefstand), das Umlauf-Filter
  * aus der Tafel (je Taste das Glied am Grundton gestimmt; je Saite `filterAn` an der Lage, ein im Einklang verstimmter Chor
- * um −12 lb(Faktor) Buende verschoben), der Zupf nach der Stufe, der Daempfer ab dem Ende der Note. Mitschwingen,
- * Tastenstoss, Lautenzug und *Pedals* kommen mit 34k-7d-5 und -6.
+ * um −12 lb(Faktor) Buende verschoben), der Zupf und der Tastenstoss nach der Stufe, der Daempfer ab dem Ende der Note.
+ * Lautenzug und *Pedals* kommen mit 34k-7d-6.
  *
  * Reines C++ ohne Qt.
  */
@@ -84,6 +87,10 @@ struct ZupfSpiel
     double daempfenS = 0.08;       ///< Notenende: in so vielen s um 60 dB (ZN1 a)
     // --- Mitschwingen ---
     Mitschwingen mitschwingen = Mitschwingen::Keine;
+    // --- Tastenstoss (GZ10 a) ---
+    double stossImpuls = 0.0;            ///< N s bei Stufe 0 (0 = keiner)
+    double stossBreite = 0.0004;         ///< s, Standardabweichung des Gauss
+    double stossJeStufe = 10.0 / 9.0;    ///< dB je dB Stufe
     // --- Umlauf-Filter (gestimmt) ---
     std::vector<UmlaufEintrag> umlauf;
     double ausgangBezug = 1.0;
@@ -105,6 +112,7 @@ struct ZupfNote
 {
     std::vector<SchleifenSaite> saiten;
     Zupfangabe zupf;
+    double stossImpuls = 0.0;  ///< der Tastenstoss bei dieser Stufe, N s
     int stegTaste = -1;   ///< der Stegpunkt der Saite(n) im Koerper
     std::string fehler;   ///< leer = gut; sonst warum die Note still bleibt
 };

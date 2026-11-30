@@ -248,6 +248,7 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
         d = F * xp * (erste.laenge - xp) / (erste.werte.zug * erste.laenge);
     }
     n.zupf = {xp, d, s.winkelGrad, s.breite, s.tempo * faktor, static_cast<double>(stufe), s.neigungJeStufe};
+    n.stossImpuls = s.stossImpuls * std::pow(10.0, s.stossJeStufe * stufe / 20.0);  // GZ10 a
     // ZN1 a: der Daempfer am Sattel ab dem Ende der Note, in `daempfenS` um 60 dB
     const long long ab = std::llround(kVorlauf * rate) + std::max(0LL, halten);
     for (SchleifenSaite& sa : n.saiten)

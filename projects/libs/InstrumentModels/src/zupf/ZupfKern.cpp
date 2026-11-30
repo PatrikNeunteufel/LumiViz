@@ -33,7 +33,7 @@ constexpr std::string_view kMitschwingen = "sympatheticStrings";
 constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Key knock", "Tunable", "Output"};
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -229,6 +229,9 @@ const std::vector<Feld<ZupfSpiel>>& felder()
                             }};
         for (const std::string_view w : kMitschwingenWahlen) mit.angabe.wahlen.emplace_back(w);
         v.push_back(std::move(mit));
+        v.push_back(zahl<ZupfSpiel>("knockImpulse", "Impulse on the soundboard (level 0; 0 = none)", "Key knock", "N s", 0.0, 1.0, &ZupfSpiel::stossImpuls));
+        v.push_back(zahl<ZupfSpiel>("knockWidth", "Width (standard deviation)", "Key knock", "s", 1e-4, 0.01, &ZupfSpiel::stossBreite));
+        v.push_back(zahl<ZupfSpiel>("knockPerStep", "Impulse per level", "Key knock", "dB/dB", 0.0, 4.0, &ZupfSpiel::stossJeStufe));
         Feld<ZupfSpiel> umlauf{umlaufTafelAngabe(),
                                [](const ZupfSpiel& s) { return Wert{umlaufTafelListe(s.umlauf)}; },
                                [](ZupfSpiel& s, const Wert& w) {
@@ -279,6 +282,13 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Quelle, "7.5 mm (Woodhouse 2012) for guitar, lute, oud, harp; harpsichord 3 mm (plectrum, assumption)");
     else if (n == "releaseSpeed")
         setze(Belegkraft::Quelle, "harp 2 m/s at release (Chadefaux et al. 2012), as a distributed impulse over the triangle; the others 0");
+    else if (n == "knockImpulse")
+        setze(Belegkraft::Gemessen, "harpsichord 3.8 mN s at ff at the bridge point of the key, vertical (GZ10 a, KQ30 a, KQ75 a: fitted to "
+                                    "VCSL recordings, 30–300 Hz in the first 0.2 s, range 1.3–5.4 mN s); place and shape assumed; others 0");
+    else if (n == "knockWidth")
+        setze(Belegkraft::Offen, "0.4 ms, a Gaussian around the release (assumption, GZ10 a)");
+    else if (n == "knockPerStep")
+        setze(Belegkraft::Quelle, "10 dB less per step ff, mf, pp = level 0, −9, −18 (Penttinen 2006, body modes below 300 Hz; GZ10 a)");
     else if (n == "dampingTime")
         setze(Belegkraft::Offen, "a damper at the nut brings the string down by 60 dB in this time (ZN1 a): harpsichord 60 ms, harp "
                                  "150 ms, the others 80 ms (the values of the former IC model, open)");
@@ -462,6 +472,8 @@ void ZupfKern::rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& k
     else
     {
         a.punkte.push_back(punkt);
+        a.stossImpuls = note.stossImpuls;
+        a.stossBreite = m_spiel.stossBreite;
         for (FreieSaite& f : freieSaiten(m_spiel, n.note, n.saite))
         {
             const Steg::Punkt* q = steg->punktZu(f.stegTaste);
