@@ -62,6 +62,9 @@ struct KernAuskunft
     /// `Steg` im Auftrag und gibt mit `rechneAmSteg` die Kraft je Stegpunkt aus; die App faltet jede mit der Antwort des
     /// Koerpers an ihrem Stegpunkt und legt sie zusammen (die gezupfte Saite ab Rechenfassung 2)
     bool stegImAuftrag = false;
+    /// Seit 0.11.0 (34k-7e, RU1 a): der Kern rechnet nur bei dieser Rate (Hz); die App rechnet die Schicht samt Faltung bei ihr und
+    /// setzt den Ton um (`Umsetzer.hpp`). 0 = jede Rate
+    double festeRate = 0.0;
 
     [[nodiscard]] bool operator==(const KernAuskunft&) const = default;
 };
@@ -92,6 +95,15 @@ struct Stegkraft
     std::vector<float> kraft;
 };
 
+/// Eine laufende Rechnung am Steg (NK1 a, seit 0.11.0): jeder Aufruf gibt die naechsten Frames.
+class Stegrechnung
+{
+public:
+    virtual ~Stegrechnung() = default;
+    /// Die naechsten `frames` Werte je Stegpunkt, in derselben Reihenfolge wie `Tonkern::rechneAmSteg`.
+    virtual void weiter(Frames frames, std::vector<Stegkraft>& kraefte) = 0;
+};
+
 /// Ein Kern, vorbereitet fuer ein Instrument.
 class Tonkern
 {
@@ -109,6 +121,10 @@ public:
     /// mitschwingenden, je eine `Stegkraft`. Die Vorgabe ruft `rechne` und gibt den fertigen Ton als eine Kraft ohne
     /// Stegpunkt (Taste −1) zurueck; ein Kern mit `stegImAuftrag` ueberschreibt sie.
     virtual void rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere* innere = nullptr) const;
+
+    /// Seit 0.11.0 (34k-7e, NK1 a): dieselbe Rechnung in Stuecken, zusammen Bit fuer Bit wie `rechneAmSteg` (`auftrag.frames` zaehlt
+    /// nicht). Die Vorgabe ist `nullptr`: der Kern rechnet nur am Stueck.
+    [[nodiscard]] virtual std::unique_ptr<Stegrechnung> beginneAmSteg(const Tonauftrag& auftrag) const;
 };
 
 /// Die Art eines Kerns.

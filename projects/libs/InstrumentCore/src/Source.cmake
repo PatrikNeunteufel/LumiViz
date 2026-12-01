@@ -27,6 +27,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Steg.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Tonauftrag.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Tonkern.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Umsetzer.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Anschlag.hpp"
@@ -41,6 +42,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Steg.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Tonauftrag.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Tonkern.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Umsetzer.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

@@ -13,6 +13,7 @@
 
 #include "InstrumentBody/Koerper.hpp"
 #include "InstrumentCore/Fft.hpp"
+#include "InstrumentCore/Steg.hpp"
 #include "loop/Rechenkern.hpp"
 
 #include <QString>
@@ -63,12 +64,16 @@ struct BodenImKlang
     QString abdruck;                            ///< SHA-256 der Datei (hex), Teil des Schluessels im Tonspeicher
     int links = 0;   ///< der Hoerort fuer links: `left`, sonst der erste (SB1 a)
     int rechts = 0;  ///< der Hoerort fuer rechts: `right`, sonst der zweite, bei einem der erste
+    std::shared_ptr<const kern::Steg> steg;  ///< der Koerper am Steg fuer Kerne mit `stegImAuftrag` (34k-7e), einmal je Datei
 };
 
 /// Der Koerper zu einem Verweis `lib:<name>` (`asset/loop/instrument_bodies/<name>.lvinstbody`),
 /// gemerkt fuer das ganze Programm; nullptr = nicht gefunden oder nicht lesbar (oder ohne Hoerort).
 /// Von jedem Thread aus benutzbar.
 [[nodiscard]] std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis);
+
+/// Die Datei zu einem Verweis wie bei `bodenVon`; leer = der Verweis ist keiner (die Datei muss es nicht geben).
+[[nodiscard]] QString bodenDatei(const QString& verweis);
 
 /// Die Antwort einer Taste als Stereo-Klang (links und rechts je Abtastwert in Pa/N, mit Vorlauf), aus dem
 /// Tonspeicher unter Abdruck, Taste und Rate — oder neu gebildet und dort abgelegt (AW1 a).

@@ -241,52 +241,9 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
     return g;
 }
 
-Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
+/// Alles, was von Takt zu Takt bleibt, und was beim Bauen einmal gerechnet wird.
+struct Schleife::Zustand
 {
-    if (a.saiten.empty() || a.steg == nullptr || a.punkte.empty())
-        throw std::invalid_argument("plucked string loop: strings, bridge and bridge points are required");
-    for (const Steg::Punkt* p : a.punkte)
-        if (p == nullptr || p->form.size() != a.steg->moden.size())
-            throw std::invalid_argument("plucked string loop: a bridge point does not carry a value for every mode");
-    const std::size_t S = a.saiten.size(), P = 2 * S, K = a.punkte.size(), D = 2 * K, N = a.steg->moden.size();
-    for (const SchleifenSaite& s : a.saiten)
-    {
-        if (s.filter.verzugGanz < 1) throw std::invalid_argument("plucked string loop: the loop filter needs an integer delay of at least 1");
-        if (s.sattelWiderstand > 0.0 &&
-            sattelfilterFuer(s.werte, s.sattelWiderstand, s.sattelAbstand).vorziehen >= static_cast<std::size_t>(s.filter.verzugGanz))
-            throw std::invalid_argument("plucked string loop: the buff stop is too far from the nut for this string");
-        if (s.punkt >= K) throw std::invalid_argument("plucked string loop: a string without a bridge point");
-    }
-    // SU1 a: die Schleife im eigenen Takt, die Kraft je kUeberabtastung Takte ein Wert (ueber 24 kHz traegt sie nichts)
-    const std::size_t takte = a.frames * kUeberabtastung;
-    const long long ue = static_cast<long long>(kUeberabtastung);
-
-    Schleifenkraft aus;
-    aus.punkte.resize(K);
-    for (std::size_t k = 0; k < K; ++k)
-    {
-        aus.punkte[k].senkrecht.assign(a.frames, 0.0);
-        aus.punkte[k].parallel.assign(a.frames, 0.0);
-        aus.punkte[k].daempfer = daempferAn(a.steg->dichte, a.punkte[k]->streuung);
-    }
-
-    // die Moden der Datei, je Feld hintereinander; die Formwerte je Richtung d (2 · Punkt: senkrecht, + 1: parallel)
-    std::vector<double> polR(N), polI(N), b0R(N), b0I(N), b1R(N), b1I(N), zR(N, 0.0), zI(N, 0.0), ef(N, 0.0), e(N * D);
-    for (std::size_t n = 0; n < N; ++n)
-    {
-        const Steg::Mode& m = a.steg->moden[n];
-        const TaktMode t = taktMode(m.hz, m.verlust);
-        polR[n] = t.pol.real(), polI[n] = t.pol.imag();
-        b0R[n] = t.b0.real(), b0I[n] = t.b0.imag();
-        b1R[n] = t.b1.real(), b1I[n] = t.b1.imag();
-        const double w = m.winkelGrad * kPi / 180.0;
-        for (std::size_t k = 0; k < K; ++k)
-        {
-            e[2 * k * N + n] = a.punkte[k]->form[n] * std::cos(w);
-            e[(2 * k + 1) * N + n] = a.punkte[k]->form[n] * std::sin(w);
-        }
-    }
-    // der Daempfer, an jedem Punkt fuer sich und nur senkrecht
     struct DaempferMode
     {
         std::size_t d = 0;
@@ -295,14 +252,89 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         cplx z = 0.0;
         double ef = 0.0;
     };
+    /// Ein Zupf im Takt der Schleife.
+    struct Quelle
+    {
+        std::vector<double> g;
+        long long beginn = 0;  ///< Takt
+        double cz = 1.0, sz = 0.0;
+
+        [[nodiscard]] double bei(long long takt) const
+        {
+            const long long i = takt - beginn;
+            return i >= 0 && i < static_cast<long long>(g.size()) ? g[static_cast<std::size_t>(i)] : 0.0;
+        }
+    };
+
+    std::size_t S = 0, P = 0, K = 0, D = 0, N = 0;
+    std::vector<SchleifenSaite> saiten;
+    std::vector<Daempfer> daempfer;
+    std::vector<double> polR, polI, b0R, b0I, b1R, b1I, zR, zI, ef, e;
     std::vector<DaempferMode> breite;
+    Matrix M{1, 1};
+    std::vector<double> z0, A;
+    std::vector<std::size_t> richtung;
+    std::vector<std::vector<Quelle>> quellen;  ///< je Saite
+    std::vector<umlauf::Umlauflauf> lauf;
+    std::vector<Sattelfilter> sattel;
+    std::vector<std::vector<double>> ring;
+    std::vector<std::size_t> stelle;
+    bool stoss = false;
+    double stossSpitze = 0.0, stossBreite = 0.0, vorlauf = 0.0;
+    std::vector<double> v, w, uf, kraft;  ///< w = 2 v⁺ − u: die Kraft je Impedanz
+    long long takt = 0;
+
+    explicit Zustand(const Schleifenauftrag& a);
+    Schleifenkraft weiter(std::size_t frames);
+};
+
+Schleife::Zustand::Zustand(const Schleifenauftrag& a)
+{
+    if (a.saiten.empty() || a.steg == nullptr || a.punkte.empty())
+        throw std::invalid_argument("plucked string loop: strings, bridge and bridge points are required");
+    for (const Steg::Punkt* p : a.punkte)
+        if (p == nullptr || p->form.size() != a.steg->moden.size())
+            throw std::invalid_argument("plucked string loop: a bridge point does not carry a value for every mode");
+    S = a.saiten.size(), P = 2 * S, K = a.punkte.size(), D = 2 * K, N = a.steg->moden.size();
+    for (const SchleifenSaite& s : a.saiten)
+    {
+        if (s.filter.verzugGanz < 1) throw std::invalid_argument("plucked string loop: the loop filter needs an integer delay of at least 1");
+        if (s.sattelWiderstand > 0.0 &&
+            sattelfilterFuer(s.werte, s.sattelWiderstand, s.sattelAbstand).vorziehen >= static_cast<std::size_t>(s.filter.verzugGanz))
+            throw std::invalid_argument("plucked string loop: the buff stop is too far from the nut for this string");
+        if (s.punkt >= K) throw std::invalid_argument("plucked string loop: a string without a bridge point");
+    }
+    for (const Zupfung& z : a.zupfe)
+        if (z.saite >= S || z.beginn < 0) throw std::invalid_argument("plucked string loop: a pluck without a string or before the start");
+    saiten = a.saiten;
+    vorlauf = a.vorlauf;
+    for (std::size_t k = 0; k < K; ++k) daempfer.push_back(daempferAn(a.steg->dichte, a.punkte[k]->streuung));
+
+    // die Moden der Datei, je Feld hintereinander; die Formwerte je Richtung d (2 · Punkt: senkrecht, + 1: parallel)
+    for (std::vector<double>* feld : {&polR, &polI, &b0R, &b0I, &b1R, &b1I, &zR, &zI, &ef}) feld->assign(N, 0.0);
+    e.assign(N * D, 0.0);
+    for (std::size_t n = 0; n < N; ++n)
+    {
+        const Steg::Mode& m = a.steg->moden[n];
+        const TaktMode t = taktMode(m.hz, m.verlust);
+        polR[n] = t.pol.real(), polI[n] = t.pol.imag();
+        b0R[n] = t.b0.real(), b0I[n] = t.b0.imag();
+        b1R[n] = t.b1.real(), b1I[n] = t.b1.imag();
+        const double winkel = m.winkelGrad * kPi / 180.0;
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            e[2 * k * N + n] = a.punkte[k]->form[n] * std::cos(winkel);
+            e[(2 * k + 1) * N + n] = a.punkte[k]->form[n] * std::sin(winkel);
+        }
+    }
+    // der Daempfer, an jedem Punkt fuer sich und nur senkrecht
     for (std::size_t k = 0; k < K; ++k)
         for (std::size_t j = 0; j < kDaempferMitten.size(); ++j)
-            if (aus.punkte[k].daempfer.gewichte[j] > 0.0)
-                breite.push_back({2 * k, taktMode(kDaempferMitten[j], kDaempferVerlust), std::sqrt(aus.punkte[k].daempfer.gewichte[j])});
+            if (daempfer[k].gewichte[j] > 0.0)
+                breite.push_back({2 * k, taktMode(kDaempferMitten[j], kDaempferVerlust), std::sqrt(daempfer[k].gewichte[j])});
 
     // der Durchgriff ueber alle Punkte (DSP1 a): M = Σ Re B0 e eᵀ je Paar von Richtungen, A = (I + M Z)⁻¹ mit Z je Saite √(T m)
-    Matrix M(D, D);
+    M = Matrix(D, D);
     for (std::size_t c = 0; c < D; ++c)
         for (std::size_t d = 0; d < D; ++d)
         {
@@ -311,8 +343,8 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
             M(c, d) = s;
         }
     for (const DaempferMode& m : breite) M(m.d, m.d) += m.t.b0.real() * m.e * m.e;
-    std::vector<double> z0(P);
-    std::vector<std::size_t> richtung(P);
+    z0.assign(P, 0.0);
+    richtung.assign(P, 0);
     for (std::size_t i = 0; i < S; ++i)
     {
         z0[2 * i] = z0[2 * i + 1] = impedanzImTakt(a.saiten[i].werte);
@@ -322,7 +354,7 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
     Matrix IMZ(P, P);
     for (std::size_t p = 0; p < P; ++p)
         for (std::size_t q = 0; q < P; ++q) IMZ(p, q) = (p == q ? 1.0 : 0.0) + M(richtung[p], richtung[q]) * z0[q];
-    std::vector<double> A(P * P);  // (I + M Z)⁻¹, spaltenweise
+    A.assign(P * P, 0.0);  // (I + M Z)⁻¹, spaltenweise
     for (std::size_t q = 0; q < P; ++q)
     {
         std::vector<double> eins(P, 0.0);
@@ -331,47 +363,80 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         std::copy(x.begin(), x.end(), A.begin() + static_cast<std::ptrdiff_t>(q * P));
     }
 
-    // die Quelle je gezupfter Saite, der Umlauf je Saite und Polarisation
-    const double wz = a.zupf.winkelGrad * kPi / 180.0;
-    const double cz = std::cos(wz), sz = std::sin(wz);
-    std::vector<std::vector<double>> g(S);
-    std::vector<umlauf::Umlauflauf> lauf;
-    std::vector<Sattelfilter> sattel;
-    std::vector<std::vector<double>> ring(P);
-    std::vector<std::size_t> stelle(P, 0);
+    // die Quelle je Zupf, der Umlauf je Saite und Polarisation. Die Quelle ist ab der halben FFT null (VL3 a): so viele Werte
+    // genuegen fuer jede Laenge
+    ring.resize(P);
+    stelle.assign(P, 0);
+    quellen.resize(S);
+    const auto quelleFuer = [&](std::size_t i, const Zupfangabe& z, long long beginn) {
+        const SchleifenSaite& sa = saiten[i];
+        const double wz = z.winkelGrad * kPi / 180.0;
+        quellen[i].push_back({quelleImTakt(sa.werte, sa.laenge, z, kQuelleLaenge / 2, a.vorlauf, sa.sattelWiderstand, sa.sattelAbstand),
+                              beginn * static_cast<long long>(kUeberabtastung), std::cos(wz), std::sin(wz)});
+    };
     for (std::size_t i = 0; i < S; ++i)
     {
-        const SchleifenSaite& sa = a.saiten[i];
-        if (sa.gezupft) g[i] = quelleImTakt(sa.werte, sa.laenge, a.zupf, takte, a.vorlauf, sa.sattelWiderstand, sa.sattelAbstand);
+        const SchleifenSaite& sa = saiten[i];
+        if (a.zupfe.empty() && sa.gezupft) quelleFuer(i, a.zupf, 0);
+        for (const Zupfung& z : a.zupfe)
+            if (z.saite == i) quelleFuer(i, z.zupf, z.beginn);
         for (int pol = 0; pol < 2; ++pol)
         {
-            lauf.emplace_back(a.saiten[i].filter);
+            lauf.emplace_back(sa.filter);
             sattel.push_back(sattelfilterFuer(sa.werte, sa.sattelWiderstand, sa.sattelAbstand));
             ring[2 * i + static_cast<std::size_t>(pol)].assign(static_cast<std::size_t>(sa.filter.verzugGanz) - sattel.back().vorziehen, 0.0);
         }
     }
 
     // der Tastenstoss (GZ10 a): ein Gauss um den Vorlauf, senkrecht am ersten Punkt
-    const bool stoss = a.stossImpuls != 0.0 && a.stossBreite > 0.0;
-    const double stossSpitze = stoss ? a.stossImpuls / (a.stossBreite * std::sqrt(2.0 * kPi)) : 0.0;
+    stoss = a.stossImpuls != 0.0 && a.stossBreite > 0.0;
+    stossBreite = a.stossBreite;
+    stossSpitze = stoss ? a.stossImpuls / (a.stossBreite * std::sqrt(2.0 * kPi)) : 0.0;
 
-    std::vector<double> v(P), w(P), uf(D), kraft(D, 0.0);  // w = 2 v⁺ − u: die Kraft je Impedanz
-    for (std::size_t t = 0; t < takte; ++t)
+    v.assign(P, 0.0);
+    w.assign(P, 0.0);
+    uf.assign(D, 0.0);
+    kraft.assign(D, 0.0);
+}
+
+Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
+{
+    // SU1 a: die Schleife im eigenen Takt, die Kraft je kUeberabtastung Takte ein Wert (ueber 24 kHz traegt sie nichts)
+    const std::size_t takte = frames * kUeberabtastung;
+    const long long ue = static_cast<long long>(kUeberabtastung);
+    Schleifenkraft aus;
+    aus.punkte.resize(K);
+    for (std::size_t k = 0; k < K; ++k)
     {
+        aus.punkte[k].senkrecht.assign(frames, 0.0);
+        aus.punkte[k].parallel.assign(frames, 0.0);
+        aus.punkte[k].daempfer = daempfer[k];
+    }
+    for (std::size_t hier = 0; hier < takte; ++hier, ++takt)
+    {
+        const long long t = takt;
         for (std::size_t p = 0; p < P; ++p)
         {
-            const SchleifenSaite& sa = a.saiten[p / 2];
+            const SchleifenSaite& sa = saiten[p / 2];
             double rueck = lauf[p].schritt(ring[p][stelle[p]]);
             if (sa.sattelWiderstand > 0.0) rueck = sattel[p].schritt(rueck);
-            if (sa.daempferAb >= 0 && static_cast<long long>(t) >= sa.daempferAb * ue)
+            if (sa.daempferAb >= 0 && t >= sa.daempferAb * ue)
             {
                 const double anteil = sa.daempferRampe > 0
-                                          ? std::min(1.0, static_cast<double>(static_cast<long long>(t) - sa.daempferAb * ue) / static_cast<double>(sa.daempferRampe * ue))
+                                          ? std::min(1.0, static_cast<double>(t - sa.daempferAb * ue) / static_cast<double>(sa.daempferRampe * ue))
                                           : 1.0;
                 const double zg = z0[p] * sa.daempferLeitwert * anteil;
                 rueck *= (1.0 - zg) / (1.0 + zg);
             }
-            v[p] = sa.gezupft ? g[p / 2][t] * (p % 2 == 0 ? cz : sz) - rueck : -rueck;
+            const std::vector<Quelle>& q = quellen[p / 2];
+            if (q.empty())
+                v[p] = -rueck;
+            else
+            {
+                double summe = q.front().bei(t) * (p % 2 == 0 ? q.front().cz : q.front().sz);
+                for (std::size_t i = 1; i < q.size(); ++i) summe += q[i].bei(t) * (p % 2 == 0 ? q[i].cz : q[i].sz);
+                v[p] = summe - rueck;
+            }
         }
         // die Moden einen Takt weiter (`ef` ist ihre Kraft aus dem letzten Takt), die Bewegung je Richtung — in vier festen
         // Bahnen summiert: das Ergebnis haengt nicht davon ab, wie der Compiler vektorisiert
@@ -404,7 +469,7 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
         double fStoss = 0.0;
         if (stoss)
         {
-            const double x = (static_cast<double>(t) / kSchleifenRate - a.vorlauf) / a.stossBreite;
+            const double x = (static_cast<double>(t) / kSchleifenRate - vorlauf) / stossBreite;
             fStoss = stossSpitze * std::exp(-0.5 * x * x);
             for (std::size_t d = 0; d < D; ++d) uf[d] += M(d, 0) * fStoss;  // sein Durchgriff
         }
@@ -441,14 +506,29 @@ Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
             ring[p][stelle[p]] = v[p] - w[p];  // u − v⁺
             if (++stelle[p] == ring[p].size()) stelle[p] = 0;
         }
-        if (t % kUeberabtastung == 0)
+        if (hier % kUeberabtastung == 0)
             for (std::size_t k = 0; k < K; ++k)
             {
-                aus.punkte[k].senkrecht[t / kUeberabtastung] = kraft[2 * k];
-                aus.punkte[k].parallel[t / kUeberabtastung] = kraft[2 * k + 1];
+                aus.punkte[k].senkrecht[hier / kUeberabtastung] = kraft[2 * k];
+                aus.punkte[k].parallel[hier / kUeberabtastung] = kraft[2 * k + 1];
             }
     }
     return aus;
+}
+
+Schleife::Schleife(const Schleifenauftrag& auftrag) : m_z(std::make_unique<Zustand>(auftrag)) {}
+Schleife::~Schleife() = default;
+Schleife::Schleife(Schleife&&) noexcept = default;
+Schleife& Schleife::operator=(Schleife&&) noexcept = default;
+
+Schleifenkraft Schleife::weiter(std::size_t frames)
+{
+    return m_z->weiter(frames);
+}
+
+Schleifenkraft rechneSchleife(const Schleifenauftrag& a)
+{
+    return Schleife(a).weiter(a.frames);
 }
 
 }  // namespace lumi::kern::zupf

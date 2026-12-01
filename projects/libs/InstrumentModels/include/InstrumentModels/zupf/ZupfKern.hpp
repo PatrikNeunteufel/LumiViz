@@ -84,6 +84,8 @@ public:
     void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
     /// Die Kraft je Stegpunkt: der der Note zuerst, dann die der mitschwingenden Saiten (ohne Note eine, Taste −1, still).
     void rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere* innere = nullptr) const override;
+    /// Dasselbe in Stuecken, zusammen Bit fuer Bit gleich (NK1 a).
+    [[nodiscard]] std::unique_ptr<Stegrechnung> beginneAmSteg(const Tonauftrag& auftrag) const override;
 
     [[nodiscard]] const ZupfSpiel& spiel() const { return m_spiel; }
 

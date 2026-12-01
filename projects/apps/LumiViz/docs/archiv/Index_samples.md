@@ -10,7 +10,7 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\samples`
 
-*Stand 2026-11-27.*
+*Stand 2026-12-01.*
 
 **Gesamt:** 0 Dateien, 0 B.
 <!-- SYSTEM:ENDE -->
@@ -18,7 +18,7 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\samples`
 
-*Stand 2026-11-27.*
+*Stand 2026-12-01.*
 
 **Gesamt:** 47083 Dateien, 30.8 GB.
 

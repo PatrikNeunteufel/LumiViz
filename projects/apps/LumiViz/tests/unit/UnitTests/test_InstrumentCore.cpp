@@ -33,6 +33,7 @@
 #include "InstrumentCore/Pruefsumme.hpp"
 #include "InstrumentCore/Tonauftrag.hpp"
 #include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/Umsetzer.hpp"
 
 
 #include <algorithm>
@@ -917,6 +918,59 @@ TEST_CASE("InstrumentCore 34k-7b Kraft je Stegpunkt")
     CHECK(kraefte[1].taste == 45);
     CHECK(kraefte[1].kraft.size() == 960);
     CHECK(kraefte[1].kraft.front() == 0.4f);
+}
+
+TEST_CASE("InstrumentCore 34k-7e Umsetzer der Rate (RU1 a)")
+{
+    using lumi::kern::setzeUm;
+    using lumi::kern::umgesetzteFrames;
+    CHECK(umgesetzteFrames(48000, 48000, 44100) == 44100u);
+    CHECK(umgesetzteFrames(1, 48000, 44100) == 1u);
+    CHECK(umgesetzteFrames(0, 48000, 44100) == 0u);
+    CHECK(setzeUm(std::vector<float>{}, 2, 48000, 44100).empty());
+    const std::vector<float> gleich{0.5f, -0.25f, 0.125f, 1.0f};
+    CHECK(setzeUm(gleich, 2, 48000, 48000) == gleich);
+    CHECK_THROWS_AS(setzeUm(gleich, 0, 48000, 44100), std::invalid_argument);
+    CHECK_THROWS_AS(setzeUm(gleich, 3, 48000, 44100), std::invalid_argument);
+    CHECK_THROWS_AS(setzeUm(gleich, 2, 0, 44100), std::invalid_argument);
+
+    // ein Sinus kommt mit Betrag und Phase an derselben Zeit an; zwei Kanaele getrennt. Verglichen im eingeschwungenen Teil
+    constexpr double kPi2 = 2.0 * 3.14159265358979323846;
+    const auto sinus = [&](double hz, int rate, std::size_t n) {
+        std::vector<float> x(2 * n);
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            x[2 * i] = static_cast<float>(0.5 * std::sin(kPi2 * hz * static_cast<double>(i) / rate));
+            x[2 * i + 1] = static_cast<float>(0.25 * std::cos(kPi2 * hz * static_cast<double>(i) / rate));
+        }
+        return x;
+    };
+    const auto fehlerDb = [&](double hz, int von, int nach) {
+        const std::vector<float> y = setzeUm(sinus(hz, von, static_cast<std::size_t>(von)), 2, von, nach);
+        const std::vector<float> soll = sinus(hz, nach, static_cast<std::size_t>(nach));
+        REQUIRE(y.size() == soll.size());
+        double f = 0.0;
+        for (std::size_t i = static_cast<std::size_t>(nach) / 4; i < y.size() - static_cast<std::size_t>(nach) / 4; ++i)
+            f = std::max(f, std::abs(static_cast<double>(y[i]) - static_cast<double>(soll[i])));
+        return 20.0 * std::log10(f / 0.5 + 1e-30);
+    };
+    double schlimmst = -1e300;
+    for (const double hz : {20.0, 997.0, 10000.0, 19900.0})
+        for (const auto& [von, nach] : {std::pair{48000, 44100}, std::pair{48000, 96000}, std::pair{48000, 192000}, std::pair{48000, 88200}})
+        {
+            CAPTURE(hz);
+            CAPTURE(nach);
+            const double db = fehlerDb(hz, von, nach);
+            CHECK(db <= -120.0);
+            schlimmst = std::max(schlimmst, db);
+        }
+    for (const double hz : {100.0, 9000.0}) CHECK(fehlerDb(hz, 48000, 22050) <= -120.0);
+    // ueber der Sperre kommt nichts an: 23 kHz spiegelte sich bei 44,1 kHz auf 21,1 kHz
+    double rest = 0.0;
+    const std::vector<float> oben = setzeUm(sinus(23000.0, 48000, 48000), 2, 48000, 44100);
+    for (std::size_t i = oben.size() / 4; i < 3 * oben.size() / 4; ++i) rest = std::max(rest, std::abs(static_cast<double>(oben[i])));
+    CHECK(20.0 * std::log10(rest / 0.5) <= -120.0);
+    MESSAGE("groesster Fehler im Durchlass " << schlimmst << " dB, Rest von 23 kHz " << 20.0 * std::log10(rest / 0.5) << " dB");
 }
 
 TEST_CASE("InstrumentCore 34k-7d gestimmte Liste (ZK1 a)")

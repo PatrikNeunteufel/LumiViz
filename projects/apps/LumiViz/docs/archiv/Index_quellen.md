@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2026-11-27.*
+*Stand 2026-12-01.*
 
-**Gesamt:** 258 Dateien, 749.5 MB.
+**Gesamt:** 278 Dateien, 776.6 MB.
 
 ### .
 
@@ -31,12 +31,21 @@
 ### gezupfte-saite
 
 - `Abdallah_etal_2026_OudSoundboardBracing_Meccanica61.pdf` (4.0 MB)
+- `Aurubis_PNA223_CuZn15.pdf` (139.1 KB)
+- `Aurubis_PNA226_CuZn30.pdf` (138.2 KB)
 - `Bader_Plath_Kontopidis_2025_Dulcken1755HarpsichordDampingBentside_arXiv2511.09037.pdf` (9.6 MB)
 - `Bank_Karjalainen_2010_PassiveAdmittanceMatrix_DAFx10.pdf` (240.1 KB)
 - `Bank_Valimaki_2003_RobustLossFilter_SPL10.pdf` (200.8 KB)
+- `Barton_2012_SteelWireViolinModeQ_LIGO-T1200418.pdf` (647.2 KB)
 - `Bell_1988_AcousticalInvestigationConcertHarp_PhD.pdf` (82.6 MB)
 - `Bell_Firth_oJ_HarpSoundboardSoundbox_ProcIOA.pdf` (973.7 KB)
+- `Bilbao_etal_2024_RealTimeGuitarSynthesis_DAFx24.pdf` (1.5 MB)
+- `Bilbao_Torin_2014_StringBarrierFretboard_DAFx14.pdf` (197.9 KB)
+- `Birkett_Poletti_oJ_HistoricalSoftIronWire.pdf` (372.4 KB)
+- `Brif_1999_MultiLoopPendulum_arXivphysics9909015.pdf` (168.8 KB)
 - `Camac_2022_StringChartPedalHarps.pdf` (85.9 KB)
+- `Camac_2024_PedalHarpTechnicalManual.pdf` (1.2 MB)
+- `Chadefaux_2012_InteractionMusicienHarpe_These.pdf` (12.3 MB)
 - `Chadefaux_etal_2012_HarpPluckingDescription_JASA131.pdf` (1.6 MB)
 - `Chadefaux_etal_2013_ModelHarpPlucking_JASA133.pdf` (801.3 KB)
 - `Chadefaux_LeCarrou_LeConte_Castellengo_2013_HarpsichordPlectrumStringInteraction_SMAC2013.pdf` (1.7 MB)
@@ -56,14 +65,21 @@
 - `Elie_2012_CaracterisationVibratoireInstrumentsCordes_These.pdf` (19.6 MB)
 - `Elie_etal_2011_BridgeAdmittanceHighFrequency_FA2011.pdf` (2.0 MB)
 - `Elie_Gautier_David_2012_MacroParametersClassicalGuitars_JASA.pdf` (328.3 KB)
+- `EP0301967B1_HarpHollowColumn.pdf` (472.5 KB)
 - `Fabre_LeCarrou_Chomette_LeBomin_2023_CentralAfricaHarps_FA2023.pdf` (654.4 KB)
 - `Fletcher_Beebe_2010_HarpsichordClavichord_Kap8.pdf` (778.5 KB)
 - `Giordano_Winans_1999_PluckedStringsHarpsichord_JSVpreprint.ps` (451.0 KB)
+- `Heptonstall_Waller_Robertson_2015_CryoMusicWire_arXiv1506.03778.pdf` (2.9 MB)
 - `Hess_2013_FrequencyResponseGuitarModifications_SavartJ.pdf` (357.9 KB)
 - `Inanli_Altinsoy_2018_VibroacousticsOud_DAGA2018.pdf` (662.6 KB)
 - `Jansson_1983_FunctionConstructionQualityGuitar_KMA38.pdf` (3.0 MB)
+- `Jarvelainen_Valimaki_Karjalainen_2001_AudibilityInharmonicity_ARLO2.pdf` (380.6 KB)
+- `Karp_1986_InharmonicityStrungKeyboard_Acustica60.pdf` (612.5 KB)
 - `Lane_Kasparis_2012_FrequencyErrorFrettedStrings_ActaAcust98.pdf` (1.1 MB)
+- `Laurson_etal_2001_RealisticPlayingGuitar_CMJ25.pdf` (397.3 KB)
+- `Laurson_Valimaki_Penttinen_2010_IdiomaticGuitar_DAFx10.pdf` (470.7 KB)
 - `Law_2008_HarpsichordRegulation_HFP13-1.pdf` (3.3 MB)
+- `Law_oJ_HarpsichordBuildingVoicing_BHS.pdf` (135.5 KB)
 - `LeCarrou_2006_VibroacoustiqueHarpeConcert_These.pdf` (3.5 MB)
 - `LeCarrou_Gautier_Badeau_2007_HarpSympatheticModes_ICA.pdf` (286.0 KB)
 - `LeCarrou_Gautier_Badeau_2009_SympatheticModesHarp_ActaAcust95.pdf` (972.6 KB)
@@ -76,6 +92,7 @@
 - `Mores_2021_ListOfGuitarsPhysicalMeasures_ArchiveGuitars_Zenodo4604576.pdf` (196.2 KB)
 - `Mores_2021_Method_ArchiveGuitars_Zenodo4604576.pdf` (454.4 KB)
 - `Mores_2021_SymmetryAsymmetryGuitarBracings_DAGA2021.pdf` (530.0 KB)
+- `Pakarinen_2005_FlageoletTones_EUSIPCO.pdf` (315.5 KB)
 - `Penttinen_2006_DynamicsHarpsichordSynthesis_DAFx06.pdf` (272.7 KB)
 - `Perng_2012_HarpsichordPlectrumStringInteraction_Diss.pdf` (20.5 MB)
 - `Perng_Smith_Rossing_2010_PlectrumString_DAFx10.pdf` (456.4 KB)
@@ -84,17 +101,20 @@
 - `Roy_LeCarrou_Fabre_Vitrani_2015_PlectreClavecin_CFM.pdf` (302.3 KB)
 - `SantaMariaBouquet_2020_LuteRauwolf1598_CL93.pdf` (2.3 MB)
 - `Scherrer_2013_AngleOfRelease_Diss_McGill.pdf` (35.1 MB)
-- `SHA256SUMS` (7.6 KB)
+- `Scholl_oJ_StringingTheHarpsichord.pdf` (348.3 KB)
+- `SHA256SUMS` (9.8 KB)
 - `SMAC83_1985_Volume2_FirthBell_HarpSoundboardSoundbox.pdf` (15.9 MB)
 - `Thwaites_Fletcher_1981_NotesOnClavichord.pdf` (714.4 KB)
 - `Traube_2004_TimbreClassicalGuitar_Diss_McGill.pdf` (18.6 MB)
 - `Valimaki_etal_2004_HarpsichordSynthesis_EURASIP.pdf` (1.5 MB)
+- `Waltham_2024_OriginsPedalHarp_AcousticsToday.pdf` (4.4 MB)
 - `Waltham_etal_2008_HarpSoundboards_CanAcoust36.pdf` (157.9 KB)
 - `Woodhouse_2021_DoubleDecay_JASA150.pdf` (2.6 MB)
 - `Woodhouse_etal_2012_PerceptualThresholdsGuitarModels_ActaAcustica98.pdf` (1.1 MB)
 - `Woodhouse_LynchAird_2019_ChoosingStringsPlucked_ActaAcustica105.pdf` (1.3 MB)
 - `Wright_1996_Acoustics_Psychoacoustics_Guitar.pdf` (4.7 MB)
 - `Ziyagil_2021_UdSesOlusumu_MotifAkademi14.pdf` (677.0 KB)
+- `Zollner_2020_PhysicsElectricGuitar_Kap7-7-5_FingerHandCapoDamping.pdf` (129.6 KB)
 - `Zuckermann_2000_FrenchDoubleVI_StringingSchedule.pdf` (53.4 KB)
 
 ### hammer-saite
@@ -320,7 +340,7 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2026-11-27.*
+*Stand 2026-12-01.*
 
 **Gesamt:** 258 Dateien, 749.5 MB.
 

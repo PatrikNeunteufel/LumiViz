@@ -16,6 +16,11 @@ void Tonkern::rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kr
     rechne(auftrag, kraefte.front().kraft, innere);
 }
 
+std::unique_ptr<Stegrechnung> Tonkern::beginneAmSteg(const Tonauftrag&) const
+{
+    return nullptr;
+}
+
 std::vector<std::string> Fabrik::registriere(KernTyp typ)
 {
     std::vector<std::string> fehler = pruefeTafel(typ.tafel);

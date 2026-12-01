@@ -56,6 +56,7 @@ Schreibt nichts.
 import json
 import math
 import pathlib
+import os
 import sys
 
 import numpy as np
@@ -585,9 +586,9 @@ HARFE_METALL = [(92, 0.80, 1.45, 1.150), (82, 0.80, 1.55, 1.180), (77, 0.80, 1.6
                 (61, 0.90, 1.92, 1.299), (58, 0.95, 2.05, 1.330), (52, 1.00, 2.15, 1.359), (46, 1.10, 2.30, 1.397),
                 (41, 1.10, 2.45, 1.421), (39, 1.25, 2.60, 1.445), (35, 1.30, 2.75, 1.475)]
 # Verlust der Metallsaiten (eta_F, eta_B, eta_A): HM2 a (S229, `2026-12-01_S229_harfe_metallsaiten`), dieselben Werte wie der Kern
-# (Saiten.cpp `harfenSaite`). Mit --harfe-gitarrenverlust wie davor (von der Gitarre uebertragen) - so sind die abgelegten
+# (Saiten.cpp `harfenSaite`). Mit der Umgebungsvariable HARFE_GITARRENVERLUST=1 wie davor (von der Gitarre uebertragen) - so sind die abgelegten
 # Ausgaben der aelteren Proben entstanden.
-HARFE_METALL_VERLUST = (5e-5, 2.0e-2, 1.1) if "--harfe-gitarrenverlust" in sys.argv else (2.5e-5, 1.2e-2, 0.2)
+HARFE_METALL_VERLUST = (5e-5, 2.0e-2, 1.1) if os.environ.get("HARFE_GITARRENVERLUST") == "1" else (2.5e-5, 1.2e-2, 0.2)
 # Taskin 1769 (Edinburgh 96075): Taste, Laenge mm, Zupfpunkt mm ab Sattel (F3: 151 statt des gedruckten 51, Schreibfehler)
 TASKIN = [(29, 1765, 208), (36, 1681, 191), (41, 1443, 179), (48, 1178, 162), (53, 982, 151), (60, 711, 137), (65, 535, 127),
           (72, 357, 115), (77, 268, 107), (84, 186, 96), (89, 148, 91)]

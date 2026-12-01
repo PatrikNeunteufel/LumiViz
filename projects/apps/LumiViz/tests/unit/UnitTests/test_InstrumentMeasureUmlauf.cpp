@@ -227,8 +227,9 @@ TEST_CASE("InstrumentMeasure 34k-7c Tafel je Taste an Stichtasten von Harfe und 
         double f1;
         int zaehlend, abelSmith;
     };
-    // tafel_je_taste_harfe.txt / _cembalo.txt: f1, zaehlend (mit Zugabe), Abel-Smith
-    const Stich stiche[] = {{"Harfe", 27, 39.29, 57, 18},   {"Harfe", 46, 116.75, 31, 5}, {"Harfe", 60, 261.72, 25, 3},
+    // tafel_je_taste_harfe.txt / _cembalo.txt: f1, zaehlend (mit Zugabe), Abel-Smith. Harfe 27 (Metallsaite) seit HM2 a (S229) nach
+    // derselben Probe mit den neuen Verlusten: 69 und 25 statt 57 und 18 — mehr Teiltoene zaehlen, weil sie langsamer abklingen
+    const Stich stiche[] = {{"Harfe", 27, 39.29, 69, 25},   {"Harfe", 46, 116.75, 31, 5}, {"Harfe", 60, 261.72, 25, 3},
                             {"Harfe", 96, 2095.05, 8, 0},   {"Harfe", 103, 3139.67, 5, 0}, {"Cembalo", 60, 261.63, 73, 4},
                             {"Cembalo", 84, 1046.56, 18, 0}};
     for (const Stich& st : stiche)

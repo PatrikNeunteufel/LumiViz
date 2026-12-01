@@ -188,7 +188,14 @@ std::size_t chorDerNote(const Saitensatz& satz, int note, int saite)
 }
 }  // namespace
 
-std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, bool mitFilter)
+int capoAus(const ZupfSpiel& s, const KettenNote& n)
+{
+    if (!s.jeSaite() || n.saite < 0 || n.bund < 0 || static_cast<std::size_t>(n.saite) >= s.satz.choere.size()) return 0;
+    const int capo = n.note - s.satz.choere[static_cast<std::size_t>(n.saite)].leer - n.bund;
+    return capo >= 0 && capo <= s.satz.buende ? capo : 0;
+}
+
+std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, bool mitFilter, int capo)
 {
     std::vector<FreieSaite> frei;
     std::string fehler;
@@ -201,7 +208,7 @@ std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, boo
         const std::size_t gespielt = chorDerNote(s.satz, note, saite);
         for (std::size_t c = 0; c < s.satz.choere.size(); ++c)
             if (c != gespielt)
-                for (SchleifenSaite& sa : saitenDesChors(s, c, 0, mitFilter, fehler)) dazu(std::move(sa), s.satz.choere[c].leer);
+                for (SchleifenSaite& sa : saitenDesChors(s, c, capo, mitFilter, fehler)) dazu(std::move(sa), s.satz.choere[c].leer);
     }
     else if (s.mitschwingen == Mitschwingen::OktavenQuintenQuarten && !s.jeSaite())
     {
@@ -317,6 +324,84 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
         sa.daempferLeitwert = f1 > 0.0 ? leitwertFuerAbklingen(z0, f1, s.daempfenS) : 0.0;
     }
     return n;
+}
+
+ZupfClip baueZupfClip(const ZupfSpiel& s, const Steg& steg, const std::vector<ClipNote>& noten, bool daempfen)
+{
+    ZupfClip c;
+    Schleifenauftrag& a = c.auftrag;
+    a.steg = &steg;
+    a.vorlauf = kVorlauf;
+    std::vector<std::vector<std::size_t>> saitenAn;  // je Stegpunkt seine Saiten
+    const auto punktVon = [&](int taste) -> std::optional<std::size_t> {
+        const Steg::Punkt* p = steg.punktZu(taste);
+        if (p == nullptr) return std::nullopt;
+        const auto da = std::find(a.punkte.begin(), a.punkte.end(), p);
+        const auto k = static_cast<std::size_t>(da - a.punkte.begin());
+        if (da == a.punkte.end())
+        {
+            a.punkte.push_back(p);
+            c.tasten.push_back(taste);
+            saitenAn.emplace_back();
+        }
+        return k;
+    };
+    for (std::size_t i = 0; i < noten.size(); ++i)
+    {
+        const ClipNote& n = noten[i];
+        const ZupfNote note = zupfNote(s, n.note, n.saite, n.stufe, n.ende - n.beginn, kKernRate);
+        const std::optional<std::size_t> k = note.fehler.empty() ? punktVon(note.stegTaste) : std::nullopt;
+        if (!k)
+        {
+            c.fehler = note.fehler.empty() ? "no bridge point for this key" : note.fehler;
+            return c;
+        }
+        if (saitenAn[*k].empty())
+            for (SchleifenSaite sa : note.saiten)
+            {
+                sa.punkt = *k;
+                sa.daempferAb = -1;
+                saitenAn[*k].push_back(a.saiten.size());
+                a.saiten.push_back(std::move(sa));
+            }
+        for (std::size_t j = 0; j < saitenAn[*k].size(); ++j)
+        {
+            SchleifenSaite& sa = a.saiten[saitenAn[*k][j]];
+            if (j >= note.saiten.size() || sa.laenge != note.saiten[j].laenge)
+            {
+                c.fehler = "two notes on one string need the same length";
+                return c;
+            }
+            if (daempfen && note.saiten[j].daempferAb + n.beginn > sa.daempferAb)
+            {
+                sa.daempferAb = note.saiten[j].daempferAb + n.beginn;
+                sa.daempferRampe = note.saiten[j].daempferRampe;
+                sa.daempferLeitwert = note.saiten[j].daempferLeitwert;
+            }
+            a.zupfe.push_back({saitenAn[*k][j], note.zupf, n.beginn});
+            c.noteVonZupf.push_back(i);
+        }
+    }
+    const std::size_t gezupft = a.punkte.size();
+    for (const ClipNote& n : noten)
+    {
+        // die Saiten einer Note vollstaendig, bevor ihr Punkt als belegt gilt (ein Chor hat mehrere)
+        const std::size_t vorher = a.punkte.size();
+        for (FreieSaite& f : freieSaiten(s, n.note, n.saite))
+        {
+            const std::optional<std::size_t> k = punktVon(f.stegTaste);
+            if (!k || *k < gezupft || (*k < vorher && !saitenAn[*k].empty())) continue;
+            f.saite.punkt = *k;
+            saitenAn[*k].push_back(a.saiten.size());
+            a.saiten.push_back(std::move(f.saite));
+        }
+    }
+    return c;
+}
+
+Schleifenkraft rechneZupfClip(const ZupfClip& clip, std::size_t frames)
+{
+    return Schleife(clip.auftrag).weiter(frames);
 }
 
 }  // namespace lumi::kern::zupf

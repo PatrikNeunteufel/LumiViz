@@ -5,6 +5,7 @@
 
 #include "loop/Tonspeicher.hpp"
 
+#include "loop/Boden.hpp"
 #include "loop/Sample.hpp"
 #include "shape/Kontur.hpp"
 
@@ -146,6 +147,12 @@ QByteArray instrumentAbdruck(const Instrument& instrument)
     hash.addData(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Compact));
     for (const Schicht& schicht : instrument.schichten)
     {
+        // 34k-7e (GZ7 a): der Koerper einer Kern-Schicht, aus dem Inhalt seiner Datei
+        if (istKernSchicht(schicht) && !schicht.koerper.isEmpty())
+        {
+            hash.addData(QByteArrayView("|body|"));
+            if (const std::shared_ptr<const BodenImKlang> boden = bodenVon(schicht.koerper)) hash.addData(boden->abdruck.toLatin1());
+        }
         if (schicht.schwingung == Schwingung::Sample)
         {
             hash.addData(QByteArrayView("|sample|"));

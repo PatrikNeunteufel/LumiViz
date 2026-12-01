@@ -11,8 +11,10 @@
 #include "InstrumentModels/Kerne.hpp"  // die eingebauten Kerne (BK1 a)
 
 #include "InstrumentCore/Pruefsumme.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
+#include "InstrumentCore/Umsetzer.hpp"    // die feste Rate eines Kerns (RU1 a)
 #include "loop/Kit.hpp"
 #include "loop/Saitenplan.hpp"  // kAbdaempfenMs (Stufe 23b)
+#include "loop/StegTon.hpp"     // der Koerper am Steg (Stufe 34k-7e)
 #include "loop/Sample.hpp"
 #include "loop/Stueckweise.hpp"  // die Expression im Ton (Stufe 28c-2b)
 #include "shape/Kontur.hpp"   // die Farbe einer Shape-Schicht (Stufe 20d)
@@ -2960,6 +2962,58 @@ SaitenSpiel saitenSpielFuer(const Instrument& instrument, const Schicht& schicht
     return spiel;
 }
 
+/// Ein Kern, der den Koerper am Steg in seiner Schleife rechnet (34k-7e)?
+bool stegImAuftrag(const Schicht& schicht)
+{
+    if (!istKernSchicht(schicht)) return false;
+    const kern::KernTyp* typ = kern::kerne().typ(schicht.kernName.toStdString());
+    return typ != nullptr && typ->auskunft.stegImAuftrag;
+}
+
+/// Der Ton eines solchen Kerns, stereo verschraenkt bei `rate`: gerechnet bei der Rate des Kerns (RU1 a) und einmal umgesetzt,
+/// hoechstens `hoechstens` Frames; `ende` ist das Ende der Note in Frames bei `rate`. Ohne Koerper der Ton des Kerns (starrer
+/// Steg), auf beiden Seiten gleich.
+std::vector<float> rechneAmSteg(const Instrument& instrument, const Schicht& schicht, const kern::Tonkern& tonkern, int ton, double hz,
+                                const TonAngabe* angabe, std::int64_t ende, std::int64_t hoechstens, int rate)
+{
+    const double fest = kern::kerne().typ(schicht.kernName.toStdString())->auskunft.festeRate;
+    const int kernRate = fest > 0.0 ? static_cast<int>(fest) : rate;
+    const auto imKern = [&](std::int64_t frames) { return frames * kernRate / rate; };
+    kern::Tonauftrag auftrag = kern::einzelnote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, std::max<std::int64_t>(1, imKern(ende)), 0, kernRate);
+    if (angabe != nullptr)
+    {
+        for (const KernSpurWert& w : angabe->kernSpuren)
+            auftrag.spuren.push_back(kern::Spur{w.name.toStdString(), {kern::SpurPunkt{0, w.wert}}});
+        // ZK2 a: Saite und Bund aus der Saitenwahl — nur fuer die Note selbst (eine versetzte Schicht liegt woanders)
+        const Saitensatz& saiten = instrument.saiten;
+        if (ton == angabe->hoehe && angabe->saite >= 0 && angabe->saite < saiten.anzahl() && bundAuf(saiten, angabe->saite, ton) >= 0)
+        {
+            auftrag.noten.front().saite = angabe->saite;
+            auftrag.noten.front().bund = bundAuf(saiten, angabe->saite, ton);
+        }
+    }
+    const std::int64_t grenze = std::max<std::int64_t>(1, imKern(hoechstens));
+    std::vector<float> stereo;
+    const std::shared_ptr<const BodenImKlang> boden = schicht.koerper.isEmpty() ? nullptr : bodenVon(schicht.koerper);
+    if (boden)
+    {
+        auftrag.steg = boden->steg;
+        stereo = rechneStegTon(tonkern, auftrag, *boden, grenze).stereo;
+    }
+    if (stereo.empty())
+    {
+        auftrag.steg = nullptr;
+        auftrag.frames = std::min<std::int64_t>(grenze, auftrag.noten.front().ende + tonkern.nachklang(auftrag, grenze));
+        std::vector<float> mono;
+        tonkern.rechne(auftrag, mono);
+        stereo.resize(2 * mono.size());
+        for (std::size_t i = 0; i < mono.size(); ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
+    }
+    stereo = kern::setzeUm(stereo, 2, kernRate, rate);
+    if (static_cast<std::int64_t>(stereo.size() / 2) > hoechstens) stereo.resize(static_cast<std::size_t>(2 * hoechstens));
+    return stereo;
+}
+
 /// Einen Ton rechnen; `saite` ist die Saite des Tons (−1 = keine), sie gibt
 /// einer Saite *Extended KS* ihre Dicke (String variation). `angabe` (seit
 /// Stufe 24c) traegt die Spielweise — sie wirkt nur auf Saiten *Extended KS*
@@ -3022,7 +3076,18 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
         // um ihre Laenge laenger
         std::shared_ptr<const Klang> bodenKlang;
         std::int64_t nachBoden = 0;
-        if (tonkern)
+        // Stufe 34k-7e: ein Kern mit dem Koerper am Steg rechnet seinen Ton gleich hier — sein Ende ergibt sich am Druck (NK1 a)
+        std::vector<float> amSteg;
+        if (tonkern && stegImAuftrag(schicht))
+        {
+            const std::int64_t platz = hoechstens - einsatz;
+            huelle.ende = std::clamp<std::int64_t>(huelle.ende, 1, std::max<std::int64_t>(1, platz - 1));
+            amSteg = rechneAmSteg(instrument, schicht, *tonkern, ton, hz, angabe, huelle.ende, platz, rate);
+            const auto klingt = static_cast<std::int64_t>(amSteg.size() / 2);
+            huelle.ende = std::min(huelle.ende, std::max<std::int64_t>(1, klingt));
+            huelle.aus = std::max<std::int64_t>(0, klingt - huelle.ende);
+        }
+        else if (tonkern)
         {
             auftrag = kern::einzelnote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, huelle.ende, 0, rate);
             // Stufe 34h-5 (TM2 a): die festen Werte der Spuren des Kerns am Beginn des Tons (Spielweise einer Drum-Spur
@@ -3102,7 +3167,9 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                 hand->setzeSpuren(rate, angabe->tonhoehe, unten, oben, angabe->vibrato, hz, einsatzVibrato);
             }
             const Handweg* weg = hand ? &*hand : nullptr;
-            if (tonkern)
+            if (tonkern && stegImAuftrag(schicht))
+                std::copy_n(amSteg.begin(), std::min(amSteg.size(), eine.size()), eine.begin());
+            else if (tonkern)
             {
                 // Stufe 34d: der Kern (der Fluegel: `kern::hammer::HammerKern`) — ohne Koerper der Ton auf
                 // beiden Seiten gleich, mit Koerper (31c-7) gefaltet mit seiner Antwort je Hoerort

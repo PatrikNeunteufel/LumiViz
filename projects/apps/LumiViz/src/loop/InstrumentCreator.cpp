@@ -73,13 +73,13 @@ const char* const kLetzterSampleOrdner = "loop/lastSampleDir";
 const char* const kLetzterFormOrdner = "loop/lastShapeDir";
 const char* const kGruppeZu = "loop/creatorFolded/";  ///< dahinter der Schluessel der Gruppe
 
-/// Eine Kern-Schicht mit dem Koerper an der Schicht (FU1 a; der Fluegel)? Sonst rechnet der Kern ihn selbst, und die
+/// Eine Kern-Schicht mit dem Koerper an der Schicht (FU1 a; der Fluegel; die gezupfte Saite am Steg, GZ7 a)? Sonst rechnet der Kern ihn selbst, und die
 /// Zeile hat keinen Kasten *Body* (CK1 a, §6a 1; 34g).
 bool mitKoerper(const Schicht& s)
 {
     if (!istKernSchicht(s)) return false;
     const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
-    return typ != nullptr && typ->auskunft.koerperAnDerSchicht;
+    return typ != nullptr && (typ->auskunft.koerperAnDerSchicht || typ->auskunft.stegImAuftrag);  // 34k-7e
 }
 
 /// Wird die Stellung der Gruppen gelesen und gemerkt? (Tests schalten es ab.)

@@ -37,6 +37,8 @@
  * - VL1 a (S224): der Vorlauf der Note — die Quelle mit 2 ms (`kVorlauf`) gegen 20 ms Vorlauf je Instrument tief, mitte,
  *   hoch bei Stufe 0 und −40, vor dem Einsatz ≤ −80 dB (seit VL2 a, VL5 a, VL7 a kausal: gemessen ≤ −101,7 dB);
  *   `LUMIVIZ_VL1_MESSUNG=1` misst dazu die Vorlaeufer gegen 0,3 s und die Kraft einer Note von 6,5 s je 100 ms.
+ * - 34k-7e (S229): blockweise Bit fuer Bit (NK1 a), Linearitaet des Clips (BZ1 a), Capo, der Ton am Steg in der App (Faltung je
+ *   Stegpunkt, Ende am Druck, feste Rate RU1 a, Abdruck des Koerpers).
  * - HM2 a (S229): Messfall `LUMIVIZ_HM2_MESSUNG=<ordner>` — Toene der Harfe im Bass, Nachklang, Rechenzeit.
  * - VL3 a (S224): eine Note laenger als die Quelle (12 s) klingt ohne Sprung aus (Pegel im Band je 100 ms ab 1 s ≤ +3 dB).
  ****************************************************************************************
@@ -49,15 +51,20 @@
 #include "InstrumentCore/Anschlag.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
+#include "InstrumentCore/Umsetzer.hpp"
 #include "InstrumentMeasure/UmlaufEntwurf.hpp"
 #include "InstrumentMeasure/ZupfStimmen.hpp"
+#include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/zupf/Saiten.hpp"
 #include "InstrumentModels/zupf/Schleife.hpp"
 #include "InstrumentModels/zupf/UmlaufTafel.hpp"
 #include "InstrumentModels/zupf/ZupfKern.hpp"
 #include "loop/Boden.hpp"
+#include "loop/Instrument.hpp"
 #include "loop/KernDatei.hpp"
 #include "loop/Koerper.hpp"
+#include "loop/StegTon.hpp"
+#include "loop/Tonspeicher.hpp"
 
 #include <QFile>
 #include <QJsonArray>
@@ -2167,6 +2174,340 @@ TEST_CASE("InstrumentModels 34k-7d-4 Note laenger als die Quelle (VL3 a)")
         }
     }
     MESSAGE("VL3 a: groesster Anstieg je 100 ms ab 1 s " << groessterAnstieg << " dB");
+}
+
+TEST_CASE("InstrumentModels 34k-7e blockweise Bit fuer Bit wie am Stueck (NK1 a)")
+{
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    struct F
+    {
+        const char* name;
+        int note;
+        bool mitSteg;
+        lumi::kern::Frames beginn;
+    };
+    for (const F& f : {F{"concert_harp", 48, true, 0}, F{"classical_guitar", 57, true, 700}, F{"harpsichord", 60, true, 0}, F{"lute", 43, false, 0}})
+    {
+        CAPTURE(f.name);
+        const kz::ZupfKern kern(spielMitTafel(f.name, inst));
+        constexpr lumi::kern::Frames kLang = 30000;
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(f.note, 440.0 * std::exp2((f.note - 69) / 12.0), 0, 9600, kLang, kFs);
+        a.noten.front().beginn = f.beginn;
+        a.noten.front().ende = f.beginn + 9600;
+        if (f.mitSteg) a.steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei(f.name)));
+        std::vector<lumi::kern::Stegkraft> ganz;
+        kern.rechneAmSteg(a, ganz);
+        const std::unique_ptr<lumi::kern::Stegrechnung> lauf = kern.beginneAmSteg(a);
+        REQUIRE(lauf != nullptr);
+        std::vector<lumi::kern::Stegkraft> zusammen(ganz.size());
+        lumi::kern::Frames da = 0;
+        for (const lumi::kern::Frames stueck : {1LL, 479LL, 0LL, 4096LL, 1000LL, 12345LL, 30000LL})
+        {
+            const lumi::kern::Frames n = std::min<lumi::kern::Frames>(stueck, kLang - da);
+            std::vector<lumi::kern::Stegkraft> k;
+            lauf->weiter(n, k);
+            REQUIRE(k.size() == ganz.size());
+            for (std::size_t p = 0; p < k.size(); ++p)
+            {
+                CHECK(k[p].taste == ganz[p].taste);
+                zusammen[p].kraft.insert(zusammen[p].kraft.end(), k[p].kraft.begin(), k[p].kraft.end());
+            }
+            da += n;
+        }
+        REQUIRE(da == kLang);
+        double spitze = 0.0;
+        for (std::size_t p = 0; p < ganz.size(); ++p)
+        {
+            CHECK(zusammen[p].kraft == ganz[p].kraft);
+            for (const float v : ganz[p].kraft) spitze = std::max(spitze, std::abs(static_cast<double>(v)));
+        }
+        CHECK(spitze > 0.01);  // zwei stille Laeufe belegen nichts
+        CHECK(lumi::kern::kerne().typ("pluckedString")->auskunft.festeRate == kFs);
+    }
+}
+
+TEST_CASE("InstrumentModels 34k-7e Linearitaet: Clip gegen die Summe der Noten (BZ1 a)")
+{
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    constexpr std::size_t kLang = 96000;
+    const auto f = [](double s) { return static_cast<long long>(s * 48000.0); };
+    struct Fall
+    {
+        const char* name;
+        std::vector<kz::ClipNote> noten;
+    };
+    const std::vector<Fall> faelle = {
+        {"concert_harp", {{48, -1, 0, 0, f(0.5)}, {55, -1, -6, f(0.2), f(0.8)}, {60, -1, 0, f(0.4), f(1.0)}, {48, -1, -9, f(0.9), f(1.4)}}},
+        {"classical_guitar", {{48, 1, 0, 0, f(0.6)}, {55, 3, -6, f(0.1), f(0.7)}, {64, 5, 0, f(0.25), f(0.8)}}},
+        {"lute", {{43, 1, 0, 0, f(0.5)}, {55, 4, 0, f(0.3), f(0.9)}}},
+    };
+    for (const Fall& fall : faelle)
+    {
+        CAPTURE(fall.name);
+        const kz::ZupfSpiel spiel = spielMitTafel(fall.name, inst);
+        const lumi::kern::Steg steg = lumi::koerper::stegAus(ladeKoerperDatei(fall.name));
+        // ohne Daempfer, gleicher Saitensatz: die Schleife ist linear
+        const kz::ZupfClip clip = kz::baueZupfClip(spiel, steg, fall.noten, false);
+        REQUIRE_MESSAGE(clip.fehler.empty(), clip.fehler);
+        REQUIRE(clip.noteVonZupf.size() == clip.auftrag.zupfe.size());
+        const kz::Schleifenkraft voll = kz::rechneZupfClip(clip, kLang);
+        std::vector<std::vector<double>> summe(voll.punkte.size(), std::vector<double>(kLang, 0.0));
+        for (std::size_t n = 0; n < fall.noten.size(); ++n)
+        {
+            kz::ZupfClip eine = clip;
+            eine.auftrag.zupfe.clear();
+            for (std::size_t z = 0; z < clip.auftrag.zupfe.size(); ++z)
+                if (clip.noteVonZupf[z] == n) eine.auftrag.zupfe.push_back(clip.auftrag.zupfe[z]);
+            REQUIRE_FALSE(eine.auftrag.zupfe.empty());
+            const kz::Schleifenkraft k = kz::rechneZupfClip(eine, kLang);
+            for (std::size_t p = 0; p < summe.size(); ++p)
+                for (std::size_t i = 0; i < kLang; ++i) summe[p][i] += k.punkte[p].senkrecht[i];
+        }
+        double diff = 0.0, ganz = 0.0;
+        for (std::size_t p = 0; p < summe.size(); ++p)
+            for (std::size_t i = 0; i < kLang; ++i)
+            {
+                diff = std::max(diff, std::abs(voll.punkte[p].senkrecht[i] - summe[p][i]));
+                ganz = std::max(ganz, std::abs(voll.punkte[p].senkrecht[i]));
+            }
+        REQUIRE(ganz > 0.1);
+        const double db = 20.0 * std::log10(diff / ganz + 1e-30);
+        CHECK(db <= -120.0);
+
+        // wie weit die Summe der App (je Note ihre eigenen Saiten und ihr Notenende) vom vollen Clip mit Daempfern abliegt —
+        // nur Bericht, die Abweichung ist gewollt (GZ3 a, NF1 a)
+        const kz::ZupfClip mit = kz::baueZupfClip(spiel, steg, fall.noten, true);
+        const kz::Schleifenkraft clipMit = kz::rechneZupfClip(mit, kLang);
+        std::map<int, std::vector<double>> app;
+        kz::ZupfSpiel roh = spiel;
+        roh.ausgangBezug = 1.0;
+        const kz::ZupfKern kern(roh);
+        for (const kz::ClipNote& n : fall.noten)
+        {
+            lumi::kern::Tonauftrag a = lumi::kern::einzelnote(n.note, 440.0 * std::exp2((n.note - 69) / 12.0), n.stufe, n.ende - n.beginn,
+                                                               static_cast<lumi::kern::Frames>(kLang), kFs);
+            a.noten.front().saite = n.saite;
+            a.steg = std::make_shared<const lumi::kern::Steg>(steg);
+            std::vector<lumi::kern::Stegkraft> k;
+            kern.rechneAmSteg(a, k);
+            for (const lumi::kern::Stegkraft& q : k)
+            {
+                std::vector<double>& ziel = app[q.taste];
+                ziel.resize(kLang, 0.0);
+                for (std::size_t i = static_cast<std::size_t>(n.beginn); i < kLang; ++i) ziel[i] += static_cast<double>(q.kraft[i - static_cast<std::size_t>(n.beginn)]);
+            }
+        }
+        const auto pegel = [&](auto&& wertAnPunkt, double von, double bis) {
+            double s = 0.0;
+            for (std::size_t i = static_cast<std::size_t>(von * 48000.0); i < static_cast<std::size_t>(bis * 48000.0); ++i) s += wertAnPunkt(i);
+            return 10.0 * std::log10(s + 1e-300);
+        };
+        const auto clipLeistung = [&](std::size_t i) {
+            double s = 0.0;
+            for (const auto& p : clipMit.punkte) s += p.senkrecht[i] * p.senkrecht[i];
+            return s;
+        };
+        const auto appLeistung = [&](std::size_t i) {
+            double s = 0.0;
+            for (const auto& [taste, x] : app) s += x[i] * x[i];
+            return s;
+        };
+        MESSAGE(std::string(fall.name) << ": " << clip.auftrag.saiten.size() << " Saiten an " << clip.tasten.size() << " Punkten, Clip minus Summe " << db
+                          << " dB | Summe der App gegen den Clip mit Daempfern (Leistung der Stegkraft): 0-1 s "
+                          << pegel(appLeistung, 0.0, 1.0) - pegel(clipLeistung, 0.0, 1.0) << " dB, 1-2 s "
+                          << pegel(appLeistung, 1.0, 2.0) - pegel(clipLeistung, 1.0, 2.0) << " dB");
+    }
+}
+
+TEST_CASE("InstrumentModels 34k-7e Capo: die leeren Saiten klingen mit ihm")
+{
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    const kz::ZupfSpiel gitarre = spielMitTafel("classical_guitar", inst), harfe = spielMitTafel("concert_harp", inst);
+    const auto note = [](int taste, int saite, int bund) {
+        lumi::kern::KettenNote n;
+        n.note = taste;
+        n.saite = saite;
+        n.bund = bund;
+        return n;
+    };
+    CHECK(kz::capoAus(gitarre, note(52, 2, 2)) == 0);   // D-Saite, zweiter Bund, ohne Capo
+    CHECK(kz::capoAus(gitarre, note(55, 2, 2)) == 3);   // dieselbe Griffstelle mit Capo am dritten Bund
+    CHECK(kz::capoAus(gitarre, note(55, -1, -1)) == 0);
+    CHECK(kz::capoAus(gitarre, note(55, 2, -1)) == 0);
+    CHECK(kz::capoAus(gitarre, note(50, 2, 3)) == 0);   // passt nicht
+    CHECK(kz::capoAus(harfe, note(48, 0, 0)) == 0);
+    const std::vector<kz::FreieSaite> ohne = kz::freieSaiten(gitarre, 55, 2), mit = kz::freieSaiten(gitarre, 55, 2, true, 3);
+    REQUIRE(ohne.size() == 5u);
+    REQUIRE(mit.size() == 5u);
+    for (std::size_t i = 0; i < mit.size(); ++i)
+    {
+        CHECK(mit[i].stegTaste == ohne[i].stegTaste);
+        CHECK(mit[i].saite.laenge == doctest::Approx(ohne[i].saite.laenge * std::exp2(-3.0 / 12.0)).epsilon(1e-12));
+    }
+    // ohne Capo ist alles wie vorher, mit Capo aendert sich die Kraft der freien Saiten
+    const kz::ZupfKern kern(gitarre);
+    lumi::kern::Tonauftrag a = lumi::kern::einzelnote(55, 196.0, 0, 9600, 24000, kFs);
+    a.steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei("classical_guitar")));
+    a.noten.front().saite = 2;
+    std::vector<lumi::kern::Stegkraft> ohneBund, bund5, bund2;
+    kern.rechneAmSteg(a, ohneBund);
+    a.noten.front().bund = 5;
+    kern.rechneAmSteg(a, bund5);
+    a.noten.front().bund = 2;
+    kern.rechneAmSteg(a, bund2);
+    REQUIRE(bund5.size() == ohneBund.size());
+    for (std::size_t p = 0; p < bund5.size(); ++p) CHECK(bund5[p].kraft == ohneBund[p].kraft);
+    REQUIRE(bund2.size() == ohneBund.size());
+    CHECK(bund2[1].kraft != ohneBund[1].kraft);
+}
+
+namespace
+{
+/// Ein Instrument mit einer Kern-Schicht `pluckedString` aus der Vorlage mit gestimmter Tafel und Bezug.
+lumi::loop::Instrument zupfInstrument(const std::string& name, const QJsonObject& inst, const QString& koerper)
+{
+    lumi::loop::Instrument i;
+    i.schichten.resize(1);
+    lumi::loop::Schicht& s = i.schichten.front();
+    s.kernName = QStringLiteral("pluckedString");
+    kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+    Werte w = kz::werteAus(spiel);
+    spiel.ausgangBezug = lumi::kern::normiereNachTafel(lumi::kern::kerne(), "pluckedString", w);
+    s.kernWerte = kz::werteAus(spiel);
+    s.koerper = koerper;
+    lumi::loop::richteSchicht(s);
+    return i;
+}
+}  // namespace
+
+TEST_CASE("Loop 34k-7e der Ton am Steg: Faltung je Stegpunkt, Ende am Druck (NK1 a)")
+{
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    for (const auto& [name, note] : {std::pair<const char*, int>{"concert_harp", 60}, {"classical_guitar", 57}, {"harpsichord", 60}})
+    {
+        CAPTURE(name);
+        const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:") + QString::fromLatin1(name));
+        REQUIRE(boden != nullptr);
+        REQUIRE(boden->steg != nullptr);
+        const kz::ZupfKern kern(spielMitTafel(name, inst));
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 0, kFs);
+        a.steg = boden->steg;
+        // bis zur Grenze: wie die Kraft am Stueck, je Punkt mit `falteMitBoden` und summiert (dort ab dem Anfang, ohne Blende)
+        constexpr std::int64_t kGrenze = 60000;
+        const lumi::loop::StegTon ganz = lumi::loop::rechneStegTon(kern, a, *boden, kGrenze, true);
+        REQUIRE(ganz.stereo.size() == static_cast<std::size_t>(2 * kGrenze));
+        CHECK_FALSE(ganz.still);
+        a.frames = kGrenze + 4800;
+        std::vector<lumi::kern::Stegkraft> kraefte;
+        kern.rechneAmSteg(a, kraefte);
+        CHECK(ganz.punkte == static_cast<int>(kraefte.size()));
+        std::vector<double> soll(ganz.stereo.size(), 0.0);
+        for (const lumi::kern::Stegkraft& k : kraefte)
+        {
+            const std::shared_ptr<const lumi::loop::Klang> antwort = lumi::loop::bodenAntwortFuer(*boden, k.taste, 48000);
+            REQUIRE(antwort != nullptr);
+            std::vector<float> stereo;
+            lumi::loop::falteMitBoden(k.kraft, *antwort, 48000, stereo);
+            for (std::size_t i = 0; i < soll.size() && i < stereo.size(); ++i) soll[i] += static_cast<double>(stereo[i]);
+        }
+        double diff = 0.0, spitze = 0.0;
+        const std::size_t bis = soll.size() - static_cast<std::size_t>(2 * 2400);  // davor blendet nichts
+        for (std::size_t i = 0; i < bis; ++i)
+        {
+            diff = std::max(diff, std::abs(soll[i] - static_cast<double>(ganz.stereo[i])));
+            spitze = std::max(spitze, std::abs(soll[i]));
+        }
+        REQUIRE(spitze > 1e-5);
+        CHECK(20.0 * std::log10(diff / spitze + 1e-30) <= -110.0);
+
+        // das Ende am Druck: gegen denselben Ton bis zur Grenze — bis zur Blende gleich, und was wegfaellt, ist leise
+        constexpr std::int64_t kLang = 30 * 48000;
+        const lumi::loop::StegTon ton = lumi::loop::rechneStegTon(kern, a, *boden, kLang);
+        CHECK(ton.still);
+        const auto frames = static_cast<std::int64_t>(ton.stereo.size() / 2);
+        REQUIRE(frames < kLang);
+        const lumi::loop::StegTon voll = lumi::loop::rechneStegTon(kern, a, *boden, std::min<std::int64_t>(kLang, frames + 6 * 48000), true);
+        bool gleich = true;
+        for (std::int64_t i = 0; i < 2 * (frames - 2400) - 2; ++i) gleich = gleich && ton.stereo[static_cast<std::size_t>(i)] == voll.stereo[static_cast<std::size_t>(i)];
+        CHECK(gleich);
+        CHECK(ton.stereo[ton.stereo.size() - 1] == 0.0f);
+        const auto fenster = [&](const std::vector<float>& x, std::size_t ab) {
+            double s = 0.0;
+            for (std::size_t i = 2 * ab; i < std::min(x.size(), 2 * (ab + 19200)); ++i) s += static_cast<double>(x[i]) * static_cast<double>(x[i]);
+            return s;
+        };
+        double oben = 0.0, danach = 0.0;
+        const std::size_t ende = voll.stereo.size() / 2 - 2400 - 19200;
+        for (std::size_t i = 0; i <= ende; i += 9600)
+            (static_cast<std::int64_t>(i) < frames ? oben : danach) = std::max(static_cast<std::int64_t>(i) < frames ? oben : danach, fenster(voll.stereo, i));
+        const double rest = 10.0 * std::log10(danach / oben + 1e-30);
+        CHECK(rest <= -50.0);
+        MESSAGE(std::string(name) << " " << note << ": " << ganz.punkte << " Punkte, gegen falteMitBoden " << 20.0 * std::log10(diff / spitze + 1e-30)
+                     << " dB, Spitze " << spitze << "; Ende nach " << static_cast<double>(frames) / 48000.0 << " s, danach hoechstens " << rest << " dB");
+    }
+}
+
+TEST_CASE("Loop 34k-7e ein Instrument mit pluckedString klingt bei jeder Rate (RU1 a, GZ7 a, ZK2 a)")
+{
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    using lumi::loop::Klang;
+    const lumi::loop::Instrument gitarre = zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"));
+    const Klang a = lumi::loop::rendereTon(gitarre, 57, 500.0, 48000), b = lumi::loop::rendereTon(gitarre, 57, 500.0, 44100);
+    REQUIRE(a.frames() > 24000);
+    CHECK(static_cast<double>(b.frames()) == doctest::Approx(static_cast<double>(a.frames()) * 44100.0 / 48000.0).epsilon(1e-3));
+    const auto spitze = [](const Klang& k) {
+        double s = 0.0;
+        for (const float v : k.daten) s = std::max(s, std::abs(static_cast<double>(v)));
+        return s;
+    };
+    const auto leistung = [](const Klang& k, int rate) {
+        double s = 0.0;
+        for (const float v : k.daten) s += static_cast<double>(v) * static_cast<double>(v);
+        return 10.0 * std::log10(s / rate + 1e-300);
+    };
+    REQUIRE(spitze(a) > 1e-4);
+    CHECK(leistung(b, 44100) == doctest::Approx(leistung(a, 48000)).epsilon(0.002));
+    CHECK(a.daten.back() == 0.0f);
+    // derselbe Ton bei 44,1 kHz ist der umgesetzte
+    const std::vector<float> um = lumi::kern::setzeUm(a.daten, 2, 48000, 44100);
+    double diff = 0.0;
+    for (std::size_t i = 0; i < std::min(um.size(), b.daten.size()) - 2 * 4410; ++i)
+        diff = std::max(diff, std::abs(static_cast<double>(um[i]) - static_cast<double>(b.daten[i])));
+    CHECK(20.0 * std::log10(diff / spitze(a) + 1e-30) <= -100.0);
+
+    // ohne Koerper: der Ton des Kerns, beide Seiten gleich; ein Koerper, den es nicht gibt, klingt so
+    const Klang trocken = lumi::loop::rendereTon(zupfInstrument("classical_guitar", inst, {}), 57, 500.0, 44100);
+    REQUIRE(spitze(trocken) > 0.05);
+    bool gleich = true;
+    for (std::size_t i = 0; i + 1 < trocken.daten.size(); i += 2) gleich = gleich && trocken.daten[i] == trocken.daten[i + 1];
+    CHECK(gleich);
+    CHECK(lumi::loop::rendereTon(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:gibt_es_nicht")), 57, 500.0, 44100).daten == trocken.daten);
+
+    // eine Note von 40 s bleibt in der Grenze eines Tons
+    CHECK(lumi::loop::rendereTon(gitarre, 57, 40000.0, 8000).frames() <= static_cast<std::int64_t>(lumi::loop::kTonMaxSekunden * 8000));
+
+    // der Abdruck traegt den Inhalt des Koerpers: derselbe Verweis, andere Datei, andere Abdruecke — hier an zwei Koerpern
+    const QByteArray mitGitarre = lumi::loop::instrumentAbdruck(gitarre);
+    CHECK(mitGitarre == lumi::loop::instrumentAbdruck(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"))));
+    CHECK(mitGitarre != lumi::loop::instrumentAbdruck(zupfInstrument("classical_guitar", inst, QStringLiteral("lib:lute"))));
+
+    MESSAGE("Gitarre 57: " << static_cast<double>(a.frames()) / 48000.0 << " s, Spitze " << spitze(a) << " mit Koerper, " << spitze(trocken) << " ohne");
+    for (const auto& [name, note] : {std::pair<const char*, int>{"concert_harp", 36}, {"concert_harp", 60}, {"harpsichord", 60}, {"lute", 50}, {"oud", 45}})
+    {
+        const Klang k = lumi::loop::rendereTon(zupfInstrument(name, inst, QStringLiteral("lib:") + QString::fromLatin1(name)), note, 500.0, 44100);
+        CHECK(spitze(k) > 1e-5);
+        MESSAGE(std::string(name) << " " << note << ": " << static_cast<double>(k.frames()) / 44100.0 << " s, Spitze " << spitze(k));
+    }
 }
 
 TEST_CASE("InstrumentModels HM2 a Messfall Harfe: Abklingen am Ton, Nachklang, Rechenzeit (LUMIVIZ_HM2_MESSUNG)")

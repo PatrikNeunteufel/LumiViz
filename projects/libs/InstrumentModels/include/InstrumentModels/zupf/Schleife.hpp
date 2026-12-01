@@ -186,11 +186,20 @@ struct Sattelfilter
                                                std::size_t frames, double vorlauf, double sattelWiderstand = 0.0,
                                                double sattelAbstand = 0.0005);
 
+/// Ein Zupf an einer Saite eines Auftrags (BZ1 a: mehrere Noten in einer Schleife).
+struct Zupfung
+{
+    std::size_t saite = 0;  ///< welche Saite des Auftrags
+    Zupfangabe zupf;
+    long long beginn = 0;   ///< Frame im Takt des Kerns (≥ 0); der Ton setzt `vorlauf` danach ein
+};
+
 /// Was die Schleife rechnet.
 struct Schleifenauftrag
 {
     std::vector<SchleifenSaite> saiten;  ///< je Saite ihr Stegpunkt (ein Chor: am selben, zusammen gezupft)
-    Zupfangabe zupf;
+    Zupfangabe zupf;                     ///< an jeder Saite mit `gezupft`, ab Frame 0 (wenn `zupfe` leer ist)
+    std::vector<Zupfung> zupfe;          ///< BZ1 a: statt `zupf` je Zupf Saite und Beginn (`gezupft` zaehlt dann nicht)
     const Steg* steg = nullptr;          ///< die Moden und die Dichte
     std::vector<const Steg::Punkt*> punkte;  ///< die Stegpunkte (verschieden), auf die `SchleifenSaite::punkt` zeigt
     std::size_t frames = 0;              ///< im Takt des Kerns (die Schleife rechnet kUeberabtastung-mal so viele)
@@ -216,5 +225,24 @@ struct Schleifenkraft
 /// nicht so viele Formwerte wie der Steg Moden traegt, eine Saite auf keinen Punkt zeigt, ein Filter N < 1 hat oder der
 /// Lautenzug mehr Takte vorzieht, als der Ring traegt (N ≤ m).
 [[nodiscard]] Schleifenkraft rechneSchleife(const Schleifenauftrag& auftrag);
+
+/// Dieselbe Schleife in Stuecken (NK1 a, S229): jeder Aufruf von `weiter` rechnet die naechsten Frames. Zusammen Bit fuer Bit
+/// wie `rechneSchleife` ueber die ganze Laenge, gleich wie sie geteilt ist (die Quelle hat eine feste FFT, VL3 a;
+/// `Schleifenauftrag::frames` zaehlt hier nicht). Steg und Punkte des Auftrags werden nur beim Bauen gelesen.
+class Schleife
+{
+public:
+    /// Wirft wie `rechneSchleife`, dazu, wenn ein Zupf auf keine Saite zeigt oder vor Frame 0 beginnt.
+    explicit Schleife(const Schleifenauftrag& auftrag);
+    ~Schleife();
+    Schleife(Schleife&&) noexcept;
+    Schleife& operator=(Schleife&&) noexcept;
+
+    [[nodiscard]] Schleifenkraft weiter(std::size_t frames);
+
+private:
+    struct Zustand;
+    std::unique_ptr<Zustand> m_z;
+};
 
 }  // namespace lumi::kern::zupf

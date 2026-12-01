@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <numbers>
+#include <optional>
 #include <utility>
 
 namespace lumi::kern::zupf
@@ -436,6 +437,7 @@ const KernTyp& kernTyp()
         t.auskunft.vorbereitungTeuer = false;
         t.auskunft.koerperAnDerSchicht = false;
         t.auskunft.stegImAuftrag = true;  // GZ5 a, GZ7 a
+        t.auskunft.festeRate = kKernRate;  // RU1 a
         t.erzeuge = [](const Werte& w) -> std::shared_ptr<const Tonkern> { return std::make_shared<const ZupfKern>(spielAus(w)); };
         return t;
     }();
@@ -473,48 +475,54 @@ Frames ZupfKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
             if (m.hz > 0.0 && m.verlust > 0.0) moden = std::max(moden, std::log(1000.0) / (std::numbers::pi * m.hz * m.verlust));
     double s = kVorlauf + m_spiel.daempfenS + moden + 0.02;
     if (auftrag.steg)  // NF1 a: die mitschwingenden Saiten klingen frei aus
-        for (const FreieSaite& f : freieSaiten(m_spiel, auftrag.noten.front().note, auftrag.noten.front().saite, false))
+        for (const FreieSaite& f : freieSaiten(m_spiel, auftrag.noten.front().note, auftrag.noten.front().saite, false, capoAus(m_spiel, auftrag.noten.front())))
             if (const Steg::Punkt* p = auftrag.steg->punktZu(f.stegTaste)) s = std::max(s, kVorlauf + freiBisStille(f, *auftrag.steg, *p));
     return std::clamp<Frames>(static_cast<Frames>(std::ceil(s * auftrag.rate)), 1, std::max<Frames>(1, hoechstens));
 }
 
-void ZupfKern::rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere* innere) const
+namespace
 {
-    (void)innere;  // der Kern gibt keine inneren Groessen ab
-    kraefte.clear();
-    Stegkraft k;
-    const std::size_t frames = static_cast<std::size_t>(std::max<Frames>(0, auftrag.frames));
-    k.kraft.assign(frames, 0.0f);
-    if (auftrag.noten.empty())
-    {
-        kraefte.push_back(std::move(k));
-        return;
-    }
+/// Der Auftrag an die Schleife zu einer Note: die gezupften Saiten, die mitschwingenden, die Stegpunkte und ihre Tasten.
+struct NoteAmSteg
+{
+    Schleifenauftrag auftrag;
+    std::vector<int> tasten;
+    Frames beginn = 0;
+    bool still = true;  ///< keine Note oder eine, die nicht geht
+    Steg starr;         ///< ohne Koerper im Auftrag; `auftrag.steg` zeigt dann hierher
+    std::shared_ptr<const Steg> koerper;
+
+    NoteAmSteg() = default;
+    NoteAmSteg(const NoteAmSteg&) = delete;  // `auftrag` zeigt in `starr`
+    NoteAmSteg& operator=(const NoteAmSteg&) = delete;
+};
+
+void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus)
+{
+    aus.tasten = {-1};
+    if (auftrag.noten.empty()) return;
     const KettenNote& n = auftrag.noten.front();
-    const ZupfNote note = zupfNote(m_spiel, n.note, n.saite, auftrag.stufe, n.ende - n.beginn, auftrag.rate);
-    k.taste = note.stegTaste;
-    if (!note.fehler.empty() || n.beginn >= auftrag.frames)
-    {
-        kraefte.push_back(std::move(k));
-        return;
-    }
-    Steg starr;
-    const Steg* steg = auftrag.steg.get();
+    const ZupfNote note = zupfNote(spiel, n.note, n.saite, auftrag.stufe, n.ende - n.beginn, auftrag.rate);
+    aus.tasten = {note.stegTaste};
+    aus.beginn = n.beginn;
+    if (!note.fehler.empty()) return;
+    aus.still = false;
+    aus.koerper = auftrag.steg;
+    const Steg* steg = aus.koerper.get();
     const Steg::Punkt* punkt = steg != nullptr ? steg->punktZu(note.stegTaste) : nullptr;
-    Schleifenauftrag a;
+    Schleifenauftrag& a = aus.auftrag;
     a.saiten = note.saiten;
-    std::vector<int> tasten{note.stegTaste};
     if (punkt == nullptr)
     {
-        steg = &starrerSteg(note.stegTaste, starr);
+        steg = &starrerSteg(note.stegTaste, aus.starr);
         a.punkte.push_back(&steg->punkte.front());
     }
     else
     {
         a.punkte.push_back(punkt);
         a.stossImpuls = note.stossImpuls;
-        a.stossBreite = m_spiel.stossBreite;
-        for (FreieSaite& f : freieSaiten(m_spiel, n.note, n.saite))
+        a.stossBreite = spiel.stossBreite;
+        for (FreieSaite& f : freieSaiten(spiel, n.note, n.saite, true, capoAus(spiel, n)))
         {
             const Steg::Punkt* q = steg->punktZu(f.stegTaste);
             if (q == nullptr) continue;
@@ -523,27 +531,65 @@ void ZupfKern::rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& k
             if (da == a.punkte.end())
             {
                 a.punkte.push_back(q);
-                tasten.push_back(f.stegTaste);
+                aus.tasten.push_back(f.stegTaste);
             }
             a.saiten.push_back(std::move(f.saite));
         }
     }
     a.zupf = note.zupf;
     a.steg = steg;
-    a.frames = static_cast<std::size_t>(auftrag.frames - n.beginn);
     a.vorlauf = kVorlauf;
-    const Schleifenkraft kraft = rechneSchleife(a);
-    const double faktor = m_spiel.ausgangBezug > 0.0 ? 1.0 / m_spiel.ausgangBezug : 1.0;
-    for (std::size_t p = 0; p < kraft.punkte.size(); ++p)
+}
+
+/// NK1 a: die Note in Stuecken.
+class ZupfRechnung final : public Stegrechnung
+{
+public:
+    ZupfRechnung(const ZupfSpiel& spiel, const Tonauftrag& auftrag) : m_faktor(spiel.ausgangBezug > 0.0 ? 1.0 / spiel.ausgangBezug : 1.0)
     {
-        Stegkraft je;
-        je.taste = tasten[p];
-        je.kraft.assign(frames, 0.0f);
-        const std::vector<double>& senkrecht = kraft.punkte[p].senkrecht;
-        for (std::size_t i = 0; i < senkrecht.size(); ++i)
-            je.kraft[static_cast<std::size_t>(n.beginn) + i] = static_cast<float>(senkrecht[i] * faktor);
-        kraefte.push_back(std::move(je));
+        baueNote(spiel, auftrag, m_note);
+        if (!m_note.still) m_schleife.emplace(m_note.auftrag);
     }
+
+    void weiter(Frames frames, std::vector<Stegkraft>& kraefte) override
+    {
+        const std::size_t laenge = static_cast<std::size_t>(std::max<Frames>(0, frames));
+        kraefte.assign(m_note.tasten.size(), Stegkraft{});
+        for (std::size_t p = 0; p < kraefte.size(); ++p)
+        {
+            kraefte[p].taste = m_note.tasten[p];
+            kraefte[p].kraft.assign(laenge, 0.0f);
+        }
+        // vor dem Beginn der Note ist es still, die Schleife laeuft ab dort
+        const Frames ab = std::clamp<Frames>(m_note.beginn - m_stelle, 0, static_cast<Frames>(laenge));
+        m_stelle += static_cast<Frames>(laenge);
+        if (!m_schleife || ab == static_cast<Frames>(laenge)) return;
+        const Schleifenkraft kraft = m_schleife->weiter(laenge - static_cast<std::size_t>(ab));
+        for (std::size_t p = 0; p < kraft.punkte.size(); ++p)
+        {
+            const std::vector<double>& senkrecht = kraft.punkte[p].senkrecht;
+            for (std::size_t i = 0; i < senkrecht.size(); ++i)
+                kraefte[p].kraft[static_cast<std::size_t>(ab) + i] = static_cast<float>(senkrecht[i] * m_faktor);
+        }
+    }
+
+private:
+    NoteAmSteg m_note;
+    std::optional<Schleife> m_schleife;
+    double m_faktor;
+    Frames m_stelle = 0;
+};
+}  // namespace
+
+void ZupfKern::rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere* innere) const
+{
+    (void)innere;  // der Kern gibt keine inneren Groessen ab
+    ZupfRechnung(m_spiel, auftrag).weiter(auftrag.frames, kraefte);
+}
+
+std::unique_ptr<Stegrechnung> ZupfKern::beginneAmSteg(const Tonauftrag& auftrag) const
+{
+    return std::make_unique<ZupfRechnung>(m_spiel, auftrag);
 }
 
 void ZupfKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere) const

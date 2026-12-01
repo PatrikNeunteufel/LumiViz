@@ -45,6 +45,7 @@
 
 #include "InstrumentCore/Kurve.hpp"
 #include "InstrumentCore/Steg.hpp"
+#include "InstrumentCore/Tonauftrag.hpp"
 #include "InstrumentModels/zupf/Pedale.hpp"
 #include "InstrumentModels/zupf/Saiten.hpp"
 #include "InstrumentModels/zupf/Schleife.hpp"
@@ -166,11 +167,43 @@ struct FreieSaite
 
 /// Die mitschwingenden Saiten zur Note (siehe Kopf), von der tiefsten an; eine Saite ohne passenden Eintrag der Tafel
 /// faellt weg. Ohne `mitFilter` bleiben die Umlauf-Filter leer (fuer den Nachklang).
-[[nodiscard]] std::vector<FreieSaite> freieSaiten(const ZupfSpiel& spiel, int note, int saite, bool mitFilter = true);
+/// `capo`: an Gitarre, Laute, Oud klingen die leeren Saiten so viele Buende hoeher (34k-7e; `capoAus`).
+[[nodiscard]] std::vector<FreieSaite> freieSaiten(const ZupfSpiel& spiel, int note, int saite, bool mitFilter = true, int capo = 0);
+
+/// Das Capo aus der Note: der Bund zaehlt ab dem Capo (`KettenNote::bund`, ZK2 a), die Lage ab dem Sattel — der Unterschied
+/// ist das Capo. 0 ohne Bund, ohne Saitensatz oder wenn es nicht passt.
+[[nodiscard]] int capoAus(const ZupfSpiel& spiel, const KettenNote& note);
 
 /// Wie lange eine frei schwingende Saite bis −60 dB klingt, s: ihr Verlust je Umlauf am Grundton mal dem Betrag der
 /// Reflexion am Steg (z₀ Y − 1) / (z₀ Y + 1) mit der Admittanz senkrecht an ihrem Punkt; 0 ohne Grundton.
 [[nodiscard]] double freiBisStille(const FreieSaite& saite, const Steg& steg, const Steg::Punkt& punkt);
+
+// --- mehrere Noten in einer Schleife (BZ1 a; Bezug der Tests fuer die Linearitaet, GZ3 a) ---
+/// Eine Note eines Clips.
+struct ClipNote
+{
+    int note = 60;
+    int saite = -1;
+    int stufe = 0;
+    long long beginn = 0;  ///< Frames
+    long long ende = 0;    ///< Frames
+};
+
+/// Der Auftrag an die Schleife zu einem Clip: jede Saite einmal — die gezupften (mit der Laenge ihrer Note; zwei Noten auf
+/// einer Saite muessen dieselbe Laenge haben) und die freien Saiten aller Noten, soweit sie nicht gezupft werden — und je Note
+/// ein Eintrag in `zupfe` je Saite ihres Chors, in der Reihenfolge der Noten (`noteVonZupf`). Saiten gelten als dieselbe, wenn
+/// sie am selben Stegpunkt haengen (Harfe: die weisse und ihre schwarze Taste sind dann zwei). Mit `daempfen` daempft ZN1 a jede
+/// gezupfte Saite nach ihrer letzten Note, sonst keine. Ohne Tastenstoss. `steg` muss den Auftrag ueberleben.
+struct ZupfClip
+{
+    Schleifenauftrag auftrag;
+    std::vector<int> tasten;                ///< je Stegpunkt
+    std::vector<std::size_t> noteVonZupf;   ///< je Eintrag in `auftrag.zupfe`
+    std::string fehler;
+};
+[[nodiscard]] ZupfClip baueZupfClip(const ZupfSpiel& spiel, const Steg& steg, const std::vector<ClipNote>& noten, bool daempfen);
+/// Der Clip gerechnet: die Kraft je Stegpunkt, `frames` Werte, ohne den Bezug des Ausgangs.
+[[nodiscard]] Schleifenkraft rechneZupfClip(const ZupfClip& clip, std::size_t frames);
 
 /// Die Vorgaben der fuenf Instrumente ohne gestimmte Tafel und Bezug (die setzt `InstrumentTuneTool`).
 [[nodiscard]] ZupfSpiel baueVorgabeCembalo();

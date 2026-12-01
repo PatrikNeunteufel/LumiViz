@@ -1,6 +1,7 @@
 #include "loop/Boden.hpp"
 
 #include "InstrumentBody/Antwort.hpp"
+#include "InstrumentBody/KoerperAmSteg.hpp"
 #include "InstrumentBody/Statistik.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"  // kHammerKraftBezug, kSchalldruckBezug
 #include "loop/Koerper.hpp"
@@ -92,18 +93,25 @@ std::shared_ptr<const BodenImKlang> ladeBoden(const QString& pfad)
     boden->abdruck = QString::fromLatin1(QCryptographicHash::hash(inhalt, QCryptographicHash::Sha256).toHex());
     boden->links = hoerortNamens(boden->koerper, "left", 0);
     boden->rechts = hoerortNamens(boden->koerper, "right", 1);
+    boden->steg = std::make_shared<const kern::Steg>(koerper::stegAus(boden->koerper));
     return boden;
 }
 
 }  // namespace
 
-std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
+QString bodenDatei(const QString& verweis)
 {
     static const QString kVorsatz = QStringLiteral("lib:");
-    if (!verweis.startsWith(kVorsatz) || verweis.size() == kVorsatz.size()) return nullptr;
+    if (!verweis.startsWith(kVorsatz) || verweis.size() == kVorsatz.size()) return {};
     const QString ordner = mitgelieferterKoerperOrdner();
-    if (ordner.isEmpty()) return nullptr;
-    const QString pfad = ordner + QLatin1Char('/') + verweis.mid(kVorsatz.size()) + QStringLiteral(".lvinstbody");
+    if (ordner.isEmpty()) return {};
+    return ordner + QLatin1Char('/') + verweis.mid(kVorsatz.size()) + QStringLiteral(".lvinstbody");
+}
+
+std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
+{
+    const QString pfad = bodenDatei(verweis);
+    if (pfad.isEmpty()) return nullptr;
 
     static std::mutex sperre;
     static std::map<QString, std::shared_ptr<const BodenImKlang>> gemerkt;

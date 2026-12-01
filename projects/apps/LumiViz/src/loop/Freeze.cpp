@@ -5,6 +5,7 @@
 
 #include "loop/Freeze.hpp"
 
+#include "loop/Boden.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
 #include "loop/Sample.hpp"
@@ -110,6 +111,8 @@ public:
         for (Schicht& schicht : instrument.schichten)
         {
             if (schicht.schwingung == Schwingung::Sample) schicht.sample = verweis(schicht.sample, sampleDatei(schicht.sample));
+            // 34k-7e: der Koerper einer Kern-Schicht, wie jede Datei aus ihrem Inhalt (FZ2 a)
+            if (istKernSchicht(schicht) && !schicht.koerper.isEmpty()) schicht.koerper = verweis(schicht.koerper, bodenDatei(schicht.koerper));
             if (schicht.schwingung == Schwingung::Form)
             {
                 shape::Zeichnung zeichnung;
