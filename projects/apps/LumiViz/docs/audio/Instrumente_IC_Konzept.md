@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.105.0  
-> **Datum:** 2026-12-01 (Session 229)  
+> **Version:** 0.106.0  
+> **Datum:** 2026-12-01 (Session 230)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -1097,7 +1097,7 @@ am gebauten Kern ohne erkennbare Ursache, ist das ein Fable-Kandidat.
 | 34k-7c Umlauf-Filter | Glieder in `InstrumentModels/gemeinsam` (Thiran 5, Kette aus Biquad-Allpässen, Verlust 8. Ordnung); Entwurf in `InstrumentMeasure/ZupfStimmen` (ZK1 a: Bank & Välimäki, Abel & Smith, Levenberg–Marquardt über logit; Tafel je Taste für Harfe und Cembalo, je Saite gebunden über Legendre für Gitarre, Laute, Oud); Rechenzeit des Entwurfs je Instrument gemessen (Kipppunkt ZK1 a) | an Stichtasten dieselben Zahlen wie die Proben S204 / S205 (Cent, Abklingen nach UL2 a), Ausnahme Laute Chor 8.1 |
 | 34k-7d Kern | Rechenfassung 2, Rechenweg Note: Vorgaben der Saiten je Instrument mit Quelle und Belegkraft, Zupf als Kraftstufe, Steg im Zeitschritt („genau für stückweise lineare Kraft“, Durchgriff), Dämpfer über 5 kHz als sieben breite Moden, Mitschwingen je Note, Tastenstoß (GZ10 a, KQ75 a), Lautenzug (GZ11 a, Kipppunkt Stabilität hier entschieden), Gruppe *Pedals* (PD1 a, TM2 a); Tafel neu | am Ton gegen eine Bezugsdatei des Prüfstands (Gitarre ≤ 0,01 LU, Cembalo ≤ 0,14 LU, Cent nach UL2 a) |
 | 34k-7e App | **erledigt 2026-12-01 (S229)** — der Körper je Note in den Auftrag (aus `BodenImKlang`, Stegpunkte der gespielten und der freien Saiten), eine Faltung je Stegpunkt, der Tonname trägt den Abdruck des Körpers; Saite und Bund aus `saitenSpielFuer`; feste Rate und Umsetzer (RU1 a), blockweise bis −60 dB am Druck (NK1 a) | Linearität unter −120 dB nach BZ1 a (`rechneZupfClip` neu), blockweise Bit für Bit wie am Stück |
-| 34k-7f Abschluss | Stimmer neu (Filtertafel und Feinzug am Grundton), `zupf_ic.txt` mit Vermerk, Journal; Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` mit der Messkette nach KQ36 a (Lautheit aus `AudioCore`) | die Zielgrößen aus 34k-7a am gebauten Kern; Rechenzeit gemessen und berichtet; am Stufenende die engen Fälle unter beiden Compilern und der Bereich (MT1 a) |
+| 34k-7f Abschluss | **in Arbeit seit 2026-12-01 (S230)**: Messfall gebaut, Zielgrößen gemessen ([Bericht](../modellierung/gezupfte-saite/2026-12-01_S230_zielgroessen_gebauter_kern.md)); offen EK1 (Feinzug), VG1 (Verstimmung des Grundtons), Rechenzeit je Saite — Stimmer neu (Filtertafel und Feinzug am Grundton), `zupf_ic.txt` mit Vermerk, Journal; Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` mit der Messkette nach KQ36 a (Lautheit aus `AudioCore`) | die Zielgrößen aus 34k-7a am gebauten Kern; Rechenzeit gemessen und berichtet; am Stufenende die engen Fälle unter beiden Compilern und der Bereich (MT1 a) |
 
 **Schnittfolge 34k-7d** (S222, mit ZB1 a, ZU1 a; Nummern fest, innerhalb von 34k-7d). Der Stimmer zieht mit dem Entwurf der Tafel aus 34k-7f nach 7d-3 vor (die Tests brauchen eine abgelegte Tafel), die Abdrücke von Rechenfassung 2 nach 7d-4 (ZB1 a); in 34k-7f bleiben Feinzug am Grundton, Wächter und Messfall.
 
@@ -1813,6 +1813,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.106.0 | 2026-12-01 | Session 230. §6: 34k-7f in Arbeit — Messfall `LUMIVIZ_34K_MESSUNG`, Zielgrößen am gebauten Kern, Befund „Harfe mit starrem Steg“ geklärt (Bells ganze Hertz), Prüfung aus GZ9 a an g34; EK1, VG1 offen. |
 | 0.105.0 | 2026-12-01 | Session 229. §6: 34k-7e gebaut (RU1 a, BZ1 a, NK1 a; Capo). |
 | 0.104.0 | 2026-12-01 | Session 229. §6: HM1 a (Verlust der Metallsaiten der Harfe vor 34k-7e messen), HM2 a (ihre Werte), NK1 a (Ende des Tons am Druck, blockweise), RU1 a (feste Rate des Kerns, Umsetzer in `InstrumentCore`), BZ1 a (`rechneZupfClip` neu als Bezug der Linearität). |
 | 0.103.0 | 2026-11-30 | Session 228. §6: PD2 a, PD3 a, PD4 a (Pedale der Harfe: Mitschwingen nach dem Klang, das Diagramm bestimmt die Saite, Tafel je Saite und Stellung); GZ10-1 a bis GZ10-3 a (Lesarten des Tastenstoßes); 34k-7d-6 erledigt (Schnittfolge 34k-7d fertig). |

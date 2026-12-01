@@ -40,6 +40,7 @@
  * - 34k-7e (S229): blockweise Bit fuer Bit (NK1 a), Linearitaet des Clips (BZ1 a), Capo, der Ton am Steg in der App (Faltung je
  *   Stegpunkt, Ende am Druck, feste Rate RU1 a, Abdruck des Koerpers).
  * - HM2 a (S229): Messfall `LUMIVIZ_HM2_MESSUNG=<ordner>` — Toene der Harfe im Bass, Nachklang, Rechenzeit.
+ * - 34k-7f (S230): Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` — die Zielgroessen je Taste am gebauten Kern.
  * - VL3 a (S224): eine Note laenger als die Quelle (12 s) klingt ohne Sprung aus (Pegel im Band je 100 ms ab 1 s ≤ +3 dB).
  ****************************************************************************************
  */
@@ -52,6 +53,8 @@
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentCore/Umsetzer.hpp"
+#include "AudioCore/Lautheit.hpp"
+#include "InstrumentMeasure/Grundton.hpp"
 #include "InstrumentMeasure/UmlaufEntwurf.hpp"
 #include "InstrumentMeasure/ZupfStimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"
@@ -2623,6 +2626,282 @@ TEST_CASE("InstrumentModels HM2 a Messfall Harfe: Abklingen am Ton, Nachklang, R
         o << " " << taste << ": " << static_cast<double>(kern.nachklang(a, 120 * 48000)) / kFs;
     }
     MESSAGE("Nachklang je Taste, s (Grenze 120 s):" << o.str());
+}
+
+TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rechenzeit je Taste (LUMIVIZ_34K_MESSUNG)")
+{
+    // Die Zielgroessen der Herleitung §11 am gebauten Kern, je Instrument ueber den ganzen Umfang (Saite wie ohne Angabe, Stufe 0,
+    // 3,75 s gehalten wie der Pruefstand, mit Mitschwingen, Tastenstoss und Tafel — der Weg des Programms):
+    // - Tonhoehe: `grundtonAusTeiltoenen` ueber 0,1–0,5 s gegen die gleichstufige Stimmung — am starren Steg, an der Stegkraft
+    //   des gespielten Punkts und am Druck des ersten Hoerorts (GZ9 a: aus den Teiltoenen, gehaltener Ton); dazu die Saite allein
+    //   (sqrt(T/m)/2L ihrer Werte, beim Chor die erste).
+    // - Lautheit (KQ34 a, KQ36 a): Momentary-Maximum wie der Pruefstand und die TU-Tabelle (`momentaryMaxWieBezug`) als
+    //   Leistungsmittel ueber die Orte ab dem zweiten (Pruefkoerper, 16 Orte in 2,06 m) bzw. die Summe ueber alle Hoerorte eines
+    //   Koerpers mit hoechstens zwei; `AudioCore` (gleitend je Wert) an denselben zwei Kanaelen als Gegenprobe.
+    // - Abklingen: Pegel 1–2 s gegen 0–0,4 s ab dem Einsatz, ueber dieselben Orte.
+    // - Rechenzeit: an fuenf Tasten allein auf einem Thread: 3,75 s gehalten, und 0,5 s gehalten bis −60 dB am Druck (App, NK1 a).
+    // `LUMIVIZ_34K_NUR=<koerper,…>`, `LUMIVIZ_34K_KOERPER=<ordner>` (Pruefkoerper `<name>.lvinstbody`; fehlt einer, der
+    // mitgelieferte), `LUMIVIZ_POOL_THREADS`. Neben `<datei.md>` je Instrument `<datei>_<koerper>.tsv` (Taste, Mittel, Orte …) wie
+    // `proben/2026-11-19_S207_tu_auswerten.py` sie liest (dort ohne die dritte Spalte, den ersten Ort).
+    const char* ziel = std::getenv("LUMIVIZ_34K_MESSUNG");
+    if (ziel == nullptr || *ziel == '\0')
+    {
+        MESSAGE("LUMIVIZ_34K_MESSUNG=<datei.md> misst Tonhoehe, Lautheit, Abklingen und Rechenzeit der fuenf gezupften Instrumente");
+        return;
+    }
+    if (const char* n = std::getenv("LUMIVIZ_POOL_THREADS"); n != nullptr && *n != '\0')
+        lumi::kern::setzePoolHoechstens(static_cast<unsigned>(std::stoul(n)));
+    const std::string nur = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
+    const std::string ordner = std::getenv("LUMIVIZ_34K_KOERPER") != nullptr ? std::getenv("LUMIVIZ_34K_KOERPER") : "";
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    std::ofstream md(ziel, std::ios::binary);
+    REQUIRE(md.good());
+    md << "# Gezupfte Saite — Zielgrößen am gebauten Kern (34k-7f)\n\n"
+          "> Geschrieben vom Testfall `InstrumentModels 34k-7f Messfall` (`LUMIVIZ_34K_MESSUNG`), nicht von Hand.\n\n";
+    const auto cent = [](double a, double b) { return 1200.0 * std::log2(a / b); };
+    for (const kz::Vorlage& v : kz::vorlagen())
+    {
+        const std::string name = v.name;
+        if (!nur.empty() && ("," + nur + ",").find("," + name + ",") == std::string::npos) continue;
+        CAPTURE(name);
+        const auto t0 = std::chrono::steady_clock::now();
+        lumi::koerper::Koerper koerper;
+        bool pruefkoerper = false;
+        if (const auto p = std::filesystem::path(ordner) / (name + ".lvinstbody"); !ordner.empty() && std::filesystem::exists(p))
+            pruefkoerper = lumi::loop::ladeKoerper(QString::fromStdString(p.string()), koerper);
+        if (!pruefkoerper) koerper = ladeKoerperDatei(name);
+        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+        const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
+        const double laengeS = lumi::koerper::antwortLaengeS(moden);
+        kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+        if (std::getenv("LUMIVIZ_34K_FEINZUG") != nullptr)
+        {
+            // Probe: jede Saite ueber ihren Zug so gestimmt, dass ihr erster Teilton (mit Steife) gleichstufig liegt
+            const auto faktor = [](double zug, double masse, double ei, double laenge, double hz) {
+                for (double t = zug;;)
+                {
+                    const double f = std::sqrt(t / masse) / (2.0 * laenge) * std::sqrt(1.0 + std::numbers::pi * std::numbers::pi * ei / (t * laenge * laenge));
+                    const double neu = t * (hz / f) * (hz / f);
+                    if (std::abs(neu / t - 1.0) < 1e-13) return neu / zug;
+                    t = neu;
+                }
+            };
+            for (kz::Saitenchor& c : spiel.satz.choere)
+                for (kz::Chorsaite& s : c.saiten)
+                    s.werte.zug *= faktor(s.werte.zug, s.werte.masse, s.werte.biegesteife, spiel.satz.mensur, 440.0 * std::exp2((c.leer + s.oktave - 69) / 12.0));
+            for (std::size_t i = 0; i < spiel.zug.punkte.size(); ++i)
+                spiel.zug.punkte[i].wert *= faktor(spiel.zug.punkte[i].wert, spiel.masse.punkte[i].wert, spiel.biegesteife.punkte[i].wert, spiel.laenge.punkte[i].wert,
+                                                   440.0 * std::exp2((spiel.zug.punkte[i].note - 69) / 12.0));
+        }
+        const kz::ZupfKern kern(spiel);
+        const std::size_t orte = koerper.hoerorte.size(), ab = orte > 2 ? 1 : 0;
+        struct Zeile
+        {
+            double saite = 0.0, starr = 0.0, kraft = 0.0, druck = 0.0, laut = 0.0, abfall = 0.0, gegenprobe = 0.0;
+            double teile = 0.0, grund = 0.0;  // Stegkraft: Median der Teiltoene 2-4 und Grundton gegen ihn
+            std::vector<double> jeOrt;
+            int punkte = 0;
+            std::string fehler;
+        };
+        std::vector<Zeile> z(static_cast<std::size_t>(spiel.noteMax - spiel.noteMin + 1));
+        lumi::kern::parallelJe(z.size(), [&](std::size_t i) {
+            Zeile& y = z[i];
+            const int note = spiel.noteMin + static_cast<int>(i);
+            const double soll = 440.0 * std::exp2((note - 69) / 12.0);
+            const kz::ZupfNote zn = kz::zupfNote(spiel, note, -1, 0, 1 << 30, kFs);
+            if (!zn.fehler.empty() || zn.saiten.empty())
+            {
+                y.fehler = "still";
+                return;
+            }
+            const auto& s0 = zn.saiten.front();
+            y.saite = cent(std::sqrt(s0.werte.zug / s0.werte.masse) / (2.0 * s0.laenge), soll);
+            const auto versatz = static_cast<lumi::kern::Frames>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
+            lumi::kern::Tonauftrag a = lumi::kern::einzelnote(note, soll, 0, static_cast<lumi::kern::Frames>(kFrames), static_cast<lumi::kern::Frames>(kFrames), kFs);
+            a.noten.front().beginn = versatz;
+            a.noten.front().ende = versatz + static_cast<lumi::kern::Frames>(kFrames);
+            const auto tonhoehe = [&](const std::vector<double>& x) {
+                const lumi::messung::Grundton g = lumi::messung::grundtonAusTeiltoenen(x, static_cast<int>(kFs), soll);
+                return g.gefunden ? cent(g.hz, soll) : std::nan("");
+            };
+            {
+                lumi::kern::Tonauftrag starr = a;
+                starr.frames = 28800;
+                std::vector<float> ton;
+                kern.rechne(starr, ton);
+                y.starr = tonhoehe(std::vector<double>(ton.begin(), ton.end()));
+            }
+            a.steg = steg;
+            std::vector<lumi::kern::Stegkraft> kraefte;
+            kern.rechneAmSteg(a, kraefte);
+            y.punkte = static_cast<int>(kraefte.size());
+            std::vector<std::vector<double>> druck(orte, std::vector<double>(kFrames, 0.0));
+            for (const lumi::kern::Stegkraft& k : kraefte)
+            {
+                std::vector<double> kraft(k.kraft.begin(), k.kraft.end());
+                for (double& w : kraft) w *= spiel.ausgangBezug;
+                if (k.taste == zn.stegTaste)
+                {
+                    y.kraft = tonhoehe(kraft);
+                    const double b = std::numbers::pi * std::numbers::pi * s0.werte.biegesteife / (s0.werte.zug * s0.laenge * s0.laenge);
+                    const std::vector<std::array<double, 3>> tt = teiltoene(kraft, soll, 4);
+                    std::vector<double> d;  // gegen n f (gleichstufig, der erste Teilton der steifen Saite auf der Note)
+                    for (std::size_t n = 0; n < tt.size(); ++n)
+                    {
+                        const double k2 = static_cast<double>((n + 1) * (n + 1));
+                        d.push_back(cent(tt[n][0], static_cast<double>(n + 1) * soll * std::sqrt((1.0 + b * k2) / (1.0 + b))));
+                    }
+                    std::vector<double> oben(d.size() > 1 ? d.begin() + 1 : d.begin(), d.end());
+                    std::sort(oben.begin(), oben.end());
+                    y.teile = 0.5 * (oben[(oben.size() - 1) / 2] + oben[oben.size() / 2]);
+                    y.grund = d.front() - y.teile;
+                }
+                const int punkt = lumi::loop::stegpunktVon(koerper, k.taste);
+                if (punkt < 0)
+                {
+                    y.fehler = "ohne Stegpunkt";
+                    return;
+                }
+                for (std::size_t h = 0; h < orte; ++h)
+                {
+                    const std::vector<double> antwort = lumi::loop::bodenAntwort(moden, static_cast<std::size_t>(punkt), h, static_cast<int>(kFs), laengeS);
+                    const std::vector<double> p = lumi::kern::falte(lumi::kern::fft(), kraft, antwort);
+                    const std::size_t vor = lumi::loop::bodenVorlauf(static_cast<int>(kFs));
+                    for (std::size_t j = 0; j < kFrames && vor + j < p.size(); ++j) druck[h][j] += p[vor + j];
+                }
+            }
+            y.druck = tonhoehe(druck.front());
+            std::vector<std::vector<double>> gemessen(druck.begin() + static_cast<std::ptrdiff_t>(ab), druck.end());
+            for (const std::vector<double>& p : druck) y.jeOrt.push_back(momentaryMaxWieBezug({p}));
+            y.laut = momentaryMaxWieBezug(gemessen) - (ab > 0 ? 10.0 * std::log10(static_cast<double>(gemessen.size())) : 0.0);
+            y.abfall = rmsDbKanaele(gemessen, kVorlauf + 1.0, kVorlauf + 2.0) - rmsDbKanaele(gemessen, kVorlauf, kVorlauf + 0.4);
+            // Gegenprobe AudioCore an den ersten zwei gemessenen Orten (einer: auf beiden Seiten)
+            const std::vector<double>& l = gemessen.front();
+            const std::vector<double>& r = gemessen.size() > 1 ? gemessen[1] : l;
+            std::vector<float> stereo(2 * kFrames);
+            double spitze = 1e-30;
+            for (std::size_t j = 0; j < kFrames; ++j) spitze = std::max({spitze, std::abs(l[j]), std::abs(r[j])});
+            for (std::size_t j = 0; j < kFrames; ++j)
+            {
+                stereo[2 * j] = static_cast<float>(0.5 * l[j] / spitze);
+                stereo[2 * j + 1] = static_cast<float>(0.5 * r[j] / spitze);
+            }
+            y.gegenprobe = lumi::audio::messeLautheit(stereo, static_cast<int>(kFs)).momentanMaxLufs + 20.0 * std::log10(2.0 * spitze) -
+                           momentaryMaxWieBezug({l, r});
+        });
+        // die Rechenzeit, allein auf einem Thread
+        std::ostringstream zeiten;
+        std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:") + QString::fromStdString(name));
+        REQUIRE(boden != nullptr);
+        for (int q = 0; q < 5; ++q)
+        {
+            const int note = spiel.noteMin + (spiel.noteMax - spiel.noteMin) * q / 4;
+            lumi::kern::Tonauftrag a = lumi::kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, static_cast<lumi::kern::Frames>(kFrames),
+                                                             static_cast<lumi::kern::Frames>(kFrames), kFs);
+            a.steg = boden->steg;
+            double lang = 1e9, kurz = 1e9, kurzS = 0.0;
+            for (int mal = 0; mal < 3; ++mal)
+            {
+                std::vector<lumi::kern::Stegkraft> kraefte;
+                auto s = std::chrono::steady_clock::now();
+                kern.rechneAmSteg(a, kraefte);
+                lang = std::min(lang, std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count());
+                lumi::kern::Tonauftrag b = lumi::kern::einzelnote(note, a.noten.front().hz, 0, 24000, 0, kFs);
+                b.steg = boden->steg;
+                s = std::chrono::steady_clock::now();
+                const lumi::loop::StegTon ton = lumi::loop::rechneStegTon(kern, b, *boden, 30 * 48000);
+                kurz = std::min(kurz, std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count());
+                kurzS = static_cast<double>(ton.stereo.size() / 2) / kFs;
+            }
+            zeiten << "| " << note << " | " << lang << " | " << 100.0 * lang / 3.75 << " | " << kurz << " | " << kurzS << " |\n";
+        }
+        // Kennzahlen
+        const int von = name == "concert_harp" ? 38 : spiel.noteMin;  // KQ34 a: die Harfe ab D2
+        double hoch = -1e9, tief = 1e9, groesster = 0.0;
+        int groessterA = 0, groessterB = 0;
+        std::vector<double> spruenge;
+        for (std::size_t i = 0; i < z.size(); ++i)
+        {
+            const int a = spiel.noteMin + static_cast<int>(i);
+            if (a < von || !z[i].fehler.empty()) continue;
+            hoch = std::max(hoch, z[i].laut);
+            tief = std::min(tief, z[i].laut);
+            for (std::size_t j = i + 1; j < z.size() && j <= i + 4; ++j)
+            {
+                if (!z[j].fehler.empty()) continue;
+                const double d = std::abs(z[i].laut - z[j].laut);
+                spruenge.push_back(d);
+                if (d > groesster)
+                {
+                    groesster = d;
+                    groessterA = a;
+                    groessterB = spiel.noteMin + static_cast<int>(j);
+                }
+            }
+        }
+        std::sort(spruenge.begin(), spruenge.end());
+        const double mittlerer = spruenge.empty() ? 0.0 : 0.5 * (spruenge[(spruenge.size() - 1) / 2] + spruenge[spruenge.size() / 2]);
+        const auto schlimmste = [&](auto&& feld) {
+            double w = 0.0;
+            int wo = 0, ueber = 0, ohne = 0;
+            for (std::size_t i = 0; i < z.size(); ++i)
+            {
+                if (!z[i].fehler.empty()) continue;
+                const double c = feld(z[i]);
+                if (std::isnan(c))
+                {
+                    ++ohne;
+                    continue;
+                }
+                if (std::abs(c) > 10.0) ++ueber;
+                if (std::abs(c) > std::abs(w))
+                {
+                    w = c;
+                    wo = spiel.noteMin + static_cast<int>(i);
+                }
+            }
+            std::ostringstream o;
+            o << std::fixed << std::setprecision(1) << w << " an " << wo << ", über 10 Cent " << ueber << ", ohne Ergebnis " << ohne;
+            return o.str();
+        };
+        double gegenprobe = 0.0;
+        for (const Zeile& y : z) gegenprobe = std::max(gegenprobe, std::abs(y.gegenprobe));
+        const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::ostringstream kopf;
+        kopf << std::fixed << std::setprecision(1) << "## " << name << "\n\n- Körper: " << (pruefkoerper ? "Prüfkörper" : "mitgeliefert") << ", " << moden.size() << " Moden, " << orte
+             << " Hörorte, Lautheit ab Ort " << ab + 1 << "; " << z.size() << " Tasten, " << sek << " s\n"
+             << "- Lautheit ab Taste " << von << ": Spanne / größter / mittlerer Sprung **" << hoch - tief << " / " << groesster << " / " << mittlerer << " LU** (" << groessterA << " / "
+             << groessterB << "); gegen `AudioCore` höchstens " << std::setprecision(2) << gegenprobe << " LU\n"
+             << "- Tonhöhe, schlimmste Taste (Cent): Saite " << schlimmste([](const Zeile& y) { return y.saite; }) << "; starrer Steg "
+             << schlimmste([](const Zeile& y) { return y.starr; }) << "; Stegkraft " << schlimmste([](const Zeile& y) { return y.kraft; }) << "; Druck "
+             << schlimmste([](const Zeile& y) { return y.druck; }) << "\n- Teiltöne 2–4 der Stegkraft (Median, gegen die gleichstufige Lage; GZ9 a): " << schlimmste([](const Zeile& y) { return y.teile; })
+             << "; Grundton dagegen " << schlimmste([](const Zeile& y) { return y.grund; }) << "\n";
+        MESSAGE(kopf.str());
+        md << kopf.str() << "\n| Taste | Rechenzeit 3,75 s gehalten (s) | % der Echtzeit | 0,5 s gehalten, bis still (s) | Länge (s) |\n|---|---|---|---|---|\n" << zeiten.str();
+        md << "\n| Taste | Saite | starr | Stegkraft | Druck (Cent) | Teiltöne 2–4 | Grundton dagegen | Lautheit | 1–2 s gegen 0–0,4 s (dB) | Punkte |\n|---|---|---|---|---|---|---|---|---|---|\n";
+        std::filesystem::path tsvPfad(ziel);
+        tsvPfad.replace_filename(tsvPfad.stem().string() + "_" + name + ".tsv");
+        std::ofstream tsv(tsvPfad, std::ios::binary);
+        for (std::size_t i = 0; i < z.size(); ++i)
+        {
+            const Zeile& y = z[i];
+            const int note = spiel.noteMin + static_cast<int>(i);
+            if (!y.fehler.empty())
+            {
+                md << "| " << note << " | " << y.fehler << " |\n";
+                continue;
+            }
+            md << std::fixed << std::setprecision(1) << "| " << note << " | " << y.saite << " | " << y.starr << " | " << y.kraft << " | " << y.druck << " | " << y.teile << " | " << y.grund << " | " << y.laut << " | " << y.abfall << " | "
+               << y.punkte << " |\n";
+            tsv << note << "\t" << std::fixed << std::setprecision(3) << y.laut;
+            for (const double l : y.jeOrt) tsv << "\t" << l;
+            tsv << "\n";
+        }
+        md << "\n" << std::flush;
+        for (const Zeile& y : z) CHECK(y.fehler.empty());
+    }
 }
 
 TEST_CASE("InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug")
