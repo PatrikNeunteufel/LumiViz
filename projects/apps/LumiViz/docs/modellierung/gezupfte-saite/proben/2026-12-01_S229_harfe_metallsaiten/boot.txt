@@ -1,0 +1,11 @@
+heute                          0.97 Okt. (5-95 % 0.86-1.12); schlechter als b in 98 % der Ziehungen; Le Carrou 0.571 / 0.578
+a WLA 2,5e-5; 1e-2             0.64 Okt. (5-95 % 0.46-0.81); schlechter als b in 95 % der Ziehungen; Le Carrou 0.113 / 0.113
+b eta_A 0,2; 2,5e-5; 1,2e-2    0.59 Okt. (5-95 % 0.45-0.74); schlechter als b in 0 % der Ziehungen; Le Carrou 0.111 / 0.115
+c frei 0,4; 0; 1,2e-2          0.36 Okt. (5-95 % 0.30-0.49); schlechter als b in 1 % der Ziehungen; Le Carrou 0.201 / 0.205
+c2 frei WLA 1,5e-4; 8e-3       0.53 Okt. (5-95 % 0.41-0.68); schlechter als b in 3 % der Ziehungen; Le Carrou 0.161 / 0.160
+T60 der Saite am Grundton (ohne Koerper), s: 41 / 62 / 87 Hz
+   heute                          12 / 12 / 12
+   a WLA 2,5e-5; 1e-2             109 / 86 / 68
+   b eta_A 0,2; 2,5e-5; 1,2e-2    67 / 66 / 65
+   c frei 0,4; 0; 1,2e-2          35 / 35 / 35
+   c2 frei WLA 1,5e-4; 8e-3       87 / 66 / 51

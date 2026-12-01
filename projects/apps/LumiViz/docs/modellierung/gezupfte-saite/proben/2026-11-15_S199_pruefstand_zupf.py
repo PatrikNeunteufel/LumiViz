@@ -584,6 +584,10 @@ HARFE_MONO = [(2960, 0.52, 0.071), (2637, 0.52, 0.082), (2489, 0.56, 0.088), (22
 HARFE_METALL = [(92, 0.80, 1.45, 1.150), (82, 0.80, 1.55, 1.180), (77, 0.80, 1.65, 1.222), (69, 0.85, 1.75, 1.257),
                 (61, 0.90, 1.92, 1.299), (58, 0.95, 2.05, 1.330), (52, 1.00, 2.15, 1.359), (46, 1.10, 2.30, 1.397),
                 (41, 1.10, 2.45, 1.421), (39, 1.25, 2.60, 1.445), (35, 1.30, 2.75, 1.475)]
+# Verlust der Metallsaiten (eta_F, eta_B, eta_A): HM2 a (S229, `2026-12-01_S229_harfe_metallsaiten`), dieselben Werte wie der Kern
+# (Saiten.cpp `harfenSaite`). Mit --harfe-gitarrenverlust wie davor (von der Gitarre uebertragen) - so sind die abgelegten
+# Ausgaben der aelteren Proben entstanden.
+HARFE_METALL_VERLUST = (5e-5, 2.0e-2, 1.1) if "--harfe-gitarrenverlust" in sys.argv else (2.5e-5, 1.2e-2, 0.2)
 # Taskin 1769 (Edinburgh 96075): Taste, Laenge mm, Zupfpunkt mm ab Sattel (F3: 151 statt des gedruckten 51, Schreibfehler)
 TASKIN = [(29, 1765, 208), (36, 1681, 191), (41, 1443, 179), (48, 1178, 162), (53, 982, 151), (60, 711, 137), (65, 535, 127),
           (72, 357, 115), (77, 268, 107), (84, 186, 96), (89, 148, 91)]
@@ -614,10 +618,11 @@ def harfe_taste(taste):
                 sa = monofil(d, hz, L, "N" if i <= 9 else "D")
             else:
                 hz, kern, gesamt, L = HARFE_METALL[i - len(HARFE_MONO)]
-                # Stahlkern, Umwicklung Kupfer als voller Ring (Annahme wie S198); Biegung vom Kern, Verluste uebertragen
+                # Stahlkern, Umwicklung Kupfer als voller Ring (Annahme wie S198); Biegung vom Kern
                 m = 7850 * np.pi * (kern / 1000) ** 2 / 4 + 8900 * np.pi * ((gesamt / 1000) ** 2 - (kern / 1000) ** 2) / 4
-                sa = {"T": 4 * L * L * hz * hz * m, "m": m, "EI": 200e9 * np.pi * (kern / 1000) ** 4 / 64, "etaF": 5e-5, "etaB": 2.0e-2,
-                      "etaA": 1.1, "hz": hz}
+                eta_f, eta_b, eta_a = HARFE_METALL_VERLUST
+                sa = {"T": 4 * L * L * hz * hz * m, "m": m, "EI": 200e9 * np.pi * (kern / 1000) ** 4 / 64, "etaF": eta_f, "etaB": eta_b,
+                      "etaA": eta_a, "hz": hz}
             laenge = L * 2 ** (-versatz / 12)
             return sa, laenge, 0.36 * laenge, 0.004, 25.0, 0.0075, 2.0
     return None

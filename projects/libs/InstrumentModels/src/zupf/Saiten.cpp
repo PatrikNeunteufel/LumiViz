@@ -136,9 +136,10 @@ std::optional<Tastensaite> harfenSaite(int taste)
             t.werte.zug = 4 * L * L * hz * hz * m;
             t.werte.masse = m;
             t.werte.biegesteife = 200e9 * kPi * std::pow(kern, 4) / 64;
-            t.werte.verlustInnen = 5e-5;
-            t.werte.verlustBiegung = 2.0e-2;
-            t.werte.verlustLuft = 1.1;
+            // HM2 a (S229): angepasst an VCSL- und TU-Harfe unter der Grenze aus Le Carrou u. a. 2009 Tab. II
+            t.werte.verlustInnen = 2.5e-5;
+            t.werte.verlustBiegung = 1.2e-2;
+            t.werte.verlustLuft = 0.2;
         }
         t.laenge = L * std::exp2(-versatz / 12.0);
         t.zupfort = 0.36 * t.laenge;  // Chadefaux u. a. 2012 (wie der Pruefstand)

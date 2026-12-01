@@ -37,6 +37,7 @@
  * - VL1 a (S224): der Vorlauf der Note — die Quelle mit 2 ms (`kVorlauf`) gegen 20 ms Vorlauf je Instrument tief, mitte,
  *   hoch bei Stufe 0 und −40, vor dem Einsatz ≤ −80 dB (seit VL2 a, VL5 a, VL7 a kausal: gemessen ≤ −101,7 dB);
  *   `LUMIVIZ_VL1_MESSUNG=1` misst dazu die Vorlaeufer gegen 0,3 s und die Kraft einer Note von 6,5 s je 100 ms.
+ * - HM2 a (S229): Messfall `LUMIVIZ_HM2_MESSUNG=<ordner>` — Toene der Harfe im Bass, Nachklang, Rechenzeit.
  * - VL3 a (S224): eine Note laenger als die Quelle (12 s) klingt ohne Sprung aus (Pegel im Band je 100 ms ab 1 s ≤ +3 dB).
  ****************************************************************************************
  */
@@ -2166,6 +2167,121 @@ TEST_CASE("InstrumentModels 34k-7d-4 Note laenger als die Quelle (VL3 a)")
         }
     }
     MESSAGE("VL3 a: groesster Anstieg je 100 ms ab 1 s " << groessterAnstieg << " dB");
+}
+
+TEST_CASE("InstrumentModels HM2 a Messfall Harfe: Abklingen am Ton, Nachklang, Rechenzeit (LUMIVIZ_HM2_MESSUNG)")
+{
+    // Schreibt je Taste den Ton am ersten Hoerort (12 s gehalten, alle Stegpunkte durch die Antwort des Bodens) als float32 bei
+    // 48 kHz nach <ordner>/harfe_<taste>.f32 — gelesen von `proben/2026-12-01_S229_harfe_metallsaiten/edc.py` wie die Aufnahmen —
+    // und meldet je Taste den Nachklang (NF1 a) und die Rechenzeit je Sekunde Ton.
+    const char* ordner = std::getenv("LUMIVIZ_HM2_MESSUNG");
+    if (ordner == nullptr || *ordner == '\0')
+    {
+        MESSAGE("LUMIVIZ_HM2_MESSUNG=<ordner> schreibt die Toene der Harfe im Bass und meldet Nachklang und Rechenzeit");
+        return;
+    }
+    if (const char* n = std::getenv("LUMIVIZ_POOL_THREADS"); n != nullptr && *n != '\0')
+        lumi::kern::setzePoolHoechstens(static_cast<unsigned>(std::stoul(n)));
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    const kz::ZupfKern kern(spielMitTafel("concert_harp", inst));
+    const lumi::koerper::Koerper koerper = ladeKoerperDatei("concert_harp");
+    const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+    const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
+    const double laenge = lumi::koerper::antwortLaengeS(moden);
+    constexpr lumi::kern::Frames kToene = 12 * 48000;
+    for (const int taste : {28, 31, 33, 35, 36, 38, 40, 41})
+    {
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(taste, 440.0 * std::exp2((taste - 69) / 12.0), 0, kToene + 48000, kToene, kFs);
+        a.steg = steg;
+        std::vector<lumi::kern::Stegkraft> kraefte;
+        const auto start = std::chrono::steady_clock::now();
+        kern.rechneAmSteg(a, kraefte);
+        const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        std::vector<double> druck(static_cast<std::size_t>(kToene), 0.0);
+        for (const lumi::kern::Stegkraft& k : kraefte)
+        {
+            const int punkt = lumi::loop::stegpunktVon(koerper, k.taste);
+            REQUIRE(punkt >= 0);
+            const std::vector<double> h = lumi::loop::bodenAntwort(moden, static_cast<std::size_t>(punkt), 0, 48000, laenge);
+            const std::vector<double> p = lumi::loop::schalldruck(k.kraft, h, 48000);
+            for (std::size_t i = 0; i < druck.size() && i < p.size(); ++i) druck[i] += p[i];
+        }
+        std::ofstream o(std::filesystem::path(ordner) / ("harfe_" + std::to_string(taste) + ".f32"), std::ios::binary);
+        for (const double v : druck)
+        {
+            const auto f = static_cast<float>(v);
+            o.write(reinterpret_cast<const char*>(&f), sizeof f);
+        }
+        CHECK(o.good());
+        MESSAGE("Taste " << taste << ": " << kraefte.size() << " Punkte, Rechenzeit " << sek << " s fuer 12 s Ton, Nachklang "
+                         << static_cast<double>(kern.nachklang(a, 120 * 48000)) / kFs << " s");
+    }
+    // kurze Noten (0,1 / 0,5 / 2 / 5 s): wie der Pegel am Hoerort danach faellt (dB gegen das lauteste Fenster von 0,4 s, Fenster 0,4 s)
+    std::vector<std::pair<int, double>> kurze;
+    for (const int taste : {28, 36, 41, 43, 48, 52, 55, 60, 64, 72, 84, 96})
+        for (const double halten : {0.1, 0.5, 2.0, 5.0}) kurze.emplace_back(taste, halten);
+    std::vector<std::string> zeilen(kurze.size());
+    lumi::kern::parallelJe(kurze.size(), [&](std::size_t fall) {
+        const int taste = kurze[fall].first;
+        const double halten = kurze[fall].second;
+        constexpr lumi::kern::Frames kLang = 45 * 48000;
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(taste, 440.0 * std::exp2((taste - 69) / 12.0), 0, static_cast<lumi::kern::Frames>(halten * kFs), kLang, kFs);
+        a.steg = steg;
+        std::vector<lumi::kern::Stegkraft> kraefte;
+        kern.rechneAmSteg(a, kraefte);
+        std::vector<double> druck(static_cast<std::size_t>(kLang), 0.0), kraftLeistung(static_cast<std::size_t>(kLang), 0.0);
+        for (const lumi::kern::Stegkraft& k : kraefte)
+        {
+            const std::vector<double> h = lumi::loop::bodenAntwort(moden, static_cast<std::size_t>(lumi::loop::stegpunktVon(koerper, k.taste)), 0, 48000, laenge);
+            const std::vector<double> p = lumi::loop::schalldruck(k.kraft, h, 48000);
+            for (std::size_t i = 0; i < druck.size() && i < p.size(); ++i) druck[i] += p[i];
+            for (std::size_t i = 0; i < kraftLeistung.size(); ++i) kraftLeistung[i] += static_cast<double>(k.kraft[i]) * k.kraft[i];
+        }
+        const std::size_t f = 19200;
+        std::vector<double> db, dbKraft;
+        for (std::size_t i = 0; i + f <= druck.size(); i += f / 2)
+        {
+            double s = 0.0;
+            for (std::size_t j = i; j < i + f; ++j) s += druck[j] * druck[j];
+            db.push_back(10.0 * std::log10(s / static_cast<double>(f) + 1e-300));
+            double q = 0.0;  // dazu die Leistung der Stegkraft ueber alle Punkte
+            for (std::size_t j = i; j < i + f; ++j) q += kraftLeistung[j];
+            dbKraft.push_back(10.0 * std::log10(q / static_cast<double>(f) + 1e-300));
+        }
+        const double oben = *std::max_element(db.begin(), db.end());
+        std::ostringstream zeile;
+        for (const double s : {1.0, 2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0})
+            zeile << "  " << s << " s: " << std::lround(db[static_cast<std::size_t>(s * kFs / (f / 2))] - oben);
+        const double obenKraft = *std::max_element(dbKraft.begin(), dbKraft.end());
+        const auto bisKraft = [&](double tief) {
+            std::size_t letzte = 0;
+            for (std::size_t i = 0; i < dbKraft.size(); ++i)
+                if (dbKraft[i] > obenKraft - tief) letzte = i;
+            return static_cast<double>(letzte) * (f / 2) / kFs;
+        };
+        const auto bis = [&](double tief) {
+            std::size_t letzte = 0;
+            for (std::size_t i = 0; i < db.size(); ++i)
+                if (db[i] > oben - tief) letzte = i;
+            return static_cast<double>(letzte) * (f / 2) / kFs;
+        };
+        std::ostringstream aus;
+        aus << "kurze Note " << taste << " (" << halten << " s): dB" << zeile.str() << " | ueber -40 dB bis " << bis(40.0) << " s, -50 dB " << bis(50.0)
+                              << " s, -60 dB " << bis(60.0) << " s | Stegkraft -50 dB " << bisKraft(50.0) << " s, -60 dB " << bisKraft(60.0)
+                              << " s, -70 dB " << bisKraft(70.0) << " s";
+        zeilen[fall] = aus.str();
+    });
+    for (const std::string& z : zeilen) MESSAGE(z);
+    std::ostringstream o;
+    for (int taste = 25; taste <= 104; taste += 4)
+    {
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(taste, 440.0 * std::exp2((taste - 69) / 12.0), 0, 24000, 24000, kFs);
+        a.steg = steg;
+        o << " " << taste << ": " << static_cast<double>(kern.nachklang(a, 120 * 48000)) / kFs;
+    }
+    MESSAGE("Nachklang je Taste, s (Grenze 120 s):" << o.str());
 }
 
 TEST_CASE("InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug")

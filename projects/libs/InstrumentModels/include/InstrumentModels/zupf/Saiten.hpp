@@ -9,8 +9,8 @@
  * `werte/zupf_pruefstand.txt` (`proben/2026-11-26_S222_bezug_zupf.py`):
  *
  * - **Harfe** (je Taste, KQ22 a): 46 Saiten nach Bell 1988 Tab. 2.1 (Nylon 00–8, Darm 9–33) und Tab. 2.2 (Metall 34–44:
- *   Stahlkern, Kupfer als voller Ring — Annahme; Biegung vom Kern, Verluste von den umsponnenen Gitarrensaiten
- *   uebertragen); E aus der Spannung (Woodhouse & Lynch-Aird 2019 Tab. I, Gl. 16, 17). Die weisse Taste ist ihre Saite
+ *   Stahlkern, Kupfer als voller Ring — Annahme; Biegung vom Kern, Verluste angepasst an VCSL- und TU-Harfe unter der
+ *   Grenze aus Le Carrou u. a. 2009, HM2 a); E aus der Spannung (Woodhouse & Lynch-Aird 2019 Tab. I, Gl. 16, 17). Die weisse Taste ist ihre Saite
  *   um einen Halbton verkuerzt (Pedal Mitte), die schwarze die Saite darunter um zwei, die tiefste Taste die tiefste
  *   Saite leer.
  * - **Cembalo** (je Taste, KQ2 a, GZ12 a): ein 8′, Mensur des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht

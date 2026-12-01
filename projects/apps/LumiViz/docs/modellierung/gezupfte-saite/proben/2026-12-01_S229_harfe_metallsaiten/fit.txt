@@ -1,0 +1,32 @@
+ausgelassen (Teiltonleiter nicht sicher verfolgt): ['KSHarp_G1_mp1.wav', 'KSHarp_B1_mf1.wav', 'Double_action_harp_modern_ff_a1_recordings.mat', 'Double_action_harp_modern_ff_dk1_recordings.mat', 'Double_action_harp_modern_ff_e1_recordings.mat', 'Double_action_harp_modern_ff_f2_recordings.mat', 'Double_action_harp_modern_ff_g2_recordings.mat']
+benutzt: 15
+328 Teiltoene (je der kleinere Wert aus frueh und spaet)
+
+VCSL: 163 Teiltoene
+   Quantil 0.25: Stokes 1, frei eta_F, eta_B: eta_F 2.27e-04, eta_A 0.00, s 1, eta_B 7.35e-03 (Verlust 0.1192)
+   Quantil 0.25: ohne Stokes, frei eta_F, eta_A, eta_B: eta_F 2.65e-04, eta_A 0.09, s 0, eta_B 7.10e-03 (Verlust 0.1162)
+   Quantil 0.5: Stokes 1, frei eta_F, eta_B: eta_F 2.96e-04, eta_A 0.00, s 1, eta_B 1.02e-02 (Verlust 0.1613)
+   Quantil 0.5: ohne Stokes, frei eta_F, eta_A, eta_B: eta_F 2.88e-04, eta_A 0.22, s 0, eta_B 1.15e-02 (Verlust 0.1558)
+
+TU: 165 Teiltoene
+   Quantil 0.25: Stokes 1, frei eta_F, eta_B: eta_F 3.50e-04, eta_A 0.00, s 1, eta_B 2.67e-03 (Verlust 0.1288)
+   Quantil 0.25: ohne Stokes, frei eta_F, eta_A, eta_B: eta_F 4.03e-04, eta_A 0.06, s 0, eta_B 1.64e-03 (Verlust 0.1284)
+   Quantil 0.5: Stokes 1, frei eta_F, eta_B: eta_F 5.43e-04, eta_A 0.00, s 1, eta_B 2.39e-03 (Verlust 0.1745)
+   Quantil 0.5: ohne Stokes, frei eta_F, eta_A, eta_B: eta_F 4.46e-04, eta_A 0.32, s 0, eta_B 3.52e-03 (Verlust 0.1685)
+
+beide: 328 Teiltoene
+   Quantil 0.25: Stokes 1, frei eta_F, eta_B: eta_F 2.85e-04, eta_A 0.00, s 1, eta_B 4.18e-03 (Verlust 0.1304)
+   Quantil 0.25: ohne Stokes, frei eta_F, eta_A, eta_B: eta_F 3.24e-04, eta_A 0.06, s 0, eta_B 4.01e-03 (Verlust 0.1287)
+   Quantil 0.5: Stokes 1, frei eta_F, eta_B: eta_F 3.95e-04, eta_A 0.00, s 1, eta_B 4.77e-03 (Verlust 0.1777)
+   Quantil 0.5: ohne Stokes, frei eta_F, eta_A, eta_B: eta_F 4.08e-04, eta_A 0.14, s 0, eta_B 4.97e-03 (Verlust 0.1747)
+
+Anteil der Teiltoene, an denen der Verlust der Saite allein ueber der Messung liegt, und Median gemessen/Saite je Band
+   30-100 | 100-200 | 200-400 | 400-800 | 800-1600 | 1600-3000
+   heute (1,1 / 5e-5 / 2e-2)     92 % 0.50 |  84 % 0.68 |  91 % 0.57 |  76 % 0.75 |  46 % 1.06 |  24 % 1.20  | alle 63 %
+   Stokes, 5e-5, 2e-2             0 % 6.39 |   0 % 4.45 |  11 % 1.97 |  30 % 1.58 |  36 % 1.49 |  19 % 1.33  | alle 26 %
+   Stokes, 5e-5, 1,5e-2           0 % 6.40 |   0 % 4.60 |   9 % 2.11 |  25 % 1.80 |  25 % 1.75 |   5 % 1.66  | alle 19 %
+   Stokes mit Zuschlag d+0,2      0 % 3.25 |   5 % 2.52 |  20 % 1.29 |  33 % 1.29 |  39 % 1.30 |  19 % 1.25  | alle 30 %
+   Stokes, 2e-4, 2e-2             0 % 3.89 |  11 % 2.35 |  38 % 1.05 |  53 % 0.91 |  51 % 0.99 |  43 % 1.03  | alle 45 %
+   Stokes, 2e-4, 1,5e-2           0 % 3.90 |  11 % 2.40 |  29 % 1.11 |  49 % 1.02 |  41 % 1.11 |  10 % 1.23  | alle 36 %
+Le Carrou Saite 38: gemessen 0.21; heute (1,1 / 5e-5 / 2e-2): 0.571, Stokes, 5e-5, 2e-2: 0.070, Stokes, 5e-5, 1,5e-2: 0.069, Stokes, 2e-4, 2e-2: 0.128, Stokes, 2e-4, 1,5e-2: 0.127
+Le Carrou Saite 42: gemessen 0.11; heute (1,1 / 5e-5 / 2e-2): 0.578, Stokes, 5e-5, 2e-2: 0.065, Stokes, 5e-5, 1,5e-2: 0.063, Stokes, 2e-4, 2e-2: 0.123, Stokes, 2e-4, 1,5e-2: 0.121

@@ -48,8 +48,9 @@ def saiten():
         else:
             hz, kern, gesamt, L = zeile
             m = 7850 * np.pi * (kern / 1000) ** 2 / 4 + 8900 * np.pi * ((gesamt / 1000) ** 2 - (kern / 1000) ** 2) / 4
-            sa = {"T": 4 * L * L * hz * hz * m, "m": m, "EI": 200e9 * np.pi * (kern / 1000) ** 4 / 64, "etaF": 5e-5, "etaB": 2.0e-2,
-                  "etaA": 1.1, "hz": hz}
+            eta_f, eta_b, eta_a = ps.HARFE_METALL_VERLUST
+            sa = {"T": 4 * L * L * hz * hz * m, "m": m, "EI": 200e9 * np.pi * (kern / 1000) ** 4 / 64, "etaF": eta_f, "etaB": eta_b,
+                  "etaA": eta_a, "hz": hz}
         aus.append((int(round(69 + 12 * np.log2(hz / 440.0))), sa, L * 2 ** (-1 / 12)))
     return sorted(aus, key=lambda z: z[0])
 

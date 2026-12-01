@@ -1,0 +1,13 @@
+dt 2.0833333333333333e-05 Fenster s: 96001
+harfe_36 heute                    frei 19  Lautheit  -16.89  0-0,4 s  -15.97 dB; gegen Anfang 1-2 s -14.5, 2-3 s -24.7; freie Saiten 0,5 s -9.7, 3 s -38.8
+harfe_36 eta_A 0,2; 2,5e-5; 1,2e-2 frei 19  Lautheit  -16.22  0-0,4 s  -15.30 dB; gegen Anfang 1-2 s -9.8, 2-3 s -15.4; freie Saiten 0,5 s -8.3, 3 s -27.1
+harfe_36 frei 0,4; 0; 1,2e-2      frei 19  Lautheit  -16.32  0-0,4 s  -15.41 dB; gegen Anfang 1-2 s -10.5, 2-3 s -16.9; freie Saiten 0,5 s -8.6, 3 s -29.0
+harfe_40 heute                    frei 18  Lautheit  -17.90  0-0,4 s  -17.01 dB; gegen Anfang 1-2 s -14.8, 2-3 s -24.2; freie Saiten 0,5 s -11.2, 3 s -44.6
+harfe_40 eta_A 0,2; 2,5e-5; 1,2e-2 frei 18  Lautheit  -17.22  0-0,4 s  -16.33 dB; gegen Anfang 1-2 s -9.9, 2-3 s -15.0; freie Saiten 0,5 s -10.3, 3 s -34.7
+harfe_40 frei 0,4; 0; 1,2e-2      frei 18  Lautheit  -17.32  0-0,4 s  -16.43 dB; gegen Anfang 1-2 s -10.7, 2-3 s -16.5; freie Saiten 0,5 s -10.5, 3 s -36.5
+harfe_48 heute                    frei 19  Lautheit  -18.12  0-0,4 s  -17.29 dB; gegen Anfang 1-2 s -17.2, 2-3 s -25.9; freie Saiten 0,5 s -1.2, 3 s -23.2
+harfe_48 eta_A 0,2; 2,5e-5; 1,2e-2 frei 19  Lautheit  -18.13  0-0,4 s  -17.31 dB; gegen Anfang 1-2 s -13.5, 2-3 s -19.0; freie Saiten 0,5 s -0.1, 3 s -21.4
+harfe_48 frei 0,4; 0; 1,2e-2      frei 19  Lautheit  -18.13  0-0,4 s  -17.31 dB; gegen Anfang 1-2 s -14.2, 2-3 s -20.3; freie Saiten 0,5 s -0.3, 3 s -21.6
+harfe_72 heute                    frei 19  Lautheit  -15.86  0-0,4 s  -15.25 dB; gegen Anfang 1-2 s -21.0, 2-3 s -38.2; freie Saiten 0,5 s -19.8, 3 s -52.9
+harfe_72 eta_A 0,2; 2,5e-5; 1,2e-2 frei 19  Lautheit  -15.86  0-0,4 s  -15.26 dB; gegen Anfang 1-2 s -20.9, 2-3 s -36.0; freie Saiten 0,5 s -19.7, 3 s -40.1
+harfe_72 frei 0,4; 0; 1,2e-2      frei 19  Lautheit  -15.86  0-0,4 s  -15.26 dB; gegen Anfang 1-2 s -20.9, 2-3 s -36.5; freie Saiten 0,5 s -19.7, 3 s -41.6

@@ -3,6 +3,7 @@
 # VERMERK: bis S224 trug diese Datei die Abdruecke der IC-Vorlage (Rechenfassung 1, InstrumentsCalculation 4409088,
 #   docs/modellierung/anbindung-ic/abdruck_zupf.cpp) - Beleg der Uebernahme J77, abgeschlossen; Rechenfassung 2 ersetzt
 #   sie (ZB1 a, Journal J81)
+# VERMERK: S229 die Harfe neu (HM2 a, Journal J82: Verlust der Metallsaiten)
 # abdruck <name> <sha256>: je Vorlage tief / mitte / hoch, Stufe 0 / -9 / -18 (_s<betrag>), 0,4 s gehalten, 28800 Frames
 #   bei 48 kHz, ohne Steg im Auftrag (starrer Steg), mit der Tafel aus werte/zupf_umlauf.json und dem Bezug nach der Tafel
 abdruck zupf2_harpsichord_29_s0 0a89377c84cc04d1e63cde2a8df63b2b0ee8f0d21d345ea1072256ca2e30f023
@@ -14,9 +15,9 @@ abdruck zupf2_harpsichord_59_s18 c8c55886175f80bee35706ad11d1a892c0e18791d102a05
 abdruck zupf2_harpsichord_89_s0 29ecbce21993bb2c80c23d5b2c0bda0a5e0e117880018fa4029fad765651269f
 abdruck zupf2_harpsichord_89_s9 e117e0bd0415760e3c9d4ee8f2173c49b442f757bf7c1046cc36275a508ce205
 abdruck zupf2_harpsichord_89_s18 f10e25cb82b07d8736b1815650a252dde71885607a277cce4ca53bb9a23ae167
-abdruck zupf2_concert_harp_25_s0 608f3eaa2f884d5d92c549b784f684eef0b7a99e6d5889f3d2082e220ea20230
-abdruck zupf2_concert_harp_25_s9 4c082d88fa430bcbc546263d6cdd7618d48f09239517deb11c9c883f33297548
-abdruck zupf2_concert_harp_25_s18 542d0320bd1e181364e4622eaf0d5ab803b8e410a6c86ea2774164bd1b19a089
+abdruck zupf2_concert_harp_25_s0 f2d8910c2ea92fc42c76668304c47ec389f2ffb8ffa2eea769a3598c92cf73b6
+abdruck zupf2_concert_harp_25_s9 15f1e37aba3290754827923fb01d031e4769a6c334516643bc595789df59fb4d
+abdruck zupf2_concert_harp_25_s18 4810272634e8f4f20a0ebb867a4edd6f78d4618b3e6f085df9f733e0f240b2fe
 abdruck zupf2_concert_harp_64_s0 d4cad792578fd1251295d0b393f7e0ff8a2714c5babed1455f9b9b564196522d
 abdruck zupf2_concert_harp_64_s9 e76be54146533983b3ccd7f6c7b831ee5d478bd195bf78cff5b38c21791c9d50
 abdruck zupf2_concert_harp_64_s18 b5ddbd2d8391547820b275d5ec55cacfb6c45be7ed103d80c4c7768ce02528a3

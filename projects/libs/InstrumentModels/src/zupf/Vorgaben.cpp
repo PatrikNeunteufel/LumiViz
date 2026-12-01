@@ -70,7 +70,8 @@ ZupfSpiel baueVorgabeHarfe()
     s.noteMax = 104;
     setzeSaitenJeTaste(s, [](int t) { return harfenSaite(t); }, Belegkraft::Quelle,
                        "46 Saiten nach Bell 1988 Tab. 2.1 / 2.2 (Nylon, Darm, Metall; Kupfer als voller Ring Annahme), je Taste ueber die "
-                       "Pedale in der Mitte (KQ22 a); Zupfort 0,36 der Laenge (Chadefaux u. a. 2012)");
+                       "Pedale in der Mitte (KQ22 a); Zupfort 0,36 der Laenge (Chadefaux u. a. 2012); Verluste der Metallsaiten angepasst an VCSL- "
+                       "und TU-Harfe unter der Grenze aus Le Carrou u. a. 2009 (HM2 a)");
     s.auslenkung = 0.004;  // Chadefaux u. a. 2012
     s.pegelJeStufe = 1.0;  // ZD1 a, ZD1-1 a
     s.neigungJeStufe = 0.0;
