@@ -1,0 +1,8 @@
+﻿beste Schaerfe 1.529 nach 3328 Rechnungen (Holz fest)
+Fassung: dicke_mm 2.914, balken_mm 9.136, balken_ende_mm 5.048, zweiter_anteil 0.8421, lage1_mm 11.42, lage2_mm -0.02491, steg_g 15.6, steg_hoehe_mm 13.7, rose_offen 0.9029, ey_gpa 0.8, gxy_gpa 0.63, gyz_gpa 0.03
+Daempfung b 0.0007 c 56.27 1/s, Guete der Luft 25.3; Schaerfe 1.529
+Baender 100-1000 Hz (dB): +0.8 -1.5 +2.6 +0.1 -4.3 -1.6 -2.6 +4.6 +3.2 +4.6
+Spitzen: 132 Hz +3.0 % -4.4 dB  277 Hz -4.2 % +0.7 dB  341 Hz +7.5 % +0.5 dB  476 Hz +4.5 % -1.0 dB
+Breiten 132 / 341 / 476 Hz: +45 % -42 % +46 %
+Moden bis 700 Hz: 137.4 265.9 366.4 496.8 508.5 622.2
+Rueckgabe 0 Dauer 00:56:58.7238847
