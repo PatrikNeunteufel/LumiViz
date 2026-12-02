@@ -1,7 +1,7 @@
 # Gezupfte Saite — Zielgrößen am gebauten Kern (34k-7f, erster Teil)
 
-> **Version:** 1.0.0  
-> **Datum:** 2026-12-01 (Session 230)  
+> **Version:** 1.1.0  
+> **Datum:** 2026-12-02 (Session 231)  
 > **Typ:** Messbericht mit drei offenen Vorlagen (§5)  
 > **Messfall:** `InstrumentModels 34k-7f Messfall` in `test_InstrumentModelsZupfBezug` (`LUMIVIZ_34K_MESSUNG=<datei.md>`)  
 > **Rohdaten:** [ohne Feinzug](proben/2026-12-01_S230_messung_ohne_feinzug.md), [Probe Feinzug](proben/2026-12-01_S230_messung_feinzug.md), [Admittanz g34](proben/2026-12-01_S230_gitarre_admittanz_grundton.txt)
@@ -56,8 +56,12 @@ heutigen Tafel, das Glied am Grundton gestimmt):
 | Grundton dagegen, schlimmste | → −2,5 (56) | −14,7 → −14,7 (42) | −25,9 → −25,9 (59) |
 | Lautheit (LU) | 11,5 / 11,5 / 1,6 → 11,8 / 11,4 / 1,8 | 12,0 / 11,9 / 1,8 → 12,6 / 11,7 / 1,9 | 13,2 / 8,4 / 2,2 → gleich |
 
-An der Harfe bleibt mit starrem Steg −2,2 Cent an Taste 104: dort ist f₀ = √(T/m)/2L gezählt, der erste Teilton liegt richtig. Cembalo und
-Oud sind mit Feinzug nicht gerechnet.
+An der Harfe bleibt mit starrem Steg −2,2 Cent an Taste 104: dort ist f₀ = √(T/m)/2L gezählt, der erste Teilton liegt richtig.
+
+**Nachtrag S231 — Cembalo und Oud mit Feinzug** ([Rohdaten](proben/2026-12-02_S231_messung_feinzug_cembalo_oud.md)): Cembalo am starren Steg
+−0,1 → −0,2 Cent (89), Teiltöne 2–4 −0,5 → −0,6 (40), Grundton dagegen 2,6 → 2,6; Oud −0,6 → −0,7 (60), −7,7 → −7,7 (37), −17,6 → −17,6 (56).
+Lautheit an beiden gleich (5,9 / 3,0 / 0,6 und 18,5 / 14,3 / 3,0 LU). Was am starren Steg bleibt, ist der Umlauf-Filter der heutigen Tafel,
+gestimmt auf die bisherigen Saiten.
 
 **Verstimmung des Grundtons (GZ9 a).** Offen war, ob die Verstimmung nahe A0 und T1 am Modell liegt. Gegen die an g34 gemessene Mobilität
 (Mores 2021, sechs Paare; Verstimmung des Grundtons aus Im Y, Saite 5): 180–225 Hz gemessen −18,6 … +17,3 Cent, Modell −17,1 … +16,5
@@ -78,6 +82,8 @@ bei 48 kHz ohne Umlauf-Filter, seit SU1 a läuft die Schleife bei 96 kHz.
 
 ### EK1 — Feinzug am Grundton: wie die Saiten gestimmt werden
 
+**Entschieden: EK1 a (Patrik S231)**, nach der Messung von Cembalo und Oud mit Feinzug (§3, Nachtrag).
+
 - **Ort:** `InstrumentModels/src/zupf/Saiten.cpp` (`harfenSaite`, `saitensatzGitarre`, `saitensatzLaute`, `saitensatzOud`, `cembaloSaite`) und der Prüfstand
   S199 / S200.
 - **Heute:** Zug aus Bells ganzen Hertz bzw. aus den gerundeten T und m der Quelle; Laute, Oud, Cembalo aus der gleichstufigen Tonhöhe ohne Steife.
@@ -95,6 +101,11 @@ festgelegt. c stimmt gegen den Körper: je Bund ein eigener Faktor gibt es am In
 b, wenn die Tafel an Cembalo oder Oud nach a UL2 a verfehlt; zu c, wenn Töne mit verstimmtem Grundton so nicht ausgeliefert werden sollen (VG1).
 
 ### VG1 — Verstimmung des Grundtons durch den Körper (Kipppunkt von GZ9 a)
+
+**Entschieden: VG1 b (Patrik S231)**, nachdem der Kipppunkt von a gegriffen hat: die Stegadmittanz der Laute zwischen Chor 1 und 2 liegt
+zwischen den Spitzen 7–10 dB über Woodhouse 2021 Abb. 1 (Taste 59, 247 Hz: Modell −16,9, gemessen −24,7 dB; an 131 und 277 Hz ≤ 1 dB),
+die Senke bei 160 Hz fehlt ([Probe](proben/2026-12-02_S231_laute_admittanz.txt)). Für die Oud nennt Abdallah u. a. 2026 Abb. 6 keine Höhe
+der Stegadmittanz (Anregung unbekannt). Wortlaut im Konzept §6. Die Vorlage darunter ist der Stand vor der Prüfung.
 
 - **Ort:** GZ9 a, Konzept §6: „Kippt, wenn die Prüfung die Stegadmittanz von g34 bestätigt und die Verstimmung so nicht ausgeliefert werden soll.“
 - **Heute:** Grundton gegen die Teiltöne 2–4 bis −14,7 Cent (Gitarre), −17,6 (Oud), −25,9 (Laute 59, starke Mode am Steg).
@@ -115,4 +126,5 @@ Noch keine Vorlage: zuerst in Ruhe messen und den festen Anteil je Note (Quelle)
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.1.0 | 2026-12-02 | §3 Nachtrag Cembalo und Oud mit Feinzug, §5 EK1 a und VG1 b entschieden (Session 231) |
 | 1.0.0 | 2026-12-01 | Erstfassung (Session 230) |

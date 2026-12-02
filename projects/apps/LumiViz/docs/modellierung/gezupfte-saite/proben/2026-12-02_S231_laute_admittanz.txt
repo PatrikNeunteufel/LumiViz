@@ -1,0 +1,37 @@
+# S231 VG1: Stegadmittanz der Laute zwischen Chor 1 und 2, Modell gegen Woodhouse 2021 Abb. 1 (blau), an den Tasten mit Grundton ueber 10 Cent
+# Woodhouse: 2026-12-02_S231_laute_abb1_lesen.py <seite5_600dpi.png> <Hz...> (pdftoppm -f 5 -l 5 -r 600; Achse an den Teilstrichen: 100 Hz 235,5 / 1000 Hz 460,4 / 0 dB 177,5 / -70 dB 532,0 px bei 1511 px Breite)
+
+## Modell (asset/loop/instrument_bodies/lute.lvinstbody)
+Spitze  132.2 Hz /  -28.0 dB: Modell  129.2 Hz /  -28.2 dB
+Spitze  277.1 Hz /  -17.4 dB: Modell  263.5 Hz /  -12.7 dB
+Spitze  340.6 Hz /  -19.6 dB: Modell  335.3 Hz /  -21.2 dB
+Spitze  475.6 Hz /  -11.8 dB: Modell  489.6 Hz /  -10.7 dB
+
+Moden 200-320 Hz (f, eta, Formwert Chor 1/2, Formwert Taste 57):
+    264.1  0.0393    -5.887    -6.236
+
+  Hz    Chor1/2 dB   Taste57 dB
+  130.8      -28.5      -28.4
+  174.6      -29.5      -30.3
+  185.0      -28.1      -28.7
+  196.0      -26.7      -27.1
+  207.7      -25.0      -25.3
+  220.0      -23.0      -23.2
+  233.1      -20.5      -20.4
+  246.9      -16.9      -16.6
+  277.2      -17.0      -15.8
+  440.0      -21.2      -33.3
+  466.2      -14.4      -20.1
+
+## Woodhouse 2021 Abb. 1, blau
+ 130.8 Hz  blau  -28.5 ..  -30.6 dB
+ 174.6 Hz  blau  -39.0 ..  -39.7 dB
+ 185.0 Hz  blau  -36.6 ..  -37.2 dB
+ 196.0 Hz  blau  -34.6 ..  -35.1 dB
+ 207.7 Hz  blau  -32.4 ..  -32.9 dB
+ 220.0 Hz  blau  -30.2 ..  -30.8 dB
+ 233.1 Hz  blau  -28.0 ..  -28.8 dB
+ 246.9 Hz  blau  -24.2 ..  -25.3 dB
+ 277.2 Hz  blau  -17.3 ..  -17.9 dB
+ 440.0 Hz  blau  -30.1 ..  -32.5 dB
+ 466.2 Hz  blau  -15.6 ..  -20.0 dB
