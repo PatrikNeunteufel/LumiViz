@@ -15,6 +15,11 @@ Teiltoene 1-12 der Kraft am gespielten Punkt (`teilton`), die Lautheit und der P
 Punkte zusammen, `hoerort`) und mit geglaetteter Abstrahlung (`hoerortglatt`, GH1 a: je Stegpunkt und Hoerort ein eigener
 Kanal mit |H| ueber 1/3 Oktave, die Leistungen summiert — zwischen den Punkten traegt die geglaettete Abstrahlung keine
 Phase).
+
+Seit S231 (EK1 a) an der Harfe dazu je Stegpunkt `punktfilter` wie `2026-11-30_S228_bezug_pedale.py`: dieselbe Rechnung mit
+dem Filter der Tafel `werte/zupf_umlauf.json` (`2026-11-30_S228_pedale_einklang.py`, Pedale in der Mitte) — nach einer neuen
+Tafel neu schreiben. Grund: mit den ueber den Zug gestimmten Saiten stehen Oktaven genau, und die +-0,15 Cent des Filters
+bewegen ihre Punkte spaet um bis 0,86 dB (harfe_72, Punkte 36 und 84; `2026-12-02_S231_harfe_einklang.py` / `.txt`).
 """
 import importlib.util
 import json
@@ -107,10 +112,17 @@ def main():
            "# frei stegpunkt <taste> laenge <m> T <N> m <kg/m>",
            "# punkt <taste> <dB 20 Hz - 20 kHz 0-1 s> <1-3 s> <0-0,4 s 4-8 kHz> <8-12> <12-20>   (der erste der gespielte)",
            "# teilton <n> <Hz> <Pegel frueh dB> <Pegel spaet dB>   (Kraft am gespielten Punkt)",
-           "# hoerort / hoerortglatt <Momentary-Maximum LUFS> <Pegel 1-2 s gegen 0-0,4 s dB>"]
+           "# hoerort / hoerortglatt <Momentary-Maximum LUFS> <Pegel 1-2 s gegen 0-0,4 s dB>",
+           "# punktfilter <taste> <dB 0-1 s> <1-3 s>   (nur Harfe: mit dem Filter der Tafel statt genau, S231)"]
+    spec = importlib.util.spec_from_file_location("einklang", P / "2026-11-30_S228_pedale_einklang.py")
+    ek = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ek)
     w = ps.frequenzen()
     for name in FAELLE:
         rechne(name, w, aus)
+        if name.startswith("harfe_"):
+            ek.pe.FAELLE[name] = (int(name.split("_")[1]), (0, 0, 0, 0, 0, 0, 0))   # Pedale in der Mitte
+            aus += [f"punktfilter {t} {zahl(a)} {zahl(b)}" for t, a, b in ek.rechne(name, w, "filter")]
     ziel.write_text("\n".join(aus) + "\n", encoding="utf-8", newline="\n")
     print(f"geschrieben: {ziel}")
 

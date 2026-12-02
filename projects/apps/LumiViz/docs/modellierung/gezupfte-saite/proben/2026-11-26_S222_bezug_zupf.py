@@ -44,9 +44,16 @@ Stegkraft in 0-0,1 / 0-1 / 1-3 s (dB re 1 N, Effektivwert), derselbe Pegel im Ba
 ganze Band traegt ihn die statische Last unter 20 Hz — an der Gitarre 1-3 s 21-40 dB ueber dem Band; `kraftband`), die Lautheit am Hoerort (Momentary-Maximum,
 BS.1770) und der Pegel 1-2 s gegen 0-0,4 s, dieselben zwei mit geglaetteter Abstrahlung (S225, GH1 a: `hoerortglatt`,
 `glatte_abstrahlung`). Zahlen mit 17 Stellen.
+
+TL1 a (S231): an Laute und Oud, wo der Chor zwei Saiten hat, dazu die Teiltoene derselben Rechnung mit dem Filter der Tafel
+`werte/zupf_umlauf.json` statt des genauen Umlaufs (`teiltonfilter`; die Reihen laengs der Buende wie der Kern, `eintrag_an`,
+das Glied am Grundton gestimmt, `filter_umlauf`) — nach einer neuen Tafel neu schreiben. Grund: zwei Saiten eines Chors haengen
+an Zehntel-Cent (laute_39 Teilton 11 faellt bei +-0,15 Cent zwischen den Saiten von -59,6 auf -96,8 dB,
+`2026-12-02_S231_laute39_teilton11.py`); die Abweichung des Kerns vom genauen Umlauf ist dort die des Filters.
 """
 import importlib.util
 import json
+import math
 import pathlib
 import sys
 
@@ -313,7 +320,113 @@ def quelle(sa, L, xp, d, breite, tempo, stufe, w, geschwindigkeit="impuls", kipp
     return g
 
 
-def stegkraft(saiten, laengen, xp, d, winkel, breite, tempo, stufe, Y, w, geschwindigkeit="impuls", kipp=0.16, steif="genau"):
+FS_FILTER = 96000.0      # Rate der Tafel (kSchleifenRate)
+_TAFEL = {}
+
+
+def tafel(instrument):
+    """Die Eintraege der Tafel `werte/zupf_umlauf.json` eines Instruments (Koerpername, etwa `lute`)."""
+    if instrument not in _TAFEL:
+        d = json.loads((ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_umlauf.json").read_text(encoding="utf-8"))
+        _TAFEL[instrument] = d["instruments"][instrument]["loopFilterTable"]
+    return _TAFEL[instrument]
+
+
+def thiran(N, D, zi):
+    a = [(-1) ** k * math.comb(N, k) * np.prod([(D - N + n) / (D - N + k + n) for n in range(N + 1)]) for k in range(N + 1)]
+    nenner = sum(a[k] * zi ** k for k in range(N + 1))
+    return sum(a[N - k] * zi ** k for k in range(N + 1)) / nenner
+
+
+def filter_rest(e, zi):
+    """Verlust und Kette eines Eintrags der Tafel an z^-1 (ohne Verzug und Glied)."""
+    h = np.full(np.shape(zi), e["lossGain"], dtype=complex)
+    for s in e["lossSections"]:
+        h = h * (1 + s["b1"] * zi + s["b2"] * zi ** 2) / (1 + s["a1"] * zi + s["a2"] * zi ** 2)
+    for b in e["biquads"]:
+        r, c = b["radius"], math.cos(b["angle"])
+        h = h * (r * r - 2 * r * c * zi + zi ** 2) / (1 - 2 * r * c * zi + r * r * zi ** 2)
+    return h
+
+
+def grundton_kausal(sa, L):
+    """Wo der Umlauf genau 2 pi nacheilt."""
+    f = np.sqrt(sa["T"] / sa["m"]) / 2 / L
+    for _ in range(40):
+        k, _ = wellen_kausal(sa, L, np.array([2 * np.pi * f + 0j]))
+        f *= 2 * np.pi / (2 * k[0].real * L)
+    return f
+
+
+def filter_umlauf(e, sa, L, w):
+    """Der Umlauf durch das Filter eines Eintrags: Verzug N, Thiran-Glied der Ordnung `order` am Grundton gestimmt, Rest."""
+    f1 = grundton_kausal(sa, L)
+    om = 2 * np.pi * f1 / FS_FILTER
+    x = np.linspace(1e-7, om, 4000)
+    ph = -np.unwrap(np.angle(filter_rest(e, np.exp(-1j * x))))
+    soll = (2 * np.pi - (ph[-1] - ph[0])) / om
+    n = e["order"]
+    N = int(math.floor(soll - (n - 0.5)))
+    D = soll - N
+    for _ in range(30):
+        h = np.exp(-1j * om * N) * thiran(n, D, np.exp(-1j * om)) * filter_rest(e, np.array([np.exp(-1j * om)]))[0]
+        D += np.angle(h) / om
+    zi = np.exp(-1j * w / FS_FILTER)
+    return zi ** N * thiran(n, D, zi) * filter_rest(e, zi)
+
+
+def _legendre(t, grad):
+    v = [1.0, t][:grad + 1]
+    for j in range(2, grad + 1):
+        v.append(((2 * j - 1) * t * v[j - 1] - (j - 1) * v[j - 2]) / j)
+    return v
+
+
+def _sigmoid(x):
+    return 1 / (1 + math.exp(-min(max(x, -40.0), 40.0)))
+
+
+def eintrag_an(e, lage, buende):
+    """Ein Eintrag der Tafel mit Reihen laengs der Buende an der Lage (wie `Saitentafel::ketteAn` / `verlustAn`)."""
+    v = _legendre(2 * lage / buende - 1, e["degree"])
+
+    def reihe(r):
+        return sum(x["value"] * v[j] for j, x in enumerate(r[:len(v)]))
+
+    def abschnitt(p, q):
+        c2 = math.tanh(q)
+        return (1 + c2) * math.tanh(p), c2
+    aus = {"order": e["order"], "lossGain": math.exp(reihe(e["lossGainSeries"])), "lossSections": [], "biquads": []}
+    for s in e["lossSeries"]:
+        b1, b2 = abschnitt(reihe(s["zeroP"]), reihe(s["zeroQ"]))
+        a1, a2 = abschnitt(reihe(s["poleP"]), reihe(s["poleQ"]))
+        aus["lossSections"].append({"b1": b1, "b2": b2, "a1": a1, "a2": a2})
+    for s in e["series"]:
+        aus["biquads"].append({"radius": 0.99 * _sigmoid(reihe(s["radius"])), "angle": np.pi * _sigmoid(reihe(s["angle"]))})
+    return aus
+
+
+BUENDE = {"laute": 12, "oud": 12}
+
+
+def umlauf_chor(instrument, taste, saiten, laengen, w):
+    """TL1 a (S231): der Umlauf je Saite eines Chors durch das Filter der Tafel, wie der Kern ihn waehlt (`Zupf.cpp`: Eintrag
+    je Chor und Saite, sonst der ersten; Lage der Laenge um -12 lb(Faktor) verschoben)."""
+    ch, mensur, _ = ps.choere(instrument)
+    c = max(i for i, (t, _) in enumerate(ch) if t <= taste)
+    lage = taste - ch[c][0]
+    eintraege = tafel(KOERPER[instrument])
+    aus = []
+    for i, (sa, L) in enumerate(zip(saiten, laengen)):
+        e = next((x for x in eintraege if x["course"] == c and x["string"] == i), None) \
+            or next(x for x in eintraege if x["course"] == c and x["string"] == 0)
+        faktor = L / (mensur * 2 ** (-lage / 12))
+        aus.append(filter_umlauf(eintrag_an(e, lage - 12 * math.log2(faktor), BUENDE[instrument]), sa, L, w))
+    return aus
+
+
+def stegkraft(saiten, laengen, xp, d, winkel, breite, tempo, stufe, Y, w, geschwindigkeit="impuls", kipp=0.16, steif="genau",
+              umlauf=None):
     """Die Kraft am Steg je Saite und Richtung (Frequenz x 2S), wie `ton_mit` des Pruefstands, mit der Neigung je Stufe
     (`staerke_faktor`, GZ6 a) und der Kraftstufe je Saite aus derselben Auslenkung.
 
@@ -333,7 +446,7 @@ def stegkraft(saiten, laengen, xp, d, winkel, breite, tempo, stufe, Y, w, geschw
         zri, zi = stegimpedanz(z0, steife(sa, L, w)) if steif == "genau" else (z0, z0)      # ZI1 a
         zr[:, 2 * i] = zr[:, 2 * i + 1] = zri
         z[:, 2 * i] = z[:, 2 * i + 1] = zi
-        E[:, 2 * i] = E[:, 2 * i + 1] = np.exp(-2j * k * L)
+        E[:, 2 * i] = E[:, 2 * i + 1] = np.exp(-2j * k * L) if umlauf is None else umlauf[i]
         gi = quelle(sa, L, xp, d, breite, tempo, stufe, w, geschwindigkeit, kipp, steif)
         g[:, 2 * i], g[:, 2 * i + 1] = gi * np.cos(a), gi * np.sin(a)
     F = np.empty((n, 2 * S), dtype=complex)
@@ -466,6 +579,11 @@ def rechne(name, instrument, taste, stufe, kp, roh, w, aus):
     aus.append(f"daempfer streuung {zahl(streuung)} " + " ".join(zahl(x) for x in phi2))
     for n, (hz, frueh, spaet) in enumerate(tt, 1):
         aus.append(f"teilton {n} {zahl(hz)} {zahl(frueh)} {zahl(spaet)}")
+    if instrument in BUENDE and S == 2:        # TL1 a: der Chor mit zwei Saiten auch mit dem Filter der Tafel
+        um = umlauf_chor(instrument, taste, saiten, laengen, w)
+        Ff = stegkraft(saiten, laengen, xp, d, winkel, breite, tempo, neigung, Y, w, kipp=KIPP[instrument], umlauf=um)
+        for n, (hz, frueh, spaet) in enumerate(kd.teiltoene(ps.zeit(Ff[:, 0::2].sum(axis=1)[:, None])[:, 0], f0), 1):
+            aus.append(f"teiltonfilter {n} {zahl(hz)} {zahl(frueh)} {zahl(spaet)}")
     aus.append(f"kraft {zahl(rms(v, v + 0.1))} {zahl(rms(v, v + 1.0))} {zahl(rms(1.0, 3.0))}")
     aus.append(f"kraftband {zahl(band_db(kraft, v, v + 0.1))} {zahl(band_db(kraft, v, v + 1.0))} {zahl(band_db(kraft, 1.0, 3.0))}")
     aus.append("kraftoben " + " ".join(zahl(band_db(kraft, v, v + 0.4, lo, hi)) for lo, hi in OBEN))
@@ -564,6 +682,7 @@ def main():
            "# zupf ort <m> auslenkung <m> winkel <grad> breite <m> tempo <m/s> neigung <stufe dB> kipp <dB je Oktave je dB Stufe>",
            "# daempfer streuung <phi_rms senkrecht> <phi^2 je Mitte, 7 Werte>",
            "# teilton <n> <Hz> <Pegel frueh dB> <Pegel spaet dB>   (Stegkraft senkrecht)",
+           "# teiltonfilter <dieselben mit dem Filter der Tafel statt genau; nur Laute und Oud mit zwei Saiten im Chor, S231 TL1 a>",
            "# kraft <dB re 1 N: 0-0,1 s> <0-1 s> <1-3 s>   (ab dem Vorlauf)",
            "# kraftband <dieselben im Band 20 Hz - 20 kHz: je Fenster das Stueck ohne Mittelwert mit Hann-Fenster, FFT, ausserhalb null>",
            "# kraftoben <0,02-0,42 s wie kraftband in den Baendern 4-8 / 8-12 / 12-20 kHz>",

@@ -10,7 +10,6 @@ das Filter (Lage und Verlust), nicht die Schleife; `verstimmt` zeigt, wie stark 
 """
 import importlib.util
 import json
-import math
 import pathlib
 import sys
 
@@ -23,51 +22,8 @@ pe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pe)
 bm, dg, ps = pe.bm, pe.dg, pe.ps
 bz, kd = bm.bz, bm.kd
-FS2 = 96000.0
-TAFEL = {}
-for e in json.loads((ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_umlauf.json").read_text(encoding="utf-8"))["instruments"]["concert_harp"]["loopFilterTable"]:
-    TAFEL[(e["key"], e["stringKey"])] = e
-
-
-def thiran(N, D, zi):
-    a = [(-1) ** k * math.comb(N, k) * np.prod([(D - N + n) / (D - N + k + n) for n in range(N + 1)]) for k in range(N + 1)]
-    nenner = sum(a[k] * zi ** k for k in range(N + 1))
-    return sum(a[N - k] * zi ** k for k in range(N + 1)) / nenner
-
-
-def rest(e, zi):
-    h = np.full(zi.shape, e["lossGain"], dtype=complex)
-    for s in e["lossSections"]:
-        h = h * (1 + s["b1"] * zi + s["b2"] * zi ** 2) / (1 + s["a1"] * zi + s["a2"] * zi ** 2)
-    for b in e["biquads"]:
-        r, c = b["radius"], math.cos(b["angle"])
-        h = h * (r * r - 2 * r * c * zi + zi ** 2) / (1 - 2 * r * c * zi + r * r * zi ** 2)
-    return h
-
-
-def grundton(sa, L):
-    """Wo der Umlauf genau 2 pi nacheilt."""
-    f = np.sqrt(sa["T"] / sa["m"]) / 2 / L
-    for _ in range(40):
-        k, _ = bz.wellen_kausal(sa, L, np.array([2 * np.pi * f + 0j]))
-        f *= 2 * np.pi / (2 * k[0].real * L)
-    return f
-
-
-def filter_umlauf(e, sa, L, w):
-    f1 = grundton(sa, L)
-    om = 2 * np.pi * f1 / FS2
-    x = np.linspace(1e-7, om, 4000)
-    ph = -np.unwrap(np.angle(rest(e, np.exp(-1j * x))))
-    soll = (2 * np.pi - (ph[-1] - ph[0])) / om
-    n = e["order"]
-    N = int(math.floor(soll - (n - 0.5)))
-    D = soll - N
-    for _ in range(30):
-        h = np.exp(-1j * om * N) * thiran(n, D, np.exp(-1j * om)) * rest(e, np.array([np.exp(-1j * om)]))[0]
-        D += np.angle(h) / om
-    zi = np.exp(-1j * w / FS2)
-    return zi ** N * thiran(n, D, zi) * rest(e, zi)
+TAFEL = {(e["key"], e["stringKey"]): e for e in bz.tafel("concert_harp")}
+grundton, filter_umlauf = bz.grundton_kausal, bz.filter_umlauf     # S231: die Rechnung des Filters steht im Bezug S222
 
 
 def rechne(name, w, art):

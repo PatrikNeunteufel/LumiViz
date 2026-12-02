@@ -21,6 +21,11 @@
  * - **Oud** (je Chor, KQ5 a): D'Addario EJ95A (Hersteller), Mensur 600 mm (Annahme), 12 Buende; umsponnene Saiten mit
  *   Biegesteife und Verlusten der Gitarrenbaesse (uebertragen); im Einklang um ±1,5 Cent verstimmt.
  *
+ * Jede Saite ist ueber ihren Zug gestimmt (EK1 a, S231): ihr erster Teilton mit Steife liegt am starren Steg auf der
+ * gleichstufigen Tonhoehe ihrer leeren Laenge (`gestimmtAmZug`), die Harfe in der Stellung ♭, die sie bei Bell traegt. Die
+ * Quellen nennen gerundete Werte (Bell ganze Hertz, Woodhouse u. a. 2012 gerundete T und m); Masse, Biegesteife und Verluste
+ * bleiben, wie sie aus der Quelle folgen.
+ *
  * Die Tafel des Kerns (34k-7d-4) traegt sie als Kurven je Taste (Harfe, Cembalo) bzw. als Saitensatz (die anderen).
  *
  * Reines C++ ohne Qt.
@@ -85,5 +90,8 @@ struct Saitensatz
 /// Eine umsponnene Saite aus Zug (N), Ton und Laenge; Biegesteife und Verluste uebertragen (Woodhouse u. a. 2012 Tab. I,
 /// Saiten 4–6).
 [[nodiscard]] Saitenwerte umsponnen(double zug, double hz, double laenge);
+/// EK1 a (S231): die Saite ueber ihren Zug gestimmt — ihr erster Teilton mit Steife am starren Steg (gelenkig) liegt auf
+/// `hz`: T = 4 L² m f² − π² EI / L². Masse, Biegesteife und Verluste bleiben.
+[[nodiscard]] Saitenwerte gestimmtAmZug(Saitenwerte s, double laenge, double hz);
 
 }  // namespace lumi::kern::zupf

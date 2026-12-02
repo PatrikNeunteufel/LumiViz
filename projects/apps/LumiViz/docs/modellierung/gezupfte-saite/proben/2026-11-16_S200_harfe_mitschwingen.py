@@ -51,7 +51,9 @@ def saiten():
             eta_f, eta_b, eta_a = ps.HARFE_METALL_VERLUST
             sa = {"T": 4 * L * L * hz * hz * m, "m": m, "EI": 200e9 * np.pi * (kern / 1000) ** 4 / 64, "etaF": eta_f, "etaB": eta_b,
                   "etaA": eta_a, "hz": hz}
-        aus.append((int(round(69 + 12 * np.log2(hz / 440.0))), sa, L * 2 ** (-1 / 12)))
+        taste = int(round(69 + 12 * np.log2(hz / 440.0)))
+        sa = ps.gestimmt(sa, L, ps.hz_von(taste))  # EK1 a (S231): ueber den Zug gestimmt wie der Pruefstand
+        aus.append((taste, sa, L * 2 ** (-1 / 12)))
     return sorted(aus, key=lambda z: z[0])
 
 

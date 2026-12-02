@@ -195,7 +195,8 @@ TEST_CASE("InstrumentModels 34k-7c Glieder des Umlaufs im Takt gegen ihre Antwor
 
 TEST_CASE("InstrumentModels 34k-7c Ziel: der Grundton der Saite aus dem Umlauf")
 {
-    // der erste Teilton liegt, wo der Verzug 2π ist; die Proben S205 nennen ihn
+    // der erste Teilton liegt, wo der Verzug 2π ist; seit EK1 a (S231) ist jede Saite ueber den Zug auf die gleichstufige
+    // Tonhoehe ihrer Taste gestimmt (am starren Steg, gelenkig) — der kausale Verlust (VL7 a) verschiebt ihn um Zehntel-Cent
     auto grund = [](const Saitenwerte& s, double L) {
         double lo = 1.0, hi = 20000.0;
         for (int i = 0; i < 200; ++i)
@@ -207,11 +208,11 @@ TEST_CASE("InstrumentModels 34k-7c Ziel: der Grundton der Saite aus dem Umlauf")
     };
     const auto h60 = harfe(60);
     REQUIRE(h60);
-    CHECK(grund(h60->first, h60->second) == doctest::Approx(261.72).epsilon(5e-5));
+    CHECK(grund(h60->first, h60->second) == doctest::Approx(261.6256).epsilon(5e-5));
     const auto c29 = cembalo(29);
-    CHECK(grund(c29.first, c29.second) == doctest::Approx(43.65).epsilon(5e-4));
-    CHECK(grund(gitarre(6), kGitarreMensur) == doctest::Approx(82.4).epsilon(1e-3));
-    CHECK(grund(gitarre(1), kGitarreMensur) == doctest::Approx(330.9).epsilon(1e-3));
+    CHECK(grund(c29.first, c29.second) == doctest::Approx(43.6535).epsilon(5e-4));
+    CHECK(grund(gitarre(6), kGitarreMensur) == doctest::Approx(82.4069).epsilon(1e-3));
+    CHECK(grund(gitarre(1), kGitarreMensur) == doctest::Approx(329.6276).epsilon(1e-3));
     // der Betrag des Umlaufs liegt unter 1 und faellt
     const ku::Umlaufwert a = ku::umlaufDerSaite(gitarre(6), kGitarreMensur, 100.0), b = ku::umlaufDerSaite(gitarre(6), kGitarreMensur, 5000.0);
     CHECK(a.betrag < 1.0);
@@ -228,10 +229,11 @@ TEST_CASE("InstrumentMeasure 34k-7c Tafel je Taste an Stichtasten von Harfe und 
         int zaehlend, abelSmith;
     };
     // tafel_je_taste_harfe.txt / _cembalo.txt: f1, zaehlend (mit Zugabe), Abel-Smith. Harfe 27 (Metallsaite) seit HM2 a (S229) nach
-    // derselben Probe mit den neuen Verlusten: 69 und 25 statt 57 und 18 — mehr Teiltoene zaehlen, weil sie langsamer abklingen
-    const Stich stiche[] = {{"Harfe", 27, 39.29, 69, 25},   {"Harfe", 46, 116.75, 31, 5}, {"Harfe", 60, 261.72, 25, 3},
-                            {"Harfe", 96, 2095.05, 8, 0},   {"Harfe", 103, 3139.67, 5, 0}, {"Cembalo", 60, 261.63, 73, 4},
-                            {"Cembalo", 84, 1046.56, 18, 0}};
+    // derselben Probe mit den neuen Verlusten: 69 und 25 statt 57 und 18 — mehr Teiltoene zaehlen, weil sie langsamer abklingen.
+    // f1 seit EK1 a (S231) die gleichstufige Tonhoehe der Taste (die Saiten ueber den Zug gestimmt)
+    const Stich stiche[] = {{"Harfe", 27, 38.8909, 69, 25},   {"Harfe", 46, 116.5409, 31, 5}, {"Harfe", 60, 261.6256, 25, 3},
+                            {"Harfe", 96, 2093.005, 8, 0},    {"Harfe", 103, 3135.963, 5, 0}, {"Cembalo", 60, 261.6256, 73, 4},
+                            {"Cembalo", 84, 1046.502, 18, 0}};
     for (const Stich& st : stiche)
     {
         const std::string instrument = st.inst;  // CAPTURE haelt eine Referenz

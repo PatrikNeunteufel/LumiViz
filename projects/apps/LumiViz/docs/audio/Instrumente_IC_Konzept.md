@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.107.0  
+> **Version:** 0.108.0  
 > **Datum:** 2026-12-02 (Session 231)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -1097,7 +1097,7 @@ am gebauten Kern ohne erkennbare Ursache, ist das ein Fable-Kandidat.
 | 34k-7c Umlauf-Filter | Glieder in `InstrumentModels/gemeinsam` (Thiran 5, Kette aus Biquad-Allpässen, Verlust 8. Ordnung); Entwurf in `InstrumentMeasure/ZupfStimmen` (ZK1 a: Bank & Välimäki, Abel & Smith, Levenberg–Marquardt über logit; Tafel je Taste für Harfe und Cembalo, je Saite gebunden über Legendre für Gitarre, Laute, Oud); Rechenzeit des Entwurfs je Instrument gemessen (Kipppunkt ZK1 a) | an Stichtasten dieselben Zahlen wie die Proben S204 / S205 (Cent, Abklingen nach UL2 a), Ausnahme Laute Chor 8.1 |
 | 34k-7d Kern | Rechenfassung 2, Rechenweg Note: Vorgaben der Saiten je Instrument mit Quelle und Belegkraft, Zupf als Kraftstufe, Steg im Zeitschritt („genau für stückweise lineare Kraft“, Durchgriff), Dämpfer über 5 kHz als sieben breite Moden, Mitschwingen je Note, Tastenstoß (GZ10 a, KQ75 a), Lautenzug (GZ11 a, Kipppunkt Stabilität hier entschieden), Gruppe *Pedals* (PD1 a, TM2 a); Tafel neu | am Ton gegen eine Bezugsdatei des Prüfstands (Gitarre ≤ 0,01 LU, Cembalo ≤ 0,14 LU, Cent nach UL2 a) |
 | 34k-7e App | **erledigt 2026-12-01 (S229)** — der Körper je Note in den Auftrag (aus `BodenImKlang`, Stegpunkte der gespielten und der freien Saiten), eine Faltung je Stegpunkt, der Tonname trägt den Abdruck des Körpers; Saite und Bund aus `saitenSpielFuer`; feste Rate und Umsetzer (RU1 a), blockweise bis −60 dB am Druck (NK1 a) | Linearität unter −120 dB nach BZ1 a (`rechneZupfClip` neu), blockweise Bit für Bit wie am Stück |
-| 34k-7f Abschluss | **in Arbeit seit 2026-12-01 (S230)**: Messfall gebaut, Zielgrößen gemessen ([Bericht](../modellierung/gezupfte-saite/2026-12-01_S230_zielgroessen_gebauter_kern.md)); EK1 a und VG1 b entschieden (S231; offen: EK1 a bauen, Körper der Laute gegen die ganze Kurve), Rechenzeit je Saite — Stimmer neu (Filtertafel und Feinzug am Grundton), `zupf_ic.txt` mit Vermerk, Journal; Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` mit der Messkette nach KQ36 a (Lautheit aus `AudioCore`) | die Zielgrößen aus 34k-7a am gebauten Kern; Rechenzeit gemessen und berichtet; am Stufenende die engen Fälle unter beiden Compilern und der Bereich (MT1 a) |
+| 34k-7f Abschluss | **in Arbeit seit 2026-12-01 (S230)**: Messfall gebaut, Zielgrößen gemessen ([Bericht](../modellierung/gezupfte-saite/2026-12-01_S230_zielgroessen_gebauter_kern.md)); EK1 a gebaut (S231; offen: Körper der Laute gegen die ganze Kurve nach VG1 b), Rechenzeit je Saite — Stimmer neu (Filtertafel und Feinzug am Grundton), `zupf_ic.txt` mit Vermerk, Journal; Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` mit der Messkette nach KQ36 a (Lautheit aus `AudioCore`) | die Zielgrößen aus 34k-7a am gebauten Kern; Rechenzeit gemessen und berichtet; am Stufenende die engen Fälle unter beiden Compilern und der Bereich (MT1 a) |
 
 **Schnittfolge 34k-7d** (S222, mit ZB1 a, ZU1 a; Nummern fest, innerhalb von 34k-7d). Der Stimmer zieht mit dem Entwurf der Tafel aus 34k-7f nach 7d-3 vor (die Tests brauchen eine abgelegte Tafel), die Abdrücke von Rechenfassung 2 nach 7d-4 (ZB1 a); in 34k-7f bleiben Feinzug am Grundton, Wächter und Messfall.
 
@@ -1212,6 +1212,29 @@ Gebaut S229 (34k-7e): `InstrumentCore` 0.11.0 (`festeRate`, `beginneAmSteg`, `Um
 ✅ **EK1 a** (Patrik S231; **34k-7f, Feinzug am Grundton**): **Jede Saite wird über ihren Zug so gestimmt, dass ihr erster Teilton mit Steife am starren Steg auf der gleichstufigen Tonhöhe ihrer offenen Länge liegt; die Harfe in der Stellung ♭, die sie bei Bell trägt. Masse, Länge, Durchmesser, Biegung und Verluste bleiben. Alle fünf Instrumente gleich. Tafel, Bezugsdateien und Abdrücke neu. Im Chor bleibt die Verstimmung um die gestimmte Mitte.** Grund: die Quellen nennen gerundete Werte (Bell 1988 ganze Hertz, Harfe bis −20,7 / +17,5 Cent; Woodhouse u. a. 2012 gerundete T und m, Gitarre Saite 1 +6,5 Cent); ein Instrument wird am Zug auf den klingenden ersten Teilton gestimmt. Probe vor dem Entscheid (`LUMIVIZ_34K_FEINZUG`, heutige Tafel): Harfe am starren Steg −2,2, Teiltöne 2–4 −1,6 Cent; Gitarre −0,3 / +5,0; Laute +2,1 / −10,5 (Taste 40, Bass-Chor in Oktaven); Cembalo und Oud ändern sich um ≤ 0,1 Cent, Lautheit gleich (S231, `proben/2026-12-02_S231_messung_feinzug_cembalo_oud.md`). Verworfen: b (Grundton ohne Steife, nur Harfe und Gitarre — je Instrument verschieden festgelegt), c (Faktor je Taste im Stimmer, gegen den Körper — gibt es am Instrument nicht, Tafel hinge am Körper). Kippt auf b, wenn die neue Tafel an Cembalo oder Oud UL2 a verfehlt; auf c, wenn VG1 entscheidet, dass Töne mit verstimmtem Grundton nicht ausgeliefert werden.
 
 ✅ **VG1 b** (Patrik S231; **34k-7f, Kipppunkt von GZ9 a**): **Die Verstimmung des Grundtons durch den Körper bleibt, wo der Körper sie trägt: an der Gitarre (gemessener Körper) und an der Oud (Lagen an der Quelle geprüft, eine Höhe der Stegadmittanz nennt die Quelle nicht). Der Körper der Laute wird gegen die ganze Kurve von Woodhouse 2021 Abb. 1 nachgestellt statt nur gegen die Höhen von vier Spitzen; der Test prüft dann auch zwischen den Spitzen. Bis dahin ist die Verstimmung des Grundtons an der Laute eine bekannte Abweichung. ±10 Cent gelten für die Teiltöne 2–4; der Grundton steht im Bericht ohne Schwelle.** Grund: an g34 ist die Verstimmung bestätigt (0,94 / 0,79 der gemessenen Spanne, S230); an der Laute liegt die Stegadmittanz zwischen Chor 1 und 2 zwischen den Spitzen 7–10 dB über der Messung (175–247 Hz und 440 Hz; an den Spitzen 131 / 277 Hz ≤ 1 dB), die Senke bei 160 Hz (−46 dB) fehlt — die Dämpfung ist nur an den Höhen der vier Spitzen angepasst, die Spitze 277 Hz liegt bei 263,5 Hz (−4,9 %) und 4,7 dB zu hoch (`proben/2026-12-02_S231_laute_admittanz.txt`). Neun der elf Tasten der Laute mit Grundton über 10 Cent liegen auf dieser Flanke; geschätzt (Verstimmung etwa wie der Blindanteil) bleiben mit der gemessenen Höhe rund drei. Verworfen: a (die Verstimmung überall behalten — an der Laute ist sie ein Fehler des Bauplans). Kippt, wenn die Laute an der ganzen Kurve nur unter Verlust der vier Spitzen oder von GZ14 a nachzustellen ist (dann neu vorlegen), oder wenn die Oud ebenfalls belegt sein soll (Auftrag an die Werkbank nach ihrer Stegadmittanz).
+
+✅ **TL1 a** (Patrik S231; **34k-7f, Prüfung der Teiltöne im Chor**): **Der Bezug S222 rechnet die Fälle mit zwei Saiten im
+Chor (Laute, Oud) zusätzlich mit dem Filter der Tafel (die Reihen längs der Bünde wie der Kern, das Glied am Grundton
+gestimmt; `teiltonfilter`). Die Teiltöne dieser Fälle werden gegen diese Rechnung geprüft, gegen den genauen Umlauf nur
+gemeldet — dieselbe Regel wie bei den Pedalen (S228) und beim Mitschwingen der Harfe.** Grund: nach EK1 a rutschte Teilton 11
+an Laute 39 mit 59,6 dB unter dem stärksten in die Zählung (Kern 8,7 Cent, 12,3 dB daneben); ±0,15 Cent zwischen den zwei
+Saiten des Chors bewegen ihn im Bezug selbst auf −96,8 / −75,9 dB, die übrigen Teiltöne ≤ 0,1 dB
+(`../modellierung/gezupfte-saite/proben/2026-12-02_S231_laute39_teilton11.py` / `.txt`). Mit dem Filter liegt er bei
+−127,5 dB, unter der Zählgrenze; die gezählten Teiltöne von laute_39 und oud_45 liegen mit dem Filter auf Hundertstel-dB wie
+genau. Die Rechnung des Filters steht seither im Bezug S222 (`eintrag_an`, `filter_umlauf`); die Probe der Pedale S228 nimmt
+sie von dort.
+
+✅ **VK1 a** (Patrik S231; **VL7 a, was geprüft wird**): **VL7 a prüft je Stichsaite die Wirkung der Anpassung statt der
+Faktoren: die Lage der Teiltöne 1–30 der steifen Saite mit T′ und EI′ des Kerns gegen die mit den Faktoren des Bezugs und den
+Rest gegen den des Bezugs, je ≤ 10⁻³ Cent; die Faktoren werden gemeldet.** Grund: an Cembalo T29 hat die Anpassung ein
+flaches Tal — der Bezug springt bei Zug · (1 ± 10⁻¹⁵) um 10⁻⁹ / 10⁻⁷ in den Faktoren, der Kern liegt 1,2·10⁻⁸ / 9,7·10⁻⁷
+daneben (beide Compiler Bit für Bit gleich), der Rest 0,268212 gegen 0,268223 Cent, die Teiltöne 1–30 ≤ 2,05·10⁻⁵ Cent.
+
+Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
+`gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
+≤ 0,3 Cent), alle Bezüge und die 45 Abdrücke neu (Journal J83). Die Bezüge Mitschwingen (Harfe) und S222 (Chöre) tragen die
+Rechnung mit dem Filter der Tafel (TL1 a); an harfe_72 lagen die Punkte 36 und 84 spät 0,79 / −0,86 dB neben genau, mit dem
+Filter traf der Kern sie auf 0,005 dB (`../modellierung/gezupfte-saite/proben/2026-12-02_S231_harfe_einklang.py` / `.txt`).
 
 **Haltepunkt 34k-4 (S195).** Grundlage: `../modellierung/gezupfte-saite/recherche/2026-11-12_S195_gegenlesen.md`
 (am Original gelesen), `…_ladeliste.md` (QZ1 a: Stufe 1 und 2 geladen), `../modellierung/gezupfte-saite/2026-11-12_S195_ziele_aufnahmen.md`.
@@ -1817,6 +1840,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.108.0 | 2026-12-02 | Session 231. §6: EK1 a gebaut (Tafel, Bezüge, Abdrücke neu, Journal J83); TL1 a (Teiltöne der Chöre gegen die Rechnung mit dem Filter der Tafel), VK1 a (VL7 a prüft die Wirkung statt der Faktoren). |
 | 0.107.0 | 2026-12-02 | Session 231. §6: EK1 a (Feinzug am Grundton: jede Saite über den Zug auf den ersten Teilton mit Steife, alle fünf gleich), VG1 b (Verstimmung des Grundtons bleibt an Gitarre und Oud; Körper der Laute gegen die ganze Kurve von Woodhouse 2021 Abb. 1). |
 | 0.106.0 | 2026-12-01 | Session 230. §6: 34k-7f in Arbeit — Messfall `LUMIVIZ_34K_MESSUNG`, Zielgrößen am gebauten Kern, Befund „Harfe mit starrem Steg“ geklärt (Bells ganze Hertz), Prüfung aus GZ9 a an g34; EK1, VG1 offen. |
 | 0.105.0 | 2026-12-01 | Session 229. §6: 34k-7e gebaut (RU1 a, BZ1 a, NK1 a; Capo). |

@@ -1,0 +1,10 @@
+﻿laute_39: 2 Saite(n), Stegpunkt 38, x_p 0.1600 m, F0 0.5222 N, 12 Teiltoene, Grundton 77.724 Hz, Hoerort -16.49 LUFS
+genau             : Teilton 11   825.12 Hz  -59.62 dB | Teilton 10  -21.21 dB | 12  -27.55 dB
+laute_39: 2 Saite(n), Stegpunkt 38, x_p 0.1600 m, F0 0.5223 N, 12 Teiltoene, Grundton 77.731 Hz, Hoerort -16.51 LUFS
++-0,15 Cent       : Teilton 11   841.13 Hz  -96.79 dB | Teilton 10  -21.16 dB | 12  -27.44 dB
+laute_39: 2 Saite(n), Stegpunkt 38, x_p 0.1600 m, F0 0.5222 N, 12 Teiltoene, Grundton 77.717 Hz, Hoerort -16.48 LUFS
+-+0,15 Cent       : Teilton 11   829.64 Hz  -75.88 dB | Teilton 10  -21.26 dB | 12  -27.65 dB
+laute_39: 2 Saite(n), Stegpunkt 38, x_p 0.1610 m, F0 0.5202 N, 12 Teiltoene, Grundton 77.724 Hz, Hoerort -16.57 LUFS
+Zupfstelle +1 mm  : Teilton 11   825.53 Hz  -61.81 dB | Teilton 10  -21.12 dB | 12  -27.69 dB
+laute_39: 2 Saite(n), Stegpunkt 38, x_p 0.1590 m, F0 0.5243 N, 12 Teiltoene, Grundton 77.724 Hz, Hoerort -16.42 LUFS
+Zupfstelle -1 mm  : Teilton 11   824.70 Hz  -57.42 dB | Teilton 10  -21.31 dB | 12  -27.41 dB

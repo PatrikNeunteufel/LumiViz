@@ -115,6 +115,8 @@ struct Fall
     std::vector<double> daempfer;
     /// je Teilton (Hz, Pegel frueh, Pegel spaet) der Stegkraft senkrecht
     std::vector<std::array<double, 3>> teiltoene;
+    /// TL1 a (S231): dieselben mit dem Filter der Tafel statt des genauen Umlaufs — Laute und Oud mit zwei Saiten im Chor
+    std::vector<std::array<double, 3>> teiltoeneFilter;
     /// Pegel der Stegkraft 0–0,1 / 0–1 / 1–3 s ab dem Vorlauf, dB re 1 N
     std::array<double, 3> kraft{};
     /// dieselben im Band 20 Hz – 20 kHz (S224, PK1 a)
@@ -181,6 +183,14 @@ std::vector<Fall> liesBezug()
             std::array<double, 3> t{};
             z >> n >> t[0] >> t[1] >> t[2];
             faelle.back().teiltoene.push_back(t);
+        }
+        else if (art == "teiltonfilter")
+        {
+            REQUIRE(!faelle.empty());
+            int n = 0;
+            std::array<double, 3> t{};
+            z >> n >> t[0] >> t[1] >> t[2];
+            faelle.back().teiltoeneFilter.push_back(t);
         }
         else if (art == "kraft")
         {
@@ -971,29 +981,38 @@ TEST_CASE("InstrumentModels 34k-7d-4 Schleife gegen den Bezug: alle Faelle")
         // - Abklingen nach UL2 a: der Abfall frueh → spaet (Mitten 0,25 / 1,5 s) im Verhaeltnis zum Bezug in −30,1 … +26,2 %
         //   (HW1 a), wo der Bezug spaet nicht mehr als 60 dB unter frueh liegt (wie `gegen_zeitschritt` des Bezugs). Gemessen
         //   S224 hoechstens Cembalo 84 an den hohen Teiltoenen (+1,2 … +2,7 dB spaet, rund 6 % langsamer).
+        // TL1 a (S231): wo der Bezug die Rechnung mit dem Filter der Tafel traegt (Laute, Oud mit zwei Saiten im Chor), gelten
+        // die Teiltoene dieser Rechnung — die zwei Saiten haengen an Zehntel-Cent (laute_39 Teilton 11: ±0,15 Cent bewegen ihn
+        // im Bezug um 37 dB); der Abstand zum genauen Umlauf nur als Meldung
+        const bool mitFilter = !f.teiltoeneFilter.empty();
+        const std::vector<std::array<double, 3>>& bt = mitFilter ? f.teiltoeneFilter : f.teiltoene;
+        REQUIRE(bt.size() == tt.size());
         double staerkster = -1e300;
-        for (const auto& t : f.teiltoene) staerkster = std::max(staerkster, t[1]);
-        double cent = 0.0, frueh = 0.0, spaet = 0.0, abklingen = 0.0;
+        for (const auto& t : bt) staerkster = std::max(staerkster, t[1]);
+        double cent = 0.0, frueh = 0.0, spaet = 0.0, abklingen = 0.0, centGenau = 0.0, fruehGenau = 0.0;
         for (std::size_t n = 0; n < tt.size(); ++n)
         {
-            if (f.teiltoene[n][1] < staerkster - 60.0) continue;
+            if (bt[n][1] < staerkster - 60.0) continue;
             CAPTURE(n + 1);
-            const double dc = std::abs(1200.0 * std::log2(tt[n][0] / f.teiltoene[n][0]));
-            const double df = std::abs(tt[n][1] - f.teiltoene[n][1]);
+            const double dc = std::abs(1200.0 * std::log2(tt[n][0] / bt[n][0]));
+            const double df = std::abs(tt[n][1] - bt[n][1]);
             CHECK(dc <= 1.0 + verstimmung);
-            CHECK(df <= (f.teiltoene[n][1] >= staerkster - 40.0 ? 1.0 : 2.0));
+            CHECK(df <= (bt[n][1] >= staerkster - 40.0 ? 1.0 : 2.0));
             cent = std::max(cent, dc);
             frueh = std::max(frueh, df);
-            if (f.teiltoene[n][2] > f.teiltoene[n][1] - 60.0)
+            centGenau = std::max(centGenau, std::abs(1200.0 * std::log2(tt[n][0] / f.teiltoene[n][0])));
+            fruehGenau = std::max(fruehGenau, std::abs(tt[n][1] - f.teiltoene[n][1]));
+            if (bt[n][2] > bt[n][1] - 60.0)
             {
-                const double abfallBezug = f.teiltoene[n][1] - f.teiltoene[n][2], abfall = tt[n][1] - tt[n][2];
+                const double abfallBezug = bt[n][1] - bt[n][2], abfall = tt[n][1] - tt[n][2];
                 const double prozent = 100.0 * (abfall / abfallBezug - 1.0);
                 CHECK(prozent >= mu::kAbklingenUnten);
                 CHECK(prozent <= mu::kAbklingenOben);
-                spaet = std::max(spaet, std::abs(tt[n][2] - f.teiltoene[n][2]));
+                spaet = std::max(spaet, std::abs(tt[n][2] - bt[n][2]));
                 abklingen = std::max(abklingen, std::abs(prozent));
             }
         }
+        if (mitFilter) MESSAGE(f.name << ": Teiltoene gegen den genauen Umlauf (nur Meldung) " << centGenau << " Cent, frueh " << fruehGenau << " dB");
         // Der Pegel der Kraft (PK1 a, S224): ueber das ganze Band traegt ihn im Bezug die statische Last unter 20 Hz (die
         // Gerade ω − i s₀; an der Gitarre 1–3 s 21–40 dB ueber dem Band 20 Hz – 20 kHz), auch der Kandidat S200 lag dort 2–13 dB
         // daneben bei gleicher Lautheit am Hoerort — nur als Meldung. Geprueft wird der Pegel im Band.
@@ -2675,26 +2694,7 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
         const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
         const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
         const double laengeS = lumi::koerper::antwortLaengeS(moden);
-        kz::ZupfSpiel spiel = spielMitTafel(name, inst);
-        if (std::getenv("LUMIVIZ_34K_FEINZUG") != nullptr)
-        {
-            // Probe: jede Saite ueber ihren Zug so gestimmt, dass ihr erster Teilton (mit Steife) gleichstufig liegt
-            const auto faktor = [](double zug, double masse, double ei, double laenge, double hz) {
-                for (double t = zug;;)
-                {
-                    const double f = std::sqrt(t / masse) / (2.0 * laenge) * std::sqrt(1.0 + std::numbers::pi * std::numbers::pi * ei / (t * laenge * laenge));
-                    const double neu = t * (hz / f) * (hz / f);
-                    if (std::abs(neu / t - 1.0) < 1e-13) return neu / zug;
-                    t = neu;
-                }
-            };
-            for (kz::Saitenchor& c : spiel.satz.choere)
-                for (kz::Chorsaite& s : c.saiten)
-                    s.werte.zug *= faktor(s.werte.zug, s.werte.masse, s.werte.biegesteife, spiel.satz.mensur, 440.0 * std::exp2((c.leer + s.oktave - 69) / 12.0));
-            for (std::size_t i = 0; i < spiel.zug.punkte.size(); ++i)
-                spiel.zug.punkte[i].wert *= faktor(spiel.zug.punkte[i].wert, spiel.masse.punkte[i].wert, spiel.biegesteife.punkte[i].wert, spiel.laenge.punkte[i].wert,
-                                                   440.0 * std::exp2((spiel.zug.punkte[i].note - 69) / 12.0));
-        }
+        const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
         const kz::ZupfKern kern(spiel);
         const std::size_t orte = koerper.hoerorte.size(), ab = orte > 2 ? 1 : 0;
         struct Zeile
@@ -2907,14 +2907,32 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
 TEST_CASE("InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug")
 {
     // Zug und Biegesteife je Saite und Laenge (`umlauf::kausalAngepasst`) gegen `kausal_angepasst` des Bezugs
-    // (`proben/2026-11-26_S222_bezug_zupf.py`, S224 mit Python 3.12 gerechnet): Cembalo T29 (Draht, monofil), Harfe T46 (Darm)
+    // (`proben/2026-11-26_S222_bezug_zupf.py`, S224 mit Python 3.12 gerechnet, S231 nach EK1 a neu): Cembalo T29 (Draht,
+    // monofil), Harfe T46 (Darm).
+    // VK1 a (S231): geprueft wird die Wirkung, nicht die Faktoren — an Cembalo T29 hat die Anpassung ein flaches Tal (der Bezug
+    // springt bei Zug ·(1 ± 10⁻¹⁵) um 10⁻⁹ / 10⁻⁷ in den Faktoren, der Rest um 10⁻⁶ Cent). Die Lage der Teiltoene 1–30 der steifen
+    // Saite mit T′ und EI′ des Kerns gegen die mit den Faktoren des Bezugs und der Rest gegen den des Bezugs je ≤ 10⁻³ Cent; die
+    // Faktoren nur gemeldet
+    auto pruefeWirkung = [](const kz::Saitenwerte& w, double L, const lumi::kern::umlauf::KausalAngepasst& a, double zug, double steife, double rest) {
+        auto lage = [&](double zf, double sf, int n) {
+            const double T = w.zug * zf, EI = w.biegesteife * sf;
+            return n * std::sqrt(T / w.masse) / (2.0 * L) * std::sqrt(1.0 + std::numbers::pi * std::numbers::pi * EI / (T * L * L) * n * n);
+        };
+        double groesster = 0.0;
+        for (int n = 1; n <= 30; ++n) groesster = std::max(groesster, std::abs(1200.0 * std::log2(lage(a.zugFaktor, a.steifeFaktor, n) / lage(zug, steife, n))));
+        MESSAGE("  Lage der Teiltoene 1-30 gegen den Bezug " << groesster << " Cent, Rest " << a.restCent - rest << " Cent; Faktoren gegen den Bezug "
+                                                              << a.zugFaktor / zug - 1.0 << " / " << a.steifeFaktor / steife - 1.0);
+        CHECK(groesster <= 1e-3);
+        CHECK(std::abs(a.restCent - rest) <= 1e-3);
+    };
     struct Stich
     {
         const char* vorlage;
         int taste;
-        double zug, steife;
+        double zug, steife, rest;
     };
-    for (const Stich& st : {Stich{"harpsichord", 29, 1.000780708689044, 0.9972204321753778}, Stich{"concert_harp", 46, 1.0251630610395956, 1.0683607487361844}})
+    for (const Stich& st : {Stich{"harpsichord", 29, 1.0007807199138525, 0.9972206881802084, 0.26822303178496276},
+                            Stich{"concert_harp", 46, 1.0252016250026506, 1.068424222291864, 0.5005072822824226}})
     {
         CAPTURE(st.vorlage);
         const kz::Vorlage* v = nullptr;
@@ -2926,13 +2944,13 @@ TEST_CASE("InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug")
         const auto t0 = std::chrono::steady_clock::now();
         const lumi::kern::umlauf::KausalAngepasst a = lumi::kern::umlauf::kausalAngepasst(s->werte, s->laenge);
         const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        MESSAGE(std::string(st.vorlage) << " T" << st.taste << ": T'/T " << a.zugFaktor << ", EI'/EI " << a.steifeFaktor << ", Rest " << a.restCent << " Cent, " << sek << " s");
-        CHECK(a.zugFaktor == doctest::Approx(st.zug).epsilon(1e-9));
-        CHECK(a.steifeFaktor == doctest::Approx(st.steife).epsilon(1e-7));
+        MESSAGE(std::string(st.vorlage) << " T" << st.taste << ": T'/T " << std::setprecision(17) << a.zugFaktor << ", EI'/EI " << a.steifeFaktor << ", Rest " << a.restCent << " Cent, " << sek << " s");
+        pruefeWirkung(s->werte, s->laenge, a, st.zug, st.steife, st.rest);
         CHECK(std::isfinite(lumi::kern::umlauf::wellenzahl(s->werte, s->laenge, 2.0 * std::numbers::pi * 1000.0).real()));
     }
     // Laute 38 (Chor 1, Oktavsaite und Grundsaite): die Saiten aus der Note wie der Kern
-    const std::array<std::pair<double, double>, 2> laute = {std::pair{1.0412980707777437, 1.0939895392734902}, std::pair{1.0221906823090567, 1.0626586465605816}};
+    const std::array<std::array<double, 3>, 2> laute = {std::array{1.0413077123818064, 1.0939958477835081, 2.29005858611776},
+                                                        std::array{1.022193464471286, 1.06266389396794, 0.5017354587070623}};
     const kz::Vorlage* v = nullptr;
     for (const kz::Vorlage& x : kz::vorlagen())
         if (x.name == "lute") v = &x;
@@ -2954,7 +2972,6 @@ TEST_CASE("InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug")
         const std::complex<double> k = lumi::kern::umlauf::wellenzahl(note.saiten[i].werte, note.saiten[i].laenge, 2.0 * std::numbers::pi * 73.3915);
         MESSAGE("lute T38 Saite " << i << ": L " << note.saiten[i].laenge << ", T'/T " << a.zugFaktor << ", EI'/EI " << a.steifeFaktor << ", Rest "
                                   << a.restCent << " Cent, k(73,39 Hz) " << std::setprecision(17) << k.real() << " " << k.imag());
-        CHECK(a.zugFaktor == doctest::Approx(laute[i].first).epsilon(1e-9));
-        CHECK(a.steifeFaktor == doctest::Approx(laute[i].second).epsilon(1e-7));
+        pruefeWirkung(note.saiten[i].werte, note.saiten[i].laenge, a, laute[i][0], laute[i][1], laute[i][2]);
     }
 }

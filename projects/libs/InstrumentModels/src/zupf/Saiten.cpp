@@ -1,7 +1,8 @@
 /**
  * @file Saiten.cpp
  * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: die Saiten der fuenf Instrumente (siehe Kopf von
- *        `Saiten.hpp`; die Zahlen wie `proben/2026-11-15_S199_pruefstand_zupf.py`, bis 34k-7d im Test von 34k-7c)
+ *        `Saiten.hpp`; die Zahlen wie `proben/2026-11-15_S199_pruefstand_zupf.py`, bis 34k-7d im Test von 34k-7c; ab S231
+ *        ueber den Zug gestimmt, EK1 a)
  */
 #include "InstrumentModels/zupf/Saiten.hpp"
 
@@ -109,6 +110,12 @@ Saitenwerte umsponnen(double zug, double hz, double laenge)
     return s;
 }
 
+Saitenwerte gestimmtAmZug(Saitenwerte s, double laenge, double hz)
+{
+    s.zug = 4.0 * laenge * laenge * s.masse * hz * hz - kPi * kPi * s.biegesteife / (laenge * laenge);
+    return s;
+}
+
 std::optional<Tastensaite> harfenSaite(int taste)
 {
     std::vector<int> offen;
@@ -141,6 +148,7 @@ std::optional<Tastensaite> harfenSaite(int taste)
             t.werte.verlustBiegung = 1.2e-2;
             t.werte.verlustLuft = 0.2;
         }
+        t.werte = gestimmtAmZug(t.werte, L, hzVon(offen[i]));  // EK1 a: Bells ganze Hertz sind gerundet
         t.laenge = L * std::exp2(-versatz / 12.0);
         t.zupfort = 0.36 * t.laenge;  // Chadefaux u. a. 2012 (wie der Pruefstand)
         t.stegTaste = taste;
@@ -162,8 +170,8 @@ Tastensaite cembaloSaite(int taste)
     const double m = rho * kPi * d * d / 4;
     Tastensaite s;
     s.werte.masse = m;
-    s.werte.zug = 4 * L * L * hzVon(taste) * hzVon(taste) * m;
     s.werte.biegesteife = e * 1e9 * kPi * std::pow(d, 4) / 64;
+    s.werte = gestimmtAmZug(s.werte, L, hzVon(taste));  // EK1 a
     s.werte.verlustBiegung = 1e-3;
     s.werte.durchmesser = d;
     s.werte.dichte = rho;
@@ -189,6 +197,7 @@ Saitensatz saitensatzGitarre()
         cs.werte.verlustInnen = g[4];
         cs.werte.verlustBiegung = g[5];
         cs.werte.verlustLuft = g[6];
+        cs.werte = gestimmtAmZug(cs.werte, s.mensur, hzVon(c.leer));  // EK1 a: T und m der Quelle sind gerundet
         c.saiten.push_back(cs);
         s.choere.push_back(c);
     }
@@ -204,7 +213,11 @@ Saitensatz saitensatzLaute()
     {
         Saitenchor c;
         c.leer = leer;
-        for (const Lautenzug& z : zuege) c.saiten.push_back({monofil(z.dmm, hzVon(leer + z.oktave), s.mensur, z.werkstoff), z.oktave, 1.0});
+        for (const Lautenzug& z : zuege)
+        {
+            const double hz = hzVon(leer + z.oktave);
+            c.saiten.push_back({gestimmtAmZug(monofil(z.dmm, hz, s.mensur, z.werkstoff), s.mensur, hz), z.oktave, 1.0});  // EK1 a
+        }
         verstimme(c, 4.0);
         s.choere.push_back(c);
     }
@@ -221,7 +234,9 @@ Saitensatz saitensatzOud()
         Saitenchor c;
         c.leer = leer;
         for (const auto& [art, wert] : zuege)
-            c.saiten.push_back({art == 'u' ? umsponnen(wert * 9.80665, hzVon(leer), s.mensur) : monofil(wert, hzVon(leer), s.mensur, 'N'), 0, 1.0});
+            c.saiten.push_back({gestimmtAmZug(art == 'u' ? umsponnen(wert * 9.80665, hzVon(leer), s.mensur) : monofil(wert, hzVon(leer), s.mensur, 'N'),
+                                              s.mensur, hzVon(leer)),
+                                0, 1.0});  // EK1 a
         verstimme(c, 3.0);
         s.choere.push_back(c);
     }

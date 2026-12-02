@@ -284,6 +284,15 @@ def umsponnen(zug_n, hz, laenge):
     return {"T": zug_n, "m": zug_n / (4 * laenge ** 2 * hz ** 2), "EI": 50e-6, "etaF": 5e-5, "etaB": 2.0e-2, "etaA": 1.1, "hz": hz}
 
 
+def gestimmt(sa, laenge, hz):
+    """EK1 a (S231): die Saite ueber ihren Zug gestimmt - ihr erster Teilton mit Steife am starren Steg (gelenkig) liegt auf hz:
+    T = 4 L^2 m f^2 - pi^2 EI / L^2. Masse, Biegesteife, Verluste und das Feld "hz" (Ton der Quelle) bleiben. Wie Saiten.cpp
+    `gestimmtAmZug`."""
+    sa = dict(sa)
+    sa["T"] = 4 * laenge ** 2 * sa["m"] * hz ** 2 - np.pi ** 2 * sa["EI"] / laenge ** 2
+    return sa
+
+
 def koerper_matrix(kp, w, tan, punkte=None):
     """Y (Frequenz x 2S x 2S) zwischen den Stegpunkten der Saiten und beiden Richtungen, H (Frequenz x 2S x Hoerorte).
     `punkte`: je Saite ihr Stegpunkt (mehrere Saiten duerfen am selben haengen); ohne Angabe je Stegpunkt eine Saite."""
@@ -518,13 +527,19 @@ def hz_von(taste):
     return 440.0 * 2 ** ((taste - 69) / 12)
 
 
+# EK1 a (S231): T und m nach Woodhouse u. a. 2012 sind gerundet (Saite 1 +6,5 Cent) - jede Saite ueber den Zug gestimmt
+GITARRE = [gestimmt(sa, MENSUR, hz_von(sa["taste"])) for sa in GITARRE]
+
+
 def choere(name):
     """Je Chor (Taste der leeren Saiten, Liste der Saiten); die Mensur; die Verstimmung im Einklang in Cent."""
     if name == "laute":
-        return [(t, [monofil(d, hz_von(t + okt), LAUTE_MENSUR, w) for d, w, okt in saiten]) for t, saiten in LAUTE], LAUTE_MENSUR, 4.0
+        return [(t, [gestimmt(monofil(d, hz_von(t + okt), LAUTE_MENSUR, w), LAUTE_MENSUR, hz_von(t + okt)) for d, w, okt in saiten])
+                for t, saiten in LAUTE], LAUTE_MENSUR, 4.0
     aus = []
     for t, saiten in OUD:
-        aus.append((t, [umsponnen(wert * 9.80665, hz_von(t), OUD_MENSUR) if art == "u" else monofil(wert, hz_von(t), OUD_MENSUR, "N")
+        aus.append((t, [gestimmt(umsponnen(wert * 9.80665, hz_von(t), OUD_MENSUR) if art == "u" else monofil(wert, hz_von(t), OUD_MENSUR, "N"),
+                                 OUD_MENSUR, hz_von(t))
                         for art, wert in saiten]))
     return aus, OUD_MENSUR, 3.0
 
@@ -624,6 +639,7 @@ def harfe_taste(taste):
                 eta_f, eta_b, eta_a = HARFE_METALL_VERLUST
                 sa = {"T": 4 * L * L * hz * hz * m, "m": m, "EI": 200e9 * np.pi * (kern / 1000) ** 4 / 64, "etaF": eta_f, "etaB": eta_b,
                       "etaA": eta_a, "hz": hz}
+            sa = gestimmt(sa, L, hz_von(taste - versatz))  # EK1 a: Bells ganze Hertz sind gerundet
             laenge = L * 2 ** (-versatz / 12)
             return sa, laenge, 0.36 * laenge, 0.004, 25.0, 0.0075, 2.0
     return None
@@ -637,8 +653,8 @@ def cembalo_taste(taste):
     d /= 1000
     m = rho * np.pi * d * d / 4
     # Verlust: Luft nach Stokes (wie monofil), Biegung mit eta_E = 0,001 - ANNAHME (fuer Draht keine Quelle gelesen)
-    sa = {"T": 4 * L * L * hz_von(taste) ** 2 * m, "m": m, "EI": e * 1e9 * np.pi * d ** 4 / 64, "etaB": 1e-3, "d": d, "rho": rho,
-          "hz": hz_von(taste)}
+    sa = gestimmt({"T": 0.0, "m": m, "EI": e * 1e9 * np.pi * d ** 4 / 64, "etaB": 1e-3, "d": d, "rho": rho, "hz": hz_von(taste)},
+                  L, hz_von(taste))  # EK1 a
     if "--auslenkung" in sys.argv:
         aus = float(np.interp(zupf / L, [p[0] for p in PERNG], [p[1] for p in PERNG])) / 1000
     else:
