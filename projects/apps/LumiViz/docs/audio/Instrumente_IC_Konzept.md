@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.122.0  
+> **Version:** 0.123.0  
 > **Datum:** 2026-12-03 (Session 234)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -1116,7 +1116,7 @@ Fable (Herleitung aus Quellen), sonst Opus; scheitert in 34k-8c der Bend am Kern
 
 | Schritt | Inhalt | Prüfung |
 |---|---|---|
-| 8a Herleitung | **in Arbeit seit 2026-12-03 (S234**, ZG5 a–ZG7 a; Herleitung §10a, Werte der Hand nach Bericht 39) — Up / Down, Palm mute, Harmonic, Tapping am Kern (ZG1 a), dazu die Anregung beim Legato und der Verlust eines Slide (ZG4 a), ohne App, als Abschnitt der Herleitung `../modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md` mit Prüfstand; Quelle je Wert (Bericht 37: Flageolett als Punktdämpfer nach Pakarinen 2005, Dämpfung durch die Hand G3); fehlt eine Quelle (Up / Down, Tapping), ein Auftrag an die Werkbank (erst Patrik zeigen, WA1 a) | jede Artikulation ändert den Ton am Prüfstand in der belegten Richtung, mit Zahl gegen die Quelle |
+| 8a Herleitung | **erledigt 2026-12-03 (S234**, ZG5 a–ZG8 a; Herleitung §10a, Bericht 39) — Up / Down, Palm mute, Harmonic, Tapping am Kern (ZG1 a), dazu die Anregung beim Legato und der Verlust eines Slide (ZG4 a), ohne App, als Abschnitt der Herleitung `../modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md` mit Prüfstand; Quelle je Wert (Bericht 37: Flageolett als Punktdämpfer nach Pakarinen 2005, Dämpfung durch die Hand G3); fehlt eine Quelle (Up / Down, Tapping), ein Auftrag an die Werkbank (erst Patrik zeigen, WA1 a) | jede Artikulation ändert den Ton am Prüfstand in der belegten Richtung, mit Zahl gegen die Quelle |
 | 8b Core | **erledigt 2026-12-03 (S233**, J84) — `InstrumentCore` 0.12.0: `KettenNote` mit Richtung und Artikulation (Palm mute, Tapping, Teilton), ohne Angabe wie bisher; `KernAuskunft::saitensatz` und je Kerntyp `saitensatzAus(Werte)` (leere Saiten, Mensur, bundlos; ZG2 a); `pruefeAuftrag` | andere Kerne Bit für Bit gleich — Leser von `KettenNote` sind alle Kerne: `*InstrumentCore*,*InstrumentModels*,*Loop Stab*,*Loop Trommel*,*Loop Zunge*,*Loop Klasse1*` und der Flügel-Bezug |
 | 8c Kette | **erledigt 2026-12-03 (S233**, ZG3 b, J85) — der Kern rechnet Ketten (Rechenweg Kette): `Handweg` in `InstrumentCore` (ZG3 b), die Note mit `Bindung` (neu, Legato, Slide), Spuren `bend` und `vibrato`, *Slide time* und Vibratorate als Werte des Kerns; die Lage der Saite über die Zeit als gleichwertige Länge (GZ9 a), die Glieder des Umlauf-Filters je Block aus der Legendre-Reihe der Saite; Harfe und Cembalo ohne Saitensatz lesen das nicht | ohne Angaben Bit für Bit (`zupf_ic`, Bezüge S222 / S227); Bend und Slide am Ziel ±10 Cent aus den Teiltönen, am starren Steg gegen die Probe S200; Störung beim Sprung nicht über S205 |
 | 8d Artikulationen | der Kern rechnet Up / Down, Palm mute, Harmonic, Tapping, die Anregung beim Legato und den Verlust des Slide nach 8a | die Zahlen aus 8a am gebauten Kern; ohne Angabe Bit für Bit |
@@ -1461,7 +1461,27 @@ genaue Fläche (40 Punkte) Lautheit ≤ 0,06 LU, Grundton ≤ 0,12 Cent, Abkling
 Teiltöne mit Knoten an seiner Stelle ungedämpft und liegt an den hohen Teiltönen bis Faktor 3 daneben. Verworfen: b (ein Punkt
 40 mm vor dem Steg, die Regel der Saiten-Schicht), c (der Verlust je Teilton als Filter im Umlauf: +0,1 … +1,2 LU, −0,2 … −7,4
 Cent gegen genau). Kippt auf b, wenn Bericht 39 für die klassische Gitarre eine schmale Auflage am Stegsattel belegt, und wenn
-die drei Punkte im Zeitschritt mit dem Durchgriff am Steg nicht passiv bleiben (8d prüft das zuerst).
+die drei Punkte im Zeitschritt mit dem Durchgriff am Steg nicht passiv bleiben (8d prüft das zuerst). Bericht 39 (S234) belegt die
+Lage der Hand nur in Worten (Pujol über Scherrer 2013 S. 54): der Kipppunkt tritt nicht ein, 20–60 mm bleiben übertragen.
+
+✅ **ZG8 a** (Patrik S234; **34k-8a / 8d, Werte für Legato, Tapping und Slide; füllt ZG4 a**): **(1) Hammer-on und Tapping: das
+Saitenende geht in h / v um h zur Decke hin; h aus der Saitenlage des Instruments und dem Bund davor (Gitarre am 12. Bund je
+Saite 2,9 … 3,7 mm nach Lee 2024, gemessen Median 2,8 mm an 50 Gitarren, Mores 2021; Sattel 0,41 mm über der Bundebene; Laute
+2,8 / 4,5 mm am 9. Bund, Oud 1,0 mm am Sattel und 3,5–4,0 mm am Halsansatz, Werkstattregeln), v = 2 m/s, angepasst am Messfall
+S136; *Legato level* und *Tap level* stellen v. (2) Pull-off: ein Zupf am alten Bund, 1,7 mm unter 60°, angepasst am Messfall;
+der Winkel ist Annahme; das neue Stück der Saite ruht (Ruhe in der Mitte des Rings). (3) Slide: mit Bünden Sprünge je Bund, ohne
+Bünde stetig mit dem Faktor 1 / (1 + Δx) je Umlauf; dazu 2 dB je Slide als Widerstand am Saitenende über die Gleitdauer (der
+Baustein des Notenendes, ZN1 a), angepasst an E-Gitarren (S136) — bekannte Annahme nach dem Kipppunkt von ZG4 a.** Grundlage:
+Bericht 39 der Werkbank (`../modellierung/gezupfte-saite/recherche/2026-12-03_S234_artikulationen_werkbank.md`) belegt die
+Saitenlage, nicht das Tempo des Fingers, die Auslenkung beim Pull-off und den Verlust an der Fingerkuppe. Gerechnet
+(`…_S234_artikulationen_sprung.txt`, Pegel 0–40 ms nach dem Wechsel gegen den 250 ms alten Ton): Hammer-on bei 1 / 2 / 3 / 5 m/s
+Median +2,8 / +3,6 / +4,1 / +4,6 dB (gemessen +3,3, P10 +0,6, P90 +7,2); Pull-off 0,5 / 1 / 2 mm unter 60° +0,3 / +1,1 / +3,3 dB
+(gemessen +2,7), unter 90° 0,0 dB. Die 2 dB des Slide stehen in S136 schon bei 5–10 ms Gleitdauer und wachsen kaum: je Slide,
+nicht je Zeit; der Tonabnehmer wirkt in die andere Richtung. Grund: jeder Wert bleibt, wo er belegt ist, das Fehlende ist an
+derselben Messung angepasst wie die Saiten-Schicht; der Hammer-on wird mit h von selbst je Bund verschieden. Verworfen: b (Slide
+ohne die 2 dB), c (die Pegel der Saiten-Schicht für Hammer-on, Pull-off und Slide). Kippt für den Pull-off auf den Pegel der App,
+wenn der Winkel als Annahme nicht trägt; für das Oud, sobald eine Messung gegriffener gegen leere Saiten vorliegt (dann trägt die
+Fingerkuppe als Saitenende einen eigenen Wert, auch für gehaltene Töne).
 
 Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
 `gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
@@ -2073,6 +2093,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.123.0 | 2026-12-03 | Session 234. §6: 34k-8a erledigt — Bericht 39 abgeholt (Saitenlage belegt; Fingertempo, Pull-off, Lage der dämpfenden Hand, Fingerkuppe nicht), ZG8 a (Hammer-on und Tapping aus der Saitenlage mit v = 2 m/s, Pull-off 1,7 mm unter 60°, Slide mit 2 dB je Slide am Saitenende; füllt ZG4 a); nächster Schritt 34k-8d. |
 | 0.122.0 | 2026-12-03 | Session 234. §6: 34k-8a in Arbeit — ZG5 a (Flageolett als Projektion auf die Teiltöne mit Knoten, der Rest mit den Moden des Körpers), ZG6 a (Up spiegelt den Winkel, *Up level* als Stärke), ZG7 a (Palm mute als Widerstand über die Auflage der Hand, drei Punkte im Ring); Auftrag 39 an die Werkbank. |
 | 0.121.0 | 2026-12-03 | Session 233. §6: ZG4 a (Anregung beim Legato und Verlust des Slide in 34k-8a / 8d). |
 | 0.120.0 | 2026-12-03 | Session 233. §6: 34k-8c erledigt — `Handweg` in `InstrumentCore` 0.13.0, Kette am Kern mit `Lagelauf` (`InstrumentModels` 0.26.0); Bend, Slide, Legato am starren Steg am Ziel auf 0,04 Cent wie frisch angeschlagen, Saiten-Schicht und alle Kerne Bit für Bit (J85). |

@@ -1,0 +1,31 @@
+| Datei | URL | Abrufzeit | Größe (Bytes) | SHA-256 |
+|---|---|---|---|---|
+| mottola_action_tables.html | https://liutaiomottola.com/formulae/action.htm | 2026-12-03T20:49:38 | 23554 | 882dd4eeb2062963faea05adf887c222b2808603d686fcbfb342ef68808df03f |
+| cga_action_explained.html | https://www.classicalguitaracademy.co.uk/classical-guitar-action-explained/ | 2026-12-03T20:49:45 | 184025 | 608ad05bd5200b25c76c3c077b895b290f13c8a073058d57021f0a15ede67c1e |
+| Handbook_GuitarMechanics_ClassicalGuitarCorner.pdf | https://classicalguitarcorner.com/wp-content/uploads/Handbook-of-Guitar-Mechanics.pdf | 2026-12-03T20:49:49 | 2853962 | 97d86ab79a40db649aa0ac49717af0394219ef6c6908dc8134a0dc8aa4026a0a |
+| PerezCarrillo_2019_FingerStringMocap_FrontComp.pdf | https://repositori.upf.edu/server/api/core/bitstreams/d353f353-eb80-49ef-af49-4c7afbcf344a/content | 2026-12-03T20:51:19 | 2489071 | 6b4d885bc852adc5a259091f18e4046bddcac34d619478d0c1137c1c5abb3404 |
+| dafx_archive_plucksynth_touch.html | https://dafx.de/paper-archive/details/XJTIoSIXj3qqer3WzLlEHQ | 2026-12-03T20:51:55 | 8756 | becb8c4bfe069ed499330155e6d793e0deb39d60e59cf328800eab756b0279cb |
+| Evangelista_Eckerholm_2008_PluckSynthTouchString_DAFx08.pdf | https://dafx.de/paper-archive/2008/papers/dafx08_39.pdf | 2026-12-03T20:52:02 | 400090 | 524c5e0c7fdafbca381bef914981551db6e4834bef1bf360276a7d5b71be2f6c |
+| wiertlewski_publications.html | https://mwiertlewski.github.io/publications/ | 2026-12-03T20:52:42 | 25204 | a7c5bf5efc79827c8b01cda82ab6c15a617698c50262578ee27b219d90dda34a |
+| Wiertlewski_Hayward_2012_ImpedanceTransducer_RSI83.pdf | https://mwiertlewski.github.io/pdf/pub/2012-MW-VH-RSI.pdf | 2026-12-03T20:52:52 | 460564 | e503a38823390bd652c443f5539d839782c7cbd7d19450d39405c8fac5205bc8 |
+| niedt_harmonics_louder.html | https://douglasniedt.com/how-to-make-harmonics-louder.html | 2026-12-03T20:53:52 | 60754 | b56986039a9dac5f5a9b6e93eacaf149a2ec625993aaa2bef6313934166e1a3e |
+| niedt_tech_tip_harmonics.html | https://douglasniedt.com/Tech_Tip_Harmonics.html | 2026-12-03T20:53:53 | 46519 | 7af834d4a47b2a83bdf71bc9202488b49fdfcbb5a4dbb524ef79744ba397661e |
+| luteshop_frets_double_single.html | https://luteshop.co.uk/frets-double-vs-single/ | 2026-12-03T20:54:00 | 113001 | 972bc9ff6e608a138cafbc8f5988ac44404cbeee3e8ac64c6b1cae4bc764ef30 |
+| lutelist_msg24436.html | https://www.mail-archive.com/lute@cs.dartmouth.edu/msg24436.html | 2026-12-03T20:54:00 | 12693 | a6c17c7a7dd003ccf21bbc9f99e68160ff56b32a30bbe4a0e5c7855f1f7801c9 |
+| vorreiter_p629.html | https://vorreiterguitars.com/?p=629 | 2026-12-03T20:54:27 | 52360 | 091efd79bc9eeaf15c0021d919239589b8d931ddfdd19b219d109fca4edaf3c4 |
+| oudgr_technical_construction.html | https://oud.gr/technical_construction_oud.html | 2026-12-03T20:54:55 | 14967 | 0e680922f264ff6142716fec236e8c4c8d331281036ac9bfb60d3e06f854d67a |
+| handmadeinstrument_oud_setup.html | https://www.handmadeinstrument.com/en/blog/ud-perde-duzeni-ve-entonasyon-kurallari | 2026-12-03T20:54:55 | 74037 | 9c7c107adc0dd931c6e9e73a4e279746b1c5730c08312263d832d30c3ca001f7 |
+| madinter_fretwire_2_50.html | https://www.madinter.com/en/accessories/fret-wire/fretwire-bar-2-50mm-18.html | 2026-12-03T20:55:15 | 152576 | 5543aadee13560dce84d8746ca368570788e427abe4cf0b43f6d881d4cc703e7 |
+| zenodo_14963133.json | https://zenodo.org/api/records/14963133 | 2026-12-03T20:55:40 | 11561 | f9defd958c78adeb411b4cb53f0dd82435bcb87bca24a80cca06afd8b5de4e00 |
+| zenodo_15205644.json | https://zenodo.org/api/records/15205644 | 2026-12-03T20:55:40 | 6772 | 81b9543e8b1c5511a221a5fbd37ac68bc39db5a8da557280d329919f8be4148d |
+| zenodo_17811453.json | https://zenodo.org/api/records/17811453 | 2026-12-03T20:55:41 | 5989 | f21a2e1d010e012f081e0a1dc891b66df4db8f976ec510334db96a7785c16c0c |
+| zenodo_17706552.json | https://zenodo.org/api/records/17706552 | 2026-12-03T20:55:41 | 5992 | ffabfda62d7439c3436955f03c36cb9940c4d457ff7e084c7190eeb2f0b172c4 |
+| nime2025_49_egipt.html | https://nime.org/web_archive/2025/proceedings/49.html | 2026-12-03T20:55:50 | 13959 | db048354404ba2a7afff3e26a7bccc98d6efcfda1b257d34f87fdf922fa12834 |
+| Su_Yu_Yang_2014_GuitarPlayingTechniques_ISMIR.pdf | https://archives.ismir.net/ismir2014/paper/000213.pdf | 2026-12-03T20:56:07 | 2849815 | dfa91a3500ccdf0aa00d9335538076a50f2634ba4121cb175a37b79d6cc75ff1 |
+| luteshop_rhtechnique.html | https://luteshop.co.uk/articles/rhtechnique/ | 2026-12-03T20:56:31 | 102492 | 9c195a2c168441b8a3cf95af471548e60d10cba4b5595355153cbcef454409b0 |
+| dartmouth_robinson_hand.html | https://www.cs.dartmouth.edu/wbc/hand/Robinson.html | 2026-12-03T20:56:45 | 11078 | 54cfb3835a8422afbbac2e54c2402d337a8ac404f8041db1b9d9d7fcca219ae9 |
+| dartmouth_varietie_besard.html | https://www.cs.dartmouth.edu/wbc/hand/Varietie.html | 2026-12-03T20:56:46 | 11078 | 54cfb3835a8422afbbac2e54c2402d337a8ac404f8041db1b9d9d7fcca219ae9 |
+| researchcatalogue_rh_historical.html | https://researchcatalogue.net/view/298192/395452 | 2026-12-03T20:56:54 | 67767 | 348151f854fa9a3c085a61d3dfff085fe99a32b8b8f8112078d2c464bae30711 |
+| arabinstruments_plucking.html | https://arabinstruments.com/pages/plucking-the-strings | 2026-12-03T20:57:09 | 661881 | 96389882f6859eb82143598d7c2088b3158b2f7134f90a39bc470988c36fffb5 |
+| oudforguitarists_10ways.html | https://www.oudforguitarists.com/10-ways-to-hold-an-oud-risha/ | 2026-12-03T20:57:11 | 77386 | 73a77fbe4bb473f6281e4a669fbea881c19fc0f51df17d7fe2a3ce4b3baa9f59 |
+| Heijink_Meulenbroek_2002_ComplexityClassicalGuitar_JMB34.pdf | https://www.socsci.ru.nl/meulenbroek/Publications/Heijink%20en%20Meulenbroek%202002.pdf | 2026-12-03T20:58:39 | 191021 | 15ca15326b26bcb23f1cbe6a69eb232e51037c53cefc45e4254efd17cb375464 |

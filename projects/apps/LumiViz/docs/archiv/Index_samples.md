@@ -18,7 +18,7 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\samples`
 
-*Stand 2026-12-01.*
+*Stand 2026-12-03.*
 
 **Gesamt:** 47083 Dateien, 30.8 GB.
 

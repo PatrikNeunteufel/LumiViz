@@ -12,7 +12,7 @@
 
 *Stand 2026-12-03.*
 
-**Gesamt:** 279 Dateien, 779.4 MB.
+**Gesamt:** 285 Dateien, 788.3 MB.
 
 ### .
 
@@ -66,9 +66,12 @@
 - `Elie_etal_2011_BridgeAdmittanceHighFrequency_FA2011.pdf` (2.0 MB)
 - `Elie_Gautier_David_2012_MacroParametersClassicalGuitars_JASA.pdf` (328.3 KB)
 - `EP0301967B1_HarpHollowColumn.pdf` (472.5 KB)
+- `Evangelista_Eckerholm_2008_PluckSynthTouchString_DAFx08.pdf` (390.7 KB)
 - `Fabre_LeCarrou_Chomette_LeBomin_2023_CentralAfricaHarps_FA2023.pdf` (654.4 KB)
 - `Fletcher_Beebe_2010_HarpsichordClavichord_Kap8.pdf` (778.5 KB)
 - `Giordano_Winans_1999_PluckedStringsHarpsichord_JSVpreprint.ps` (451.0 KB)
+- `Handbook_GuitarMechanics_ClassicalGuitarCorner.pdf` (2.7 MB)
+- `Heijink_Meulenbroek_2002_ComplexityClassicalGuitar_JMB34.pdf` (186.5 KB)
 - `Heptonstall_Waller_Robertson_2015_CryoMusicWire_arXiv1506.03778.pdf` (2.9 MB)
 - `Hess_2013_FrequencyResponseGuitarModifications_SavartJ.pdf` (357.9 KB)
 - `Inanli_Altinsoy_2018_VibroacousticsOud_DAGA2018.pdf` (662.6 KB)
@@ -94,6 +97,7 @@
 - `Mores_2021_SymmetryAsymmetryGuitarBracings_DAGA2021.pdf` (530.0 KB)
 - `Pakarinen_2005_FlageoletTones_EUSIPCO.pdf` (315.5 KB)
 - `Penttinen_2006_DynamicsHarpsichordSynthesis_DAFx06.pdf` (272.7 KB)
+- `PerezCarrillo_2019_FingerStringMocap_FrontComp.pdf` (2.4 MB)
 - `Perng_2012_HarpsichordPlectrumStringInteraction_Diss.pdf` (20.5 MB)
 - `Perng_Smith_Rossing_2010_PlectrumString_DAFx10.pdf` (456.4 KB)
 - `Perng_Smith_Rossing_2011_PlectrumWaveguide_DAFx11.pdf` (1.2 MB)
@@ -104,11 +108,13 @@
 - `Scholl_oJ_StringingTheHarpsichord.pdf` (348.3 KB)
 - `SHA256SUMS` (9.9 KB)
 - `SMAC83_1985_Volume2_FirthBell_HarpSoundboardSoundbox.pdf` (15.9 MB)
+- `Su_Yu_Yang_2014_GuitarPlayingTechniques_ISMIR.pdf` (2.7 MB)
 - `Thwaites_Fletcher_1981_NotesOnClavichord.pdf` (714.4 KB)
 - `Traube_2004_TimbreClassicalGuitar_Diss_McGill.pdf` (18.6 MB)
 - `Valimaki_etal_2004_HarpsichordSynthesis_EURASIP.pdf` (1.5 MB)
 - `Waltham_2024_OriginsPedalHarp_AcousticsToday.pdf` (4.4 MB)
 - `Waltham_etal_2008_HarpSoundboards_CanAcoust36.pdf` (157.9 KB)
+- `Wiertlewski_Hayward_2012_ImpedanceTransducer_RSI83.pdf` (449.8 KB)
 - `Woodhouse_2017_DampingNonlinearityPluckedStrings_ActaAcust103.pdf` (2.9 MB)
 - `Woodhouse_2021_DoubleDecay_JASA150.pdf` (2.6 MB)
 - `Woodhouse_etal_2012_PerceptualThresholdsGuitarModels_ActaAcustica98.pdf` (1.1 MB)
@@ -341,7 +347,7 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2026-12-01.*
+*Stand 2026-12-03.*
 
 **Gesamt:** 258 Dateien, 749.5 MB.
 

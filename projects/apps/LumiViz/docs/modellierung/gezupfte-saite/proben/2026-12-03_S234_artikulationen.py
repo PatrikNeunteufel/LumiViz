@@ -416,6 +416,81 @@ def linkehand():
             print(f"  {taste:3d} ({leer}, {von} -> {bund}) | {1 - xalt / L:.3f} | {a:.0f} | {q['lufs'] - zupf['lufs']:+6.2f} | {q['e05'] - zupf['e05']:+6.2f} | {tt}", flush=True)
 
 
+# ---------------------------------------------------------------- der Messfall des Legato (S136, S-L11 a)
+# Bericht 39 (Werkbank, S234): Saitenlage der klassischen Gitarre am 12. Bund je Saite 1 ... 6 "medium" 2,9 / 3,2 / 3,3 / 3,5 /
+# 3,6 / 3,7 mm (Lee 2024, Regel eines Gitarrenbauers; gemessen an 50 Gitarren Median 2,8 mm, 1,9-4,3, Mores 2021); die Saite
+# liegt, am 2. Bund gegriffen, rund 0,2 mm ueber dem 1. Bund (Lee 2024) - der Sattel also 0,2 / 0,486 = 0,41 mm ueber der Bundebene.
+LAGE12_JE_SAITE = {64: 0.0029, 59: 0.0032, 55: 0.0033, 50: 0.0035, 45: 0.0036, 40: 0.0037}
+SATTEL_LEE = 0.00041
+
+
+def hoehe(leer, bund, von):
+    steg = 2 * LAGE12_JE_SAITE[leer] - SATTEL_LEE
+    xv, xb = 2 ** (-von / 12), 2 ** (-bund / 12)
+    return steg + (SATTEL_LEE - steg) * xb if von == 0 else steg * (1 - xb / xv)
+
+
+def sprung():
+    """Wie S136 an den Aufnahmen: der Pegel 0-40 ms nach dem Wechsel gegen den Pegel 10 ms davor. Hier am Hoerort: der alte
+    Ton (gezupft bei `stufe`, 250 ms alt, auf der neuen Laenge weiter - Energie mal L2 / L1 beim Verkuerzen) und der Ton der
+    linken Hand allein, als Leistungen addiert. Gemessen (Mitsou 2023, verzerrt, Untergrenze): Hammer-on Median +3,3 dB
+    (P10 +0,6, P90 +7,2), Pull-off +2,7 dB (+0,9 ... +6,9)."""
+    gi = Gitarre()
+    w = gi.w
+    M = ps.MENSUR
+    v0 = ps.VORLAUF
+
+    def rms(p, von, bis):
+        return 10 * np.log10(np.mean(p[int((v0 + von) * ps.FS):int((v0 + bis) * ps.FS)] ** 2) + 1e-300)
+
+    print("Hammer-on: Saite, von -> Bund | h mm | Stufe des Zupfs dB | Tempo 1 / 2 / 3 / 5 m/s: Sprung dB (Ton der Hand gegen den alten Ton dB)")
+    zeilen = []
+    for leer, von, bund in ((55, 5, 6), (55, 5, 7), (55, 5, 8), (64, 5, 7), (40, 5, 7), (59, 1, 3), (50, 7, 9), (55, 0, 2)):
+        sa = dict(next(s for s in ps.GITARRE if s["taste"] == leer))
+        Y, Hz = gi.steg(leer)
+        h = hoehe(leer, bund, von)
+        L1, L2 = M * 2 ** (-von / 12), M * 2 ** (-bund / 12)
+        k1, z1, zr1, zs1 = wellen(sa, L1, w)
+        k, z, zr, zs = wellen(sa, L2, w)
+        E0 = np.exp(-2j * k * L2)
+        for stufe in (0.0, -9.0):
+            d = 0.004 * 10 ** (stufe / 20)
+            E1, g1 = kette(k1, z1, L1, kraefte=[(bz.ZUPFSTELLE, zupfkraft(sa, L1, bz.ZUPFSTELLE, d, 0.0075, stufe, 0.16, w))])
+            alt = rms(ps.zeit(stegkraft(zr1, zs1, E1, g1, 30.0, Y)[:, 0][:, None] * Hz), 0.24, 0.25) + 10 * np.log10(L2 / L1)
+            aus = []
+            for tempo in (1.0, 2.0, 3.0, 5.0):
+                _, g = kette(k, z, L2, v_ende=tippschnelle(h, tempo, w))
+                hand = rms(ps.zeit(stegkraft(zr, zs, E0, g, 0.0, Y)[:, 0][:, None] * Hz), 0.0, 0.04)
+                aus.append((10 * np.log10(1 + 10 ** ((hand - alt) / 10)), hand - alt))
+            zeilen.append([a[0] for a in aus])
+            print(f"  {leer} {von} -> {bund} | {h * 1e3:.2f} | {stufe:+.0f} | " + " / ".join(f"{a:+.1f} ({b:+.1f})" for a, b in aus), flush=True)
+    zz = np.array(zeilen)
+    print("  Median des Sprungs je Tempo 1 / 2 / 3 / 5 m/s: " + " / ".join(f"{x:+.1f}" for x in np.median(zz, axis=0)) + " dB")
+    print("Pull-off: Saite, von -> Bund | Stufe des Zupfs dB | Auslenkung 0,5 / 1 / 2 mm bei 60 Grad: Sprung dB (Ton der Hand gegen den alten Ton dB) | 1 mm bei 30 / 90 Grad")
+    zeilen = []
+    for leer, von, bund in ((55, 7, 5), (55, 6, 5), (55, 8, 5), (64, 7, 5), (40, 7, 5), (55, 2, 0)):
+        sa = dict(next(s for s in ps.GITARRE if s["taste"] == leer))
+        Y, Hz = gi.steg(leer)
+        L1, L2 = M * 2 ** (-von / 12), M * 2 ** (-bund / 12)
+        k1, z1, zr1, zs1 = wellen(sa, L1, w)
+        k, z, zr, zs = wellen(sa, L2, w)
+        E0 = np.exp(-2j * k * L2)
+        for stufe in (0.0, -9.0):
+            d = 0.004 * 10 ** (stufe / 20)
+            E1, g1 = kette(k1, z1, L1, kraefte=[(bz.ZUPFSTELLE, zupfkraft(sa, L1, bz.ZUPFSTELLE, d, 0.0075, stufe, 0.16, w))])
+            alt = rms(ps.zeit(stegkraft(zr1, zs1, E1, g1, 30.0, Y)[:, 0][:, None] * Hz), 0.24, 0.25)
+            aus = []
+            for dp, a in ((0.0005, 60.0), (0.001, 60.0), (0.002, 60.0), (0.001, 30.0), (0.001, 90.0)):
+                _, g = kette(k, z, L2, kraefte=[(L1, zupfkraft(sa, L2, L1, dp, 0.0075, 0.0, 0.0, w))])
+                hand = rms(ps.zeit(stegkraft(zr, zs, E0, g, a, Y)[:, 0][:, None] * Hz), 0.0, 0.04)
+                aus.append((10 * np.log10(1 + 10 ** ((hand - alt) / 10)), hand - alt))
+            zeilen.append([a[0] for a in aus])
+            print(f"  {leer} {von} -> {bund} | {stufe:+.0f} | " + " / ".join(f"{a:+.1f} ({b:+.1f})" for a, b in aus[:3]) + " | "
+                  + " / ".join(f"{a:+.1f} ({b:+.1f})" for a, b in aus[3:]), flush=True)
+    zz = np.array(zeilen)
+    print("  Median des Sprungs 0,5 / 1 / 2 mm (60 Grad), 1 mm 30 / 90 Grad: " + " / ".join(f"{x:+.1f}" for x in np.median(zz, axis=0)) + " dB")
+
+
 # ---------------------------------------------------------------- der Punkt auf der Saite im Takt
 FS2 = 96000.0       # kSchleifenRate
 
@@ -483,4 +558,4 @@ def takt():
 
 if __name__ == "__main__":
     was = sys.argv[1] if len(sys.argv) > 1 else "pruefen"
-    {"pruefen": pruefen, "richtung": richtung, "daempfer": daempfer, "flageolett": flageolett, "linkehand": linkehand, "takt": takt, "projektion": projektion}[was]()
+    {"pruefen": pruefen, "richtung": richtung, "daempfer": daempfer, "flageolett": flageolett, "linkehand": linkehand, "takt": takt, "projektion": projektion, "sprung": sprung}[was]()
