@@ -96,6 +96,10 @@ struct ZupfSpiel
     double gleitMsJeHalbton = 20.0;  ///< *Slide time* (S-L10 a)
     double vibratoHz = 5.5;          ///< die Rate der Spur Vibrato (SK10 a)
     double vibratoEinsatzMs = 0.0;   ///< bis hier waechst ihre Tiefe linear
+    // --- Artikulationen (34k-8d; nur am Saitensatz) ---
+    double palmMute = 0.6;           ///< *Mute*: ρ im Ganzen = Mute² (ZG7 a; die Vorgabe der Saiten-Schicht)
+    double palmMuteVon = 0.020;      ///< die Auflage der Hand, m vom Steg (ZG7 a, uebertragen von E-Gitarren)
+    double palmMuteBis = 0.060;
     // --- Mitschwingen ---
     Mitschwingen mitschwingen = Mitschwingen::Keine;
     // --- Pedale (PD1 a) ---
@@ -180,6 +184,11 @@ struct KettenWeg
 /// dem Weg, das Filter am Anfang des Wegs und den Daempfer des Notenendes an der Lage, die der Weg am Ende `halten` erreicht.
 /// Falsch mit `note.fehler`, wenn eine Saite keinen gueltigen Lauf hat.
 bool setzeLagelauf(const ZupfSpiel& spiel, ZupfNote& note, int taste, int saite, const Handweg& weg, long long halten, double rate);
+
+/// 34k-8d (ZG7 a): die Punkte der Hand bei *Palm mute* an einer Saite — die Auflage `palmMuteVon` … `palmMuteBis` in drei
+/// gleiche Teile, je ein Punkt in der Mitte, auf ganze Takte der Schleife gerundet mit c₀ = √(T / m) (wenigstens 1), je ein
+/// Drittel von ρ = Mute²; fallen zwei auf denselben Takt, tragen sie zusammen.
+[[nodiscard]] std::vector<Ringpunkt> palmMutePunkte(const ZupfSpiel& spiel, const umlauf::Saitenwerte& saite);
 
 /// Eine mitschwingende Saite: ohne Zupf und ohne Daempfer (NF1 a), an ihrem Stegpunkt.
 struct FreieSaite

@@ -49,6 +49,10 @@
  *   `vorlauf`. Er bewegt den Steg, an dem die Saiten haengen: u = u_frei + M (Z w + f), also F = Z A (2 v⁺ − u_frei − M f);
  *   der Boden traegt F + f (gegen die einfache Summe am Hoerort ≤ 0,06 LU,
  *   `proben/2026-11-30_S228_tastenstoss_kopplung.txt`).
+ * - **Punkte im Ring** (34k-8d, ZG7 a; Palm mute): der Ring einer Saite an Punkten nahe am Steg geteilt (`Ringpunkt`) — je
+ *   Stueck bis zum letzten Punkt ein Hin- und ein Rueckweg reinen Verzugs, an jedem Punkt die Streuung eines Widerstands,
+ *   dahinter der Ring mit dem Umlauf-Filter, um zweimal den Abstand des letzten Punkts kuerzer. Die Quelle speist dort ein,
+ *   um diesen Abstand frueher; am Steg kommt an, was der Rueckweg traegt. Ohne Punkte Bit fuer Bit wie vorher.
  * - **Ausgang**: die Stegkraft je Stegpunkt (samt Tastenstoss); die senkrecht zur Decke gibt der Kern aus (GZ5 a).
  *
  * Mehrere Saiten eines Chors haengen am selben Stegpunkt und koppeln ueber ihn.
@@ -149,6 +153,16 @@ private:
     bool m_gilt = false;
 };
 
+/// 34k-8d (ZG7 a): ein Punkt im Ring nahe am Steg — die Hand als Widerstand R an der Saite. Die Welle laeuft vom Steg bis zum
+/// letzten Punkt als reiner Verzug auf ganzen Takten (ohne Dispersion und Verlust), an jedem Punkt geht sie mit −ρ / (2 + ρ)
+/// zurueck und mit 2 / (2 + ρ) durch (Pakarinen 2005; Herleitung §10a); der Rest des Rings traegt das ganze Umlauf-Filter, der
+/// Umlauf bleibt ohne Widerstand genau der der Saite. Die Quelle des Zupfs speist hinter dem letzten Punkt ein.
+struct Ringpunkt
+{
+    std::size_t takte = 1;  ///< Abstand vom Steg in Takten der Schleife (ein Weg), streng steigend, ≥ 1
+    double rho = 0.0;       ///< ρ = R / z₀ (≥ 0)
+};
+
 /// Eine Saite in der Schleife.
 struct SchleifenSaite
 {
@@ -165,6 +179,8 @@ struct SchleifenSaite
     /// 34k-8c: die Lage ueber die Zeit (`nullptr` = fest, wie bisher); `filter` gilt dann nur fuer die Quelle, die Schleife
     /// nimmt je `kLageSchritt` Takte das Filter an der Lage
     std::shared_ptr<const Lagelauf> lage = nullptr;
+    /// 34k-8d (ZG7 a): Punkte im Ring nahe am Steg (leer = keine, wie bisher); nicht zusammen mit dem Lautenzug
+    std::vector<Ringpunkt> punkte;
 };
 
 /// ZN1 a: der Leitwert G, mit dem eine Saite (Wellenwiderstand `z0`, `umlaeufe` Umlaeufe je Sekunde — ihr Grundton) ueber
@@ -275,7 +291,8 @@ struct Schleifenkraft
 
 /// Rechnet die Schleife (siehe Kopf). Wirft `std::invalid_argument`, wenn Saiten, Steg oder Punkte fehlen, ein Punkt
 /// nicht so viele Formwerte wie der Steg Moden traegt, eine Saite auf keinen Punkt zeigt, ein Filter N < 1 hat oder der
-/// Lautenzug mehr Takte vorzieht, als der Ring traegt (N ≤ m).
+/// Lautenzug mehr Takte vorzieht, als der Ring traegt (N ≤ m), oder die Punkte im Ring nicht passen (nicht streng steigend ab
+/// 1, ρ < 0, N ≤ 2 · Abstand des letzten, zusammen mit dem Lautenzug).
 [[nodiscard]] Schleifenkraft rechneSchleife(const Schleifenauftrag& auftrag);
 
 /// Dieselbe Schleife in Stuecken (NK1 a, S229): jeder Aufruf von `weiter` rechnet die naechsten Frames. Zusammen Bit fuer Bit

@@ -43,7 +43,7 @@ constexpr std::string_view kMitschwingen = "sympatheticStrings";
 constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Left hand", "Sympathetic strings", "Pedals", "Key knock", "Buff stop", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Left hand", "Articulation", "Sympathetic strings", "Pedals", "Key knock", "Buff stop", "Tunable", "Output"};
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -248,6 +248,10 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("slideTime", "Slide time per semitone", "Left hand", "ms", kGleitMsMin, kGleitMsMax, &ZupfSpiel::gleitMsJeHalbton));
         v.push_back(zahl<ZupfSpiel>("vibratoRate", "Vibrato rate", "Left hand", "Hz", 0.1, 20.0, &ZupfSpiel::vibratoHz));
         v.push_back(zahl<ZupfSpiel>("vibratoOnset", "Vibrato onset", "Left hand", "ms", 0.0, 1000.0, &ZupfSpiel::vibratoEinsatzMs));
+        // 34k-8d: die Artikulationen am Saitensatz (Harfe und Cembalo lesen sie nicht); nicht in den Abhaengigkeiten der Umlauf-Tafel
+        v.push_back(zahl<ZupfSpiel>("palmMute", "Palm mute (rho = Mute²)", "Articulation", "", 0.0, 3.0, &ZupfSpiel::palmMute));
+        v.push_back(zahl<ZupfSpiel>("palmMuteFrom", "Palm mute: hand from (from the bridge)", "Articulation", "m", 0.0, 0.2, &ZupfSpiel::palmMuteVon));
+        v.push_back(zahl<ZupfSpiel>("palmMuteTo", "Palm mute: hand to (from the bridge)", "Articulation", "m", 0.0, 0.2, &ZupfSpiel::palmMuteBis));
         Feld<ZupfSpiel> mit{angabe(kMitschwingen, "Sympathetic strings", "Sympathetic strings", WertArt::Wahl),
                             [](const ZupfSpiel& s) { return Wert{std::string(kMitschwingenWahlen[static_cast<std::size_t>(s.mitschwingen)])}; },
                             [](ZupfSpiel& s, const Wert& w) {
@@ -351,6 +355,12 @@ void belege(ParameterAngabe& a)
     else if (n == "vibratoRate" || n == "vibratoOnset")
         setze(Belegkraft::Offen, "5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled "
                                  "instruments); the depth comes from the track; ZG3 b");
+    else if (n == "palmMute")
+        setze(Belegkraft::Gemessen, "0.6, rho = 0.36 over the whole hand (ZG7 a): the default of the string layer, fitted to electric guitars "
+                                    "(IDMT-SMT-Guitar, S134); for the guitar, lute, oud only");
+    else if (n == "palmMuteFrom" || n == "palmMuteTo")
+        setze(Belegkraft::Offen, "the hand lies 20–60 mm from the bridge (ZG7 a: transferred from electric guitars, S134; report 39 gives the "
+                                 "place in words only), three points at the middles of three equal parts");
     else
         setze(Belegkraft::Offen, "open");
 }
@@ -546,6 +556,10 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
     }
     else if (!fehler.empty())
         return;
+    // 34k-8d (ZG7 a, ZG10 a): Palm mute — die Hand liegt nahe am Steg auf allen Saiten des Satzes (nur am Saitensatz)
+    const bool hand = n.gedaempft && spiel.jeSaite();
+    if (hand)
+        for (SchleifenSaite& s : note.saiten) s.punkte = palmMutePunkte(spiel, s.werte);
     aus.still = false;
     aus.koerper = auftrag.steg;
     const Steg* steg = aus.koerper.get();
@@ -573,6 +587,7 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
                 a.punkte.push_back(q);
                 aus.tasten.push_back(f.stegTaste);
             }
+            if (hand) f.saite.punkte = palmMutePunkte(spiel, f.saite.werte);  // ZG10 a
             a.saiten.push_back(std::move(f.saite));
         }
     }

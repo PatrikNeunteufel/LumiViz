@@ -364,6 +364,24 @@ std::optional<KettenWeg> kettenWeg(const ZupfSpiel& s, const Tonauftrag& auftrag
     return k;
 }
 
+std::vector<Ringpunkt> palmMutePunkte(const ZupfSpiel& s, const umlauf::Saitenwerte& saite)
+{
+    std::vector<Ringpunkt> punkte;
+    if (!(saite.zug > 0.0) || !(saite.masse > 0.0) || !(s.palmMuteBis > s.palmMuteVon) || !(s.palmMuteVon >= 0.0)) return punkte;
+    const double c0 = std::sqrt(saite.zug / saite.masse);
+    const double rho = s.palmMute * s.palmMute / 3.0;
+    for (int i = 0; i < 3; ++i)
+    {
+        const double x = s.palmMuteVon + (i + 0.5) * (s.palmMuteBis - s.palmMuteVon) / 3.0;
+        const std::size_t takte = static_cast<std::size_t>(std::max(1.0, std::round(x * kSchleifenRate / c0)));
+        if (!punkte.empty() && punkte.back().takte == takte)
+            punkte.back().rho += rho;
+        else
+            punkte.push_back({takte, rho});
+    }
+    return punkte;
+}
+
 bool setzeLagelauf(const ZupfSpiel& s, ZupfNote& n, int taste, int saite, const Handweg& weg, long long halten, double rate)
 {
     if (!s.jeSaite() || !n.fehler.empty()) return n.fehler.empty();

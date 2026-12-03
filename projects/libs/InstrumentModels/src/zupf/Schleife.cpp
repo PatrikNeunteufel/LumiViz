@@ -330,8 +330,25 @@ struct Schleife::Zustand
         }
     };
 
+    /// 34k-8d (ZG7 a): die Punkte im Ring einer Polarisation — je Stueck bis zum letzten Punkt Hin- und Rueckweg gleicher Laenge
+    /// (gelesen wird, was vor so vielen Takten geschrieben wurde), je Punkt die Streuung.
+    struct Hand
+    {
+        struct Stueck
+        {
+            std::vector<double> hin, her;
+            std::size_t i = 0;
+        };
+        std::vector<Stueck> stuecke;
+        std::vector<double> reflexion, durchgang;  ///< je Punkt −ρ / (2 + ρ), 2 / (2 + ρ)
+        long long vorziehen = 0;                   ///< der Abstand des letzten Punkts, Takte
+        double rueck = 0.0;                        ///< was der Ring in diesem Takt zurueckgibt (nach Filter und Daempfer)
+        std::vector<double> hinAus, herAus;        ///< die Ausgaenge der Stuecke in diesem Takt
+    };
+
     std::size_t S = 0, P = 0, K = 0, D = 0, N = 0;
     std::vector<SchleifenSaite> saiten;
+    std::vector<Hand> hand;  ///< je Polarisation; leer = keine Punkte
     std::vector<Daempfer> daempfer;
     std::vector<double> polR, polI, b0R, b0I, b1R, b1I, zR, zI, ef, e;
     std::vector<DaempferMode> breite;
@@ -375,6 +392,18 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
         if (s.punkt >= K) throw std::invalid_argument("plucked string loop: a string without a bridge point");
         if (s.lage && (!s.lage->gilt() || s.sattelWiderstand > 0.0))
             throw std::invalid_argument("plucked string loop: a moving string needs a valid path and no buff stop");
+        if (!s.punkte.empty())
+        {
+            std::size_t vorher = 0;
+            for (const Ringpunkt& r : s.punkte)
+            {
+                if (r.takte <= vorher || !(r.rho >= 0.0))
+                    throw std::invalid_argument("plucked string loop: points on the string must rise from one cycle on and resist with rho >= 0");
+                vorher = r.takte;
+            }
+            if (s.sattelWiderstand > 0.0 || static_cast<std::size_t>(s.filter.verzugGanz) <= 2 * vorher)
+                throw std::invalid_argument("plucked string loop: points on the string need no buff stop and a loop longer than twice their distance");
+        }
     }
     for (const Zupfung& z : a.zupfe)
         if (z.saite >= S || z.beginn < 0) throw std::invalid_argument("plucked string loop: a pluck without a string or before the start");
@@ -438,6 +467,7 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
     // die Quelle je Zupf, der Umlauf je Saite und Polarisation. Die Quelle ist ab der halben FFT null (VL3 a): so viele Werte
     // genuegen fuer jede Laenge
     ring.resize(P);
+    hand.resize(P);
     stelle.assign(P, 0);
     lese.assign(P, 0);
     letzteLage.assign(S, std::numeric_limits<long long>::min());  // der erste Schritt setzt das Filter an der Lage
@@ -459,8 +489,24 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
         {
             lauf.emplace_back(sa.filter);
             sattel.push_back(sattelfilterFuer(sa.werte, sa.sattelWiderstand, sa.sattelAbstand));
-            const std::size_t verzug = static_cast<std::size_t>(sa.filter.verzugGanz) - sattel.back().vorziehen;
             const std::size_t p = 2 * i + static_cast<std::size_t>(pol);
+            // 34k-8d (ZG7 a): die Stuecke bis zum letzten Punkt; der Ring dahinter ist um zweimal dessen Abstand kuerzer
+            Hand& h = hand[p];
+            std::size_t vorne = 0;
+            for (const Ringpunkt& r : sa.punkte)
+            {
+                Hand::Stueck st;
+                st.hin.assign(r.takte - vorne, 0.0);
+                st.her.assign(r.takte - vorne, 0.0);
+                h.stuecke.push_back(std::move(st));
+                h.reflexion.push_back(-r.rho / (2.0 + r.rho));
+                h.durchgang.push_back(2.0 / (2.0 + r.rho));
+                vorne = r.takte;
+            }
+            h.vorziehen = static_cast<long long>(vorne);
+            h.hinAus.assign(h.stuecke.size(), 0.0);
+            h.herAus.assign(h.stuecke.size(), 0.0);
+            const std::size_t verzug = static_cast<std::size_t>(sa.filter.verzugGanz) - sattel.back().vorziehen - 2 * vorne;
             // 34k-8c: mit wechselnder Lage traegt der Ring den groessten Verzug des Wegs; gelesen wird `verzug` dahinter
             const std::size_t laenge = sa.lage ? std::max(verzug, static_cast<std::size_t>(sa.lage->verzugHoechstens())) + 2 : verzug;
             ring[p].assign(laenge, 0.0);
@@ -524,7 +570,9 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
                 {
                     lauf[p].setze(*f);
                     const std::size_t r = ring[p].size();
-                    const std::size_t verzug = std::min(static_cast<std::size_t>(f->verzugGanz), r - 1);
+                    // 34k-8d: hinter den Punkten im Ring um zweimal den Abstand des letzten kuerzer (wenigstens 1)
+                    const long long ganz = std::max<long long>(1, f->verzugGanz - 2 * hand[p].vorziehen);
+                    const std::size_t verzug = std::min(static_cast<std::size_t>(ganz), r - 1);
                     lese[p] = (stelle[p] + r - verzug) % r;
                 }
             }
@@ -542,7 +590,15 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
                 rueck *= (1.0 - zg) / (1.0 + zg);
             }
             const std::vector<Quelle>& q = quellen[p / 2];
-            if (q.empty())
+            Hand& h = hand[p];
+            if (!h.stuecke.empty())
+            {
+                // 34k-8d: am Steg kommt an, was das erste Stueck zurueck traegt; Ring und Quelle wirken am letzten Punkt
+                h.rueck = rueck;
+                const Hand::Stueck& st = h.stuecke.front();
+                v[p] = st.her[st.i];
+            }
+            else if (q.empty())
                 v[p] = -rueck;
             else
             {
@@ -585,7 +641,35 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
         }
         for (std::size_t p = 0; p < P; ++p)
         {
-            ring[p][stelle[p]] = v[p] - mw[p];  // u − v⁺
+            Hand& h = hand[p];
+            if (h.stuecke.empty())
+                ring[p][stelle[p]] = v[p] - mw[p];  // u − v⁺
+            else
+            {
+                // 34k-8d (ZG7 a): erst alle Ausgaenge lesen, dann je Punkt streuen und schreiben
+                const std::size_t J = h.stuecke.size();
+                for (std::size_t j = 0; j < J; ++j)
+                {
+                    h.hinAus[j] = h.stuecke[j].hin[h.stuecke[j].i];
+                    h.herAus[j] = h.stuecke[j].her[h.stuecke[j].i];
+                }
+                // was hinter dem letzten Punkt auf ihn zulaeuft: der Ring und die Quelle, um den Abstand frueher
+                const std::vector<Quelle>& q = quellen[p / 2];
+                double hinten = -h.rueck;
+                for (const Quelle& z : q) hinten += z.bei(t + h.vorziehen) * (p % 2 == 0 ? z.cz : z.sz);
+                double hinein = v[p] - mw[p];  // u − v⁺ in das erste Stueck
+                for (std::size_t j = 0; j < J; ++j)
+                {
+                    const double a = h.hinAus[j];
+                    const double b = j + 1 < J ? h.herAus[j + 1] : hinten;
+                    Hand::Stueck& st = h.stuecke[j];
+                    st.hin[st.i] = hinein;
+                    st.her[st.i] = h.durchgang[j] * b + h.reflexion[j] * a;
+                    hinein = h.durchgang[j] * a + h.reflexion[j] * b;
+                    if (++st.i == st.hin.size()) st.i = 0;
+                }
+                ring[p][stelle[p]] = hinein;
+            }
             if (++stelle[p] == ring[p].size()) stelle[p] = 0;
             if (++lese[p] == ring[p].size()) lese[p] = 0;
         }
