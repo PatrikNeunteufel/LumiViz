@@ -1,8 +1,8 @@
 # Gezupfte Saite — Zielgrößen am gebauten Kern (34k-7f, erster Teil)
 
-> **Version:** 1.4.0  
+> **Version:** 1.5.0  
 > **Datum:** 2026-12-03 (Session 232)  
-> **Typ:** Messbericht mit drei offenen Vorlagen (§5)  
+> **Typ:** Messbericht, Vorlagen entschieden (§5), Abschluss (§6)  
 > **Messfall:** `InstrumentModels 34k-7f Messfall` in `test_InstrumentModelsZupfBezug` (`LUMIVIZ_34K_MESSUNG=<datei.md>`)  
 > **Rohdaten:** [ohne Feinzug](proben/2026-12-01_S230_messung_ohne_feinzug.md), [Probe Feinzug](proben/2026-12-01_S230_messung_feinzug.md), [Admittanz g34](proben/2026-12-01_S230_gitarre_admittanz_grundton.txt)
 
@@ -144,10 +144,36 @@ Kleinste aus drei Läufen, 3,75 s gehalten; [Tabelle](proben/2026-12-03_S232_rk1
 
 **Entschieden: RK2 a (Patrik S232), gebaut** — Konzept §6. Zerlegt ([vorher](proben/2026-12-03_S232_rk2_rechenzeit_sse2.md)): eine FFT 2¹⁹ 5 ms, der Aufbau sind die Auswertungen der Quelle (davon 20–35 % Merkwerte), die Dämpfer kosten nichts Messbares, an Cembalo T29 hat das Umlauf-Filter 101 Glieder. Nachher ([Tabelle](proben/2026-12-03_S232_rk2_rechenzeit_nachher.md); Quelle mit Merkwerten je Saite, Moden mit AVX zur Laufzeit, Bit für Bit gleich): Aufbau 0,075 s je gezupfter Saite; eine Saite ohne Mitschwingen Laute 1,8–2,5 %, Harfe 2,2–3,4 %, Gitarre 3,1–3,7 %, Oud 3,4–4,2 %, Cembalo 4,8–5,3 % und T29 9,1 % (bekannte Abweichung); mit Mitschwingen Laute 17 %, Gitarre 13 %, Oud 18 %, Harfe an Taste 64 32 %.
 
+## 6 Abschluss S232: Zielgrößen am heutigen Kern
+
+Derselbe Messfall über alle fünf nach EK1 a, LK5 a / LK6 a, RK1 a und RK2 a (Release-clang, CCD2; Laute, Oud, Cembalo, Harfe an
+Prüfkörpern mit 16 Hörorten, die bis auf die Hörorte dem mitgelieferten Bauplan gleichen; die Gitarre am mitgelieferten Körper;
+[Rohdaten](proben/2026-12-03_S232_messung_abschluss.md)).
+
+| | Lautheit: Spanne / größter / mittlerer Sprung (LU) | Saite / starrer Steg, schlimmste (Cent) | Stegkraft / Druck, schlimmste (Cent; über 10) |
+|---|---|---|---|
+| Cembalo | 5,9 / 3,0 / 0,6 — hält | −0,1 / −0,2 | 1,0 / −1,2 (0 / 0) |
+| Harfe ab D2 | 11,8 / 11,4 / 1,7 — hält | −1,8 / −1,8 | −2,1 / 7,7 (0 / 0) |
+| Gitarre | 12,6 / 11,7 / 1,9 — hält | −0,1 / −0,3 | −12,2 / −24,7 (2 / 3) |
+| Laute | 15,4 / 10,7 / 2,7 — Spanne bekannte Abweichung (LH1 a) | 2,0 / 2,1 | −10,5 / −43,3 (1 / 3) |
+| Oud | 18,5 / 14,3 / 3,0 — bekannte Abweichung (KQ41 a) | 1,5 / −0,7 | −12,2 / 28,1 (2 / 7) |
+
+Gegen S230 (§2, §3): die Harfe ist durch EK1 a gestimmt (Stegkraft schlimmste −20,7 → −2,1 Cent); die Laute nach LK6 a wie im
+Messfall S232; die Rechenzeit nach RK1 a / RK2 a (§5). Die Verstimmung des Grundtons an Gitarre, Laute und Oud trägt der Körper — sie
+bleibt nach VG1 b; Laute Taste 60 ist die Kopplung an die Deckenmode bei 264 Hz (Konzept §6, Befund zu LH1 a).
+
+**Prüfung am Stufenende (MT1 a, nach der Regel „wer liest das Geänderte“).** Seit dem Bereichslauf S229 änderten sich nur der Kern
+`pluckedString` (EK1 a, RK1 a, RK2 a) und der Körper der Laute. Den Kern lesen seine Fälle und der Creator — der enge Filter
+`*34k-7*,*InstrumentModels 34d*,*Instrument Quellen*,*Instrument Stimmen*,*Instrument-Creator*,*34k-3*,*VL7 a*,*InstrumentModels 34k*,*InstrumentCore*,*HM2 a*,*RK2 a*`
+87 / 87 unter Release-clang und Testing-MSVC; den Körper der Laute `*Loop Koerper*` (ohne `*KQ18 Drehfeder*,*KQ20*`) 83 / 83 unter beiden.
+Kein mitgeliefertes Instrument und kein Loop liest `pluckedString` — keine Stelle blieb ungeprüft, kein weiterer Lauf. 34k-7f ist
+erledigt; der volle Lauf gehört nach 34k-11.
+
 ## Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.5.0 | 2026-12-03 | §6 Abschluss: Zielgrößen am heutigen Kern, Prüfung am Stufenende (Session 232) |
 | 1.4.0 | 2026-12-03 | §5 RK2 a entschieden und gebaut (Session 232) |
 | 1.3.0 | 2026-12-03 | §5 RK1 a entschieden und gebaut, Rechenzeit nachher (Session 232) |
 | 1.2.0 | 2026-12-03 | §5 RK1 gemessen: Aufbau, Schleife, Körper und Mitschwingen getrennt, Prüfstand der Modenschleife (Session 232) |
