@@ -412,6 +412,21 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
         aus.punkte[k].parallel.assign(frames, 0.0);
         aus.punkte[k].daempfer = daempfer[k];
     }
+    // RK1 a: die Felder der Moden als Zeiger ohne Ueberlappung (die Vektoren aendern ihre Groesse in `weiter` nicht)
+    double* __restrict mzR = zR.data();
+    double* __restrict mzI = zI.data();
+    double* __restrict mef = ef.data();
+    const double* __restrict mpR = polR.data();
+    const double* __restrict mpI = polI.data();
+    const double* __restrict mb0R = b0R.data();
+    const double* __restrict mb0I = b0I.data();
+    const double* __restrict mb1R = b1R.data();
+    const double* __restrict mb1I = b1I.data();
+    const double* __restrict me = e.data();
+    // die Grenzen lokal: ein Feld des Zustands liest der Compiler nach jedem Schreiben neu ("uncountable loop")
+    const std::size_t nM = N, nD = D, nP = P, N4 = N & ~std::size_t{3};
+    double* __restrict mw = w.data();
+    const double* __restrict mA = A.data();
     for (std::size_t hier = 0; hier < takte; ++hier, ++takt)
     {
         const long long t = takt;
@@ -439,27 +454,23 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
             }
         }
         // die Moden einen Takt weiter (`ef` ist ihre Kraft aus dem letzten Takt), die Bewegung je Richtung — in vier festen
-        // Bahnen summiert: das Ergebnis haengt nicht davon ab, wie der Compiler vektorisiert
-        for (std::size_t n = 0; n < N; ++n)
+        // Bahnen summiert: das Ergebnis haengt nicht davon ab, wie der Compiler vektorisiert. RK1 a (S232): lokale Zeiger ohne
+        // Ueberlappung (`__restrict`) und die Bahnen als Lanes, damit die Schleifen vektorisiert werden — jede Rechnung in
+        // derselben Reihenfolge wie vorher, Bit fuer Bit gleich (`proben/2026-12-03_S232_rk1_modenschleife.cpp`)
+        for (std::size_t n = 0; n < nM; ++n)
         {
-            const double r = zR[n] * polR[n] - zI[n] * polI[n] + b1R[n] * ef[n];
-            zI[n] = zR[n] * polI[n] + zI[n] * polR[n] + b1I[n] * ef[n];
-            zR[n] = r;
+            const double r = mzR[n] * mpR[n] - mzI[n] * mpI[n] + mb1R[n] * mef[n];
+            mzI[n] = mzR[n] * mpI[n] + mzI[n] * mpR[n] + mb1I[n] * mef[n];
+            mzR[n] = r;
         }
-        for (std::size_t d = 0; d < D; ++d)
+        for (std::size_t d = 0; d < nD; ++d)
         {
-            const double* ed = e.data() + d * N;
-            double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
-            std::size_t n = 0;
-            for (; n + 4 <= N; n += 4)
-            {
-                s0 += ed[n] * zR[n];
-                s1 += ed[n + 1] * zR[n + 1];
-                s2 += ed[n + 2] * zR[n + 2];
-                s3 += ed[n + 3] * zR[n + 3];
-            }
-            for (; n < N; ++n) s0 += ed[n] * zR[n];
-            uf[d] = (s0 + s1) + (s2 + s3);
+            const double* __restrict ed = me + d * nM;
+            double s[4] = {0.0, 0.0, 0.0, 0.0};
+            for (std::size_t n = 0; n < N4; n += 4)
+                for (std::size_t j = 0; j < 4; ++j) s[j] += ed[n + j] * mzR[n + j];
+            for (std::size_t n = N4; n < nM; ++n) s[0] += ed[n] * mzR[n];
+            uf[d] = (s[0] + s[1]) + (s[2] + s[3]);
         }
         for (DaempferMode& m : breite)
         {
@@ -474,27 +485,27 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
             for (std::size_t d = 0; d < D; ++d) uf[d] += M(d, 0) * fStoss;  // sein Durchgriff
         }
         // F = Z A (2 v⁺ − u_frei)
-        std::fill(w.begin(), w.end(), 0.0);
-        for (std::size_t q = 0; q < P; ++q)
+        for (std::size_t p = 0; p < nP; ++p) mw[p] = 0.0;
+        for (std::size_t q = 0; q < nP; ++q)
         {
             const double x = 2.0 * v[q] - uf[richtung[q]];
-            const double* spalte = A.data() + q * P;
-            for (std::size_t p = 0; p < P; ++p) w[p] += spalte[p] * x;
+            const double* __restrict spalte = mA + q * nP;
+            for (std::size_t p = 0; p < nP; ++p) mw[p] += spalte[p] * x;
         }
         std::fill(kraft.begin(), kraft.end(), 0.0);
-        for (std::size_t p = 0; p < P; ++p) kraft[richtung[p]] += z0[p] * w[p];
+        for (std::size_t p = 0; p < nP; ++p) kraft[richtung[p]] += z0[p] * mw[p];
         if (stoss) kraft[0] += fStoss;  // der Boden traegt Saite und Stoss
-        std::fill(ef.begin(), ef.end(), 0.0);
-        for (std::size_t d = 0; d < D; ++d)
+        for (std::size_t n = 0; n < nM; ++n) mef[n] = 0.0;
+        for (std::size_t d = 0; d < nD; ++d)
         {
-            const double* ed = e.data() + d * N;
+            const double* __restrict ed = me + d * nM;
             const double fd = kraft[d];
-            for (std::size_t n = 0; n < N; ++n) ef[n] += ed[n] * fd;
+            for (std::size_t n = 0; n < nM; ++n) mef[n] += ed[n] * fd;
         }
-        for (std::size_t n = 0; n < N; ++n)
+        for (std::size_t n = 0; n < nM; ++n)
         {
-            zR[n] += b0R[n] * ef[n];
-            zI[n] += b0I[n] * ef[n];
+            mzR[n] += mb0R[n] * mef[n];
+            mzI[n] += mb0I[n] * mef[n];
         }
         for (DaempferMode& m : breite)
         {
@@ -503,7 +514,7 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
         }
         for (std::size_t p = 0; p < P; ++p)
         {
-            ring[p][stelle[p]] = v[p] - w[p];  // u − v⁺
+            ring[p][stelle[p]] = v[p] - mw[p];  // u − v⁺
             if (++stelle[p] == ring[p].size()) stelle[p] = 0;
         }
         if (hier % kUeberabtastung == 0)

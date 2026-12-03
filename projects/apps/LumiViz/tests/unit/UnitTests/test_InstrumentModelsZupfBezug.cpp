@@ -2906,6 +2906,93 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
     }
 }
 
+TEST_CASE("InstrumentModels RK1 Messfall: Rechenzeit je Teil — Aufbau, Schleife, Koerper, Mitschwingen (LUMIVIZ_RK1_MESSUNG)")
+{
+    // RK1 (S232): wo die Rechenzeit einer Note liegt. Je Instrument an drei Tasten (tiefste, mittlere, hoechste), 3,75 s
+    // gehalten wie der Messfall 34k-7f, ein Thread, je Teil das Kleinste aus `LUMIVIZ_RK1_MAL` Laeufen (Vorgabe 3):
+    // - Aufbau: `beginneAmSteg` (Note, Quellen per FFT, Durchgriff), Schleife: `weiter` ueber die ganze Note;
+    // - drei Fassungen: wie im Programm (Koerper, Mitschwingen), Koerper ohne Mitschwingen („eine Saite“, GZ8 a), starrer Steg;
+    // - eine Quelle allein (`quelleImTakt` der ersten gezupften Saite);
+    // - Zaehler: gezupfte und mitschwingende Saiten, Stegpunkte, Moden der Datei im Steg.
+    // Ergebnis als Tabelle nach `<datei.md>`; `LUMIVIZ_34K_NUR` waehlt Instrumente wie im Messfall 34k-7f.
+    const char* ziel = std::getenv("LUMIVIZ_RK1_MESSUNG");
+    if (ziel == nullptr || *ziel == '\0')
+    {
+        MESSAGE("LUMIVIZ_RK1_MESSUNG=<datei.md> misst die Rechenzeit der gezupften Saite je Teil");
+        return;
+    }
+    const int mal = std::getenv("LUMIVIZ_RK1_MAL") != nullptr ? std::max(1, std::atoi(std::getenv("LUMIVIZ_RK1_MAL"))) : 3;
+    const std::string nur = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    std::ofstream md(ziel, std::ios::binary);
+    REQUIRE(md.good());
+    md << "# Gezupfte Saite — Rechenzeit je Teil (RK1)\n\n"
+          "> Geschrieben vom Testfall `InstrumentModels RK1 Messfall` (`LUMIVIZ_RK1_MESSUNG`), nicht von Hand. 3,75 s gehalten, ein Thread, "
+       << "das Kleinste aus " << mal << " Läufen; Sekunden, in Klammern % der Echtzeit.\n\n"
+       << "| Instrument | Taste | gezupft / mitschwingend / Punkte / Moden | Quelle allein | Programm: Aufbau | Schleife | ohne Mitschwingen: "
+          "Aufbau | Schleife | starr: Aufbau | Schleife |\n|---|---|---|---|---|---|---|---|---|---|\n";
+    const auto sekunden = [](auto&& f) {
+        const auto s = std::chrono::steady_clock::now();
+        f();
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count();
+    };
+    const auto zelle = [](double s) {
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(3) << s << " (" << std::setprecision(1) << 100.0 * s / 3.75 << ")";
+        return o.str();
+    };
+    for (const kz::Vorlage& v : kz::vorlagen())
+    {
+        const std::string name = v.name;
+        if (!nur.empty() && ("," + nur + ",").find("," + name + ",") == std::string::npos) continue;
+        CAPTURE(name);
+        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei(name)));
+        const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+        kz::ZupfSpiel allein = spiel;
+        allein.mitschwingen = kz::Mitschwingen::Keine;
+        const kz::ZupfKern kern(spiel), kernAllein(allein);
+        for (const int note : {spiel.noteMin, (spiel.noteMin + spiel.noteMax) / 2, spiel.noteMax})
+        {
+            const kz::ZupfNote zn = kz::zupfNote(spiel, note, -1, 0, 1 << 30, kFs);
+            if (!zn.fehler.empty() || zn.saiten.empty()) continue;
+            const std::size_t frei = spiel.mitschwingen == kz::Mitschwingen::Keine ? 0 : kz::freieSaiten(spiel, note, -1).size();
+            lumi::kern::Tonauftrag a = lumi::kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, static_cast<lumi::kern::Frames>(kFrames),
+                                                             static_cast<lumi::kern::Frames>(kFrames), kFs);
+            double quelle = 1e9;
+            for (int m = 0; m < mal; ++m)
+                quelle = std::min(quelle, sekunden([&] {
+                    const auto& s0 = zn.saiten.front();
+                    (void)kz::quelleImTakt(s0.werte, s0.laenge, zn.zupf, kz::kQuelleLaenge / 2, kz::kVorlauf);
+                }));
+            std::size_t punkte = 0;
+            const auto messe = [&](const kz::ZupfKern& k, std::shared_ptr<const lumi::kern::Steg> s) {
+                lumi::kern::Tonauftrag b = a;
+                b.steg = std::move(s);
+                double aufbau = 1e9, schleife = 1e9;
+                for (int m = 0; m < mal; ++m)
+                {
+                    std::unique_ptr<lumi::kern::Stegrechnung> r;
+                    aufbau = std::min(aufbau, sekunden([&] { r = k.beginneAmSteg(b); }));
+                    std::vector<lumi::kern::Stegkraft> kraefte;
+                    schleife = std::min(schleife, sekunden([&] { r->weiter(static_cast<lumi::kern::Frames>(kFrames), kraefte); }));
+                    if (b.steg) punkte = std::max(punkte, kraefte.size());
+                }
+                return std::pair{aufbau, schleife};
+            };
+            const auto [pa, ps] = messe(kern, steg);
+            const auto [aa, as] = messe(kernAllein, steg);
+            const auto [sa, ss] = messe(kernAllein, nullptr);
+            md << "| " << name << " | " << note << " | " << zn.saiten.size() << " / " << frei << " / " << punkte << " / " << steg->moden.size() << " | "
+               << zelle(quelle) << " | " << zelle(pa) << " | " << zelle(ps) << " | " << zelle(aa) << " | " << zelle(as) << " | " << zelle(sa) << " | "
+               << zelle(ss) << " |\n"
+               << std::flush;
+            MESSAGE(name << " " << note << ": Programm " << pa + ps << " s, ohne Mitschwingen " << aa + as << " s, starr " << sa + ss << " s");
+        }
+    }
+}
+
 TEST_CASE("InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug")
 {
     // Zug und Biegesteife je Saite und Laenge (`umlauf::kausalAngepasst`) gegen `kausal_angepasst` des Bezugs

@@ -1,0 +1,26 @@
+# S232 RK1: Pruefstand der Modenschleife (2026-12-03_S232_rk1_modenschleife.cpp), clang++ -O3 -ffp-contract=off, auf CCD2 (Tctl 95-99 Grad, nicht in Ruhe), 3,75 s bei 96 kHz, das Kleinste aus 5 Laeufen
+# heute = wie zupf/Schleife.cpp; zusammengelegt = Rekursion+Projektion und Rueckweg+Aufdatieren je ein Durchgang; restrict = lokale __restrict-Zeiger, die vier Bahnen als Lanes; "gleich" = Pruefsumme Bit fuer Bit wie heute
+== bank_sse2
+N 87 D 2: heute 0.107 s (2.9 %), zusammengelegt 0.115 s (3.1 %), restrict 0.051 s (1.3 %), gleich ja / ja
+N 167 D 2: heute 0.217 s (5.8 %), zusammengelegt 0.211 s (5.6 %), restrict 0.205 s (5.5 %), gleich ja / ja
+N 194 D 2: heute 0.415 s (11.1 %), zusammengelegt 0.267 s (7.1 %), restrict 0.106 s (2.8 %), gleich ja / ja
+N 233 D 2: heute 0.319 s (8.5 %), zusammengelegt 0.308 s (8.2 %), restrict 0.199 s (5.3 %), gleich ja / ja
+N 389 D 2: heute 0.644 s (17.2 %), zusammengelegt 0.577 s (15.4 %), restrict 0.289 s (7.7 %), gleich ja / ja
+N 233 D 12: heute 0.786 s (21.0 %), zusammengelegt 0.761 s (20.3 %), restrict 0.440 s (11.7 %), gleich ja / ja
+N 167 D 38: heute 1.382 s (36.8 %), zusammengelegt 1.554 s (41.4 %), restrict 0.894 s (23.8 %), gleich ja / ja
+== bank_avx2
+N 87 D 2: heute 0.119 s (3.2 %), zusammengelegt 0.126 s (3.4 %), restrict 0.046 s (1.2 %), gleich ja / ja
+N 167 D 2: heute 0.222 s (5.9 %), zusammengelegt 0.232 s (6.2 %), restrict 0.067 s (1.8 %), gleich ja / ja
+N 194 D 2: heute 0.280 s (7.5 %), zusammengelegt 0.287 s (7.7 %), restrict 0.078 s (2.1 %), gleich ja / ja
+N 233 D 2: heute 0.332 s (8.9 %), zusammengelegt 0.375 s (10.0 %), restrict 0.108 s (2.9 %), gleich ja / ja
+N 389 D 2: heute 0.551 s (14.7 %), zusammengelegt 0.647 s (17.3 %), restrict 0.205 s (5.5 %), gleich ja / ja
+N 233 D 12: heute 0.856 s (22.8 %), zusammengelegt 0.753 s (20.1 %), restrict 0.345 s (9.2 %), gleich ja / ja
+N 167 D 38: heute 1.397 s (37.3 %), zusammengelegt 1.787 s (47.6 %), restrict 0.744 s (19.8 %), gleich ja / ja
+== bank_avx512
+N 87 D 2: heute 0.126 s (3.3 %), zusammengelegt 0.130 s (3.5 %), restrict 0.051 s (1.4 %), gleich ja / ja
+N 167 D 2: heute 0.284 s (7.6 %), zusammengelegt 0.258 s (6.9 %), restrict 0.070 s (1.9 %), gleich ja / ja
+N 194 D 2: heute 0.277 s (7.4 %), zusammengelegt 0.294 s (7.9 %), restrict 0.080 s (2.1 %), gleich ja / ja
+N 233 D 2: heute 0.339 s (9.0 %), zusammengelegt 0.363 s (9.7 %), restrict 0.111 s (2.9 %), gleich ja / ja
+N 389 D 2: heute 0.788 s (21.0 %), zusammengelegt 0.615 s (16.4 %), restrict 0.171 s (4.6 %), gleich ja / ja
+N 233 D 12: heute 0.791 s (21.1 %), zusammengelegt 0.734 s (19.6 %), restrict 0.436 s (11.6 %), gleich ja / ja
+N 167 D 38: heute 1.514 s (40.4 %), zusammengelegt 1.602 s (42.7 %), restrict 0.708 s (18.9 %), gleich ja / ja

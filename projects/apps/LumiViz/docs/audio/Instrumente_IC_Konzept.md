@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.113.0  
+> **Version:** 0.114.0  
 > **Datum:** 2026-12-03 (Session 232)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -1338,6 +1338,20 @@ Quelle, Zupf für alle Tasten gleich, der leise Bass folgt aus dem Körper unter
 bekannte Abweichung mit Wert (LH1 a). Kipppunkt: kommen Aufnahmen einer Laute mit Pegel je Chor dazu, wird der Zupf je Chor
 daran gestellt.
 
+✅ **RK1 a** (Patrik S232; **die Rechenzeit einer Saite gegen GZ8 a**): **Die Schleife wird schneller gebaut, ohne dass sich ein
+Ergebnis ändert (lokale Zeiger ohne Überlappung, die vier Bahnen der Projektion als Lanes); die Grenze 4,6 % für eine Saite ohne
+Mitschwingen bleibt; was danach darüber liegt, wird mit Zahlen neu vorgelegt, AVX2 im Bau als eigene Frage.** Grund: die Schleife
+lief skalar (clang vektorisierte die Moden nicht), der Umbau ändert keinen Klang. Gebaut S232 in `zupf/Schleife.cpp`
+(`Schleife::Zustand::weiter`): `__restrict`-Zeiger auf die Felder der Moden, `w` und `A`, die Grenzen `N`, `D`, `P` lokal (ein Feld
+des Zustands las der Compiler nach jedem Schreiben neu: „uncountable loop“), die Projektion mit Lanes — jede Rechnung in derselben
+Reihenfolge; vektorisiert sind Rekursion, Rückweg und das Produkt mit `A`. Bit für Bit gleich: `*34k-7*,*InstrumentModels 34d*,…,*HM2 a*`
+86 / 86 unter Release-clang und Testing-MSVC (darin die 45 Abdrücke `zupf_ic`). Messfall RK1 (neu, `LUMIVIZ_RK1_MESSUNG`; nicht in
+Ruhe, Tctl 98–100 °C), eine Saite ohne Mitschwingen vorher / nachher: Laute 3,9–4,7 / 2,1–2,7 %, Harfe 6,6–7,9 / 3,0–4,2 %, Oud 8,5–9,1
+/ 4,2–5,0 %, Gitarre 9,2–10,1 / 4,3–4,8 %, Cembalo 15,2–19,5 / 6,6–10,7 %; mit Mitschwingen Laute 26 / 19 %, Gitarre 30 / 18 %, Oud
+32 / 22 %, Harfe an Taste 64 67 / 42 % (`../modellierung/gezupfte-saite/proben/2026-12-03_S232_rk1_rechenzeit_vorher|nachher.md`).
+Der Kipppunkt (Gewinn unter 30 %) tritt nicht ein. Über 4,6 % bleiben Oud (bis 5,0 %), Gitarre (bis 4,8 %), Cembalo (6,6–10,7 %);
+dazu der Aufbau je Note, rund 0,1 s je gezupfter Saite (Quelle per FFT 2¹⁹) — offen als RK2.
+
 Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
 `gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
 ≤ 0,3 Cent), alle Bezüge und die 45 Abdrücke neu (Journal J83). Die Bezüge Mitschwingen (Harfe) und S222 (Chöre) tragen die
@@ -1948,6 +1962,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.114.0 | 2026-12-03 | Session 232. §6: RK1 a — Schleife der gezupften Saite vektorisiert, Bit für Bit gleich, Rechenzeit vorher / nachher; offen RK2 (Oud, Gitarre, Cembalo über 4,6 %, Aufbau je Note). |
 | 0.113.0 | 2026-12-03 | Session 232. §6: LH2 a — Woodhouse 2017 gelesen (Gitarre, Diskantsaiten; nichts je Chor an der Laute), Bass der Laute geschlossen, Spanne bleibt bekannte Abweichung. |
 | 0.112.0 | 2026-12-03 | Session 232. §6: Befund zu LH1 a — Saiten der Laute wie Woodhouse & Lynch-Aird 2019 Tab. I / II (Zählung der Chöre), Zupf ohne Messung für alle Tasten gleich, Woodhouse 2017 als offene Quelle; Taste 60 ist die Kopplung des Grundtons an die Deckenmode 264 Hz (Gegenprobe mit der Mode bei 277 Hz). |
 | 0.111.0 | 2026-12-03 | Session 232. §6: LK6 a (Dämpfung und Güte der Luft der Laute am Netz des Körpers, ändert LK5 a), Körper der Laute gebaut, Messfall alt gegen neu (Kipppunkt von LK5 a tritt nicht ein), LH1 a (Spanne der Laute 15,4 LU bekannte Abweichung, Bass offen). |

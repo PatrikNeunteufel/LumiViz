@@ -1,7 +1,7 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.23.0  
-> **Datum:** 2026-12-02  
+> **Version:** 0.23.1  
+> **Datum:** 2026-12-03  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
@@ -177,6 +177,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.23.1 | 2026-12-03 | Session 232 (Bibliothek 0.23.1). RK1 a (Instrumente_IC_Konzept.md §6): `zupf/Schleife` (`Schleife::Zustand::weiter`) vektorisierbar — Zeiger ohne Überlappung auf die Felder der Moden, `w` und `A`, Grenzen lokal, Projektion mit Lanes; jede Rechnung in derselben Reihenfolge, Bit für Bit gleich. Eine Saite ohne Mitschwingen rund halb so viel Rechenzeit. |
 | 0.23.0 | 2026-12-02 | Session 231 (Bibliothek 0.23.0). EK1 a (Instrumente_IC_Konzept.md §6): `zupf/Saiten` stimmt jede Saite über ihren Zug (`gestimmtAmZug`, T = 4 L² m f² − π² EI / L²) — Harfe auf die gleichstufige Tonhöhe ihrer Saite statt Bells ganzer Hertz, Gitarre statt der gerundeten T der Quelle, Cembalo, Laute, Oud mit Steife; Masse, Biegesteife, Verluste unverändert. Tafel, Bezüge und Abdrücke neu (Journal J83). |
 | 0.22.0 | 2026-12-01 | Session 229 (Bibliothek 0.22.0). 34k-7e (Instrumente_IC_Konzept.md §6: RU1 a, BZ1 a, NK1 a): die Schleife in Stücken, mehrere Zupfe, `rechneZupfClip` neu, Capo der leeren Saiten; am Stück Bit für Bit wie vorher (`werte/zupf_ic.txt` unverändert). |
 | 0.21.0 | 2026-12-01 | Session 229 (Bibliothek 0.21.0). HM2 a (Instrumente_IC_Konzept.md §6): Verlust der elf Metallsaiten der Harfe η_F 2,5·10⁻⁵, η_A 0,2 1/s, η_B 1,2·10⁻² (bisher von der Gitarre übertragen); `werte/zupf_umlauf.json` 33 Einträge der Harfe neu, `zupf_pruefstand`, `zupf_mitschwingen`, `zupf_pedale`, `zupf_ic` neu (J82); die übrigen Instrumente unverändert. |

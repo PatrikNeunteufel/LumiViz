@@ -1,7 +1,7 @@
 # Gezupfte Saite — Zielgrößen am gebauten Kern (34k-7f, erster Teil)
 
-> **Version:** 1.1.0  
-> **Datum:** 2026-12-02 (Session 231)  
+> **Version:** 1.3.0  
+> **Datum:** 2026-12-03 (Session 232)  
 > **Typ:** Messbericht mit drei offenen Vorlagen (§5)  
 > **Messfall:** `InstrumentModels 34k-7f Messfall` in `test_InstrumentModelsZupfBezug` (`LUMIVIZ_34K_MESSUNG=<datei.md>`)  
 > **Rohdaten:** [ohne Feinzug](proben/2026-12-01_S230_messung_ohne_feinzug.md), [Probe Feinzug](proben/2026-12-01_S230_messung_feinzug.md), [Admittanz g34](proben/2026-12-01_S230_gitarre_admittanz_grundton.txt)
@@ -120,11 +120,33 @@ geprüft (Laute vier Spitzen, Oud fünf Lagen), nicht als Verstimmung. Kippt zu 
 
 ### RK1 — Rechenzeit einer Saite
 
-Noch keine Vorlage: zuerst in Ruhe messen und den festen Anteil je Note (Quelle) von der Schleife trennen, dann gegen GZ8 a vorlegen.
+Gemessen S232 (Messfall `InstrumentModels RK1 Messfall`, `LUMIVIZ_RK1_MESSUNG=<datei.md>`; Release-clang, ein Thread auf CCD2, das
+Kleinste aus drei Läufen, 3,75 s gehalten; [Tabelle](proben/2026-12-03_S232_rk1_rechenzeit_vorher.md)). **Nicht in Ruhe:** Tctl 92–99 °C, CCD2
+83–96 °C bei 4 % Last (Kühlung ungetauscht) — die Sekunden streuen, die Verhältnisse im selben Lauf tragen.
+
+- **Getrennt.** Aufbau je Note (`beginneAmSteg`: Quelle per FFT 2¹⁹, Durchgriff) rund 0,1 s je gezupfter Saite (2,5–3,9 % von 3,75 s), gleich
+  mit und ohne Körper — die Quelle allein 0,09–0,14 s. Die Schleife einer Saite am starren Steg 0,4–1,6 %, auf dem Körper ohne Mitschwingen
+  Laute 3,9–4,7 %, Harfe 6,6–7,9 %, Oud 8,5–9,1 %, Gitarre 9,2–10,1 %, Cembalo 15,2–19,5 % — linear in den Moden der Körperdatei
+  (87 / 167 / 194 / 233 / 389), rund 0,045 % je Mode. Der statistische Teil (bis 3460 Moden) geht nicht in die Schleife, er sitzt dort als
+  sieben breite Dämpfer je Punkt. Mit Mitschwingen (wie im Programm): Laute 26 %, Gitarre 30 %, Oud 32 %, Harfe an Taste 64 (18 freie
+  Saiten, 19 Punkte) 66 %.
+- **Warum langsam.** Rund 3,4 ns je Mode und Takt für etwa 20 Rechenschritte: die Schleifen laufen skalar. clang vektorisiert die
+  Rekursion der Moden nicht (die Felder könnten sich überlappen), die Projektion mit vier festen Bahnen nicht (Reihenfolge der
+  Gleitkommarechnung); der Bau kennt nur SSE2.
+- **Prüfstand** ([Quelle](proben/2026-12-03_S232_rk1_modenschleife.cpp), [Ergebnis](proben/2026-12-03_S232_rk1_modenschleife.txt)): die
+  Modenschleife allein, Prüfsumme Bit für Bit gegen heute. Schleifen zusammenlegen bringt nichts; lokale `__restrict`-Zeiger und die vier
+  Bahnen als Lanes geben unter SSE2 die Hälfte, mit AVX2 rund ein Drittel der Zeit (389 Moden: 13–17 % → 6–8 % bzw. 4–5,5 %), Bit für Bit
+  gleich. AVX-512 bringt über AVX2 nichts.
+- **Abgeschätzt für den Kern** (Moden rund 65–85 % der Schleife einer Saite): mit `restrict` unter SSE2 Laute 2,5–3 %, Harfe 3,7–5 %,
+  Oud und Gitarre um 5,3 %, Cembalo 9–12,5 %; mit AVX2 alle außer dem Cembalo (6–10 %) unter 4,6 %. Nicht gemessen am Kern.
+
+**Entschieden: RK1 a (Patrik S232), gebaut** — Konzept §6. Nachher ([Tabelle](proben/2026-12-03_S232_rk1_rechenzeit_nachher.md), vorher [hier](proben/2026-12-03_S232_rk1_rechenzeit_vorher.md)): eine Saite ohne Mitschwingen Laute 2,1–2,7 %, Harfe 3,0–4,2 %, Oud 4,2–5,0 %, Gitarre 4,3–4,8 %, Cembalo 6,6–10,7 %; mit Mitschwingen Laute 19 %, Gitarre 18 %, Oud 22 %, Harfe an Taste 64 42 %. Bit für Bit gleich unter beiden Compilern. Offen RK2: Oud, Gitarre, Cembalo über 4,6 %, der Aufbau je Note.
 
 ## Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.3.0 | 2026-12-03 | §5 RK1 a entschieden und gebaut, Rechenzeit nachher (Session 232) |
+| 1.2.0 | 2026-12-03 | §5 RK1 gemessen: Aufbau, Schleife, Körper und Mitschwingen getrennt, Prüfstand der Modenschleife (Session 232) |
 | 1.1.0 | 2026-12-02 | §3 Nachtrag Cembalo und Oud mit Feinzug, §5 EK1 a und VG1 b entschieden (Session 231) |
 | 1.0.0 | 2026-12-01 | Erstfassung (Session 230) |
