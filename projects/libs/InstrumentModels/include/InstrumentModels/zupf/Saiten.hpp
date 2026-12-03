@@ -77,6 +77,9 @@ struct Saitensatz
 {
     double mensur = 0.0;
     int buende = 0;
+    /// seit 34k-8b (ZG2 a, GZ1-1 a): ohne Buende (die Oud) — `buende` ist dann die Spanne der Hand in Halbtoenen; fuer den gehaltenen
+    /// Ton aendert es nichts (die Umlauf-Tafel haengt nicht daran), ein Slide gleitet stetig
+    bool bundlos = false;
     std::vector<Saitenchor> choere;
 };
 

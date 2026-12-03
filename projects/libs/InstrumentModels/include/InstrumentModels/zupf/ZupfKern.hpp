@@ -52,6 +52,9 @@ inline constexpr std::string_view kBezug = "outputReference";
 [[nodiscard]] Werte werteAus(const ZupfSpiel& spiel);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `ZupfSpiel`.
 [[nodiscard]] ZupfSpiel spielAus(const Werte& werte);
+/// 34k-8b (ZG2 a): der Saitensatz des Spiels fuer die App — je Chor die leere Saite, Mensur, Buende, bundlos; ohne Satz (Harfe,
+/// Cembalo) leer.
+[[nodiscard]] KernSaitensatz saitensatzVon(const ZupfSpiel& spiel);
 
 /// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Tafel und Bezug (die setzt
 /// `InstrumentTuneTool`). Die Dateien kommen mit 34k-9.

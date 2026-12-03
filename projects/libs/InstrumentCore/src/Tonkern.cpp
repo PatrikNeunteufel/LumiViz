@@ -25,6 +25,8 @@ std::vector<std::string> Fabrik::registriere(KernTyp typ)
 {
     std::vector<std::string> fehler = pruefeTafel(typ.tafel);
     if (!typ.erzeuge) fehler.push_back("no create function");
+    if (typ.auskunft.saitensatz && !typ.saitensatzAus) fehler.push_back("string set announced without saitensatzAus");
+    if (!typ.auskunft.saitensatz && typ.saitensatzAus) fehler.push_back("saitensatzAus without string set in the information");
     if (!typ.tafel.kern.empty() && this->typ(typ.tafel.kern) != nullptr) fehler.push_back("core registered twice: " + typ.tafel.kern);
     if (fehler.empty()) m_typen.push_back(std::move(typ));
     return fehler;

@@ -65,8 +65,28 @@ struct KernAuskunft
     /// Seit 0.11.0 (34k-7e, RU1 a): der Kern rechnet nur bei dieser Rate (Hz); die App rechnet die Schicht samt Faltung bei ihr und
     /// setzt den Ton um (`Umsetzer.hpp`). 0 = jede Rate
     double festeRate = 0.0;
+    /// Seit 0.12.0 (34k-8b, GZ1-1 a, ZG2 a): der Kern kann einen Saitensatz spielen — eine Note ist dann eine gegriffene Saite mit
+    /// Bund, Richtung und Artikulation (`KettenNote`). Welchen Satz ein Instrument traegt, sagt `KernTyp::saitensatzAus` aus seinen
+    /// Werten (leer = keinen: die Harfe und das Cembalo des Kerns `pluckedString`)
+    bool saitensatz = false;
 
     [[nodiscard]] bool operator==(const KernAuskunft&) const = default;
+};
+
+/// Seit 0.12.0 (34k-8b, ZG2 a): der Saitensatz eines Instruments, wie sein Kern ihn spielt. Die App nimmt ihn fuer die Planung (Tabs,
+/// Griffbilder, Saitenwahl, Strum) und fuehrt ihn nicht ein zweites Mal: die Stimmung haengt im Kern an Zug, gestimmten Tafeln und
+/// Stegpunkten.
+struct KernSaitensatz
+{
+    /// je Saite der Ton der leeren Saite (MIDI) in der Reihenfolge des Kerns — die Stelle ist `KettenNote::saite`; ein Chor ist eine
+    /// Saite. Leer = kein Saitensatz
+    std::vector<int> leer;
+    double mensur = 0.0;  ///< die schwingende Laenge vom Sattel zum Steg in m
+    int buende = 0;       ///< so weit greift die Hand (Halbtoene ueber der leeren Saite; bei `bundlos` dieselbe Spanne ohne Buende)
+    bool bundlos = false; ///< ohne Buende: ein Slide gleitet stetig
+
+    [[nodiscard]] bool istSaitensatz() const { return !leer.empty(); }
+    [[nodiscard]] bool operator==(const KernSaitensatz&) const = default;
 };
 
 /// Eine innere Groesse beim Rechnen (IK2-3 a: „auf Wunsch als Daten, alles Messen am Ausgang in Messung“).
@@ -134,6 +154,8 @@ struct KernTyp
     KernAuskunft auskunft;
     /// baut den Kern aus Werten, die schon nach der Tafel gerichtet sind (`richteWerte` ohne Fehler)
     std::function<std::shared_ptr<const Tonkern>(const Werte& werte)> erzeuge;
+    /// Seit 0.12.0 (34k-8b, ZG2 a): der Saitensatz aus gerichteten Werten; Pflicht, wenn `auskunft.saitensatz`, sonst leer
+    std::function<KernSaitensatz(const Werte& werte)> saitensatzAus;
 };
 
 /// Die Kerne je Name.
@@ -141,7 +163,8 @@ class Fabrik
 {
 public:
     /// Nimmt einen Typ auf; zurueck kommt, was nicht stimmt (Name leer oder doppelt, Tafel fehlerhaft, kein
-    /// `erzeuge`) — dann wird er nicht aufgenommen.
+    /// `erzeuge`; seit 0.12.0 ein Saitensatz in der Auskunft ohne `saitensatzAus` oder umgekehrt) — dann wird er nicht
+    /// aufgenommen.
     std::vector<std::string> registriere(KernTyp typ);
 
     /// Der Typ mit diesem Namen, oder `nullptr`.

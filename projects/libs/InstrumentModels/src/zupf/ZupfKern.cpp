@@ -26,6 +26,7 @@ constexpr int kUmfangMax = 108;  // C8
 constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
 constexpr std::string_view kSatz = "stringSet";
+constexpr std::string_view kBundlos = "fretless";
 constexpr std::string_view kKraftWahl = "pluckBy";
 constexpr std::string_view kWahlAuslenkung = "displacement";
 constexpr std::string_view kWahlKraft = "force";
@@ -213,6 +214,13 @@ const std::vector<Feld<ZupfSpiel>>& felder()
                                     [](ZupfSpiel& s, const Wert& w) {
                                         if (const auto* g = std::get_if<std::int64_t>(&w)) s.satz.buende = static_cast<int>(*g);
                                     }});
+        // 34k-8b (ZG2 a): ohne Buende — fuer die Planung der App (Saitensatz), nicht fuer die Umlauf-Tafel (`kBundlos` steht nicht
+        // in deren Abhaengigkeiten)
+        v.push_back(Feld<ZupfSpiel>{angabe(kBundlos, "Fretless", "Strings", WertArt::Schalter),
+                                    [](const ZupfSpiel& s) { return Wert{s.satz.bundlos}; },
+                                    [](ZupfSpiel& s, const Wert& w) {
+                                        if (const auto* b = std::get_if<bool>(&w)) s.satz.bundlos = *b;
+                                    }});
         Feld<ZupfSpiel> mechanik{angabe(kMechanik, "Pedals that shorten the strings", "Strings", WertArt::Wahl),
                                  [](const ZupfSpiel& s) { return Wert{std::string(s.hatPedale ? kWahlHarfe : kWahlKeine)}; },
                                  [](ZupfSpiel& s, const Wert& w) {
@@ -380,7 +388,7 @@ Parametertafel baueTafel(const Vorlage& vorlage)
                     }
                     a.quellen = quellenIn(vorlage, a.name);
                     a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax;
-                    if (a.gruppe == "Strings") saitenNamen.push_back(a.name);
+                    if (a.gruppe == "Strings" && a.name != kBundlos) saitenNamen.push_back(a.name);  // 34k-8b: bundlos stimmt nichts
                 }
                 t.werte.push_back(std::move(a));
             }
@@ -439,6 +447,8 @@ const KernTyp& kernTyp()
         t.auskunft.stegImAuftrag = true;  // GZ5 a, GZ7 a
         t.auskunft.festeRate = kKernRate;  // RU1 a
         t.erzeuge = [](const Werte& w) -> std::shared_ptr<const Tonkern> { return std::make_shared<const ZupfKern>(spielAus(w)); };
+        t.auskunft.saitensatz = true;  // 34k-8b (GZ1-1 a, ZG2 a): Gitarre, Laute, Oud; Harfe und Cembalo ohne
+        t.saitensatzAus = [](const Werte& w) { return saitensatzVon(spielAus(w)); };
         return t;
     }();
     return typ;
@@ -462,6 +472,17 @@ ZupfSpiel spielAus(const Werte& werte)
     if (const Wert* w = werte.finde(kBezug))
         if (const auto* d = std::get_if<double>(w)) s.ausgangBezug = *d;
     return s;
+}
+
+KernSaitensatz saitensatzVon(const ZupfSpiel& spiel)
+{
+    KernSaitensatz k;
+    if (!spiel.jeSaite()) return k;
+    for (const Saitenchor& c : spiel.satz.choere) k.leer.push_back(c.leer);
+    k.mensur = spiel.satz.mensur;
+    k.buende = spiel.satz.buende;
+    k.bundlos = spiel.satz.bundlos;
+    return k;
 }
 
 ZupfKern::ZupfKern(ZupfSpiel spiel) : m_spiel(std::move(spiel)) {}

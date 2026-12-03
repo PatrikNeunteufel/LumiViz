@@ -60,6 +60,9 @@ std::vector<std::string> pruefeAuftrag(const Tonauftrag& auftrag)
         if (n.saite < -1) fehler.push_back(wo + ": string below -1");
         if (n.bund < -1) fehler.push_back(wo + ": fret below -1");
         if (n.bund >= 0 && n.saite < 0) fehler.push_back(wo + ": fret without string");
+        if (n.teilton < 1 || n.teilton > kFlageolettTeiltonMax)
+            fehler.push_back(wo + ": harmonic outside 1 ... " + std::to_string(kFlageolettTeiltonMax));
+        if (n.richtung != Anschlagrichtung::Ab && n.richtung != Anschlagrichtung::Auf) fehler.push_back(wo + ": unknown stroke direction");
     }
     if (auftrag.steg)
         for (const std::string& f : pruefeSteg(*auftrag.steg)) fehler.push_back("steg: " + f);

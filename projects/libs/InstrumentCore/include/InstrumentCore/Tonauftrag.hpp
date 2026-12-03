@@ -30,6 +30,17 @@ namespace lumi::kern
 /// Zeit in Abtastwerten (IK2-3 a).
 using Frames = std::int64_t;
 
+/// Seit 0.12.0 (34k-8b, GZ1-1 a): in welche Richtung die Saite angeschlagen wird — Down (die tiefe Saite eines Akkords
+/// zuerst, wie die App `Richtung::Ab` zaehlt) oder Up.
+enum class Anschlagrichtung : int
+{
+    Ab = 0,
+    Auf = 1,
+};
+
+/// Seit 0.12.0: der hoechste Teilton eines Flageoletts (`KettenNote::teilton`; die App nimmt ihn als `kFlageolettTeiltonMax`).
+inline constexpr int kFlageolettTeiltonMax = 6;
+
 /// Eine Note einer Notenfolge.
 struct KettenNote
 {
@@ -43,6 +54,14 @@ struct KettenNote
     /// −1 = ohne Angabe — dann waehlt der Kern wie bisher; Kerne ohne Saitensatz lesen beides nicht.
     int saite = -1;
     int bund = -1;
+    /// Seit 0.12.0 (34k-8b, GZ1-1 a, ZG1 a): wie die Note am Saitensatz gespielt wird. Ohne Angabe (Down, nichts gedaempft,
+    /// gezupft, Teilton 1) wie bisher; Kerne ohne Saitensatz lesen es nicht.
+    Anschlagrichtung richtung = Anschlagrichtung::Ab;
+    bool gedaempft = false;  ///< *Palm mute*: der Handballen liegt nahe am Steg auf der Saite
+    bool getippt = false;    ///< *Tapping*: der Finger schlaegt die Saite am Bund an, statt sie zu zupfen
+    /// *Harmonic*: der Teilton, der klingt (2 … `kFlageolettTeiltonMax`; 1 = keines). `note` und `hz` sind die klingende
+    /// Hoehe, gegriffen ist die Saite um diesen Teilton tiefer (`bund` zaehlt die gegriffene Stelle).
+    int teilton = 1;
 
     [[nodiscard]] bool operator==(const KettenNote&) const = default;
 };
@@ -106,7 +125,8 @@ struct Tonauftrag
 /// Was an einem Auftrag nicht stimmt (leer = gut): Rate ≤ 0, Stufe ausserhalb, `frames` < 0, eine Note mit
 /// `ende` ≤ `beginn` oder ausserhalb 0 … 127, Noten nicht nach `beginn` geordnet, Spurpunkte nicht nach Frame
 /// geordnet, ein Spurname doppelt; seit 0.7.0 Saite oder Bund unter −1, ein Bund ohne Saite, und was `pruefeSteg` am
-/// Steg findet (mit „steg: “ davor).
+/// Steg findet (mit „steg: “ davor); seit 0.12.0 ein Teilton ausserhalb 1 … `kFlageolettTeiltonMax` und eine
+/// Richtung ausserhalb von Down und Up.
 [[nodiscard]] std::vector<std::string> pruefeAuftrag(const Tonauftrag& auftrag);
 
 }  // namespace lumi::kern

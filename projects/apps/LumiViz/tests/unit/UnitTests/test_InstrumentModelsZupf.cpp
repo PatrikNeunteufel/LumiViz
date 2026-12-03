@@ -180,6 +180,52 @@ std::filesystem::path abdruckDatei() { return std::filesystem::path(__FILE__).pa
 
 }  // namespace
 
+TEST_CASE("InstrumentModels 34k-8b Saitensatz des Kerns pluckedString (ZG2 a)")
+{
+    const KernTyp& typ = kernTyp();
+    CHECK(typ.auskunft.saitensatz);
+    REQUIRE(typ.saitensatzAus);
+    // `fretless` steht in der Gruppe der Saiten, aber nicht in den Abhaengigkeiten der Umlauf-Tafel: er stimmt nichts
+    const ParameterAngabe* bundlos = nullptr;
+    const ParameterAngabe* tafel = nullptr;
+    for (const ParameterAngabe& a : typ.tafel.werte)
+    {
+        if (a.name == "fretless") bundlos = &a;
+        if (a.name == kUmlaufTafel) tafel = &a;
+    }
+    REQUIRE(bundlos != nullptr);
+    REQUIRE(tafel != nullptr);
+    CHECK(bundlos->gruppe == "Strings");
+    CHECK(bundlos->art == WertArt::Schalter);
+    CHECK(std::find(tafel->abhaengigVon.begin(), tafel->abhaengigVon.end(), "fretless") == tafel->abhaengigVon.end());
+    CHECK(std::find(tafel->abhaengigVon.begin(), tafel->abhaengigVon.end(), "stringSet") != tafel->abhaengigVon.end());
+
+    for (const Vorlage& v : vorlagen())
+    {
+        CAPTURE(v.name);
+        const Werte g = gestimmteWerte(v, false);
+        const KernSaitensatz s = typ.saitensatzAus(g);
+        CHECK(s == saitensatzVon(v.spiel));
+        if (!v.spiel.jeSaite())
+        {
+            CHECK_FALSE(s.istSaitensatz());  // Harfe, Cembalo
+            continue;
+        }
+        REQUIRE(s.leer.size() == v.spiel.satz.choere.size());
+        for (std::size_t c = 0; c < s.leer.size(); ++c) CHECK(s.leer[c] == v.spiel.satz.choere[c].leer);
+        CHECK(s.mensur == v.spiel.satz.mensur);
+        CHECK(s.buende == v.spiel.satz.buende);
+        CHECK(s.bundlos == (v.name == "oud"));  // GZ1-1 a
+        // der Schalter geht hin und zurueck
+        Werte umgestellt = g;
+        umgestellt.setze("fretless", !s.bundlos);
+        CHECK(typ.saitensatzAus(umgestellt).bundlos == !s.bundlos);
+        // die Umlauf-Tafel veraltet dabei nicht (ihr Abdruck haengt nicht am Schalter)
+        CHECK(eingabenAbdruck(typ.tafel, umgestellt, kUmlaufTafel) == eingabenAbdruck(typ.tafel, g, kUmlaufTafel));
+    }
+    CHECK(typ.saitensatzAus(gestimmteWerte(vorlage("classical_guitar"), false)).leer == std::vector<int>{40, 45, 50, 55, 59, 64});
+}
+
 TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
     const KernTyp& typ = kernTyp();

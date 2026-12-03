@@ -842,6 +842,68 @@ TEST_CASE("InstrumentCore 34k-7b Saite und Bund in der Note (ZK2 a)")
     CHECK(pruefeAuftrag(a).size() == 2);
 }
 
+TEST_CASE("InstrumentCore 34k-8b Spielweise der Note und Saitensatz des Kerns (ZG2 a)")
+{
+    // ohne Angabe: Down, nicht gedaempft, gezupft, Teilton 1 — wie bis 0.11.0
+    Tonauftrag a = einzelnote(52, 164.8, 0, 4800, 9600, 48000.0);
+    REQUIRE(a.noten.size() == 1);
+    CHECK(a.noten[0].richtung == Anschlagrichtung::Ab);
+    CHECK_FALSE(a.noten[0].gedaempft);
+    CHECK_FALSE(a.noten[0].getippt);
+    CHECK(a.noten[0].teilton == 1);
+    CHECK(pruefeAuftrag(a).empty());
+
+    // jedes Feld gehoert zum Vergleich
+    KettenNote b = a.noten[0];
+    b.richtung = Anschlagrichtung::Auf;
+    CHECK_FALSE(b == a.noten[0]);
+    b = a.noten[0];
+    b.gedaempft = true;
+    CHECK_FALSE(b == a.noten[0]);
+    b = a.noten[0];
+    b.getippt = true;
+    CHECK_FALSE(b == a.noten[0]);
+    b = a.noten[0];
+    b.teilton = 2;
+    CHECK_FALSE(b == a.noten[0]);
+
+    // gueltig: Up, gedaempft, getippt, Teilton bis zur Grenze
+    a.noten[0].richtung = Anschlagrichtung::Auf;
+    a.noten[0].gedaempft = true;
+    a.noten[0].getippt = true;
+    a.noten[0].teilton = kFlageolettTeiltonMax;
+    CHECK(pruefeAuftrag(a).empty());
+    // ungueltig: Teilton unter 1 und ueber der Grenze, eine unbekannte Richtung
+    a.noten[0].teilton = 0;
+    CHECK(pruefeAuftrag(a).size() == 1);
+    a.noten[0].teilton = kFlageolettTeiltonMax + 1;
+    a.noten[0].richtung = static_cast<Anschlagrichtung>(2);
+    CHECK(pruefeAuftrag(a).size() == 2);
+
+    // der Saitensatz: Auskunft und `saitensatzAus` gehoeren zusammen
+    CHECK_FALSE(KernSaitensatz{}.istSaitensatz());
+    KernTyp ohne = pruefTyp();
+    CHECK_FALSE(ohne.auskunft.saitensatz);
+    CHECK_FALSE(ohne.saitensatzAus);
+    KernTyp angekuendigt = pruefTyp();
+    angekuendigt.auskunft.saitensatz = true;  // ohne Funktion
+    CHECK(Fabrik{}.registriere(angekuendigt).size() == 1);
+    KernTyp stumm = pruefTyp();
+    stumm.saitensatzAus = [](const Werte&) { return KernSaitensatz{}; };  // Funktion ohne Auskunft
+    CHECK(Fabrik{}.registriere(stumm).size() == 1);
+    KernTyp mit = pruefTyp();
+    mit.auskunft.saitensatz = true;
+    mit.saitensatzAus = [](const Werte&) { return KernSaitensatz{{40, 45, 50}, 0.65, 19, false}; };
+    Fabrik fabrik;
+    REQUIRE(fabrik.registriere(mit).empty());
+    const KernSaitensatz s = fabrik.typ("testSine")->saitensatzAus(vorgaben(pruefTafel()));
+    CHECK(s.istSaitensatz());
+    CHECK(s.leer == std::vector<int>{40, 45, 50});
+    CHECK(s.mensur == 0.65);
+    CHECK(s.buende == 19);
+    CHECK_FALSE(s.bundlos);
+}
+
 TEST_CASE("InstrumentCore 34k-7b der Koerper am Steg")
 {
     const Steg s = pruefSteg();

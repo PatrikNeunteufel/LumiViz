@@ -229,6 +229,7 @@ Saitensatz saitensatzOud()
     Saitensatz s;
     s.mensur = 0.60;
     s.buende = 12;
+    s.bundlos = true;  // GZ1-1 a: die Oud ist bundlos
     for (const auto& [leer, zuege] : oud())
     {
         Saitenchor c;
