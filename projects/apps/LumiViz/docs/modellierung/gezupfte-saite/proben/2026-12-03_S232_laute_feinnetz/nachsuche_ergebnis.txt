@@ -1,0 +1,7 @@
+beste Schaerfe 1.548 nach 1408 Rechnungen (Netz 5 kHz, +-0.1 der Spanne)
+Fassung: dicke_mm 2.82303, balken_mm 12.4139, balken_ende_mm 6.14628, zweiter_anteil 0.86813, lage1_mm 14.8081, lage2_mm -5.64867, steg_g 13.6405, steg_hoehe_mm 12.1923, rose_offen 0.835925, ey_gpa 0.8, gxy_gpa 0.63, gyz_gpa 0.03, rand_lg_n 4.21499
+Daempfung b 0.00007 c 52.801 1/s, Guete der Luft 26.69; Schaerfe 1.548 (Netz 5 kHz)
+Baender 100-1000 Hz (dB): +2.36 -1.44 +3.90 +1.74 -4.55 -4.19 +3.07 +3.70 +4.58 +3.38
+Spitzen: 132 Hz -0.61 % -3.20 dB  277 Hz -5.85 % +1.31 dB  341 Hz -1.53 % +0.36 dB  476 Hz +2.73 % -0.37 dB
+Breiten 132 / 341 / 476 Hz: +29.3 % -46.4 % +46.4 %
+Moden bis 700 Hz: 132.4 261.5 335.4 475.9 487.9 595.5 684.5

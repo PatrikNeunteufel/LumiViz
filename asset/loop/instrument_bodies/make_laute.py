@@ -1,4 +1,5 @@
-"""Schreibt den Bauplan der Laute `lute.lvinstbodyplan` (Stufe 34k-5, S197; KQ4 a, KQ6 a, KQ11 a, KQ12 a).
+"""Schreibt den Bauplan der Laute `lute.lvinstbodyplan` (Stufe 34k-5, S197; KQ4 a, KQ6 a, KQ11 a, KQ12 a; seit S232
+LK1 a bis LK5 a).
 
 Aufruf (vom Projekt-Root):
     python -I -B asset/loop/instrument_bodies/make_laute.py [--umriss <laute_umriss.json>] [--ziel <ordner>]
@@ -12,23 +13,29 @@ Ein **Ersatz-Bauplan** (KQ6 a) aus zwei Quellen, die verschiedene Lauten beschre
   Ziel     J. Woodhouse, „The acoustics of double decays“, JASA 150 (2021), Abb. 1: gemessene Stegadmittanz einer
            8-choerigen Renaissancelaute mit 0,625 m Mensur (aus dem Bild gelesen, `…_laute_abb1_kurve.txt`)
 Die Rauwolf-Laute hat 677,4 mm Mensur (Masszahl Steg–Sattel); nach KQ12 a gehen alle Laengen mal 625/677,4 ein.
-Zielgroessen nach KQ11 a: die Spitzen 132 / 277 / 341 / 476 Hz in Lage (5 %) und Hoehe (±6 dB), gerechnet am
-Messpunkt der Quelle (Steg, zwischen Chor 1 und 2) mit der Last der gedaempften Saiten (2,47 N s/m).
-Herleitung: `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-13_S197_laute.md`.
+Zielgroessen nach LK1 a (erweitert KQ11 a), gerechnet am Messpunkt der Quelle (Steg, zwischen Chor 1 und 2) mit der
+Last der gedaempften Saiten (2,47 N s/m): je Terzband 100-1000 Hz das Mittel Modell minus Messung <= 3 dB; die Spitzen
+132 / 277 / 341 / 476 Hz in Lage (5 %) und Hoehe (±6 dB); die Breite bei -3 dB der Spitzen 132 / 341 / 476 Hz auf ±30 %.
+Herleitung: `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-13_S197_laute.md`; die Groessen der Decke
+aus der dritten Suche S231 (LK5 a, LK6 a, `…/proben/2026-12-02_S231_laute_suche/suche3_beste.txt`, Geruest
+`…/proben/2026-12-02_S231_laute_suche.py`, das diesen Schreiber ueber die Konstanten unten aendert).
 
 Was woher kommt:
   Umriss, Rose      Rauwolf-Zeichnung (475 x 326,5 mm; Rose 110 mm, Mitte 287,4 mm ueber dem unteren Ende), mal Massstab
-  Steg              Lage 89 mm ueber dem unteren Ende, 139 mm lang (Masszahlen der Zeichnung); Masse 7 g — Annahme
+  Steg              Lage 89 mm ueber dem unteren Ende, 139 mm lang, 12 mm breit (Masszahlen der Zeichnung)
   Hohlraum          aus den sieben Querschnitten der Zeichnung 14,0 l, mal Massstab hoch drei
-  Rose              zu 85 % offen gerechnet (das Schnitzwerk der Rose ist nicht vermessen) — Annahme
-  Decke             1,8 mm — Annahme (die Zeichnung zeigt das Innere nicht)
-  Balken            sieben Querbalken bis an die Muschel, 14 mm hoch (der zweite 9,8 mm), an den Enden 5 mm,
-                    4,5 mm breit; der Balken durch die Rose an ihrem Rand geteilt — Annahme (uebliches Balkenbild)
-  Holz              Sitka-Fichte wie bei der Oud (Abdallah u. a. 2026 Tab. 1) — Annahme
+  Holz              Sitka-Fichte wie bei der Oud (Abdallah u. a. 2026 Tab. 1) — Annahme (LK2 a: die Querwerte streuten
+                    unter den guten Fassungen ueber den ganzen Bereich, festgehalten)
   Stegpunkte        je Chor einer, Taste = die leere Saite (8-choerig in G: Woodhouse & Lynch-Aird 2019 Tab. II);
                     Spanne der Saiten 122,5 mm (Masszahl am Steg der Zeichnung, dort fuer elf Choere) — Annahme
-  Daempfung         alpha = 60 1/s (eta = alpha / 2 pi f) und Guete der Luft 12: kleinster Abstand der vier Hoehen zur gemessenen Kurve
-                    (`…/proben/2026-11-13_S197_laute_daempfung.py`); ueber 500 Hz fortgeschrieben
+  Suche S231        gegen Woodhouse 2021 Abb. 1 angepasst (LK5 a): Decke 2,86 mm; Balken 11,7 mm in der Mitte, 6,2 mm an
+                    den Enden, der zweite zu 82 %, der unterste 15,0 mm hoeher, der zweite 6,8 mm tiefer (Lagen am
+                    Original); Stegleiste 14,6 g und 12,6 mm hoch am Original (nach dem Massstab im Bauplan 12,4 g, die
+                    Hoehe bleibt); Rose zu 84 % offen; Rand als Drehfeder 2,6e4 N
+  Daempfung, Luft   alpha = 0,00008 f + 39,07 1/s, Guete der Luft 30,2: zur Decke aus der Suche angepasst, am Netz des
+                    Koerpers (LK6 a, S232; am Netz der Suche waren es 53,57 1/s und 26,5)
+Bekannte Abweichungen (LK6 a): Baender 159-200, 252-317, 317-400 und 504-800 Hz, Breiten 341 / 476 Hz — sie haengen am
+Modell der Decke auf starrer Muschel.
 """
 import json
 import math
@@ -41,17 +48,28 @@ QUELLE = ("Shape: J. Santa Maria Bouquet, measured drawing of the lute by Sixtus
           "(2021), Fig. 1 (bridge admittance of an 8-course Renaissance lute, CC BY 4.0), read from the figure")
 
 MASSSTAB = 625.0 / 677.4   # Mensur der gemessenen Laute durch die der Rauwolf-Laute (KQ12 a)
-DICKE = 1.8                # mm, Annahme
-BALKEN = [(128.0, 14.0), (190.0, 9.8), (228.0, 14.0), (287.4, 14.0), (347.0, 14.0), (392.0, 14.0), (432.0, 14.0)]  # mm am Original
-BALKEN_ENDE = 5.0          # mm
-BALKEN_BREITE = 4.5        # mm
-ROSE_OFFEN = 0.85          # Anteil der Kreisflaeche, Annahme
+# Die Groessen der dritten Suche S231 (LK5 a) mit den Stellen aus `suche3_beste.txt`
+DICKE = 2.86002            # mm
+BALKEN_HOEHE = 11.7099     # mm in der Mitte
+ZWEITER_ANTEIL = 0.818621  # Hoehe des zweiten Balkens durch die der uebrigen
+BALKEN = [(128.0 + 14.9805, BALKEN_HOEHE), (190.0 - 6.78883, BALKEN_HOEHE * ZWEITER_ANTEIL)] + \
+         [(y, BALKEN_HOEHE) for y in (228.0, 287.4, 347.0, 392.0, 432.0)]  # mm am Original
+BALKEN_ENDE = 6.24654      # mm
+BALKEN_BREITE = 4.5        # mm, Annahme
+ROSE_OFFEN = 0.839032      # Anteil der Kreisflaeche
 VOLUMEN = 14.0             # l am Original (Querschnitte der Zeichnung)
 STEG_Y = 89.0 + 6.0        # mm: Vorderkante 89 (Masszahl), Leiste 12 mm breit
 STEG_LAENGE = 139.0        # mm (Masszahl)
 STEG_BREITE = 12.0         # mm (Masszahl)
-STEG_MASSE = 0.007         # kg, Annahme
-STEG_DICHTE = 700.0        # kg/m3, Birnbaum, Annahme
+STEG_MASSE = 0.0145515     # kg am Original (im Bauplan mal Massstab hoch zwei, die Hoehe wird nicht skaliert)
+STEG_HOEHE = 12.5756       # mm
+STEG_DICHTE = STEG_MASSE / (STEG_HOEHE / 1000.0 * STEG_LAENGE / 1000.0 * STEG_BREITE / 1000.0)  # kg/m3, so wie die Suche
+RAND_DREHFEDER = 10.0 ** 4.41164   # N, ein Wert fuer den ganzen Rand (LK4 a)
+# LK6 a (S232): Daempfung und Guete der Luft am Netz des Koerpers angepasst (5 kHz, Moden bis 1,5 kHz;
+# `…/proben/2026-12-03_S232_laute_feinnetz.py fall`), nicht am Netz der Suche
+DAEMPFUNG_B = 0.00008      # alpha = b f + c (1/s, f in Hz)
+DAEMPFUNG_C = 39.074
+GUETE_LUFT = 30.16
 SAITEN_SPANNE = 122.5      # mm (Masszahl)
 LEERE_SAITEN = [(38, "D2"), (41, "F2"), (43, "G2"), (48, "C3"), (53, "F3"), (57, "A3"), (62, "D4"), (67, "G4")]
 
@@ -108,15 +126,18 @@ def baue(masse):
         "format": "lumiviz-instrument-body-plan",
         "version": 11,
         "title": "Lute",
-        "description": "Substitute plan of a Renaissance lute soundboard with its air cavity (KQ6 a, KQ11 a, KQ12 a). "
-                       "Outline, rose, bridge position and length and the volume of the bowl from the measured drawing "
-                       "of the Rauwolf lute of 1598, all lengths scaled by 625/677.4 to the string length of the lute "
-                       "whose bridge admittance was measured (Woodhouse 2021 Fig. 1). Assumptions: plate thickness "
-                       "1.8 mm, seven transverse bars reaching the bowl, rose 85 % open, bridge bar of 7 g, wood, rim "
-                       "clamped and bowl rigid, spacing of the courses. Set so that the computed bridge admittance "
-                       "between courses 1 and 2, loaded with the damped strings (2.47 N s/m), meets the measured peaks "
-                       "at 132 / 277 / 341 / 476 Hz within 5 % and 6 dB; the measured peaks at 150 and 378 Hz have no "
-                       "counterpart.",
+        "description": "Substitute plan of a Renaissance lute soundboard with its air cavity (KQ6 a, KQ11 a, KQ12 a, "
+                       "LK1 a to LK6 a). Outline, rose, bridge position and length and the volume of the bowl from the "
+                       "measured drawing of the Rauwolf lute of 1598, all lengths scaled by 625/677.4 to the string "
+                       "length of the lute whose bridge admittance was measured (Woodhouse 2021 Fig. 1). Assumed: seven "
+                       "transverse bars reaching the bowl, the wood, a rigid bowl, the spacing of the courses. Fitted "
+                       "against the whole measured curve (search S231): plate thickness, bars, bridge bar, open share of "
+                       "the rose, rotational spring of the rim, damping and Q of the air, so that the computed bridge "
+                       "admittance between courses 1 and 2, loaded with the damped strings (2.47 N s/m), meets the "
+                       "third-octave bands 100-1000 Hz within 3 dB, the peaks at 132 / 277 / 341 / 476 Hz within 5 % "
+                       "and 6 dB and their widths within 30 %. Known deviations: widths at 341 / 476 Hz, bands "
+                       "159-200, 252-400 and 504-800 Hz (the model of a plate on a rigid bowl); the measured peaks at "
+                       "150 and 378 Hz have no counterpart.",
         "source": QUELLE,
         "units": "SI: m, kg/m^3, Pa",
         "materials": [
@@ -125,7 +146,8 @@ def baue(masse):
              "source": "assumed: Sitka spruce as in Abdallah et al. 2026 Table 1 (the wood of the lute is not measured)"},
             {"name": "pear", "kind": "orthotropic", "density": STEG_DICHTE,
              "ex": 8.0e9, "ey": 1.0e9, "gxy": 0.8e9, "gxz": 0.8e9, "gyz": 0.3e9, "nuxy": 0.35, "lossFactor": 0.0,
-             "source": "assumed: pearwood, round values"}],
+             "source": "assumed: pearwood, round values; density from the mass and height of the bridge bar found in "
+                       "search S231 (LK5 a: 14.6 g and 12.6 mm on the original, 12.4 g after scaling)"}],
         "plate": {"material": "spruce", "grainAngle": 90.0, "outline": umriss, "thickness": DICKE / 1000, "holes": [loch]},
         "ribs": rippen,
         "bridges": [{"name": "bridge", "material": "pear",
@@ -138,18 +160,21 @@ def baue(masse):
                          for k, (taste, name) in enumerate(LEERE_SAITEN)],
         "listeningPoints": [{"name": "front", "x": 0.0, "y": 0.25, "z": 0.5, "source": "assumed: 0.5 m in front of the soundboard"}],
         "backside": {"rimDepth": 0.0, "shadowHz": 0.0, "source": "off: the soundboard closes the bowl"},
-        "damping": {"a": 0.0, "b": 0.0, "c": 60.0,
-                    "source": "least distance of the four peak heights to the measured bridge admittance (Woodhouse 2021 "
-                              "Fig. 1, read from the figure), computed with the load of the damped strings; "
-                              "extrapolated above 500 Hz"},
-        "cavity": {"volume": round(VOLUMEN / 1000 * s ** 3, 6), "endCorrection": 1.7, "q": 12.0,
+        "damping": {"a": 0.0, "b": DAEMPFUNG_B, "c": DAEMPFUNG_C,
+                    "source": "fitted to the plate from search S231 against the whole measured bridge admittance "
+                              "(Woodhouse 2021 Fig. 1, read from the figure) on the mesh of this body (LK6 a), computed "
+                              "with the load of the damped strings; extrapolated above 1 kHz"},
+        "cavity": {"volume": round(VOLUMEN / 1000 * s ** 3, 6), "endCorrection": 1.7, "q": GUETE_LUFT,
                    "source": "volume from the seven cross-sections of the bowl in the Rauwolf drawing (14.0 l), scaled; "
-                             "rose computed as a hole of 85 % of its circle (assumed); end correction of a hole in a "
-                             "thin wide wall assumed; Q of the air from the height of the measured peak at 132 Hz",
+                             "rose computed as a hole of 84 % of its circle (fitted, search S231); end correction of a "
+                             "hole in a thin wide wall assumed; Q of the air fitted with the damping on the mesh of this body "
+                             "(LK3 a, LK6 a: the rose radiates with a Q of about 30 at 132 Hz)",
                    "openings": [], "kind": "singlePressure", "tube": {"sections": [], "q": 30.0, "source": ""},
                    "openingModel": "endCorrection", "surroundings": "wall",
                    "innerLoss": {"openings": [], "points": [], "source": ""}},
-        "rim": {"support": "clamped", "rotationalStiffness": 0.0, "source": "assumed: rim clamped (every plan up to version 5 was computed this way)", "sections": []},
+        "rim": {"support": "elastic", "rotationalStiffness": RAND_DREHFEDER,
+                "source": "fitted in search S231 (LK4 a, LK5 a): one rotational spring for the whole rim, the bowl rigid",
+                "sections": []},
         "barOverlap": "first",
         "pointSprings": [],
     }

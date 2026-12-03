@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.110.0  
-> **Datum:** 2026-12-02 (Session 231)  
+> **Version:** 0.111.0  
+> **Datum:** 2026-12-03 (Session 232)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -1097,7 +1097,7 @@ am gebauten Kern ohne erkennbare Ursache, ist das ein Fable-Kandidat.
 | 34k-7c Umlauf-Filter | Glieder in `InstrumentModels/gemeinsam` (Thiran 5, Kette aus Biquad-Allpässen, Verlust 8. Ordnung); Entwurf in `InstrumentMeasure/ZupfStimmen` (ZK1 a: Bank & Välimäki, Abel & Smith, Levenberg–Marquardt über logit; Tafel je Taste für Harfe und Cembalo, je Saite gebunden über Legendre für Gitarre, Laute, Oud); Rechenzeit des Entwurfs je Instrument gemessen (Kipppunkt ZK1 a) | an Stichtasten dieselben Zahlen wie die Proben S204 / S205 (Cent, Abklingen nach UL2 a), Ausnahme Laute Chor 8.1 |
 | 34k-7d Kern | Rechenfassung 2, Rechenweg Note: Vorgaben der Saiten je Instrument mit Quelle und Belegkraft, Zupf als Kraftstufe, Steg im Zeitschritt („genau für stückweise lineare Kraft“, Durchgriff), Dämpfer über 5 kHz als sieben breite Moden, Mitschwingen je Note, Tastenstoß (GZ10 a, KQ75 a), Lautenzug (GZ11 a, Kipppunkt Stabilität hier entschieden), Gruppe *Pedals* (PD1 a, TM2 a); Tafel neu | am Ton gegen eine Bezugsdatei des Prüfstands (Gitarre ≤ 0,01 LU, Cembalo ≤ 0,14 LU, Cent nach UL2 a) |
 | 34k-7e App | **erledigt 2026-12-01 (S229)** — der Körper je Note in den Auftrag (aus `BodenImKlang`, Stegpunkte der gespielten und der freien Saiten), eine Faltung je Stegpunkt, der Tonname trägt den Abdruck des Körpers; Saite und Bund aus `saitenSpielFuer`; feste Rate und Umsetzer (RU1 a), blockweise bis −60 dB am Druck (NK1 a) | Linearität unter −120 dB nach BZ1 a (`rechneZupfClip` neu), blockweise Bit für Bit wie am Stück |
-| 34k-7f Abschluss | **in Arbeit seit 2026-12-01 (S230)**: Messfall gebaut, Zielgrößen gemessen ([Bericht](../modellierung/gezupfte-saite/2026-12-01_S230_zielgroessen_gebauter_kern.md)); EK1 a gebaut (S231); Körper der Laute nach VG1 b in Arbeit seit S231 (LK5 a entschieden, Bau offen), Rechenzeit je Saite — Stimmer neu (Filtertafel und Feinzug am Grundton), `zupf_ic.txt` mit Vermerk, Journal; Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` mit der Messkette nach KQ36 a (Lautheit aus `AudioCore`) | die Zielgrößen aus 34k-7a am gebauten Kern; Rechenzeit gemessen und berichtet; am Stufenende die engen Fälle unter beiden Compilern und der Bereich (MT1 a) |
+| 34k-7f Abschluss | **in Arbeit seit 2026-12-01 (S230)**: Messfall gebaut, Zielgrößen gemessen ([Bericht](../modellierung/gezupfte-saite/2026-12-01_S230_zielgroessen_gebauter_kern.md)); EK1 a gebaut (S231); Körper der Laute nach VG1 b gebaut (S232, LK5 a, LK6 a; Spanne 15,4 LU bekannte Abweichung LH1 a, Bass der Laute offen), Rechenzeit je Saite — Stimmer neu (Filtertafel und Feinzug am Grundton), `zupf_ic.txt` mit Vermerk, Journal; Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` mit der Messkette nach KQ36 a (Lautheit aus `AudioCore`) | die Zielgrößen aus 34k-7a am gebauten Kern; Rechenzeit gemessen und berichtet; am Stufenende die engen Fälle unter beiden Compilern und der Bereich (MT1 a) |
 
 **Schnittfolge 34k-7d** (S222, mit ZB1 a, ZU1 a; Nummern fest, innerhalb von 34k-7d). Der Stimmer zieht mit dem Entwurf der Tafel aus 34k-7f nach 7d-3 vor (die Tests brauchen eine abgelegte Tafel), die Abdrücke von Rechenfassung 2 nach 7d-4 (ZB1 a); in 34k-7f bleiben Feinzug am Grundton, Wächter und Messfall.
 
@@ -1271,6 +1271,39 @@ Gegen die Ziele (Netz 1 kHz): Bänder 100–250 Hz +1,8 / −1,5 / +3,5 / +1,1 d
 Stellen trifft keine der drei Suchen, auch nicht mit Dämpfung je Mode frei (Schärfe 1,37): sie hängen am Modell der Decke
 auf starrer Muschel. Kipppunkt: wird die Verstimmung des Grundtons der Laute (VG1) am gebauten Kern damit nicht kleiner,
 sind Bänder und Spitzen nicht die Stellschraube. **Noch nicht gebaut** (nächste Sitzung).
+
+✅ **LK6 a** (Patrik S232; **Dämpfung und Luft der Laute am Netz des Körpers, ändert LK5 a**): **Die Decke bleibt nach LK5 a;
+Dämpfung α = 0,00008 f + 39,07 1/s und Güte der Luft 30,2 werden am Netz des Körpers angepasst (5 kHz, Moden bis
+1,5 kHz). Der Test prüft LK1 a mit allen bekannten Abweichungen mit Wert: Bänder 159–200 Hz, 252–317 Hz, 317–400 Hz und
+504–800 Hz, Breiten 341 / 476 Hz.** (Vorgelegt war „504–1000 Hz“ aus der Rechnung mit Moden bis 1,5 kHz; am Körper mit
+Moden bis 5 kHz hält das Band 800–1000 Hz mit +2,6 dB.) Grund: die Suche S231 rechnete am Netz für 1,5 kHz; am Netz des Körpers liegt die
+zweite Mode des Paars um 480 Hz 0,8 % tiefer (489,4 statt 493,3 Hz), die Spitze bei 476 Hz wird +73 % statt +46 % breit,
+die Fassung von LK5 a hat dort Schärfe 2,43 statt 1,52 — Dämpfung und Güte waren an einem Netz angepasst, das der Körper
+nicht hat. Gerechnet (`../modellierung/gezupfte-saite/proben/2026-12-03_S232_laute_feinnetz.py`): a Schärfe 1,88, alle
+vier Spitzen halten KQ11 a, Breiten +10 / −56 / +56 %; LK5 a wie entschieden 2,43; eine enge Nachsuche der Decke am
+feinen Netz (±10 % der Spanne, 1408 Fassungen) 1,55, aber 277 Hz −5,9 % außerhalb von KQ11 a. Die Liste der bekannten
+Abweichungen von LK5 a war unvollständig (Band 159–200 Hz, Breite 132 Hz fehlten) und nannte die Bänder um 300 Hz
+„290–450 Hz“ (die Terzbänder der Suche sind 252–317 und 317–400 Hz). Kipppunkt: zeigt der Messfall 34k-7f, dass die
+Verstimmung des Grundtons der Laute an der Breite um 341 Hz hängt, folgt eine volle Suche am Netz für 5 kHz.
+
+Gebaut S232 (LK5 a, LK6 a): `make_laute.py`, Bauplan und Körper der Laute neu (87 Moden bis 5 kHz, 13 s), am Körper
+Schärfe 1,88; der Fall „Luftraum die mitgelieferte Laute“ prüft LK1 a ganz (Terzbänder aus der Kurve der Probe S197,
+Spitzen, Breiten) mit den bekannten Abweichungen mit Wert; Bezüge S222 / S227 neu (nur die sechs Lautenfälle ändern
+sich), SR1 a mit den Stichproben der neuen Laute. Messfall 34k-7f an Prüfkörpern mit 16 Orten, alter gegen neuer Körper
+(`../modellierung/gezupfte-saite/proben/2026-12-03_S232_messung_laute_koerper_alt|neu.md`): die Verstimmung des
+Grundtons wird kleiner — Stegkraft schlimmste −25,4 → −10,5 Cent, über 10 Cent 6 → 1 Taste; Druck über 10 Cent 11 → 3
+Tasten — **der Kipppunkt von LK5 a tritt nicht ein**. Offen: der Druck an Taste 60 mit −43,3 Cent (Stegkraft +0,4,
+Teiltöne 2–4 +2,2 Cent; vorher +0,9), nicht erklärt; die Lautheit über GZ14 a: Spanne 13,2 → 15,4 LU (größter / mittlerer
+Sprung 10,7 / 2,7 LU halten) — die Basstasten werden leiser, weil der Körper unter 130 Hz näher an der Messung liegt
+(Modell minus Woodhouse Abb. 1 bei 70–85 / 85–100 / 100–126 Hz alt +16,3 / +13,3 / +8,7, neu +9,7 / +6,7 / +1,9 dB).
+
+✅ **LH1 a** (Patrik S232; **die Spanne der Lautheit der Laute über GZ14 a**): **Der Körper bleibt nach LK6 a. Die Spanne der
+Laute von 15,4 LU ist eine bekannte Abweichung mit Wert (Ursache: der Körper liegt unter 130 Hz näher an der Messung, die
+Basstasten 38–41 werden 1–4 LU leiser; größter und mittlerer Sprung 10,7 / 2,7 LU halten). Der Bass der Laute wird ein
+offener Punkt in 34k-7f: Saiten und Zupf der Chöre 1–4 gegen die Quellen, dazu der Druck an Taste 60 (−43,3 Cent).**
+Grund: die Grenze wird überschritten, weil der Körper sich zur Messung hin bewegt hat, und das ist gemessen; der Wert hält
+die Abweichung sichtbar (rot, wenn sie wächst), ohne etwas zu sperren, was die Klärung des Basses ändert. Kipppunkt:
+zeigt die Klärung, dass Saiten oder Zupf im Bass zu schwach sind, entfällt die Abweichung.
 
 Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
 `gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
@@ -1882,6 +1915,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.111.0 | 2026-12-03 | Session 232. §6: LK6 a (Dämpfung und Güte der Luft der Laute am Netz des Körpers, ändert LK5 a), Körper der Laute gebaut, Messfall alt gegen neu (Kipppunkt von LK5 a tritt nicht ein), LH1 a (Spanne der Laute 15,4 LU bekannte Abweichung, Bass offen). |
 | 0.110.0 | 2026-12-02 | Session 231. §6: LK4 a (Rand als Drehfeder in der Suche), LK5 a (Bauplan der Laute aus der dritten Suche, bekannte Abweichungen; noch nicht gebaut). |
 | 0.109.0 | 2026-12-02 | Session 231. §6: LK1 a, LK2 a, LK3 a (Zielgrößen, Suchraum und Luft des Lautenkörpers nach VG1 b). |
 | 0.108.0 | 2026-12-02 | Session 231. §6: EK1 a gebaut (Tafel, Bezüge, Abdrücke neu, Journal J83); TL1 a (Teiltöne der Chöre gegen die Rechnung mit dem Filter der Tafel), VK1 a (VL7 a prüft die Wirkung statt der Faktoren). |

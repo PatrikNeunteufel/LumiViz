@@ -2,7 +2,7 @@
  "format": "lumiviz-instrument-body-plan",
  "version": 11,
  "title": "Lute",
- "description": "Substitute plan of a Renaissance lute soundboard with its air cavity (KQ6 a, KQ11 a, KQ12 a). Outline, rose, bridge position and length and the volume of the bowl from the measured drawing of the Rauwolf lute of 1598, all lengths scaled by 625/677.4 to the string length of the lute whose bridge admittance was measured (Woodhouse 2021 Fig. 1). Assumptions: plate thickness 1.8 mm, seven transverse bars reaching the bowl, rose 85 % open, bridge bar of 7 g, wood, rim clamped and bowl rigid, spacing of the courses. Set so that the computed bridge admittance between courses 1 and 2, loaded with the damped strings (2.47 N s/m), meets the measured peaks at 132 / 277 / 341 / 476 Hz within 5 % and 6 dB; the measured peaks at 150 and 378 Hz have no counterpart.",
+ "description": "Substitute plan of a Renaissance lute soundboard with its air cavity (KQ6 a, KQ11 a, KQ12 a, LK1 a to LK6 a). Outline, rose, bridge position and length and the volume of the bowl from the measured drawing of the Rauwolf lute of 1598, all lengths scaled by 625/677.4 to the string length of the lute whose bridge admittance was measured (Woodhouse 2021 Fig. 1). Assumed: seven transverse bars reaching the bowl, the wood, a rigid bowl, the spacing of the courses. Fitted against the whole measured curve (search S231): plate thickness, bars, bridge bar, open share of the rose, rotational spring of the rim, damping and Q of the air, so that the computed bridge admittance between courses 1 and 2, loaded with the damped strings (2.47 N s/m), meets the third-octave bands 100-1000 Hz within 3 dB, the peaks at 132 / 277 / 341 / 476 Hz within 5 % and 6 dB and their widths within 30 %. Known deviations: widths at 341 / 476 Hz, bands 159-200, 252-400 and 504-800 Hz (the model of a plate on a rigid bowl); the measured peaks at 150 and 378 Hz have no counterpart.",
  "source": "Shape: J. Santa Maria Bouquet, measured drawing of the lute by Sixtus Rauwolf 1598 (CL.93), Musikmuseet Copenhagen, 2020, scaled by 625/677.4. Targets: J. Woodhouse, The acoustics of double decays, JASA 150 (2021), Fig. 1 (bridge admittance of an 8-course Renaissance lute, CC BY 4.0), read from the figure",
  "units": "SI: m, kg/m^3, Pa",
  "materials": [
@@ -22,7 +22,7 @@
   {
    "name": "pear",
    "kind": "orthotropic",
-   "density": 700.0,
+   "density": 693.718062224415,
    "ex": 8000000000.0,
    "ey": 1000000000.0,
    "gxy": 800000000.0,
@@ -30,7 +30,7 @@
    "gyz": 300000000.0,
    "nuxy": 0.35,
    "lossFactor": 0.0,
-   "source": "assumed: pearwood, round values"
+   "source": "assumed: pearwood, round values; density from the mass and height of the bridge bar found in search S231 (LK5 a: 14.6 g and 12.6 mm on the original, 12.4 g after scaling)"
   }
  ],
  "plate": {
@@ -458,200 +458,200 @@
     0.00231
    ]
   ],
-  "thickness": 0.0018,
+  "thickness": 0.00286002,
   "holes": [
    [
     [
-     0.046843,
+     0.04654,
      0.265159
     ],
     [
-     0.046443,
-     0.271273
+     0.046142,
+     0.271234
     ],
     [
-     0.045247,
-     0.277283
+     0.044954,
+     0.277205
     ],
     [
-     0.043278,
-     0.283085
+     0.042998,
+     0.282969
     ],
     [
-     0.040568,
-     0.288581
+     0.040305,
+     0.288429
     ],
     [
-     0.037163,
-     0.293676
+     0.036923,
+     0.293491
     ],
     [
-     0.033123,
-     0.298282
+     0.032909,
+     0.298068
     ],
     [
-     0.028516,
-     0.302322
+     0.028332,
+     0.302082
     ],
     [
-     0.023422,
-     0.305727
+     0.02327,
+     0.305464
     ],
     [
-     0.017926,
-     0.308437
+     0.01781,
+     0.308157
     ],
     [
-     0.012124,
-     0.310406
+     0.012045,
+     0.310113
     ],
     [
-     0.006114,
-     0.311602
+     0.006075,
+     0.311301
     ],
     [
      0.0,
-     0.312002
+     0.311699
     ],
     [
-     -0.006114,
-     0.311602
+     -0.006075,
+     0.311301
     ],
     [
-     -0.012124,
-     0.310406
+     -0.012045,
+     0.310113
     ],
     [
-     -0.017926,
-     0.308437
+     -0.01781,
+     0.308157
     ],
     [
-     -0.023422,
-     0.305727
+     -0.02327,
+     0.305464
     ],
     [
-     -0.028516,
-     0.302322
+     -0.028332,
+     0.302082
     ],
     [
-     -0.033123,
-     0.298282
+     -0.032909,
+     0.298068
     ],
     [
-     -0.037163,
-     0.293676
+     -0.036923,
+     0.293491
     ],
     [
-     -0.040568,
-     0.288581
+     -0.040305,
+     0.288429
     ],
     [
-     -0.043278,
-     0.283085
+     -0.042998,
+     0.282969
     ],
     [
-     -0.045247,
-     0.277283
+     -0.044954,
+     0.277205
     ],
     [
-     -0.046443,
-     0.271273
+     -0.046142,
+     0.271234
     ],
     [
-     -0.046843,
+     -0.04654,
      0.265159
     ],
     [
-     -0.046443,
-     0.259045
+     -0.046142,
+     0.259084
     ],
     [
-     -0.045247,
-     0.253035
+     -0.044954,
+     0.253114
     ],
     [
-     -0.043278,
-     0.247233
+     -0.042998,
+     0.247349
     ],
     [
-     -0.040568,
-     0.241737
+     -0.040305,
+     0.241889
     ],
     [
-     -0.037163,
-     0.236643
+     -0.036923,
+     0.236827
     ],
     [
-     -0.033123,
-     0.232036
+     -0.032909,
+     0.23225
     ],
     [
-     -0.028516,
-     0.227996
+     -0.028332,
+     0.228236
     ],
     [
-     -0.023422,
-     0.224591
+     -0.02327,
+     0.224854
     ],
     [
-     -0.017926,
-     0.221881
+     -0.01781,
+     0.222162
     ],
     [
-     -0.012124,
-     0.219912
+     -0.012045,
+     0.220205
     ],
     [
-     -0.006114,
-     0.218716
+     -0.006075,
+     0.219017
     ],
     [
      -0.0,
-     0.218316
+     0.218619
     ],
     [
-     0.006114,
-     0.218716
+     0.006075,
+     0.219017
     ],
     [
-     0.012124,
-     0.219912
+     0.012045,
+     0.220205
     ],
     [
-     0.017926,
-     0.221881
+     0.01781,
+     0.222162
     ],
     [
-     0.023422,
-     0.224591
+     0.02327,
+     0.224854
     ],
     [
-     0.028516,
-     0.227996
+     0.028332,
+     0.228236
     ],
     [
-     0.033123,
-     0.232036
+     0.032909,
+     0.23225
     ],
     [
-     0.037163,
-     0.236643
+     0.036923,
+     0.236827
     ],
     [
-     0.040568,
-     0.241737
+     0.040305,
+     0.241889
     ],
     [
-     0.043278,
-     0.247233
+     0.042998,
+     0.247349
     ],
     [
-     0.045247,
-     0.253035
+     0.044954,
+     0.253114
     ],
     [
-     0.046443,
-     0.259045
+     0.046142,
+     0.259084
     ]
    ]
   ]
@@ -662,22 +662,22 @@
    "material": "spruce",
    "line": [
     [
-     -0.14834,
-     0.1181
+     -0.1492,
+     0.13192
     ],
     [
      0.0,
-     0.1181
+     0.13192
     ],
     [
-     0.14834,
-     0.1181
+     0.1492,
+     0.13192
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.012917035724830234,
-    0.004613227044582226
+    0.005763341452612932,
+    0.010804085473870682,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -690,22 +690,22 @@
    "material": "spruce",
    "line": [
     [
-     -0.14867,
-     0.1753
+     -0.14906,
+     0.16904
     ],
     [
      0.0,
-     0.1753
+     0.16904
     ],
     [
-     0.14867,
-     0.1753
+     0.14906,
+     0.16904
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.009041925007381164,
-    0.004613227044582226
+    0.005763341452612932,
+    0.008844451254705493,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -731,9 +731,9 @@
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.012917035724830234,
-    0.004613227044582226
+    0.005763341452612932,
+    0.010804085473870682,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -750,18 +750,18 @@
      0.26517
     ],
     [
-     -0.09214,
+     -0.09199,
      0.26517
     ],
     [
-     -0.04954,
+     -0.04924,
      0.26517
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.012917035724830234,
-    0.004613227044582226
+    0.005763341452612932,
+    0.010804085473870682,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -774,11 +774,11 @@
    "material": "spruce",
    "line": [
     [
-     0.04954,
+     0.04924,
      0.26517
     ],
     [
-     0.09214,
+     0.09199,
      0.26517
     ],
     [
@@ -787,9 +787,9 @@
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.012917035724830234,
-    0.004613227044582226
+    0.005763341452612932,
+    0.010804085473870682,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -815,9 +815,9 @@
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.012917035724830234,
-    0.004613227044582226
+    0.005763341452612932,
+    0.010804085473870682,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -843,9 +843,9 @@
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.012917035724830234,
-    0.004613227044582226
+    0.005763341452612932,
+    0.010804085473870682,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -871,9 +871,9 @@
     ]
    ],
    "height": [
-    0.004613227044582226,
-    0.012917035724830234,
-    0.004613227044582226
+    0.005763341452612932,
+    0.010804085473870682,
+    0.005763341452612932
    ],
    "width": [
     0.004151904340124003,
@@ -897,8 +897,8 @@
     ]
    ],
    "height": [
-    0.005995,
-    0.005995
+    0.012576,
+    0.012576
    ],
    "width": [
     0.011071744906997343,
@@ -972,15 +972,15 @@
  },
  "damping": {
   "a": 0.0,
-  "b": 0.0,
-  "c": 60.0,
-  "source": "least distance of the four peak heights to the measured bridge admittance (Woodhouse 2021 Fig. 1, read from the figure), computed with the load of the damped strings; extrapolated above 500 Hz"
+  "b": 8e-05,
+  "c": 39.074,
+  "source": "fitted to the plate from search S231 against the whole measured bridge admittance (Woodhouse 2021 Fig. 1, read from the figure) on the mesh of this body (LK6 a), computed with the load of the damped strings; extrapolated above 1 kHz"
  },
  "cavity": {
   "volume": 0.010996,
   "endCorrection": 1.7,
-  "q": 12.0,
-  "source": "volume from the seven cross-sections of the bowl in the Rauwolf drawing (14.0 l), scaled; rose computed as a hole of 85 % of its circle (assumed); end correction of a hole in a thin wide wall assumed; Q of the air from the height of the measured peak at 132 Hz",
+  "q": 30.16,
+  "source": "volume from the seven cross-sections of the bowl in the Rauwolf drawing (14.0 l), scaled; rose computed as a hole of 84 % of its circle (fitted, search S231); end correction of a hole in a thin wide wall assumed; Q of the air fitted with the damping on the mesh of this body (LK3 a, LK6 a: the rose radiates with a Q of about 30 at 132 Hz)",
   "openings": [],
   "kind": "singlePressure",
   "tube": {
@@ -997,9 +997,9 @@
   }
  },
  "rim": {
-  "support": "clamped",
-  "rotationalStiffness": 0.0,
-  "source": "assumed: rim clamped (every plan up to version 5 was computed this way)",
+  "support": "elastic",
+  "rotationalStiffness": 25801.205629829386,
+  "source": "fitted in search S231 (LK4 a, LK5 a): one rotational spring for the whole rim, the bowl rigid",
   "sections": []
  },
  "barOverlap": "first",

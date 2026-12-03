@@ -847,7 +847,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 Steg aus der Koerperdatei (SR1 a)")
     const Stich stiche[] = {{"harpsichord", 0, 0.03},          {"harpsichord", 2, -0.03},          {"harpsichord", 388, -0.4},
                             {"concert_harp", 1, 0.03334454192021048}, {"concert_harp", 2, -0.039690973676496905},
                             {"concert_harp", 3, -0.0562553695605329}, {"concert_harp", 166, -0.4},
-                            {"lute", 1, 0.04270257592579707},  {"lute", 3, -0.08923182591238056}, {"lute", 127, -0.4},
+                            // die Laute seit LK6 a (S232): 87 Moden, der letzte Index ist die letzte Mode der Datei
+                            {"lute", 1, 0.042686550927442966}, {"lute", 3, -0.0918193934803805}, {"lute", 86, -0.4},
                             {"oud", 2, -0.044893574066026336}, {"oud", 97, -0.4},              {"oud", 193, 0.4}};
     for (const char* name : {"classical_guitar", "lute", "oud", "concert_harp", "harpsichord"})
     {
@@ -885,6 +886,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Steg aus der Koerperdatei (SR1 a)")
         {
             if (std::string(st.koerper) != name) continue;
             CAPTURE(st.n);
+            REQUIRE(st.n < s.moden.size());
             CHECK(std::tan(s.moden[st.n].winkelGrad * std::numbers::pi / 180.0) == doctest::Approx(st.tan).epsilon(1e-12));
         }
     }

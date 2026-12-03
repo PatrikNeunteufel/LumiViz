@@ -25,10 +25,11 @@
  *   des Instruments ohne den Aufnehmer der Messung (mit ihm treffen sie die Spitzen von Abdallah u. a. 2026,
  *   Abb. 6: 139 / 203 / 280 / 362 / 385 Hz innerhalb von 3 %), Luft- und Deckenmode bewegen den Steg, die
  *   Hauptspitze der Abstrahlung liegt beim 1,5- bis 2,0-Fachen der Luftmode (KQ41 a).
- * - Die mitgelieferte Laute (KQ11 a, KQ12 a): die Form der Rauwolf-Laute im Massstab 625/677,4, acht
- *   Stegpunkte; die Stegadmittanz zwischen Chor 1 und 2 mit der Last der gedaempften Saiten trifft die
- *   Spitzen der gemessenen Kurve (Woodhouse 2021, Abb. 1: 132 / 277 / 341 / 476 Hz) in Lage (5 %) und
- *   Hoehe (6 dB).
+ * - Die mitgelieferte Laute (KQ11 a, KQ12 a; seit S232 LK1 a, LK5 a, LK6 a): die Form der Rauwolf-Laute im
+ *   Massstab 625/677,4, acht Stegpunkte, der Rand als Drehfeder; die Stegadmittanz zwischen Chor 1 und 2 mit der
+ *   Last der gedaempften Saiten gegen die ganze gemessene Kurve (Woodhouse 2021, Abb. 1; liest die Kurve aus
+ *   `docs/modellierung/gezupfte-saite/proben/`): Terzbaender 100–1000 Hz (3 dB), die Spitzen 132 / 277 / 341 /
+ *   476 Hz in Lage (5 %) und Hoehe (6 dB), ihre Breiten (30 %), mit den bekannten Abweichungen aus LK6 a.
  * - Das mitgelieferte Cembalo (KQ13 a, KQ15 a, KQ16 a): der Boden des Dulcken 1755 (Bader u. a. 2025) mit
  *   der gemessenen Dicke als Raster, 61 Stegpunkte (die neun Tasten ausserhalb des Dulcken am Rand),
  *   Helmholtz bei starrer Wand 37 Hz, die Daempfung aus der gemessenen Abklingzeit; die gekoppelte Mode
@@ -64,7 +65,10 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <fstream>
 #include <numbers>
+#include <sstream>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -677,7 +681,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
     // gegengleiche Mode um 4,4 dB) und die Schwellen von KQ36 a (Spanne 19,9 LU, groesster Sprung 14,3 LU).
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a)")
+TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a, LK1 a, LK6 a)")
 {
     const QString stamm = QStringLiteral("asset/loop/instrument_bodies/lute");
     kp::Bauplan plan;
@@ -697,7 +701,8 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a)"
     CHECK(laenge == doctest::Approx(0.4748 * massstab).epsilon(0.002));
     CHECK(breite == doctest::Approx(0.3265 * massstab).epsilon(0.005));
     REQUIRE(plan.platte.loecher.size() == 1);
-    CHECK(std::abs(kp::flaeche(plan.platte.loecher[0])) == doctest::Approx(0.85 * kPi * std::pow(0.055 * massstab, 2)).epsilon(1e-3));
+    // die Rose zu 84 % offen (LK5 a, aus der Suche S231)
+    CHECK(std::abs(kp::flaeche(plan.platte.loecher[0])) == doctest::Approx(0.839032 * kPi * std::pow(0.055 * massstab, 2)).epsilon(1e-3));
     REQUIRE(plan.stege.size() == 1);
     CHECK(plan.stege[0].linie.back().x - plan.stege[0].linie.front().x == doctest::Approx(0.139 * massstab).epsilon(1e-3));
     // sieben Querbalken, der durch die Rose geteilt; jeder reicht bis an die Muschel
@@ -714,17 +719,24 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a)"
         CHECK_FALSE(plan.stegpunkte[s].quelle.empty());
     }
     CHECK_FALSE(plan.daempfung.quelle.empty());
+    // LK5 a: der Rand als eine Drehfeder (aus der Suche S231)
+    CHECK(plan.rand.elastisch());
+    CHECK(plan.rand.drehfeder == doctest::Approx(2.58e4).epsilon(0.01));
 
     kp::Koerper k;
     REQUIRE(ladeKoerper(stamm + QLatin1String(kKoerperEndung), k));
-    REQUIRE(k.moden.size() > 100);
+    // die Decke von LK5 a ist steifer als die vorige (2,86 statt 1,8 mm): 87 Moden bis 5 kHz
+    REQUIRE(k.moden.size() > 80);
     // die unterste ist die Mode der Luft
     CHECK(k.moden[0].luftAnteil > 0.85);
     CHECK(k.moden[0].frequenzHz == doctest::Approx(132.0).epsilon(0.02));
 
-    // KQ11 a: die Stegadmittanz zwischen Chor 1 und 2 (Mittel der beiden Stegpunkte), mit der Last der
-    // gedaempften Saiten (2,47 N s/m), gegen die Spitzen der gemessenen Kurve (Woodhouse 2021 Abb. 1, aus
-    // dem Bild gelesen): Lage innerhalb von 5 %, Hoehe innerhalb von 6 dB
+    // LK1 a (erweitert KQ11 a): die Stegadmittanz zwischen Chor 1 und 2 (Mittel der beiden Stegpunkte), mit der Last
+    // der gedaempften Saiten (2,47 N s/m), gegen die gemessene Kurve (Woodhouse 2021 Abb. 1, aus dem Bild gelesen):
+    // (1) je Terzband 100-1000 Hz das Mittel Modell minus Messung <= 3 dB, (2) die vier Spitzen in Lage 5 % und Hoehe
+    // 6 dB, (3) die Breite bei -3 dB der Spitzen 132 / 341 / 476 Hz auf 30 %. Messkette wie im Suchgeruest
+    // `…/gezupfte-saite/proben/2026-12-02_S231_laute_suche.py` (`ziele`). Bekannte Abweichungen mit Wert (LK6 a): rot,
+    // wenn eine waechst oder verschwindet.
     const double saiten = 2.47;
     auto admittanzDb = [&](double hz) {
         const double om = 2.0 * kPi * hz;
@@ -738,27 +750,88 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a)"
         y /= 1.0 + saiten * y;
         return 20.0 * std::log10(std::abs(y));
     };
-    const double ziele[4][2] = {{132.2, -28.0}, {277.1, -17.4}, {340.6, -19.6}, {475.6, -11.8}};
-    for (const auto& ziel : ziele)
-    {
-        // die hoechste Stelle der gerechneten Kurve innerhalb von 8 % um das Ziel muss eine Spitze sein
-        double ort = 0.0, hoehe = -1e9;
-        for (double hz = ziel[0] * 0.92; hz <= ziel[0] * 1.08; hz += 0.1)
+    // eine Groesse gegen ihre Schranke; eine bekannte Abweichung (wert != 0) liegt ausserhalb und waechst nicht
+    auto pruefe = [](const char* was, double gemessen, double schranke, double bekannt, double spiel) {
+        CAPTURE(was);
+        CAPTURE(gemessen);
+        if (bekannt == 0.0)
         {
-            const double d = admittanzDb(hz);
-            if (d > hoehe)
-            {
-                hoehe = d;
-                ort = hz;
-            }
+            CHECK(std::abs(gemessen) <= schranke);
+            return;
         }
-        CAPTURE(ziel[0]);
-        CAPTURE(ort);
-        CAPTURE(hoehe);
-        CHECK(ort > ziel[0] * 0.921);
-        CHECK(ort < ziel[0] * 1.079);
-        CHECK(std::abs(ort / ziel[0] - 1.0) < 0.05);
-        CHECK(std::abs(hoehe - ziel[1]) < 6.0);
+        CAPTURE(bekannt);
+        CHECK(std::abs(gemessen) > schranke);
+        CHECK(std::abs(gemessen) < std::abs(bekannt) + spiel);
+        CHECK(gemessen * bekannt > 0.0);
+    };
+
+    // (1) Terzbaender: die Messung aus der Datei der Probe S197 (Hz, dB Linienmitte, dB Oberkante)
+    {
+        std::ifstream kurve("projects/apps/LumiViz/docs/modellierung/gezupfte-saite/proben/2026-11-13_S197_laute_abb1_kurve.txt");
+        REQUIRE_MESSAGE(kurve.good(), "die Test-Exe aus dem Projekt-Root starten");
+        constexpr int kBaender = 10;
+        double summe[kBaender] = {}, zahl[kBaender] = {};
+        std::string zeile;
+        while (std::getline(kurve, zeile))
+        {
+            if (zeile.empty() || zeile[0] == '#') continue;
+            std::istringstream in(zeile);
+            double hz = 0.0, db = 0.0;
+            in >> hz >> db;
+            if (hz < 100.0 || hz > 1000.0) continue;
+            const int band = static_cast<int>(std::floor(std::log2(hz / 100.0) * 3.0));
+            REQUIRE(band >= 0);
+            REQUIRE(band < kBaender);
+            summe[band] += admittanzDb(hz) - db;
+            zahl[band] += 1.0;
+        }
+        // LK6 a, am Koerper: +1,9 -1,4 +3,7 +1,3 -4,3 -3,8 +2,5 +3,8 +3,6 +2,6 dB
+        const double bekannt[kBaender] = {0.0, 0.0, 3.71, 0.0, -4.28, -3.77, 0.0, 3.78, 3.56, 0.0};
+        for (int b = 0; b < kBaender; ++b)
+        {
+            CAPTURE(b);
+            REQUIRE(zahl[b] > 30.0);
+            pruefe("Terzband", summe[b] / zahl[b], 3.0, bekannt[b], 0.3);
+        }
+    }
+
+    // (2) und (3) Spitzen und Breiten am feinen Raster 110-560 Hz
+    std::vector<double> rasterHz, rasterDb;
+    for (int i = 0; i < 4500; ++i)
+    {
+        rasterHz.push_back(110.0 + 0.1 * i);
+        rasterDb.push_back(admittanzDb(rasterHz.back()));
+    }
+    struct Spitze
+    {
+        double hz, db;
+        double breiteHz;     // gemessen bei -3 dB, 0 = nicht geprueft (277 Hz ist eine Doppelspitze)
+        double bekannteBreite;  // in %, 0 = haelt
+    };
+    // LK6 a, am Koerper: Breiten +12 / -57 / +56 %
+    const Spitze spitzen[4] = {{132.2, -28.0, 5.8, 0.0}, {277.1, -17.4, 0.0, 0.0}, {340.6, -19.6, 20.9, -56.5}, {475.6, -11.8, 14.0, 55.7}};
+    for (const Spitze& z : spitzen)
+    {
+        CAPTURE(z.hz);
+        // die hoechste Stelle innerhalb von 10 % um das Ziel muss eine Spitze sein, kein Rand des Fensters
+        std::size_t von = rasterHz.size(), bis = 0, spitze = 0;
+        for (std::size_t i = 0; i < rasterHz.size(); ++i)
+        {
+            if (std::abs(rasterHz[i] / z.hz - 1.0) > 0.10) continue;
+            von = std::min(von, i);
+            bis = i;
+            if (rasterDb[i] > rasterDb[spitze] || spitze < von) spitze = i;
+        }
+        REQUIRE(bis > von);
+        CHECK(spitze > von);
+        CHECK(spitze < bis);
+        pruefe("Lage der Spitze in %", 100.0 * (rasterHz[spitze] / z.hz - 1.0), 5.0, 0.0, 0.0);
+        pruefe("Hoehe der Spitze in dB", rasterDb[spitze] - z.db, 6.0, 0.0, 0.0);
+        if (z.breiteHz == 0.0) continue;
+        std::size_t l = spitze, r = spitze;
+        while (l > 0 && rasterDb[l] > rasterDb[spitze] - 3.0) --l;
+        while (r + 1 < rasterHz.size() && rasterDb[r] > rasterDb[spitze] - 3.0) ++r;
+        pruefe("Breite in %", 100.0 * ((rasterHz[r] - rasterHz[l]) / z.breiteHz - 1.0), 30.0, z.bekannteBreite, 3.0);
     }
 }
 
