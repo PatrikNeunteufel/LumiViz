@@ -59,6 +59,7 @@
 #include "InstrumentMeasure/ZupfStimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/zupf/Saiten.hpp"
+#include "InstrumentModels/zupf/ModenSchritt.hpp"
 #include "InstrumentModels/zupf/Schleife.hpp"
 #include "InstrumentModels/zupf/UmlaufTafel.hpp"
 #include "InstrumentModels/zupf/ZupfKern.hpp"
@@ -2906,6 +2907,73 @@ TEST_CASE("InstrumentModels 34k-7f Messfall: Tonhoehe, Lautheit, Abklingen, Rech
     }
 }
 
+TEST_CASE("InstrumentModels RK2 a: die Moden skalar und mit AVX Bit fuer Bit gleich")
+{
+    // RK2 a (S232): `ModenSchritt` rechnet die Moden der Schleife skalar oder mit AVX. Beide Wege muessen Bit fuer Bit gleich
+    // rechnen, sonst hinge der Klang vom Prozessor ab. Je Instrument die Schleife einer Note mit dem Koerper (ein Punkt,
+    // D = 2; die Zahl der Moden ist an keinem Koerper ein Vielfaches von 4 — der Rest laeuft mit) und die Note wie im
+    // Programm (Mitschwingen: mehrere Punkte), jeweils die Kraft als double bzw. als Ausgabe des Kerns.
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    if (!kz::modenAvxMoeglich())
+    {
+        MESSAGE("dieser Rechner kann kein AVX - nur der skalare Weg wird gerechnet");
+        CHECK(std::string(kz::modenWeg().name) == "scalar");
+        return;
+    }
+    struct Wiederherstellen
+    {
+        ~Wiederherstellen() { kz::setzeModenWeg(kz::ModenWahl::Automatisch); }
+    } wieder;
+    CHECK(std::string(kz::modenWeg().name) == "avx");
+    for (const kz::Vorlage& v : kz::vorlagen())
+    {
+        const std::string name = v.name;
+        CAPTURE(name);
+        const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei(name)));
+        CAPTURE(steg->moden.size());
+        const kz::ZupfKern kern(spiel);
+        for (const int note : {spiel.noteMin, (spiel.noteMin + spiel.noteMax) / 2})
+        {
+            CAPTURE(note);
+            const kz::ZupfNote zn = kz::zupfNote(spiel, note, -1, 0, 24000, kFs);
+            REQUIRE_MESSAGE(zn.fehler.empty(), zn.fehler);
+            kz::Schleifenauftrag a;
+            a.saiten = zn.saiten;
+            a.zupf = zn.zupf;
+            a.steg = steg.get();
+            a.punkte = {steg->punktZu(zn.stegTaste)};
+            REQUIRE(a.punkte.front() != nullptr);
+            a.frames = 24000;
+            a.vorlauf = kz::kVorlauf;
+            lumi::kern::Tonauftrag b = lumi::kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 24000, kFs);
+            b.steg = steg;
+            std::array<kz::Schleifenkraft, 2> schleife;
+            std::array<std::vector<lumi::kern::Stegkraft>, 2> programm;
+            for (int w = 0; w < 2; ++w)
+            {
+                kz::setzeModenWeg(w == 0 ? kz::ModenWahl::Skalar : kz::ModenWahl::Avx);
+                CHECK(std::string(kz::modenWeg().name) == (w == 0 ? "scalar" : "avx"));
+                schleife[w] = kz::rechneSchleife(a);
+                kern.rechneAmSteg(b, programm[w]);
+            }
+            REQUIRE(schleife[0].punkte.size() == schleife[1].punkte.size());
+            for (std::size_t p = 0; p < schleife[0].punkte.size(); ++p)
+            {
+                CHECK(schleife[0].punkte[p].senkrecht == schleife[1].punkte[p].senkrecht);
+                CHECK(schleife[0].punkte[p].parallel == schleife[1].punkte[p].parallel);
+            }
+            REQUIRE(programm[0].size() == programm[1].size());
+            for (std::size_t p = 0; p < programm[0].size(); ++p) CHECK(programm[0][p].kraft == programm[1][p].kraft);
+            double spitze = 0.0;
+            for (const double x : schleife[0].punkte.front().senkrecht) spitze = std::max(spitze, std::abs(x));
+            CHECK(spitze > 0.0);
+        }
+    }
+}
+
 TEST_CASE("InstrumentModels RK1 Messfall: Rechenzeit je Teil — Aufbau, Schleife, Koerper, Mitschwingen (LUMIVIZ_RK1_MESSUNG)")
 {
     // RK1 (S232): wo die Rechenzeit einer Note liegt. Je Instrument an drei Tasten (tiefste, mittlere, hoechste), 3,75 s
@@ -2930,14 +2998,28 @@ TEST_CASE("InstrumentModels RK1 Messfall: Rechenzeit je Teil — Aufbau, Schleif
     REQUIRE(md.good());
     md << "# Gezupfte Saite — Rechenzeit je Teil (RK1)\n\n"
           "> Geschrieben vom Testfall `InstrumentModels RK1 Messfall` (`LUMIVIZ_RK1_MESSUNG`), nicht von Hand. 3,75 s gehalten, ein Thread, "
-       << "das Kleinste aus " << mal << " Läufen; Sekunden, in Klammern % der Echtzeit.\n\n"
-       << "| Instrument | Taste | gezupft / mitschwingend / Punkte / Moden | Quelle allein | Programm: Aufbau | Schleife | ohne Mitschwingen: "
-          "Aufbau | Schleife | starr: Aufbau | Schleife |\n|---|---|---|---|---|---|---|---|---|---|\n";
+       << "das Kleinste aus " << mal << " Läufen; Sekunden, in Klammern % der Echtzeit.\n\n";
     const auto sekunden = [](auto&& f) {
         const auto s = std::chrono::steady_clock::now();
         f();
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count();
     };
+    {
+        // RK2: eine FFT der Laenge der Quelle allein (die Quelle rechnet eine vorwaerts fuer das Filter und eine rueckwaerts)
+        std::vector<double> x(kz::kQuelleLaenge, 0.0);
+        x[1] = 1.0;
+        std::vector<std::complex<double>> X(kz::kQuelleLaenge / 2 + 1);
+        double fv = 1e9, fr = 1e9;
+        for (int m = 0; m < mal; ++m)
+        {
+            fv = std::min(fv, sekunden([&] { lumi::kern::fft().vorwaerts(x, X); }));
+            fr = std::min(fr, sekunden([&] { lumi::kern::fft().rueckwaerts(X, x); }));
+        }
+        md << "Eine FFT mit " << kz::kQuelleLaenge << " Werten: vorwärts " << fv << " s, rückwärts " << fr << " s.\n\n";
+    }
+    md << "| Instrument | Taste | gezupft / mitschwingend / Punkte / Moden / Glieder des Filters | Quelle allein | Merkwerte der Quelle | "
+          "Programm: Aufbau | Schleife | ohne Mitschwingen: Aufbau | Schleife | starr: Aufbau | Schleife | halbe Moden: Schleife | "
+          "ohne Dämpfer: Schleife |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
     const auto zelle = [](double s) {
         std::ostringstream o;
         o << std::fixed << std::setprecision(3) << s << " (" << std::setprecision(1) << 100.0 * s / 3.75 << ")";
@@ -2966,6 +3048,19 @@ TEST_CASE("InstrumentModels RK1 Messfall: Rechenzeit je Teil — Aufbau, Schleif
                     const auto& s0 = zn.saiten.front();
                     (void)kz::quelleImTakt(s0.werte, s0.laenge, zn.zupf, kz::kQuelleLaenge / 2, kz::kVorlauf);
                 }));
+            // RK2: die Merkwerte, die `welleBei` je Frequenz der Quelle holt (kQuelleLaenge / 2 + 1 mal je Saite)
+            double merkwerte = 1e9;
+            for (int m = 0; m < mal; ++m)
+                merkwerte = std::min(merkwerte, sekunden([&] {
+                    const auto& s0 = zn.saiten.front();
+                    double summe = 0.0;
+                    for (std::size_t i = 0; i <= kz::kQuelleLaenge / 2; ++i)
+                    {
+                        summe += lumi::kern::umlauf::kausalAngepasst(s0.werte, s0.laenge).zugFaktor;
+                        summe += lumi::kern::umlauf::kausalerVerlustAuf(s0.werte, kz::kQuelleS0)->schritt;
+                    }
+                    CHECK(summe > 0.0);
+                }));
             std::size_t punkte = 0;
             const auto messe = [&](const kz::ZupfKern& k, std::shared_ptr<const lumi::kern::Steg> s) {
                 lumi::kern::Tonauftrag b = a;
@@ -2984,9 +3079,17 @@ TEST_CASE("InstrumentModels RK1 Messfall: Rechenzeit je Teil — Aufbau, Schleif
             const auto [pa, ps] = messe(kern, steg);
             const auto [aa, as] = messe(kernAllein, steg);
             const auto [sa, ss] = messe(kernAllein, nullptr);
-            md << "| " << name << " | " << note << " | " << zn.saiten.size() << " / " << frei << " / " << punkte << " / " << steg->moden.size() << " | "
-               << zelle(quelle) << " | " << zelle(pa) << " | " << zelle(ps) << " | " << zelle(aa) << " | " << zelle(as) << " | " << zelle(sa) << " | "
-               << zelle(ss) << " |\n"
+            // RK2 (S232): der Koerper mit der ersten Haelfte seiner Moden und ohne die Daempfer des statistischen Teils
+            auto halb = std::make_shared<lumi::kern::Steg>(*steg);
+            halb->moden.resize(steg->moden.size() / 2);
+            for (lumi::kern::Steg::Punkt& p : halb->punkte) p.form.resize(halb->moden.size());
+            auto ohneDaempfer = std::make_shared<lumi::kern::Steg>(*steg);
+            ohneDaempfer->dichte = {};
+            for (lumi::kern::Steg::Punkt& p : ohneDaempfer->punkte) p.streuung = 0.0;
+            const double hs = messe(kernAllein, halb).second, ds = messe(kernAllein, ohneDaempfer).second;
+            md << "| " << name << " | " << note << " | " << zn.saiten.size() << " / " << frei << " / " << punkte << " / " << steg->moden.size() << " / "
+               << zn.saiten.front().filter.kette.size() << " | " << zelle(quelle) << " | " << zelle(merkwerte) << " | " << zelle(pa) << " | " << zelle(ps) << " | " << zelle(aa) << " | " << zelle(as) << " | " << zelle(sa) << " | "
+               << zelle(ss) << " | " << zelle(hs) << " | " << zelle(ds) << " |\n"
                << std::flush;
             MESSAGE(name << " " << note << ": Programm " << pa + ps << " s, ohne Mitschwingen " << aa + as << " s, starr " << sa + ss << " s");
         }

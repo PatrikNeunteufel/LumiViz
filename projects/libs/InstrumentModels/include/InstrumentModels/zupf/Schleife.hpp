@@ -150,6 +150,10 @@ struct Welle
     std::complex<double> steife;
 };
 [[nodiscard]] Welle welleBei(const umlauf::Saitenwerte& saite, double laenge, std::complex<double> omega);
+/// Dasselbe mit den Merkwerten der Saite in der Hand (`kausalerVerlustAuf(saite, s₀)` mit s₀ = −Im ω,
+/// `kausalAngepasst(saite, laenge)`) — fuer viele ω derselben Saite (RK2 a), Bit fuer Bit wie oben.
+[[nodiscard]] Welle welleBei(const umlauf::Saitenwerte& saite, std::complex<double> omega, const umlauf::KausalerVerlustAufGerade& verlust,
+                             const umlauf::KausalAngepasst& angepasst);
 
 /// Das Quellfilter kausal (VL2 a, VL5 a): die Antwort h je Takt (kQuelleLaenge Werte) des minimalphasigen Filters mit
 /// dem Betrag 10^(p lb(max(f, 20 Hz) / 1 kHz) / 20) (die Neigung je Stufe, p = Stufe · k in dB je Oktave um 1 kHz) mal der

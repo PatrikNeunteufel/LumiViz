@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.114.0  
+> **Version:** 0.115.0  
 > **Datum:** 2026-12-03 (Session 232)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -1352,6 +1352,24 @@ Ruhe, Tctl 98–100 °C), eine Saite ohne Mitschwingen vorher / nachher: Laute 3
 Der Kipppunkt (Gewinn unter 30 %) tritt nicht ein. Über 4,6 % bleiben Oud (bis 5,0 %), Gitarre (bis 4,8 %), Cembalo (6,6–10,7 %);
 dazu der Aufbau je Note, rund 0,1 s je gezupfter Saite (Quelle per FFT 2¹⁹) — offen als RK2.
 
+✅ **RK2 a** (Patrik S232; **die Reste über 4,6 % nach RK1 a**): **Zwei Schritte, beide Bit für Bit gleich: (1) die Quelle holt die
+Merkwerte des Verlusts einmal je Saite statt je Frequenz; (2) die Moden in einer eigenen Übersetzungseinheit, skalar und mit AVX,
+zur Laufzeit über CPUID gewählt, beide Wege gegeneinander Bit für Bit geprüft. Was danach über 4,6 % liegt, wird bekannte
+Abweichung mit Wert.** Grund: 15–25 % schneller ohne Änderung am Klang, ohne einen Rechner ohne AVX auszuschließen (`-mavx2` für die
+ganze Bibliothek wäre gleich schnell, schlösse ihn aber aus). Befund vor dem Bau (Messfall RK1 erweitert): eine FFT mit 2¹⁹ Werten
+5 ms — der Aufbau sind die 262 000 Auswertungen der Quelle, davon 20–35 % Merkwerte unter einer Sperre; die Dämpfer des statistischen
+Teils kosten nichts Messbares; an Cembalo T29 hat das Umlauf-Filter der Tafel 101 Glieder (sonst 2–30), am starren Steg allein 4,4 %.
+Gebaut S232: `zupf/ModenSchritt` (`ModenFelder`, `ModenWeg` mit `vor` / `zurueck`, `modenWeg`, `modenAvxMoeglich`,
+`setzeModenWeg`) — der AVX-Weg als 256-Bit-Intrinsics (clang: `target("avx")`, keine Schalter für die Datei; jede Rechnung in
+derselben Reihenfolge, kein FMA, die vier Bahnen der Projektion als die vier Lanes), der skalare wie RK1 a; `welleBei` mit den
+Merkwerten in der Hand, `quelleImTakt` holt sie einmal. Benutzt werden AVX-Befehle (kein AVX2 nötig). Neuer Fall „RK2 a: die Moden
+skalar und mit AVX Bit fuer Bit gleich“ (alle fünf Instrumente, je zwei Tasten, Schleife und Note wie im Programm). Messfall
+nachher (`../modellierung/gezupfte-saite/proben/2026-12-03_S232_rk2_rechenzeit_nachher.md`; vorher `…_rk2_rechenzeit_sse2.md`, die
+Probe `-mavx2` `…_rk2_rechenzeit_avx2.md`; nicht in Ruhe, Tctl um 99 °C): Aufbau 0,105 → 0,075 s je gezupfter Saite; eine Saite ohne
+Mitschwingen Laute 1,8–2,5 %, Harfe 2,2–3,4 %, Gitarre 3,1–3,7 %, Oud 3,4–4,2 %, **Cembalo 4,8–5,3 %, an T29 9,1 % — bekannte
+Abweichung** (die 389 Moden des Bodens, an T29 dazu das Filter mit 101 Gliedern); mit Mitschwingen Laute 17 %, Gitarre 13 %, Oud 18 %,
+Harfe an Taste 64 32 %.
+
 Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
 `gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
 ≤ 0,3 Cent), alle Bezüge und die 45 Abdrücke neu (Journal J83). Die Bezüge Mitschwingen (Harfe) und S222 (Chöre) tragen die
@@ -1962,6 +1980,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.115.0 | 2026-12-03 | Session 232. §6: RK2 a — Quelle mit Merkwerten je Saite, Moden skalar und mit AVX zur Laufzeit gewählt, Bit für Bit gleich; Cembalo 4,8–5,3 % (T29 9,1 %) bekannte Abweichung. |
 | 0.114.0 | 2026-12-03 | Session 232. §6: RK1 a — Schleife der gezupften Saite vektorisiert, Bit für Bit gleich, Rechenzeit vorher / nachher; offen RK2 (Oud, Gitarre, Cembalo über 4,6 %, Aufbau je Note). |
 | 0.113.0 | 2026-12-03 | Session 232. §6: LH2 a — Woodhouse 2017 gelesen (Gitarre, Diskantsaiten; nichts je Chor an der Laute), Bass der Laute geschlossen, Spanne bleibt bekannte Abweichung. |
 | 0.112.0 | 2026-12-03 | Session 232. §6: Befund zu LH1 a — Saiten der Laute wie Woodhouse & Lynch-Aird 2019 Tab. I / II (Zählung der Chöre), Zupf ohne Messung für alle Tasten gleich, Woodhouse 2017 als offene Quelle; Taste 60 ist die Kopplung des Grundtons an die Deckenmode 264 Hz (Gegenprobe mit der Mode bei 277 Hz). |

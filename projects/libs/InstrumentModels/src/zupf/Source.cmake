@@ -18,6 +18,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Saiten.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/UmlaufTafel.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Schleife.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ModenSchritt.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Zupf.hpp"
@@ -25,6 +26,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Saiten.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/UmlaufTafel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Schleife.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/ModenSchritt.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Pedale.hpp"
 )
 set(_local_templates

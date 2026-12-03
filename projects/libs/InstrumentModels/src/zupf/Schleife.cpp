@@ -6,6 +6,7 @@
 
 #include "InstrumentCore/Ausgleich.hpp"
 #include "InstrumentCore/Fft.hpp"
+#include "InstrumentModels/zupf/ModenSchritt.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -48,9 +49,10 @@ double impedanzImTakt(const umlauf::Saitenwerte& sa)
 /// ZI1 a (S225): die steife Saite ist am Steg gelenkig. Ihre Kraft am starren Steg ist f (1 + x) / (1 + 2 x) = f v_ph / v_g
 /// mit x = EI′ k² / T′ — die Quelle traegt diesen Faktor. Die Impedanz am Steg √(T μ) [(1 + x)^1,5 + i x^1,5] / (1 + 2 x)
 /// liegt nahe am festen √(T μ) (am Hoerort ≤ 0,006 LU; `proben/2026-11-29_S225_impedanz_steife_saite.txt`).
-cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cplx w, cplx filter, double R, double a)
+cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cplx w, cplx filter, double R, double a,
+               const umlauf::KausalerVerlustAufGerade& verlust, const umlauf::KausalAngepasst& angepasst)
 {
-    const Welle wl = welleBei(sa, L, w);
+    const Welle wl = welleBei(sa, w, verlust, angepasst);
     const cplx z0 = wl.z0 * wl.zLang / wl.zVerlustfrei * (1.0 + 2.0 * wl.steife) / (1.0 + wl.steife);
     const double T = sa.zug, m = sa.masse, xp = z.ort, d = z.auslenkung;
     const cplx arg = w * z.breite / std::sqrt(T / m);
@@ -137,14 +139,17 @@ Daempfer daempferAn(const Steg::Dichte& dichte, double streuung)
 
 Welle welleBei(const umlauf::Saitenwerte& s, double laenge, cplx w)
 {
+    return welleBei(s, w, *umlauf::kausalerVerlustAuf(s, -w.imag()), umlauf::kausalAngepasst(s, laenge));
+}
+
+Welle welleBei(const umlauf::Saitenwerte& s, cplx w, const umlauf::KausalerVerlustAufGerade& v, const umlauf::KausalAngepasst& a)
+{
     // VL7 a: der Verlust kausal — die verlustfreie Wellenzahl mit angepasstem Zug und Biegesteife, fortgesetzt auf die
     // Gerade ω − i s₀, und Δk + i Im k als eine analytische Funktion dorthin fortgesetzt (`umlauf::kausalerVerlustAuf`;
     // `wellen_kausal` des Bezugs). z₀ mit dem Zug der Saite.
     const double T = s.zug, m = s.masse, EI = s.biegesteife;
-    const std::shared_ptr<const umlauf::KausalerVerlustAufGerade> v = umlauf::kausalerVerlustAuf(s, -w.imag());
-    const umlauf::KausalAngepasst a = umlauf::kausalAngepasst(s, laenge);
     const cplx kvf = umlauf::wellenzahlVerlustfrei(T * a.zugFaktor, m, EI * a.steifeFaktor, w);
-    const cplx k = kvf + v->bei(w.real());
+    const cplx k = kvf + v.bei(w.real());
     return {k, T * k / w, T * a.zugFaktor * kvf / w, std::sqrt(T * a.zugFaktor * m), EI * a.steifeFaktor * kvf * kvf / (T * a.zugFaktor)};
 }
 
@@ -227,11 +232,14 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
         for (std::size_t t = 0; t < n; ++t) gedaempft[t] = (*h)[t] * std::exp(-s0 * static_cast<double>(t) / kSchleifenRate);
         fft().vorwaerts(gedaempft, filter);
     }
+    // RK2 a (S232): die Merkwerte des Verlusts einmal je Saite (vorher je Frequenz, unter einer Sperre aus einer Map)
+    const std::shared_ptr<const umlauf::KausalerVerlustAufGerade> verlust = umlauf::kausalerVerlustAuf(saite, s0);
+    const umlauf::KausalAngepasst angepasst = umlauf::kausalAngepasst(saite, laenge);
     std::vector<cplx> spektrum(n / 2 + 1);
     for (std::size_t k = 0; k < spektrum.size(); ++k)
     {
         const cplx w(2.0 * kPi * static_cast<double>(k) * kSchleifenRate / static_cast<double>(n), -s0);
-        spektrum[k] = quelleBei(saite, laenge, zupf, w, filter[k], sattelWiderstand, sattelAbstand) * std::exp(-kI * w * vorlauf);
+        spektrum[k] = quelleBei(saite, laenge, zupf, w, filter[k], sattelWiderstand, sattelAbstand, *verlust, angepasst) * std::exp(-kI * w * vorlauf);
     }
     std::vector<double> zeit(n);
     fft().rueckwaerts(spektrum, zeit);
@@ -412,19 +420,13 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
         aus.punkte[k].parallel.assign(frames, 0.0);
         aus.punkte[k].daempfer = daempfer[k];
     }
-    // RK1 a: die Felder der Moden als Zeiger ohne Ueberlappung (die Vektoren aendern ihre Groesse in `weiter` nicht)
-    double* __restrict mzR = zR.data();
-    double* __restrict mzI = zI.data();
-    double* __restrict mef = ef.data();
-    const double* __restrict mpR = polR.data();
-    const double* __restrict mpI = polI.data();
-    const double* __restrict mb0R = b0R.data();
-    const double* __restrict mb0I = b0I.data();
-    const double* __restrict mb1R = b1R.data();
-    const double* __restrict mb1I = b1I.data();
-    const double* __restrict me = e.data();
-    // die Grenzen lokal: ein Feld des Zustands liest der Compiler nach jedem Schreiben neu ("uncountable loop")
-    const std::size_t nM = N, nD = D, nP = P, N4 = N & ~std::size_t{3};
+    // RK2 a: die Moden ueber `ModenSchritt` (skalar oder AVX, einmal je Aufruf gewaehlt, Bit fuer Bit gleich); die Felder
+    // aendern ihre Groesse in `weiter` nicht
+    const ModenWeg& moden = modenWeg();
+    const ModenFelder felder{zR.data(), zI.data(), ef.data(), polR.data(), polI.data(), b0R.data(), b0I.data(), b1R.data(), b1I.data(), e.data(), N, D};
+    // RK1 a: die Grenzen lokal (ein Feld des Zustands liest der Compiler nach jedem Schreiben neu, "uncountable loop"),
+    // Zeiger ohne Ueberlappung
+    const std::size_t nP = P;
     double* __restrict mw = w.data();
     const double* __restrict mA = A.data();
     for (std::size_t hier = 0; hier < takte; ++hier, ++takt)
@@ -454,24 +456,8 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
             }
         }
         // die Moden einen Takt weiter (`ef` ist ihre Kraft aus dem letzten Takt), die Bewegung je Richtung — in vier festen
-        // Bahnen summiert: das Ergebnis haengt nicht davon ab, wie der Compiler vektorisiert. RK1 a (S232): lokale Zeiger ohne
-        // Ueberlappung (`__restrict`) und die Bahnen als Lanes, damit die Schleifen vektorisiert werden — jede Rechnung in
-        // derselben Reihenfolge wie vorher, Bit fuer Bit gleich (`proben/2026-12-03_S232_rk1_modenschleife.cpp`)
-        for (std::size_t n = 0; n < nM; ++n)
-        {
-            const double r = mzR[n] * mpR[n] - mzI[n] * mpI[n] + mb1R[n] * mef[n];
-            mzI[n] = mzR[n] * mpI[n] + mzI[n] * mpR[n] + mb1I[n] * mef[n];
-            mzR[n] = r;
-        }
-        for (std::size_t d = 0; d < nD; ++d)
-        {
-            const double* __restrict ed = me + d * nM;
-            double s[4] = {0.0, 0.0, 0.0, 0.0};
-            for (std::size_t n = 0; n < N4; n += 4)
-                for (std::size_t j = 0; j < 4; ++j) s[j] += ed[n + j] * mzR[n + j];
-            for (std::size_t n = N4; n < nM; ++n) s[0] += ed[n] * mzR[n];
-            uf[d] = (s[0] + s[1]) + (s[2] + s[3]);
-        }
+        // Bahnen summiert: das Ergebnis haengt nicht davon ab, wie vektorisiert wird (RK1 a, RK2 a: `ModenSchritt`)
+        moden.vor(felder, uf.data());
         for (DaempferMode& m : breite)
         {
             m.z = m.z * m.t.pol + m.t.b1 * m.ef;
@@ -495,18 +481,7 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
         std::fill(kraft.begin(), kraft.end(), 0.0);
         for (std::size_t p = 0; p < nP; ++p) kraft[richtung[p]] += z0[p] * mw[p];
         if (stoss) kraft[0] += fStoss;  // der Boden traegt Saite und Stoss
-        for (std::size_t n = 0; n < nM; ++n) mef[n] = 0.0;
-        for (std::size_t d = 0; d < nD; ++d)
-        {
-            const double* __restrict ed = me + d * nM;
-            const double fd = kraft[d];
-            for (std::size_t n = 0; n < nM; ++n) mef[n] += ed[n] * fd;
-        }
-        for (std::size_t n = 0; n < nM; ++n)
-        {
-            mzR[n] += mb0R[n] * mef[n];
-            mzI[n] += mb0I[n] * mef[n];
-        }
+        moden.zurueck(felder, kraft.data());
         for (DaempferMode& m : breite)
         {
             m.ef = m.e * kraft[m.d];

@@ -1,6 +1,6 @@
 # Gezupfte Saite — Zielgrößen am gebauten Kern (34k-7f, erster Teil)
 
-> **Version:** 1.3.0  
+> **Version:** 1.4.0  
 > **Datum:** 2026-12-03 (Session 232)  
 > **Typ:** Messbericht mit drei offenen Vorlagen (§5)  
 > **Messfall:** `InstrumentModels 34k-7f Messfall` in `test_InstrumentModelsZupfBezug` (`LUMIVIZ_34K_MESSUNG=<datei.md>`)  
@@ -142,10 +142,13 @@ Kleinste aus drei Läufen, 3,75 s gehalten; [Tabelle](proben/2026-12-03_S232_rk1
 
 **Entschieden: RK1 a (Patrik S232), gebaut** — Konzept §6. Nachher ([Tabelle](proben/2026-12-03_S232_rk1_rechenzeit_nachher.md), vorher [hier](proben/2026-12-03_S232_rk1_rechenzeit_vorher.md)): eine Saite ohne Mitschwingen Laute 2,1–2,7 %, Harfe 3,0–4,2 %, Oud 4,2–5,0 %, Gitarre 4,3–4,8 %, Cembalo 6,6–10,7 %; mit Mitschwingen Laute 19 %, Gitarre 18 %, Oud 22 %, Harfe an Taste 64 42 %. Bit für Bit gleich unter beiden Compilern. Offen RK2: Oud, Gitarre, Cembalo über 4,6 %, der Aufbau je Note.
 
+**Entschieden: RK2 a (Patrik S232), gebaut** — Konzept §6. Zerlegt ([vorher](proben/2026-12-03_S232_rk2_rechenzeit_sse2.md)): eine FFT 2¹⁹ 5 ms, der Aufbau sind die Auswertungen der Quelle (davon 20–35 % Merkwerte), die Dämpfer kosten nichts Messbares, an Cembalo T29 hat das Umlauf-Filter 101 Glieder. Nachher ([Tabelle](proben/2026-12-03_S232_rk2_rechenzeit_nachher.md); Quelle mit Merkwerten je Saite, Moden mit AVX zur Laufzeit, Bit für Bit gleich): Aufbau 0,075 s je gezupfter Saite; eine Saite ohne Mitschwingen Laute 1,8–2,5 %, Harfe 2,2–3,4 %, Gitarre 3,1–3,7 %, Oud 3,4–4,2 %, Cembalo 4,8–5,3 % und T29 9,1 % (bekannte Abweichung); mit Mitschwingen Laute 17 %, Gitarre 13 %, Oud 18 %, Harfe an Taste 64 32 %.
+
 ## Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.4.0 | 2026-12-03 | §5 RK2 a entschieden und gebaut (Session 232) |
 | 1.3.0 | 2026-12-03 | §5 RK1 a entschieden und gebaut, Rechenzeit nachher (Session 232) |
 | 1.2.0 | 2026-12-03 | §5 RK1 gemessen: Aufbau, Schleife, Körper und Mitschwingen getrennt, Prüfstand der Modenschleife (Session 232) |
 | 1.1.0 | 2026-12-02 | §3 Nachtrag Cembalo und Oud mit Feinzug, §5 EK1 a und VG1 b entschieden (Session 231) |

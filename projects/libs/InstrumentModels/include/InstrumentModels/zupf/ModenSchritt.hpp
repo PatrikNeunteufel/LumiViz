@@ -1,0 +1,63 @@
+/**
+ * @file ModenSchritt.hpp
+ * @brief InstrumentModels, Kern `pluckedString`: die Moden des Stegs einen Takt weiter — skalar oder mit AVX, zur Laufzeit
+ *        gewaehlt (RK2 a, S232)
+ *
+ * Die Schleife (`zupf/Schleife`) rechnet je Takt alle Moden der Koerperdatei: Rekursion, Projektion auf die Richtungen an
+ * den Stegpunkten, nach der Kraft der Rueckweg auf die Moden. Das traegt fast die ganze Rechenzeit einer Saite auf dem
+ * Koerper (RK1, Bericht S230 §5). Hier zwei Wege fuer dieselbe Rechnung:
+ *
+ * - **skalar**: Schleifen ueber Zeiger ohne Ueberlappung, die der Compiler fuer SSE2 vektorisiert (RK1 a);
+ * - **AVX**: dieselbe Rechnung mit 256-Bit-Intrinsics, vier Moden je Schritt — jede Rechnung in derselben Reihenfolge, ohne
+ *   FMA; die vier festen Bahnen der Projektion sind die vier Lanes. Bit fuer Bit wie skalar (Test „RK2 a“).
+ *
+ * Gewaehlt wird einmal: AVX, wenn der Prozessor es kann und das Betriebssystem die Register sichert (CPUID, XGETBV); sonst
+ * skalar. Tests erzwingen einen Weg mit `setzeModenWeg`.
+ */
+#pragma once
+
+#include <cstddef>
+
+namespace lumi::kern::zupf
+{
+
+/// Die Felder der Moden (je Feld N Werte; `e` D Zeilen zu N, Zeile d die Formwerte der Richtung d).
+struct ModenFelder
+{
+    double* zR = nullptr;
+    double* zI = nullptr;
+    double* ef = nullptr;  ///< die Kraft je Mode aus dem letzten Takt
+    const double* polR = nullptr;
+    const double* polI = nullptr;
+    const double* b0R = nullptr;
+    const double* b0I = nullptr;
+    const double* b1R = nullptr;
+    const double* b1I = nullptr;
+    const double* e = nullptr;
+    std::size_t N = 0, D = 0;
+};
+
+/// Ein Weg: `vor` — die Moden einen Takt weiter, die Bewegung je Richtung nach `uf` (D Werte, in vier festen Bahnen summiert);
+/// `zurueck` — die Kraft je Richtung (D Werte) auf die Moden (`ef`) und in die Zustaende.
+struct ModenWeg
+{
+    void (*vor)(const ModenFelder&, double* uf) = nullptr;
+    void (*zurueck)(const ModenFelder&, const double* kraft) = nullptr;
+    const char* name = "";
+};
+
+enum class ModenWahl
+{
+    Automatisch,  ///< AVX, wenn moeglich
+    Skalar,
+    Avx,  ///< nur, wenn moeglich — sonst skalar
+};
+
+/// Der Weg nach der Wahl (Vorgabe: automatisch).
+[[nodiscard]] const ModenWeg& modenWeg();
+/// Kann dieser Rechner den AVX-Weg rechnen?
+[[nodiscard]] bool modenAvxMoeglich();
+/// Fuer Tests: einen Weg erzwingen (gilt ab dem naechsten Aufruf von `Schleife::weiter`).
+void setzeModenWeg(ModenWahl wahl);
+
+}  // namespace lumi::kern::zupf
