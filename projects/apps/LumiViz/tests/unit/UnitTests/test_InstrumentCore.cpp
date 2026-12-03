@@ -26,6 +26,7 @@
 #include "InstrumentCore/Anschlag.hpp"
 #include "InstrumentCore/Eigenzerlegung.hpp"
 #include "InstrumentCore/Fft.hpp"
+#include "InstrumentCore/Handweg.hpp"
 #include "InstrumentCore/Kurve.hpp"
 #include "InstrumentCore/Modal.hpp"
 #include "InstrumentCore/Parametertafel.hpp"
@@ -456,7 +457,7 @@ TEST_CASE("InstrumentCore 34c Tonauftrag")
     CHECK(findeSpur(a, spur::kPitch) == nullptr);
     a.spuren.push_back(s);  // doppelt
     a.stufe = 3;
-    a.noten.push_back(KettenNote{-10, -20, 200, 0.0, false});
+    a.noten.push_back(KettenNote{-10, -20, 200, 0.0, Bindung::Neu});
     const std::vector<std::string> f = pruefeAuftrag(a);
     CHECK(f.size() == 6);  // Stufe; Note 1: ende, note, hz, Reihenfolge; Spur doppelt
 }
@@ -842,6 +843,46 @@ TEST_CASE("InstrumentCore 34k-7b Saite und Bund in der Note (ZK2 a)")
     CHECK(pruefeAuftrag(a).size() == 2);
 }
 
+TEST_CASE("InstrumentCore 34k-8c Bindung der Note und Weg der Hand (ZG3 b)")
+{
+    // die Bindung: ohne Angabe neu; gebunden erst ab der zweiten Note
+    Tonauftrag a = einzelnote(64, 329.6, 0, 4800, 9600, 48000.0);
+    CHECK(a.noten[0].bindung == Bindung::Neu);
+    a.noten.push_back(KettenNote{4800, 9600, 66, 370.0, Bindung::Slide});
+    CHECK(pruefeAuftrag(a).empty());
+    a.noten[1].bindung = Bindung::Legato;
+    CHECK(pruefeAuftrag(a).empty());
+    a.noten[0].bindung = Bindung::Legato;  // die erste kann nicht gebunden sein
+    CHECK(pruefeAuftrag(a).size() == 1);
+    a.noten[0].bindung = static_cast<Bindung>(3);  // unbekannt
+    CHECK(pruefeAuftrag(a).size() == 1);
+    CHECK(std::string(spur::kBend) == "bend");
+
+    // der Weg der Hand (aus der App, Stufe 25c): Legato springt am Frame, Slide gleitet 20 ms je Halbton, mit Buenden stufig
+    const double rate = 48000.0;
+    const Handweg legato(rate, 60, {HandWechsel{4800, 62, false}}, {}, false, 20.0);
+    CHECK(legato.tonBei(4799) == 60.0);
+    CHECK(legato.tonBei(4800) == 62.0);
+    CHECK_FALSE(legato.fest());
+    const Handweg slide(rate, 60, {HandWechsel{4800, 62, true}}, {}, false, 20.0);
+    REQUIRE(slide.abschnitte().size() == 1);
+    CHECK(slide.abschnitte()[0].start == 4800 - 1920);  // 2 Halbtoene · 20 ms
+    CHECK(slide.tonBei(4800 - 1920 + 100) == 60.0);     // auf dem Bund gehalten (43 %)
+    CHECK(slide.tonBei(4800) == 62.0);
+    const Handweg glatt(rate, 60, {HandWechsel{4800, 62, true}}, {}, true, 20.0);
+    CHECK(glatt.tonBei(4800 - 960) == doctest::Approx(61.0));  // ohne Buende linear
+    CHECK(Handweg(rate, 60, {HandWechsel{9600, 62, true}}, {}, false, 1000.0).abschnitte()[0].start == 9600 - 2 * 2880);  // auf 60 ms
+    // Bend und Vibrato
+    Handweg bend(rate, 60, {}, {{0, 0.0}, {4800, 2.0}}, false, 20.0);
+    CHECK(bend.biegungBei(2400) == doctest::Approx(1.0));
+    CHECK(bend.halbtoeneBei(4800) == doctest::Approx(2.0));
+    CHECK(bend.verhaeltnis(4800) == doctest::Approx(std::exp2(2.0 / 12.0)));
+    bend.setzeSpuren(rate, {}, {{0, 50.0}}, 5.0, 0.0);
+    CHECK(bend.fuehrtVibrato());
+    CHECK(bend.spurBei(2400) == doctest::Approx(0.5 * std::sin(2.0 * std::numbers::pi * 5.0 * 2400.0 / rate)));
+    CHECK(Handweg(rate, 60, {}, {}, false, 20.0).fest());
+}
+
 TEST_CASE("InstrumentCore 34k-8b Spielweise der Note und Saitensatz des Kerns (ZG2 a)")
 {
     // ohne Angabe: Down, nicht gedaempft, gezupft, Teilton 1 — wie bis 0.11.0
@@ -970,8 +1011,8 @@ TEST_CASE("InstrumentCore 34k-7b Kraft je Stegpunkt")
     const Stegkern stegkern;
     const Tonkern& sk = stegkern;  // ueber die Schnittstelle, wie die App ihn ruft
     Tonauftrag zwei = einzelnote(40, 82.4, 0, 480, 960, 48000.0);
-    zwei.noten.push_back(KettenNote{0, 480, 45, 110.0, false});
-    zwei.noten.push_back(KettenNote{0, 480, 50, 146.8, false});
+    zwei.noten.push_back(KettenNote{0, 480, 45, 110.0, Bindung::Neu});
+    zwei.noten.push_back(KettenNote{0, 480, 50, 146.8, Bindung::Neu});
     zwei.steg = std::make_shared<const Steg>(pruefSteg());
     CHECK(pruefeAuftrag(zwei).empty());
     sk.rechneAmSteg(zwei, kraefte);

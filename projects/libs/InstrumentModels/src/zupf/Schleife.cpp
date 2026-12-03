@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -249,6 +250,61 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
     return g;
 }
 
+// ---------------------------------------------------------------- 34k-8c: die Lage ueber die Zeit (ZG3 b)
+
+Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames)
+    : m_tafel(std::move(tafel)), m_werte(werte), m_start(lageStart), m_weg(std::move(weg)), m_vorlauf(vorlaufFrames)
+{
+    if (m_tafel.buende <= 0 || m_tafel.verlust.empty()) return;
+    // das Raster ueber alle Lagen, die der Weg erreicht, eine Stelle Rand zu jeder Seite
+    const double unten = m_start + 12.0 * std::log2(m_weg.tiefstes()) - kLageRaster;
+    const double oben = m_start + 12.0 * std::log2(m_weg.hoechstes()) + kLageRaster;
+    m_von = std::floor(unten / kLageRaster) * kLageRaster;
+    const auto stellen = static_cast<std::size_t>(std::ceil((oben - m_von) / kLageRaster)) + 1;
+    for (std::size_t i = 0; i < stellen; ++i)
+    {
+        const double lage = m_von + kLageRaster * static_cast<double>(i);
+        const double gehalten = std::clamp(lage, 0.0, static_cast<double>(m_tafel.buende));
+        umlauf::Umlauffilter f;
+        f.rate = m_tafel.rate;
+        f.kette = m_tafel.ketteAn(gehalten);
+        f.verlust = m_tafel.verlustAn(gehalten);
+        const std::optional<umlauf::GliedZiel> z = umlauf::gliedZielAmGrundton(f, m_werte, laengeAn(lage));
+        if (!z || !umlauf::stimmeGlied(f, z->omega, z->soll)) return;
+        m_ziele.push_back(*z);
+        m_verzugHoechstens = std::max(m_verzugHoechstens, f.verzugGanz);
+    }
+    m_gilt = true;
+}
+
+double Lagelauf::laengeAn(double lage) const { return m_tafel.mensur * std::exp2(-lage / 12.0); }
+
+double Lagelauf::lageBei(long long takt) const
+{
+    const long long frame = std::max<long long>(0, takt / static_cast<long long>(kUeberabtastung) - m_vorlauf);
+    return m_start + m_weg.halbtoeneBei(frame);
+}
+
+std::optional<umlauf::Umlauffilter> Lagelauf::filterAn(double lage) const
+{
+    if (!m_gilt) return std::nullopt;
+    const double bis = m_von + kLageRaster * static_cast<double>(m_ziele.size() - 1);
+    const double l = std::clamp(lage, m_von, bis);
+    const double t = (l - m_von) / kLageRaster;
+    const std::size_t j = std::min(static_cast<std::size_t>(t), m_ziele.size() - 1);
+    const std::size_t k = std::min(j + 1, m_ziele.size() - 1);
+    const double u = t - static_cast<double>(j);
+    const double gehalten = std::clamp(l, 0.0, static_cast<double>(m_tafel.buende));
+    umlauf::Umlauffilter f;
+    f.rate = m_tafel.rate;
+    f.kette = m_tafel.ketteAn(gehalten);
+    f.verlust = m_tafel.verlustAn(gehalten);
+    const double omega = m_ziele[j].omega + u * (m_ziele[k].omega - m_ziele[j].omega);
+    const double soll = m_ziele[j].soll + u * (m_ziele[k].soll - m_ziele[j].soll);
+    if (!umlauf::stimmeGlied(f, omega, soll)) return std::nullopt;
+    return f;
+}
+
 /// Alles, was von Takt zu Takt bleibt, und was beim Bauen einmal gerechnet wird.
 struct Schleife::Zustand
 {
@@ -287,6 +343,12 @@ struct Schleife::Zustand
     std::vector<Sattelfilter> sattel;
     std::vector<std::vector<double>> ring;
     std::vector<std::size_t> stelle;
+    /// 34k-8c: wo gelesen wird — `verzug` Takte hinter `stelle`; bei festem Verzug ist der Ring so lang wie er, dann
+    /// `lese` = `stelle` (Bit fuer Bit wie vorher)
+    std::vector<std::size_t> lese;
+    std::vector<std::size_t> mitLage;  ///< die Saiten mit wechselnder Lage
+    std::vector<long long> letzteLage; ///< je Saite die gerundete Lage (`kLageTeile`)
+    std::vector<std::map<long long, umlauf::Umlauffilter>> gemerkt;  ///< je Saite die Filter je gerundeter Lage
     bool stoss = false;
     double stossSpitze = 0.0, stossBreite = 0.0, vorlauf = 0.0;
     std::vector<double> v, w, uf, kraft;  ///< w = 2 v⁺ − u: die Kraft je Impedanz
@@ -311,6 +373,8 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
             sattelfilterFuer(s.werte, s.sattelWiderstand, s.sattelAbstand).vorziehen >= static_cast<std::size_t>(s.filter.verzugGanz))
             throw std::invalid_argument("plucked string loop: the buff stop is too far from the nut for this string");
         if (s.punkt >= K) throw std::invalid_argument("plucked string loop: a string without a bridge point");
+        if (s.lage && (!s.lage->gilt() || s.sattelWiderstand > 0.0))
+            throw std::invalid_argument("plucked string loop: a moving string needs a valid path and no buff stop");
     }
     for (const Zupfung& z : a.zupfe)
         if (z.saite >= S || z.beginn < 0) throw std::invalid_argument("plucked string loop: a pluck without a string or before the start");
@@ -375,6 +439,9 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
     // genuegen fuer jede Laenge
     ring.resize(P);
     stelle.assign(P, 0);
+    lese.assign(P, 0);
+    letzteLage.assign(S, std::numeric_limits<long long>::min());  // der erste Schritt setzt das Filter an der Lage
+    gemerkt.resize(S);
     quellen.resize(S);
     const auto quelleFuer = [&](std::size_t i, const Zupfangabe& z, long long beginn) {
         const SchleifenSaite& sa = saiten[i];
@@ -392,8 +459,14 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
         {
             lauf.emplace_back(sa.filter);
             sattel.push_back(sattelfilterFuer(sa.werte, sa.sattelWiderstand, sa.sattelAbstand));
-            ring[2 * i + static_cast<std::size_t>(pol)].assign(static_cast<std::size_t>(sa.filter.verzugGanz) - sattel.back().vorziehen, 0.0);
+            const std::size_t verzug = static_cast<std::size_t>(sa.filter.verzugGanz) - sattel.back().vorziehen;
+            const std::size_t p = 2 * i + static_cast<std::size_t>(pol);
+            // 34k-8c: mit wechselnder Lage traegt der Ring den groessten Verzug des Wegs; gelesen wird `verzug` dahinter
+            const std::size_t laenge = sa.lage ? std::max(verzug, static_cast<std::size_t>(sa.lage->verzugHoechstens())) + 2 : verzug;
+            ring[p].assign(laenge, 0.0);
+            lese[p] = (laenge - verzug) % laenge;
         }
+        if (sa.lage) mitLage.push_back(i);
     }
 
     // der Tastenstoss (GZ10 a): ein Gauss um den Vorlauf, senkrecht am ersten Punkt
@@ -432,10 +505,33 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
     for (std::size_t hier = 0; hier < takte; ++hier, ++takt)
     {
         const long long t = takt;
+        // 34k-8c (ZG3 b): je `kLageSchritt` Takte das Filter an der Lage der Saiten mit wechselnder Lage, der Lesezeiger dazu
+        if (!mitLage.empty() && t % kLageSchritt == 0)
+            for (const std::size_t i : mitLage)
+            {
+                const long long gerundet = std::llround(saiten[i].lage->lageBei(t) * kLageTeile);
+                if (gerundet == letzteLage[i]) continue;
+                letzteLage[i] = gerundet;
+                auto da = gemerkt[i].find(gerundet);
+                if (da == gemerkt[i].end())
+                {
+                    const std::optional<umlauf::Umlauffilter> neu = saiten[i].lage->filterAn(static_cast<double>(gerundet) / kLageTeile);
+                    if (!neu) continue;  // das Glied passt nicht: das vorige bleibt
+                    da = gemerkt[i].emplace(gerundet, *neu).first;
+                }
+                const umlauf::Umlauffilter* f = &da->second;
+                for (std::size_t p = 2 * i; p < 2 * i + 2; ++p)
+                {
+                    lauf[p].setze(*f);
+                    const std::size_t r = ring[p].size();
+                    const std::size_t verzug = std::min(static_cast<std::size_t>(f->verzugGanz), r - 1);
+                    lese[p] = (stelle[p] + r - verzug) % r;
+                }
+            }
         for (std::size_t p = 0; p < P; ++p)
         {
             const SchleifenSaite& sa = saiten[p / 2];
-            double rueck = lauf[p].schritt(ring[p][stelle[p]]);
+            double rueck = lauf[p].schritt(ring[p][lese[p]]);
             if (sa.sattelWiderstand > 0.0) rueck = sattel[p].schritt(rueck);
             if (sa.daempferAb >= 0 && t >= sa.daempferAb * ue)
             {
@@ -491,6 +587,7 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
         {
             ring[p][stelle[p]] = v[p] - mw[p];  // u − v⁺
             if (++stelle[p] == ring[p].size()) stelle[p] = 0;
+            if (++lese[p] == ring[p].size()) lese[p] = 0;
         }
         if (hier % kUeberabtastung == 0)
             for (std::size_t k = 0; k < K; ++k)

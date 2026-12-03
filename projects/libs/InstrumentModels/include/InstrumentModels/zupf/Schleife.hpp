@@ -57,6 +57,7 @@
  */
 #pragma once
 
+#include "InstrumentCore/Handweg.hpp"
 #include "InstrumentCore/Steg.hpp"
 #include "InstrumentModels/gemeinsam/Umlauf.hpp"
 
@@ -64,6 +65,7 @@
 #include <complex>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace lumi::kern::zupf
@@ -104,6 +106,49 @@ struct Zupfangabe
     double kipp = 0.0;          ///< k: dB je Oktave um 1 kHz je dB Stufe (Gitarre, Laute, Oud 0,16; Harfe, Cembalo 0)
 };
 
+/// 34k-8c (ZG3 b): so viele Takte der Schleife gilt ein Umlauf-Filter einer Saite mit wechselnder Lage (0,25 ms).
+inline constexpr long long kLageSchritt = 24;
+/// Das Raster der Lage, auf dem `Lagelauf` den Verzug des Glieds vorrechnet (Halbtoene): bei 1/8 lag der Verzug zwischen den
+/// Stellen bis 0,0103 Cent neben `filterAn`, bei 1/16 ein Viertel davon (UL2 a: Grundton ±0,1 Cent).
+inline constexpr double kLageRaster = 0.0625;
+/// Die Schleife rundet die Lage auf so viele Teile eines Halbtons und merkt sich das Filter je gerundeter Lage (ein Vibrato
+/// kommt immer wieder an dieselben): hoechstens 0,05 Cent Rundung.
+inline constexpr double kLageTeile = 1024.0;
+
+/// 34k-8c (ZG3 b, GZ9 a): die Lage einer gegriffenen Saite des Satzes ueber die Zeit — Legato, Slide, Bend, Vibrato aus dem
+/// `Handweg` als gleichwertige Laenge — und ihr Umlauf-Filter an jeder Lage: Kette und Verlust aus der Tafel (die Lage dafuer
+/// in 0 … Buende gehalten), das Glied an Grundton und Verzug, die `gliedZielAmGrundton` auf einem Raster von `kLageRaster`
+/// Halbtoenen vorrechnet, dazwischen linear (an den Stellen des Rasters genau `filterAn`).
+class Lagelauf
+{
+public:
+    /// `lageStart`: die Lage am Anschlag (Halbtoene ueber der leeren Saite, mit dem Versatz eines verstimmten Chors);
+    /// `vorlaufFrames`: so viele Frames (Takt des Kerns) nach dem Beginn der Note setzt der Ton ein — ab dort laeuft der Weg.
+    Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames);
+
+    /// Gilt der Lauf (jede Stelle des Rasters hat einen Grundton und ein Glied)?
+    [[nodiscard]] bool gilt() const { return m_gilt; }
+    /// Die Lage beim Takt der Schleife `takt`.
+    [[nodiscard]] double lageBei(long long takt) const;
+    /// Das Filter an der Lage (die Lage im Raster gehalten); `std::nullopt`, wenn das Glied nicht passt.
+    [[nodiscard]] std::optional<umlauf::Umlauffilter> filterAn(double lage) const;
+    /// Der groesste ganzzahlige Verzug, der vorkommt (der Ring muss ihn tragen).
+    [[nodiscard]] int verzugHoechstens() const { return m_verzugHoechstens; }
+    /// Die Laenge an der Lage, m.
+    [[nodiscard]] double laengeAn(double lage) const;
+
+private:
+    umlauf::Saitentafel m_tafel;
+    umlauf::Saitenwerte m_werte;
+    double m_start = 0.0;
+    Handweg m_weg;
+    long long m_vorlauf = 0;
+    double m_von = 0.0;  ///< die erste Stelle des Rasters
+    std::vector<umlauf::GliedZiel> m_ziele;
+    int m_verzugHoechstens = 0;
+    bool m_gilt = false;
+};
+
 /// Eine Saite in der Schleife.
 struct SchleifenSaite
 {
@@ -117,6 +162,9 @@ struct SchleifenSaite
     double sattelAbstand = 0.0005;  ///< Lautenzug: a, m vom Sattel
     std::size_t punkt = 0;          ///< welcher Stegpunkt des Auftrags
     bool gezupft = true;            ///< falsch: schwingt nur mit (keine Quelle)
+    /// 34k-8c: die Lage ueber die Zeit (`nullptr` = fest, wie bisher); `filter` gilt dann nur fuer die Quelle, die Schleife
+    /// nimmt je `kLageSchritt` Takte das Filter an der Lage
+    std::shared_ptr<const Lagelauf> lage = nullptr;
 };
 
 /// ZN1 a: der Leitwert G, mit dem eine Saite (Wellenwiderstand `z0`, `umlaeufe` Umlaeufe je Sekunde — ihr Grundton) ueber

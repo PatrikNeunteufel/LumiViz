@@ -39,7 +39,7 @@ Tonauftrag einzelnote(int note, double hz, int stufe, Frames halten, Frames fram
     auftrag.rate = rate;
     auftrag.stufe = stufe;
     auftrag.frames = frames;
-    auftrag.noten.push_back(KettenNote{0, halten, note, hz, false});
+    auftrag.noten.push_back(KettenNote{0, halten, note, hz, Bindung::Neu});
     return auftrag;
 }
 
@@ -63,6 +63,8 @@ std::vector<std::string> pruefeAuftrag(const Tonauftrag& auftrag)
         if (n.teilton < 1 || n.teilton > kFlageolettTeiltonMax)
             fehler.push_back(wo + ": harmonic outside 1 ... " + std::to_string(kFlageolettTeiltonMax));
         if (n.richtung != Anschlagrichtung::Ab && n.richtung != Anschlagrichtung::Auf) fehler.push_back(wo + ": unknown stroke direction");
+        if (n.bindung != Bindung::Neu && n.bindung != Bindung::Legato && n.bindung != Bindung::Slide) fehler.push_back(wo + ": unknown binding");
+        else if (i == 0 && n.bindung != Bindung::Neu) fehler.push_back(wo + ": the first note cannot be bound");
     }
     if (auftrag.steg)
         for (const std::string& f : pruefeSteg(*auftrag.steg)) fehler.push_back("steg: " + f);

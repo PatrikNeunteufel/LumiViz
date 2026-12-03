@@ -38,6 +38,14 @@ enum class Anschlagrichtung : int
     Auf = 1,
 };
 
+/// Seit 0.13.0 (34k-8c, ZG3 b; ersetzt `bool gleitet`): wie eine Note an die vorige gebunden ist.
+enum class Bindung : int
+{
+    Neu = 0,     ///< neu angeschlagen
+    Legato = 1,  ///< aus der vorigen gebunden, die Hand springt (Hammer-on, Pull-off)
+    Slide = 2,   ///< aus der vorigen gebunden, die Hand gleitet
+};
+
 /// Seit 0.12.0: der hoechste Teilton eines Flageoletts (`KettenNote::teilton`; die App nimmt ihn als `kFlageolettTeiltonMax`).
 inline constexpr int kFlageolettTeiltonMax = 6;
 
@@ -48,7 +56,8 @@ struct KettenNote
     Frames ende = 0;       ///< hier wird sie losgelassen (> beginn)
     int note = 60;         ///< MIDI 0 … 127
     double hz = 261.6255653005986;
-    bool gleitet = false;  ///< aus der vorigen Note gebunden (Legato, Slide) statt neu angesetzt
+    /// Seit 0.13.0 (ZG3 b): neu angeschlagen oder aus der vorigen Note gebunden (Legato, Slide); bis 0.12.0 `bool gleitet`
+    Bindung bindung = Bindung::Neu;
     /// Seit 0.7.0 (34k-7b, ZK2 a): die Saite des Saitensatzes, auf der die Note klingt (0 … , die Stelle in
     /// `Saitensatz::leer` der App; ein Chor ist eine Saite), und der Bund darauf (0 = leer, gezaehlt ab dem Capo).
     /// −1 = ohne Angabe — dann waehlt der Kern wie bisher; Kerne ohne Saitensatz lesen beides nicht.
@@ -91,6 +100,7 @@ namespace spur
 inline constexpr std::string_view kExpression = "expression";  ///< 0 … 1
 inline constexpr std::string_view kPitch = "pitch";            ///< Cent
 inline constexpr std::string_view kVibrato = "vibrato";        ///< Cent
+inline constexpr std::string_view kBend = "bend";              ///< Cent ueber der gegriffenen Hoehe (seit 0.13.0, ZG3 b)
 }  // namespace spur
 
 /// Der Auftrag an einen Kern.
@@ -126,7 +136,7 @@ struct Tonauftrag
 /// `ende` ≤ `beginn` oder ausserhalb 0 … 127, Noten nicht nach `beginn` geordnet, Spurpunkte nicht nach Frame
 /// geordnet, ein Spurname doppelt; seit 0.7.0 Saite oder Bund unter −1, ein Bund ohne Saite, und was `pruefeSteg` am
 /// Steg findet (mit „steg: “ davor); seit 0.12.0 ein Teilton ausserhalb 1 … `kFlageolettTeiltonMax` und eine
-/// Richtung ausserhalb von Down und Up.
+/// Richtung ausserhalb von Down und Up; seit 0.13.0 eine unbekannte Bindung und eine gebundene erste Note.
 [[nodiscard]] std::vector<std::string> pruefeAuftrag(const Tonauftrag& auftrag);
 
 }  // namespace lumi::kern

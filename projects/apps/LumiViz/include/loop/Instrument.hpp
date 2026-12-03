@@ -23,6 +23,7 @@
 #include "loop/Rechenkern.hpp"
 #include "loop/Tastatur.hpp"
 
+#include "InstrumentCore/Handweg.hpp"  // die Grenzen der Slide time (ZG3 b: der Weg der Hand liegt im Core)
 #include "InstrumentCore/Tonkern.hpp"  // Kern-Schicht (34d): Werte, Tonkern
 #include "loop/Auskunft.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
 
@@ -241,8 +242,8 @@ inline constexpr double kPitchRangeMax = 24.0;
 /// Wert der mitgelieferten Instrumente, gezaehlt S140).
 inline constexpr double kVibratoHzVorgabe = 5.5;
 inline constexpr double kGleitMsVorgabe = 20.0;
-inline constexpr double kGleitMsMin = 5.0;
-inline constexpr double kGleitMsMax = 60.0;
+inline constexpr double kGleitMsMin = kern::kGleitMsMin;  // ZG3 b: aus dem Core
+inline constexpr double kGleitMsMax = kern::kGleitMsMax;
 /// Legato level (Stufe 25c, S-L11 a): bemessen am Messfall (Achtel bei 100 BPM,
 /// Hammer-on und Pull-off ueber 1 bis 3 Halbtoene auf A3): Sprung im Median +3 dB —
 /// 0,375 bei Extended KS, 0,374 bei Waveguide (test_LoopSpielweiseKlang „25c Legato“).

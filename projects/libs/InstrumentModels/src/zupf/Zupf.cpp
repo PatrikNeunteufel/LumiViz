@@ -326,6 +326,87 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, int stufe, long long 
     return n;
 }
 
+std::size_t kettenGlieder(const Tonauftrag& auftrag)
+{
+    std::size_t g = auftrag.noten.empty() ? 0 : 1;
+    while (g < auftrag.noten.size() && auftrag.noten[g].bindung != Bindung::Neu) ++g;
+    return g;
+}
+
+std::optional<KettenWeg> kettenWeg(const ZupfSpiel& s, const Tonauftrag& auftrag, std::string& fehler)
+{
+    if (!s.jeSaite() || auftrag.noten.empty()) return std::nullopt;
+    const KettenNote& kopf = auftrag.noten.front();
+    const std::size_t glieder = kettenGlieder(auftrag);
+    // die Spuren gegen den Beginn der ersten Note: der Bend in Halbtoenen, das Vibrato als Tiefe in Cent
+    const auto punkte = [&](std::string_view name, double faktor) {
+        std::vector<std::pair<std::int64_t, double>> p;
+        if (const Spur* spur = findeSpur(auftrag, name))
+            for (const SpurPunkt& q : spur->punkte) p.push_back({q.frame - kopf.beginn, q.wert * faktor});
+        return p;
+    };
+    std::vector<std::pair<std::int64_t, double>> biegung = punkte(spur::kBend, 0.01);
+    const std::vector<std::pair<std::int64_t, double>> vibrato = punkte(spur::kVibrato, 1.0);
+    if (glieder == 1 && biegung.empty() && vibrato.empty()) return std::nullopt;
+    std::vector<HandWechsel> wechsel;
+    for (std::size_t g = 1; g < glieder; ++g)
+    {
+        const KettenNote& n = auftrag.noten[g];
+        if (n.saite >= 0 && n.saite != kopf.saite)
+        {
+            fehler = "a bound note lies on another string";
+            return std::nullopt;
+        }
+        wechsel.push_back({n.beginn - kopf.beginn, n.note, n.bindung == Bindung::Slide});
+    }
+    KettenWeg k{Handweg(auftrag.rate, kopf.note, wechsel, std::move(biegung), s.satz.bundlos, s.gleitMsJeHalbton), glieder};
+    if (!vibrato.empty()) k.weg.setzeSpuren(auftrag.rate, {}, vibrato, s.vibratoHz, s.vibratoEinsatzMs);
+    return k;
+}
+
+bool setzeLagelauf(const ZupfSpiel& s, ZupfNote& n, int taste, int saite, const Handweg& weg, long long halten, double rate)
+{
+    if (!s.jeSaite() || !n.fehler.empty()) return n.fehler.empty();
+    const Saitensatz& satz = s.satz;
+    const std::size_t c = chorDerNote(satz, taste, saite);
+    const int lage = taste - satz.choere[c].leer;
+    const Saitenchor& chor = satz.choere[c];
+    const long long vorlauf = std::llround(kVorlauf * rate);
+    for (std::size_t i = 0; i < n.saiten.size() && i < chor.saiten.size(); ++i)
+    {
+        SchleifenSaite& sa = n.saiten[i];
+        const Chorsaite& cs = chor.saiten[i];
+        // die Tafel der Saite wie `saitenDesChors`
+        auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(),
+                              [&](const UmlaufEintrag& u) { return u.chor == static_cast<int>(c) && u.saite == static_cast<int>(i); });
+        if (e == s.umlauf.end())
+            e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.chor == static_cast<int>(c) && u.saite == 0; });
+        if (e == s.umlauf.end())
+        {
+            n.fehler = "the loop filter table has no entry for this string";
+            return false;
+        }
+        umlauf::Saitentafel tafel = e->tafel;
+        tafel.buende = satz.buende;
+        tafel.mensur = satz.mensur;
+        const double start = lage - 12.0 * std::log2(cs.laengenFaktor);
+        auto lauf = std::make_shared<const Lagelauf>(std::move(tafel), cs.werte, start, weg, vorlauf);
+        const std::optional<umlauf::Umlauffilter> anfang = lauf->gilt() ? lauf->filterAn(lauf->lageBei(0)) : std::nullopt;
+        if (!anfang)
+        {
+            n.fehler = "the loop filter does not fit this string along the way of the hand";
+            return false;
+        }
+        sa.filter = *anfang;
+        // ZN1 a: der Daempfer am Ende der Kette, an der Lage, die der Weg dann erreicht
+        const double f1 = umlauf::grundtonDerSaite(sa.werte, lauf->laengeAn(lauf->lageBei((vorlauf + std::max(0LL, halten)) * static_cast<long long>(kUeberabtastung))));
+        const double z0 = std::sqrt(sa.werte.zug * sa.werte.masse);
+        sa.daempferLeitwert = f1 > 0.0 ? leitwertFuerAbklingen(z0, f1, s.daempfenS) : 0.0;
+        sa.lage = std::move(lauf);
+    }
+    return true;
+}
+
 ZupfClip baueZupfClip(const ZupfSpiel& s, const Steg& steg, const std::vector<ClipNote>& noten, bool daempfen)
 {
     ZupfClip c;

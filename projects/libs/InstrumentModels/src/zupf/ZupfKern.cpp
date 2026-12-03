@@ -43,7 +43,7 @@ constexpr std::string_view kMitschwingen = "sympatheticStrings";
 constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Sympathetic strings", "Pedals", "Key knock", "Buff stop", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Left hand", "Sympathetic strings", "Pedals", "Key knock", "Buff stop", "Tunable", "Output"};
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -244,6 +244,10 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("fingerWidth", "Width of finger or plectrum", "Pluck", "m", 0.0, 0.05, &ZupfSpiel::breite));
         v.push_back(zahl<ZupfSpiel>("releaseSpeed", "Speed at release (level 0)", "Pluck", "m/s", 0.0, 20.0, &ZupfSpiel::tempo));
         v.push_back(zahl<ZupfSpiel>("dampingTime", "Damping at the end of the note (−60 dB)", "Pluck", "s", 1e-3, 10.0, &ZupfSpiel::daempfenS));
+        // 34k-8c (ZG3 b): die linke Hand — Slide und Vibrato am Saitensatz (Harfe und Cembalo lesen sie nicht)
+        v.push_back(zahl<ZupfSpiel>("slideTime", "Slide time per semitone", "Left hand", "ms", kGleitMsMin, kGleitMsMax, &ZupfSpiel::gleitMsJeHalbton));
+        v.push_back(zahl<ZupfSpiel>("vibratoRate", "Vibrato rate", "Left hand", "Hz", 0.1, 20.0, &ZupfSpiel::vibratoHz));
+        v.push_back(zahl<ZupfSpiel>("vibratoOnset", "Vibrato onset", "Left hand", "ms", 0.0, 1000.0, &ZupfSpiel::vibratoEinsatzMs));
         Feld<ZupfSpiel> mit{angabe(kMitschwingen, "Sympathetic strings", "Sympathetic strings", WertArt::Wahl),
                             [](const ZupfSpiel& s) { return Wert{std::string(kMitschwingenWahlen[static_cast<std::size_t>(s.mitschwingen)])}; },
                             [](ZupfSpiel& s, const Wert& w) {
@@ -341,6 +345,12 @@ void belege(ParameterAngabe& a)
     else if (n == "dampingTime")
         setze(Belegkraft::Offen, "a damper at the nut brings the string down by 60 dB in this time (ZN1 a): harpsichord 60 ms, harp "
                                  "150 ms, the others 80 ms (the values of the former IC model, open)");
+    else if (n == "slideTime")
+        setze(Belegkraft::Offen, "20 ms per semitone, the default slide time of the string layer (S-L10 a); with frets the hand rests 43 % "
+                                 "of each fret step (S-L9 a, measured); ZG3 b");
+    else if (n == "vibratoRate" || n == "vibratoOnset")
+        setze(Belegkraft::Offen, "5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled "
+                                 "instruments); the depth comes from the track; ZG3 b");
     else
         setze(Belegkraft::Offen, "open");
 }
@@ -438,9 +448,9 @@ const KernTyp& kernTyp()
     static const KernTyp typ = [] {
         KernTyp t;
         t.tafel = baueTafel(vorlagen().front());
-        t.auskunft.rechenweg = Rechenweg::Note;
+        t.auskunft.rechenweg = Rechenweg::Kette;  // 34k-8c (ZG3 b): ein Ton ueber die gebundenen Noten
         t.auskunft.stufeImNamen = true;
-        t.auskunft.spuren = {};
+        t.auskunft.spuren = {std::string(spur::kBend), std::string(spur::kVibrato)};
         t.auskunft.innere = {};
         t.auskunft.vorbereitungTeuer = false;
         t.auskunft.koerperAnDerSchicht = false;
@@ -523,10 +533,19 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
     aus.tasten = {-1};
     if (auftrag.noten.empty()) return;
     const KettenNote& n = auftrag.noten.front();
-    const ZupfNote note = zupfNote(spiel, n.note, n.saite, auftrag.stufe, n.ende - n.beginn, auftrag.rate);
+    // 34k-8c (ZG3 b): eine Kette haelt bis zum Ende ihrer letzten gebundenen Note; die Hand bewegt die gezupften Saiten
+    const Frames ende = spiel.jeSaite() ? auftrag.noten[kettenGlieder(auftrag) - 1].ende : n.ende;  // ohne Satz keine Kette
+    ZupfNote note = zupfNote(spiel, n.note, n.saite, auftrag.stufe, ende - n.beginn, auftrag.rate);
     aus.tasten = {note.stegTaste};
     aus.beginn = n.beginn;
     if (!note.fehler.empty()) return;
+    std::string fehler;
+    if (const std::optional<KettenWeg> weg = kettenWeg(spiel, auftrag, fehler))
+    {
+        if (!setzeLagelauf(spiel, note, n.note, n.saite, weg->weg, ende - n.beginn, auftrag.rate)) return;
+    }
+    else if (!fehler.empty())
+        return;
     aus.still = false;
     aus.koerper = auftrag.steg;
     const Steg* steg = aus.koerper.get();

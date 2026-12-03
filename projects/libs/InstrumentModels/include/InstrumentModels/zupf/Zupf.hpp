@@ -92,6 +92,10 @@ struct ZupfSpiel
     double breite = 0.0075;        ///< m
     double tempo = 0.0;            ///< m/s beim Abloesen bei Stufe 0
     double daempfenS = 0.08;       ///< Notenende: in so vielen s um 60 dB (ZN1 a)
+    // --- linke Hand (34k-8c, ZG3 b; nur am Saitensatz) ---
+    double gleitMsJeHalbton = 20.0;  ///< *Slide time* (S-L10 a)
+    double vibratoHz = 5.5;          ///< die Rate der Spur Vibrato (SK10 a)
+    double vibratoEinsatzMs = 0.0;   ///< bis hier waechst ihre Tiefe linear
     // --- Mitschwingen ---
     Mitschwingen mitschwingen = Mitschwingen::Keine;
     // --- Pedale (PD1 a) ---
@@ -157,6 +161,25 @@ struct ZupfNote
 /// Die Note `note` bei Stufe `stufe` (dB): Saite und Bund aus der Note (−1 = ohne Angabe), gehalten `halten` Frames, dann
 /// gedaempft (siehe Kopf).
 [[nodiscard]] ZupfNote zupfNote(const ZupfSpiel& spiel, int note, int saite, int stufe, long long halten, double rate);
+
+/// 34k-8c (ZG3 b): der Weg der Hand einer Kette — die erste Note des Auftrags und die gebundenen danach (bis zur ersten neu
+/// angeschlagenen; jede auf der Saite der ersten oder ohne Angabe), die Spuren `bend` (Cent) und `vibrato` (Tiefe in Cent) mit
+/// *Slide time* und Vibrato des Spiels; Zeit ab dem Beginn der ersten Note, im Takt des Auftrags. `glieder` sagt, wie viele Noten
+/// die Kette hat. `std::nullopt`, wenn sich nichts bewegt (eine Note, keine Spuren mit Punkten) oder das Spiel keinen Saitensatz
+/// hat; `fehler`, wenn eine gebundene Note auf einer anderen Saite liegt.
+struct KettenWeg
+{
+    Handweg weg;
+    std::size_t glieder = 1;
+};
+[[nodiscard]] std::optional<KettenWeg> kettenWeg(const ZupfSpiel& spiel, const Tonauftrag& auftrag, std::string& fehler);
+/// Wie viele Noten die Kette am Anfang des Auftrags hat (die erste und die gebundenen danach).
+[[nodiscard]] std::size_t kettenGlieder(const Tonauftrag& auftrag);
+
+/// 34k-8c: gibt den gezupften Saiten der Note (`note.saiten`, der Chor der Note an Gitarre, Laute, Oud) ihren `Lagelauf` auf
+/// dem Weg, das Filter am Anfang des Wegs und den Daempfer des Notenendes an der Lage, die der Weg am Ende `halten` erreicht.
+/// Falsch mit `note.fehler`, wenn eine Saite keinen gueltigen Lauf hat.
+bool setzeLagelauf(const ZupfSpiel& spiel, ZupfNote& note, int taste, int saite, const Handweg& weg, long long halten, double rate);
 
 /// Eine mitschwingende Saite: ohne Zupf und ohne Daempfer (NF1 a), an ihrem Stegpunkt.
 struct FreieSaite

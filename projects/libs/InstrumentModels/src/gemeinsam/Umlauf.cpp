@@ -396,8 +396,14 @@ double grundtonDerSaite(const Saitenwerte& saite, double laenge)
 
 bool stimmeAmGrundton(Umlauffilter& filter, const Saitenwerte& saite, double laenge)
 {
+    const std::optional<GliedZiel> z = gliedZielAmGrundton(filter, saite, laenge);
+    return z.has_value() && stimmeGlied(filter, z->omega, z->soll);
+}
+
+std::optional<GliedZiel> gliedZielAmGrundton(const Umlauffilter& filter, const Saitenwerte& saite, double laenge)
+{
     const double f1 = grundtonDerSaite(saite, laenge);
-    if (!(f1 > 0.0)) return false;
+    if (!(f1 > 0.0)) return std::nullopt;
     // interpF(f1, ·) auf dem Raster: die Stellen j, j + 1 und der Bruchteil u (am Rand der Randwert)
     const double t = (f1 - 1.0) / 0.5;
     std::size_t j = 0, k = 0;
@@ -420,7 +426,7 @@ bool stimmeAmGrundton(Umlauffilter& filter, const Saitenwerte& saite, double lae
     const auto kette = [&](std::size_t i) { return verzugKette(filter.kette, omegaVon(rasterHz(i), filter.rate)); };
     const double r = j == k ? rest(j) : rest(j) + u * (rest(k) - rest(j));
     const double kv = j == k ? kette(j) : kette(j) + u * (kette(k) - kette(j));
-    return stimmeGlied(filter, omegaVon(f1, filter.rate), r - kv);
+    return GliedZiel{omegaVon(f1, filter.rate), r - kv};
 }
 
 double sigmoid(double x) { return 1.0 / (1.0 + std::exp(-std::clamp(x, -kLogitGrenze, kLogitGrenze))); }
@@ -504,6 +510,24 @@ double Iir::schritt(double x)
 
 void Iir::leere() { std::fill(m_z.begin(), m_z.end(), 0.0); }
 
+void Iir::setzeBeiwerte(std::vector<double> b, std::vector<double> a)
+{
+    std::vector<double> z = std::move(m_z);
+    *this = Iir(std::move(b), std::move(a));
+    if (z.size() == m_z.size()) m_z = std::move(z);
+}
+
+void Iir::setzeZweiter(double b0, double b1, double b2, double a1, double a2)
+{
+    if (m_b.size() != 3)
+    {
+        setzeBeiwerte({b0, b1, b2}, {1.0, a1, a2});
+        return;
+    }
+    m_b[0] = b0, m_b[1] = b1, m_b[2] = b2;
+    m_a[0] = 1.0, m_a[1] = a1, m_a[2] = a2;
+}
+
 Umlauflauf::Umlauflauf(const Umlauffilter& f) : m_verstaerkung(f.verlust.verstaerkung)
 {
     for (const Verlustabschnitt& s : f.verlust.abschnitte)
@@ -515,6 +539,29 @@ Umlauflauf::Umlauflauf(const Umlauffilter& f) : m_verstaerkung(f.verlust.verstae
     }
     const std::vector<double> a = thiranNenner(f.gliedVerzug, f.gliedOrdnung);
     m_glied = Iir(std::vector<double>(a.rbegin(), a.rend()), a);
+}
+
+void Umlauflauf::setze(const Umlauffilter& f)
+{
+    m_verstaerkung = f.verlust.verstaerkung;
+    if (m_verlust.size() != f.verlust.abschnitte.size() || m_kette.size() != f.kette.size())
+    {
+        *this = Umlauflauf(f);  // andere Gestalt: neu, leer
+        return;
+    }
+    for (std::size_t i = 0; i < m_verlust.size(); ++i)
+    {
+        const Verlustabschnitt& s = f.verlust.abschnitte[i];
+        m_verlust[i].setzeZweiter(1.0, s.b1, s.b2, s.a1, s.a2);
+    }
+    for (std::size_t i = 0; i < m_kette.size(); ++i)
+    {
+        const Biquad& q = f.kette[i];
+        const double c = q.radius * std::cos(q.winkel), r2 = q.radius * q.radius;
+        m_kette[i].setzeZweiter(r2, -2.0 * c, 1.0, -2.0 * c, r2);
+    }
+    const std::vector<double> a = thiranNenner(f.gliedVerzug, f.gliedOrdnung);
+    m_glied.setzeBeiwerte(std::vector<double>(a.rbegin(), a.rend()), a);
 }
 
 double Umlauflauf::schritt(double x)

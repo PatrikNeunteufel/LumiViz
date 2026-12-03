@@ -229,6 +229,15 @@ inline constexpr std::size_t kRaster = 39999;
 /// Falsch, wenn die Saite keinen Grundton bis 20 kHz hat oder das Glied nicht passt (`stimmeGlied`). Im Takt des Filters.
 bool stimmeAmGrundton(Umlauffilter& filter, const Saitenwerte& saite, double laenge);
 
+/// Was `stimmeAmGrundton` dem Glied vorgibt (seit 0.26.0, 34k-8c): der Grundton ω₁ (rad je Takt) und der Verzug, den Glied und
+/// ganzzahliger Verzug dort tragen sollen. `stimmeAmGrundton` ist `stimmeGlied(filter, omega, soll)` damit, Bit fuer Bit.
+struct GliedZiel
+{
+    double omega = 0.0;
+    double soll = 0.0;
+};
+[[nodiscard]] std::optional<GliedZiel> gliedZielAmGrundton(const Umlauffilter& filter, const Saitenwerte& saite, double laenge);
+
 /// Die obere Grenze des Polradius der Kette.
 inline constexpr double kRadiusMax = 0.99;
 /// Jenseits dieser Grenze ist sigmoid konstant (die Logit-Parameter der Kette, TK2 a).
@@ -277,6 +286,10 @@ public:
     Iir(std::vector<double> b, std::vector<double> a);
     double schritt(double x);
     void leere();
+    /// Seit 0.26.0 (34k-8c): neue Beiwerte, der Zustand bleibt (gleiche Ordnung; sonst beginnt er leer).
+    void setzeBeiwerte(std::vector<double> b, std::vector<double> a);
+    /// Dasselbe fuer einen Abschnitt zweiter Ordnung mit a₀ = 1, ohne neuen Speicher (nur, wenn er schon zweiter Ordnung ist).
+    void setzeZweiter(double b0, double b1, double b2, double a1, double a2);
 
 private:
     std::vector<double> m_b, m_a, m_z;
@@ -290,6 +303,9 @@ public:
     explicit Umlauflauf(const Umlauffilter& filter);
     double schritt(double x);
     void leere();
+    /// Seit 0.26.0 (34k-8c, eine Saite mit wechselnder Lage): die Beiwerte eines anderen Filters derselben Gestalt (Zahl der
+    /// Abschnitte, der Biquads und Ordnung des Glieds), der Zustand jedes Glieds bleibt.
+    void setze(const Umlauffilter& filter);
 
 private:
     double m_verstaerkung = 1.0;

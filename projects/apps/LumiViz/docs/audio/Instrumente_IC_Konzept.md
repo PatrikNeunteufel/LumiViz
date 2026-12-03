@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.118.0  
+> **Version:** 0.121.0  
 > **Datum:** 2026-12-03 (Session 233)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -1116,10 +1116,10 @@ Fable (Herleitung aus Quellen), sonst Opus; scheitert in 34k-8c der Bend am Kern
 
 | Schritt | Inhalt | Prüfung |
 |---|---|---|
-| 8a Herleitung | Up / Down, Palm mute, Harmonic, Tapping am Kern (ZG1 a), ohne App, als Abschnitt der Herleitung `../modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md` mit Prüfstand; Quelle je Wert (Bericht 37: Flageolett als Punktdämpfer nach Pakarinen 2005, Dämpfung durch die Hand G3); fehlt eine Quelle (Up / Down, Tapping), ein Auftrag an die Werkbank (erst Patrik zeigen, WA1 a) | jede Artikulation ändert den Ton am Prüfstand in der belegten Richtung, mit Zahl gegen die Quelle |
+| 8a Herleitung | Up / Down, Palm mute, Harmonic, Tapping am Kern (ZG1 a), dazu die Anregung beim Legato und der Verlust eines Slide (ZG4 a), ohne App, als Abschnitt der Herleitung `../modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md` mit Prüfstand; Quelle je Wert (Bericht 37: Flageolett als Punktdämpfer nach Pakarinen 2005, Dämpfung durch die Hand G3); fehlt eine Quelle (Up / Down, Tapping), ein Auftrag an die Werkbank (erst Patrik zeigen, WA1 a) | jede Artikulation ändert den Ton am Prüfstand in der belegten Richtung, mit Zahl gegen die Quelle |
 | 8b Core | **erledigt 2026-12-03 (S233**, J84) — `InstrumentCore` 0.12.0: `KettenNote` mit Richtung und Artikulation (Palm mute, Tapping, Teilton), ohne Angabe wie bisher; `KernAuskunft::saitensatz` und je Kerntyp `saitensatzAus(Werte)` (leere Saiten, Mensur, bundlos; ZG2 a); `pruefeAuftrag` | andere Kerne Bit für Bit gleich — Leser von `KettenNote` sind alle Kerne: `*InstrumentCore*,*InstrumentModels*,*Loop Stab*,*Loop Trommel*,*Loop Zunge*,*Loop Klasse1*` und der Flügel-Bezug |
-| 8c Kette | der Kern rechnet Ketten (Rechenweg Kette): Noten mit `gleitet` als Lage der Saite über die Zeit (Legato springt, Slide gleitet), `pitch` und `vibrato` als gleichwertige Länge (GZ9 a), die Glieder des Umlauf-Filters je Block aus der Legendre-Reihe der Saite; Harfe und Cembalo ohne Saitensatz lesen das nicht | ohne Angaben Bit für Bit (`zupf_ic`, Bezüge S222 / S227); Bend und Slide am Ziel ±10 Cent aus den Teiltönen, am starren Steg gegen die Probe S200; Störung beim Sprung nicht über S205 |
-| 8d Artikulationen | der Kern rechnet Up / Down, Palm mute, Harmonic, Tapping nach 8a | die Zahlen aus 8a am gebauten Kern; ohne Angabe Bit für Bit |
+| 8c Kette | **erledigt 2026-12-03 (S233**, ZG3 b, J85) — der Kern rechnet Ketten (Rechenweg Kette): `Handweg` in `InstrumentCore` (ZG3 b), die Note mit `Bindung` (neu, Legato, Slide), Spuren `bend` und `vibrato`, *Slide time* und Vibratorate als Werte des Kerns; die Lage der Saite über die Zeit als gleichwertige Länge (GZ9 a), die Glieder des Umlauf-Filters je Block aus der Legendre-Reihe der Saite; Harfe und Cembalo ohne Saitensatz lesen das nicht | ohne Angaben Bit für Bit (`zupf_ic`, Bezüge S222 / S227); Bend und Slide am Ziel ±10 Cent aus den Teiltönen, am starren Steg gegen die Probe S200; Störung beim Sprung nicht über S205 |
+| 8d Artikulationen | der Kern rechnet Up / Down, Palm mute, Harmonic, Tapping, die Anregung beim Legato und den Verlust des Slide nach 8a | die Zahlen aus 8a am gebauten Kern; ohne Angabe Bit für Bit |
 | 8e App | ein Kern-Instrument mit Saitensatz übernimmt `instrument.saiten` aus dem Kern (ZG2 a), die Kern-Schicht folgt der Saite (`folgtDerSaite`), eine Kette geht als ein Auftrag mit mehreren Noten; aus `TonAngabe` Richtung, Artikulation, Verlauf, Biegung, Pitch, Vibrato in den Auftrag, der Tonname trägt sie | Testinstrument aus der Vorlage `classical_guitar` (die `.lvinst` kommt mit 34k-9); Fälle nach dem Muster `test_LoopSpielweiseKlang`; `Loop Werte`, `Klangfassung`, Flügel-Bezug unverändert |
 | 8f Fenster | Instrument-Editor (Tab-Linien, Spur Strum, Menü), Chords (Griffbilder), Creator (*Tuning* zeigt den Satz des Kerns, *Strum*, *Play as*, Capo) | je ein Fall über das Fenster, Bilder |
 | 8g Abschluss | Messfall aller Spielweisen am Kern mit Körper, Rechenzeit einer Kette; Konzept, Herleitung §10 und der neue Abschnitt, Journal, Modul-Doku `InstrumentCore`, `InstrumentModels` | enge Fälle unter beiden Compilern; mehr nur mit einer benannten Stelle, die sonst ungeprüft bliebe (voller Lauf mit 34k-11) |
@@ -1399,6 +1399,28 @@ Capo), der Hebel ist 0; im Creator zeigt *Tuning* den Satz des Kerns, das Capo b
 Stimmung, dort, wo Zug (EK1 a), Tafel des Umlauf-Filters und Stegpunkte an ihr hängen. Verworfen: b (der ganze Saitensatz in der
 `.lvinst`, ein Wächter prüft die Gleichheit mit dem Kern — dieselbe Angabe zweimal). Kippt, wenn Kern-Instrumente in der App anders
 gestimmt werden sollen (Drop D) — dann braucht es zuerst eine Stimmung über den Zug im Kern, eine eigene Frage.
+
+✅ **ZG3 b** (Patrik S233; **34k-8c, Legato, Slide, Bend und Vibrato im Kern**): **Der Weg der Hand (`Handweg`: Legato springt, Slide
+gleitet mit *Slide time* und auf Bünden stufig nach S-L9 a / S-L10 a, Bend und Vibrato obendrauf) zieht aus der App nach
+`InstrumentCore`, ohne Qt; Saiten-Schicht und *Follow string* rufen ihn von dort, Bit für Bit wie vorher. Der Auftrag trägt die
+Absicht: die Note sagt `Bindung` (neu angeschlagen, Legato, Slide) statt `gleitet`, der Bend kommt als Spur `bend` in Cent, das
+Vibrato als Spur `vibrato` (Tiefe); *Slide time* und Vibratorate sind Werte des Kerns. Der Kern rechnet die Lage mit demselben
+`Handweg` als gleichwertige Länge (GZ9 a).** Grund: jede Angabe steht einmal (die Noten sagen, wohin und wie die Hand geht, die
+Spuren Bend und Vibrato), die Regeln des Wegs gibt es einmal für Saiten-Schicht und Kern, der Kern bleibt ohne App prüfbar, und
+34k-8d sieht, wo ein Legato neu anregt. Ein Bend ändert den Zug, nicht die Länge; die Tafel ist nur über die Länge bei festem
+Zug entworfen, ein Entwurf zur Laufzeit dauert Minuten — darum in beiden Optionen die gleichwertige Länge. Verworfen: a (die App
+gibt den fertigen Weg als eine Spur in Cent — dieselbe Bewegung zweimal im Auftrag, eine Spur mit anderer Bedeutung als „Pitch“
+bei Zunge und Trommel, Legato und Slide für 34k-8d nur zu erraten). Kippt, wenn sich `Handweg` nicht ohne Qt und die Typen der
+App lösen lässt — geprüft S233: er hängt nur an drei einfachen Typen der App und drei Konstanten, der Kipppunkt tritt nicht ein.
+
+✅ **ZG4 a** (Patrik S233; **erweitert ZG1 a, 34k-8a / 8d**): **34k-8a leitet auch die Anregung beim Legato (Hammer-on und Pull-off
+am Bund: Ort, Stärke, Form) und den Verlust eines Slide her, je mit Quelle; 34k-8d baut sie.** Grund: 34k-8c rechnet nur die Länge
+der Saite — ein Legato klingt am Kern heute ohne Anschlag des Fingers, ein Slide ohne Reibverlust; die Saiten-Schicht der App
+trägt dafür einen an einem Messfall abgeglichenen Pegel (*Legato level* 0,38, S-L11 a) und einen am Klang gemessenen Mehrverlust
+(2 dB, S-L8 a, IDMT-SMT-Guitar), keine Größe der Saite. Verworfen: b (die Regeln der Saiten-Schicht in den Kern — Pegel neben einer
+physikalischen Saite), c (außerhalb von 34k-8 — Laute und Oud blieben beim Legato ohne Anschlag, die Lücke, die GZ1-1 a schließen
+sollte). Kippt auf b, wenn die Suche in 8a für den Anschlag beim Hammer-on oder den Verlust beim Slide keine Quelle findet: dann
+dort die belegte Regel der App als bekannte Annahme.
 
 Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
 `gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
@@ -2010,6 +2032,9 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.121.0 | 2026-12-03 | Session 233. §6: ZG4 a (Anregung beim Legato und Verlust des Slide in 34k-8a / 8d). |
+| 0.120.0 | 2026-12-03 | Session 233. §6: 34k-8c erledigt — `Handweg` in `InstrumentCore` 0.13.0, Kette am Kern mit `Lagelauf` (`InstrumentModels` 0.26.0); Bend, Slide, Legato am starren Steg am Ziel auf 0,04 Cent wie frisch angeschlagen, Saiten-Schicht und alle Kerne Bit für Bit (J85). |
+| 0.119.0 | 2026-12-03 | Session 233. §6: ZG3 b (Weg der Hand in `InstrumentCore`, `Bindung` an der Note, Spur `bend`, *Slide time* und Vibratorate als Werte des Kerns); 34k-8c in Arbeit. |
 | 0.118.0 | 2026-12-03 | Session 233. §6: 34k-8b erledigt — `InstrumentCore` 0.12.0 (Spielweise der Note, Saitensatz des Kerns), `pluckedString` mit `fretless` und `saitensatzAus` (`InstrumentModels` 0.25.0); andere Kerne Bit für Bit (J84). |
 | 0.117.0 | 2026-12-03 | Session 233. §6: Schnittfolge 34k-8 (8a Herleitung der Artikulationen bis 8g Abschluss); ZG1 a (Up / Down, Palm mute, Harmonic, Tapping am Kern erst hergeleitet), ZG2 a (Saitensatz eines Kern-Instruments aus den Werten des Kerns). |
 | 0.116.0 | 2026-12-03 | Session 232. §6: 34k-7f erledigt — Messfall über alle fünf am heutigen Kern (Lautheit hält an Cembalo, Harfe, Gitarre; Laute LH1 a, Oud KQ41 a bekannt; Saite und starrer Steg ≤ 2,1 Cent; Verstimmung durch den Körper nach VG1 b), Prüfung am Stufenende begründet; 34k-7 erledigt, nächster Schritt 34k-8. |

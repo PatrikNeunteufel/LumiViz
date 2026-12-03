@@ -267,97 +267,21 @@ private:
 };
 
 /// Der Weg der Tonhoehe eines Tons mit Verlauf oder Bend (Stufe 25c; seit 25c-4 aus
-/// der `Bahn` geloest, damit jede Schicht mit *Follow string* ihm folgt): die
-/// gegriffene Tonhoehe der Hand und die Biegung obendrauf, in Halbtoenen, je Abtastwert.
-///
-/// - Bis zu einem Wechsel die vorige; ein *Legato* springt am Schritt der Zielnote; ein
-///   *Slide* gleitet `msJeHalbton` je Halbton und endet am Schritt der Zielnote
-///   (S-L10 a), fruehestens ab dem vorigen Wechsel — mit Buenden stufig (je Bund 43 %
-///   Halt, 57 % Uebergang, S-L9 a), ohne glatt; linear in Cent.
-/// - Die Biegung linear zwischen den Punkten.
-class Handweg
+/// der `Bahn` geloest, damit jede Schicht mit *Follow string* ihm folgt; seit 34k-8c,
+/// ZG3 b, in `InstrumentCore` als `kern::Handweg` — hier nur die Umrechnung der
+/// Millisekunden in Frames, wie vorher mit `llround(ms · rate / 1000)`, Bit fuer Bit).
+class Handweg : public kern::Handweg
 {
 public:
-    /// Ein Wechsel der Hand: ab `start` gleitet sie (beim Legato = `ankunft`), am
-    /// Schritt der Zielnote `ankunft` ist sie dort.
-    struct Abschnitt
-    {
-        std::int64_t start = 0;
-        std::int64_t ankunft = 0;
-        int von = 60;
-        int nach = 60;
-        bool gleitet = false;
-    };
-    /// Der Anteil eines Bundschritts, den ein stufiger Slide auf dem Bund haelt (S-L9 a:
-    /// 1 − 0,57 aus der Messung).
-    static constexpr double kBundHalt = 0.43;
-
     /// `kopfTon` ist die Tonhoehe am Anschlag, `versatz` kommt auf jede Hoehe des
     /// Verlaufs dazu (Transpose der Schicht).
     Handweg(int rate, int kopfTon, int versatz, const std::vector<TonWechsel>& verlauf,
             const std::vector<TonBiegung>& biegung, bool bundlos, double msJeHalbton)
-        : m_bundlos(bundlos), m_kopf(kopfTon)
+        : kern::Handweg(static_cast<double>(rate), kopfTon, wechselAus(rate, versatz, verlauf), biegungAus(rate, biegung), bundlos,
+                        msJeHalbton)
     {
-        const double jeHalbton = std::clamp(msJeHalbton, kGleitMsMin, kGleitMsMax);
-        int vorher = kopfTon;
-        std::int64_t vorigerWechsel = 0;
-        for (const TonWechsel& w : verlauf)
-        {
-            const int ton = w.hoehe + versatz;
-            Abschnitt ab;
-            ab.ankunft = std::max<std::int64_t>(vorigerWechsel, std::llround(w.ms * static_cast<double>(rate) / 1000.0));
-            ab.von = vorher;
-            ab.nach = ton;
-            ab.gleitet = w.gleitet;
-            ab.start = ab.ankunft;
-            if (w.gleitet)
-            {
-                const auto dauer = std::llround(std::abs(ton - vorher) * jeHalbton * rate / 1000.0);
-                ab.start = std::max(vorigerWechsel, ab.ankunft - dauer);
-            }
-            m_abschnitte.push_back(ab);
-            vorher = ton;
-            vorigerWechsel = ab.ankunft;
-        }
-        for (const TonBiegung& b : biegung)
-            m_biegung.push_back({std::llround(b.ms * static_cast<double>(rate) / 1000.0), 0.25 * b.viertel});
     }
 
-    [[nodiscard]] double kopf() const { return m_kopf; }
-    [[nodiscard]] const std::vector<Abschnitt>& abschnitte() const { return m_abschnitte; }
-    /// So viele Abschnitte haben bei `t` begonnen (0 = noch der Kopf).
-    [[nodiscard]] std::size_t begonnen(std::int64_t t) const
-    {
-        std::size_t k = 0;
-        while (k < m_abschnitte.size() && m_abschnitte[k].start <= t) ++k;
-        return k;
-    }
-    /// Wie weit ein Slide bei `t` ist (0 … 1); nur gueltig zwischen `start` und `ankunft`.
-    [[nodiscard]] static double anteil(const Abschnitt& ab, std::int64_t t)
-    {
-        return static_cast<double>(t - ab.start) / static_cast<double>(ab.ankunft - ab.start);
-    }
-    /// Die gegriffene Tonhoehe bei `t`, ohne Biegung.
-    [[nodiscard]] double tonBei(std::int64_t t) const
-    {
-        const std::size_t k = begonnen(t);
-        if (k == 0) return m_kopf;
-        const Abschnitt& ab = m_abschnitte[k - 1];
-        return t < ab.ankunft ? gleite(ab.von, ab.nach, anteil(ab, t)) : ab.nach;
-    }
-    /// Die Biegung bei `t`, in Halbtoenen.
-    [[nodiscard]] double biegungBei(std::int64_t t) const
-    {
-        if (m_biegung.empty()) return 0.0;
-        if (t <= m_biegung.front().first) return m_biegung.front().second;
-        for (std::size_t i = 1; i < m_biegung.size(); ++i)
-        {
-            const auto& [ta, ha] = m_biegung[i - 1];
-            const auto& [tb, hb] = m_biegung[i];
-            if (t < tb) return tb > ta ? ha + (hb - ha) * static_cast<double>(t - ta) / static_cast<double>(tb - ta) : hb;
-        }
-        return m_biegung.back().second;
-    }
     /// Die Spuren Pitch und Vibrato des Musters (Stufe 28c-1b): die Tonhoehe in Cent,
     /// gekappt auf −`untenHt` … +`obenHt` Halbtoene (*Pitch range*, SK3 a; an der Saite
     /// der Vibratohebel, SK11 a), und die Tiefe des Vibratos in Cent mit `vibratoHz` und
@@ -367,101 +291,28 @@ public:
     {
         const double unten = std::clamp(untenHt, 0.0, kPitchRangeMax);
         const double oben = std::clamp(obenHt, 0.0, kPitchRangeMax);
+        std::vector<std::pair<std::int64_t, double>> ton, tiefe;
         for (const TonPunkt& p : tonhoehe)
-            m_spurTon.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), std::clamp(p.cent / 100.0, -unten, oben)});
+            ton.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), std::clamp(p.cent / 100.0, -unten, oben)});
         for (const TonPunkt& p : vibrato)
-            m_spurVibrato.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), std::max(0.0, p.cent * 1.0)});
-        m_vibratoSchritt = 2.0 * kPi * vibratoHz / rate;
-        m_vibratoEinsatz = std::max(1.0, einsatzMs * rate / 1000.0);
-    }
-    /// Fuehrt der Weg das Vibrato (die Spur Vibrato traegt Punkte)? Dann schweigt das der
-    /// Schicht — die Spur setzt die Tiefe (SF4 a).
-    [[nodiscard]] bool fuehrtVibrato() const { return !m_spurVibrato.empty(); }
-
-    /// Das Verhaeltnis der klingenden Frequenz bei `t` zu der am Anschlag (ohne Biegung
-    /// am Anschlag gerechnet: ein Pre-bend beginnt hoeher).
-    [[nodiscard]] double verhaeltnis(std::int64_t t) const
-    {
-        return std::exp2((tonBei(t) + biegungBei(t) + spurBei(t) - m_kopf) / 12.0);
-    }
-    /// Was die Spuren Pitch und Vibrato bei `t` zur Tonhoehe geben, in Halbtoenen (an der
-    /// Saite wie der Bend ueber die Spannung, Stufe 28c-2a).
-    [[nodiscard]] double spurBei(std::int64_t t) const
-    {
-        double cent = 0.0;
-        if (!m_spurVibrato.empty())
-        {
-            const double tiefe = linear(m_spurVibrato, t) * std::min(1.0, static_cast<double>(t) / m_vibratoEinsatz);
-            cent = tiefe * std::sin(m_vibratoSchritt * static_cast<double>(t));
-        }
-        return linear(m_spurTon, t) + cent / 100.0;
-    }
-    [[nodiscard]] bool hatSpuren() const { return !m_spurTon.empty() || !m_spurVibrato.empty(); }
-    /// Das groesste Verhaeltnis, das vorkommt (fuer die Bandgrenze).
-    [[nodiscard]] double hoechstes() const
-    {
-        double ton = m_kopf;
-        for (const Abschnitt& ab : m_abschnitte) ton = std::max(ton, static_cast<double>(ab.nach));
-        double biegung = 0.0;
-        for (const auto& punkt : m_biegung) biegung = std::max(biegung, punkt.second);
-        double spur = 0.0;
-        for (const auto& punkt : m_spurTon) spur = std::max(spur, punkt.second);
-        double vibrato = 0.0;
-        for (const auto& punkt : m_spurVibrato) vibrato = std::max(vibrato, punkt.second);
-        return std::exp2((ton + biegung + spur - m_kopf) / 12.0 + vibrato / 1200.0);
-    }
-    /// Das kleinste Verhaeltnis, das vorkommt (fuer die laengste Verzoegerung).
-    [[nodiscard]] double tiefstes() const
-    {
-        double ton = m_kopf;
-        for (const Abschnitt& ab : m_abschnitte) ton = std::min(ton, static_cast<double>(ab.nach));
-        double biegung = 0.0;
-        for (const auto& punkt : m_biegung) biegung = std::min(biegung, punkt.second);
-        double spur = 0.0;
-        for (const auto& punkt : m_spurTon) spur = std::min(spur, punkt.second);
-        double vibrato = 0.0;
-        for (const auto& punkt : m_spurVibrato) vibrato = std::max(vibrato, punkt.second);
-        return std::exp2((ton + biegung + spur - m_kopf) / 12.0 - vibrato / 1200.0);
-    }
-
-    /// Von `von` nach `nach` bei `w` (0 … 1) des Wegs: mit Buenden stufig, ohne glatt.
-    [[nodiscard]] double gleite(int von, int nach, double w) const
-    {
-        const int schritte = std::abs(nach - von);
-        if (m_bundlos || schritte == 0) return von + (nach - von) * w;
-        const double richtung = nach > von ? 1.0 : -1.0;
-        const double stelle = std::clamp(w, 0.0, 1.0) * schritte;
-        const double bund = std::min(std::floor(stelle), static_cast<double>(schritte - 1));
-        const double innen = stelle - bund;
-        const double weiter = innen < kBundHalt ? 0.0 : (innen - kBundHalt) / (1.0 - kBundHalt);
-        return von + richtung * (bund + weiter);
+            tiefe.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), p.cent * 1.0});
+        kern::Handweg::setzeSpuren(static_cast<double>(rate), std::move(ton), tiefe, vibratoHz, einsatzMs);
     }
 
 private:
-    /// Linear zwischen den Punkten; vor dem ersten der erste, nach dem letzten der letzte;
-    /// an zwei Punkten derselben Stelle gilt der spaetere. Ohne Punkte 0.
-    [[nodiscard]] static double linear(const std::vector<std::pair<std::int64_t, double>>& punkte, std::int64_t t)
+    static std::vector<kern::HandWechsel> wechselAus(int rate, int versatz, const std::vector<TonWechsel>& verlauf)
     {
-        if (punkte.empty()) return 0.0;
-        if (t <= punkte.front().first) return punkte.front().second;
-        for (std::size_t i = 1; i < punkte.size(); ++i)
-        {
-            const auto& [ta, wa] = punkte[i - 1];
-            const auto& [tb, wb] = punkte[i];
-            if (t < tb) return tb > ta ? wa + (wb - wa) * static_cast<double>(t - ta) / static_cast<double>(tb - ta) : wb;
-        }
-        return punkte.back().second;
+        std::vector<kern::HandWechsel> w;
+        for (const TonWechsel& v : verlauf)
+            w.push_back({std::llround(v.ms * static_cast<double>(rate) / 1000.0), v.hoehe + versatz, v.gleitet});
+        return w;
     }
-
-    bool m_bundlos = false;
-    double m_kopf = 60.0;
-    std::vector<Abschnitt> m_abschnitte;
-    std::vector<std::pair<std::int64_t, double>> m_biegung;
-    // Stufe 28c-1b: die Spuren Pitch (Halbtoene) und Vibrato (Cent)
-    std::vector<std::pair<std::int64_t, double>> m_spurTon;
-    std::vector<std::pair<std::int64_t, double>> m_spurVibrato;
-    double m_vibratoSchritt = 0.0;
-    double m_vibratoEinsatz = 1.0;
+    static std::vector<std::pair<std::int64_t, double>> biegungAus(int rate, const std::vector<TonBiegung>& biegung)
+    {
+        std::vector<std::pair<std::int64_t, double>> b;
+        for (const TonBiegung& p : biegung) b.push_back({std::llround(p.ms * static_cast<double>(rate) / 1000.0), 0.25 * p.viertel});
+        return b;
+    }
 };
 
 /// Der Weg des Tons einer Schicht fuer eine Seite (Stufe 16b; Entscheide Patrik

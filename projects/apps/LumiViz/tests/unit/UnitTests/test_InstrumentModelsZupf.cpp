@@ -41,6 +41,7 @@
 #include <QJsonObject>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -580,4 +581,250 @@ TEST_CASE("InstrumentModels 34k-7d-4 zweite Tonhoehenmessung an den Toenen der f
                        << ", ohne Ergebnis " << ohne);
         CHECK(ohne == 0);
     }
+}
+
+namespace
+{
+constexpr Frames kS = 48000;  // eine Sekunde im Takt des Kerns
+
+KettenNote kettenNote(Frames beginn, Frames ende, int note, int saite, int bund, Bindung bindung = Bindung::Neu)
+{
+    KettenNote n;
+    n.beginn = beginn;
+    n.ende = ende;
+    n.note = note;
+    n.hz = hzVon(note);
+    n.saite = saite;
+    n.bund = bund;
+    n.bindung = bindung;
+    return n;
+}
+
+Tonauftrag ketteAuftrag(std::vector<KettenNote> noten, Frames frames, std::vector<Spur> spuren = {})
+{
+    Tonauftrag a;
+    a.rate = 48000.0;
+    a.frames = frames;
+    a.noten = std::move(noten);
+    a.spuren = std::move(spuren);
+    return a;
+}
+
+std::vector<float> tonVon(const Tonkern& k, const Tonauftrag& a)
+{
+    std::vector<float> t;
+    k.rechne(a, t);
+    return t;
+}
+
+/// Die Tonhoehe gegen `note` in Cent, aus den Teiltoenen im Ausschnitt ab `ab` fuer `dauer` Sekunden.
+double centAm(const std::vector<float>& t, double ab, double dauer, int note)
+{
+    const std::vector<double> d(t.begin(), t.end());
+    const lumi::messung::Grundton g = lumi::messung::grundtonAusTeiltoenen(d, 48000, hzVon(note), ab, dauer);
+    REQUIRE(g.gefunden);
+    return centZwischen(g.hz, hzVon(note));
+}
+}  // namespace
+
+TEST_CASE("InstrumentModels 34k-8c Lagelauf: der Verzug des Glieds zwischen den Stellen des Rasters")
+{
+    // Gitarre Saite 1 (Chor 5, E4): ein Bend von Bund 5 um einen Halbton laeuft ueber das Raster 5 … 6; zwischen den Stellen
+    // gegen `filterAn` an der genauen Lage
+    const ZupfSpiel s = spielAus(gestimmteWerte(vorlage("classical_guitar"), false));
+    const auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [](const UmlaufEintrag& u) { return u.chor == 5 && u.saite == 0; });
+    REQUIRE(e != s.umlauf.end());
+    umlauf::Saitentafel tafel = e->tafel;
+    tafel.buende = s.satz.buende;
+    tafel.mensur = s.satz.mensur;
+    const umlauf::Saitenwerte& werte = s.satz.choere[5].saiten[0].werte;
+    const Handweg weg(48000.0, 69, {}, {{0, 0.0}, {kS, 1.0}}, false, 20.0);
+    const Lagelauf lauf(tafel, werte, 5.0, weg, 96);
+    REQUIRE(lauf.gilt());
+    CHECK(lauf.lageBei(0) == doctest::Approx(5.0));
+    CHECK(lauf.lageBei((96 + kS) * 2) == doctest::Approx(6.0));
+    double schlimmste = 0.0;
+    for (const double lage : {5.0, 5.03, 5.0625, 5.37, 5.5, 5.81, 5.99})
+    {
+        CAPTURE(lage);
+        const std::optional<umlauf::Umlauffilter> ist = lauf.filterAn(lage);
+        const std::optional<umlauf::Umlauffilter> soll = umlauf::filterAn(tafel, werte, lage);
+        REQUIRE(ist.has_value());
+        REQUIRE(soll.has_value());
+        CHECK(ist->kette == soll->kette);
+        CHECK(ist->verlust == soll->verlust);
+        // der Unterschied im Verzug des Glieds gegen die Periode des Grundtons, in Cent
+        const double periode = umlauf::kRate / umlauf::grundtonDerSaite(werte, lauf.laengeAn(lage));
+        const double d = (ist->verzugGanz + ist->gliedVerzug) - (soll->verzugGanz + soll->gliedVerzug);
+        const double cent = 1200.0 / std::numbers::ln2 * d / periode;
+        schlimmste = std::max(schlimmste, std::abs(cent));
+        CHECK(std::abs(cent) < 0.01);
+    }
+    MESSAGE("Raster " << kLageRaster << " Halbton: groesster Unterschied " << schlimmste << " Cent");
+}
+
+TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Bend, Slide, Legato, Vibrato am starren Steg (GZ9 a, ZG3 b)")
+{
+    const auto k = kernVon("classical_guitar", false);
+    const Frames lang = 16 * kS / 10;  // 1,6 s
+
+    SUBCASE("Bend um zwei Halbtoene: am Ziel ±10 Cent")
+    {
+        // Saite 1 (Chor 5, E4), Bund 7 (B4), Bend 0,3 … 0,6 s auf +200 Cent
+        const Tonauftrag a = ketteAuftrag({kettenNote(0, 15 * kS / 10, 71, 5, 7)}, lang,
+                                          {Spur{std::string(spur::kBend), {{3 * kS / 10, 0.0}, {6 * kS / 10, 200.0}}}});
+        CHECK(pruefeAuftrag(a).empty());
+        const std::vector<float> t = tonVon(*k, a);
+        const double vorher = centAm(t, 0.05, 0.2, 71), ziel = centAm(t, 0.9, 0.5, 73);
+        const double frisch = centAm(ton(*k, 73, 0, 15 * kS / 10, lang, 5), 0.9, 0.5, 73);
+        MESSAGE("Bend: vorher " << vorher << " Cent an 71, am Ziel " << ziel << " Cent an 73, frisch angeschlagen " << frisch);
+        CHECK(std::abs(vorher) <= 10.0);
+        CHECK(std::abs(ziel) <= 10.0);
+        CHECK(std::abs(ziel - frisch) <= 1.0);  // am starren Steg wie die gegriffene Hoehe (S200: 0,1 Cent)
+    }
+    SUBCASE("Slide ueber fuenf Buende: am Ziel ±10 Cent")
+    {
+        // Saite 3 (Chor 3, G3), Bund 2 → 7
+        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 57, 3, 2), kettenNote(3 * kS / 10, 15 * kS / 10, 62, 3, 7, Bindung::Slide)}, lang);
+        CHECK(pruefeAuftrag(a).empty());
+        const std::vector<float> t = tonVon(*k, a);
+        const double vorher = centAm(t, 0.03, 0.15, 57), ziel = centAm(t, 0.8, 0.6, 62);
+        const double frisch = centAm(ton(*k, 62, 0, 15 * kS / 10, lang, 3), 0.8, 0.6, 62);
+        MESSAGE("Slide: vorher " << vorher << " Cent an 57, am Ziel " << ziel << " Cent an 62, frisch angeschlagen " << frisch);
+        CHECK(std::abs(vorher) <= 10.0);
+        CHECK(std::abs(ziel) <= 10.0);
+        CHECK(std::abs(ziel - frisch) <= 1.0);
+    }
+    SUBCASE("Legato: die Hand springt, am Ziel ±10 Cent")
+    {
+        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 69, 5, 5), kettenNote(3 * kS / 10, 15 * kS / 10, 71, 5, 7, Bindung::Legato)}, lang);
+        const std::vector<float> t = tonVon(*k, a);
+        const double ziel = centAm(t, 0.5, 0.6, 71);
+        const double frisch = centAm(ton(*k, 71, 0, 15 * kS / 10, lang, 5), 0.5, 0.6, 71);
+        MESSAGE("Legato: am Ziel " << ziel << " Cent an 71, frisch angeschlagen " << frisch);
+        CHECK(std::abs(ziel) <= 10.0);
+        CHECK(std::abs(ziel - frisch) <= 1.0);
+    }
+    SUBCASE("Vibrato: die Hoehe schwingt um die Note")
+    {
+        const Tonauftrag a = ketteAuftrag({kettenNote(0, 15 * kS / 10, 69, 5, 5)}, lang, {Spur{std::string(spur::kVibrato), {{0, 30.0}}}});
+        const std::vector<float> t = tonVon(*k, a);
+        const double mitte = centAm(t, 0.2, 1.0, 69);
+        double tief = 1e9, hoch = -1e9;
+        for (double ab = 0.2; ab < 1.2; ab += 0.02)
+        {
+            const double c = centAm(t, ab, 0.06, 69);
+            tief = std::min(tief, c);
+            hoch = std::max(hoch, c);
+        }
+        MESSAGE("Vibrato 30 Cent: im Mittel " << mitte << " Cent, in 60 ms von " << tief << " bis " << hoch);
+        CHECK(std::abs(mitte) <= 10.0);
+        CHECK(hoch - tief >= 15.0);
+    }
+    SUBCASE("ohne Bewegung Bit fuer Bit wie die einzelne Note; eine Spur ohne Punkte bewegt nichts")
+    {
+        const std::vector<float> einzeln = ton(*k, 69, 0, kS / 2, kS, 5);
+        CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 69, 5, 5)}, kS, {Spur{std::string(spur::kBend), {}}})) == einzeln);
+        // eine neu angeschlagene zweite Note gehoert nicht zur Kette (der Kern rechnet die erste)
+        CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 69, 5, 5), kettenNote(kS / 4, kS / 2, 71, 5, 7)}, kS)) == einzeln);
+    }
+    SUBCASE("eine gebundene Note auf einer anderen Saite: still")
+    {
+        const std::vector<float> t =
+            tonVon(*k, ketteAuftrag({kettenNote(0, 3 * kS / 10, 69, 5, 5), kettenNote(3 * kS / 10, kS, 71, 4, 12, Bindung::Legato)}, kS));
+        CHECK(std::all_of(t.begin(), t.end(), [](float x) { return x == 0.0f; }));
+    }
+    SUBCASE("in Stuecken Bit fuer Bit wie am Stueck (NK1 a)")
+    {
+        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 57, 3, 2), kettenNote(3 * kS / 10, kS, 62, 3, 7, Bindung::Slide)}, kS,
+                                          {Spur{std::string(spur::kVibrato), {{0, 20.0}}}});
+        std::vector<Stegkraft> ganz;
+        k->rechneAmSteg(a, ganz);
+        const std::unique_ptr<Stegrechnung> r = k->beginneAmSteg(a);
+        REQUIRE(r);
+        std::vector<float> stuecke;
+        for (Frames f = 0; f < a.frames; f += 1000)
+        {
+            std::vector<Stegkraft> teil;
+            r->weiter(std::min<Frames>(1000, a.frames - f), teil);
+            stuecke.insert(stuecke.end(), teil.front().kraft.begin(), teil.front().kraft.end());
+        }
+        CHECK(stuecke == ganz.front().kraft);
+    }
+}
+
+TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Laute mit Chor, Oud ohne Buende, Harfe ohne Satz")
+{
+    const Frames lang = 16 * kS / 10;
+    SUBCASE("Laute: Bend an einem Chor aus zwei Saiten")
+    {
+        const ZupfSpiel& s = vorlage("lute").spiel;
+        std::size_t c = 0;
+        while (c < s.satz.choere.size() && s.satz.choere[c].saiten.size() < 2) ++c;
+        REQUIRE(c < s.satz.choere.size());
+        const int note = s.satz.choere[c].leer + 5;
+        CAPTURE(c);
+        const auto k = kernVon("lute", false);
+        const Tonauftrag a = ketteAuftrag({kettenNote(0, 15 * kS / 10, note, static_cast<int>(c), 5)}, lang,
+                                          {Spur{std::string(spur::kBend), {{3 * kS / 10, 0.0}, {5 * kS / 10, 100.0}}}});
+        const std::vector<float> t = tonVon(*k, a);
+        const double ziel = centAm(t, 0.8, 0.6, note + 1);
+        const double frisch = centAm(ton(*k, note + 1, 0, 15 * kS / 10, lang, static_cast<int>(c)), 0.8, 0.6, note + 1);
+        MESSAGE("Laute Chor " << c << ": am Ziel " << ziel << " Cent, frisch angeschlagen " << frisch);
+        CHECK(std::abs(ziel) <= 10.0);
+        CHECK(std::abs(ziel - frisch) <= 1.0);
+    }
+    SUBCASE("Oud: ein Slide ohne Buende, am Ziel ±10 Cent")
+    {
+        const ZupfSpiel& s = vorlage("oud").spiel;
+        REQUIRE(s.satz.bundlos);
+        const int c = 3;
+        const int note = s.satz.choere[3].leer + 2;
+        const auto k = kernVon("oud", false);
+        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, note, c, 2), kettenNote(6 * kS / 10, lang, note + 4, c, 6, Bindung::Slide)}, lang);
+        const std::vector<float> t = tonVon(*k, a);
+        const double ziel = centAm(t, 0.9, 0.6, note + 4);
+        MESSAGE("Oud: am Ziel " << ziel << " Cent");
+        CHECK(std::abs(ziel) <= 10.0);
+    }
+    SUBCASE("Harfe: gebundene Noten aendern nichts (kein Saitensatz)")
+    {
+        const auto k = kernVon("concert_harp", false);
+        const std::vector<float> einzeln = tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 60, -1, -1)}, kS));
+        CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 60, -1, -1), kettenNote(kS / 4, kS, 62, -1, -1, Bindung::Legato)}, kS,
+                                      {Spur{std::string(spur::kBend), {{0, 100.0}}}})) == einzeln);
+    }
+}
+
+TEST_CASE("InstrumentModels 34k-8c Rechenzeit der Kette (nur Zahlen)")
+{
+    const auto k = kernVon("classical_guitar", false);
+    const Frames lang = 2 * kS;
+    // je drei Laeufe, das kleinste; Aufbau (beginneAmSteg) und Schleife getrennt — Sekunden nur im selben Lauf vergleichen
+    const auto zeit = [&](const Tonauftrag& a) {
+        std::pair<double, double> best{1e9, 1e9};
+        for (int r = 0; r < 3; ++r)
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            const std::unique_ptr<Stegrechnung> s = k->beginneAmSteg(a);
+            const auto t1 = std::chrono::steady_clock::now();
+            std::vector<Stegkraft> kraft;
+            s->weiter(a.frames, kraft);
+            const auto t2 = std::chrono::steady_clock::now();
+            best.first = std::min(best.first, std::chrono::duration<double>(t1 - t0).count());
+            best.second = std::min(best.second, std::chrono::duration<double>(t2 - t1).count());
+        }
+        return best;
+    };
+    const auto fest = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang));
+    const auto bend = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang, {Spur{std::string(spur::kBend), {{kS / 4, 0.0}, {kS / 2, 200.0}}}}));
+    const auto vibrato = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang, {Spur{std::string(spur::kVibrato), {{0, 30.0}}}}));
+    const auto zeile = [&](const std::string& was, std::pair<double, double> z) {
+        MESSAGE(was << ": Aufbau " << z.first << " s, Schleife " << z.second << " s = " << 100.0 * z.second / 2.0 << " % der Echtzeit");
+    };
+    MESSAGE("Gitarre 69 auf Saite 1, 2 s am starren Steg, je das kleinste aus drei Laeufen:");
+    zeile("fest", fest);
+    zeile("Bend 0,25 … 0,5 s", bend);
+    zeile("Vibrato 30 Cent", vibrato);
+    CHECK(vibrato.second > 0.0);
 }
