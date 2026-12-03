@@ -1,0 +1,29 @@
+# S232, LH1 a: Druck der Laute an Taste 59-61 (Bezug S222, erster Hoerort, ohne Mitschwingen) und Gegenprobe mit der Deckenmode an der gemessenen Lage 277 Hz
+# geschrieben aus 2026-12-03_S232_laute_taste60.py [59 60 61] und [60 61 --mode 277.1]
+
+Taste 59 (246.94 Hz)
+  Stegkraft Grundton  -10.0 Cent   Teilton:Cent/dB  1:-10.3/0 2:+7.9/-12 3:+5.6/-24 4:+3.3/-25 5:+2.5/-17 6:+3.0/-22 7:+5.9/-52 8:+7.5/-32
+  Druck     Grundton  -13.0 Cent   Teilton:Cent/dB  1:-10.4/0 2:+7.9/-17 3:+5.7/-38 4:+3.5/-35 5:+2.5/-34
+  Druck 0.1-0.5 s, Spitzen 240-290 Hz: 245.5 Hz +0.0 dB, 251.2 Hz -29.6 dB
+  Druck 0.1-2.1 s, Spitzen 240-290 Hz: 245.5 Hz +0.0 dB
+Taste 60 (261.63 Hz)
+  Stegkraft Grundton   +4.9 Cent   Teilton:Cent/dB  2:+4.7/0 3:+5.8/-21 4:+4.0/-14 5:+2.6/-9 6:+3.4/-18 7:+6.2/-25 8:+4.1/-22
+  Druck     Grundton  -28.4 Cent   Teilton:Cent/dB  1:-26.4/0 3:+5.8/-40 4:+3.7/-10 5:+2.6/-28
+  Druck 0.1-0.5 s, Spitzen 240-290 Hz: 257.7 Hz +0.0 dB, 267.6 Hz -11.4 dB
+  Druck 0.1-2.1 s, Spitzen 240-290 Hz: 257.9 Hz -1.8 dB, 261.1 Hz +0.0 dB, 262.1 Hz -0.9 dB, 267.5 Hz -19.2 dB
+Taste 61 (277.18 Hz)
+  Stegkraft Grundton   +8.6 Cent   Teilton:Cent/dB  1:+8.9/0 2:+4.3/-8 3:+5.5/-35 4:+3.2/-16 5:+2.8/-15 6:+3.2/-33 7:+3.3/-27 8:+4.8/-28
+  Druck     Grundton   +9.2 Cent   Teilton:Cent/dB  1:+8.9/0 2:+4.3/-30 3:+5.5/-56 4:+3.2/-34 5:+2.9/-36 6:+3.2/-58 7:+3.3/-46 8:+9.0/-47
+  Druck 0.1-0.5 s, Spitzen 240-290 Hz: 273.0 Hz -29.1 dB, 278.6 Hz +0.0 dB, 284.2 Hz -29.2 dB
+  Druck 0.1-2.1 s, Spitzen 240-290 Hz: 277.5 Hz -9.3 dB, 278.6 Hz +0.0 dB
+
+Taste 60 (261.63 Hz), Deckenmode 264 -> 277.1 Hz
+  Stegkraft Grundton  -10.0 Cent   Teilton:Cent/dB  1:-11.0/0 2:+4.7/-8 3:+5.8/-29 4:+4.0/-22 5:+2.6/-17 6:+3.4/-25 7:+6.2/-33
+  Druck     Grundton  -12.0 Cent   Teilton:Cent/dB  1:-11.1/0 2:+4.8/-23 3:+5.8/-46 4:+3.7/-16 5:+2.6/-34 6:+3.2/-46
+  Druck 0.1-0.5 s, Spitzen 240-290 Hz: 254.2 Hz -30.0 dB, 260.0 Hz +0.0 dB, 265.7 Hz -29.5 dB
+  Druck 0.1-2.1 s, Spitzen 240-290 Hz: 260.0 Hz +0.0 dB, 261.2 Hz -14.6 dB
+Taste 61 (277.18 Hz), Deckenmode 264 -> 277.1 Hz
+  Stegkraft Grundton   +4.4 Cent   Teilton:Cent/dB  2:+4.3/0 3:+5.5/-27 4:+3.2/-8 5:+2.8/-8 6:+3.2/-25 7:+3.3/-19 8:+4.8/-20
+  Druck     Grundton  -34.3 Cent   Teilton:Cent/dB  1:-32.5/0 3:-3.9/-46 4:+3.2/-22 5:+2.9/-23
+  Druck 0.1-0.5 s, Spitzen 240-290 Hz: 272.0 Hz +0.0 dB, 277.2 Hz -2.0 dB, 282.1 Hz -1.7 dB
+  Druck 0.1-2.1 s, Spitzen 240-290 Hz: 272.2 Hz -13.7 dB, 276.6 Hz +0.0 dB, 277.6 Hz -0.1 dB, 281.7 Hz -16.1 dB

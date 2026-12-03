@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.111.0  
+> **Version:** 0.113.0  
 > **Datum:** 2026-12-03 (Session 232)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -1305,6 +1305,39 @@ Grund: die Grenze wird überschritten, weil der Körper sich zur Messung hin bew
 die Abweichung sichtbar (rot, wenn sie wächst), ohne etwas zu sperren, was die Klärung des Basses ändert. Kipppunkt:
 zeigt die Klärung, dass Saiten oder Zupf im Bass zu schwach sind, entfällt die Abweichung.
 
+Befund S232 zu LH1 a (am Seitenbild bzw. am Text der Quellen, nach dem Bau gelesen): **Saiten.** Die Saiten der Laute
+im Kern (`zupf/Saiten.cpp`, `laute()`) sind Durchmesser für Durchmesser und Werkstoff für Werkstoff die aus Woodhouse &
+Lynch-Aird 2019 Tab. II; Elastizität und Dichte sind die aus Tab. I (Nylon E′ = 4,5 + 39σ GPa, E″ 0,25 GPa, 1070 kg/m³;
+Fluorcarbon 3,2 + 41σ, 0,18, 1800). Achtung, die Zählung: in der Quelle ist Chor 1 der höchste (392 Hz, einzeln) und
+Chor 8 der tiefste (73,4 Hz); die „Chöre 1–4“ von LH1 a sind die Basschöre 8–5 der Quelle, die leeren Tasten 38 / 41 / 43
+/ 48. Gemessen hatte die Quelle die vier Fluorcarbon-Saiten an der Laute dünner als nominal (Abb. 3: 1,57 / 1,33 / 1,22 /
+0,88 statt 1,60 / 1,40 / 1,25 / 0,91 mm) — im Kern stehen die Nennwerte; das macht den Zug 4–10 % kleiner, die Bässe also
+eher leiser, und erklärt die Spanne nicht. Die Quelle zeigt, dass alle Chöre etwa gleichen Zug tragen (rund 30 N, „some
+historic evidence for choosing strings of equal tension“): bei gleicher Auslenkung gleiche Kraftstufe je Chor. **Zupf.** Für
+die Laute ist nichts gemessen (Recherche S202, §2.5); Ort 16 cm und Auslenkung 2 mm gelten für alle Tasten gleich (ZD2 a),
+ändern die Spanne also nicht. Die einzige noch nicht gelesene Quelle mit Zupfen an der Laute ist Woodhouse 2017 („Influence
+of damping and nonlinearity in plucked strings“, Acta Acust. united Ac. 103, 1064–1079; Woodhouse 2021 verweist für die
+Laute darauf; frei als eingereichte Fassung im Repositorium der Universität Cambridge). **Taste 60** (Druck −43,3 Cent,
+Stegkraft +0,4): die Kopplung des Grundtons an die stärkste Deckenmode — 261,6 Hz liegen 16 Cent unter der Mode bei
+264,0 Hz (η 0,024). Im Druck 0,1–0,5 s trägt die untere Mode des gekoppelten Paars den Grundton (Spitzen 257,7 / 267,6 Hz),
+über 2 s die beiden Saiten des Chors (261,1 / 262,1 Hz); an der Stegkraft fehlt der Grundton dort ganz (die Messung nimmt
+die Teiltöne 2–8). Am Bezug S222 ohne Mitschwingen −28,4 Cent; mit der Mode an der gemessenen Lage 277,1 Hz −12,0 Cent an
+Taste 60 und −34,3 Cent an Taste 61 (`../modellierung/gezupfte-saite/proben/2026-12-03_S232_laute_taste60.py` / `.txt`) —
+die Erscheinung wandert mit der Mode; an der gemessenen Laute läge sie an Taste 61. Keine Abweichung des Kerns: die Lage
+der Mode hält KQ11 a (−4,8 %).
+
+✅ **LH2 a** (Patrik S232; **Woodhouse 2017 vor dem Abschluss des Bassbefunds**): **Woodhouse 2017 wird geladen und gelesen;
+steht dort Zupf oder Pegel je Chor an der Laute, wird der Bass dagegen geprüft, sonst wird der Punkt geschlossen.** Grund:
+die einzige benannte Quelle zur Lücke war frei zugänglich und ungelesen. Ergebnis (geladen aus dem Repositorium der Universität
+Cambridge, eingereichte Fassung vom 11.10.2017, 23 Seiten, nach `…\cmake\quellen\gezupfte-saite\` mit Prüfsumme): **gemessen
+sind vier Nylonsaiten des Diskants an einer Gitarre**, gleich gestimmt, mit dem Daumen „in the manner of a lutenist“ und mit
+einem reißenden Draht (1,5 N) gezupft (S. 1–2); Zupf oder Pegel je Chor an einer Laute stehen nicht darin. Zum Zupf nur eine
+Vermutung ohne Messung (S. 18, am Seitenbild): Spieler zielen auf eine Lautheit und regen eine Saite mit kleinerem Zug darum
+mit größerer Auslenkung an. Damit gilt der zweite Teil von LH2 a: **der Bass der Laute ist geschlossen** — Saiten nach der
+Quelle, Zupf für alle Tasten gleich, der leise Bass folgt aus dem Körper unter der Luftmode; die Spanne von 15,4 LU bleibt
+bekannte Abweichung mit Wert (LH1 a). Kipppunkt: kommen Aufnahmen einer Laute mit Pegel je Chor dazu, wird der Zupf je Chor
+daran gestellt.
+
 Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
 `gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
 ≤ 0,3 Cent), alle Bezüge und die 45 Abdrücke neu (Journal J83). Die Bezüge Mitschwingen (Harfe) und S222 (Chöre) tragen die
@@ -1915,6 +1948,8 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.113.0 | 2026-12-03 | Session 232. §6: LH2 a — Woodhouse 2017 gelesen (Gitarre, Diskantsaiten; nichts je Chor an der Laute), Bass der Laute geschlossen, Spanne bleibt bekannte Abweichung. |
+| 0.112.0 | 2026-12-03 | Session 232. §6: Befund zu LH1 a — Saiten der Laute wie Woodhouse & Lynch-Aird 2019 Tab. I / II (Zählung der Chöre), Zupf ohne Messung für alle Tasten gleich, Woodhouse 2017 als offene Quelle; Taste 60 ist die Kopplung des Grundtons an die Deckenmode 264 Hz (Gegenprobe mit der Mode bei 277 Hz). |
 | 0.111.0 | 2026-12-03 | Session 232. §6: LK6 a (Dämpfung und Güte der Luft der Laute am Netz des Körpers, ändert LK5 a), Körper der Laute gebaut, Messfall alt gegen neu (Kipppunkt von LK5 a tritt nicht ein), LH1 a (Spanne der Laute 15,4 LU bekannte Abweichung, Bass offen). |
 | 0.110.0 | 2026-12-02 | Session 231. §6: LK4 a (Rand als Drehfeder in der Suche), LK5 a (Bauplan der Laute aus der dritten Suche, bekannte Abweichungen; noch nicht gebaut). |
 | 0.109.0 | 2026-12-02 | Session 231. §6: LK1 a, LK2 a, LK3 a (Zielgrößen, Suchraum und Luft des Lautenkörpers nach VG1 b). |

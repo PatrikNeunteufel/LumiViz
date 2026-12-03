@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2026-12-01.*
+*Stand 2026-12-03.*
 
-**Gesamt:** 278 Dateien, 776.6 MB.
+**Gesamt:** 279 Dateien, 779.4 MB.
 
 ### .
 
@@ -102,13 +102,14 @@
 - `SantaMariaBouquet_2020_LuteRauwolf1598_CL93.pdf` (2.3 MB)
 - `Scherrer_2013_AngleOfRelease_Diss_McGill.pdf` (35.1 MB)
 - `Scholl_oJ_StringingTheHarpsichord.pdf` (348.3 KB)
-- `SHA256SUMS` (9.8 KB)
+- `SHA256SUMS` (9.9 KB)
 - `SMAC83_1985_Volume2_FirthBell_HarpSoundboardSoundbox.pdf` (15.9 MB)
 - `Thwaites_Fletcher_1981_NotesOnClavichord.pdf` (714.4 KB)
 - `Traube_2004_TimbreClassicalGuitar_Diss_McGill.pdf` (18.6 MB)
 - `Valimaki_etal_2004_HarpsichordSynthesis_EURASIP.pdf` (1.5 MB)
 - `Waltham_2024_OriginsPedalHarp_AcousticsToday.pdf` (4.4 MB)
 - `Waltham_etal_2008_HarpSoundboards_CanAcoust36.pdf` (157.9 KB)
+- `Woodhouse_2017_DampingNonlinearityPluckedStrings_ActaAcust103.pdf` (2.9 MB)
 - `Woodhouse_2021_DoubleDecay_JASA150.pdf` (2.6 MB)
 - `Woodhouse_etal_2012_PerceptualThresholdsGuitarModels_ActaAcustica98.pdf` (1.1 MB)
 - `Woodhouse_LynchAird_2019_ChoosingStringsPlucked_ActaAcustica105.pdf` (1.3 MB)
