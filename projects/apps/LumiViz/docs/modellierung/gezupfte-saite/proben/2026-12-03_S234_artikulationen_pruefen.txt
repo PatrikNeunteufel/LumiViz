@@ -1,0 +1,4 @@
+ohne Punkte gegen den Bezug: E 8.64e-14, g 1.15e-14
+Stegkraft gegen den Bezug: 4.01e-14
+ein Punktwiderstand gegen die geschlossene Streuung: 4.57e-14
+Daempfer vor dem Sattel gegen die geschlossene Reflexion: 1.02e-13
