@@ -5,6 +5,8 @@
  */
 #include "InstrumentModels/zupf/ZupfKern.hpp"
 
+#include "InstrumentModels/zupf/Flageolett.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -252,6 +254,16 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("palmMute", "Palm mute (rho = Mute²)", "Articulation", "", 0.0, 3.0, &ZupfSpiel::palmMute));
         v.push_back(zahl<ZupfSpiel>("palmMuteFrom", "Palm mute: hand from (from the bridge)", "Articulation", "m", 0.0, 0.2, &ZupfSpiel::palmMuteVon));
         v.push_back(zahl<ZupfSpiel>("palmMuteTo", "Palm mute: hand to (from the bridge)", "Articulation", "m", 0.0, 0.2, &ZupfSpiel::palmMuteBis));
+        v.push_back(zahl<ZupfSpiel>("harmonicTouch", "Harmonic: finger on the node (rho = R / z0)", "Articulation", "", 0.0, 10.0, &ZupfSpiel::flageolettDruck));
+        v.push_back(zahl<ZupfSpiel>("harmonicPadWidth", "Harmonic: width of the fingertip", "Articulation", "m", 0.0, 0.05, &ZupfSpiel::flageolettKuppe));
+        v.push_back(kurve("action", "Action per open string (above the fret plane at the reference fret)", "Articulation", "m", 0.0, 0.02, Skala::Linear,
+                          &ZupfSpiel::saitenlage));
+        v.push_back(zahl<ZupfSpiel>("actionNut", "Action at the nut (above the fret plane)", "Articulation", "m", 0.0, 0.005, &ZupfSpiel::saitenlageSattel));
+        v.push_back(zahl<ZupfSpiel>("actionAt", "Action measured at", "Articulation", "semitones", 1.0, 24.0, &ZupfSpiel::saitenlageBei));
+        v.push_back(zahl<ZupfSpiel>("legatoSpeed", "Hammer-on: speed of the finger", "Articulation", "m/s", 0.01, 20.0, &ZupfSpiel::legatoTempo));
+        v.push_back(zahl<ZupfSpiel>("tapSpeed", "Tapping: speed of the finger", "Articulation", "m/s", 0.01, 20.0, &ZupfSpiel::tappingTempo));
+        v.push_back(zahl<ZupfSpiel>("pullOffDepth", "Pull-off: displacement at the old fret", "Articulation", "m", 0.0, 0.01, &ZupfSpiel::pullOffTiefe));
+        v.push_back(zahl<ZupfSpiel>("pullOffAngle", "Pull-off: angle against the soundboard normal", "Articulation", "°", 0.0, 90.0, &ZupfSpiel::pullOffWinkel));
         Feld<ZupfSpiel> mit{angabe(kMitschwingen, "Sympathetic strings", "Sympathetic strings", WertArt::Wahl),
                             [](const ZupfSpiel& s) { return Wert{std::string(kMitschwingenWahlen[static_cast<std::size_t>(s.mitschwingen)])}; },
                             [](ZupfSpiel& s, const Wert& w) {
@@ -361,6 +373,25 @@ void belege(ParameterAngabe& a)
     else if (n == "palmMuteFrom" || n == "palmMuteTo")
         setze(Belegkraft::Offen, "the hand lies 20–60 mm from the bridge (ZG7 a: transferred from electric guitars, S134; report 39 gives the "
                                  "place in words only), three points at the middles of three equal parts");
+    else if (n == "harmonicTouch")
+        setze(Belegkraft::Gemessen, "rho 0.3 at the node (ZG5 a, Pakarinen 2005: the finger as a resistance; S134: partials without a node "
+                                    "fall 4-6 dB per period on electric guitars); the remainder of the pluck runs on the string with the finger");
+    else if (n == "actionNut" || n == "actionAt")
+        setze(Belegkraft::Quelle, "guitar 0.41 mm at the nut (Lee 2024 S. 7: 0.2 mm over fret 1 when stopped at fret 2; own calculation), action "
+                                  "measured at fret 12 (Lee 2024); lute at fret 9 (Vorreiter), nut transferred from the guitar (assumption); oud "
+                                  "1.0 mm at the nut and the action at the body joint (Aydin-Tutak workshop), the joint at the fifth (assumption: "
+                                  "neck one third of the scale) — ZG8 a, ZG9 a, report 39");
+    else if (n == "legatoSpeed" || n == "tapSpeed")
+        setze(Belegkraft::Gemessen, "5.3 m/s: the end of the string moves by the action h in h / v towards the soundboard; fitted at the core to "
+                                    "the jump of the level after a hammer-on in the measurement of S136 (Mitsou 2023, distorted, lower bound: median "
+                                    "+3.3 dB) — ZG8 a, ZG11 a");
+    else if (n == "pullOffDepth" || n == "pullOffAngle")
+        setze(Belegkraft::Gemessen, "a pluck at the old fret, 1.7 mm at 60° (fitted to the jump after a pull-off in S136, +2.7 dB as a lower bound; "
+                                    "at the core +4.3 dB, every depth lies above because the resting new piece carries the jump; the angle is an "
+                                    "assumption) — ZG8 a, ZG11 a");
+    else if (n == "harmonicPadWidth")
+        setze(Belegkraft::Offen, "10 mm, a Gaussian low-pass of the projected pluck like the finger width (ZG5 a (3); assumption, report 39 "
+                                 "gives no width)");
     else
         setze(Belegkraft::Offen, "open");
 }
@@ -530,6 +561,7 @@ struct NoteAmSteg
     std::vector<int> tasten;
     Frames beginn = 0;
     bool still = true;  ///< keine Note oder eine, die nicht geht
+    std::vector<double> rest;  ///< 34k-8d-2: der Rest des Flageoletts am Stegpunkt der Note (Index 0), je Frame ab dem Beginn
     Steg starr;         ///< ohne Koerper im Auftrag; `auftrag.steg` zeigt dann hierher
     std::shared_ptr<const Steg> koerper;
 
@@ -538,11 +570,74 @@ struct NoteAmSteg
     NoteAmSteg& operator=(const NoteAmSteg&) = delete;
 };
 
+/// 34k-8d-3 (ZG8 a): die Quellen der linken Hand an den gezupften Saiten der Note (die ersten in `note.saiten`) — getippt am
+/// Anschlag die Schnelle des Saitenendes statt des Zupfs (h ueber dem Bund der leeren Saite, *Tap level*), in der Kette je
+/// gebundener Legato-Note zu ihrer Zeit auf der neuen Laenge: kuerzer ein Hammer-on (h zwischen altem und neuem Bund,
+/// *Legato level*, getippt *Tap level*), laenger ein Pull-off (ein Zupf am alten Bund). Leer, wenn nichts davon vorkommt (dann
+/// gilt `zupf` wie bisher).
+std::vector<Zupfung> linkeHand(const ZupfSpiel& spiel, const Tonauftrag& auftrag, const ZupfNote& note)
+{
+    const KettenNote& kopf = auftrag.noten.front();
+    const int leer = note.stegTaste;
+    const int lageKopf = kopf.note - leer;
+    const std::size_t S = note.saiten.size();
+    Zupfangabe erster = note.zupf;
+    bool besonders = false;
+    if (kopf.getippt)
+    {
+        erster = Zupfangabe{};
+        erster.winkelGrad = 0.0;
+        erster.endeHoehe = hoeheUeberBund(spiel, leer, lageKopf, 0.0);
+        erster.endeTempo = spiel.tappingTempo;
+        besonders = erster.endeHoehe > 0.0;
+    }
+    std::vector<Zupfung> spaeter;
+    const std::size_t glieder = kettenGlieder(auftrag);
+    for (std::size_t j = 1; j < glieder; ++j)
+    {
+        const KettenNote& k = auftrag.noten[j];
+        if (k.bindung != Bindung::Legato) continue;
+        const int lageVor = auftrag.noten[j - 1].note - leer, lage = k.note - leer;
+        if (lage == lageVor) continue;
+        Zupfangabe z;
+        if (lage > lageVor)
+        {
+            z.winkelGrad = 0.0;
+            z.endeHoehe = hoeheUeberBund(spiel, leer, lage, lageVor);
+            z.endeTempo = k.getippt ? spiel.tappingTempo : spiel.legatoTempo;
+            if (!(z.endeHoehe > 0.0)) continue;
+        }
+        else
+        {
+            z.auslenkung = spiel.pullOffTiefe;
+            z.winkelGrad = spiel.pullOffWinkel;
+            z.breite = spiel.breite;
+            if (!(z.auslenkung > 0.0)) continue;
+        }
+        for (std::size_t i = 0; i < S; ++i)
+        {
+            const double l0 = note.saiten[i].laenge;
+            Zupfung zu{i, z, k.beginn - kopf.beginn, l0 * std::exp2(-(lage - lageKopf) / 12.0)};
+            if (lage < lageVor) zu.zupf.ort = l0 * std::exp2(-(lageVor - lageKopf) / 12.0);  // Pull-off: am alten Bund
+            spaeter.push_back(zu);
+        }
+        besonders = true;
+    }
+    if (!besonders) return {};
+    std::vector<Zupfung> zupfe;
+    for (std::size_t i = 0; i < S; ++i) zupfe.push_back({i, erster, 0, 0.0});
+    zupfe.insert(zupfe.end(), spaeter.begin(), spaeter.end());
+    return zupfe;
+}
+
 void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus)
 {
     aus.tasten = {-1};
     if (auftrag.noten.empty()) return;
-    const KettenNote& n = auftrag.noten.front();
+    // 34k-8d-2 (ZG5 a): beim Flageolett ist `note` die klingende Hoehe, gegriffen ist die Saite um den Teilton tiefer
+    KettenNote n = auftrag.noten.front();
+    const int teilton = spiel.jeSaite() ? std::clamp(n.teilton, 1, kFlageolettTeiltonMax) : 1;
+    n.note -= static_cast<int>(std::lround(12.0 * std::log2(static_cast<double>(teilton))));
     // 34k-8c (ZG3 b): eine Kette haelt bis zum Ende ihrer letzten gebundenen Note; die Hand bewegt die gezupften Saiten
     const Frames ende = spiel.jeSaite() ? auftrag.noten[kettenGlieder(auftrag) - 1].ende : n.ende;  // ohne Satz keine Kette
     ZupfNote note = zupfNote(spiel, n.note, n.saite, auftrag.stufe, ende - n.beginn, auftrag.rate);
@@ -591,7 +686,21 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
             a.saiten.push_back(std::move(f.saite));
         }
     }
+    // 34k-8d-2 (ZG5 a): die Quelle sind die n Bilder des Zupfs; der Rest laeuft an der Saite mit Finger und kommt in den Ausgang
+    if (teilton >= 2)
+    {
+        note.zupf.teilton = teilton;
+        note.zupf.kuppe = spiel.flageolettKuppe;
+        for (const SchleifenSaite& s : note.saiten)
+        {
+            const std::vector<double> r =
+                flageolettRest(s.werte, s.laenge, note.zupf, spiel.flageolettDruck, punkt != nullptr ? steg : nullptr, punkt, kVorlauf);
+            if (aus.rest.size() < r.size()) aus.rest.resize(r.size(), 0.0);
+            for (std::size_t i = 0; i < r.size(); ++i) aus.rest[i] += r[i];
+        }
+    }
     a.zupf = note.zupf;
+    if (spiel.jeSaite() && teilton == 1) a.zupfe = linkeHand(spiel, auftrag, note);
     a.steg = steg;
     a.vorlauf = kVorlauf;
 }
@@ -624,8 +733,13 @@ public:
         {
             const std::vector<double>& senkrecht = kraft.punkte[p].senkrecht;
             for (std::size_t i = 0; i < senkrecht.size(); ++i)
-                kraefte[p].kraft[static_cast<std::size_t>(ab) + i] = static_cast<float>(senkrecht[i] * m_faktor);
+            {
+                double x = senkrecht[i];
+                if (p == 0 && m_gelaufen + i < m_note.rest.size()) x += m_note.rest[m_gelaufen + i];  // 34k-8d-2
+                kraefte[p].kraft[static_cast<std::size_t>(ab) + i] = static_cast<float>(x * m_faktor);
+            }
         }
+        m_gelaufen += laenge - static_cast<std::size_t>(ab);
     }
 
 private:
@@ -633,6 +747,7 @@ private:
     std::optional<Schleife> m_schleife;
     double m_faktor;
     Frames m_stelle = 0;
+    std::size_t m_gelaufen = 0;  ///< so viele Frames hat die Schleife gerechnet
 };
 }  // namespace
 

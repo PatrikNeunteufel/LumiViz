@@ -111,7 +111,12 @@ Werte gestimmteWerte(const Vorlage& v, bool mitBezug = true)
 
 std::shared_ptr<const Tonkern> kernVon(std::string_view name, bool mitBezug = true)
 {
-    return kerne().erzeuge(kKernName, gestimmteWerte(vorlage(name), mitBezug));
+    // S235: ein Kern, den die Fabrik nicht annimmt (etwa eine Kurve ohne Vorgabe), kommt sonst als Absturz an
+    std::vector<std::string> fehler;
+    std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, gestimmteWerte(vorlage(name), mitBezug), &fehler);
+    for (const std::string& f : fehler) MESSAGE(f);
+    REQUIRE(k != nullptr);
+    return k;
 }
 
 std::vector<float> ton(const Tonkern& k, int note, int stufe, Frames halten, Frames frames = kFrames, int saite = -1)

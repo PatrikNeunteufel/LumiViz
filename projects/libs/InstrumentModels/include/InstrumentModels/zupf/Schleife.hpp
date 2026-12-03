@@ -70,6 +70,7 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace lumi::kern::zupf
@@ -108,7 +109,21 @@ struct Zupfangabe
     double tempo = 0.0;         ///< Geschwindigkeit beim Abloesen, m/s (Harfe; 0 = keine)
     double neigung = 0.0;       ///< Stufe in dB (≤ 0) fuer die Neigung je Oktave (GZ6 a); 0 = keine
     double kipp = 0.0;          ///< k: dB je Oktave um 1 kHz je dB Stufe (Gitarre, Laute, Oud 0,16; Harfe, Cembalo 0)
+    /// 34k-8d-2 (ZG5 a): beim Flageolett der Teilton n ≥ 2 — die Quelle sind dann die n Bilder der Zupfkraft (±F₀ / n an den
+    /// Orten x_p + 2 L m / n der ungeraden Fortsetzung, `flageolettBilder`): genau die Teiltoene mit Knoten am Finger
+    int teilton = 1;
+    double kuppe = 0.0;         ///< Breite der Fingerkuppe, m: Gauss-Tiefpass der Bilder wie die Fingerbreite (ZG5 a (3))
+    /// 34k-8d-3 (ZG8 a): Hammer-on und Tapping — statt des Zupfs geht das Saitenende in h / v um `endeHoehe` (h, m) zur Decke
+    /// hin (`endeTempo`, v in m/s; 0 = ein Zupf). Die Quelle ist die Schnelle des Endes, die zum Steg laeuft:
+    /// g = v_Ende e^(−i k L) mit v_Ende = −h (1 − e^(−i ω τ)) / (i ω τ), τ = h / v, und dem Quellfilter (Herleitung §10a), senkrecht
+    double endeHoehe = 0.0;
+    double endeTempo = 0.0;
 };
+
+/// 34k-8d-2 (ZG5 a): die Projektion einer Kraft bei `ort` auf die Teiltoene mit Knoten bei L / n (vom Sattel) — das Mittel
+/// ueber die n Verschiebungen um 2 L / n der ungeraden, 2 L-periodischen Fortsetzung: n Kraefte ±1 / n an den gespiegelten
+/// Orten (Ort vom Steg, Gewicht). Die Moden der Saite mit festen Enden sind sin(j π x / L), auch der steifen: das gilt genau.
+[[nodiscard]] std::vector<std::pair<double, double>> flageolettBilder(double ort, double laenge, int teilton);
 
 /// 34k-8c (ZG3 b): so viele Takte der Schleife gilt ein Umlauf-Filter einer Saite mit wechselnder Lage (0,25 ms).
 inline constexpr long long kLageSchritt = 24;
@@ -134,6 +149,9 @@ public:
     [[nodiscard]] bool gilt() const { return m_gilt; }
     /// Die Lage beim Takt der Schleife `takt`.
     [[nodiscard]] double lageBei(long long takt) const;
+    /// 34k-8d-3: die gegriffene Lage beim Takt `takt` — die Hand ohne Biegung und Spuren (eine kuerzere Lage heisst, die
+    /// Saite wird wirklich laenger; ein Bend aendert den Zug, nicht die Laenge).
+    [[nodiscard]] double griffBei(long long takt) const;
     /// Das Filter an der Lage (die Lage im Raster gehalten); `std::nullopt`, wenn das Glied nicht passt.
     [[nodiscard]] std::optional<umlauf::Umlauffilter> filterAn(double lage) const;
     /// Der groesste ganzzahlige Verzug, der vorkommt (der Ring muss ihn tragen).
@@ -162,6 +180,13 @@ struct Ringpunkt
     std::size_t takte = 1;  ///< Abstand vom Steg in Takten der Schleife (ein Weg), streng steigend, ≥ 1
     double rho = 0.0;       ///< ρ = R / z₀ (≥ 0)
 };
+
+/// 34k-8d-3 (ZG8 a; Herleitung §10a, `proben/2026-12-03_S234_legato_sprung.py`): die Saite wird laenger (Pull-off, ein Slide
+/// abwaerts) — das neue Stueck ruht. Im Ring (`ring`, geschrieben wird an `stelle`, gelesen `alt` Takte dahinter) liegt es in
+/// der Mitte, wo die Welle am Ende umkehrt: die aelteren `alt` / 2 Takte ruecken um `neu` − `alt` nach hinten, dazwischen null;
+/// gelesen wird danach `neu` Takte dahinter. Ohne das liest der Ring alte Takte noch einmal (einzelne Teiltoene bis ±6 dB).
+/// Verlangt `alt` < `neu` < Groesse des Rings.
+void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu);
 
 /// Eine Saite in der Schleife.
 struct SchleifenSaite
@@ -260,6 +285,7 @@ struct Zupfung
     std::size_t saite = 0;  ///< welche Saite des Auftrags
     Zupfangabe zupf;
     long long beginn = 0;   ///< Frame im Takt des Kerns (≥ 0); der Ton setzt `vorlauf` danach ein
+    double laenge = 0.0;    ///< 34k-8d-3: die Laenge der Saite fuer diese Quelle, m (0 = die der Saite; Legato in einer Kette)
 };
 
 /// Was die Schleife rechnet.

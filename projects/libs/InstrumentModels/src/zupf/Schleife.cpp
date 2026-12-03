@@ -56,6 +56,48 @@ cplx quelleBei(const umlauf::Saitenwerte& sa, double L, const Zupfangabe& z, cpl
     const Welle wl = welleBei(sa, w, verlust, angepasst);
     const cplx z0 = wl.z0 * wl.zLang / wl.zVerlustfrei * (1.0 + 2.0 * wl.steife) / (1.0 + wl.steife);
     const double T = sa.zug, m = sa.masse, xp = z.ort, d = z.auslenkung;
+    if (z.endeTempo > 0.0)
+    {
+        // 34k-8d-3 (ZG8 a): die Schnelle des Saitenendes (Hammer-on, Tapping), v_Ende e^(−i k L). Die Kraft am Steg traegt mit
+        // festem z (ZT1 a) und gelenkig steif (ZI1 a) wie die Kraftquellen oben z_r / z_lang mit dem verlustfreien z: der Faktor
+        // z_vf (1 + x)² / ((1 + 2 x) z_lang)
+        const double tau = z.endeHoehe / z.endeTempo;
+        const cplx x = wl.steife;
+        const cplx v = -z.endeHoehe * (1.0 - std::exp(-kI * w * tau)) / (kI * w * tau) * filter;
+        return v * std::exp(-kI * wl.k * L) * wl.zVerlustfrei * (1.0 + x) * (1.0 + x) / ((1.0 + 2.0 * x) * wl.zLang);
+    }
+    if (z.teilton >= 2)
+    {
+        // 34k-8d-2 (ZG5 a): das Flageolett — die n Bilder derselben Kraftstufe, dazu die Kuppe als Tiefpass (mit der
+        // Fingerbreite ein Gauss). Ein Bild an x_m = x_p + 2 L m / n (auf 0 … 2 L gefaltet) traegt am starren Sattel,
+        // gespiegelt oder nicht, (e^(−i k x_m) − e^(−i k (2 L − x_m))) / n (`flageolettBilder`): die Phasen als Reihe mit dem
+        // Schritt e^(−i k 2 L / n), beim Falten mal e^(2 i k L) = Schritt^(−n). Ein Flageolett gibt es nur am Saitensatz, nie
+        // mit Lautenzug
+        const cplx arg2 = w * w * (z.breite * z.breite + z.kuppe * z.kuppe) / (T / m);
+        const cplx fb = -(T * d * L / (xp * (L - xp))) / (kI * w) * std::exp(-arg2) * filter;
+        const int n = z.teilton;
+        const cplx schritt = std::exp(-kI * wl.k * (2.0 * L / n));
+        cplx umlauf = schritt;
+        for (int j = 1; j < n; ++j) umlauf *= schritt;
+        const cplx hinAnfang = std::exp(-kI * wl.k * xp);
+        cplx hin = hinAnfang, her = umlauf / hinAnfang, summeHin{0.0}, summeHer{0.0};  // her = e^(−i k (2 L − x_m))
+        const cplx herSchritt = 1.0 / schritt;
+        bool gefaltet = false;
+        for (int j = 0; j < n; ++j)
+        {
+            if (!gefaltet && xp + 2.0 * L * j / n >= 2.0 * L)
+            {
+                hin *= 1.0 / umlauf;  // x_m − 2 L
+                her *= umlauf;
+                gefaltet = true;
+            }
+            summeHin += hin;
+            summeHer += her;
+            hin *= schritt;
+            her *= herSchritt;
+        }
+        return fb / (2.0 * z0) * (summeHin - summeHer) / static_cast<double>(n);
+    }
     const cplx arg = w * z.breite / std::sqrt(T / m);
     const cplx breit = std::exp(-(arg * arg)) * filter;
     const cplx f = -(T * d * L / (xp * (L - xp))) / (kI * w) * breit;
@@ -95,6 +137,18 @@ TaktMode taktMode(double hz, double eta)
     return m;
 }
 }  // namespace
+
+std::vector<std::pair<double, double>> flageolettBilder(double ort, double laenge, int teilton)
+{
+    std::vector<std::pair<double, double>> aus;
+    const int n = std::max(1, teilton);
+    for (int m = 0; m < n; ++m)
+    {
+        const double x = std::fmod(ort + 2.0 * laenge * m / n, 2.0 * laenge);
+        aus.emplace_back(x <= laenge ? x : 2.0 * laenge - x, (x <= laenge ? 1.0 : -1.0) / n);
+    }
+    return aus;
+}
 
 double leitwertFuerAbklingen(double z0, double umlaeufe, double sekunden)
 {
@@ -279,6 +333,21 @@ Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double 
 
 double Lagelauf::laengeAn(double lage) const { return m_tafel.mensur * std::exp2(-lage / 12.0); }
 
+double Lagelauf::griffBei(long long takt) const
+{
+    const long long frame = std::max<long long>(0, takt / static_cast<long long>(kUeberabtastung) - m_vorlauf);
+    return m_start + m_weg.tonBei(frame) - m_weg.kopf();
+}
+
+void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu)
+{
+    const std::size_t r = ring.size();
+    if (!(alt < neu && neu < r)) throw std::invalid_argument("plucked string loop: the ring cannot take this longer string");
+    const std::size_t haelfte = alt / 2, mehr = neu - alt;
+    for (std::size_t i = 0; i < haelfte; ++i) ring[(stelle + r - neu + i) % r] = ring[(stelle + r - alt + i) % r];
+    for (std::size_t i = 0; i < mehr; ++i) ring[(stelle + r - neu + haelfte + i) % r] = 0.0;
+}
+
 double Lagelauf::lageBei(long long takt) const
 {
     const long long frame = std::max<long long>(0, takt / static_cast<long long>(kUeberabtastung) - m_vorlauf);
@@ -365,6 +434,7 @@ struct Schleife::Zustand
     std::vector<std::size_t> lese;
     std::vector<std::size_t> mitLage;  ///< die Saiten mit wechselnder Lage
     std::vector<long long> letzteLage; ///< je Saite die gerundete Lage (`kLageTeile`)
+    std::vector<double> letzterGriff;  ///< 34k-8d-3: je Saite die gegriffene Lage beim letzten Schritt
     std::vector<std::map<long long, umlauf::Umlauffilter>> gemerkt;  ///< je Saite die Filter je gerundeter Lage
     bool stoss = false;
     double stossSpitze = 0.0, stossBreite = 0.0, vorlauf = 0.0;
@@ -471,20 +541,24 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
     stelle.assign(P, 0);
     lese.assign(P, 0);
     letzteLage.assign(S, std::numeric_limits<long long>::min());  // der erste Schritt setzt das Filter an der Lage
+    letzterGriff.assign(S, 0.0);
+    for (std::size_t i = 0; i < S; ++i)
+        if (a.saiten[i].lage) letzterGriff[i] = a.saiten[i].lage->griffBei(0);
     gemerkt.resize(S);
     quellen.resize(S);
-    const auto quelleFuer = [&](std::size_t i, const Zupfangabe& z, long long beginn) {
+    const auto quelleFuer = [&](std::size_t i, const Zupfangabe& z, long long beginn, double laenge) {
         const SchleifenSaite& sa = saiten[i];
         const double wz = z.winkelGrad * kPi / 180.0;
-        quellen[i].push_back({quelleImTakt(sa.werte, sa.laenge, z, kQuelleLaenge / 2, a.vorlauf, sa.sattelWiderstand, sa.sattelAbstand),
+        quellen[i].push_back({quelleImTakt(sa.werte, laenge > 0.0 ? laenge : sa.laenge, z, kQuelleLaenge / 2, a.vorlauf, sa.sattelWiderstand,
+                                           sa.sattelAbstand),
                               beginn * static_cast<long long>(kUeberabtastung), std::cos(wz), std::sin(wz)});
     };
     for (std::size_t i = 0; i < S; ++i)
     {
         const SchleifenSaite& sa = saiten[i];
-        if (a.zupfe.empty() && sa.gezupft) quelleFuer(i, a.zupf, 0);
+        if (a.zupfe.empty() && sa.gezupft) quelleFuer(i, a.zupf, 0, 0.0);
         for (const Zupfung& z : a.zupfe)
-            if (z.saite == i) quelleFuer(i, z.zupf, z.beginn);
+            if (z.saite == i) quelleFuer(i, z.zupf, z.beginn, z.laenge);
         for (int pol = 0; pol < 2; ++pol)
         {
             lauf.emplace_back(sa.filter);
@@ -556,6 +630,10 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
             for (const std::size_t i : mitLage)
             {
                 const long long gerundet = std::llround(saiten[i].lage->lageBei(t) * kLageTeile);
+                // 34k-8d-3: wird die Saite wirklich laenger (die Hand, nicht der Bend), ruht das neue Stueck
+                const double griff = saiten[i].lage->griffBei(t);
+                const bool laenger = griff < letzterGriff[i];
+                letzterGriff[i] = griff;
                 if (gerundet == letzteLage[i]) continue;
                 letzteLage[i] = gerundet;
                 auto da = gemerkt[i].find(gerundet);
@@ -573,6 +651,8 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
                     // 34k-8d: hinter den Punkten im Ring um zweimal den Abstand des letzten kuerzer (wenigstens 1)
                     const long long ganz = std::max<long long>(1, f->verzugGanz - 2 * hand[p].vorziehen);
                     const std::size_t verzug = std::min(static_cast<std::size_t>(ganz), r - 1);
+                    const std::size_t alt = (stelle[p] + r - lese[p]) % r;
+                    if (laenger && verzug > alt) ruheInDieMitte(ring[p], stelle[p], alt, verzug);
                     lese[p] = (stelle[p] + r - verzug) % r;
                 }
             }

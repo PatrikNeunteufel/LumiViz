@@ -100,6 +100,17 @@ struct ZupfSpiel
     double palmMute = 0.6;           ///< *Mute*: ρ im Ganzen = Mute² (ZG7 a; die Vorgabe der Saiten-Schicht)
     double palmMuteVon = 0.020;      ///< die Auflage der Hand, m vom Steg (ZG7 a, uebertragen von E-Gitarren)
     double palmMuteBis = 0.060;
+    double flageolettDruck = 0.3;    ///< *Touch*: der Finger am Knoten, ρ = R / z₀ (ZG5 a; S134 an E-Gitarren)
+    double flageolettKuppe = 0.010;  ///< Breite der Fingerkuppe, m: Tiefpass der Bilder (ZG5 a (3), Annahme)
+    /// Saitenlage (ZG9 a): je leerer Saite (Taste) die Hoehe ueber der Bundebene an der Lage `saitenlageBei` (Halbtoene vom
+    /// Sattel), am Sattel `saitenlageSattel`; dazwischen und bis zum Steg eine Gerade in der Laenge
+    Kurve saitenlage;
+    double saitenlageSattel = 0.00041;
+    double saitenlageBei = 12.0;
+    double legatoTempo = 5.3;        ///< *Legato level*: der Finger beim Hammer-on, m/s (ZG11 a, am Kern angepasst am Messfall S136)
+    double tappingTempo = 5.3;       ///< *Tap level*: der Finger beim Tapping, m/s (ZG8 a, ZG11 a)
+    double pullOffTiefe = 0.0017;    ///< Pull-off: die Auslenkung am alten Bund, m (ZG8 a, angepasst am Messfall S136)
+    double pullOffWinkel = 60.0;     ///< Pull-off: gegen die Senkrechte der Decke, Grad (ZG8 a, Annahme)
     // --- Mitschwingen ---
     Mitschwingen mitschwingen = Mitschwingen::Keine;
     // --- Pedale (PD1 a) ---
@@ -189,6 +200,12 @@ bool setzeLagelauf(const ZupfSpiel& spiel, ZupfNote& note, int taste, int saite,
 /// gleiche Teile, je ein Punkt in der Mitte, auf ganze Takte der Schleife gerundet mit c₀ = √(T / m) (wenigstens 1), je ein
 /// Drittel von ρ = Mute²; fallen zwei auf denselben Takt, tragen sie zusammen.
 [[nodiscard]] std::vector<Ringpunkt> palmMutePunkte(const ZupfSpiel& spiel, const umlauf::Saitenwerte& saite);
+
+/// 34k-8d-3 (ZG8 a, ZG9 a): die Hoehe der Saite ueber dem Bund `bund` (Halbtoene vom Sattel) einer leeren Saite `leer`,
+/// gegriffen bei `von` (0 = leer): leer eine Gerade vom Sattel (`saitenlageSattel`) durch die Hoehe an `saitenlageBei` bis zum
+/// Steg; gegriffen die Gerade von der Bundebene am Bund `von` zur selben Hoehe am Steg (Pruefstand S234 `hoehe`). m; 0 ohne
+/// Saitensatz oder Saitenlage.
+[[nodiscard]] double hoeheUeberBund(const ZupfSpiel& spiel, int leer, double bund, double von);
 
 /// Eine mitschwingende Saite: ohne Zupf und ohne Daempfer (NF1 a), an ihrem Stegpunkt.
 struct FreieSaite

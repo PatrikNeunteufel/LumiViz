@@ -111,6 +111,116 @@ def palmmute(aus):
         print(aus[-3], "|", aus[-2], "|", aus[-1], flush=True)
 
 
+# 8d-2: die Vorgaben des Kerns (ZupfSpiel: harmonicTouch, harmonicPadWidth)
+TOUCH, KUPPE = 0.3, 0.010
+HOCHPASS = 10.0              # kRestHochpassHz: der Rest ohne seinen Gleichanteil (2. Ordnung)
+FLAGEOLETT = ((40, 2), (40, 3), (40, 5), (55, 2), (55, 3), (55, 5), (64, 2), (64, 3), (64, 5))
+
+
+def flageolett(aus):
+    """Flageolett (8d-2, ZG5 a): das Modell des Kerns — die Saite ohne Finger mit den n Bildern der Zupfkraft (Kuppe als
+    Gauss-Tiefpass wie die Fingerbreite), dazu der Rest (Zupfkraft weniger Bilder) an der Saite mit Finger (rho = Touch bei
+    L − L / n), beides mit dem Koerper (`stegkraft`), senkrecht summiert; der Rest mit dem Hochpass des Kerns (2. Ordnung,
+    10 Hz: ohne ihn bliebe sein Gleichanteil stehen, und der Kern schneidet ihn nach 0,2 s ab). Dazu `genau`: die Saite mit Finger und der ganzen
+    Kraft ohne Kuppe (Lautheit LU, Energie 0-30 ms / 30-100 ms / 0,1-0,5 s dB des Modells dagegen), `leer`: Energie 0,5 s und
+    Lautheit des Modells gegen die leere Saite (S134 an E-Gitarren gemessen −8,6 ... −13,2 dB)."""
+    gi = pa.Gitarre()
+    w = gi.w
+    v = ps.VORLAUF
+    aus += ["# --- Flageolett (8d-2, ZG5 a): Gitarre, gegriffen die leere Saite (Taste der Note: gegriffen + round(12 lb n))",
+            "# fall flageolett_gitarre_<gegriffen>_<n> taste <klingend> gegriffen <t> teilton <n> touch <rho> kuppe <m>",
+            "# kraft / oben / teilton (am Grundton n f1) / hoerortglatt wie Lautenzug;",
+            "# genau <LU> <dB 0-30 ms> <30-100 ms> <0,1-0,5 s>: das Modell gegen die Saite mit Finger ohne Kuppe; leer <dB 0,5 s> <LU>"]
+
+    def e(p, von, bis):
+        return 10 * np.log10(np.mean(p[int((v + von) * ps.FS):int((v + bis) * ps.FS)] ** 2) + 1e-300)
+
+    for gegriffen, n in FLAGEOLETT:
+        sa, L, stegtaste, xp, d, winkel, breite = gi.note(gegriffen)
+        Y, Hz = gi.steg(stegtaste)
+        k, z, zr, zs = pa.wellen(sa, L, w)
+        z0 = float(np.sqrt(sa["T"] * sa["m"]))
+        f1 = pa.hz_von(gegriffen)
+        f = pa.zupfkraft(sa, L, xp, d, breite, 0.0, 0.16, w)
+        tief = np.exp(-(w * KUPPE / np.sqrt(sa["T"] / sa["m"])) ** 2)
+        bild = pa.bilder(xp, L, n)
+        finger = [(L - L / n, TOUCH * z0)]
+        E0, ga = pa.kette(k, z, L, kraefte=[(x, s * f * tief) for x, s in bild])
+        Ef, gr = pa.kette(k, z, L, punkte=finger, kraefte=[(xp, f)] + [(x, -s * f) for x, s in bild])
+        hp = (1j * w) ** 2 / (1j * w + 2 * np.pi * HOCHPASS) ** 2     # wie der Kern: der Gleichanteil des Rests (kRestHochpassHz)
+        F = pa.stegkraft(zr, zs, E0, ga, winkel, Y)[:, 0] + pa.stegkraft(zr, zs, Ef, gr, winkel, Y)[:, 0] * hp
+        Eg, gg = pa.kette(k, z, L, punkte=finger, kraefte=[(xp, f)])
+        Fg = pa.stegkraft(zr, zs, Eg, gg, winkel, Y)[:, 0]
+        E1, g1 = pa.kette(k, z, L, kraefte=[(xp, f)])
+        F1 = pa.stegkraft(zr, zs, E1, g1, winkel, Y)[:, 0]
+        x, gl = ps.zeit(F[:, None])[:, 0], ps.zeit(F[:, None] * bz.glatte_abstrahlung(Hz, w))
+        p, pg, p1 = ps.zeit(F[:, None] * Hz), ps.zeit(Fg[:, None] * Hz), ps.zeit(F1[:, None] * Hz)
+        tt = kd.teiltoene(x, n * f1)
+        klingend = gegriffen + int(round(12 * np.log2(n)))
+        aus.append(f"fall flageolett_gitarre_{gegriffen}_{n} taste {klingend} gegriffen {gegriffen} teilton {n} touch {zahl(TOUCH)} kuppe {zahl(KUPPE)}")
+        aus.append("kraft " + " ".join(zahl(bz.band_db(x, *q)) for q in ((v, v + 0.1), (v, v + 1.0), (1.0, 3.0))))
+        aus.append("oben " + " ".join(zahl(bz.band_db(x, v, v + 0.4, *o)) for o in bz.OBEN))
+        for i, t in enumerate(tt, 1):
+            aus.append(f"teilton {i} " + " ".join(zahl(q) for q in t))
+        aus.append(f"hoerortglatt {zahl(ps.momentary_max(gl))} {zahl(ps.rms_db(gl, 1, 2) - ps.rms_db(gl, v, v + 0.4))}")
+        aus.append(f"genau {zahl(ps.momentary_max(p) - ps.momentary_max(pg))} "
+                   + " ".join(zahl(e(p, *q) - e(pg, *q)) for q in ((0, 0.03), (0.03, 0.1), (0.1, 0.5))))
+        aus.append(f"leer {zahl(e(p, 0, 0.5) - e(p1, 0, 0.5))} {zahl(ps.momentary_max(p) - ps.momentary_max(p1))}")
+        print(aus[-2], "|", aus[-1], flush=True)
+
+
+# 8d-3: die Vorgaben des Kerns (tapSpeed, pullOffDepth, pullOffAngle; die Saitenlage der Gitarre wie `hoehe` des Pruefstands S234)
+TAP, PULL_TIEFE, PULL_WINKEL = 5.3, 0.0017, 60.0    # ZG11 a: das Tempo am Kern angepasst
+TAPPING = ((40, 5), (40, 12), (55, 5), (55, 12), (64, 5), (64, 12))
+PULLOFF = ((40, 7, 5), (55, 7, 5), (64, 7, 5))
+
+
+def linkehand(aus):
+    """Linke Hand (8d-3, ZG8 a): `tapping_gitarre_<leer>_<bund>` — die leere Saite am Bund angeschlagen: das Saitenende geht in
+    h / v um die Hoehe h der leeren Saite ueber dem Bund zur Decke hin (`hoehe` S234: Sattel 0,41 mm, am 12. Bund je Saite nach Lee
+    2024), die Schnelle laeuft als g = v_Ende e^(−i k L) zum Steg, senkrecht, mit Koerper. `pulloff_gitarre_<leer>_<von>_<bund>` —
+    die Quelle des Pull-off allein: ein Zupf am alten Bund (1,7 mm unter 60 Grad, Fingerbreite, ohne Neigung) auf der neuen Laenge."""
+    gi = pa.Gitarre()
+    w = gi.w
+    v = ps.VORLAUF
+    M = ps.MENSUR
+    aus += ["# --- linke Hand (8d-3, ZG8 a): Gitarre",
+            "# fall tapping_gitarre_<leer>_<bund> taste <t> saite <chor> hoehe <m> tempo <m/s>",
+            "# fall pulloff_gitarre_<leer>_<von>_<bund> taste <t> saite <chor> von <bund> tiefe <m> winkel <Grad>",
+            "# kraft / oben / teilton / hoerortglatt wie Lautenzug"]
+    chor = {40: 0, 45: 1, 50: 2, 55: 3, 59: 4, 64: 5}
+
+    def schreibe(name, kopf, F, f0, Hz):
+        x, gl = ps.zeit(F[:, None])[:, 0], ps.zeit(F[:, None] * bz.glatte_abstrahlung(Hz, w))
+        aus.append(f"fall {name} " + kopf)
+        aus.append("kraft " + " ".join(zahl(bz.band_db(x, *q)) for q in ((v, v + 0.1), (v, v + 1.0), (1.0, 3.0))))
+        aus.append("oben " + " ".join(zahl(bz.band_db(x, v, v + 0.4, *o)) for o in bz.OBEN))
+        for i, t in enumerate(kd.teiltoene(x, f0), 1):
+            aus.append(f"teilton {i} " + " ".join(zahl(q) for q in t))
+        aus.append(f"hoerortglatt {zahl(ps.momentary_max(gl))} {zahl(ps.rms_db(gl, 1, 2) - ps.rms_db(gl, v, v + 0.4))}")
+        print(aus[-1], flush=True)
+
+    for leer, bund in TAPPING:
+        sa = dict(next(s for s in ps.GITARRE if s["taste"] == leer))
+        L = M * 2 ** (-bund / 12)
+        Y, Hz = gi.steg(leer)
+        k, z, zr, zs = pa.wellen(sa, L, w)
+        h = pa.hoehe(leer, bund, 0)
+        _, g = pa.kette(k, z, L, v_ende=pa.tippschnelle(h, TAP, w))
+        F = pa.stegkraft(zr, zs, np.exp(-2j * k * L), g, 0.0, Y)[:, 0]
+        schreibe(f"tapping_gitarre_{leer}_{bund}", f"taste {leer + bund} saite {chor[leer]} hoehe {zahl(h)} tempo {zahl(TAP)}", F,
+                 pa.hz_von(leer + bund), Hz)
+    for leer, von, bund in PULLOFF:
+        sa = dict(next(s for s in ps.GITARRE if s["taste"] == leer))
+        L1, L2 = M * 2 ** (-von / 12), M * 2 ** (-bund / 12)
+        Y, Hz = gi.steg(leer)
+        k, z, zr, zs = pa.wellen(sa, L2, w)
+        _, g = pa.kette(k, z, L2, kraefte=[(L1, pa.zupfkraft(sa, L2, L1, PULL_TIEFE, 0.0075, 0.0, 0.0, w))])
+        F = pa.stegkraft(zr, zs, np.exp(-2j * k * L2), g, PULL_WINKEL, Y)[:, 0]
+        schreibe(f"pulloff_gitarre_{leer}_{von}_{bund}", f"taste {leer + bund} saite {chor[leer]} von {von} tiefe {zahl(PULL_TIEFE)} winkel {zahl(PULL_WINKEL)}",
+                 F, pa.hz_von(leer + bund), Hz)
+
+
 def pruefen():
     """Ohne Widerstand gleich dem Bezug; ein Punkt gegen die geschlossene Streuung des Pruefstands S234."""
     gi = pa.Gitarre()
@@ -140,6 +250,8 @@ def main():
            "# kraft <dB 0-0,1 s> <0-1 s> <1-3 s> (20 Hz - 20 kHz) | oben <dB 0-0,4 s 4-8 kHz> <8-12> <12-20>",
            "# teilton <n> <Hz> <Pegel frueh dB> <Pegel spaet dB> | hoerortglatt <Momentary-Maximum LUFS> <Pegel 1-2 s gegen 0-0,4 s dB>"]
     palmmute(aus)
+    flageolett(aus)
+    linkehand(aus)
     ziel.write_text("\n".join(aus) + "\n", encoding="utf-8", newline="\n")
     print(f"geschrieben: {ziel}")
 

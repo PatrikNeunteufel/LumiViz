@@ -19,6 +19,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/UmlaufTafel.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Schleife.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ModenSchritt.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Flageolett.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Zupf.hpp"
@@ -28,6 +29,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Schleife.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/ModenSchritt.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Pedale.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/zupf/Flageolett.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

@@ -364,6 +364,16 @@ std::optional<KettenWeg> kettenWeg(const ZupfSpiel& s, const Tonauftrag& auftrag
     return k;
 }
 
+double hoeheUeberBund(const ZupfSpiel& s, int leer, double bund, double von)
+{
+    if (!s.jeSaite() || s.saitenlage.punkte.empty() || !(s.saitenlageBei > 0.0)) return 0.0;
+    const double bezug = wertAn(s.saitenlage, leer, Skala::Linear);
+    const double xr = std::exp2(-s.saitenlageBei / 12.0), xb = std::exp2(-bund / 12.0);  // Anteil der Mensur vom Steg
+    const double steg = s.saitenlageSattel + (bezug - s.saitenlageSattel) / (1.0 - xr);
+    if (von <= 0.0) return s.saitenlageSattel + (steg - s.saitenlageSattel) * (1.0 - xb);
+    return steg * (1.0 - xb / std::exp2(-von / 12.0));
+}
+
 std::vector<Ringpunkt> palmMutePunkte(const ZupfSpiel& s, const umlauf::Saitenwerte& saite)
 {
     std::vector<Ringpunkt> punkte;

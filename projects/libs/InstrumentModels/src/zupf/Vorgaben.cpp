@@ -24,6 +24,12 @@ void umfangAusSatz(ZupfSpiel& s)
     s.noteMax = s.satz.choere.back().leer + s.satz.buende;
 }
 
+/// ZG9 a: ohne Saitensatz keine Saitenlage (Harfe, Cembalo; jede Kurve der Tafel traegt Punkte).
+void ohneSaitenlage(ZupfSpiel& s)
+{
+    s.saitenlage = kurveKonstant(0.0, Belegkraft::Offen, "ohne Saitensatz keine Saitenlage (ZG9 a)", s.noteMin, s.noteMax);
+}
+
 /// ZW1 a: 16 cm vom Steg, fuer alle Buende gleich.
 void zupfortFest(ZupfSpiel& s)
 {
@@ -59,6 +65,7 @@ ZupfSpiel baueVorgabeCembalo()
     s.stossImpuls = 0.0038;        // GZ10 a, KQ30 a, KQ75 a: 3,8 mN s bei ff
     s.stossBreite = 0.0004;
     s.stossJeStufe = 10.0 / 9.0;   // ff, mf, pp = Stufe 0, −9, −18: je 10 dB
+    ohneSaitenlage(s);
     return s;
 }
 
@@ -81,6 +88,7 @@ ZupfSpiel baueVorgabeHarfe()
     s.daempfenS = 0.15;
     s.mitschwingen = Mitschwingen::OktavenQuintenQuarten;  // GZ8 a, PD2 a
     s.hatPedale = true;                                    // PD1 a, das Diagramm in C-Dur
+    ohneSaitenlage(s);
     return s;
 }
 
@@ -98,6 +106,12 @@ ZupfSpiel baueVorgabeGitarre()
     s.breite = 0.0075;
     s.daempfenS = 0.08;
     s.mitschwingen = Mitschwingen::LeereSaiten;  // GZ3 a, GZ8 a
+    // ZG8 a, ZG9 a: Saitenlage am 12. Bund je Saite, Sattel 0,41 mm ueber der Bundebene
+    s.saitenlage = kurveAusPunkten({{40, 0.0037}, {45, 0.0036}, {50, 0.0035}, {55, 0.0033}, {59, 0.0032}, {64, 0.0029}}, Belegkraft::Quelle,
+                                   "am 12. Bund je Saite 6 … 1: 3,7 / 3,6 / 3,5 / 3,3 / 3,2 / 2,9 mm (Lee 2024 S. 3, „medium“; gemessen Median 2,8 mm an "
+                                   "50 Gitarren, Mores 2021 S. 1) — ZG8 a, ZG9 a, Bericht 39");
+    s.saitenlageSattel = 0.00041;
+    s.saitenlageBei = 12.0;
     return s;
 }
 
@@ -115,6 +129,12 @@ ZupfSpiel baueVorgabeLaute()
     s.breite = 0.0075;
     s.daempfenS = 0.08;
     s.mitschwingen = Mitschwingen::LeereSaiten;  // GZ3 a, GZ8 a
+    // ZG8 a, ZG9 a: am 9. Bund Bass 4,5 mm, Diskant 2,8 mm, dazwischen linear in der Taste der leeren Saite
+    s.saitenlage = kurveAusPunkten({{s.satz.choere.front().leer, 0.0045}, {s.satz.choere.back().leer, 0.0028}}, Belegkraft::Quelle,
+                                   "am 9. Bund 4,5 mm im Bass, 2,8 mm im Diskant (Vorreiter, Werkstattregel), dazwischen linear in der Taste der "
+                                   "leeren Saite (Annahme) — ZG8 a, ZG9 a, Bericht 39");
+    s.saitenlageSattel = 0.00041;  // von der Gitarre uebertragen (Annahme)
+    s.saitenlageBei = 9.0;
     return s;
 }
 
@@ -132,6 +152,12 @@ ZupfSpiel baueVorgabeOud()
     s.breite = 0.0075;
     s.daempfenS = 0.08;
     s.mitschwingen = Mitschwingen::LeereSaiten;  // GZ3 a, GZ8 a
+    // ZG8 a, ZG9 a: 1,0 mm am Sattel, 3,5 … 4,0 mm am Halsansatz (ueber dem Griffbrett), der Ansatz an der Quinte (Annahme)
+    s.saitenlage = kurveAusPunkten({{s.satz.choere.front().leer, 0.0040}, {s.satz.choere.back().leer, 0.0035}}, Belegkraft::Quelle,
+                                   "am Halsansatz 3,5 – 4,0 mm ueber dem Griffbrett (Aydin-Tutak-Werkstatt), 4,0 im Bass und 3,5 im Diskant "
+                                   "(Annahme); der Ansatz an der Quinte (Annahme: der Hals ein Drittel der Mensur) — ZG8 a, ZG9 a, Bericht 39");
+    s.saitenlageSattel = 0.0010;
+    s.saitenlageBei = 7.0;
     return s;
 }
 
