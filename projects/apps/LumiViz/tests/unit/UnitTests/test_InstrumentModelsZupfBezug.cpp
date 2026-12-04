@@ -4153,3 +4153,149 @@ TEST_CASE("InstrumentModels 34k-8d-4 Nachfuehren: Bend hin und zurueck und Vibra
     melde("Vibrato 30 Cent bis 0,6 s", rechne({lumi::kern::Spur{std::string(lumi::kern::spur::kVibrato), {{0, 30.0}, {28799, 30.0}, {28800, 0.0}}}}),
           0.15, false);
 }
+
+TEST_CASE("InstrumentModels 34k-8d-5 Up gegen den Bezug (ZG6 a, UD1 a)")
+{
+    // Gitarre, Laute, Oud mit Koerper ohne mitschwingende Saiten, gegen `werte/zupf_artikulationen.txt`: Up spiegelt den Winkel des
+    // Zupfs, *Up level* versetzt die Stufe. Dazu je Fall der Teilton mit dem groessten Unterschied Up gegen Down (Stufe 0) im Bezug —
+    // der Kern muss ihn ebenso zeigen, sonst bestuende der Vergleich auch ohne Spiegeln
+    const std::vector<ArtikulationsFall> faelle = liesArtikulationen("up_");
+    REQUIRE(faelle.size() == 8u);
+    const QJsonObject inst = umlaufInstrumente();
+    struct Teile
+    {
+        lumi::koerper::Koerper koerper;
+        std::shared_ptr<const lumi::kern::Steg> steg;
+        std::vector<lumi::koerper::ModeImKoerper> moden;
+        kz::ZupfSpiel spiel;
+    };
+    std::map<std::string, Teile> teile;
+    const auto versatz = static_cast<lumi::kern::Frames>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
+    double groessterUnterschied = 0.0;
+    for (const ArtikulationsFall& f : faelle)
+    {
+        CAPTURE(f.name);
+        const std::string instrument = f.name.substr(3, f.name.find('_', 3) - 3);
+        const std::string name = koerperName(instrument);
+        if (!teile.count(name))
+        {
+            Teile t;
+            t.koerper = ladeKoerperDatei(name);
+            t.steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(t.koerper));
+            t.moden = lumi::loop::alleModen(t.koerper);
+            t.spiel = spielMitTafel(name, inst);
+            t.spiel.mitschwingen = kz::Mitschwingen::Keine;
+            teile.emplace(name, std::move(t));
+        }
+        const Teile& t = teile.at(name);
+        gleich(t.spiel.winkelGrad, f.angaben.at("winkel"), "winkel");
+        kz::ZupfSpiel spiel = t.spiel;
+        spiel.aufPegelDb = f.angaben.at("uplevel");
+        const double bezug = spiel.ausgangBezug > 0.0 ? spiel.ausgangBezug : 1.0;
+        const double f0 = 440.0 * std::exp2((f.taste - 69) / 12.0);
+        const auto rechne = [&](lumi::kern::Anschlagrichtung r) {
+            lumi::kern::Tonauftrag a = lumi::kern::einzelnote(f.taste, f0, 0, static_cast<lumi::kern::Frames>(kFrames), static_cast<lumi::kern::Frames>(kFrames), kFs);
+            a.noten.front().beginn = versatz;
+            a.noten.front().ende = versatz + static_cast<lumi::kern::Frames>(kFrames);
+            a.noten.front().richtung = r;
+            a.steg = t.steg;
+            REQUIRE(lumi::kern::pruefeAuftrag(a).empty());
+            std::vector<lumi::kern::Stegkraft> k;
+            kz::ZupfKern(spiel).rechneAmSteg(a, k);
+            REQUIRE(k.size() == 1u);
+            return k;
+        };
+        const std::vector<lumi::kern::Stegkraft> auf = rechne(lumi::kern::Anschlagrichtung::Auf);
+        pruefeGegenBezug(f, auf, bezug, t.koerper, t.moden, f0);
+        // der Unterschied zu Down am Teilton des Bezugs
+        const auto alsKraft = [&](const std::vector<lumi::kern::Stegkraft>& k) {
+            std::vector<double> x(kFrames);
+            for (std::size_t i = 0; i < kFrames; ++i) x[i] = static_cast<double>(k.front().kraft[i]) * bezug;
+            return x;
+        };
+        spiel.aufPegelDb = 0.0;  // Down ohne Versatz (der Wert gilt nur fuer Up)
+        const std::vector<std::array<double, 3>> tu = teiltoene(alsKraft(auf), f0), td = teiltoene(alsKraft(rechne(lumi::kern::Anschlagrichtung::Ab)), f0);
+        const auto n = static_cast<std::size_t>(f.gegen[1]) - 1;
+        REQUIRE(n < tu.size());
+        const double kern = tu[n][1] - td[n][1];
+        MESSAGE(f.name << ": Teilton " << n + 1 << " Up gegen Down Kern " << kern << " dB, Bezug " << f.gegen[2] << " dB; Hoerort (Bezug) "
+                       << f.gegen[0] << " LU");
+        CHECK(std::abs(kern - f.gegen[2]) <= 0.5);
+        if (f.angaben.at("uplevel") == 0.0) groessterUnterschied = std::max(groessterUnterschied, std::abs(f.gegen[2]));
+    }
+    CHECK(groessterUnterschied >= 2.0);  // S234: Gitarre 57 Grundton −4,7 dB — Up klingt an einzelnen Teiltoenen anders als Down
+}
+
+TEST_CASE("InstrumentModels 34k-8d-5 Up am starren Steg, Harfe und Cembalo ohne, ohne Angabe wie bisher (ZG6 a)")
+{
+    // Am starren Steg sieht die senkrechte Kraft nur cos(±a): Up und Down Bit fuer Bit gleich (ohne *Up level*). Harfe und Cembalo
+    // lesen keine Richtung, auch mit *Up level*. Up mit *Up level* −6 dB am starren Steg: der fruehe Pegel −6 dB plus die Neigung
+    const QJsonObject inst = umlaufInstrumente();
+    const auto versatz = static_cast<lumi::kern::Frames>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
+    const auto rechne = [&](const kz::ZupfSpiel& spiel, int taste, lumi::kern::Anschlagrichtung r, std::shared_ptr<const lumi::kern::Steg> steg) {
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(taste, 440.0 * std::exp2((taste - 69) / 12.0), 0, static_cast<lumi::kern::Frames>(kFrames),
+                                                          static_cast<lumi::kern::Frames>(kFrames), kFs);
+        a.noten.front().beginn = versatz;
+        a.noten.front().ende = versatz + static_cast<lumi::kern::Frames>(kFrames);
+        a.noten.front().richtung = r;
+        a.steg = std::move(steg);
+        std::vector<lumi::kern::Stegkraft> k;
+        kz::ZupfKern(spiel).rechneAmSteg(a, k);
+        REQUIRE(k.size() == 1u);
+        return k.front().kraft;
+    };
+    SUBCASE("Gitarre am starren Steg")
+    {
+        kz::ZupfSpiel spiel = spielMitTafel("classical_guitar", inst);
+        spiel.mitschwingen = kz::Mitschwingen::Keine;
+        const auto ab = rechne(spiel, 57, lumi::kern::Anschlagrichtung::Ab, nullptr);
+        CHECK(rechne(spiel, 57, lumi::kern::Anschlagrichtung::Auf, nullptr) == ab);
+        spiel.aufPegelDb = -6.0;
+        CHECK(rechne(spiel, 57, lumi::kern::Anschlagrichtung::Ab, nullptr) == ab);  // *Up level* gilt nur fuer Up
+        const auto leiser = rechne(spiel, 57, lumi::kern::Anschlagrichtung::Auf, nullptr);
+        std::vector<double> x(kFrames), y(kFrames);
+        for (std::size_t i = 0; i < kFrames; ++i)
+        {
+            x[i] = static_cast<double>(ab[i]);
+            y[i] = static_cast<double>(leiser[i]);
+        }
+        const double v = kVorlauf;
+        // um 1 kHz wirkt die Neigung nicht: dort −6 dB; daruber kommt sie dazu (−0,96 dB je Oktave)
+        const double mitte = bandDb(y, v, v + 0.4, 800.0, 1250.0) - bandDb(x, v, v + 0.4, 800.0, 1250.0);
+        const double oben = bandDb(y, v, v + 0.4, 4000.0, 8000.0) - bandDb(x, v, v + 0.4, 4000.0, 8000.0);
+        MESSAGE("Up level −6 dB am starren Steg: 0,8–1,25 kHz " << mitte << " dB, 4–8 kHz " << oben << " dB");
+        CHECK(std::abs(mitte + 6.0) <= 0.5);
+        CHECK(oben < mitte - 1.0);  // GZ6 a: leiser wird dunkler (0,16 dB je Oktave um 1 kHz je dB)
+    }
+    SUBCASE("Harfe und Cembalo lesen keine Richtung")
+    {
+        for (const std::string name : {"concert_harp", "harpsichord"})
+        {
+            CAPTURE(name);
+            const lumi::koerper::Koerper koerper = ladeKoerperDatei(name);
+            const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+            kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+            spiel.aufPegelDb = -6.0;
+            // mit den mitschwingenden Saiten: je Stegpunkt eine Kraft
+            const auto alle = [&](lumi::kern::Anschlagrichtung r) {
+                lumi::kern::Tonauftrag a = lumi::kern::einzelnote(60, 440.0 * std::exp2((60 - 69) / 12.0), 0, static_cast<lumi::kern::Frames>(kFrames),
+                                                                  static_cast<lumi::kern::Frames>(kFrames), kFs);
+                a.noten.front().beginn = versatz;
+                a.noten.front().ende = versatz + static_cast<lumi::kern::Frames>(kFrames);
+                a.noten.front().richtung = r;
+                a.steg = steg;
+                std::vector<lumi::kern::Stegkraft> k;
+                kz::ZupfKern(spiel).rechneAmSteg(a, k);
+                REQUIRE_FALSE(k.empty());
+                return k;
+            };
+            const std::vector<lumi::kern::Stegkraft> auf = alle(lumi::kern::Anschlagrichtung::Auf), ab = alle(lumi::kern::Anschlagrichtung::Ab);
+            REQUIRE(auf.size() == ab.size());
+            for (std::size_t i = 0; i < auf.size(); ++i)
+            {
+                CHECK(auf[i].taste == ab[i].taste);
+                CHECK(auf[i].kraft == ab[i].kraft);
+            }
+        }
+    }
+}

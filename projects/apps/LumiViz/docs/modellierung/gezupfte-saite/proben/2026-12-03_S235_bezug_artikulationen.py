@@ -16,6 +16,9 @@ Pruefstands S234). Ohne Widerstand ist das der Bezug S222.
 Je Fall: `kraft`, `oben`, `teilton`, `hoerortglatt` wie der Bezug des Lautenzugs (S228), `gegen` Lautheit (LU), frueher Abfall
 (mal) und Grundton (Cent) gegen denselben Ton ohne Hand am Hoerort, `flaeche` Lautheit (LU) und Grundton (Cent) der drei Punkte
 gegen die genaue Flaeche (40 Punkte in der Kette, Pruefstand S234 `takt`).
+
+**Up / Down** (8d-5, S238, ZG6 a, UD1 a): Up mit gespiegeltem Winkel und der Stufe um *Up level* versetzt, mit Koerper, der Chor
+als Block (`richtung`, siehe dort); `gegen` vergleicht mit Down bei Stufe 0.
 """
 import importlib.util
 import json
@@ -221,6 +224,57 @@ def linkehand(aus):
                  F, pa.hz_von(leer + bund), Hz)
 
 
+# 8d-5: Up / Down (ZG6 a, UD1 a) — (Instrument, Taste, Up level dB); die Tasten mit grossem Unterschied je Teilton (S234 `richtung`)
+RICHTUNG = (("gitarre", 40, 0.0), ("gitarre", 45, 0.0), ("gitarre", 55, 0.0), ("gitarre", 57, 0.0), ("gitarre", 57, -6.0),
+            ("gitarre", 64, 0.0), ("laute", 53, 0.0), ("oud", 50, 0.0))
+
+
+def richtung(aus):
+    """Up / Down (8d-5, ZG6 a): Up spiegelt den Winkel des Zupfs (die Komponente parallel zur Decke dreht ihr Vorzeichen), *Up
+    level* versetzt die Stufe wie eine leisere (Auslenkung und Neigung, GZ6 a). Mit Koerper (die Richtung der Moden am Steg koppelt
+    die zwei Polarisationen), ohne mitschwingende Saiten, der Chor als Block wie `richtung` des Pruefstands S234. `gegen`: am Hoerort
+    die Lautheit Up gegen Down bei Stufe 0 (LU) und der Teilton mit dem groessten fruehen Unterschied (bis 40 dB unter dem
+    staerksten): Nummer, dB."""
+    aus += ["# --- Up / Down (8d-5, ZG6 a): Gitarre, Laute, Oud; die Note an der hoechsten Saite, deren leere Taste nicht darueber liegt",
+            "# fall up_<instrument>_<taste>[_<dB>] taste <t> uplevel <dB> winkel <Grad des Down>",
+            "# kraft / oben / teilton / hoerortglatt wie Lautenzug; gegen <LU> <Teilton> <dB frueh>: Up gegen Down bei Stufe 0"]
+    gis = {}
+    for instrument, taste, auf in RICHTUNG:
+        gi = gis.setdefault(instrument, pa.Gitarre(instrument))
+        w = gi.w
+        v = ps.VORLAUF
+        saiten, laengen, stegtaste, xp, d, winkel, breite, _, _ = bz.eingaben(instrument, taste, 0.0)
+        saiten_u, laengen_u, _, _, d_u, _, _, _, stufe_u = bz.eingaben(instrument, taste, auf)
+        Y1, Hz = gi.steg(stegtaste)
+        S = len(saiten)
+        if S > 1:
+            Y = np.zeros((len(w), 2 * S, 2 * S), dtype=complex)
+            for i in range(S):
+                for j in range(S):
+                    Y[:, 2 * i:2 * i + 2, 2 * j:2 * j + 2] = Y1
+        else:
+            Y = Y1
+        kipp = bz.KIPP[instrument]
+        Fu = bz.stegkraft(saiten_u, laengen_u, xp, d_u, -winkel, breite, 0.0, stufe_u, Y, w, kipp=kipp)[:, 0::2].sum(axis=1)
+        Fd = bz.stegkraft(saiten, laengen, xp, d, winkel, breite, 0.0, 0.0, Y, w, kipp=kipp)[:, 0::2].sum(axis=1)
+        f0 = pa.hz_von(taste)
+        x, gl = ps.zeit(Fu[:, None])[:, 0], ps.zeit(Fu[:, None] * bz.glatte_abstrahlung(Hz, w))
+        xd = ps.zeit(Fd[:, None])[:, 0]
+        pu, pd = ps.zeit(Fu[:, None] * Hz), ps.zeit(Fd[:, None] * Hz)
+        tu, td = kd.teiltoene(x, f0), kd.teiltoene(xd, f0)
+        staerkster = max(t[1] for t in td)
+        n = max((i for i in range(len(tu)) if td[i][1] >= staerkster - 40.0), key=lambda i: abs(tu[i][1] - td[i][1]))
+        name = f"up_{instrument}_{taste}" + (f"_{int(round(-auf))}" if auf != 0.0 else "")
+        aus.append(f"fall {name} taste {taste} uplevel {zahl(auf)} winkel {zahl(winkel)}")
+        aus.append("kraft " + " ".join(zahl(bz.band_db(x, *q)) for q in ((v, v + 0.1), (v, v + 1.0), (1.0, 3.0))))
+        aus.append("oben " + " ".join(zahl(bz.band_db(x, v, v + 0.4, *o)) for o in bz.OBEN))
+        for i, t in enumerate(tu, 1):
+            aus.append(f"teilton {i} " + " ".join(zahl(q) for q in t))
+        aus.append(f"hoerortglatt {zahl(ps.momentary_max(gl))} {zahl(ps.rms_db(gl, 1, 2) - ps.rms_db(gl, v, v + 0.4))}")
+        aus.append(f"gegen {zahl(ps.momentary_max(pu) - ps.momentary_max(pd))} {n + 1} {zahl(tu[n][1] - td[n][1])}")
+        print(aus[-5 - len(tu)], "|", aus[-1], flush=True)
+
+
 def pruefen():
     """Ohne Widerstand gleich dem Bezug; ein Punkt gegen die geschlossene Streuung des Pruefstands S234."""
     gi = pa.Gitarre()
@@ -252,6 +306,7 @@ def main():
     palmmute(aus)
     flageolett(aus)
     linkehand(aus)
+    richtung(aus)
     ziel.write_text("\n".join(aus) + "\n", encoding="utf-8", newline="\n")
     print(f"geschrieben: {ziel}")
 

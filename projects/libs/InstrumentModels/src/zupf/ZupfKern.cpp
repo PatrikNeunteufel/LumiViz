@@ -252,6 +252,7 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("vibratoRate", "Vibrato rate", "Left hand", "Hz", 0.1, 20.0, &ZupfSpiel::vibratoHz));
         v.push_back(zahl<ZupfSpiel>("vibratoOnset", "Vibrato onset", "Left hand", "ms", 0.0, 1000.0, &ZupfSpiel::vibratoEinsatzMs));
         // 34k-8d: die Artikulationen am Saitensatz (Harfe und Cembalo lesen sie nicht); nicht in den Abhaengigkeiten der Umlauf-Tafel
+        v.push_back(zahl<ZupfSpiel>("upLevel", "Up level: offset of the pluck level against down", "Articulation", "dB", -40.0, 0.0, &ZupfSpiel::aufPegelDb));
         v.push_back(zahl<ZupfSpiel>("palmMute", "Palm mute (rho = Mute²)", "Articulation", "", 0.0, 3.0, &ZupfSpiel::palmMute));
         v.push_back(zahl<ZupfSpiel>("palmMuteFrom", "Palm mute: hand from (from the bridge)", "Articulation", "m", 0.0, 0.2, &ZupfSpiel::palmMuteVon));
         v.push_back(zahl<ZupfSpiel>("palmMuteTo", "Palm mute: hand to (from the bridge)", "Articulation", "m", 0.0, 0.2, &ZupfSpiel::palmMuteBis));
@@ -372,6 +373,11 @@ void belege(ParameterAngabe& a)
     else if (n == "vibratoRate" || n == "vibratoOnset")
         setze(Belegkraft::Offen, "5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled "
                                  "instruments); the depth comes from the track; ZG3 b");
+    else if (n == "upLevel")
+        setze(Belegkraft::Offen, "0 dB: up plucks as strongly as down, like a lower level when set (ZG6 a, UD1 a: −40 … 0 dB); the angle of an up "
+                                 "stroke is mirrored (the component parallel to the soundboard turns its sign). No difference of strength is "
+                                 "documented as a number (report 39: oud down louder and sharper, lute thumb on the strong beats — teaching "
+                                 "texts); for the guitar, lute, oud only");
     else if (n == "palmMute")
         setze(Belegkraft::Gemessen, "0.6, rho = 0.36 over the whole hand (ZG7 a): the default of the string layer, fitted to electric guitars "
                                     "(IDMT-SMT-Guitar, S134); for the guitar, lute, oud only");
@@ -645,10 +651,14 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
     n.note -= static_cast<int>(std::lround(12.0 * std::log2(static_cast<double>(teilton))));
     // 34k-8c (ZG3 b): eine Kette haelt bis zum Ende ihrer letzten gebundenen Note; die Hand bewegt die gezupften Saiten
     const Frames ende = spiel.jeSaite() ? auftrag.noten[kettenGlieder(auftrag) - 1].ende : n.ende;  // ohne Satz keine Kette
-    ZupfNote note = zupfNote(spiel, n.note, n.saite, auftrag.stufe, ende - n.beginn, auftrag.rate);
+    // 34k-8d-5 (ZG6 a, UD1 a): Up — die Stufe um *Up level* versetzt, der Winkel gespiegelt (nur am Saitensatz)
+    const bool auf = n.richtung == Anschlagrichtung::Auf && spiel.jeSaite();
+    const double stufe = static_cast<double>(auftrag.stufe) + (auf ? spiel.aufPegelDb : 0.0);
+    ZupfNote note = zupfNote(spiel, n.note, n.saite, stufe, ende - n.beginn, auftrag.rate);
     aus.tasten = {note.stegTaste};
     aus.beginn = n.beginn;
     if (!note.fehler.empty()) return;
+    if (auf) note.zupf.winkelGrad = -note.zupf.winkelGrad;
     std::string fehler;
     if (const std::optional<KettenWeg> weg = kettenWeg(spiel, auftrag, fehler))
     {

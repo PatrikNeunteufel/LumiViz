@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.127.0  
-> **Datum:** 2026-12-04 (Session 237)  
+> **Version:** 0.128.0  
+> **Datum:** 2026-12-04 (Session 238)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -1119,7 +1119,7 @@ Fable (Herleitung aus Quellen), sonst Opus; scheitert in 34k-8c der Bend am Kern
 | 8a Herleitung | **erledigt 2026-12-03 (S234**, ZG5 a–ZG8 a; Herleitung §10a, Bericht 39) — Up / Down, Palm mute, Harmonic, Tapping am Kern (ZG1 a), dazu die Anregung beim Legato und der Verlust eines Slide (ZG4 a), ohne App, als Abschnitt der Herleitung `../modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md` mit Prüfstand; Quelle je Wert (Bericht 37: Flageolett als Punktdämpfer nach Pakarinen 2005, Dämpfung durch die Hand G3); fehlt eine Quelle (Up / Down, Tapping), ein Auftrag an die Werkbank (erst Patrik zeigen, WA1 a) | jede Artikulation ändert den Ton am Prüfstand in der belegten Richtung, mit Zahl gegen die Quelle |
 | 8b Core | **erledigt 2026-12-03 (S233**, J84) — `InstrumentCore` 0.12.0: `KettenNote` mit Richtung und Artikulation (Palm mute, Tapping, Teilton), ohne Angabe wie bisher; `KernAuskunft::saitensatz` und je Kerntyp `saitensatzAus(Werte)` (leere Saiten, Mensur, bundlos; ZG2 a); `pruefeAuftrag` | andere Kerne Bit für Bit gleich — Leser von `KettenNote` sind alle Kerne: `*InstrumentCore*,*InstrumentModels*,*Loop Stab*,*Loop Trommel*,*Loop Zunge*,*Loop Klasse1*` und der Flügel-Bezug |
 | 8c Kette | **erledigt 2026-12-03 (S233**, ZG3 b, J85) — der Kern rechnet Ketten (Rechenweg Kette): `Handweg` in `InstrumentCore` (ZG3 b), die Note mit `Bindung` (neu, Legato, Slide), Spuren `bend` und `vibrato`, *Slide time* und Vibratorate als Werte des Kerns; die Lage der Saite über die Zeit als gleichwertige Länge (GZ9 a), die Glieder des Umlauf-Filters je Block aus der Legendre-Reihe der Saite; Harfe und Cembalo ohne Saitensatz lesen das nicht | ohne Angaben Bit für Bit (`zupf_ic`, Bezüge S222 / S227); Bend und Slide am Ziel ±10 Cent aus den Teiltönen, am starren Steg gegen die Probe S200; Störung beim Sprung nicht über S205 |
-| 8d Artikulationen | **in Arbeit seit 2026-12-03 (S235**, Teilplan unten; 8d-1 bis 8d-3 gebaut, 8d-4 in Arbeit) — der Kern rechnet Up / Down, Palm mute, Harmonic, Tapping, die Anregung beim Legato und den Verlust des Slide nach 8a | die Zahlen aus 8a am gebauten Kern; ohne Angabe Bit für Bit |
+| 8d Artikulationen | **in Arbeit seit 2026-12-03 (S235**, Teilplan unten; 8d-1 bis 8d-5 gebaut, 8d-6 offen) — der Kern rechnet Up / Down, Palm mute, Harmonic, Tapping, die Anregung beim Legato und den Verlust des Slide nach 8a | die Zahlen aus 8a am gebauten Kern; ohne Angabe Bit für Bit |
 | 8e App | ein Kern-Instrument mit Saitensatz übernimmt `instrument.saiten` aus dem Kern (ZG2 a), die Kern-Schicht folgt der Saite (`folgtDerSaite`), eine Kette geht als ein Auftrag mit mehreren Noten; aus `TonAngabe` Richtung, Artikulation, Verlauf, Biegung, Pitch, Vibrato in den Auftrag, der Tonname trägt sie | Testinstrument aus der Vorlage `classical_guitar` (die `.lvinst` kommt mit 34k-9); Fälle nach dem Muster `test_LoopSpielweiseKlang`; `Loop Werte`, `Klangfassung`, Flügel-Bezug unverändert |
 | 8f Fenster | Instrument-Editor (Tab-Linien, Spur Strum, Menü), Chords (Griffbilder), Creator (*Tuning* zeigt den Satz des Kerns, *Strum*, *Play as*, Capo) | je ein Fall über das Fenster, Bilder |
 | 8g Abschluss | Messfall aller Spielweisen am Kern mit Körper, Rechenzeit einer Kette; Konzept, Herleitung §10 und der neue Abschnitt, Journal, Modul-Doku `InstrumentCore`, `InstrumentModels` | enge Fälle unter beiden Compilern; mehr nur mit einer benannten Stelle, die sonst ungeprüft bliebe (voller Lauf mit 34k-11) |
@@ -1137,7 +1137,7 @@ Stimmen*,*Instrument-Creator*,*InstrumentCore*` (Leser der Schleife und der Tafe
 | 8d-2 Flageolett | **erledigt 2026-12-03 (S235**; Rest mit Hochpass 10 Hz, Aufbau 11–25 ms, der Kipppunkt tritt nicht ein) — Quelle aus den n Bildern, Kuppe 10 mm als Tiefpass (Annahme); der Rest je Note geschlossen mit den Moden des Körpers über 0,2 s als Kraft auf den Stegpunkt; *Touch* 0,3 (ZG5 a) | Aufbau je Note messen (Kipppunkt ZG5 a: über 30 ms → b); gehaltener Ton ≤ 0,05 dB; Energie gegen die leere Saite gegen S134 |
 | 8d-3 Linke Hand | **erledigt 2026-12-03 (S235**, ZG9 a, ZG11 a) — Hammer-on und Tapping als Quelle aus der Schnelle des Endes (h aus der Saitenlage, ZG9 a; 2 m/s), Pull-off als Zupf am alten Bund (1,7 mm, 60°), Ruhe in die Mitte des Rings beim Verlängern (ZG8 a) | Messfall Sprung: Hammer-on +3,6 dB, Pull-off +2,7 dB; Probe Sprung der Länge ohne die ±5,8 dB |
 | 8d-4 Slide | **erledigt 2026-12-04 (S237**, GW5 a–GW7 a) — 2 dB je Slide als Dämpfer am Saitenende über die Gleitdauer (GW1 a, GW2 a); bundlos die zurückkehrende Welle je Umlauf mal L(t − N) / L(t), beim glatten Verlängern ohne Ruhe (ZG8 a) | −2 dB gegen ohne Slide; je Teilton 20 lg(L0 / L1) (GW3 a) |
-| 8d-5 Up / Down | Up spiegelt den Winkel, *Up level* 0 dB als Versatz der Stufe (ZG6 a) | gegen den Teil `richtung` des Prüfstands |
+| 8d-5 Up / Down | **erledigt 2026-12-04 (S238**, UD1 a) — Up spiegelt den Winkel, *Up level* 0 dB als Versatz der Stufe (ZG6 a), −40 … 0 dB | gegen den Teil `richtung` des Bezugs Teiltöne ≤ 0,05 dB, geglättet ≤ 0,007 LU; Up gegen Down je Teilton wie der Bezug auf ≤ 0,02 dB; am starren Steg Up = Down |
 | 8d-6 Abschluss | Messfall aller Artikulationen am Kern mit Körper, Rechenzeit (Punkte, Aufbau des Flageoletts); Herleitung §10a, Konzept, Journal, Modul-Doku, Offene Punkte | enge Fälle unter beiden Compilern |
 
 Abgeleitet: Kern nach dem Verfahren benannt (IK2-8 a); die Hörliste von LumiViz löst die von IC ab (LG1 a); Stärke über
@@ -1466,6 +1466,12 @@ einer ruhenden Saite nicht hörbar; ein Pegelfaktor am Ausgang ist keine Größe
 dunkler (Zollner Kap. 1.5, S134); ein Unterschied der Stärke ist nicht belegt (S134). Verworfen: b (nur der Winkel, kein Regler),
 c (Faktor auf den Ausgang wie die Saiten-Schicht). Kippt auf b, wenn Bericht 39 für keines der drei Instrumente einen Unterschied
 belegt und der Regler dann nicht geführt werden soll.
+
+✅ **UD1 a** (Patrik S238; **34k-8d-5, Bereich von *Up level***): ***Up level* −40 … 0 dB: Up schlägt höchstens so stark an wie
+Down; die Stufe des Zupfs bleibt im belegten Bereich der Neigung** (GZ6 a ist an Stufen ≤ 0 dB angepasst). Verworfen: b (−40 …
++12 dB, die Neigung über Stufe 0 extrapoliert). Der einzige Lehrtext (Oud, Bericht 39) nennt den Abschlag lauter; die App kennt
+*Up level* ebenso nur als 0 … 1. Kippt auf b, wenn ein Bericht für ein Instrument einen lauteren Aufschlag mit Zahl belegt — dann
+mit einer Messung der Neigung über Stufe 0.
 
 ✅ **ZG7 a** (Patrik S234; **34k-8a / 8d, Palm mute am Kern**): **Der Kern rechnet Palm mute als Widerstand über die Auflage der
 Hand: der Ring der Saite wird nahe am Steg an drei Punkten geteilt (reiner Verzug auf ganzen Takten bis dorthin), an jedem ein
@@ -2218,6 +2224,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.128.0 | 2026-12-04 | Session 238. §6: 8d-5 Up / Down erledigt — UD1 a (*Up level* −40 … 0 dB). |
 | 0.127.0 | 2026-12-04 | Session 237. §6: GW4 a geklärt (das Umlauffilter behielt beim Umstimmen den Zustand der transponierten Direktform II und pumpte Energie — auch bei Bend und Vibrato aus 34k-8c), GW5 a (Direktform I an Saiten mit wechselnder Lage, das Glied liest im Ring), GW6 a (Verlust je Slide bei 5 ms auf 0,35 dB), GW7 a (Schwellen für glattes Gleiten, Bend und Vibrato); 8d-4 erledigt. |
 | 0.126.0 | 2026-12-04 | Session 236. §6: GW1 a (Glocke über die Gleitdauer), GW2 a (wenigstens ein Umlauf, Spitze an der Energie über die Phase), GW3 a (glattes Gleiten je Teilton geprüft), GW4 a (Abweichung der Teiltöne 2–6 zuerst klären, mit Fable); 8d-4 in Arbeit. |
 | 0.125.0 | 2026-12-03 | Session 235. §6: ZG11 a (Hammer-on und Tapping am Kern angepasst, 5,3 m/s); 8d-1 bis 8d-3 erledigt, offen 8d-4 bis 8d-6. |

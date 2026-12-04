@@ -112,6 +112,9 @@ struct ZupfSpiel
     double tappingTempo = 5.3;       ///< *Tap level*: der Finger beim Tapping, m/s (ZG8 a, ZG11 a)
     double pullOffTiefe = 0.0017;    ///< Pull-off: die Auslenkung am alten Bund, m (ZG8 a, angepasst am Messfall S136)
     double pullOffWinkel = 60.0;     ///< Pull-off: gegen die Senkrechte der Decke, Grad (ZG8 a, Annahme)
+    /// 34k-8d-5 (ZG6 a, UD1 a): *Up level* — Up schlaegt um so viele dB leiser an als Down, wie eine leisere Stufe (Auslenkung,
+    /// Abloesetempo, Neigung); −40 … 0, Vorgabe 0. Den Winkel spiegelt Up immer.
+    double aufPegelDb = 0.0;
     // --- Mitschwingen ---
     Mitschwingen mitschwingen = Mitschwingen::Keine;
     // --- Pedale (PD1 a) ---
@@ -175,8 +178,8 @@ struct ZupfNote
 };
 
 /// Die Note `note` bei Stufe `stufe` (dB): Saite und Bund aus der Note (−1 = ohne Angabe), gehalten `halten` Frames, dann
-/// gedaempft (siehe Kopf).
-[[nodiscard]] ZupfNote zupfNote(const ZupfSpiel& spiel, int note, int saite, int stufe, long long halten, double rate);
+/// gedaempft (siehe Kopf). Die Stufe darf zwischen ganzen dB liegen (34k-8d-5: Up mit *Up level*); ganzzahlig wie bisher.
+[[nodiscard]] ZupfNote zupfNote(const ZupfSpiel& spiel, int note, int saite, double stufe, long long halten, double rate);
 
 /// 34k-8c (ZG3 b): der Weg der Hand einer Kette — die erste Note des Auftrags und die gebundenen danach (bis zur ersten neu
 /// angeschlagenen; jede auf der Saite der ersten oder ohne Angabe), die Spuren `bend` (Cent) und `vibrato` (Tiefe in Cent) mit
