@@ -197,7 +197,8 @@ public:
     /// d'Alembert ≤ 0,11 dB bis 7 Halbtoene, mit Ruhe und Faktor zusammen abwaerts doppelt (−6,30 statt −3,51 dB).
     [[nodiscard]] bool gleitetGlattBei(long long takt) const;
     /// Der Umlauf beim Takt `takt` in Takten der Schleife: f_s / f₁ an der Lage (je `kLageSchritt` Takte). Nicht der Verzug des
-    /// Rings — den Rest des Umlaufs tragen Glied und Kette des Filters.
+    /// Rings — den Rest des Umlaufs tragen Glied und Kette des Filters. f₁ aus dem Raster der Glieder, dazwischen linear (UB1 a,
+    /// S238: so wie das Glied gestimmt ist; der genaue Grundton je Block kostete am glatten Slide bis 156 % der Echtzeit).
     [[nodiscard]] double umlaufBei(long long takt) const;
 
 private:

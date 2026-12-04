@@ -1138,7 +1138,7 @@ Stimmen*,*Instrument-Creator*,*InstrumentCore*` (Leser der Schleife und der Tafe
 | 8d-3 Linke Hand | **erledigt 2026-12-03 (S235**, ZG9 a, ZG11 a) — Hammer-on und Tapping als Quelle aus der Schnelle des Endes (h aus der Saitenlage, ZG9 a; 2 m/s), Pull-off als Zupf am alten Bund (1,7 mm, 60°), Ruhe in die Mitte des Rings beim Verlängern (ZG8 a) | Messfall Sprung: Hammer-on +3,6 dB, Pull-off +2,7 dB; Probe Sprung der Länge ohne die ±5,8 dB |
 | 8d-4 Slide | **erledigt 2026-12-04 (S237**, GW5 a–GW7 a) — 2 dB je Slide als Dämpfer am Saitenende über die Gleitdauer (GW1 a, GW2 a); bundlos die zurückkehrende Welle je Umlauf mal L(t − N) / L(t), beim glatten Verlängern ohne Ruhe (ZG8 a) | −2 dB gegen ohne Slide; je Teilton 20 lg(L0 / L1) (GW3 a) |
 | 8d-5 Up / Down | **erledigt 2026-12-04 (S238**, UD1 a) — Up spiegelt den Winkel, *Up level* 0 dB als Versatz der Stufe (ZG6 a), −40 … 0 dB | gegen den Teil `richtung` des Bezugs Teiltöne ≤ 0,05 dB, geglättet ≤ 0,007 LU; Up gegen Down je Teilton wie der Bezug auf ≤ 0,02 dB; am starren Steg Up = Down |
-| 8d-6 Abschluss | Messfall aller Artikulationen am Kern mit Körper, Rechenzeit (Punkte, Aufbau des Flageoletts); Herleitung §10a, Konzept, Journal, Modul-Doku, Offene Punkte | enge Fälle unter beiden Compilern |
+| 8d-6 Abschluss | **in Arbeit seit 2026-12-04 (S238**, M8d6 a; Messfall gebaut, Rechenzeit des Slide behoben (UB1 a), linke Hand an Laute und Oud offen (LI1 a: mit Fable)) — Messfall aller Artikulationen am Kern mit Körper, Rechenzeit (Punkte, Aufbau des Flageoletts); Herleitung §10a, Konzept, Journal, Modul-Doku, Offene Punkte | enge Fälle unter beiden Compilern |
 
 Abgeleitet: Kern nach dem Verfahren benannt (IK2-8 a); die Hörliste von LumiViz löst die von IC ab (LG1 a); Stärke über
 die Anschlagstufe (TM1 a); gestimmte Werte und Stegmoden sind Daten mit Abdruck-Wächter (IK2-11 a).
@@ -1472,6 +1472,26 @@ Down; die Stufe des Zupfs bleibt im belegten Bereich der Neigung** (GZ6 a ist an
 +12 dB, die Neigung über Stufe 0 extrapoliert). Der einzige Lehrtext (Oud, Bericht 39) nennt den Abschlag lauter; die App kennt
 *Up level* ebenso nur als 0 … 1. Kippt auf b, wenn ein Bericht für ein Instrument einen lauteren Aufschlag mit Zahl belegt — dann
 mit einer Messung der Neigung über Stufe 0.
+
+✅ **M8d6 a** (Patrik S238; **34k-8d-6, Umfang des Abschlusses**): **8d-6 baut den Messfall `LUMIVIZ_8D6_MESSUNG`: je
+Artikulation an Gitarre, Laute und Oud Lautheit, Abklingen und Rechenzeit im Weg des Programms (Körper, mitschwingende Saiten,
+Tafel), als Tabelle gegen die Zahlen aus 8a.** Verworfen: b (ohne neuen Messfall). Ergebnis
+`../modellierung/gezupfte-saite/proben/2026-12-04_S238_artikulationen_messfall.md`, Befunde in der Herleitung §10a.
+
+✅ **UB1 a** (Patrik S238; **34k-8d-6, Rechenzeit des Slide**): **`grundtonDerSaite` sucht die Stelle mit Verzug 2π halbiert (Bit
+für Bit wie der Reihe nach), und `Lagelauf::umlaufBei` liest f₁ aus dem Raster, aus dem auch das Glied gestimmt wird, dazwischen
+linear — im Aufbau wie in der Schleife (das Raster vor den Gleitfenstern).** Vorher brauchte der glatte Slide der Oud bis 156 % der
+Echtzeit (je 24 Takte ein Grundton, der Reihe nach ~520 Auswertungen an 261 Hz), der Aufbau eines Slide bis 4 s; nachher Oud 60
+glatt 2 → 4 Schleife 1,8 %, Aufbau 0,15 s wie die gehaltene Note. N passt so zum Filter, das die Schleife rechnet; die Schleife
+rundet N auf ganze Takte. Verworfen: b (nur die halbierte Suche: Schleife 5,7 %, Bit für Bit garantiert). Kippt auf b, wenn die
+engen Fälle an Slide, Bend oder Vibrato Werte des Bezugs verfehlen.
+
+✅ **LI1 a** (Patrik S238; **34k-8d-6, linke Hand an Laute und Oud**): **8d-6 bleibt offen; die nächste Sitzung klärt mit Fable,
+warum die linke Hand an Laute und Oud weit über S136 liegt** (Hammer-on Median Laute +11,0 dB, Oud +8,6 dB; Pull-off +9,2 /
++5,0 dB; Tapping einzelner Saiten bis +20 LU über dem Zupf; S136 +3,3 / +2,7 dB, die Gitarre hält mit +2,4 / +2,8 dB): ob das Maß
+von S136 übertragbar ist, die übertragenen 2 mm des Zupfs, das Abklingen vor dem Wechsel, die Ausreißer je Saite. Weder das Tempo
+des Fingers noch der Zupf allein bringt es ins Ziel (Testfall `LUMIVIZ_8D6_HAND`). Verworfen: b (Tempo und Zupf je Instrument auf
+die Mediane anpassen — ein geflickter Satz auf eine ungeprüfte Zielgröße). Kippt, wenn eine einzelne Ursache sichtbar wird.
 
 ✅ **ZG7 a** (Patrik S234; **34k-8a / 8d, Palm mute am Kern**): **Der Kern rechnet Palm mute als Widerstand über die Auflage der
 Hand: der Ring der Saite wird nahe am Steg an drei Punkten geteilt (reiner Verzug auf ganzen Takten bis dorthin), an jedem ein
@@ -2224,7 +2244,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
-| 0.128.0 | 2026-12-04 | Session 238. §6: 8d-5 Up / Down erledigt — UD1 a (*Up level* −40 … 0 dB). |
+| 0.128.0 | 2026-12-04 | Session 238. §6: 8d-5 Up / Down erledigt — UD1 a (*Up level* −40 … 0 dB); 8d-6 in Arbeit — M8d6 a (Messfall), UB1 a (Rechenzeit des Slide), LI1 a (linke Hand an Laute und Oud mit Fable). |
 | 0.127.0 | 2026-12-04 | Session 237. §6: GW4 a geklärt (das Umlauffilter behielt beim Umstimmen den Zustand der transponierten Direktform II und pumpte Energie — auch bei Bend und Vibrato aus 34k-8c), GW5 a (Direktform I an Saiten mit wechselnder Lage, das Glied liest im Ring), GW6 a (Verlust je Slide bei 5 ms auf 0,35 dB), GW7 a (Schwellen für glattes Gleiten, Bend und Vibrato); 8d-4 erledigt. |
 | 0.126.0 | 2026-12-04 | Session 236. §6: GW1 a (Glocke über die Gleitdauer), GW2 a (wenigstens ein Umlauf, Spitze an der Energie über die Phase), GW3 a (glattes Gleiten je Teilton geprüft), GW4 a (Abweichung der Teiltöne 2–6 zuerst klären, mit Fable); 8d-4 in Arbeit. |
 | 0.125.0 | 2026-12-03 | Session 235. §6: ZG11 a (Hammer-on und Tapping am Kern angepasst, 5,3 m/s); 8d-1 bis 8d-3 erledigt, offen 8d-4 bis 8d-6. |

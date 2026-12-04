@@ -311,6 +311,27 @@ Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double 
     : m_tafel(std::move(tafel)), m_werte(werte), m_start(lageStart), m_weg(std::move(weg)), m_vorlauf(vorlaufFrames)
 {
     if (m_tafel.buende <= 0 || m_tafel.verlust.empty()) return;
+    // das Raster ueber alle Lagen, die der Weg erreicht, eine Stelle Rand zu jeder Seite — vor den Gleitfenstern: ihre Suche
+    // liest den Umlauf aus ihm (UB1 a, S238)
+    {
+        const double unten = m_start + 12.0 * std::log2(m_weg.tiefstes()) - kLageRaster;
+        const double oben = m_start + 12.0 * std::log2(m_weg.hoechstes()) + kLageRaster;
+        m_von = std::floor(unten / kLageRaster) * kLageRaster;
+        const auto stellen = static_cast<std::size_t>(std::ceil((oben - m_von) / kLageRaster)) + 1;
+        for (std::size_t i = 0; i < stellen; ++i)
+        {
+            const double lage = m_von + kLageRaster * static_cast<double>(i);
+            const double gehalten = std::clamp(lage, 0.0, static_cast<double>(m_tafel.buende));
+            umlauf::Umlauffilter f;
+            f.rate = m_tafel.rate;
+            f.kette = m_tafel.ketteAn(gehalten);
+            f.verlust = m_tafel.verlustAn(gehalten);
+            const std::optional<umlauf::GliedZiel> z = umlauf::gliedZielAmGrundton(f, m_werte, laengeAn(lage));
+            if (!z || !umlauf::stimmeGlied(f, z->omega, z->soll)) return;
+            m_ziele.push_back(*z);
+            m_verzugHoechstens = std::max(m_verzugHoechstens, f.verzugGanz);
+        }
+    }
     // 34k-8d-4 (ZG8 a, GW1 a): je Slide ein Fenster ueber die Gleitdauer, die Spitze auf den Verlust gesucht
     const long long ue = static_cast<long long>(kUeberabtastung);
     for (const Handweg::Abschnitt& ab : m_weg.abschnitte())
@@ -380,24 +401,6 @@ Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double 
         }
         m_gleiten.push_back(g);
     }
-    // das Raster ueber alle Lagen, die der Weg erreicht, eine Stelle Rand zu jeder Seite
-    const double unten = m_start + 12.0 * std::log2(m_weg.tiefstes()) - kLageRaster;
-    const double oben = m_start + 12.0 * std::log2(m_weg.hoechstes()) + kLageRaster;
-    m_von = std::floor(unten / kLageRaster) * kLageRaster;
-    const auto stellen = static_cast<std::size_t>(std::ceil((oben - m_von) / kLageRaster)) + 1;
-    for (std::size_t i = 0; i < stellen; ++i)
-    {
-        const double lage = m_von + kLageRaster * static_cast<double>(i);
-        const double gehalten = std::clamp(lage, 0.0, static_cast<double>(m_tafel.buende));
-        umlauf::Umlauffilter f;
-        f.rate = m_tafel.rate;
-        f.kette = m_tafel.ketteAn(gehalten);
-        f.verlust = m_tafel.verlustAn(gehalten);
-        const std::optional<umlauf::GliedZiel> z = umlauf::gliedZielAmGrundton(f, m_werte, laengeAn(lage));
-        if (!z || !umlauf::stimmeGlied(f, z->omega, z->soll)) return;
-        m_ziele.push_back(*z);
-        m_verzugHoechstens = std::max(m_verzugHoechstens, f.verzugGanz);
-    }
     m_gilt = true;
 }
 
@@ -425,7 +428,14 @@ double Lagelauf::gleitDaempfung(long long takt) const
 double Lagelauf::umlaufBei(long long takt) const
 {
     const long long block = takt - ((takt % kLageSchritt) + kLageSchritt) % kLageSchritt;
-    return kSchleifenRate / umlauf::grundtonDerSaite(m_werte, laengeAn(lageBei(block)));
+    if (m_ziele.size() < 2) return kSchleifenRate / umlauf::grundtonDerSaite(m_werte, laengeAn(lageBei(block)));
+    // UB1 a (S238): der Grundton aus dem Raster, aus dem auch das Glied gestimmt wird, dazwischen linear — N passt so zum
+    // Filter, das die Schleife rechnet (der genaue Grundton je Block kostete am glatten Slide der Oud bis 156 % der Echtzeit)
+    const double x = (lageBei(block) - m_von) / kLageRaster;
+    const auto i = static_cast<std::size_t>(std::clamp(std::floor(x), 0.0, static_cast<double>(m_ziele.size() - 2)));
+    const double u = x - static_cast<double>(i);
+    const double omega = m_ziele[i].omega + u * (m_ziele[i + 1].omega - m_ziele[i].omega);
+    return kSchleifenRate / (omega * m_tafel.rate / (2.0 * kPi));
 }
 
 bool Lagelauf::gleitetGlattBei(long long takt) const

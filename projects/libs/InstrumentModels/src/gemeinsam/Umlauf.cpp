@@ -377,21 +377,34 @@ std::vector<double> verzugVon(const std::vector<std::complex<double>>& h)
 
 double grundtonDerSaite(const Saitenwerte& saite, double laenge)
 {
-    // np.interp(2π, verzug, F): der Verzug waechst laengs des Rasters; ausserhalb der Randwert
+    // np.interp(2π, verzug, F): der Verzug waechst laengs des Rasters; ausserhalb der Randwert. Die erste Stelle mit Verzug > 2π
+    // halbiert gesucht (S238: der Reihe nach kostete es an 261 Hz rund 520 Auswertungen, `Lagelauf::umlaufBei` ruft es je
+    // 0,25 ms) — bei wachsendem Verzug dieselbe Stelle wie der Reihe nach
     const double x = 2.0 * kPi;
-    double vor = umlaufDerSaite(saite, laenge, rasterHz(0)).verzug;
-    if (x <= vor) return rasterHz(0);
-    for (std::size_t i = 1; i < kRaster; ++i)
+    const auto verzug = [&](std::size_t i) { return umlaufDerSaite(saite, laenge, rasterHz(i)).verzug; };
+    const double erster = verzug(0);
+    if (x <= erster) return rasterHz(0);
+    const double letzter = verzug(kRaster - 1);
+    if (!(letzter > x)) return letzter >= x ? rasterHz(kRaster - 1) : 0.0;  // genau am Rand, sonst kein Grundton bis 20 kHz
+    std::size_t unten = 0, oben = kRaster - 1;  // Verzug(unten) ≤ x < Verzug(oben)
+    double vor = erster, v = letzter;
+    while (oben - unten > 1)
     {
-        const double v = umlaufDerSaite(saite, laenge, rasterHz(i)).verzug;
-        if (v > x)
+        const std::size_t mitte = unten + (oben - unten) / 2;
+        const double vm = verzug(mitte);
+        if (vm > x)
         {
-            const double d = v - vor;
-            return d == 0.0 ? rasterHz(i) : rasterHz(i - 1) + (x - vor) * (rasterHz(i) - rasterHz(i - 1)) / d;
+            oben = mitte;
+            v = vm;
         }
-        vor = v;
+        else
+        {
+            unten = mitte;
+            vor = vm;
+        }
     }
-    return vor >= x ? rasterHz(kRaster - 1) : 0.0;  // genau am Rand, sonst kein Grundton bis 20 kHz
+    const double d = v - vor;
+    return d == 0.0 ? rasterHz(oben) : rasterHz(unten) + (x - vor) * (rasterHz(oben) - rasterHz(unten)) / d;
 }
 
 bool stimmeAmGrundton(Umlauffilter& filter, const Saitenwerte& saite, double laenge)
