@@ -108,8 +108,10 @@ struct ZupfSpiel
     Kurve saitenlage;
     double saitenlageSattel = 0.00041;
     double saitenlageBei = 12.0;
-    double legatoTempo = 5.3;        ///< *Legato level*: der Finger beim Hammer-on, m/s (ZG11 a, am Kern angepasst am Messfall S136)
-    double tappingTempo = 5.3;       ///< *Tap level*: der Finger beim Tapping, m/s (ZG8 a, ZG11 a)
+    /// *Legato level*: der Finger beim Hammer-on, m/s (ZG11 a, LI4 a: am Kern an der Stegkraft angepasst am Messfall S136 —
+    /// Median +3,36 dB gegen gemessen +3,3; bis S238 5,3 m/s, am geglaetteten Hoerort angepasst, wo das Tempo kaum wirkte)
+    double legatoTempo = 2.6;
+    double tappingTempo = 2.6;       ///< *Tap level*: der Finger beim Tapping, m/s (ZG8 a, ZG11 a, LI4 a)
     double pullOffTiefe = 0.0017;    ///< Pull-off: die Auslenkung am alten Bund, m (ZG8 a, angepasst am Messfall S136)
     double pullOffWinkel = 60.0;     ///< Pull-off: gegen die Senkrechte der Decke, Grad (ZG8 a, Annahme)
     /// 34k-8d-5 (ZG6 a, UD1 a): *Up level* — Up schlaegt um so viele dB leiser an als Down, wie eine leisere Stufe (Auslenkung,

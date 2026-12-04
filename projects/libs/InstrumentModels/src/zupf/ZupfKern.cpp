@@ -393,9 +393,9 @@ void belege(ParameterAngabe& a)
                                   "1.0 mm at the nut and the action at the body joint (Aydin-Tutak workshop), the joint at the fifth (assumption: "
                                   "neck one third of the scale) — ZG8 a, ZG9 a, report 39");
     else if (n == "legatoSpeed" || n == "tapSpeed")
-        setze(Belegkraft::Gemessen, "5.3 m/s: the end of the string moves by the action h in h / v towards the soundboard; fitted at the core to "
-                                    "the jump of the level after a hammer-on in the measurement of S136 (Mitsou 2023, distorted, lower bound: median "
-                                    "+3.3 dB) — ZG8 a, ZG11 a");
+        setze(Belegkraft::Gemessen, "2.6 m/s: the end of the string moves by the action h in h / v towards the soundboard; fitted at the core to "
+                                    "the jump of the level of the bridge force after a hammer-on in the measurement of S136 (Mitsou 2023, distorted, "
+                                    "lower bound: median +3.3 dB) — ZG8 a, ZG11 a, LI2 a, LI4 a");
     else if (n == "pullOffDepth" || n == "pullOffAngle")
         setze(Belegkraft::Gemessen, "a pluck at the old fret, 1.7 mm at 60° (fitted to the jump after a pull-off in S136, +2.7 dB as a lower bound; "
                                     "at the core +4.3 dB, every depth lies above because the resting new piece carries the jump; the angle is an "

@@ -173,7 +173,7 @@ def flageolett(aus):
 
 
 # 8d-3: die Vorgaben des Kerns (tapSpeed, pullOffDepth, pullOffAngle; die Saitenlage der Gitarre wie `hoehe` des Pruefstands S234)
-TAP, PULL_TIEFE, PULL_WINKEL = 5.3, 0.0017, 60.0    # ZG11 a: das Tempo am Kern angepasst
+TAP, PULL_TIEFE, PULL_WINKEL = 2.6, 0.0017, 60.0    # ZG11 a, LI4 a (S239): das Tempo am Kern an der Stegkraft angepasst
 TAPPING = ((40, 5), (40, 12), (55, 5), (55, 12), (64, 5), (64, 12))
 PULLOFF = ((40, 7, 5), (55, 7, 5), (64, 7, 5))
 

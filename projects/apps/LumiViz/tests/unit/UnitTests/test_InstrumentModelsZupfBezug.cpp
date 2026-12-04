@@ -1843,9 +1843,11 @@ TEST_CASE("InstrumentModels 34k-7d-6 Tastenstoss gegen den Bezug")
 namespace
 {
 /// GH1 a: der Druck an jedem Hoerort mit geglaetteter Abstrahlung (je Drittel-Oktave der Leistung, wie `glatte_abstrahlung` des
-/// Bezugs) aus der Kraft am Stegpunkt `punkt`, `kFrames` Werte.
+/// Bezugs) aus der Kraft am Stegpunkt `punkt`, `kFrames` Werte. Die geglaettete Abstrahlung traegt keine Phase: ihre Antwort
+/// liegt symmetrisch um null und reicht vor den Stoss (S239, LI1 a) — fuer Pegel ueber den Ton, nicht fuer Fenster um einen
+/// Wechsel. `glatt = false` rechnet mit der genauen Uebertragung der Moden (kausal).
 std::vector<std::vector<double>> glatterHoerort(const std::vector<double>& kraft, const std::vector<lumi::koerper::ModeImKoerper>& moden, int punkt,
-                                                std::size_t orte)
+                                                std::size_t orte, bool glatt = true)
 {
     constexpr std::size_t N = 192000;
     const double s0 = 2.0;
@@ -1868,7 +1870,7 @@ std::vector<std::vector<double>> glatterHoerort(const std::vector<double>& kraft
             }
         }
     });
-    std::vector<std::vector<double>> glatt;
+    std::vector<std::vector<double>> druck;
     for (std::size_t h = 0; h < orte; ++h)
     {
         std::vector<double> kum(X.size() + 1, 0.0);
@@ -1876,6 +1878,11 @@ std::vector<std::vector<double>> glatterHoerort(const std::vector<double>& kraft
         std::vector<std::complex<double>> G(X.size());
         for (std::size_t q = 0; q < X.size(); ++q)
         {
+            if (!glatt)
+            {
+                G[q] = X[q] * H[h][q];
+                continue;
+            }
             const auto i0 = static_cast<std::size_t>(std::ceil(static_cast<double>(q) * std::exp2(-1.0 / 6.0)));
             const auto i1 = std::min(X.size(), static_cast<std::size_t>(std::floor(static_cast<double>(q) * std::exp2(1.0 / 6.0))) + 1);
             G[q] = X[q] * std::sqrt(std::max(0.0, kum[i1] - kum[i0]) / static_cast<double>(i1 - i0));
@@ -1884,9 +1891,9 @@ std::vector<std::vector<double>> glatterHoerort(const std::vector<double>& kraft
         lumi::kern::fft().rueckwaerts(G, p);
         for (std::size_t i = 0; i < N; ++i) p[i] *= std::exp(s0 * static_cast<double>(i) / kFs);
         p.resize(kFrames);
-        glatt.push_back(std::move(p));
+        druck.push_back(std::move(p));
     }
-    return glatt;
+    return druck;
 }
 }  // namespace
 
@@ -3699,13 +3706,15 @@ TEST_CASE("InstrumentModels 34k-8d-3 Tapping und Pull-off gegen den Bezug (ZG8 a
 
 TEST_CASE("InstrumentModels 34k-8d-3 Sprung nach Hammer-on und Pull-off gegen die Messung S136 (ZG8 a)")
 {
-    // Wie S136 an den Aufnahmen (Mitsou 2023, verzerrt, Untergrenze): der Pegel 0-40 ms nach dem Wechsel gegen 10 ms davor, am
-    // Hoerort, die Kette am Kern mit Koerper, gezupft bei Stufe 0 und −9, der Wechsel nach 250 ms. Gemessen Hammer-on Median +3,3 dB
-    // (P10 +0,6, P90 +7,2), Pull-off +2,7 dB (+0,9 … +6,9); der Pruefstand S234 schaetzte mit Leistungen +3,6 / +2,7 dB
+    // Wie S136 an den Aufnahmen (Mitsou 2023, verzerrt, Untergrenze): der Pegel 0-40 ms nach dem Wechsel gegen 10 ms davor, die
+    // Kette am Kern mit Koerper, gezupft bei Stufe 0 und −9, der Wechsel nach 250 ms. Gemessen Hammer-on Median +3,3 dB
+    // (P10 +0,6, P90 +7,2), Pull-off +2,7 dB (+0,9 … +6,9); der Pruefstand S234 schaetzte mit Leistungen +3,6 / +2,7 dB.
+    // LI2 a (S239): gemessen an der Stegkraft im Band ab 20 Hz — S136 mass an E-Gitarren, also an der Saite. Der geglaettete
+    // Hoerort (bis S238) traegt keine Phase und legt Energie der neuen Quelle vor den Wechsel; ohne jede Quelle streute der Sprung
+    // dort an der Laute um −14,6 … +10,4 dB (`proben/2026-12-04_S239_linke_hand_stegkraft.md`)
     const QJsonObject inst = umlaufInstrumente();
     const lumi::koerper::Koerper koerper = ladeKoerperDatei("classical_guitar");
     const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
-    const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
     kz::ZupfSpiel spiel = spielMitTafel("classical_guitar", inst);
     spiel.mitschwingen = kz::Mitschwingen::Keine;
     const std::map<int, int> chor = {{40, 0}, {45, 1}, {50, 2}, {55, 3}, {59, 4}, {64, 5}};
@@ -3727,10 +3736,8 @@ TEST_CASE("InstrumentModels 34k-8d-3 Sprung nach Hammer-on und Pull-off gegen di
         std::vector<lumi::kern::Stegkraft> k;
         kern.rechneAmSteg(a, k);
         std::vector<double> kraft(k.front().kraft.begin(), k.front().kraft.end());
-        const int punkt = lumi::loop::stegpunktVon(koerper, k.front().taste);
-        const std::vector<std::vector<double>> p = glatterHoerort(kraft, moden, punkt, koerper.hoerorte.size());
         const double t = kVorlauf + static_cast<double>(kWechsel) / kFs;
-        return rmsDbKanaele(p, t, t + 0.04) - rmsDbKanaele(p, t - 0.01, t);
+        return bandDb(kraft, t, t + 0.04) - bandDb(kraft, t - 0.01, t);
     };
     const auto median = [](std::vector<double> v) {
         std::sort(v.begin(), v.end());
@@ -3748,7 +3755,7 @@ TEST_CASE("InstrumentModels 34k-8d-3 Sprung nach Hammer-on und Pull-off gegen di
     // Messfall (S235): `LUMIVIZ_8D3_ANPASSUNG=1` — der Median am Kern ueber das Tempo des Hammer-on und die Tiefe des Pull-off
     if (std::getenv("LUMIVIZ_8D3_ANPASSUNG") != nullptr)
     {
-        for (const double v : {2.0, 3.0, 4.0, 5.0, 6.0, 8.0})
+        for (const double v : {2.0, 2.4, 2.5, 2.6, 2.7, 2.8, 3.0, 4.0, 5.0, 6.0, 8.0})
         {
             kz::ZupfSpiel s = spiel;
             s.legatoTempo = v;
@@ -4327,7 +4334,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 Messfall: Artikulationen mit Koerper, Lauth
           "wie im Programm (Körper, mitschwingende Saiten, Tafel), Stufe 0, 3,75 s; die Note am 2. Bund, Ketten 2 → 4 bzw. 4 → 2 mit dem "
           "Wechsel nach 250 ms. Lautheit als Leistungsmittel über die Hörorte; *gegen* = gegen Down an derselben Note (Flageolett: gegen "
           "die leere Saite); *E 0,5 s* = Energie am Hörort 0–0,5 s gegen dieselbe; *Abfall* = Pegel 1–2 s gegen 0–0,4 s; *Sprung* = "
-          "0–40 ms nach dem Wechsel gegen 10 ms davor. Rechenzeit auf einem Thread, das Kleinste aus "
+          "0–40 ms nach dem Wechsel gegen 10 ms davor an der Stegkraft der Note (LI2 a). Rechenzeit auf einem Thread, das Kleinste aus "
        << mal << " Läufen.\n\n";
     md << "| Instrument | Saite (leer) | Artikulation | Lautheit LUFS | gegen LU | E 0,5 s dB | Abfall dB | Sprung dB | Aufbau s | Schleife s (% Echtzeit) |\n"
           "|---|---|---|---|---|---|---|---|---|---|\n";
@@ -4400,8 +4407,10 @@ TEST_CASE("InstrumentModels 34k-8d-6 Messfall: Artikulationen mit Koerper, Lauth
             e.abfall = rmsDbKanaele(p, kVorlauf + 1.0, kVorlauf + 2.0) - rmsDbKanaele(p, kVorlauf, kVorlauf + 0.4);
             if (kette)
             {
+                // LI2 a (S239): an der Stegkraft der Note im Band ab 20 Hz, nicht am Hoerort
                 const double t = kVorlauf + static_cast<double>(kWechsel) / kFs;
-                e.sprung = rmsDbKanaele(p, t, t + 0.04) - rmsDbKanaele(p, t - 0.01, t);
+                const std::vector<double> kraft(kraefte.front().kraft.begin(), kraefte.front().kraft.end());
+                e.sprung = bandDb(kraft, t, t + 0.04) - bandDb(kraft, t - 0.01, t);
             }
             return e;
         };
@@ -4550,8 +4559,12 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand je Instrument gegen S136 (LUMIVI
                 for (const auto& [von, nach] : {std::pair{5, 7}, std::pair{0, 2}, std::pair{7, 9}, std::pair{7, 5}, std::pair{2, 0}})
                     for (const int stufe : {0, -9})
                     {
-                        const auto p = druck(kern, auftrag(c, {{von, lumi::kern::Bindung::Neu}, {nach, lumi::kern::Bindung::Legato}}, stufe, false));
-                        (nach > von ? hammer : pull).push_back(rmsDbKanaele(p, t, t + 0.04) - rmsDbKanaele(p, t - 0.01, t));
+                        // LI2 a (S239): der Sprung an der Stegkraft im Band ab 20 Hz, nicht am geglaetteten Hoerort
+                        std::vector<lumi::kern::Stegkraft> k;
+                        kern.rechneAmSteg(auftrag(c, {{von, lumi::kern::Bindung::Neu}, {nach, lumi::kern::Bindung::Legato}}, stufe, false), k);
+                        REQUIRE_FALSE(k.empty());
+                        const std::vector<double> kraft(k.front().kraft.begin(), k.front().kraft.end());
+                        (nach > von ? hammer : pull).push_back(bandDb(kraft, t, t + 0.04) - bandDb(kraft, t - 0.01, t));
                     }
                 tap.push_back(momentaryMaxWieBezug(druck(kern, auftrag(c, {{5, lumi::kern::Bindung::Neu}}, 0, true))) -
                               momentaryMaxWieBezug(druck(kern, auftrag(c, {{5, lumi::kern::Bindung::Neu}}, 0, false))));
@@ -4576,6 +4589,248 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand je Instrument gegen S136 (LUMIVI
                 s.auslenkung = mm / 1000.0;
                 MESSAGE(name << " Zupf " << mm << " mm: " << miss(s));
             }
+    }
+}
+
+TEST_CASE("InstrumentModels 34k-8d-6 linke Hand zerlegt je Saite (LUMIVIZ_LI1_MESSUNG, nur Zahlen)")
+{
+    // S239 (LI1 a): der Sprung des Falls `LUMIVIZ_8D6_HAND` je Saite zerlegt, in eine Datei. Je Wechsel die Hoehe h der Stufe am
+    // Saitenende (Hammer-on) bzw. die Tiefe des Pull-off gegen die Auslenkung d des Zupfs, das Abklingen vor dem Wechsel (10 ms
+    // davor gegen die ersten 40 ms der Note), der Sprung gegen 10 ms und gegen 50 ms davor, der Pegel nach dem Wechsel gegen die
+    // ersten 40 ms derselben Note frisch gezupft. Varianten: ohne Quelle (Saitenlage 0, Pull-off 0 — was das Mass allein
+    // zeigt), an Laute und Oud der Zupf 4 mm, die Saitenlage mit der Hoehe am Steg der Gitarre, beides
+    const char* ziel = std::getenv("LUMIVIZ_LI1_MESSUNG");
+    if (ziel == nullptr)
+    {
+        MESSAGE("LUMIVIZ_LI1_MESSUNG=<datei.md> zerlegt die linke Hand je Saite");
+        return;
+    }
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    const QJsonObject inst = umlaufInstrumente();
+    const auto versatz = static_cast<lumi::kern::Frames>(std::llround((kVorlauf - kz::kVorlauf) * kFs));
+    constexpr lumi::kern::Frames kWechsel = 12000;
+    const auto median = [](std::vector<double> v) {
+        std::sort(v.begin(), v.end());
+        return v.size() % 2 ? v[v.size() / 2] : 0.5 * (v[v.size() / 2 - 1] + v[v.size() / 2]);
+    };
+    const auto zahl = [](double x, int stellen) {
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(stellen) << x;
+        return o.str();
+    };
+    md << "# Linke Hand zerlegt (LI1 a)\n\n> Geschrieben vom Testfall `LUMIVIZ_LI1_MESSUNG`. Mit Koerper, ohne Mitschwingen, Wechsel nach 250 ms, am geglaetteten "
+          "Hoerort. *h* = Stufe des Saitenendes (Hammer-on) bzw. Tiefe des Pull-off; *d* = Auslenkung des Zupfs bei Stufe 0; *Abkl.* = 10 ms vor dem Wechsel "
+          "gegen die ersten 40 ms der Note; *10/50* = 10 ms gegen 50 ms vor dem Wechsel; *Sprung 10* / *Sprung 50* = 0-40 ms nach dem Wechsel gegen 10 / 50 ms "
+          "davor; *gegen frisch* = 0-40 ms nach dem Wechsel gegen die ersten 40 ms derselben Note frisch gezupft.\n\n";
+    for (const std::string name : {"classical_guitar", "lute", "oud"})
+    {
+        const lumi::koerper::Koerper koerper = ladeKoerperDatei(name);
+        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+        const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
+        kz::ZupfSpiel basis = spielMitTafel(name, inst);
+        basis.mitschwingen = kz::Mitschwingen::Keine;
+        const std::size_t C = basis.satz.choere.size();
+        const std::vector<std::size_t> choere = {0, C / 2, C - 1};
+        const auto druck = [&](const kz::ZupfKern& kern, const lumi::kern::Tonauftrag& a) {
+            std::vector<lumi::kern::Stegkraft> k;
+            kern.rechneAmSteg(a, k);
+            REQUIRE_FALSE(k.empty());
+            std::vector<double> kraft(k.front().kraft.begin(), k.front().kraft.end());
+            return glatterHoerort(kraft, moden, lumi::loop::stegpunktVon(koerper, k.front().taste), koerper.hoerorte.size());
+        };
+        const auto auftrag = [&](std::size_t c, std::vector<std::pair<int, lumi::kern::Bindung>> buende, int stufe, bool getippt) {
+            lumi::kern::Tonauftrag a;
+            a.rate = kFs;
+            a.frames = static_cast<lumi::kern::Frames>(kFrames);
+            a.stufe = stufe;
+            a.steg = steg;
+            const int leer = basis.satz.choere[c].leer;
+            for (std::size_t j = 0; j < buende.size(); ++j)
+            {
+                lumi::kern::KettenNote n;
+                n.beginn = versatz + static_cast<lumi::kern::Frames>(j) * kWechsel;
+                n.ende = j + 1 < buende.size() ? n.beginn + kWechsel : versatz + static_cast<lumi::kern::Frames>(kFrames);
+                n.note = leer + buende[j].first, n.hz = 440.0 * std::exp2((n.note - 69) / 12.0), n.saite = static_cast<int>(c), n.bund = buende[j].first;
+                n.bindung = buende[j].second;
+                n.getippt = getippt && j == 0;
+                a.noten.push_back(n);
+            }
+            return a;
+        };
+        // die Saitenlage so, dass die Hoehe am Steg `bass` … `diskant` betraegt (die Gitarre: 6,99 … 5,39 mm)
+        const auto mitSteg = [](kz::ZupfSpiel s, double bass, double diskant) {
+            const double xr = std::exp2(-s.saitenlageBei / 12.0);
+            const int a = s.saitenlage.punkte.front().note, e = s.saitenlage.punkte.back().note;
+            for (lumi::kern::NotenWert& p : s.saitenlage.punkte)
+            {
+                const double hoehe = e > a ? bass + (diskant - bass) * (p.note - a) / static_cast<double>(e - a) : bass;
+                p.wert = s.saitenlageSattel + (hoehe - s.saitenlageSattel) * (1.0 - xr);
+            }
+            return s;
+        };
+        if (const char* teil = std::getenv("LUMIVIZ_LI1_TEIL"); teil != nullptr && (std::string(teil) == "2" || std::string(teil) == "3"))
+        {
+            // Teil 2: der Sprung ohne die Phase der geglaetteten Abstrahlung — an der Stegkraft (im Band ab 20 Hz; S136 mass an
+            // E-Gitarren, also an der Saite) und am genauen Hoerort (kausal), je Tempo des Fingers; Tapping gegen den Zupf.
+            // Teil 3: dasselbe an Laute und Oud mit dem Zupf 4 mm und der Hoehe am Steg der Gitarre
+            const bool drei = std::string(teil) == "3";
+            if (drei && name == "classical_guitar") continue;
+            std::vector<std::pair<std::string, kz::ZupfSpiel>> teile;
+            if (drei)
+            {
+                kz::ZupfSpiel s = basis;
+                s.auslenkung = 0.004;
+                teile.emplace_back("Zupf 4 mm", s);
+                teile.emplace_back("Zupf 4 mm, Steg wie Gitarre", mitSteg(s, 0.00699, 0.00539));
+                s.pullOffTiefe = 0.0017 * 0.5;
+                teile.emplace_back("Zupf 4 mm, Steg wie Gitarre, Pull-off 0,85 mm", mitSteg(s, 0.00699, 0.00539));
+            }
+            else
+                teile.emplace_back("Vorgabe", basis);
+            for (const double v : {2.0, 1.0})
+            {
+                if (drei) break;
+                kz::ZupfSpiel s = basis;
+                s.legatoTempo = s.tappingTempo = v;
+                teile.emplace_back("Tempo " + zahl(v, 0) + " m/s", s);
+            }
+            if (!drei)
+            {
+                kz::ZupfSpiel s = basis;
+                for (lumi::kern::NotenWert& p : s.saitenlage.punkte) p.wert = 0.0;
+                s.saitenlageSattel = 0.0;
+                s.pullOffTiefe = 0.0;
+                teile.emplace_back("ohne Quelle", s);
+            }
+            md << "## " << name << " — Teil 2: Stegkraft und genauer Hoerort\n\n| Variante | Art | Stegkraft 10 | Stegkraft 50 | genau 10 | genau 50 | glatt 10 | glatt 50 |\n"
+                  "|---|---|---|---|---|---|---|---|\n";
+            const double t0 = kVorlauf, t = kVorlauf + static_cast<double>(kWechsel) / kFs;
+            const auto spanne = [&](std::vector<double> v) {
+                return zahl(median(v), 1) + " (" + zahl(*std::min_element(v.begin(), v.end()), 1) + " … " + zahl(*std::max_element(v.begin(), v.end()), 1) + ")";
+            };
+            std::ostringstream tappingAlle;
+            for (const auto& [was, s] : teile)
+            {
+                const kz::ZupfKern kern(s);
+                std::array<std::array<std::vector<double>, 6>, 2> x;  // [auf / ab][Stegkraft 10, 50, genau 10, 50, glatt 10, 50]
+                std::ostringstream tapping;
+                const auto kraftVon = [&](const lumi::kern::Tonauftrag& a, int& taste) {
+                    std::vector<lumi::kern::Stegkraft> k;
+                    kern.rechneAmSteg(a, k);
+                    REQUIRE_FALSE(k.empty());
+                    taste = k.front().taste;
+                    return std::vector<double>(k.front().kraft.begin(), k.front().kraft.end());
+                };
+                for (const std::size_t c : choere)
+                {
+                    for (const auto& [von, nach] : {std::pair{5, 7}, std::pair{0, 2}, std::pair{7, 9}, std::pair{7, 5}, std::pair{2, 0}})
+                        for (const int stufe : {0, -9})
+                        {
+                            int taste = 0;
+                            const std::vector<double> kraft = kraftVon(auftrag(c, {{von, lumi::kern::Bindung::Neu}, {nach, lumi::kern::Bindung::Legato}}, stufe, false), taste);
+                            const int punkt = lumi::loop::stegpunktVon(koerper, taste);
+                            const auto genau = glatterHoerort(kraft, moden, punkt, koerper.hoerorte.size(), false);
+                            const auto glatt = glatterHoerort(kraft, moden, punkt, koerper.hoerorte.size());
+                            auto& z = x[nach > von ? 0 : 1];
+                            z[0].push_back(bandDb(kraft, t, t + 0.04) - bandDb(kraft, t - 0.01, t));
+                            z[1].push_back(bandDb(kraft, t, t + 0.04) - bandDb(kraft, t - 0.05, t));
+                            z[2].push_back(rmsDbKanaele(genau, t, t + 0.04) - rmsDbKanaele(genau, t - 0.01, t));
+                            z[3].push_back(rmsDbKanaele(genau, t, t + 0.04) - rmsDbKanaele(genau, t - 0.05, t));
+                            z[4].push_back(rmsDbKanaele(glatt, t, t + 0.04) - rmsDbKanaele(glatt, t - 0.01, t));
+                            z[5].push_back(rmsDbKanaele(glatt, t, t + 0.04) - rmsDbKanaele(glatt, t - 0.05, t));
+                        }
+                    if (kz::hoeheUeberBund(s, s.satz.choere[c].leer, 5, 0) > 0.0)
+                    {
+                        int taste = 0;
+                        const std::vector<double> tap = kraftVon(auftrag(c, {{5, lumi::kern::Bindung::Neu}}, 0, true), taste);
+                        const std::vector<double> zupf = kraftVon(auftrag(c, {{5, lumi::kern::Bindung::Neu}}, 0, false), taste);
+                        const int punkt = lumi::loop::stegpunktVon(koerper, taste);
+                        const std::size_t orte = koerper.hoerorte.size();
+                        tapping << "Tapping am 5. Bund, Saite " << c + 1 << " (" << s.satz.choere[c].leer << "), " << was << ": Stegkraft 0-0,4 s "
+                                << zahl(bandDb(tap, t0, t0 + 0.4) - bandDb(zupf, t0, t0 + 0.4), 1) << " dB, genau "
+                                << zahl(momentaryMaxWieBezug(glatterHoerort(tap, moden, punkt, orte, false)) - momentaryMaxWieBezug(glatterHoerort(zupf, moden, punkt, orte, false)), 1)
+                                << " LU, glatt "
+                                << zahl(momentaryMaxWieBezug(glatterHoerort(tap, moden, punkt, orte)) - momentaryMaxWieBezug(glatterHoerort(zupf, moden, punkt, orte)), 1)
+                                << " LU  \n";
+                    }
+                }
+                for (int r = 0; r < 2; ++r)
+                {
+                    md << "| " << was << " | " << (r == 0 ? "Hammer-on" : "Pull-off");
+                    for (const std::vector<double>& v : x[static_cast<std::size_t>(r)]) md << " | " << spanne(v);
+                    md << " |\n";
+                }
+                md << std::flush;
+                tappingAlle << tapping.str();
+                MESSAGE(name << " " << was << ": Stegkraft 50 Hammer-on " << median(x[0][1]) << " dB, Pull-off " << median(x[1][1]) << " dB");
+            }
+            md << "\n" << tappingAlle.str() << "\n" << std::flush;
+            continue;
+        }
+        std::vector<std::pair<std::string, kz::ZupfSpiel>> varianten;
+        varianten.emplace_back("Vorgabe", basis);
+        {
+            kz::ZupfSpiel s = basis;
+            for (lumi::kern::NotenWert& p : s.saitenlage.punkte) p.wert = 0.0;
+            s.saitenlageSattel = 0.0;
+            s.pullOffTiefe = 0.0;
+            varianten.emplace_back("ohne Quelle", s);
+        }
+        if (name != "classical_guitar")
+        {
+            kz::ZupfSpiel s = basis;
+            s.auslenkung = 0.004;
+            varianten.emplace_back("Zupf 4 mm", s);
+            varianten.emplace_back("Saitenlage: Steg wie Gitarre", mitSteg(basis, 0.00699, 0.00539));
+            varianten.emplace_back("Zupf 4 mm und Steg wie Gitarre", mitSteg(s, 0.00699, 0.00539));
+        }
+        for (const auto& [was, s] : varianten)
+        {
+            const kz::ZupfKern kern(s);
+            const double t0 = kVorlauf, t = kVorlauf + static_cast<double>(kWechsel) / kFs;
+            md << "## " << name << " — " << was << " (Zupf " << zahl(s.auslenkung * 1000.0, 1) << " mm, Tempo " << zahl(s.legatoTempo, 1) << " m/s)\n\n"
+               << "| Saite (leer) | Wechsel | Stufe | h mm | h / d | Abkl. dB | 10/50 dB | Sprung 10 dB | Sprung 50 dB | gegen frisch dB |\n|---|---|---|---|---|---|---|---|---|---|\n";
+            std::vector<double> hammer, pull, hammer50, pull50, hammerFrisch, pullFrisch;
+            std::ostringstream tapping;
+            for (const std::size_t c : choere)
+            {
+                const int leer = s.satz.choere[c].leer;
+                std::map<std::pair<int, int>, double> frisch;
+                for (const auto& [von, nach] : {std::pair{5, 7}, std::pair{0, 2}, std::pair{7, 9}, std::pair{7, 5}, std::pair{2, 0}})
+                    for (const int stufe : {0, -9})
+                    {
+                        const auto p = druck(kern, auftrag(c, {{von, lumi::kern::Bindung::Neu}, {nach, lumi::kern::Bindung::Legato}}, stufe, false));
+                        if (!frisch.contains({nach, stufe}))
+                            frisch[{nach, stufe}] = rmsDbKanaele(druck(kern, auftrag(c, {{nach, lumi::kern::Bindung::Neu}}, stufe, false)), t0, t0 + 0.04);
+                        const double anfang = rmsDbKanaele(p, t0, t0 + 0.04), vor10 = rmsDbKanaele(p, t - 0.01, t), vor50 = rmsDbKanaele(p, t - 0.05, t);
+                        const double danach = rmsDbKanaele(p, t, t + 0.04);
+                        const bool auf = nach > von;
+                        const double h = auf ? kz::hoeheUeberBund(s, leer, nach, von) : s.pullOffTiefe;
+                        (auf ? hammer : pull).push_back(danach - vor10);
+                        (auf ? hammer50 : pull50).push_back(danach - vor50);
+                        (auf ? hammerFrisch : pullFrisch).push_back(danach - frisch[{nach, stufe}]);
+                        md << "| " << c + 1 << " (" << leer << ") | " << von << " → " << nach << " | " << stufe << " | " << zahl(h * 1000.0, 2) << " | "
+                           << zahl(h / s.auslenkung, 2) << " | " << zahl(vor10 - anfang, 1) << " | " << zahl(vor10 - vor50, 1) << " | " << zahl(danach - vor10, 1) << " | "
+                           << zahl(danach - vor50, 1) << " | " << zahl(danach - frisch[{nach, stufe}], 1) << " |\n"
+                           << std::flush;
+                    }
+                const double h5 = kz::hoeheUeberBund(s, leer, 5, 0);
+                if (h5 > 0.0)
+                    tapping << "Tapping am 5. Bund, Saite " << c + 1 << " (" << leer << "): h " << zahl(h5 * 1000.0, 2) << " mm, h / d " << zahl(h5 / s.auslenkung, 2)
+                            << ", gegen den Zupf "
+                            << zahl(momentaryMaxWieBezug(druck(kern, auftrag(c, {{5, lumi::kern::Bindung::Neu}}, 0, true))) -
+                                        momentaryMaxWieBezug(druck(kern, auftrag(c, {{5, lumi::kern::Bindung::Neu}}, 0, false))),
+                                    1)
+                            << " LU  \n";
+            }
+            md << "\nHammer-on: Sprung 10 Median " << zahl(median(hammer), 1) << " dB, Sprung 50 " << zahl(median(hammer50), 1) << " dB, gegen frisch "
+               << zahl(median(hammerFrisch), 1) << " dB  \nPull-off: Sprung 10 Median " << zahl(median(pull), 1) << " dB, Sprung 50 " << zahl(median(pull50), 1)
+               << " dB, gegen frisch " << zahl(median(pullFrisch), 1) << " dB  \n"
+               << tapping.str() << "\n"
+               << std::flush;
+            MESSAGE(name << " " << was << ": Hammer-on " << median(hammer) << " dB, Pull-off " << median(pull) << " dB");
+        }
     }
 }
 

@@ -122,7 +122,9 @@ ZupfSpiel baueVorgabeLaute()
     s.satz = saitensatzLaute();
     umfangAusSatz(s);
     zupfortFest(s);
-    s.auslenkung = 0.002;  // uebertragen
+    // LI3 a (S239): von der Gitarre uebertragen (Pavlidou 1997); bis S238 2 mm ohne Quelle — die linke Hand (Saitenlage,
+    // Pull-off in mm) lag damit gegen den Zupf doppelt so hoch wie an der Gitarre
+    s.auslenkung = 0.004;
     s.pegelJeStufe = 1.0;  // ZD2 a: wie die Gitarre, uebertragen
     s.neigungJeStufe = 0.16;
     s.winkelGrad = 30.0;
@@ -145,7 +147,7 @@ ZupfSpiel baueVorgabeOud()
     s.satz = saitensatzOud();
     umfangAusSatz(s);
     zupfortFest(s);
-    s.auslenkung = 0.002;  // uebertragen
+    s.auslenkung = 0.004;  // LI3 a (S239): von der Gitarre uebertragen, wie die Laute
     s.pegelJeStufe = 1.0;  // ZD2 a
     s.neigungJeStufe = 0.16;
     s.winkelGrad = 30.0;

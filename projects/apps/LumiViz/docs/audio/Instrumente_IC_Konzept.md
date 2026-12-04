@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.128.0  
-> **Datum:** 2026-12-04 (Session 238)  
+> **Version:** 0.129.0  
+> **Datum:** 2026-12-04 (Session 239)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -1138,7 +1138,7 @@ Stimmen*,*Instrument-Creator*,*InstrumentCore*` (Leser der Schleife und der Tafe
 | 8d-3 Linke Hand | **erledigt 2026-12-03 (S235**, ZG9 a, ZG11 a) — Hammer-on und Tapping als Quelle aus der Schnelle des Endes (h aus der Saitenlage, ZG9 a; 2 m/s), Pull-off als Zupf am alten Bund (1,7 mm, 60°), Ruhe in die Mitte des Rings beim Verlängern (ZG8 a) | Messfall Sprung: Hammer-on +3,6 dB, Pull-off +2,7 dB; Probe Sprung der Länge ohne die ±5,8 dB |
 | 8d-4 Slide | **erledigt 2026-12-04 (S237**, GW5 a–GW7 a) — 2 dB je Slide als Dämpfer am Saitenende über die Gleitdauer (GW1 a, GW2 a); bundlos die zurückkehrende Welle je Umlauf mal L(t − N) / L(t), beim glatten Verlängern ohne Ruhe (ZG8 a) | −2 dB gegen ohne Slide; je Teilton 20 lg(L0 / L1) (GW3 a) |
 | 8d-5 Up / Down | **erledigt 2026-12-04 (S238**, UD1 a) — Up spiegelt den Winkel, *Up level* 0 dB als Versatz der Stufe (ZG6 a), −40 … 0 dB | gegen den Teil `richtung` des Bezugs Teiltöne ≤ 0,05 dB, geglättet ≤ 0,007 LU; Up gegen Down je Teilton wie der Bezug auf ≤ 0,02 dB; am starren Steg Up = Down |
-| 8d-6 Abschluss | **in Arbeit seit 2026-12-04 (S238**, M8d6 a; Messfall gebaut, Rechenzeit des Slide behoben (UB1 a), linke Hand an Laute und Oud offen (LI1 a: mit Fable)) — Messfall aller Artikulationen am Kern mit Körper, Rechenzeit (Punkte, Aufbau des Flageoletts); Herleitung §10a, Konzept, Journal, Modul-Doku, Offene Punkte | enge Fälle unter beiden Compilern |
+| 8d-6 Abschluss | **erledigt 2026-12-04 (S239**, M8d6 a, UB1 a, LI2 a–LI4 a; Journal J86) — Messfall aller Artikulationen am Kern mit Körper, Rechenzeit (Punkte, Aufbau des Flageoletts); Herleitung §10a, Konzept, Journal, Modul-Doku, Offene Punkte | enge Fälle unter beiden Compilern |
 
 Abgeleitet: Kern nach dem Verfahren benannt (IK2-8 a); die Hörliste von LumiViz löst die von IC ab (LG1 a); Stärke über
 die Anschlagstufe (TM1 a); gestimmte Werte und Stegmoden sind Daten mit Abdruck-Wächter (IK2-11 a).
@@ -1492,6 +1492,48 @@ warum die linke Hand an Laute und Oud weit über S136 liegt** (Hammer-on Median 
 von S136 übertragbar ist, die übertragenen 2 mm des Zupfs, das Abklingen vor dem Wechsel, die Ausreißer je Saite. Weder das Tempo
 des Fingers noch der Zupf allein bringt es ins Ziel (Testfall `LUMIVIZ_8D6_HAND`). Verworfen: b (Tempo und Zupf je Instrument auf
 die Mediane anpassen — ein geflickter Satz auf eine ungeprüfte Zielgröße). Kippt, wenn eine einzelne Ursache sichtbar wird.
+**Geklärt in S239** (Messfall `LUMIVIZ_LI1_MESSUNG`, `../modellierung/gezupfte-saite/proben/2026-12-04_S239_linke_hand_*.md`): zwei
+Ursachen, kein Fehler im Kern — das Maß am geglätteten Hörort trägt nicht (LI2 a), und der Zupf von 2 mm an Laute und Oud ließ
+die in Millimetern festen Quellen der linken Hand gegen den Zupf doppelt so hoch stehen wie an der Gitarre (LI3 a); am
+tragfähigen Maß war auch das Tempo des Fingers neu anzupassen (LI4 a).
+
+✅ **LI2 a** (Patrik S239; **34k-8d, woran der Sprung der linken Hand gemessen wird; ändert das Maß von ZG11 a**): **Der Sprung
+nach Hammer-on und Pull-off ist der Pegel 0–40 ms nach gegen 10 ms vor dem Wechsel an der Stegkraft, im Band ab 20 Hz** — im
+Fall 8d-3, in der Spalte *Sprung* des Messfalls 8d-6 und im Messfall `LUMIVIZ_8D6_HAND`. Gemessen: der geglättete Hörort
+(GH1 a) rechnet die Abstrahlung ohne Phase, seine Antwort liegt symmetrisch um null und legt Energie der neuen Quelle vor den
+Wechsel (Laute 53, 7 → 9, Stufe −9: 10 ms vor dem Wechsel −9,9 dB mit Quelle, −21,1 dB ohne); ohne jede Quelle (Saitenlage 0,
+Pull-off 0) streut der Sprung des Hammer-on dort um −4,2 … +5,3 dB (Gitarre), −14,6 … +10,4 dB (Laute), −6,6 … +9,5 dB (Oud),
+an der Stegkraft um −1,2 … −0,1 / −4,3 … −0,4 / −4,2 … +0,1 dB — am Hörort misst der Sprung, wie verschieden der Körper alte und
+neue Note abstrahlt. Grund: S136 maß an E-Gitarren, also an der Saite; Modell und Aufnahme mit derselben Kette. Verworfen: b
+(50 ms davor — an tiefen Saiten länger als eine Periode, im Median ≤ 1 dB anders, aber nicht das Fenster von S136), c (der
+genaue, kausale Hörort — ohne Quelle an der Laute weiter −5,2 … +11,4 dB). Kippt auf b, wenn die Rohwerte von S136 an tiefen
+Saiten ein längeres Fenster zeigen. Der geglättete Hörort bleibt das Maß für Lautheit und Abfall über den Ton.
+
+✅ **LI3 a** (Patrik S239; **34k-8d, Auslenkung des Zupfs an Laute und Oud**): **Laute und Oud zupfen bei Stufe 0 mit 4 mm, dem
+gemessenen Wert der Gitarre (Pavlidou 1997), übertragen; bis S238 2 mm ohne Quelle (für die Laute ist nichts gemessen, LH2 a).
+Dazu ein Auftrag an die Werkbank: Auslenkung oder Zupfkraft an Laute und Oud.** Der Ausgang ist auf den Bezug normiert (Spitze
+0,5 am starren Steg): der gezupfte Ton bleibt, es ändert sich das Verhältnis der linken Hand (Saitenlage, Pull-off in mm) zum
+Zupf. Gemessen an der Stegkraft (50 ms davor, 5,3 m/s): Hammer-on / Pull-off mit 2 mm Laute +8,0 / +4,2 dB, Oud +12,2 / +5,4 dB
+(Gitarre +3,2 / +2,7 dB); mit 4 mm Laute +2,9 / +1,7 dB, Oud +6,5 / +2,7 dB; Tapping am 5. Bund gegen den Zupf am genauen Hörort
+mit 2 mm Laute +13,0 / +3,8 / +5,5 LU, Oud +15,6 / +3,6 / +5,1 LU, mit 4 mm +7,0 / −2,3 / −0,5 und +9,6 / −2,4 / −0,9 LU. Stufe
+gegen Zupf h / d mit 2 mm: Gitarre 0,15–0,28, Laute 0,34–0,76, Oud 0,46–0,99. Grund: von zwei unbelegten Werten steht der von
+einer Messung übertragene besser; mit 2 mm war ein Hammer-on im Median lauter als ein frischer voller Zupf. Verworfen: b (2 mm
+bleiben, als Folge der Saitenlage festgehalten), c (Tempo und Pull-off-Tiefe je Instrument kleiner — bei 1 m/s dauert die Rampe
+an hohen Noten eine Periode und löscht die Teiltöne, Stegkraft Laute 67 −33,9 dB). Kippt, sobald die Werkbank eine Auslenkung
+oder Zupfkraft für Laute oder Oud belegt. Neu: `werte/zupf_pruefstand.txt`, `zupf_artikulationen.txt`, `zupf_mitschwingen.txt`
+(nur die Blöcke von Laute und Oud, +6,02 dB).
+
+✅ **LI4 a** (Patrik S239; **34k-8d, Tempo des Fingers bei Hammer-on und Tapping; ändert ZG11 a**): **v = 2,6 m/s, an der
+Stegkraft angepasst (LI2 a): der Median trifft die gemessene Untergrenze +3,3 dB (am Kern +3,36 dB). Pull-off bleibt 1,7 mm
+unter 60° (am Kern +3,0 dB gegen +2,7).** Gemessen (Messfall `LUMIVIZ_8D3_ANPASSUNG`, die Wechsel aus S136 an der Gitarre):
+2 / 2,4 / 2,5 / 2,6 / 2,7 / 2,8 / 3 / 4 / 5 / 6 / 8 m/s Median +2,52 / +3,14 / +3,25 / +3,36 / +3,46 / +3,56 / +3,75 / +4,48 /
++5,04 / +5,49 / +5,98 dB; Pull-off 0 / 0,5 / 1,0 / 1,7 / 2,5 mm +1,49 / +1,70 / +2,13 / +3,04 / +4,41 dB. Grund: die 5,3 m/s
+stammten aus dem Maß, das LI2 a ersetzt — am geglätteten Hörort wirkte das Tempo kaum (2 → 8 m/s +1,3 dB); die Regel von
+ZG11 a (Median trifft die Untergrenze) gilt am tragfähigen Maß. Verworfen: b (5,3 m/s bleiben, +5,2 dB, innerhalb P10 … P90),
+c (2 m/s wie ZG8 a, +2,5 dB unter der Untergrenze). Kippt, sobald eine Quelle das Tempo des Fingers oder einen unverzerrten
+Sprung belegt. Bekannt bleibt als Folge der belegten Saitenlage: die Oud beim Hammer-on über der Gitarre (Sattel 1,0 mm, Stufe
+0 → 2 fast 2 mm) und das Tapping an den Basschören von Laute und Oud über dem Zupf (der Stoß ist kürzer als der Zupf an der
+langsamen Saite breit; Zahlen `…_S239_linke_hand_nach_li4.md`).
 
 ✅ **ZG7 a** (Patrik S234; **34k-8a / 8d, Palm mute am Kern**): **Der Kern rechnet Palm mute als Widerstand über die Auflage der
 Hand: der Ring der Saite wird nahe am Steg an drei Punkten geteilt (reiner Verzug auf ganzen Takten bis dorthin), an jedem ein
@@ -1553,7 +1595,8 @@ S136 an der Gitarre mit Körper, Stufe 0 und −9, Pegel 0–40 ms nach gegen 10
 der Länge und Ruhe des neuen Stücks; am Kern ist die Kette genau gerechnet, die Messung (Mitsou 2023, verzerrt) ist eine
 Untergrenze. Verworfen: b (2 m/s, 1,7 mm bleiben — der Hammer-on läge mit +2,6 dB unter der Untergrenze). Kippt, wenn eine Quelle
 das Tempo des Fingers beim Hammer-on unter rund 5 m/s belegt: dann fehlt ein anderer Anteil (etwa der Anschlag des Fingers als
-Kraft), keine Frage des Tempos.
+Kraft), keine Frage des Tempos. **Seit S239 gilt LI2 a (gemessen an der Stegkraft) und LI4 a (v = 2,6 m/s):** die Zahlen oben
+stammen vom geglätteten Hörort und gelten nicht mehr.
 
 ✅ **GW1 a** (Patrik S236; **34k-8d-4, Form des Widerstands über die Gleitdauer; ergänzt ZG8 a (3)**): **Der Widerstand am
 Saitenende folgt über das Fenster des Slide (`start` … `ankunft` des `Handweg`) einer Glocke a(t) = Spitze · sin²(π (t − start) /
@@ -2244,6 +2287,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.129.0 | 2026-12-04 | Session 239. §6: LI1 a geklärt — LI2 a (Sprung der linken Hand an der Stegkraft gemessen), LI3 a (Zupf 4 mm an Laute und Oud, übertragen von der Gitarre), LI4 a (Tempo des Fingers 2,6 m/s; ändert ZG11 a); 8d-6 erledigt, damit 34k-8d; offen 8e–8g. |
 | 0.128.0 | 2026-12-04 | Session 238. §6: 8d-5 Up / Down erledigt — UD1 a (*Up level* −40 … 0 dB); 8d-6 in Arbeit — M8d6 a (Messfall), UB1 a (Rechenzeit des Slide), LI1 a (linke Hand an Laute und Oud mit Fable). |
 | 0.127.0 | 2026-12-04 | Session 237. §6: GW4 a geklärt (das Umlauffilter behielt beim Umstimmen den Zustand der transponierten Direktform II und pumpte Energie — auch bei Bend und Vibrato aus 34k-8c), GW5 a (Direktform I an Saiten mit wechselnder Lage, das Glied liest im Ring), GW6 a (Verlust je Slide bei 5 ms auf 0,35 dB), GW7 a (Schwellen für glattes Gleiten, Bend und Vibrato); 8d-4 erledigt. |
 | 0.126.0 | 2026-12-04 | Session 236. §6: GW1 a (Glocke über die Gleitdauer), GW2 a (wenigstens ein Umlauf, Spitze an der Energie über die Phase), GW3 a (glattes Gleiten je Teilton geprüft), GW4 a (Abweichung der Teiltöne 2–6 zuerst klären, mit Fable); 8d-4 in Arbeit. |

@@ -490,7 +490,8 @@ def eingaben(instrument, taste, stufe):
         laenge = mensur * 2 ** (-(taste - ch[c][0]) / 12)
         gleich = len(saiten) == 2 and abs(saiten[0]["hz"] - saiten[1]["hz"]) < 1e-9
         laengen = [laenge * 2 ** ((-0.5 if i == 0 else 0.5) * cent / 1200) if gleich else laenge for i in range(len(saiten))]
-        return saiten, laengen, ch[c][0], ZUPFSTELLE, 0.002, 30.0, 0.0075, 0.0, 0.0
+        # LI3 a (S239): 4 mm wie die Gitarre (uebertragen; bis S238 2 mm ohne Quelle)
+        return saiten, laengen, ch[c][0], ZUPFSTELLE, 0.004, 30.0, 0.0075, 0.0, 0.0
     if instrument == "harfe":
         sa, L, xp, d, winkel, breite, tempo = ps.harfe_taste(taste)
         return [sa], [L], taste, xp, d, winkel, breite, tempo, 0.0
