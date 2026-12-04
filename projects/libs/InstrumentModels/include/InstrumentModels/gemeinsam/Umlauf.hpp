@@ -295,13 +295,48 @@ private:
     std::vector<double> m_b, m_a, m_z;
 };
 
+/// Ein IIR in Direktform I (a₀ = 1), doppelt genau (seit 0.28.0, GW5 a): sein Zustand sind die eigenen letzten Ein- und
+/// Ausgaenge — Signale, keine mit den Beiwerten gewichteten Mischungen. Bekommt er neue Beiwerte, laeuft er an denselben
+/// Signalen weiter; die transponierte Direktform II (`Iir`) gibt dann je Umstimmen einen Stoss, der sich im Ring einer Saite
+/// mit wechselnder Lage aufsummiert (S237: Bend 200 Cent hin und zurueck +1,4 dB, Vibrato 30 Cent in 0,6 s +6,1 dB).
+class IirSignal
+{
+public:
+    IirSignal() = default;
+    IirSignal(std::vector<double> b, std::vector<double> a);
+    double schritt(double x);
+    /// Die Eingaenge liest er im Ring: x[t − k] = ring[lese − k] (rueckwaerts um den Ring). Springt `lese`, ruecken sie mit —
+    /// der eigene Zustand sind nur die letzten Ausgaenge. Der Ring muss `ordnung()` Takte hinter `lese` noch tragen.
+    double schrittAmRing(const std::vector<double>& ring, std::size_t lese);
+    void leere();
+    /// Neue Beiwerte, die Signale bleiben (gleiche Ordnung; sonst beginnt er leer).
+    void setzeBeiwerte(std::vector<double> b, std::vector<double> a);
+    /// Dasselbe fuer einen Abschnitt zweiter Ordnung mit a₀ = 1, ohne neuen Speicher (nur, wenn er schon zweiter Ordnung ist).
+    void setzeZweiter(double b0, double b1, double b2, double a1, double a2);
+    [[nodiscard]] std::size_t ordnung() const { return m_b.empty() ? 0 : m_b.size() - 1; }
+
+private:
+    std::vector<double> m_b, m_a, m_x, m_y;  // m_x, m_y: juengster zuerst
+};
+
+/// Wie viele Takte hinter dem Lesezeiger der Ring einer Saite mit wechselnder Lage noch tragen muss (das Glied, Thiran 5,
+/// liest dort seine Eingaenge; GW5 a).
+inline constexpr std::size_t kGliedTakteAmRing = 5;
+
 /// Das Umlauffilter im Takt, ohne den ganzzahligen Verzug: Verlust, Kette, Glied hintereinander.
 class Umlauflauf
 {
 public:
     Umlauflauf() = default;
     explicit Umlauflauf(const Umlauffilter& filter);
+    /// Seit 0.28.0 (GW5 a): `amRing` — fuer eine Saite mit wechselnder Lage. Alle Teile in Direktform I (`IirSignal`), das
+    /// Glied vorn: es liest im Ring (`schrittAmRing`), dahinter Verlust und Kette. Dieselben Filter wie ohne `amRing`, im
+    /// eingeschwungenen Zustand derselbe Ausgang bis auf Rundung; `schritt` gilt dann nicht.
+    Umlauflauf(const Umlauffilter& filter, bool amRing);
     double schritt(double x);
+    /// Nur mit `amRing`: ein Takt, der Eingang ist ring[lese].
+    double schrittAmRing(const std::vector<double>& ring, std::size_t lese);
+    [[nodiscard]] bool amRing() const { return m_amRing; }
     void leere();
     /// Seit 0.26.0 (34k-8c, eine Saite mit wechselnder Lage): die Beiwerte eines anderen Filters derselben Gestalt (Zahl der
     /// Abschnitte, der Biquads und Ordnung des Glieds), der Zustand jedes Glieds bleibt.
@@ -312,6 +347,10 @@ private:
     std::vector<Iir> m_verlust;
     std::vector<Iir> m_kette;
     Iir m_glied;
+    bool m_amRing = false;
+    std::vector<IirSignal> m_verlustS;
+    std::vector<IirSignal> m_ketteS;
+    IirSignal m_gliedS;
 };
 
 }  // namespace lumi::kern::umlauf

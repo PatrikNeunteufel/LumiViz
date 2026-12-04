@@ -3968,14 +3968,15 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: Verlust je Slide, glattes Gleiten (Z
                     groesste = std::max(groesste, std::abs(d + 2.0));
                     if (kurz) MESSAGE("Gitarre " << leer << ", " << weite << " Buende, " << ms << " ms: Mittel ueber die Phase " << d << " dB (" << lo << " … " << hi << ")");
                     else MESSAGE("Gitarre " << leer << ", " << weite << " Buende, " << ms << " ms: " << d << " dB");
-                    // S236 nach GW2 a gemessen: ab 20 ms je Halbton −2,00 … −2,04 dB, bei 5 ms −1,84 … −2,17 dB (S136 streut dort
-                    // −1,7 … −2,6 dB)
-                    CHECK(std::abs(d + 2.0) <= (ms < 10.0 ? 0.2 : 0.05));
+                    // S237 nach GW5 a gemessen (GW6 a): ab 20 ms je Halbton −2,00 … −2,04 dB, bei 5 ms −1,70 … −2,20 dB (S136 streut
+                    // dort −1,7 … −2,6 dB; je Phase −1,0 … −3,0 dB, mit 32 statt 8 Phasen auf 0,003 dB dasselbe Mittel). Bis S236
+                    // stand hier 0,2 dB bei −1,84 … −2,17 dB — der Wert trug das Pumpen des Umlauffilters (GW4 a)
+                    CHECK(std::abs(d + 2.0) <= (ms < 10.0 ? 0.35 : 0.05));
                 }
         }
         MESSAGE("Gitarre, 27 Slides: groesste Abweichung von −2 dB " << groesste << " dB");
     }
-    SUBCASE("glatt: je Teilton gemeldet (GW3 a, GW4 a: Ursache offen), an der Oud −2 dB je Slide")
+    SUBCASE("glatt: je Teilton gegen L0 / L1 (GW3 a, GW7 a), an der Oud −2 dB je Slide")
     {
         // GW3 a: je Teilton auf demselben Ton — das Abklingen 0,24 s vor dem Beginn und 0,24 s nach der Ankunft je fuer sich
         // angepasst und beide auf die Mitte des Slide hochgerechnet; ihr Abstand ist, was das Gleiten tut, der Verlust der Saite
@@ -4014,15 +4015,19 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: Verlust je Slide, glattes Gleiten (Z
             const std::vector<double> x = ketteAmSteg(kg, static_cast<int>(c), leer, von, nach, lumi::kern::Bindung::Slide, kAnkunft, kAlle);
             const double f0 = 440.0 * std::exp2((leer + von - 69) / 12.0), f1 = 440.0 * std::exp2((leer + nach - 69) / 12.0);
             const double soll = 20.0 * std::log10(std::exp2((nach - von) / 12.0));
-            // GW4 a (S236): nur gemeldet, bis die Ursache geklaert ist — schon der Grundton liegt bis 3,5 dB daneben (G 2 → 3 +0,46,
-            // 2 → 5 +0,98, 2 → 9 +5,23, 3 → 2 +0,14, 5 → 2 −0,10, 9 → 2 −0,02 dB), die Teiltoene 2–6 bis 25 dB (Offene Punkte, Konzept
-            // GW4 a); geprueft werden hier der Verlust je Slide und die Passivitaet
+            // GW4 a (S236 / S237): bis S236 lag schon der Grundton bis 3,5 dB daneben, die Teiltoene 2–6 bis 25 dB — das
+            // Umlauffilter behielt beim Umstimmen seinen Zustand (transponierte Direktform II) und gab je Umstimmen einen Stoss.
+            // Seit GW5 a (Direktform I, das Glied liest im Ring) gemessen: Grundton <= 0,05 dB, Teiltoene 2–6 <= 0,95 dB.
+            // GW7 a: Grundton 0,1 dB, Teiltoene 2–6 1,2 dB (an Teiltoenen 37–46 dB unter dem Grundton weicht schon die exakte
+            // Saite um bis 2,2 dB ab, `proben/2026-12-04_S237_slide_je_teilton.txt`)
             std::ostringstream zeile;
             for (int n = 1; n <= 6; ++n)
             {
+                CAPTURE(n);
                 const double d = teiltonAuf(x, f1, n, ankunft + 0.01, ankunft + 0.25, mitte) - teiltonAuf(x, f0, n, start - 0.25, start - 0.01, mitte);
                 zeile << " " << n << ": " << d;
                 if (n == 1) groesste = std::max(groesste, std::abs(d - soll));
+                CHECK(std::abs(d - soll) <= (n == 1 ? 0.1 : 1.2));
             }
             MESSAGE("G ohne Buende " << von << " → " << nach << ", soll " << soll << " dB je Teilton:" << zeile.str());
             const double v = nachher(ketteAmSteg(kv, static_cast<int>(cv), leerV, von, nach, lumi::kern::Bindung::Slide, kWechsel, kFramesKette)) -
@@ -4088,4 +4093,63 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: Verlust je Slide, glattes Gleiten (Z
             CHECK(d <= -2.0);
         }
     }
+}
+
+TEST_CASE("InstrumentModels 34k-8d-4 Nachfuehren: Bend hin und zurueck und Vibrato gegen die gehaltene Note (GW4 a, GW5 a)")
+{
+    // GW4 a (S237): eine Groesse mit bekanntem Wert am Kern. Ein Bend hinauf und wieder zurueck endet an derselben Lage wie die
+    // gehaltene Note — gleiche Saite, gleiches Abklingen; langsam gegen den Umlauf bleibt je Teilton E / ω, hin und zurueck also
+    // 0 dB je Teilton. Was der Kern dagegen zeigt, kommt aus dem Nachfuehren des Rings (Verzug, Glied, Kette, Verlust), nicht aus
+    // der Saite. Ebenso ein Vibrato: im Mittel dieselbe Lage. Starrer Steg, G der Gitarre am 2. Bund
+    // Bis S236 (Zustand der transponierten Direktform II bleibt beim Umstimmen): Bend 100 / 200 / 400 Cent im Band +0,35 / +1,40 /
+    // +2,18 dB, Teiltoene bis 13 dB, Vibrato +6,10 dB. Seit GW5 a: Band −0,00 / −0,02 / −0,06 dB, Grundton <= 0,03 dB, Teiltoene
+    // 2–6 <= 0,73 dB, Vibrato −0,08 dB. Schwellen GW7 a
+    const QJsonObject inst = umlaufInstrumente();
+    kz::ZupfSpiel s = spielMitTafel("classical_guitar", inst);
+    s.mitschwingen = kz::Mitschwingen::Keine;
+    const kz::ZupfKern kern(s);
+    const std::size_t c = 3;
+    const int leer = s.satz.choere[c].leer;
+    constexpr lumi::kern::Frames kAlle = 57600;  // 1,2 s
+    const auto rechne = [&](std::vector<lumi::kern::Spur> spuren) {
+        lumi::kern::Tonauftrag a;
+        a.rate = kFs;
+        a.frames = kAlle;
+        lumi::kern::KettenNote n;
+        n.beginn = 0, n.ende = kAlle, n.note = leer + 2, n.hz = 440.0 * std::exp2((n.note - 69) / 12.0), n.saite = static_cast<int>(c), n.bund = 2;
+        a.noten = {n};
+        a.spuren = std::move(spuren);
+        std::vector<lumi::kern::Stegkraft> k;
+        kern.rechneAmSteg(a, k);
+        REQUIRE(!k.empty());
+        return std::vector<double>(k.front().kraft.begin(), k.front().kraft.end());
+    };
+    const std::vector<double> gehalten = rechne({});
+    const double f0 = 440.0 * std::exp2((leer + 2 - 69) / 12.0);
+    const double v = kz::kVorlauf;
+    const auto melde = [&](const std::string& name, const std::vector<double>& x, double bandGrenze, bool teiltoene) {
+        CAPTURE(name);
+        std::ostringstream zeile;
+        for (int n = 1; n <= 6; ++n)
+        {
+            CAPTURE(n);
+            const double d = teiltonAuf(x, f0, n, v + 0.70, v + 0.94, v + 0.82) - teiltonAuf(gehalten, f0, n, v + 0.70, v + 0.94, v + 0.82);
+            zeile << " " << n << ": " << d;
+            if (teiltoene) CHECK(std::abs(d) <= (n == 1 ? 0.1 : 1.0));
+        }
+        const double band = bandDb(x, v + 0.70, v + 0.94) - bandDb(gehalten, v + 0.70, v + 0.94);
+        MESSAGE(name << ": Band 0,7–0,94 s " << band << " dB, je Teilton:" << zeile.str());
+        CHECK(std::abs(band) <= bandGrenze);
+    };
+    for (const double cent : {100.0, 200.0, 400.0})
+    {
+        // 40 ms je Halbton hinauf ab 0,3 s, gleich wieder zurueck
+        const auto weg = static_cast<lumi::kern::Frames>(cent / 100.0 * 0.040 * kFs);
+        const lumi::kern::Frames ab = 14400;
+        melde("Bend " + std::to_string(static_cast<int>(cent)) + " Cent hin und zurueck",
+              rechne({lumi::kern::Spur{std::string(lumi::kern::spur::kBend), {{ab, 0.0}, {ab + weg, cent}, {ab + 2 * weg, 0.0}}}}), 0.1, true);
+    }
+    // Vibrato bis 0,6 s, dann keines: das Band, die Teiltoene nur gemeldet (das Vibrato endet an beliebiger Stelle seiner Schwingung)
+    melde("Vibrato 30 Cent bis 0,6 s", rechne({lumi::kern::Spur{std::string(lumi::kern::spur::kVibrato), {{0, 30.0}, {28799, 30.0}, {28800, 0.0}}}}),
+          0.15, false);
 }

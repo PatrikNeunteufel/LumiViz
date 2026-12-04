@@ -528,6 +528,97 @@ void Iir::setzeZweiter(double b0, double b1, double b2, double a1, double a2)
     m_a[0] = 1.0, m_a[1] = a1, m_a[2] = a2;
 }
 
+IirSignal::IirSignal(std::vector<double> b, std::vector<double> a) : m_b(std::move(b)), m_a(std::move(a))
+{
+    const std::size_t n = std::max(m_b.size(), m_a.size());
+    m_b.resize(n, 0.0);
+    m_a.resize(n, 0.0);
+    const double a0 = m_a[0];
+    for (double& v : m_b) v /= a0;
+    for (double& v : m_a) v /= a0;
+    m_x.assign(n > 0 ? n - 1 : 0, 0.0);
+    m_y.assign(n > 0 ? n - 1 : 0, 0.0);
+}
+
+double IirSignal::schritt(double x)
+{
+    const std::size_t n = m_b.size();
+    if (n == 0) return x;
+    double y = m_b[0] * x;
+    for (std::size_t k = 1; k < n; ++k) y += m_b[k] * m_x[k - 1] - m_a[k] * m_y[k - 1];
+    for (std::size_t k = n - 1; k > 1; --k) m_x[k - 1] = m_x[k - 2], m_y[k - 1] = m_y[k - 2];
+    if (n > 1) m_x[0] = x, m_y[0] = y;
+    return y;
+}
+
+double IirSignal::schrittAmRing(const std::vector<double>& ring, std::size_t lese)
+{
+    const std::size_t n = m_b.size();
+    if (n == 0) return ring[lese];
+    const std::size_t r = ring.size();
+    std::size_t i = lese;
+    double y = m_b[0] * ring[i];
+    for (std::size_t k = 1; k < n; ++k)
+    {
+        i = i == 0 ? r - 1 : i - 1;
+        y += m_b[k] * ring[i] - m_a[k] * m_y[k - 1];
+    }
+    for (std::size_t k = n - 1; k > 1; --k) m_y[k - 1] = m_y[k - 2];
+    if (n > 1) m_y[0] = y;
+    return y;
+}
+
+void IirSignal::leere()
+{
+    std::fill(m_x.begin(), m_x.end(), 0.0);
+    std::fill(m_y.begin(), m_y.end(), 0.0);
+}
+
+void IirSignal::setzeBeiwerte(std::vector<double> b, std::vector<double> a)
+{
+    std::vector<double> x = std::move(m_x), y = std::move(m_y);
+    *this = IirSignal(std::move(b), std::move(a));
+    if (x.size() == m_x.size()) m_x = std::move(x), m_y = std::move(y);
+}
+
+void IirSignal::setzeZweiter(double b0, double b1, double b2, double a1, double a2)
+{
+    if (m_b.size() != 3)
+    {
+        setzeBeiwerte({b0, b1, b2}, {1.0, a1, a2});
+        return;
+    }
+    m_b[0] = b0, m_b[1] = b1, m_b[2] = b2;
+    m_a[0] = 1.0, m_a[1] = a1, m_a[2] = a2;
+}
+
+Umlauflauf::Umlauflauf(const Umlauffilter& f, bool amRing) : m_verstaerkung(f.verlust.verstaerkung), m_amRing(amRing)
+{
+    if (!amRing)
+    {
+        *this = Umlauflauf(f);
+        return;
+    }
+    for (const Verlustabschnitt& s : f.verlust.abschnitte)
+        m_verlustS.emplace_back(std::vector<double>{1.0, s.b1, s.b2}, std::vector<double>{1.0, s.a1, s.a2});
+    for (const Biquad& q : f.kette)
+    {
+        const double c = q.radius * std::cos(q.winkel), r2 = q.radius * q.radius;
+        m_ketteS.emplace_back(std::vector<double>{r2, -2.0 * c, 1.0}, std::vector<double>{1.0, -2.0 * c, r2});
+    }
+    const std::vector<double> a = thiranNenner(f.gliedVerzug, f.gliedOrdnung);
+    m_gliedS = IirSignal(std::vector<double>(a.rbegin(), a.rend()), a);
+}
+
+double Umlauflauf::schrittAmRing(const std::vector<double>& ring, std::size_t lese)
+{
+    // GW5 a: das Glied vorn am Ring, dann Verlust und Kette — jedes an seinen eigenen Signalen
+    double y = m_verstaerkung * m_gliedS.schrittAmRing(ring, lese);
+    for (IirSignal& q : m_verlustS) y = q.schritt(y);
+    for (IirSignal& q : m_ketteS) y = q.schritt(y);
+    return y;
+}
+
 Umlauflauf::Umlauflauf(const Umlauffilter& f) : m_verstaerkung(f.verlust.verstaerkung)
 {
     for (const Verlustabschnitt& s : f.verlust.abschnitte)
@@ -544,6 +635,28 @@ Umlauflauf::Umlauflauf(const Umlauffilter& f) : m_verstaerkung(f.verlust.verstae
 void Umlauflauf::setze(const Umlauffilter& f)
 {
     m_verstaerkung = f.verlust.verstaerkung;
+    if (m_amRing)
+    {
+        if (m_verlustS.size() != f.verlust.abschnitte.size() || m_ketteS.size() != f.kette.size())
+        {
+            *this = Umlauflauf(f, true);  // andere Gestalt: neu, leer
+            return;
+        }
+        for (std::size_t i = 0; i < m_verlustS.size(); ++i)
+        {
+            const Verlustabschnitt& s = f.verlust.abschnitte[i];
+            m_verlustS[i].setzeZweiter(1.0, s.b1, s.b2, s.a1, s.a2);
+        }
+        for (std::size_t i = 0; i < m_ketteS.size(); ++i)
+        {
+            const Biquad& q = f.kette[i];
+            const double c = q.radius * std::cos(q.winkel), r2 = q.radius * q.radius;
+            m_ketteS[i].setzeZweiter(r2, -2.0 * c, 1.0, -2.0 * c, r2);
+        }
+        const std::vector<double> a = thiranNenner(f.gliedVerzug, f.gliedOrdnung);
+        m_gliedS.setzeBeiwerte(std::vector<double>(a.rbegin(), a.rend()), a);
+        return;
+    }
     if (m_verlust.size() != f.verlust.abschnitte.size() || m_kette.size() != f.kette.size())
     {
         *this = Umlauflauf(f);  // andere Gestalt: neu, leer
@@ -577,6 +690,9 @@ void Umlauflauf::leere()
     for (Iir& q : m_verlust) q.leere();
     for (Iir& q : m_kette) q.leere();
     m_glied.leere();
+    for (IirSignal& q : m_verlustS) q.leere();
+    for (IirSignal& q : m_ketteS) q.leere();
+    m_gliedS.leere();
 }
 
 }  // namespace lumi::kern::umlauf

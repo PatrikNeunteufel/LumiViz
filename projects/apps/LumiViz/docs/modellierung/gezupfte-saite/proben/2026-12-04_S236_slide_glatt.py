@@ -16,6 +16,10 @@ liest der Zeiger naeher (alte Takte fallen weg), beim Verlaengern `ruheInDieMitt
 null); am Steg starr: v = -rueck. Drei Fassungen: ohne Faktor, Faktor in beide Richtungen, Faktor nur beim Verkuerzen.
 
 Aufruf: python -X utf8 -B 2026-12-04_S236_slide_glatt.py [ausgabe.txt]
+
+Befund S237 (GW4 a): `ring` schreibt v = −rueck in den Ring; am starren Steg gilt ring = rueck (der Umlauf traegt +1). Mit −1
+schwingt dieses Abbild auf (k + ½) f_s / N. Die Zahlen im Band (Energie) gelten, die Zahlen je Teilton fuer den Ring nicht —
+dafuer `2026-12-04_S237_slide_je_teilton.py`. Hier bewusst nicht geaendert: die Datei `.txt` daneben ist mit diesem Stand gerechnet.
 """
 import sys
 import numpy as np

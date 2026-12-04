@@ -232,7 +232,7 @@ struct Ringpunkt
 /// der Mitte, wo die Welle am Ende umkehrt: die aelteren `alt` / 2 Takte ruecken um `neu` − `alt` nach hinten, dazwischen null;
 /// gelesen wird danach `neu` Takte dahinter. Ohne das liest der Ring alte Takte noch einmal (einzelne Teiltoene bis ±6 dB).
 /// Verlangt `alt` < `neu` < Groesse des Rings.
-void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu);
+void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu, std::size_t davor = 0);
 
 /// Eine Saite in der Schleife.
 struct SchleifenSaite

@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.126.0  
-> **Datum:** 2026-12-04 (Session 236)  
+> **Version:** 0.127.0  
+> **Datum:** 2026-12-04 (Session 237)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -1136,7 +1136,7 @@ Stimmen*,*Instrument-Creator*,*InstrumentCore*` (Leser der Schleife und der Tafe
 | 8d-1 Palm mute | **erledigt 2026-12-03 (S235**, ZG10 a) — Punkte im Ring (Abstand in ganzen Takten, ρ; Streuung −ρ / (2 + ρ), 2 / (2 + ρ)), die Quelle hinter dem letzten Punkt; *Mute* 0,6 (ρ = 0,36), Auflage 20–60 mm (ZG7 a) | zuerst die Passivität mit Durchgriff an Gitarre, Laute, Oud (Kipppunkt ZG7 a); gegen die genaue Fläche ≤ 0,06 LU, ≤ 0,12 Cent; ohne Angabe Bit für Bit |
 | 8d-2 Flageolett | **erledigt 2026-12-03 (S235**; Rest mit Hochpass 10 Hz, Aufbau 11–25 ms, der Kipppunkt tritt nicht ein) — Quelle aus den n Bildern, Kuppe 10 mm als Tiefpass (Annahme); der Rest je Note geschlossen mit den Moden des Körpers über 0,2 s als Kraft auf den Stegpunkt; *Touch* 0,3 (ZG5 a) | Aufbau je Note messen (Kipppunkt ZG5 a: über 30 ms → b); gehaltener Ton ≤ 0,05 dB; Energie gegen die leere Saite gegen S134 |
 | 8d-3 Linke Hand | **erledigt 2026-12-03 (S235**, ZG9 a, ZG11 a) — Hammer-on und Tapping als Quelle aus der Schnelle des Endes (h aus der Saitenlage, ZG9 a; 2 m/s), Pull-off als Zupf am alten Bund (1,7 mm, 60°), Ruhe in die Mitte des Rings beim Verlängern (ZG8 a) | Messfall Sprung: Hammer-on +3,6 dB, Pull-off +2,7 dB; Probe Sprung der Länge ohne die ±5,8 dB |
-| 8d-4 Slide | **in Arbeit seit 2026-12-04 (S236**, Verlust je Slide gebaut, glattes Gleiten offen nach GW4 a) — 2 dB je Slide als Dämpfer am Saitenende über die Gleitdauer (GW1 a, GW2 a); bundlos die zurückkehrende Welle je Umlauf mal L(t − N) / L(t), beim glatten Verlängern ohne Ruhe (ZG8 a) | −2 dB gegen ohne Slide; je Teilton 20 lg(L0 / L1) (GW3 a) |
+| 8d-4 Slide | **erledigt 2026-12-04 (S237**, GW5 a–GW7 a) — 2 dB je Slide als Dämpfer am Saitenende über die Gleitdauer (GW1 a, GW2 a); bundlos die zurückkehrende Welle je Umlauf mal L(t − N) / L(t), beim glatten Verlängern ohne Ruhe (ZG8 a) | −2 dB gegen ohne Slide; je Teilton 20 lg(L0 / L1) (GW3 a) |
 | 8d-5 Up / Down | Up spiegelt den Winkel, *Up level* 0 dB als Versatz der Stufe (ZG6 a) | gegen den Teil `richtung` des Prüfstands |
 | 8d-6 Abschluss | Messfall aller Artikulationen am Kern mit Körper, Rechenzeit (Punkte, Aufbau des Flageoletts); Herleitung §10a, Konzept, Journal, Modul-Doku, Offene Punkte | enge Fälle unter beiden Compilern |
 
@@ -1568,6 +1568,45 @@ Verzugs und beim Wechsel von Glied und Kette alle 0,25 ms (34k-8c) Energie zwisc
 Bend, nicht nur den Faktor. Nicht belegt: das Abbild des Rings in der Probe liefert je Teilton noch unplausible Zahlen. Nächster
 Schritt: die Probe je Teilton tragfähig machen, am Kern dieselbe Größe am Slide mit Bünden und am Bend ohne Faktor messen, dann
 Schwelle und Abschluss von 8d-4. Verworfen: b (hier mit Opus weiter). Kippt nicht.
+
+**Geklärt S237 (GW4 a):** Die Ursache ist das Umstimmen des Umlauffilters, nicht die Messung und nicht der Faktor. Verlust,
+Kette und Glied standen in transponierter Direktform II, und bei neuen Beiwerten (je 24 Takte, 34k-8c) blieb ihr Zustand — eine
+mit den alten Beiwerten gewichtete Mischung, die zu den neuen nicht passt. Je Umstimmen entsteht ein Stoß, der sich im Ring
+aufsummiert; das trifft jede Saite mit wechselnder Lage, auch Bend und Vibrato aus 34k-8c. Belege: (1) die Messung `teiltonAuf`
+trägt (an der exakten Saite Frequenzen auf 0,001 Hz, die vier Stücke auf 0,1 dB gleich); (2) das Abbild des Rings der Probe S236
+schrieb −rueck statt +rueck in den Ring und schwang auf (k + ½) f_s / N — daher die unplausiblen Zahlen je Teilton, im Band
+fiel es nicht auf; (3) Probe `proben/2026-12-04_S237_slide_je_teilton.py` (ohne Verlust, 40 ms je Halbton, ±1 / ±3 / ±7
+Halbtöne, Abweichung von 20 lg(L0 / L1)): Thiran mit bleibendem Zustand im Band +0,4 … +4,6 dB, Grundton +0,2 … +2,6 dB,
+schwache Teiltöne bis 33 dB; nur der ganzzahlige Verzug Grundton ≤ 0,12 dB, schwache Teiltöne bis 9,1 dB; Thiran in Direktform I
+am Ring und Lagrange 5. Ordnung je Band ≤ 0,02 dB, Grundton ≤ 0,04 dB, Teiltöne 2–3 ≤ 0,33 dB, schwache bis 1,5 dB; die exakte
+Saite selbst Grundton ≤ 0,01 dB, Teiltöne 2–3 ≤ 0,40 dB, an Teiltönen 37–46 dB unter dem Grundton bis 2,2 dB (ob Saite oder
+Rechnung der Probe, ist nicht geklärt); (4) am Kern gegen die gehaltene Note derselben Lage (G der Gitarre, 2. Bund, starrer
+Steg, Soll 0 dB): Bend 100 / 200 / 400 Cent hin und zurück im Band +0,35 / +1,40 / +2,18 dB, Grundton +0,56 / +1,54 /
++2,78 dB, Teiltöne 2–6 bis 13 dB; Vibrato 30 Cent über 0,6 s im Band +6,10 dB.
+
+✅ **GW5 a** (Patrik S237; **wie der Kern das Umlauffilter an Saiten mit wechselnder Lage nachführt**): **An Saiten mit
+`Lagelauf` rechnen Verlust, Kette und Glied in Direktform I — ihr Zustand sind die eigenen letzten Ein- und Ausgänge; das Glied
+steht vorn und liest seine Eingänge im Ring (springt der ganzzahlige Verzug, rücken sie mit).** Dieselben Filter; Saiten ohne
+`Lagelauf` bleiben Bit für Bit, Ketten mit Legato, Slide, Bend, Vibrato klingen anders. Gebaut S237 (`umlauf::IirSignal`,
+`Umlauflauf(filter, amRing)`, `schrittAmRing`; der Ring trägt `kGliedTakteAmRing` Takte hinter dem Lesezeiger,
+`ruheInDieMitte` rückt sie mit; `InstrumentModels` 0.28.0). Gemessen am Kern: Bend 100 / 200 / 400 Cent hin und zurück im Band
+−0,00 / −0,02 / −0,06 dB, Grundton ≤ 0,03 dB, Teiltöne 2–6 ≤ 0,73 dB; Vibrato im Band −0,08 dB; glatter Slide am Grundton
+≤ 0,05 dB neben 20 lg(L0 / L1), Teiltöne 2–6 aufwärts ≤ 0,35 dB, abwärts ≤ 0,95 dB. Der Kipppunkt (über 0,1 dB im Band oder am
+Grundton) trat nicht ein. Verworfen: b (Lagrange 5. Ordnung statt des Glieds: in der Probe gleich gut, dämpft aber bei 220 Hz
+Grundton 0,7 dB/s bei 10 kHz und 7,2 dB/s bei 15 kHz zusätzlich und lässt Kette und Verlust in der Form, die pumpt).
+
+✅ **GW6 a** (Patrik S237; **Schwelle des Verlusts je Slide bei 5 ms je Halbton; ergänzt GW2 a**): **Bei 5 ms je Halbton hält
+der Verlust je Slide −2 dB auf 0,35 dB (im Mittel über die Phase), ab 20 ms weiter auf 0,05 dB.** Gemessen nach GW5 a: bei
+5 ms −1,70 … −2,20 dB (D3 und E2 ein Bund −1,76 / −1,70; mit 32 statt 8 Phasen auf 0,003 dB dasselbe Mittel, je Phase
+−1,0 … −3,0 dB), ab 20 ms −2,00 … −2,04 dB. Die Werte −1,84 … −2,17 dB aus GW2 a trugen das Pumpen des Umlauffilters.
+Grund: das Fenster ist dort kürzer als ein Umlauf, und S136 streut dort selbst −1,7 … −2,6 dB. Verworfen: b (0,2 dB halten und
+die Ursache der 0,3 dB suchen). Kippt, wenn die Abweichung auch ab 20 ms auftritt.
+
+✅ **GW7 a** (Patrik S237; **Prüfung des glatten Gleitens und des Nachführens; füllt GW3 a**): **Glatter Slide (sechs Wege):
+Grundton ≤ 0,1 dB neben 20 lg(L0 / L1), Teiltöne 2–6 ≤ 1,2 dB. Bend 100 / 200 / 400 Cent hin und zurück gegen die gehaltene
+Note: Band ≤ 0,1 dB, Grundton ≤ 0,1 dB, Teiltöne 2–6 ≤ 1,0 dB. Vibrato 30 Cent: Band ≤ 0,15 dB, Teiltöne gemeldet.** Der Fall
+„34k-8d-4 Nachfuehren …“ läuft im engen Filter mit. Grund: der Fehler zeigte sich an den Teiltönen (bis 25 dB), im Band zuerst
+nicht. Verworfen: b (nur Grundton und Band prüfen). Kippt, wenn unter Testing-MSVC ein Teilton über der Schwelle liegt.
 
 Gebaut S231 (EK1 a): `zupf::gestimmtAmZug` (`InstrumentModels` 0.23.0) für alle fünf Instrumente, im Prüfstand S199
 `gestimmt`; die Tafel `werte/zupf_umlauf.json` ganz neu (222 Einträge, alle halten UL2 a, ≤ 2,15 Cent an der Laute, sonst
@@ -2179,6 +2218,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.127.0 | 2026-12-04 | Session 237. §6: GW4 a geklärt (das Umlauffilter behielt beim Umstimmen den Zustand der transponierten Direktform II und pumpte Energie — auch bei Bend und Vibrato aus 34k-8c), GW5 a (Direktform I an Saiten mit wechselnder Lage, das Glied liest im Ring), GW6 a (Verlust je Slide bei 5 ms auf 0,35 dB), GW7 a (Schwellen für glattes Gleiten, Bend und Vibrato); 8d-4 erledigt. |
 | 0.126.0 | 2026-12-04 | Session 236. §6: GW1 a (Glocke über die Gleitdauer), GW2 a (wenigstens ein Umlauf, Spitze an der Energie über die Phase), GW3 a (glattes Gleiten je Teilton geprüft), GW4 a (Abweichung der Teiltöne 2–6 zuerst klären, mit Fable); 8d-4 in Arbeit. |
 | 0.125.0 | 2026-12-03 | Session 235. §6: ZG11 a (Hammer-on und Tapping am Kern angepasst, 5,3 m/s); 8d-1 bis 8d-3 erledigt, offen 8d-4 bis 8d-6. |
 | 0.124.0 | 2026-12-03 | Session 235. §6: Teilplan 34k-8d (8d-1 Palm mute bis 8d-6 Abschluss, die Kipppunkte zuerst), ZG9 a (Saitenlage als eigener Wert in *Articulation*), ZG10 a (Palm mute dämpft alle Saiten des Satzes); 34k-8d in Arbeit. |

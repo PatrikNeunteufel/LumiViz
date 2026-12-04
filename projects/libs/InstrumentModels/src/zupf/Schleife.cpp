@@ -451,11 +451,13 @@ double Lagelauf::gleitMass(long long takt) const
     return halbtoene * std::log(2.0) / 12.0;
 }
 
-void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu)
+void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu, std::size_t davor)
 {
     const std::size_t r = ring.size();
-    if (!(alt < neu && neu < r)) throw std::invalid_argument("plucked string loop: the ring cannot take this longer string");
+    if (!(alt < neu && neu + davor < r)) throw std::invalid_argument("plucked string loop: the ring cannot take this longer string");
     const std::size_t haelfte = alt / 2, mehr = neu - alt;
+    // GW5 a: die `davor` Takte hinter dem aeltesten ruecken mit (dort liest das Glied seine Eingaenge), aelteste zuerst
+    for (std::size_t k = davor; k >= 1; --k) ring[(stelle + 2 * r - neu - k) % r] = ring[(stelle + 2 * r - alt - k) % r];
     for (std::size_t i = 0; i < haelfte; ++i) ring[(stelle + r - neu + i) % r] = ring[(stelle + r - alt + i) % r];
     for (std::size_t i = 0; i < mehr; ++i) ring[(stelle + r - neu + haelfte + i) % r] = 0.0;
 }
@@ -674,7 +676,7 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
             if (z.saite == i) quelleFuer(i, z.zupf, z.beginn, z.laenge);
         for (int pol = 0; pol < 2; ++pol)
         {
-            lauf.emplace_back(sa.filter);
+            lauf.emplace_back(sa.filter, sa.lage != nullptr);  // GW5 a: mit wechselnder Lage in Direktform I am Ring
             sattel.push_back(sattelfilterFuer(sa.werte, sa.sattelWiderstand, sa.sattelAbstand));
             const std::size_t p = 2 * i + static_cast<std::size_t>(pol);
             // 34k-8d (ZG7 a): die Stuecke bis zum letzten Punkt; der Ring dahinter ist um zweimal dessen Abstand kuerzer
@@ -695,7 +697,9 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
             h.herAus.assign(h.stuecke.size(), 0.0);
             const std::size_t verzug = static_cast<std::size_t>(sa.filter.verzugGanz) - sattel.back().vorziehen - 2 * vorne;
             // 34k-8c: mit wechselnder Lage traegt der Ring den groessten Verzug des Wegs; gelesen wird `verzug` dahinter
-            const std::size_t laenge = sa.lage ? std::max(verzug, static_cast<std::size_t>(sa.lage->verzugHoechstens())) + 2 : verzug;
+            // (GW5 a: dazu die Takte hinter dem Lesezeiger, an denen das Glied liest)
+            const std::size_t laenge =
+                sa.lage ? std::max(verzug, static_cast<std::size_t>(sa.lage->verzugHoechstens())) + 2 + umlauf::kGliedTakteAmRing : verzug;
             ring[p].assign(laenge, 0.0);
             lese[p] = (laenge - verzug) % laenge;
         }
@@ -767,9 +771,9 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
                     const std::size_t r = ring[p].size();
                     // 34k-8d: hinter den Punkten im Ring um zweimal den Abstand des letzten kuerzer (wenigstens 1)
                     const long long ganz = std::max<long long>(1, f->verzugGanz - 2 * hand[p].vorziehen);
-                    const std::size_t verzug = std::min(static_cast<std::size_t>(ganz), r - 1);
+                    const std::size_t verzug = std::min(static_cast<std::size_t>(ganz), r - 1 - umlauf::kGliedTakteAmRing);
                     const std::size_t alt = (stelle[p] + r - lese[p]) % r;
-                    if (laenger && verzug > alt) ruheInDieMitte(ring[p], stelle[p], alt, verzug);
+                    if (laenger && verzug > alt) ruheInDieMitte(ring[p], stelle[p], alt, verzug, umlauf::kGliedTakteAmRing);
                     lese[p] = (stelle[p] + r - verzug) % r;
                 }
             }
@@ -795,7 +799,7 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
         for (std::size_t p = 0; p < P; ++p)
         {
             const SchleifenSaite& sa = saiten[p / 2];
-            double rueck = lauf[p].schritt(ring[p][lese[p]]);
+            double rueck = lauf[p].amRing() ? lauf[p].schrittAmRing(ring[p], lese[p]) : lauf[p].schritt(ring[p][lese[p]]);
             if (sa.sattelWiderstand > 0.0) rueck = sattel[p].schritt(rueck);
             if (!mitSlide.empty()) rueck *= glatt[p] * slideFaktor[p / 2];
             if (sa.daempferAb >= 0 && t >= sa.daempferAb * ue)
