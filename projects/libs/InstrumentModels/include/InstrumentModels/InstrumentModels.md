@@ -1,7 +1,7 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.26.0  
-> **Datum:** 2026-12-03  
+> **Version:** 0.27.0  
+> **Datum:** 2026-12-04  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
@@ -178,6 +178,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.27.0 | 2026-12-04 | Session 236 (Bibliothek 0.27.0). 34k-8d-4 in Arbeit (Instrumente_IC_Konzept.md §6: ZG8 a, GW1 a–GW4 a): Wert `slideLoss` (*Left hand*, 2 dB) — je Slide ein Widerstand am Saitenende als Glocke sin² über die Gleitdauer, wenigstens ein Umlauf, die Spitze an der Energie über die Phase (`Lagelauf::Gleitfenster`, `gleitDaempfung`); ohne Bünde der Faktor exp(m(t) − m(t − N)) auf die zurückkehrende Welle (`gleitMass`, `umlaufBei`), beim glatten Verlängern keine Ruhe (`gleitetGlattBei`). Ohne Slide Bit für Bit wie vorher; Slides der Oud abwärts klingen anders als in 0.26.0 (die Ruhe zählte dort mit). |
 | 0.25.0 | 2026-12-03 | Session 233 (Bibliothek 0.25.0). 34k-8b (GZ1-1 a, ZG2 a; Instrumente_IC_Konzept.md Schnittfolge 34k-8): der Kern `pluckedString` meldet einen Saitensatz — `zupf::Saitensatz::bundlos` (die Oud), Wert `fretless` in *Strings* (für die Planung der App; die Umlauf-Tafel hängt nicht daran, ihr Abdruck bleibt), `saitensatzVon`, `kernTyp().saitensatzAus`. Der Ton bleibt Bit für Bit; die Spielweise der Note liest der Kern erst ab 34k-8c. |
 | 0.26.0 | 2026-12-03 | Session 233 (Bibliothek 0.26.0). 34k-8c (ZG3 b, GZ9 a): Legato, Slide, Bend und Vibrato am Saitensatz als gleichwertige Länge. `zupf/Schleife`: `Lagelauf` (die Lage über die Zeit aus `Handweg`, das Glied an Grundton und Verzug auf einem Raster von 1/16 Halbton vorgerechnet, dazwischen linear — höchstens 0,0026 Cent neben `filterAn`), `SchleifenSaite::lage`; die Schleife liest den Ring mit eigenem Zeiger (bei fester Lage gleich dem Schreibzeiger, Bit für Bit wie vorher) und setzt je `kLageSchritt` (0,25 ms) das Filter an der auf 1/1024 Halbton gerundeten Lage (je Lage gemerkt). `gemeinsam/Umlauf`: `GliedZiel` und `gliedZielAmGrundton` (`stimmeAmGrundton` ruft es, Bit für Bit), `Iir::setzeBeiwerte` / `setzeZweiter`, `Umlauflauf::setze` (Beiwerte tauschen, Zustand behalten). `zupf/ZupfKern`: Rechenweg Kette, Spuren `bend` / `vibrato`, Gruppe *Left hand*. Ohne Bewegung Bit für Bit wie vorher; Harfe und Cembalo lesen keine Kette. |
 | 0.25.0 | 2026-12-03 | Session 233 (Bibliothek 0.25.0). RK2 a (Instrumente_IC_Konzept.md §6): neu `zupf/ModenSchritt` — die Moden der Schleife skalar oder mit AVX (256-Bit-Intrinsics, zur Laufzeit über CPUID gewählt, `setzeModenWeg` für Tests), Bit für Bit gleich; `welleBei(saite, ω, verlust, angepasst)` mit den Merkwerten in der Hand, `quelleImTakt` holt sie einmal je Saite. Aufbau je gezupfter Saite rund 30 % schneller, die Schleife einer Saite 15–25 %. |

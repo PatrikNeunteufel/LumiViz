@@ -72,6 +72,8 @@ public:
                      double vibratoHz, double einsatzMs);
 
     [[nodiscard]] double kopf() const { return m_kopf; }
+    /// Gleitet ein Slide glatt (ohne Buende)? Seit 0.14.0 (34k-8d-4: der Kern rechnet dann die Schnelle beim Gleiten, ZG8 a).
+    [[nodiscard]] bool bundlos() const { return m_bundlos; }
     [[nodiscard]] const std::vector<Abschnitt>& abschnitte() const { return m_abschnitte; }
     /// So viele Abschnitte haben bei `t` begonnen (0 = noch der Kopf).
     [[nodiscard]] std::size_t begonnen(std::int64_t t) const;

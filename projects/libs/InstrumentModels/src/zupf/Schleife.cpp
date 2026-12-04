@@ -306,10 +306,80 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
 
 // ---------------------------------------------------------------- 34k-8c: die Lage ueber die Zeit (ZG3 b)
 
-Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames)
+Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames,
+                   double slideVerlustDb)
     : m_tafel(std::move(tafel)), m_werte(werte), m_start(lageStart), m_weg(std::move(weg)), m_vorlauf(vorlaufFrames)
 {
     if (m_tafel.buende <= 0 || m_tafel.verlust.empty()) return;
+    // 34k-8d-4 (ZG8 a, GW1 a): je Slide ein Fenster ueber die Gleitdauer, die Spitze auf den Verlust gesucht
+    const long long ue = static_cast<long long>(kUeberabtastung);
+    for (const Handweg::Abschnitt& ab : m_weg.abschnitte())
+    {
+        if (!ab.gleitet || ab.ankunft <= ab.start) continue;
+        m_glatt = m_glatt || m_weg.bundlos();
+        if (!(slideVerlustDb > 0.0)) continue;
+        Gleitfenster g;
+        g.von = (ab.start + m_vorlauf) * ue;
+        g.bis = (ab.ankunft + m_vorlauf) * ue;
+        // GW2 a: wenigstens ein Umlauf vor der Ankunft — kuerzer trifft der Widerstand nur den Teil der Welle, der gerade am
+        // Ende vorbeikommt (E2, ein Bund in 5 ms: im Mittel ueber die Phase +0,06 statt −2 dB); S136 misst die 2 dB schon bei 5 ms
+        g.von = std::min(g.von, g.bis - static_cast<long long>(std::ceil(umlaufBei(g.bis))));
+        // Die Welle im Ring kommt je Umlauf einmal am Ende vorbei: eine Stelle der Phase φ (ein Umlauf vor dem Fenster) zu den
+        // Zeiten φ, φ + N(φ), … mit N = f_s / f₁ an der Lage (je kLageSchritt Takte, wie die Schleife ihr Filter nimmt). Der
+        // Verlust ist die Energie danach, gemittelt ueber die Phase: 10 lg ⟨Π r(t_k)²⟩ — ist das Fenster kuerzer als ein Umlauf
+        // (5 ms an E2), trifft der Widerstand nur einen Teil der Welle (die Summe ueber die Umlaeufe allein laege dort bis
+        // 1,8 dB daneben)
+        const double n0 = umlaufBei(g.von);
+        const auto phasen = static_cast<long long>(std::ceil(n0));
+        std::vector<std::vector<std::pair<long long, double>>> durchgaenge(static_cast<std::size_t>(phasen));  // je Phase: Takt, Glocke
+        for (long long ph = 0; ph < phasen; ++ph)
+        {
+            double t = static_cast<double>(g.von - phasen + ph);
+            while (t < static_cast<double>(g.bis))
+            {
+                const auto ti = static_cast<long long>(std::floor(t));
+                if (ti >= g.von)
+                {
+                    const double s = std::sin(kPi * static_cast<double>(ti - g.von) / static_cast<double>(g.bis - g.von));
+                    durchgaenge[static_cast<std::size_t>(ph)].push_back({ti, s * s});
+                }
+                t += umlaufBei(ti);
+            }
+        }
+        const auto verlustDb = [&](double a) {
+            double e = 0.0;
+            for (const auto& d : durchgaenge)
+            {
+                double p = 1.0;
+                for (const auto& [ti, w] : d)
+                {
+                    const double r = (1.0 - a * w) / (1.0 + a * w);
+                    p *= r * r;
+                }
+                e += p;
+            }
+            return 10.0 * std::log10(e / static_cast<double>(durchgaenge.size()));
+        };
+        const double ziel = -slideVerlustDb;
+        if (verlustDb(kGleitSpitzeMax) > ziel)
+        {
+            g.spitze = kGleitSpitzeMax;
+            g.erreicht = false;
+        }
+        else
+        {
+            // halbiert: der Verlust faellt streng mit a
+            double unten = 0.0, oben = kGleitSpitzeMax;
+            for (int schritt = 0; schritt < 60 && oben - unten > 1e-14; ++schritt)
+            {
+                const double a = 0.5 * (unten + oben);
+                if (verlustDb(a) > ziel) unten = a;
+                else oben = a;
+            }
+            g.spitze = 0.5 * (unten + oben);
+        }
+        m_gleiten.push_back(g);
+    }
     // das Raster ueber alle Lagen, die der Weg erreicht, eine Stelle Rand zu jeder Seite
     const double unten = m_start + 12.0 * std::log2(m_weg.tiefstes()) - kLageRaster;
     const double oben = m_start + 12.0 * std::log2(m_weg.hoechstes()) + kLageRaster;
@@ -333,10 +403,52 @@ Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double 
 
 double Lagelauf::laengeAn(double lage) const { return m_tafel.mensur * std::exp2(-lage / 12.0); }
 
-double Lagelauf::griffBei(long long takt) const
+long long Lagelauf::frameBei(long long takt) const
 {
-    const long long frame = std::max<long long>(0, takt / static_cast<long long>(kUeberabtastung) - m_vorlauf);
-    return m_start + m_weg.tonBei(frame) - m_weg.kopf();
+    return std::max<long long>(0, takt / static_cast<long long>(kUeberabtastung) - m_vorlauf);
+}
+
+double Lagelauf::griffBei(long long takt) const { return m_start + m_weg.tonBei(frameBei(takt)) - m_weg.kopf(); }
+
+double Lagelauf::gleitDaempfung(long long takt) const
+{
+    for (const Gleitfenster& g : m_gleiten)
+    {
+        if (takt < g.von) break;
+        if (takt >= g.bis) continue;
+        const double s = std::sin(kPi * static_cast<double>(takt - g.von) / static_cast<double>(g.bis - g.von));
+        return g.spitze * s * s;
+    }
+    return 0.0;
+}
+
+double Lagelauf::umlaufBei(long long takt) const
+{
+    const long long block = takt - ((takt % kLageSchritt) + kLageSchritt) % kLageSchritt;
+    return kSchleifenRate / umlauf::grundtonDerSaite(m_werte, laengeAn(lageBei(block)));
+}
+
+bool Lagelauf::gleitetGlattBei(long long takt) const
+{
+    if (!m_glatt) return false;
+    const long long frame = frameBei(takt);
+    for (const Handweg::Abschnitt& ab : m_weg.abschnitte())
+        if (ab.gleitet && ab.ankunft > ab.start && frame > ab.start && frame <= ab.ankunft) return true;
+    return false;
+}
+
+double Lagelauf::gleitMass(long long takt) const
+{
+    if (!m_glatt) return 0.0;
+    const long long frame = frameBei(takt);
+    double halbtoene = 0.0;
+    for (const Handweg::Abschnitt& ab : m_weg.abschnitte())
+    {
+        if (!ab.gleitet || ab.ankunft <= ab.start || frame <= ab.start) continue;
+        const double w = frame >= ab.ankunft ? 1.0 : Handweg::anteil(ab, frame);
+        halbtoene += m_weg.gleite(ab.von, ab.nach, w) - static_cast<double>(ab.von);
+    }
+    return halbtoene * std::log(2.0) / 12.0;
 }
 
 void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu)
@@ -348,11 +460,7 @@ void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t a
     for (std::size_t i = 0; i < mehr; ++i) ring[(stelle + r - neu + haelfte + i) % r] = 0.0;
 }
 
-double Lagelauf::lageBei(long long takt) const
-{
-    const long long frame = std::max<long long>(0, takt / static_cast<long long>(kUeberabtastung) - m_vorlauf);
-    return m_start + m_weg.halbtoeneBei(frame);
-}
+double Lagelauf::lageBei(long long takt) const { return m_start + m_weg.halbtoeneBei(frameBei(takt)); }
 
 std::optional<umlauf::Umlauffilter> Lagelauf::filterAn(double lage) const
 {
@@ -436,6 +544,11 @@ struct Schleife::Zustand
     std::vector<long long> letzteLage; ///< je Saite die gerundete Lage (`kLageTeile`)
     std::vector<double> letzterGriff;  ///< 34k-8d-3: je Saite die gegriffene Lage beim letzten Schritt
     std::vector<std::map<long long, umlauf::Umlauffilter>> gemerkt;  ///< je Saite die Filter je gerundeter Lage
+    /// 34k-8d-4: die Saiten mit Slide (Verlust am Saitenende oder glattes Gleiten), je Polarisation der Faktor des glatten
+    /// Gleitens exp(m(t) − m(t − N)) (je `kLageSchritt` Takte neu), je Saite (1 − a) / (1 + a) des Verlusts in diesem Takt
+    std::vector<std::size_t> mitSlide;
+    std::vector<double> glatt;
+    std::vector<double> slideFaktor;
     bool stoss = false;
     double stossSpitze = 0.0, stossBreite = 0.0, vorlauf = 0.0;
     std::vector<double> v, w, uf, kraft;  ///< w = 2 v⁺ − u: die Kraft je Impedanz
@@ -587,7 +700,10 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
             lese[p] = (laenge - verzug) % laenge;
         }
         if (sa.lage) mitLage.push_back(i);
+        if (sa.lage && (!sa.lage->gleitfenster().empty() || sa.lage->gleitetGlatt())) mitSlide.push_back(i);
     }
+    glatt.assign(P, 1.0);
+    slideFaktor.assign(S, 1.0);
 
     // der Tastenstoss (GZ10 a): ein Gauss um den Vorlauf, senkrecht am ersten Punkt
     stoss = a.stossImpuls != 0.0 && a.stossBreite > 0.0;
@@ -630,9 +746,10 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
             for (const std::size_t i : mitLage)
             {
                 const long long gerundet = std::llround(saiten[i].lage->lageBei(t) * kLageTeile);
-                // 34k-8d-3: wird die Saite wirklich laenger (die Hand, nicht der Bend), ruht das neue Stueck
+                // 34k-8d-3: wird die Saite wirklich laenger (die Hand, nicht der Bend), ruht das neue Stueck — ausser die Hand
+                // gleitet glatt (34k-8d-4: dann wird die Welle gedehnt, `gleitetGlattBei`)
                 const double griff = saiten[i].lage->griffBei(t);
-                const bool laenger = griff < letzterGriff[i];
+                const bool laenger = griff < letzterGriff[i] && !saiten[i].lage->gleitetGlattBei(t);
                 letzterGriff[i] = griff;
                 if (gerundet == letzteLage[i]) continue;
                 letzteLage[i] = gerundet;
@@ -656,11 +773,31 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
                     lese[p] = (stelle[p] + r - verzug) % r;
                 }
             }
+        // 34k-8d-4 (ZG8 a, GW1 a): der Verlust je Slide in diesem Takt; beim glatten Gleiten je `kLageSchritt` Takte der Faktor
+        // ueber den Umlauf, der gerade zurueckkommt (N = f_s / f₁ an der Lage: Ring, Glied und Kette; mit dem Verzug des Rings
+        // allein schloss sich die Summe nicht, an der Oud wirkte der Faktor nur zu 70 %)
+        for (const std::size_t i : mitSlide)
+        {
+            const Lagelauf& l = *saiten[i].lage;
+            if (!l.gleitfenster().empty())
+            {
+                const double ag = l.gleitDaempfung(t);
+                slideFaktor[i] = (1.0 - ag) / (1.0 + ag);
+            }
+            if (l.gleitetGlatt() && t % kLageSchritt == 0)
+            {
+                const double jetzt = l.gleitMass(t);
+                const auto n = static_cast<long long>(std::llround(l.umlaufBei(t)));
+                const double faktor = std::exp(jetzt - l.gleitMass(t - n));
+                glatt[2 * i] = glatt[2 * i + 1] = faktor;
+            }
+        }
         for (std::size_t p = 0; p < P; ++p)
         {
             const SchleifenSaite& sa = saiten[p / 2];
             double rueck = lauf[p].schritt(ring[p][lese[p]]);
             if (sa.sattelWiderstand > 0.0) rueck = sattel[p].schritt(rueck);
+            if (!mitSlide.empty()) rueck *= glatt[p] * slideFaktor[p / 2];
             if (sa.daempferAb >= 0 && t >= sa.daempferAb * ue)
             {
                 const double anteil = sa.daempferRampe > 0

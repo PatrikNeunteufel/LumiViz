@@ -248,6 +248,7 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("dampingTime", "Damping at the end of the note (−60 dB)", "Pluck", "s", 1e-3, 10.0, &ZupfSpiel::daempfenS));
         // 34k-8c (ZG3 b): die linke Hand — Slide und Vibrato am Saitensatz (Harfe und Cembalo lesen sie nicht)
         v.push_back(zahl<ZupfSpiel>("slideTime", "Slide time per semitone", "Left hand", "ms", kGleitMsMin, kGleitMsMax, &ZupfSpiel::gleitMsJeHalbton));
+        v.push_back(zahl<ZupfSpiel>("slideLoss", "Slide: loss at the end of the string per slide", "Left hand", "dB", 0.0, 20.0, &ZupfSpiel::slideVerlustDb));
         v.push_back(zahl<ZupfSpiel>("vibratoRate", "Vibrato rate", "Left hand", "Hz", 0.1, 20.0, &ZupfSpiel::vibratoHz));
         v.push_back(zahl<ZupfSpiel>("vibratoOnset", "Vibrato onset", "Left hand", "ms", 0.0, 1000.0, &ZupfSpiel::vibratoEinsatzMs));
         // 34k-8d: die Artikulationen am Saitensatz (Harfe und Cembalo lesen sie nicht); nicht in den Abhaengigkeiten der Umlauf-Tafel
@@ -364,6 +365,10 @@ void belege(ParameterAngabe& a)
     else if (n == "slideTime")
         setze(Belegkraft::Offen, "20 ms per semitone, the default slide time of the string layer (S-L10 a); with frets the hand rests 43 % "
                                  "of each fret step (S-L9 a, measured); ZG3 b");
+    else if (n == "slideLoss")
+        setze(Belegkraft::Gemessen, "2 dB per slide as a resistance at the end of the string over the glide, a sin² bell (ZG8 a, GW1 a): fitted "
+                                    "to electric guitars (S136: −1.7 / −2.1 / −2.6 dB already at 5–10 ms, per slide, not per time); the loss of "
+                                    "a string at the fingertip is not documented (report 39); for the guitar, lute, oud only");
     else if (n == "vibratoRate" || n == "vibratoOnset")
         setze(Belegkraft::Offen, "5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled "
                                  "instruments); the depth comes from the track; ZG3 b");

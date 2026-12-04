@@ -1,7 +1,7 @@
 # InstrumentCore — die Bibliothek der Rechenkerne
 
-> **Version:** 0.11.0  
-> **Datum:** 2026-12-03  
+> **Version:** 0.12.0  
+> **Datum:** 2026-12-04  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34c; 34g: Umfang je Instrument, gestimmte Werte in Reihenfolge; QM1 a: Quellen am Wert; 34k-7b: Steg im Auftrag, Saite und Bund, Kraft je Stegpunkt; 34k-7d: gestimmte Liste; 34k-7d-4: Ausgleichsrechnung aus `InstrumentMeasure`; 34k-7e: feste Rate, Rechnung am Steg in Stücken, Umsetzer der Rate; 34k-8b: Spielweise der Note, Saitensatz des Kerns; 34k-8c: Weg der Hand, Bindung); die Kerne in `InstrumentModels` (34d, BK1 a)  
 > **Modul:** InstrumentCore (STATIC, `projects/libs/InstrumentCore`)  
@@ -73,6 +73,7 @@ näher, meldet die Zerlegung `entartet` (L11) — die Vektoren des Paars sind da
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.12.0 | 2026-12-04 | Session 236 (Bibliothek 0.14.0). 34k-8d-4: `Handweg::bundlos()` (gleitet ein Slide glatt; der Kern rechnet dann die Schnelle beim Gleiten). Sonst unverändert. |
 | 0.11.0 | 2026-12-03 | Session 233 (Bibliothek 0.13.0). 34k-8c (ZG3 b): neu `Handweg.hpp` (der Weg der Hand aus der App, Bit für Bit), `Bindung` statt `KettenNote::gleitet` (kein Kern las es), `spur::kBend`; `pruefeAuftrag` prüft die Bindung. |
 | 0.10.0 | 2026-12-03 | Session 233 (Bibliothek 0.12.0). 34k-8b (GZ1-1 a, ZG2 a): `KettenNote` mit `richtung`, `gedaempft`, `getippt`, `teilton` (`Anschlagrichtung`, `kFlageolettTeiltonMax`); `KernAuskunft::saitensatz`, `KernSaitensatz`, `KernTyp::saitensatzAus`; `pruefeAuftrag` und `Fabrik::registriere` prüfen das Neue. Ohne Angabe wie bisher — kein Kern außer `pluckedString` meldet einen Saitensatz, keiner liest die Spielweise vor 34k-8c. |
 | 0.9.0 | 2026-12-01 | Session 229 (Bibliothek 0.11.0). 34k-7e: `KernAuskunft::festeRate` (RU1 a), `Stegrechnung` und `Tonkern::beginneAmSteg` (NK1 a), neu `Umsetzer.hpp`. Andere Kerne unverändert. |

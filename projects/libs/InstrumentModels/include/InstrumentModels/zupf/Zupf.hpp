@@ -94,6 +94,7 @@ struct ZupfSpiel
     double daempfenS = 0.08;       ///< Notenende: in so vielen s um 60 dB (ZN1 a)
     // --- linke Hand (34k-8c, ZG3 b; nur am Saitensatz) ---
     double gleitMsJeHalbton = 20.0;  ///< *Slide time* (S-L10 a)
+    double slideVerlustDb = 2.0;     ///< 34k-8d-4: der Verlust je Slide, dB (ZG8 a: angepasst an E-Gitarren, S136; GW1 a)
     double vibratoHz = 5.5;          ///< die Rate der Spur Vibrato (SK10 a)
     double vibratoEinsatzMs = 0.0;   ///< bis hier waechst ihre Tiefe linear
     // --- Artikulationen (34k-8d; nur am Saitensatz) ---

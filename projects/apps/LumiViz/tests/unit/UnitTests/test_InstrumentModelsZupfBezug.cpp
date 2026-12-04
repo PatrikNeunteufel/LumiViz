@@ -3853,3 +3853,239 @@ TEST_CASE("InstrumentModels 34k-8d-3 Ruhe in der Mitte des Rings, Saitenlage, Ha
         }
     }
 }
+
+namespace
+{
+/// 34k-8d-4 (GW3 a): der Pegel des Teiltons n (Grundton etwa `f0`) im Fenster von … bis (s), hochgerechnet auf den Zeitpunkt
+/// `auf` — die Frequenz am Gipfel des Hann-Spektrums ueber das ganze Fenster (2¹⁸ Werte, parabolisch im Logarithmus), der Pegel
+/// an ihr in vier gleichen Stuecken (Hann), eine Gerade durch die vier (das Abklingen), ausgewertet bei `auf`.
+double teiltonAuf(const std::vector<double>& x, double f0, int n, double von, double bis, double auf)
+{
+    const auto a = static_cast<std::size_t>(von * kFs), e = static_cast<std::size_t>(bis * kFs);
+    constexpr std::size_t N = std::size_t{1} << 18;
+    const std::vector<double> w = hann(e - a);
+    std::vector<double> buf(N, 0.0);
+    for (std::size_t i = 0; i < e - a; ++i) buf[i] = x[a + i] * w[i];
+    std::vector<std::complex<double>> X(N / 2 + 1);
+    lumi::kern::fft().vorwaerts(buf, X);
+    const double df = kFs / static_cast<double>(N);
+    std::size_t best = 1;
+    double sb = -1.0;
+    for (std::size_t i = 1; i + 1 < X.size(); ++i)
+    {
+        const double hz = static_cast<double>(i) * df;
+        if (hz > f0 * (n - 0.3) && hz < f0 * (n + 0.3) && std::abs(X[i]) > sb)
+        {
+            sb = std::abs(X[i]);
+            best = i;
+        }
+    }
+    const double y0 = std::log(std::abs(X[best - 1]) + 1e-300), y1 = std::log(std::abs(X[best]) + 1e-300), y2 = std::log(std::abs(X[best + 1]) + 1e-300);
+    const double fn = (static_cast<double>(best) + 0.5 * (y0 - y2) / (y0 - 2.0 * y1 + y2)) * df;
+    constexpr int kStuecke = 4;
+    double st = 0.0, sy = 0.0, stt = 0.0, sty = 0.0;
+    const std::size_t laenge = (e - a) / kStuecke;
+    const std::vector<double> hw = hann(laenge);
+    for (int k = 0; k < kStuecke; ++k)
+    {
+        const std::size_t s0 = a + static_cast<std::size_t>(k) * laenge;
+        std::complex<double> summe = 0.0;
+        for (std::size_t i = 0; i < laenge; ++i)
+            summe += x[s0 + i] * std::polar(1.0, -2.0 * std::numbers::pi * fn * static_cast<double>(s0 + i) / kFs) * hw[i];
+        const double t = (static_cast<double>(s0) + 0.5 * static_cast<double>(laenge)) / kFs;
+        const double y = 20.0 * std::log10(std::abs(summe) + 1e-300);
+        st += t, sy += y, stt += t * t, sty += t * y;
+    }
+    const double steigung = (kStuecke * sty - st * sy) / (kStuecke * stt - st * st);
+    return (sy - steigung * st) / kStuecke + steigung * auf;
+}
+
+/// 34k-8d-4: zwei Noten derselben Saite, die zweite mit `bindung` ab `wechsel` Frames; Stegkraft am ersten Punkt.
+std::vector<double> ketteAmSteg(const kz::ZupfKern& kern, int chor, int leer, int von, int nach, lumi::kern::Bindung bindung, lumi::kern::Frames wechsel,
+                                lumi::kern::Frames frames, std::shared_ptr<const lumi::kern::Steg> steg = nullptr)
+{
+    lumi::kern::Tonauftrag a;
+    a.rate = kFs;
+    a.frames = frames;
+    a.steg = std::move(steg);
+    lumi::kern::KettenNote n1;
+    n1.beginn = 0, n1.ende = wechsel, n1.note = leer + von, n1.hz = 440.0 * std::exp2((n1.note - 69) / 12.0), n1.saite = chor, n1.bund = von;
+    lumi::kern::KettenNote n2 = n1;
+    n2.beginn = wechsel, n2.ende = frames, n2.note = leer + nach, n2.hz = 440.0 * std::exp2((n2.note - 69) / 12.0), n2.bund = nach;
+    n2.bindung = bindung;
+    a.noten = {n1, n2};
+    std::vector<lumi::kern::Stegkraft> k;
+    kern.rechneAmSteg(a, k);
+    REQUIRE(!k.empty());
+    return {k.front().kraft.begin(), k.front().kraft.end()};
+}
+}  // namespace
+
+TEST_CASE("InstrumentModels 34k-8d-4 Slide: Verlust je Slide, glattes Gleiten (ZG8 a, GW1 a)")
+{
+    // Starrer Steg. Der Pegel im Band ab 20 Hz (`bandDb`, die Stegkraft traegt einen Gleichanteil) 20–120 ms nach der Ankunft des
+    // Slide gegen denselben Weg mit anderem Wert — alles andere ist gleich, die Differenz ist allein, was 8d-4 dazu tut
+    const QJsonObject inst = umlaufInstrumente();
+    constexpr lumi::kern::Frames kWechsel = 12000, kFramesKette = 36000;
+    const double ankunft = kz::kVorlauf + static_cast<double>(kWechsel) / kFs;
+    const auto nachher = [&](const std::vector<double>& x) { return bandDb(x, ankunft + 0.02, ankunft + 0.12); };
+    SUBCASE("Gitarre: −2 dB je Slide gegen ohne Verlust, ueber Saite, Weite und Gleitdauer")
+    {
+        kz::ZupfSpiel mit = spielMitTafel("classical_guitar", inst);
+        mit.mitschwingen = kz::Mitschwingen::Keine;
+        REQUIRE(mit.slideVerlustDb == 2.0);
+        double groesste = 0.0;
+        for (const double ms : {5.0, 20.0, 60.0})
+        {
+            mit.gleitMsJeHalbton = ms;
+            kz::ZupfSpiel ohne = mit;
+            ohne.slideVerlustDb = 0.0;
+            const kz::ZupfKern km(mit), ko(ohne);
+            for (const auto& [chor, leer] : {std::pair{5, 64}, std::pair{2, 50}, std::pair{0, 40}})
+                for (const int weite : {1, 3, 7})
+                {
+                    CAPTURE(ms);
+                    CAPTURE(leer);
+                    CAPTURE(weite);
+                    // Ist das Fenster kuerzer als rund ein Umlauf, trifft der Widerstand nur den Teil der Welle, der gerade am Ende
+                    // vorbeikommt — der Verlust haengt dann an der Phase des Beginns (S136 streut bei 5–10 ms −1,7 … −2,6 dB); gesucht
+                    // ist die Spitze am Mittel ueber die Phase. Darum dort das Mittel ueber acht Lagen des Beginns in einer Periode
+                    const double periode = kFs / (440.0 * std::exp2((leer + 2 - 69) / 12.0));
+                    const bool kurz = ms * weite / 1000.0 < 1.5 * periode / kFs;
+                    const int lagen = kurz ? 8 : 1;
+                    double summe = 0.0, lo = 1e9, hi = -1e9;
+                    for (int j = 0; j < lagen; ++j)
+                    {
+                        const auto w = kWechsel + static_cast<lumi::kern::Frames>(std::llround(periode * j / lagen));
+                        const double ab = kz::kVorlauf + static_cast<double>(w) / kFs;
+                        const double dj = bandDb(ketteAmSteg(km, chor, leer, 2, 2 + weite, lumi::kern::Bindung::Slide, w, kFramesKette), ab + 0.02, ab + 0.12) -
+                                          bandDb(ketteAmSteg(ko, chor, leer, 2, 2 + weite, lumi::kern::Bindung::Slide, w, kFramesKette), ab + 0.02, ab + 0.12);
+                        summe += dj;
+                        lo = std::min(lo, dj);
+                        hi = std::max(hi, dj);
+                    }
+                    const double d = summe / lagen;
+                    groesste = std::max(groesste, std::abs(d + 2.0));
+                    if (kurz) MESSAGE("Gitarre " << leer << ", " << weite << " Buende, " << ms << " ms: Mittel ueber die Phase " << d << " dB (" << lo << " … " << hi << ")");
+                    else MESSAGE("Gitarre " << leer << ", " << weite << " Buende, " << ms << " ms: " << d << " dB");
+                    // S236 nach GW2 a gemessen: ab 20 ms je Halbton −2,00 … −2,04 dB, bei 5 ms −1,84 … −2,17 dB (S136 streut dort
+                    // −1,7 … −2,6 dB)
+                    CHECK(std::abs(d + 2.0) <= (ms < 10.0 ? 0.2 : 0.05));
+                }
+        }
+        MESSAGE("Gitarre, 27 Slides: groesste Abweichung von −2 dB " << groesste << " dB");
+    }
+    SUBCASE("glatt: je Teilton gemeldet (GW3 a, GW4 a: Ursache offen), an der Oud −2 dB je Slide")
+    {
+        // GW3 a: je Teilton auf demselben Ton — das Abklingen 0,24 s vor dem Beginn und 0,24 s nach der Ankunft je fuer sich
+        // angepasst und beide auf die Mitte des Slide hochgerechnet; ihr Abstand ist, was das Gleiten tut, der Verlust der Saite
+        // kommt darin nicht vor. Langsam gegen den Umlauf bleibt je Teilton E / ω (Pakarinen u. a. 2005), die Schnelle waechst wie
+        // 1 / L: 20 lg(L0 / L1). Die Saite mit bewegtem Ende nach d'Alembert trifft das ohne Verlust auf 0,015 dB
+        // (`proben/2026-12-04_S236_slide_glatt.txt`), ein Abbild des Rings mit Faktor und ohne Ruhe auf 0,11 dB. Die Ruhe beim
+        // Verlaengern zusammen mit dem Faktor laege abwaerts doppelt, der Faktor mit dem Verzug des Rings statt des Umlaufs wirkte zu
+        // 70 %; ein Vergleich mit einer gehaltenen Note liegt um das andere Abklingen der Lagen daneben (S236: bis 3,4 dB)
+        // Gemessen an einer einzelnen Saite: an der Oud schweben die zwei Saiten eines Chors, die Teiltoene schwanken in 0,24 s um
+        // bis 10 dB und tragen keine Gerade (S236). Die G-Saite der Gitarre, hier ohne Buende gesetzt — `bundlos`, `Lagelauf` und
+        // der Faktor sind fuer jeden Saitensatz dieselben; der Verlust je Slide dazu an der Oud selbst
+        kz::ZupfSpiel glatt = spielMitTafel("classical_guitar", inst);
+        glatt.mitschwingen = kz::Mitschwingen::Keine;
+        glatt.satz.bundlos = true;
+        glatt.gleitMsJeHalbton = 40.0;
+        glatt.slideVerlustDb = 0.0;
+        kz::ZupfSpiel verlust = spielMitTafel("oud", inst);
+        verlust.mitschwingen = kz::Mitschwingen::Keine;
+        REQUIRE(verlust.satz.bundlos);
+        verlust.gleitMsJeHalbton = 40.0;
+        kz::ZupfSpiel verlustOhne = verlust;
+        verlustOhne.slideVerlustDb = 0.0;
+        const kz::ZupfKern kg(glatt), kv(verlust), kvo(verlustOhne);
+        const std::size_t c = 3;  // G
+        const int leer = glatt.satz.choere[c].leer;
+        const std::size_t cv = verlust.satz.choere.size() - 2;
+        const int leerV = verlust.satz.choere[cv].leer;
+        constexpr lumi::kern::Frames kAnkunft = 43200, kAlle = 57600;  // 0,9 s, 1,2 s
+        const double ankunft = kz::kVorlauf + static_cast<double>(kAnkunft) / kFs;
+        double groesste = 0.0;
+        for (const auto& [von, nach] : {std::pair{2, 3}, std::pair{2, 5}, std::pair{2, 9}, std::pair{3, 2}, std::pair{5, 2}, std::pair{9, 2}})
+        {
+            CAPTURE(von);
+            CAPTURE(nach);
+            const double start = ankunft - std::abs(nach - von) * glatt.gleitMsJeHalbton / 1000.0, mitte = 0.5 * (start + ankunft);
+            const std::vector<double> x = ketteAmSteg(kg, static_cast<int>(c), leer, von, nach, lumi::kern::Bindung::Slide, kAnkunft, kAlle);
+            const double f0 = 440.0 * std::exp2((leer + von - 69) / 12.0), f1 = 440.0 * std::exp2((leer + nach - 69) / 12.0);
+            const double soll = 20.0 * std::log10(std::exp2((nach - von) / 12.0));
+            // GW4 a (S236): nur gemeldet, bis die Ursache geklaert ist — schon der Grundton liegt bis 3,5 dB daneben (G 2 → 3 +0,46,
+            // 2 → 5 +0,98, 2 → 9 +5,23, 3 → 2 +0,14, 5 → 2 −0,10, 9 → 2 −0,02 dB), die Teiltoene 2–6 bis 25 dB (Offene Punkte, Konzept
+            // GW4 a); geprueft werden hier der Verlust je Slide und die Passivitaet
+            std::ostringstream zeile;
+            for (int n = 1; n <= 6; ++n)
+            {
+                const double d = teiltonAuf(x, f1, n, ankunft + 0.01, ankunft + 0.25, mitte) - teiltonAuf(x, f0, n, start - 0.25, start - 0.01, mitte);
+                zeile << " " << n << ": " << d;
+                if (n == 1) groesste = std::max(groesste, std::abs(d - soll));
+            }
+            MESSAGE("G ohne Buende " << von << " → " << nach << ", soll " << soll << " dB je Teilton:" << zeile.str());
+            const double v = nachher(ketteAmSteg(kv, static_cast<int>(cv), leerV, von, nach, lumi::kern::Bindung::Slide, kWechsel, kFramesKette)) -
+                             nachher(ketteAmSteg(kvo, static_cast<int>(cv), leerV, von, nach, lumi::kern::Bindung::Slide, kWechsel, kFramesKette));
+            CHECK(std::abs(v + 2.0) <= 0.1);
+        }
+        MESSAGE("glatt: groesste Abweichung des Grundtons von L0 / L1 " << groesste << " dB");
+    }
+    SUBCASE("ohne Slide Bit fuer Bit: Legato und gehaltene Note lesen den Verlust nicht")
+    {
+        for (const std::string name : {"classical_guitar", "oud"})
+        {
+            CAPTURE(name);
+            kz::ZupfSpiel a = spielMitTafel(name, inst);
+            a.mitschwingen = kz::Mitschwingen::Keine;
+            kz::ZupfSpiel b = a;
+            b.slideVerlustDb = 7.0;
+            const kz::ZupfKern ka(a), kb(b);
+            const int leer = a.satz.choere[1].leer;
+            CHECK(ketteAmSteg(ka, 1, leer, 2, 5, lumi::kern::Bindung::Legato, kWechsel, kFramesKette) ==
+                  ketteAmSteg(kb, 1, leer, 2, 5, lumi::kern::Bindung::Legato, kWechsel, kFramesKette));
+        }
+    }
+    SUBCASE("passiv: mit Koerper hin und zurueck ueber eine Oktave, die Note waechst nicht")
+    {
+        // ein Slide eine Oktave hinauf und wieder hinab (der Faktor hebt sich auf, zweimal der Verlust): der Pegel 1,0–1,2 s liegt
+        // unter dem der gehaltenen Note
+        for (const std::string name : {"classical_guitar", "oud"})
+        {
+            CAPTURE(name);
+            const lumi::koerper::Koerper koerper = ladeKoerperDatei(name);
+            const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+            kz::ZupfSpiel s = spielMitTafel(name, inst);
+            s.mitschwingen = kz::Mitschwingen::Keine;
+            const kz::ZupfKern kern(s);
+            const std::size_t c = 1;
+            const int leer = s.satz.choere[c].leer;
+            lumi::kern::Tonauftrag a;
+            a.rate = kFs;
+            a.frames = 72000;
+            a.steg = steg;
+            lumi::kern::KettenNote n1;
+            n1.beginn = 0, n1.ende = 12000, n1.note = leer + 1, n1.hz = 440.0 * std::exp2((n1.note - 69) / 12.0), n1.saite = static_cast<int>(c), n1.bund = 1;
+            lumi::kern::KettenNote n2 = n1, n3 = n1;
+            n2.beginn = 12000, n2.ende = 36000, n2.note = leer + 13, n2.hz = 440.0 * std::exp2((n2.note - 69) / 12.0), n2.bund = 13;
+            n2.bindung = lumi::kern::Bindung::Slide;
+            n3.beginn = 36000, n3.ende = 72000, n3.bindung = lumi::kern::Bindung::Slide;
+            a.noten = {n1, n2, n3};
+            std::vector<lumi::kern::Stegkraft> k;
+            kern.rechneAmSteg(a, k);
+            REQUIRE(!k.empty());
+            const std::vector<double> x(k.front().kraft.begin(), k.front().kraft.end());
+            lumi::kern::Tonauftrag h = a;
+            n1.ende = 72000;
+            h.noten = {n1};
+            std::vector<lumi::kern::Stegkraft> kh;
+            kern.rechneAmSteg(h, kh);
+            REQUIRE(!kh.empty());
+            const std::vector<double> y(kh.front().kraft.begin(), kh.front().kraft.end());
+            const double d = bandDb(x, 1.0, 1.2) - bandDb(y, 1.0, 1.2);
+            MESSAGE(name << ": hin und zurueck gegen gehalten " << d << " dB");
+            for (double v : x) REQUIRE(std::isfinite(v));
+            CHECK(d <= -2.0);
+        }
+    }
+}

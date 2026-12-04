@@ -1,0 +1,24 @@
+S236 glattes Gleiten: Pegel 0,05–0,25 s nach der Ankunft gegen 0,05–0,25 s vor dem Slide, ohne Verlust
+c = 176.20 m/s, L0 = 0.6 m, 40.0 ms je Halbton
+halbtoene | soll 20 lg(L0/L1) | exakt | Ring ohne | Ring beide | Ring nur kuerzer | ohne Ruhe, beide | ohne Ruhe, ohne
++1 | +0.502 | +0.500 | -0.002 | +0.500 | +0.467 | +0.500 | -0.002
++3 | +1.505 | +1.500 | +0.007 | +1.512 | +1.476 | +1.512 | +0.007
++7 | +3.512 | +3.501 | -0.114 | +3.399 | +3.383 | +3.399 | -0.114
+-1 | -0.502 | -0.487 | -0.409 | -0.913 | -0.409 | -0.517 | -0.015
+-3 | -1.505 | -1.502 | -1.171 | -2.684 | -1.171 | -1.498 | +0.007
+-7 | -3.512 | -3.510 | -2.764 | -6.297 | -2.764 | -3.527 | -0.015
+
+je Teilton (40 ms je Halbton, 0,24 s vor dem Beginn und nach der Ankunft, auf die Mitte; soll 20 lg(L0/L1))
++1 soll +0.502 | exakt: +0.50 +0.51 +0.49 +0.80 +0.55 -0.21 | Ring: +0.51 +0.49 +0.53 +0.40 +0.86 +0.46 | Ring ohne Faktor: +0.01 -0.01 +0.03 -0.10 +0.36 -0.04
++3 soll +1.505 | exakt: +1.51 +1.48 +1.29 +1.72 +1.46 +0.33 | Ring: -3.96 -3.91 -3.69 -3.62 -3.23 -2.94 | Ring ohne Faktor: -5.47 -5.42 -5.20 -5.13 -4.74 -4.45
+-1 soll -0.502 | exakt: -0.51 -0.42 -0.09 -2.42 -0.76 +0.03 | Ring: +11.01 +10.86 +11.58 +9.55 -0.63 +11.73 | Ring ohne Faktor: +11.51 +11.36 +12.09 +10.05 -0.12 +12.23
+-3 soll -1.505 | exakt: -1.50 -1.50 -1.30 -1.87 -1.25 -1.49 | Ring: +10.67 +10.66 +10.89 +10.80 +10.66 +11.40 | Ring ohne Faktor: +12.18 +12.16 +12.39 +12.30 +12.17 +12.90
+
+schnell: 10 ms je Halbton, Fenster [Beginn - 0,05, Beginn - 0,005] gegen [Ankunft + 0,005, Ankunft + 0,05] (Sollwert des Kernfalls)
+halbtoene | soll 20 lg(L0/L1) | exakt
++1 | +0.502 | +0.466
++3 | +1.505 | +1.491
++7 | +3.512 | +3.467
+-1 | -0.502 | -0.465
+-3 | -1.505 | -1.501
+-7 | -3.512 | -3.468

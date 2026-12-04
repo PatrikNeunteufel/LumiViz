@@ -53,6 +53,10 @@
  *   Stueck bis zum letzten Punkt ein Hin- und ein Rueckweg reinen Verzugs, an jedem Punkt die Streuung eines Widerstands,
  *   dahinter der Ring mit dem Umlauf-Filter, um zweimal den Abstand des letzten Punkts kuerzer. Die Quelle speist dort ein,
  *   um diesen Abstand frueher; am Steg kommt an, was der Rueckweg traegt. Ohne Punkte Bit fuer Bit wie vorher.
+ * - **Slide** (34k-8d-4, ZG8 a, GW1 a, GW2 a): je Slide ein Widerstand am Saitenende ueber die Gleitdauer (wenigstens ein
+ *   Umlauf), eine Glocke sin², die Spitze so, dass die Energie der Welle um den Verlust faellt (`Lagelauf::Gleitfenster`); ohne
+ *   Buende traegt die zurueckkehrende Welle je Umlauf exp(m(t) − m(t − N)) (E / ω bleibt, `Lagelauf::gleitMass`), und beim
+ *   glatten Verlaengern ruht kein Stueck. Ohne Slide Bit fuer Bit wie vorher.
  * - **Ausgang**: die Stegkraft je Stegpunkt (samt Tastenstoss); die senkrecht zur Decke gibt der Kern aus (GZ5 a).
  *
  * Mehrere Saiten eines Chors haengen am selben Stegpunkt und koppeln ueber ihn.
@@ -141,9 +145,26 @@ inline constexpr double kLageTeile = 1024.0;
 class Lagelauf
 {
 public:
+    /// 34k-8d-4 (ZG8 a, GW1 a): ein Slide als Widerstand am Saitenende ueber seine Gleitdauer — in den Takten der Schleife
+    /// [`von`, `bis`) die Glocke a(t) = `spitze` · sin²(π (t − von) / (bis − von)), auf die zurueckkehrende Welle der Faktor
+    /// (1 − a) / (1 + a) (a = z₀ G wie am Notenende, ZN1 a). `spitze` ist so gesucht, dass die Energie der Welle danach, gemittelt
+    /// ueber ihre Phase, um `slideVerlustDb` faellt: 10 lg ⟨Π_k r(t_k)²⟩ ueber die Durchgaenge t_k einer Stelle am Ende (Abstand
+    /// N = f_s / f₁ an der Lage); bei langen Fenstern gleich der Summe ueber die Umlaeufe. Hoechstens `kGleitSpitzeMax` (dann
+    /// `erreicht` falsch).
+    struct Gleitfenster
+    {
+        long long von = 0;
+        long long bis = 0;
+        double spitze = 0.0;
+        bool erreicht = true;
+    };
+    static constexpr double kGleitSpitzeMax = 0.999;
+
     /// `lageStart`: die Lage am Anschlag (Halbtoene ueber der leeren Saite, mit dem Versatz eines verstimmten Chors);
-    /// `vorlaufFrames`: so viele Frames (Takt des Kerns) nach dem Beginn der Note setzt der Ton ein — ab dort laeuft der Weg.
-    Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames);
+    /// `vorlaufFrames`: so viele Frames (Takt des Kerns) nach dem Beginn der Note setzt der Ton ein — ab dort laeuft der Weg;
+    /// `slideVerlustDb`: der Verlust je Slide (34k-8d-4; 0 = keiner, wie bis 34k-8d-3).
+    Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames,
+             double slideVerlustDb = 0.0);
 
     /// Gilt der Lauf (jede Stelle des Rasters hat einen Grundton und ein Glied)?
     [[nodiscard]] bool gilt() const { return m_gilt; }
@@ -159,12 +180,37 @@ public:
     /// Die Laenge an der Lage, m.
     [[nodiscard]] double laengeAn(double lage) const;
 
+    /// 34k-8d-4: die Slides als Widerstand am Saitenende (siehe `Gleitfenster`), in der Folge des Wegs.
+    [[nodiscard]] const std::vector<Gleitfenster>& gleitfenster() const { return m_gleiten; }
+    /// a(t) beim Takt `takt` (0 ausserhalb aller Fenster).
+    [[nodiscard]] double gleitDaempfung(long long takt) const;
+    /// 34k-8d-4 (ZG8 a; Herleitung §10a): gleitet die Hand glatt (ohne Buende), haelt jeder Teilton E / ω (Pakarinen u. a. 2005)
+    /// und die Schnelle waechst wie 1 / L. Das Mass m(t) = Σ ln(L vor dem Slide / L(t)), nur ueber gleitende Abschnitte (ein
+    /// Legato springt, ein Bend aendert den Zug); die zurueckkehrende Welle traegt je Umlauf exp(m(t) − m(t − N)) — ueber die
+    /// Umlaeufe genau L vorher / L nachher. Mit Buenden und ohne Slide 0.
+    [[nodiscard]] double gleitMass(long long takt) const;
+    /// Wirkt `gleitMass` irgendwo (bundlos und wenigstens ein Slide)?
+    [[nodiscard]] bool gleitetGlatt() const { return m_glatt; }
+    /// Gleitet die Hand beim Takt `takt` glatt (bundlos, in einem Slide)? Dann ruht beim Verlaengern kein neues Stueck — die
+    /// Welle wird am Ende gedehnt (der Ring liest alte Takte noch einmal), den Pegel traegt `gleitMass`; die Ruhe gilt fuer
+    /// Spruenge (Pull-off, Legato, Bund). `proben/2026-12-04_S236_slide_glatt.txt`: so gegen die Saite mit bewegtem Ende nach
+    /// d'Alembert ≤ 0,11 dB bis 7 Halbtoene, mit Ruhe und Faktor zusammen abwaerts doppelt (−6,30 statt −3,51 dB).
+    [[nodiscard]] bool gleitetGlattBei(long long takt) const;
+    /// Der Umlauf beim Takt `takt` in Takten der Schleife: f_s / f₁ an der Lage (je `kLageSchritt` Takte). Nicht der Verzug des
+    /// Rings — den Rest des Umlaufs tragen Glied und Kette des Filters.
+    [[nodiscard]] double umlaufBei(long long takt) const;
+
 private:
+    /// Der Frame des Wegs beim Takt der Schleife (vor dem Einsatz 0).
+    [[nodiscard]] long long frameBei(long long takt) const;
+
     umlauf::Saitentafel m_tafel;
     umlauf::Saitenwerte m_werte;
     double m_start = 0.0;
     Handweg m_weg;
     long long m_vorlauf = 0;
+    std::vector<Gleitfenster> m_gleiten;
+    bool m_glatt = false;
     double m_von = 0.0;  ///< die erste Stelle des Rasters
     std::vector<umlauf::GliedZiel> m_ziele;
     int m_verzugHoechstens = 0;

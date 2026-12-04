@@ -418,7 +418,7 @@ bool setzeLagelauf(const ZupfSpiel& s, ZupfNote& n, int taste, int saite, const 
         tafel.buende = satz.buende;
         tafel.mensur = satz.mensur;
         const double start = lage - 12.0 * std::log2(cs.laengenFaktor);
-        auto lauf = std::make_shared<const Lagelauf>(std::move(tafel), cs.werte, start, weg, vorlauf);
+        auto lauf = std::make_shared<const Lagelauf>(std::move(tafel), cs.werte, start, weg, vorlauf, s.slideVerlustDb);
         const std::optional<umlauf::Umlauffilter> anfang = lauf->gilt() ? lauf->filterAn(lauf->lageBei(0)) : std::nullopt;
         if (!anfang)
         {
