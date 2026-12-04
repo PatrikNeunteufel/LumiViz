@@ -19,6 +19,9 @@ ersten Oeffnen, 6373 einzelne brauchten so 25,6 s, sechs Sammlungen 34 ms (gemes
   `computed`: die Akkordtoene ueber die Saiten, hoechstens vier Buende Spannweite, leere Saiten
   bevorzugt, der Grundton im Bass, hoechstens vier Finger (ein Barre zaehlt als einer), die
   klingenden Saiten ohne Luecke.
+- `lute`, `oud` (seit S240, 34k-8f, GR1 a): ebenso, an der Stimmung des Kerns `pluckedString` (ein Chor
+  ist eine Saite) und nur bis zur Grenze seiner Buende (`GERECHNET_BUENDE`, ZG2 a); ob die Stimmung
+  noch die des Kerns ist, prueft `test_LoopZupfKern.cpp` (Waechter 34k-8f-2).
 - `voicings`: je Grundton und Art Grundstellung, Umkehrungen und eine weite Lage (Lehrbuchwissen,
   `ABSTAENDE`).
 
@@ -52,7 +55,14 @@ GERECHNET_STIMMUNGEN = {
     "drop_d": [38, 45, 50, 55, 59, 64],
     "bass": [28, 33, 38, 43],
     "violin": [55, 62, 69, 76],
+    # seit S240 (34k-8f, GR1 a): Laute und Oud wie der Kern `pluckedString` sie stimmt
+    # (InstrumentModels/src/zupf/Saiten.cpp: Laute nach Woodhouse & Lynch-Aird 2019, Oud D'Addario EJ95A)
+    "lute": [38, 41, 43, 48, 53, 57, 62, 67],
+    "oud": [36, 41, 45, 50, 55, 60],
 }
+# die Grenze der Buende eines Instruments des Kerns (`KernSaitensatz::buende`); ohne Eintrag sucht die Regel bis
+# `LAGE_BIS` wie bisher
+GERECHNET_BUENDE = {"lute": 12, "oud": 12}
 LAGEN_MAX = 3      # je Akkord hoechstens so viele gerechnete Lagen
 SPANNE = 3         # hoechstens vier Buende: der hoechste gegriffene hoechstens drei ueber dem tiefsten
 LAGE_BIS = 12      # gesucht wird bis zur Lage am 12. Bund
@@ -114,6 +124,8 @@ BESCHREIBUNG = {
     "drop_d": "Guitar, drop D: computed by rule (no source for this tuning).",
     "bass": "Bass, four strings: computed by rule (no source for this tuning).",
     "violin": "Violin: computed by rule (no source for this tuning).",
+    "lute": "Lute, eight courses (tuning of the core pluckedString): computed by rule up to fret 12 (no source for this tuning).",
+    "oud": "Oud, six courses (tuning of the core pluckedString): computed by rule up to fret 12 (no source for this tuning).",
     "voicings": "Voicings without strings: root position, inversions and an open position per chord type.",
 }
 
@@ -211,15 +223,17 @@ def finger_fuer(buende):
     return finger, barre
 
 
-def gerechnet(leer, ton, art):
-    """Die Lagen eines Akkords auf diesen Saiten nach der Regel; die besten je Lage, verschieden."""
+def gerechnet(leer, ton, art, grenze=None):
+    """Die Lagen eines Akkords auf diesen Saiten nach der Regel; die besten je Lage, verschieden. Mit `grenze` (seit
+    S240) nur Lagen, deren hoechster Bund in dieser Grenze liegt."""
+    lage_bis = LAGE_BIS if grenze is None else grenze - SPANNE
     stufen = {(ton + a) % 12 for a in ABSTAENDE[art]}
     pflicht = set(stufen)
     if len(ABSTAENDE[art]) >= 4:
         pflicht.discard((ton + 7) % 12)  # bei vier Toenen darf die Quinte fehlen
     mindestens = 3 if len(leer) >= 4 else len(leer)
     beste = {}
-    for lage in range(0, LAGE_BIS + 1):
+    for lage in range(0, lage_bis + 1):
         auswahl = []
         for s, l in enumerate(leer):
             moeglich = [-1]
@@ -240,6 +254,8 @@ def gerechnet(leer, ton, art):
                 continue
             gegriffen = [b for b in buende if b > 0]
             if gegriffen and max(gegriffen) - min(gegriffen) > SPANNE:
+                continue
+            if grenze is not None and max(gegriffen, default=0) > grenze:
                 continue
             finger, barre = finger_fuer(list(buende))
             if finger is None:
@@ -269,7 +285,7 @@ def gerechnete():
         zahl = 0
         for ton in range(12):
             for art in GERECHNET_ARTEN:
-                for nummer, (buende, finger, barre) in enumerate(gerechnet(leer, ton, art), start=1):
+                for nummer, (buende, finger, barre) in enumerate(gerechnet(leer, ton, art, GERECHNET_BUENDE.get(ordner)), start=1):
                     name = f"{schreibweise(ton)}_{art_name(art)}_{nummer}"
                     beschreibung = lage_text(nummer, buende) + " — computed by rule (no source for this tuning)"
                     saiten = {"open": leer, "frets": buende, "fingers": finger, "barres": barre}

@@ -59,6 +59,11 @@ public:
 
     /// Diesen Saitensatz zeigen — ohne `geaendert`.
     void zeige(const Saitensatz& saiten);
+    /// Seit 34k-8f (ZG2 a, Skizze gebilligt S240): der Satz kommt aus dem Kern `kern` (sein Titel; leer = nicht). Dann
+    /// stehen Stimmung, Saiten, Scale, Frets und Fretless gesperrt da, mit dem Kern als Quelle; Capo und String choice
+    /// bleiben frei, der Tremolo arm entfaellt. Die Setter der gesperrten Felder tun dann nichts.
+    void setzeVomKern(const QString& kern);
+    [[nodiscard]] bool vomKern() const { return !m_vomKern.isEmpty(); }
     [[nodiscard]] const Saitensatz& saiten() const { return m_saiten; }
 
     /// Was die Auswahl Tuning zeigt: `kKeine` (None), `kEigene` (Custom) oder
@@ -97,7 +102,9 @@ private:
     void melde();
 
     Saitensatz m_saiten;
+    QString m_vomKern;              ///< der Titel des Kerns, der den Satz gibt (34k-8f); leer = keiner
     QComboBox* m_vorlage = nullptr;
+    QLabel* m_kernFeld = nullptr;   ///< „From core: …“ statt der Auswahl Tuning (34k-8f)
     QLabel* m_anzahlName = nullptr;
     QSpinBox* m_anzahl = nullptr;
     std::vector<TonFeld*> m_toene;  ///< `kSaitenMax` Felder; gezeigt so viele, wie es Saiten gibt
@@ -107,6 +114,8 @@ private:
     QDoubleSpinBox* m_mensur = nullptr;
     QLabel* m_wahlName = nullptr;
     QComboBox* m_wahl = nullptr;
+    QLabel* m_buendeName = nullptr;  ///< Frets: die Grenze des Instruments, nur angezeigt (34k-8f)
+    QSpinBox* m_buende = nullptr;
     QCheckBox* m_bundlos = nullptr;  ///< Fretless (Stufe 25c)
     QCheckBox* m_hebel = nullptr;    ///< Tremolo arm (Stufe 28c-2a)
     QDoubleSpinBox* m_hebelRunter = nullptr;

@@ -497,7 +497,7 @@ void NotenRaster::setzeTabMarke(int schritt, int stelle)
 bool NotenRaster::setzeBund(int bund)
 {
     if (tabHoehe() == 0 || m_tabSchritt < 0 || m_tabSaite < 0 || m_tabSaite >= m_saiten.anzahl()) return false;
-    if (bund < 0 || bund > kBuendeMax) return false;
+    if (bund < 0 || bund > hoechsterBund(m_saiten)) return false;  // seit 34k-8e/8f: die Grenze des Instruments
     const int hoehe = m_saiten.leer[static_cast<std::size_t>(m_tabSaite)] + m_saiten.capo + bund;
     if (hoehe < kHoeheMin || hoehe > kHoeheMax) return false;
     // liegt am Schritt schon eine Note auf dieser Saite, bekommt sie den Bund
@@ -2068,7 +2068,7 @@ void NotenRaster::keyPressEvent(QKeyEvent* event)
     {
         const int ziffer = event->key() - Qt::Key_0;
         const qint64 jetzt = QDateTime::currentMSecsSinceEpoch();
-        const bool weiter = m_tabZiffer >= 0 && jetzt - m_tabZifferZeit <= kTabZifferMs && m_tabZiffer * 10 + ziffer <= kBuendeMax;
+        const bool weiter = m_tabZiffer >= 0 && jetzt - m_tabZifferZeit <= kTabZifferMs && m_tabZiffer * 10 + ziffer <= hoechsterBund(m_saiten);
         const int bund = weiter ? m_tabZiffer * 10 + ziffer : ziffer;
         (void)setzeBund(bund);
         m_tabZiffer = weiter ? -1 : ziffer;  // nach zwei Ziffern beginnt die naechste einen neuen Bund

@@ -507,7 +507,8 @@ AkkordFenster::AkkordFenster(QWidget* parent) : QWidget(parent, Qt::Window)
 void AkkordFenster::setzeZiel(const QString& muster, const QString& instrumentTitel, const Saitensatz& saiten,
                               const Strum& strum, int schritteJeSchlag, int oktavBeginn)
 {
-    const bool andereStimmung = saiten.leer != m_saiten.leer || oktavBeginn != m_oktavBeginn;
+    // seit 34k-8f auch, wenn sich die Grenze der Buende ueber dem Capo aendert (ein Instrument des Kerns)
+    const bool andereStimmung = saiten.leer != m_saiten.leer || oktavBeginn != m_oktavBeginn || hoechsterBund(saiten) != hoechsterBund(m_saiten);
     m_oktavBeginn = oktavBeginn;
     m_galerie->setzeOktavBeginn(oktavBeginn);
     m_muster = muster;

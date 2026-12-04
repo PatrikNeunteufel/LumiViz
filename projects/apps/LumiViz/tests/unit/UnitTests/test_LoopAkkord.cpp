@@ -315,6 +315,8 @@ TEST_SUITE("LoopAkkord")
             {"guitar", 2069, {40, 45, 50, 55, 59, 64}, false}, {"ukulele", 2114, {67, 60, 64, 69}, false},
             {"drop_d", 468, {38, 45, 50, 55, 59, 64}, true},   {"bass", 426, {28, 33, 38, 43}, true},
             {"violin", 420, {55, 62, 69, 76}, true},           {"voicings", 876, {}, false},
+            // seit S240 (34k-8f, GR1 a): Laute und Oud des Kerns, gerechnet bis zum 12. Bund
+            {"lute", 468, {38, 41, 43, 48, 53, 57, 62, 67}, true}, {"oud", 468, {36, 41, 45, 50, 55, 60}, true},
         };
         // die Arten der gerechneten Griffbilder (wie ABSTAENDE im Skript; Lehrbuchwissen)
         const std::map<QString, std::vector<int>> abstaende = {
@@ -379,7 +381,7 @@ TEST_SUITE("LoopAkkord")
                 CHECK(hoch - std::min(tief, hoch) <= 3);
             }
         }
-        CHECK(zusammen == 6373);
+        CHECK(zusammen == 7309);
 
         // bekannte Griffe: C-Dur in der ersten Lage (chords-db x32010), ein Voicing — das Programm
         // findet sie bei der Nennung `<sammlung>/<name>` (vom Arbeitsordner aus)

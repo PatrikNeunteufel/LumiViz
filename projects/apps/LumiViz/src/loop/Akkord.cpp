@@ -386,9 +386,12 @@ std::vector<Akkord> mitgelieferteAkkorde()
 std::vector<Akkord> mitgelieferteAkkorde(const Saitensatz& saiten)
 {
     // eine Sammlung traegt eine Stimmung: sie passt ganz oder gar nicht (wie `passtZu`)
-    return MitgelieferteSammlungen::ablage().akkorde([&saiten](const AkkordSammlung& kopf) {
+    std::vector<Akkord> passend = MitgelieferteSammlungen::ablage().akkorde([&saiten](const AkkordSammlung& kopf) {
         return kopf.leer.empty() ? !saiten.istSaiteninstrument() : kopf.leer == saiten.leer;
     });
+    // seit 34k-8f: nur, was in der Grenze des Instruments liegt (`passtZu`)
+    if (saiten.buende > 0) std::erase_if(passend, [&saiten](const Akkord& a) { return !passtZu(a, saiten); });
+    return passend;
 }
 
 QString eigenerAkkordOrdner()
@@ -516,7 +519,10 @@ void setzeBarre(Akkord& akkord, int von, int bis, int bund)
 bool passtZu(const Akkord& akkord, const Saitensatz& saiten)
 {
     if (!akkord.istGriffbild()) return !saiten.istSaiteninstrument();
-    return akkord.leer == saiten.leer;
+    if (akkord.leer != saiten.leer) return false;
+    // seit 34k-8f: jeder gegriffene Bund in der Grenze des Instruments ueber dem Capo (ohne Grenze 24 wie bisher)
+    const int grenze = hoechsterBund(saiten);
+    return std::all_of(akkord.buende.begin(), akkord.buende.end(), [grenze](int bund) { return bund <= grenze; });
 }
 
 std::vector<Akkord> passendeAkkorde(const std::vector<Akkord>& alle, const Saitensatz& saiten)

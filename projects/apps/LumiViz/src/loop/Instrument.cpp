@@ -2138,6 +2138,59 @@ bool stufeImNamen(const Instrument& instrument)
     });
 }
 
+kern::KernSaitensatz kernSaitensatz(const Instrument& instrument)
+{
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!istKernSchicht(s)) continue;
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        if (typ == nullptr || !typ->auskunft.saitensatz || !typ->saitensatzAus) continue;
+        kern::KernSaitensatz satz = typ->saitensatzAus(s.kernWerte);
+        if (satz.istSaitensatz()) return satz;
+    }
+    return {};
+}
+
+bool kernSpieltSaiten(const Schicht& schicht)
+{
+    if (!istKernSchicht(schicht)) return false;
+    const kern::KernTyp* typ = kern::kerne().typ(schicht.kernName.toStdString());
+    return typ != nullptr && typ->auskunft.saitensatz && typ->auskunft.rechenweg == kern::Rechenweg::Kette && typ->saitensatzAus &&
+           typ->saitensatzAus(schicht.kernWerte).istSaitensatz();
+}
+
+bool kernLiestSpur(const Schicht& schicht, std::string_view spur)
+{
+    if (!istKernSchicht(schicht)) return false;
+    const kern::KernTyp* typ = kern::kerne().typ(schicht.kernName.toStdString());
+    if (typ == nullptr) return false;
+    const std::vector<std::string>& liest = typ->auskunft.spuren;
+    return std::find(liest.begin(), liest.end(), spur) != liest.end();
+}
+
+bool saitenVomKern(const Instrument& instrument)
+{
+    return kernSaitensatz(instrument).istSaitensatz();
+}
+
+void uebernimmKernSaiten(Instrument& instrument)
+{
+    const kern::KernSaitensatz satz = kernSaitensatz(instrument);
+    Saitensatz& saiten = instrument.saiten;
+    if (!satz.istSaitensatz())
+    {
+        saiten.buende = 0;  // 34k-8f: ohne Kern keine Grenze des Instruments (die Kern-Schicht ist weg)
+        return;
+    }
+    saiten.leer = satz.leer;
+    saiten.mensurMm = satz.mensur * 1000.0;
+    saiten.bundlos = satz.bundlos;
+    saiten.buende = satz.buende;
+    saiten.hebelRunterHt = 0.0;  // ZG2 a: der Kern hat keinen Hebel
+    saiten.hebelHochHt = 0.0;
+    richteSaiten(saiten);
+}
+
 bool anregungDauernd(const Schicht& schicht)
 {
     if (!istKernSchicht(schicht)) return false;
@@ -2283,22 +2336,29 @@ QJsonObject alsJson(const Instrument& instrument)
     QJsonArray schichten;
     for (const Schicht& schicht : instrument.schichten) schichten.append(schichtAlsJson(schicht));
     o[QStringLiteral("layers")] = schichten;
-    if (instrument.saiten.istSaiteninstrument())
+    // seit Fassung 10: die Saiten gehoeren dem Instrument (S-M1 a); seit 34k-8e (ZG2 a) traegt ein Instrument mit dem
+    // Saitensatz seines Kerns nur die Felder der Planung (Capo, Saitenwahl, Strum) — den Satz gibt der Kern
+    if (const bool vomKern = saitenVomKern(instrument); vomKern || instrument.saiten.istSaiteninstrument())
     {
-        // seit Fassung 10: die Saiten gehoeren dem Instrument (S-M1 a)
         QJsonObject saiten;
-        QJsonArray leer;
-        for (const int ton : instrument.saiten.leer) leer.append(ton);
-        saiten[QStringLiteral("open")] = leer;
+        if (!vomKern)
+        {
+            QJsonArray leer;
+            for (const int ton : instrument.saiten.leer) leer.append(ton);
+            saiten[QStringLiteral("open")] = leer;
+        }
         saiten[QStringLiteral("capo")] = instrument.saiten.capo;
         saiten[QStringLiteral("stringChoice")] = saitenwahlName(instrument.saiten.wahl);
-        if (instrument.saiten.mensurMm > 0.0) saiten[QStringLiteral("scale")] = instrument.saiten.mensurMm;  // Stufe 23d
+        if (!vomKern && instrument.saiten.mensurMm > 0.0) saiten[QStringLiteral("scale")] = instrument.saiten.mensurMm;  // Stufe 23d
         // seit Fassung 11 (Stufe 24a): die Vorgabe fuer neue Muster — immer (S-W11 a)
         saiten[QStringLiteral("strum")] = strumAlsJson(instrument.saiten.strum);
-        saiten[QStringLiteral("fretless")] = instrument.saiten.bundlos;  // seit Fassung 12 (S-L9 a), immer
-        // seit Fassung 15 (Stufe 28c-2a, SK11 a): der Vibratohebel, immer
-        saiten[QStringLiteral("tremoloDown")] = instrument.saiten.hebelRunterHt;
-        saiten[QStringLiteral("tremoloUp")] = instrument.saiten.hebelHochHt;
+        if (!vomKern)
+        {
+            saiten[QStringLiteral("fretless")] = instrument.saiten.bundlos;  // seit Fassung 12 (S-L9 a), immer
+            // seit Fassung 15 (Stufe 28c-2a, SK11 a): der Vibratohebel, immer
+            saiten[QStringLiteral("tremoloDown")] = instrument.saiten.hebelRunterHt;
+            saiten[QStringLiteral("tremoloUp")] = instrument.saiten.hebelHochHt;
+        }
         o[QStringLiteral("strings")] = saiten;
     }
     // seit Fassung 16 (Stufe 31a, HA4 a): die Tastatur, wenn das Instrument eine hat
@@ -2360,6 +2420,7 @@ bool ausJson(const QJsonObject& wurzel, Instrument& instrument, bool* zuNeu)
     neu.saiten.hebelRunterHt = saiten.value(QStringLiteral("tremoloDown")).toDouble(0.0);  // seit Fassung 15
     neu.saiten.hebelHochHt = saiten.value(QStringLiteral("tremoloUp")).toDouble(0.0);
     richteSaiten(neu.saiten);
+    uebernimmKernSaiten(neu);  // 34k-8e (ZG2 a): der Saitensatz eines Kerns geht vor, was die Datei nennt
     // seit Fassung 16; fehlt der Block, hat das Instrument keine Tastatur
     if (const QJsonValue tastatur = wurzel.value(QStringLiteral("keyboard")); tastatur.isObject())
         neu.tastatur = tastaturAusJson(tastatur.toObject());
@@ -2821,28 +2882,84 @@ bool stegImAuftrag(const Schicht& schicht)
     return typ != nullptr && typ->auskunft.stegImAuftrag;
 }
 
+}  // namespace
+
+kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schicht, int ton, double hz, const TonAngabe* angabe,
+                               std::int64_t ende, std::int64_t einsatz, int rate, int kernRate)
+{
+    const auto imKern = [&](std::int64_t frames) { return frames * kernRate / rate; };
+    kern::Tonauftrag auftrag = kern::einzelnote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, std::max<std::int64_t>(1, imKern(ende)), 0, kernRate);
+    if (angabe == nullptr) return auftrag;
+    for (const KernSpurWert& w : angabe->kernSpuren)
+        auftrag.spuren.push_back(kern::Spur{w.name.toStdString(), {kern::SpurPunkt{0, w.wert}}});
+    // ZK2 a: Saite und Bund aus der Saitenwahl — nur fuer die Note selbst (eine versetzte Schicht liegt woanders). Seit 34k-8e
+    // zaehlt der Bund eines Flageoletts die gegriffene Stelle (die Note ist die klingende Hoehe, KettenNote::teilton)
+    const Saitensatz& saiten = instrument.saiten;
+    const bool dieNote = ton == angabe->hoehe;
+    const bool aufSaite = dieNote && angabe->saite >= 0 && angabe->saite < saiten.anzahl();
+    const int teilton = std::clamp(angabe->teilton, 1, kern::kFlageolettTeiltonMax);
+    // nur ein greifbarer Bund (seit 34k-8e: bis zur Grenze des Instruments) — sonst waehlt der Kern selbst
+    const auto greifbar = [&](int bund) { return bund >= 0 && bund <= hoechsterBund(saiten) ? bund : -1; };
+    const auto bundVon = [&](int klingend, int n) {
+        return aufSaite ? greifbar(bundAuf(saiten, angabe->saite, klingend - teiltonHalbtoene(n))) : -1;
+    };
+    kern::KettenNote& kopf = auftrag.noten.front();
+    if (const int bund = bundVon(ton, teilton); bund >= 0)
+    {
+        kopf.saite = angabe->saite;
+        kopf.bund = bund;
+    }
+    if (!kernSpieltSaiten(schicht)) return auftrag;  // die Harfe, das Cembalo: Saite und Bund, sonst nichts
+
+    // 34k-8e (ZG1 a, GZ1-1 a): die Spielweise der Note — der Kern rechnet sie selbst (34k-8d)
+    kopf.richtung = angabe->richtung == Richtung::Auf ? kern::Anschlagrichtung::Auf : kern::Anschlagrichtung::Ab;
+    kopf.gedaempft = (angabe->artikulationen & kPalmMute) != 0;
+    kopf.getippt = (angabe->artikulationen & kTapping) != 0;
+    kopf.teilton = teilton;
+    // die Kette (ZG3 b): je Wechsel eine gebundene Note auf derselben Saite; die vorige endet, wo die naechste beginnt
+    const std::int64_t ab = imKern(einsatz);
+    const auto frameVon = [&](int ms) { return std::llround(ms * static_cast<double>(kernRate) / 1000.0) - ab; };
+    const int versatz = ton - angabe->hoehe;
+    for (const TonWechsel& w : angabe->verlauf)
+    {
+        kern::KettenNote& vorige = auftrag.noten.back();
+        const kern::Frames beginn = std::max<kern::Frames>(frameVon(w.ms), vorige.beginn + 1);
+        if (beginn >= vorige.ende) break;  // nach dem Ende der Note: kein Glied mehr
+        kern::KettenNote glied = vorige;
+        glied.beginn = beginn;
+        glied.note = std::clamp(w.hoehe + versatz, 0, 127);
+        glied.hz = tonHz(glied.note);
+        glied.bindung = w.gleitet ? kern::Bindung::Slide : kern::Bindung::Legato;
+        glied.bund = vorige.saite >= 0 ? greifbar(bundAuf(saiten, vorige.saite, glied.note)) : -1;
+        if (glied.bund < 0) glied.saite = -1;
+        glied.getippt = false;  // die Hand bindet, sie schlaegt nicht an
+        glied.teilton = 1;
+        vorige.ende = beginn;
+        auftrag.noten.push_back(glied);
+    }
+    // Bend und Vibrato als Spuren, wenn der Kern sie liest (Pitch nicht: der Kern hat keinen Hebel, ZG2 a)
+    if (!angabe->biegung.empty() && kernLiestSpur(schicht, kern::spur::kBend))
+        auftrag.spuren.push_back({std::string(kern::spur::kBend),
+                                  spurPunkte(angabe->biegung, [](const TonBiegung& b) { return 50.0 * b.viertel; }, kernRate, ab)});
+    if (!angabe->vibrato.empty() && kernLiestSpur(schicht, kern::spur::kVibrato))
+        auftrag.spuren.push_back({std::string(kern::spur::kVibrato),
+                                  spurPunkte(angabe->vibrato, [](const TonPunkt& p) { return static_cast<double>(p.cent); }, kernRate, ab)});
+    return auftrag;
+}
+
+namespace
+{
+
 /// Der Ton eines solchen Kerns, stereo verschraenkt bei `rate`: gerechnet bei der Rate des Kerns (RU1 a) und einmal umgesetzt,
-/// hoechstens `hoechstens` Frames; `ende` ist das Ende der Note in Frames bei `rate`. Ohne Koerper der Ton des Kerns (starrer
-/// Steg), auf beiden Seiten gleich.
+/// hoechstens `hoechstens` Frames; `ende` ist das Ende der Note und `einsatz` der Einsatz der Schicht in Frames bei `rate` (der
+/// Auftrag aus `auftragAmSteg`). Ohne Koerper der Ton des Kerns (starrer Steg), auf beiden Seiten gleich.
 std::vector<float> rechneAmSteg(const Instrument& instrument, const Schicht& schicht, const kern::Tonkern& tonkern, int ton, double hz,
-                                const TonAngabe* angabe, std::int64_t ende, std::int64_t hoechstens, int rate)
+                                const TonAngabe* angabe, std::int64_t ende, std::int64_t einsatz, std::int64_t hoechstens, int rate)
 {
     const double fest = kern::kerne().typ(schicht.kernName.toStdString())->auskunft.festeRate;
     const int kernRate = fest > 0.0 ? static_cast<int>(fest) : rate;
     const auto imKern = [&](std::int64_t frames) { return frames * kernRate / rate; };
-    kern::Tonauftrag auftrag = kern::einzelnote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, std::max<std::int64_t>(1, imKern(ende)), 0, kernRate);
-    if (angabe != nullptr)
-    {
-        for (const KernSpurWert& w : angabe->kernSpuren)
-            auftrag.spuren.push_back(kern::Spur{w.name.toStdString(), {kern::SpurPunkt{0, w.wert}}});
-        // ZK2 a: Saite und Bund aus der Saitenwahl — nur fuer die Note selbst (eine versetzte Schicht liegt woanders)
-        const Saitensatz& saiten = instrument.saiten;
-        if (ton == angabe->hoehe && angabe->saite >= 0 && angabe->saite < saiten.anzahl() && bundAuf(saiten, angabe->saite, ton) >= 0)
-        {
-            auftrag.noten.front().saite = angabe->saite;
-            auftrag.noten.front().bund = bundAuf(saiten, angabe->saite, ton);
-        }
-    }
+    kern::Tonauftrag auftrag = auftragAmSteg(instrument, schicht, ton, hz, angabe, ende, einsatz, rate, kernRate);
     const std::int64_t grenze = std::max<std::int64_t>(1, imKern(hoechstens));
     std::vector<float> stereo;
     const std::shared_ptr<const BodenImKlang> boden = schicht.koerper.isEmpty() ? nullptr : bodenVon(schicht.koerper);
@@ -2854,7 +2971,7 @@ std::vector<float> rechneAmSteg(const Instrument& instrument, const Schicht& sch
     if (stereo.empty())
     {
         auftrag.steg = nullptr;
-        auftrag.frames = std::min<std::int64_t>(grenze, auftrag.noten.front().ende + tonkern.nachklang(auftrag, grenze));
+        auftrag.frames = std::min<std::int64_t>(grenze, auftrag.noten.back().ende + tonkern.nachklang(auftrag, grenze));
         std::vector<float> mono;
         tonkern.rechne(auftrag, mono);
         stereo.resize(2 * mono.size());
@@ -2897,6 +3014,19 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
             }
             break;
         }
+        else if (schicht.an && kernSpieltSaiten(schicht))
+        {
+            // 34k-8e: ist ein Kern die Saite, gleitet und schwingt, was ihr folgt, mit seinen Werten (ZG3 b: Werte des Kerns)
+            const auto zahl = [&](std::string_view name, double ohne) {
+                const kern::Wert* w = schicht.kernWerte.finde(name);
+                const double* d = w != nullptr ? std::get_if<double>(w) : nullptr;
+                return d != nullptr ? *d : ohne;
+            };
+            gleitMs = zahl("slideTime", gleitMs);
+            saiteVibratoHz = zahl("vibratoRate", saiteVibratoHz);
+            saiteVibratoEinsatzMs = zahl("vibratoOnset", saiteVibratoEinsatzMs);
+            break;
+        }
     const bool mitSpuren = angabe != nullptr && (!angabe->tonhoehe.empty() || !angabe->vibrato.empty());
     const bool hebel = instrument.saiten.hatHebel();
     // Stufe 28c-2b (SF6 a, SF7 a, SK12 a): Expression — an der Saite nur mit Tonabnehmer, an
@@ -2933,7 +3063,7 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
         {
             const std::int64_t platz = hoechstens - einsatz;
             huelle.ende = std::clamp<std::int64_t>(huelle.ende, 1, std::max<std::int64_t>(1, platz - 1));
-            amSteg = rechneAmSteg(instrument, schicht, *tonkern, ton, hz, angabe, huelle.ende, platz, rate);
+            amSteg = rechneAmSteg(instrument, schicht, *tonkern, ton, hz, angabe, huelle.ende, einsatz, platz, rate);
             const auto klingt = static_cast<std::int64_t>(amSteg.size() / 2);
             huelle.ende = std::min(huelle.ende, std::max<std::int64_t>(1, klingt));
             huelle.aus = std::max<std::int64_t>(0, klingt - huelle.ende);
@@ -3049,7 +3179,10 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                 rechneSchwingung(schicht, hz, huelle, rate, eine, weg);
             // Stufe 28c-2b (SK12 a): eine Schicht ohne Saite nimmt die Expression am Ende — ausser ein Kern mit dauernder
             // Anregung (34j-7, SK4 a): dort ist sie der Wind und steht schon im Auftrag
-            if (ausdruck && !(tonkern && anregungDauernd(schicht)))
+            // seit 34k-8e (EX1 a): ein Kern, der die Saiten spielt, nimmt sie nur, wenn er die Spur liest — wie eine Saite ohne
+            // Tonabnehmer (SF6 a)
+            if (ausdruck && !(tonkern && anregungDauernd(schicht)) &&
+                !(kernSpieltSaiten(schicht) && !kernLiestSpur(schicht, kern::spur::kExpression)))
             {
                 Ausdrucksweg::Leser leser(*ausdruck);
                 for (std::size_t i = 0; i + 1 < eine.size(); i += 2)
@@ -3122,13 +3255,21 @@ bool traegtSpur(const Instrument& instrument, Steuerspur spur)
             // Stufe 28b: mit Saiten halten die Pedale nur die Schichten mit Own note
             return irgendeine([&](const Schicht& s) { return !mitSaiten || !folgtDerSaite(s); });
         case Steuerspur::Expression:
-            // Stufe 28c-2b: an der Saite nur mit Tonabnehmer
-            return irgendeine([&](const Schicht& s) { return !mitSaiten || !istSaitenSchicht(s) || hatAbnehmer(s); });
+            // Stufe 28c-2b: an der Saite nur mit Tonabnehmer; seit 34k-8e (EX1 a) an einem Kern, der die Saiten spielt, nur
+            // wenn er die Spur liest (die akustische Saite des Kerns hat keinen Tonabnehmer, SF6 a)
+            return irgendeine([&](const Schicht& s) {
+                if (kernSpieltSaiten(s)) return kernLiestSpur(s, kern::spur::kExpression);
+                return !mitSaiten || !istSaitenSchicht(s) || hatAbnehmer(s);
+            });
         case Steuerspur::Vibrato:
-            return irgendeine([](const Schicht&) { return true; });
+            return irgendeine([](const Schicht& s) { return !kernSpieltSaiten(s) || kernLiestSpur(s, kern::spur::kVibrato); });
         case Steuerspur::Pitch:
-            // Stufe 28c-2a: an der Saite nur mit Vibratohebel
-            return irgendeine([&](const Schicht& s) { return !istSaitenSchicht(s) || instrument.saiten.hatHebel(); });
+            // Stufe 28c-2a: an der Saite nur mit Vibratohebel; seit 34k-8e an einem Kern, der die Saiten spielt, nur wenn er
+            // die Spur liest (ZG2 a: kein Hebel)
+            return irgendeine([&](const Schicht& s) {
+                if (kernSpieltSaiten(s)) return kernLiestSpur(s, kern::spur::kPitch);
+                return !istSaitenSchicht(s) || instrument.saiten.hatHebel();
+            });
     }
     return false;
 }

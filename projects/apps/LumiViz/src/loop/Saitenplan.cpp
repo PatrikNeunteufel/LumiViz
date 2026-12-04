@@ -73,7 +73,8 @@ int naechstbesteSaite(const Saitensatz& saiten, int hoehe)
     for (int s = 0; s < saiten.anzahl(); ++s)
     {
         const int bund = bundAuf(saiten, s, hoehe);
-        const int weg = bund < 0 ? -bund : bund > kBuendeMax ? bund - kBuendeMax : 0;
+        const int grenze = hoechsterBund(saiten);  // 34k-8e: die Grenze des Instruments
+        const int weg = bund < 0 ? -bund : bund > grenze ? bund - grenze : 0;
         if (weg < besterWeg)
         {
             besterWeg = weg;

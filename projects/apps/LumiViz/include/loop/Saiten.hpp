@@ -20,6 +20,7 @@
 #include <QLatin1String>
 #include <QString>
 
+#include <algorithm>
 #include <functional>
 #include <vector>
 
@@ -86,6 +87,11 @@ struct Saitensatz
     /// `.lvinst` Fassung 15, immer).
     double hebelRunterHt = 0.0;
     double hebelHochHt = 0.0;
+    /// Seit 34k-8e (ZG2 a): so weit greift die Hand auf dem Instrument, in Halbtoenen ueber der leeren
+    /// Saite ohne Capo — der Satz eines Kerns (`kern::KernSaitensatz::buende`; Gitarre 19, Laute und Oud
+    /// 12). 0 = keine Grenze des Instruments: dann `kBuendeMax` ab dem Capo. Nicht in der Datei: ein Kern
+    /// gibt sie beim Laden (`uebernimmKernSaiten`, Instrument.hpp).
+    int buende = 0;
 
     [[nodiscard]] bool istSaiteninstrument() const { return !leer.empty(); }
     [[nodiscard]] bool hatHebel() const { return hebelRunterHt > 0.0 || hebelHochHt > 0.0; }
@@ -113,16 +119,22 @@ inline constexpr double kMensurVorgabeMm = 648.0;
 }
 
 /// Der Bund, in dem `hoehe` auf `saite` liegt — gezaehlt ab dem Capo (0 = die
-/// leere Saite mit Capo). Greifbar ist er in 0 … `kBuendeMax`.
+/// leere Saite mit Capo). Greifbar ist er in 0 … `hoechsterBund`.
 [[nodiscard]] inline int bundAuf(const Saitensatz& saiten, int saite, int hoehe)
 {
     return hoehe - saiten.leer[static_cast<std::size_t>(saite)] - saiten.capo;
+}
+/// Der hoechste greifbare Bund ab dem Capo: `kBuendeMax`, oder seit 34k-8e an einem Instrument mit
+/// eigener Grenze (`Saitensatz::buende`) was ueber dem Capo davon bleibt.
+[[nodiscard]] inline int hoechsterBund(const Saitensatz& saiten)
+{
+    return saiten.buende > 0 ? std::max(0, saiten.buende - saiten.capo) : kBuendeMax;
 }
 [[nodiscard]] inline bool greifbarAuf(const Saitensatz& saiten, int saite, int hoehe)
 {
     if (saite < 0 || saite >= saiten.anzahl()) return false;
     const int bund = bundAuf(saiten, saite, hoehe);
-    return bund >= 0 && bund <= kBuendeMax;
+    return bund >= 0 && bund <= hoechsterBund(saiten);
 }
 
 /// Der hoechste Teilton eines Flageoletts (S-W7 a, von Claude gesetzt: n bis 6).
@@ -142,7 +154,7 @@ struct Flageolett
 [[nodiscard]] int teiltonHalbtoene(int teilton);
 /// Das Flageolett, mit dem `hoehe` (der klingende Ton) auf `saite` entsteht:
 /// zuerst ein natuerliches (leere Saite, das kleinste n), sonst ein
-/// kuenstliches (gegriffen auf Bund f, bis f + 12 ≤ `kBuendeMax`).
+/// kuenstliches (gegriffen auf Bund f, bis f + 12 ≤ `hoechsterBund`).
 [[nodiscard]] Flageolett flageolettAuf(const Saitensatz& saiten, int saite, int hoehe);
 
 /// Werte in ihre Grenzen: hoechstens `kSaitenMax` Saiten (was dahinter steht,

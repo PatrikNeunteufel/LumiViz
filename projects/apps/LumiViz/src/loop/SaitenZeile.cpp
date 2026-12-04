@@ -178,6 +178,12 @@ SaitenZeile::SaitenZeile(QWidget* parent) : QWidget(parent)
     if (auto* modell = qobject_cast<QStandardItemModel*>(m_vorlage->model()))
         modell->item(m_vorlage->count() - 1)->setEnabled(false);
     lage->addWidget(paar(this, new QLabel(tr("Tuning"), this), m_vorlage));
+    // 34k-8f: steht der Satz im Kern, nennt die Zeile ihn hier statt der Auswahl
+    m_kernFeld = new QLabel(this);
+    m_kernFeld->setObjectName(QStringLiteral("creatorTuningCore"));
+    m_kernFeld->setEnabled(false);
+    m_kernFeld->setStyleSheet(QStringLiteral("QLabel { border: 1px solid palette(mid); border-radius: 3px; padding: 1px 6px; }"));
+    lage->addWidget(m_kernFeld);
 
     m_anzahlName = new QLabel(tr("Strings"), this);
     m_anzahl = new QSpinBox(this);
@@ -219,6 +225,16 @@ SaitenZeile::SaitenZeile(QWidget* parent) : QWidget(parent)
     passend(m_mensur, QStringLiteral("1200 mm"));
     m_mensur->setToolTip(tr("Scale length: the vibrating length from nut to bridge — pickup positions are measured from the bridge"));
     lage->addWidget(paar(this, m_mensurName, m_mensur));
+
+    // 34k-8f: die Grenze der Buende eines Instruments des Kerns — nur angezeigt
+    m_buendeName = new QLabel(tr("Frets"), this);
+    m_buende = new QSpinBox(this);
+    m_buende->setObjectName(QStringLiteral("creatorFrets"));
+    m_buende->setRange(0, kBuendeMax + kCapoMax);
+    m_buende->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    m_buende->setEnabled(false);
+    passend(m_buende, QStringLiteral("24"), 16);
+    lage->addWidget(paar(this, m_buendeName, m_buende));
 
     m_wahlName = new QLabel(tr("String choice"), this);
     m_wahl = new QComboBox(this);
@@ -273,6 +289,13 @@ SaitenZeile::SaitenZeile(QWidget* parent) : QWidget(parent)
     zeigeFelder();
 }
 
+void SaitenZeile::setzeVomKern(const QString& kern)
+{
+    if (kern == m_vomKern) return;
+    m_vomKern = kern;
+    zeigeFelder();
+}
+
 void SaitenZeile::zeige(const Saitensatz& saiten)
 {
     if (saiten == m_saiten) return;
@@ -291,6 +314,7 @@ int SaitenZeile::vorlagePlatz() const
 
 void SaitenZeile::waehleVorlage(int platz)
 {
+    if (vomKern()) return;  // 34k-8f: die Stimmung gibt der Kern
     const std::vector<Stimmungsvorlage>& vorlagen = stimmungsvorlagen();
     if (platz == kKeine)
         m_saiten.leer.clear();
@@ -307,7 +331,7 @@ void SaitenZeile::waehleVorlage(int platz)
 
 void SaitenZeile::setzeAnzahl(int anzahl)
 {
-    if (!m_saiten.istSaiteninstrument()) return;
+    if (!m_saiten.istSaiteninstrument() || vomKern()) return;
     anzahl = std::clamp(anzahl, 1, kSaitenMax);
     if (anzahl == m_saiten.anzahl()) return;
     while (m_saiten.anzahl() < anzahl)
@@ -321,7 +345,7 @@ void SaitenZeile::setzeAnzahl(int anzahl)
 
 void SaitenZeile::setzeTon(int saite, int hoehe)
 {
-    if (saite < 0 || saite >= m_saiten.anzahl()) return;
+    if (saite < 0 || saite >= m_saiten.anzahl() || vomKern()) return;
     hoehe = std::clamp(hoehe, 0, 127);
     if (m_saiten.leer[static_cast<std::size_t>(saite)] == hoehe) return;
     m_saiten.leer[static_cast<std::size_t>(saite)] = hoehe;
@@ -330,7 +354,8 @@ void SaitenZeile::setzeTon(int saite, int hoehe)
 
 void SaitenZeile::setzeCapo(int capo)
 {
-    capo = std::clamp(capo, 0, kCapoMax);
+    // 34k-8f: an einem Instrument mit eigener Grenze nicht hoeher als seine Buende
+    capo = std::clamp(capo, 0, m_saiten.buende > 0 ? std::min(kCapoMax, m_saiten.buende) : kCapoMax);
     if (!m_saiten.istSaiteninstrument() || capo == m_saiten.capo) return;
     m_saiten.capo = capo;
     melde();
@@ -339,7 +364,7 @@ void SaitenZeile::setzeCapo(int capo)
 void SaitenZeile::setzeMensur(double mm)
 {
     mm = std::clamp(std::round(mm), kMensurMinMm, kMensurMaxMm);
-    if (!m_saiten.istSaiteninstrument() || mm == mensurVon(m_saiten)) return;
+    if (!m_saiten.istSaiteninstrument() || vomKern() || mm == mensurVon(m_saiten)) return;
     m_saiten.mensurMm = mm;
     melde();
 }
@@ -353,14 +378,14 @@ void SaitenZeile::setzeWahl(Saitenwahl wahl)
 
 void SaitenZeile::setzeBundlos(bool bundlos)
 {
-    if (!m_saiten.istSaiteninstrument() || bundlos == m_saiten.bundlos) return;
+    if (!m_saiten.istSaiteninstrument() || vomKern() || bundlos == m_saiten.bundlos) return;
     m_saiten.bundlos = bundlos;
     melde();
 }
 
 void SaitenZeile::setzeHebel(bool an)
 {
-    if (!m_saiten.istSaiteninstrument() || an == m_saiten.hatHebel()) return;
+    if (!m_saiten.istSaiteninstrument() || vomKern() || an == m_saiten.hatHebel()) return;
     m_saiten.hebelRunterHt = an ? kHebelRunterVorgabe : 0.0;
     m_saiten.hebelHochHt = an ? kHebelHochVorgabe : 0.0;
     melde();
@@ -368,14 +393,14 @@ void SaitenZeile::setzeHebel(bool an)
 
 void SaitenZeile::setzeHebelRunter(double ht)
 {
-    if (!m_saiten.istSaiteninstrument() || ht == m_saiten.hebelRunterHt) return;
+    if (!m_saiten.istSaiteninstrument() || vomKern() || ht == m_saiten.hebelRunterHt) return;
     m_saiten.hebelRunterHt = ht;
     melde();
 }
 
 void SaitenZeile::setzeHebelHoch(double ht)
 {
-    if (!m_saiten.istSaiteninstrument() || ht == m_saiten.hebelHochHt) return;
+    if (!m_saiten.istSaiteninstrument() || vomKern() || ht == m_saiten.hebelHochHt) return;
     m_saiten.hebelHochHt = ht;
     melde();
 }
@@ -390,9 +415,38 @@ void SaitenZeile::melde()
 void SaitenZeile::zeigeFelder()
 {
     const bool saiten = m_saiten.istSaiteninstrument();
+    const bool kern = vomKern() && saiten;
     {
         const QSignalBlocker ruhe(m_vorlage);
         m_vorlage->setCurrentIndex(m_vorlage->findData(vorlagePlatz()));
+    }
+    // 34k-8f (Skizze gebilligt S240): der Satz des Kerns gesperrt, Capo und String choice frei, kein Hebel
+    const QString vomKernTipp = tr("Set by the core %1: tuning, scale and frets come from its strings. Capo and String choice stay yours.")
+                                    .arg(m_vomKern);
+    m_vorlage->setVisible(!kern);
+    m_kernFeld->setVisible(kern);
+    m_kernFeld->setText(tr("From core: %1").arg(m_vomKern));
+    m_kernFeld->setToolTip(vomKernTipp);
+    m_buendeName->parentWidget()->setVisible(kern);
+    {
+        const QSignalBlocker ruhe(m_buende);
+        m_buende->setValue(m_saiten.buende);
+    }
+    m_buende->setToolTip(vomKernTipp);
+    for (QWidget* gesperrt : {static_cast<QWidget*>(m_anzahl), static_cast<QWidget*>(m_mensur), static_cast<QWidget*>(m_bundlos)})
+    {
+        gesperrt->setEnabled(!kern);
+        if (kern) gesperrt->setToolTip(vomKernTipp);
+    }
+    if (!kern)
+    {
+        m_anzahl->setToolTip(tr("How many strings (up to %1)").arg(kSaitenMax));
+        m_mensur->setToolTip(tr("Scale length: the vibrating length from nut to bridge — pickup positions are measured from the bridge"));
+        m_bundlos->setToolTip(tr("No frets (upright bass, violin): a slide glides smoothly instead of stepping from fret to fret"));
+    }
+    {
+        const QSignalBlocker ruhe(m_capo);
+        m_capo->setMaximum(m_saiten.buende > 0 ? std::min(kCapoMax, m_saiten.buende) : kCapoMax);
     }
     for (QWidget* teil : {static_cast<QWidget*>(m_anzahlName), static_cast<QWidget*>(m_capoName),
                           static_cast<QWidget*>(m_mensurName), static_cast<QWidget*>(m_wahlName)})
@@ -403,9 +457,9 @@ void SaitenZeile::zeigeFelder()
         m_bundlos->setChecked(m_saiten.bundlos);
     }
     // Stufe 28c-2a: die Grenzen des Hebels nur, wenn es einen gibt
-    m_hebel->setVisible(saiten);
-    m_hebelRunter->setVisible(saiten && m_saiten.hatHebel());
-    m_hebelHoch->setVisible(saiten && m_saiten.hatHebel());
+    m_hebel->setVisible(saiten && !kern);
+    m_hebelRunter->setVisible(saiten && !kern && m_saiten.hatHebel());
+    m_hebelHoch->setVisible(saiten && !kern && m_saiten.hatHebel());
     {
         const QSignalBlocker ruhe(m_hebel);
         const QSignalBlocker ruheRunter(m_hebelRunter);
@@ -424,9 +478,11 @@ void SaitenZeile::zeigeFelder()
         const bool da = i < m_saiten.anzahl();
         feld->setVisible(da);
         if (!da) continue;
+        feld->setEnabled(!kern);
         // gezaehlt wie am Instrument (S-U2b a): die letzte der Liste ist 1
-        feld->setToolTip(tr("String %1 — pitch of the open string: type a name (E2, C#4, Bb3) or use the arrows")
-                             .arg(m_saiten.anzahl() - i));
+        feld->setToolTip(kern ? vomKernTipp
+                              : tr("String %1 — pitch of the open string: type a name (E2, C#4, Bb3) or use the arrows")
+                                    .arg(m_saiten.anzahl() - i));
         const QSignalBlocker ruhe(feld);
         feld->setValue(m_saiten.leer[static_cast<std::size_t>(i)]);
     }

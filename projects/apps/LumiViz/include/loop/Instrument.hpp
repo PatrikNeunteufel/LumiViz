@@ -36,6 +36,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -464,11 +465,17 @@ struct Schicht
 /// einer Kern-Schicht die Werte nach der Tafel (`kern::richteWerte`) und der Koerper ohne Leerraum. Was `richteWerte`
 /// meldet, steht danach in `fehler` (wenn gegeben); ein unbekannter Kern meldet „unknown core“.
 void richteSchicht(Schicht& schicht, std::vector<std::string>* fehler = nullptr);
+/// Seit 34k-8e (ZG2 a): spielt die Kern-Schicht einen Saitensatz — ihr Kern rechnet Ketten (`kern::Rechenweg::Kette`) und
+/// nennt aus ihren Werten einen Satz (`saitensatzAus`; Gitarre, Laute, Oud, nicht Harfe und Cembalo)? Dann ist sie die
+/// Saite des Instruments: sie folgt ihr in Kette und Bend und bekommt die ganze Kette als einen Auftrag.
+[[nodiscard]] bool kernSpieltSaiten(const Schicht& schicht);
+/// Liest der Kern der Schicht diese Spur (`kern::KernAuskunft::spuren`, etwa `kern::spur::kVibrato`)? Eine andere Schicht: nein.
+[[nodiscard]] bool kernLiestSpur(const Schicht& schicht, std::string_view spur);
 /// Folgt die Schicht in einer Kette und beim Bend der Saite (S-L12 a)? Die Saite selbst
-/// immer, jede andere nach *In a legato*.
+/// immer, seit 34k-8e auch ein Kern, der die Saiten spielt (`kernSpieltSaiten`); jede andere nach *In a legato*.
 [[nodiscard]] inline bool folgtDerSaite(const Schicht& schicht)
 {
-    return istSaitenSchicht(schicht) || schicht.folgtSaite;
+    return istSaitenSchicht(schicht) || schicht.folgtSaite || kernSpieltSaiten(schicht);
 }
 /// Nimmt ein Tonabnehmer die Saite ab (nur *Waveguide*)? Dann wirkt Expression an ihr
 /// (Stufe 28c-2b, SF6 a, SK12 a).
@@ -550,6 +557,28 @@ struct Instrument
 /// (`kern::KernAuskunft::stufeImNamen`; bis 34d „hat eine Hammer-Saite“)? Dann tragen seine Toene die Stufe der
 /// Anschlagstaerke im Namen (`:a<stufe>`, HK2 a).
 [[nodiscard]] bool stufeImNamen(const Instrument& instrument);
+
+/// Seit 34k-8e (ZG2 a): der Saitensatz, den der Kern einer Kern-Schicht spielt — der ersten Schicht (ein- oder
+/// ausgeschaltet, damit die Planung beim Stummschalten bleibt), deren Kern einen Saitensatz kann
+/// (`kern::KernAuskunft::saitensatz`) und ihn aus seinen Werten nennt (`saitensatzAus`). Leer = keiner: die Saiten stehen
+/// dann in der Datei (Saiten-Schicht), oder das Instrument hat keine.
+[[nodiscard]] kern::KernSaitensatz kernSaitensatz(const Instrument& instrument);
+/// Traegt das Instrument einen Saitensatz aus seinem Kern (`kernSaitensatz`)?
+[[nodiscard]] bool saitenVomKern(const Instrument& instrument);
+/// Seit 34k-8e (ZG2 a): uebernimmt leere Saiten, Mensur, bundlos und die Grenze der Buende aus dem Kern, der Hebel ist 0;
+/// Capo, Saitenwahl und Strum bleiben. Ohne Saitensatz des Kerns bleiben die Saiten, nur die Grenze der Buende faellt weg
+/// (seit 34k-8f; `buende` 0). Das Laden ruft es (`ladeInstrument`), der Creator bei jeder Aenderung, wer ein Instrument im
+/// Programm baut, ruft es selbst.
+void uebernimmKernSaiten(Instrument& instrument);
+/// Der Auftrag einer Kern-Schicht, deren Kern den Koerper am Steg rechnet (`kern::KernAuskunft::stegImAuftrag`), aus der
+/// Angabe des Tons (34k-7e; seit 34k-8e mit Spielweise und Kette, ZG1 a, ZG3 b). `ton` ist die Note der Schicht (mit ihrem
+/// Versatz; Saite und Bund nur fuer die Note selbst), `ende` das Ende der Note und `einsatz` der Einsatz der Schicht in Frames
+/// bei `rate`; der Auftrag zaehlt in Frames bei `kernRate`. Spielt der Kern die Saiten (`kernSpieltSaiten`), traegt die Note
+/// Richtung, Palm mute, Tapping und Teilton (der Bund eines Flageoletts zaehlt die gegriffene Stelle), jeder Wechsel des
+/// Verlaufs eine gebundene Note (Legato oder Slide) auf derselben Saite, und Bend (Viertelton = 50 Cent) und Vibrato gehen als
+/// Spuren mit, wenn der Kern sie liest. Ohne Angabe eine Note wie `kern::einzelnote`.
+[[nodiscard]] kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schicht, int ton, double hz, const TonAngabe* angabe,
+                                             std::int64_t ende, std::int64_t einsatz, int rate, int kernRate);
 
 /// Der Kern einer Kern-Schicht, vorbereitet fuer ihre Werte — einmal je Kern und Werte gerechnet und gemerkt (IK2-3 a:
 /// unter dem Abdruck der Werte). `nullptr` fuer eine andere Schicht oder einen unbekannten Kern.

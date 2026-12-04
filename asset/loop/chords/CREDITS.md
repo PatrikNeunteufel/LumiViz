@@ -38,7 +38,8 @@ SOFTWARE.
 
 The shapes under `drop_d/`, `bass/` and `violin/` have no source: `make_chords.py` computes them by a
 rule (chord tones across the strings, at most four frets, open strings preferred, the root in the bass,
-at most four fingers). They carry `"origin": "computed"`.
+at most four fingers). They carry `"origin": "computed"`. The same rule gives `lute` and `oud` (since 2026-12-04):
+the tunings of the core `pluckedString` (a course counts as one string), up to fret 12.
 
 ## Voicings (LumiViz)
 

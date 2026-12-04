@@ -1804,6 +1804,7 @@ void InstrumentCreator::oeffne(const Instrument& instrument)
 {
     m_instrument = instrument;
     if (m_instrument.schichten.empty()) m_instrument.schichten.push_back(Schicht{});
+    uebernimmKernSaiten(m_instrument);  // 34k-8f: wie beim Laden (ein Instrument aus dem Programm kann ihn noch nicht tragen)
     m_vorlage = m_instrument;
     m_gewaehlt = 0;
     m_stelle = kStelleSource;
@@ -1873,6 +1874,7 @@ void InstrumentCreator::aendere(const std::function<void(Instrument&)>& tu)
     Instrument neu = m_instrument;
     tu(neu);
     if (neu.schichten.empty()) neu.schichten.push_back(Schicht{});
+    uebernimmKernSaiten(neu);  // 34k-8f (ZG2 a): der Satz eines Kerns geht vor, ohne Kern faellt die Grenze weg
     if (neu == m_instrument) return;
     m_instrument = std::move(neu);
     zeigeAlles();
@@ -2334,6 +2336,18 @@ void InstrumentCreator::zeigeAlles()
     }
     if (!m_genres->hasFocus()) m_genres->setText(m_instrument.genres.join(QStringLiteral(", ")));
     if (!m_beschreibung->hasFocus()) m_beschreibung->setText(m_instrument.beschreibung);
+    // 34k-8f (Skizze gebilligt S240): spielt ein Kern die Saiten, nennt die Zeile Tuning ihn und sperrt seinen Satz
+    {
+        QString kern;
+        if (saitenVomKern(m_instrument))
+            for (const Schicht& s : m_instrument.schichten)
+                if (kernSpieltSaiten(s))
+                {
+                    kern = KernAnsicht::kernTitel(s);
+                    break;
+                }
+        m_saitenZeile->setzeVomKern(kern);
+    }
     m_saitenZeile->zeige(m_instrument.saiten);
     m_strumZeile->zeige(m_instrument.saiten.strum);
     m_strumZeile->setVisible(m_instrument.saiten.istSaiteninstrument());

@@ -23,6 +23,7 @@ void richteSaiten(Saitensatz& saiten)
     const auto hebel = [](double ht) { return std::isfinite(ht) ? std::clamp(ht, 0.0, kHebelMaxHt) : 0.0; };
     saiten.hebelRunterHt = hebel(saiten.hebelRunterHt);
     saiten.hebelHochHt = hebel(saiten.hebelHochHt);
+    saiten.buende = std::max(0, saiten.buende);  // 34k-8e: 0 = keine Grenze des Instruments
     // das Instrument kennt das Raster des Loops nicht: hoechstens ein Takt im feinsten
     richteStrum(saiten.strum);
 }
@@ -40,7 +41,7 @@ Flageolett flageolettAuf(const Saitensatz& saiten, int saite, int hoehe)
     for (int n = 2; n <= kFlageolettTeiltonMax; ++n)
         if (teiltonHalbtoene(n) == ueberLeer) return Flageolett{n, 0, false};
     const int bund = ueberLeer - teiltonHalbtoene(2);
-    if (bund >= 0 && bund + teiltonHalbtoene(2) <= kBuendeMax) return Flageolett{2, bund, true};
+    if (bund >= 0 && bund + teiltonHalbtoene(2) <= hoechsterBund(saiten)) return Flageolett{2, bund, true};
     return {};
 }
 

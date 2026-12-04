@@ -164,8 +164,10 @@ void setzeBarre(Akkord& akkord, int von, int bis, int bund);
 
 // --- Was zu einem Instrument passt, und die Noten -----------------------------
 
-/// Passt das Griffbild zu den Saiten (dieselben Toene der leeren Saiten; das Capo
-/// zaehlt nicht)? Ein Voicing passt zu jedem Instrument ohne Saiten (S-T6 a).
+/// Passt das Griffbild zu den Saiten (dieselben Toene der leeren Saiten)? Seit 34k-8f
+/// auch: jeder gegriffene Bund liegt in der Grenze des Instruments ueber dem Capo
+/// (`hoechsterBund`; ohne Grenze des Instruments 24 — dann zaehlt das Capo nicht).
+/// Ein Voicing passt zu jedem Instrument ohne Saiten (S-T6 a).
 [[nodiscard]] bool passtZu(const Akkord& akkord, const Saitensatz& saiten);
 /// Die Akkorde aus `alle`, die zu den Saiten passen, in ihrer Reihenfolge.
 [[nodiscard]] std::vector<Akkord> passendeAkkorde(const std::vector<Akkord>& alle, const Saitensatz& saiten);

@@ -70,6 +70,7 @@
 #include "loop/Koerper.hpp"
 #include "loop/StegTon.hpp"
 #include "loop/Tonspeicher.hpp"
+#include "ZupfInstrument.hpp"  // seit 34k-8e: Tafel, Spiel und Instrument der Vorlagen, geteilt mit test_LoopZupfKern
 
 #include <QFile>
 #include <QJsonArray>
@@ -312,23 +313,8 @@ using lumi::kern::Parametertafel;
 using lumi::kern::ParameterAngabe;
 using lumi::kern::Werte;
 
-/// Eine Tafel nur mit der gestimmten Liste (bis 34k-7d-4 die Tafel des Kerns sie traegt).
-Parametertafel tafelDerListe()
-{
-    Parametertafel t;
-    t.kern = "pluckedString";
-    t.titel = "Plucked string";
-    t.noteMin = 21;
-    t.noteMax = 108;
-    t.gruppen = {"Tunable"};
-    ParameterAngabe a = kz::umlaufTafelAngabe();
-    a.gruppe = "Tunable";
-    a.gestimmt = true;
-    t.werte.push_back(a);
-    return t;
-}
-
-std::filesystem::path umlaufDatei() { return std::filesystem::path(__FILE__).parent_path() / "werte" / "zupf_umlauf.json"; }
+using zupftest::tafelDerListe;
+using zupftest::umlaufDatei;
 
 /// Die Instrumente in der Reihenfolge der Vorlagen: je Taste (Umfang) oder je Saite (Saitensatz).
 struct Instrument
@@ -774,18 +760,7 @@ double rmsDb(const std::vector<double>& x, double von, double bis)
 
 // --- 34k-7d-4 (d): der Druck an den Hoerorten, gemessen wie der Bezug ---------------------------------------------
 
-/// Das Spiel der Vorlage `koerper` mit der gestimmten Tafel aus `werte/zupf_umlauf.json` (der Weg des Kerns).
-kz::ZupfSpiel spielMitTafel(const std::string& koerper, const QJsonObject& instrumente)
-{
-    const kz::Vorlage* v = nullptr;
-    for (const kz::Vorlage& x : kz::vorlagen())
-        if (x.name == koerper) v = &x;
-    REQUIRE(v != nullptr);
-    kz::ZupfSpiel s = v->spiel;
-    s.umlauf = kz::umlaufTafelEintraege(
-        lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).liste(kz::kUmlaufTafel));
-    return s;
-}
+using zupftest::spielMitTafel;
 
 /// Das Momentary-Maximum wie `momentary_max` des Pruefstands S199: K-Filter nach BS.1770 mit den festen Werten fuer
 /// 48 kHz (zwei Abschnitte wie `scipy.signal.sosfilt`), die Quadrate aller Kanaele summiert, Fenster 0,4 s in Schritten
@@ -2412,24 +2387,7 @@ TEST_CASE("InstrumentModels 34k-7e Capo: die leeren Saiten klingen mit ihm")
     CHECK(bund2[1].kraft != ohneBund[1].kraft);
 }
 
-namespace
-{
-/// Ein Instrument mit einer Kern-Schicht `pluckedString` aus der Vorlage mit gestimmter Tafel und Bezug.
-lumi::loop::Instrument zupfInstrument(const std::string& name, const QJsonObject& inst, const QString& koerper)
-{
-    lumi::loop::Instrument i;
-    i.schichten.resize(1);
-    lumi::loop::Schicht& s = i.schichten.front();
-    s.kernName = QStringLiteral("pluckedString");
-    kz::ZupfSpiel spiel = spielMitTafel(name, inst);
-    Werte w = kz::werteAus(spiel);
-    spiel.ausgangBezug = lumi::kern::normiereNachTafel(lumi::kern::kerne(), "pluckedString", w);
-    s.kernWerte = kz::werteAus(spiel);
-    s.koerper = koerper;
-    lumi::loop::richteSchicht(s);
-    return i;
-}
-}  // namespace
+using zupftest::zupfInstrument;
 
 TEST_CASE("Loop 34k-7e der Ton am Steg: Faltung je Stegpunkt, Ende am Druck (NK1 a)")
 {

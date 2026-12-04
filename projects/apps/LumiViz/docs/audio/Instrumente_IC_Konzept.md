@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.129.0  
-> **Datum:** 2026-12-04 (Session 239)  
+> **Version:** 0.131.0  
+> **Datum:** 2026-12-04 (Session 240)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -1120,8 +1120,8 @@ Fable (Herleitung aus Quellen), sonst Opus; scheitert in 34k-8c der Bend am Kern
 | 8b Core | **erledigt 2026-12-03 (S233**, J84) — `InstrumentCore` 0.12.0: `KettenNote` mit Richtung und Artikulation (Palm mute, Tapping, Teilton), ohne Angabe wie bisher; `KernAuskunft::saitensatz` und je Kerntyp `saitensatzAus(Werte)` (leere Saiten, Mensur, bundlos; ZG2 a); `pruefeAuftrag` | andere Kerne Bit für Bit gleich — Leser von `KettenNote` sind alle Kerne: `*InstrumentCore*,*InstrumentModels*,*Loop Stab*,*Loop Trommel*,*Loop Zunge*,*Loop Klasse1*` und der Flügel-Bezug |
 | 8c Kette | **erledigt 2026-12-03 (S233**, ZG3 b, J85) — der Kern rechnet Ketten (Rechenweg Kette): `Handweg` in `InstrumentCore` (ZG3 b), die Note mit `Bindung` (neu, Legato, Slide), Spuren `bend` und `vibrato`, *Slide time* und Vibratorate als Werte des Kerns; die Lage der Saite über die Zeit als gleichwertige Länge (GZ9 a), die Glieder des Umlauf-Filters je Block aus der Legendre-Reihe der Saite; Harfe und Cembalo ohne Saitensatz lesen das nicht | ohne Angaben Bit für Bit (`zupf_ic`, Bezüge S222 / S227); Bend und Slide am Ziel ±10 Cent aus den Teiltönen, am starren Steg gegen die Probe S200; Störung beim Sprung nicht über S205 |
 | 8d Artikulationen | **in Arbeit seit 2026-12-03 (S235**, Teilplan unten; 8d-1 bis 8d-5 gebaut, 8d-6 offen) — der Kern rechnet Up / Down, Palm mute, Harmonic, Tapping, die Anregung beim Legato und den Verlust des Slide nach 8a | die Zahlen aus 8a am gebauten Kern; ohne Angabe Bit für Bit |
-| 8e App | ein Kern-Instrument mit Saitensatz übernimmt `instrument.saiten` aus dem Kern (ZG2 a), die Kern-Schicht folgt der Saite (`folgtDerSaite`), eine Kette geht als ein Auftrag mit mehreren Noten; aus `TonAngabe` Richtung, Artikulation, Verlauf, Biegung, Pitch, Vibrato in den Auftrag, der Tonname trägt sie | Testinstrument aus der Vorlage `classical_guitar` (die `.lvinst` kommt mit 34k-9); Fälle nach dem Muster `test_LoopSpielweiseKlang`; `Loop Werte`, `Klangfassung`, Flügel-Bezug unverändert |
-| 8f Fenster | Instrument-Editor (Tab-Linien, Spur Strum, Menü), Chords (Griffbilder), Creator (*Tuning* zeigt den Satz des Kerns, *Strum*, *Play as*, Capo) | je ein Fall über das Fenster, Bilder |
+| 8e App | **in Arbeit seit 2026-12-04 (S240**, Teilplan unten; 8e-1 bis 8e-3 gebaut, EX1 a) — ein Kern-Instrument mit Saitensatz übernimmt `instrument.saiten` aus dem Kern (ZG2 a), die Kern-Schicht folgt der Saite (`folgtDerSaite`), eine Kette geht als ein Auftrag mit mehreren Noten; aus `TonAngabe` Richtung, Artikulation, Verlauf, Biegung, Pitch, Vibrato in den Auftrag, der Tonname trägt sie | Testinstrument aus der Vorlage `classical_guitar` (die `.lvinst` kommt mit 34k-9); Fälle nach dem Muster `test_LoopSpielweiseKlang`; `Loop Werte`, `Klangfassung`, Flügel-Bezug unverändert |
+| 8f Fenster | **in Arbeit seit 2026-12-04 (S240**, Teilplan unten; 8f-1 bis 8f-3 gebaut, GR1 a) — Instrument-Editor (Tab-Linien, Spur Strum, Menü), Chords (Griffbilder), Creator (*Tuning* zeigt den Satz des Kerns, *Strum*, *Play as*, Capo) | je ein Fall über das Fenster, Bilder |
 | 8g Abschluss | Messfall aller Spielweisen am Kern mit Körper, Rechenzeit einer Kette; Konzept, Herleitung §10 und der neue Abschnitt, Journal, Modul-Doku `InstrumentCore`, `InstrumentModels` | enge Fälle unter beiden Compilern; mehr nur mit einer benannten Stelle, die sonst ungeprüft bliebe (voller Lauf mit 34k-11) |
 
 **Teilplan 34k-8d** (S235; Nummern fest, innerhalb von 8d; die zwei Kipppunkte zuerst). Nur Gitarre, Laute, Oud (Saitensatz);
@@ -1139,6 +1139,29 @@ Stimmen*,*Instrument-Creator*,*InstrumentCore*` (Leser der Schleife und der Tafe
 | 8d-4 Slide | **erledigt 2026-12-04 (S237**, GW5 a–GW7 a) — 2 dB je Slide als Dämpfer am Saitenende über die Gleitdauer (GW1 a, GW2 a); bundlos die zurückkehrende Welle je Umlauf mal L(t − N) / L(t), beim glatten Verlängern ohne Ruhe (ZG8 a) | −2 dB gegen ohne Slide; je Teilton 20 lg(L0 / L1) (GW3 a) |
 | 8d-5 Up / Down | **erledigt 2026-12-04 (S238**, UD1 a) — Up spiegelt den Winkel, *Up level* 0 dB als Versatz der Stufe (ZG6 a), −40 … 0 dB | gegen den Teil `richtung` des Bezugs Teiltöne ≤ 0,05 dB, geglättet ≤ 0,007 LU; Up gegen Down je Teilton wie der Bezug auf ≤ 0,02 dB; am starren Steg Up = Down |
 | 8d-6 Abschluss | **erledigt 2026-12-04 (S239**, M8d6 a, UB1 a, LI2 a–LI4 a; Journal J86) — Messfall aller Artikulationen am Kern mit Körper, Rechenzeit (Punkte, Aufbau des Flageoletts); Herleitung §10a, Konzept, Journal, Modul-Doku, Offene Punkte | enge Fälle unter beiden Compilern |
+
+**Teilplan 34k-8e** (S240; Nummern fest, innerhalb von 8e). Der Kern bleibt unberührt; geändert wird der Weg der App
+(`Saiten.hpp`, `Saitenplan.cpp`, `Instrument.cpp`). Testinstrument: `classical_guitar` (dazu Laute, Oud, Harfe, Cembalo) aus der
+Vorlage mit der Tafel der Tests (`tests/…/ZupfInstrument.hpp`, geteilt mit `test_InstrumentModelsZupfBezug`); Fälle in
+`test_LoopZupfKern.cpp`. Je Schritt eng unter Release-clang über die Leser: Saitenwahl und Grenze (Planung, Editoren, Akkorde,
+Griffbilder), `folgtDerSaite` und `traegtSpur` (Spielweisen, Pedale, Spuren), die Datei (Abdruck, `Loop Werte`, `Klangfassung`),
+der Rechenweg der Schichten (Flügel-Bezug, 34k-7e).
+
+| Schritt | Inhalt | Prüfung |
+|---|---|---|
+| 8e-1 Saitensatz | **erledigt 2026-12-04 (S240**, ZG2 a) — `uebernimmKernSaiten` beim Laden: leere Saiten, Mensur, bundlos und die Grenze der Bünde aus der ersten Kern-Schicht, deren Kern einen Satz nennt (ein- oder ausgeschaltet, damit die Planung beim Stummschalten bleibt), der Hebel 0; Capo, Saitenwahl, Strum aus der Datei; die `.lvinst` schreibt für solche Instrumente nur diese drei (keine neue Fassung: ein fehlendes `open` las sich schon als „aus dem Kern“); `Saitensatz::buende` (nicht in der Datei) und `hoechsterBund` — greifbar bis zur Grenze des Instruments ab dem Capo, ohne Grenze 24 wie bisher | Gitarre / Laute / Oud übernehmen 19 / 12 / 12 Bünde, 650 / 625 / 600 mm, die Oud bundlos; Datei geschrieben und gelesen gleich; Grenze mit und ohne Capo, Flageolett, Saitenwahl; Harfe und Cembalo ohne Satz |
+| 8e-2 Auftrag | **erledigt 2026-12-04 (S240**, EX1 a) — `kernSpieltSaiten`: der Kern folgt der Saite; `auftragAmSteg` aus der Angabe des Tons: Richtung, Palm mute, Tapping, Teilton (der Bund eines Flageoletts an der gegriffenen Stelle — vorher die klingende), je Wechsel des Verlaufs eine gebundene Note (Legato, Slide) auf derselben Saite, Bend (Viertelton = 50 Cent) und Vibrato als Spuren, wenn der Kern sie liest; Saite und Bund nur, wenn greifbar; Schichten mit *Follow string* gleiten und schwingen mit *Slide time* und Vibrato des Kerns; `traegtSpur` nach der Auskunft des Kerns (Pitch nicht, Expression nach EX1 a) | der Auftrag gleich einem von Hand gebauten (Down, Up, Palm mute, Tapping, zwei Flageoletts, Kette mit Einsatz und Versatz, Bend, Vibrato, Harfe ohne); der Ton der App Bit für Bit der Ton des Kerns mit diesem Auftrag (Note, Kette, Flageolett) |
+| 8e-3 Programm | **erledigt 2026-12-04 (S240**) — das Instrument als eigene Datei, geladen wie im Programm, durch Planung und Rechenkern | die Kette ein Ton `:p1` gleich dem Ton des Kerns, die Glieder ohne Schicht mit *Own note* still, eine Note über der Grenze ohne Saite und Bund (der Kern der Gitarre reicht bis Note 83: still); `Loop Werte`, `Klangfassung`, Flügel-Bezug unverändert |
+
+**Teilplan 34k-8f** (S240; Nummern fest, innerhalb von 8f). Menü und Spur Strum des Editors laufen seit 8e über den
+Saitensatz des Kerns; offen waren die Grenze der Bünde in Tabs und Griffbildern und die Zeile *Tuning* (ZG2 a). Fälle in
+`test_LoopZupfKern.cpp`, je Schritt eng unter Release-clang über die Leser (Editor, Creator, Akkord, Griffbild, 34k-8e).
+
+| Schritt | Inhalt | Prüfung |
+|---|---|---|
+| 8f-1 Editor | **erledigt 2026-12-04 (S240**) — Tab-Eingabe bis `hoechsterBund` (`setzeBund`, zwei Ziffern); ohne Kern fällt die Grenze weg (`uebernimmKernSaiten` setzt `buende` 0) | Laute des Kerns im Editor: acht Linien, „1“ „2“ setzt Bund 12, „1“ „3“ Bund 3, mit Capo 3 höchstens 9; Bild `LUMIVIZ_EDITOR_KERN_BILD` |
+| 8f-2 Chords | **erledigt 2026-12-04 (S240**, GR1 a) — `passtZu` mit der Grenze über dem Capo, `mitgelieferteAkkorde` und das Fenster *Chords* zeigen nur Spielbares und lesen neu, wenn sich die Grenze ändert; `lute.lvchords`, `oud.lvchords` (je 468, gerechnet nach S-T4 a bis Bund 12; `make_chords.py` mit `GERECHNET_BUENDE`, die sechs übrigen Sammlungen Byte für Byte gleich) | Wächter: zu jedem Instrument des Kerns mit Satz eine Sammlung mit seiner Stimmung (Gitarre 2069, Laute 468, Oud 468; mit Capo 6 2032 / 376 / 358); das Fenster mit der Laute; Bild `LUMIVIZ_CHORD_KERN_BILD` |
+| 8f-3 Creator | **erledigt 2026-12-04 (S240**, Skizze gebilligt, §6a) — `SaitenZeile::setzeVomKern`: „From core: …“ statt der Auswahl, Saiten, Töne, Scale, Fretless gesperrt, Frets angezeigt, kein Tremolo arm; Capo (höchstens die Bünde) und String choice frei; der Creator ruft `uebernimmKernSaiten` beim Öffnen und bei jeder Änderung | Laute des Kerns im Creator: gesperrt auch über die Setter, Capo und String choice gespeichert und wieder geladen, *Play as* Hammer-on, ohne Kern-Schicht frei und ohne Grenze; Bild `LUMIVIZ_CREATOR_KERN_BILD` |
 
 Abgeleitet: Kern nach dem Verfahren benannt (IK2-8 a); die Hörliste von LumiViz löst die von IC ab (LG1 a); Stärke über
 die Anschlagstufe (TM1 a); gestimmte Werte und Stegmoden sind Daten mit Abdruck-Wächter (IK2-11 a).
@@ -1534,6 +1557,25 @@ c (2 m/s wie ZG8 a, +2,5 dB unter der Untergrenze). Kippt, sobald eine Quelle da
 Sprung belegt. Bekannt bleibt als Folge der belegten Saitenlage: die Oud beim Hammer-on über der Gitarre (Sattel 1,0 mm, Stufe
 0 → 2 fast 2 mm) und das Tapping an den Basschören von Laute und Oud über dem Zupf (der Stoß ist kürzer als der Zupf an der
 langsamen Saite breit; Zahlen `…_S239_linke_hand_nach_li4.md`).
+
+✅ **EX1 a** (Patrik S240; **34k-8e, Expression an der Kern-Saite**): **Expression wirkt an einer Kern-Schicht, die die Saiten
+spielt (`kernSpieltSaiten`), nicht — wie an einer Saite ohne Tonabnehmer (SF6 a); die Spur erscheint im Editor nur, wenn eine
+andere Schicht sie trägt oder der Kern sie liest.** Grund: SF6 a lässt die Ausstattung entscheiden; die Saite des Kerns ist
+akustisch und ohne Abnehmer, ihr Kern nennt Expression nicht unter seinen Spuren — Saiten-Schicht und Kern-Saite derselben Bauart
+folgen derselben Regel. Verworfen: b (Expression als Pegel hinter dem Ton wie an jeder anderen Kern-Schicht — eine Saite, die nach
+dem Zupf lauter wird, gibt es ohne Abnehmer nicht; Anschwellen geht über Clip und Fader). Kein mitgelieferter Ton ändert sich (es
+gibt noch keine Datei eines Kern-Instruments mit Saitensatz). Kippt, wenn ein Kern einen Tonabnehmer rechnet (E-Gitarre über den
+Kern): dann über ihn, wie bei der Saiten-Schicht.
+
+✅ **GR1 a** (Patrik S240; **34k-8f, Griffbilder für Laute und Oud**): **Laute und Oud bekommen gerechnete Griffbilder nach
+S-T4 a wie Drop D, Bass und Violine — die Laute über alle acht Chöre, beide bis zu ihrer Grenze von zwölf Bünden; die Stimmungen
+stehen in `make_chords.py`, ein Wächter bindet sie an den Kern.** Nachgerechnet (Probe mit der Regel, höchster Bund ≤ 12): Laute
+und Oud je 468 Griffbilder, 156 / 156 Akkorde (13 Arten auf 12 Grundtönen) mit je drei Lagen, 1–2 s. Grund: die Regel gibt es
+für genau diesen Fall (Stimmungen ohne Quelle), die Violine trägt sie schon an einem bundlosen Instrument; ohne Sammlung bliebe
+das Fenster *Chords* an zwei Saiteninstrumenten leer. Verworfen: b (nur die Laute — die Oud wird meist einstimmig gespielt, das
+spricht gegen Akkorde als Spielweise, nicht gegen spielbare Lagen im Fenster), c (keine Sammlung — keine zweite Angabe der
+Stimmung, aber zwei Instrumente ohne die Funktion aller übrigen; die Abweichung vom Kern fängt der Wächter). Kippt, wenn eine
+Quelle Lautengriffe belegt (Tabulaturen der Renaissance): dann diese, wie chords-db für Gitarre und Ukulele.
 
 ✅ **ZG7 a** (Patrik S234; **34k-8a / 8d, Palm mute am Kern**): **Der Kern rechnet Palm mute als Widerstand über die Auflage der
 Hand: der Ring der Saite wird nahe am Steg an drei Punkten geteilt (reiner Verzug auf ganzen Takten bis dorthin), an jedem ein
@@ -2248,6 +2290,12 @@ greift nicht: die 22 Kurven des Flügels sind schmale Zeilen in ihren Gruppen, b
 einem Editor; ein Vergleich zweier Kurven geht im Creator (zweite Kurve blass mitgezeichnet). Kippt, wenn Patrik beim
 Stimmen regelmäßig mehrere Kurven nebeneinander braucht.
 
+**Zeile *Tuning* eines Instruments des Kerns** (34k-8f-3, Skizze mit dem Zeichenwerkzeug gebilligt S240, ZG2 a): an der Stelle
+der Auswahl *Tuning* ein gesperrtes Feld „From core: <Titel des Kerns>“; *Strings*, die Töne der leeren Saiten, *Scale*, ein
+neues Feld *Frets* (die Grenze, nur angezeigt) und *Fretless* gesperrt, Tooltip „Set by the core …: tuning, scale and frets come
+from its strings. Capo and String choice stay yours.“; *Capo* und *String choice* frei; *Tremolo arm* entfällt (der Kern hat keinen
+Hebel). Die Zeile darunter (*Strum*) und *Play as* wie bei jedem Saiteninstrument.
+
 **Creator, Kern-Schicht** (Kopf, Schichten links, Anspielen wie heute):
 
 1. **Signalweg:** *Core* (Name des Instruments) statt *Source*, kein *Envelope* (der Kern rechnet den ganzen Ton);
@@ -2287,6 +2335,8 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.131.0 | 2026-12-04 | Session 240. §6: Teilplan 34k-8f (8f-1 Editor, 8f-2 Chords, 8f-3 Creator), alle drei gebaut; GR1 a (gerechnete Griffbilder für Laute und Oud bis Bund 12); §6a: Zeile *Tuning* eines Instruments des Kerns (Skizze gebilligt). |
+| 0.130.0 | 2026-12-04 | Session 240. §6: Teilplan 34k-8e (8e-1 Saitensatz, 8e-2 Auftrag, 8e-3 Programm), alle drei gebaut; EX1 a (Expression an der Kern-Saite wie an einer Saite ohne Tonabnehmer); 8e in Arbeit, offen der Lauf unter Testing-MSVC (am Ende von 8g), 8f, 8g. |
 | 0.129.0 | 2026-12-04 | Session 239. §6: LI1 a geklärt — LI2 a (Sprung der linken Hand an der Stegkraft gemessen), LI3 a (Zupf 4 mm an Laute und Oud, übertragen von der Gitarre), LI4 a (Tempo des Fingers 2,6 m/s; ändert ZG11 a); 8d-6 erledigt, damit 34k-8d; offen 8e–8g. |
 | 0.128.0 | 2026-12-04 | Session 238. §6: 8d-5 Up / Down erledigt — UD1 a (*Up level* −40 … 0 dB); 8d-6 in Arbeit — M8d6 a (Messfall), UB1 a (Rechenzeit des Slide), LI1 a (linke Hand an Laute und Oud mit Fable). |
 | 0.127.0 | 2026-12-04 | Session 237. §6: GW4 a geklärt (das Umlauffilter behielt beim Umstimmen den Zustand der transponierten Direktform II und pumpte Energie — auch bei Bend und Vibrato aus 34k-8c), GW5 a (Direktform I an Saiten mit wechselnder Lage, das Glied liest im Ring), GW6 a (Verlust je Slide bei 5 ms auf 0,35 dB), GW7 a (Schwellen für glattes Gleiten, Bend und Vibrato); 8d-4 erledigt. |
