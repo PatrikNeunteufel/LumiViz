@@ -816,6 +816,9 @@ inline constexpr int kObertoeneMax = 16;
 
 /// Ein Ton laenger als das wird abgeschnitten (wie ein Sample, `kKlangMaxSekunden`).
 inline constexpr double kTonMaxSekunden = 30.0;
+/// RA1 a (S241): so weit ueber das Ende eines Tons (`TonAngabe::endeMs`) rechnet ein Kern mit dem Koerper am Steg
+/// (`stegImAuftrag`) — die Blende am Ende von `rechneStegTon` (0,05 s) und die Breite des Umsetzers (unter 0,01 s) mit Reserve.
+inline constexpr double kGrenzeNachEndeS = 0.1;
 
 /// Einen Ton rechnen: `dauerMs` lang gehalten, danach der Ausklang des
 /// Instruments; der Klang endet bei null. Stereo; die Seiten sind gleich,
@@ -832,7 +835,9 @@ inline constexpr double kTonMaxSekunden = 30.0;
 /// Einen Ton nach seiner Angabe rechnen (Stufe 23b): wie oben; traegt sie ein
 /// Ende (`TonAngabe::endeMs`), ist der Ton dort still — er blendet ueber die
 /// letzten `kAbdaempfenMs` aus (Saitenplan.hpp, Entscheid S-M3 a). Ein Ton,
-/// der vorher von selbst endet, bleibt Bit fuer Bit derselbe. Die Saite gibt
+/// der vorher von selbst endet, bleibt Bit fuer Bit derselbe. Ein Kern mit dem
+/// Koerper am Steg rechnet nur bis `kGrenzeNachEndeS` hinter das Ende (RA1 a) —
+/// was behalten wird, ist dasselbe wie ohne diese Grenze. Die Saite gibt
 /// einer Schicht *Extended KS* ihre Dicke (String variation, Stufe 23c); ohne
 /// Saite rechnet sie ohne Dicke.
 [[nodiscard]] Klang rendereTon(const Instrument& instrument, const TonAngabe& ton, int rate);

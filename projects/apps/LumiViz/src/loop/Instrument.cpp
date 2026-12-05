@@ -3061,7 +3061,16 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
         std::vector<float> amSteg;
         if (tonkern && stegImAuftrag(schicht))
         {
-            const std::int64_t platz = hoechstens - einsatz;
+            std::int64_t platz = hoechstens - einsatz;
+            // RA1 a (S241): endet der Ton am Abdaempfen (`endeMs`), rechnet der Kern nur bis dorthin und eine Reserve — der Rest fiele
+            // in `rendereTon` ohnehin weg. Die Reserve deckt die Blende von `rechneStegTon` und die Breite des Umsetzers, so bleibt
+            // jeder behaltene Wert Bit fuer Bit wie mit der Grenze `kTonMaxSekunden`.
+            if (angabe != nullptr && angabe->endeMs > 0)
+            {
+                const std::int64_t bisEnde = std::llround(angabe->endeMs * static_cast<double>(rate) / 1000.0) - einsatz +
+                                             std::llround(kGrenzeNachEndeS * rate);
+                platz = std::clamp<std::int64_t>(bisEnde, 2, platz);
+            }
             huelle.ende = std::clamp<std::int64_t>(huelle.ende, 1, std::max<std::int64_t>(1, platz - 1));
             amSteg = rechneAmSteg(instrument, schicht, *tonkern, ton, hz, angabe, huelle.ende, einsatz, platz, rate);
             const auto klingt = static_cast<std::int64_t>(amSteg.size() / 2);

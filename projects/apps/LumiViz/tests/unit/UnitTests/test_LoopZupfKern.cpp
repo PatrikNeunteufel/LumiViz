@@ -21,6 +21,9 @@
  * - 34k-8f-3 (S240, Skizze gebilligt): der Creator mit einer Laute des Kerns — die Zeile Tuning nennt den Kern und sperrt
  *   seinen Satz, Capo und String choice bleiben (gespeichert und wieder geladen), kein Tremolo arm, Frets 12; Play as
  *   Hammer-on spielt zwei Noten. `LUMIVIZ_CREATOR_KERN_BILD=<datei.png>` legt ein Bild ab.
+ * - 34k-8g-1 (S241): Messfall `LUMIVIZ_8G_MESSUNG=<datei.md>` — alle Spielweisen (Down, Up, Palm mute, Flageolett, Tapping,
+ *   Hammer-on, Pull-off, Slide, Bend, Vibrato, Strum Down / Up, mit Capo) an Gitarre, Laute, Oud ueber Planung und Rechenkern:
+ *   Lautheit, Spitze, Rechenzeit; ohne Variable nur eine Meldung.
  *
  * Ohne Fenster; die Faelle 8e-2 rechnen Toene des Kerns mit Koerper (einige Sekunden).
  ****************************************************************************************
@@ -59,7 +62,17 @@
 #include <QString>
 #include <QTemporaryDir>
 
+#include "AudioCore/Lautheit.hpp"
+#include "loop/Spielweise.hpp"
+#include "loop/Zeitspur.hpp"
+
 #include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -748,5 +761,294 @@ TEST_CASE("Loop 34k-8f-3 Creator: die Zeile Tuning einer Laute des Kerns (ZG2 a)
         QCoreApplication::processEvents();
         CHECK(creator.grab().save(ziel));
         creator.hide();
+    }
+}
+
+TEST_CASE("Loop 34k-8g-1b RA1 a: der Kern rechnet nur bis zum Ende des Tons, was bleibt, ist Bit fuer Bit dasselbe")
+{
+    // RA1 a (S241): ein Ton mit Ende (`endeMs`) wurde bis −60 dB gerechnet (bis 30 s) und erst dann abgeschnitten. Jetzt endet die
+    // Rechnung `kGrenzeNachEndeS` hinter dem Ende. Soll: der Ton ohne Ende, von Hand abgedaempft wie in `rendereTon`.
+    using namespace lumi::loop;
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const auto abgedaempft = [](Klang k, double endeMs, int rate) {
+        const std::int64_t ende = std::max<std::int64_t>(1, std::llround(endeMs * static_cast<double>(rate) / 1000.0));
+        if (k.frames() <= ende) return k;
+        const std::int64_t blende = std::min<std::int64_t>(ende, std::max<std::int64_t>(1, std::llround(kAbdaempfenMs * rate / 1000.0)));
+        for (std::int64_t f = ende - blende; f < ende; ++f)
+        {
+            const auto faktor = static_cast<float>(static_cast<double>(ende - f) / static_cast<double>(blende + 1));
+            k.daten[static_cast<std::size_t>(2 * f)] *= faktor;
+            k.daten[static_cast<std::size_t>(2 * f + 1)] *= faktor;
+        }
+        k.daten.resize(static_cast<std::size_t>(2 * ende));
+        return k;
+    };
+    struct Fall
+    {
+        const char* vorlage;
+        int hoehe, saite;
+        int dauerMs, endeMs;
+        int artikulationen;
+        int rate;
+    };
+    for (const Fall& f : {Fall{"classical_guitar", 57, 3, 1000, 2000, 0, 48000},     // klingt ueber das Ende hinaus
+                          Fall{"classical_guitar", 57, 3, 1000, 1000, 0, 44100},     // umgesetzt, Ende mit der Note
+                          Fall{"classical_guitar", 57, 3, 1000, 6000, kPalmMute, 48000},  // endet vorher von selbst
+                          Fall{"lute", 55, 4, 500, 1500, 0, 48000},
+                          Fall{"oud", 52, 3, 500, 800, 0, 44100}})
+    {
+        CAPTURE(f.vorlage);
+        CAPTURE(f.endeMs);
+        CAPTURE(f.rate);
+        Instrument i = zupftest::zupfInstrument(f.vorlage, inst, QStringLiteral("lib:") + QString::fromLatin1(f.vorlage));
+        uebernimmKernSaiten(i);
+        TonAngabe t;
+        t.instrument = QStringLiteral("x");
+        t.hoehe = f.hoehe;
+        t.saite = f.saite;
+        t.dauerMs = f.dauerMs;
+        t.artikulationen = f.artikulationen;
+        TonAngabe mitEnde = t;
+        mitEnde.endeMs = f.endeMs;
+        const auto t0 = std::chrono::steady_clock::now();
+        const Klang ohne = rendereTon(i, t, f.rate);
+        const auto t1 = std::chrono::steady_clock::now();
+        const Klang mit = rendereTon(i, mitEnde, f.rate);
+        const auto t2 = std::chrono::steady_clock::now();
+        REQUIRE(ohne.frames() > 0);
+        const Klang soll = abgedaempft(ohne, f.endeMs, f.rate);
+        CHECK(mit.frames() == soll.frames());
+        CHECK(mit.daten == soll.daten);
+        MESSAGE(std::string(f.vorlage) << " " << f.hoehe << ", Ende " << f.endeMs << " ms, " << f.rate << " Hz: ohne Ende " << ohne.frames() / static_cast<double>(f.rate)
+                          << " s in " << std::chrono::duration<double>(t1 - t0).count() << " s, mit Ende " << mit.frames() / static_cast<double>(f.rate)
+                          << " s in " << std::chrono::duration<double>(t2 - t1).count() << " s");
+    }
+}
+
+TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIVIZ_8G_MESSUNG)")
+{
+    // 8g-1 (S241): was nur die App tut — Gitarre, Laute, Oud als eigene Datei, geladen wie im Programm, je Spielweise ein Loop
+    // (ein Takt, 120 BPM) durch Planung (Saitenwahl, Strum, Kette als ein Ton) und Rechenkern, mit Koerper und mitschwingenden
+    // Saiten. Die Note auf der mittleren Saite am 2. Bund, eine Sekunde; der Akkord der erste Dur-Akkord der mitgelieferten
+    // Sammlung des Instruments, ohne und mit Capo 2. Je Spielweise:
+    // - Lautheit des Durchlaufs (EBU R128 aus `AudioCore`): integriert, Momentary-Maximum, gegen Down am Momentary-Maximum (das
+    //   Flageolett gegen die leere Saite); der lauteste Einzelton mit seiner Note;
+    // - Spitze in dBFS und gegen Down: die Testinstrumente tragen noch keinen gemessenen Pegel (der kommt mit der `.lvinst` in
+    //   34k-9), eine absolute Grenze wie LV1 a gilt hier nicht;
+    // - Rechenzeit: die Toene des Durchlaufs (`rendereTon`, ein Thread), das Kleinere aus zwei Laeufen (der erste laedt Koerper
+    //   und Tafel), gegen die Dauer der gerechneten Toene.
+    // Geprueft wird nur: kein Durchlauf still, keine Zahl unendlich. Ergebnis als Tabelle nach `<datei.md>`; `LUMIVIZ_34K_NUR`
+    // waehlt Instrumente. Ohne Variable nur diese Meldung.
+    using namespace lumi::loop;
+    const char* ziel = std::getenv("LUMIVIZ_8G_MESSUNG");
+    if (ziel == nullptr || *ziel == '\0')
+    {
+        MESSAGE("LUMIVIZ_8G_MESSUNG=<datei.md> misst alle Spielweisen an Gitarre, Laute, Oud ueber Planung und Rechenkern (Lautheit, Spitze, Rechenzeit)");
+        return;
+    }
+    const std::string nur = std::getenv("LUMIVIZ_34K_NUR") != nullptr ? std::getenv("LUMIVIZ_34K_NUR") : "";
+    QTemporaryDir ordner;
+    REQUIRE(ordner.isValid());
+    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    struct Zurueck
+    {
+        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+    } zurueck;
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    constexpr int kRate = 48000;
+
+    std::ofstream md(ziel, std::ios::binary);
+    REQUIRE(md.good());
+    md << "# Gezupfte Saite — Spielweisen über den Weg der App (34k-8g-1)\n\n"
+          "> Geschrieben vom Testfall `Loop 34k-8g-1 Messfall` (`LUMIVIZ_8G_MESSUNG`), nicht von Hand. Gitarre, Laute, Oud als eigene "
+          "Datei, geladen wie im Programm; je Spielweise ein Loop (ein Takt, 120 BPM, 2 s) durch Planung und Rechenkern, mit Körper und "
+          "mitschwingenden Saiten. Die Note auf der mittleren Saite am 2. Bund, 1 s; Ketten wechseln nach 250 ms; der Akkord ist der "
+          "erste Dur-Akkord der mitgelieferten Sammlung. *gegen* = Momentary-Maximum gegen Down (das Flageolett gegen die leere "
+          "Saite); *Spitze* = Sample-Spitze des Durchlaufs — die Testinstrumente tragen noch keinen gemessenen Pegel (der kommt mit "
+          "der `.lvinst` in 34k-9), deshalb zählt nur *Spitze gegen Down*; *lautester Ton* = Momentary-Maximum des lautesten "
+          "Einzeltons mit seiner Note; *Rechenzeit* = Töne des Durchlaufs auf einem Thread, das Kleinere aus zwei Läufen, gegen die "
+          "Dauer der gerechneten Töne; *davon Kern* = derselbe Auftrag nur am Kern (Aufbau und Schleife über die Länge des Klangs, "
+          "ohne Faltung mit dem Körper); *Steg s* = derselbe Auftrag durch `rechneStegTon` (Kern, Faltung, Ende am Druck); "
+          "*Ton s* = `rendereTon` mit schon geladenem Instrument; *Tondauer* = Summe der Längen der gerechneten Klänge.\n\n";
+    md << "| Instrument | Spielweise | Töne | LUFS integriert | Momentary max | gegen LU | Spitze dBFS | Spitze gegen Down dB | lautester Ton LUFS (Note) | Rechenzeit s (% der Tondauer) | davon Kern s (%) | Steg s | Ton s | Tondauer s |\n"
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+    const auto zahl = [](double x, int stellen) {
+        if (!std::isfinite(x) || x <= lumi::audio::kLufsStille) return std::string("—");
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(stellen) << x;
+        return o.str();
+    };
+
+    for (const std::string vorlage : {"classical_guitar", "lute", "oud"})
+    {
+        if (!nur.empty() && ("," + nur + ",").find("," + vorlage + ",") == std::string::npos) continue;
+        CAPTURE(vorlage);
+        // das Instrument als eigene Datei, einmal ohne, einmal mit Capo 2
+        Instrument i = zupftest::zupfInstrument(vorlage, inst, QStringLiteral("lib:") + QString::fromStdString(vorlage));
+        uebernimmKernSaiten(i);
+        REQUIRE(i.saiten.istSaiteninstrument());
+        const QString datei = QStringLiteral("kern_") + QString::fromStdString(vorlage);
+        REQUIRE(speichereInstrument(i, ordner.filePath(datei + QStringLiteral(".lvinst"))));
+        Instrument mitCapo = i;
+        mitCapo.saiten.capo = 2;
+        REQUIRE(speichereInstrument(mitCapo, ordner.filePath(datei + QStringLiteral("_capo.lvinst"))));
+        const QString name = QStringLiteral("user:") + datei, nameCapo = name + QStringLiteral("_capo");
+        const InstrumentVon auskunft = instrumentAuskunft();
+        REQUIRE(auskunft(name).saiten == i.saiten);
+        REQUIRE(auskunft(nameCapo).saiten.capo == 2);
+
+        const int s = i.saiten.anzahl() / 2;
+        const int h = i.saiten.leer[static_cast<std::size_t>(s)] + 2;
+        const auto note = [&](int schritt, int laenge, int hoehe, int art = 0) {
+            Note n{schritt, laenge, hoehe};
+            n.saite = s;
+            n.artikulationen = art;
+            return n;
+        };
+        // der erste Dur-Akkord der Sammlung, die das Instrument mit und ohne Capo spielen kann
+        const std::vector<Akkord> akkorde = mitgelieferteAkkorde(mitCapo.saiten);
+        const auto dur = std::find_if(akkorde.begin(), akkorde.end(), [](const Akkord& a) { return a.art == QLatin1String("major"); });
+        REQUIRE(dur != akkorde.end());
+        const std::vector<Note> griff = akkordNoten(*dur, i.saiten, 0, 8, 0), griffCapo = akkordNoten(*dur, mitCapo.saiten, 0, 8, 0);
+        REQUIRE(griff.size() >= 3);
+        REQUIRE(griffCapo.size() == griff.size());
+
+        struct Spielweise
+        {
+            std::string name;
+            bool capo = false;
+            std::vector<Note> noten;
+            std::vector<Anschlag> anschlaege;
+            std::vector<SpurPunkt> vibrato;
+        };
+        std::vector<Spielweise> alle;
+        alle.push_back({"Down", false, {note(0, 8, h)}, {}, {}});
+        alle.push_back({"Up", false, {note(0, 8, h)}, {Anschlag{0, Anschlagart::Auf, -1.0}}, {}});
+        alle.push_back({"Palm mute", false, {note(0, 8, h, kPalmMute)}, {}, {}});
+        alle.push_back({"Down leer", false, {note(0, 8, h - 2)}, {}, {}});
+        alle.push_back({"Harmonic (12. Bund)", false, {note(0, 8, h - 2 + 12, kHarmonic)}, {}, {}});
+        alle.push_back({"Tapping", false, {note(0, 8, h, kTapping)}, {}, {}});
+        alle.push_back({"Hammer-on 2 → 4", false, {note(0, 2, h), note(2, 6, h + 2, kLegato)}, {}, {}});
+        alle.push_back({"Pull-off 4 → 2", false, {note(0, 2, h + 2), note(2, 6, h, kLegato)}, {}, {}});
+        alle.push_back({"Slide 2 → 4", false, {note(0, 2, h), note(2, 6, h + 2, kSlide)}, {}, {}});
+        Note bend = note(0, 8, h);
+        bend.bend = {{0.0, 0.0}, {0.3, 1.0}};
+        alle.push_back({"Bend 1 Halbton", false, {bend}, {}, {}});
+        alle.push_back({"Vibrato 30 Cent", false, {note(0, 8, h)}, {}, {{0.0, 30.0}}});
+        alle.push_back({"Strum Down " + dur->titel.toStdString(), false, griff, {Anschlag{0, Anschlagart::Ab, -1.0}}, {}});
+        alle.push_back({"Strum Up " + dur->titel.toStdString(), false, griff, {Anschlag{0, Anschlagart::Auf, -1.0}}, {}});
+        alle.push_back({"Strum Down, Capo 2", true, griffCapo, {Anschlag{0, Anschlagart::Ab, -1.0}}, {}});
+
+        double downMomentan = lumi::audio::kLufsStille, downSpitze = lumi::audio::kLufsStille, leerMomentan = lumi::audio::kLufsStille;
+        for (const Spielweise& w : alle)
+        {
+            CAPTURE(w.name);
+            Loop loop;
+            Muster m;
+            m.name = QStringLiteral("Probe");
+            m.art = MusterArt::Instrument;
+            m.instrument = w.capo ? nameCapo : name;
+            m.takte = 1;
+            m.noten = w.noten;
+            m.anschlaege = w.anschlaege;
+            m.zeitspuren.von(Steuerspur::Vibrato) = w.vibrato;
+            loop.muster.push_back(m);
+            loop.kanaele = {{QStringLiteral("Probe"), true, {{m.name, 0, 1}}}};
+            loop.richte();
+
+            const Ablauf ablauf = plane(loop, kRate, auskunft);
+            // zweimal gerechnet, das Kleinere: der erste Lauf eines Instruments laedt Koerper und Tafel
+            Klaenge klaenge;
+            double sekunden = 1e9;
+            for (int lauf = 0; lauf < 2; ++lauf)
+            {
+                const auto t0 = std::chrono::steady_clock::now();
+                klaenge = looptest::klaengeOhneEngine(ablauf);
+                sekunden = std::min(sekunden, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+            }
+            double tondauer = 0.0, lautesterTon = lumi::audio::kLufsStille, kernAllein = 0.0, stegTon = 0.0, nurTon = 0.0;
+            int toene = 0;
+            QString lautesterName;
+            for (std::size_t k = 0; k < klaenge.size(); ++k)
+            {
+                const std::shared_ptr<const Klang>& klang = klaenge[k];
+                if (klang == nullptr || klang->frames() == 0) continue;
+                tondauer += static_cast<double>(klang->frames()) / kRate;
+                ++toene;
+                const QString& kname = ablauf.klangNamen[static_cast<qsizetype>(k)];
+                const double einzeln = lumi::audio::messeLautheit(klang->daten, kRate).momentanMaxLufs;
+                if (einzeln > lautesterTon) lautesterTon = einzeln, lautesterName = kname;
+                // derselbe Auftrag nur am Kern (Aufbau und Schleife ueber die Laenge des Klangs), ohne Faltung mit dem Koerper
+                TonAngabe ta;
+                Instrument geladen;
+                if (zerlegeTon(kname, ta) && ta.teil != TonTeil::Eigen && holeInstrument(ta.instrument, geladen))
+                {
+                    const Schicht& sk = geladen.schichten.front();
+                    const std::shared_ptr<const lumi::kern::Tonkern> tk = tonkernFuer(sk);
+                    const std::shared_ptr<const BodenImKlang> bk = bodenVon(sk.koerper);
+                    if (tk != nullptr && bk != nullptr)
+                    {
+                        // wie `rechneAmSteg` in Instrument.cpp: bei der festen Rate des Kerns (RU1 a)
+                        const double fest = lumi::kern::kerne().typ(sk.kernName.toStdString())->auskunft.festeRate;
+                        const int kernRate = fest > 0.0 ? static_cast<int>(fest) : kRate;
+                        lumi::kern::Tonauftrag a = auftragAmSteg(geladen, sk, ta.hoehe, tonHz(ta.hoehe), &ta, std::llround(ta.dauerMs * kRate / 1000.0), 0,
+                                                                 kRate, kernRate);
+                        a.steg = bk->steg;
+                        double bester = 1e9;
+                        for (int lauf = 0; lauf < 2; ++lauf)
+                        {
+                            const auto t0 = std::chrono::steady_clock::now();
+                            const std::unique_ptr<lumi::kern::Stegrechnung> r = tk->beginneAmSteg(a);
+                            std::vector<lumi::kern::Stegkraft> kraft;
+                            if (r) r->weiter(klang->frames() * kernRate / kRate, kraft);
+                            bester = std::min(bester, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+                        }
+                        kernAllein += bester;
+                        // derselbe Auftrag durch `rechneStegTon` (Kern, Faltung mit dem Koerper, Ende am Druck)
+                        double besterSteg = 1e9;
+                        for (int lauf = 0; lauf < 2; ++lauf)
+                        {
+                            const auto t0 = std::chrono::steady_clock::now();
+                            (void)rechneStegTon(*tk, a, *bk, klang->frames() * kernRate / kRate);
+                            besterSteg = std::min(besterSteg, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+                        }
+                        stegTon += besterSteg;
+                        // der ganze Ton mit schon geladenem Instrument (ohne `holeInstrument`)
+                        double besterTon = 1e9;
+                        for (int lauf = 0; lauf < 2; ++lauf)
+                        {
+                            const auto t0 = std::chrono::steady_clock::now();
+                            (void)rendereTon(geladen, ta, kRate);
+                            besterTon = std::min(besterTon, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+                        }
+                        nurTon += besterTon;
+                    }
+                }
+            }
+            REQUIRE(ablauf.durchlaufFrames > 0);
+            std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+            rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+            const lumi::audio::Lautheit l = lumi::audio::messeLautheit(aus, kRate);
+            if (w.name == "Down") downMomentan = l.momentanMaxLufs, downSpitze = l.spitzeDb;
+            if (w.name == "Down leer") leerMomentan = l.momentanMaxLufs;
+            const bool flageolett = w.name.rfind("Harmonic", 0) == 0;
+            const double bezug = flageolett ? leerMomentan : downMomentan;
+            const double gegen = w.name == "Down" ? std::nan("") : l.momentanMaxLufs - bezug;
+            TonAngabe t;
+            const int lautesteHoehe = zerlegeTon(lautesterName, t) ? t.hoehe : -1;
+
+            CHECK(l.momentanMaxLufs > lumi::audio::kLufsStille);
+            CHECK(std::isfinite(l.spitzeDb));
+            CHECK(std::isfinite(sekunden));
+            md << "| " << vorlage << " | " << w.name << " | " << toene << " | " << zahl(l.lufs, 1) << " | " << zahl(l.momentanMaxLufs, 1)
+               << " | " << zahl(gegen, 1) << (flageolett ? " (leer)" : "") << " | " << zahl(l.spitzeDb, 1) << " | "
+               << zahl(w.name == "Down" ? std::nan("") : l.spitzeDb - downSpitze, 1) << " | " << zahl(lautesterTon, 1) << " ("
+               << lautesteHoehe << ") | " << zahl(sekunden, 2) << " (" << zahl(tondauer > 0.0 ? 100.0 * sekunden / tondauer : std::nan(""), 1)
+               << " %) | " << zahl(kernAllein, 2) << " (" << zahl(tondauer > 0.0 ? 100.0 * kernAllein / tondauer : std::nan(""), 1) << " %) | "
+               << zahl(stegTon, 2) << " | " << zahl(nurTon, 2) << " | " << zahl(tondauer, 2) << " |\n";
+            md.flush();
+            MESSAGE(vorlage << " " << w.name << ": " << toene << " Toene, Momentary max " << l.momentanMaxLufs << " LUFS, Spitze " << l.spitzeDb
+                            << " dBFS, " << sekunden << " s fuer " << tondauer << " s Ton");
+        }
     }
 }

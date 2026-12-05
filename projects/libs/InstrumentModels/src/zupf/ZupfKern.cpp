@@ -330,7 +330,8 @@ void belege(ParameterAngabe& a)
                                     "within 0.40 LU and 1.1 dB of all 46); "
                                     "harpsichord none (dampers)");
     else if (n == "pluckDisplacement")
-        setze(Belegkraft::Quelle, "guitar 4 mm at 16 cm (Pavlidou 1997 after Scherrer 2013 Tab. 2.1, GZ6 a); lute, oud 2 mm (transferred); "
+        setze(Belegkraft::Quelle, "guitar 4 mm at 16 cm (Pavlidou 1997 after Scherrer 2013 Tab. 2.1, GZ6 a); lute, oud 4 mm (transferred from "
+                                  "the guitar, LI3 a); "
                                   "harp 4 mm (Chadefaux et al. 2012)");
     else if (n == "levelPerStep")
         setze(Belegkraft::Gemessen, "guitar 1 (GZ6 a, Iowa MIS); harp 1 (ZD1 a, ZD1-1 a: VCSL f against mf); lute, oud 1 (transferred, "
