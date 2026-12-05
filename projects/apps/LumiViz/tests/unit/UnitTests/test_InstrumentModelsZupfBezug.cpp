@@ -4534,6 +4534,39 @@ TEST_CASE("InstrumentModels 34k-8d-6 linke Hand je Instrument gegen S136 (LUMIVI
             return o.str();
         };
         MESSAGE(name << " wie vorgegeben (Tempo " << basis.legatoTempo << " m/s, Zupf " << basis.auslenkung * 1000.0 << " mm): " << miss(basis));
+        // S242 (LI3 neu, Bericht 40): `LUMIVIZ_8D6_HAND_MM=<mm,mm,…>` misst an Laute und Oud nur diese Auslenkungen,
+        // `LUMIVIZ_8D6_HAND_KRAFT=<N>` dazu den Zupf mit gegebener Kraft je Saite (Pluck by force, d = F x (L − x) / (T L))
+        const char* nurMm = std::getenv("LUMIVIZ_8D6_HAND_MM");
+        const char* nurKraft = std::getenv("LUMIVIZ_8D6_HAND_KRAFT");
+        if (nurMm != nullptr || nurKraft != nullptr)
+        {
+            if (name == "classical_guitar") continue;
+            if (nurMm != nullptr)
+            {
+                std::istringstream liste(nurMm);
+                for (std::string teil; std::getline(liste, teil, ',');)
+                {
+                    kz::ZupfSpiel s = basis;
+                    s.auslenkung = std::stod(teil) / 1000.0;
+                    MESSAGE(name << " Zupf " << s.auslenkung * 1000.0 << " mm: " << miss(s));
+                }
+            }
+            if (nurKraft != nullptr)
+            {
+                kz::ZupfSpiel s = basis;
+                const double F = std::stod(nurKraft);
+                s.kraftGegeben = true;
+                s.kraft = lumi::kern::Kurve{{{s.noteMin, F}, {s.noteMax, F}}, {}, lumi::kern::Belegkraft::Offen, "Messfall S242", {}};
+                std::ostringstream d;
+                for (const std::size_t c : choere)
+                {
+                    const int leer = s.satz.choere[c].leer;
+                    d << " Saite " << c + 1 << " (" << leer << ") " << kz::zupfNote(s, leer + 5, static_cast<int>(c), 0.0, 0, kFs).zupf.auslenkung * 1000.0 << " mm;";
+                }
+                MESSAGE(name << " Zupf mit " << F << " N (am 5. Bund:" << d.str() << "): " << miss(s));
+            }
+            continue;
+        }
         for (const double v : {1.0, 2.0, 3.0})
         {
             kz::ZupfSpiel s = basis;

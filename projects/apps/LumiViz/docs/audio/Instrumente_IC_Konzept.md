@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.132.0  
-> **Datum:** 2026-12-05 (Session 241)  
+> **Version:** 0.133.0  
+> **Datum:** 2026-12-05 (Session 242)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -1557,6 +1557,26 @@ bleiben, als Folge der Saitenlage festgehalten), c (Tempo und Pull-off-Tiefe je 
 an hohen Noten eine Periode und löscht die Teiltöne, Stegkraft Laute 67 −33,9 dB). Kippt, sobald die Werkbank eine Auslenkung
 oder Zupfkraft für Laute oder Oud belegt. Neu: `werte/zupf_pruefstand.txt`, `zupf_artikulationen.txt`, `zupf_mitschwingen.txt`
 (nur die Blöcke von Laute und Oud, +6,02 dB).
+**Bestätigt in S242 (Patrik a) nach Bericht 40 der Werkbank**
+(`../modellierung/gezupfte-saite/recherche/2026-12-05_S242_zupf_laute_oud_werkbank.md`): an Laute und Oud ist weiter nichts
+gemessen (weder Auslenkung noch Kraft, weder Fingerkuppe noch Risha), und keine Arbeit misst dieselben Spieler an Saiten
+verschiedenen Zugs — der Kipppunkt ist nicht eingetreten, die 4 mm bleiben. Gerechnet am Kern
+(`../modellierung/gezupfte-saite/proben/2026-12-05_S242_li3_optionen.md`; Messfall `LUMIVIZ_8D6_HAND` mit
+`LUMIVIZ_8D6_HAND_MM`, `LUMIVIZ_8D6_HAND_KRAFT`), Hammer-on / Pull-off an der Stegkraft Laute und Oud: 4 mm +1,8 / +2,1 und
++3,9 / +3,7 dB; gleiche Energie wie die Gitarre (5,8 / 5,7 mm) +0,4 / +1,3 und +1,4 / +3,1 dB; gleiche Kraft fest (8,4 mm)
+−0,1 / +0,8 und −0,3 / +2,8 dB; gleiche Kraft je Saite (2,2 N, *Pluck by force*) +0,3 / +1,3 und +1,4 / +3,0 dB — S136: +3,3
+(P10 +0,6) / +2,7 dB (P10 +0,9). Lautheit über den Umfang (Spanne / größter Sprung): jede feste Auslenkung Laute 15,4 / 10,7,
+Oud 18,5 / 14,3 LU; Kraft je Saite Laute 14,2 / 10,3, Oud 21,1 / 16,7 LU. Gegen die Saitenlage (der Winkel 30° steht gegen die
+Senkrechte, 87 % der Auslenkung senkrecht): 8,4 mm geben an der Laute am 9. Bund 4,0 mm bei 2,8 … 4,5 mm Saitenlage. Grund: die
+zwei gemessenen Instrumente (Harfe 260 N, Gitarre 66 N) zeigen beide rund 4 mm, und nach dem Abstract von Chadefaux u. a. 2020
+folgt die Zupfkraft dem Saitenzug; für die Kraft stehen eine Modellannahme (Chadefaux u. a. 2013, F_max), Firths „feel“ als
+Eigenschaft der Saite und Lehrmeinungen zum Zug der Chöre untereinander. Verworfen: b (2,2 N je Saite — der Hammer-on der
+Laute fiele unter P10 und wäre mit einem zweiten ungemessenen Wert zurückzuholen, die Spanne der Oud wüchse um 2,6 LU, die
+Laute käme rechnerisch an die Bünde; dafür spräche die Risha und die Spanne der Laute unter 15 LU), c (gleiche Energie —
+keine Quelle nennt sie als Steuergröße). Kippt auf b, sobald eine Messung an Laute oder Oud vorliegt oder der Volltext von
+Chadefaux u. a. 2020 / 2023 (HAL hal-04466322, hal-04261156; nicht gelesen) zeigt, dass dieselben Spieler über Saiten
+verschiedenen Zugs die Kraft halten. Offen an der Quelle: Chadefaux u. a. 2012 S. 852 passt in sich nicht (4 mm an 260 N geben
+wenigstens 8,5 mJ, genannt ist 1 mJ; die 15 N von S. 849 gäben 13 mm).
 
 ✅ **LI4 a** (Patrik S239; **34k-8d, Tempo des Fingers bei Hammer-on und Tapping; ändert ZG11 a**): **v = 2,6 m/s, an der
 Stegkraft angepasst (LI2 a): der Median trifft die gemessene Untergrenze +3,3 dB (am Kern +3,36 dB). Pull-off bleibt 1,7 mm
@@ -2349,6 +2369,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.133.0 | 2026-12-05 | Session 242. §6: LI3 a bestätigt nach Bericht 40 der Werkbank (Laute und Oud zupfen weiter 4 mm; gleiche Energie und gleiche Kraft am Kern gerechnet und verworfen). |
 | 0.132.0 | 2026-12-05 | Session 241. §6: Teilplan 34k-8g (8g-1 Messfall über den Weg der App, 8g-1b Grenze am Abdämpfen, 8g-2 Rechenzeit der Kette, 8g-3 Quellentext, 8g-4 beide Compiler, 8g-5 Doku), alle erledigt; RA1 a (ein Kern mit dem Körper am Steg rechnet nur bis 0,1 s hinter das Ende des Tons); 8e, 8f, 8g und damit 34k-8 erledigt. |
 | 0.131.0 | 2026-12-04 | Session 240. §6: Teilplan 34k-8f (8f-1 Editor, 8f-2 Chords, 8f-3 Creator), alle drei gebaut; GR1 a (gerechnete Griffbilder für Laute und Oud bis Bund 12); §6a: Zeile *Tuning* eines Instruments des Kerns (Skizze gebilligt). |
 | 0.130.0 | 2026-12-04 | Session 240. §6: Teilplan 34k-8e (8e-1 Saitensatz, 8e-2 Auftrag, 8e-3 Programm), alle drei gebaut; EX1 a (Expression an der Kern-Saite wie an einer Saite ohne Tonabnehmer); 8e in Arbeit, offen der Lauf unter Testing-MSVC (am Ende von 8g), 8f, 8g. |

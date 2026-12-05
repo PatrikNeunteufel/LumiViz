@@ -12,7 +12,7 @@
  *   Saiten der Vorgaben (`zupf/Saiten`) genau; Gitarre, Laute und Oud einen Saitensatz (`Saitensatz`: Mensur, Buende,
  *   Choere mit leerer Saite, Oktave und Laengenfaktor). Ein Satz mit Choeren geht vor den Kurven.
  * - **Zupf**: der Ort je Taste (m vom Steg; ZW1 a an Gitarre, Laute, Oud 16 cm fest), die Auslenkung (Gitarre 4 mm, Laute
- *   und Oud 2 mm, Harfe 4 mm) oder beim Cembalo die Kraft je Taste beim Abloesen (KQ30 a, GZ13 a), der Pegel je dB Stufe
+ *   und Oud 4 mm uebertragen — LI3 a, in S242 nach Bericht 40 bestaetigt —, Harfe 4 mm) oder beim Cembalo die Kraft je Taste beim Abloesen (KQ30 a, GZ13 a), der Pegel je dB Stufe
  *   (Auslenkung bzw. Kraft · 10^(Pegel · Stufe / 20): Gitarre, Laute, Oud, Harfe 1 nach GZ6 a, ZD1 a, ZD2 a; Cembalo
  *   1/18 — pp 1 dB unter ff, GZ10 a), die Neigung je Stufe k (GZ6 a: Gitarre 0,16, Laute und Oud uebertragen, ZD2 a;
  *   Harfe 0, ZD1-1 a; Cembalo 0), Winkel, Fingerbreite und die Geschwindigkeit beim Abloesen (Harfe 2 m/s, mit der
