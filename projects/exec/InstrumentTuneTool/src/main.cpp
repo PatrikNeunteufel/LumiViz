@@ -12,13 +12,15 @@
  * Stimmer des Kerns (`messung::stimmer()`) die veralteten gestimmten Werte neu rechnen (mit `--all` jeden), ihre
  * Abdruecke merken, mit `--reference` den Bezug ueber `kern::normiereNachTafel` setzen und die Datei schreiben. Ohne
  * Aenderung wird nichts geschrieben; `--check` schreibt nie und gibt 1 zurueck, wenn etwas veraltet ist (wie der
- * Waechter `*Instrument Stimmen*`).
+ * Waechter `*Instrument Stimmen*`). `--threads <n>` begrenzt den Pool (`kern::setzePoolHoechstens`; S243, fuer lange
+ * Laeufe wie die Tafel des Umlauf-Filters der gezupften Instrumente).
  *
  * Geschrieben wird mit Qt eingerueckt — fuer die mitgelieferten danach `python asset/loop/instrument_katalog.py`, das
  * die Form und den Kopf aus dem Katalog setzt (Befehl in `asset/loop/README.md`).
  ****************************************************************************************
  */
 
+#include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Stimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "loop/KernDatei.hpp"
@@ -46,13 +48,27 @@ int main(int argc, char* argv[])
     const QCommandLineOption alleOpt(QStringLiteral("all"), QStringLiteral("Tune every tuned value, not only the outdated ones."));
     const QCommandLineOption bezugOpt(QStringLiteral("reference"), QStringLiteral("Set the output reference anew (normiere)."));
     const QCommandLineOption pruefOpt(QStringLiteral("check"), QStringLiteral("Write nothing; exit 1 if anything is outdated."));
-    parser.addOptions({alleOpt, bezugOpt, pruefOpt});
+    const QCommandLineOption threadsOpt(QStringLiteral("threads"), QStringLiteral("At most this many threads (default: as many as the pool allows)."),
+                                        QStringLiteral("n"));
+    parser.addOptions({alleOpt, bezugOpt, pruefOpt, threadsOpt});
     parser.process(app);
     QTextStream aus(stdout);
     QTextStream fehlerAus(stderr);
     if (parser.positionalArguments().size() != 1)
     {
         parser.showHelp(2);
+    }
+    if (parser.isSet(threadsOpt))
+    {
+        // S243 (34k-9, TH1 a): lange Laeufe auf CCD2 mit weniger Threads; das Ergebnis haengt nicht an der Zahl
+        bool zahl = false;
+        const int n = parser.value(threadsOpt).toInt(&zahl);
+        if (!zahl || n < 1)
+        {
+            fehlerAus << "--threads needs a number of at least 1\n";
+            return 2;
+        }
+        lumi::kern::setzePoolHoechstens(static_cast<unsigned>(n));
     }
     const QString pfad = parser.positionalArguments().front();
     QFile f(pfad);

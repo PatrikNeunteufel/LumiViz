@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.31.1  
+> **Version:** 0.32.0  
 > **Datum:** 2026-12-05  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2)  
@@ -178,6 +178,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.32.0 | 2026-12-05 | Session 243 (Bibliothek 0.32.0, 34k-9; Instrumente_IC_Konzept.md QL1 a, QL2 a). Die fuenf Vorlagen des Kerns `pluckedString` sind ausgeliefert (`Vorlage::ausgeliefert`, Dateien unter `asset/loop/instruments/`). Quellen nach QM1 a: jeder Wert ohne Kurve je Instrument (`quellenCembalo`, `quellenHarfe`, `quellenMitSatz` in `ZupfKern.cpp`), jede Kurve (`quellenDerSaiten`, Zupfort, Saitenlage, Kraft) mit Schluesseln des Registers. Kurven, die ein Instrument nicht liest (Saiten je Taste an Gitarre, Laute, Oud; Kraft je Taste ohne `kraftGegeben`), tragen die Zahlen des Cembalos als Platzhalter mit eigener Herkunft — dieselben Zahlen wie vorher, am Klang nichts geaendert. Herkunft der Harfensaiten: Verluste der Metallsaiten an der VCSL-Harfe, die TU-Harfe nur Gegenprobe (QL2 a). |
 | 0.31.1 | 2026-12-05 | Session 241 (Bibliothek 0.31.1, 34k-8g-3). Die Quelle von `pluckDisplacement` nennt für Laute und Oud 4 mm, von der Gitarre übertragen (LI3 a) — bisher stand dort noch „2 mm“; nur der Text der Quelle, kein Wert und kein Ton ändert sich. |
 | 0.31.0 | 2026-12-04 | Session 239 (Bibliothek 0.31.0). Linke Hand an Laute und Oud (LI3 a, LI4 a; Instrumente_IC_Konzept.md §6): die Vorlagen `lute` und `oud` zupfen bei Stufe 0 mit 4 mm statt 2 mm (von der Gitarre übertragen; der Ausgang ist auf den Bezug normiert, der gezupfte Ton bleibt, die linke Hand liegt gegen den Zupf halb so hoch); `legatoSpeed` und `tapSpeed` 2,6 statt 5,3 m/s (an der Stegkraft am Messfall S136 angepasst). Ketten mit Hammer-on und getippte Noten klingen anders; alles andere Bit für Bit wie vorher. |
 | 0.30.0 | 2026-12-04 | Session 238 (Bibliothek 0.30.0). UB1 a (Instrumente_IC_Konzept.md §6, Messfall 8d-6): `umlauf::grundtonDerSaite` sucht die Stelle mit Verzug 2π halbiert statt der Reihe nach (Bit für Bit gleich, an 111 Saiten geprüft); `Lagelauf::umlaufBei` liest f₁ aus dem Raster der Glieder, dazwischen linear, der Konstruktor rechnet das Raster vor den Gleitfenstern. Der glatte Slide der Oud brauchte bis 156 % der Echtzeit, der Aufbau eines Slide bis 4 s; nachher wie die gehaltene Note (Oud 60: Schleife 1,8 %, Aufbau 0,15 s). |

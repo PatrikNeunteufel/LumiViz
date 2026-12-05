@@ -31,6 +31,7 @@
 #include "InstrumentModels/stab/StabKern.hpp"
 #include "InstrumentModels/trommel/TrommelKern.hpp"
 #include "InstrumentModels/zunge/ZungeKern.hpp"
+#include "InstrumentModels/zupf/ZupfKern.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/KernDatei.hpp"
 
@@ -287,6 +288,9 @@ lumi::kern::Werte sollVon(const std::string& kern, const std::string& name)
     if (kern == kn::zunge::kKernName)
         for (const kn::zunge::Vorlage& v : kn::zunge::vorlagen())
             if (v.name == name) return kn::zunge::werteVon(v);
+    if (kern == kn::zupf::kKernName)  // S243 (34k-9)
+        for (const kn::zupf::Vorlage& v : kn::zupf::vorlagen())
+            if (v.name == name) return kn::zupf::werteVon(v);
     return kn::vorgaben(kn::kerne().typ(kern)->tafel);
 }
 

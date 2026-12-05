@@ -65,8 +65,8 @@ struct Vorlage
     ZupfSpiel spiel;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind
     QuellenJeWert quellen;
-    /// mit Datei unter `asset/loop/instruments/` (wie KL1 a): noch keine — die Dateien kommen mit 34k-9
-    bool ausgeliefert = false;
+    /// mit Datei unter `asset/loop/instruments/` (wie KL1 a): seit 34k-9 alle fuenf (`test_LoopZupfInstrumente.cpp`)
+    bool ausgeliefert = true;
 };
 /// Die fuenf Vorlagen (Cembalo, Harfe, Gitarre, Laute, Oud; GZ1 a, GZ1-1 a).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();

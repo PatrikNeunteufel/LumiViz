@@ -28,6 +28,7 @@ void umfangAusSatz(ZupfSpiel& s)
 void ohneSaitenlage(ZupfSpiel& s)
 {
     s.saitenlage = kurveKonstant(0.0, Belegkraft::Offen, "ohne Saitensatz keine Saitenlage (ZG9 a)", s.noteMin, s.noteMax);
+    s.saitenlage.quellen = {"lumiviz"};
 }
 
 /// ZW1 a: 16 cm vom Steg, fuer alle Buende gleich.
@@ -36,6 +37,47 @@ void zupfortFest(ZupfSpiel& s)
     s.zupfort = kurveKonstant(0.16, Belegkraft::Quelle,
                               "16 cm vom Steg fuer alle Buende (ZW1 a; Traube 2004 Abschn. 3.1, 3.3; Scherrer 2013 Abb. 3.7, Tab. 2.1)",
                               s.noteMin, s.noteMax);
+    s.zupfort.quellen = {"traube2004", "scherrer2013"};
+}
+
+/// QM1 a (S243): die Quellen der Saiten je Taste (alle Kurven, die `setzeSaitenJeTaste` setzt).
+void quellenDerSaiten(ZupfSpiel& s, const std::vector<std::string>& quellen)
+{
+    for (Kurve* k : {&s.laenge, &s.zug, &s.masse, &s.biegesteife, &s.verlustBiegung, &s.verlustInnen, &s.verlustLuft, &s.durchmesser,
+                     &s.dichte, &s.zupfort})
+        k->quellen = quellen;
+}
+
+/// S243 (34k-9): eine Kurve, die das Instrument nicht liest, traegt die Werte des Cembalos als Platzhalter — dieselben
+/// Zahlen, die die Tafel sonst als Ersatz einsetzt (KS1 a), aber mit eigener Herkunft statt der des Cembalos.
+void platzhalter(Kurve& k, const Kurve& vomCembalo, const char* grund)
+{
+    k = vomCembalo;
+    k.belegkraft = Belegkraft::Offen;
+    k.herkunft = std::string("not used: ") + grund + "; the values of the harpsichord as a placeholder";
+    k.quellen = {"lumiviz"};
+}
+
+/// Gitarre, Laute, Oud: die Saiten je Taste liest das Instrument nicht, der Saitensatz geht vor (ZG2 a).
+void saitenAlsPlatzhalter(ZupfSpiel& s)
+{
+    const ZupfSpiel c = baueVorgabeCembalo();
+    const char* grund = "the string set holds the strings (ZG2 a)";
+    platzhalter(s.laenge, c.laenge, grund);
+    platzhalter(s.zug, c.zug, grund);
+    platzhalter(s.masse, c.masse, grund);
+    platzhalter(s.biegesteife, c.biegesteife, grund);
+    platzhalter(s.verlustBiegung, c.verlustBiegung, grund);
+    platzhalter(s.verlustInnen, c.verlustInnen, grund);
+    platzhalter(s.verlustLuft, c.verlustLuft, grund);
+    platzhalter(s.durchmesser, c.durchmesser, grund);
+    platzhalter(s.dichte, c.dichte, grund);
+}
+
+/// Ohne `kraftGegeben` liest der Kern die Kraft je Taste nicht (Zupf nach Auslenkung).
+void kraftAlsPlatzhalter(ZupfSpiel& s)
+{
+    platzhalter(s.kraft, baueVorgabeCembalo().kraft, "plucked by displacement (pluckBy)");
 }
 
 }  // namespace
@@ -49,13 +91,14 @@ ZupfSpiel baueVorgabeCembalo()
     setzeSaitenJeTaste(s, [](int t) { return std::optional<Tastensaite>(cembaloSaite(t)); }, Belegkraft::Quelle,
                        "ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli "
                        "(Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a");
+    quellenDerSaiten(s, {"diveroli2011", "lumiviz"});
     s.kraftGegeben = true;
     std::vector<NotenWert> kraft;
     for (int t = s.noteMin; t <= s.noteMax; ++t) kraft.push_back({t, 1.07 * std::pow(10.0, -2.8 / 20.0 * (t - 60) / 12.0)});
     s.kraft = Kurve{kraft, {}, Belegkraft::Quelle,
                     "1,07 N an C4 bei ff, −2,8 dB je Oktave (KQ30 a: Chadefaux u. a. 2013 Tab. 1/2 S. 158 an G4; Form GZ13 a angepasst an "
                     "fuenf VCSL-Cembali)",
-                    {}};
+                    {"chadefaux2013", "vcsl-zupf"}};
     s.pegelJeStufe = 1.0 / 18.0;  // GZ10 a: bis pp (Stufe −18) 1 dB weniger
     s.neigungJeStufe = 0.0;
     s.winkelGrad = 20.0;
@@ -77,8 +120,12 @@ ZupfSpiel baueVorgabeHarfe()
     s.noteMax = 104;
     setzeSaitenJeTaste(s, [](int t) { return harfenSaite(t); }, Belegkraft::Quelle,
                        "46 Saiten nach Bell 1988 Tab. 2.1 / 2.2 (Nylon, Darm, Metall; Kupfer als voller Ring Annahme), je Taste ueber die "
-                       "Pedale in der Mitte (KQ22 a); Zupfort 0,36 der Laenge (Chadefaux u. a. 2012); Verluste der Metallsaiten angepasst an VCSL- "
-                       "und TU-Harfe unter der Grenze aus Le Carrou u. a. 2009 (HM2 a)");
+                       "Pedale in der Mitte (KQ22 a); Zupfort 0,36 der Laenge (Chadefaux u. a. 2012); Verluste der Metallsaiten an der "
+                       "VCSL-Harfe angepasst unter der Grenze aus Le Carrou u. a. 2009 (HM2 a); die TU-Harfe nur als Gegenprobe (S243, QL2 a: "
+                       "dieselben Werte allein an VCSL)");
+    quellenDerSaiten(s, {"bell1988", "lecarrou2009", "vcsl-zupf"});
+    s.zupfort.quellen = {"chadefaux2012"};
+    kraftAlsPlatzhalter(s);
     s.auslenkung = 0.004;  // Chadefaux u. a. 2012
     s.pegelJeStufe = 1.0;  // ZD1 a, ZD1-1 a
     s.neigungJeStufe = 0.0;
@@ -98,6 +145,8 @@ ZupfSpiel baueVorgabeGitarre()
     s.name = "classical_guitar";
     s.satz = saitensatzGitarre();
     umfangAusSatz(s);
+    saitenAlsPlatzhalter(s);
+    kraftAlsPlatzhalter(s);
     zupfortFest(s);
     s.auslenkung = 0.004;  // GZ6 a: Pavlidou 1997 nach Scherrer 2013 Tab. 2.1
     s.pegelJeStufe = 1.0;
@@ -110,6 +159,7 @@ ZupfSpiel baueVorgabeGitarre()
     s.saitenlage = kurveAusPunkten({{40, 0.0037}, {45, 0.0036}, {50, 0.0035}, {55, 0.0033}, {59, 0.0032}, {64, 0.0029}}, Belegkraft::Quelle,
                                    "am 12. Bund je Saite 6 … 1: 3,7 / 3,6 / 3,5 / 3,3 / 3,2 / 2,9 mm (Lee 2024 S. 3, „medium“; gemessen Median 2,8 mm an "
                                    "50 Gitarren, Mores 2021 S. 1) — ZG8 a, ZG9 a, Bericht 39");
+    s.saitenlage.quellen = {"lee2024", "mores2021"};
     s.saitenlageSattel = 0.00041;
     s.saitenlageBei = 12.0;
     return s;
@@ -121,6 +171,8 @@ ZupfSpiel baueVorgabeLaute()
     s.name = "lute";
     s.satz = saitensatzLaute();
     umfangAusSatz(s);
+    saitenAlsPlatzhalter(s);
+    kraftAlsPlatzhalter(s);
     zupfortFest(s);
     // LI3 a (S239): von der Gitarre uebertragen (Pavlidou 1997); bis S238 2 mm ohne Quelle — die linke Hand (Saitenlage,
     // Pull-off in mm) lag damit gegen den Zupf doppelt so hoch wie an der Gitarre
@@ -135,6 +187,7 @@ ZupfSpiel baueVorgabeLaute()
     s.saitenlage = kurveAusPunkten({{s.satz.choere.front().leer, 0.0045}, {s.satz.choere.back().leer, 0.0028}}, Belegkraft::Quelle,
                                    "am 9. Bund 4,5 mm im Bass, 2,8 mm im Diskant (Vorreiter, Werkstattregel), dazwischen linear in der Taste der "
                                    "leeren Saite (Annahme) — ZG8 a, ZG9 a, Bericht 39");
+    s.saitenlage.quellen = {"vorreiter-lute", "lumiviz"};
     s.saitenlageSattel = 0.00041;  // von der Gitarre uebertragen (Annahme)
     s.saitenlageBei = 9.0;
     return s;
@@ -146,6 +199,8 @@ ZupfSpiel baueVorgabeOud()
     s.name = "oud";
     s.satz = saitensatzOud();
     umfangAusSatz(s);
+    saitenAlsPlatzhalter(s);
+    kraftAlsPlatzhalter(s);
     zupfortFest(s);
     s.auslenkung = 0.004;  // LI3 a (S239): von der Gitarre uebertragen, wie die Laute
     s.pegelJeStufe = 1.0;  // ZD2 a
@@ -158,6 +213,7 @@ ZupfSpiel baueVorgabeOud()
     s.saitenlage = kurveAusPunkten({{s.satz.choere.front().leer, 0.0040}, {s.satz.choere.back().leer, 0.0035}}, Belegkraft::Quelle,
                                    "am Halsansatz 3,5 – 4,0 mm ueber dem Griffbrett (Aydin-Tutak-Werkstatt), 4,0 im Bass und 3,5 im Diskant "
                                    "(Annahme); der Ansatz an der Quinte (Annahme: der Hals ein Drittel der Mensur) — ZG8 a, ZG9 a, Bericht 39");
+    s.saitenlage.quellen = {"aydin-tutak-oud", "lumiviz"};
     s.saitenlageSattel = 0.0010;
     s.saitenlageBei = 7.0;
     return s;

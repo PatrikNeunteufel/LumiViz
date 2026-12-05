@@ -135,8 +135,8 @@
       "credit": "University of Iowa Electronic Music Studios, Musical Instrument Samples (guitar)",
       "license": "no standard license: \"may be downloaded and used for any projects, without restrictions\" (MIS.html)",
       "creditRequired": true,
-      "shippable": false,
-      "note": "IC: vor jeder Auslieferung schriftliche Bestaetigung von Iowa einholen — bis dahin nicht ausliefern"
+      "shippable": true,
+      "note": "QL1 a (S243): nur von LumiViz gemessene Kennzahlen, keine Aufnahme und keine Bearbeitung ausgeliefert; die Kennzahl ist eine eigene Messung, die Quelle wird genannt; Pegel und Neigung je Stufe der Gitarre (GZ6 a). Bis S243: vor jeder Auslieferung schriftliche Bestaetigung von Iowa einholen (IC) — gilt weiter fuer Aufnahmen"
     },
     {
       "key": "iowa-mis-streicher",
@@ -561,6 +561,150 @@
       "creditRequired": true,
       "shippable": true,
       "note": "34j-6 (S191), geringe Belegkraft: Schlitzlaengen der Blaszungen 17 … 7 mm (Seydel Bandmaster in G, um 1915) — Wortlaut im Agentenbericht docs/modellierung/zunge/recherche/2026-11-11_S190_harmonium_mundharmonika_melodica.md (Q15)"
+    },
+    {
+      "key": "diveroli2011",
+      "credit": "C. Di Veroli, Taskin Harpsichord Scalings and Stringings Revisited (Bray Baroque, 2011), Tab. 7, 8; Taskin 1769 (Edinburgh)",
+      "license": "(c) 2011 Claudio Di Veroli - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Cembalo — Mensur, Zupfpunkt und Draht je Taste (KQ2 a, GZ12 a); Bericht recherche/2026-11-12_S195_cembalo_quellen.md"
+    },
+    {
+      "key": "perng2011",
+      "credit": "C.-Y. J. Perng, J. O. Smith, T. D. Rossing, harpsichord plectrum model, DAFx 2011; Diss. Stanford 2012",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): das Cembalo zupft mit einer Kraft (GZ13 a)"
+    },
+    {
+      "key": "penttinen2006",
+      "credit": "H. Penttinen, On the Dynamics of the Harpsichord and its Synthesis, DAFx-06, Montreal 2006, pp. 115-120",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Tastenstoss des Cembalos je Stufe (GZ10 a)"
+    },
+    {
+      "key": "bell1988",
+      "credit": "A. J. Bell, An acoustical investigation of the concert harp, PhD thesis, University of St Andrews 1988, Tab. 2.1, 2.2",
+      "license": "not checked (thesis) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): die 46 Saiten der Harfe (KQ22 a); Bericht recherche/2026-11-12_S195_harfe_quellen.md"
+    },
+    {
+      "key": "chadefaux2012",
+      "credit": "D. Chadefaux, J.-L. Le Carrou, B. Fabre, L. Daudet, Experimentally based description of harp plucking, J. Acoust. Soc. Am. 131 (2012)",
+      "license": "(c) Acoustical Society of America - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Harfe — Auslenkung 4 mm, Winkel, Tempo beim Abloesen, Zupfort 0,36 der Laenge"
+    },
+    {
+      "key": "lecarrou2009",
+      "credit": "J.-L. Le Carrou, F. Gautier, R. Badeau, Sympathetic string modes in the concert harp, Acta Acustica united with Acustica 95 (2009), Tab. II",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Grenze der Verluste der Metallsaiten der Harfe (HM2 a)"
+    },
+    {
+      "key": "woodhouse2012",
+      "credit": "J. Woodhouse, E. K. Y. Manuel, L. A. Smith, A. J. C. Wheble, C. Fritz, Perceptual Thresholds for Acoustical Guitar Models, Acta Acustica united with Acustica 98(3), 475-486 (2012), Tab. I",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Saitensatz (a) Nylon der Gitarre; Breite des Fingers 7,5 mm"
+    },
+    {
+      "key": "woodhouse-lynchaird2019",
+      "credit": "J. Woodhouse, N. Lynch-Aird, Choosing Strings for Plucked Musical Instruments, Acta Acustica united with Acustica 105 (2019), Tab. II",
+      "license": "open access (CC BY) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): die acht Choere der Laute in G"
+    },
+    {
+      "key": "daddario-ej95a",
+      "credit": "D'Addario EJ95A Normal Tension 11-String Set for Arabic Tuning (manufacturer's data)",
+      "license": "manufacturer's data - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Zug und Durchmesser je Chor der Oud (KQ5 a)"
+    },
+    {
+      "key": "traube2004",
+      "credit": "C. Traube, An interdisciplinary study of the timbre of the classical guitar, PhD thesis, McGill University 2004",
+      "license": "author retains copyright - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Zupfstelle 16 cm vom Steg (ZW1 a)"
+    },
+    {
+      "key": "scherrer2013",
+      "credit": "B. Scherrer, Physically-informed indirect acquisition of instrumental gestures on the classical guitar: Extracting the angle of release, PhD thesis, McGill University 2013",
+      "license": "all rights reserved - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Zupfstelle, Winkel beim Abloesen (rest / free stroke), Auslenkung nach Pavlidou (Tab. 2.1)"
+    },
+    {
+      "key": "pavlidou1997",
+      "credit": "M. Pavlidou, A physical model of the string-finger interaction on the classical guitar, PhD thesis, Cardiff 1997, Fig. 6.21 (after Scherrer 2013 Tab. 2.1)",
+      "license": "not checked (thesis, read through Scherrer 2013) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Auslenkung beim Abloesen 4 mm (GZ6 a); fuer Laute und Oud uebertragen (LI3 a)"
+    },
+    {
+      "key": "lee2024",
+      "credit": "G. Lee, Handbook of Guitar Mechanics - Supplement for the CGC Summer School, June 2024",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Saitenlage der Gitarre am 12. Bund, Sattel (ZG8 a, ZG9 a; Bericht 39)"
+    },
+    {
+      "key": "vorreiter-lute",
+      "credit": "Vorreiter, Lute Neck Reset (lute maker's notes, web page)",
+      "license": "not checked (web page) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Saitenlage der Laute am 9. Bund (ZG9 a; Bericht 39, geringe Belegkraft)"
+    },
+    {
+      "key": "aydin-tutak-oud",
+      "credit": "Aydin Tutak workshop, oud setup notes (handmadeinstrument.com)",
+      "license": "not checked (web page) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Saitenlage der Oud am Sattel und am Halsansatz (ZG9 a; Bericht 39, geringe Belegkraft)"
+    },
+    {
+      "key": "pakarinen2005",
+      "credit": "J. Pakarinen, M. Karjalainen, V. Valimaki, S. Bilbao, Energy behavior in time-varying fractional delay filters for physical modeling synthesis of musical instruments, Proc. ICASSP 2005",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34k-9 (S243): Flageolett mit dem Finger als Widerstand (ZG5 a)"
+    },
+    {
+      "key": "idmt-smt-guitar",
+      "credit": "A. Eppler, C. Kehling, A. Maennchen (Fraunhofer IDMT), IDMT-SMT-Guitar dataset V2, Zenodo 10.5281/zenodo.7544110",
+      "license": "CC BY-NC-ND 4.0 (dataset; read at zenodo.org/records/7544110, S243)",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "QL1 a (S243): nur von LumiViz gemessene Kennzahlen, keine Aufnahme und keine Bearbeitung ausgeliefert; die Kennzahl ist eine eigene Messung, die Quelle wird genannt; Palm mute, Flageolett, Slide (Verlust, Zeit) an E-Gitarren gemessen (S134, S136)"
+    },
+    {
+      "key": "mitsou2023",
+      "credit": "A. Mitsou et al., A multimodal dataset for electric guitar playing technique recognition, Data in Brief 52 (2023) 109842; dataset Zenodo 10.5281/zenodo.10075352",
+      "license": "CC BY 4.0 (dataset, per Zenodo after the report of S136)",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "QL1 a (S243): nur von LumiViz gemessene Kennzahlen, keine Aufnahme und keine Bearbeitung ausgeliefert; die Kennzahl ist eine eigene Messung, die Quelle wird genannt; Hammer-on und Pull-off (S136, LI4 a)"
     }
   ]
 }

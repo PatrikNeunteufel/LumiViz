@@ -476,14 +476,65 @@ const Steg& starrerSteg(int taste, Steg& ablage)
 
 }  // namespace
 
+namespace
+{
+
+/// QM1 a (S243, 34k-9): die Quellen der Werte ohne Kurve je Instrument — die Schluessel zu den Texten in `belege`; was hier
+/// fehlt, nennt die eigene Vorgabe (`lumiviz`). Werte aus Aufnahmen sind Kennzahlen, die LumiViz gemessen hat (QL1 a).
+using Q = std::vector<std::string>;
+
+QuellenJeWert quellenCembalo()
+{
+    return {{std::string(kNameNoteMin), Q{"diveroli2011"}}, {std::string(kNameNoteMax), Q{"diveroli2011"}},
+            {std::string(kKraftWahl), Q{"perng2011"}},    {"levelPerStep", Q{"vcsl-zupf"}},
+            {"pluckAngle", Q{"chadefaux2013"}},             {"knockImpulse", Q{"vcsl-zupf"}},
+            {"knockPerStep", Q{"penttinen2006"}},           {std::string(kLautenzug), Q{"vcsl-zupf"}},
+            {"buffResistance", Q{"vcsl-zupf"}},             {"buffDistance", Q{"vcsl-zupf"}}};
+}
+
+QuellenJeWert quellenHarfe()
+{
+    return {{std::string(kNameNoteMin), Q{"bell1988"}}, {std::string(kNameNoteMax), Q{"bell1988"}},
+            {"pluckDisplacement", Q{"chadefaux2012"}},    {"levelPerStep", Q{"vcsl-zupf"}},
+            {"tiltPerStep", Q{"vcsl-zupf"}},              {"pluckAngle", Q{"chadefaux2012"}},
+            {"fingerWidth", Q{"woodhouse2012"}},          {"releaseSpeed", Q{"chadefaux2012"}}};
+}
+
+/// Gitarre, Laute, Oud teilen Zupf und linke Hand (uebertragen, ZD2 a, LI3 a); der Satz und die Saitenlage je Instrument.
+QuellenJeWert quellenMitSatz(const Q& satz, const Q& lage)
+{
+    return {{std::string(kNameNoteMin), satz},
+            {std::string(kNameNoteMax), satz},
+            {std::string(kSatz), satz},
+            {"scaleLength", satz},
+            {"frets", satz},
+            {"pluckDisplacement", Q{"pavlidou1997", "scherrer2013"}},
+            {"levelPerStep", Q{"iowa-mis-gitarre"}},
+            {"tiltPerStep", Q{"iowa-mis-gitarre"}},
+            {"pluckAngle", Q{"scherrer2013"}},
+            {"fingerWidth", Q{"woodhouse2012"}},
+            {"slideTime", Q{"idmt-smt-guitar"}},
+            {"slideLoss", Q{"idmt-smt-guitar"}},
+            {"palmMute", Q{"idmt-smt-guitar"}},
+            {"harmonicTouch", Q{"pakarinen2005", "idmt-smt-guitar"}},
+            {"actionNut", lage},
+            {"actionAt", lage},
+            {"legatoSpeed", Q{"mitsou2023"}},
+            {"tapSpeed", Q{"mitsou2023"}},
+            {"pullOffDepth", Q{"mitsou2023"}},
+            {"pullOffAngle", Q{"mitsou2023", "lumiviz"}}};
+}
+
+}  // namespace
+
 const std::vector<Vorlage>& vorlagen()
 {
     static const std::vector<Vorlage> v = {
-        {"harpsichord", "Harpsichord", baueVorgabeCembalo(), {}, false},
-        {"concert_harp", "Concert harp", baueVorgabeHarfe(), {}, false},
-        {"classical_guitar", "Classical guitar", baueVorgabeGitarre(), {}, false},
-        {"lute", "Lute", baueVorgabeLaute(), {}, false},
-        {"oud", "Oud", baueVorgabeOud(), {}, false},
+        {"harpsichord", "Harpsichord", baueVorgabeCembalo(), quellenCembalo(), true},
+        {"concert_harp", "Concert harp", baueVorgabeHarfe(), quellenHarfe(), true},
+        {"classical_guitar", "Classical guitar", baueVorgabeGitarre(), quellenMitSatz(Q{"woodhouse2012"}, Q{"lee2024"}), true},
+        {"lute", "Lute", baueVorgabeLaute(), quellenMitSatz(Q{"woodhouse-lynchaird2019", "lumiviz"}, Q{"vorreiter-lute", "lumiviz"}), true},
+        {"oud", "Oud", baueVorgabeOud(), quellenMitSatz(Q{"daddario-ej95a", "lumiviz"}, Q{"aydin-tutak-oud", "lumiviz"}), true},
     };
     return v;
 }
