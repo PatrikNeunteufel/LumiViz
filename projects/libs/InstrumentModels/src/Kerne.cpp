@@ -4,6 +4,7 @@
  */
 #include "InstrumentModels/Kerne.hpp"
 
+#include "InstrumentModels/blech/BlechKern.hpp"
 #include "InstrumentModels/hammer/HammerKern.hpp"
 #include "InstrumentModels/saite/SaiteKern.hpp"
 #include "InstrumentModels/stab/StabKern.hpp"
@@ -34,6 +35,8 @@ const Fabrik& kerne()
         assert(fehlerZunge.empty());
         [[maybe_unused]] const std::vector<std::string> fehlerZupf = f.registriere(zupf::kernTyp());  // 34k: Klasse 2
         assert(fehlerZupf.empty());
+        [[maybe_unused]] const std::vector<std::string> fehlerBlech = f.registriere(blech::kernTyp());  // 34m: Klasse 7
+        assert(fehlerBlech.empty());
         return f;
     }();
     return eingebaut;
