@@ -205,6 +205,15 @@ TEST_SUITE("LoopPegel")
             {QStringLiteral("glockenspiel"), QStringLiteral("Einbruch an Taste 103, offen")},
             {QStringLiteral("xylophone"), QStringLiteral("Einbruch an Taste 107, offen")},
         };
+        // eigene Grenze ab einer Taste (LP4 a, S244, nach KQ34 a): die Harfe ab D2 hoechstens 22 LU — gemessen an der
+        // reflexionsarmen TU-Harfe ab D2 22,0 LU ueber 32 Mikrofone, an einem 23,6 LU im Median; darunter faellt sie ab wie das
+        // Instrument. Die Spanne ueber den vollen Umfang steht in der Meldung.
+        struct Grenze
+        {
+            int ab;
+            double lu;
+        };
+        const std::map<QString, Grenze> eigeneGrenze = {{QStringLiteral("concert_harp"), Grenze{38, 22.0}}};
         int geprueft = 0;
         std::set<QString> gesehen;
         for (const Instrument& instrument : instrumente())
@@ -232,7 +241,12 @@ TEST_SUITE("LoopPegel")
             note.laut = 0.7;
             double tiefst = 1e9, hoechst = -1e9;
             int tiefAn = von, hochAn = von;
-            for (int h = von; h <= bis; h += 3)
+            const auto eigen = eigeneGrenze.find(instrument.name);
+            const int ab = eigen != eigeneGrenze.end() ? eigen->second.ab : von;
+            const double grenze = eigen != eigeneGrenze.end() ? eigen->second.lu : kGrenzeLu;
+            double tiefstVoll = 1e9, hoechstVoll = -1e9;
+            const int start = ab - 3 * ((ab - von) / 3);  // das Raster trifft die erste gepruefte Taste
+            for (int h = start; h <= bis; h += 3)
             {
                 TonAngabe t;
                 t.instrument = instrument.name;
@@ -241,19 +255,26 @@ TEST_SUITE("LoopPegel")
                 note.hoehe = h;
                 t.anschlagStufe = stufeDerNote(note, true);
                 const double l = messeSchlag(rendereTon(instrument, t, kRate), kRate).momentanMaxLufs;
+                tiefstVoll = std::min(tiefstVoll, l);
+                hoechstVoll = std::max(hoechstVoll, l);
+                if (h < ab) continue;
                 if (l < tiefst) tiefst = l, tiefAn = h;
                 if (l > hoechst) hoechst = l, hochAn = h;
             }
             const double spanne = hoechst - tiefst;
             MESSAGE(instrument.name.toStdString() << ": Spanne " << spanne << " LU (" << tiefst << " an " << tiefAn << ", " << hoechst
-                                                  << " an " << hochAn << ")");
+                                                  << " an " << hochAn << ")"
+                                                  << (eigen != eigeneGrenze.end()
+                                                          ? " ab Taste " + std::to_string(ab) + ", Grenze " + std::to_string(grenze) +
+                                                                " LU (LP4 a); ueber den vollen Umfang " + std::to_string(hoechstVoll - tiefstVoll) + " LU"
+                                                          : std::string()));
             if (const auto a = ausnahmen.find(instrument.name); a != ausnahmen.end())
             {
-                CHECK_MESSAGE(spanne > kGrenzeLu, "Ausnahme nicht mehr noetig: " << a->second.toStdString());
+                CHECK_MESSAGE(spanne > grenze, "Ausnahme nicht mehr noetig: " << a->second.toStdString());
                 gesehen.insert(instrument.name);
             }
             else
-                CHECK(spanne <= kGrenzeLu);
+                CHECK(spanne <= grenze);
             ++geprueft;
         }
         CHECK(gesehen.size() == ausnahmen.size());
