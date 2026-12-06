@@ -4,8 +4,8 @@ rem
 rem   abdruck_zupf.bat Ausgabeordner [IC-rechnung]
 rem
 rem Ohne zweiten Ordner gilt die Vorlage im Repo: harvest\instruments-calculation\rechnung (IC 4409088).
-rem Wird klassen\02_zupf_saite dort geloescht (34k-11), die Vorlage aus dem Git-Verlauf holen, etwa
-rem   git archive <commit> harvest/instruments-calculation/rechnung | tar -x -C <ordner>
+rem Seit S244 (34k-11) ist klassen\02_zupf_saite dort geloescht: die Vorlage aus dem Git-Verlauf holen, etwa
+rem   git archive 0829797b harvest/instruments-calculation/rechnung | tar -x -C <ordner>
 rem und <ordner>\harvest\instruments-calculation\rechnung als zweiten Ordner angeben.
 rem Baut mit MSVC (cl /O2 /fp:precise /MD) in der Umgebung von Visual Studio 18 - die Plattform von IC
 rem werte/abdruck_msvc.txt - und schreibt zupf_ic.txt in den Ausgabeordner. Die Vorlage bleibt unberuehrt.

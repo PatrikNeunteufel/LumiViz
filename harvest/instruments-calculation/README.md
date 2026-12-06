@@ -9,8 +9,7 @@
 
 ## Wozu
 
-Vorlage für die Klassen, die LumiViz noch nicht rechnet (Stufe 34k Klasse 2; Klassen 3, 6–9, 11 ohne
-Stufe), und Beleg, woraus die übernommenen Kerne stammen. Die Doku dazu liegt unter
+Vorlage für die Klassen, die LumiViz noch nicht rechnet (Klassen 3, 6–9, 11 ohne Stufe), und Beleg, woraus die übernommenen Kerne stammen. Die Doku dazu liegt unter
 `projects/apps/LumiViz/docs/modellierung/<klasse>/ic/`, die Abdrücke unter `rechnung/werte/` (je Compiler; unter Windows
 gilt `abdruck_msvc.txt`, auch für Windows-clang).
 
@@ -25,7 +24,7 @@ Bibliotheken, nicht Zeile für Zeile verglichen.
 | Teil | in LumiViz | wo |
 |---|---|---|
 | `klassen/01_hammer_saite` | **übernommen** (34d Flügel, 34i Upright, Honky-tonk, CP-70; Kern `struckString` mit Clavinet, Hackbrett, Cimbalom) | `projects/libs/InstrumentModels/src/hammer/`, `…/saite/` |
-| `klassen/02_zupf_saite` | offen — Stufe 34k (Cembalo, Harfe, Gitarre, Laute, Oud) | — |
+| `klassen/02_zupf_saite` | **übernommen und gelöscht** (34k, S244; zuletzt im Commit `0829797b`) | `InstrumentModels/src/zupf/` |
 | `klassen/03_bogen_saite` | offen, ohne Stufe | — |
 | `klassen/04_platte_stab` | **übernommen** (34g; die Steeldrum als Vorgabe ohne Datei) | `InstrumentModels/src/stab/` |
 | `klassen/05_membran` | **übernommen** (34h) | `InstrumentModels/src/trommel/` |

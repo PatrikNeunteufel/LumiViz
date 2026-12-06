@@ -200,7 +200,7 @@
       {
         "name": "InstrumentBody",
         "skip": false,
-        "version": "0.1.0",
+        "version": "0.29.0",
         "type": "INTERFACE",
         "public_headers": "projects/libs/InstrumentBody/include",
         "//dependencies": "KQ65 a (S215): die dichte Eigenzerlegung des Rohrs (Luftraum.hpp) aus InstrumentCore - deshalb nach InstrumentCore",

@@ -1,4 +1,4 @@
-# Gezupfte Saite (Gitarre, Bass, Ukulele, Violine gezupft)
+# Gezupfte Saite (Gitarre, Bass, Ukulele, Violine gezupft; Cembalo, Harfe, Laute, Oud, Gitarre auf dem Kern `pluckedString`)
 
 ## Entscheide (SSOT)
 `docs/audio/Saiten_Konzept.md` — Verfahren *Classic*, *Extended KS*, *Waveguide*, Tonabnehmer, Korpus, Spielweisen
@@ -61,8 +61,26 @@ Entscheide GZ1 a–GZ4 a, GZ1-1 a und der Teilplan 34k-1 bis 34k-11 stehen in `d
 46 Saiten, Bauplan), Cembalo Taskin 1769, Gitarre mit Modalfit am Archiv Mores, Laute und Oud mit Ersatz-Bauplan;
 `InstrumentBody` bekommt Löcher (KQ7 a).
 
+**Stand (S244): Stufe 34k fertig.** Die fünf Instrumente werden mitgeliefert (`asset/loop/instruments/harpsichord`, `concert_harp`, `classical_guitar`, `lute`, `oud.lvinst`), gestimmt (Tafel des Umlauf-Filters, UT1 a), auf dem Pegel des Bezugs, mit Loops der Nuancen und dem Beispiel `plucked_strings_demo` unter `asset/loop/modelled_instruments/`, der Hörliste `zupf_34k` (löst IC `02_zupf_saite` ab, LG1 a) und dem Creator-Fall der Laute. Lautheit über den Umfang im Weg der App (LP3 a): Cembalo 5,5, Gitarre 7,8, Laute 14,0, Oud 14,2 LU, die Harfe ab D2 20,7 LU gegen 22 LU (LP4 a nach KQ34 a). Was in 34k offen bleibt, steht im Konzept §6 unter „Nicht in 34k“ und in den bekannten Abweichungen (Oud Ziel 2 und KQ37 a, KQ70 a an der Harfe, Tapping am Basschor der Oud, Flageolett an vier Stellen). Journal J76–J90.
+
+### Luftraum und Steg gegen `korpusImpulsantwort` (IK2-10 a, GZ4 a)
+
+IK2-10 a (S173) sah für die Klasse 2 die Faltung mit `korpusImpulsantwort` (LumiViz, Stufe 23) vor und verlangte einen Vergleich mit dem Luftraum von IC (`gemeinsam/Koerper`). GZ4 a (S193) hat das für die Klasse 2 berichtigt, bevor gebaut wurde: Steg und Abstrahlung kommen aus **einem** Körper nach KB1 a. Der Grund war ein Befund an der IC-Vorlage ([2026-11-12_S192_befund_ic_vorlage.md](2026-11-12_S192_befund_ic_vorlage.md), [2026-11-12_S193_gegenprobe_ursachen.md](2026-11-12_S193_gegenprobe_ursachen.md)): die Sprünge der Lautheit von Taste zu Taste sitzen am Steg, also in der Saitenschleife — eine Faltung nach dem Kern ändert sie nicht, und ein einziger gemessener Gitarrenkorpus hinter Cembalo, Harfe, Laute und Oud wäre an vier Instrumenten falsch.
+
+| | `korpusImpulsantwort` (IK2-10 a wörtlich) | Körper aus `InstrumentBody` (GZ4 a, gebaut) |
+|---|---|---|
+| Woher | eine gemessene Antwort (Gitarre), für alle gleich | je Instrument ein Bauplan (Cembalo Taskin 1769, Harfe nach Bell 1988, Laute, Oud) oder ein Modalfit an der Messung (Gitarre g34, Archiv Mores) |
+| Steg | keiner — die Saite endet starr, der Körper wirkt erst nach dem Kern | die Moden des Körpers am Stegpunkt jeder Taste bzw. Saite im Tonauftrag (34k-7b, J79), Rückwirkung auf die Saite und Mitschwingen über denselben Steg |
+| Luft | nur, was in der Messung steckt | Öffnungen und Hohlraum, an der Harfe als Rohr längs mit Öffnungen aus ihrer Geometrie (KQ59 a, KQ71 a / KQ72 a) |
+| Hörort | das Mikrofon der Messung | Hörorte des Körpers (`front` bzw. `left` / `right`), für die Prüfung 16 Orte in 2,06 m (KQ36 a) |
+| Sprünge je Taste | unverändert aus der Saite | aus dem Steg — an echten Instrumenten gemessen und gegen die TU-Aufnahmen geprüft (KQ34 a, KQ36 a) |
+
+Der Vergleich, den IK2-10 a verlangte, ist damit nicht als Hörprobe zweier Wege geführt worden, sondern gemessen gegen außen: am gebauten Kern über 16 Orte (Messung S232: Cembalo 5,9, Harfe ab D2 11,8, Gitarre 12,6, Laute 15,4, Oud 18,5 LU Spanne; TU-Harfe 22,0 LU, TU-Gitarre 14,4 LU) und in der App (LP3 a, oben). Der Luftraum von IC wurde nicht übernommen; seine Rolle hat `InstrumentBody/Luftraum.hpp` (KQ10 a, KQ17 a, KQ59 a). `korpusImpulsantwort` bleibt das Verfahren der Saiten der App (`guitar`, `nylon_guitar` und die übrigen aus 23g); die Hörliste `zupf_34k` stellt `classical_guitar` gegen `nylon_guitar`.
+
 **Herleitung des Kerns, Rechenfassung 2 (34k-6):** [2026-11-18_S205_herleitung.md](2026-11-18_S205_herleitung.md) — der Rechenweg vom Zupf bis zum Hörort mit Gleichung, Wert, Belegkraft und Probe je Schritt (Saite, Zupf, Steg, Ausgang, Mitschwingen, Cembalo, Zeitschritt, Umlauf-Filter, Bend), der Stand der Zielgrößen und die offenen Stellen vor 34k-7. Entscheide bleiben im Konzept §6.
 
 ## Aus InstrumentsCalculation (S182)
+
+Die IC-Vorlage der Klasse 2 (`harvest/instruments-calculation/rechnung/klassen/02_zupf_saite`) ist seit 34k-11 (S244) gelöscht, zuletzt im Commit `0829797b` — für `../anbindung-ic/abdruck_zupf.bat` und die Proben S192 / S193 von dort holen (`git archive 0829797b harvest/instruments-calculation/rechnung`).
 
 - [ic/](ic/) — die Vorarbeiten aus IC zu Klasse 2 (Cembalo, Harfe, Gitarre, Laute, Oud; Stufe 34k) (Auflösung von IC, AU1 a / AU1-1 a): Wortlaut unverändert, nur die Links gerichtet.

@@ -1,6 +1,8 @@
 @echo off
 rem S192: ein Messprogramm gegen die IC-Vorlage der Klasse 2 bauen (harvest/instruments-calculation, wird sonst nicht gebaut).
 rem Muster: docs/modellierung/zunge/proben/2026-11-11_S188_bau.bat.
+rem Seit S244 (34k-11) ist klassen/02_zupf_saite dort geloescht - aus dem Git-Verlauf holen (Commit 0829797b, siehe
+rem docs/modellierung/anbindung-ic/abdruck_zupf.bat) und den Ordner der Vorlage darauf setzen. Gilt auch fuer die Proben S193.
 rem
 rem   2026-11-12_S192_bau.bat <quelle.cpp> <ziel.exe>
 rem
