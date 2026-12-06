@@ -64,7 +64,7 @@ PEGEL = {
     "cascade": (0.6, 0.5748),
     "celesta": (1.4287, 1.4287),  # S187 (HS-3 a, Hammer nach Kartofelev & Stulov 2014): -13.201 LUFS bei 1.4618 -> 1.4287 (alt = neu); S178 (34g): neu, die Loops fuer den Bezug geschrieben
     "chord_stab": (1.0, 2.5293),
-    "classical_guitar": (0.1578, 0.1578),  # S244 (34k-9-4): neu, 2.638 LUFS bei 1.0 -> 0.1578 (alt = neu, die Loops kommen mit 34k-10 fuer den Bezug)
+    "classical_guitar": (0.1829, 0.1829),  # S244 (34k-10): -14.681 LUFS bei 0.1578 -> 0.1829 (die Anschlagstufe wirkt jetzt auch am Kern mit Saitensatz; alt = neu); S244 (34k-9-4): neu, 1.0 -> 0.1578
     "clave": (0.49, 1.012),
     "clavinet": (0.705, 1.1452),
     "clavinet_modal": (0.0951, 0.0951),  # S185 (LV1 a): alt = neu, die Loops sind fuer den Bezug geschrieben; S183 (LP2 b, CL1 a): Durchmesser je Taste, Tonabnehmer mit d²: +1.449 LUFS bei 0.5258 -> 0.0951; S181: -7.817 LUFS bei 1.0 -> 0.5258
@@ -101,7 +101,7 @@ PEGEL = {
     "koto": (0.8, 0.5774),
     "lead": (1.0, 0.7343),
     "low_tom": (4.5087, 4.5087),  # S179 (34h): neu, Kit-Trommel auf dem Bezug wie jedes Kern-Instrument (alt = neu)
-    "lute": (0.5204, 0.5204),  # S244 (34k-9-4): neu, -7.727 LUFS bei 1.0 -> 0.5204 (alt = neu, die Loops kommen mit 34k-10 fuer den Bezug)
+    "lute": (0.6557, 0.6557),  # S244 (34k-10): -15.408 LUFS bei 0.5204 -> 0.6557 (die Anschlagstufe wirkt jetzt auch am Kern mit Saitensatz; alt = neu); S244 (34k-9-4): neu, 1.0 -> 0.5204
     "marimba": (0.5296, 0.5296),  # S178 (34g): neu, die Loops fuer den Bezug geschrieben (alt = neu)
     "melodica": (0.5814, 0.5814),  # S192 (34j-8): neu, -8.689 LUFS bei 1.0 -> 0.5814 (alt = neu, die Loops fuer den Bezug geschrieben)
     "muted_guitar": (1.0, 4.5798),
@@ -109,7 +109,7 @@ PEGEL = {
     "nylon_guitar": (0.638, 2.1107),
     "nylon_guitar_old": (0.75, 1.8968),
     "organ": (1.0, 0.539),
-    "oud": (0.7405, 0.7405),  # S244 (34k-9-4): neu, -10.791 LUFS bei 1.0 -> 0.7405 (alt = neu, die Loops kommen mit 34k-10 fuer den Bezug)
+    "oud": (0.9328, 0.9328),  # S244 (34k-10): -15.405 LUFS bei 0.7405 -> 0.9328 (die Anschlagstufe wirkt jetzt auch am Kern mit Saitensatz; alt = neu); S244 (34k-9-4): neu, 1.0 -> 0.7405
     "overdrive_guitar": (0.568, 0.3769),
     "overdrive_guitar_old": (0.5, 0.5334),
     "piano": (1.0, 0.6294),

@@ -2318,6 +2318,93 @@ TEST_SUITE("LoopInstrumentEditor")
         }
     }
 
+    TEST_CASE("Instrument-Creator 34k-10: die Laute (Kern pluckedString) — der Saitensatz als Liste, die gestimmte Tafel, Save as")
+    {
+        // Der Saitensatz (acht Choere, sieben doppelt: 15 Saiten) steht als Liste `stringSet` in der Tafel, die gestimmte
+        // Tafel des Umlauf-Filters (UT1 a) als Liste `loopFilterTable` mit einem Eintrag je Chor und Saite (die Saiten eines
+        // Einklangs teilen ihn: 11). Die Zeile Tuning zeigt den Satz des Kerns (8f-3, gebilligte Skizze; geprueft in
+        // test_LoopZupfKern). `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` legt dazu ein Bild mit `_lute` ab.
+        int argc = 1;
+        char arg0[10] = "UnitTests";
+        char* argv[2] = {arg0, nullptr};
+        QApplication app{argc, argv};
+        QTemporaryDir tmp;
+        REQUIRE(tmp.isValid());
+        setzeEigenenInstrumentOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
+        struct Zurueck
+        {
+            ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        } zurueck;
+
+        const Instrument* gefunden = findeInstrument(QStringLiteral("lute"));
+        REQUIRE_MESSAGE(gefunden != nullptr, "lute nicht gefunden — aus dem Projekt-Root starten");
+        const Instrument laute = *gefunden;
+        REQUIRE(istKernSchicht(laute.schichten[0]));
+        CHECK(laute.schichten[0].kernName == QStringLiteral("pluckedString"));
+        CHECK(laute.schichten[0].koerper == QStringLiteral("lib:lute"));
+        CHECK(laute.saiten.leer == std::vector<int>{38, 41, 43, 48, 53, 57, 62, 67});  // der Satz des Kerns (34k-8e)
+
+        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        creator.oeffne(laute);
+        auto* marke = creator.findChild<QLabel*>(QStringLiteral("creatorUnmeasured"));
+        REQUIRE(marke != nullptr);
+        CHECK_FALSE(marke->isHidden());  // ungemessen
+
+        KernAnsicht* ansicht = creator.kernAnsicht();
+        REQUIRE(ansicht != nullptr);
+        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("pluckedString")->tafel;
+        QStringList gruppen;
+        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        CHECK(ansicht->gruppen() == gruppen);
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        const auto zeileVon = [&](const char* name) {
+            for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+                if (a.name == name)
+                {
+                    const QString kopf = QString::fromStdString(a.gruppe) + QStringLiteral(" / ") + QString::fromStdString(a.titel) + QStringLiteral(": ");
+                    for (const QString& z : ansicht->zeilen())
+                        if (z.startsWith(kopf)) return z;
+                }
+            return QString();
+        };
+        MESSAGE(zeileVon("stringSet").toStdString() << " | " << zeileVon("loopFilterTable").toStdString());
+        CHECK(zeileVon("stringSet").contains(QStringLiteral("15 entries")));
+        CHECK(zeileVon("loopFilterTable").contains(QStringLiteral("11 entries")));
+        CHECK_FALSE(zeileVon("loopFilterTable").contains(QStringLiteral("missing")));
+        CHECK(zeileVon("noteMin").contains(QStringLiteral("D2 (38)")));
+        CHECK(zeileVon("noteMax").contains(QStringLiteral("G5 (79)")));
+        CHECK_FALSE(creator.geaendert());
+
+        // Save as: Bit fuer Bit, klingt gleich
+        REQUIRE(creator.speichereAlsEigenes(QStringLiteral("Meine Laute")));
+        QFile kopie(creator.datei());
+        REQUIRE(kopie.open(QIODevice::ReadOnly));
+        const QJsonObject kopieJson = QJsonDocument::fromJson(kopie.readAll()).object();
+        QFile vorlage(QStringLiteral("asset/loop/instruments/lute.lvinst"));
+        REQUIRE(vorlage.open(QIODevice::ReadOnly));
+        const QJsonObject vorlageJson = QJsonDocument::fromJson(vorlage.readAll()).object();
+        CHECK(kopieJson.value(QStringLiteral("layers")) == vorlageJson.value(QStringLiteral("layers")));
+        CHECK(kopieJson.value(QStringLiteral("strings")) == vorlageJson.value(QStringLiteral("strings")));
+        Instrument gelesen;
+        REQUIRE(ladeInstrument(creator.datei(), gelesen));
+        CHECK(gelesen.schichten == laute.schichten);
+        CHECK(gelesen.saiten == laute.saiten);
+        for (const int note : {45, 64})
+            CHECK(rendereTon(gelesen, note, 300.0, 48000).daten == rendereTon(laute, note, 300.0, 48000).daten);
+
+        if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !ziel.isEmpty())
+        {
+            InstrumentCreator gezeigt;
+            gezeigt.oeffne(laute);
+            gezeigt.resize(1500, 1100);
+            gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
+            gezeigt.show();
+            QCoreApplication::processEvents();
+            QFileInfo info(ziel);
+            CHECK(gezeigt.grab().save(info.dir().filePath(info.completeBaseName() + QStringLiteral("_lute.") + info.suffix())));
+        }
+    }
+
     TEST_CASE("Instrument-Editor: Edit instrument oeffnet den Creator — gespeichert nennt die Basis seine Datei")
     {
         int argc = 1;

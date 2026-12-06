@@ -1,0 +1,183 @@
+{
+    "format": "lumiviz-loop",
+    "version": 11,
+    "bpm": 90,
+    "beatsPerBar": 4,
+    "stepsPerBeat": 4,
+    "swing": 0.0,
+    "volume": 1.0,
+    "tags": {
+        "title": "Classical guitar nuances",
+        "artist": "LumiViz",
+        "genre": ""
+    },
+    "patterns": [
+        {
+            "name": "Notes",
+            "kind": "instrument",
+            "bars": 4,
+            "instrument": "classical_guitar",
+            "volume": 0.7,
+            "pan": 0.0,
+            "mute": false,
+            "notes": [
+                [0, 2, 40, 0.7],
+                [2, 2, 45, 0.7],
+                [4, 2, 52, 0.7],
+                [6, 2, 57, 0.7],
+                [8, 2, 65, 0.7],
+                [10, 2, 71, 0.7],
+                [12, 2, 77, 0.7],
+                [14, 2, 83, 0.7],
+                [16, 2, 60, 0.12],
+                [18, 2, 60, 0.25],
+                [20, 2, 60, 0.38],
+                [22, 2, 60, 0.5],
+                [24, 2, 60, 0.62],
+                [26, 2, 60, 0.75],
+                [28, 2, 60, 0.88],
+                [30, 2, 60, 1.0],
+                [32, 1, 60, 0.7],
+                [34, 2, 60, 0.7],
+                [36, 4, 60, 0.7],
+                [40, 8, 60, 0.7],
+                [48, 1, 60, 0.7],
+                [50, 1, 64, 0.7],
+                [52, 1, 67, 0.7],
+                [54, 1, 72, 0.7],
+                [56, 8, 60, 0.8],
+                [56, 8, 64, 0.8],
+                [56, 8, 67, 0.8]
+            ],
+            "lanes": {
+                "sustain": [
+                    [48.25, 1.0],
+                    [55.75, 0.0]
+                ],
+                "sostenuto": [],
+                "expression": [],
+                "vibrato": [],
+                "pitch": [],
+                "switches": {}
+            }
+        },
+        {
+            "name": "Techniques",
+            "kind": "instrument",
+            "bars": 5,
+            "instrument": "classical_guitar",
+            "volume": 0.7,
+            "pan": 0.0,
+            "mute": false,
+            "notes": [
+                [0, 6, 60, 0.8, 3, 0],
+                [8, 6, 60, 0.8, 3, 0],
+                [16, 6, 60, 0.8, 3, 1],
+                [24, 6, 67, 0.8, 3, 8],
+                [32, 6, 67, 0.8, 3, 4],
+                [40, 3, 60, 0.8, 3, 0],
+                [43, 4, 62, 0.8, 3, 16],
+                [48, 3, 62, 0.8, 3, 0],
+                [51, 4, 60, 0.8, 3, 16],
+                [56, 3, 60, 0.8, 3, 0],
+                [59, 4, 62, 0.8, 3, 32],
+                [
+                    64,
+                    6,
+                    60,
+                    0.8,
+                    3,
+                    0,
+                    [
+                        [0.0, 0.0],
+                        [0.3, 1.0]
+                    ]
+                ],
+                [72, 6, 60, 0.8, 3, 0]
+            ],
+            "stringChoice": "perChord",
+            "strokes": [
+                {
+                    "step": 0,
+                    "stroke": "down"
+                },
+                {
+                    "step": 8,
+                    "stroke": "up"
+                },
+                {
+                    "step": 16,
+                    "stroke": "down"
+                },
+                {
+                    "step": 24,
+                    "stroke": "down"
+                },
+                {
+                    "step": 32,
+                    "stroke": "down"
+                },
+                {
+                    "step": 40,
+                    "stroke": "down"
+                },
+                {
+                    "step": 48,
+                    "stroke": "down"
+                },
+                {
+                    "step": 56,
+                    "stroke": "down"
+                },
+                {
+                    "step": 64,
+                    "stroke": "down"
+                },
+                {
+                    "step": 72,
+                    "stroke": "down"
+                }
+            ],
+            "lanes": {
+                "sustain": [],
+                "sostenuto": [],
+                "expression": [],
+                "vibrato": [
+                    [0, 0],
+                    [72, 0],
+                    [73, 30],
+                    [78, 30],
+                    [79, 0]
+                ],
+                "pitch": [],
+                "switches": {}
+            }
+        }
+    ],
+    "channels": [
+        {
+            "name": "Notes",
+            "enabled": true,
+            "clips": [
+                {
+                    "pattern": "Notes",
+                    "start": 0,
+                    "repeat": 1
+                }
+            ],
+            "gain": 0.0
+        },
+        {
+            "name": "Techniques",
+            "enabled": true,
+            "clips": [
+                {
+                    "pattern": "Techniques",
+                    "start": 4,
+                    "repeat": 1
+                }
+            ],
+            "gain": 0.0
+        }
+    ]
+}

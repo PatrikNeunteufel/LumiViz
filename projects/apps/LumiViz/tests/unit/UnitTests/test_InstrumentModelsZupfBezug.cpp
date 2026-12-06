@@ -360,11 +360,16 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel des Umlauf-Filters als Liste: hin und
     s.tafel.winkelReihe = {{-2.0, 0.1, 0.02, -0.01}, {-0.5, -0.2, 0.3, 0.0}};
     s.tafel.verlustPegel = {-0.01, 0.002, 0.0, 0.0001};
     s.tafel.verlust = {{{-2.0, 0.1, 0.0, 0.0}, {0.5, 0.02, 0.0, 0.0}, {-2.1, 0.1, 0.01, 0.0}, {0.6, 0.02, 0.0, 0.0}}};
-    std::vector<kz::UmlaufEintrag> eintraege = e.eintraege;
-    eintraege.push_back(s);
+    // in der Ordnung der Liste (S244, InstrumentModels 0.32.1: Taste, Saitentaste, Chor, Saite — je Saite mit Taste −1 zuerst)
+    std::vector<kz::UmlaufEintrag> eintraege{s};
+    eintraege.insert(eintraege.end(), e.eintraege.begin(), e.eintraege.end());
+    constexpr std::size_t kErsteTaste = 1;
 
     const Liste l = kz::umlaufTafelListe(eintraege);
     CHECK(kz::umlaufTafelEintraege(l) == eintraege);
+    // in anderer Folge uebergeben: dieselbe Liste
+    std::vector<kz::UmlaufEintrag> verdreht(eintraege.rbegin(), eintraege.rend());
+    CHECK(kz::umlaufTafelListe(verdreht) == l);
     // als gestimmter Wert gerichtet (0.8.0: eine gestimmte Liste)
     const Parametertafel t = tafelDerListe();
     REQUIRE(lumi::kern::pruefeTafel(t).empty());
@@ -380,7 +385,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Tafel des Umlauf-Filters als Liste: hin und
     {
         const auto saite = kz::harfenSaite(46 + static_cast<int>(i));
         REQUIRE(saite);
-        ku::Umlauffilter f = kz::umlaufTafelEintraege(z.liste(kz::kUmlaufTafel))[i].filter;
+        ku::Umlauffilter f = kz::umlaufTafelEintraege(z.liste(kz::kUmlaufTafel))[kErsteTaste + i].filter;
         REQUIRE(ku::stimmeAmGrundton(f, saite->werte, saite->laenge));
         mu::Umlauffilter g = f;
         const mu::Bewertung b = mu::bewerte(saite->werte, saite->laenge, g);

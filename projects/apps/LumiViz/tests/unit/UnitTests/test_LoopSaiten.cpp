@@ -283,7 +283,10 @@ const QStringList kMitSaiten = {QStringLiteral("guitar.lvinst"),       QStringLi
                                 // neu (S-G3 a)
                                 QStringLiteral("jazz_guitar.lvinst"),  QStringLiteral("finger_bass.lvinst"),
                                 QStringLiteral("ukulele.lvinst"),      QStringLiteral("drop_d_guitar.lvinst"),
-                                QStringLiteral("pizzicato_violin.lvinst"), QStringLiteral("piezo_guitar.lvinst")};
+                                QStringLiteral("pizzicato_violin.lvinst"), QStringLiteral("piezo_guitar.lvinst"),
+                                // 34k-9 (S243): der Saitensatz aus dem Kern pluckedString (34k-8e; die Datei traegt Capo,
+                                // Saitenwahl, Strum)
+                                QStringLiteral("classical_guitar.lvinst"), QStringLiteral("lute.lvinst"), QStringLiteral("oud.lvinst")};
 }  // namespace
 
 TEST_CASE("Loop Saiten: jede mitgelieferte Datei liest sich und schreibt sich gleich — Saiten nur die aus 23g")
@@ -320,11 +323,20 @@ TEST_CASE("Loop Saiten: jede mitgelieferte Datei liest sich und schreibt sich gl
         const QString name = QFileInfo(pfad).fileName();
         const bool tapping = name == QStringLiteral("tapping_demo.lvloop");
         const bool tabs = name == QStringLiteral("tabs_demo.lvloop");
+        // 34k-10 (S244, ZL1 a): die Spielweisen von Gitarre, Laute, Oud liegen auf einer Saite, das Beispiel der Klasse
+        // setzt Tabs fuer Laute, Gitarre, Oud
+        const bool nuancenMitSaiten = pfad.contains(QStringLiteral("/modelled_instruments/")) &&
+                                      (name == QStringLiteral("classical_guitar.lvloop") || name == QStringLiteral("lute.lvloop") ||
+                                       name == QStringLiteral("oud.lvloop"));
+        const bool zupfDemo = name == QStringLiteral("plucked_strings_demo.lvloop");
         for (const Muster& m : loop.muster)
         {
             CHECK(m.saitenwahl == Saitenwahl::JeKlang);
             const bool hoheE = tapping && m.name == QStringLiteral("Tapping");
-            const bool gesetzt = tabs && (m.name == QStringLiteral("Rhythm") || m.name == QStringLiteral("Lead"));
+            const bool gesetzt = (tabs && (m.name == QStringLiteral("Rhythm") || m.name == QStringLiteral("Lead"))) ||
+                                 (nuancenMitSaiten && m.name == QStringLiteral("Techniques")) ||
+                                 (zupfDemo && (m.name == QStringLiteral("Lute") || m.name == QStringLiteral("Guitar") ||
+                                               m.name == QStringLiteral("Oud")));
             for (const Note& note : m.noten)
             {
                 if (gesetzt)

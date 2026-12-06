@@ -1,0 +1,2739 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "eine_saite": "die Laute mit nur einer Saite in Chor 5",
+        "lautenzug": "das Cembalo mit Lautenzug (buffStop on)",
+        "nylon_guitar": "nylon_guitar: die Saite der App (S133), zum Vergleich",
+        "ohne_mitschwingen": "dieselbe Datei ohne mitschwingende Saiten (sympatheticStrings none)",
+        "ohne_stoss": "das Cembalo ohne Tastenstoss (knockImpulse 0)",
+        "vorgabe": "die mitgelieferte Datei (Kern pluckedString, gestimmt, Pegel auf dem Bezug), ungemessen"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-18",
+                "taste": 34,
+                "ton": "A#1"
+            },
+            "datei": "klaenge/harpsichord_34_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_34_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 34,
+                "ton": "A#1"
+            },
+            "datei": "klaenge/harpsichord_34_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_34_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a0",
+                "taste": 34,
+                "ton": "A#1"
+            },
+            "datei": "klaenge/harpsichord_34_a0.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_34_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-18",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "datei": "klaenge/harpsichord_59_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_59_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "datei": "klaenge/harpsichord_59_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_59_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a0",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "datei": "klaenge/harpsichord_59_a0.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_59_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-18",
+                "taste": 84,
+                "ton": "C6"
+            },
+            "datei": "klaenge/harpsichord_84_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_84_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 84,
+                "ton": "C6"
+            },
+            "datei": "klaenge/harpsichord_84_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_84_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a0",
+                "taste": 84,
+                "ton": "C6"
+            },
+            "datei": "klaenge/harpsichord_84_a0.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_84_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "staerke": "a-9",
+                "taste": 30,
+                "ton": "F#1"
+            },
+            "datei": "klaenge/concert_harp_30_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "concert_harp_30_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "staerke": "a-9",
+                "taste": 64,
+                "ton": "E4"
+            },
+            "datei": "klaenge/concert_harp_64_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "concert_harp_64_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "staerke": "a-9",
+                "taste": 99,
+                "ton": "D#7"
+            },
+            "datei": "klaenge/concert_harp_99_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "concert_harp_99_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-18",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "datei": "klaenge/classical_guitar_45_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_45_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "datei": "klaenge/classical_guitar_45_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_45_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a0",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "datei": "klaenge/classical_guitar_45_a0.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_45_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-18",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "datei": "klaenge/classical_guitar_61_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_61_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "datei": "klaenge/classical_guitar_61_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_61_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a0",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "datei": "klaenge/classical_guitar_61_a0.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_61_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-18",
+                "taste": 78,
+                "ton": "F#5"
+            },
+            "datei": "klaenge/classical_guitar_78_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_78_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 78,
+                "ton": "F#5"
+            },
+            "datei": "klaenge/classical_guitar_78_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_78_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a0",
+                "taste": 78,
+                "ton": "F#5"
+            },
+            "datei": "klaenge/classical_guitar_78_a0.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_78_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-18",
+                "taste": 43,
+                "ton": "G2"
+            },
+            "datei": "klaenge/lute_43_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "lute_43_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-9",
+                "taste": 43,
+                "ton": "G2"
+            },
+            "datei": "klaenge/lute_43_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "lute_43_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a0",
+                "taste": 43,
+                "ton": "G2"
+            },
+            "datei": "klaenge/lute_43_a0.wav",
+            "fassung": "vorgabe",
+            "id": "lute_43_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-18",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "datei": "klaenge/lute_58_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "lute_58_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-9",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "datei": "klaenge/lute_58_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "lute_58_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a0",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "datei": "klaenge/lute_58_a0.wav",
+            "fassung": "vorgabe",
+            "id": "lute_58_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-18",
+                "taste": 74,
+                "ton": "D5"
+            },
+            "datei": "klaenge/lute_74_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "lute_74_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-9",
+                "taste": 74,
+                "ton": "D5"
+            },
+            "datei": "klaenge/lute_74_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "lute_74_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a0",
+                "taste": 74,
+                "ton": "D5"
+            },
+            "datei": "klaenge/lute_74_a0.wav",
+            "fassung": "vorgabe",
+            "id": "lute_74_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-18",
+                "taste": 41,
+                "ton": "F2"
+            },
+            "datei": "klaenge/oud_41_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "oud_41_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-9",
+                "taste": 41,
+                "ton": "F2"
+            },
+            "datei": "klaenge/oud_41_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "oud_41_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a0",
+                "taste": 41,
+                "ton": "F2"
+            },
+            "datei": "klaenge/oud_41_a0.wav",
+            "fassung": "vorgabe",
+            "id": "oud_41_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-18",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "datei": "klaenge/oud_54_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "oud_54_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-9",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "datei": "klaenge/oud_54_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "oud_54_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a0",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "datei": "klaenge/oud_54_a0.wav",
+            "fassung": "vorgabe",
+            "id": "oud_54_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-18",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "datei": "klaenge/oud_67_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "oud_67_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-9",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "datei": "klaenge/oud_67_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "oud_67_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a0",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "datei": "klaenge/oud_67_a0.wav",
+            "fassung": "vorgabe",
+            "id": "oud_67_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 48,
+                "ton": "C3"
+            },
+            "datei": "klaenge/harpsichord_48_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_48_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "lautenzug",
+                "staerke": "a-9",
+                "taste": 48,
+                "ton": "C3"
+            },
+            "datei": "klaenge/harpsichord_buff_stop_48_a-9_lautenzug.wav",
+            "fassung": "lautenzug",
+            "id": "harpsichord_buff_stop_48_a-9_lautenzug"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 65,
+                "ton": "F4"
+            },
+            "datei": "klaenge/harpsichord_65_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_65_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "lautenzug",
+                "staerke": "a-9",
+                "taste": 65,
+                "ton": "F4"
+            },
+            "datei": "klaenge/harpsichord_buff_stop_65_a-9_lautenzug.wav",
+            "fassung": "lautenzug",
+            "id": "harpsichord_buff_stop_65_a-9_lautenzug"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "kurz",
+                "staerke": "a0",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/harpsichord_no_knock_60_a0_kurz.wav",
+            "fassung": "ohne_stoss",
+            "id": "harpsichord_no_knock_60_a0_kurz"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "kurz",
+                "staerke": "a0",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/harpsichord_60_a0_kurz.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_60_a0_kurz"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "datei": "klaenge/harpsichord_59_a-9_laissez_vibrer.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_59_a-9_laissez_vibrer"
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 64,
+                "ton": "E4"
+            },
+            "datei": "klaenge/concert_harp_64_a-9_laissez_vibrer.wav",
+            "fassung": "vorgabe",
+            "id": "concert_harp_64_a-9_laissez_vibrer"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "datei": "klaenge/classical_guitar_61_a-9_laissez_vibrer.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_61_a-9_laissez_vibrer"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "datei": "klaenge/lute_58_a-9_laissez_vibrer.wav",
+            "fassung": "vorgabe",
+            "id": "lute_58_a-9_laissez_vibrer"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "datei": "klaenge/oud_54_a-9_laissez_vibrer.wav",
+            "fassung": "vorgabe",
+            "id": "oud_54_a-9_laissez_vibrer"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/classical_guitar_no_sympathetic_57_a-9_kurz.wav",
+            "fassung": "ohne_mitschwingen",
+            "id": "classical_guitar_no_sympathetic_57_a-9_kurz"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/classical_guitar_57_a-9_kurz.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_57_a-9_kurz"
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/concert_harp_no_sympathetic_60_a-9_kurz.wav",
+            "fassung": "ohne_mitschwingen",
+            "id": "concert_harp_no_sympathetic_60_a-9_kurz"
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/concert_harp_60_a-9_kurz.wav",
+            "fassung": "vorgabe",
+            "id": "concert_harp_60_a-9_kurz"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "eine_saite",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/lute_single_course_57_a-9_eine_saite.wav",
+            "fassung": "eine_saite",
+            "id": "lute_single_course_57_a-9_eine_saite"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "doppelchor",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/lute_57_a-9_doppelchor.wav",
+            "fassung": "vorgabe",
+            "id": "lute_57_a-9_doppelchor"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "strum_down",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "datei": "klaenge/classical_guitar_Am_strum_down.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_Am_strum_down"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "strum_up",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "datei": "klaenge/classical_guitar_Am_strum_up.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_Am_strum_up"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "strum_down",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "datei": "klaenge/lute_Am_strum_down.wav",
+            "fassung": "vorgabe",
+            "id": "lute_Am_strum_down"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "strum_up",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "datei": "klaenge/lute_Am_strum_up.wav",
+            "fassung": "vorgabe",
+            "id": "lute_Am_strum_up"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "palm_mute",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/classical_guitar_60_a-9_palm_mute.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_60_a-9_palm_mute"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "flageolett",
+                "staerke": "a-9",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "datei": "klaenge/classical_guitar_67_a-9_flageolett.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_67_a-9_flageolett"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "bend",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/classical_guitar_60_a-9_bend.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_60_a-9_bend"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "palm_mute",
+                "staerke": "a-9",
+                "taste": 62,
+                "ton": "D4"
+            },
+            "datei": "klaenge/lute_62_a-9_palm_mute.wav",
+            "fassung": "vorgabe",
+            "id": "lute_62_a-9_palm_mute"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "flageolett",
+                "staerke": "a-9",
+                "taste": 69,
+                "ton": "A4"
+            },
+            "datei": "klaenge/lute_69_a-9_flageolett.wav",
+            "fassung": "vorgabe",
+            "id": "lute_69_a-9_flageolett"
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "bend",
+                "staerke": "a-9",
+                "taste": 62,
+                "ton": "D4"
+            },
+            "datei": "klaenge/lute_62_a-9_bend.wav",
+            "fassung": "vorgabe",
+            "id": "lute_62_a-9_bend"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "palm_mute",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/oud_60_a-9_palm_mute.wav",
+            "fassung": "vorgabe",
+            "id": "oud_60_a-9_palm_mute"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "flageolett",
+                "staerke": "a-9",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "datei": "klaenge/oud_67_a-9_flageolett.wav",
+            "fassung": "vorgabe",
+            "id": "oud_67_a-9_flageolett"
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "bend",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "datei": "klaenge/oud_60_a-9_bend.wav",
+            "fassung": "vorgabe",
+            "id": "oud_60_a-9_bend"
+        },
+        {
+            "achsen": {
+                "instrument": "Nylon Guitar",
+                "staerke": "app",
+                "taste": 50,
+                "ton": "D3"
+            },
+            "datei": "klaenge/nylon_guitar_50_app.wav",
+            "fassung": "nylon_guitar",
+            "id": "nylon_guitar_50_app"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 50,
+                "ton": "D3"
+            },
+            "datei": "klaenge/classical_guitar_50_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_50_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Nylon Guitar",
+                "staerke": "app",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/nylon_guitar_57_app.wav",
+            "fassung": "nylon_guitar",
+            "id": "nylon_guitar_57_app"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/classical_guitar_57_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_57_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Nylon Guitar",
+                "staerke": "app",
+                "taste": 69,
+                "ton": "A4"
+            },
+            "datei": "klaenge/nylon_guitar_69_app.wav",
+            "fassung": "nylon_guitar",
+            "id": "nylon_guitar_69_app"
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 69,
+                "ton": "A4"
+            },
+            "datei": "klaenge/classical_guitar_69_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "classical_guitar_69_a-9"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-18",
+                "taste": 34,
+                "ton": "A#1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.07
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 34,
+                "ton": "A#1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.57
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a0",
+                "taste": 34,
+                "ton": "A#1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-18",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.44
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a0",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.87
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-18",
+                "taste": 84,
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.52
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 84,
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a0",
+                "taste": 84,
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "staerke": "a-9",
+                "taste": 30,
+                "ton": "F#1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "staerke": "a-9",
+                "taste": 64,
+                "ton": "E4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "staerke": "a-9",
+                "taste": 99,
+                "ton": "D#7"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.34
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-18",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a0",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.51
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-18",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.08
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a0",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-18",
+                "taste": 78,
+                "ton": "F#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.9
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 78,
+                "ton": "F#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a0",
+                "taste": 78,
+                "ton": "F#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.66
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-18",
+                "taste": 43,
+                "ton": "G2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.66
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-9",
+                "taste": 43,
+                "ton": "G2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.7
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a0",
+                "taste": 43,
+                "ton": "G2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.66
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-18",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.32
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-9",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.09
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a0",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-18",
+                "taste": 74,
+                "ton": "D5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -44.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a-9",
+                "taste": 74,
+                "ton": "D5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "staerke": "a0",
+                "taste": 74,
+                "ton": "D5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.67
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-18",
+                "taste": 41,
+                "ton": "F2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.08
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-9",
+                "taste": 41,
+                "ton": "F2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.56
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a0",
+                "taste": 41,
+                "ton": "F2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.98
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-18",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.93
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-9",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.42
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a0",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -11.89
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-18",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a-9",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.94
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "staerke": "a0",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 48,
+                "ton": "C3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.77
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "lautenzug",
+                "staerke": "a-9",
+                "taste": 48,
+                "ton": "C3"
+            },
+            "fassung": "lautenzug",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "staerke": "a-9",
+                "taste": 65,
+                "ton": "F4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.9
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "lautenzug",
+                "staerke": "a-9",
+                "taste": 65,
+                "ton": "F4"
+            },
+            "fassung": "lautenzug",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.81
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "kurz",
+                "staerke": "a0",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "ohne_stoss",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.43
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "kurz",
+                "staerke": "a0",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.16
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 59,
+                "ton": "B3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 64,
+                "ton": "E4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.59
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 61,
+                "ton": "C#4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 58,
+                "ton": "A#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.62
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "laissez_vibrer",
+                "staerke": "a-9",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.49
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "ohne_mitschwingen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.24
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "ohne_mitschwingen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Concert harp",
+                "spielweise": "kurz",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "eine_saite",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "eine_saite",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "doppelchor",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.22
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "strum_down",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "strum_up",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "strum_down",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.71
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "strum_up",
+                "staerke": "loop",
+                "taste": 45,
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.55
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "palm_mute",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "flageolett",
+                "staerke": "a-9",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.33
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "spielweise": "bend",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.2
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "palm_mute",
+                "staerke": "a-9",
+                "taste": 62,
+                "ton": "D4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.72
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "flageolett",
+                "staerke": "a-9",
+                "taste": 69,
+                "ton": "A4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.61
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Lute",
+                "spielweise": "bend",
+                "staerke": "a-9",
+                "taste": 62,
+                "ton": "D4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "palm_mute",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.49
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "flageolett",
+                "staerke": "a-9",
+                "taste": 67,
+                "ton": "G4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.46
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oud",
+                "spielweise": "bend",
+                "staerke": "a-9",
+                "taste": 60,
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Nylon Guitar",
+                "staerke": "app",
+                "taste": 50,
+                "ton": "D3"
+            },
+            "fassung": "nylon_guitar",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.78
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 50,
+                "ton": "D3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Nylon Guitar",
+                "staerke": "app",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "nylon_guitar",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -16.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.69
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Nylon Guitar",
+                "staerke": "app",
+                "taste": 69,
+                "ton": "A4"
+            },
+            "fassung": "nylon_guitar",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Classical guitar",
+                "staerke": "a-9",
+                "taste": 69,
+                "ton": "A4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.83
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -24.1,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p001",
+            "klang": "harpsichord_34_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p002",
+            "klang": "harpsichord_34_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p003",
+            "klang": "harpsichord_34_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p004",
+            "klang": "harpsichord_59_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p005",
+            "klang": "harpsichord_59_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p006",
+            "klang": "harpsichord_59_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p007",
+            "klang": "harpsichord_84_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p008",
+            "klang": "harpsichord_84_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Harpsichord (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p009",
+            "klang": "harpsichord_84_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Concert harp (ungemessen)?",
+            "id": "p011",
+            "klang": "concert_harp_30_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Concert harp (ungemessen)?",
+            "id": "p014",
+            "klang": "concert_harp_64_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Concert harp (ungemessen)?",
+            "id": "p017",
+            "klang": "concert_harp_99_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p019",
+            "klang": "classical_guitar_45_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p020",
+            "klang": "classical_guitar_45_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p021",
+            "klang": "classical_guitar_45_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p022",
+            "klang": "classical_guitar_61_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p023",
+            "klang": "classical_guitar_61_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p024",
+            "klang": "classical_guitar_61_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p025",
+            "klang": "classical_guitar_78_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p026",
+            "klang": "classical_guitar_78_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Classical guitar (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p027",
+            "klang": "classical_guitar_78_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p028",
+            "klang": "lute_43_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p029",
+            "klang": "lute_43_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p030",
+            "klang": "lute_43_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p031",
+            "klang": "lute_58_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p032",
+            "klang": "lute_58_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p033",
+            "klang": "lute_58_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p034",
+            "klang": "lute_74_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p035",
+            "klang": "lute_74_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Lute (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p036",
+            "klang": "lute_74_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p037",
+            "klang": "oud_41_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p038",
+            "klang": "oud_41_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p039",
+            "klang": "oud_41_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p040",
+            "klang": "oud_54_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p041",
+            "klang": "oud_54_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p042",
+            "klang": "oud_54_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p043",
+            "klang": "oud_67_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p044",
+            "klang": "oud_67_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oud (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p045",
+            "klang": "oud_67_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p046",
+            "klaenge": [
+                "harpsichord_buff_stop_48_a-9_lautenzug",
+                "harpsichord_48_a-9"
+            ],
+            "vorzug": "Welcher klingt nach einem Cembalo mit Lautenzug (gedaempft, kurz, wie gezupft)?"
+        },
+        {
+            "art": "paar",
+            "id": "p047",
+            "klaenge": [
+                "harpsichord_buff_stop_65_a-9_lautenzug",
+                "harpsichord_65_a-9"
+            ],
+            "vorzug": "Welcher klingt nach einem Cembalo mit Lautenzug (gedaempft, kurz, wie gezupft)?"
+        },
+        {
+            "art": "paar",
+            "id": "p048",
+            "klaenge": [
+                "harpsichord_60_a0_kurz",
+                "harpsichord_no_knock_60_a0_kurz"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem echten Cembalo (mit Tastenstoss: ein dumpfer Schlag beim Anschlag)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der freie Ausklang von Harpsichord glaubhaft (Dauer, Farbe am Ende)?",
+            "id": "p049",
+            "klang": "harpsichord_59_a-9_laissez_vibrer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der freie Ausklang von Concert harp glaubhaft (Dauer, Farbe am Ende)?",
+            "id": "p050",
+            "klang": "concert_harp_64_a-9_laissez_vibrer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der freie Ausklang von Classical guitar glaubhaft (Dauer, Farbe am Ende)?",
+            "id": "p051",
+            "klang": "classical_guitar_61_a-9_laissez_vibrer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der freie Ausklang von Lute glaubhaft (Dauer, Farbe am Ende)?",
+            "id": "p052",
+            "klang": "lute_58_a-9_laissez_vibrer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der freie Ausklang von Oud glaubhaft (Dauer, Farbe am Ende)?",
+            "id": "p053",
+            "klang": "oud_54_a-9_laissez_vibrer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p054",
+            "klaenge": [
+                "classical_guitar_57_a-9_kurz",
+                "classical_guitar_no_sympathetic_57_a-9_kurz"
+            ],
+            "vorzug": "Welcher klingt natuerlicher (mit mitschwingenden Saiten: ein leiser Nachhall nach dem Abdaempfen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p055",
+            "klaenge": [
+                "concert_harp_60_a-9_kurz",
+                "concert_harp_no_sympathetic_60_a-9_kurz"
+            ],
+            "vorzug": "Welcher klingt natuerlicher (mit mitschwingenden Saiten: ein leiser Nachhall nach dem Abdaempfen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p056",
+            "klaenge": [
+                "lute_57_a-9_doppelchor",
+                "lute_single_course_57_a-9_eine_saite"
+            ],
+            "vorzug": "Welcher klingt mehr nach einer Laute (Doppelchor: zwei Saiten im Einklang, leicht schwebend)?"
+        },
+        {
+            "art": "paar",
+            "id": "p057",
+            "klaenge": [
+                "classical_guitar_Am_strum_down",
+                "classical_guitar_Am_strum_up"
+            ],
+            "vorzug": "Klingen Down und Up glaubhaft verschieden (Up: hohe Saite zuerst, heller)? Welcher klingt natuerlicher?"
+        },
+        {
+            "art": "paar",
+            "id": "p058",
+            "klaenge": [
+                "lute_Am_strum_down",
+                "lute_Am_strum_up"
+            ],
+            "vorzug": "Klingen Down und Up glaubhaft verschieden (Up: hohe Saite zuerst, heller)? Welcher klingt natuerlicher?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt Palm mute an Classical guitar glaubhaft (gedaempft am Steg, kurz)?",
+            "id": "p059",
+            "klang": "classical_guitar_60_a-9_palm_mute",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Flageolett am 12. Bund von Classical guitar glaubhaft (glockig, ohne Grundton)?",
+            "id": "p060",
+            "klang": "classical_guitar_67_a-9_flageolett",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Bend um einen Ganzton an Classical guitar glaubhaft?",
+            "id": "p061",
+            "klang": "classical_guitar_60_a-9_bend",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt Palm mute an Lute glaubhaft (gedaempft am Steg, kurz)?",
+            "id": "p062",
+            "klang": "lute_62_a-9_palm_mute",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Flageolett am 12. Bund von Lute glaubhaft (glockig, ohne Grundton)?",
+            "id": "p063",
+            "klang": "lute_69_a-9_flageolett",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Bend um einen Ganzton an Lute glaubhaft?",
+            "id": "p064",
+            "klang": "lute_62_a-9_bend",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt Palm mute an Oud glaubhaft (gedaempft am Steg, kurz)?",
+            "id": "p065",
+            "klang": "oud_60_a-9_palm_mute",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Flageolett am 12. Bund von Oud glaubhaft (glockig, ohne Grundton)?",
+            "id": "p066",
+            "klang": "oud_67_a-9_flageolett",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Bend um einen Ganzton an Oud glaubhaft?",
+            "id": "p067",
+            "klang": "oud_60_a-9_bend",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p068",
+            "klaenge": [
+                "classical_guitar_50_a-9",
+                "nylon_guitar_50_app"
+            ],
+            "vorzug": "Welche klingt mehr nach einer klassischen Gitarre?"
+        },
+        {
+            "art": "paar",
+            "id": "p069",
+            "klaenge": [
+                "classical_guitar_57_a-9",
+                "nylon_guitar_57_app"
+            ],
+            "vorzug": "Welche klingt mehr nach einer klassischen Gitarre?"
+        },
+        {
+            "art": "paar",
+            "id": "p070",
+            "klaenge": [
+                "classical_guitar_69_a-9",
+                "nylon_guitar_69_app"
+            ],
+            "vorzug": "Welche klingt mehr nach einer klassischen Gitarre?"
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz 34k: Klasse 2 gezupfte Saite — Cembalo, Konzertharfe, Gitarre, Laute, Oud",
+    "ziel": "Erstes Hoeren der fuenf Instrumente des Kerns pluckedString (ungemessen): Lage und Staerke, Lautenzug und Tastenstoss des Cembalos, laissez vibrer, Mitschwingen an / aus (die Auswahl der Harfe gegen alle 46 Saiten ist gemessen, HA1 a), Doppelchor der Laute, Strum Down / Up, Palm mute, Flageolett, Bend; classical_guitar gegen nylon_guitar. Loest IC 02_zupf_saite ab (LG1 a)"
+}

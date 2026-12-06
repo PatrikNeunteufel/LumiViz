@@ -20,12 +20,18 @@ Schreibt unter `asset/loop/modelled_instruments/`:
   - Muster *Techniques*: die **Spielweisen des Kerns** als Drum-Spuren mit festem `coreTracks` (IL2 a; TM2 a — Werte
     ueber der Zeit am Muster kommen mit 31g). Jede Spur ein Schlag auf einen halben Takt, die erste *Normal* ohne Spur
     zum Vergleich. Welche Spielweise ein Instrument zeigt, steht unten in `SPIELWEISEN`; jede ist durch den Fall
-    `*Modelled loops*` in `test_LoopModelled.cpp` belegt: sie aendert den Ton.
+    `*Modelled loops*` in `test_LoopModelled.cpp` belegt: sie aendert den Ton. **An Gitarre, Laute, Oud** (34k-10, ZL1 a)
+    ist *Techniques* ein Instrument-Muster: je Spielweise eine Note oder ein Notenpaar auf einem halben Takt, dieselbe
+    Saite (`saiten_techniken`) — Normal, Up, Palm mute, Flageolett und Tapping am 12. Bund, Hammer-on, Pull-off, Slide,
+    Bend, Vibrato (Spur); der Fall misst jede gegen *Normal* ueber Planung und Rechenkern. Harfe und Cembalo ohne (ihre
+    Artikulationen wirken nicht, ohne Saitensatz), ihr *laissez vibrer* ist Sustain in Takt 4; die Zupfinstrumente ohne
+    Expression (EX1 a).
   Die Loops der Nuancen tragen kein Genre (sie zaehlen im Katalog nicht).
 - **das Ensemble** `modelled_ensemble.lvloop` (IL1 a): acht Takte, 100 bpm, Am – F – C – G zweimal; die Instrumente bis
   34i zusammen (die Zungen aus 34j spielen in `free_reeds_demo`), die Trommeln ueber das Kit `modelled_drums` (Rollen wie `make_membran_loops.py`), Genre *Fusion*.
 
-Die Beispiele je Klasse (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`) und das ganze Stueck
+Die Beispiele je Klasse (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`,
+`plucked_strings_demo` aus `make_zupf_loops.py`) und das ganze Stueck
 `full/nocturne_demo` schreiben ihre eigenen Skripte in denselben Ordner. Der Umfang jedes Instruments kommt aus seiner
 Datei (`coreParams` `noteMin`/`noteMax`), nicht aus einer Liste hier. Die Lautstaerken der Muster sind fuer den Pegel
 der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt = neu); die Lautstaerke jedes Loops kommt aus der
@@ -51,7 +57,8 @@ STAEBE = ["marimba", "vibraphone", "xylophone", "glockenspiel", "tubular_bells",
 TROMMELN = ["bass_drum", "snare_drum", "low_tom", "conga", "bongo", "tabla", "timpani"]
 TASTEN = ["clavinet_modal"]
 ZUNGEN = ["accordion", "harmonium", "melodica", "harmonica"]
-ALLE = FLUEGEL + STAEBE + TROMMELN + TASTEN + ZUNGEN
+ZUPF = ["harpsichord", "concert_harp", "classical_guitar", "lute", "oud"]
+ALLE = FLUEGEL + STAEBE + TROMMELN + TASTEN + ZUNGEN + ZUPF
 
 # die Rolle im Kit `modelled_drums` je Trommel (die Lautstaerke kommt von dort)
 ROLLE = {"bass_drum": "kick", "snare_drum": "snare", "low_tom": "tom 1", "conga": "perc 1", "bongo": "perc 2",
@@ -113,8 +120,19 @@ SPIELWEISEN = {
     "melodica": ZUNGE_VENTIL,
     "harmonica": ZUNGE,
 }
-# ohne Daempfer kein Sustain: die Trommeln
-MIT_PEDAL = set(FLUEGEL + STAEBE + TASTEN)
+# ohne Daempfer kein Sustain: die Trommeln. An den Zupfinstrumenten ist Sustain *laissez vibrer* (34k-10).
+MIT_PEDAL = set(FLUEGEL + STAEBE + TASTEN + ZUPF)
+# Die Expression wirkt am Kern pluckedString nicht (EX1 a: wie an einer Saite ohne Tonabnehmer) — Takt 4 ohne sie.
+OHNE_EXPRESSION = set(ZUPF)
+
+# 34k-10 (ZL1 a): an Gitarre, Laute, Oud ist *Techniques* ein Notenmuster — die Spielweisen sind Artikulationen der Note,
+# der Kern hat ausser Bend und Vibrato keine Spuren. Je Spielweise ein halber Takt auf derselben Saite: die leere Saite und
+# ihr Index (ab der tiefsten, wie `Note::saite`) aus dem Saitensatz des Kerns (`InstrumentModels/src/zupf/Saiten.cpp`).
+# Harfe und Cembalo ohne *Techniques*: Artikulationen wirken nur an einem Instrument mit Saitensatz (`Note::artikulationen`),
+# ihr *laissez vibrer* zeigt Sustain in Takt 4.
+SAITE_DER_SPIELWEISEN = {"classical_guitar": (3, 55), "lute": (5, 57), "oud": (4, 55)}  # G3, A3, G3
+PALM_MUTE, LET_RING, TAPPING, HARMONIC, LEGATO, SLIDE = 1, 2, 4, 8, 16, 32  # `Artikulation` (Spielweise.hpp)
+BUND_DER_SPIELWEISEN = 5
 
 DUR = (0, 2, 4, 5, 7, 9, 11)
 LAUT = 0.7          # Lautstaerke der Muster (der Pegel steht am Instrument)
@@ -198,8 +216,10 @@ def noten_muster(name):
         noten.append((3 * TAKT + 2 * i, 1, h, 0.7))
     for h in drei:
         noten.append((3 * TAKT + HALB, HALB, h, 0.8))
-    spuren = {"expression": [(0, 1.0), (3 * TAKT + HALB - 0.5, 1.0), (3 * TAKT + HALB, 0.2), (3 * TAKT + 12, 1.0),
-                             (3 * TAKT + 15, 0.4)]}
+    spuren = {}
+    if name not in OHNE_EXPRESSION:
+        spuren["expression"] = [(0, 1.0), (3 * TAKT + HALB - 0.5, 1.0), (3 * TAKT + HALB, 0.2), (3 * TAKT + 12, 1.0),
+                                (3 * TAKT + 15, 0.4)]
     if name in MIT_PEDAL:
         spuren["sustain"] = [(3 * TAKT + 0.25, 1.0), (3 * TAKT + HALB - 0.25, 0.0)]
     return muster_frei("Notes", name, noten, LAUT, 0.0, 4, spuren)
@@ -240,6 +260,53 @@ def spielweisen_muster(name, kit):
     return {"name": "Techniques", "kind": "drumkit", "bars": takte, "tracks": spuren, "rows": rows}
 
 
+def saiten_techniken(name):
+    """34k-10 (ZL1 a): die Spielweisen von Gitarre, Laute, Oud als Noten, je eine auf einem halben Takt, zuerst *Normal*.
+    Eintraege (Titel, Noten als (Schritt, Laenge, Hoehe, Staerke, Artikulationen, Bend), Up)."""
+    _, leer = SAITE_DER_SPIELWEISEN[name]
+    b = leer + BUND_DER_SPIELWEISEN
+    return [
+        ("Normal", [(0, 6, b, 0.8, 0, None)], False),
+        ("Up", [(0, 6, b, 0.8, 0, None)], True),
+        ("Palm mute", [(0, 6, b, 0.8, PALM_MUTE, None)], False),
+        ("Harmonic (12th fret)", [(0, 6, leer + 12, 0.8, HARMONIC, None)], False),
+        ("Tapping (12th fret)", [(0, 6, leer + 12, 0.8, TAPPING, None)], False),
+        ("Hammer-on", [(0, 3, b, 0.8, 0, None), (3, 4, b + 2, 0.8, LEGATO, None)], False),
+        ("Pull-off", [(0, 3, b + 2, 0.8, 0, None), (3, 4, b, 0.8, LEGATO, None)], False),
+        ("Slide", [(0, 3, b, 0.8, 0, None), (3, 4, b + 2, 0.8, SLIDE, None)], False),
+        ("Bend", [(0, 6, b, 0.8, 0, [[0.0, 0.0], [0.3, 1.0]])], False),  # die Vorlage *Bend* des Editors, ein Halbton
+        ("Vibrato", [(0, 6, b, 0.8, 0, None)], False),
+    ]
+
+
+VIBRATO_CENT = 30
+
+
+def saiten_techniken_muster(name):
+    """Das Muster *Techniques* als Instrument-Muster (ZL1 a): die Spielweisen nebeneinander, Vibrato als Spur."""
+    saite, _ = SAITE_DER_SPIELWEISEN[name]
+    weisen = saiten_techniken(name)
+    takte = (len(weisen) * HALB + TAKT - 1) // TAKT
+    noten, anschlaege, vibrato = [], [], [(0, 0)]
+    for i, (titel_, folge, hoch) in enumerate(weisen):
+        anfang = i * HALB
+        for schritt, laenge, hoehe, staerke, art, bend in folge:
+            assert 21 <= hoehe <= 108 and anfang + schritt + laenge <= TAKT * takte, (name, titel_)
+            zeile = [anfang + schritt, laenge, hoehe, staerke, saite, art]
+            if bend:
+                zeile.append(bend)
+            noten.append(zeile)
+        anschlaege.append({"step": anfang, "stroke": "up" if hoch else "down"})
+        if titel_ == "Vibrato":
+            vibrato += [(anfang, 0), (anfang + 1, VIBRATO_CENT), (anfang + 6, VIBRATO_CENT), (anfang + 7, 0)]
+    m = {"name": "Techniques", "kind": "instrument", "bars": takte, "instrument": name, "volume": LAUT, "pan": 0.0,
+         "mute": False, "notes": sorted(noten), "stringChoice": "perChord", "strokes": anschlaege}
+    m["lanes"] = {k: [] for k in ("sustain", "sostenuto", "expression", "vibrato", "pitch")}
+    m["lanes"]["vibrato"] = [list(p) for p in vibrato]
+    m["lanes"]["switches"] = {}
+    return m
+
+
 def nuancen(name, kit):
     lo, hi = umfang(name)
     if lo < hi:
@@ -250,6 +317,9 @@ def nuancen(name, kit):
     kanaele = [(erstes["name"], [(erstes["name"], 0, 1)])]
     if name in SPIELWEISEN:
         patterns.append(spielweisen_muster(name, kit))
+        kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
+    elif name in SAITE_DER_SPIELWEISEN:
+        patterns.append(saiten_techniken_muster(name))
         kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
     return loop(titel(name) + " nuances", "", BPM, laut("modelled_instruments/" + name, LOOP_LAUT), patterns, kanaele)
 

@@ -3,9 +3,9 @@
     "version": 24,
     "title": "Oud",
     "category": "plucked",
-    "genres": [],
+    "genres": ["Folk"],
     "description": "Six fretless courses tuned CFADGC (D'Addario EJ95A), plucked like a finger (no risha yet), through the oud's soundboard and air; unmeasured.",
-    "level": 0.7405,
+    "level": 0.9328,
     "layers": [
         {
             "attack": 5,

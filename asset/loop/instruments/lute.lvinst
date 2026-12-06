@@ -3,9 +3,9 @@
     "version": 24,
     "title": "Lute",
     "category": "plucked",
-    "genres": [],
+    "genres": ["Folk"],
     "description": "Eight courses in G (Woodhouse & Lynch-Aird 2019), the bass courses with an octave string, plucked by a finger, through the lute's soundboard and air; unmeasured.",
-    "level": 0.5204,
+    "level": 0.6557,
     "layers": [
         {
             "attack": 5,

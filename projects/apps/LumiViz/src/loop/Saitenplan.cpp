@@ -346,6 +346,9 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
         /// Stufe 25c: je Note ihre Kette, wenn sie deren Kopf ist und Glieder hat; sonst −1
         std::vector<int> kette;
         std::vector<Kette> ketten;
+        /// S244 (34k-10): ein Kern mit Saitensatz traegt die Anschlagstufe im Ton wie eine Hammer-Saite (`plane` rechnet
+        /// fuer ihn nur den Rest als Pegel) — Gitarre, Laute, Oud auf `pluckedString`
+        bool stufeImNamen = false;
     };
     std::map<const Muster*, Gegriffen> gegriffen;
     struct Vorkommen
@@ -372,7 +375,9 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
         if (ort == gegriffen.end())
         {
             Gegriffen neu;
-            neu.saiten = saitenVon(muster->instrument).saiten;
+            const InstrumentAuskunft auskunft = saitenVon(muster->instrument);
+            neu.saiten = auskunft.saiten;
+            neu.stufeImNamen = auskunft.stufeImNamen;
             richteSaiten(neu.saiten);
             neu.griffe = greifeNoten(*muster, neu.saiten);
             neu.anschlag = schlageAn(*muster, neu.saiten, neu.griffe, loop.schlaegeJeTakt, loop.schritteJeSchlag);
@@ -406,6 +411,8 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
                 ton.versatzMs = g.anschlag[i].versatzMs;
                 ton.artikulationen = note.artikulationen & (kPalmMute | kTapping);
                 ton.teilton = griff.greifbar ? griff.teilton : 1;
+                // S244 (34k-10): die Anschlagstufe wie ohne Saiten (`Loop::klangNamen`, `plane`); ohne Kern 0
+                ton.anschlagStufe = stufeDerNote(note, g.stufeImNamen);
                 // Stufe 25c (S-L1 a, S-L12 a): ein Glied einer Kette schlaegt die Saite nicht an — es
                 // spielt nur seine Schichten mit Own note, daempft nicht und wird nicht gedaempft
                 // Stufe 28b (SF6 a, SF7 a): die Saite hat kein Pedal — die Pedale halten nur die

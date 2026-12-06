@@ -31,6 +31,7 @@
 #include <doctest.h>
 
 #include "ZupfInstrument.hpp"
+#include "InstrumentCore/Anschlag.hpp"
 #include "InstrumentCore/Umsetzer.hpp"
 #include "loop/Boden.hpp"
 #include "LoopOhneEngine.hpp"  // klaengeOhneEngine
@@ -470,6 +471,76 @@ TEST_CASE("Loop 34k-8e-3 das Instrument im Programm: Datei, Planung, Rechenkern"
     double spitze = 0.0;
     for (const float v : aus) spitze = std::max(spitze, std::abs(static_cast<double>(v)));
     CHECK(spitze > 1e-3);
+}
+
+TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt sie, die Planung rechnet nur den Rest als Pegel")
+{
+    // S244: der Saitenplan setzte die Stufe nicht — `plane` rechnet fuer einen Kern mit `stufeImNamen` nur den Rest als
+    // Pegel (wie an der Hammer-Saite), Gitarre, Laute, Oud spielten jede Note mit Stufe 0. Jetzt wie ohne Saiten: die Note
+    // laut 0,25 traegt die Stufe ihres Anschlags im Namen, ihr Ton ist ein anderer als der der Note laut 1 (die Farbe folgt
+    // `tiltPerStep`), und das Verhaeltnis der Spitzen im Durchlauf folgt dem Anschlag, nicht nur dem Rest.
+    using namespace lumi::loop;
+    const InstrumentVon auskunft = instrumentAuskunft();
+    REQUIRE(auskunft(QStringLiteral("classical_guitar")).stufeImNamen);
+    REQUIRE(auskunft(QStringLiteral("classical_guitar")).saiten.istSaiteninstrument());
+    Loop loop;  // 120 BPM: ein Schritt 125 ms
+    Muster m;
+    m.name = QStringLiteral("Staerke");
+    m.art = MusterArt::Instrument;
+    m.instrument = QStringLiteral("classical_guitar");
+    m.takte = 1;
+    Note leise{0, 6, 57};
+    leise.laut = 0.25;
+    leise.saite = 3;
+    Note laut{8, 6, 57};
+    laut.laut = 1.0;
+    laut.saite = 3;
+    m.noten = {leise, laut};
+    loop.muster.push_back(m);
+    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.richte();
+
+    const std::vector<ClipToene> toene = toeneImKanal(loop, 0, auskunft);
+    REQUIRE(toene.size() == 1);
+    REQUIRE(toene[0].size() == 1);
+    REQUIRE(toene[0][0].size() == 2);
+    const int stufe = lumi::kern::anschlagStufe(0.25);
+    REQUIRE(stufe < 0);
+    CHECK(toene[0][0][0].anschlagStufe == stufe);
+    CHECK(toene[0][0][1].anschlagStufe == 0);
+    bool mitStufe = false;
+    for (const QString& n : loop.klangNamen(auskunft))
+        if (n.contains(QStringLiteral(":a%1").arg(stufe))) mitStufe = true;
+    CHECK(mitStufe);
+
+    // die Klaenge: zwei verschiedene; der leise ist nicht nur der laute mal einem Faktor
+    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+    REQUIRE(klaenge.size() == 2);
+    REQUIRE(klaenge[0] != nullptr);
+    REQUIRE(klaenge[1] != nullptr);
+    CHECK(klaenge[0]->daten != klaenge[1]->daten);
+    const auto spitze = [](const std::vector<float>& x, std::size_t von, std::size_t bis) {
+        double s = 0.0;
+        for (std::size_t i = von; i < bis && i < x.size(); ++i) s = std::max(s, std::abs(static_cast<double>(x[i])));
+        return s;
+    };
+    // welcher Klang welcher ist: der leise traegt die Stufe im Namen
+    const std::size_t iLeise = ablauf.klangNamen[0].contains(QStringLiteral(":a%1").arg(stufe)) ? 0 : 1;
+    const std::size_t iLaut = 1 - iLeise;
+    REQUIRE(ablauf.klangNamen[static_cast<qsizetype>(iLeise)].contains(QStringLiteral(":a%1").arg(stufe)));
+    const double klangAbstand = 20.0 * std::log10(spitze(klaenge[iLaut]->daten, 0, klaenge[iLaut]->daten.size()) /
+                                                  spitze(klaenge[iLeise]->daten, 0, klaenge[iLeise]->daten.size()));
+    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+    rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+    const std::size_t eineSekunde = 2 * 48000;  // die laute Note beginnt nach 8 Schritten = 1 s (Stereo)
+    const double dbLeise = 20.0 * std::log10(spitze(aus, 0, eineSekunde));
+    const double dbLaut = 20.0 * std::log10(spitze(aus, eineSekunde, aus.size()));
+    const double rest = 20.0 * std::log10(lumi::kern::anschlagRest(0.25, stufe));
+    MESSAGE("Stufe " << stufe << ": Klaenge " << klangAbstand << " dB auseinander, Rest " << rest << " dB; im Durchlauf leise " << dbLeise
+                     << " dB, laut " << dbLaut << " dB, Unterschied " << dbLaut - dbLeise << " dB");
+    CHECK(klangAbstand > 6.0);  // die Stufe steckt im Ton (ohne sie waeren beide Klaenge gleich)
+    CHECK(std::abs((dbLaut - dbLeise) - (klangAbstand - rest)) < 0.5);  // der Durchlauf: Ton mit Stufe, dazu nur der Rest
 }
 
 namespace

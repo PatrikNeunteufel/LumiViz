@@ -26,6 +26,9 @@
 #include "LoopOhneEngine.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
+#include "loop/Rechenkern.hpp"
+#include "loop/Spielweise.hpp"
+#include "loop/Zeitspur.hpp"
 
 #include <QFile>
 #include <QFileInfo>
@@ -55,8 +58,27 @@ const QStringList kMitKern = {
     QStringLiteral("low_tom"),             QStringLiteral("conga"),              QStringLiteral("bongo"),
     QStringLiteral("tabla"),               QStringLiteral("timpani"),            QStringLiteral("clavinet_modal"),
     QStringLiteral("accordion"),           QStringLiteral("harmonium"),          QStringLiteral("melodica"),
-    QStringLiteral("harmonica"),
+    QStringLiteral("harmonica"),           QStringLiteral("harpsichord"),        QStringLiteral("concert_harp"),
+    QStringLiteral("classical_guitar"),    QStringLiteral("lute"),               QStringLiteral("oud"),
 };
+
+/// 34k-10 (ZL1 a): die Zupfinstrumente mit Saitensatz — ihr Muster *Techniques* ist ein Instrument-Muster.
+const QStringList kMitSaiten = {QStringLiteral("classical_guitar"), QStringLiteral("lute"), QStringLiteral("oud")};
+
+/// Ein Loop aus einem Muster, ueber Planung (mit der Auskunft der Instrumente) und Rechenkern gerechnet — wie im Programm.
+std::vector<float> rechneWieImProgramm(const Muster& m, double bpm)
+{
+    Loop loop;
+    loop.bpm = bpm;
+    loop.muster.push_back(m);
+    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.richte();
+    const Ablauf ablauf = plane(loop, 48000, instrumentAuskunft());
+    const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+    rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+    return aus;
+}
 
 Instrument liesInstrument(const QString& name)
 {
@@ -116,7 +138,8 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
     QStringList erwartet;
     for (const QString& name : kMitKern) erwartet << name;
     erwartet << QStringLiteral("modelled_ensemble") << QStringLiteral("grand_piano_demo") << QStringLiteral("bars_demo")
-             << QStringLiteral("membrane_demo") << QStringLiteral("keys_demo") << QStringLiteral("free_reeds_demo");
+             << QStringLiteral("membrane_demo") << QStringLiteral("keys_demo") << QStringLiteral("free_reeds_demo")
+             << QStringLiteral("plucked_strings_demo");  // 34k-10
     for (const QString& name : erwartet)
         CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -202,4 +225,90 @@ TEST_CASE("Modelled loops S182 Spielweisen (IL2 a): jede Drum-Spur mit coreTrack
     // vier Zungen mit Vibrato, Akkordeon und Melodica dazu mit dem halb geschlossenen Ventil
     CHECK(mitSpielweise.size() == 22);
     for (const char* ohne : {"electric_grand_piano", "grand_piano", "kalimba"}) CHECK_MESSAGE(!mitSpielweise.count(QLatin1String(ohne)), ohne);
+}
+
+TEST_CASE("Modelled loops 34k-10 Spielweisen der Saiteninstrumente (ZL1 a): jede aendert den Ton gegen Normal, ueber Planung und Rechenkern")
+{
+    // Muster *Techniques* von Gitarre, Laute, Oud: je Spielweise ein halber Takt (8 Schritte), der erste *Normal*. Gerechnet
+    // wird je Spielweise ein Loop mit nur ihren Noten (A) gegen einen mit der Note *Normal* an derselben Stelle (B: Down, ohne
+    // die Spur Vibrato) — so traegt kein Nachklang der vorigen Spielweise in den Vergleich. Grenze wie IL2 a: −40 dB.
+    constexpr int kHalb = 8;
+    int geprueft = 0;
+    for (const QString& name : kMitSaiten)
+    {
+        CAPTURE(name.toStdString());
+        Loop loop;
+        REQUIRE(ladeLoop(kOrdner + name + QStringLiteral(".lvloop"), loop));
+        const auto t = std::find_if(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Techniques"); });
+        REQUIRE(t != loop.muster.end());
+        REQUIRE(t->art == MusterArt::Instrument);
+        const int weisen = t->takte * 16 / kHalb;
+        CHECK(weisen == 10);
+        const auto imFenster = [&](int i) {
+            std::vector<Note> n;
+            for (const Note& x : t->noten)
+                if (x.schritt >= i * kHalb && x.schritt < (i + 1) * kHalb) n.push_back(x);
+            return n;
+        };
+        const std::vector<Note> normal = imFenster(0);
+        REQUIRE(normal.size() == 1);
+        const Anschlag* unten = anschlagAn(*t, 0);
+        for (int i = 1; i < weisen; ++i)
+        {
+            Muster a = *t;
+            a.noten = imFenster(i);
+            if (a.noten.empty()) continue;  // eine Weise, die das Skript nicht setzt
+            Muster b = *t;
+            Note n = normal.front();
+            n.schritt += i * kHalb;
+            b.noten = {n};
+            b.zeitspuren = Zeitspuren{};
+            b.anschlaege.clear();
+            if (unten != nullptr)
+            {
+                Anschlag u = *unten;
+                u.schritt = n.schritt;
+                b.anschlaege.push_back(u);
+            }
+            const std::vector<float> ta = rechneWieImProgramm(a, loop.bpm);
+            const std::vector<float> tb = rechneWieImProgramm(b, loop.bpm);
+            Klang ka, kb;
+            ka.daten = ta;
+            kb.daten = tb;
+            const double db = abstandDb(kb, ka);
+            MESSAGE(name.toStdString() << " Weise " << i << " (Schritt " << i * kHalb << ", " << a.noten.size() << " Noten): Differenz " << db << " dB");
+            CHECK_MESSAGE(db > -40.0, name.toStdString() << " Weise " << i);
+            ++geprueft;
+        }
+    }
+    CHECK(geprueft == 27);
+}
+
+TEST_CASE("Modelled loops 34k-10 Harfe und Cembalo: Sustain in Takt 4 laesst klingen (laissez vibrer)")
+{
+    // ohne Saitensatz wirken Artikulationen nicht (Note::artikulationen) — *laissez vibrer* ist dort Sustain
+    for (const QString& name : {QStringLiteral("concert_harp"), QStringLiteral("harpsichord")})
+    {
+        CAPTURE(name.toStdString());
+        Loop loop;
+        REQUIRE(ladeLoop(kOrdner + name + QStringLiteral(".lvloop"), loop));
+        const auto t = std::find_if(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Notes"); });
+        REQUIRE(t != loop.muster.end());
+        CHECK_FALSE(std::any_of(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Techniques"); }));
+        Muster mit = *t;
+        mit.noten.clear();
+        for (const Note& n : t->noten)
+            if (n.schritt >= 48 && n.schritt < 56) mit.noten.push_back(n);  // das Arpeggio in Takt 4
+        REQUIRE(mit.noten.size() == 4);
+        REQUIRE_FALSE(mit.zeitspuren.von(Steuerspur::Sustain).empty());
+        CHECK(mit.zeitspuren.von(Steuerspur::Expression).empty());  // EX1 a
+        Muster ohne = mit;
+        ohne.zeitspuren = Zeitspuren{};
+        Klang ka, kb;
+        ka.daten = rechneWieImProgramm(mit, loop.bpm);
+        kb.daten = rechneWieImProgramm(ohne, loop.bpm);
+        const double db = abstandDb(kb, ka);
+        MESSAGE(name.toStdString() << " Sustain gegen ohne: Differenz " << db << " dB");
+        CHECK(db > -40.0);
+    }
 }
