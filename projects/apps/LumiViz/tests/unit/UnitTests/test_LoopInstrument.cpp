@@ -22,6 +22,7 @@
 #include "LoopOhneEngine.hpp"
 #include "PappTon.hpp"
 #include "loop/Bearbeiten.hpp"
+#include "loop/Boden.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
 #include "loop/Klangerzeuger.hpp"
@@ -445,9 +446,13 @@ TEST_SUITE("LoopInstrument")
             CHECK(endlich);
             // beide Seiten gleich — ausser eine Schicht steht mit Pan zur Seite oder spielt Stereo XY
             // (S123: Instrumente aus Formen, etwa Rings Choir und Atom Bell), oder die Hammer-Saite klingt
-            // durch einen Koerper (Hoerorte links und rechts, 31c-7)
+            // durch einen Koerper mit Hoerorten links und rechts (31c-7; S244: Harfe, Cembalo, Laute, Oud haben einen
+            // Hoerort und klingen auf beiden Seiten gleich — die Zahl der Hoerorte steht im Koerper, nicht im Test)
             const bool stereo = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
-                return s.pan != 0.0 || s.stereoXY || (istKernSchicht(s) && !s.koerper.isEmpty());
+                if (s.pan != 0.0 || s.stereoXY) return true;
+                if (!istKernSchicht(s) || s.koerper.isEmpty()) return false;
+                const std::shared_ptr<const BodenImKlang> boden = bodenVon(s.koerper);
+                return boden && boden->links != boden->rechts;
             });
             CHECK(beideGleich == !stereo);
             // der Klang endet bei null: kein Knacken am Ende
@@ -705,7 +710,7 @@ TEST_SUITE("LoopInstrument")
         // die Genres sind aus den mitgelieferten Loops gezaehlt: Violin steht in keinem (Guitar bis S136,
         // seither in strum_demo), die Drums auch nicht (gezaehlt werden nur Instrument-Muster, keine
         // Drum-Spuren), Flower Flute (S123) auch nicht
-        CHECK(ohneGenre == 34);  // S192 (34j-9): die vier Zungeninstrumente spielt free_reeds_demo (Folk); S181 (34i): die vier aus Klasse 1 spielt keys_demo (Jazz); seit S124 mit den drei Besen, seit S133 die acht *_old (kein Loop nutzt sie); S179 (34h): die
+        CHECK(ohneGenre == 39);  // S244 (34k-9): die fuenf Zupfinstrumente des Kerns, bis ihre Loops kommen (34k-10); S192 (34j-9): die vier Zungeninstrumente spielt free_reeds_demo (Folk); S181 (34i): die vier aus Klasse 1 spielt keys_demo (Jazz); seit S124 mit den drei Besen, seit S133 die acht *_old (kein Loop nutzt sie); S179 (34h): die
                                  // fuenf Trommeln ausser timpani und tabla (membrane_demo spielt die beiden als Instrument)
         CHECK(findeInstrument(QStringLiteral("slap_bass"))->genres == QStringList{QStringLiteral("Funk")});
         // seit S138 (26h) spielt die Guitar auch in tabs_demo (Blues)

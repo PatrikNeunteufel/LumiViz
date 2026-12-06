@@ -456,10 +456,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 Schreiber der Tafel (LUMIVIZ_ZUPF_UMLAUF_SC
             std::erase_if(eintraege, [&](const kz::UmlaufEintrag& x) { return x.taste == u.taste && x.saitenTaste == u.saitenTaste && x.chor == u.chor && x.saite == u.saite; });
             eintraege.push_back(u);
         }
-        std::sort(eintraege.begin(), eintraege.end(), [](const kz::UmlaufEintrag& a, const kz::UmlaufEintrag& b) {
-            return std::tie(a.taste, a.saitenTaste, a.chor, a.saite) < std::tie(b.taste, b.saitenTaste, b.chor, b.saite);
-        });
-        Werte w;
+        Werte w;  // umlaufTafelListe ordnet nach Taste, Saitentaste, Chor, Saite (S244)
         w.setze(std::string(kz::kUmlaufTafel), kz::umlaufTafelListe(eintraege));
         REQUIRE(lumi::kern::richteWerte(t, w).empty());
         inst.insert(schluessel, lumi::loop::werteAlsJson(t, w));

@@ -4,9 +4,11 @@
  */
 #include "InstrumentModels/zupf/UmlaufTafel.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <numbers>
 #include <string>
+#include <tuple>
 
 namespace lumi::kern::zupf
 {
@@ -112,9 +114,17 @@ ParameterAngabe umlaufTafelAngabe()
 
 Liste umlaufTafelListe(const std::vector<UmlaufEintrag>& eintraege)
 {
+    // feste Reihenfolge (S244): Stimmer und Schreiber des Bezugs geben dieselbe Liste, gleich in welcher Folge sie entwerfen
+    std::vector<const UmlaufEintrag*> folge;
+    folge.reserve(eintraege.size());
+    for (const UmlaufEintrag& u : eintraege) folge.push_back(&u);
+    std::stable_sort(folge.begin(), folge.end(), [](const UmlaufEintrag* a, const UmlaufEintrag* b) {
+        return std::tie(a->taste, a->saitenTaste, a->chor, a->saite) < std::tie(b->taste, b->saitenTaste, b->chor, b->saite);
+    });
     Liste l;
-    for (const UmlaufEintrag& u : eintraege)
+    for (const UmlaufEintrag* zeiger : folge)
     {
+        const UmlaufEintrag& u = *zeiger;
         Werte e;
         e.setze("key", std::int64_t{u.taste});
         e.setze("stringKey", std::int64_t{u.saitenTaste});

@@ -372,7 +372,7 @@ TEST_CASE("Instrument Quellen QM1 a: die Kern-Dateien tragen die Quellen ihrer V
             }
         }
     }
-    CHECK(mitKern == 25);  // S192: dazu accordion, harmonium, melodica, harmonica (34j-8); S181: dazu upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal (34i); S180: grand_piano, neun Stabspiele (34g), sieben Trommeln (34h)
+    CHECK(mitKern == 30);  // S244 (34k-9): die fuenf Zupfinstrumente des Kerns pluckedString; S192: dazu accordion, harmonium, melodica, harmonica (34j-8); S181: dazu upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal (34i); S180: grand_piano, neun Stabspiele (34g), sieben Trommeln (34h)
 }
 
 TEST_CASE("Instrument Quellen QM1 a: Quellen am Wert — richten, vergleichen, Datei")
