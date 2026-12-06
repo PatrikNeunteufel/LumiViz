@@ -1,7 +1,7 @@
 # Übernahme-Journal — Bausteine aus IC und LumiViz in die Bibliotheken
 
-> **Version:** 0.29.0  
-> **Datum:** 2026-12-06 (Sessions 175–244)  
+> **Version:** 0.30.0  
+> **Datum:** 2026-12-06 (Sessions 175–247)  
 > **Typ:** Journal (Instrumente_IC_Konzept.md IK2-2 a: „jede Übernahme steht in `Uebernahme_Journal.md`“)  
 > **Status:** wird je Teilschritt fortgeschrieben  
 > **Bezug:** [../../audio/Instrumente_IC_Konzept.md](../../audio/Instrumente_IC_Konzept.md) §5 (IK2-2 a, IK2-2-1 a), §6 (34c,
@@ -426,10 +426,20 @@ IC-Vorlage unter `harvest/instruments-calculation/rechnung` (IC `4409088`).
 | J89 | Loops, Hörliste, Creator der Klasse 2 (34k-10, ZL1 a, KR1 a, HA1 a, LG1 a) | IC `hoerproben` (Liste `02_zupf_saite`) | `asset/loop/make_modelled_loops.py` (Gruppe `ZUPF`, *Techniques* als Notenmuster an Gitarre, Laute, Oud), `make_zupf_loops.py` (`plucked_strings_demo.lvloop`), fünf Loops der Nuancen unter `modelled_instruments/`, `loop_lautstaerke.py`; Hörliste `zupf_34k` (`LUMIVIZ_34K_WAV`), Rechenzeit `*34k-10 Rechenzeit*` (nur Zahlen), Creator 34k-10 (Laute); App `loop/Saitenplan.cpp`: die Anschlagstufe am Ton eines Kerns mit Saitensatz | alle 27 Spielweisen gegen *Normal* über Planung und Rechenkern −24,3 … +4,3 dB (Grenze −40 dB); Sustain an Harfe / Cembalo −3,2 / −0,2 dB; `--liste-pruefen` 0 Fehler, 0 Hinweise (75 Klänge, 64 Punkte); die bestehenden Loops Bit für Bit gleich; Release-clang 472 Fälle, Testing-MSVC 472 / 472 | **neu statt IC:** die Liste aus den gelieferten Dateien (gestimmt, auf dem Bezug) über die Stufen −18 / −9 / 0; Harfe und Cembalo ohne *Techniques* (Artikulationen wirken nur mit Saitensatz); die Auswahl der Harfe gegen alle 46 Saiten nicht in der Liste (HA1 a, gemessen S228); IC `02_zupf_saite` aus der Liste abgelöst. **Befund:** der Saitenplan setzte die Anschlagstufe nicht — Gitarre, Laute, Oud spielten seit 34k-8e jede Note eines Loops mit Stufe 0; behoben, die Pegel der drei neu gemessen (0,1829 / 0,6557 / 0,9328) |
 | J90 | Abschluss der Klasse 2 (34k-11, IK2-10 a) | IC `klassen/02_zupf_saite` (Vorlage seit S182 unter `harvest/`) | Bericht der Klasse `../gezupfte-saite/README.md` mit „Luftraum und Steg gegen `korpusImpulsantwort`“; Konzept IK2-10 a ergänzt; `Solution.json` `InstrumentBody` 0.1.0 → 0.29.0 (nie nachgeführt); Quellpakete `instrumentcore` 0.14.0, `instrumentmodels` 0.32.1, `audiocore` 0.1.0, `instrumentmeasure` 0.12.0; `harvest/instruments-calculation/rechnung/klassen/02_zupf_saite` gelöscht (zuletzt im Commit `0829797b`, Belege `abdruck_zupf.bat` und Proben S192 / S193 nennen ihn) | voller Lauf 2002 / 2002, 0 Skips unter Release-clang (4387 s) und Testing-MSVC (4965 s), 829 869 Prüfungen; Pakete mit `sha256sum -c` geprüft, Zeilenenden LF | **neu statt IC:** der Vergleich, den IK2-10 a verlangte, ist gegen außen gemessen (16 Orte am Kern, LP3 a in der App), nicht als Hörprobe zweier Wege; der Luftraum von IC nicht übernommen (`InstrumentBody/Luftraum.hpp`) |
 
+## 6g. Stufe 34m — Klasse 7, der Kern `lipReed` (S247 ff.)
+
+Teilplan 34m-1 bis 34m-11 im Konzept §6 (LR2 a–LR6 a). Quellen: LumiViz `master` `9a3c1c87` (nach S246), die IC-Vorlage
+unter `harvest/instruments-calculation/rechnung` (`klassen/07_lippe_rohr/` mit `Stimmung.inc`).
+
+| Nr. | Baustein | Quelle | Ziel | Übernommen | Verworfen / geändert, warum |
+|---|---|---|---|---|---|
+| J91 | Bezug aus IC (34m-1) | IC `werte/abdruck_msvc.txt` (drei Abdrücke der Klasse 7), die Vorlage der Klasse 7 | `docs/modellierung/anbindung-ic/abdruck_blech.cpp` mit `.bat`, `tests/unit/UnitTests/werte/blech_ic.txt` (570 Zeilen) | die drei IC-Abdrücke `blech_Posaune_m58_mf`, `blech_Alphorn_m57_mf`, `blech_Trompete_m70_mf` — vom Programm gleich `abdruck_msvc.txt` gerechnet (das Programm endet sonst mit 1) | **neu:** IC führt die übrigen nicht; das Programm rechnet sie mit der Vorlage unter MSVC `/MD`, ohne sie zu ändern: je Instrument tief / mitte / hoch bei Expression 0 / 0,5 / 1 (0,4 s gehalten, 28 800 Frames), an der Mitte Vibrato (20 Cent, 5,5 Hz), Bend (−50 Cent), Kette (fünf Halbtöne darunter, die Mitte ab 0,2 s), Fall, Doit, Growl, der Druck im Kessel mit `BlechMessung` (Bits), an der Posaune Straight, Cup, Harmon und Wah-Wah am Harmon — 55 Töne mit den drei IC-Abdrücken; die drei Bezüge als Bits (`normiere` nachgerechnet gleich der Vorgabe) und mit der Probe von LumiViz (`bezugLv`, 1 s statt 0,5 s: Posaune und Alphorn gleich, Trompete 25,90561 → 25,90628); die fünf Kurven aus `Stimmung.inc` je Instrument Punkt für Punkt als Bits (495 Punkte). **Nicht endliche Töne als Marke** `nichtendlich <name> <erster Frame> <Abdruck davor>` (die Bits eines NaN legt der Compiler nicht fest): Alphorn m42 bei allen drei Stärken (ab Frame 2162 / 1197 / 2162) und Alphorn m57 Fall (ab 19 271). Unter clang-cl `/MD` mit `-ffp-contract=off` dieselben 570 Zeilen. **Befund:** an Posaune m77, Alphorn m57 und Trompete m82 sind Expression 0 und 1 Bit für Bit gleich, und der IC-Abdruck des Alphorns (m57) ist ein Ton, der nicht anspricht (`schwingt` 0 im Kessel) — beides aus der Vorlage (Befund S245), für Rechenfassung 1 nachzubilden, in Rechenfassung 2 (34m-4 ff.) abzulösen |
+
 ## 7. Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.30.0 | 2026-12-06 | Session 247. §6g neu: Stufe 34m, Bezug aus IC 34m-1 (J91). |
 | 0.29.0 | 2026-12-06 | Session 244. §6f: die Instrumente der Klasse 2, 34k-9 (J88); Loops, Hörliste, Creator, 34k-10 (J89); Abschluss 34k-11 (J90). |
 | 0.28.0 | 2026-12-05 | Session 241. §6f: der Weg der App zum Kern mit Saitensatz, 34k-8e bis 8g (J87). |
 | 0.27.0 | 2026-12-04 | Session 239. §6f: Artikulationen am Kern, 34k-8d (J86). |

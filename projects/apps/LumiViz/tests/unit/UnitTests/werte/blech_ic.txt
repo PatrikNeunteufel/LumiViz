@@ -1,0 +1,570 @@
+# Bezuege der Klasse 7 aus InstrumentsCalculation (Vorlage unter harvest/), gerechnet 34m-1 (S247)
+# mit docs/modellierung/anbindung-ic/abdruck_blech.cpp unter MSVC (/MD) — nicht von Hand aendern
+# abdruck <name> <sha256>: 28800 Frames bei 48 kHz; _e0/_e05/_e1 = Expression; 0,4 s gehalten, ausser den
+#   drei IC-Abdruecken blech_<Instrument>_m<n>_mf (IC test_blech: Expression 0,5, 0,6 s gehalten)
+# nichtendlich <name> <erster Frame> <sha256 der Frames davor>: der Ton traegt ab diesem Frame NaN oder Inf
+# messung <name> <spielHz hex> <schwingt 0|1> <kesselSchwankung hex>: BlechMessung des Tons <name>
+# bezug <name> <hex der 64 Bit> <Zahl>: ausgangBezug nach IC normiere (0,5 s, Expression 1, Mitte)
+# bezugLv <name> <hex> <Zahl>: dieselbe Rechnung mit der Probe von LumiViz (Mitte noteMin…noteMax, 1 s)
+# kurve <name> <lippeJeNote|lippeJeNoteLeise|lippeJeNoteLaut|zugJeNote|schwelleJeNote> <note> <hex> <Zahl>:
+#   die Stimmung aus Stimmung.inc
+abdruck blech_Posaune_m58_mf b4cb41f7a591980c7750e4e46f9fc9344809352a30deeead5287e13de09b8517
+abdruck blech_Alphorn_m57_mf f52f6d81fcfb995a45738ec8215f1a6112ebffac8372013f9e290e09820feae6
+abdruck blech_Trompete_m70_mf dfb941447d7d9601c00f6d7460970317a8540794e389b32e95254beca7ba4ce4
+abdruck blech_Posaune_m40_e0 9ecd50b1ff17dacf38bd7b30e2500104438c1a212716d10836d9b899ad2e46df
+abdruck blech_Posaune_m40_e05 564235725e0cb11f1fb3a45e55ed51cfc9683b087e3cb47b6f5db6c3fa969230
+abdruck blech_Posaune_m40_e1 22096994ad96e82b4101e6b0ddb861a27ca35ea1de8d06946a7c9ab16becbae5
+abdruck blech_Posaune_m58_e0 81f6d1006952945a47ca41bec327d3a11be9b5729bcf9c82424e1d827114603d
+abdruck blech_Posaune_m58_e05 a03c0453a50ae8689ca134112e78ba7b6f036e481779d082fa5e51f65f6e25e6
+abdruck blech_Posaune_m58_e1 12dbb3193bb6950baab31aff830a05659919ad36246cbb7c7c8c1c0ceb09e97c
+abdruck blech_Posaune_m77_e0 57359a73f98152e8f7e02ab940a60e20b3672b6995a3c26218015aef08d3f35b
+abdruck blech_Posaune_m77_e05 1d081dec282d158494364bdffd1783b6a9ff5319c2fe31127bc7d296b6e50314
+abdruck blech_Posaune_m77_e1 57359a73f98152e8f7e02ab940a60e20b3672b6995a3c26218015aef08d3f35b
+nichtendlich blech_Alphorn_m42_e0 2162 052a8f3954555376d3e6fe85074edf1f15e4161a60f0770cd7a2b99df931e082
+nichtendlich blech_Alphorn_m42_e05 1197 5147a1834afaf37244dd2de47245a1a8c6a0ac735f4c40fe45ae9df4d0326769
+nichtendlich blech_Alphorn_m42_e1 2162 052a8f3954555376d3e6fe85074edf1f15e4161a60f0770cd7a2b99df931e082
+abdruck blech_Alphorn_m57_e0 cf54435b9f4b94e3d13dac8abd1b15119c89b90d5049fad5a218660bb57f360b
+abdruck blech_Alphorn_m57_e05 fe29c7a9c720705d722191607ecd879b02dbe56df09c64747b8ced3007c05477
+abdruck blech_Alphorn_m57_e1 cf54435b9f4b94e3d13dac8abd1b15119c89b90d5049fad5a218660bb57f360b
+abdruck blech_Alphorn_m73_e0 6e646040aa9ff38b77088bd86290d346fafb0db460982bb3a621e176387d470d
+abdruck blech_Alphorn_m73_e05 bd16145e06b17ef7cc249609568558627d286dba0125a3e5691e7adfe69c0ea0
+abdruck blech_Alphorn_m73_e1 d97654da2c35d7b2e0f3e85b1da1d87ca96de0ec1b351305bc5aac26a58f24dd
+abdruck blech_Trompete_m54_e0 73cadefed0a8c27012bcfa2cc6d692cfc1079c43b7ee9afc4ce2ed16eea80549
+abdruck blech_Trompete_m54_e05 f6c66cccb2bfc9e081c619a33e06c232c411de4f165be28cf56cae429fe89490
+abdruck blech_Trompete_m54_e1 5e044d1d73d6fb4156765f48e203d12803c5b341400c06bf0048b5aaca6b518c
+abdruck blech_Trompete_m68_e0 fce95d6bf9c3ca1a4302c0e9fed71c98f3c7f148193cc4b8d008c5ed72815c3a
+abdruck blech_Trompete_m68_e05 af0056275fb2dc64f7c5c363db545196471a3d85b995cd3946623ba94c661de1
+abdruck blech_Trompete_m68_e1 833b6995a2a1aae9bb3cbbce33bc5f980b8b3539fe96f1b186c38a0c5330a159
+abdruck blech_Trompete_m82_e0 a6366e9a3626b8948cd3334b8786c4226646cd19f85f93abe3ead1672d1438c3
+abdruck blech_Trompete_m82_e05 e41f96fd1279a4d17beb2a27e4156d79cff7b261d7db3da10ba88d88e3287dcc
+abdruck blech_Trompete_m82_e1 a6366e9a3626b8948cd3334b8786c4226646cd19f85f93abe3ead1672d1438c3
+abdruck blech_Posaune_m58_vibrato 151d38783abef33b14957f7e4b203d8439f05f5ad3fa62fd0922ecb0b547b7c1
+abdruck blech_Posaune_m58_bend b25285b07e076a2beb1365aabff42dc2b470b3d26f30066827397aef31a0ede9
+abdruck blech_Posaune_m58_kette 97a8af58c8310d4a78e9febd9807fd3f503ed097530e54a66b57e9af359c8d6e
+abdruck blech_Posaune_m58_fall 1c031db3893bf7584cec3b4b8ff8159513fd44020c95d9720b0836fc4b2d0466
+abdruck blech_Posaune_m58_doit f77fb8c2a3885c9cab01881b114f904730c4984e5ed9b9dbd0037029e1e7a060
+abdruck blech_Posaune_m58_growl 3c7a492e6587d0f4f2c3e8c8d812af0267c4415705380c31ad7e2c27b35b6e51
+abdruck blech_Posaune_m58_kessel 2d0f7c06287163f1c732da0efe02dc078620af89556a90a20c294f5fc208eda7
+messung blech_Posaune_m58_kessel 406d2e1b0b704151 1 400702b7ce1fb174
+abdruck blech_Alphorn_m57_vibrato 917d099824da5848e5549f3abd22e7d6358f978f902a3279a7ade8dc3f4f43e4
+abdruck blech_Alphorn_m57_bend e7060d6356179540f641f93073b14811c91641b9d0a3a4bc422a91a66434cda1
+abdruck blech_Alphorn_m57_kette 6d8c50289f6cbb25270bbcbdbc1d7af03bdf70d88ac613735a0c605a6e129454
+nichtendlich blech_Alphorn_m57_fall 19271 0162319a55adf712d94521381fe1380188f418a378e3487118508fab7306af6a
+abdruck blech_Alphorn_m57_doit 8af66339a6428d42d1aebd61c92fb68b2a3973030c97069a89538002e0b4c9d3
+abdruck blech_Alphorn_m57_growl 068d75ba2135582f97fa9940c9c9c8dc5d1be705d9be3e802b0b4bb62cc2dbe5
+abdruck blech_Alphorn_m57_kessel adf77de4a2fc07e695e3a6c48067688458c9ce6c978def801771613236f00d6f
+messung blech_Alphorn_m57_kessel 0000000000000000 0 3f447a3a9bfe537f
+abdruck blech_Trompete_m68_vibrato e9263419a5776e13f222f88753c36e6498e6cd2bf4c1e82eac86dac727e27c1a
+abdruck blech_Trompete_m68_bend 8a50c29137474e95b5dc08a1a93f90b068badd4acb0eee5c3476d68e3729899d
+abdruck blech_Trompete_m68_kette f02458170be5e34a35d9989c824a973a15b7c38540a83f2d460fe8fb35e7f8a8
+abdruck blech_Trompete_m68_fall 320f563eb1a109bb030cee4ef944ff387dd0e41d3ad8b5cc48a19f7fcb862ad1
+abdruck blech_Trompete_m68_doit 9bda3f9bed60e138a1eed6f7d6d7886b09320f00b9d9977158143410888de4b8
+abdruck blech_Trompete_m68_growl 2e4cccd223bcc214903c9a227275ec7f0b0e425563bc865578bc08f2261c26a5
+abdruck blech_Trompete_m68_kessel 46ada378bd9d225804595dadf073120ea133801661ba853801f8f2c7fc30fcf7
+messung blech_Trompete_m68_kessel 4079f75d96d14705 1 40014fd77a4d3b10
+abdruck blech_Posaune_m58_Straight f8d30be16de40234b55dfc950e45e407ab0e73aa67cbfdaa73000ff71fe1d94d
+abdruck blech_Posaune_m58_Cup ca85425a004e4068f6cba7468cbee633b97fae36d67f6856b9e5fa9b52b6379b
+abdruck blech_Posaune_m58_Harmon 615fa3d71ad6bcca392497021f993a4ef5035e54fe55ad81427f7e56753c58f8
+abdruck blech_Posaune_m58_Harmon_wah 960cdbbd54f1ef7cd46ae2276584cd9084a2e8f0980b9a415c47609421cf164a
+bezug Posaune 4029a86de0000000 12.828963279724121
+bezugLv Posaune 4029a86de0000000 12.828963279724121
+bezug Alphorn 3ff7130f20000000 1.4421530961990356
+bezugLv Alphorn 3ff7130f20000000 1.4421530961990356
+bezug Trompete 4039e7d600000000 25.905609130859375
+bezugLv Trompete 4039e801e0000000 25.906278610229492
+kurve Posaune lippeJeNote 40 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 41 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 42 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 43 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 44 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 45 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 46 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 47 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 48 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 49 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 50 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 51 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 52 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 53 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 54 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 55 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 56 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 57 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 58 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 59 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 60 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 61 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 62 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 63 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 64 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 65 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 66 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 67 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 68 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 69 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 70 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 71 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 72 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 73 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 74 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 75 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 76 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNote 77 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 40 3fe707fa55160897 0.71972385996220367
+kurve Posaune lippeJeNoteLeise 41 3fec7b5c2fb72c70 0.89005860633313993
+kurve Posaune lippeJeNoteLeise 42 3fec77abc2b277e3 0.88960826899323953
+kurve Posaune lippeJeNoteLeise 43 3fec72370ce5358b 0.88894226568815904
+kurve Posaune lippeJeNoteLeise 44 3fec6b63b83fdf52 0.88810907350760204
+kurve Posaune lippeJeNoteLeise 45 3fec61a8cd045e33 0.88692131082911485
+kurve Posaune lippeJeNoteLeise 46 3fec17fa53917d6c 0.87792698213517673
+kurve Posaune lippeJeNoteLeise 47 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 48 3fe90ff2601ba927 0.78319662829497794
+kurve Posaune lippeJeNoteLeise 49 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 50 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 51 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 52 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 53 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 54 3fec9e09eae3ccb9 0.89429183842584969
+kurve Posaune lippeJeNoteLeise 55 3feca06c5b409cd8 0.89458291838391357
+kurve Posaune lippeJeNoteLeise 56 3fecba7726efe5ae 0.8977618942728236
+kurve Posaune lippeJeNoteLeise 57 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 58 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 59 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 60 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 61 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 62 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 63 3feced91f1adafd1 0.90400025561165809
+kurve Posaune lippeJeNoteLeise 64 3fed036469a1ca91 0.90666409140824744
+kurve Posaune lippeJeNoteLeise 65 3fed04ab36efa63a 0.90681992273056911
+kurve Posaune lippeJeNoteLeise 66 3fed062dae71261b 0.90700420447064134
+kurve Posaune lippeJeNoteLeise 67 3fed241e04b4a2bb 0.91065884512962414
+kurve Posaune lippeJeNoteLeise 68 3fed27170aeb59c1 0.91102172978099116
+kurve Posaune lippeJeNoteLeise 69 3fed06e01e4d4361 0.90708928983995574
+kurve Posaune lippeJeNoteLeise 70 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 71 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 72 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 73 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 74 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 75 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLeise 76 3fee2b41ec819a80 0.94278045838002811
+kurve Posaune lippeJeNoteLeise 77 3fece945194def6f 0.90347533170959859
+kurve Posaune lippeJeNoteLaut 40 3fe768041aa698af 0.73144726948955519
+kurve Posaune lippeJeNoteLaut 41 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 42 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 43 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 44 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 45 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 46 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 47 3fec6b62e889d74c 0.88810868661560383
+kurve Posaune lippeJeNoteLaut 48 3feb01d99c9c7573 0.84397583568686085
+kurve Posaune lippeJeNoteLaut 49 3fec6b26f8ade968 0.8880801064508832
+kurve Posaune lippeJeNoteLaut 50 3fec7c8b8ef7184e 0.89020326540845374
+kurve Posaune lippeJeNoteLaut 51 3fec8a9690ab71f2 0.89191749816705923
+kurve Posaune lippeJeNoteLaut 52 3fec8f0933005514 0.8924604412192445
+kurve Posaune lippeJeNoteLaut 53 3fec8bb5701d68bb 0.89205428979337087
+kurve Posaune lippeJeNoteLaut 54 3fec75db6494f6d7 0.88938684124851874
+kurve Posaune lippeJeNoteLaut 55 3fec88342135d31e 0.89162641989114255
+kurve Posaune lippeJeNoteLaut 56 3fec7b95d2d73f36 0.89008608989568105
+kurve Posaune lippeJeNoteLaut 57 3fec7b34049b79c0 0.89003945255154093
+kurve Posaune lippeJeNoteLaut 58 3fec82ac49c776b4 0.89095129404059614
+kurve Posaune lippeJeNoteLaut 59 3fec6a1aae64e7ab 0.88795217572554941
+kurve Posaune lippeJeNoteLaut 60 3fec6db3e0de2470 0.88839143676262999
+kurve Posaune lippeJeNoteLaut 61 3fec71861c2a04ae 0.88885789395148662
+kurve Posaune lippeJeNoteLaut 62 3fec71be8673c9fe 0.88888479480948468
+kurve Posaune lippeJeNoteLaut 63 3fec6108223fd39d 0.88684469880410044
+kurve Posaune lippeJeNoteLaut 64 3fec2c4c568a1737 0.88040749456624823
+kurve Posaune lippeJeNoteLaut 65 3fec10c8681740f0 0.8770486863159288
+kurve Posaune lippeJeNoteLaut 66 3fec0d39007573f7 0.87661409463510054
+kurve Posaune lippeJeNoteLaut 67 3fec403a1f5ba539 0.88284021496398346
+kurve Posaune lippeJeNoteLaut 68 3fec54961729714c 0.88532547496610325
+kurve Posaune lippeJeNoteLaut 69 3fec1384378e5742 0.87738238192353202
+kurve Posaune lippeJeNoteLaut 70 3feca967a09c41b0 0.89567929619993514
+kurve Posaune lippeJeNoteLaut 71 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 72 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 73 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 74 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 75 3feccccccccccccd 0.90000000000000002
+kurve Posaune lippeJeNoteLaut 76 3fee2b41ec819a80 0.94278045838002811
+kurve Posaune lippeJeNoteLaut 77 3fece945194def6f 0.90347533170959859
+kurve Posaune zugJeNote 40 3ff0f5c28f5c28f6 1.0600000000000001
+kurve Posaune zugJeNote 41 3ff027c80442f1c1 1.009712235113611
+kurve Posaune zugJeNote 42 3fe9d3f809b32b04 0.80712510962015971
+kurve Posaune zugJeNote 43 3fe3b21d695457b4 0.61549254009400167
+kurve Posaune zugJeNote 44 3fdbd1438f850af5 0.43464745536418486
+kurve Posaune zugJeNote 45 3fd0de117fb433f5 0.26355397673688624
+kurve Posaune zugJeNote 46 3fba7647531a4cd7 0.10336728838801733
+kurve Posaune zugJeNote 47 3fbe221fc8d8e258 0.11770819333549676
+kurve Posaune zugJeNote 48 3ff0f5c28f5c28f6 1.0600000000000001
+kurve Posaune zugJeNote 49 3ff0d7f34f5c548e 1.0527222728754029
+kurve Posaune zugJeNote 50 3fea81afe6dd1252 0.8283309468320772
+kurve Posaune zugJeNote 51 3fe3b59c01b14066 0.61591911631149965
+kurve Posaune zugJeNote 52 3fdaa5d4e1630b47 0.41637155542791898
+kurve Posaune zugJeNote 53 3fcc587103d92fa8 0.22144901931676242
+kurve Posaune zugJeNote 54 3fef0667ebe571e8 0.9695319754933367
+kurve Posaune zugJeNote 55 3fe806daabf2423e 0.75083669265047326
+kurve Posaune zugJeNote 56 3fe17d4e5ced2768 0.54654615544971552
+kurve Posaune zugJeNote 57 3fd67c8c04d9b9bd 0.35135174249344542
+kurve Posaune zugJeNote 58 3fc539388427a43b 0.16580873921273728
+kurve Posaune zugJeNote 59 3fe611f2200b4196 0.68969064959132953
+kurve Posaune zugJeNote 60 3fe00ca74b26291b 0.50154461553146079
+kurve Posaune zugJeNote 61 3fd52fbb6f8b92cc 0.33103834050261294
+kurve Posaune zugJeNote 62 3fc623178dc8b97d 0.17294592307139203
+kurve Posaune zugJeNote 63 3fe28fa92cb1c1ef 0.58003672341697932
+kurve Posaune zugJeNote 64 3fda64e69963b90d 0.41240849475333691
+kurve Posaune zugJeNote 65 3fcfd38a50c80356 0.24864319748305758
+kurve Posaune zugJeNote 66 3fb6c0463a2b54e6 0.088871373368721501
+kurve Posaune zugJeNote 67 3fd838359a37b4fa 0.37843074856102954
+kurve Posaune zugJeNote 68 3fca149ccd27d582 0.20375404374469147
+kurve Posaune zugJeNote 69 3fdac68e14dc051f 0.41836883580261203
+kurve Posaune zugJeNote 70 3fcbba0a9c514685 0.21661503441514554
+kurve Posaune zugJeNote 71 3fd9454367ae1037 0.39485249638551373
+kurve Posaune zugJeNote 72 3fcd34842c5d86d0 0.22816517034794126
+kurve Posaune zugJeNote 73 3fb40448223c91ba 0.078190334662003119
+kurve Posaune zugJeNote 74 3fcd7a911735f237 0.23030294068657195
+kurve Posaune zugJeNote 75 3fb2dfb3ebeaa6d1 0.073725934120967965
+kurve Posaune zugJeNote 76 0000000000000000 0
+kurve Posaune zugJeNote 77 0000000000000000 0
+kurve Posaune schwelleJeNote 40 404e7a1fdc2335a7 60.954097287361314
+kurve Posaune schwelleJeNote 41 4050a4196b93df56 66.564051527411124
+kurve Posaune schwelleJeNote 42 40525fa9a765ebed 73.494729852230833
+kurve Posaune schwelleJeNote 43 40544968feffdb8a 81.147033452855027
+kurve Posaune schwelleJeNote 44 40566626795c2b2b 89.596098270424292
+kurve Posaune schwelleJeNote 45 4058bb314a48aeae 98.92488343332181
+kurve Posaune schwelleJeNote 46 40598fb6e4589cf6 102.24553784040094
+kurve Posaune schwelleJeNote 47 40598fb6e4589cf6 102.24553784040094
+kurve Posaune schwelleJeNote 48 406103c2edb35da9 136.11754498512644
+kurve Posaune schwelleJeNote 49 40633450c577615b 153.63485978428329
+kurve Posaune schwelleJeNote 50 4065704632c3d10e 171.50856912846979
+kurve Posaune schwelleJeNote 51 4067eec621be3f29 191.46168601186335
+kurve Posaune schwelleJeNote 52 406b033e80d2aaa1 216.10137978692822
+kurve Posaune schwelleJeNote 53 406e7d2f41eabb84 243.9120187363261
+kurve Posaune schwelleJeNote 54 40722e015a1e3f90 290.87533008399714
+kurve Posaune schwelleJeNote 55 407484f0ed0fc41d 328.30881982954617
+kurve Posaune schwelleJeNote 56 4076e80ffdc698e6 366.50390412880949
+kurve Posaune schwelleJeNote 57 40794aa198413f36 404.6644518421848
+kurve Posaune schwelleJeNote 58 407c3be1f57dee24 451.74266575995921
+kurve Posaune schwelleJeNote 59 4080d5c6e0ced7df 538.72210847469603
+kurve Posaune schwelleJeNote 60 4083a3b2ed0cb926 628.46236619892147
+kurve Posaune schwelleJeNote 61 40883500fe7d3085 774.62548539928741
+kurve Posaune schwelleJeNote 62 408e2ac8a970148e 965.34797942698219
+kurve Posaune schwelleJeNote 63 40922fd4a70a1c6a 1163.9576684551089
+kurve Posaune schwelleJeNote 64 409487005d55a855 1313.7503560432426
+kurve Posaune schwelleJeNote 65 40972b47eef51839 1482.8202474876437
+kurve Posaune schwelleJeNote 66 409ba14d41509921 1768.3254444688284
+kurve Posaune schwelleJeNote 67 40a302522c426729 2433.1604939223221
+kurve Posaune schwelleJeNote 68 40aabcec1cc6af37 3422.4611570443044
+kurve Posaune schwelleJeNote 69 40b231a822e1b3f8 4657.6567822517754
+kurve Posaune schwelleJeNote 70 40b3de53dc2e0506 5086.327578426577
+kurve Posaune schwelleJeNote 71 40b72d9b7b9fb686 5933.6073551006903
+kurve Posaune schwelleJeNote 72 40bce28929236161 7394.5357839691869
+kurve Posaune schwelleJeNote 73 40c33a1a449cf9a1 9844.2052189082042
+kurve Posaune schwelleJeNote 74 40cb580000000000 14000
+kurve Posaune schwelleJeNote 75 40cb580000000000 14000
+kurve Posaune schwelleJeNote 76 40cb580000000000 14000
+kurve Posaune schwelleJeNote 77 40cb580000000000 14000
+kurve Alphorn lippeJeNote 42 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 43 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 44 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 45 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 46 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 47 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 48 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 49 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 50 3ff0b18c46498e5e 1.0433466668700002
+kurve Alphorn lippeJeNote 51 3ff640c69c19b70f 1.3908144090341386
+kurve Alphorn lippeJeNote 52 3ff4f9c1f0ef4a1e 1.3109759723198589
+kurve Alphorn lippeJeNote 53 3ff11fe4a2c657f9 1.0702864035024489
+kurve Alphorn lippeJeNote 54 3ff11fe4a2c657f9 1.0702864035024489
+kurve Alphorn lippeJeNote 55 3ff11fe4a2c657f9 1.0702864035024489
+kurve Alphorn lippeJeNote 56 3ff11fe4a2c657f9 1.0702864035024489
+kurve Alphorn lippeJeNote 57 3fe837c2d6d1be81 0.75680677372834293
+kurve Alphorn lippeJeNote 58 3fe837c2d6d1be81 0.75680677372834293
+kurve Alphorn lippeJeNote 59 3fe837c2d6d1be81 0.75680677372834293
+kurve Alphorn lippeJeNote 60 3fe837c2d6d1be82 0.75680677372834304
+kurve Alphorn lippeJeNote 61 3fe87d63c367b03b 0.76530635991139861
+kurve Alphorn lippeJeNote 62 3fe4c320e845b296 0.64881940236735391
+kurve Alphorn lippeJeNote 63 3fe6414c9f5c2955 0.69547110676766499
+kurve Alphorn lippeJeNote 64 3fe52f02c2429ba7 0.66198862019961247
+kurve Alphorn lippeJeNote 65 3fe4b13b34afa291 0.64663467684029474
+kurve Alphorn lippeJeNote 66 3fe47eeed03ea89c 0.64049473450474492
+kurve Alphorn lippeJeNote 67 3fe4ad47a8bb135b 0.64615233378627168
+kurve Alphorn lippeJeNote 68 3fe61d521acf1047 0.69107918964483239
+kurve Alphorn lippeJeNote 69 3fe6237974dbfb8c 0.691830375901064
+kurve Alphorn lippeJeNote 70 3fe566658100ad19 0.6687495727141225
+kurve Alphorn lippeJeNote 71 3fe65328937fcac7 0.69765118416247496
+kurve Alphorn lippeJeNote 72 3fe5da456dc91916 0.68289443438041775
+kurve Alphorn lippeJeNote 73 3fe8557109141155 0.76042987607119505
+kurve Alphorn lippeJeNoteLeise 42 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLeise 43 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLeise 44 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLeise 45 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLeise 46 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLeise 47 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLeise 48 3ff58ae86afc3a59 1.3464130572425772
+kurve Alphorn lippeJeNoteLeise 49 3ff50fa2b44624d6 1.3163172761872395
+kurve Alphorn lippeJeNoteLeise 50 3ff3da22354766e3 1.240755279656178
+kurve Alphorn lippeJeNoteLeise 51 3ff2b665fb4055c8 1.1695308508400206
+kurve Alphorn lippeJeNoteLeise 52 3ff1a368ef5688b0 1.1023949956075221
+kurve Alphorn lippeJeNoteLeise 53 3ff45d5b5c3f4f6b 1.2727922061357855
+kurve Alphorn lippeJeNoteLeise 54 3feccccccccccccc 0.89999999999999991
+kurve Alphorn lippeJeNoteLeise 55 3feccccccccccccc 0.89999999999999991
+kurve Alphorn lippeJeNoteLeise 56 3feccccccccccccc 0.89999999999999991
+kurve Alphorn lippeJeNoteLeise 57 3feccccccccccccb 0.8999999999999998
+kurve Alphorn lippeJeNoteLeise 58 3feccccccccccccb 0.8999999999999998
+kurve Alphorn lippeJeNoteLeise 59 3feccccccccccccb 0.8999999999999998
+kurve Alphorn lippeJeNoteLeise 60 3fe45d5b5c3f4f6b 0.63639610306789274
+kurve Alphorn lippeJeNoteLeise 61 3fe4dd353ba9493a 0.65200292255966663
+kurve Alphorn lippeJeNoteLeise 62 3fe50b83efd32bf8 0.657655685813892
+kurve Alphorn lippeJeNoteLeise 63 3fe5219d759dab38 0.66035340282301203
+kurve Alphorn lippeJeNoteLeise 64 3fe568a3746210f7 0.66902325373715044
+kurve Alphorn lippeJeNoteLeise 65 3fe6156ee81c31a8 0.69011636098871509
+kurve Alphorn lippeJeNoteLeise 66 3fe4d6c16b9e7ecb 0.65121527690276915
+kurve Alphorn lippeJeNoteLeise 67 3fe4a3049fce76ca 0.644899665948935
+kurve Alphorn lippeJeNoteLeise 68 3fe47db0c0696c3d 0.64034307079726427
+kurve Alphorn lippeJeNoteLeise 69 3fe67b4de752d6cf 0.70255179577244486
+kurve Alphorn lippeJeNoteLeise 70 3fe655609feb8335 0.6979220508038454
+kurve Alphorn lippeJeNoteLeise 71 3fe7c6850a03fe69 0.74298335987255115
+kurve Alphorn lippeJeNoteLeise 72 3fe6f690928e3eef 0.7175982344069477
+kurve Alphorn lippeJeNoteLeise 73 3fe7537ace063e1e 0.72894039382112275
+kurve Alphorn lippeJeNoteLaut 42 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLaut 43 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLaut 44 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLaut 45 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLaut 46 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLaut 47 3ff35a369d80ebc6 1.2095247414097101
+kurve Alphorn lippeJeNoteLaut 48 3ff58ae86afc3a59 1.3464130572425772
+kurve Alphorn lippeJeNoteLaut 49 3ff50fa2b44624d6 1.3163172761872395
+kurve Alphorn lippeJeNoteLaut 50 3ff3da22354766e3 1.240755279656178
+kurve Alphorn lippeJeNoteLaut 51 3ff2b665fb4055c8 1.1695308508400206
+kurve Alphorn lippeJeNoteLaut 52 3ff1a368ef5688b0 1.1023949956075221
+kurve Alphorn lippeJeNoteLaut 53 3ff45d5b5c3f4f6b 1.2727922061357855
+kurve Alphorn lippeJeNoteLaut 54 3feccccccccccccc 0.89999999999999991
+kurve Alphorn lippeJeNoteLaut 55 3feccccccccccccc 0.89999999999999991
+kurve Alphorn lippeJeNoteLaut 56 3feccccccccccccc 0.89999999999999991
+kurve Alphorn lippeJeNoteLaut 57 3feccccccccccccb 0.8999999999999998
+kurve Alphorn lippeJeNoteLaut 58 3feccccccccccccb 0.8999999999999998
+kurve Alphorn lippeJeNoteLaut 59 3feccccccccccccb 0.8999999999999998
+kurve Alphorn lippeJeNoteLaut 60 3fe45d5b5c3f4f6b 0.63639610306789274
+kurve Alphorn lippeJeNoteLaut 61 3fe4dd353ba9493a 0.65200292255966663
+kurve Alphorn lippeJeNoteLaut 62 3fe50b83efd32bf8 0.657655685813892
+kurve Alphorn lippeJeNoteLaut 63 3fe5219d759dab38 0.66035340282301203
+kurve Alphorn lippeJeNoteLaut 64 3fe568a3746210f7 0.66902325373715044
+kurve Alphorn lippeJeNoteLaut 65 3fe6156ee81c31a8 0.69011636098871509
+kurve Alphorn lippeJeNoteLaut 66 3fe4d6c16b9e7ecb 0.65121527690276915
+kurve Alphorn lippeJeNoteLaut 67 3fe4a3049fce76ca 0.644899665948935
+kurve Alphorn lippeJeNoteLaut 68 3fe47db0c0696c3d 0.64034307079726427
+kurve Alphorn lippeJeNoteLaut 69 3fe63512987658b8 0.69397859361449488
+kurve Alphorn lippeJeNoteLaut 70 3fe642926dac5d6d 0.69562646313253895
+kurve Alphorn lippeJeNoteLaut 71 3fe5eca4eda8e6d9 0.68513723771976764
+kurve Alphorn lippeJeNoteLaut 72 3fe53d1062af06e5 0.66370410226974441
+kurve Alphorn lippeJeNoteLaut 73 3fe829dd923fe11b 0.75511053623543789
+kurve Alphorn zugJeNote 42 0000000000000000 0
+kurve Alphorn zugJeNote 43 0000000000000000 0
+kurve Alphorn zugJeNote 44 0000000000000000 0
+kurve Alphorn zugJeNote 45 0000000000000000 0
+kurve Alphorn zugJeNote 46 0000000000000000 0
+kurve Alphorn zugJeNote 47 0000000000000000 0
+kurve Alphorn zugJeNote 48 0000000000000000 0
+kurve Alphorn zugJeNote 49 0000000000000000 0
+kurve Alphorn zugJeNote 50 0000000000000000 0
+kurve Alphorn zugJeNote 51 0000000000000000 0
+kurve Alphorn zugJeNote 52 0000000000000000 0
+kurve Alphorn zugJeNote 53 0000000000000000 0
+kurve Alphorn zugJeNote 54 0000000000000000 0
+kurve Alphorn zugJeNote 55 0000000000000000 0
+kurve Alphorn zugJeNote 56 0000000000000000 0
+kurve Alphorn zugJeNote 57 0000000000000000 0
+kurve Alphorn zugJeNote 58 0000000000000000 0
+kurve Alphorn zugJeNote 59 0000000000000000 0
+kurve Alphorn zugJeNote 60 0000000000000000 0
+kurve Alphorn zugJeNote 61 0000000000000000 0
+kurve Alphorn zugJeNote 62 0000000000000000 0
+kurve Alphorn zugJeNote 63 0000000000000000 0
+kurve Alphorn zugJeNote 64 0000000000000000 0
+kurve Alphorn zugJeNote 65 0000000000000000 0
+kurve Alphorn zugJeNote 66 0000000000000000 0
+kurve Alphorn zugJeNote 67 0000000000000000 0
+kurve Alphorn zugJeNote 68 0000000000000000 0
+kurve Alphorn zugJeNote 69 0000000000000000 0
+kurve Alphorn zugJeNote 70 0000000000000000 0
+kurve Alphorn zugJeNote 71 0000000000000000 0
+kurve Alphorn zugJeNote 72 0000000000000000 0
+kurve Alphorn zugJeNote 73 0000000000000000 0
+kurve Alphorn schwelleJeNote 42 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 43 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 44 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 45 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 46 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 47 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 48 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 49 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 50 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 51 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 52 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 53 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 54 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 55 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 56 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 57 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 58 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 59 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 60 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 61 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 62 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 63 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 64 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 65 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 66 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 67 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 68 40cb580000000000 14000
+kurve Alphorn schwelleJeNote 69 40bf32b6e1c41073 7986.7143824138793
+kurve Alphorn schwelleJeNote 70 40b44f85fe45be74 5199.5234111394857
+kurve Alphorn schwelleJeNote 71 40b01e9841de7630 4126.5947550810379
+kurve Alphorn schwelleJeNote 72 40b138486a89773a 4408.2828756252366
+kurve Alphorn schwelleJeNote 73 40ab55416afb219c 3498.6277693251159
+kurve Trompete lippeJeNote 54 3fec453c88453eb6 0.88345171561555591
+kurve Trompete lippeJeNote 55 3febfab0fc8beee1 0.87435197186956881
+kurve Trompete lippeJeNote 56 3feafd2ba3b17d36 0.84340459796286527
+kurve Trompete lippeJeNote 57 3feabc03a9ae8d1c 0.83545096531853202
+kurve Trompete lippeJeNote 58 3fec61700773b81f 0.88689423995470296
+kurve Trompete lippeJeNote 59 3fea6c8000615e1e 0.82574462961469286
+kurve Trompete lippeJeNote 60 3fec3370b118e825 0.88127932156863109
+kurve Trompete lippeJeNote 61 3fecf4f828d1cc14 0.90490348789751573
+kurve Trompete lippeJeNote 62 3fecabf0e9f49038 0.89598890013122112
+kurve Trompete lippeJeNote 63 3fec1d724ccdbfb2 0.87859454155658612
+kurve Trompete lippeJeNote 64 3fed9570f5a7cbc3 0.92449233989315649
+kurve Trompete lippeJeNote 65 3fed9ecdeb52c8f7 0.925635299316382
+kurve Trompete lippeJeNote 66 3fee04318cb84e4b 0.93801190838207427
+kurve Trompete lippeJeNote 67 3fe9d9594f2bb550 0.80778184378656626
+kurve Trompete lippeJeNote 68 3fee73fa9ba838ba 0.95165758516102206
+kurve Trompete lippeJeNote 69 3fead94e14a3bc6d 0.8390264895550793
+kurve Trompete lippeJeNote 70 3fea27621cba615d 0.81730752573916343
+kurve Trompete lippeJeNote 71 3fee4bc5b7dcb729 0.94674955282764472
+kurve Trompete lippeJeNote 72 3fedff89a22a7f39 0.93744355843589411
+kurve Trompete lippeJeNote 73 3feddd9792897f8d 0.93329981442001186
+kurve Trompete lippeJeNote 74 3feda8a33a299f37 0.92683564529304518
+kurve Trompete lippeJeNote 75 3fed29ddcd8d0f2c 0.91136064669305972
+kurve Trompete lippeJeNote 76 3feafe0111d7891a 0.84350636944535329
+kurve Trompete lippeJeNote 77 3febb8ed4327ea50 0.86632407299414105
+kurve Trompete lippeJeNote 78 3fee3974aab8cb42 0.94451363891708007
+kurve Trompete lippeJeNote 79 3fee1d40246f03c2 0.94107062450358847
+kurve Trompete lippeJeNote 80 3fee39ee3dda1fbc 0.94457161026456715
+kurve Trompete lippeJeNote 81 3fee500158b27675 0.94726626704841854
+kurve Trompete lippeJeNote 82 3fee9c3d749479cd 0.95657227296379121
+kurve Trompete lippeJeNoteLeise 54 3fec453c88453eb6 0.88345171561555591
+kurve Trompete lippeJeNoteLeise 55 3fec19f94d3cfb71 0.87817063413227292
+kurve Trompete lippeJeNoteLeise 56 3feb3eb2d30dc713 0.85140362950753212
+kurve Trompete lippeJeNoteLeise 57 3fe876319a5b2050 0.76442794940613545
+kurve Trompete lippeJeNoteLeise 58 3fecd23143776902 0.90065825631180041
+kurve Trompete lippeJeNoteLeise 59 3feae0aed0fbeabb 0.83992710892865519
+kurve Trompete lippeJeNoteLeise 60 3fec5d530becf3a7 0.88639213875977851
+kurve Trompete lippeJeNoteLeise 61 3fed76b144474995 0.92073882423055642
+kurve Trompete lippeJeNoteLeise 62 3fece0170cf57b78 0.90235474139249927
+kurve Trompete lippeJeNoteLeise 63 3fec1d724ccdbfb2 0.87859454155658612
+kurve Trompete lippeJeNoteLeise 64 3fed82733621dc16 0.92217407772739324
+kurve Trompete lippeJeNoteLeise 65 3fed9ecdeb52c8f7 0.925635299316382
+kurve Trompete lippeJeNoteLeise 66 3fedc7fd545c02a8 0.93066278912018152
+kurve Trompete lippeJeNoteLeise 67 3fe9ce2ac7c05104 0.80641688360131569
+kurve Trompete lippeJeNoteLeise 68 3fee310091ff63da 0.94348171725425378
+kurve Trompete lippeJeNoteLeise 69 3feb15476f09153a 0.8463475388204309
+kurve Trompete lippeJeNoteLeise 70 3fea27621cba615d 0.81730752573916343
+kurve Trompete lippeJeNoteLeise 71 3fee334cf1199955 0.9437622746452613
+kurve Trompete lippeJeNoteLeise 72 3fee25d7d8bd2c15 0.94211952525927478
+kurve Trompete lippeJeNoteLeise 73 3feddd9792897f8d 0.93329981442001186
+kurve Trompete lippeJeNoteLeise 74 3fedde4ef46fecf2 0.93338725797312194
+kurve Trompete lippeJeNoteLeise 75 3fed7bf25ca6b654 0.92138021560612993
+kurve Trompete lippeJeNoteLeise 76 3fead22b23cb4d19 0.8381553362945936
+kurve Trompete lippeJeNoteLeise 77 3feb868cbef7a7ed 0.86017453478166106
+kurve Trompete lippeJeNoteLeise 78 3fee148ab71b2c61 0.94000755083960652
+kurve Trompete lippeJeNoteLeise 79 3fedfeb761dacd12 0.93734330284351786
+kurve Trompete lippeJeNoteLeise 80 3fee39ee3dda1fbc 0.94457161026456715
+kurve Trompete lippeJeNoteLeise 81 3fee500158b27675 0.94726626704841854
+kurve Trompete lippeJeNoteLeise 82 3feeab71c4bd6f06 0.95842827249313767
+kurve Trompete lippeJeNoteLaut 54 3fec1d787128040f 0.87859747029153989
+kurve Trompete lippeJeNoteLaut 55 3febc67d3d34741c 0.86797964052277932
+kurve Trompete lippeJeNoteLaut 56 3feafd2ba3b17d36 0.84340459796286527
+kurve Trompete lippeJeNoteLaut 57 3feabc03a9ae8d1c 0.83545096531853202
+kurve Trompete lippeJeNoteLaut 58 3feb3ba78f5e3478 0.85103204728660753
+kurve Trompete lippeJeNoteLaut 59 3fea513b5d0062c4 0.82241600193363995
+kurve Trompete lippeJeNoteLaut 60 3febffe963e1759a 0.874989218787664
+kurve Trompete lippeJeNoteLaut 61 3fec178fff20e4a4 0.8778762801149651
+kurve Trompete lippeJeNoteLaut 62 3fec607571698902 0.88677475119428117
+kurve Trompete lippeJeNoteLaut 63 3febad21a3068e03 0.86488420334757199
+kurve Trompete lippeJeNoteLaut 64 3fed287068af22ad 0.9111864132510924
+kurve Trompete lippeJeNoteLaut 65 3fed4fea90a964c3 0.91600540403592168
+kurve Trompete lippeJeNoteLaut 66 3fedc1d84b52834c 0.92991270743741827
+kurve Trompete lippeJeNoteLaut 67 3fe9a4434ed9ff13 0.8013016262120537
+kurve Trompete lippeJeNoteLaut 68 3fee21ff4284e4a6 0.94165003768934663
+kurve Trompete lippeJeNoteLaut 69 3fea0d21ce190580 0.8141030335756767
+kurve Trompete lippeJeNoteLaut 70 3fe91c28a4775427 0.78468734857836331
+kurve Trompete lippeJeNoteLaut 71 3fedc639411137cb 0.93044722279022929
+kurve Trompete lippeJeNoteLaut 72 3fedafd6083deabf 0.92771436319102196
+kurve Trompete lippeJeNoteLaut 73 3fed7e1ab5f868eb 0.92164359608730473
+kurve Trompete lippeJeNoteLaut 74 3fed3ccbf880aab2 0.91367147956528627
+kurve Trompete lippeJeNoteLaut 75 3fece2dd8c365d69 0.90269353280284037
+kurve Trompete lippeJeNoteLaut 76 3feb8137cd2aea21 0.85952367851070133
+kurve Trompete lippeJeNoteLaut 77 3febb8ed4327ea50 0.86632407299414105
+kurve Trompete lippeJeNoteLaut 78 3fee613c1fc3e896 0.94936948970941404
+kurve Trompete lippeJeNoteLaut 79 3fee1d40246f03c2 0.94107062450358847
+kurve Trompete lippeJeNoteLaut 80 3fee39ee3dda1fbc 0.94457161026456715
+kurve Trompete lippeJeNoteLaut 81 3fee500158b27675 0.94726626704841854
+kurve Trompete lippeJeNoteLaut 82 3feeab71c4bd6f06 0.95842827249313767
+kurve Trompete zugJeNote 54 3fe0661b5fd9277c 0.51246422500956568
+kurve Trompete zugJeNote 55 3fdba41d38408efa 0.43189173215272059
+kurve Trompete zugJeNote 56 3fd1056adfebd4f3 0.26595565669352011
+kurve Trompete zugJeNote 57 3fc6774fb01448dc 0.17551609132403356
+kurve Trompete zugJeNote 58 3fd1056adfebd4f3 0.26595565669352011
+kurve Trompete zugJeNote 59 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 60 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 61 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 62 3fdba41d38408efa 0.43189173215272059
+kurve Trompete zugJeNote 63 3fd1056adfebd4f3 0.26595565669352011
+kurve Trompete zugJeNote 64 3fd1056adfebd4f3 0.26595565669352011
+kurve Trompete zugJeNote 65 3fb7143c1c9ca99b 0.090152508721678279
+kurve Trompete zugJeNote 66 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 67 3fd1056adfebd4f3 0.26595565669352011
+kurve Trompete zugJeNote 68 3fd1056adfebd4f3 0.26595565669352011
+kurve Trompete zugJeNote 69 3fb7143c1c9ca99b 0.090152508721678279
+kurve Trompete zugJeNote 70 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 71 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 72 3fd1056adfebd4f3 0.26595565669352011
+kurve Trompete zugJeNote 73 3fc6774fb01448dc 0.17551609132403356
+kurve Trompete zugJeNote 74 3fb7143c1c9ca99b 0.090152508721678279
+kurve Trompete zugJeNote 75 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 76 3fc6774fb01448dc 0.17551609132403356
+kurve Trompete zugJeNote 77 3fd62d84675d94f2 0.34652814955036526
+kurve Trompete zugJeNote 78 3fb7143c1c9ca99b 0.090152508721678279
+kurve Trompete zugJeNote 79 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 80 3fb7143c1c9ca99b 0.090152508721678279
+kurve Trompete zugJeNote 81 3f839eaff6ad4cf7 0.0095800158648331312
+kurve Trompete zugJeNote 82 3fe0661b5fd9277c 0.51246422500956568
+kurve Trompete schwelleJeNote 54 406d2d0a1d64ec61 233.40748471938699
+kurve Trompete schwelleJeNote 55 40701b5c0e6ddd5f 257.70997469821845
+kurve Trompete schwelleJeNote 56 40722e015a1e3f90 290.87533008399714
+kurve Trompete schwelleJeNote 57 406f2ae36d67683e 249.34026212879866
+kurve Trompete schwelleJeNote 58 407134d3ae4d7f9d 275.30167989991043
+kurve Trompete schwelleJeNote 59 407484f0ed0fc41d 328.30881982954617
+kurve Trompete schwelleJeNote 60 40799247ef50395a 409.14256221139442
+kurve Trompete schwelleJeNote 61 407b9e8750d92bb6 441.90803608734439
+kurve Trompete schwelleJeNote 62 407f84c43a0b3bbd 504.29790691745785
+kurve Trompete schwelleJeNote 63 4082cb2be994eb79 601.39644161552053
+kurve Trompete schwelleJeNote 64 40876bbe015340ff 749.46777596513846
+kurve Trompete schwelleJeNote 65 40894be69db4afca 809.48760548745599
+kurve Trompete schwelleJeNote 66 408a2547bbfdd2c7 836.66002653407566
+kurve Trompete schwelleJeNote 67 408a6f597f47558c 845.91869979600733
+kurve Trompete schwelleJeNote 68 408cde2fff7cb0e2 923.77343652167133
+kurve Trompete schwelleJeNote 69 4090a771160cc745 1065.8604356762528
+kurve Trompete schwelleJeNote 70 4093dc5559e2a26c 1271.0833506976733
+kurve Trompete schwelleJeNote 71 40987acf5b01f58a 1566.7024956041446
+kurve Trompete schwelleJeNote 72 409cdfa2fabf20cc 1847.9091596473472
+kurve Trompete schwelleJeNote 73 409dd7c14195ac8b 1909.9387267481386
+kurve Trompete schwelleJeNote 74 40a1376b2ad2f711 2203.7093110968203
+kurve Trompete schwelleJeNote 75 40a4c23243a1444a 2657.0981722255574
+kurve Trompete schwelleJeNote 76 40aa27e7cb79553d 3347.9527242580939
+kurve Trompete schwelleJeNote 77 40b138486a89773a 4408.2828756252366
+kurve Trompete schwelleJeNote 78 40b6ac6e21cbd0fd 5804.4302031884408
+kurve Trompete schwelleJeNote 79 40bddac059bc0cfc 7642.7513692409229
+kurve Trompete schwelleJeNote 80 40c23291f2675ea3 9317.1402100765317
+kurve Trompete schwelleJeNote 81 40c5b38a632d7a08 11111.081151661478
+kurve Trompete schwelleJeNote 82 40cabf9b6624f519 13695.214054698636
+# IC-Abdruecke und normiere nachgerechnet: gleich fuer alle drei
