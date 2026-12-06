@@ -3,6 +3,12 @@
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** ohne Stufe —
 > noch kein Kern gebaut.
 
+## Befunde vor dem Teilplan 34m
+
+- [2026-12-06_S245_befund_ic_vorlage.md](2026-12-06_S245_befund_ic_vorlage.md) — die IC-Vorlage am Ton gemessen (S245):
+  das Alphorn spielt fast nicht (NaN an F♯2–C3, stumm bis H4), Lautheit über den Umfang 45 / 29 LU an Posaune / Trompete,
+  Bohrung nicht passiv (|R| bis 1,09), Geometrie des Alphorns hinter den Quellen zurück.
+
 ## Aus InstrumentsCalculation
 
 - [ic/](ic/README.md) — die Vorarbeiten aus IC unverändert (Modellentwurf, Modell, Messplan, offene Fragen,

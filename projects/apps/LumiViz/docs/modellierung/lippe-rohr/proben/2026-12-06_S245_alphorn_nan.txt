@@ -1,0 +1,33 @@
+E1 Posaune: Reflexion gekuerzt 708 Takte (Energie 1.0000 der vollen, Summe -0.9289, max|R| 0.9289 bei 0 Hz); voll 708 Takte (Summe -0.9289, max|R| 0.9289 bei 0 Hz); Zc 2.68e+06
+E2 Posaune Filter 2048: max|p_Kessel| je 0,1 s: 24.3 1.11 0.374 0.129 0.0482 0.0213 0.00845 0.00377 0.0015 0.000671 0.000267 0.000119 4.75e-05 2.06e-05 8.44e-06 3.36e-06 1.5e-06 5.97e-07 2.67e-07 1.06e-07
+E2 Posaune Filter 16384: max|p_Kessel| je 0,1 s: 24.3 1.11 0.374 0.129 0.0482 0.0213 0.00845 0.00377 0.0015 0.000671 0.000267 0.000119 4.75e-05 2.06e-05 8.44e-06 3.36e-06 1.5e-06 5.97e-07 2.67e-07 1.06e-07
+E1 Alphorn: Reflexion gekuerzt 2048 Takte (Energie 0.9945 der vollen, Summe -1.0216, max|R| 1.0911 bei 147 Hz); voll 8192 Takte (Summe -1.0057, max|R| 1.0884 bei 46 Hz); Zc 1.74e+07
+E2 Alphorn Filter 2048: max|p_Kessel| je 0,1 s: 157 2.58 0.349 0.044 0.00574 0.000776 0.000135 1.95e-05 2.67e-06 4.38e-07 7.2e-08 9.11e-09 1.37e-09 2.28e-10 3.6e-11 4.5e-12 7.58e-13 1.27e-13 1.64e-14 2.52e-15
+E2 Alphorn Filter 16384: max|p_Kessel| je 0,1 s: 157 3.19 0.624 0.221 0.0734 0.033 0.00919 0.00342 0.00129 0.000466 0.0002 7.29e-05 3.03e-05 1.01e-05 4.31e-06 1.88e-06 6.17e-07 2.49e-07 9.98e-08 3.49e-08
+E1 Trompete: Reflexion gekuerzt 523 Takte (Energie 1.0000 der vollen, Summe -0.9566, max|R| 0.9566 bei 0 Hz); voll 523 Takte (Summe -0.9566, max|R| 0.9566 bei 0 Hz); Zc 5.26e+06
+E2 Trompete Filter 2048: max|p_Kessel| je 0,1 s: 52.8 1.69 0.249 0.0522 0.00951 0.00183 0.000353 6.74e-05 1.29e-05 2.48e-06 4.75e-07 9.11e-08 1.75e-08 3.35e-09 6.41e-10 1.23e-10 2.36e-11 4.52e-12 8.66e-13 1.66e-13
+E2 Trompete Filter 16384: max|p_Kessel| je 0,1 s: 52.8 1.69 0.249 0.0522 0.00951 0.00183 0.000353 6.74e-05 1.29e-05 2.48e-06 4.75e-07 9.11e-08 1.75e-08 3.35e-09 6.41e-10 1.23e-10 2.36e-11 4.52e-12 8.66e-13 1.66e-13
+E3 Alphorn 42 Vorlage: NaN ab 24.9 ms
+E3 Alphorn 42 ohne Schmettern: endlich, Kessel 22.97, Ton +5321 Cent, 6.3 LUFS
+E3 Alphorn 42 Druck 2000 Pa fest: endlich, Kessel 0.00, Ton +346 Cent, -44.3 LUFS
+E3 Alphorn 42 Lippe 0,9: NaN ab 17.8 ms
+E3 Alphorn 42 volles Filter: NaN ab 24.9 ms
+E3 Alphorn 42 volles Filter, Druck 2000 Pa: endlich, Kessel 0.01, Ton +257 Cent, -37.9 LUFS
+E3 Alphorn 45 Vorlage: NaN ab 53.5 ms
+E3 Alphorn 45 ohne Schmettern: endlich, Kessel 11.50, Ton +5021 Cent, 1.7 LUFS
+E3 Alphorn 45 Druck 2000 Pa fest: endlich, Kessel 0.00, Ton +53 Cent, -44.7 LUFS
+E3 Alphorn 45 Lippe 0,9: NaN ab 26.9 ms
+E3 Alphorn 45 volles Filter: NaN ab 53.8 ms
+E3 Alphorn 45 volles Filter, Druck 2000 Pa: endlich, Kessel 0.06, Ton +720 Cent, -35.3 LUFS
+E3 Alphorn 42 E4 Druck 3000 Pa fest: endlich, Kessel 0.00, Ton +9999 Cent, -40.7 LUFS
+E3 Alphorn 42 E4 Druck 5000 Pa fest: NaN ab 179.9 ms
+E3 Alphorn 42 E4 Druck 8000 Pa fest: NaN ab 63.9 ms
+E3 Alphorn 42 E4 Druck 11000 Pa fest: NaN ab 38.3 ms
+E3 Alphorn 42 E4 Druck 14000 Pa fest: NaN ab 30.9 ms
+E3 Alphorn 42 E4 Druck 18200 Pa fest: NaN ab 24.9 ms
+E3 Alphorn 42 E4 Lippe mu x10: endlich, Kessel 0.00, Ton +327 Cent, -27.2 LUFS
+E3 Alphorn 42 E4 Eingang r 8 mm (Zc / 8,5): NaN ab 20.3 ms
+E5 Alphorn ohne Verluste: max|R| 1.1675 bei 99 Hz
+E5 Alphorn nur die vier Kegel: max|R| 1.0537 bei 62 Hz
+E5 Alphorn nur der Becher: max|R| 0.9999 bei 0 Hz
+E5 Posaune Rest hinter 1 cm Zylinder: max|R| 1.0205 bei 0 Hz
