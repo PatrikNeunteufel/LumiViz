@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.137.0  
-> **Datum:** 2026-12-06 (Session 244)  
+> **Version:** 0.138.0  
+> **Datum:** 2026-12-06 (Session 246)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -423,7 +423,7 @@ wird. Hörproben sammelt Patrik später (Memory „Proben später“); kein Teil
 | 34i | Klasse 1 ohne Flügel | Upright, Honky-tonk, elektrischer Flügel (CP-70), Clavinet (Name nach den Hörproben, IK2-8 a); ehemals Stufe 32 | wie 34g |
 | 34j | Klasse 10 | Akkordeon, Harmonium, Melodica, Mundharmonika; Stimmung über `InstrumentTuneTool`; Vorlage `harvest/instruments-calculation/rechnung/klassen/10_zunge/` (S182). **Seit S188 nach ZV1 a–ZV3 a:** erst der Umzug Bit für Bit als Beleg, dann die Vorgaben je Taste mit Quellen hergeleitet, ein Winddruck für alle Tasten, laufender Wind — Teilplan 34j unten | Zielgrößen je Instrument (jede Taste spricht im Windbereich an, Lautheit über den Umfang ≤ 15 LU, ±10 Cent); Wächter der Stimmung; voller Lauf |
 | 34k | Klasse 2 je Note | Cembalo, Harfe, Gitarre, Laute, Oud; Vorlage `harvest/instruments-calculation/rechnung/klassen/02_zupf_saite/` (S182). **Seit S193 nach GZ1 a–GZ4 a, GZ1-1 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 mit Quellen (Zupf als Auslenkung, Saiten je Taste bzw. je Saite), Steg und Abstrahlung aus einem Körper nach KB1 a (statt `korpusImpulsantwort`), Mitschwingen je Note, Spielweisen am Kern mit Saitensatz — Teilplan 34k unten | Zielgrößen je Instrument (Lautheit über den Umfang ≤ 15 LU, kein Sprung über 6 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung und der Stegmoden; Bericht Luftraum und Steg gegen `korpusImpulsantwort`; voller Lauf |
-| 34m | Klasse 7 (LR1 a; nach 34j und 34k, **vor 34l**) | Kern `Blech` mit laufender Anregung (Blasdruck als Spur) für alle spielbaren Instrumente der Klasse: Posaune, Trompete, Alphorn; Vorlage `harvest/instruments-calculation/rechnung/klassen/07_lippe_rohr/`, Doku `../modellierung/lippe-rohr/ic/`; Ursache des NaN am Alphorn A2 (ab rund 53 ms), Geometrie des Alphorns aus einer Quelle (R1, Mundstück, Becher, Länge); Rechenzeit (nach dem Tausch der Kühlung); Loops als Demos, das Alphorn zuerst; Hörliste. Tuba, Horn, Didgeridoo erst mit belegter Bohrung bzw. Lippe. Teilplan bis zum Abschluss vor dem Bau | wie 34g; kein NaN über den Umfang; Rechenzeit im Bericht |
+| 34m | Klasse 7 (LR1 a; nach 34j und 34k, **vor 34l**) | Kern `Blech` mit laufender Anregung (Blasdruck als Spur) für alle spielbaren Instrumente der Klasse: Posaune, Trompete, Alphorn; Vorlage `harvest/instruments-calculation/rechnung/klassen/07_lippe_rohr/`, Doku `../modellierung/lippe-rohr/ic/`; Ursache des NaN am Alphorn A2 (ab rund 53 ms), Geometrie des Alphorns aus einer Quelle (R1, Mundstück, Becher, Länge); Rechenzeit (nach dem Tausch der Kühlung); Loops als Demos, das Alphorn zuerst; Hörliste. Tuba, Horn, Didgeridoo erst mit belegter Bohrung bzw. Lippe. **Seit S246 nach LR2 a–LR6 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 — Mundstück als Teil der Bohrung, Lippe mit Quelle, das Alphorn mit modalem Resonator, nach den Quellen gestreckt und nur an seinen Naturtönen — Teilplan 34m unten | Zielgrößen je Instrument (jede Taste des Umfangs spricht bei jeder Stärke an, kein NaN, Schwelle und Ton gegen die Stabilitätsanalyse, Lautheit über den Umfang ≤ 15 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung; Rechenzeit im Bericht; voller Lauf |
 | 34l | Abschluss | Handbuch, Sichttest-Liste, Hörprobenliste für HörTest, Doku (Modul-Doku der Bibliotheken); ~~Auftrag an IC als Datei~~ entfällt (IC aufgelöst S182, LP2 b); den Teil der übernommenen Klassen in `harvest/instruments-calculation/` löschen | Bereich und voller Lauf unter beiden Compilern |
 
 ✅ **LR1 a** (Patrik S186): **Klasse 7 kommt als eigene Stufe 34m in den Plan**, über den ganzen Kern `Blech` mit
@@ -2386,6 +2386,73 @@ Cloud-Sitzung auf ein zweites privates Repo ungeprüft), c (Kern-Arbeit nur loka
 gegen Z3 a). Kippt auf b, wenn eine Cloud-Probe zeigt, dass eine Sitzung das LumiViz-Repo lesen kann; auf c, wenn keine
 Cloud-Sitzungen für Kerne mehr gewollt sind.
 
+**Teilplan 34m** (S246, Zuschnitt nach IK2-2 a, IK2-8 a, IK2-10 a, IK2-11 a, SK4 a, LR1 a–LR6 a; Nummern fest). Gefunden
+(Befunde [2026-12-06_S245_befund_ic_vorlage.md](../modellierung/lippe-rohr/2026-12-06_S245_befund_ic_vorlage.md) am Ton
+der Vorlage und [2026-12-06_S246_gegenproben_vor_teilplan.md](../modellierung/lippe-rohr/2026-12-06_S246_gegenproben_vor_teilplan.md)
+an der genauen Eingangsimpedanz; Bau gleich IC `abdruck_msvc.txt`): Die Bohrung ist passiv (|R| ≤ 0,9995), das Filter der
+Schleife nicht (Alphorn 1,09) — beim Alphorn enthält der „Rest“ das ganze Horn, die Schleife stellt an den Spitzen 1–5 nur
+20–60 % der Impedanz dar, und das Alphorn spricht auch an seinen Naturtönen 2–9 nicht an. Die Lippe der Vorlage (µ 1,3
+kg/m²) ist siebenmal leichter als Mattéoli u. a. 2021 Tab. 1 (9,1 kg/m²); an der Posaune liegt die Schwelle unten mehr als
+zehnmal unter der gemessenen. Posaune und Trompete fehlt das Mundstück als Engstelle: mit der Trompete nach Soares als
+Abschnitte spannt die Schwelle über die Spitzen 2–8 den Faktor 11 statt 77 — die Hauptursache der 45,5 / 29,2 LU über den
+Umfang und der stummen oberen Ränder. Das NaN ist die Folgekette aus fehlender Schwelle, 18 200 Pa und einer Lippe, die
+auf 38 mm öffnet. Die Bohrung des Alphorns nach den Quellen wird auf Fis gestimmt 3,45 m lang (Hersteller 3,40–3,47 m).
+Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht anspricht.
+
+| Nr. | Inhalt | fertig, wenn |
+|---|---|---|
+| 34m-1 | Beleg aus der Vorlage: Programm mit Baubefehl unter `docs/modellierung/anbindung-ic/` (Muster `abdruck_zunge.bat`), `werte/blech_ic.txt` — je Instrument tief / mitte / hoch bei Expression 0 / 0,5 / 1 (nicht endliche Töne als Marke, nicht als Abdruck), Vibrato, Bend, Kette, Fall, Doit, Growl, die drei Dämpfer, Wah-Wah, die Bezüge, die Kurven aus `Stimmung.inc` | die drei IC-Abdrücke gleich `abdruck_msvc.txt` |
+| 34m-2 | Kern `lipReed` (Name nach dem Verfahren, IK2-8 a) unter `InstrumentModels/blech/` (`lumi::kern::blech`): `Blech.cpp`, `Vorgaben.cpp`, dazu `Rohr` und `Rohrschleife` nach `gemeinsam/`, per Skript (Anker je genau einmal); das Messen zieht aus dem Kern (IK2-2 a); Tafel (*Keys*, *Bore*, *Mouthpiece*, *Lip*, *Blowing*, *Mutes*, *Tunable*, *Output*); Bezug über `normiere` (IK2-10 a) an einem Ton, der klingt; Kette über `KettenNote`; Adapter Rechenweg Note wie IC (feste Werte am Beginn) | alle Abdrücke aus 34m-1 Bit für Bit unter Release-clang und Testing-MSVC; die IC-Fälle aus `test_blech` grün |
+| 34m-3 | Stimmer `lipReed` in `InstrumentMeasure/BlechStimmen` (Lippe je Note an drei Stärken, Zuglage bzw. Griff, Schwelle; IK2-11 a), auf `parallelJe`, Dauer gemessen | Kurven Bit für Bit gleich `Stimmung.inc` für alle drei; Wächter Stimmung rot bei absichtlich veralteten Werten |
+| 34m-4 | Prüfstand Anblasschwelle: die lineare Stabilitätsanalyse aus `proben/2026-12-06_S246_schwelle_linear.cpp` als Messhilfe in `InstrumentMeasure` (Schwelle und Ton je Spitze aus der genauen Eingangsimpedanz, ohne Zeitschritt); Fall: der Kern mit der Lippe der Vorlage gegen die Analyse an Posaune und Trompete; die offene Frage am Alphorn (Spitzen 6–9) an Kopplung Lippe–Kessel, Schwellenmaß und Filter getrennt | Posaune und Trompete: Schwelle im Faktor 1,5, Ton ±10 Cent an den Spitzen 2–8. **Haltepunkt:** die Ursache am Alphorn ist benannt oder als Lücke vorgelegt |
+| 34m-5 | Recherche und Quellen (LR5 a, LR6 a): zuerst die vorhandenen Arbeiten unter `…\cmake\quellen\lippe-rohr\` lesen (Adachi & Sato 1995, Bromage 2007, Newton 2009, Stevenson 2009, Logie 2012, Petiot u. a. 2025, Mattéoli u. a. 2021 / 2023, Boutin u. a. 2015), dann ein Auftrag an die Werkbank für das, was fehlt: Lippenwerte für Trompete und Horn / Alphorn, Maße eines Posaunenmundstücks, gemessene Blasdrücke je Ton und Stärke und gemessene Schwellen (Gilbert u. a. 2018 hinter Mattéoli Abb. 4), Schallpegel über den Umfang, Schmettern kegeliger Bohrungen; den Becher des Alphorns an Marcinnò Abb. 3b gegenlesen; Bericht unter `../modellierung/lippe-rohr/recherche/` | Bericht mit Fundstelle je Größe (Seite, an Abbildung oder Tabelle gegengeprüft). **Haltepunkt:** je Instrument, ob die Quellen für eine eigene Lippe reichen — sonst die Lippe nach Mattéoli mit benannter Lücke (Kipppunkt LR5 a) |
+| 34m-6 | Herleitung am Kern aus 34m-2, ohne App: (1) Mundstück als Teil der Bohrung — Kessel, Engnis, Rückbohrung als Glied vor dem Zylinder (Trompete nach Soares Abb. 4, Alphorn nach Schneider 1995, Posaune nach 34m-5); (2) Kopplung Lippe–Kessel im selben Takt gelöst, kein Druck über dem Höchstdruck; (3) Lippe je Instrument (LR5 a); (4) modaler Resonator für das Alphorn (LR2 a) — **Haltepunkt:** die Modensumme trifft die genaue Impedanz an den Spitzen 1–16 auf ±5 Cent und ±10 % der Höhe, sonst LR2 neu vorlegen; (5) Bohrung des Alphorns nach den Quellen, gestreckt und am gespielten Ton gestimmt (LR3 a; Länge ohne Mundstück 3,40–3,47 m, Spitze 2 und Temperatur der Luft im Horn benannt); (6) Naturtöne des Alphorns auf ihren Tasten (LR4 a). Je Instrument jede Option gegen **alle** Zielgrößen: jede Taste spricht bei jeder Stärke an, kein NaN, Schwelle gegen die Analyse und gegen die Messung, Schleife gegen die genaue Impedanz (±5 Cent, ±10 %), ±10 Cent unabhängig gemessen, Lautheit über den Umfang, Dynamik je Taste, Schmettern gegen Myers u. a. 2012, Rechenzeit; Dokument `../modellierung/lippe-rohr/<Datum>_herleitung.md` | Entscheide je Instrument (LR7 ff.). **Haltepunkt LR6:** der Weg der Expression — gemessene Blasdrücke, auf gleiche Lautheit gestimmt, heutiger Weg mit belegten Faktoren — gegen alle Zielgrößen gerechnet und vorgelegt. **Haltepunkt Umfang:** stumme Ränder neu gemessen, Umfang je Instrument vorgelegt; was kein Instrument trägt, wird nicht ausgeliefert, mit benannter Lücke |
+| 34m-7 | Kern Rechenfassung 2 nach 34m-6: die Größen als Werte und Kurven der Tafel mit Quelle und Belegkraft, die Art des Resonators je Instrument in der Vorgabe (`loop` / `modal`), Stimmer neu, Wächter „jede Taste des Umfangs spricht an“; `blech_ic.txt` mit Vermerk neu (Journal); Messfall `LUMIVIZ_34M_MESSUNG=<datei.md>` mit der Messkette der Befunde S245 / S246 | die Zielgrößen aus 34m-6 am gebauten Kern wie am Prüfstand; die IC-Fälle angepasst mit Grund im Journal |
+| 34m-8 | Laufende Anregung (wie ZV3 a): der Kern liest `expression` (Blasdruck), `vibrato`, `pitch` und die Öffnung des Wah-Wah über die Zeit (`KernAuskunft::anregungDauernd`); Stärke = Stufe mal Expression (SK4 a) nach dem Weg aus dem Haltepunkt LR6; Fall, Doit, Growl und Dämpfer als Spielweisen der Note — die Zuordnung zu Artikulation oder Spur wird vor dem Bau vorgelegt; `nachklang` aus dem Absetzen | konstante Spur Bit für Bit wie 34m-7; ein Crescendo am gehaltenen Ton ändert Pegel und Teiltöne; `Loop Werte`, `Klangfassung` und Flügel-Bezug unverändert |
+| 34m-9 | die `.lvinst` der Instrumente, die 34m-6 trägt — Posaune, Trompete, Alphorn (Namen gegen den Katalog geprüft): Schreiber `LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1`, `InstrumentTuneTool --all --reference`, Katalog, Register und `CREDITS.md`, Pegel und `loop_werte.txt` nur neue Zeilen, `klangfassung.txt`; die nicht spielbaren Tasten des Alphorns in Creator und Editor ausgewiesen (LR4 a) — **Skizze vor dem Bau** | `Loop Pegel LP3 a` ohne Ausnahme; `Loop Werte` nur neue Zeilen; Quellen-Wächter grün |
+| 34m-10 | Loops der Nuancen über `make_modelled_loops.py` und eine Demo, das Alphorn zuerst (Naturtonmelodie), Lautstärke nach LV1 a; Hörliste `blech_34m` am Hörort (je Instrument tief / mitte / hoch bei −18 / −9 / 0, Crescendo, Vibrato, Legato, Fall, Growl, Dämpfer, Wah-Wah), sie löst IC `07_lippe_rohr` ab (LG1 a); Creator-Fall mit dem Alphorn (Bild); Fall `*34m Rechenzeit*` | `--liste-pruefen` 0 Fehler, 0 Hinweise; Rechenzeit ≤ 4,6 % (RZ1-1 a) mit Taktprobe |
+| 34m-11 | Modul-Doku, Journal, Konzept, Bericht der Klasse `../modellierung/lippe-rohr/README.md`, Pakete (nächste Fassung), Steckbrief; `klassen/07_lippe_rohr` und das Stimmwerkzeug unter `harvest/` gelöscht | **voller Lauf** unter beiden Compilern (neuer Kern, Rechenweg der App geändert; UF17-1 a) |
+
+Prüfung je Teilschritt nach MT1 a (eng unter Release-clang, beide gebaut). Modell je Sitzung: 34m-1 bis 34m-3 und 34m-7
+bis 34m-11 Opus; 34m-4 Opus, Fable-Kandidat, wenn die Ursache am Alphorn offen bleibt; 34m-5 und 34m-6 Fable (Herleitung
+aus mehreren Quellen).
+
+✅ **LR2 a** (Patrik S246, „Alle nach Empfehlung“): **Das Alphorn bekommt einen modalen Resonator** — die Eingangsimpedanz
+als Summe von Moden aus der genauen Impedanz (Bauart `RohrKern`); Posaune und Trompete behalten die Schleife, die Art
+steht je Instrument in der Vorgabe. Grund: die Schleife mit 2048 Takten stellt an den Spitzen 1–5 des Alphorns 20–60 % der
+Höhe dar (24–107 Cent zu tief). Verworfen: b (Kette von Wellenleitern je Kegel — nichts gerechnet, das Schmettern in der
+Ausbreitung wiegt am Alphorn wenig), c (längeres Filter — mit 8192 Takten Spitze 1 bei 48 %, Spitze 2 bei 69 %, |R| 1,09,
+Rechenzeit über der Grenze). Kippt, wenn das Alphorn im Fortissimo hörbar schmettern soll oder der Haltepunkt in 34m-6 reißt.
+
+✅ **LR3 a** (Patrik S246): **Die Bohrung des Alphorns nach den Quellen wird gestreckt** — Marcinnò u. a. 2026 Tab. 3 Horn 3
+mit R1 6,5 und R5 51,5 mm, Becher nach Abb. 3b, Mundstück nach Schneider 1995; alle Längen der Kegel und des Bechers mal
+einem Faktor, am gespielten Ton gestimmt (Belegkraft „Rechnung“), geprüft an der Herstellerspanne 3,40–3,47 m ohne
+Mundstück. Gerechnet: Faktor 1,086, 3,447 m, Spitzen 3–12 auf −32 … +7 Cent. Verworfen: b (ein Stück von 27,2 cm in der
+Fuge — die Reihe springt, Spitze 9 ohne Schwelle), c (Horn 3 wie in der Tabelle — 101–144 Cent über Fis). Kippt, wenn
+eine Quelle das Profil eines Fis-Handrohrs gibt.
+
+✅ **LR4 a** (Patrik S246): **Das Alphorn spielt nur seine Naturtöne in Naturstimmung**, jeden auf der nächstgelegenen
+Taste; die übrigen Tasten bleiben stumm und sind in Creator und Editor als nicht spielbar ausgewiesen (Skizze vor dem
+Bau). Verworfen: b (nächster Naturton — still falsche Töne), c (die Lippe biegt zur Taste — am Alphorn nicht gemessen,
+nicht gerechnet). Kippt, wenn das Alphorn bewusst chromatisch gespielt werden soll.
+
+✅ **LR5 a** (Patrik S246): **Lippen mit Quelle.** Die Posaune nach Mattéoli u. a. 2021 Tab. 1 (µ 9,1 kg/m², Q 7, Breite
+12 mm, Ruhespalt 0,074 m·Hz / f_L); für Trompete und Alphorn Werte aus den vorhandenen Quellen, sonst Auftrag an die
+Werkbank (mit den Maßen eines Posaunenmundstücks); jede Lippe an gemessenen Schwellen geprüft. Verworfen: b (die Lippe
+der Vorlage je Lage flicken), c (Mattéoli für alle drei — bleibt der Ausweg mit benannter Lücke).
+
+✅ **LR6 a** (Patrik S246): **Der Weg der Expression zum Blasdruck wird am Haltepunkt in 34m-6 entschieden**, wenn Mundstück
+und Lippe stehen — heute liegt die Schwelle der Vorlage um den Faktor 10 daneben, keine Option lässt sich rechnen.
+Vorgelegt werden dann: Druck je Ton und Stärke aus gemessenen Blasdrücken, Druck je Taste auf gleiche Lautheit gestimmt,
+der heutige Weg (1,3 … 6 × Schwelle) mit belegten Faktoren.
+
+Abgeleitet (ohne Entscheid, Patrik S246 vorgelegt): Umzug Bit für Bit zuerst (wie ZV1 a, GZ1 a); das Mundstück als Teil
+der Bohrung; die Kopplung Lippe–Kessel im selben Takt; der Bezug des Pegels an einem klingenden Ton; die stummen Ränder
+erst nach der Rechenfassung 2; die Stabilitätsanalyse als Bezug, der mit dem Zeitschritt nur die Übertragungsmatrix teilt.
+
+**Nicht in 34m** (jede Zeile braucht eine Quelle, die fehlt, oder eine eigene Stufe): Tuba, Horn, Didgeridoo (Bohrung
+bzw. Lippe), Halbventil, Stopfen des Horns, die Spur „Vokal“, das Alphorn als Kette von Wellenleitern (LR2 b).
+
 ## 6a. Skizze Creator und Editor (34a, gebilligt S174)
 
 ✅ **CK1 a** (Patrik S174, „Alle nach Empfehlung“): **die Skizze gilt** — ein Creator für alle Kerne, alles aus der
@@ -2442,6 +2509,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.27.0 | 2026-11-12 | Session 195. §6: Haltepunkt 34k-4 mit KQ1 a bis KQ5 a (Vorbild und Weg des Körpers je Instrument; Harfe 46 Saiten nach Bell 1988; Gitarre mit Modalfit als drittem Weg zu GZ4 a); Haltepunkt 34k-5 mit KQ6 a (Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud); erster Fall verfehlt, KQ7 a (Löcher in `InstrumentBody`, dann Oud neu). |
 | 0.85.0 | 2026-11-23 | Session 216. §6: KQ68 a (Schale der Harfe als elastisches Bauteil, zuerst als Probe), KQ69 a (gegenseitige Belastung der Öffnungen bleibt Probe bis KQ68). |
 | 0.90.0 | 2026-11-26 | Session 222. §6: ZB1 a (Rechenfassung 1 geht mit dem Umstieg in 34k-7d-4), ZU1 a (Quelle des Zupfs je Note genau aus der Frequenzantwort), ZW1 a (Zupfstelle 16 cm fest vom Steg für Gitarre, Laute, Oud); Schnittfolge 34k-7d-1 bis -6. |
+| 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.137.0 | 2026-12-06 | Session 244. §6: 34k-11 erledigt, damit 34k — Bericht der Klasse mit „Luftraum und Steg gegen `korpusImpulsantwort`“, IK2-10 a ergänzt, `InstrumentBody` 0.29.0 in `Solution.json`, Quellpakete, IC-Vorlage der Klasse 2 gelöscht (Commit `0829797b`); voller Lauf 2002 / 2002, 0 Skips unter Release-clang (4387 s) und Testing-MSVC (4965 s), 829 869 Prüfungen. Kopf: nächster Schritt 34m. |
 | 0.136.0 | 2026-12-06 | Session 244. §6: Teilplan 34k-10 (10-1 bis 10-7), ZL1 a (Kipppunkt für Harfe und Cembalo), KR1 a, HA1 a; 34k-10 erledigt — Loops der Nuancen der fünf, `plucked_strings_demo` (Folk), Lautstärken nach LV1 a, Hörliste `zupf_34k` (75 Klänge, 64 Punkte, `--liste-pruefen` 0 / 0), Creator-Fall der Laute, Rechenzeit nur Zahlen (Harfe 55 %, Gitarrenakkord 121 %, Lautenakkord 141 % eines Takts); Befund behoben: der Saitenplan setzt die Anschlagstufe (Gitarre, Laute, Oud spielten im Loop jede Note mit Stufe 0); Release-clang 472 Fälle (470 grün, die zwei roten nach der Behebung mit den Lesern der neuen Daten 67 / 67), Testing-MSVC 472 / 472. |
 | 0.135.0 | 2026-12-06 | Session 244. §6: 34k-9 erledigt — Laute, Oud, Harfe gestimmt (1056 / 1472 / 211 s auf CCD2), die Tafel des Werkzeugs Bit für Bit gleich `werte/zupf_umlauf.json` (die Harfe wich nur in der Folge ab: `umlaufTafelListe` ordnet seit `InstrumentModels` 0.32.1 nach Taste, Saitentaste, Chor, Saite); Katalog und Credits; Pegel der fünf auf dem Bezug (`level` Gitarre 0,1578, Laute 0,5204, Oud 0,7405, Cembalo 1,6871, Harfe 5,6481), `loop_werte.txt` und `klangfassung.txt` je 15 neue Zeilen; LP4 a (LP3 a mit der Grenze der Harfe aus KQ34 a, ab D2 22 LU: 20,7 LU). |

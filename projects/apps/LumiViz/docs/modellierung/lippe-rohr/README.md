@@ -8,6 +8,10 @@
 - [2026-12-06_S245_befund_ic_vorlage.md](2026-12-06_S245_befund_ic_vorlage.md) — die IC-Vorlage am Ton gemessen (S245):
   das Alphorn spielt fast nicht (NaN an F♯2–C3, stumm bis H4), Lautheit über den Umfang 45 / 29 LU an Posaune / Trompete,
   Bohrung nicht passiv (|R| bis 1,09), Geometrie des Alphorns hinter den Quellen zurück.
+- [2026-12-06_S246_gegenproben_vor_teilplan.md](2026-12-06_S246_gegenproben_vor_teilplan.md) — Gegenproben (S246): die
+  Bohrung ist passiv, das Filter der Schleife nicht (am Alphorn zu kurz); Anblasschwelle je Naturton aus der linearen
+  Stabilitätsanalyse; Lippe der Vorlage siebenmal leichter als Mattéoli u. a. 2021; der Posaune und Trompete fehlt das
+  Mundstück als Engstelle; das Alphorn nach den Quellen wird auf Fis gestimmt 3,45 m lang (Hersteller 3,40–3,47 m).
 
 ## Aus InstrumentsCalculation
 

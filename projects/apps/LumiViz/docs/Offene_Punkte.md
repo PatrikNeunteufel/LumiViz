@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.478.0  
-> **Datum:** 2026-12-06 (Sessions 164 bis 245)  
+> **Version:** 1.479.0  
+> **Datum:** 2026-12-06 (Sessions 164 bis 246)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2957,8 +2957,10 @@ mit Posaune, Trompete, Alphorn, vor dem Abschluss 34l; 🟠 Befund S245 an der I
 eingegrenzt, nicht klein: Druck über P_max, wo die Schwelle fehlt, die Lippe der Posaune öffnet in der tiefen Lage auf
 Zentimeter, das Schmettern macht daraus NaN), Posaune / Trompete 45,5 / 29,2 LU über den Umfang, Bohrung nicht passiv
 (|R| bis 1,09), Geometrie des Alphorns hinter den Quellen S202 / S203
-([Befund](modellierung/lippe-rohr/2026-12-06_S245_befund_ic_vorlage.md)); Teilplan vor dem Bau mit Fable (M1 a) —
-[Konzept §6](audio/Instrumente_IC_Konzept.md)). Offen aus 34i:
+([Befund](modellierung/lippe-rohr/2026-12-06_S245_befund_ic_vorlage.md)); **Teilplan 34m-1 bis 34m-11 seit S246**
+(LR2 a–LR6 a; [Gegenproben](modellierung/lippe-rohr/2026-12-06_S246_gegenproben_vor_teilplan.md): Bohrung passiv, Filter
+der Schleife am Alphorn zu kurz, Lippe siebenmal zu leicht, Mundstück fehlt als Engstelle, Alphorn nach den Quellen
+3,45 m), nächster Schritt 34m-1 mit Opus — [Konzept §6](audio/Instrumente_IC_Konzept.md)). Offen aus 34i:
 **der Körper von Upright und Honky-tonk** (KL3-1 a: ohne Boden ausgeliefert; Lücke: Steglinie, Bassteg, Stegpunkte je Taste
 — bei Chaigne et al. 2013 und den übrigen lokalen Upright-Quellen nur als Bild oder gar nicht; Recherche S181
 `modellierung/hammer-saite/recherche/2026-11-09_S181_upright_boden_bauplan.md`: kein frei lesbarer, vollständiger Satz;
@@ -6499,6 +6501,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.479.0 | 2026-12-06 | Session 246 (Fable 5.2). §6: Zeile 34m — Gegenproben an der IC-Vorlage der Klasse 7 und Teilplan 34m-1 bis 34m-11 (LR2 a–LR6 a), nächster Schritt 34m-1. |
 | 1.478.0 | 2026-12-06 | Session 245 (Opus 5.5). §6: Zeile 34m — Befund an der IC-Vorlage der Klasse 7 (Alphorn NaN und stumm, Lautheit über den Umfang 45,5 / 29,2 LU, Bohrung nicht passiv, Geometrie des Alphorns); M1 a: Teilplan 34m mit Fable. |
 | 1.477.0 | 2026-12-06 | Session 244 (Opus 5.5). §6: Zeile 34k — 34k-11 erledigt, damit die Stufe 34k (voller Lauf 2002 / 2002, 0 Skips unter Release-clang (4387 s) und Testing-MSVC (4965 s), 829 869 Prüfungen); nächster Schritt 34m. |
 | 1.476.0 | 2026-12-06 | Session 244 (Opus 5.5). §6: Zeile 34k — 34k-10 erledigt (Loops, Demo, Hörliste `zupf_34k`, Creator, Rechenzeit; ZL1 a, KR1 a, HA1 a); behoben: die Anschlagstufe am Kern mit Saitensatz im Loop; nächster Schritt 34k-11. |

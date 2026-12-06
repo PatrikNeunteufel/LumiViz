@@ -1,0 +1,218 @@
+Posaune 1. Lage | Lippe V Vorlage
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm
+   1      38.1    50.73        16      1.355        +804 Cent   0.41
+   2     113.3    27.24        72      0.988        +214 Cent   0.40
+   3     179.0    18.51       177      0.932         +96 Cent   0.41
+   4     238.4    15.86       334      0.925         +66 Cent   0.42
+   5     304.9    14.17       615      0.919         +48 Cent   0.44
+   6     373.4    11.27      1176      0.916         +34 Cent   0.49
+   7     434.1     8.38      2253      0.915         +25 Cent   0.57
+   8     493.8     7.93      3401      0.921         +23 Cent   0.61
+   9     562.2     6.96      6001      0.921         +20 Cent   0.73
+  10     628.9     5.07     13262      0.923         +18 Cent   1.06
+  11     690.4     4.14     23555      0.924         +16 Cent   1.42
+  12     755.4     3.60     40641      0.929         +16 Cent   1.90
+Trompete offen | Lippe V Vorlage
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm
+   1      80.5   106.10        69      1.342        +792 Cent   0.40
+   2     236.5    52.71       300      0.980        +195 Cent   0.40
+   3     346.6    29.20       639      0.930         +78 Cent   0.41
+   4     459.3    30.75      1153      0.932         +71 Cent   0.41
+   5     607.9    22.37      2521      0.927         +44 Cent   0.44
+   6     738.6    13.99      5824      0.926         +27 Cent   0.53
+   7     859.3    12.12     10294      0.929         +23 Cent   0.60
+   8    1002.3     9.54     22997      0.930         +19 Cent   0.81
+   9    1139.2     5.92     68417      0.936         +16 Cent   1.46
+  10    1265.3     4.78   keine
+Posaune 1. Lage | Lippe M Matteoli H = k/f
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm
+   1      38.1    50.73       343      1.512        +881 Cent   1.57
+   2     113.3    27.24       725      1.028        +194 Cent   0.78
+   3     179.0    18.51      1346      0.965         +74 Cent   0.55
+   4     238.4    15.86      2291      0.953         +45 Cent   0.45
+   5     304.9    14.17      4218      0.947         +31 Cent   0.40
+   6     373.4    11.27      9354      0.944         +23 Cent   0.42
+   7     434.1     8.38     22250      0.943         +18 Cent   0.55
+   8     493.8     7.93     36535      0.944         +16 Cent   0.63
+   9     562.2     6.96     72173      0.949         +16 Cent   0.85
+  10     628.9     5.07    182192      0.946         +14 Cent   1.56
+  11     690.4     4.14    344202      0.952         +14 Cent   2.33
+  12     755.4     3.60    613555      0.952         +14 Cent   3.41
+Trompete offen | Lippe M Matteoli H = k/f
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm
+   1      80.5   106.10       655      1.432        +780 Cent   0.78
+   2     236.5    52.71      1515      1.000        +137 Cent   0.39
+   3     346.6    29.20      3096      0.953         +45 Cent   0.30
+   4     459.3    30.75      5251      0.951         +37 Cent   0.25
+   5     607.9    22.37     15160      0.950         +25 Cent   0.25
+   6     738.6    13.99     54162      0.950         +18 Cent   0.41
+   7     859.3    12.12    113136      0.953         +17 Cent   0.56
+   8    1002.3     9.54    299857      0.954         +15 Cent   0.99
+   9    1139.2     5.92   1030446      0.960         +15 Cent   2.47
+  10    1265.3     4.78   keine
+Posaune 1. Lage | Lippe M0 Matteoli H fest
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm
+   1      38.1    50.73       107      1.276        +636 Cent   0.63
+   2     113.3    27.24       564      0.998        +160 Cent   0.62
+   3     179.0    18.51      1527      0.960         +74 Cent   0.64
+   4     238.4    15.86      3092      0.949         +48 Cent   0.67
+   5     304.9    14.17      6126      0.947         +37 Cent   0.70
+   6     373.4    11.27     12977      0.944         +26 Cent   0.79
+   7     434.1     8.38     27815      0.943         +20 Cent   0.96
+   8     493.8     7.93     44089      0.944         +18 Cent   1.07
+   9     562.2     6.96     82562      0.949         +18 Cent   1.31
+  10     628.9     5.07    195501      0.946         +15 Cent   2.04
+  11     690.4     4.14    359983      0.952         +15 Cent   2.82
+  12     755.4     3.60    632554      0.952         +14 Cent   3.91
+Trompete offen | Lippe M0 Matteoli H fest
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm
+   1      80.5   106.10       464      1.270        +625 Cent   0.62
+   2     236.5    52.71      2369      0.995        +147 Cent   0.62
+   3     346.6    29.20      5664      0.953         +57 Cent   0.64
+   4     459.3    30.75     10682      0.956         +52 Cent   0.65
+   5     607.9    22.37     26516      0.950         +33 Cent   0.72
+   6     738.6    13.99     72405      0.950         +21 Cent   0.91
+   7     859.3    12.12    138010      0.953         +19 Cent   1.07
+   8    1002.3     9.54    334067      0.954         +17 Cent   1.52
+   9    1139.2     5.92   1071901      0.960         +15 Cent   3.00
+  10    1265.3     4.78   keine
+Alphorn der Vorlage: Laenge 3.095 m; Spitzen gegen n * 46.25 Hz in Cent: +139 +177 +288 +276 +242 +221 +215 +211 +212 +209 +201 +198
+Alphorn der Vorlage | Lippe V Vorlage
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      50.1    15.07        22      0.836         +54 Cent   0.53       +193 Cent
+   2     102.5    25.45        98      0.830         +44 Cent   0.55       +221 Cent
+   3     163.8    34.16       338      0.797         +34 Cent   0.68       +322 Cent
+   4     217.0    40.16      1240      0.739         +35 Cent   1.23       +311 Cent
+   5     266.0    49.91      1627      0.747         +39 Cent   1.09       +281 Cent
+   6     315.4    67.67      1077      0.812         +45 Cent   0.61       +267 Cent
+   7     366.5    69.63      1470      0.812         +44 Cent   0.61       +259 Cent
+   8     418.0    73.27      1809      0.818         +45 Cent   0.59       +256 Cent
+   9     470.4    75.16      2320      0.816         +45 Cent   0.60       +256 Cent
+  10     521.7    72.86      2744      0.817         +45 Cent   0.58       +254 Cent
+  11     571.2    62.01      2815      0.841         +45 Cent   0.53       +246 Cent
+  12     622.4    58.18      2806      0.861         +44 Cent   0.48       +242 Cent
+  13     675.6    50.79      3185      0.868         +39 Cent   0.47       +241 Cent
+  14     729.0    44.35      3730      0.871         +35 Cent   0.47       +240 Cent
+  15     781.5    38.95      4078      0.880         +32 Cent   0.46       +238 Cent
+  16     834.8    33.06      4648      0.888         +28 Cent   0.45       +237 Cent
+Alphorn der Vorlage | Lippe M Matteoli H = k/f
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      50.1    15.07       530      0.888         +57 Cent   2.41       +196 Cent
+   2     102.5    25.45      1090      0.890         +40 Cent   1.18       +218 Cent
+   3     163.8    34.16      2145      0.877         +29 Cent   0.80       +317 Cent
+   4     217.0    40.16      3738      0.858         +27 Cent   0.70       +303 Cent
+   5     266.0    49.91      4407      0.867         +30 Cent   0.55       +272 Cent
+   6     315.4    67.67      3744      0.898         +35 Cent   0.39       +256 Cent
+   7     366.5    69.63      4530      0.897         +33 Cent   0.34       +247 Cent
+   8     418.0    73.27      5126      0.904         +32 Cent   0.30       +243 Cent
+   9     470.4    75.16      5932      0.906         +31 Cent   0.26       +243 Cent
+  10     521.7    72.86      6596      0.907         +31 Cent   0.24       +239 Cent
+  11     571.2    62.01      7224      0.920         +29 Cent   0.21       +230 Cent
+  12     622.4    58.18      7535      0.928         +26 Cent   0.19       +225 Cent
+  13     675.6    50.79      9180      0.931         +22 Cent   0.18       +224 Cent
+  14     729.0    44.35     11692      0.934         +20 Cent   0.18       +225 Cent
+  15     781.5    38.95     14199      0.939         +18 Cent   0.17       +224 Cent
+  16     834.8    33.06     18881      0.943         +15 Cent   0.18       +224 Cent
+Alphorn nach den Quellen: Laenge 3.275 m; Spitzen gegen n * 46.25 Hz in Cent: +80 +34 +109 +124 +141 +143 +144 +139 +133 +125 +113 +101
+Alphorn nach den Quellen | Lippe V Vorlage
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      48.4    15.20        20      0.831         +55 Cent   0.54       +135 Cent
+   2      94.3    25.93        75      0.841         +50 Cent   0.52        +84 Cent
+   3     147.8    34.48       207      0.829         +40 Cent   0.56       +149 Cent
+   4     198.7    42.43       395      0.823         +36 Cent   0.58       +160 Cent
+   5     250.8    47.65       763      0.800         +33 Cent   0.66       +173 Cent
+   6     301.3    50.89      1564      0.773         +32 Cent   0.85       +175 Cent
+   7     351.9    50.40   keine
+   8     400.8    56.87   keine
+   9     449.5    67.17   keine
+  10     497.1    84.81   keine
+  11     543.0    95.79   keine
+  12     588.2    99.13      3659      0.792         +54 Cent   0.62       +155 Cent
+  13     633.9    81.07      2785      0.841         +58 Cent   0.48       +149 Cent
+  14     681.6    59.99      2534      0.878         +58 Cent   0.43       +147 Cent
+  15     731.6    41.75      2553      0.899         +51 Cent   0.41       +143 Cent
+  16     783.4    30.51      2784      0.909         +39 Cent   0.40       +137 Cent
+Alphorn nach den Quellen | Lippe M Matteoli H = k/f
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      48.4    15.20       517      0.887         +59 Cent   2.50       +139 Cent
+   2      94.3    25.93       933      0.902         +48 Cent   1.23        +82 Cent
+   3     147.8    34.48      1592      0.898         +35 Cent   0.81       +144 Cent
+   4     198.7    42.43      2263      0.891         +30 Cent   0.62       +153 Cent
+   5     250.8    47.65      3324      0.884         +26 Cent   0.52       +167 Cent
+   6     301.3    50.89      4942      0.872         +24 Cent   0.48       +167 Cent
+   7     351.9    50.40     10272      0.837         +23 Cent   0.58       +168 Cent
+   8     400.8    56.87     15381      0.816         +25 Cent   0.63       +163 Cent
+   9     449.5    67.17     17465      0.812         +27 Cent   0.57       +160 Cent
+  10     497.1    84.81     11050      0.849         +30 Cent   0.35       +154 Cent
+  11     543.0    95.79      7882      0.884         +34 Cent   0.25       +146 Cent
+  12     588.2    99.13      5857      0.916         +37 Cent   0.19       +138 Cent
+  13     633.9    81.07      5219      0.934         +35 Cent   0.17       +127 Cent
+  14     681.6    59.99      5410      0.946         +28 Cent   0.15       +117 Cent
+  15     731.6    41.75      6737      0.954         +19 Cent   0.14       +111 Cent
+  16     783.4    30.51      9846      0.960         +13 Cent   0.15       +111 Cent
+Trompete offen, Mundstueck als Abschnitte (Soares Abb. 4): Laenge 1.355 m; Spitzen gegen n * 116.54 Hz in Cent: -646 +13 -31 -64 -0 +2 -31 -26 +6 +18 +27
+Trompete offen, Mundstueck als Abschnitte (Soares Abb. 4) | Lippe V Vorlage
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      80.3   102.09        66      1.262        +689 Cent   0.41        +43 Cent
+   2     234.8    64.87       364      0.939        +166 Cent   0.44       +178 Cent
+   3     343.5    49.57       936      0.875         +73 Cent   0.49        +42 Cent
+   4     449.2    74.18      1378      0.898         +90 Cent   0.46        +26 Cent
+   5     582.7    95.75      2137      0.902         +89 Cent   0.44        +89 Cent
+   6     700.0    87.93      2839      0.903         +78 Cent   0.43        +80 Cent
+   7     801.1    64.69      3243      0.921         +74 Cent   0.41        +43 Cent
+   8     918.3    42.90      4111      0.933         +60 Cent   0.40        +34 Cent
+   9    1052.4    23.16      6487      0.936         +32 Cent   0.42        +38 Cent
+  10    1177.9    14.04     12497      0.933          +9 Cent   0.49        +27 Cent
+Trompete offen, Mundstueck als Abschnitte (Soares Abb. 4) | Lippe M Matteoli H = k/f
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      80.3   102.09       676      1.333        +670 Cent   0.86        +25 Cent
+   2     234.8    64.87      1790      0.978        +127 Cent   0.42       +140 Cent
+   3     343.5    49.57      3729      0.929         +52 Cent   0.33        +21 Cent
+   4     449.2    74.18      4295      0.939         +57 Cent   0.24         -7 Cent
+   5     582.7    95.75      5337      0.943         +52 Cent   0.18        +52 Cent
+   6     700.0    87.93      6647      0.944         +41 Cent   0.15        +43 Cent
+   7     801.1    64.69      8500      0.953         +33 Cent   0.14         +1 Cent
+   8     918.3    42.90     14867      0.956         +22 Cent   0.14         -5 Cent
+   9    1052.4    23.16     45272      0.964         +13 Cent   0.20        +19 Cent
+  10    1177.9    14.04   keine
+Alphorn Quellen + Fuge (a): Fuge m = 0.2716; ohne Mundstueck 3.446 m
+Alphorn Quellen + Fuge (a): Laenge 3.546 m; Spitzen gegen n * 46.25 Hz in Cent: -60 -164 -11 -8 -12 +16 +14 +2 +8 +0 -10 -19
+Alphorn Quellen + Fuge (a) | Lippe M Matteoli H = k/f
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      44.7    16.01       442      0.906         +77 Cent   2.58        +16 Cent
+   2      84.2    20.74       925      0.888         +44 Cent   1.45       -120 Cent
+   3     137.9    27.65      1908      0.870         +29 Cent   0.99        +18 Cent
+   4     184.2    42.45      1969      0.897         +33 Cent   0.65        +26 Cent
+   5     229.6    41.79      3057      0.882         +25 Cent   0.57        +13 Cent
+   6     280.1    42.52      6263      0.849         +21 Cent   0.62        +37 Cent
+   7     326.5    55.35      5763      0.867         +24 Cent   0.46        +39 Cent
+   8     370.4    48.12     13921      0.823         +23 Cent   0.66        +25 Cent
+   9     418.1    54.47   keine
+  10     462.5    74.84     14127      0.825         +27 Cent   0.46        +27 Cent
+  11     505.7    84.02     10529      0.855         +29 Cent   0.33        +18 Cent
+  12     549.0    93.53      8210      0.879         +31 Cent   0.25        +12 Cent
+  13     591.0    98.11      5890      0.911         +34 Cent   0.19         +4 Cent
+  14     633.7    79.90      5290      0.934         +34 Cent   0.17         -3 Cent
+  15     677.7    60.46      5357      0.946         +28 Cent   0.15        -12 Cent
+  16     724.5    42.46      6623      0.954         +20 Cent   0.15        -17 Cent
+… + 19 cm (Schneider: F-Horn): Median gegen Fis -85 Cent
+Alphorn Quellen gestreckt (c): Faktor = 1.0859; ohne Mundstueck 3.447 m
+Alphorn Quellen gestreckt (c): Laenge 3.547 m; Spitzen gegen n * 46.25 Hz in Cent: -62 -107 -32 -17 +1 +4 +7 +3 +0 -5 -13 -22
+Alphorn Quellen gestreckt (c) | Lippe M Matteoli H = k/f
+   n  Spitze Hz  |Z| MOhm  P_min Pa  f_L/Spitze  Ton gg. Spitze  h0 mm  Ton gg. n*Grund
+   1      44.6    14.68       487      0.889         +64 Cent   2.73         +1 Cent
+   2      86.9    24.91       859      0.899         +50 Cent   1.34        -57 Cent
+   3     136.2    32.90      1444      0.895         +37 Cent   0.88         +4 Cent
+   4     183.2    40.06      2042      0.892         +31 Cent   0.67        +14 Cent
+   5     231.4    44.53      2974      0.884         +26 Cent   0.56        +27 Cent
+   6     278.2    47.02      4364      0.876         +24 Cent   0.51        +29 Cent
+   7     325.1    45.73      8848      0.841         +22 Cent   0.60        +29 Cent
+   8     370.7    49.84     14745      0.815         +23 Cent   0.70        +26 Cent
+   9     416.2    56.39     22882      0.790         +24 Cent   0.82        +24 Cent
+  10     461.2    69.39     16395      0.815         +26 Cent   0.52        +21 Cent
+  11     504.9    81.74     11571      0.848         +28 Cent   0.35        +15 Cent
+  12     548.1    97.61      7617      0.885         +31 Cent   0.24         +9 Cent
+  13     590.3    99.33      5819      0.912         +34 Cent   0.19         +2 Cent
+  14     633.2    86.12      5107      0.935         +35 Cent   0.17         -4 Cent
+  15     677.7    62.51      5306      0.946         +28 Cent   0.15        -12 Cent
+  16     724.5    44.18      6500      0.954         +20 Cent   0.14        -16 Cent

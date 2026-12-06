@@ -1,0 +1,318 @@
+P1 Posaune genau: max|R| 0.998261 bei 0.25 Hz, min Re Z/Zc 8.705e-04 bei 0.25 Hz
+P1 Posaune FIR hoechstens 2048: 559 Takte, max|R| 1.0208 bei 0.0 Hz, Energie im letzten Zehntel 1.54e-05
+P1 Posaune FIR hoechstens 16384: 559 Takte, max|R| 1.0208 bei 0.0 Hz, Energie im letzten Zehntel 1.54e-05
+P1 Alphorn genau: max|R| 0.999389 bei 0.25 Hz, min Re Z/Zc 3.057e-04 bei 0.25 Hz
+P1 Alphorn FIR hoechstens 2048: 2048 Takte, max|R| 1.0944 bei 146.5 Hz, Energie im letzten Zehntel 7.60e-05
+P1 Alphorn FIR hoechstens 16384: 8192 Takte, max|R| 1.0900 bei 46.0 Hz, Energie im letzten Zehntel 3.20e-06
+P1 Trompete genau: max|R| 0.999533 bei 0.25 Hz, min Re Z/Zc 2.336e-04 bei 0.25 Hz
+P1 Trompete FIR hoechstens 2048: 2048 Takte, max|R| 0.9988 bei 0.0 Hz, Energie im letzten Zehntel 2.92e-07
+P1 Trompete FIR hoechstens 16384: 8192 Takte, max|R| 0.9998 bei 0.0 Hz, Energie im letzten Zehntel 3.48e-09
+P4 Posaune, FIR 708 Takte (Z_c 2.68e+06): Spitze Hz | genau MOhm | Schleife: groesster Wert in +-6 % MOhm bei Hz
+   1    38.1 |   50.76 |   46.53 bei    37.7 (-18 Cent)
+   2   113.3 |   27.24 |   22.06 bei   113.0 (-5 Cent)
+   3   179.0 |   18.51 |   14.69 bei   178.3 (-7 Cent)
+   4   238.4 |   15.86 |   13.40 bei   238.0 (-3 Cent)
+   5   304.9 |   14.17 |   11.10 bei   304.0 (-5 Cent)
+   6   373.4 |   11.27 |    9.82 bei   372.6 (-4 Cent)
+   7   434.1 |    8.38 |    6.80 bei   433.5 (-3 Cent)
+   8   493.8 |    7.93 |    6.93 bei   493.1 (-3 Cent)
+   9   562.2 |    6.96 |    5.79 bei   561.6 (-2 Cent)
+  10   628.9 |    5.07 |    4.51 bei   627.9 (-3 Cent)
+  11   690.4 |    4.14 |    3.73 bei   689.8 (-2 Cent)
+  12   755.4 |    3.60 |    3.29 bei   754.5 (-2 Cent)
+P4 Alphorn, FIR 2048 Takte (Z_c 1.74e+07): Spitze Hz | genau MOhm | Schleife: groesster Wert in +-6 % MOhm bei Hz
+   1    50.0 |   14.69 |    2.82 bei    47.0 (-107 Cent)
+   2   102.4 |   25.43 |    6.76 bei    98.7 (-65 Cent)
+   3   163.8 |   34.18 |   12.84 bei   158.6 (-56 Cent)
+   4   216.9 |   40.17 |   18.74 bei   212.6 (-35 Cent)
+   5   265.9 |   49.92 |   28.83 bei   262.3 (-24 Cent)
+   6   315.4 |   67.68 |   50.58 bei   312.8 (-14 Cent)
+   7   366.5 |   69.64 |   60.58 bei   364.6 (-9 Cent)
+   8   418.0 |   73.27 |   72.34 bei   416.7 (-5 Cent)
+   9   470.4 |   75.16 |   80.42 bei   469.7 (-3 Cent)
+  10   521.7 |   72.86 |   76.17 bei   521.4 (-1 Cent)
+  11   571.2 |   62.02 |   65.02 bei   570.7 (-2 Cent)
+  12   622.4 |   58.18 |   59.89 bei   622.1 (-1 Cent)
+P4 Alphorn, FIR 8192 Takte (Z_c 1.74e+07): Spitze Hz | genau MOhm | Schleife: groesster Wert in +-6 % MOhm bei Hz
+   1    50.0 |   14.69 |    6.98 bei    49.6 (-14 Cent)
+   2   102.4 |   25.43 |   17.55 bei   102.0 (-8 Cent)
+   3   163.8 |   34.18 |   30.01 bei   163.4 (-5 Cent)
+   4   216.9 |   40.17 |   40.21 bei   216.7 (-2 Cent)
+   5   265.9 |   49.92 |   50.56 bei   266.0 (+0 Cent)
+   6   315.4 |   67.68 |   67.11 bei   315.4 (+0 Cent)
+   7   366.5 |   69.64 |   69.11 bei   366.5 (+0 Cent)
+   8   418.0 |   73.27 |   72.81 bei   418.0 (+0 Cent)
+   9   470.4 |   75.16 |   74.68 bei   470.4 (-0 Cent)
+  10   521.7 |   72.86 |   72.47 bei   521.7 (-0 Cent)
+  11   571.2 |   62.02 |   61.77 bei   571.3 (+0 Cent)
+  12   622.4 |   58.18 |   58.01 bei   622.4 (+0 Cent)
+P4 Trompete, FIR 523 Takte (Z_c 5.26e+06): Spitze Hz | genau MOhm | Schleife: groesster Wert in +-6 % MOhm bei Hz
+   1    80.5 |  106.12 |  101.71 bei    80.2 (-7 Cent)
+   2   236.5 |   52.71 |   50.72 bei   237.2 (+5 Cent)
+   3   346.6 |   29.20 |   24.14 bei   346.9 (+2 Cent)
+   4   459.3 |   30.75 |   28.90 bei   458.8 (-2 Cent)
+   5   607.9 |   22.37 |   21.76 bei   608.1 (+1 Cent)
+   6   738.6 |   13.99 |   13.78 bei   738.6 (-0 Cent)
+   7   859.3 |   12.12 |   12.09 bei   859.2 (-0 Cent)
+   8  1002.3 |    9.54 |    9.52 bei  1002.3 (-0 Cent)
+   9  1139.2 |    5.92 |    5.92 bei  1139.2 (-0 Cent)
+  10  1265.3 |    4.78 |    4.78 bei  1265.3 (-0 Cent)
+  11  1409.2 |    3.86 |    3.86 bei  1409.1 (-0 Cent)
+Alphorn (mu = 1,3): Spitzen 50.0 102.4 163.8 216.9 265.9 315.4 366.5 418.0 470.4 521.7 571.2 622.4 675.6 729.0 Hz
+  Spitze 2 (102.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .    NaN    NaN    NaN    NaN    NaN    NaN    NaN
+    0.75:      .      .      .      .      .      .    NaN    NaN    NaN    NaN    NaN    NaN
+    0.80:      .      .      .      .      .      .      .    NaN    NaN    NaN    NaN    NaN
+    0.85:      .      .      .      .      .      .      .    NaN    NaN    NaN    NaN    NaN
+    0.90:      .      .      .      .      .      .      .      .    NaN    NaN    NaN    NaN
+    0.95:      .      .      .      .      .      .      .      .    NaN    NaN    NaN    NaN
+    1.00:      .      .      .      .      .      .      .      .      .    NaN    NaN    NaN
+    1.05:      .      .      .      .      .      .      .      .      .    NaN    NaN    NaN
+  Spitze 2 102.4 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 37 von 96
+  Spitze 3 (163.8 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .    NaN    NaN
+    0.75:      .      .      .      .      .      .      .      .      .      .      .    NaN
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 3 163.8 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 3 von 96
+  Spitze 4 (216.9 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 4 216.9 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 5 (265.9 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 5 265.9 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 6 (315.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 6 315.4 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 7 (366.5 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .   +651   +659   +667
+    1.05:      .      .      .      .      .      .      .      .      .   +661   +751   +632
+  Spitze 7 366.5 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 6, NaN 0 von 96
+  Spitze 8 (418.0 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .   +425   +433
+    0.90:      .      .      .      .      .      .      .      .      .   +429   +438   +533
+    0.95:      .      .      .      .      .      .      .      .   +429   +533   +400   +404
+    1.00:      .      .      .      .      .      .      .      .      .   +404   +404   +405
+    1.05:      .      .      .      .      .      .      .      .   +560   +525   +541   +570
+  Spitze 8 418.0 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 16, NaN 0 von 96
+  Spitze 9 (470.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .   +226
+    0.80:      .      .      .      .      .      .      .      .      .   +224   +233   +334
+    0.85:      .      .      .      .      .      .      .      .   +226   +361   +198   +200
+    0.90:      .      .      .      .      .      .      .      .   +367   +200   +200   +211
+    0.95:      .      .      .      .      .      .      .      .   +357   +308   +358   +357
+    1.00:      .      .      .      .      .      .      .      .   +434   +364   +363   +362
+    1.05:      .      .      .      .      .      .      .      .   +495   +408   +440   +493
+  Spitze 9 470.4 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 24, NaN 0 von 96
+  Spitze 10 (521.7 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .    +39    +47    +55
+    0.75:      .      .      .      .      .      .      .      .    +42    +54    +21    +22
+    0.80:      .      .      .      .      .      .      .      .      .    +20    +21    +19
+    0.85:      .      .      .      .      .      .      .      .   +177   +106   +164   +178
+    0.90:      .      .      .      .      .      .      .      .   +257   +185   +184   +184
+    0.95:      .      .      .      .      .      .      .      .   +322   +245   +295   +310
+    1.00:      .      .      .      .      .      .      .   +345   +332   +333   +333   +334
+    1.05:      .      .      .      .      .      .      .      .   +376   +341   +341   +384
+  Spitze 10 521.7 Hz: kleinste Schwelle 4500 Pa bei Lippe 0.75 (+42 Cent); Zellen mit Ton 31, NaN 0 von 96
+  Spitze 11 (571.2 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .   -110    +25   -139   -139
+    0.75:      .      .      .      .      .      .      .      .    +32   -134   -134    -33
+    0.80:      .      .      .      .      .      .      .      .    +23    +10    +21    +26
+    0.85:      .      .      .      .      .      .      .      .   +131    +29    +74   +102
+    0.90:      .      .      .      .      .      .      .   +184   +174   +166   +171   +176
+    0.95:      .      .      .      .      .      .      .      .   +182   +181   +181   +182
+    1.00:      .      .      .      .      .      .      .      .   +316   +316   +316   +317
+    1.05:      .      .      .      .      .      .      .      .   +389   +424   +324   +325
+  Spitze 11 571.2 Hz: kleinste Schwelle 4500 Pa bei Lippe 0.70 (-110 Cent); Zellen mit Ton 33, NaN 0 von 96
+  Spitze 12 (622.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .   -129   -224   -179   -130
+    0.75:      .      .      .      .      .      .      .      .    -87   -120   -121   -119
+    0.80:      .      .      .      .      .      .      .      .    +19    -21     -4    +11
+    0.85:      .      .      .      .      .      .      .    +43    +28    +29    +29    +29
+    0.90:      .      .      .      .      .      .      .      .   +166   +165   +120   +145
+    0.95:      .      .      .      .      .      .      .      .   +172   +232   +173   +173
+    1.00:      .      .      .      .      .      .      .      .   +298   +298   +298   +299
+    1.05:      .      .      .      .      .      .      .      .   +415   +382   +399   +311
+  Spitze 12 622.4 Hz: kleinste Schwelle 3000 Pa bei Lippe 0.85 (+43 Cent); Zellen mit Ton 33, NaN 0 von 96
+Alphorn (mu = 1,3 * 233 / f_L): Spitzen 50.0 102.4 163.8 216.9 265.9 315.4 366.5 418.0 470.4 521.7 571.2 622.4 675.6 729.0 Hz
+  Spitze 2 (102.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 2 102.4 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 3 (163.8 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 3 163.8 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 4 (216.9 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 4 216.9 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 5 (265.9 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 5 265.9 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 6 (315.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .      .      .      .
+  Spitze 6 315.4 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 0, NaN 0 von 96
+  Spitze 7 (366.5 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.95:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.00:      .      .      .      .      .      .      .      .      .      .      .      .
+    1.05:      .      .      .      .      .      .      .      .      .   +810   +709   +827
+  Spitze 7 366.5 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 3, NaN 0 von 96
+  Spitze 8 (418.0 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.85:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.90:      .      .      .      .      .      .      .      .      .      .   +585   +593
+    0.95:      .      .      .      .      .      .      .      .   +580   +403   +523   +665
+    1.00:      .      .      .      .      .      .      .   +583   +472   +559   +407   +567
+    1.05:      .      .      .      .      .      .      .   +597   +561   +570   +569   +571
+  Spitze 8 418.0 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 16, NaN 0 von 96
+  Spitze 9 (470.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.80:      .      .      .      .      .      .      .      .      .      .   +381   +388
+    0.85:      .      .      .      .      .      .      .      .   +338   +208   +398   +522
+    0.90:      .      .      .      .      .      .      .   +357   +345   +313   +372   +365
+    0.95:      .      .      .      .      .      .      .   +420   +361   +364   +372   +368
+    1.00:      .      .      .      .      .      .   +519   +366   +366   +368   +490   +505
+    1.05:      .      .      .      .      .      .   +501   +504   +512   +516   +517   +520
+  Spitze 9 470.4 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 28, NaN 0 von 96
+  Spitze 10 (521.7 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .      .      .      .      .
+    0.75:      .      .      .      .      .      .      .      .      .    +40   +135   +220
+    0.80:      .      .      .      .      .      .      .   +199    +67   +129   +186   +192
+    0.85:      .      .      .      .      .      .      .   +269   +176   +188   +188   +188
+    0.90:      .      .      .      .      .      .   +340   +188   +189   +187   +330   +303
+    0.95:      .      .      .      .      .      .   +327   +325   +332   +335   +335   +339
+    1.00:      .      .      .      .      .      .   +395   +339   +338   +339   +339   +470
+    1.05:      .      .      .      .      .      .   +455   +451   +464   +476   +479   +576
+  Spitze 10 521.7 Hz: kleinste Schwelle 4500 Pa bei Lippe 0.80 (+67 Cent); Zellen mit Ton 37, NaN 0 von 96
+  Spitze 11 (571.2 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .      .     +2   -132    +62   +186
+    0.75:      .      .      .      .      .      .      .    +21    +18    +32    +29    +35
+    0.80:      .      .      .      .      .      .      .    +28    +31    +32    +30   +143
+    0.85:      .      .      .      .      .      .   +144    +95   +161   +177   +180   +187
+    0.90:      .      .      .      .      .      .   +210   +181   +181   +182   +183   +182
+    0.95:      .      .      .      .      .      .   +224   +246   +300   +317   +320   +321
+    1.00:      .      .      .      .      .      .   +387   +322   +321   +325   +324   +427
+    1.05:      .      .      .      .      .      .   +447   +411   +446   +448   +449   +449
+  Spitze 11 571.2 Hz: kleinste Schwelle 2000 Pa bei Lippe 0.85 (+144 Cent); Zellen mit Ton 44, NaN 0 von 96
+  Spitze 12 (622.4 Hz), Zeilen Lippe, Spalten Druck:
+    0.70:      .      .      .      .      .      .      .   -102   -126   -121   -118   -120
+    0.75:      .      .      .      .      .      .      .   -117   -116   -114    +10    +27
+    0.80:      .      .      .      .      .      .    +24    +16    +27    +31    +29    +34
+    0.85:      .      .      .      .      .      .    +68    +32    +33    +34   +166   +167
+    0.90:      .      .      .      .      .      .   +170   +170   +171   +173   +175   +287
+    0.95:      .      .      .      .      .      .   +267   +177   +263   +298   +299   +299
+    1.00:      .      .      .      .      .      .   +304   +303   +304   +304   +400   +405
+    1.05:      .      .      .      .      .      .   +421   +420   +421   +422   +423   +423
+  Spitze 12 622.4 Hz: kleinste Schwelle 2000 Pa bei Lippe 0.80 (+24 Cent); Zellen mit Ton 46, NaN 0 von 96
+Posaune (mu = 1,3): Spitzen 38.1 113.3 179.0 238.4 304.9 373.4 434.1 493.8 562.2 628.9 690.4 755.4 820.5 883.6 Hz
+  Spitze 2 113.3 Hz: kleinste Schwelle 150 Pa bei Lippe 0.80 (+122 Cent); Zellen mit Ton 85, NaN 0 von 96
+  Spitze 3 179.0 Hz: kleinste Schwelle 250 Pa bei Lippe 0.90 (+85 Cent); Zellen mit Ton 80, NaN 0 von 96
+  Spitze 4 238.4 Hz: kleinste Schwelle 600 Pa bei Lippe 0.85 (+42 Cent); Zellen mit Ton 70, NaN 0 von 96
+  Spitze 5 304.9 Hz: kleinste Schwelle 1300 Pa bei Lippe 0.85 (+29 Cent); Zellen mit Ton 57, NaN 0 von 96
+  Spitze 6 373.4 Hz: kleinste Schwelle 2000 Pa bei Lippe 0.85 (+20 Cent); Zellen mit Ton 48, NaN 0 von 96
+  Spitze 7 434.1 Hz: kleinste Schwelle 4500 Pa bei Lippe 0.90 (+23 Cent); Zellen mit Ton 36, NaN 0 von 96
+  Spitze 8 493.8 Hz: kleinste Schwelle 7000 Pa bei Lippe 0.90 (+21 Cent); Zellen mit Ton 26, NaN 0 von 96
+  Spitze 9 562.2 Hz: kleinste Schwelle 10000 Pa bei Lippe 0.90 (+22 Cent); Zellen mit Ton 17, NaN 0 von 96
+  Spitze 10 628.9 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 10, NaN 0 von 96
+Trompete (mu = 1,3): Spitzen 80.5 236.5 346.6 459.3 607.9 738.6 859.3 1002.3 1139.2 1265.3 1409.2 Hz
+  Spitze 2 236.5 Hz: kleinste Schwelle 400 Pa bei Lippe 0.85 (+122 Cent); Zellen mit Ton 72, NaN 0 von 96
+  Spitze 3 346.6 Hz: kleinste Schwelle 900 Pa bei Lippe 0.85 (+52 Cent); Zellen mit Ton 63, NaN 0 von 96
+  Spitze 4 459.3 Hz: kleinste Schwelle 1300 Pa bei Lippe 0.90 (+58 Cent); Zellen mit Ton 53, NaN 0 von 96
+  Spitze 5 607.9 Hz: kleinste Schwelle 3000 Pa bei Lippe 0.90 (+35 Cent); Zellen mit Ton 38, NaN 0 von 96
+  Spitze 6 738.6 Hz: kleinste Schwelle 7000 Pa bei Lippe 0.90 (+23 Cent); Zellen mit Ton 25, NaN 0 von 96
+  Spitze 7 859.3 Hz: kleinste Schwelle 14000 Pa bei Lippe 0.90 (+25 Cent); Zellen mit Ton 13, NaN 0 von 96
+  Spitze 8 1002.3 Hz: kleinste Schwelle 0 Pa bei Lippe 0.00 (+0 Cent); Zellen mit Ton 5, NaN 0 von 96
+Posaune (mu = 1,3 * 233 / f_L): Spitzen 38.1 113.3 179.0 238.4 304.9 373.4 434.1 493.8 562.2 628.9 690.4 755.4 820.5 883.6 Hz
+  Spitze 2 113.3 Hz: kleinste Schwelle 250 Pa bei Lippe 0.90 (+137 Cent); Zellen mit Ton 78, NaN 0 von 96
+  Spitze 3 179.0 Hz: kleinste Schwelle 400 Pa bei Lippe 0.90 (+77 Cent); Zellen mit Ton 71, NaN 0 von 96
+  Spitze 4 238.4 Hz: kleinste Schwelle 600 Pa bei Lippe 0.85 (+40 Cent); Zellen mit Ton 68, NaN 0 von 96
+  Spitze 5 304.9 Hz: kleinste Schwelle 900 Pa bei Lippe 0.85 (+30 Cent); Zellen mit Ton 63, NaN 0 von 96
+  Spitze 6 373.4 Hz: kleinste Schwelle 900 Pa bei Lippe 0.90 (+32 Cent); Zellen mit Ton 58, NaN 0 von 96
+  Spitze 7 434.1 Hz: kleinste Schwelle 2000 Pa bei Lippe 0.90 (+24 Cent); Zellen mit Ton 52, NaN 0 von 96
+  Spitze 8 493.8 Hz: kleinste Schwelle 2000 Pa bei Lippe 0.90 (+21 Cent); Zellen mit Ton 48, NaN 0 von 96
+  Spitze 9 562.2 Hz: kleinste Schwelle 3000 Pa bei Lippe 0.90 (+19 Cent); Zellen mit Ton 41, NaN 0 von 96
+  Spitze 10 628.9 Hz: kleinste Schwelle 4500 Pa bei Lippe 0.90 (+16 Cent); Zellen mit Ton 36, NaN 0 von 96
+Trompete (mu = 1,3 * 233 / f_L): Spitzen 80.5 236.5 346.6 459.3 607.9 738.6 859.3 1002.3 1139.2 1265.3 1409.2 Hz
+  Spitze 2 236.5 Hz: kleinste Schwelle 400 Pa bei Lippe 0.90 (+134 Cent); Zellen mit Ton 70, NaN 0 von 96
+  Spitze 3 346.6 Hz: kleinste Schwelle 600 Pa bei Lippe 0.90 (+82 Cent); Zellen mit Ton 71, NaN 0 von 96
+  Spitze 4 459.3 Hz: kleinste Schwelle 900 Pa bei Lippe 0.85 (+48 Cent); Zellen mit Ton 65, NaN 0 von 96
+  Spitze 5 607.9 Hz: kleinste Schwelle 900 Pa bei Lippe 0.90 (+47 Cent); Zellen mit Ton 59, NaN 0 von 96
+  Spitze 6 738.6 Hz: kleinste Schwelle 1300 Pa bei Lippe 0.95 (+51 Cent); Zellen mit Ton 53, NaN 0 von 96
+  Spitze 7 859.3 Hz: kleinste Schwelle 2000 Pa bei Lippe 0.90 (+23 Cent); Zellen mit Ton 48, NaN 0 von 96
+  Spitze 8 1002.3 Hz: kleinste Schwelle 3000 Pa bei Lippe 0.90 (+19 Cent); Zellen mit Ton 42, NaN 0 von 96
