@@ -1,0 +1,63 @@
+== 1. Gestimmte Trompete (Stimmzug +0.0498 m) gegen Fletcher & Tarnopolsky 1999 Abb. 1, Spieler GC
+   je Blasdruck: kPa (mal S) Stand Cent dB(A); 'h' = von 1,5 S heruntergestellt. Steigung = dB(A) je Verdopplung des Blasdrucks.
+
+ Taste 53 F3 174.6 Hz: Griff 123, Naturton 2, S 727 Pa (kleinster gemessener Druck = 2.20 S, groesster = 7.57 S)
+    1.60 kPa (2.20 S)   steht           -0.2 Cent   84.2 dB(A)  Hub 4.43 P  stetig 1.000   gemessen 63 dB(A), Modell +21.2
+    2.18 kPa (3.00 S)   steht           -0.0 Cent   88.4 dB(A)  Hub 4.47 P  stetig 1.000
+    2.97 kPa (4.08 S)   steht           -0.7 Cent   92.2 dB(A)  Hub 4.52 P  stetig 1.000
+    4.04 kPa (5.56 S)   steht           +0.0 Cent   95.9 dB(A)  Hub 4.42 P  stetig 1.000
+    5.50 kPa (7.57 S)   steht           +0.2 Cent   99.3 dB(A)  Hub 3.98 P  stetig 1.000   gemessen 100 dB(A), Modell -0.7
+   Steigung dB je Verdopplung: 9.3 8.6 8.2 7.6   | ganz: Modell 8.4, gemessen 20.8
+
+ Taste 60 C4 261.6 Hz: Griff 123, Naturton 3, S 2857 Pa (kleinster gemessener Druck = 0.70 S, groesster = 2.31 S)
+    2.00 kPa (0.70 S) h kein Ton        +0.0 Cent  -200.0 dB(A)  Hub 0.00 P  stetig 0.000   gemessen 74 dB(A), Modell -274.0
+    2.70 kPa (0.94 S) h steht           -0.1 Cent   84.6 dB(A)  Hub 2.95 P  stetig 1.000
+    3.63 kPa (1.27 S)   steht           -0.6 Cent   88.8 dB(A)  Hub 2.92 P  stetig 1.000
+    4.90 kPa (1.71 S)   steht           -0.4 Cent   92.5 dB(A)  Hub 2.85 P  stetig 1.000
+    6.60 kPa (2.31 S)   steht           +0.4 Cent   95.8 dB(A)  Hub 2.83 P  stetig 1.000   gemessen 102 dB(A), Modell -6.2
+   Steigung dB je Verdopplung: 9.7 8.6 7.7   | ganz: Modell 8.7, gemessen 16.3
+
+ Taste 65 F4 349.2 Hz: Griff 0, Naturton 3, S 1950 Pa (kleinster gemessener Druck = 1.44 S, groesster = 3.49 S)
+    2.80 kPa (1.44 S)   steht           -0.0 Cent   88.9 dB(A)  Hub 3.00 P  stetig 1.000   gemessen 82 dB(A), Modell +6.9
+    3.50 kPa (1.79 S)   steht           -0.5 Cent   91.5 dB(A)  Hub 3.06 P  stetig 1.000
+    4.36 kPa (2.24 S)   steht           -0.4 Cent   94.1 dB(A)  Hub 3.09 P  stetig 1.000
+    5.45 kPa (2.79 S)   steht           +0.0 Cent   96.7 dB(A)  Hub 3.12 P  stetig 1.000
+    6.80 kPa (3.49 S)   steht           -0.7 Cent   99.3 dB(A)  Hub 3.17 P  stetig 1.000   gemessen 103 dB(A), Modell -3.7
+   Steigung dB je Verdopplung: 8.1 8.0 8.1 8.2   | ganz: Modell 8.1, gemessen 16.4
+
+ Taste 72 C5 523.3 Hz: Griff 1, Naturton 5, S 3318 Pa (kleinster gemessener Druck = 0.99 S, groesster = 3.80 S)
+    3.30 kPa (0.99 S) h steht nicht     +0.4 Cent   58.7 dB(A)  Hub 0.12 P  stetig 0.795   gemessen 81 dB(A), Modell -22.3
+    4.61 kPa (1.39 S)   steht           -0.1 Cent   91.7 dB(A)  Hub 2.06 P  stetig 1.000
+    6.45 kPa (1.94 S)   steht           +0.3 Cent   96.3 dB(A)  Hub 2.12 P  stetig 1.000
+    9.01 kPa (2.72 S)   steht           -0.0 Cent  100.7 dB(A)  Hub 2.17 P  stetig 1.000
+   12.60 kPa (3.80 S)   steht           -0.0 Cent  104.5 dB(A)  Hub 2.19 P  stetig 1.000   gemessen 108 dB(A), Modell -3.5
+   Steigung dB je Verdopplung: 9.6 9.2 7.9   | ganz: Modell 8.9, gemessen 14.0
+
+ Taste 77 F5 698.5 Hz: Griff 3, Naturton 7, S 4291 Pa (kleinster gemessener Druck = 1.10 S, groesster = 4.61 S)
+    4.70 kPa (1.10 S)   steht           -0.3 Cent   88.2 dB(A)  Hub 1.56 P  stetig 1.015   gemessen 88 dB(A), Modell +0.2
+    6.73 kPa (1.57 S)   steht           +0.4 Cent   95.7 dB(A)  Hub 2.12 P  stetig 1.000
+    9.65 kPa (2.25 S)   steht           +0.6 Cent   99.8 dB(A)  Hub 2.11 P  stetig 1.000
+   13.82 kPa (3.22 S)   steht           -0.5 Cent  103.8 dB(A)  Hub 2.10 P  stetig 1.000
+   19.80 kPa (4.61 S)   steht           -0.4 Cent  106.9 dB(A)  Hub 2.08 P  stetig 1.000   gemessen 112 dB(A), Modell -5.1
+   Steigung dB je Verdopplung: 14.5 7.9 7.6 6.1   | ganz: Modell 9.0, gemessen 11.6
+
+ Taste 84 C6 1046.5 Hz: Griff 0, Naturton 9, S 9271 Pa (kleinster gemessener Druck = 0.73 S, groesster = 2.52 S)
+    6.80 kPa (0.73 S) h kein Ton        +0.0 Cent  -200.0 dB(A)  Hub 0.00 P  stetig 0.000   gemessen 93 dB(A), Modell -293.0
+    9.26 kPa (1.00 S) h steht           +0.0 Cent   88.3 dB(A)  Hub 0.63 P  stetig 0.998
+   12.61 kPa (1.36 S)   steht           -0.2 Cent   97.9 dB(A)  Hub 1.35 P  stetig 1.000
+   17.18 kPa (1.85 S)   steht           -0.0 Cent  101.7 dB(A)  Hub 1.47 P  stetig 1.000
+   23.40 kPa (2.52 S)   steht           -0.5 Cent  105.5 dB(A)  Hub 1.60 P  stetig 1.000   gemessen 112 dB(A), Modell -6.5
+   Steigung dB je Verdopplung: 21.5 8.6 8.5   | ganz: Modell 12.9, gemessen 10.7
+
+== 2. Gegenprobe der Pegelmessung: aus den Teiltoenen (s252::schall) gegen das Spektrum des Zeitsignals (FFT 2^14, Hann, 20 Hz - 12 kHz)
+   Ton Hz   Druck kPa (mal S) | Teiltoene: LZ  LA | Spektrum: LZ  LA | Teiltoene - Spektrum: LZ  LA | Grundton Hz
+    174.6    1.60 (2.20)        |   85.2  84.2   |   85.2  84.2   |      +0.00 +0.00           |  174.595
+    174.6    5.50 (7.57)        |   99.2  99.3   |   99.2  99.3   |      -0.02 -0.03           |  174.634
+    261.6    6.60 (2.31)        |   96.0  95.8   |   96.0  95.8   |      -0.01 -0.01           |  261.689
+    349.2    2.80 (1.44)        |   91.6  88.9   |   91.6  88.9   |      +0.00 +0.00           |  349.222
+    349.2    6.80 (3.49)        |  100.5  99.3   |  100.5  99.3   |      +0.00 -0.00           |  349.095
+    523.3    6.45 (1.94)        |   96.5  96.3   |   96.5  96.3   |      -0.00 -0.00           |  523.352
+    523.3   12.60 (3.80)        |  104.2 104.5   |  104.2 104.6   |      -0.02 -0.02           |  523.248
+    698.5    4.70 (1.10)        |   89.0  88.2   |   89.0  88.2   |      -0.00 -0.00           |  698.346
+    698.5   19.80 (4.61)        |  106.6 106.9   |  106.8 107.1   |      -0.17 -0.19           |  698.307
+   1046.5   23.40 (2.52)        |  105.1 105.5   |  105.1 105.5   |      -0.01 -0.01           | 1046.226

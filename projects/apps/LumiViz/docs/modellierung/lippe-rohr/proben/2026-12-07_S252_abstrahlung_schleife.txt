@@ -1,0 +1,49 @@
+
+######## Posaune (Conn 88H nach Braden), Zug +0.00 m; Zylinder 1.394 m; Toene 127.3 244.5 476.9 Hz
+   Radius am Ende 108.6 mm: ka = 1 bei 503 Hz, ka = 2 bei 1006 Hz
+   |p(1 m) / p+| genau, dB re 1:  100 Hz -84.3  300 Hz -67.5  1000 Hz -51.9  2000 Hz -54.9  5000 Hz -62.6  10000 Hz -71.3  20000 Hz -79.8
+   Energie der Impulsantwort erreicht nach Takten:  99 %: 189  99.9 %: 370  99.99 %: 448  99.999 %: 589  99.9999 %: 910
+   groesste Abweichung an den Teiltoenen 1-40      | Pegel, Spektrum -6 dB/Okt | -12 dB/Okt
+   fest 128 Takte                 90.00 dB   179.9 Grad | A -76.88  K -75.27 | A -72.22  K -70.95
+   fest 256 Takte                  2.47 dB    14.2 Grad | A +0.08  K +0.09 | A +0.21  K +0.43
+   fest 512 Takte                  0.17 dB     1.4 Grad | A -0.02  K -0.02 | A +0.04  K +0.06
+   fest 1024 Takte                 0.01 dB     0.1 Grad | A -0.00  K -0.00 | A -0.00  K -0.00
+   fest 2048 Takte                 0.01 dB     0.1 Grad | A +0.00  K +0.00 | A +0.00  K +0.00
+   wie firAus: 448 Takte           0.60 dB     5.3 Grad | A -0.04  K -0.03 | A -0.04  K -0.16
+
+######## Posaune (Conn 88H nach Braden), Zug +1.06 m; Zylinder 2.454 m; Toene 90.6 179.2 265.0 Hz
+   Radius am Ende 108.6 mm: ka = 1 bei 503 Hz, ka = 2 bei 1006 Hz
+   |p(1 m) / p+| genau, dB re 1:  100 Hz -84.7  300 Hz -68.1  1000 Hz -53.1  2000 Hz -56.6  5000 Hz -65.4  10000 Hz -75.2  20000 Hz -85.3
+   Energie der Impulsantwort erreicht nach Takten:  99 %: 191  99.9 %: 370  99.99 %: 448  99.999 %: 588  99.9999 %: 682
+   groesste Abweichung an den Teiltoenen 1-40      | Pegel, Spektrum -6 dB/Okt | -12 dB/Okt
+   fest 128 Takte                109.12 dB   179.9 Grad | A -77.85  K -74.37 | A -70.97  K -67.15
+   fest 256 Takte                  4.56 dB    12.5 Grad | A +0.07  K +0.11 | A +0.25  K +0.93
+   fest 512 Takte                  0.27 dB     2.0 Grad | A -0.02  K -0.02 | A +0.04  K +0.06
+   fest 1024 Takte                 0.01 dB     0.0 Grad | A -0.00  K -0.00 | A -0.00  K -0.00
+   fest 2048 Takte                 0.00 dB     0.0 Grad | A +0.00  K -0.00 | A -0.00  K +0.00
+   wie firAus: 448 Takte           0.84 dB     7.7 Grad | A +0.06  K +0.10 | A +0.20  K +0.33
+
+######## Trompete (Soares Abb. 4), offen; Zylinder 0.840 m; Toene 258.9 471.8 942.9 Hz
+   Radius am Ende 60.0 mm: ka = 1 bei 910 Hz, ka = 2 bei 1821 Hz
+   |p(1 m) / p+| genau, dB re 1:  100 Hz -92.2  300 Hz -72.5  1000 Hz -61.2  2000 Hz -55.7  5000 Hz -58.9  10000 Hz -66.0  20000 Hz -74.9
+   Energie der Impulsantwort erreicht nach Takten:  99 %: 87  99.9 %: 176  99.99 %: 228  99.999 %: 360  99.9999 %: 504
+   groesste Abweichung an den Teiltoenen 1-40      | Pegel, Spektrum -6 dB/Okt | -12 dB/Okt
+   fest 128 Takte                  1.74 dB    35.9 Grad | A +0.60  K +0.51 | A +0.97  K +0.92
+   fest 256 Takte                  1.56 dB     5.1 Grad | A -0.03  K +0.04 | A +0.20  K +0.63
+   fest 512 Takte                  0.16 dB     2.2 Grad | A -0.00  K -0.00 | A -0.02  K -0.05
+   fest 1024 Takte                 0.01 dB     0.0 Grad | A -0.00  K +0.00 | A +0.00  K +0.00
+   fest 2048 Takte                 0.00 dB     0.0 Grad | A -0.00  K -0.00 | A -0.00  K -0.00
+   wie firAus: 228 Takte           1.78 dB     8.8 Grad | A +0.02  K +0.05 | A +0.22  K +0.74
+
+######## Posaune: Mischen zweier Saetze (Zug zu, Zug +1.06 m), je fest 1024 Takte, linear nach der Zuglaenge
+   Uebertragung Zug ganz gegen Zug zu, dB:  100 Hz -0.39  300 Hz -0.68  1000 Hz -1.24  2000 Hz -1.75  5000 Hz -2.77  10000 Hz -3.92
+   groesste Abweichung an den Teiltoenen 1-40      | Pegel, Spektrum -6 dB/Okt | -12 dB/Okt
+   Zug 0.25: gemischt              0.06 dB     3.4 Grad | A +0.00  K +0.00 | A +0.00  K +0.00
+   Zug 0.25: nur Satz 'zu'         1.30 dB     8.6 Grad | A +0.33  K +0.33 | A +0.27  K +0.25
+   Zug 0.25: Satz der Mitte        1.30 dB     8.6 Grad | A -0.33  K -0.33 | A -0.27  K -0.25
+   Zug 0.50: gemischt              0.03 dB     5.1 Grad | A +0.00  K +0.00 | A +0.00  K +0.00
+   Zug 0.50: nur Satz 'zu'         2.60 dB    17.1 Grad | A +0.67  K +0.66 | A +0.54  K +0.50
+   Zug 0.50: Satz der Mitte        0.01 dB     0.1 Grad | A +0.00  K +0.00 | A +0.00  K +0.00
+   Zug 0.75: gemischt              0.05 dB     4.2 Grad | A -0.00  K -0.00 | A +0.00  K +0.00
+   Zug 0.75: nur Satz 'zu'         3.90 dB    25.7 Grad | A +1.00  K +0.98 | A +0.80  K +0.75
+   Zug 0.75: Satz der Mitte        1.30 dB     8.5 Grad | A +0.33  K +0.33 | A +0.27  K +0.25

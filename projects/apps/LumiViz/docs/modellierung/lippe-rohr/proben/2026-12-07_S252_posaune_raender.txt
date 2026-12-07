@@ -1,0 +1,98 @@
+# Ton im Tal, Naturtoene 1-12, Zug zu:     63.8  127.3  186.7  244.5  305.1  365.5  420.5  476.9  541.7  603.9  661.4  723.4
+#                              Zug ganz:   45.0   90.6  136.0  179.2  221.7  265.0  309.2  353.5  395.7  436.1  478.9  525.0
+
+== 1. E2 (Taste 40)
+E2 im Tal (Zug ueber den Anschlag): Taste 40 (82.41 Hz), Naturton 2, Zug 1.413 m, Tal +1.1 Cent, S 597 Pa (1.00 Tal, 0.71 Gilbert)
+    1.25 S =   0.75 kPa: nicht eingeschwungen Cent   -0.2  dB(A)   75.3  dB(K)   78.7  halb  5.24 s  Kessel min   -2.4 kPa  Hub 4.18  stetig 1.100
+    2.06 S =   1.23 kPa: steht                Cent   +0.1  dB(A)   85.2  dB(K)   87.3  halb  1.21 s  Kessel min   -4.3 kPa  Hub 4.41  stetig 1.000
+    3.40 S =   2.03 kPa: steht                Cent   -0.0  dB(A)   93.5  dB(K)   95.2  halb  0.87 s  Kessel min   -7.1 kPa  Hub 4.43  stetig 0.999
+E2 am Anschlag 1,06 m, ueber die Lippe: Taste 40 (82.41 Hz), Naturton 2, Zug 1.060 m, Tal +163.8 Cent, S 1627 Pa (2.57 Tal, 1.93 Gilbert)
+    2.00 S =   3.25 kPa: nicht stimmbar       Cent  +11.6  dB(A)   88.7  dB(K)   91.1  halb  0.36 s  Kessel min  -12.3 kPa  Hub 5.30  stetig 1.000
+    2.50 S =   4.07 kPa: steht                Cent   +9.2  dB(A)   91.2  dB(K)   93.7  halb  0.39 s  Kessel min  -16.6 kPa  Hub 5.67  stetig 1.000
+    3.00 S =   4.88 kPa: steht                Cent   +3.6  dB(A)   91.9  dB(K)   94.3  halb  0.28 s  Kessel min  -18.1 kPa  Hub 4.72  stetig 1.000
+    3.40 S =   5.53 kPa: steht                Cent   +0.1  dB(A)   93.3  dB(K)   95.8  halb  0.28 s  Kessel min  -20.9 kPa  Hub 4.78  stetig 1.000
+
+== 3. Tasten 71-74: Ende der Kennlinie fein
+71: Taste 71 (493.88 Hz), Naturton 9, Zug 0.250 m, Tal +1.3 Cent, S 5527 Pa (1.00 Tal, 0.94 Gilbert)
+    1.25 S =   6.91 kPa: steht                Cent   +0.3  dB(A)   94.6  dB(K)   96.8  halb  0.97 s  Kessel min   -4.9 kPa  Hub 1.34  stetig 1.000
+    2.06 S =  11.38 kPa: steht                Cent   +0.4  dB(A)  102.7  dB(K)  104.3  halb  0.29 s  Kessel min   -8.5 kPa  Hub 1.45  stetig 1.000
+    3.00 S =  16.58 kPa: steht                Cent   +0.1  dB(A)  106.9  dB(K)  108.4  halb  0.19 s  Kessel min  -11.9 kPa  Hub 1.43  stetig 1.000
+    3.20 S =  17.69 kPa: steht                Cent   -0.5  dB(A)  107.4  dB(K)  108.9  halb  0.18 s  Kessel min  -12.5 kPa  Hub 1.41  stetig 1.000
+    3.40 S =  18.79 kPa: steht                Cent   -0.2  dB(A)  107.8  dB(K)  109.3  halb  0.16 s  Kessel min  -12.9 kPa  Hub 1.39  stetig 1.000
+    3.60 S =  19.90 kPa: steht                Cent   -0.2  dB(A)  108.1  dB(K)  109.6  halb  0.16 s  Kessel min  -13.1 kPa  Hub 1.36  stetig 1.000
+    3.80 S =  21.00 kPa: steht                Cent   -0.7  dB(A)  108.4  dB(K)  109.9  halb  0.15 s  Kessel min  -13.6 kPa  Hub 1.35  stetig 1.000
+    4.00 S =  22.11 kPa: steht                Cent   +0.6  dB(A)  103.1  dB(K)  104.9  halb  0.15 s  Kessel min  -19.1 kPa  Hub 1.66  stetig 0.998
+    4.50 S =  24.87 kPa: steht                Cent   +0.1  dB(A)   99.0  dB(K)  101.6  halb  0.14 s  Kessel min  -22.2 kPa  Hub 1.67  stetig 1.000
+72: Taste 72 (523.25 Hz), Naturton 9, Zug 0.092 m, Tal -0.3 Cent, S 6338 Pa (1.00 Tal, 0.94 Gilbert)
+    1.25 S =   7.92 kPa: steht                Cent   +0.4  dB(A)   95.6  dB(K)   97.8  halb  1.10 s  Kessel min   -5.1 kPa  Hub 1.24  stetig 1.000
+    2.06 S =  13.06 kPa: steht                Cent   +0.5  dB(A)  103.6  dB(K)  105.2  halb  0.35 s  Kessel min   -8.9 kPa  Hub 1.35  stetig 1.000
+    3.00 S =  19.01 kPa: steht                Cent   +0.4  dB(A)  107.9  dB(K)  109.4  halb  0.23 s  Kessel min  -12.7 kPa  Hub 1.35  stetig 1.000
+    3.20 S =  20.28 kPa: steht                Cent   -0.1  dB(A)  108.4  dB(K)  109.9  halb  0.21 s  Kessel min  -13.3 kPa  Hub 1.34  stetig 1.000
+    3.40 S =  21.55 kPa: steht                Cent   -0.1  dB(A)  107.6  dB(K)  109.1  halb  0.20 s  Kessel min  -15.7 kPa  Hub 1.47  stetig 1.005
+    3.60 S =  22.82 kPa: steht                Cent   -0.5  dB(A)  105.5  dB(K)  107.1  halb  0.19 s  Kessel min  -18.1 kPa  Hub 1.56  stetig 1.000
+    3.80 S =  24.08 kPa: steht                Cent   +0.0  dB(A)  109.4  dB(K)  110.9  halb  0.18 s  Kessel min  -15.1 kPa  Hub 1.30  stetig 1.000
+    4.00 S =  25.35 kPa: steht                Cent   +0.5  dB(A)  101.7  dB(K)  103.8  halb  0.18 s  Kessel min  -21.4 kPa  Hub 1.60  stetig 1.002
+    4.50 S =  28.52 kPa: steht                Cent   -0.1  dB(A)   98.3  dB(K)  101.0  halb  0.15 s  Kessel min  -24.2 kPa  Hub 1.57  stetig 0.999
+73: Taste 73 (554.37 Hz), Naturton 10, Zug 0.250 m, Tal -0.4 Cent, S 8552 Pa (1.00 Tal, 1.12 Gilbert)
+    1.25 S =  10.69 kPa: steht                Cent   +0.5  dB(A)   98.4  dB(K)  100.3  halb  0.99 s  Kessel min   -5.5 kPa  Hub 1.01  stetig 1.000
+    2.06 S =  17.62 kPa: steht                Cent   +0.6  dB(A)  105.9  dB(K)  107.4  halb  0.29 s  Kessel min   -9.8 kPa  Hub 1.11  stetig 1.000
+    3.00 S =  25.65 kPa: steht                Cent   -0.3  dB(A)  103.5  dB(K)  105.3  halb  0.20 s  Kessel min  -17.6 kPa  Hub 1.32  stetig 1.000
+    3.20 S =  27.37 kPa: steht                Cent   -0.2  dB(A)  109.0  dB(K)  110.4  halb  0.18 s  Kessel min  -13.1 kPa  Hub 1.03  stetig 1.000
+    3.40 S =  29.08 kPa: steht                Cent   +0.7  dB(A)  100.3  dB(K)  102.6  halb  0.18 s  Kessel min  -20.2 kPa  Hub 1.30  stetig 1.000
+    3.60 S =  30.79 kPa: steht                Cent   +0.0  dB(A)   98.9  dB(K)  101.4  halb  0.16 s  Kessel min  -21.5 kPa  Hub 1.29  stetig 1.000
+    3.80 S =  32.50 kPa: steht                Cent   +0.7  dB(A)   97.7  dB(K)  100.2  halb  0.16 s  Kessel min  -22.3 kPa  Hub 1.26  stetig 1.000
+    4.00 S =  34.21 kPa: steht                Cent   +0.0  dB(A)   96.8  dB(K)   99.1  halb  0.15 s  Kessel min  -23.3 kPa  Hub 1.24  stetig 1.002
+    4.50 S =  38.48 kPa: steht                Cent   -0.4  dB(A)   94.9  dB(K)   97.0  halb  0.14 s  Kessel min  -25.2 kPa  Hub 1.16  stetig 1.002
+74: Taste 74 (587.33 Hz), Naturton 10, Zug 0.081 m, Tal +0.7 Cent, S 11552 Pa (1.00 Tal, 1.32 Gilbert)
+    1.25 S =  14.44 kPa: steht                Cent   +0.4  dB(A)  101.6  dB(K)  103.5  halb  1.06 s  Kessel min   -6.4 kPa  Hub 0.86  stetig 1.000
+    2.06 S =  23.80 kPa: steht                Cent   +0.2  dB(A)  108.1  dB(K)  109.8  halb  0.30 s  Kessel min  -11.2 kPa  Hub 0.95  stetig 1.000
+    3.00 S =  34.66 kPa: steht                Cent   -0.1  dB(A)  101.3  dB(K)  103.6  halb  0.19 s  Kessel min  -21.2 kPa  Hub 1.16  stetig 0.996
+    3.20 S =  36.97 kPa: steht                Cent   +0.4  dB(A)  100.0  dB(K)  102.3  halb  0.18 s  Kessel min  -22.4 kPa  Hub 1.14  stetig 0.999
+    3.40 S =  39.28 kPa: steht                Cent   -0.1  dB(A)   98.8  dB(K)  101.0  halb  0.16 s  Kessel min  -23.5 kPa  Hub 1.12  stetig 0.998
+    3.60 S =  41.59 kPa: steht                Cent   +0.0  dB(A)   97.8  dB(K)   99.8  halb  0.16 s  Kessel min  -24.6 kPa  Hub 1.10  stetig 1.002
+    3.80 S =  43.90 kPa: steht                Cent   -0.2  dB(A)   96.8  dB(K)   98.7  halb  0.15 s  Kessel min  -25.6 kPa  Hub 1.07  stetig 0.997
+    4.00 S =  46.21 kPa: steht                Cent   -0.1  dB(A)   95.7  dB(K)   97.5  halb  0.14 s  Kessel min  -26.4 kPa  Hub 1.05  stetig 1.001
+    4.50 S =  51.98 kPa: steht                Cent   +0.0  dB(A)   93.0  dB(K)   94.5  halb  0.12 s  Kessel min  -28.5 kPa  Hub 0.99  stetig 0.996
+
+== 4. Alternativlagen: kuerzeste Lage und ein Naturton hoeher
+Taste 53 kurz: Taste 53 (174.61 Hz), Naturton 3, Zug 0.201 m, Tal -0.5 Cent, S 1248 Pa (1.00 Tal, 0.91 Gilbert)
+    1.25 S =   1.56 kPa: steht                Cent   -0.1  dB(A)   79.4  dB(K)   83.4  halb  1.70 s  Kessel min   -2.7 kPa  Hub 2.56  stetig 1.056
+    2.06 S =   2.57 kPa: steht                Cent   -0.0  dB(A)   88.3  dB(K)   90.7  halb  0.56 s  Kessel min   -4.6 kPa  Hub 2.68  stetig 1.000
+    3.40 S =   4.24 kPa: steht                Cent   -0.0  dB(A)   96.5  dB(K)   98.2  halb  0.40 s  Kessel min   -7.9 kPa  Hub 2.76  stetig 1.000
+Taste 58 kurz: Taste 58 (233.08 Hz), Naturton 4, Zug 0.141 m, Tal +1.0 Cent, S 1739 Pa (1.00 Tal, 0.98 Gilbert)
+    1.25 S =   2.17 kPa: steht                Cent   +0.4  dB(A)   82.4  dB(K)   86.4  halb  1.60 s  Kessel min   -3.1 kPa  Hub 2.24  stetig 1.004
+    2.06 S =   3.58 kPa: steht                Cent   +0.1  dB(A)   91.3  dB(K)   93.7  halb  0.56 s  Kessel min   -5.5 kPa  Hub 2.40  stetig 1.000
+    3.40 S =   5.91 kPa: steht                Cent   -0.4  dB(A)   99.1  dB(K)  100.9  halb  0.44 s  Kessel min   -9.4 kPa  Hub 2.49  stetig 1.000
+Taste 58 lang: Taste 58 (233.08 Hz), Naturton 5, Zug 0.869 m, Tal -0.4 Cent, S 2009 Pa (1.00 Tal, 1.13 Gilbert)
+    1.25 S =   2.51 kPa: steht                Cent   -0.3  dB(A)   83.4  dB(K)   87.2  halb  2.04 s  Kessel min   -3.3 kPa  Hub 2.10  stetig 1.000
+    2.06 S =   4.14 kPa: steht                Cent   +0.3  dB(A)   92.6  dB(K)   94.8  halb  0.75 s  Kessel min   -5.8 kPa  Hub 2.23  stetig 1.000
+    3.40 S =   6.83 kPa: steht                Cent   -0.3  dB(A)  100.0  dB(K)  101.8  halb  0.55 s  Kessel min   -9.8 kPa  Hub 2.31  stetig 1.000
+Taste 60 kurz: Taste 60 (261.63 Hz), Naturton 5, Zug 0.462 m, Tal -0.0 Cent, S 2101 Pa (1.00 Tal, 1.03 Gilbert)
+    1.25 S =   2.63 kPa: steht                Cent   -0.3  dB(A)   85.0  dB(K)   88.3  halb  1.40 s  Kessel min   -3.6 kPa  Hub 2.15  stetig 1.000
+    2.06 S =   4.33 kPa: steht                Cent   -0.3  dB(A)   93.7  dB(K)   95.7  halb  0.46 s  Kessel min   -6.1 kPa  Hub 2.26  stetig 1.000
+    3.40 S =   7.14 kPa: steht                Cent   -0.1  dB(A)  101.1  dB(K)  102.7  halb  0.31 s  Kessel min  -10.3 kPa  Hub 2.33  stetig 1.000
+Taste 62 kurz: Taste 62 (293.66 Hz), Naturton 5, Zug 0.108 m, Tal -0.4 Cent, S 2207 Pa (1.00 Tal, 0.95 Gilbert)
+    1.25 S =   2.76 kPa: steht                Cent   -0.1  dB(A)   86.4  dB(K)   89.5  halb  1.35 s  Kessel min   -3.7 kPa  Hub 2.10  stetig 1.000
+    2.06 S =   4.55 kPa: steht                Cent   +0.0  dB(A)   94.3  dB(K)   96.4  halb  0.43 s  Kessel min   -6.3 kPa  Hub 2.22  stetig 1.000
+    3.40 S =   7.50 kPa: steht                Cent   -0.3  dB(A)  101.6  dB(K)  103.3  halb  0.26 s  Kessel min  -10.6 kPa  Hub 2.31  stetig 1.000
+Taste 62 lang: Taste 62 (293.66 Hz), Naturton 6, Zug 0.686 m, Tal +0.3 Cent, S 2482 Pa (1.00 Tal, 1.06 Gilbert)
+    1.25 S =   3.10 kPa: steht                Cent   -0.5  dB(A)   87.2  dB(K)   90.2  halb  1.55 s  Kessel min   -3.9 kPa  Hub 1.99  stetig 1.001
+    2.06 S =   5.11 kPa: steht                Cent   -0.4  dB(A)   95.5  dB(K)   97.4  halb  0.50 s  Kessel min   -6.5 kPa  Hub 2.10  stetig 1.000
+    3.40 S =   8.44 kPa: steht                Cent   +0.0  dB(A)  102.0  dB(K)  103.7  halb  0.33 s  Kessel min  -10.8 kPa  Hub 2.15  stetig 1.000
+Taste 65 kurz: Taste 65 (349.23 Hz), Naturton 6, Zug 0.133 m, Tal +0.7 Cent, S 2722 Pa (1.00 Tal, 0.94 Gilbert)
+    1.25 S =   3.40 kPa: steht                Cent   -0.2  dB(A)   87.6  dB(K)   90.9  halb  1.04 s  Kessel min   -3.7 kPa  Hub 1.87  stetig 1.000
+    2.06 S =   5.61 kPa: steht                Cent   -0.1  dB(A)   95.3  dB(K)   97.6  halb  0.33 s  Kessel min   -6.3 kPa  Hub 1.99  stetig 1.000
+    3.40 S =   9.26 kPa: steht                Cent   +0.2  dB(A)  102.4  dB(K)  104.2  halb  0.20 s  Kessel min  -10.5 kPa  Hub 2.04  stetig 1.000
+Taste 65 lang: Taste 65 (349.23 Hz), Naturton 7, Zug 0.622 m, Tal -1.2 Cent, S 3002 Pa (1.00 Tal, 1.03 Gilbert)
+    1.25 S =   3.75 kPa: steht                Cent   -0.2  dB(A)   88.1  dB(K)   91.3  halb  1.19 s  Kessel min   -3.8 kPa  Hub 1.76  stetig 1.000
+    2.06 S =   6.18 kPa: steht                Cent   +0.4  dB(A)   96.1  dB(K)   98.2  halb  0.39 s  Kessel min   -6.4 kPa  Hub 1.87  stetig 1.000
+    3.40 S =  10.21 kPa: steht                Cent   +0.4  dB(A)  102.9  dB(K)  104.7  halb  0.24 s  Kessel min  -10.7 kPa  Hub 1.93  stetig 1.000
+
+== 2. Pedalton B1 (Taste 34) mit Zungenstoss (Anstieg 1 ms, Ueberschwinger 3 ueber 20 ms), Lauf 6 s
+B1 Pedal mit Stoss: Taste 34 (58.27 Hz), Naturton 1, Zug 0.238 m, Tal +1.1 Cent, S 376 Pa (1.00 Tal, 0.50 Gilbert)
+    1.25 S =   0.47 kPa: steht                Cent   +0.0  dB(A)   73.3  dB(K)   77.2  halb  0.96 s  Kessel min   -2.1 kPa  Hub 5.37  stetig 1.000
+    1.50 S =   0.56 kPa: steht                Cent   -0.0  dB(A)   77.0  dB(K)   80.2  halb  0.43 s  Kessel min   -2.6 kPa  Hub 5.55  stetig 1.000
+    2.06 S =   0.78 kPa: steht                Cent   -0.0  dB(A)   83.1  dB(K)   85.6  halb  0.22 s  Kessel min   -3.7 kPa  Hub 5.72  stetig 1.000
+E2 am Anschlag mit Stoss: Taste 40 (82.41 Hz), Naturton 2, Zug 1.060 m, Tal +163.8 Cent, S 1627 Pa (2.57 Tal, 1.93 Gilbert)
+    2.00 S =   3.25 kPa: nicht stimmbar       Cent  +11.6  dB(A)   88.7  dB(K)   91.1  halb  0.06 s  Kessel min  -12.3 kPa  Hub 5.30  stetig 1.000
+    2.50 S =   4.07 kPa: steht                Cent   +9.2  dB(A)   91.2  dB(K)   93.7  halb  0.06 s  Kessel min  -16.6 kPa  Hub 5.67  stetig 1.000

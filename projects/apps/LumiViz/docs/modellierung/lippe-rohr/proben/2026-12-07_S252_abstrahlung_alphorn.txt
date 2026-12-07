@@ -1,0 +1,29 @@
+######## Alphorn, 3.486 m ohne Mundstueck; Radius am Ende 89.5 mm: ka = 1 bei 610 Hz, ka = 2 bei 1221 Hz
+   |p(1 m) / U| genau, dB re 1 Pa s/m3:  100 Hz 52.7  300 Hz 70.6  1000 Hz 78.1  1500 Hz 67.8  2000 Hz 74.0  3000 Hz 67.7  5000 Hz 57.5
+   32 Moden bis 1480 Hz
+
+   Teiltoene der Naturtoene 4, 8, 12, 16 bis 5 kHz: groesste Abweichung unter 1,4 kHz | darueber | Pegel -6 dB/Okt | -12 dB/Okt
+   M Ausgang aus den Moden                         19.95 dB    34.37 dB | A  -2.25  K  -2.25 | A  -1.95  K  -1.95
+      M gegen genau, dB:  185 Hz +0.0  370 Hz -0.3  740 Hz -1.9  1110 Hz -19.0  1480 Hz -23.2  1665 Hz -26.1  2035 Hz -24.2  2960 Hz -28.8  4440 Hz -32.7
+   F: Energie der Impulsantwort U -> p(1 m) erreicht nach Takten (von 16384):  90 %: 1657  99 %: 3949  99.9 %: 8083  99.99 %: 12649
+   F ein FIR U -> p(1 m), 1024 Takte                8.32 dB     4.47 dB | A  +2.44  K  -2.61 | A  -3.18  K  -4.45
+   F ein FIR U -> p(1 m), 2048 Takte                3.10 dB     1.89 dB | A  +1.18  K  +1.20 | A  +1.24  K  -1.46
+   F ein FIR U -> p(1 m), 4096 Takte                1.04 dB     0.37 dB | A  +0.79  K  +0.92 | A  +0.97  K  +1.01
+   F ein FIR U -> p(1 m), 8192 Takte                2.27 dB     0.02 dB | A  +0.18  K  +0.61 | A  +0.67  K  +1.48
+   Z: |i w rho/(4 pi) A| und |? C| dB:  100 Hz 57.1 / -79.7  1000 Hz 91.4 / -50.8  5000 Hz 90.0 / -27.7  10000 Hz 100.3 / -30.6  20000 Hz 104.3 / -20.8
+   Z zwei FIR, je 512 Takte, p_Eingang genau       21.34 dB    44.09 dB | A -17.90  K -19.41 | A -20.28  K -20.88
+   Z zwei FIR, je 512 Takte, p_Eingang modal       20.65 dB    22.52 dB | A -17.65  K -18.95 | A -19.80  K -20.28
+   Z zwei FIR, je 640 Takte, p_Eingang genau        4.75 dB    19.18 dB | A  -2.45  K  -3.33 | A  -4.39  K  -4.59
+   Z zwei FIR, je 640 Takte, p_Eingang modal        4.43 dB    25.30 dB | A  -2.18  K  -2.99 | A  -3.99  K  -4.24
+   Z zwei FIR, je 768 Takte, p_Eingang genau        4.74 dB    19.18 dB | A  -2.45  K  -3.32 | A  -4.38  K  -4.58
+   Z zwei FIR, je 768 Takte, p_Eingang modal        4.42 dB    25.30 dB | A  -2.18  K  -2.98 | A  -3.98  K  -4.23
+   Z zwei FIR, je 1024 Takte, p_Eingang genau       4.74 dB    19.18 dB | A  -2.45  K  -3.32 | A  -4.38  K  -4.58
+   Z zwei FIR, je 1024 Takte, p_Eingang modal       4.42 dB    25.30 dB | A  -2.18  K  -2.98 | A  -3.98  K  -4.23
+   Z zwei FIR, je 2048 Takte, p_Eingang genau       4.74 dB    19.18 dB | A  -2.45  K  -3.32 | A  -4.38  K  -4.58
+   Z zwei FIR, je 2048 Takte, p_Eingang modal       4.42 dB    25.30 dB | A  -2.18  K  -2.98 | A  -3.98  K  -4.23
+   Z verzoegert 640, je 1280, p_Eingang genau       7.93 dB    11.48 dB | A  -6.88  K  -6.75 | A  -7.72  K  -7.73
+   Z verzoegert 640, je 1280, p_Eingang modal       9.76 dB    33.05 dB | A  -1.73  K  -2.11 | A  -8.46  K  -8.16
+   Z verzoegert 640, je 1536, p_Eingang genau       1.40 dB     2.05 dB | A  -1.01  K  -1.02 | A  -1.18  K  -1.18
+   Z verzoegert 640, je 1536, p_Eingang modal       3.99 dB    34.13 dB | A  +2.02  K  +2.48 | A  -1.24  K  -1.17
+   Z verzoegert 640, je 2048, p_Eingang genau       1.40 dB     2.05 dB | A  -1.01  K  -1.02 | A  -1.18  K  -1.18
+   Z verzoegert 640, je 2048, p_Eingang modal       3.99 dB    34.13 dB | A  +2.02  K  +2.48 | A  -1.24  K  -1.17

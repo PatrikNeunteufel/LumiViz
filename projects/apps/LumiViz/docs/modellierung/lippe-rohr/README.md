@@ -27,8 +27,13 @@
   Conn 88H nach Braden 2006 mit Mundstück und Mundrohr (LR7 a), Mundstück als Eingangsglied vor dem Zylinder im selben
   Takt gelöst, Lippe von Posaune (LR8 a), Trompete und Alphorn (LR9 a), Bohrung und modaler Resonator des Alphorns
   (Haltepunkt LR2 hält); in S251 Punkte (6) und (7): Naturtöne des Alphorns auf ihren Tasten (§6; LR10 a, LR11 a),
-  Schmettern ohne Gleichanteil und nach dem Brassiness-Potential der ganzen Bohrung (§7; LR12 a, LR13 a); offen LR6,
-  Umfang, Abstrahlung.
+  Schmettern ohne Gleichanteil und nach dem Brassiness-Potential der ganzen Bohrung (§7; LR12 a, LR13 a); in S252 der Haltepunkt LR6 (§8): Kennlinien je Ton über den Blasdruck, Kennfeld des Alphorns —
+  Blasdruck = Schwelle des Modells mal 1,25 … 3,4 (LR14 a), das Alphorn mit der Lippe nach Doc Tab. II (LR15 a),
+  Zungenstoß am Tonbeginn (LR16 a); der Haltepunkt Umfang (§9, mit 14 parallelen Agenten gerechnet): Posaune Tasten 34,
+  41–74 (LR17 a), die Trompete bekommt eine vermessene B♭-Bohrung (LR18 a), Alphorn Naturtöne 2–21 bei 3,457 m (LR19 a),
+  Abstrahlung (LR20 a), eigene Grenze 22 LU im Wächter LP3 a (LR21 a); §10: die Trompete wird die Smith-Watkins nach
+  Harrison-Harsley 2018 (LR22 a), der Resonator des Alphorns führt Pole aus der Übertragung und komplexe Residuen
+  (LR23 a); offen nur die Abschlussimpedanz an der Quelle (Auftrag 44).
 
 ## Aus InstrumentsCalculation
 

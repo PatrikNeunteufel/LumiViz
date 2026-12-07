@@ -1,0 +1,58 @@
+# Lauf 1 (Weg 1 mit Moden bis 1500 / 3000 / 5000 / 6000 / 8000 Hz; rund 150 s)
+######## Alphorn (Lippe D), 3.457 m ohne Mundstueck
+   Fehler: Teiltoene der Naturtoene 4, 8, 12, 16 bis 5 kHz ? groesste Abweichung unter 1,4 kHz | darueber | Pegel -6 dB/Okt | -12 dB/Okt
+   1 Moden bis 1492 Hz: 32 (Q 1-76), 256 Mult.     34.11 dB    31.52 dB | A  -1.19  K  -1.27 | A  -1.27  K  -1.31
+   1 Moden bis 2984 Hz: 63 (Q 1-76), 504 Mult.     32.26 dB    29.48 dB | A  -1.16  K  -1.24 | A  -1.25  K  -1.29
+   1 Moden bis 4967 Hz: 104 (Q 1-253), 832 Mult.    31.86 dB    30.58 dB | A  -1.14  K  -1.22 | A  -1.23  K  -1.26
+   1 Moden bis 5985 Hz: 125 (Q 1-488), 1000 Mult.    32.38 dB    30.27 dB | A  -1.13  K  -1.20 | A  -1.21  K  -1.25
+      Abstand der Moden Hz bei 1 / 2 / 3 / 4 / 5 kHz:  48.8 (Q 26)  48.1 (Q 9)  48.7 (Q 2)  48.1 (Q 175)  48.6 (Q 245)
+      gegen genau, dB:  185 Hz -0.77  370 Hz -1.27  740 Hz +0.60  1110 Hz -22.49  1480 Hz -30.29  2035 Hz -3.07  2960 Hz -23.16  4440 Hz +0.17  4995 Hz +0.06
+   1 Moden bis 7961 Hz: 166 (Q 1-565), 1328 Mult.    32.47 dB    30.08 dB | A  -1.11  K  -1.18 | A  -1.18  K  -1.22
+
+   32 Moden des Kerns bis 1492 Hz
+   2b nur Moden des Kerns, Gewichte angepasst      33.29 dB     9.32 dB | A  +0.57  K  +0.60 | A  +0.64  K  +0.64
+   2a Moden heute: Rest-Antwort beginnt bei Takt 1 (0,01 % der Energie), 99 % nach 2603, 99,9 % nach 4711 Takten
+   2a Moden heute + FIR 256 Takte (512 Mult.)      47.52 dB    43.56 dB | A  -2.49  K  -2.49 | A  -2.19  K  -2.19
+   2a Moden heute + FIR 512 Takte (768 Mult.)      25.72 dB    31.49 dB | A  -3.21  K  -3.21 | A  -2.91  K  -2.91
+   2a Moden heute + FIR 768 Takte (1024 Mult.)      3.73 dB     5.17 dB | A  +1.85  K  +1.85 | A  +2.01  K  +2.01
+   2a Moden heute + FIR 1024 Takte (1280 Mult.)     3.70 dB     5.18 dB | A  +1.73  K  +1.73 | A  +1.88  K  +1.88
+   2a Moden heute + FIR 1536 Takte (1792 Mult.)     3.57 dB     4.77 dB | A  +1.65  K  +1.65 | A  +1.80  K  +1.80
+   2a Moden heute + FIR 2048 Takte (2304 Mult.)     1.18 dB     1.83 dB | A  -0.77  K  -0.80 | A  -0.82  K  -0.82
+   2a Moden heute + FIR 4096 Takte (4352 Mult.)     0.52 dB     0.48 dB | A  -0.43  K  -0.48 | A  -0.50  K  -0.51
+   2b Moden angepasst: Rest-Antwort beginnt bei Takt 1 (0,01 % der Energie), 99 % nach 2493, 99,9 % nach 3669 Takten
+   2b Moden angepasst + FIR 256 Takte (512 Mult.)    38.23 dB    37.66 dB | A  -0.44  K  -0.40 | A  +0.56  K  +0.56
+   2b Moden angepasst + FIR 512 Takte (768 Mult.)    20.35 dB    38.87 dB | A  -0.46  K  -0.42 | A  -0.36  K  -0.35
+   2b Moden angepasst + FIR 768 Takte (1024 Mult.)     3.49 dB     5.16 dB | A  +0.65  K  +0.65 | A  +0.76  K  +0.76
+   2b Moden angepasst + FIR 1024 Takte (1280 Mult.)     3.48 dB     5.16 dB | A  +0.64  K  +0.65 | A  +0.75  K  +0.76
+   2b Moden angepasst + FIR 1536 Takte (1792 Mult.)     3.35 dB     5.01 dB | A  +0.61  K  +0.61 | A  +0.71  K  +0.72
+   2b Moden angepasst + FIR 2048 Takte (2304 Mult.)     1.27 dB     2.11 dB | A  -0.25  K  -0.27 | A  -0.29  K  -0.29
+   2b Moden angepasst + FIR 4096 Takte (4352 Mult.)     0.16 dB     0.68 dB | A  -0.13  K  -0.14 | A  -0.15  K  -0.15
+
+# Lauf 2 (Weg 1 nur bis 6000 Hz, dazu die Diagnose um 1110 Hz)
+######## Alphorn (Lippe D), 3.457 m ohne Mundstueck
+   Fehler: Teiltoene der Naturtoene 4, 8, 12, 16 bis 5 kHz ? groesste Abweichung unter 1,4 kHz | darueber | Pegel -6 dB/Okt | -12 dB/Okt
+   1 Moden bis 5985 Hz: 125 (Q 1-488), 1000 Mult.    32.38 dB    30.27 dB | A  -1.13  K  -1.20 | A  -1.21  K  -1.25
+      Abstand der Moden Hz bei 1 / 2 / 3 / 4 / 5 kHz:  48.8 (Q 26)  48.1 (Q 9)  48.7 (Q 2)  48.1 (Q 175)  48.6 (Q 245)
+      gegen genau, dB:  185 Hz -0.77  370 Hz -1.27  740 Hz +0.60  1110 Hz -22.49  1480 Hz -30.29  2035 Hz -3.07  2960 Hz -23.16  4440 Hz +0.17  4995 Hz +0.06
+
+   32 Moden des Kerns bis 1492 Hz
+   2b nur Moden des Kerns, Gewichte angepasst      33.29 dB     9.32 dB | A  +0.57  K  +0.60 | A  +0.64  K  +0.64
+      um 1110 Hz, |T| genau / angepasst dB:  1080: 71.9 / 49.2  1085: 73.0 / 48.1  1090: 74.9 / 47.0  1095: 77.4 / 45.6  1100: 78.4 / 44.2  1105: 76.4 / 42.5  1110: 73.9 / 40.6  1115: 72.1 / 38.2  1120: 71.1 / 35.4  1125: 70.9 / 32.0  1130: 71.5 / 29.4  1135: 72.8 / 30.7  1140: 74.9 / 33.7
+      Moden des Kerns dort (Hz, Q):  1158.7, 1.7  1104.1, 1.5  1152.9, 1.5
+      groesster Fehler je Naturton 4 / 8 / 12 / 16 unter 1,4 kHz (Hz: dB):  1110: -33.3  1110: -33.3  1110: -33.3  740: +0.7
+   2a Moden heute: Rest-Antwort beginnt bei Takt 1 (0,01 % der Energie), 99 % nach 2603, 99,9 % nach 4711 Takten
+   2a Moden heute + FIR 256 Takte (512 Mult.)      47.52 dB    43.56 dB | A  -2.49  K  -2.49 | A  -2.19  K  -2.19
+   2a Moden heute + FIR 512 Takte (768 Mult.)      25.72 dB    31.49 dB | A  -3.21  K  -3.21 | A  -2.91  K  -2.91
+   2a Moden heute + FIR 768 Takte (1024 Mult.)      3.73 dB     5.17 dB | A  +1.85  K  +1.85 | A  +2.01  K  +2.01
+   2a Moden heute + FIR 1024 Takte (1280 Mult.)     3.70 dB     5.18 dB | A  +1.73  K  +1.73 | A  +1.88  K  +1.88
+   2a Moden heute + FIR 1536 Takte (1792 Mult.)     3.57 dB     4.77 dB | A  +1.65  K  +1.65 | A  +1.80  K  +1.80
+   2a Moden heute + FIR 2048 Takte (2304 Mult.)     1.18 dB     1.83 dB | A  -0.77  K  -0.80 | A  -0.82  K  -0.82
+   2a Moden heute + FIR 4096 Takte (4352 Mult.)     0.52 dB     0.48 dB | A  -0.43  K  -0.48 | A  -0.50  K  -0.51
+   2b Moden angepasst: Rest-Antwort beginnt bei Takt 1 (0,01 % der Energie), 99 % nach 2493, 99,9 % nach 3669 Takten
+   2b Moden angepasst + FIR 256 Takte (512 Mult.)    38.23 dB    37.66 dB | A  -0.44  K  -0.40 | A  +0.56  K  +0.56
+   2b Moden angepasst + FIR 512 Takte (768 Mult.)    20.35 dB    38.87 dB | A  -0.46  K  -0.42 | A  -0.36  K  -0.35
+   2b Moden angepasst + FIR 768 Takte (1024 Mult.)     3.49 dB     5.16 dB | A  +0.65  K  +0.65 | A  +0.76  K  +0.76
+   2b Moden angepasst + FIR 1024 Takte (1280 Mult.)     3.48 dB     5.16 dB | A  +0.64  K  +0.65 | A  +0.75  K  +0.76
+   2b Moden angepasst + FIR 1536 Takte (1792 Mult.)     3.35 dB     5.01 dB | A  +0.61  K  +0.61 | A  +0.71  K  +0.72
+   2b Moden angepasst + FIR 2048 Takte (2304 Mult.)     1.27 dB     2.11 dB | A  -0.25  K  -0.27 | A  -0.29  K  -0.29
+   2b Moden angepasst + FIR 4096 Takte (4352 Mult.)     0.16 dB     0.68 dB | A  -0.13  K  -0.14 | A  -0.15  K  -0.15
