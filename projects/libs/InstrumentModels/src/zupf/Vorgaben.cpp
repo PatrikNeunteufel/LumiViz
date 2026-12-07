@@ -134,6 +134,7 @@ ZupfSpiel baueVorgabeHarfe()
     s.tempo = 2.0;  // m/s beim Abloesen, als verteilter Kraftstoss (S222)
     s.daempfenS = 0.15;
     s.mitschwingen = Mitschwingen::OktavenQuintenQuarten;  // GZ8 a, PD2 a
+    s.mitschwingenBisHz = 2000.0;                          // LS3-2-1 a: Grenze aus dem Messfall LS3 (S254); nur die Harfe (LS3-2-3 a)
     s.hatPedale = true;                                    // PD1 a, das Diagramm in C-Dur
     ohneSaitenlage(s);
     return s;

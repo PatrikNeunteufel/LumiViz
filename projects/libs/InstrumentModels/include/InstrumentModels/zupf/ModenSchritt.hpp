@@ -11,6 +11,10 @@
  * - **AVX**: dieselbe Rechnung mit 256-Bit-Intrinsics, vier Moden je Schritt — jede Rechnung in derselben Reihenfolge, ohne
  *   FMA; die vier festen Bahnen der Projektion sind die vier Lanes. Bit fuer Bit wie skalar (Test „RK2 a“).
  *
+ * LS3-2 a (S254): eine Zeile kann kuerzer sein (`ModenFelder::laenge`, die mitschwingenden Saiten koppeln nur an die Moden
+ * bis zu einer Grenze); beide Wege rechnen dann nur ihren vorderen Teil — in derselben Reihenfolge je Mode, Bit fuer Bit
+ * gleich, und mit voller Laenge Bit fuer Bit wie vorher.
+ *
  * Gewaehlt wird einmal: AVX, wenn der Prozessor es kann und das Betriebssystem die Register sichert (CPUID, XGETBV); sonst
  * skalar. Tests erzwingen einen Weg mit `setzeModenWeg`.
  */
@@ -35,6 +39,9 @@ struct ModenFelder
     const double* b1I = nullptr;
     const double* e = nullptr;
     std::size_t N = 0, D = 0;
+    /// LS3-2 a (S254): je Zeile so viele Moden vorne (ein Vielfaches von 4 bis N & ~3, oder N); dahinter sind die Formwerte
+    /// der Zeile null und werden uebersprungen. `nullptr` = jede Zeile N (Bit fuer Bit wie vorher).
+    const std::size_t* laenge = nullptr;
 };
 
 /// Ein Weg: `vor` — die Moden einen Takt weiter, die Bewegung je Richtung nach `uf` (D Werte, in vier festen Bahnen summiert);

@@ -81,3 +81,38 @@ Echtzeit (das 1,4-Fache, nicht das Doppelte); Fehler der Bewegung −105 dB übe
 Befund: Weg 2 und 3 ändern den Klang um −30 bis −89 dB und sparen höchstens ein Drittel der Schleife; die Harfe bliebe
 über 20 % der Echtzeit. Den größten Hebel auf die Wartezeit hat Weg 1, auf die Rechenzeit die Zahl der mitschwingenden
 Saiten selbst (PD2 a, eine Frage des Klangs, nicht gerechnet).
+
+## 5. Nachtrag S254: Weg 3 an allen Zupfinstrumenten, gebaut nur an der Harfe (LS3-2-1 a bis LS3-2-3 a)
+
+Derselbe Messfall an Gitarre, Laute, Oud (`LUMIVIZ_LS3_NUR`; Weg 3 dazu mit 3 kHz und mit Saiten im Einklang bzw. in Oktaven an
+allen Moden). Am ungünstigsten über die gemessenen Tasten:
+
+| Instrument | Grenze | Abstand dB | Lautheit LU | Nachklang dB |
+|---|---|---|---|---|
+| Harfe | 2 kHz | −40,1 | 0,00 | 0,04 |
+| Oud | 2 kHz | −45,7 | 0,01 | 0,06 |
+| Laute | 2 kHz / 3 kHz | −24,7 (Taste 67) / −46,9 | 0,15 / 0,00 | 0,04 / 0,02 |
+| Gitarre | 2 / 3 / 4 kHz | −29,1 (Taste 64) / −32,0 / −40,5 | 0,02 / 0,02 / 0,01 | 0,51 / 0,36 / 0,11 |
+
+Nicht der Einklang trägt die Abweichung (an Gitarre 64 schwingt keine Saite im Einklang; Einklang oder Oktaven an allen Moden
+ändern Gitarre 64 und Laute 67 nicht), sondern die Moden 2–4 kHz.
+
+Gebaut (S254): `ModenFelder::laenge` (je Zeile vorne, skalar und AVX Bit für Bit, ohne Grenze wie vorher), `Schleife` setzt an
+Punkten ohne gezupfte Saite die Formwerte über `Schleifenauftrag::mitschwingenBisHz` null (auch im Durchgriff), Kern-Wert
+`sympatheticModesUpTo`. Rechenzeit gemessen (`InstrumentModels LS3-2 Zeit`, `LUMIVIZ_LS3_ZEIT=7`, abwechselnd, ein Thread,
+Taktprobe ruhig 1,09–1,25 ms), Median:
+
+| Taste | Grenze | alle Moden | mit Grenze | Ersparnis |
+|---|---|---|---|---|
+| Harfe 45 | 2 kHz | 38,2 % | 28,4 % | 25,7 % |
+| Harfe 64 | 2 kHz | 36,1 % | 26,7 % | 26,0 % |
+| Laute 55 / 67 | 3 kHz | 17,9 / 18,1 % | 16,7 / 16,7 % | 6,7 / 7,4 % |
+| Oud 45 / 60 | 2 kHz | 19,1 / 19,2 % | 16,2 / 16,5 % | 15,2 / 13,8 % |
+
+Nach dem Kipppunkt von LS3-2 a (unter 20 % → keine Grenze, je Instrument; LS3-2-3 a) trägt nur die Harfe eine Grenze (2 kHz).
+Die Bezüge `werte/zupf_mitschwingen.txt` und `werte/zupf_pedale.txt` rechnen mit derselben Grenze (`begrenze` im Bezug S227):
+gegen vorher am Hörort ≤ 0,08 LU, Teiltöne am gespielten Punkt ≤ 0,33 dB; an den Punkten der freien Saiten fallen die Bänder
+4–20 kHz um bis 45 dB (dort koppelt nur noch der Dämpfer).
+
+Aufgefallen, nicht gerechnet: an der Harfe schwingen Saiten mit Grundton über 2 kHz mit (Tasten 98, 103) — mit der Grenze ohne
+Mode des Körpers, aber mit ihrer Saitenschleife.

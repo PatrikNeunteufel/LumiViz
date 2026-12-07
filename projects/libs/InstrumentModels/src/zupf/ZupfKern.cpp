@@ -275,6 +275,9 @@ const std::vector<Feld<ZupfSpiel>>& felder()
                             }};
         for (const std::string_view w : kMitschwingenWahlen) mit.angabe.wahlen.emplace_back(w);
         v.push_back(std::move(mit));
+        // LS3-2-2 a (S254): die Grenze der Kopplung der mitschwingenden Saiten an den Koerper
+        v.push_back(zahl<ZupfSpiel>("sympatheticModesUpTo", "Sympathetic strings: body modes up to (20000 = all)", "Sympathetic strings", "Hz", 500.0,
+                                    kMitschwingenAlleHz, &ZupfSpiel::mitschwingenBisHz));
         static constexpr std::string_view kPedalTitel[] = {"C", "D", "E", "F", "G", "A", "B"};
         for (std::size_t i = 0; i < std::size(kPedalNamen); ++i)
             v.push_back(Feld<ZupfSpiel>{angabe(kPedalNamen[i], std::string(kPedalTitel[i]) + " (−1 flat, 0 natural, +1 sharp)", "Pedals", WertArt::Ganzzahl, "", -1, 1),
@@ -374,6 +377,13 @@ void belege(ParameterAngabe& a)
     else if (n == "vibratoRate" || n == "vibratoOnset")
         setze(Belegkraft::Offen, "5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled "
                                  "instruments); the depth comes from the track; ZG3 b");
+    else if (n == "sympatheticModesUpTo")
+        setze(Belegkraft::Rechnung, "the sympathetic strings couple to the body modes up to this frequency, the plucked string to all (LS3-2 a, "
+                                    "LS3-2-1 a): per instrument the lowest of 2, 3, 4 kHz that keeps every measured key within −40 dB of "
+                                    "difference energy, 0.02 LU and 0.1 dB in the decay against all modes (test case `InstrumentModels LS3 "
+                                    "Messfall`, S254) and that saves at least 20 % of the loop (measured alternately, `LS3-2 Zeit`): harp 2 kHz "
+                                    "(saves 26 %); lute (3 kHz saves 7 %), oud (2 kHz saves 15 %) and guitar (4 kHz misses the decay) all "
+                                    "(LS3-2-3 a); 20000 = all");
     else if (n == "upLevel")
         setze(Belegkraft::Offen, "0 dB: up plucks as strongly as down, like a lower level when set (ZG6 a, UD1 a: −40 … 0 dB); the angle of an up "
                                  "stroke is mirrored (the component parallel to the soundboard turns its sign). No difference of strength is "
@@ -728,6 +738,7 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
     const Steg::Punkt* punkt = steg != nullptr ? steg->punktZu(note.stegTaste) : nullptr;
     Schleifenauftrag& a = aus.auftrag;
     a.saiten = note.saiten;
+    a.mitschwingenBisHz = spiel.mitschwingenBisHz;  // LS3-2-1 a
     if (punkt == nullptr)
     {
         steg = &starrerSteg(note.stegTaste, aus.starr);

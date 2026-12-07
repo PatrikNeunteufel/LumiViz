@@ -69,9 +69,9 @@ inst:clean_guitar:81:120	9261	0.510706842	1864.08073
 inst:clean_guitar_old:36:250	14994	1.01766062	4406.96646
 inst:clean_guitar_old:60:500	26019	0.959905326	6241.21659
 inst:clean_guitar_old:81:120	9261	0.551753044	1364.08401
-inst:concert_harp:36:250	723240	0.424926311	9328.90932
-inst:concert_harp:60:500	582120	0.558333874	8765.71793
-inst:concert_harp:81:120	264600	0.448417097	2332.0782
+inst:concert_harp:36:250	723240	0.424962819	9324.42397
+inst:concert_harp:60:500	582120	0.558360636	8757.29414
+inst:concert_harp:81:120	264600	0.448299795	2332.90439
 inst:conga:36:250	122691	2.67894602	3839.65786
 inst:conga:60:500	122691	2.67894602	3839.65786
 inst:conga:81:120	122691	2.67894602	3839.65786
@@ -457,7 +457,7 @@ loop:modelled_instruments/bongo.lvloop	470400	0.886107087	7529.87361
 loop:modelled_instruments/celesta.lvloop	705600	0.798027456	33873.6502
 loop:modelled_instruments/classical_guitar.lvloop	1058400	0.493327141	70811.6578
 loop:modelled_instruments/clavinet_modal.lvloop	823200	0.886012435	5251.02811
-loop:modelled_instruments/concert_harp.lvloop	470400	0.620754838	69926.0882
+loop:modelled_instruments/concert_harp.lvloop	470400	0.620936394	70271.1161
 loop:modelled_instruments/conga.lvloop	470400	0.886032462	10992.7509
 loop:modelled_instruments/electric_grand_piano.lvloop	470400	0.805868149	40759.5674
 loop:modelled_instruments/free_reeds_demo.lvloop	814154	0.535251677	86914.6869
@@ -478,7 +478,7 @@ loop:modelled_instruments/melodica.lvloop	705600	0.452213705	45439.6099
 loop:modelled_instruments/membrane_demo.lvloop	846720	0.885914028	43889.312
 loop:modelled_instruments/modelled_ensemble.lvloop	846720	0.886121988	44117.7092
 loop:modelled_instruments/oud.lvloop	1058400	0.88601923	58685.1639
-loop:modelled_instruments/plucked_strings_demo.lvloop	920348	0.886084676	136549.85
+loop:modelled_instruments/plucked_strings_demo.lvloop	920348	0.886063874	136544.556
 loop:modelled_instruments/reed_electric_piano.lvloop	705600	0.333570272	45053.7543
 loop:modelled_instruments/snare_drum.lvloop	705600	0.88609606	17406.0628
 loop:modelled_instruments/tabla.lvloop	470400	0.886009037	6749.74938

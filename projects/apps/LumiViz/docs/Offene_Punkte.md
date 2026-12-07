@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.491.0  
-> **Datum:** 2026-12-07 (Sessions 164 bis 253)  
+> **Version:** 1.492.0  
+> **Datum:** 2026-12-07 (Sessions 164 bis 254)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2960,7 +2960,7 @@ Zentimeter, das Schmettern macht daraus NaN), Posaune / Trompete 45,5 / 29,2 LU 
 ([Befund](modellierung/lippe-rohr/2026-12-06_S245_befund_ic_vorlage.md)); **Teilplan 34m-1 bis 34m-11 seit S246**
 (LR2 a–LR6 a; [Gegenproben](modellierung/lippe-rohr/2026-12-06_S246_gegenproben_vor_teilplan.md): Bohrung passiv, Filter
 der Schleife am Alphorn zu kurz, Lippe siebenmal zu leicht, Mundstück fehlt als Engstelle, Alphorn nach den Quellen
-3,45 m); 34m-1 bis 34m-3 erledigt S247 (Beleg `werte/blech_ic.txt`, Kern `lipReed` und Stimmer Bit für Bit, BS1 a, Journal J91–J93), 34m-4 erledigt S248 (Prüfstand Anblasschwelle; Ursache am Alphorn, Spitzen 6–9: das Filter der Schleife; AS1 a, AS2 a — [Bericht](modellierung/lippe-rohr/2026-12-07_S248_pruefstand_anblasschwelle.md)), 34m-5 erledigt S249 (Quellen gelesen, Bericht 41 der Werkbank; HP5 a: Lippe der Posaune nach Mattéoli, der Trompete nach Doc u. a. 2023, des Alphorns nach Mattéoli mit Lücke; HP6 a: Zielgröße Tenorposaune — [Bericht](modellierung/lippe-rohr/recherche/2026-12-07_S249_quellen_lippe_druck_schwelle.md)), 34m-6 erledigt S252 / S253 (Punkte (1) bis (7), Haltepunkte LR6 und Umfang, LR7 a bis LR23 a; Abschlussimpedanz an Silva u. a. Tab. 1 nachgelesen S253 — [Herleitung](modellierung/lippe-rohr/2026-12-07_S250_herleitung.md)), 34m-7 geplant S253 (34m-7a bis 7f, LR24 a, LR25 a), nächster Schritt 34m-7a mit Opus nach LS3-2 (Spielweisen_Konzept §4.2: Rechenzeit der Harfe, mitschwingende Saiten bis 2 kHz, entschieden S253, nicht gebaut) — [Konzept §6](audio/Instrumente_IC_Konzept.md)). Offen aus 34i:
+3,45 m); 34m-1 bis 34m-3 erledigt S247 (Beleg `werte/blech_ic.txt`, Kern `lipReed` und Stimmer Bit für Bit, BS1 a, Journal J91–J93), 34m-4 erledigt S248 (Prüfstand Anblasschwelle; Ursache am Alphorn, Spitzen 6–9: das Filter der Schleife; AS1 a, AS2 a — [Bericht](modellierung/lippe-rohr/2026-12-07_S248_pruefstand_anblasschwelle.md)), 34m-5 erledigt S249 (Quellen gelesen, Bericht 41 der Werkbank; HP5 a: Lippe der Posaune nach Mattéoli, der Trompete nach Doc u. a. 2023, des Alphorns nach Mattéoli mit Lücke; HP6 a: Zielgröße Tenorposaune — [Bericht](modellierung/lippe-rohr/recherche/2026-12-07_S249_quellen_lippe_druck_schwelle.md)), 34m-6 erledigt S252 / S253 (Punkte (1) bis (7), Haltepunkte LR6 und Umfang, LR7 a bis LR23 a; Abschlussimpedanz an Silva u. a. Tab. 1 nachgelesen S253 — [Herleitung](modellierung/lippe-rohr/2026-12-07_S250_herleitung.md)), 34m-7 geplant S253 (34m-7a bis 7f, LR24 a, LR25 a), nächster Schritt 34m-7a mit Opus (LS3-2 erledigt S254: die mitschwingenden Saiten der Harfe koppeln an die Moden bis 2 kHz, −26 % Rechenzeit; Laute, Oud, Gitarre ohne Grenze — Spielweisen_Konzept §4.2, LS3-2-1 a bis LS3-2-3 a) — [Konzept §6](audio/Instrumente_IC_Konzept.md)). Offen aus 34i:
 **der Körper von Upright und Honky-tonk** (KL3-1 a: ohne Boden ausgeliefert; Lücke: Steglinie, Bassteg, Stegpunkte je Taste
 — bei Chaigne et al. 2013 und den übrigen lokalen Upright-Quellen nur als Bild oder gar nicht; Recherche S181
 `modellierung/hammer-saite/recherche/2026-11-09_S181_upright_boden_bauplan.md`: kein frei lesbarer, vollständiger Satz;
@@ -6501,6 +6501,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.492.0 | 2026-12-07 | Session 254 (Opus 5.5). §6: Zeile 34m — LS3-2 erledigt (nur die Harfe, 2 kHz, LS3-2-1 a bis LS3-2-3 a), nächster Schritt 34m-7a. |
 | 1.491.0 | 2026-12-07 | Session 253 (Opus 5.5). §6: Zeile 34m — vor 34m-7a LS3-2 (Rechenzeit der Harfe); Loop-Panel spielt früher (LS1 a, LS2 a), Threads nach Kernen (LS3-1 a), Bericht `modellierung/gezupfte-saite/2026-12-07_S253_rechenzeit_harfe.md`. |
 | 1.490.0 | 2026-12-07 | Session 253 (Opus 5.5). §6: Zeile 34m — Abschlussimpedanz an der Quelle bestätigt, 34m-6 erledigt; Teilplan 34m-7 (7a–7f, LR24 a, LR25 a), nächster Schritt 34m-7a. |
 | 1.489.0 | 2026-12-07 | Session 252 (Fable 5.2). §6: Zeile 34m — 34m-6 erledigt bis auf die Abschlussimpedanz an der Quelle (LR22 a, LR23 a), nächster Schritt 34m-7. |

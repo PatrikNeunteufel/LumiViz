@@ -11315,6 +11315,7 @@
                     "source": "46 Saiten nach Bell 1988 Tab. 2.1 / 2.2 (Nylon, Darm, Metall; Kupfer als voller Ring Annahme), je Taste ueber die Pedale in der Mitte (KQ22 a); Zupfort 0,36 der Laenge (Chadefaux u. a. 2012); Verluste der Metallsaiten an der VCSL-Harfe angepasst unter der Grenze aus Le Carrou u. a. 2009 (HM2 a); die TU-Harfe nur als Gegenprobe (S243, QL2 a: dieselben Werte allein an VCSL)",
                     "sources": ["bell1988", "lecarrou2009", "vcsl-zupf"]
                 },
+                "sympatheticModesUpTo": 2000,
                 "sympatheticStrings": "octavesFifthsFourths",
                 "tapSpeed": 2.6,
                 "tiltPerStep": 0,
@@ -11367,6 +11368,7 @@
                 "slideLoss": ["lumiviz"],
                 "slideTime": ["lumiviz"],
                 "stringSet": ["lumiviz"],
+                "sympatheticModesUpTo": ["lumiviz"],
                 "sympatheticStrings": ["lumiviz"],
                 "tapSpeed": ["lumiviz"],
                 "tiltPerStep": ["vcsl-zupf"],

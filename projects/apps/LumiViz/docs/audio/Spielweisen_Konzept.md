@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.109.0
+> **Version:** 0.110.0
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5240,11 +5240,39 @@ Saitenschleifen, zu 40 % die Moden, zu 8 % die Matrix des Durchgriffs; kein Weg 
 geschätzt Taste 64 von 33,5 auf 24,5 % der Echtzeit; gegen heute Abstand −40 … −48 dB, Lautheit ≤ 0,02 LU, Nachklang ≤ 0,04 dB
 (Harfe, Tasten 38–76). Verworfen: b (dünne Formen 0,01: −82 … −89 dB, nur ≈ 14 % Ersparnis, Punkt für Punkt gelesen), c (nichts
 an der Kopplung). Kipppunkte: der Bau spart gemessen unter 20 % der Schleife (dann c), ein Hörtest findet die oberen Teiltöne der
-mitschwingenden Saiten (dann b). **Nicht gebaut.** Vor dem Bau: derselbe Messfall an Gitarre, Laute, Oud (leere Saiten schwingen
+mitschwingenden Saiten (dann b). **Gebaut S254, nur an der Harfe (LS3-2-1 a bis LS3-2-3 a, unten).** Vor dem Bau: derselbe Messfall an Gitarre, Laute, Oud (leere Saiten schwingen
 mit, nicht gemessen); mit dem Bau ziehen die Bezüge mit Mitschwingen nach (`proben/2026-11-30_S227_bezug_mitschwingen.py`,
 `…_S228_bezug_pedale.py`, prüfen: `…_S235_bezug_artikulationen.py`), `loop_werte.txt` der Zupf-Loops und die Wächter der
 Klasse 2. Offen, nicht gerechnet: die Zahl der mitschwingenden Saiten selbst (PD2 a) — der einzige Hebel in Richtung 4,6 %,
 eine Frage für den Hörtest.
+
+**Vor dem Bau gemessen (S254):** derselbe Messfall an Gitarre, Laute, Oud (`LUMIVIZ_LS3_NUR`). Mit 2 kHz halten Harfe (Abstand
+≤ −40,1 dB, ≤ 0,04 dB Nachklang) und Oud (≤ −45,7 dB, ≤ 0,06 dB); Gitarre (Taste 64 −29,1 dB, Nachklang +0,51 dB; 52 −29,2 dB) und
+Laute (Taste 67 −24,7 dB, 0,15 LU) verfehlen das Maß der Harfe. Ursache nicht der Einklang (an Gitarre 64 schwingt keine Saite im
+Einklang mit; Einklang oder Oktaven voll ändern Gitarre 64 und Laute 67 nicht), sondern die Moden 2–4 kHz: Laute 67 mit 3 kHz
+−46,9 dB, Gitarre 64 mit 4 kHz −40,5 dB, Nachklang 0,11 dB.
+
+✅ **LS3-2-1 a** (Patrik S254): **Die Grenze je Instrument** — die kleinste aus 2, 3, 4 kHz, die an allen gemessenen Tasten
+Abstand ≤ −40 dB, Lautheit ≤ 0,02 LU, Nachklang ≤ 0,1 dB hält: Harfe 2 kHz, Oud 2 kHz, Laute 3 kHz, Gitarre alle (4 kHz verfehlt
+den Nachklang knapp und spart geschätzt ≈ 7 %). Verworfen: b (2 kHz für alle). Kipppunkt: ein Hörtest an Gitarre 64 und Laute 67
+hört keinen Unterschied (dann b); die Laute spart gemessen unter 20 % (dann ohne Grenze).
+
+✅ **LS3-2-2 a** (Patrik S254): **Die Grenze ist ein Kern-Wert** `sympatheticModesUpTo` in der Gruppe *Sympathetic strings*, im
+Creator sichtbar („body modes up to“, Hz, 500 … 20 000; 20 000 = alle), Beleg *Rechnung* (der Messfall); in den fünf `.lvinst`.
+Grund: die App baut `ZupfSpiel` nur aus den Werten der Datei — ein Feld nur in den Vorgaben gälte in den Tests, nicht im Programm
+(LS3-2-1 a sagte „nicht in der `.lvinst`“; berichtigt). Verworfen: b (verborgener Wert wie der Bezug). Kipppunkt: der Creator soll
+keine Rechenwerte zeigen (dann b).
+
+**Ersparnis gemessen (S254, Messfall `InstrumentModels LS3-2 Zeit`, `LUMIVIZ_LS3_ZEIT=7`, abwechselnd, ein Thread, CCD2,
+Taktprobe ruhig):** Harfe 45 / 64 mit 2 kHz 38,2 → 28,4 % bzw. 36,1 → 26,7 % der Echtzeit (−26 %, wie geschätzt); Laute 55 / 67
+mit 3 kHz −7 %; Oud 45 / 60 mit 2 kHz −14 … −15 %. Die Laute fällt nach dem Kipppunkt von LS3-2-1 a auf alle Moden zurück.
+
+✅ **LS3-2-3 a** (Patrik S254): **Auch die Oud ohne Grenze** — der Kipppunkt von LS3-2 a (unter 20 % Ersparnis) gilt je
+Instrument; die Grenze trägt nur die Harfe (2 kHz), Laute, Oud, Gitarre, Cembalo `sympatheticModesUpTo` 20 000. Verworfen: b
+(Oud 2 kHz, −15 %). Kipppunkt: Loops mit vielen Oud-Tönen warten im Loop-Panel spürbar (dann b). **Gebaut S254.**
+
+Aufgefallen, nicht gerechnet: an der Harfe schwingen Saiten mit Grundton über 2 kHz mit (Tasten 98, 103) — mit der Grenze ohne
+Mode des Körpers, aber mit ihrer Saitenschleife (41 % der Schleife sind Saiten).
 
 ✅ **H3 a** (Patrik S141): **Der Speicher liegt im Arbeitsspeicher**, die Obergrenze in den Settings
 einstellbar, Vorgabe 1 GB; ist sie erreicht, geht der am längsten nicht gebrauchte Ton. Nach einem
@@ -6074,6 +6102,7 @@ zurückgestellt, Patrik S143). Im Programm nicht angesehen.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.110.0 | 2026-12-07 | Session 254 (Opus 5.5). §4.2: LS3-2 vor dem Bau an Gitarre, Laute, Oud gemessen (2 kHz verfehlt dort das Maß der Harfe; Ursache die Moden 2–4 kHz, nicht der Einklang); LS3-2-1 a (Grenze je Instrument), LS3-2-2 a (Kern-Wert `sympatheticModesUpTo` in der `.lvinst`, berichtigt LS3-2-1 a), Ersparnis abwechselnd gemessen (Harfe −26 %, Oud −15 %, Laute −7 %), LS3-2-3 a (nur die Harfe, 2 kHz); gebaut. |
 | 0.109.0 | 2026-12-07 | Session 253 (Opus 5.5). §4.2: Befund Wartezeit im Loop-Panel (der Kipppunkt von H2 a greift, Messfall `test_LoopStart.cpp`); LS1 a (Balken nach Rechnung), LS2 a (Reihenfolge nach Einsatz, früher Start mit Anhalten; ändert H2 a), LS3 a (Rechenzeit der Harfe zerlegen); LS1-1 a (Gewicht nach geschätzter Rechenzeit), LS2-1 a (Start mit Zuschlag 1,2); LS1 und LS2 gebaut (`loop/Tonstand`, Folge und Schätzung im `Tonauftrag`, `Programm::bereitBis`, Balken im Loop-Panel); LS3 zerlegt und gerechnet, LS3-1 a (Threads nach Kernen, gebaut), LS3-2 a (mitschwingende Saiten bis 2 kHz, nicht gebaut). |
 | 0.108.0 | 2026-11-07 | Session 174 (Opus 5.5). UF12 a: Nachtrag — die Skizze von Creator und Editor ist mit der Anbindung `InstrumentsCalculation` für alle Kerne gebilligt (`Instrumente_IC_Konzept.md` §6a, CK1 a); der Kipppunkt (Fenster *Keyboard curves*) greift nicht (CK2 a). |
 | 0.107.0 | 2026-10-30 | Session 166 (Opus 5.5). 31d-8 · 8.5 nach PV1 a: Hörproben an 33, 60, 84 je bei p, mf, ff (*Salamander*, Vorgabe, Suche „ohne A4“), Werkzeug `LUMIVIZ_PV1_WAV`, Ablage `.claude\handover\hoerproben_pv1\`; Befund γ an A1 der Suche außerhalb SQ2 a; Hörurteil S166 zu 01/02, auf Patriks Wunsch der blinde Paarvergleich `tools/hoertest/`. |

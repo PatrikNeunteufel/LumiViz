@@ -9444,6 +9444,7 @@
                     "source": "ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a",
                     "sources": ["diveroli2011", "lumiviz"]
                 },
+                "sympatheticModesUpTo": 20000,
                 "sympatheticStrings": "none",
                 "tapSpeed": 2.6,
                 "tiltPerStep": 0,
@@ -9496,6 +9497,7 @@
                 "slideLoss": ["lumiviz"],
                 "slideTime": ["lumiviz"],
                 "stringSet": ["lumiviz"],
+                "sympatheticModesUpTo": ["lumiviz"],
                 "sympatheticStrings": ["lumiviz"],
                 "tapSpeed": ["lumiviz"],
                 "tiltPerStep": ["lumiviz"],

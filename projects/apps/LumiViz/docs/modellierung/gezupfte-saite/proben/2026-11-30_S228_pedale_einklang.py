@@ -36,6 +36,7 @@ def rechne(name, w, art):
     phi = np.zeros((n0, D))
     phi[:, 0::2] = kp["steg"][:n0, punkte]
     phi[:, 1::2] = kp["steg"][:n0, punkte] * tan[:n0, None]
+    phi = bm.begrenze(phi, kp, n0, punkte, G, name.split("_")[0])  # S254: wie der Kern (LS3-2-1 a)
     E, z, zr, g = (np.zeros((len(w), D), dtype=complex) for _ in range(4))
     for i, (sa, L, steg) in enumerate(saiten):
         Lx = L * 2 ** ((0.15 if i % 2 else -0.15) / 1200) if art == "verstimmt" else L

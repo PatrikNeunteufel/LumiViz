@@ -20,6 +20,9 @@ Seit S231 (EK1 a) an der Harfe dazu je Stegpunkt `punktfilter` wie `2026-11-30_S
 dem Filter der Tafel `werte/zupf_umlauf.json` (`2026-11-30_S228_pedale_einklang.py`, Pedale in der Mitte) — nach einer neuen
 Tafel neu schreiben. Grund: mit den ueber den Zug gestimmten Saiten stehen Oktaven genau, und die +-0,15 Cent des Filters
 bewegen ihre Punkte spaet um bis 0,86 dB (harfe_72, Punkte 36 und 84; `2026-12-02_S231_harfe_einklang.py` / `.txt`).
+
+Seit S254 (LS3-2 a, LS3-2-1 a) koppeln die mitschwingenden Saiten wie im Kern nur an die Moden bis `GRENZE` des Instruments
+(`begrenze`; nach LS3-2-3 a nur die Harfe, 2 kHz).
 """
 import importlib.util
 import json
@@ -37,6 +40,23 @@ spec.loader.exec_module(dg)
 bz, ps, kd = dg.bz, dg.ps, dg.kd
 zahl = bz.zahl
 FAELLE = ["gitarre_57", "laute_43", "oud_45", "harfe_36", "harfe_48", "harfe_72"]
+# S254 (LS3-2 a, LS3-2-1 a): an Stegpunkten ohne gezupfte Saite koppeln nur die Moden bis zu dieser Grenze (Hz) — wie der Kern
+# (`sympatheticModesUpTo` der Vorlagen); None = alle. Der Daempfer bleibt an jedem Punkt (wie im Kern).
+GRENZE = {"gitarre": None, "laute": None, "oud": None, "harfe": 2000.0}  # LS3-2-3 a: nur die Harfe
+
+
+def begrenze(phi, kp, n0, punkte, G, instrument):
+    """phi (n0 x 2 S) an den Punkten ohne gezupfte Saite ueber der Grenze des Instruments null setzen (S254)."""
+    grenze = GRENZE[instrument]
+    if grenze is None:
+        return phi
+    gezupft = set(punkte[:G])
+    ueber = np.asarray(kp["f"][:n0]) > grenze
+    for i, p in enumerate(punkte):
+        if p not in gezupft:
+            phi[ueber, 2 * i] = 0.0
+            phi[ueber, 2 * i + 1] = 0.0
+    return phi
 
 
 def rechne(name, w, aus):
@@ -52,6 +72,7 @@ def rechne(name, w, aus):
     phi = np.zeros((n0, D))
     phi[:, 0::2] = kp["steg"][:n0, punkte]
     phi[:, 1::2] = kp["steg"][:n0, punkte] * tan[:n0, None]
+    phi = begrenze(phi, kp, n0, punkte, G, instrument)
     maske = np.zeros((D, D, 7))
     je = {p: bz.daempfer(roh["statistical"], p)[1] for p in set(punkte)}
     for i in range(S):

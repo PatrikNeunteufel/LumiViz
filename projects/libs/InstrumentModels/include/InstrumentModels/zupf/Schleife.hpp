@@ -33,7 +33,10 @@
  * - **Mehrere Stegpunkte** (34k-7d-5, GZ8 a): die Moden der Datei koppeln sie, der Daempfer sitzt an jedem Punkt fuer
  *   sich (die dichten Moden sind von Punkt zu Punkt unabhaengig). Der Durchgriff geht ueber alle Punkte zugleich (DSP1 a;
  *   nur je Punkt geloest waere der Steg nicht passiv, `proben/2026-11-30_S227_durchgriff_punkte.txt`). Eine mitschwingende
- *   Saite (`gezupft` falsch) hat keine Quelle.
+ *   Saite (`gezupft` falsch) hat keine Quelle. LS3-2 a / LS3-2-1 a (S254): an einem Stegpunkt, an dem keine Saite gezupft
+ *   wird, koppeln nur die Moden bis `mitschwingenBisHz` — die Formwerte darueber sind null (auch im Durchgriff), der
+ *   Modenschritt ueberspringt sie (die Moden der Datei steigen nach Frequenz; sonst bleibt die Zeile lang und rechnet Nullen
+ *   mit). Ohne Grenze Bit fuer Bit wie vorher.
  * - **Notenende** (ZN1 a): ein Daempfer am Sattel — derselbe Baustein wie der Lautenzug (GZ11 a). Ein Widerstand R dicht
  *   am Sattel (R ≫ Z₀) reflektiert die Welle mit (R − Z₀) / (R + Z₀) statt 1, fuer alle Teiltoene gleich (Herleitung §7);
  *   hier als Leitwert G = 1/R, ab `daempferAb` ueber `daempferRampe` Frames linear von 0 auf `daempferLeitwert` gefahren,
@@ -72,6 +75,7 @@
 #include <array>
 #include <complex>
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -347,6 +351,9 @@ struct Schleifenauftrag
     double vorlauf = 0.0;                ///< s
     double stossImpuls = 0.0;            ///< Tastenstoss, N s (0 = keiner), am ersten Stegpunkt senkrecht
     double stossBreite = 0.0004;         ///< Standardabweichung des Gauss, s
+    /// LS3-2 a, LS3-2-1 a (S254): an Stegpunkten ohne gezupfte Saite (nur mitschwingende) koppeln nur die Moden bis hierher, Hz;
+    /// unendlich = alle (wie vorher)
+    double mitschwingenBisHz = std::numeric_limits<double>::infinity();
 };
 
 /// Die Stegkraft, je Frame im Takt des Kerns.

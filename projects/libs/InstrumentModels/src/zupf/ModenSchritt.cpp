@@ -35,6 +35,12 @@ namespace lumi::kern::zupf
 namespace
 {
 
+/// LS3-2 a: die Laenge der Zeile d (N ohne Angabe; sonst ein Vielfaches von 4 bis N & ~3, oder N).
+inline std::size_t laengeVon(const ModenFelder& f, std::size_t d)
+{
+    return f.laenge != nullptr ? f.laenge[d] : f.N;
+}
+
 // --- skalar: wie die Schleife seit RK1 a -------------------------------------------------------------------------------
 
 void vorSkalar(const ModenFelder& f, double* uf)
@@ -56,10 +62,12 @@ void vorSkalar(const ModenFelder& f, double* uf)
     for (std::size_t d = 0; d < D; ++d)
     {
         const double* __restrict ed = f.e + d * N;
+        const std::size_t L = laengeVon(f, d), L4 = L < N4 ? L : N4;
         double s[4] = {0.0, 0.0, 0.0, 0.0};
-        for (std::size_t n = 0; n < N4; n += 4)
+        for (std::size_t n = 0; n < L4; n += 4)
             for (std::size_t j = 0; j < 4; ++j) s[j] += ed[n + j] * zR[n + j];
-        for (std::size_t n = N4; n < N; ++n) s[0] += ed[n] * zR[n];
+        if (L == N)
+            for (std::size_t n = N4; n < N; ++n) s[0] += ed[n] * zR[n];
         uf[d] = (s[0] + s[1]) + (s[2] + s[3]);
     }
 }
@@ -77,7 +85,8 @@ void zurueckSkalar(const ModenFelder& f, const double* kraft)
     {
         const double* __restrict ed = f.e + d * N;
         const double fd = kraft[d];
-        for (std::size_t n = 0; n < N; ++n) ef[n] += ed[n] * fd;
+        const std::size_t L = laengeVon(f, d);
+        for (std::size_t n = 0; n < L; ++n) ef[n] += ed[n] * fd;
     }
     for (std::size_t n = 0; n < N; ++n)
     {
@@ -114,35 +123,45 @@ LUMI_AVX void vorAvx(const ModenFelder& f, double* uf)
     for (std::size_t d = 0; d < D; ++d)
     {
         const double* ed = f.e + d * N;
+        const std::size_t L = laengeVon(f, d), L4 = L < N4 ? L : N4;
         __m256d s = _mm256_setzero_pd();  // Lane j = Bahn j
-        for (std::size_t m = 0; m < N4; m += 4) s = _mm256_add_pd(s, _mm256_mul_pd(_mm256_loadu_pd(ed + m), _mm256_loadu_pd(zR + m)));
+        for (std::size_t m = 0; m < L4; m += 4) s = _mm256_add_pd(s, _mm256_mul_pd(_mm256_loadu_pd(ed + m), _mm256_loadu_pd(zR + m)));
         alignas(32) double b[4];
         _mm256_store_pd(b, s);
-        for (std::size_t m = N4; m < N; ++m) b[0] += ed[m] * zR[m];
+        if (L == N)
+            for (std::size_t m = N4; m < N; ++m) b[0] += ed[m] * zR[m];
         uf[d] = (b[0] + b[1]) + (b[2] + b[3]);
     }
 }
 
 LUMI_AVX void zurueckAvx(const ModenFelder& f, const double* kraft)
 {
+    // ef = ((0 + e₀ f₀) + e₁ f₁) + …  je Mode wie skalar; Zeile fuer Zeile (LS3-2 a: eine kurze Zeile endet frueher), je
+    // Mode in derselben Reihenfolge der Zeilen wie vorher Mode fuer Mode
     const std::size_t N = f.N, D = f.D, N4 = N & ~std::size_t{3};
     std::size_t n = 0;
-    for (; n < N4; n += 4)
+    for (; n < N4; n += 4) _mm256_storeu_pd(f.ef + n, _mm256_setzero_pd());
+    for (; n < N; ++n) f.ef[n] = 0.0;
+    for (std::size_t d = 0; d < D; ++d)
     {
-        // ef = ((0 + e₀ f₀) + e₁ f₁) + …  wie skalar je Mode
-        __m256d e = _mm256_setzero_pd();
-        for (std::size_t d = 0; d < D; ++d) e = _mm256_add_pd(e, _mm256_mul_pd(_mm256_loadu_pd(f.e + d * N + n), _mm256_set1_pd(kraft[d])));
-        _mm256_storeu_pd(f.ef + n, e);
+        const double* ed = f.e + d * N;
+        const std::size_t L = laengeVon(f, d), L4 = L < N4 ? L : N4;
+        const __m256d k = _mm256_set1_pd(kraft[d]);
+        for (std::size_t m = 0; m < L4; m += 4)
+            _mm256_storeu_pd(f.ef + m, _mm256_add_pd(_mm256_loadu_pd(f.ef + m), _mm256_mul_pd(_mm256_loadu_pd(ed + m), k)));
+        if (L == N)
+            for (std::size_t m = N4; m < N; ++m) f.ef[m] += ed[m] * kraft[d];
+    }
+    for (n = 0; n < N4; n += 4)
+    {
+        const __m256d e = _mm256_loadu_pd(f.ef + n);
         _mm256_storeu_pd(f.zR + n, _mm256_add_pd(_mm256_loadu_pd(f.zR + n), _mm256_mul_pd(_mm256_loadu_pd(f.b0R + n), e)));
         _mm256_storeu_pd(f.zI + n, _mm256_add_pd(_mm256_loadu_pd(f.zI + n), _mm256_mul_pd(_mm256_loadu_pd(f.b0I + n), e)));
     }
     for (; n < N; ++n)
     {
-        double e = 0.0;
-        for (std::size_t d = 0; d < D; ++d) e += f.e[d * N + n] * kraft[d];
-        f.ef[n] = e;
-        f.zR[n] += f.b0R[n] * e;
-        f.zI[n] += f.b0I[n] * e;
+        f.zR[n] += f.b0R[n] * f.ef[n];
+        f.zI[n] += f.b0I[n] * f.ef[n];
     }
 }
 

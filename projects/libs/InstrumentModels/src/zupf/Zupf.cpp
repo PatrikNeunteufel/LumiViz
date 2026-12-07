@@ -441,6 +441,7 @@ ZupfClip baueZupfClip(const ZupfSpiel& s, const Steg& steg, const std::vector<Cl
     Schleifenauftrag& a = c.auftrag;
     a.steg = &steg;
     a.vorlauf = kVorlauf;
+    a.mitschwingenBisHz = s.mitschwingenBisHz;  // LS3-2-1 a
     std::vector<std::vector<std::size_t>> saitenAn;  // je Stegpunkt seine Saiten
     const auto punktVon = [&](int taste) -> std::optional<std::size_t> {
         const Steg::Punkt* p = steg.punktZu(taste);

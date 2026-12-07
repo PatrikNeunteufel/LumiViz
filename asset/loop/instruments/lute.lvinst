@@ -6497,6 +6497,7 @@
                     "source": "not used: the string set holds the strings (ZG2 a); the values of the harpsichord as a placeholder",
                     "sources": ["lumiviz"]
                 },
+                "sympatheticModesUpTo": 20000,
                 "sympatheticStrings": "openStrings",
                 "tapSpeed": 2.6,
                 "tiltPerStep": 0.16,
@@ -6549,6 +6550,7 @@
                 "slideLoss": ["idmt-smt-guitar"],
                 "slideTime": ["idmt-smt-guitar"],
                 "stringSet": ["woodhouse-lynchaird2019", "lumiviz"],
+                "sympatheticModesUpTo": ["lumiviz"],
                 "sympatheticStrings": ["lumiviz"],
                 "tapSpeed": ["mitsou2023"],
                 "tiltPerStep": ["iowa-mis-gitarre"],

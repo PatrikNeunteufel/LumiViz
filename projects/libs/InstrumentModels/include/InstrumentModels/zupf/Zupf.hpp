@@ -63,6 +63,9 @@ namespace lumi::kern::zupf
 /// Bandgrenze), faellt hierhin; so viel spaeter setzt der Ton ein (2 ms).
 inline constexpr double kVorlauf = 0.002;
 
+/// LS3-2-2 a: die Obergrenze des Werts *body modes up to* — so gesetzt koppeln die mitschwingenden Saiten an alle Moden.
+inline constexpr double kMitschwingenAlleHz = 20000.0;
+
 /// Welche ungespielten Saiten je Note mitschwingen (GZ3 a, GZ8 a).
 enum class Mitschwingen
 {
@@ -119,6 +122,12 @@ struct ZupfSpiel
     double aufPegelDb = 0.0;
     // --- Mitschwingen ---
     Mitschwingen mitschwingen = Mitschwingen::Keine;
+    /// LS3-2 a, LS3-2-1 a, LS3-2-2 a (S254): die mitschwingenden Saiten koppeln nur an die Moden des Koerpers bis hierher, Hz
+    /// (Kern-Wert *Sympathetic strings: body modes up to*); je Instrument die kleinste aus 2, 3, 4 kHz, die an allen gemessenen
+    /// Tasten Abstand ≤ −40 dB, Lautheit ≤ 0,02 LU, Nachklang ≤ 0,1 dB gegen alle Moden haelt (Messfall
+    /// `InstrumentModels LS3 Messfall`) und gemessen wenigstens 20 % der Schleife spart (LS3-2-3 a: nur die Harfe, 2 kHz);
+    /// 20 000 = alle (die Koerper tragen Moden bis 5 kHz)
+    double mitschwingenBisHz = kMitschwingenAlleHz;
     // --- Pedale (PD1 a) ---
     bool hatPedale = false;              ///< die Harfe
     Pedale pedale{0, 0, 0, 0, 0, 0, 0};  ///< das Diagramm C D E F G A H

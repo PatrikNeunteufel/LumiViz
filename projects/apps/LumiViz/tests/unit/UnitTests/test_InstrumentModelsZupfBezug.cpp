@@ -2274,7 +2274,10 @@ TEST_CASE("InstrumentModels 34k-7e Linearitaet: Clip gegen die Summe der Noten (
     for (const Fall& fall : faelle)
     {
         CAPTURE(fall.name);
-        const kz::ZupfSpiel spiel = spielMitTafel(fall.name, inst);
+        kz::ZupfSpiel spiel = spielMitTafel(fall.name, inst);
+        // S254 (LS3-2-1 a): mit der Grenze koppelt ein Punkt je nach dem, ob dort in diesem Auftrag gezupft wird — die Noten
+        // einzeln begrenzen andere Punkte als der Clip; die Linearitaet der Schleife gilt ohne Grenze
+        spiel.mitschwingenBisHz = kz::kMitschwingenAlleHz;
         const lumi::kern::Steg steg = lumi::koerper::stegAus(ladeKoerperDatei(fall.name));
         // ohne Daempfer, gleicher Saitensatz: die Schleife ist linear
         const kz::ZupfClip clip = kz::baueZupfClip(spiel, steg, fall.noten, false);
@@ -5039,17 +5042,42 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
         MESSAGE("LUMIVIZ_LS3_MESSUNG=<datei.md> rechnet die Wege zur Rechenzeit der Harfe (LS3 a)");
         return;
     }
+    // S254 (LS3-2): dazu Gitarre, Laute, Oud (dort schwingen die leeren Saiten mit) — `LUMIVIZ_LS3_NUR=<name,…>` waehlt aus;
+    // Weg 2 und Weg 4 nur an der Harfe
+    std::vector<std::string> namen = {"concert_harp", "classical_guitar", "lute", "oud"};
+    if (const char* nur = std::getenv("LUMIVIZ_LS3_NUR"); nur != nullptr && *nur != '\0')
+    {
+        namen.clear();
+        std::stringstream liste(nur);
+        for (std::string n; std::getline(liste, n, ',');)
+            if (!n.empty()) namen.push_back(n);
+    }
+    const std::map<std::string, std::vector<int>> tastenJe = {{"concert_harp", {38, 45, 52, 64, 76}},
+                                                               {"classical_guitar", {40, 45, 52, 59, 64, 71}},
+                                                               {"lute", {43, 48, 55, 60, 67}},
+                                                               {"oud", {41, 45, 50, 55, 60}}};
     const QJsonObject inst = umlaufInstrumente();
-    const std::string name = "concert_harp";
+    constexpr std::size_t kN = 192000;
+    std::ofstream md(ziel, std::ios::binary);
+    REQUIRE(md.good());
+    md << "# LS3 — Wege zur Rechenzeit der Zupfinstrumente mit Mitschwingen\n\n"
+          "> Geschrieben vom Testfall `InstrumentModels LS3 Messfall` (`LUMIVIZ_LS3_MESSUNG`), nicht von Hand. 3,75 s, Stufe 0, ein Thread. "
+          "*Abstand* = Energie des Unterschieds gegen heute (dB); *Lautheit* = Momentary-Maximum gegen heute (LU); *Nachklang* = letzte Sekunde gegen heute "
+          "(dB); *Schleife* = % der Echtzeit, bei Weg 2 und 3 geschätzt aus dem Anteil der Kopplungen.\n";
+    for (const std::string& name : namen)
+    {
+    CAPTURE(name);
     const lumi::koerper::Koerper koerper = ladeKoerperDatei(name);
     const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
     const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
-    const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+    // S254 (LS3-2-2 a): „heute“ = alle Moden; „gebaut“ = die Grenze der Vorlage, gemessen (nicht geschaetzt)
+    kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+    const kz::ZupfSpiel gebautSpiel = spiel;
+    spiel.mitschwingenBisHz = kz::kMitschwingenAlleHz;
     kz::ZupfSpiel allein = spiel;
     allein.mitschwingen = kz::Mitschwingen::Keine;
-    const kz::ZupfKern kern(spiel), kernAllein(allein);
+    const kz::ZupfKern kern(spiel), kernAllein(allein), kernGebaut(gebautSpiel);
     const std::size_t orte = std::min<std::size_t>(2, koerper.hoerorte.size());
-    constexpr std::size_t kN = 192000;
     const double s0 = 2.0;
     const std::size_t Q = kN / 2 + 1;
 
@@ -5149,15 +5177,10 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
         return o.str();
     };
 
-    std::ofstream md(ziel, std::ios::binary);
-    REQUIRE(md.good());
-    md << "# LS3 — Wege zur Rechenzeit der Harfe\n\n"
-          "> Geschrieben vom Testfall `InstrumentModels LS3 Messfall` (`LUMIVIZ_LS3_MESSUNG`), nicht von Hand. Harfe, 3,75 s, Stufe 0, ein Thread. "
-          "*Abstand* = Energie des Unterschieds gegen heute (dB); *Lautheit* = Momentary-Maximum gegen heute (LU); *Nachklang* = letzte Sekunde gegen heute "
-          "(dB); *Schleife* = % der Echtzeit, bei Weg 2 und 3 geschätzt aus dem Anteil der Kopplungen.\n\n"
+    md << "\n## " << name << " (" << steg->moden.size() << " Moden)\n\n"
           "| Taste | mitschwingend | Weg | Anteil der Kopplungen | Schleife % | Abstand dB | Lautheit LU | Nachklang dB |\n|---|---|---|---|---|---|---|---|\n";
     const auto prozent = [](double s) { return 100.0 * s / (static_cast<double>(kFrames) / kFs); };
-    for (const int note : {38, 45, 52, 64, 76})
+    for (const int note : tastenJe.at(name))
     {
         CAPTURE(note);
         const kz::ZupfNote zn = kz::zupfNote(spiel, note, -1, 0, 1 << 30, kFs);
@@ -5171,10 +5194,18 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
                << zahl(abstandDb(l, heute)) << " | " << zahl(momentaryMaxWieBezug(l.p) - lHeute, 2) << " | " << zahl(nachklangDb(l, heute), 2) << " |\n";
             md.flush();
         };
-        md << "| " << note << " | " << frei << " | heute | 1.000 | " << zahl(prozent(heute.schleife)) << " | – | – | – |\n";
+        std::string freieTasten;
+        for (const auto& f : kz::freieSaiten(spiel, note, -1)) freieTasten += (freieTasten.empty() ? "" : " ") + std::to_string(f.stegTaste);
+        md << "| " << note << " | " << frei << " | heute (Stegpunkt " << zn.stegTaste << "; frei an " << freieTasten << ") | 1.000 | "
+           << zahl(prozent(heute.schleife)) << " | – | – | – |\n";
         {
             const Lauf ohne = rechne(kernAllein, steg, note);
             zeile("ohne Mitschwingen", 0.0, ohne.schleife, ohne);
+        }
+        if (gebautSpiel.mitschwingenBisHz < kz::kMitschwingenAlleHz)
+        {
+            const Lauf gebaut = rechne(kernGebaut, steg, note);
+            zeile("gebaut: bis " + zahl(gebautSpiel.mitschwingenBisHz / 1000.0, 0) + " kHz, Zeit gemessen", std::nan(""), gebaut.schleife, gebaut);
         }
         // die Kopplungen heute: alle Punkte des Tons mal alle Moden
         const auto punkteDesTons = [&](const lumi::kern::Steg& s) {
@@ -5187,9 +5218,10 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
         };
         const std::vector<std::size_t> ihre = punkteDesTons(*steg);
         const double alle = static_cast<double>(ihre.size() * steg->moden.size());
-        // Weg 2: duenne Formen
+        // Weg 2: duenne Formen (nur an der Harfe, LS3-2 a verwirft ihn)
         for (const double t : {0.01, 0.03, 0.1})
         {
+            if (name != "concert_harp") break;
             auto s = std::make_shared<lumi::kern::Steg>(*steg);
             double bleiben = 0.0;
             for (const std::size_t i : ihre)
@@ -5205,27 +5237,53 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
             const Lauf l = rechne(kern, s, note);
             zeile("2: |Form| ≥ " + zahl(t, 2) + " · größte", anteil, starr.schleife + (heute.schleife - starr.schleife) * anteil, l);
         }
-        // Weg 3: die mitschwingenden Saiten nur an Moden bis f_g
-        for (const double fg : {1000.0, 2000.0, 4000.0})
+        // Weg 3: die mitschwingenden Saiten nur an Moden bis f_g; S254 dazu: Saiten im Einklang (bzw. Einklang und Oktaven) mit
+        // der Note an allen Moden — die Taste des Stegpunkts einer freien Saite ist ihr Ton leer
+        enum class Voll
         {
+            Keine,
+            Einklang,
+            Oktaven
+        };
+        const auto weg3 = [&](double fg, Voll voll, const std::string& wegName) {
             auto s = std::make_shared<lumi::kern::Steg>(*steg);
             double bleiben = 0.0;
             for (const std::size_t i : ihre)
             {
+                const int t = s->punkte[i].taste;
+                const bool ganz = t == zn.stegTaste || (voll == Voll::Einklang && t == note) ||
+                                  (voll == Voll::Oktaven && (t - note) % 12 == 0);
                 std::vector<double>& form = s->punkte[i].form;
                 for (std::size_t m = 0; m < form.size(); ++m)
-                    if (s->punkte[i].taste != zn.stegTaste && s->moden[m].hz > fg) form[m] = 0.0;
+                    if (!ganz && s->moden[m].hz > fg) form[m] = 0.0;
                     else bleiben += 1.0;
             }
             const double anteil = bleiben / alle;
             const Lauf l = rechne(kern, s, note);
-            zeile("3: mitschwingend bis " + zahl(fg / 1000.0, 0) + " kHz", anteil, starr.schleife + (heute.schleife - starr.schleife) * anteil, l);
-        }
+            zeile(wegName, anteil, starr.schleife + (heute.schleife - starr.schleife) * anteil, l);
+        };
+        for (const double fg : {1000.0, 2000.0, 3000.0, 4000.0}) weg3(fg, Voll::Keine, "3: mitschwingend bis " + zahl(fg / 1000.0, 0) + " kHz");
+        weg3(2000.0, Voll::Einklang, "3: bis 2 kHz, Einklang voll");
+        weg3(2000.0, Voll::Oktaven, "3: bis 2 kHz, Einklang und Oktaven voll");
+    }
     }
 
 #if defined(__x86_64__) || defined(_M_X64)
-    // Weg 4: der Modenschritt allein, D und N wie an Taste 64
+    // Weg 4: der Modenschritt allein, D und N wie an Taste 64 der Harfe
+    if (std::find(namen.begin(), namen.end(), "concert_harp") != namen.end())
     {
+        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei("concert_harp")));
+        const auto sekunden = [](auto&& f) {
+            const auto s = std::chrono::steady_clock::now();
+            f();
+            return std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count();
+        };
+        const auto zahl = [](double w, int stellen = 1) {
+            std::ostringstream o;
+            o << std::fixed << std::setprecision(stellen) << w;
+            return o.str();
+        };
+        const auto prozent = [](double s) { return 100.0 * s / (static_cast<double>(kFrames) / kFs); };
         // D: zwei Richtungen je Stegpunkt (senkrecht, parallel), an Taste 64 neunzehn Punkte
         const std::size_t N = steg->moden.size(), D = 38;
         const std::size_t takte = static_cast<std::size_t>(3.75 * kTakt);
@@ -5307,4 +5365,53 @@ TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ
     }
 #endif
     MESSAGE("LS3: Bericht nach " << ziel);
+}
+
+TEST_CASE("InstrumentModels LS3-2 Zeit: alle Moden gegen die Grenze der Vorlage, abwechselnd (LUMIVIZ_LS3_ZEIT)")
+{
+    // S254 (LS3-2 a, Kipppunkt: spart der Bau unter 20 % der Schleife, gilt c): die Schleife wie im Programm auf einem Thread,
+    // je Taste „heute“ (alle Moden) und „gebaut“ (Grenze der Vorlage) abwechselnd `LUMIVIZ_LS3_ZEIT` Mal (Vorgabe 7) — so trifft
+    // die Waerme beide gleich; gemeldet das Kleinste und der Median in % der Echtzeit. Ohne Variable nur eine Meldung.
+    const char* mal = std::getenv("LUMIVIZ_LS3_ZEIT");
+    if (mal == nullptr || *mal == '\0')
+    {
+        MESSAGE("LUMIVIZ_LS3_ZEIT=<Laeufe je Weg> misst die Ersparnis von LS3-2 a (Harfe, Laute, Oud)");
+        return;
+    }
+    const int laeufe = std::max(1, std::atoi(mal));
+    const QJsonObject inst = umlaufInstrumente();
+    const std::vector<std::pair<std::string, int>> tasten = {{"concert_harp", 45}, {"concert_harp", 64}, {"lute", 55}, {"lute", 67}, {"oud", 45}, {"oud", 60}};
+    const auto prozent = [](double s) { return 100.0 * s / (static_cast<double>(kFrames) / kFs); };
+    for (const auto& [name, note] : tasten)
+    {
+        CAPTURE(name);
+        CAPTURE(note);
+        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei(name)));
+        const kz::ZupfSpiel gebautSpiel = spielMitTafel(name, inst);
+        kz::ZupfSpiel heuteSpiel = gebautSpiel;
+        heuteSpiel.mitschwingenBisHz = kz::kMitschwingenAlleHz;
+        const kz::ZupfKern heute(heuteSpiel), gebaut(gebautSpiel);
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, static_cast<lumi::kern::Frames>(kFrames),
+                                                         static_cast<lumi::kern::Frames>(kFrames), kFs);
+        a.steg = steg;
+        const auto zeit = [&](const kz::ZupfKern& k) {
+            std::vector<lumi::kern::Stegkraft> kraefte;
+            std::unique_ptr<lumi::kern::Stegrechnung> r = k.beginneAmSteg(a);
+            const auto s = std::chrono::steady_clock::now();
+            r->weiter(static_cast<lumi::kern::Frames>(kFrames), kraefte);
+            return std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count();
+        };
+        std::vector<double> th, tg;
+        for (int i = 0; i < laeufe; ++i)
+        {
+            th.push_back(zeit(heute));
+            tg.push_back(zeit(gebaut));
+        }
+        std::sort(th.begin(), th.end());
+        std::sort(tg.begin(), tg.end());
+        const double mh = th[th.size() / 2], mg = tg[tg.size() / 2];
+        MESSAGE("LS3-2 Zeit " << name << " " << note << " bis " << gebautSpiel.mitschwingenBisHz << " Hz: heute min " << prozent(th.front())
+                              << " % median " << prozent(mh) << " %; gebaut min " << prozent(tg.front()) << " % median " << prozent(mg)
+                              << " %; Ersparnis min " << 100.0 * (1.0 - tg.front() / th.front()) << " %, median " << 100.0 * (1.0 - mg / mh) << " %");
+    }
 }

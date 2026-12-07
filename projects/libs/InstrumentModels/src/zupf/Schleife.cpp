@@ -540,6 +540,7 @@ struct Schleife::Zustand
     std::vector<Hand> hand;  ///< je Polarisation; leer = keine Punkte
     std::vector<Daempfer> daempfer;
     std::vector<double> polR, polI, b0R, b0I, b1R, b1I, zR, zI, ef, e;
+    std::vector<std::size_t> zeilenLaenge;  ///< LS3-2 a: je Richtung die Moden, an die sie koppelt (vorne; N = alle)
     std::vector<DaempferMode> breite;
     Matrix M{1, 1};
     std::vector<double> z0, A;
@@ -621,6 +622,33 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
         {
             e[2 * k * N + n] = a.punkte[k]->form[n] * std::cos(winkel);
             e[(2 * k + 1) * N + n] = a.punkte[k]->form[n] * std::sin(winkel);
+        }
+    }
+    // LS3-2 a, LS3-2-1 a: an Punkten ohne gezupfte Saite die Formwerte ueber der Grenze null (vor dem Durchgriff, der dieselben
+    // Formen traegt), die Zeile endet nach dem letzten Wert ungleich null — auf ein Vielfaches von 4 gerundet, sonst N
+    zeilenLaenge.assign(D, N);
+    if (std::any_of(a.steg->moden.begin(), a.steg->moden.end(), [&](const Steg::Mode& m) { return m.hz > a.mitschwingenBisHz; }))
+    {
+        std::vector<bool> gezupftAn(K, false);
+        if (a.zupfe.empty())
+        {
+            for (const SchleifenSaite& s : a.saiten)
+                if (s.gezupft) gezupftAn[s.punkt] = true;
+        }
+        else
+            for (const Zupfung& z : a.zupfe) gezupftAn[a.saiten[z.saite].punkt] = true;
+        const std::size_t N4 = N & ~std::size_t{3};
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            if (gezupftAn[k]) continue;
+            std::size_t letzte = 0;  // eins hinter dem letzten Wert ungleich null
+            for (std::size_t n = 0; n < N; ++n)
+                if (a.steg->moden[n].hz > a.mitschwingenBisHz)
+                    e[2 * k * N + n] = e[(2 * k + 1) * N + n] = 0.0;
+                else if (e[2 * k * N + n] != 0.0 || e[(2 * k + 1) * N + n] != 0.0)
+                    letzte = n + 1;
+            const std::size_t gerundet = (letzte + 3) & ~std::size_t{3};
+            zeilenLaenge[2 * k] = zeilenLaenge[2 * k + 1] = gerundet <= N4 ? gerundet : N;
         }
     }
     // der Daempfer, an jedem Punkt fuer sich und nur senkrecht
@@ -746,7 +774,7 @@ Schleifenkraft Schleife::Zustand::weiter(std::size_t frames)
     // RK2 a: die Moden ueber `ModenSchritt` (skalar oder AVX, einmal je Aufruf gewaehlt, Bit fuer Bit gleich); die Felder
     // aendern ihre Groesse in `weiter` nicht
     const ModenWeg& moden = modenWeg();
-    const ModenFelder felder{zR.data(), zI.data(), ef.data(), polR.data(), polI.data(), b0R.data(), b0I.data(), b1R.data(), b1I.data(), e.data(), N, D};
+    const ModenFelder felder{zR.data(), zI.data(), ef.data(), polR.data(), polI.data(), b0R.data(), b0I.data(), b1R.data(), b1I.data(), e.data(), N, D, zeilenLaenge.data()};
     // RK1 a: die Grenzen lokal (ein Feld des Zustands liest der Compiler nach jedem Schreiben neu, "uncountable loop"),
     // Zeiger ohne Ueberlappung
     const std::size_t nP = P;
