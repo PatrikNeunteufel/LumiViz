@@ -13,6 +13,17 @@
   Stabilitätsanalyse; Lippe der Vorlage siebenmal leichter als Mattéoli u. a. 2021; der Posaune und Trompete fehlt das
   Mundstück als Engstelle; das Alphorn nach den Quellen wird auf Fis gestimmt 3,45 m lang (Hersteller 3,40–3,47 m).
 
+## Teilplan 34m
+
+- [2026-12-07_S248_pruefstand_anblasschwelle.md](2026-12-07_S248_pruefstand_anblasschwelle.md) — 34m-4 (S248): Prüfstand
+  Anblasschwelle, Kern gegen Analyse an Posaune und Trompete, Ursache am Alphorn (Filter der Schleife).
+- [recherche/2026-12-07_S249_quellen_lippe_druck_schwelle.md](recherche/2026-12-07_S249_quellen_lippe_druck_schwelle.md)
+  — 34m-5 (S249), erster Teil: was die vorhandenen Arbeiten zu Lippe, Mundstück, Blasdruck, Schwelle und Schmettern
+  tragen; gemessene Schwellen der Posaune und Becher des Alphorns vermessen; Nachtrag und Haltepunkt in §10 / §11.
+- [recherche/2026-12-07_S249_blech_lippe_druck_werkbank.md](recherche/2026-12-07_S249_blech_lippe_druck_werkbank.md)
+  — Bericht 41 der Werkbank (S249, gegengelesen): gemessene Schwellen an der Trompete und ein daran angepasster
+  Lippensatz (Doc u. a. 2023), Schwellen von Tenor- und Bassposaune (Gilbert u. a. 2018), nichts für Horn und Alphorn.
+
 ## Aus InstrumentsCalculation
 
 - [ic/](ic/README.md) — die Vorarbeiten aus IC unverändert (Modellentwurf, Modell, Messplan, offene Fragen,
