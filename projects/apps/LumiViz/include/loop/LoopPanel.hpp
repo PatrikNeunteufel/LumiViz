@@ -44,6 +44,7 @@
 class QDoubleSpinBox;
 class QCheckBox;
 class QLabel;
+class QProgressBar;
 class QPushButton;
 class QSpinBox;
 class QTimer;
@@ -346,6 +347,7 @@ private:
     QDoubleSpinBox* m_swing = nullptr;
     QLabel* m_info = nullptr;
     QLabel* m_stelle = nullptr;
+    QProgressBar* m_tonBalken = nullptr;  ///< LS1 a: Toene rechnen
     QPushButton* m_fit = nullptr;
     QCheckBox* m_mitlaufen = nullptr;  ///< Scroll with playhead (S127, W3 a)
     QCheckBox* m_limiter = nullptr;    ///< der Begrenzer am Ausgang (27e-3, LL7 a), gehoert zum Loop

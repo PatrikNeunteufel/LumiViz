@@ -45,6 +45,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QLabel>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -1749,12 +1750,17 @@ TEST_CASE("Loop Panel 29d: an der Stelle von Bar · Step steht, was vorbereitet 
         CHECK(play->text() == QStringLiteral("Stop"));
         CHECK(panel.spieler().wartet());
         CHECK_FALSE(panel.spieler().laedtVor());  // Play hat den Auftrag uebernommen
-        CHECK(stelle->text() == QStringLiteral("Preparing sounds… 0 / 6"));
+        // LS1 a (S253): der Anteil nach der Rechenzeit; ohne fertigen Klang keine Restzeit
+        CHECK(stelle->text() == QStringLiteral("Preparing sounds… 0 %"));
+        auto* balken = panel.findChild<QProgressBar*>(QStringLiteral("loopSoundProgress"));
+        REQUIRE(balken != nullptr);
+        CHECK(balken->isVisibleTo(&panel));
 
         engine->halten = false;
         panel.warteAufToene();
         CHECK_FALSE(panel.spieler().wartet());
         CHECK(stelle->text() == QStringLiteral("Bar 1 · Step 1"));
+        CHECK_FALSE(balken->isVisibleTo(&panel));
         play->click();
         CHECK(play->text() == QStringLiteral("Play"));
 
@@ -1770,7 +1776,7 @@ TEST_CASE("Loop Panel 29d: an der Stelle von Bar · Step steht, was vorbereitet 
         engine->halten = true;
         REQUIRE(panel.spieleMuster(basis));
         CHECK(panel.spieler().wartet());
-        CHECK(hinweis->text().startsWith(QStringLiteral("Preparing sounds… 0 / ")));
+        CHECK(hinweis->text().startsWith(QStringLiteral("Preparing sounds… 0 %")));
         CHECK(stelle->text().isEmpty());  // ein Muster allein: im Arrangement keine Stelle
         engine->halten = false;
         panel.warteAufToene();

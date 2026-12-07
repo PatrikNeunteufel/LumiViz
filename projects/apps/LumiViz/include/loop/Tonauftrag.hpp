@@ -24,11 +24,13 @@
 #pragma once
 
 #include "loop/Rechenkern.hpp"
+#include "loop/Tonstand.hpp"
 
 #include <QString>
 #include <QStringList>
 
 #include <atomic>
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -58,7 +60,31 @@ public:
     void rechneHier();
     /// Im Hintergrund laden, auf `threads` Threads (0 = Kerne − 1, mindestens einer).
     void starte(int threads = 0);
-    /// Anhalten: kein neuer Name wird mehr begonnen. Wartet nicht.
+    /// LS2 a (S253): die Folge, in der gerechnet wird — je Name (Reihenfolge der Namen) ein Rang, kleiner zuerst (der
+    /// Spieler gibt den ersten Einsatz in s). Kommt ein Name mehrfach vor, gilt sein kleinster Rang; gleiche Raenge
+    /// bleiben in der Reihenfolge der Namen. Vor `starte`; ohne Aufruf die Reihenfolge der Namen.
+    void setzeFolge(const std::vector<double>& rangJeName);
+
+    /// LS1-1 a (S253): was der Auftrag waehrend des Rechnens schaetzt.
+    struct Schaetzung
+    {
+        /// 0 … 1, gewichtet nach der (geschaetzten) Rechenzeit je Klang, nicht nach der Zahl
+        double anteil = 0.0;
+        /// so viele Sekunden noch, bis alles fertig ist; leer = noch nicht zu schaetzen
+        std::optional<double> restS;
+        /// je Name (Reihenfolge der Namen): in so vielen Sekunden ist er fertig, 0 = fertig; leer = nicht zu schaetzen
+        std::vector<std::optional<double>> endeS;
+    };
+    /// Die Schaetzung jetzt. Ein Klang, der gerade rechnet und seinen Anteil meldet (`Tonstand`), braucht Verstrichenes
+    /// durch Anteil; einer ohne Meldung und jeder, der noch wartet, so lange wie im Mittel die fertigen Klaenge seines
+    /// Instruments (aus dem Speicher geholte zaehlen nicht) — ohne fertigen so lange wie der laengste laufende seines
+    /// Instruments, sonst ist er nicht zu schaetzen. Die Wartenden verteilt sie in der Folge auf die Threads.
+    [[nodiscard]] Schaetzung schaetze() const;
+    /// Je Name der Klang, soweit er schon fertig ist (sonst `nullptr`) — sicher, waehrend gerechnet wird.
+    [[nodiscard]] Klaenge klaengeBisher() const;
+
+    /// Anhalten: kein neuer Name wird mehr begonnen; ein Ton, der in Stuecken rechnet (`Tonstand`), hoert mitten im Ton
+    /// auf und gilt nicht. Wartet nicht.
     void brichAb();
     /// Warten, bis alle Threads fertig oder abgebrochen sind.
     void warte();
@@ -89,8 +115,20 @@ public:
 private:
     struct Gemeinsam;  ///< je Instrument einmal geholt, unter einer Sperre
     struct Geholt;
+    /// Je einzelnem Namen, was beim Rechnen geschieht (LS1-1 a) — der Thread schreibt, `schaetze` liest.
+    struct Lauf
+    {
+        std::atomic<int> phase{0};          ///< 0 wartet, 1 rechnet, 2 fertig (dann gilt `m_ergebnis`)
+        std::atomic<bool> gerechnet{false}; ///< wirklich gerechnet oder dekodiert, nicht aus dem Speicher
+        std::atomic<double> beginnS{0.0};   ///< seit `m_beginn`
+        std::atomic<double> dauerS{0.0};
+        Tonstand stand;
+        QString art;                        ///< das Instrument eines Tons; leer bei einer Datei
+    };
+    [[nodiscard]] double seitBeginnS() const;
     void arbeite();
-    void lade(std::size_t einer);
+    /// true = der Klang wurde gerechnet oder dekodiert (nicht aus dem Speicher geholt)
+    bool lade(std::size_t einer);
     /// Den Klang aus dem Speicher holen, ohne zu rechnen; der Schluessel fuer `lade`.
     /// `geholt` = das Instrument eines Tons (nullptr bei einer Datei).
     bool ausSpeicher(std::size_t einer, QString& schluessel, Geholt*& geholt);
@@ -103,6 +141,9 @@ private:
     std::vector<std::shared_ptr<const Klang>> m_ergebnis;  ///< je einzelnem Namen
     std::vector<QStringList> m_zeilen;        ///< je einzelnem Namen sein Bericht
     std::unique_ptr<Gemeinsam> m_gemeinsam;
+    std::unique_ptr<Lauf[]> m_lauf;            ///< je einzelnem Namen
+    std::vector<std::size_t> m_folge;         ///< die Indizes in `m_einzeln` in der Folge des Rechnens
+    std::chrono::steady_clock::time_point m_beginn = std::chrono::steady_clock::now();
     std::atomic<std::size_t> m_naechster{0};
     std::atomic<int> m_erledigt{0};
     std::atomic<bool> m_abbruch{false};

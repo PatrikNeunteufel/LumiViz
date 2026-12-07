@@ -25,6 +25,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -67,6 +68,10 @@ struct Programm
     /// (Stufe 15l). Das Programm bleibt, wie es ist —
     /// was sich hier aendert, ist nur, was die Effekte gehoert haben.
     std::shared_ptr<EffektZustand> effekte;
+    /// LS2 a (S253): bis zu dieser Stelle (Abtastwerte seit dem Anfang, wie `Klangerzeuger::stelle`) sind die Klaenge
+    /// da; dort haelt der Klangerzeuger an — still, die Stelle steht —, bis ein Programm mit spaeterer Grenze kommt.
+    /// Die Vorgabe: kein Halt.
+    std::int64_t bereitBis = std::numeric_limits<std::int64_t>::max();
 };
 
 /// Einen gerichteten Loop fuer `rate` uebersetzen und mit seinen Klaengen
@@ -76,7 +81,8 @@ struct Programm
 [[nodiscard]] std::shared_ptr<const Programm> baueProgramm(const Loop& loop, int rate,
                                                            std::shared_ptr<const Klaenge> klaenge,
                                                            const InstrumentVon& saiten = {},
-                                                           const Eingefroren& eingefroren = {});
+                                                           const Eingefroren& eingefroren = {},
+                                                           std::int64_t bereitBis = std::numeric_limits<std::int64_t>::max());
 
 class Klangerzeuger final : public IAudioGenerator
 {

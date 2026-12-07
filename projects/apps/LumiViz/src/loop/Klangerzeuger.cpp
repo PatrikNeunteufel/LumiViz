@@ -47,11 +47,12 @@ void uebernimmGedaechtnis(const Programm* alt, const Programm& neu)
 
 std::shared_ptr<const Programm> baueProgramm(const Loop& loop, int rate,
                                              std::shared_ptr<const Klaenge> klaenge, const InstrumentVon& saiten,
-                                             const Eingefroren& eingefroren)
+                                             const Eingefroren& eingefroren, std::int64_t bereitBis)
 {
     auto programm = std::make_shared<Programm>();
     programm->ablauf = plane(loop, rate, saiten, eingefroren);
     programm->klaenge = std::move(klaenge);
+    programm->bereitBis = bereitBis;
     const std::size_t busse = programm->ablauf.busse.size();
     const std::size_t abgriffe = programm->ablauf.abgriffe.size();
     if (busse > 0 || abgriffe > 0)
@@ -136,6 +137,14 @@ void Klangerzeuger::render(float* out, int frames)
         return;
     }
     std::int64_t von = m_stelle.load();
+    // LS2 a (S253): nur bis zur Grenze, bis zu der die Klaenge da sind; dahinter still, und die Stelle steht dort
+    if (const std::int64_t bis = p->bereitBis; bis - von < frames)
+    {
+        const int jetzt = static_cast<int>(std::clamp<std::int64_t>(bis - von, 0, frames));
+        std::fill(out + 2 * static_cast<std::ptrdiff_t>(jetzt), out + 2 * static_cast<std::ptrdiff_t>(frames), 0.0f);
+        if (jetzt == 0) return;
+        frames = jetzt;
+    }
     const Klaenge& klaenge = p->klaenge != nullptr ? *p->klaenge : kKeineKlaenge;
     EffektZustand* const effekte = p->effekte.get();
     if (effekte == nullptr)

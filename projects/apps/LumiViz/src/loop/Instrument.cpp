@@ -17,6 +17,7 @@
 #include "loop/StegTon.hpp"     // der Koerper am Steg (Stufe 34k-7e)
 #include "loop/Sample.hpp"
 #include "loop/Stueckweise.hpp"  // die Expression im Ton (Stufe 28c-2b)
+#include "loop/Tonstand.hpp"     // LS1 a: Abbruch mitten im Ton
 #include "shape/Kontur.hpp"   // die Farbe einer Shape-Schicht (Stufe 20d)
 #include "shape/Tonform.hpp"  // die Schwingung Form (Stufe 19c)
 
@@ -2967,6 +2968,7 @@ std::vector<float> rechneAmSteg(const Instrument& instrument, const Schicht& sch
     {
         auftrag.steg = boden->steg;
         stereo = rechneStegTon(tonkern, auftrag, *boden, grenze).stereo;
+        if (tonAbgebrochen()) return {};  // LS1 a: der Auftrag ist abgebrochen — nicht noch ohne Koerper rechnen
     }
     if (stereo.empty())
     {

@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.108.0
+> **Version:** 0.109.0
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5181,6 +5181,49 @@ nach Fehler klingen; eine Hörprobe wäre nicht verlässlich), c (sofort spielen
 täuscht über den Klang). Kippt, wenn das Warten nach dem Öffnen eines Loops im Alltag spürbar dauert
 (über zwei Sekunden) — dann b als Schalter daneben prüfen.
 
+**Befund S253 (der Kipppunkt von H2 a greift):** Loops mit Harfe warten im Loop-Panel 12–30 s. Messfall
+`LUMIVIZ_START_MESSUNG` in `test_LoopStart.cpp` (Release-clang, CCD2, 8 Threads, 48 kHz): `plucked_strings_demo` 142 Töne,
+212 s Arbeit, teuerster Ton 15,9 s (Harfe, 23 s Klang, Einsatz 2,9 s), Warten 27,6 s, nach erstem Einsatz geordnet 20,0 s;
+`concert_harp` 21,7 / 12,4 s; Gitarre, Laute, Oud, Cembalo 1,8–5,2 / 0,8–1,7 s; `nocturne_demo` 8,8 / 0,2 s. Auf 31 Threads
+(wie die App) braucht derselbe Harfenton 31 s statt 16 s, gewartet wird 31,4 s. Die Harfe rechnet mit Mitschwingen 55–70 %
+der Echtzeit (KR1 a, Instrumente_IC_Konzept.md: Ziel 4,6 % nach RZ1-1 a). Die Anzeige „Preparing sounds… 137 / 142“ zählt
+Töne und steht bei den teuren Tönen lange still.
+
+✅ **LS1 a** (Patrik S253): **Das Loop-Panel zeigt beim Warten einen Balken mit Prozent, gewichtet nach der Rechnung, nicht
+nach der Zahl der Töne**; der Kern meldet, wie weit er im Ton ist. Verworfen: b (Zähler der Töne als Balken) — steht bei
+den teuren Tönen still. Kippt, wenn ein Kern seinen Ton nicht der Zeit nach rechnet (dann grobe Schritte). **Offen LS1-1**
+(Gewicht der Töne, deren Länge erst am Druck feststeht).
+
+✅ **LS2 a** (Patrik S253; ändert H2 a): **Die Töne werden in der Reihenfolge ihres ersten Einsatzes gerechnet; Play beginnt,
+sobald die Rechnung dem Spielen sicher vorausläuft; bleibt sie doch zurück, hält der Spieler an dieser Stelle an**, statt
+den Ton auszulassen. Verworfen: b (wie H2 a nach dem letzten Ton). Kippt, wenn das Anhalten mitten im Loop stört (dann ohne
+Anhalten mit größerem Vorlauf). **Offen LS2-1** (wann „sicher voraus“ gilt).
+
+✅ **LS3 a** (Patrik S253): **Die Rechenzeit der Harfe wird in einem eigenen Schritt zerlegt** (Saitenschleifen,
+Mitschwingen, Körpermoden, Faltung am Steg, Zahl der Threads) und die Wege werden gegen Klang und Rechenzeit vorgelegt.
+Verworfen: b (bis nach 34m liegen lassen). Kippt, wenn jeder Weg den Klang hörbar ändert (dann Hörtest). Reihenfolge:
+LS1 und LS2 bauen, dann LS3, dann 34m-7.
+
+✅ **LS1-1 a** (Patrik S253): **Der Balken gewichtet jeden Ton nach seiner geschätzten Rechenzeit.** Ein Ton, der rechnet
+und seinen Anteil meldet (`loop/Tonstand`, heute `rechneStegTon` gegen die obere Grenze des Tons), braucht Verstrichenes
+durch Anteil; einer ohne Meldung und jeder wartende so lange wie im Mittel die fertigen Töne seines Instruments (aus dem
+Speicher geholte zählen nicht), ohne fertigen so lange wie der längste laufende seines Instruments, sonst ist er nicht zu
+schätzen. Dazu die Restzeit „about N s left“, sobald jeder Ton zu schätzen ist. Verworfen: b (nach Abtastwerten) — läuft in
+gemischten Loops durch die billigen Töne und kriecht bei den teuren.
+
+✅ **LS2-1 a** (Patrik S253): **Play beginnt, wenn nach der Schätzung jeder Ton vor seinem Einsatz fertig ist, mit 20 %
+Zuschlag auf seine Restzeit; das Anhalten bleibt als Sicherung.** Verworfen: b (Start nach der ersten halben Sekunde, Anhalten
+wann immer nötig) — reißt in den langsamen Loops für viele Sekunden ab.
+
+**Gebaut S253:** `loop/Tonstand` (Anteil und Abbruch am rechnenden Thread; ein abgebrochener Auftrag hört mitten im Ton auf),
+`Tonauftrag::setzeFolge`, `schaetze`, `klaengeBisher`; `Programm::bereitBis` (der Klangerzeuger hält dort still an, die
+Stelle steht); der Spieler rechnet in der Folge der Einsätze, prüft den Start je Takt und reicht neue Klänge als Programm mit
+neuer Grenze nach; im Loop-Panel ein Balken (`loopSoundProgress`) und der Text „Preparing sounds… 45 % · about 12 s left“,
+beim Spielen „computing sounds …“ bzw. „waiting for sounds …“. Der Composer wartet weiter nach H2 a. Am echten Auftrag
+(Messfall, 8 Threads auf CCD2): `plucked_strings_demo` Start nach 15,7 statt 20,3 s, `concert_harp` 19,2 statt 20,6 s,
+`classical_guitar` 1,7 statt 2,8 s, `oud` 1,6 statt 5,5 s, `nocturne_demo` 0,2 statt 7,9 s — **danach nirgends angehalten**.
+An der Harfe ist die Schätzung vorsichtig: ihr Anteil steht gegen die obere Grenze (30 s), die Töne enden nach 16–23 s.
+
 ✅ **H3 a** (Patrik S141): **Der Speicher liegt im Arbeitsspeicher**, die Obergrenze in den Settings
 einstellbar, Vorgabe 1 GB; ist sie erreicht, geht der am längsten nicht gebrauchte Ton. Nach einem
 Neustart wird neu gerechnet. *Größen:* eine Sekunde Stereo bei 48 kHz als Gleitkomma rund 384 KB,
@@ -6009,6 +6052,7 @@ zurückgestellt, Patrik S143). Im Programm nicht angesehen.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.109.0 | 2026-12-07 | Session 253 (Opus 5.5). §4.2: Befund Wartezeit im Loop-Panel (der Kipppunkt von H2 a greift, Messfall `test_LoopStart.cpp`); LS1 a (Balken nach Rechnung), LS2 a (Reihenfolge nach Einsatz, früher Start mit Anhalten; ändert H2 a), LS3 a (Rechenzeit der Harfe zerlegen); LS1-1 a (Gewicht nach geschätzter Rechenzeit), LS2-1 a (Start mit Zuschlag 1,2); LS1 und LS2 gebaut (`loop/Tonstand`, Folge und Schätzung im `Tonauftrag`, `Programm::bereitBis`, Balken im Loop-Panel). |
 | 0.108.0 | 2026-11-07 | Session 174 (Opus 5.5). UF12 a: Nachtrag — die Skizze von Creator und Editor ist mit der Anbindung `InstrumentsCalculation` für alle Kerne gebilligt (`Instrumente_IC_Konzept.md` §6a, CK1 a); der Kipppunkt (Fenster *Keyboard curves*) greift nicht (CK2 a). |
 | 0.107.0 | 2026-10-30 | Session 166 (Opus 5.5). 31d-8 · 8.5 nach PV1 a: Hörproben an 33, 60, 84 je bei p, mf, ff (*Salamander*, Vorgabe, Suche „ohne A4“), Werkzeug `LUMIVIZ_PV1_WAV`, Ablage `.claude\handover\hoerproben_pv1\`; Befund γ an A1 der Suche außerhalb SQ2 a; Hörurteil S166 zu 01/02, auf Patriks Wunsch der blinde Paarvergleich `tools/hoertest/`. |
 | 0.106.0 | 2026-10-30 | Session 164 (Opus 5.5). 7.5.13 B1: Hörschwellen recherchiert (Bericht `docs/modellierung/hammer-saite/recherche/2026-10-30_S164_hoerschwellen.md`, kein Klavier-Hörversuch gefunden, tragende Stellen nachgelesen); HW1 a (Zahlen: Zeiten nach Tolonen & Järveläinen 2000 Satz 1, Knick 0,5 dB, Schwebungstiefe nach Ewert 2002), HW2 a (getroffen und eindeutig bei max(τ, S)), HW3 a (Bestehen der Probe 7.5.12), HW4 a (systematisch nach Vorzeichentest mit Holm, Auslöser C1); Bauauftrag 7.5.12 (`.claude/handover/auftrag_7.5.12.md`). Nach dem Bau in S165 (7.5.12 gebaut, A4-Wege an sechs Tasten, Glätte überall 0 von 6): PV1 a — Probe 7.5.12 verfehlt, ZZ1 a, kein Lauf über Nacht, Hörproben an 33, 60, 84 als Vorschlag für das Gehör; HW4 a berichtigt (`t60_spaet_3` 1 von 14 zu lang). |

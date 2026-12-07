@@ -43,6 +43,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 class IAudioPlayer;
@@ -85,6 +86,14 @@ public:
     /// Wie weit der Auftrag ist: fertige und alle Klaenge; 0 und 0 ohne Auftrag.
     [[nodiscard]] int vorbereitet() const { return m_auftrag != nullptr ? m_auftrag->erledigt() : 0; }
     [[nodiscard]] int vorzubereiten() const { return m_auftrag != nullptr ? m_auftrag->gesamt() : 0; }
+    /// LS1 a (S253): wie weit der Auftrag ist, nach der geschaetzten Rechenzeit gewichtet (0 … 1); 1 ohne Auftrag.
+    [[nodiscard]] double vorbereitungsAnteil() const;
+    /// LS1-1 a: so viele Sekunden noch, bis alle Toene da sind; leer = noch nicht zu schaetzen oder kein Auftrag.
+    [[nodiscard]] std::optional<double> vorbereitungRestS() const;
+    /// LS2 a: er spielt schon, waehrend noch Toene gerechnet werden (`wartet` ist dann false).
+    [[nodiscard]] bool spieltVorab() const { return spielt() && m_teilweise; }
+    /// LS2 a: er steht an der Stelle, an der ein Ton noch fehlt, und wartet still auf ihn.
+    [[nodiscard]] bool haeltAn() const;
     /// Warten, bis der laufende Auftrag fertig ist, und umschalten — blockiert. Fuer
     /// Tests und Messungen.
     void warteAufToene();
@@ -134,6 +143,24 @@ private:
         bool operator==(const Satz&) const = default;
     };
     /// `vonVorn`: er beginnt gerade — fehlen Toene, spielt er still bis dahin.
+    /// LS2 a: je Name der erste Einsatz im Durchlauf ab Schritt 0 (Abtastwerte; ∞ = nie gebraucht).
+    struct Einsaetze
+    {
+        std::vector<double> frames;
+        std::int64_t durchlauf = 0;
+        double schrittFrames = 0.0;
+    };
+    [[nodiscard]] Einsaetze einsaetzeVon(const Satz& satz) const;
+    /// Ein neuer Auftrag fuer `satz`, in der Folge der Einsaetze (LS2 a); seine Einsaetze nach `einsatz`.
+    [[nodiscard]] std::unique_ptr<Tonauftrag> neuerAuftrag(const Satz& satz, IAudioEngine& engine, Einsaetze& einsatz) const;
+    /// Der Abstand vom Start bis zum ersten Einsatz des Namens `i` in Abtastwerten; leer = nie gebraucht.
+    [[nodiscard]] std::optional<double> abStart(std::size_t i) const;
+    /// LS2-1 a: ist jeder Ton nach der Schaetzung mit Zuschlag vor seinem Einsatz fertig?
+    [[nodiscard]] bool sicherVoraus(const Tonauftrag::Schaetzung& s) const;
+    /// LS2 a: das Programm mit den Klaengen, die schon da sind, und der Grenze vor dem ersten fehlenden.
+    void spieleVorab(const Tonauftrag::Schaetzung& s);
+    /// LS2 a: beim Warten den Start pruefen, beim Spielen vorab neue Klaenge nachreichen.
+    void pruefeVorab();
     void ladeProgramm(bool vonVorn);
     /// Den Satz, den der Loop jetzt braucht.
     [[nodiscard]] Satz satzJetzt(int rate) const;
@@ -154,8 +181,13 @@ private:
     QStringList m_bericht;
     std::unique_ptr<Tonauftrag> m_auftrag;  ///< rechnet fuer das Spielen
     Satz m_auftragSatz;
+    Einsaetze m_auftragEinsatz;             ///< die Einsaetze zu `m_auftragSatz`
     std::unique_ptr<Tonauftrag> m_vorab;    ///< rechnet vorab (`ladeVor`)
     Satz m_vorabSatz;
+    Einsaetze m_vorabEinsatz;
+    bool m_teilweise = false;               ///< LS2 a: spielt, waehrend `m_auftrag` noch rechnet
+    int m_teilweiseErledigt = -1;           ///< so viele waren fertig beim letzten Programm vorab
+    std::int64_t m_startFrame = 0;          ///< die Stelle, ab der er vorab spielt (im Durchlauf)
     std::vector<std::unique_ptr<Tonauftrag>> m_verworfen;  ///< abgebrochen, ihre Threads laufen noch aus
     bool m_wartet = false;
     double m_startSchritt = 0.0;  ///< wohin er beim Umschalten nach dem Warten springt

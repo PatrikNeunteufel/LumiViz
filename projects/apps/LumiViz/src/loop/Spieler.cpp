@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace lumi::loop
 {
@@ -20,6 +21,10 @@ namespace
 {
 
 Spieler* g_spielender = nullptr;
+
+/// LS2-1 a (S253): auf die geschaetzte Restzeit eines Tons kommt so viel Zuschlag, bevor er als rechtzeitig gilt.
+constexpr double kVorausZuschlag = 1.2;
+constexpr double kNie = std::numeric_limits<double>::infinity();
 
 /// Dekodieren ueber die Engine (TV3 a) — auf den Threads eines Auftrags.
 Dekodierer dekodiererVon(IAudioEngine& engine)
@@ -70,6 +75,114 @@ Spieler::Satz Spieler::satzJetzt(int rate) const
     return {std::move(namen), rate, instrumentFassung(), std::move(eingefroren)};
 }
 
+Spieler::Einsaetze Spieler::einsaetzeVon(const Satz& satz) const
+{
+    Einsaetze e;
+    const Ablauf ablauf = plane(m_loop, satz.rate, instrumentAuskunft(), satz.eingefroren);
+    e.durchlauf = ablauf.durchlaufFrames;
+    e.schrittFrames = ablauf.schrittFrames;
+    if (ablauf.klangNamen != satz.namen)
+    {
+        // nicht dieselben Namen (sollte nicht vorkommen): auf alle warten wie nach H2 a
+        e.frames.assign(static_cast<std::size_t>(satz.namen.size()), 0.0);
+        return e;
+    }
+    e.frames.assign(static_cast<std::size_t>(satz.namen.size()), kNie);
+    for (const Stimme& stimme : ablauf.stimmen)
+        if (stimme.klang >= 0 && !stimme.schlaege.empty())
+        {
+            double& f = e.frames[static_cast<std::size_t>(stimme.klang)];
+            f = std::min(f, static_cast<double>(stimme.schlaege.front().frame));
+        }
+    return e;
+}
+
+std::unique_ptr<Tonauftrag> Spieler::neuerAuftrag(const Satz& satz, IAudioEngine& engine, Einsaetze& einsatz) const
+{
+    auto auftrag = std::make_unique<Tonauftrag>(satz.namen, satz.rate, dekodiererVon(engine));
+    einsatz = einsaetzeVon(satz);
+    auftrag->setzeFolge(einsatz.frames);  // LS2 a: was zuerst klingt, wird zuerst gerechnet
+    return auftrag;
+}
+
+std::optional<double> Spieler::abStart(std::size_t i) const
+{
+    if (i >= m_auftragEinsatz.frames.size() || !std::isfinite(m_auftragEinsatz.frames[i])) return std::nullopt;
+    const double e = m_auftragEinsatz.frames[i];
+    const auto d = static_cast<double>(m_auftragEinsatz.durchlauf);
+    if (d <= 0.0) return e;
+    return std::fmod(e - static_cast<double>(m_startFrame) + d, d);
+}
+
+bool Spieler::sicherVoraus(const Tonauftrag::Schaetzung& s) const
+{
+    const double rate = std::max(1, m_auftragSatz.rate);
+    for (std::size_t i = 0; i < s.endeS.size(); ++i)
+    {
+        const std::optional<double> ab = abStart(i);
+        if (!ab) continue;                 // nie gebraucht
+        if (!s.endeS[i]) return false;      // noch nicht zu schaetzen
+        if (*s.endeS[i] > 0.0 && *s.endeS[i] * kVorausZuschlag > *ab / rate) return false;
+    }
+    return true;
+}
+
+void Spieler::spieleVorab(const Tonauftrag::Schaetzung& s)
+{
+    // die Grenze: der erste Einsatz eines Tons, der noch nicht da ist
+    std::int64_t bis = std::numeric_limits<std::int64_t>::max();
+    for (std::size_t i = 0; i < s.endeS.size(); ++i)
+    {
+        if (s.endeS[i] && *s.endeS[i] <= 0.0) continue;  // fertig
+        if (const std::optional<double> ab = abStart(i)) bis = std::min(bis, m_startFrame + static_cast<std::int64_t>(std::floor(*ab)));
+    }
+    auto klaenge = std::make_shared<const Klaenge>(m_auftrag->klaengeBisher());
+    m_erzeuger.setzeProgramm(baueProgramm(m_loop, m_auftragSatz.rate, std::move(klaenge), instrumentAuskunft(), m_auftragSatz.eingefroren, bis));
+}
+
+void Spieler::pruefeVorab()
+{
+    if (m_auftrag == nullptr || m_auftrag->fertig() || !(m_wartet || m_teilweise)) return;  // fertig: `schalteUm`
+    const int erledigt = m_auftrag->erledigt();
+    if (m_wartet)
+    {
+        const Tonauftrag::Schaetzung s = m_auftrag->schaetze();
+        if (!sicherVoraus(s)) return;
+        // LS2 a: sicher voraus — von der Startstelle an spielen, was da ist
+        m_wartet = false;
+        m_teilweise = true;
+        std::int64_t start = std::llround(std::max(0.0, m_startSchritt) * m_auftragEinsatz.schrittFrames);
+        if (m_auftragEinsatz.durchlauf > 0) start %= m_auftragEinsatz.durchlauf;
+        m_startFrame = start;
+        spieleVorab(m_auftrag->schaetze());
+        m_erzeuger.setzeStelle(m_startFrame);
+        m_teilweiseErledigt = erledigt;
+        return;
+    }
+    if (erledigt != m_teilweiseErledigt)
+    {
+        spieleVorab(m_auftrag->schaetze());
+        m_teilweiseErledigt = erledigt;
+    }
+}
+
+double Spieler::vorbereitungsAnteil() const
+{
+    return m_auftrag != nullptr ? m_auftrag->schaetze().anteil : 1.0;
+}
+
+std::optional<double> Spieler::vorbereitungRestS() const
+{
+    return m_auftrag != nullptr ? m_auftrag->schaetze().restS : std::nullopt;
+}
+
+bool Spieler::haeltAn() const
+{
+    if (!spieltVorab()) return false;
+    const std::shared_ptr<const Programm> p = m_erzeuger.programm();
+    return p != nullptr && m_erzeuger.stelle() >= p->bereitBis;
+}
+
 bool Spieler::nimmKlaenge(Tonauftrag& auftrag, const Satz& satz)
 {
     m_bericht = auftrag.bericht();
@@ -111,6 +224,7 @@ void Spieler::ladeProgramm(bool vonVorn)
         // dieselben Klaenge: das Programm gleich, ein laufender Auftrag ist ueberholt
         verwirf(m_auftrag);
         m_wartet = false;
+        m_teilweise = false;
         m_erzeuger.setzeProgramm(baueProgramm(m_loop, rate, m_klaenge, instrumentAuskunft(), m_satz.eingefroren));
         return;
     }
@@ -121,31 +235,38 @@ void Spieler::ladeProgramm(bool vonVorn)
         {
             // was vorab rechnet, ist genau das: uebernehmen statt neu anzufangen
             m_auftrag = std::move(m_vorab);
+            m_auftragEinsatz = std::move(m_vorabEinsatz);
         }
         else
         {
-            auto auftrag = std::make_unique<Tonauftrag>(satz.namen, rate, dekodiererVon(*m_engine));
+            Einsaetze einsatz;
+            std::unique_ptr<Tonauftrag> auftrag = neuerAuftrag(satz, *m_engine, einsatz);
             if (auftrag->ausSpeicher())
             {
                 // TV6 a: alles im Speicher — sofort, ohne Hintergrund (eine eingefrorene
                 // Wellenform kommt dann aus dem Speicher: `nimmKlaenge` gelingt)
                 (void)nimmKlaenge(*auftrag, satz);
                 m_wartet = false;
+                m_teilweise = false;
                 m_erzeuger.setzeProgramm(baueProgramm(m_loop, rate, m_klaenge, instrumentAuskunft(), m_satz.eingefroren));
                 return;
             }
             auftrag->starte();
             m_auftrag = std::move(auftrag);
+            m_auftragEinsatz = std::move(einsatz);
         }
         m_auftragSatz = satz;
+        m_teilweiseErledigt = -1;  // spielt er vorab, reicht er die Klaenge des neuen Auftrags nach
     }
     if (vonVorn)
     {
         // bis die Toene da sind, still (H2 a); das alte Programm gehoerte zu einem anderen Loop
         m_erzeuger.setzeProgramm(nullptr);
         m_wartet = true;
+        m_teilweise = false;
         m_startSchritt = 0.0;
     }
+    if (m_teilweise) m_teilweiseErledigt = -1;  // der Loop hat sich geaendert: das Programm vorab neu bauen
     schalteUm();  // vielleicht ist er schon fertig
 }
 
@@ -170,6 +291,7 @@ void Spieler::schalteUm()
     }
     const int rate = m_satz.rate;
     m_erzeuger.setzeProgramm(baueProgramm(m_loop, rate, m_klaenge, instrumentAuskunft(), m_satz.eingefroren));
+    m_teilweise = false;  // LS2 a: alles da — ohne Grenze weiter, die Stelle bleibt
     if (m_wartet)
     {
         m_wartet = false;
@@ -221,7 +343,8 @@ void Spieler::ladeVor(IAudioEngine& engine)
     const Satz satz = satzJetzt(engine.getSampleRate());
     if ((m_klaenge != nullptr && satz == m_satz) || (m_vorab != nullptr && m_vorabSatz == satz)) return;
     verwirf(m_vorab);
-    auto auftrag = std::make_unique<Tonauftrag>(satz.namen, satz.rate, dekodiererVon(engine));
+    Einsaetze einsatz;
+    std::unique_ptr<Tonauftrag> auftrag = neuerAuftrag(satz, engine, einsatz);
     if (auftrag->ausSpeicher())
     {
         (void)nimmKlaenge(*auftrag, satz);
@@ -230,6 +353,7 @@ void Spieler::ladeVor(IAudioEngine& engine)
     auftrag->starte();
     m_vorab = std::move(auftrag);
     m_vorabSatz = satz;
+    m_vorabEinsatz = std::move(einsatz);
 }
 
 void Spieler::warteAufToene()
@@ -244,6 +368,7 @@ void Spieler::halte(bool playerWeiter)
     if (!spielt()) return;
     verwirf(m_auftrag);
     m_wartet = false;
+    m_teilweise = false;
     m_engine->mixerRemoveSource(m_quelle);
     m_engine->freeStream(m_mixer);
     IAudioPlayer* player = m_player;
@@ -274,6 +399,7 @@ void Spieler::takt()
         return;
     }
     schalteUm();
+    pruefeVorab();  // LS2 a: frueher beginnen, vorab nachreichen
     // eine eingefrorene Wellenform liegt neu vor oder ging (Stufe 30g): neu planen
     if (spielt() && m_frozenGesehen != frozenFassung()) ladeProgramm(false);
     // der Player schweigt; seine Lautstaerke, sein Mute und sein Pegel gelten
@@ -300,6 +426,12 @@ bool Spieler::springe(double schritt)
     if (programm == nullptr || programm->ablauf.schrittFrames <= 0.0) return false;
     std::int64_t frame = std::llround(std::max(0.0, schritt) * programm->ablauf.schrittFrames);
     if (programm->ablauf.durchlaufFrames > 0) frame %= programm->ablauf.durchlaufFrames;
+    if (m_teilweise && m_auftrag != nullptr)
+    {
+        // LS2 a: vorab gilt die Grenze ab der neuen Stelle
+        m_startFrame = frame;
+        spieleVorab(m_auftrag->schaetze());
+    }
     m_erzeuger.setzeStelle(frame);
     return true;
 }

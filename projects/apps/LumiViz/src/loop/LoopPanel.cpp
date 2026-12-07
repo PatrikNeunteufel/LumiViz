@@ -49,6 +49,7 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QProgressBar>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
@@ -348,6 +349,16 @@ void LoopPanel::setupUI()
     spielReihe->addWidget(new QLabel(tr("Swing"), this));
     spielReihe->addWidget(m_swing);
     spielReihe->addWidget(m_info, 1);
+    // LS1 a (S253): solange Toene rechnen, ein Balken nach der geschaetzten Rechenzeit (nicht nach der Zahl der Toene)
+    m_tonBalken = new QProgressBar(this);
+    m_tonBalken->setObjectName(QStringLiteral("loopSoundProgress"));
+    m_tonBalken->setRange(0, 1000);
+    m_tonBalken->setTextVisible(false);
+    m_tonBalken->setFixedWidth(120);
+    m_tonBalken->setMaximumHeight(10);
+    m_tonBalken->setToolTip(tr("Sounds being computed, weighted by their estimated computing time"));
+    m_tonBalken->hide();
+    spielReihe->addWidget(m_tonBalken);
     spielReihe->addWidget(m_stelle);
     // Mitlaufen (S127, Entscheid Patrik W3 a): wie im Composer, Vorgabe an
     m_mitlaufen = new QCheckBox(tr("Scroll with playhead"), this);
@@ -1481,7 +1492,15 @@ void LoopPanel::zeigeStand()
     }
     // TV5 a: was gerechnet wird, steht an der Stelle von „Bar · Step"
     const bool bereitetVor = spielt && m_solo.isEmpty() && m_spieler.wartet();
-    const QString vorbereitet = QStringLiteral("%1 / %2").arg(m_spieler.vorbereitet()).arg(m_spieler.vorzubereiten());
+    // LS1 a (S253): der Anteil nach der geschaetzten Rechenzeit, dazu die Restzeit, sobald sie zu schaetzen ist
+    const bool rechnet = spielt && m_spieler.bereitet();
+    const double anteil = rechnet ? m_spieler.vorbereitungsAnteil() : 1.0;
+    const std::optional<double> restS = rechnet ? m_spieler.vorbereitungRestS() : std::nullopt;
+    const QString vorbereitet =
+        restS ? tr("%1 % · about %2 s left").arg(std::lround(100.0 * anteil)).arg(std::max<long>(1, std::lround(*restS)))
+              : tr("%1 %").arg(std::lround(100.0 * anteil));
+    m_tonBalken->setVisible(rechnet);
+    if (rechnet) m_tonBalken->setValue(static_cast<int>(std::lround(1000.0 * anteil)));
     // Stufe 30g (FZ4 a D): was gerade eingefroren wird; Stufe 15k-2: was gebounct wird
     QString friertText = freezeHinweis();
     if (m_bounce != nullptr)
@@ -1497,8 +1516,11 @@ void LoopPanel::zeigeStand()
         const int schritt = static_cast<int>(arrangement);
         const QString stelle =
             tr("Bar %1 · Step %2").arg(schritt / m_loop.schritteJeTakt() + 1).arg(schritt % m_loop.schritteJeTakt() + 1);
-        const QString mitToenen =
-            spielt && m_spieler.bereitet() ? stelle + tr(" · updating sounds %1").arg(vorbereitet) : stelle;
+        // LS2 a: spielt er vorab, rechnet er noch; steht er an einem fehlenden Ton, wartet er still
+        const QString mitToenen = !rechnet                  ? stelle
+                                  : m_spieler.haeltAn()     ? stelle + tr(" · waiting for sounds %1").arg(vorbereitet)
+                                  : m_spieler.spieltVorab() ? stelle + tr(" · computing sounds %1").arg(vorbereitet)
+                                                            : stelle + tr(" · updating sounds %1").arg(vorbereitet);
         return friertText.isEmpty() ? mitToenen : mitToenen + QStringLiteral(" · ") + friertText;
     }());
     const bool akzent = bereitetVor || (spielt && m_spieler.bereitet()) || !friertText.isEmpty();

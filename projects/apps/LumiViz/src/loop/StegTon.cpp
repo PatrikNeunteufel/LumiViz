@@ -2,6 +2,7 @@
 
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"  // kHammerKraftBezug, kSchalldruckBezug
+#include "loop/Tonstand.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -120,6 +121,9 @@ StegTon rechneStegTon(const kern::Tonkern& kern, kern::Tonauftrag auftrag, const
             }
         }
         gerechnet += block;
+        // LS1 a: der Stand gegen die obere Grenze des Tons; ist der Auftrag abgebrochen, gilt der Ton nicht mehr
+        meldeTonAnteil(static_cast<double>(gerechnet) / static_cast<double>(hoechstens + vor));
+        if (tonAbgebrochen()) return StegTon{};
         // Der Druck des Frames t steht an t + vor; fest ist er, wenn alle Kraft bis dorthin gerechnet ist
         fertig = std::min(hoechstens, gerechnet - vor);
         while (!bisZurGrenze && naechstes + fenster <= fertig)

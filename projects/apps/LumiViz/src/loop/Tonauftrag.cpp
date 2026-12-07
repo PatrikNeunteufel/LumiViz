@@ -20,6 +20,9 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <functional>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -95,6 +98,30 @@ Tonauftrag::Tonauftrag(QStringList namen, int rate, Dekodierer dekodierer)
     }
     m_ergebnis.resize(m_einzeln.size());
     m_zeilen.resize(m_einzeln.size());
+    // LS1-1 a: je einzelnem Namen sein Lauf; das Instrument eines Tons ist die Art, nach der geschaetzt wird
+    m_lauf = std::make_unique<Lauf[]>(m_einzeln.size());
+    m_folge.resize(m_einzeln.size());
+    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
+    {
+        m_folge[einer] = einer;
+        m_lauf[einer].stand.abbruch = &m_abbruch;
+        TonAngabe ton;
+        if (istTon(m_einzeln[einer]) && zerlegeTon(m_einzeln[einer], ton)) m_lauf[einer].art = ton.instrument;
+    }
+}
+
+void Tonauftrag::setzeFolge(const std::vector<double>& rangJeName)
+{
+    if (!m_threads.empty()) return;
+    std::vector<double> rang(m_einzeln.size(), std::numeric_limits<double>::infinity());
+    for (std::size_t i = 0; i < m_platz.size() && i < rangJeName.size(); ++i)
+        rang[m_platz[i]] = std::min(rang[m_platz[i]], rangJeName[i]);
+    std::stable_sort(m_folge.begin(), m_folge.end(), [&rang](std::size_t a, std::size_t b) { return rang[a] < rang[b]; });
+}
+
+double Tonauftrag::seitBeginnS() const
+{
+    return std::chrono::duration<double>(Uhr::now() - m_beginn).count();
 }
 
 Tonauftrag::~Tonauftrag()
@@ -127,6 +154,7 @@ void Tonauftrag::starte(int threads)
     if (!m_threads.empty()) return;
     int zahl = threads > 0 ? threads : rechenThreads();
     zahl = std::min(std::max(zahl, 1), gesamt());
+    m_beginn = Uhr::now();
     m_laufend = zahl;
     for (int t = 0; t < zahl; ++t)
         m_threads.emplace_back([this] {
@@ -150,9 +178,21 @@ void Tonauftrag::arbeite()
 {
     while (!m_abbruch.load())
     {
-        const std::size_t einer = m_naechster++;
-        if (einer >= m_einzeln.size()) return;
-        lade(einer);
+        const std::size_t stelle = m_naechster++;
+        if (stelle >= m_folge.size()) return;
+        const std::size_t einer = m_folge[stelle];
+        Lauf& lauf = m_lauf[einer];
+        const double beginn = seitBeginnS();
+        lauf.beginnS.store(beginn);
+        lauf.phase.store(1, std::memory_order_release);
+        bool gerechnet = false;
+        {
+            const TonstandAmThread am(&lauf.stand);
+            gerechnet = lade(einer);
+        }
+        lauf.dauerS.store(seitBeginnS() - beginn);
+        lauf.gerechnet.store(gerechnet);
+        lauf.phase.store(2, std::memory_order_release);
         ++m_erledigt;
     }
 }
@@ -252,11 +292,11 @@ bool Tonauftrag::ausSpeicher(std::size_t einer, QString& schluessel, Geholt*& ge
     return m_ergebnis[einer] != nullptr;
 }
 
-void Tonauftrag::lade(std::size_t einer)
+bool Tonauftrag::lade(std::size_t einer)
 {
     QString schluessel;
     Geholt* geholt = nullptr;
-    if (ausSpeicher(einer, schluessel, geholt)) return;
+    if (ausSpeicher(einer, schluessel, geholt)) return false;
     const QString& klang = m_einzeln[einer];
     if (geholt != nullptr)
     {
@@ -281,9 +321,10 @@ void Tonauftrag::lade(std::size_t einer)
         (void)zerlegeTon(klang, ton);
         const auto anfang = Uhr::now();
         auto neu = std::make_shared<const Klang>(rendereTon(*geholt->instrument, ton, m_rate));
+        if (m_abbruch.load()) return true;  // LS1 a: vielleicht mitten im Ton abgebrochen — der Ton gilt nicht
         tonspeicher().lege(schluessel, neu, msSeit(anfang));
         m_ergebnis[einer] = std::move(neu);
-        return;
+        return true;
     }
     // ein Wave-Muster (Stufe 15c): so viel der Datei dekodieren, wie der Klang braucht, dann schneiden
     if (istWaveKlang(klang))
@@ -295,7 +336,7 @@ void Tonauftrag::lade(std::size_t einer)
         if (datei.empty())
         {
             m_zeilen[einer] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(wave.datei));
-            return;
+            return true;
         }
         // Stufe 15i: mit Autotune der Verlauf der ganzen Datei (pYIN, gemerkt je Inhalt)
         std::optional<Tonhoehenverlauf> verlauf;
@@ -307,7 +348,7 @@ void Tonauftrag::lade(std::size_t einer)
         auto geteilt = std::make_shared<const Klang>(rechneWave(wave, datei, m_rate, verlauf ? &*verlauf : nullptr));
         if (!schluessel.isEmpty()) tonspeicher().lege(schluessel, geteilt, msSeit(anfang));
         m_ergebnis[einer] = std::move(geteilt);
-        return;
+        return true;
     }
     // eine eingefrorene Wellenform (Stufe 30f): aus dem Ordner `frozen`. Laesst sie sich nicht
     // lesen, geht sie — wer plant, nimmt den Clip dann live (`frozenFehlt`, `eingefrorenVon`)
@@ -322,11 +363,11 @@ void Tonauftrag::lade(std::size_t einer)
             auto geteilt = std::make_shared<const Klang>(std::move(neu));
             tonspeicher().lege(schluessel, geteilt, msSeit(anfang));
             m_ergebnis[einer] = std::move(geteilt);
-            return;
+            return true;
         }
         vergissFrozen(abdruck.toLatin1());
         m_zeilen[einer] << QStringLiteral("Frozen clip not readable, playing live: %1").arg(abdruck);
-        return;
+        return true;
     }
     // ein dekodierter Klang (TV3 a)
     const QString datei = klangDatei(klang);
@@ -341,6 +382,7 @@ void Tonauftrag::lade(std::size_t einer)
     }
     else
         m_zeilen[einer] << QStringLiteral("Sound not loaded: %1").arg(QDir::toNativeSeparators(klang));
+    return true;
 }
 
 int Tonauftrag::rechenThreads()
@@ -370,6 +412,118 @@ Klaenge Tonauftrag::klaenge() const
     klaenge.reserve(m_platz.size());
     for (const std::size_t einer : m_platz) klaenge.push_back(m_ergebnis[einer]);
     return klaenge;
+}
+
+Klaenge Tonauftrag::klaengeBisher() const
+{
+    Klaenge klaenge;
+    klaenge.reserve(m_platz.size());
+    for (const std::size_t einer : m_platz)
+        klaenge.push_back(m_lauf[einer].phase.load(std::memory_order_acquire) == 2 ? m_ergebnis[einer] : nullptr);
+    return klaenge;
+}
+
+Tonauftrag::Schaetzung Tonauftrag::schaetze() const
+{
+    constexpr double kUnbekannt = std::numeric_limits<double>::infinity();
+    constexpr double kMeldetAb = 0.02;  // darunter sagt der gemeldete Anteil noch nichts
+    const std::size_t n = m_einzeln.size();
+    const double jetzt = seitBeginnS();
+    // je Klang: Phase, Verstrichenes, die geschaetzte ganze Dauer (∞ = nicht zu schaetzen)
+    std::vector<int> phase(n);
+    std::vector<double> verstrichen(n, 0.0), dauer(n, kUnbekannt);
+    std::map<QString, std::pair<double, int>> fertigJeArt;  // Summe, Zahl der gerechneten
+    std::map<QString, double> laufendJeArt;                 // laengste Schaetzung eines laufenden
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const Lauf& l = m_lauf[i];
+        phase[i] = l.phase.load(std::memory_order_acquire);
+        if (phase[i] == 2)
+        {
+            dauer[i] = l.dauerS.load();
+            if (l.gerechnet.load())
+            {
+                auto& [summe, zahl] = fertigJeArt[l.art];
+                summe += dauer[i];
+                ++zahl;
+            }
+        }
+        else if (phase[i] == 1)
+        {
+            verstrichen[i] = std::max(0.0, jetzt - l.beginnS.load());
+            const double anteil = l.stand.anteil.load(std::memory_order_relaxed);
+            if (anteil > kMeldetAb)
+            {
+                dauer[i] = verstrichen[i] / anteil;
+                laufendJeArt[l.art] = std::max(laufendJeArt[l.art], dauer[i]);
+            }
+        }
+    }
+    const auto mittel = [&](const QString& art) {
+        if (const auto f = fertigJeArt.find(art); f != fertigJeArt.end() && f->second.second > 0)
+            return f->second.first / f->second.second;
+        if (const auto l = laufendJeArt.find(art); l != laufendJeArt.end()) return l->second;
+        return kUnbekannt;
+    };
+    for (std::size_t i = 0; i < n; ++i)
+        if (phase[i] == 0)
+            dauer[i] = mittel(m_lauf[i].art);
+        else if (phase[i] == 1 && !std::isfinite(dauer[i]))
+            dauer[i] = std::isfinite(mittel(m_lauf[i].art)) ? std::max(mittel(m_lauf[i].art), verstrichen[i]) : kUnbekannt;
+
+    // der Balken: was nicht zu schaetzen ist, zaehlt wie der Mittelwert der geschaetzten
+    double summeBekannt = 0.0;
+    int bekannt = 0;
+    for (std::size_t i = 0; i < n; ++i)
+        if (std::isfinite(dauer[i]))
+        {
+            summeBekannt += dauer[i];
+            ++bekannt;
+        }
+    const double ersatz = bekannt > 0 ? summeBekannt / bekannt : 1.0;
+    double ganz = 0.0, getan = 0.0;
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const double d = std::isfinite(dauer[i]) ? dauer[i] : ersatz;
+        ganz += d;
+        getan += phase[i] == 2 ? d : phase[i] == 1 ? std::min(verstrichen[i], d) : 0.0;
+    }
+    Schaetzung s;
+    s.anteil = n == 0 || fertig() ? 1.0 : ganz > 0.0 ? std::clamp(getan / ganz, 0.0, 1.0) : 0.0;
+
+    // das Ende je Klang: die laufenden auf ihren Threads, die wartenden in der Folge auf den naechsten freien
+    std::vector<double> ende(n, 0.0);
+    std::vector<double> frei;  // je Thread: frei ab (s ab jetzt)
+    for (std::size_t i = 0; i < n; ++i)
+        if (phase[i] == 1)
+        {
+            ende[i] = std::isfinite(dauer[i]) ? std::max(0.0, dauer[i] - verstrichen[i]) : kUnbekannt;
+            frei.push_back(ende[i]);
+        }
+    const std::size_t threads = std::max<std::size_t>(1, m_threads.size());
+    while (frei.size() < threads) frei.push_back(0.0);
+    std::sort(frei.begin(), frei.end());
+    for (const std::size_t i : m_folge)
+    {
+        if (phase[i] != 0) continue;
+        std::pop_heap(frei.begin(), frei.end(), std::greater<>());  // `frei` als kleinster zuerst
+        double& ab = frei.back();
+        ende[i] = ab + dauer[i];  // ∞ bleibt ∞
+        ab = ende[i];
+        std::push_heap(frei.begin(), frei.end(), std::greater<>());
+    }
+    double rest = 0.0;
+    bool alleBekannt = true;
+    s.endeS.reserve(m_platz.size());
+    for (const std::size_t einer : m_platz)
+        s.endeS.push_back(std::isfinite(ende[einer]) ? std::optional<double>(ende[einer]) : std::nullopt);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        if (!std::isfinite(ende[i])) alleBekannt = false;
+        else rest = std::max(rest, ende[i]);
+    }
+    if (alleBekannt) s.restS = rest;
+    return s;
 }
 
 QStringList Tonauftrag::bericht() const
