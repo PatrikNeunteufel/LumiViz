@@ -1,9 +1,9 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.14.0  
-> **Datum:** 2026-12-06  
+> **Version:** 0.15.0  
+> **Datum:** 2026-12-07  
 > **Typ:** CppModuleDoc  
-> **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen und der Stimmer der Klasse 7)  
+> **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
 > **Modul:** InstrumentMeasure (STATIC, `projects/libs/InstrumentMeasure`)  
 > **Namespace:** `lumi::messung`, das Setzen in `lumi::messung::setzen`
 > **Abhängigkeiten:** InstrumentCore, InstrumentModels (seit 34g: der Stimmer rechnet den Stab unmittelbar — Richtung
@@ -51,6 +51,7 @@ Setzen sein `Modell` (ME3 a). Jede Übernahme steht im
 | `StabStimmen.hpp` | 34g (KS2 a, KS3 a), aus IC: der Stimmer des Kerns `bar` — `stabPartnerPegel` (IC `setzePartnerAbstrahl`), `stabBogenFenster` (IC `stimmeBogen`), `stabSpielHz` (die Tonhöhe des gestrichenen Tons, YIN; in IC im Kern gemessen) |
 | `ZungeStimmen.hpp` | 34j: der Stimmer des Kerns `freeReed` — je Taste f₀ am mittleren Druck an den Nulldurchgängen der Auslenkung (`messeZungenTaste`, `stimmeZunge`, ZV5 a), der Bend über das Ventil (`messeBend`, ZV8 a), der Windbereich als Prüfgröße (`messeWindbereich`), die Stärke je Stufe (`tonLautheit`, `messeDynamik`; auf 0,05 LU eingegabelt, ZV10 a) und der Nachklang (`messeNachklang` über `kNachklangHalten` × `kNachklangStaerken`, ZV13 a), in einer zweiten Runde mit der gestimmten f₀ aller Noten; `zungenStimmung`, `zungeStimmer()` (in `stimmer()`) |
 | `BlechStimmen.hpp` | 34m-2, aus IC: das Messen am Kern `lipReed` (`BlechTon`: Tonhoehe der letzten Note mit YIN 25 … 2000 Hz, schwingt, Schwankung des Kessels ueber dem Blasdruck) aus den inneren Groessen `BlechInnen` (`messeBlechTon`), mit Rechnen (`messeBlech`, `messeBlechGesteuert`); seit 0.14.0 (34m-3) der Stimmer: `blechStimmung` (IC `stimme` wortgleich, die Noten auf dem Pool, aus dem ungestimmten Spiel), `BlechStimmung`, `blechStimmer` in `stimmer()` |
+| `Anblasschwelle.hpp` | seit 0.15.0 (34m-4): der Prüfstand Anblasschwelle am Kern `lipReed` — die lineare Stabilitätsanalyse aus der Probe S246 (`schwelleBei`, `schwelleJeSpitze` auf einem `AdmittanzRaster`; erweitert um den Gleichanteil Z(0)), das Raster der genauen Bohrung mit Kessel (`rasterDerBohrung`), die Impedanz, die die Lippe im Kern sieht (`schleifenImpedanz`: Antwort der Schleife auf einen Flussimpuls, mit und ohne den Takt der Kopplung), die Schwelle des Kerns im Zeitbereich (`kernSchwelle`: Wachstum im Kessel zwischen 0,30–0,60 und 1,20–1,50 s, Raster und Halbierung in ln P), nach dem Mass des Stimmers (`stimmerSchwelle`), ein Lauf bei festem Druck (`kernLauf`) und der Verlauf des Kessels (`kesselVerlauf`) |
 | `ZupfStimmen.hpp` | 34k-7d-3, 34k-7d-4: der Stimmer des Kerns `pluckedString` (`zupfStimmer`, stimmt `loopFilterTable` — je Taste `entwirfUmlaufJeTaste`, je Saite `entwirfUmlaufJeSaite`, seit 0.12.0 an der Harfe dazu je Saite und Pedal `entwirfUmlaufPedale`, PD4 a); der Teil nach IC (`delayFactor`, `messeZupfSumme`, `zupfLaufzeit`) ging mit Rechenfassung 1 (ZB1 a, S224) |
 | `UmlaufEntwurf.hpp` | 34k-7c (UL1 a–UL3-1 a, ZK1 a): der Entwurf des Umlauf-Filters — `entwirfJeTaste` (Harfe, Cembalo: Glieder Thiran 5, 3, 1, Biquads der Reihe nach, bis UL2 a hält) und `entwirfJeSaite` (Gitarre, Laute, Oud: Kette als Legendre-Reihe 3. Grades in der Lage, Stützstellen an Bünden und auf halbem Weg, vier Starts, Prüfung an fremden Stellen), `bewerte`, `filterAn`. Verlust nach Bank & Välimäki (Cepstrum, Gleichungsfehler, Zähler über LSI → LDP → NNLS mit Betrag ≤ 1, Spektralfaktor), Kette nach Abel & Smith, angepasst wie scipy `least_squares` (trf, `x_scale="jac"`). Übertragen aus den Proben S204 / S205; Abweichungen: eigene SVD (einseitiges Jacobi-Verfahren), die Nebenbedingung |H| ≤ 1 auch zwischen den 4097 Stellen (Austausch auf 65 537 Stellen; eine doppelte Nullstelle am Einheitskreis im Spektralfaktor zusammengelegt), im LDP Spalten auf Länge 1 und die Schwelle je Nebenbedingung in Einheiten von |H|² (an Polen nahe am Einheitskreis sonst |H| 1,0028 bis 17), eigener Zufall statt numpy; bei Rangverlust (ein Logit-Parameter an der Grenze) der Schritt kleinster Norm mit α = 0 und die Logit-Parameter auf ±40 gehalten (TK2 a; scipy rechnet dort α < 0, S220 Cembalo T73). RZ2 a (S221): `EntwurfOptionen::rangverlust` (`KleinsteNorm` = TK2 a, Vorgabe; `WieScipy` nur für die Gegenprobe), je Entwurf ein `Rechenaufwand` (Läufe, angenommene und verworfene Schritte, Auswertungen, Ableitungen, SVD, Rangverluste, Zeiten je Teil). Seit 0.7.0 (34k-7d-3) erbt `TafelSaite` die Tafel von `kern::umlauf::Saitentafel`; das Glied am Grundton, Raster, `sigmoid`, `legendre` kommen aus `InstrumentModels/gemeinsam/Umlauf` (der Kern rechnet zur Laufzeit dasselbe) |
 | `Stimmen.hpp` | 34f-3 (IK2-10 a, IK2-11 a): `Stimmer` je Kern (seit 34g mit den Namen der zu stimmenden Werte, in Reihenfolge — KS2 a), `stimmer()` (die eingebauten; seit 34g `bar`), `stimmeUndNormiere` (die veralteten gestimmten Werte neu, Abdrücke merken, Bezug über `normiereNachTafel`), `veralteteWerte` (ohne Rechnen), `bezugVeraltet`; das Programm `InstrumentTuneTool` schreibt die Datei; `GestimmteWerte` trägt seit 0.6.0 je Name einen `kern::Wert` (Kurve oder Liste, ZK1 a) |
@@ -75,6 +76,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 - `test_InstrumentStimmen.cpp` — `*Instrument Stimmen*`: am Prüfkern `testTuned` Stimmen, Abdruck, Bezug, rot bei veralteter
   Stimmung und verstelltem Bezug; die Reihenfolge gestimmter Werte (34g, KS2 a); der Wächter über die mitgelieferten
   `.lvinst` (seit 34g neun Stabspiele mit gestimmten Werten und Bezug). Der Stimmer `bar` selbst: `test_InstrumentModelsStab.cpp`.
+- `test_InstrumentMeasureAnblasschwelle.cpp` — `*34m-4*`: die Analyse gegen die Probe S246, der Kern gegen die Analyse an Posaune und Trompete (Spitzen 2–8); Messfälle `LUMIVIZ_34M4_MESSUNG=<datei.md>` (Zerlegung A, B0, B, C, D je Spitze, rund 1 min) und `LUMIVIZ_34M4_SPUR=<ordner>` (Kessel am Alphorn als CSV).
 - `test_LoopSalamanderSuche.cpp` — LM einfach und je Block (7.5.10, 7.5.12); die Flügel-Suche über `setzen`
   (`LUMIVIZ_75_SUCHE2`, mit `…_ITERATIONEN` für eine kurze Probe).
 
@@ -82,6 +84,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.15.0 | 2026-12-07 | Session 248 (Bibliothek 0.15.0). 34m-4: `Anblasschwelle` — der Prüfstand Anblasschwelle am Kern `lipReed` (Analyse aus der Probe S246, Impedanz der Schleife, Schwelle im Kern). |
 | 0.14.0 | 2026-12-06 | Session 247 (Bibliothek 0.14.0). 34m-3: der Stimmer des Kerns `lipReed` (`blechStimmung`, `blechStimmer`), Bit für Bit wie IC `stimme` unter MSVC (BS1 a, Journal J93). |
 | 0.13.0 | 2026-12-06 | Session 247 (Bibliothek 0.13.0). 34m-2: `BlechStimmen` — der Messteil von IC `simuliere` wortgleich an den inneren Groessen des Kerns (IK2-2 a, Journal J92). |
 | 0.12.0 | 2026-11-30 | Session 228 (Bibliothek 0.12.0). 34k-7d-6, PD4 a: `entwirfUmlaufPedale` (die Stellungen der Harfensaiten, die nicht die Saite ihrer Taste sind), der Stimmer hängt sie an. |

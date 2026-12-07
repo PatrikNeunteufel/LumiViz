@@ -34,6 +34,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/ZupfStimmen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/BlechStimmen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Grundton.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Anblasschwelle.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Bausteine.hpp"
@@ -55,6 +56,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/ZupfStimmen.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/BlechStimmen.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Grundton.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Anblasschwelle.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)
