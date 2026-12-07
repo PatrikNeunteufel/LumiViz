@@ -1,0 +1,29 @@
+
+Posaune Conn 88H, 1. Lage: f1 58.27 Hz, L_ecl 2.946 m, D0 12.0 mm
+   Mundrohr (Abb. 5.3)                     0.173 m   B-Anteil 0.059
+   Zug (Zylinder der Schleife)             1.204 m   B-Anteil 0.409
+   Neck-pipe                               0.223 m   B-Anteil 0.076
+   Stimmzug, Huelse, Kegel                 0.223 m   B-Anteil 0.076
+   Schallstueck (vier Bessel-Stuecke)      0.147 m   B-Anteil 0.050
+   B gesamt 0.668; im Zylinder der Schleife 0.409; Verhaeltnis 1.636
+
+Posaune Conn 88H, 7. Lage (Zug +1,06 m): f1 41.20 Hz, L_ecl 4.167 m, D0 12.0 mm
+   Mundrohr (Abb. 5.3)                     0.173 m   B-Anteil 0.041
+   Zug (Zylinder der Schleife)             2.119 m   B-Anteil 0.508
+   Neck-pipe                               0.223 m   B-Anteil 0.053
+   Stimmzug, Huelse, Kegel                 0.223 m   B-Anteil 0.053
+   Schallstueck (vier Bessel-Stuecke)      0.147 m   B-Anteil 0.035
+   B gesamt 0.692; im Zylinder der Schleife 0.508; Verhaeltnis 1.361
+
+Trompete (Soares), offen: f1 116.54 Hz, L_ecl 1.473 m, D0 10.0 mm
+   Zylinder der Schleife                   0.840 m   B-Anteil 0.570
+   Rest (drei Kegel)                       0.209 m   B-Anteil 0.142
+   B gesamt 0.712; im Zylinder der Schleife 0.570; Verhaeltnis 1.249
+
+Alphorn in Fis: f1 46.25 Hz, L_ecl 3.712 m, D0 13.0 mm
+   Kegel 1                                 0.365 m   B-Anteil 0.098
+   Kegel 2                                 0.279 m   B-Anteil 0.075
+   Kegel 3                                 0.151 m   B-Anteil 0.041
+   Kegel 4                                 0.067 m   B-Anteil 0.018
+   Becher                                  0.073 m   B-Anteil 0.020
+   B gesamt 0.252; im Zylinder der Schleife 0.000; Verhaeltnis 934792664.652

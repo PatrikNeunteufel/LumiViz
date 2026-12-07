@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.485.0  
-> **Datum:** 2026-12-07 (Sessions 164 bis 250)  
+> **Version:** 1.486.0  
+> **Datum:** 2026-12-07 (Sessions 164 bis 251)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2960,7 +2960,7 @@ Zentimeter, das Schmettern macht daraus NaN), Posaune / Trompete 45,5 / 29,2 LU 
 ([Befund](modellierung/lippe-rohr/2026-12-06_S245_befund_ic_vorlage.md)); **Teilplan 34m-1 bis 34m-11 seit S246**
 (LR2 a–LR6 a; [Gegenproben](modellierung/lippe-rohr/2026-12-06_S246_gegenproben_vor_teilplan.md): Bohrung passiv, Filter
 der Schleife am Alphorn zu kurz, Lippe siebenmal zu leicht, Mundstück fehlt als Engstelle, Alphorn nach den Quellen
-3,45 m); 34m-1 bis 34m-3 erledigt S247 (Beleg `werte/blech_ic.txt`, Kern `lipReed` und Stimmer Bit für Bit, BS1 a, Journal J91–J93), 34m-4 erledigt S248 (Prüfstand Anblasschwelle; Ursache am Alphorn, Spitzen 6–9: das Filter der Schleife; AS1 a, AS2 a — [Bericht](modellierung/lippe-rohr/2026-12-07_S248_pruefstand_anblasschwelle.md)), 34m-5 erledigt S249 (Quellen gelesen, Bericht 41 der Werkbank; HP5 a: Lippe der Posaune nach Mattéoli, der Trompete nach Doc u. a. 2023, des Alphorns nach Mattéoli mit Lücke; HP6 a: Zielgröße Tenorposaune — [Bericht](modellierung/lippe-rohr/recherche/2026-12-07_S249_quellen_lippe_druck_schwelle.md)), 34m-6 in Arbeit seit S250 (Punkte (1) bis (5) hergeleitet, LR7 a bis LR9 a; offen (6), (7), Haltepunkte LR6 und Umfang — [Herleitung](modellierung/lippe-rohr/2026-12-07_S250_herleitung.md)), nächster Schritt 34m-6 ab Punkt (6) mit Fable — [Konzept §6](audio/Instrumente_IC_Konzept.md)). Offen aus 34i:
+3,45 m); 34m-1 bis 34m-3 erledigt S247 (Beleg `werte/blech_ic.txt`, Kern `lipReed` und Stimmer Bit für Bit, BS1 a, Journal J91–J93), 34m-4 erledigt S248 (Prüfstand Anblasschwelle; Ursache am Alphorn, Spitzen 6–9: das Filter der Schleife; AS1 a, AS2 a — [Bericht](modellierung/lippe-rohr/2026-12-07_S248_pruefstand_anblasschwelle.md)), 34m-5 erledigt S249 (Quellen gelesen, Bericht 41 der Werkbank; HP5 a: Lippe der Posaune nach Mattéoli, der Trompete nach Doc u. a. 2023, des Alphorns nach Mattéoli mit Lücke; HP6 a: Zielgröße Tenorposaune — [Bericht](modellierung/lippe-rohr/recherche/2026-12-07_S249_quellen_lippe_druck_schwelle.md)), 34m-6 in Arbeit seit S250 (Punkte (1) bis (7) hergeleitet, LR7 a bis LR13 a; offen Haltepunkte LR6 und Umfang, Abstrahlung — [Herleitung](modellierung/lippe-rohr/2026-12-07_S250_herleitung.md)), nächster Schritt 34m-6 Haltepunkt LR6 mit Fable — [Konzept §6](audio/Instrumente_IC_Konzept.md)). Offen aus 34i:
 **der Körper von Upright und Honky-tonk** (KL3-1 a: ohne Boden ausgeliefert; Lücke: Steglinie, Bassteg, Stegpunkte je Taste
 — bei Chaigne et al. 2013 und den übrigen lokalen Upright-Quellen nur als Bild oder gar nicht; Recherche S181
 `modellierung/hammer-saite/recherche/2026-11-09_S181_upright_boden_bauplan.md`: kein frei lesbarer, vollständiger Satz;
@@ -6501,6 +6501,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.486.0 | 2026-12-07 | Session 251 (Fable 5.2). §6: Zeile 34m — 34m-6 Punkte (6) und (7) hergeleitet (LR10 a bis LR13 a), nächster Schritt 34m-6 Haltepunkt LR6. |
 | 1.485.0 | 2026-12-07 | Session 250 (Fable 5.2). §6: Zeile 34m — 34m-6 in Arbeit (Punkte (1) bis (5) hergeleitet; LR7 a, LR8 a, LR9 a), nächster Schritt 34m-6 ab Punkt (6). |
 | 1.484.0 | 2026-12-07 | Session 249 (Fable 5.2). §6: Zeile 34m — 34m-5 erledigt (Quellen zu Lippe, Blasdruck, Schwelle; Bericht 41 der Werkbank; HP5 a, HP6 a), nächster Schritt 34m-6. |
 | 1.483.0 | 2026-12-07 | Session 248 (Opus 5.5). §6: Zeile 34m — 34m-4 erledigt (Prüfstand Anblasschwelle, Ursache am Alphorn benannt; AS1 a, AS2 a), nächster Schritt 34m-5. |

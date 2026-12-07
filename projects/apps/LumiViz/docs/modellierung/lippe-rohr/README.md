@@ -26,7 +26,9 @@
 - [2026-12-07_S250_herleitung.md](2026-12-07_S250_herleitung.md) — 34m-6 (S250), Punkte (1) bis (5): die Posaune als
   Conn 88H nach Braden 2006 mit Mundstück und Mundrohr (LR7 a), Mundstück als Eingangsglied vor dem Zylinder im selben
   Takt gelöst, Lippe von Posaune (LR8 a), Trompete und Alphorn (LR9 a), Bohrung und modaler Resonator des Alphorns
-  (Haltepunkt LR2 hält); offen (6), (7), LR6, Umfang.
+  (Haltepunkt LR2 hält); in S251 Punkte (6) und (7): Naturtöne des Alphorns auf ihren Tasten (§6; LR10 a, LR11 a),
+  Schmettern ohne Gleichanteil und nach dem Brassiness-Potential der ganzen Bohrung (§7; LR12 a, LR13 a); offen LR6,
+  Umfang, Abstrahlung.
 
 ## Aus InstrumentsCalculation
 
