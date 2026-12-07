@@ -23,6 +23,10 @@
 - [recherche/2026-12-07_S249_blech_lippe_druck_werkbank.md](recherche/2026-12-07_S249_blech_lippe_druck_werkbank.md)
   — Bericht 41 der Werkbank (S249, gegengelesen): gemessene Schwellen an der Trompete und ein daran angepasster
   Lippensatz (Doc u. a. 2023), Schwellen von Tenor- und Bassposaune (Gilbert u. a. 2018), nichts für Horn und Alphorn.
+- [2026-12-07_S250_herleitung.md](2026-12-07_S250_herleitung.md) — 34m-6 (S250), Punkte (1) bis (5): die Posaune als
+  Conn 88H nach Braden 2006 mit Mundstück und Mundrohr (LR7 a), Mundstück als Eingangsglied vor dem Zylinder im selben
+  Takt gelöst, Lippe von Posaune (LR8 a), Trompete und Alphorn (LR9 a), Bohrung und modaler Resonator des Alphorns
+  (Haltepunkt LR2 hält); offen (6), (7), LR6, Umfang.
 
 ## Aus InstrumentsCalculation
 

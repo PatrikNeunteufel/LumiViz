@@ -1,0 +1,575 @@
+
+== Posaune (Conn 88H nach Braden), Zug +0.00 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.394 m, Reflexion 1883 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 64 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 6.2e-02 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49      +29.9        -76.2
+      2     112.1   30.56      +26.0        -65.1
+      3     175.6   26.41      +23.2        -63.4
+      4     234.0   27.58      +26.9        -66.9
+      5     294.2   28.93      +33.0        -69.8
+      6     355.4   26.79      +35.8        -68.6
+      7     412.1   20.81      +33.3        -61.4
+      8     468.8   18.81      +41.1        -57.3
+      9     534.6   15.55      +41.3        -50.1
+     10     598.1   10.77      +32.6        -34.3
+     11     655.9    8.93      +34.2        -24.7
+     12     718.3    7.49      +33.1        -18.3
+      groesste Abweichung: 41.3 Cent, 76.2 %
+   Glied mit 128 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 8.9e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49      -29.0        +37.7
+      2     112.1   30.56      -27.9       +132.3
+      3     175.6   26.41      -21.3         +9.0
+      4     234.0   27.58      -16.2        -18.5
+      5     294.2   28.93      -10.0        -30.4
+      6     355.4   26.79       -3.0        -30.2
+      7     412.1   20.81       +1.2        -21.1
+      8     468.8   18.81       +2.6        -12.4
+      9     534.6   15.55       +2.7         -2.8
+     10     598.1   10.77       +1.7         +2.6
+     11     655.9    8.93       +1.3         +1.9
+     12     718.3    7.49       +1.2         -1.4
+      groesste Abweichung: 29.0 Cent, 132.3 %
+   Glied mit 256 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 9.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49       +5.9         -2.4
+      2     112.1   30.56       +1.3         +1.7
+      3     175.6   26.41       -0.4         +3.4
+      4     234.0   27.58       -0.9         +1.4
+      5     294.2   28.93       -0.6         -2.5
+      6     355.4   26.79       +0.4         -2.3
+      7     412.1   20.81       +0.6         -0.3
+      8     468.8   18.81       +0.1         +1.4
+      9     534.6   15.55       -0.3         +0.6
+     10     598.1   10.77       -0.2         -0.7
+     11     655.9    8.93       -0.0         -0.1
+     12     718.3    7.49       +0.1         -0.0
+      groesste Abweichung: 5.9 Cent, 3.4 %
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49       +0.9         +3.5
+      2     112.1   30.56       -0.0         -0.5
+      3     175.6   26.41       -0.2         +0.4
+      4     234.0   27.58       +0.1         +0.2
+      5     294.2   28.93       -0.0         -0.2
+      6     355.4   26.79       +0.0         +0.2
+      7     412.1   20.81       +0.1         -0.4
+      8     468.8   18.81       -0.0         -0.2
+      9     534.6   15.55       +0.0         -0.0
+     10     598.1   10.77       +0.0         -0.4
+     11     655.9    8.93       -0.1         +0.1
+     12     718.3    7.49       +0.0         -0.0
+      groesste Abweichung: 0.9 Cent, 3.5 %
+
+== Posaune (Conn 88H nach Braden), Zug +0.00 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.394 m, Reflexion 1883 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 256 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 9.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49       +5.9         -2.4
+      2     112.1   30.56       +1.3         +1.7
+      3     175.6   26.41       -0.4         +3.4
+      4     234.0   27.58       -0.9         +1.4
+      5     294.2   28.93       -0.6         -2.5
+      6     355.4   26.79       +0.4         -2.3
+      7     412.1   20.81       +0.6         -0.3
+      8     468.8   18.81       +0.1         +1.4
+      9     534.6   15.55       -0.3         +0.6
+     10     598.1   10.77       -0.2         -0.7
+     11     655.9    8.93       -0.0         -0.1
+     12     718.3    7.49       +0.1         -0.0
+      groesste Abweichung: 5.9 Cent, 3.4 %
+
+== Posaune (Conn 88H nach Braden), Zug +0.00 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.394 m, Reflexion 743 Takte (Verluste fuer 1.924 m), Z_c Eingang 0.794 MOhm
+   Glied mit 256 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 9.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49      -14.2        -15.8
+      2     112.1   30.56       -5.9        -15.7
+      3     175.6   26.41       -6.7        -17.0
+      4     234.0   27.58       -5.5        -14.0
+      5     294.2   28.93       -5.4        -20.1
+      6     355.4   26.79       -3.3        -15.1
+      7     412.1   20.81       -2.3        -17.3
+      8     468.8   18.81       -2.7        -11.2
+      9     534.6   15.55       -2.1        -15.5
+     10     598.1   10.77       -2.6        -11.4
+     11     655.9    8.93       -1.3         -9.6
+     12     718.3    7.49       -1.8         -8.1
+      groesste Abweichung: 14.2 Cent, 20.1 %
+
+== Posaune (Conn 88H nach Braden), Zug +1.06 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 2.454 m, Reflexion 750 Takte (Verluste fuer 2.454 m), Z_c Eingang 0.794 MOhm
+   Glied mit 256 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 9.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      25.5   40.80       +9.6         +7.5
+      2      77.1   24.34       +1.6         -3.8
+      3     126.0   20.14       +0.8         +4.6
+      4     171.0   18.81       -0.7         +0.0
+      5     213.9   19.22       +0.1         +1.7
+      6     257.1   20.17       -1.0         +1.7
+      7     301.2   20.65       -0.3         -3.6
+      8     345.7   19.82       +0.6         +0.1
+      9     388.8   17.24       -0.3         -1.4
+     10     429.6   14.94       +1.0         -1.7
+     11     472.5   13.88       -0.2         +3.5
+     12     519.2   12.27       -0.0         -1.6
+      groesste Abweichung: 9.6 Cent, 7.5 %
+
+== Posaune (Conn 88H nach Braden), Zug +1.06 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 2.454 m, Reflexion 743 Takte (Verluste fuer 1.924 m), Z_c Eingang 0.794 MOhm
+   Glied mit 256 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 9.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      25.5   40.80      +22.0        +27.2
+      2      77.1   24.34       +9.3        +14.7
+      3     126.0   20.14       +6.3        +24.0
+      4     171.0   18.81       +3.8        +17.0
+      5     213.9   19.22       +4.0        +19.2
+      6     257.1   20.17       +2.5        +18.6
+      7     301.2   20.65       +2.9        +11.3
+      8     345.7   19.82       +3.3        +16.3
+      9     388.8   17.24       +2.0        +12.3
+     10     429.6   14.94       +3.0        +11.1
+     11     472.5   13.88       +1.7        +19.3
+     12     519.2   12.27       +1.8        +12.1
+      groesste Abweichung: 22.0 Cent, 27.2 %
+
+== Trompete (Soares Abb. 4), Ventile +0.00 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 0.840 m, Reflexion 523 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 64 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.2e-01 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10      -53.5        -27.0
+      2     234.8   64.87      -37.3       +128.1
+      3     343.5   49.58      -25.0         -3.5
+      4     449.2   74.18      -34.3        -25.5
+      5     582.7   95.75      -19.9        -51.7
+      6     700.0   87.93       +0.7        -54.3
+      7     801.1   64.69      +12.6        -42.9
+      groesste Abweichung: 53.5 Cent, 128.1 %
+   Glied mit 128 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 6.5e-02 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10      -18.8         +4.4
+      2     234.8   64.87       +7.2        -18.5
+      3     343.5   49.58       +2.2        -16.0
+      4     449.2   74.18       -3.9        +17.9
+      5     582.7   95.75       -5.6         -4.6
+      6     700.0   87.93       -0.5        -15.7
+      7     801.1   64.69       +3.4         -5.5
+      groesste Abweichung: 18.8 Cent, 18.5 %
+   Glied mit 256 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 6.1e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       -7.2         -4.3
+      2     234.8   64.87       +5.1         -6.1
+      3     343.5   49.58       -0.7        -16.8
+      4     449.2   74.18       -3.3         -2.6
+      5     582.7   95.75       -0.7         -1.8
+      6     700.0   87.93       -0.5         -0.5
+      7     801.1   64.69       +0.2         +1.3
+      groesste Abweichung: 7.2 Cent, 16.8 %
+   Glied mit 512 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.7e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       -7.8         -5.5
+      2     234.8   64.87       +5.1         -5.6
+      3     343.5   49.58       -0.7        -17.0
+      4     449.2   74.18       -3.2         -2.0
+      5     582.7   95.75       -0.7         -2.6
+      6     700.0   87.93       -0.4         +0.2
+      7     801.1   64.69       +0.2         +0.9
+      groesste Abweichung: 7.8 Cent, 17.0 %
+   Glied mit 768 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.1e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       -7.7         -5.3
+      2     234.8   64.87       +5.0         -5.6
+      3     343.5   49.58       -0.7        -17.0
+      4     449.2   74.18       -3.2         -2.0
+      5     582.7   95.75       -0.7         -2.6
+      6     700.0   87.93       -0.4         +0.2
+      7     801.1   64.69       +0.2         +0.9
+      groesste Abweichung: 7.7 Cent, 17.0 %
+   Glied mit 1024 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 8.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       -7.8         -5.3
+      2     234.8   64.87       +5.0         -5.6
+      3     343.5   49.58       -0.7        -17.0
+      4     449.2   74.18       -3.2         -2.0
+      5     582.7   95.75       -0.7         -2.6
+      6     700.0   87.93       -0.4         +0.2
+      7     801.1   64.69       +0.2         +0.9
+      groesste Abweichung: 7.8 Cent, 17.0 %
+
+== Trompete (Soares Abb. 4), Ventile +0.56 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 1.401 m, Reflexion 583 Takte (Verluste fuer 1.401 m), Z_c Eingang 2.055 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.7e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      51.6   80.60       -4.0         +1.0
+      2     156.2   49.43       +1.0         -0.2
+      3     254.8   42.00       +2.3         -0.1
+      4     333.6   36.53       -1.7         -8.3
+      5     406.0   44.95       -0.0         +5.8
+      6     496.0   57.24       +0.7         +1.3
+      7     588.7   67.96       +0.4         -0.3
+      8     674.9   68.87       +0.0         -0.6
+      9     752.4   57.65       -0.1         +0.2
+     10     829.7   46.18       +0.0         +0.1
+      groesste Abweichung: 4.0 Cent, 8.3 %
+   Glied mit 1024 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 8.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      51.6   80.60       -3.7         +0.7
+      2     156.2   49.43       +1.0         -0.2
+      3     254.8   42.00       +2.3         -0.1
+      4     333.6   36.53       -1.7         -8.3
+      5     406.0   44.95       -0.0         +5.8
+      6     496.0   57.24       +0.7         +1.3
+      7     588.7   67.96       +0.4         -0.3
+      8     674.9   68.87       +0.0         -0.6
+      9     752.4   57.65       -0.1         +0.2
+     10     829.7   46.18       +0.0         +0.1
+      groesste Abweichung: 3.7 Cent, 8.3 %
+
+== Posaune (Conn 88H nach Braden), Zug +0.53 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.924 m, Reflexion 743 Takte (Verluste fuer 1.924 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      30.7   44.88       +1.4        +14.4
+      2      91.6   26.99       +1.3         -2.4
+      3     147.4   22.61       -1.0         +1.3
+      4     197.7   22.06       +0.5         -1.6
+      5     247.3   23.28       -0.1         +2.6
+      6     298.3   24.07       -0.1         -2.5
+      7     349.8   22.78       +0.3         +3.0
+      8     398.8   18.86       -0.6         -2.7
+      9     445.7   16.51       +0.9         +0.3
+     10     497.8   15.01       -0.7         -0.6
+     11     553.2   12.17       +0.4         +1.0
+     12     605.1    9.25       -0.3         -0.9
+      groesste Abweichung: 1.4 Cent, 14.4 %
+
+(Reflexion gemischt: 50 % Verluste fuer 1.394 m, 50 % fuer 2.454 m)
+== Posaune (Conn 88H nach Braden), Zug +0.53 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.924 m, Reflexion 1883 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      30.7   44.88       +2.0         +8.5
+      2      91.6   26.99       +1.1         -1.5
+      3     147.4   22.61       -0.3         +0.7
+      4     197.7   22.06       +0.5         -0.6
+      5     247.3   23.28       +0.3         +1.2
+      6     298.3   24.07       +0.2         -1.2
+      7     349.8   22.78       +0.4         +1.4
+      8     398.8   18.86       +0.1         -1.5
+      9     445.7   16.51       +0.6         +0.1
+     10     497.8   15.01       +0.0         -0.5
+     11     553.2   12.17       +0.5         +0.4
+     12     605.1    9.25       +0.1         -0.7
+      groesste Abweichung: 2.0 Cent, 8.5 %
+
+(Reflexion gemischt: 75 % Verluste fuer 1.394 m, 25 % fuer 2.454 m)
+== Posaune (Conn 88H nach Braden), Zug +0.26 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.659 m, Reflexion 1883 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      34.1   47.44       +1.4         +5.7
+      2     101.0   28.64       +0.8         -0.3
+      3     160.4   24.25       -0.1         -0.1
+      4     214.3   24.46       +0.4         +0.5
+      5     268.6   25.92       +0.1         +0.0
+      6     324.5   25.96       +0.4         -0.0
+      7     379.4   22.30       +0.1         +0.2
+      8     429.9   18.22       +0.4         -0.9
+      9     484.4   16.79       +0.0         +0.3
+     10     544.9   13.63       +0.4         +0.0
+     11     601.9    9.92       +0.1         -0.5
+     12     654.9    8.48       +0.2         +0.1
+      groesste Abweichung: 1.4 Cent, 5.7 %
+
+(Reflexion gemischt: 0 % Verluste fuer 1.394 m, 100 % fuer 2.454 m)
+== Posaune (Conn 88H nach Braden), Zug +1.06 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 2.454 m, Reflexion 1883 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      25.5   40.80       +5.9        +15.2
+      2      77.1   24.34       -0.3         -4.0
+      3     126.0   20.14       +0.2         +3.1
+      4     171.0   18.81       -0.6         -1.7
+      5     213.9   19.22       +0.7         +0.1
+      6     257.1   20.17       -0.3         +1.8
+      7     301.2   20.65       -0.0         -2.1
+      8     345.7   19.82       +0.4         +2.0
+      9     388.8   17.24       -0.7         -0.7
+     10     429.6   14.94       +0.7         -2.3
+     11     472.5   13.88       -0.2         +2.4
+     12     519.2   12.27       +0.2         -2.1
+      groesste Abweichung: 5.9 Cent, 15.2 %
+
+(Reflexion gemischt: 50 % Verluste fuer 0.840 m, 50 % fuer 1.401 m)
+== Trompete (Soares Abb. 4), Ventile +0.28 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 1.121 m, Reflexion 583 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 1024 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 8.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      62.9   89.41       -4.3         +1.3
+      2     188.5   55.99       -2.6         -0.7
+      3     297.2   45.54       -3.0         +5.1
+      4     376.9   46.64       +3.6         -1.1
+      5     476.7   64.77       +0.8         -4.4
+      6     586.2   79.33       +0.3         -1.4
+      7     685.7   77.64       +0.2         +0.3
+      8     773.1   61.06       +0.4         -0.1
+      9     865.3   45.96       +0.2         +0.0
+      groesste Abweichung: 4.3 Cent, 5.1 %
+
+== Trompete (Soares Abb. 4), Ventile +0.00 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 0.840 m, Reflexion 512 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.7e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       -6.5         -7.2
+      2     234.8   64.87       +5.6         -4.0
+      3     343.5   49.58       -0.8        -18.2
+      4     449.2   74.18       -3.4         -0.6
+      5     582.7   95.75       -1.0         -2.0
+      6     700.0   87.93       -0.5         +0.8
+      7     801.1   64.69       +0.3         +0.8
+      groesste Abweichung: 6.5 Cent, 18.2 %
+
+== Posaune (Conn 88H nach Braden), Zug +0.00 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.394 m, Reflexion 512 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49      +27.6        +10.4
+      2     112.1   30.56       -9.4        +15.1
+      3     175.6   26.41       -2.6        -23.7
+      4     234.0   27.58       +7.0         -6.5
+      5     294.2   28.93       +1.6        +31.0
+      6     355.4   26.79       -6.2         +4.9
+      7     412.1   20.81       +0.3        -24.5
+      8     468.8   18.81       +5.3         -1.5
+      9     534.6   15.55       -2.6        +18.2
+     10     598.1   10.77       -1.4        -10.3
+     11     655.9    8.93       +2.8         -4.5
+     12     718.3    7.49       -0.2         +3.6
+      groesste Abweichung: 27.6 Cent, 31.0 %
+
+== Posaune (Conn 88H nach Braden), Zug +1.06 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 2.454 m, Reflexion 512 Takte (Verluste fuer 2.454 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      25.5   40.80      +35.7         -7.5
+      2      77.1   24.34       +0.1        +28.7
+      3     126.0   20.14       -7.8         +0.4
+      4     171.0   18.81       -2.8        -17.8
+      5     213.9   19.22       +4.1        -13.0
+      6     257.1   20.17       +4.6         +6.2
+      7     301.2   20.65       +0.4        +21.1
+      8     345.7   19.82       -4.1         +8.6
+      9     388.8   17.24       -3.2        -13.9
+     10     429.6   14.94       +2.9        -16.7
+     11     472.5   13.88       +3.7         +0.4
+     12     519.2   12.27       -0.7        +13.4
+      groesste Abweichung: 35.7 Cent, 28.7 %
+
+== Trompete (Soares Abb. 4), Ventile +0.00 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 0.840 m, Reflexion 1024 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.7e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       -1.1         -1.3
+      2     234.8   64.87       +0.1         -1.2
+      3     343.5   49.58       -0.1         -1.4
+      4     449.2   74.18       -0.2         -0.6
+      5     582.7   95.75       -0.0         -0.2
+      6     700.0   87.93       -0.0         +0.1
+      7     801.1   64.69       +0.0         +0.2
+      groesste Abweichung: 1.1 Cent, 1.4 %
+
+== Posaune (Conn 88H nach Braden), Zug +0.00 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.394 m, Reflexion 1024 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49       -2.6         +0.5
+      2     112.1   30.56       -0.0         -1.4
+      3     175.6   26.41       -0.3         +0.2
+      4     234.0   27.58       +0.0         +0.5
+      5     294.2   28.93       +0.0         +0.0
+      6     355.4   26.79       +0.1         +0.1
+      7     412.1   20.81       +0.0         -0.9
+      8     468.8   18.81       -0.2         -0.2
+      9     534.6   15.55       -0.1         -0.0
+     10     598.1   10.77       -0.1         -0.3
+     11     655.9    8.93       -0.1         +0.2
+     12     718.3    7.49       +0.0         +0.0
+      groesste Abweichung: 2.6 Cent, 1.4 %
+
+== Posaune (Conn 88H nach Braden), Zug +1.06 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 2.454 m, Reflexion 1024 Takte (Verluste fuer 2.454 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      25.5   40.80       -2.6         +9.2
+      2      77.1   24.34       +0.3         +1.6
+      3     126.0   20.14       +0.3         -0.4
+      4     171.0   18.81       -0.2         +0.2
+      5     213.9   19.22       +0.1         +0.2
+      6     257.1   20.17       -0.0         -0.0
+      7     301.2   20.65       +0.0         +0.3
+      8     345.7   19.82       +0.1         -0.3
+      9     388.8   17.24       -0.1         +0.1
+     10     429.6   14.94       +0.1         -0.3
+     11     472.5   13.88       -0.1         -0.3
+     12     519.2   12.27       -0.0         +0.0
+      groesste Abweichung: 2.6 Cent, 9.2 %
+
+== Trompete (Soares Abb. 4), Ventile +0.00 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 0.840 m, Reflexion 2048 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.7e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       +0.1         -1.9
+      2     234.8   64.87       -0.1         -1.1
+      3     343.5   49.58       -0.1         -0.9
+      4     449.2   74.18       -0.1         -0.6
+      5     582.7   95.75       -0.1         -0.1
+      6     700.0   87.93       -0.0         +0.1
+      7     801.1   64.69       +0.0         +0.2
+      groesste Abweichung: 0.1 Cent, 1.9 %
+
+== Posaune (Conn 88H nach Braden), Zug +0.00 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.394 m, Reflexion 2048 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49       -0.0         +3.4
+      2     112.1   30.56       +0.1         -0.6
+      3     175.6   26.41       -0.2         +0.4
+      4     234.0   27.58       +0.1         +0.2
+      5     294.2   28.93       -0.0         -0.2
+      6     355.4   26.79       +0.0         +0.2
+      7     412.1   20.81       +0.1         -0.4
+      8     468.8   18.81       -0.0         -0.2
+      9     534.6   15.55       +0.0         -0.0
+     10     598.1   10.77       +0.0         -0.4
+     11     655.9    8.93       -0.1         +0.1
+     12     718.3    7.49       +0.0         -0.0
+      groesste Abweichung: 0.2 Cent, 3.4 %
+
+== Posaune (Conn 88H nach Braden), Zug +1.06 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 2.454 m, Reflexion 2048 Takte (Verluste fuer 2.454 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      25.5   40.80       +2.2         -1.5
+      2      77.1   24.34       -0.4         -0.3
+      3     126.0   20.14       +0.0         +0.3
+      4     171.0   18.81       -0.0         +0.2
+      5     213.9   19.22       -0.0         +0.1
+      6     257.1   20.17       +0.0         +0.1
+      7     301.2   20.65       +0.0         +0.0
+      8     345.7   19.82       +0.0         -0.0
+      9     388.8   17.24       +0.0         -0.1
+     10     429.6   14.94       +0.0         -0.2
+     11     472.5   13.88       +0.0         -0.2
+     12     519.2   12.27       +0.0         -0.2
+      groesste Abweichung: 2.2 Cent, 1.5 %
+
+== Trompete (Soares Abb. 4), Ventile +0.00 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 0.840 m, Reflexion 4096 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.7e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       -0.2         -1.9
+      2     234.8   64.87       -0.1         -1.1
+      3     343.5   49.58       -0.1         -0.9
+      4     449.2   74.18       -0.1         -0.6
+      5     582.7   95.75       -0.1         -0.1
+      6     700.0   87.93       -0.0         +0.1
+      7     801.1   64.69       +0.0         +0.2
+      groesste Abweichung: 0.2 Cent, 1.9 %
+
+== Posaune (Conn 88H nach Braden), Zug +0.00 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.394 m, Reflexion 4096 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      38.3   50.49       +0.5         +1.5
+      2     112.1   30.56       +0.1         -0.5
+      3     175.6   26.41       -0.2         +0.4
+      4     234.0   27.58       +0.1         +0.2
+      5     294.2   28.93       -0.0         -0.2
+      6     355.4   26.79       +0.0         +0.2
+      7     412.1   20.81       +0.1         -0.4
+      8     468.8   18.81       -0.0         -0.2
+      9     534.6   15.55       +0.0         -0.0
+     10     598.1   10.77       +0.0         -0.4
+     11     655.9    8.93       -0.1         +0.1
+     12     718.3    7.49       +0.0         -0.0
+      groesste Abweichung: 0.5 Cent, 1.5 %
+
+== Posaune (Conn 88H nach Braden), Zug +1.06 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 2.454 m, Reflexion 4096 Takte (Verluste fuer 2.454 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      25.5   40.80       +1.3         +0.1
+      2      77.1   24.34       -0.2         +0.0
+      3     126.0   20.14       +0.0         +0.2
+      4     171.0   18.81       -0.0         +0.2
+      5     213.9   19.22       -0.0         +0.1
+      6     257.1   20.17       +0.0         +0.1
+      7     301.2   20.65       +0.0         +0.0
+      8     345.7   19.82       +0.0         -0.0
+      9     388.8   17.24       +0.0         -0.1
+     10     429.6   14.94       +0.0         -0.2
+     11     472.5   13.88       +0.0         -0.2
+     12     519.2   12.27       +0.0         -0.2
+      groesste Abweichung: 1.3 Cent, 0.2 %
+
+== Trompete (Soares Abb. 4), Ventile +0.00 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 0.840 m, Reflexion 2048 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 256 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 6.1e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       +0.7         -0.5
+      2     234.8   64.87       -0.0         -1.8
+      3     343.5   49.58       -0.1         -0.4
+      4     449.2   74.18       -0.2         -1.2
+      5     582.7   95.75       -0.0         +0.6
+      6     700.0   87.93       -0.0         -0.6
+      7     801.1   64.69       +0.1         +0.6
+      groesste Abweichung: 0.7 Cent, 1.8 %
+
+== Trompete (Soares Abb. 4), Ventile +0.00 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 0.840 m, Reflexion 2048 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 1024 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 8.3e-04 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      80.3  102.10       +0.1         -1.7
+      2     234.8   64.87       -0.1         -1.2
+      3     343.5   49.58       -0.1         -0.9
+      4     449.2   74.18       -0.1         -0.6
+      5     582.7   95.75       -0.1         -0.1
+      6     700.0   87.93       -0.0         +0.1
+      7     801.1   64.69       +0.0         +0.2
+      groesste Abweichung: 0.1 Cent, 1.7 %
+
+(Reflexion gemischt: 50 % Verluste fuer 1.394 m, 50 % fuer 2.454 m)
+== Posaune (Conn 88H nach Braden), Zug +0.53 m
+   Eingangsglied 261.3 mm (36.5 Takte je Weg), Zylinder 1.924 m, Reflexion 2048 Takte (Verluste fuer 1.394 m), Z_c Eingang 0.794 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 0.809 MOhm, groesster Wert im letzten Fuenftel 2.0e-05 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      30.7   44.88       +2.7         +2.0
+      2      91.6   26.99       +0.4         -0.1
+      3     147.4   22.61       +0.2         +0.1
+      4     197.7   22.06       +0.2         +0.4
+      5     247.3   23.28       +0.3         +0.1
+      6     298.3   24.07       +0.3         -0.0
+      7     349.8   22.78       +0.3         +0.1
+      8     398.8   18.86       +0.3         -0.2
+      9     445.7   16.51       +0.3         -0.3
+     10     497.8   15.01       +0.3         -0.1
+     11     553.2   12.17       +0.3         -0.2
+     12     605.1    9.25       +0.3         -0.2
+      groesste Abweichung: 2.7 Cent, 2.0 %
+
+(Reflexion gemischt: 50 % Verluste fuer 0.840 m, 50 % fuer 1.401 m)
+== Trompete (Soares Abb. 4), Ventile +0.28 m
+   Eingangsglied 85.0 mm (11.9 Takte je Weg), Zylinder 1.121 m, Reflexion 2048 Takte (Verluste fuer 0.840 m), Z_c Eingang 2.055 MOhm
+   Glied mit 512 Takten: Durchgriff h_zz[0] 1.860 MOhm, groesster Wert im letzten Fuenftel 1.7e-03 MOhm
+      n   genau Hz   MOhm   Schleife Cent   Hoehe %
+      1      62.9   89.41       -0.3         -1.1
+      2     188.5   55.99       +0.3         -1.3
+      3     297.2   45.54       +0.2         -1.0
+      4     376.9   46.64       +0.2         -0.7
+      5     476.7   64.77       +0.3         -0.5
+      6     586.2   79.33       +0.3         -0.2
+      7     685.7   77.64       +0.3         +0.0
+      8     773.1   61.06       +0.3         +0.1
+      9     865.3   45.96       +0.3         +0.2
+      groesste Abweichung: 0.3 Cent, 1.3 %

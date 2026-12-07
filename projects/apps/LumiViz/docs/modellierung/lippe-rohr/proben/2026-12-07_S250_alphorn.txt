@@ -1,0 +1,248 @@
+
+######## Lippe M (Matteoli, Guete 7, H = 0,074 / f)
+Streckung 1.0981; Laenge ohne Mundstueck 3.486 m (Hersteller 3,40-3,47 m)
+   Modensumme, Gewichte angepasst: Spitzen 1-16 Cent / Hoehe %: -1.9/-2 -1.7/-2 -1.7/-2 -1.7/-2 -2.0/-2 -2.4/-3 -3.4/-4 -3.7/-4 -3.5/-3 -2.8/-1 -1.9/+0 -0.8/+2 +0.5/+2 +2.1/-0 +4.4/-5 +7.3/-10
+      groesste Abweichung 7.3 Cent, 10.0 %
+32 Moden bis 1480 Hz; Durchgriff bei 48 kHz 0.556 MOhm (Wellenimpedanz am Kessel 1.624 MOhm)
+   Modensumme aus den Spitzen (Hoehe = Spitze): Spitzen 1-16 Cent / Hoehe %: -4.1/+9 -4.1/+12 -4.1/+16 -4.2/+20 -4.5/+26 -5.3/+34 -6.6/+47 -7.0/+50 -6.7/+49 -5.8/+41 -5.0/+35 -4.1/+29 -3.4/+28 -3.1/+35 -3.4/+57 -4.0/+98
+      groesste Abweichung 7.0 Cent, 98.5 %
+   Modensumme, Gewichte und Frequenzen angepasst: Spitzen 1-16 Cent / Hoehe %: -0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-3 +0.0/-3 +0.0/-2 +0.0/-1 +0.0/+1 +0.0/+2 +0.0/+2 +0.0/-0 +0.0/-4 +0.0/-8
+      groesste Abweichung 0.0 Cent, 8.3 %
+   Tal je Naturton ohne Ruecksicht auf den Ton, der bei derselben Lippenfrequenz zuerst anspricht:
+      1:    485 Pa bei f_L   39.8 Hz (0.894 der Spitze), Ton   -2 Cent gg. n*Fis; dort zuerst Naturton  1 bei    485 Pa
+      2:    856 Pa bei f_L   78.3 Hz (0.905 der Spitze), Ton  -63 Cent gg. n*Fis; dort zuerst Naturton  2 bei    856 Pa
+      3:   1444 Pa bei f_L  120.9 Hz (0.893 der Spitze), Ton   -5 Cent gg. n*Fis; dort zuerst Naturton  3 bei   1444 Pa
+      4:   2075 Pa bei f_L  162.3 Hz (0.892 der Spitze), Ton   +2 Cent gg. n*Fis; dort zuerst Naturton  4 bei   2075 Pa
+      5:   3156 Pa bei f_L  202.1 Hz (0.881 der Spitze), Ton  +12 Cent gg. n*Fis; dort zuerst Naturton  5 bei   3156 Pa
+      6:   5120 Pa bei f_L  238.2 Hz (0.866 der Spitze), Ton   +9 Cent gg. n*Fis; dort zuerst Naturton  6 bei   5120 Pa
+      7:  14437 Pa bei f_L  258.0 Hz (0.805 der Spitze), Ton   +5 Cent gg. n*Fis; dort zuerst Naturton  7 bei  14437 Pa
+      8:  27292 Pa bei f_L  282.3 Hz (0.774 der Spitze), Ton   +0 Cent gg. n*Fis; dort zuerst Naturton  8 bei  27292 Pa
+      9:  29607 Pa bei f_L  316.6 Hz (0.773 der Spitze), Ton   -3 Cent gg. n*Fis; dort zuerst Naturton  9 bei  29607 Pa
+     10:  14907 Pa bei f_L  375.1 Hz (0.825 der Spitze), Ton   -4 Cent gg. n*Fis; dort zuerst Naturton 10 bei  14907 Pa
+     11:  10193 Pa bei f_L  427.0 Hz (0.856 der Spitze), Ton   -7 Cent gg. n*Fis; dort zuerst Naturton 11 bei  10193 Pa
+     12:   7220 Pa bei f_L  481.3 Hz (0.887 der Spitze), Ton   -9 Cent gg. n*Fis; dort zuerst Naturton 12 bei   7220 Pa
+     13:   5785 Pa bei f_L  534.4 Hz (0.914 der Spitze), Ton  -14 Cent gg. n*Fis; dort zuerst Naturton 13 bei   5785 Pa
+     14:   5167 Pa bei f_L  584.6 Hz (0.932 der Spitze), Ton  -20 Cent gg. n*Fis; dort zuerst Naturton 14 bei   5167 Pa
+     15:   5362 Pa bei f_L  633.2 Hz (0.943 der Spitze), Ton  -29 Cent gg. n*Fis; dort zuerst Naturton 15 bei   5362 Pa
+     16:   6531 Pa bei f_L  682.4 Hz (0.952 der Spitze), Ton  -34 Cent gg. n*Fis; dort zuerst Naturton 16 bei   6531 Pa
+    n  Spitze Hz  gg. n*Fis  |Z| MOhm    A: P Pa  f_L Hz  Ton gg. n*Fis   B / A   B - A Cent   C / B   C - B Cent   B am eigenen Tal / A
+    1      44.5      -68      14.82        485    39.8        -2       0.948      -0.6      0.993      +0.8       0.936
+    2      86.6     -115      24.92        856    78.3       -63       1.004      +0.7      1.075      +1.0       1.003
+    3     135.4      -42      32.67       1444   120.9        -5       1.047      +1.4      1.081      +1.3       1.047
+    4     181.9      -29      39.12       2075   162.3        +2       1.061      +1.5      1.073      +1.2       1.059
+    5     229.4      -14      42.31       3156   202.1       +12       1.096      +1.9      1.141      +1.7       1.092
+    6     275.0      -15      42.97       5120   238.2        +9       1.155      +2.5      1.795      +6.6       1.135
+    7     320.4      -18      40.43      14437   258.0        +5       0.000      +0.0      0.000      +0.0       1.617
+    8     364.8      -25      44.89      27292   282.3        +0       0.000      +0.0      0.000      +0.0       0.000
+    9     409.7      -27      53.17      29607   316.6        -3       1.753     +177.4      1.134      +1.8       0.000
+   10     454.7      -29      68.68      14907   375.1        -4       1.336     +153.6      1.036      +0.3       1.205
+   11     498.8      -34      84.11      10193   427.0        -7       1.092      +1.6      1.143      +2.4       1.085
+   12     542.4      -40     101.98       7220   481.3        -9       1.048      +0.7      1.102      +2.2       1.044
+   13     584.8      -48     104.29       5785   534.4       -14       1.034      +0.1      1.054      +1.8       1.030
+   14     627.4      -55      89.53       5167   584.6       -20       1.034      -0.1      1.034      +1.8       1.032
+   15     671.3      -57      63.47       5362   633.2       -29       1.059      +0.7      1.024      +2.0       1.057
+   16     717.1      -54      43.87       6531   682.4       -34       1.103      +1.4      1.019      +2.3       1.100
+   Gleichanteil der abgetasteten Modensumme: 0.0014 MOhm
+   C gegen B am Tal von B (der Naturton spricht dort in B zuerst an):
+    n   f_L Hz   B: P Pa   C / B   C - B Cent   | alle Schwellen von B bei dieser Lippenfrequenz (Naturton: Pa)
+    2     77.9       859   1.065       +1.2   am Ton: 0.999   +0.1   | 2: 859
+    3    120.9      1511   1.081       +1.3   am Ton: 1.000   +0.1   | 3: 1511
+    4    161.5      2198   1.067       +1.1   am Ton: 1.001   +0.2   | 4: 2198 5: 11686
+    5    201.1      3446   1.130       +1.6   am Ton: 1.000   +0.2   | 5: 3446 6: 13127
+    6    235.9      5814   1.531       +4.9   am Ton: 1.001   +0.2   | 6: 5814 6: 26648 7: 30584
+    7    247.9     23347   0.000       +0.0   am Ton: 1.007   +0.2   | 7: 23347 7: 39298
+    8   spricht in B bei keiner Lippenfrequenz zuerst an
+    9   spricht in B bei keiner Lippenfrequenz zuerst an
+   10    367.7     17957   1.307       +5.9   am Ton: 1.002   +0.3   | 10: 17957 10: 38909 11: 23106 12: 42481
+   11    422.8     11056   1.125       +2.1   am Ton: 1.000   +0.4   | 11: 11056 11: 33990 12: 13311 13: 22279 14: 49692
+   12    478.9      7539   1.088       +1.9   am Ton: 1.001   +0.6   | 12: 7539 12: 29605 13: 9403 14: 16687
+   13    531.8      5960   1.045       +1.6   am Ton: 1.001   +0.9   | 13: 5960 13: 29649 14: 8053 15: 18326
+   14    581.7      5330   1.028       +1.7   am Ton: 1.000   +1.3   | 14: 5330 14: 31835 15: 8775
+   15    630.1      5667   1.018       +1.8   am Ton: 0.998   +1.6   | 15: 5667 15: 33729 15: 12668
+   16    679.0      7186   1.011       +2.1   am Ton: 0.997   +2.0   | 16: 7186
+
+######## Lippe P (Posaune LR8 a, Guete 12, H = 0,141 / f)
+Streckung 1.0976; Laenge ohne Mundstueck 3.485 m (Hersteller 3,40-3,47 m)
+   Modensumme, Gewichte angepasst: Spitzen 1-16 Cent / Hoehe %: -1.8/-2 -1.7/-2 -1.7/-2 -1.8/-2 -2.0/-2 -2.4/-3 -3.4/-4 -3.7/-4 -3.5/-3 -2.8/-1 -1.9/+0 -0.8/+2 +0.5/+2 +2.1/-0 +4.4/-5 +7.3/-10
+      groesste Abweichung 7.3 Cent, 10.0 %
+32 Moden bis 1480 Hz; Durchgriff bei 48 kHz 0.556 MOhm (Wellenimpedanz am Kessel 1.624 MOhm)
+   Modensumme aus den Spitzen (Hoehe = Spitze): Spitzen 1-16 Cent / Hoehe %: -4.1/+9 -4.1/+12 -4.1/+16 -4.1/+20 -4.5/+26 -5.3/+34 -6.6/+47 -7.0/+50 -6.7/+48 -5.8/+40 -5.0/+35 -4.1/+29 -3.4/+28 -3.1/+35 -3.4/+57 -4.0/+99
+      groesste Abweichung 7.0 Cent, 98.6 %
+   Modensumme, Gewichte und Frequenzen angepasst: Spitzen 1-16 Cent / Hoehe %: -0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-3 +0.0/-3 +0.0/-2 +0.0/-1 +0.0/+1 +0.0/+2 +0.0/+2 +0.0/-0 +0.0/-4 +0.0/-8
+      groesste Abweichung 0.0 Cent, 8.3 %
+   Tal je Naturton ohne Ruecksicht auf den Ton, der bei derselben Lippenfrequenz zuerst anspricht:
+      1:    506 Pa bei f_L   41.4 Hz (0.930 der Spitze), Ton   +1 Cent gg. n*Fis; dort zuerst Naturton  1 bei    506 Pa
+      2:    865 Pa bei f_L   81.5 Hz (0.941 der Spitze), Ton  -58 Cent gg. n*Fis; dort zuerst Naturton  2 bei    865 Pa
+      3:   1386 Pa bei f_L  127.1 Hz (0.938 der Spitze), Ton   +1 Cent gg. n*Fis; dort zuerst Naturton  3 bei   1386 Pa
+      4:   1912 Pa bei f_L  169.7 Hz (0.932 der Spitze), Ton   +7 Cent gg. n*Fis; dort zuerst Naturton  4 bei   1912 Pa
+      5:   2726 Pa bei f_L  212.4 Hz (0.926 der Spitze), Ton  +16 Cent gg. n*Fis; dort zuerst Naturton  5 bei   2726 Pa
+      6:   4000 Pa bei f_L  251.7 Hz (0.915 der Spitze), Ton  +12 Cent gg. n*Fis; dort zuerst Naturton  6 bei   4000 Pa
+      7:   7914 Pa bei f_L  280.9 Hz (0.876 der Spitze), Ton   +6 Cent gg. n*Fis; dort zuerst Naturton  7 bei   7914 Pa
+      8:  11068 Pa bei f_L  315.0 Hz (0.863 der Spitze), Ton   +0 Cent gg. n*Fis; dort zuerst Naturton  8 bei  11068 Pa
+      9:  12249 Pa bei f_L  353.3 Hz (0.862 der Spitze), Ton   -3 Cent gg. n*Fis; dort zuerst Naturton  9 bei  12249 Pa
+     10:   9545 Pa bei f_L  404.2 Hz (0.889 der Spitze), Ton   -2 Cent gg. n*Fis; dort zuerst Naturton 10 bei   9545 Pa
+     11:   7824 Pa bei f_L  453.3 Hz (0.909 der Spitze), Ton   -4 Cent gg. n*Fis; dort zuerst Naturton 11 bei   7824 Pa
+     12:   6295 Pa bei f_L  503.4 Hz (0.928 der Spitze), Ton   -5 Cent gg. n*Fis; dort zuerst Naturton 12 bei   6295 Pa
+     13:   5316 Pa bei f_L  553.4 Hz (0.946 der Spitze), Ton   -8 Cent gg. n*Fis; dort zuerst Naturton 13 bei   5316 Pa
+     14:   4731 Pa bei f_L  605.4 Hz (0.965 der Spitze), Ton   -9 Cent gg. n*Fis; dort zuerst Naturton 14 bei   4731 Pa
+     15:   4556 Pa bei f_L  652.4 Hz (0.972 der Spitze), Ton  -17 Cent gg. n*Fis; dort zuerst Naturton 15 bei   4556 Pa
+     16:   4839 Pa bei f_L  699.6 Hz (0.975 der Spitze), Ton  -22 Cent gg. n*Fis; dort zuerst Naturton 16 bei   4839 Pa
+    n  Spitze Hz  gg. n*Fis  |Z| MOhm    A: P Pa  f_L Hz  Ton gg. n*Fis   B / A   B - A Cent   C / B   C - B Cent   B am eigenen Tal / A
+    1      44.5      -67      14.82        506    41.4        +1       0.960      -0.5      0.991      +2.5       0.933
+    2      86.6     -114      24.93        865    81.5       -58       0.990      +0.5      1.530      +9.2       0.989
+    3     135.5      -41      32.68       1386   127.1        +1       1.034      +1.3      1.230      +3.8       1.032
+    4     182.0      -28      39.13       1912   169.7        +7       1.046      +1.4      1.072      +1.2       1.046
+    5     229.4      -14      42.32       2726   212.4       +16       1.070      +1.7      1.156      +2.2       1.068
+    6     275.1      -15      42.98       4000   251.7       +12       1.101      +2.2      3.751     +255.8       1.092
+    7     320.6      -17      40.45       7914   280.9        +6       1.302      +4.8      3.683     +223.6       1.218
+    8     364.9      -24      44.92      11068   315.0        +0       2.225     +196.6      1.081      +1.3       1.297
+    9     409.9      -27      53.21      12249   353.3        -3       1.659     +173.7      1.069      +1.6       1.243
+   10     454.9      -29      68.74       9545   404.2        -2       1.143      +3.0      1.379     +148.7       1.107
+   11     499.0      -34      84.20       7824   453.3        -4       1.069      +1.6      1.348      +4.7       1.059
+   12     542.6      -39     102.05       6295   503.4        -5       1.040      +0.7      1.102      +2.5       1.039
+   13     585.0      -48     104.26       5316   553.4        -8       1.032      +0.2      1.059      +2.1       1.032
+   14     627.6      -54      89.42       4731   605.4        -9       1.043      +0.2      1.048      +2.2       1.034
+   15     671.5      -56      63.35       4556   652.4       -17       1.060      +0.8      1.032      +2.2       1.054
+   16     717.3      -54      43.79       4839   699.6       -22       1.086      +1.6      1.027      +2.5       1.080
+   Gleichanteil der abgetasteten Modensumme: 0.0014 MOhm
+   C gegen B am Tal von B (der Naturton spricht dort in B zuerst an):
+    n   f_L Hz   B: P Pa   C / B   C - B Cent   | alle Schwellen von B bei dieser Lippenfrequenz (Naturton: Pa)
+    2     81.9       856   1.500       +8.8   am Ton: 1.001   +0.1   | 2: 856 2: 4593
+    3    126.4      1430   1.159       +3.0   am Ton: 0.279  +14.8   | 3: 1430 3: 8366
+    4    169.7      1999   1.072       +1.2   am Ton: 0.999   +0.2   | 4: 1999 4: 11900 5: 10490
+    5    211.4      2911   1.134       +2.1   am Ton: 1.000   +0.2   | 5: 2911 5: 14984 6: 11112
+    6    250.4      4369   3.896     +257.0   am Ton: 1.001   +0.2   | 6: 4369 6: 16164 7: 15826
+    7    276.7      9637   0.000       +0.0   am Ton: 1.001   +0.2   | 7: 9637 7: 21274 8: 25072
+    8    307.2     14360   2.193     +195.4   am Ton: 1.001   +0.2   | 8: 14360 8: 27028 9: 29453 10: 67358
+    9    346.3     15221   1.630     +174.7   am Ton: 1.001   +0.2   | 9: 15221 9: 27696 10: 23345 11: 46120
+   10    400.2     10565   1.497       +6.3   am Ton: 1.001   +0.3   | 10: 10565 10: 22526 11: 15500 12: 26442 13: 50741
+   11    451.1      8289   1.170       +3.2   am Ton: 1.002   +0.4   | 11: 8289 11: 20113 12: 11667 13: 19821 14: 38327
+   12    500.9      6542   1.081       +2.2   am Ton: 0.999   +0.6   | 12: 6542 12: 20179 13: 9582 14: 17376
+   13    553.4      5486   1.059       +2.1   am Ton: 1.002   +0.9   | 13: 5486 13: 18061 14: 8122 14: 18080
+   14    602.4      4893   1.037       +2.0   am Ton: 1.001   +1.3   | 14: 4893 14: 18581 15: 8140
+   15    649.2      4803   1.025       +2.0   am Ton: 1.000   +1.6   | 15: 4803 15: 19291 15: 10214
+   16    696.2      5224   1.019       +2.2   am Ton: 0.999   +1.9   | 16: 5224
+
+######## Lippe T (Trompete HP5 a, Guete 20, H = 0,592 mm (f/246)^-0,66)
+Streckung 1.0982; Laenge ohne Mundstueck 3.486 m (Hersteller 3,40-3,47 m)
+   Modensumme, Gewichte angepasst: Spitzen 1-16 Cent / Hoehe %: -1.9/-2 -1.7/-2 -1.7/-2 -1.7/-2 -2.0/-2 -2.4/-3 -3.4/-4 -3.7/-4 -3.5/-3 -2.8/-1 -1.9/+0 -0.8/+2 +0.5/+2 +2.1/-0 +4.4/-5 +7.3/-10
+      groesste Abweichung 7.3 Cent, 10.0 %
+32 Moden bis 1480 Hz; Durchgriff bei 48 kHz 0.556 MOhm (Wellenimpedanz am Kessel 1.624 MOhm)
+   Modensumme aus den Spitzen (Hoehe = Spitze): Spitzen 1-16 Cent / Hoehe %: -4.1/+10 -4.1/+12 -4.1/+16 -4.2/+20 -4.6/+26 -5.3/+34 -6.6/+47 -7.0/+50 -6.7/+49 -5.8/+41 -5.0/+35 -4.1/+29 -3.4/+28 -3.1/+35 -3.4/+57 -4.0/+98
+      groesste Abweichung 7.0 Cent, 98.4 %
+   Modensumme, Gewichte und Frequenzen angepasst: Spitzen 1-16 Cent / Hoehe %: -0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-3 +0.0/-3 +0.0/-2 +0.0/-1 +0.0/+1 +0.0/+2 +0.0/+2 +0.0/-0 +0.0/-4 +0.0/-8
+      groesste Abweichung 0.0 Cent, 8.3 %
+   Tal je Naturton ohne Ruecksicht auf den Ton, der bei derselben Lippenfrequenz zuerst anspricht:
+      1:    150 Pa bei f_L   43.3 Hz (0.973 der Spitze), Ton   -2 Cent gg. n*Fis; dort zuerst Naturton  1 bei    150 Pa
+      2:    339 Pa bei f_L   84.4 Hz (0.975 der Spitze), Ton  -59 Cent gg. n*Fis; dort zuerst Naturton  2 bei    339 Pa
+      3:    637 Pa bei f_L  130.9 Hz (0.967 der Spitze), Ton   -1 Cent gg. n*Fis; dort zuerst Naturton  3 bei    637 Pa
+      4:    970 Pa bei f_L  175.7 Hz (0.966 der Spitze), Ton   +8 Cent gg. n*Fis; dort zuerst Naturton  4 bei    970 Pa
+      5:   1469 Pa bei f_L  220.0 Hz (0.959 der Spitze), Ton  +17 Cent gg. n*Fis; dort zuerst Naturton  5 bei   1469 Pa
+      6:   2222 Pa bei f_L  260.6 Hz (0.948 der Spitze), Ton  +11 Cent gg. n*Fis; dort zuerst Naturton  6 bei   2222 Pa
+      7:   4151 Pa bei f_L  296.7 Hz (0.926 der Spitze), Ton   +6 Cent gg. n*Fis; dort zuerst Naturton  7 bei   4151 Pa
+      8:   5757 Pa bei f_L  334.4 Hz (0.917 der Spitze), Ton   +0 Cent gg. n*Fis; dort zuerst Naturton  8 bei   5757 Pa
+      9:   6670 Pa bei f_L  375.1 Hz (0.916 der Spitze), Ton   -2 Cent gg. n*Fis; dort zuerst Naturton  9 bei   6670 Pa
+     10:   5916 Pa bei f_L  422.8 Hz (0.930 der Spitze), Ton   -2 Cent gg. n*Fis; dort zuerst Naturton 10 bei   5916 Pa
+     11:   5349 Pa bei f_L  469.4 Hz (0.941 der Spitze), Ton   -4 Cent gg. n*Fis; dort zuerst Naturton 11 bei   5349 Pa
+     12:   4696 Pa bei f_L  518.7 Hz (0.956 der Spitze), Ton   -3 Cent gg. n*Fis; dort zuerst Naturton 12 bei   4696 Pa
+     13:   4206 Pa bei f_L  567.4 Hz (0.970 der Spitze), Ton   -5 Cent gg. n*Fis; dort zuerst Naturton 13 bei   4206 Pa
+     14:   3867 Pa bei f_L  617.6 Hz (0.985 der Spitze), Ton   -5 Cent gg. n*Fis; dort zuerst Naturton 14 bei   3867 Pa
+     15:   3714 Pa bei f_L  665.6 Hz (0.992 der Spitze), Ton   -8 Cent gg. n*Fis; dort zuerst Naturton 15 bei   3714 Pa
+     16:   3792 Pa bei f_L  710.2 Hz (0.990 der Spitze), Ton  -15 Cent gg. n*Fis; dort zuerst Naturton 16 bei   3792 Pa
+    n  Spitze Hz  gg. n*Fis  |Z| MOhm    A: P Pa  f_L Hz  Ton gg. n*Fis   B / A   B - A Cent   C / B   C - B Cent   B am eigenen Tal / A
+    1      44.5      -68      14.82        150    43.3        -2       0.970      -0.2      1.000      +1.9       0.970
+    2      86.6     -115      24.92        339    84.4       -59       1.000      +0.5      1.304      +5.2       0.999
+    3     135.4      -42      32.67        637   130.9        -1       1.029      +1.1      1.225      +3.9       1.029
+    4     181.9      -29      39.12        970   175.7        +8       1.042      +1.3      1.084      +1.4       1.042
+    5     229.3      -14      42.31       1469   220.0       +17       1.062      +1.6      1.169      +2.5       1.061
+    6     275.0      -16      42.96       2222   260.6       +11       1.076      +1.9      0.000      +0.0       1.076
+    7     320.4      -18      40.43       4151   296.7        +6       1.235      +4.4      2.738     +214.2       1.158
+    8     364.8      -25      44.89       5757   334.4        +0       2.418     +193.0      1.070      +1.4       1.197
+    9     409.7      -28      53.16       6670   375.1        -2       1.919     +170.5      1.052      +1.2       1.164
+   10     454.7      -29      68.66       5916   422.8        -2       1.107      +2.7      1.701     +145.9       1.084
+   11     498.7      -34      84.09       5349   469.4        -4       1.053      +1.4      1.254      +4.9       1.052
+   12     542.3      -40     101.96       4696   518.7        -3       1.037      +0.8      1.120      +3.1       1.037
+   13     584.7      -48     104.30       4206   567.4        -5       1.033      +0.3      1.075      +2.5       1.033
+   14     627.3      -55      89.56       3867   617.6        -5       1.046      +0.4      1.062      +2.5       1.035
+   15     671.2      -57      63.50       3714   665.6        -8       1.071      +1.0      1.049      +2.5       1.055
+   16     717.0      -55      43.89       3792   710.2       -15       1.081      +1.5      1.034      +2.4       1.075
+   Gleichanteil der abgetasteten Modensumme: 0.0014 MOhm
+   C gegen B am Tal von B (der Naturton spricht dort in B zuerst an):
+    n   f_L Hz   B: P Pa   C / B   C - B Cent   | alle Schwellen von B bei dieser Lippenfrequenz (Naturton: Pa)
+    2     84.8       339   1.291       +4.5   am Ton: 0.996   +0.1   | 2: 339
+    3    130.9       656   1.225       +3.9   am Ton: 0.250  +15.0   | 3: 656
+    4    175.7      1010   1.084       +1.4   am Ton: 0.999   +0.2   | 4: 1010 4: 5716
+    5    218.9      1559   1.135       +2.2   am Ton: 0.999   +0.2   | 5: 1559 5: 7990 6: 7521
+    6    260.6      2392   0.000       +0.0   am Ton: 1.000   +0.2   | 6: 2392 6: 8313 7: 9878
+    7    293.7      4809   3.114     +217.1   am Ton: 1.000   +0.2   | 7: 4809 7: 10426 8: 13505
+    8    329.5      6889   2.382     +193.1   am Ton: 1.000   +0.2   | 8: 6889 8: 13074 9: 15393 10: 31873
+    9    369.5      7762   1.917     +170.8   am Ton: 0.999   +0.2   | 9: 7762 9: 14767 10: 14183 11: 27197
+   10    420.7      6414   1.797     +148.0   am Ton: 1.001   +0.3   | 10: 6414 10: 12483 11: 11173 12: 20133 13: 36777
+   11    467.1      5626   1.143       +3.2   am Ton: 0.998   +0.4   | 11: 5626 11: 13544 12: 9780 13: 17706
+   12    518.7      4872   1.120       +3.1   am Ton: 1.002   +0.6   | 12: 4872 12: 11489 13: 8165 14: 15793
+   13    567.4      4343   1.075       +2.5   am Ton: 1.002   +0.8   | 13: 4343 13: 11677 14: 7414 14: 17412
+   14    614.5      4004   1.045       +2.1   am Ton: 1.000   +1.1   | 14: 4004 14: 12610 15: 7485
+   15    662.3      3919   1.036       +2.2   am Ton: 1.001   +1.4   | 15: 3919 15: 12431 15: 8586
+   16    706.6      4078   1.026       +2.2   am Ton: 0.998   +1.6   | 16: 4078
+
+######## Lippe D (Doc Tab. II, Guete 20, H = 0,242 mm (f/235)^-0,333)
+Streckung 1.0964; Laenge ohne Mundstueck 3.481 m (Hersteller 3,40-3,47 m)
+   Modensumme, Gewichte angepasst: Spitzen 1-16 Cent / Hoehe %: -1.8/-2 -1.7/-2 -1.7/-2 -1.8/-2 -2.0/-2 -2.4/-3 -3.4/-4 -3.7/-4 -3.5/-3 -2.7/-1 -1.9/+0 -0.8/+2 +0.5/+2 +2.1/-0 +4.4/-5 +7.4/-10
+      groesste Abweichung 7.4 Cent, 10.1 %
+32 Moden bis 1482 Hz; Durchgriff bei 48 kHz 0.556 MOhm (Wellenimpedanz am Kessel 1.624 MOhm)
+   Modensumme aus den Spitzen (Hoehe = Spitze): Spitzen 1-16 Cent / Hoehe %: -4.1/+9 -4.1/+12 -4.1/+16 -4.1/+20 -4.5/+26 -5.3/+34 -6.6/+47 -7.0/+50 -6.7/+48 -5.8/+40 -5.0/+34 -4.1/+29 -3.4/+28 -3.1/+35 -3.4/+57 -4.0/+99
+      groesste Abweichung 7.0 Cent, 98.9 %
+   Modensumme, Gewichte und Frequenzen angepasst: Spitzen 1-16 Cent / Hoehe %: -0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-2 +0.0/-3 +0.0/-3 +0.0/-2 +0.0/-1 +0.0/+1 +0.0/+2 +0.0/+2 +0.0/-0 +0.0/-4 +0.0/-8
+      groesste Abweichung 0.0 Cent, 8.4 %
+   Tal je Naturton ohne Ruecksicht auf den Ton, der bei derselben Lippenfrequenz zuerst anspricht:
+      1:     30 Pa bei f_L   43.5 Hz (0.976 der Spitze), Ton  -13 Cent gg. n*Fis; dort zuerst Naturton  1 bei     30 Pa
+      2:     90 Pa bei f_L   84.8 Hz (0.979 der Spitze), Ton  -66 Cent gg. n*Fis; dort zuerst Naturton  2 bei     90 Pa
+      3:    202 Pa bei f_L  132.3 Hz (0.975 der Spitze), Ton   -3 Cent gg. n*Fis; dort zuerst Naturton  3 bei    202 Pa
+      4:    343 Pa bei f_L  176.6 Hz (0.969 der Spitze), Ton   +5 Cent gg. n*Fis; dort zuerst Naturton  4 bei    343 Pa
+      5:    572 Pa bei f_L  221.1 Hz (0.962 der Spitze), Ton  +15 Cent gg. n*Fis; dort zuerst Naturton  5 bei    572 Pa
+      6:    932 Pa bei f_L  263.2 Hz (0.956 der Spitze), Ton  +12 Cent gg. n*Fis; dort zuerst Naturton  6 bei    932 Pa
+      7:   1883 Pa bei f_L  299.7 Hz (0.934 der Spitze), Ton   +6 Cent gg. n*Fis; dort zuerst Naturton  7 bei   1883 Pa
+      8:   2721 Pa bei f_L  337.8 Hz (0.925 der Spitze), Ton   -0 Cent gg. n*Fis; dort zuerst Naturton  8 bei   2721 Pa
+      9:   3212 Pa bei f_L  378.8 Hz (0.923 der Spitze), Ton   -2 Cent gg. n*Fis; dort zuerst Naturton  9 bei   3212 Pa
+     10:   2854 Pa bei f_L  427.0 Hz (0.938 der Spitze), Ton   -2 Cent gg. n*Fis; dort zuerst Naturton 10 bei   2854 Pa
+     11:   2609 Pa bei f_L  474.2 Hz (0.949 der Spitze), Ton   -4 Cent gg. n*Fis; dort zuerst Naturton 11 bei   2609 Pa
+     12:   2323 Pa bei f_L  523.9 Hz (0.965 der Spitze), Ton   -3 Cent gg. n*Fis; dort zuerst Naturton 12 bei   2323 Pa
+     13:   2138 Pa bei f_L  570.2 Hz (0.974 der Spitze), Ton   -7 Cent gg. n*Fis; dort zuerst Naturton 13 bei   2138 Pa
+     14:   2037 Pa bei f_L  620.7 Hz (0.988 der Spitze), Ton   -7 Cent gg. n*Fis; dort zuerst Naturton 14 bei   2037 Pa
+     15:   2052 Pa bei f_L  665.6 Hz (0.990 der Spitze), Ton  -14 Cent gg. n*Fis; dort zuerst Naturton 15 bei   2052 Pa
+     16:   2229 Pa bei f_L  710.2 Hz (0.989 der Spitze), Ton  -21 Cent gg. n*Fis; dort zuerst Naturton 16 bei   2229 Pa
+    n  Spitze Hz  gg. n*Fis  |Z| MOhm    A: P Pa  f_L Hz  Ton gg. n*Fis   B / A   B - A Cent   C / B   C - B Cent   B am eigenen Tal / A
+    1      44.5      -65      14.80         30    43.5       -13       0.995      +0.2      0.992      -2.1       0.988
+    2      86.7     -112      24.94         90    84.8       -66       1.008      +0.6      1.105      +1.7       1.000
+    3     135.6      -39      32.69        202   132.3        -3       1.034      +1.1      1.266      +3.7       1.033
+    4     182.2      -26      39.16        343   176.6        +5       1.044      +1.1      1.123      +1.7       1.044
+    5     229.7      -12      42.36        572   221.1       +15       1.060      +1.4      1.178      +2.4       1.060
+    6     275.4      -13      43.02        932   263.2       +12       1.084      +1.8      1.750      +7.0       1.082
+    7     320.9      -15      40.49       1883   299.7        +6       1.188      +3.3      3.570     +217.0       1.169
+    8     365.3      -22      44.99       2721   337.8        -0       1.248      +4.2      2.313     +191.1       1.206
+    9     410.3      -25      53.33       3212   378.8        -2       1.188      +3.5      1.847     +168.8       1.167
+   10     455.4      -27      68.93       2854   427.0        -2       1.088      +2.0      1.347      +4.8       1.083
+   11     499.5      -32      84.43       2609   474.2        -4       1.049      +1.1      1.164      +3.0       1.049
+   12     543.1      -37     102.23       2323   523.9        -3       1.037      +0.6      1.109      +2.5       1.032
+   13     585.5      -46     104.18       2138   570.2        -7       1.026      +0.0      1.061      +1.9       1.026
+   14     628.2      -52      89.08       2037   620.7        -7       1.041      +0.1      1.055      +2.1       1.030
+   15     672.2      -55      63.01       2052   665.6       -14       1.054      +0.6      1.038      +2.0       1.051
+   16     718.1      -52      43.55       2229   710.2       -21       1.073      +1.0      1.029      +2.0       1.073
+   Gleichanteil der abgetasteten Modensumme: 0.0014 MOhm
+   C gegen B am Tal von B (der Naturton spricht dort in B zuerst an):
+    n   f_L Hz   B: P Pa   C / B   C - B Cent   | alle Schwellen von B bei dieser Lippenfrequenz (Naturton: Pa)
+    2     85.3        90   1.156       +1.9   am Ton: 1.001   +0.1   | 2: 90
+    3    131.6       208   1.189       +2.7   am Ton: 0.997   +0.1   | 3: 208
+    4    176.6       359   1.123       +1.7   am Ton: 0.999   +0.1   | 4: 359
+    5    221.1       606   1.178       +2.4   am Ton: 1.000   +0.2   | 5: 606 6: 3417
+    6    261.9      1008   1.663       +6.7   am Ton: 0.999   +0.2   | 6: 1008 7: 5123
+    7    298.2      2201   1.357       +3.9   am Ton: 1.000   +0.2   | 7: 2201 7: 6486 8: 6861
+    8    334.4      3281   2.563     +193.9   am Ton: 0.999   +0.2   | 8: 3281 8: 8527 9: 7899 10: 16349
+    9    376.9      3747   1.943     +169.7   am Ton: 1.001   +0.2   | 9: 3747 9: 8406 10: 6867 11: 13302
+   10    424.9      3091   1.228       +3.5   am Ton: 0.999   +0.3   | 10: 3091 10: 8917 11: 5726 12: 10505
+   11    474.2      2736   1.164       +3.0   am Ton: 1.001   +0.4   | 11: 2736 11: 8068 12: 4795 13: 9117
+   12    521.3      2398   1.084       +2.1   am Ton: 0.998   +0.5   | 12: 2398 12: 9093 13: 4379 14: 9189
+   13    570.2      2193   1.061       +1.9   am Ton: 0.999   +0.8   | 13: 2193 13: 9093 14: 4105 14: 11376
+   14    617.6      2097   1.043       +1.9   am Ton: 0.999   +1.1   | 14: 2097 14: 9632 15: 4443
+   15    662.3      2157   1.029       +1.8   am Ton: 0.997   +1.3   | 15: 2157 15: 10039 15: 6450
+   16    710.2      2391   1.029       +2.0   am Ton: 0.999   +1.7   | 16: 2391
