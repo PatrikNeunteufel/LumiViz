@@ -18,6 +18,13 @@
 #include <QDir>
 #include <QFileInfo>
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>  // LS3-1 a: die Zahl der Kerne
+#endif
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -385,9 +392,36 @@ bool Tonauftrag::lade(std::size_t einer)
     return true;
 }
 
+namespace
+{
+/// Die Zahl der Kerne (nicht der logischen Prozessoren); 0 = nicht zu erfahren.
+int kerne()
+{
+#if defined(_WIN32)
+    DWORD laenge = 0;
+    (void)GetLogicalProcessorInformation(nullptr, &laenge);
+    if (laenge == 0) return 0;
+    std::vector<SYSTEM_LOGICAL_PROCESSOR_INFORMATION> info(laenge / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION));
+    if (!GetLogicalProcessorInformation(info.data(), &laenge)) return 0;
+    int zahl = 0;
+    for (const SYSTEM_LOGICAL_PROCESSOR_INFORMATION& i : info)
+        if (i.Relationship == RelationProcessorCore) ++zahl;
+    return zahl;
+#else
+    return 0;
+#endif
+}
+}  // namespace
+
 int Tonauftrag::rechenThreads()
 {
-    return std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+    // LS3-1 a (S253): je Kern ein Thread, einer bleibt frei — zwei Threads je Kern machen jeden Ton fast doppelt so langsam
+    // (ein Harfenton 37,2 s auf 31 Threads gegen 22,9 s auf 15), und die Wartezeit haengt am laengsten Ton
+    static const int zahl = [] {
+        const int k = kerne();
+        return std::max(1, (k > 0 ? k : static_cast<int>(std::thread::hardware_concurrency())) - 1);
+    }();
+    return zahl;
 }
 
 std::optional<double> Tonauftrag::rechenzeitImSpeicherMs()

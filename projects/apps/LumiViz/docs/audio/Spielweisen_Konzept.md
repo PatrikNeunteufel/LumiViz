@@ -5224,6 +5224,28 @@ beim Spielen „computing sounds …“ bzw. „waiting for sounds …“. Der C
 `classical_guitar` 1,7 statt 2,8 s, `oud` 1,6 statt 5,5 s, `nocturne_demo` 0,2 statt 7,9 s — **danach nirgends angehalten**.
 An der Harfe ist die Schätzung vorsichtig: ihr Anteil steht gegen die obere Grenze (30 s), die Töne enden nach 16–23 s.
 
+**LS3 zerlegt (S253):** die Zeit der Harfe liegt in der Kopplung der Stegpunkte an die 167 Moden des Körpers — an Taste 64
+mit 18 mitschwingenden Saiten 43,9 % der Echtzeit, ohne Mitschwingen 2,4 %, starr 0,6 %; auf 31 Threads braucht derselbe
+Ton fast doppelt so lange wie auf 15. Vier Wege (Threads, dünne Formen, Moden je Saite nach Frequenz, Rechengenauigkeit)
+sind benannt, nicht gerechnet — Bericht `../modellierung/gezupfte-saite/2026-12-07_S253_rechenzeit_harfe.md`.
+Gerechnet (Bericht §3–§4, Messfall `LUMIVIZ_LS3_MESSUNG`): die Schleife der Harfe an Taste 64 trägt zu 41 % die
+Saitenschleifen, zu 40 % die Moden, zu 8 % die Matrix des Durchgriffs; kein Weg bringt die Harfe unter 20 % der Echtzeit.
+
+✅ **LS3-1 a** (Patrik S253): **Der Tonauftrag rechnet auf den Kernen − 1, nicht auf den logischen Prozessoren − 1**
+(`GetLogicalProcessorInformation`; ist die Zahl nicht zu erfahren, die logischen). Hier 15 statt 31: ein Harfenton 22,9 statt
+37,2 s; die Nocturne wird nicht langsamer (fertig nach 7,3 / 7,9 s gegen 9,3 / 8,3 s auf 31). Verworfen: b (31 wie bisher).
+**Gebaut S253.**
+
+✅ **LS3-2 a** (Patrik S253): **Die mitschwingenden Saiten koppeln nur an Moden bis 2 kHz, die gezupfte an alle** —
+geschätzt Taste 64 von 33,5 auf 24,5 % der Echtzeit; gegen heute Abstand −40 … −48 dB, Lautheit ≤ 0,02 LU, Nachklang ≤ 0,04 dB
+(Harfe, Tasten 38–76). Verworfen: b (dünne Formen 0,01: −82 … −89 dB, nur ≈ 14 % Ersparnis, Punkt für Punkt gelesen), c (nichts
+an der Kopplung). Kipppunkte: der Bau spart gemessen unter 20 % der Schleife (dann c), ein Hörtest findet die oberen Teiltöne der
+mitschwingenden Saiten (dann b). **Nicht gebaut.** Vor dem Bau: derselbe Messfall an Gitarre, Laute, Oud (leere Saiten schwingen
+mit, nicht gemessen); mit dem Bau ziehen die Bezüge mit Mitschwingen nach (`proben/2026-11-30_S227_bezug_mitschwingen.py`,
+`…_S228_bezug_pedale.py`, prüfen: `…_S235_bezug_artikulationen.py`), `loop_werte.txt` der Zupf-Loops und die Wächter der
+Klasse 2. Offen, nicht gerechnet: die Zahl der mitschwingenden Saiten selbst (PD2 a) — der einzige Hebel in Richtung 4,6 %,
+eine Frage für den Hörtest.
+
 ✅ **H3 a** (Patrik S141): **Der Speicher liegt im Arbeitsspeicher**, die Obergrenze in den Settings
 einstellbar, Vorgabe 1 GB; ist sie erreicht, geht der am längsten nicht gebrauchte Ton. Nach einem
 Neustart wird neu gerechnet. *Größen:* eine Sekunde Stereo bei 48 kHz als Gleitkomma rund 384 KB,
@@ -6052,7 +6074,7 @@ zurückgestellt, Patrik S143). Im Programm nicht angesehen.
 
 | Version | Datum | Änderung |
 |---|---|---|
-| 0.109.0 | 2026-12-07 | Session 253 (Opus 5.5). §4.2: Befund Wartezeit im Loop-Panel (der Kipppunkt von H2 a greift, Messfall `test_LoopStart.cpp`); LS1 a (Balken nach Rechnung), LS2 a (Reihenfolge nach Einsatz, früher Start mit Anhalten; ändert H2 a), LS3 a (Rechenzeit der Harfe zerlegen); LS1-1 a (Gewicht nach geschätzter Rechenzeit), LS2-1 a (Start mit Zuschlag 1,2); LS1 und LS2 gebaut (`loop/Tonstand`, Folge und Schätzung im `Tonauftrag`, `Programm::bereitBis`, Balken im Loop-Panel). |
+| 0.109.0 | 2026-12-07 | Session 253 (Opus 5.5). §4.2: Befund Wartezeit im Loop-Panel (der Kipppunkt von H2 a greift, Messfall `test_LoopStart.cpp`); LS1 a (Balken nach Rechnung), LS2 a (Reihenfolge nach Einsatz, früher Start mit Anhalten; ändert H2 a), LS3 a (Rechenzeit der Harfe zerlegen); LS1-1 a (Gewicht nach geschätzter Rechenzeit), LS2-1 a (Start mit Zuschlag 1,2); LS1 und LS2 gebaut (`loop/Tonstand`, Folge und Schätzung im `Tonauftrag`, `Programm::bereitBis`, Balken im Loop-Panel); LS3 zerlegt und gerechnet, LS3-1 a (Threads nach Kernen, gebaut), LS3-2 a (mitschwingende Saiten bis 2 kHz, nicht gebaut). |
 | 0.108.0 | 2026-11-07 | Session 174 (Opus 5.5). UF12 a: Nachtrag — die Skizze von Creator und Editor ist mit der Anbindung `InstrumentsCalculation` für alle Kerne gebilligt (`Instrumente_IC_Konzept.md` §6a, CK1 a); der Kipppunkt (Fenster *Keyboard curves*) greift nicht (CK2 a). |
 | 0.107.0 | 2026-10-30 | Session 166 (Opus 5.5). 31d-8 · 8.5 nach PV1 a: Hörproben an 33, 60, 84 je bei p, mf, ff (*Salamander*, Vorgabe, Suche „ohne A4“), Werkzeug `LUMIVIZ_PV1_WAV`, Ablage `.claude\handover\hoerproben_pv1\`; Befund γ an A1 der Suche außerhalb SQ2 a; Hörurteil S166 zu 01/02, auf Patriks Wunsch der blinde Paarvergleich `tools/hoertest/`. |
 | 0.106.0 | 2026-10-30 | Session 164 (Opus 5.5). 7.5.13 B1: Hörschwellen recherchiert (Bericht `docs/modellierung/hammer-saite/recherche/2026-10-30_S164_hoerschwellen.md`, kein Klavier-Hörversuch gefunden, tragende Stellen nachgelesen); HW1 a (Zahlen: Zeiten nach Tolonen & Järveläinen 2000 Satz 1, Knick 0,5 dB, Schwebungstiefe nach Ewert 2002), HW2 a (getroffen und eindeutig bei max(τ, S)), HW3 a (Bestehen der Probe 7.5.12), HW4 a (systematisch nach Vorzeichentest mit Holm, Auslöser C1); Bauauftrag 7.5.12 (`.claude/handover/auftrag_7.5.12.md`). Nach dem Bau in S165 (7.5.12 gebaut, A4-Wege an sechs Tasten, Glätte überall 0 von 6): PV1 a — Probe 7.5.12 verfehlt, ZZ1 a, kein Lauf über Nacht, Hörproben an 33, 60, 84 als Vorschlag für das Gehör; HW4 a berichtigt (`t60_spaet_3` 1 von 14 zu lang). |

@@ -99,6 +99,10 @@
 #include <string>
 #include <vector>
 
+#if defined(__x86_64__) || defined(_M_X64)
+#include <immintrin.h>  // LS3 Messfall: der Modenschritt in float als Probe
+#endif
+
 namespace
 {
 namespace kz = lumi::kern::zupf;
@@ -4943,4 +4947,364 @@ TEST_CASE("InstrumentModels 34k-8d-6 Rechenzeit des Slide je Teil (LUMIVIZ_8D6_Z
     zeile("Gitarre 64 Slide 2 → 4", miss(gitarre, 5, 2, 4, lumi::kern::Bindung::Slide));
     gitarre.satz.bundlos = true;
     zeile("Gitarre 64 Slide 2 → 4 bundlos", miss(gitarre, 5, 2, 4, lumi::kern::Bindung::Slide));
+}
+
+// ---------------------------------------------------------------- LS3 (S253): Wege zur Rechenzeit der Harfe
+
+namespace
+{
+#if defined(__x86_64__) || defined(_M_X64)
+#if defined(__clang__) || defined(__GNUC__)
+#define LS3_AVX2 __attribute__((target("avx2,fma")))
+#else
+#define LS3_AVX2
+#endif
+/// Weg 4 als Probe: der Modenschritt in float mit FMA, acht Moden je Befehl (sonst wie `zupf/ModenSchritt.cpp`).
+struct ModenFloat
+{
+    std::vector<float> zR, zI, ef, polR, polI, b0R, b0I, b1R, b1I, e;
+    std::size_t N = 0, D = 0;
+};
+LS3_AVX2 void vorFloat(ModenFloat& f, float* uf)
+{
+    const std::size_t N8 = f.N & ~std::size_t{7};
+    std::size_t n = 0;
+    for (; n < N8; n += 8)
+    {
+        const __m256 r0 = _mm256_loadu_ps(&f.zR[n]), i0 = _mm256_loadu_ps(&f.zI[n]), e = _mm256_loadu_ps(&f.ef[n]);
+        const __m256 pR = _mm256_loadu_ps(&f.polR[n]), pI = _mm256_loadu_ps(&f.polI[n]);
+        const __m256 r = _mm256_fmadd_ps(_mm256_loadu_ps(&f.b1R[n]), e, _mm256_fmsub_ps(r0, pR, _mm256_mul_ps(i0, pI)));
+        const __m256 i = _mm256_fmadd_ps(_mm256_loadu_ps(&f.b1I[n]), e, _mm256_fmadd_ps(r0, pI, _mm256_mul_ps(i0, pR)));
+        _mm256_storeu_ps(&f.zI[n], i);
+        _mm256_storeu_ps(&f.zR[n], r);
+    }
+    for (; n < f.N; ++n)
+    {
+        const float r = f.zR[n] * f.polR[n] - f.zI[n] * f.polI[n] + f.b1R[n] * f.ef[n];
+        f.zI[n] = f.zR[n] * f.polI[n] + f.zI[n] * f.polR[n] + f.b1I[n] * f.ef[n];
+        f.zR[n] = r;
+    }
+    for (std::size_t d = 0; d < f.D; ++d)
+    {
+        const float* ed = &f.e[d * f.N];
+        __m256 s = _mm256_setzero_ps();
+        for (std::size_t m = 0; m < N8; m += 8) s = _mm256_fmadd_ps(_mm256_loadu_ps(ed + m), _mm256_loadu_ps(&f.zR[m]), s);
+        alignas(32) float b[8];
+        _mm256_store_ps(b, s);
+        float summe = ((b[0] + b[1]) + (b[2] + b[3])) + ((b[4] + b[5]) + (b[6] + b[7]));
+        for (std::size_t m = N8; m < f.N; ++m) summe += ed[m] * f.zR[m];
+        uf[d] = summe;
+    }
+}
+LS3_AVX2 void zurueckFloat(ModenFloat& f, const float* kraft)
+{
+    const std::size_t N8 = f.N & ~std::size_t{7};
+    std::size_t n = 0;
+    for (; n < N8; n += 8)
+    {
+        __m256 e = _mm256_setzero_ps();
+        for (std::size_t d = 0; d < f.D; ++d) e = _mm256_fmadd_ps(_mm256_loadu_ps(&f.e[d * f.N + n]), _mm256_set1_ps(kraft[d]), e);
+        _mm256_storeu_ps(&f.ef[n], e);
+        _mm256_storeu_ps(&f.zR[n], _mm256_fmadd_ps(_mm256_loadu_ps(&f.b0R[n]), e, _mm256_loadu_ps(&f.zR[n])));
+        _mm256_storeu_ps(&f.zI[n], _mm256_fmadd_ps(_mm256_loadu_ps(&f.b0I[n]), e, _mm256_loadu_ps(&f.zI[n])));
+    }
+    for (; n < f.N; ++n)
+    {
+        float e = 0.0f;
+        for (std::size_t d = 0; d < f.D; ++d) e += f.e[d * f.N + n] * kraft[d];
+        f.ef[n] = e;
+        f.zR[n] += f.b0R[n] * e;
+        f.zI[n] += f.b0I[n] * e;
+    }
+}
+#endif
+}  // namespace
+
+TEST_CASE("InstrumentModels LS3 Messfall: Wege zur Rechenzeit der Harfe (LUMIVIZ_LS3_MESSUNG)")
+{
+    // LS3 a (S253, Spielweisen_Konzept.md §4.2): die Harfe rechnet an Tasten mit mitschwingenden Saiten rund 44 % der Echtzeit, fast
+    // alles in der Kopplung der Stegpunkte an die Moden. Je Weg der Ton gegen heute:
+    // - Ton: die Stegkraefte des Kerns ueber die genaue Uebertragung der Moden (kausal) an den ersten zwei Hoerorten summiert
+    //   (der Koerper fuer den Klang immer ganz; der Weg aendert nur die Kopplung im Kern); 3,75 s, Taste gezupft bei Stufe 0;
+    // - Abstand: Energie des Unterschieds gegen die Energie heute in dB; Lautheit: Momentary-Maximum (wie der Bezug) gegen heute;
+    //   Nachklang: Pegel der letzten Sekunde gegen heute;
+    // - Rechenzeit: die Schleife wie im Programm, ein Thread; Weg 2 und 3 geschaetzt aus dem Anteil der Kopplungen, die bleiben
+    //   (der dichte Modenschritt ueberspringt keine Nullen): starr + (heute − starr) · Anteil.
+    // Weg 2: je Stegpunkt nur Moden mit |Form| ≥ t · groesste Form dort. Weg 3: die mitschwingenden Saiten nur an Moden bis f_g.
+    // Weg 4: der Modenschritt allein (D und N wie an der Taste) in double wie heute gegen float mit FMA, Zeit je Takt, und der
+    // Fehler der Moden in float frei schwingend (ein Stoss auf alle Punkte, 3,75 s) gegen double. Ohne Variable nur eine Meldung.
+    const char* ziel = std::getenv("LUMIVIZ_LS3_MESSUNG");
+    if (ziel == nullptr || *ziel == '\0')
+    {
+        MESSAGE("LUMIVIZ_LS3_MESSUNG=<datei.md> rechnet die Wege zur Rechenzeit der Harfe (LS3 a)");
+        return;
+    }
+    const QJsonObject inst = umlaufInstrumente();
+    const std::string name = "concert_harp";
+    const lumi::koerper::Koerper koerper = ladeKoerperDatei(name);
+    const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+    const std::vector<lumi::koerper::ModeImKoerper> moden = lumi::loop::alleModen(koerper);
+    const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
+    kz::ZupfSpiel allein = spiel;
+    allein.mitschwingen = kz::Mitschwingen::Keine;
+    const kz::ZupfKern kern(spiel), kernAllein(allein);
+    const std::size_t orte = std::min<std::size_t>(2, koerper.hoerorte.size());
+    constexpr std::size_t kN = 192000;
+    const double s0 = 2.0;
+    const std::size_t Q = kN / 2 + 1;
+
+    // die Uebertragung je Stegpunkt und Hoerort (kausal, wie `glatterHoerort` mit glatt = false), einmal je Punkt
+    std::map<int, std::vector<std::vector<std::complex<double>>>> uebertragung;
+    const auto H = [&](int punkt) -> const std::vector<std::vector<std::complex<double>>>& {
+        auto da = uebertragung.find(punkt);
+        if (da != uebertragung.end()) return da->second;
+        std::vector<std::vector<std::complex<double>>> h(orte, std::vector<std::complex<double>>(Q));
+        lumi::kern::parallelJe((Q + 2047) / 2048, [&](std::size_t block) {
+            for (std::size_t q = block * 2048; q < std::min(Q, (block + 1) * 2048); ++q)
+            {
+                const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(q) * kFs / static_cast<double>(kN), -s0);
+                for (const lumi::koerper::ModeImKoerper& m : moden)
+                {
+                    const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
+                    const std::complex<double> c = m.senkrechtAm(static_cast<std::size_t>(punkt)) * (-w * w) /
+                                                   (wn * wn - w * w + std::complex<double>(0.0, 1.0) * m.verlustfaktor * wn * w);
+                    for (std::size_t o = 0; o < orte; ++o) h[o][q] += c * m.abstrahlung[o];
+                }
+            }
+        });
+        return uebertragung.emplace(punkt, std::move(h)).first->second;
+    };
+    // der Druck an den Hoerorten aus allen Stegkraeften
+    const auto druck = [&](const std::vector<lumi::kern::Stegkraft>& kraefte) {
+        std::vector<std::vector<std::complex<double>>> P(orte, std::vector<std::complex<double>>(Q));
+        std::vector<double> x(kN);
+        std::vector<std::complex<double>> X(Q);
+        for (const lumi::kern::Stegkraft& k : kraefte)
+        {
+            const int punkt = lumi::loop::stegpunktVon(koerper, k.taste);
+            if (punkt < 0) continue;
+            std::fill(x.begin(), x.end(), 0.0);
+            for (std::size_t i = 0; i < std::min(kFrames, k.kraft.size()); ++i)
+                x[i] = static_cast<double>(k.kraft[i]) * spiel.ausgangBezug * std::exp(-s0 * static_cast<double>(i) / kFs);
+            lumi::kern::fft().vorwaerts(x, X);
+            const auto& h = H(punkt);
+            for (std::size_t o = 0; o < orte; ++o)
+                for (std::size_t q = 0; q < Q; ++q) P[o][q] += X[q] * h[o][q];
+        }
+        std::vector<std::vector<double>> p(orte, std::vector<double>(kN));
+        for (std::size_t o = 0; o < orte; ++o)
+        {
+            lumi::kern::fft().rueckwaerts(P[o], p[o]);
+            for (std::size_t i = 0; i < kN; ++i) p[o][i] *= std::exp(s0 * static_cast<double>(i) / kFs);
+            p[o].resize(kFrames);
+        }
+        return p;
+    };
+    const auto sekunden = [](auto&& f) {
+        const auto s = std::chrono::steady_clock::now();
+        f();
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count();
+    };
+    struct Lauf
+    {
+        std::vector<std::vector<double>> p;
+        double schleife = 0.0;
+    };
+    const auto rechne = [&](const kz::ZupfKern& k, std::shared_ptr<const lumi::kern::Steg> s, int note) {
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, static_cast<lumi::kern::Frames>(kFrames),
+                                                         static_cast<lumi::kern::Frames>(kFrames), kFs);
+        a.steg = std::move(s);
+        Lauf l;
+        std::vector<lumi::kern::Stegkraft> kraefte;
+        double best = 1e9;
+        for (int m = 0; m < 2; ++m)
+        {
+            std::unique_ptr<lumi::kern::Stegrechnung> r = k.beginneAmSteg(a);
+            kraefte.clear();
+            best = std::min(best, sekunden([&] { r->weiter(static_cast<lumi::kern::Frames>(kFrames), kraefte); }));
+        }
+        l.schleife = best;
+        l.p = druck(kraefte);
+        return l;
+    };
+    const auto energie = [](const std::vector<std::vector<double>>& p, std::size_t von, std::size_t bis) {
+        double e = 0.0;
+        for (const auto& k : p)
+            for (std::size_t i = von; i < std::min(bis, k.size()); ++i) e += k[i] * k[i];
+        return e;
+    };
+    const auto abstandDb = [&](const Lauf& l, const Lauf& r) {
+        double d = 0.0;
+        for (std::size_t o = 0; o < orte; ++o)
+            for (std::size_t i = 0; i < kFrames; ++i) d += (l.p[o][i] - r.p[o][i]) * (l.p[o][i] - r.p[o][i]);
+        return 10.0 * std::log10(d / energie(r.p, 0, kFrames) + 1e-300);
+    };
+    const auto nachklangDb = [&](const Lauf& l, const Lauf& r) {
+        const auto von = static_cast<std::size_t>(2.75 * kFs);
+        return 10.0 * std::log10(energie(l.p, von, kFrames) / energie(r.p, von, kFrames));
+    };
+    const auto zahl = [](double w, int stellen = 1) {
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(stellen) << w;
+        return o.str();
+    };
+
+    std::ofstream md(ziel, std::ios::binary);
+    REQUIRE(md.good());
+    md << "# LS3 — Wege zur Rechenzeit der Harfe\n\n"
+          "> Geschrieben vom Testfall `InstrumentModels LS3 Messfall` (`LUMIVIZ_LS3_MESSUNG`), nicht von Hand. Harfe, 3,75 s, Stufe 0, ein Thread. "
+          "*Abstand* = Energie des Unterschieds gegen heute (dB); *Lautheit* = Momentary-Maximum gegen heute (LU); *Nachklang* = letzte Sekunde gegen heute "
+          "(dB); *Schleife* = % der Echtzeit, bei Weg 2 und 3 geschätzt aus dem Anteil der Kopplungen.\n\n"
+          "| Taste | mitschwingend | Weg | Anteil der Kopplungen | Schleife % | Abstand dB | Lautheit LU | Nachklang dB |\n|---|---|---|---|---|---|---|---|\n";
+    const auto prozent = [](double s) { return 100.0 * s / (static_cast<double>(kFrames) / kFs); };
+    for (const int note : {38, 45, 52, 64, 76})
+    {
+        CAPTURE(note);
+        const kz::ZupfNote zn = kz::zupfNote(spiel, note, -1, 0, 1 << 30, kFs);
+        if (!zn.fehler.empty() || zn.saiten.empty()) continue;
+        const std::size_t frei = kz::freieSaiten(spiel, note, -1).size();
+        const Lauf heute = rechne(kern, steg, note);
+        const Lauf starr = rechne(kernAllein, nullptr, note);
+        const double lHeute = momentaryMaxWieBezug(heute.p);
+        const auto zeile = [&](const std::string& weg, double anteil, double schleife, const Lauf& l) {
+            md << "| " << note << " | " << frei << " | " << weg << " | " << zahl(anteil, 3) << " | " << zahl(prozent(schleife)) << " | "
+               << zahl(abstandDb(l, heute)) << " | " << zahl(momentaryMaxWieBezug(l.p) - lHeute, 2) << " | " << zahl(nachklangDb(l, heute), 2) << " |\n";
+            md.flush();
+        };
+        md << "| " << note << " | " << frei << " | heute | 1.000 | " << zahl(prozent(heute.schleife)) << " | – | – | – |\n";
+        {
+            const Lauf ohne = rechne(kernAllein, steg, note);
+            zeile("ohne Mitschwingen", 0.0, ohne.schleife, ohne);
+        }
+        // die Kopplungen heute: alle Punkte des Tons mal alle Moden
+        const auto punkteDesTons = [&](const lumi::kern::Steg& s) {
+            std::vector<std::size_t> p;
+            std::vector<int> tasten = {zn.stegTaste};
+            for (const auto& f : kz::freieSaiten(spiel, note, -1)) tasten.push_back(f.stegTaste);
+            for (std::size_t i = 0; i < s.punkte.size(); ++i)
+                if (std::find(tasten.begin(), tasten.end(), s.punkte[i].taste) != tasten.end()) p.push_back(i);
+            return p;
+        };
+        const std::vector<std::size_t> ihre = punkteDesTons(*steg);
+        const double alle = static_cast<double>(ihre.size() * steg->moden.size());
+        // Weg 2: duenne Formen
+        for (const double t : {0.01, 0.03, 0.1})
+        {
+            auto s = std::make_shared<lumi::kern::Steg>(*steg);
+            double bleiben = 0.0;
+            for (const std::size_t i : ihre)
+            {
+                std::vector<double>& form = s->punkte[i].form;
+                double groesste = 0.0;
+                for (const double w : form) groesste = std::max(groesste, std::abs(w));
+                for (double& w : form)
+                    if (std::abs(w) < t * groesste) w = 0.0;
+                    else bleiben += 1.0;
+            }
+            const double anteil = bleiben / alle;
+            const Lauf l = rechne(kern, s, note);
+            zeile("2: |Form| ≥ " + zahl(t, 2) + " · größte", anteil, starr.schleife + (heute.schleife - starr.schleife) * anteil, l);
+        }
+        // Weg 3: die mitschwingenden Saiten nur an Moden bis f_g
+        for (const double fg : {1000.0, 2000.0, 4000.0})
+        {
+            auto s = std::make_shared<lumi::kern::Steg>(*steg);
+            double bleiben = 0.0;
+            for (const std::size_t i : ihre)
+            {
+                std::vector<double>& form = s->punkte[i].form;
+                for (std::size_t m = 0; m < form.size(); ++m)
+                    if (s->punkte[i].taste != zn.stegTaste && s->moden[m].hz > fg) form[m] = 0.0;
+                    else bleiben += 1.0;
+            }
+            const double anteil = bleiben / alle;
+            const Lauf l = rechne(kern, s, note);
+            zeile("3: mitschwingend bis " + zahl(fg / 1000.0, 0) + " kHz", anteil, starr.schleife + (heute.schleife - starr.schleife) * anteil, l);
+        }
+    }
+
+#if defined(__x86_64__) || defined(_M_X64)
+    // Weg 4: der Modenschritt allein, D und N wie an Taste 64
+    {
+        // D: zwei Richtungen je Stegpunkt (senkrecht, parallel), an Taste 64 neunzehn Punkte
+        const std::size_t N = steg->moden.size(), D = 38;
+        const std::size_t takte = static_cast<std::size_t>(3.75 * kTakt);
+        std::vector<double> zR(N, 0.0), zI(N, 0.0), ef(N, 0.0), polR(N), polI(N), b0R(N), b0I(N), b1R(N), b1I(N), e(D * N), uf(D), kraft(D, 0.0);
+        ModenFloat f;
+        f.N = N;
+        f.D = D;
+        for (auto* v : {&f.zR, &f.zI, &f.ef, &f.polR, &f.polI, &f.b0R, &f.b0I, &f.b1R, &f.b1I}) v->assign(N, 0.0f);
+        f.e.assign(D * N, 0.0f);
+        const double dt = 1.0 / kTakt;
+        for (std::size_t n = 0; n < N; ++n)
+        {
+            const double w = 2.0 * std::numbers::pi * steg->moden[n].hz, eta = std::max(1e-6, steg->moden[n].verlust);
+            const std::complex<double> p = std::exp(std::complex<double>(-0.5 * eta * w, w * std::sqrt(std::max(0.0, 1.0 - 0.25 * eta * eta))) * dt);
+            polR[n] = p.real(), polI[n] = p.imag();
+            b0R[n] = b1R[n] = 0.5 * dt, b0I[n] = b1I[n] = 0.0;
+            f.polR[n] = static_cast<float>(polR[n]), f.polI[n] = static_cast<float>(polI[n]);
+            f.b0R[n] = f.b1R[n] = static_cast<float>(0.5 * dt);
+        }
+        const std::vector<std::size_t> ihre = [&] {
+            std::vector<std::size_t> p;
+            for (std::size_t i = 0; i < steg->punkte.size() && p.size() < D; ++i) p.push_back(i);
+            return p;
+        }();
+        for (std::size_t d = 0; d < D; ++d)
+            for (std::size_t n = 0; n < N; ++n)
+            {
+                e[d * N + n] = steg->punkte[ihre[d % ihre.size()]].form[n];
+                f.e[d * N + n] = static_cast<float>(e[d * N + n]);
+            }
+        const kz::ModenFelder felder{zR.data(), zI.data(), ef.data(), polR.data(), polI.data(), b0R.data(), b0I.data(), b1R.data(), b1I.data(), e.data(), N, D};
+        const kz::ModenWeg& weg = kz::modenWeg();
+        std::vector<float> ufF(D), kraftF(D, 0.0f);
+        double fehler = 0.0, signal = 0.0;
+        const double tDouble = sekunden([&] {
+            for (std::size_t k = 0; k < takte; ++k)
+            {
+                for (std::size_t d = 0; d < D; ++d) kraft[d] = k == 0 ? 1.0 / static_cast<double>(d + 1) : 0.0;
+                weg.zurueck(felder, kraft.data());
+                weg.vor(felder, uf.data());
+            }
+        });
+        const double tFloat = sekunden([&] {
+            for (std::size_t k = 0; k < takte; ++k)
+            {
+                for (std::size_t d = 0; d < D; ++d) kraftF[d] = k == 0 ? 1.0f / static_cast<float>(d + 1) : 0.0f;
+                zurueckFloat(f, kraftF.data());
+                vorFloat(f, ufF.data());
+            }
+        });
+        // der Fehler in float: beide noch einmal nebeneinander, Takt fuer Takt verglichen
+        std::fill(zR.begin(), zR.end(), 0.0), std::fill(zI.begin(), zI.end(), 0.0), std::fill(ef.begin(), ef.end(), 0.0);
+        std::fill(f.zR.begin(), f.zR.end(), 0.0f), std::fill(f.zI.begin(), f.zI.end(), 0.0f), std::fill(f.ef.begin(), f.ef.end(), 0.0f);
+        double fehlerSpaet = 0.0, signalSpaet = 0.0;
+        for (std::size_t k = 0; k < takte; ++k)
+        {
+            for (std::size_t d = 0; d < D; ++d)
+            {
+                kraft[d] = k == 0 ? 1.0 / static_cast<double>(d + 1) : 0.0;
+                kraftF[d] = static_cast<float>(kraft[d]);
+            }
+            weg.zurueck(felder, kraft.data());
+            weg.vor(felder, uf.data());
+            zurueckFloat(f, kraftF.data());
+            vorFloat(f, ufF.data());
+            for (std::size_t d = 0; d < D; ++d)
+            {
+                const double a = uf[d], b = static_cast<double>(ufF[d]);
+                fehler += (a - b) * (a - b), signal += a * a;
+                if (k > takte * 3 / 4) fehlerSpaet += (a - b) * (a - b), signalSpaet += a * a;
+            }
+        }
+        md << "\n**Weg 4** (der Modenschritt allein, D " << D << ", N " << N << ", " << takte << " Takte bei " << zahl(kTakt / 1000.0, 0)
+           << " kHz, Weg heute `" << weg.name << "`): double wie heute " << zahl(prozent(tDouble)) << " %, float mit FMA " << zahl(prozent(tFloat))
+           << " % der Echtzeit; Fehler der Bewegung an den Punkten in float gegen double " << zahl(10.0 * std::log10(fehler / signal + 1e-300))
+           << " dB über den Ton; im letzten Viertel Fehler gegen das Signal dort " << zahl(10.0 * std::log10(fehlerSpaet / signalSpaet + 1e-300))
+           << " dB, das Signal dort " << zahl(10.0 * std::log10(signalSpaet / signal + 1e-300)) << " dB unter dem ganzen (Moden frei schwingend "
+           << "nach einem Stoß, Pole aus Frequenz und Verlust, nicht die Felder des Kerns).\n";
+    }
+#endif
+    MESSAGE("LS3: Bericht nach " << ziel);
 }

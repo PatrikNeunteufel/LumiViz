@@ -109,7 +109,8 @@ public:
     /// zu laden ist, zaehlt nicht. Leer = einer liegt nicht im Speicher. Laedt nichts.
     [[nodiscard]] std::optional<double> rechenzeitImSpeicherMs();
 
-    /// So viele Threads rechnen in einem Auftrag, wenn `starte` sie waehlt: Kerne − 1, mindestens einer.
+    /// So viele Threads rechnen in einem Auftrag, wenn `starte` sie waehlt: Kerne − 1, mindestens einer — Kerne, nicht
+    /// logische Prozessoren (LS3-1 a, S253); ist ihre Zahl nicht zu erfahren, die logischen.
     [[nodiscard]] static int rechenThreads();
 
 private:
