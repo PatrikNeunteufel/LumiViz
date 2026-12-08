@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.110.0
+> **Version:** 0.111.0
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6098,10 +6098,188 @@ neues Panel zeigt die gemerkte Grenze). **Nur unter Release-clang geprüft** (Be
 `*Loop*,*Instrument*,*Shape*,*Palette*,*Drum*` 499 / 499, Composer 151 / 151; Testing-MSVC
 zurückgestellt, Patrik S143). Im Programm nicht angesehen.
 
+## 5. Ganze Stücke der Instrumente mit Kern (GS, Patrik S255)
+
+**Auftrag (Patrik S255):** Für `honky_tonk_piano`, `oud`, `concert_harp` und `classical_guitar` entstehen unter
+`asset/loop/modelled_instruments/full/` ganze Stücke wie `nocturne_demo` (31d-9), wo es passt mit Begleitung. Sie
+zeigen Klang und Möglichkeiten der Instrumente. Werk und Ausgabe sind gemeinfrei oder frei lizenziert; die Ausgabe
+steht in `CREDITS.md` wie bei der Nocturne.
+
+✅ **GS1 a + b** (Patrik S255): **Das Honky-tonk spielt zwei Stücke von Joplin: *Maple Leaf Rag* (1899) und *The
+Entertainer* (1902).** Grund: Maple Leaf geht durch alle Lagen (Sprünge im Bass, Oktaven oben, vier Teile) und zeigt die
+Verstimmung über den Umfang; The Entertainer wird sofort erkannt. Kippt nicht — beide.
+
+✅ **GS2 a** (Patrik S255): **Die Gitarre spielt Tárrega, *Capricho árabe*.** Grund: Bindungen, Glissandi (Slide),
+gebrochene Akkorde, Vibrato und Flageoletts in echter Musik — mehr von den gebauten Spielweisen als *Recuerdos de la
+Alhambra* (vor allem Tremolo). Verworfen: b (*Recuerdos*). Kippt, wenn das Tremolo als Probe schneller
+Tonwiederholungen am Kern wichtiger wird.
+
+✅ **GS3 a** (Patrik S255): **Die Harfe spielt Fauré, *Impromptu* op. 86 (Durand 1904).** Grund: chromatisch, viele
+Pedalwechsel (PD2 a–PD4 a), alle Lagen, Flageoletts, Glissandi. Verworfen: b (Hasselmans, *La Source* op. 44, eine
+Arpeggio-Etüde). Kippt, wenn die Rechenzeit des ganzen Stücks (rund 8 min) im Loop-Panel nicht trägt — vorher an
+einem Ausschnitt messen.
+
+✅ **GS4 a** (Patrik S255; „Oud wäre schon sehr interessant“): **Für die Oud wird weiter gesucht: Saz semâî oder
+Peşrev eines gemeinfreien Komponisten, zuerst in einem Makam ohne Vierteltöne (Nihavend, Hicaz gleichstufig
+genähert), aus einer gemeinfreien Ausgabe oder einer frei lizenzierten (CMO, CC BY-SA, nach Rückfrage); dann ein
+konkreter Kandidat zur Vorlage.** Hürden: kein Versatz in Cent je Note (nur entworfen, `modellierung/gezupfte-saite/
+ic/offene-fragen.md`), die Oud zupft ohne Risha (bekannte Abweichung, solange sie nicht gebaut ist). Verworfen: b
+(Vierteltöne gleich mit, Versatz je Note zuerst bauen). Kippt, wenn die Suche nur Stücke mit Vierteltönen findet —
+dann wird der Versatz je Note ein eigener Schritt davor.
+
+✅ **GS5 a** (Patrik S255): **Piano, Gitarre und Harfe spielen solo; die Oud spielt mit dem Usul auf einer Trommel
+mit Kern, deren Wahl nach Gehör vorgelegt wird.** Grund: eine Begleitung, die das Original nicht hat, verdeckt das
+Gezeigte; bei Saz semâî und Peşrev ist das Usul Teil der Musik. Verworfen: b (alle solo). Kippt, wenn keine der
+Trommeln mit Kern (Tabla, Conga, Bongo, …) passt.
+
+✅ **GS6 a** (Patrik S255): **Wo es einen LilyPond-Satz bei Mutopia gibt und seine Lizenz gemeinfrei oder CC BY ist,
+ist er die Grundlage der Tonhöhen und Dauern; Takt für Takt gegen den Scan der Erstausgabe geprüft, Vortrag und
+Dynamik aus der Erstausgabe. Sonst von Hand wie die Nocturne.** Grund: zwei unabhängige Lesungen. Verworfen: b (alles
+von Hand). Kippt je Stück, wenn der Satz unter CC BY-SA oder NC steht — dann von Hand.
+
+**Befund GS6 (S255, Mutopia-Seiten gelesen):** *Maple Leaf Rag* (id 23) „Public Domain“, Quelle „Reproduction of
+original edition (1899)“; *The Entertainer* (id 263) „Public Domain“, Quelle „Reproduction of original edition (1902)“
+— beide nach GS6 a über Mutopia. *Capricho Árabe* (id 1951) „Creative Commons Attribution-ShareAlike 4.0“, Quelle
+„Valencia: Antich y Tena“ — **der Kipppunkt greift, das Stück wird von Hand aus dem Scan Antich y Tena (IMSLP,
+Sammlung Boije, Plate A.y.T. 357) übertragen.** Fauré hat keinen Mutopia-Satz: von Hand aus Durand 1904 (Plate
+D.&F. 6428). Die Erstausgaben selbst (Stark 1899, Stark 1902, Antich y Tena, Durand 1904) werden vor der Übertragung am
+Scan bestätigt (Verlag, Jahr, Platte); bisher nur aus Suchergebnissen.
+
+**Befund GS4 (S255, Suche im Netz, Datensätze selbst gelesen):** Eine gemeinfreie oder offen lizenzierte Notation
+fand sich nur im **Corpus Musicae Ottomanicae** (CMO, Münster): kritische Ausgaben aus Handschriften des 19. Jh., jede
+geprüfte Ausgabe mit CC-BY-SA-4.0-Badge (`creativecommons.org/licenses/by-sa/4.0/deed.de`). Ausgeschlossen: SymbTr /
+CompMusic (CC BY-NC-SA), die Longa von Kemani Sebuh bei IMSLP (Arrangement CC BY-NC-SA); keine freie Notation zu
+Cemil Bey und Sayed Darwish. Arabische Quellen nur oberflächlich: Gallica gesperrt (Kongress Kairo 1932), d'Erlanger
+Bd. 5 / 6 ohne geklärte Mitbearbeiter. Die PDFs des CMO stehen hinter einer Bot-Prüfung — Patrik lädt sie von Hand.
+Todesjahre der Komponisten nur aus Wikipedia.
+
+✅ **GS7 a** (Patrik S255): **Die Oud spielt den Nihâvend Peşrev von Tanburi Büyük Osman Bey (1816–1885), Usul
+*devr-i kebîr*, aus der Ausgabe CMO1-I/11.54 (Semih Pelen 2022, DOI 10.60670/CMO.00000851; Handschrift TR-Iüne
+214-12).** Grund: Nihâvend geht gleichstufig fast ohne Abweichung, das Todesjahr ist belegt, der lange Usul zeigt die
+Trommel (GS5 a). Verworfen: b (Hicâzkâr Saz semâîsi von Kânûnî Edhem Efendi, CMO1-I/11.46 — Todesjahr nicht belegt,
+As und Fis rund ein Komma neben der Gleichstufung). Kippt, wenn Edhems Todesjahr belegt und der Versatz in Cent je Note
+gebaut ist.
+
+✅ **GS7-1 a** (Patrik S255, „gibt es da im Arabischen Raum nicht mehr?“): **Vor der Festlegung allein auf den Peşrev
+wird gründlich nach arabischen Quellen gesucht — Auftrag 45 an die Research-Werkbank
+(`…\LumiViz_Research\auftraege\2026-12-08_45_oud_arabische_noten.md`). Findet er ein Stück, das alle Bedingungen
+erfüllt, spielt die Oud zwei Stücke (Peşrev und ein arabisches, wie das Honky-tonk nach GS1); sonst bleibt es bei
+GS7 a.** Verworfen: b (ohne weitere Suche). Kippt, wenn Patrik die Oud bewusst nur osmanisch will.
+
+✅ **GS8 a** (Patrik S255): **Die Oud-Datei wird aus der CMO-Ausgabe übertragen und steht unter CC BY-SA 4.0, mit
+Bearbeiter, DOI und Lizenz in `CREDITS.md` und `THIRD_PARTY_NOTICES.md`; die übrigen Dateien und die App bleiben
+unberührt.** Grund: die Ausgabe ist kritisch ediert, die Lizenz verlangt nur Nennung und dieselbe Lizenz für diese
+eine Datei. Verworfen: b (aus der Handschrift in Hamparsum-Notation, CMO nur als Lesehilfe — rechtlich unklar,
+fehleranfälliger). Kippt, wenn LumiViz unter eine Lizenz kommt, die keine CC-BY-SA-Dateien neben sich duldet.
+
+**Teilplan GS (S255; Nummern fest, PL31 a; GS1 a + b bis GS8 a):**
+- **GS-1 Quellen:** Mutopia-Sätze (`.ly`, `.mid`) von *Maple Leaf Rag* und *The Entertainer* geladen; Scans der
+  Erstausgaben (Stark 1899, Stark 1902, Antich y Tena, Durand 1904) und der CMO-Ausgabe 11.54 unter `LumiViz\dld\`,
+  mit Prüfsumme nach `…\cmake\quellen\ganze-stuecke\`; Verlag, Jahr, Platte am Scan bestätigt (Befund hierher).
+- **GS-2 Gemeinsamer Schreiber:** das Umrechnen aus `make_fluegel_loops.py` (Takte zu Schritten, Stufen, Gabeln, Pedal,
+  Versatz nach N1 a) wird ein Modul für alle ganzen Stücke; die Nocturne geht durch und bleibt Byte für Byte gleich.
+- **GS-3 Joplin:** Lesen des Mutopia-Satzes (Tonhöhen, Dauern, Stimmen), Takt für Takt gegen die Erstausgabe, Vortrag
+  und Dynamik aus der Erstausgabe, Wiederholungen ausgeschrieben, Pedal nach der Lage (Ausgabe ohne *Ped.*: Regel
+  vorlegen); `maple_leaf_rag_demo`, `entertainer_demo` auf `honky_tonk_piano`.
+- **GS-4 Tárrega:** *Capricho árabe* von Hand aus Antich y Tena, mit Saite je Note wie notiert (Fingersatz), Bindungen,
+  Glissandi, Flageoletts, Vibrato; `capricho_arabe_demo` auf `classical_guitar`.
+- **GS-5 Fauré:** *Impromptu* op. 86 von Hand aus Durand 1904, Pedale der Harfe nach der Ausgabe, Flageoletts,
+  Glissandi; vorher die Rechenzeit an einem Ausschnitt (Kipppunkt GS3 a); `impromptu_op86_demo` auf `concert_harp`.
+- **GS-6 Oud:** der Peşrev aus CMO 11.54 mit Usul auf einer Trommel mit Kern (Wahl nach Gehör vorlegen, GS5 a); nach
+  Bericht 45 ggf. das arabische Stück; Lizenz nach GS8 a.
+- **GS-7 Pegel, Werte, Nennung:** Fader und Limiter je Stück (Spitze −1 dBFS, LV1 a), `loop_werte.txt` (liest jeden
+  Loop unter `modelled_instruments/`), `CREDITS.md`, `THIRD_PARTY_NOTICES.md`, `Asset.cmake`; je Stück eine Hörprobe.
+- **GS-8 Abschluss:** Leser der neuen Dateien unter beiden Compilern, Tabelle nachgeführt.
+
+**Stand GS-1 / GS-3 (S255):** Mutopia-Sätze und Fauré (Durand 1904) liegen unter `…\cmake\quellen\ganze-stuecke\`
+(`SHA256SUMS`, `HERKUNFT.md`). `asset/loop/midi_takte.py` liest ein MIDI ohne fremdes Paket und gibt die Takte in der
+Form der Nocturne aus; *Maple Leaf Rag* 145 Takte (Achtel-Auftakt, 9 × 16), *The Entertainer* 153 Takte. Die
+Wiederholung von Teil B des Entertainer steht in der Ausgabe *Repeat 8va* — das MIDI spielt sie nicht höher, sie
+wird nach der Erstausgabe eine Oktave höher gesetzt.
+
+✅ **GS9 a** (Patrik S255): **Das Tempo der Rags ist belegt, nicht gesetzt: *Maple Leaf Rag* nach Joplins eigener
+Notenrolle (1916), *The Entertainer* nach einem belegten Wert für „Not fast“ (Joplin, *School of Ragtime* 1908, oder
+Literatur zur Aufführungspraxis); beide Werte mit Beleg vorgelegt, bevor sie gesetzt werden.** Verworfen: b (die Werte
+der Mutopia-MIDIs, 120 und 72 — Wahl des Notensetzers). Kippt je Stück, wenn sich kein belegter Wert findet — dann
+eine Spanne aus Aufnahmen zur Vorlage.
+
+✅ **GS10 a** (Patrik S255): **Pedal der Rags nach einer Regel wie N3 a: nieder kurz nach jedem Bass des Grundschlags,
+hoch vor dem nächsten Bass (Bass und Nachschlag verbunden, Bässe getrennt); Abweichungen, wo die Ausgabe liegende Töne
+oder Schlussakkorde zeigt.** Verworfen: b (ohne Pedal). Kippt, wenn die Erstausgaben *Ped.* tragen — dann deren
+Zeichen.
+
+**Befund GS9 (S255, Suche im Netz):** Für keine der beiden Maple-Leaf-Rollen von 1916 (Connorized 10265, bearbeitet;
+Uni-Record 202705, „largely unedited“) fand sich ein gedrucktes Rollentempo; Connorized-Kartons nennen ihr Tempo selbst
+eine Näherung, die MIDI-Fassung von Uni-Record 202705 trägt doppelte Notenlängen (midimusic.github.io). BPM-Seiten und
+Foren (85–121) sind keine Belege. Die gründliche Suche (Rollentempo und Notenabstand, Literatur Berlin, Schafer &
+Riedel, Lawrence, *School of Ragtime*, Aufnahmen bis 1930) geht als Auftrag 46 an die Research-Werkbank
+(`…\LumiViz_Research\auftraege\2026-12-08_46_joplin_tempo.md`); bis dahin steht das Tempo der Rags aus.
+
+**Stand GS-3 (S255):** `asset/loop/maple_leaf_rag.py` (145 Takte, 2566 Noten) und `asset/loop/the_entertainer.py`
+(153 Takte, 2621 Noten) aus den Mutopia-MIDIs, laufen durch `ganzes_stueck.Stueck`; offen das Gegenlesen an den
+Erstausgaben (Scans fehlen), Dynamik, *Repeat 8va*, Pedal nach GS10 a, Tempo nach Auftrag 46.
+
+**Befund GS-1 Fauré (S255, Scan gelesen):** Titelseite „Copyright by A. Durand & Fils, 1904“, Verlag „DURAND & Cie“
+mit „Made in France“ — ein späterer Abzug derselben Platten; Notenseite 1 „D. & F. 6428“, *Allegro molto moderato*
+♩ = 76, **13 Notenseiten (PDF-Seiten 5–17, gedruckt 1–13, Schluss „FIN“)**; PDF-Seite 18 ist das Verzeichnis
+„Harpe à pédales“ des Verlags, 19–20 der Umschlag (zuerst hier als 16 Notenseiten gezählt, berichtigt S255). Die
+Ausgabe druckt die **Pedalwechsel** im Notentext (etwa „Fa♯ Ré♯ Si♮“, „Do♭“, „Ré♭ Fa♮“ auf S. 13). Der Abzug ändert
+den Notentext nicht erkennbar; Werk und Notentext von 1904 gemeinfrei. Dichter Satz (Akkorde mit fünf bis acht Tönen auf Hilfslinien); eine freie digitale Fassung (MusicXML,
+MuseScore, LilyPond) gibt es nicht.
+
+**Befund Harfenpedale (S255, Code gelesen):** `pedalC` … `pedalB` sind feste Werte der Tafel (`zupf/ZupfKern.cpp`);
+der Kern bietet als Spuren nur Bend und Vibrato — die Pedale lassen sich im Loop nicht über die Zeit umstellen. Jeder
+Ton klingt richtig (PD3 a: außerhalb des Diagramms die Saite der Taste mit eigenem Pedal), Wahl der Saite und
+Mitschwingen folgen dem festen Diagramm (je Note bis rund 3 LU, 3,5 dB Nachklang nach PD2 a / PD3 a). Vorlage dazu,
+sobald die Noten stehen und gezählt ist, wie viele aus dem Diagramm in Des-Dur fallen.
+
+✅ **GS11 a** (Patrik S255): **Fauré, *Capricho árabe* und die CMO-Ausgabe der Oud werden mit Notenerkennung
+(Audiveris, quelloffen, AGPL; Release erst nach Nennung von Name, Quelle, Größe geladen; braucht Java) nach MusicXML
+gelesen, in die Takte der ganzen Stücke umgerechnet und Takt für Takt am Scan (200 dpi, Unstimmiges vergrößert)
+gegengelesen — zwei unabhängige Lesungen wie bei den Rags.** Verworfen: b (von Hand ohne zweite Lesung). Kippt je
+Stück, wenn die Erkennung an Seite 1 so viele Fehler hat, dass das Gegenlesen länger dauert als eine Lesung von Hand —
+dann b, gemeldet.
+
+**Befund GS11 (S255, Fauré Seite 1, 17 Takte):** Audiveris 5.11.0 (Konsole, `-batch -transcribe -export`, das Bild
+des PDF mit 300 dpi; 400 dpi lehnt es als zu groß ab) erkennt 327 **Notenköpfe**; an der Überlagerung auf dem Scan
+(`ueberlage.py`: Köpfe mit Lage rot über dem Bild, alle zwölf Ausschnitte angesehen) fehlen rund 13 (Takt 4: 3,
+Takt 5: 4, Takt 7: 2, Takt 10: 2, Takt 12: 1, Takt 14: 1 — meist Köpfe an Hilfslinien oder dicht im Akkord). Der
+**Export** verliert von den erkannten weitere 39 (288 Noten im MusicXML). Zusammen fehlen rund 52 von rund 340 Tönen
+(15 %).
+**Rhythmus:** die Akkordtakte 1–8 summieren je Stimme richtig (3 Viertel), von den Figurtakten 9–17 nur 2 von 9
+(Sechzehntel mit Pausen, Triolen, Arpeggien zerlesen; in 15–16 fehlt die rechte Hand). Folgerung: Akkordtakte aus
+dem Export mit Gegenlesen; Figurtakte mit der Überlagerung als Lesehilfe (Lage je Kopf steht da), Rhythmus von Hand.
+`asset/loop/musicxml_takte.py` liest MusicXML in die Takte der ganzen Stücke. Merker: Audiveris erkennt ein
+Flageolett-Zeichen (o) nicht als Kopf — gut so; Flageoletts kommen von Hand.
+
+**Prüfweg GS11 (S255, gebaut):** `asset/loop/pruefbild_takte.py` legt die Lesung Takt für Takt zurück auf den Scan
+(Lage aus den Notenlinien der Audiveris-Datei, Zeit aus deren Zeitschlitzen, bei ungleicher Zahl der Einsätze nach der
+Zeit) und **gleicht sie Lage für Lage mit den erkannten Köpfen ab**: übrig bleiben Töne nur der Lesung (Audiveris
+übersah sie — am Bild in voller Auflösung nachgesehen) und Köpfe nur der Erkennung (fehlen in der Lesung oder liegen
+nur im Takt verschoben). Befund an Seite 1: die erste Fassung der Marken war ±1,3 Lagen hoch und bestätigte einen
+Akkord eine Lage daneben (Takt 11, Es-Dur statt Des-Dur) — Marken jetzt eine Viertellinie hoch, der Abgleich in Lagen ist
+die eigentliche Probe. **Seite 1 (Takte 1–17) gelesen und geprüft:** alle Lagen stimmen mit der Erkennung überein bis
+auf die Töne, die sie übersah (Takt 4: 3, 5: 5, 6: 3, 10: 2, 16: 1, 17: 1 — je am Bild bestätigt); ein Ton in Takt 8
+fehlte der Lesung und ist ergänzt. Vorzeichen (Höflichkeits-♮ nach Fb, Cb) und Rhythmus (Sechzehntelpausen, Triolen in
+Takt 17) von Hand. Daten `asset/loop/faure_impromptu_op86.py`; Flageoletts als Zeichen „o“, die Seite steht mit „oben“.
+**Seite 2 (Takte 18–29) ebenso:** Lagen alle wie erkannt bis auf drei übersehene Töne (am Bild bestätigt); dazu von Hand
+die Triolen (18–20), zwei Stimmen rechts mit marcato (21–24), Zweiunddreißigstel im Wechsel der Hände (25–29), der
+Violinschlüssel links (26–29) — der Abgleich nimmt den Schlüssel jetzt je System aus der Erkennung — und **8va** rechts
+(26–29: in der Erkennung nicht enthalten, in den Daten als `8va`, der Schreiber hebt um die Oktave). Die Erkennung
+umfasst 210 Takte (Seiten 3–13: Takte 30–210). Offen für die Vorlage: wie lange Harfensaiten in Arpeggien klingen (die
+Ausgabe schreibt Zweiunddreißigstel unter Bögen; heute klingt die Note so lang wie notiert).
+**Seite 3 (Takte 30–49) ebenso:** Takt 32 („perdendosi“, Pedale Sol♯ Do♯) ist ein Lauf aus 58 Tönen ohne Maß im 3/4 —
+nach N8 a gleichmäßig über den Takt verteilt; Meno mosso ab Takt 38 (Triolen links, Melodie rechts); die Ausgabe
+schreibt die Pedale an (Sol♯ Do♯, Sol♭, Do♭, Fa♭, ♮) — in den Daten unter `ped`. 8va auch mitten im Takt (Zeichen
+„8“ je Note). Unsicher: Zeit der Triolen in den Takten 43 und 48. Der Abgleich nimmt den Schlüssel jetzt dort, wo er im
+System wechselt; einen von Audiveris nicht erkannten Schlüsselwechsel (Takt 48 links) prüft er nicht. Takt 29 berichtigt
+(Db6 statt übergebundenem C6, wie in den Takten 30 und 31).
+
 ## Versionen
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.111.0 | 2026-12-08 | Session 255 (Opus 5.5). Neu §5 Ganze Stücke: GS1 a + b (Joplin *Maple Leaf Rag*, *The Entertainer*), GS2 a (Tárrega *Capricho árabe*), GS3 a (Fauré *Impromptu* op. 86), GS4 a (Oud: weiter suchen), GS5 a (solo, Oud mit Usul), GS6 a (Mutopia als Grundlage, wo gemeinfrei oder CC BY); Befund GS6 (Capricho unter CC BY-SA, von Hand); Befund GS4, GS7 a (Nihâvend Peşrev, CMO 11.54), GS7-1 a (arabische Quellen, Auftrag 45 der Werkbank), GS8 a (Oud-Datei CC BY-SA 4.0), Teilplan GS-1 bis GS-8. |
 | 0.110.0 | 2026-12-07 | Session 254 (Opus 5.5). §4.2: LS3-2 vor dem Bau an Gitarre, Laute, Oud gemessen (2 kHz verfehlt dort das Maß der Harfe; Ursache die Moden 2–4 kHz, nicht der Einklang); LS3-2-1 a (Grenze je Instrument), LS3-2-2 a (Kern-Wert `sympatheticModesUpTo` in der `.lvinst`, berichtigt LS3-2-1 a), Ersparnis abwechselnd gemessen (Harfe −26 %, Oud −15 %, Laute −7 %), LS3-2-3 a (nur die Harfe, 2 kHz); gebaut. |
 | 0.109.0 | 2026-12-07 | Session 253 (Opus 5.5). §4.2: Befund Wartezeit im Loop-Panel (der Kipppunkt von H2 a greift, Messfall `test_LoopStart.cpp`); LS1 a (Balken nach Rechnung), LS2 a (Reihenfolge nach Einsatz, früher Start mit Anhalten; ändert H2 a), LS3 a (Rechenzeit der Harfe zerlegen); LS1-1 a (Gewicht nach geschätzter Rechenzeit), LS2-1 a (Start mit Zuschlag 1,2); LS1 und LS2 gebaut (`loop/Tonstand`, Folge und Schätzung im `Tonauftrag`, `Programm::bereitBis`, Balken im Loop-Panel); LS3 zerlegt und gerechnet, LS3-1 a (Threads nach Kernen, gebaut), LS3-2 a (mitschwingende Saiten bis 2 kHz, nicht gebaut). |
 | 0.108.0 | 2026-11-07 | Session 174 (Opus 5.5). UF12 a: Nachtrag — die Skizze von Creator und Editor ist mit der Anbindung `InstrumentsCalculation` für alle Kerne gebilligt (`Instrumente_IC_Konzept.md` §6a, CK1 a); der Kipppunkt (Fenster *Keyboard curves*) greift nicht (CK2 a). |
