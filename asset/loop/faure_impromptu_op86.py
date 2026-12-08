@@ -4,10 +4,13 @@ GS11 a). Quelle: Durand & Fils 1904, Plate D. & F. 6428 (spaeterer Abzug Durand 
 
 Gelesen nach GS11 a: Notenerkennung mit Audiveris 5.11.0 (`musicxml_takte.py`), Takt fuer Takt am Scan berichtigt und
 mit der Rueckprojektion `pruefbild_takte.py` gegen das Notenbild geprueft (Abgleich Lage fuer Lage mit den erkannten
-Koepfen). **Stand: Seiten 1–4 (Takte 1–76) gelesen und geprueft (Seite 4 in S256); Seiten 5–13 (Takte 77–210 nach
-den Takten der Erkennung) offen.** Unsicher (in `anm`): Zeit der Triolen in den Takten 43 und 48; Takt 53 Arpeggio als
-Zweiunddreissigstel ab beat 2 (kleine Koepfe, gebunden in den Schlussakkord). Ueber den Taktstrich gebundene Toene
-(Takte 54/55, 56/57) stehen als eine laengere Note im ersten Takt. `8va` = {Feld: Oktaven} fuer Stellen unter 8va (Takte 26–29 rechts); Zeichen "^" = marcato.
+Koepfen). **Stand: Seiten 1–10 (Takte 1–172) gelesen und geprueft (Seiten 4–10 in S256); Seiten 11–13 offen.** Ab
+Seite 5 zaehlt die Erkennung drei Stummel-Takte in den Kadenzlaeufen mit: echter Takt n = Takt n + 3 der Erkennung ab
+Takt 92 (die Rueckprojektion ueberspringt die Stummel selbst). Unsicher (in `anm`): Zeit der Triolen in den Takten 43
+und 48; Takt 53 Arpeggio als Zweiunddreissigstel ab beat 2; Kadenzlaeufe (86/87, 90/91, 93, 172) nach N8 a
+gleichmaessig; die Laeufe 129, 141, 144, 147, 150, 152 (Zeit des Spitzentons, die Erkennung zaehlt diese Takte falsch);
+Takt 167 oberster Ton Ab5. Ueber den Taktstrich gebundene Toene (Takte 54/55, 56/57) stehen als eine laengere Note im
+ersten Takt. `8va` = {Feld: Oktaven} fuer Stellen unter 8va (Takte 26–29 rechts); Zeichen "^" = marcato.
 Dynamik vorlaeufig (Gabeln ueber
 mehrere Takte als „cresc.“ je Takt), Pedalwechsel der Harfe noch nicht eingetragen.
 
@@ -428,3 +431,564 @@ TAKTE.update({
              lh=_triolen(0, ["C3", "G3", "Bb3"]) + _triolen(1, ["G4", "Db4"], 1) + _triolen(2, ["G3", "C3"], 1),
              ped=[(0, "Sol♮")], dyn=[(4, "dim.")]),
 })
+
+# --- Seite 5 (PDF-Seite 9, S256) ---
+# Die Erkennung zaehlt hier drei Stummel-Takte mit (Hilfslinien und Haelse in den Laeufen): echter Takt 91 = Takt 92
+# der Erkennung, 92 = 93, 93 = 94, 94 = 97; ab Seite 6 echter Takt n = Takt n + 3 der Erkennung.
+
+
+def _paar(schlag, toene, start=0, zeichen=""):
+    """Wie `_triolen`, aber je Stelle ein Akkord (Liste von Tonnamen)."""
+    return [(4 * schlag + (start + i) * 4 / 3, 4 / 3, t, zeichen) for i, t in enumerate(toene)]
+
+
+def _lauf(folge, anfang, ende):
+    """Kadenzlauf ohne Mass (N8 a): die Toene der Folge (Feld, Ton, Zeichen) gleichmaessig von `anfang` bis `ende`,
+    jeder klingt zwei Stellen lang. Gibt {Feld: [Eintraege]} zurueck."""
+    schritt = (ende - anfang) / len(folge)
+    teile = {"rh": [], "lh": []}
+    for i, (feld, ton, zeichen) in enumerate(folge):
+        teile[feld].append((anfang + i * schritt, 2 * schritt, [ton], zeichen))
+    return teile
+
+
+def _folge(feld, toene, zeichen=""):
+    return [(feld, t, zeichen) for t in toene.split()]
+
+
+# Takt 86 / 87: Ges-Dur, Lauf abwaerts und aufwaerts in der Folge Des Des B B Ges Ges Es (Paare auf der Harfe)
+_L86 = (_folge("rh", "Db6 Db6 Bb5 Bb5 Gb5 Gb5 Eb5 Db5 Db5 Bb4 Bb4 Gb4 Gb4 Eb4", "8")
+        + _folge("rh", "Db5 Db5 Bb4 Bb4 Gb4 Gb4 Eb4 Db4 Db4") + _folge("lh", "Bb3 Bb3 Gb3 Gb3 Eb3 Db3 Db3"))
+_L87 = (_folge("lh", "Bb2 Db3 Db3 Eb3 Gb3 Gb3 Bb3 Bb3")
+        + _folge("rh", "Db4 Db4 Eb4 Gb4 Gb4 Bb4 Bb4 Db5 Db5 Eb5 Gb5 Gb5")
+        + _folge("rh", "Bb4 Bb4 Db5 Db5 Eb5 Gb5 Gb5 Bb5 Bb5 Db6 Db6", "8"))
+# Takt 90 / 91: Fes-Dur mit As-Moll (Pedale Sol♯ Ré♯ Si♮ — geschrieben mit ♭), Folge Es Es Ces Ces As As Fes
+_L90 = (_folge("rh", "Eb6 Eb6 Cb6 Cb6 Ab5 Ab5 Fb5 Eb5 Eb5 Cb5 Cb5", "8")
+        + _folge("rh", "Ab5 Ab5 Fb5 Eb5 Eb5 Cb5 Cb5 Ab4 Ab4 Fb4 Eb4 Eb4 Cb4 Cb4")
+        + _folge("lh", "Ab3 Ab3 Fb3 Eb3 Eb3 Cb3 Cb3"))
+_L91 = (_folge("lh", "Ab2 Cb3 Cb3 Eb3 Eb3 Fb3 Ab3 Ab3")
+        + _folge("rh", "Cb4 Cb4 Eb4 Eb4 Fb4 Ab4 Ab4 Cb5 Cb5 Eb5 Eb5 Fb5 Ab5 Ab5")
+        + _folge("rh", "Cb5 Cb5 Eb5 Eb5 Fb5 Fb5 Ab5 Ab5 Cb6 Cb6", "8"))
+# Takt 93: F7 mit Ges (Pedale Do♮ La♮ Fa♮, Sol♭ Si♯), Folge Es Es C C A Ges F
+_L93 = (_folge("rh", "Eb6 Eb6 C6 C6 A5 Gb5 F5 Eb5 Eb5", "8")
+        + _folge("rh", "C6 C6 A5 Gb5 F5 Eb5 Eb5 C5 C5 A4 Gb4 F4 Eb4 Eb4 C4 C4")
+        + _folge("lh", "A3 Gb3 F3 Eb3 Eb3 C3 C3 A2 Gb2"))
+
+
+def _kadenz(akkord_rh, akkord_lh, folge, zu_ende=True):
+    """Akkord auf 1 (rechts unter 8va), dann der Lauf bis zum Taktende."""
+    lauf = _lauf(folge, 12 / (len(folge) + 1), 12)
+    return dict(rh=[(0, 12, akkord_rh, "8")] + lauf["rh"], lh=[(0, 12, akkord_lh)] + lauf["lh"])
+
+
+def _aufwaerts(folge, schluss):
+    """Lauf aufwaerts ueber 10 Schritte, dann der Schlusston unter 8va mit Fermate (klingt bis ueber den Takt)."""
+    lauf = _lauf(folge, 0, 10)
+    return dict(rh=lauf["rh"] + [(10, 8, [schluss], "8")], lh=lauf["lh"])
+
+
+TAKTE.update({
+    # --- System 1 ---
+    77: dict(rh=[(4, 4, ["F4", "F5"]), (8, 4, ["F4"])],
+             lh=_triolen(0, ["F2", "Db3", "Ab3"]) + _triolen(1, ["Db4", "Ab3"], 1) + [(8, 4, ["F3"])]
+             + _triolen(2, ["A3", "Eb3"], 1),
+             ped=[(0, "Mi♭")], dyn=[(4, "dim.")],
+             anm="beat 3: F4 (oben) und F3 auf einem Hals, dazu Triole Pause A♮3 Eb3"),
+    78: dict(rh=[(4, 4, ["Bb3"]), (8, 4, ["Bb4"])],
+             lh=[(0, 4, ["Bb1", "Bb2"])] + _triolen(0, ["D3", "F3"], 1) + _triolen(1, ["D4", "F3", "D3"])
+             + _triolen(2, ["D4", "F3", "D3"]),
+             ped=[(0, "Sol♭"), (4, "Mi♮")], dyn=[(4, "cresc.")], anm="♮ vor D3 und D4 gilt im Takt"),
+    79: dict(rh=[(0, 2, ["Gb4", "Gb5"]), (2, 2, ["Fb5"])] + _triolen(1, ["Bb4", "Ab4", "Bb4"])
+             + [(8, 2, ["Ab4"]), (10, 2, ["Gb4"])],
+             lh=[(0, 4, ["Gb1", "Gb2"])] + _triolen(0, ["Fb3", "Gb3"], 1) + _triolen(1, ["Fb4", "Gb3", "Fb3"])
+             + _triolen(2, ["Fb4", "Gb3", "Fb3"]),
+             ped=[(0, "(Mi♮)")], dyn=[], anm="(♭) ueber der Triole: Ab4 (Hoeflichkeit)"),
+    80: dict(rh=[(2, 2, ["Bb3"]), (4, 2, ["Bb4"]), (6, 2, ["Bb4"]), (8, 2, ["Bb5"]), (10, 2, ["Bb4"])],
+             lh=[(0, 4, ["Bb1", "Bb2"])] + _triolen(0, ["D3", "F3"], 1) + _triolen(1, ["D4", "F3", "D3"])
+             + _triolen(2, ["D4", "F3", "D3"]),
+             ped=[], dyn=[(2, "cresc.")], anm="♮ vor D3 und F3 gilt im Takt"),
+    # --- System 2 ---
+    81: dict(rh=_paar(0, [["Ab4", "Ab5"], ["Gb4", "Gb5"], ["Fb4", "Fb5"]]) + _triolen(1, ["Bb4", "Ab4", "Bb4"])
+             + [(8, 2, ["Ab4"]), (10, 2, ["Gb4"])],
+             lh=[(0, 4, ["Gb1", "Gb2"])] + _triolen(0, ["Fb3", "Gb3"], 1) + _triolen(1, ["Fb4", "Gb3", "Fb3"])
+             + _triolen(2, ["Fb4", "Gb3", "Fb3"]),
+             ped=[(0, "Fa♭")], dyn=[(0, "cresc.")], anm="am Ende oben Bassschluessel"),
+    82: dict(rh=_triolen(0, ["Db3", "F3"], 1) + _triolen(1, ["Db4", "F3", "Db3"]),
+             lh=[(0, 4, ["Bb1", "Bb2"]), (4, 4, ["Bb2"], "o"), (8, 4, ["Bb3"], "o")],
+             ped=[], dyn=[(0, "p")], anm="oben Bassschluessel; (♭) ueber Db3, ♮ vor F3"),
+    83: dict(rh=_triolen(0, ["F3", "Bb3"], 1) + _triolen(1, ["F4", "Bb3", "F3"]),
+             lh=[(4, 4, ["Db3"], "o"), (8, 4, ["Db4"], "o")],
+             ped=[(0, "Mi♭"), (12, "(La♯ Do♯)")], dyn=[]),
+    84: dict(rh=[(4, 4, ["F2"], "o")], lh=[(8, 4, ["Bb3"], "o")], ped=[(12, "(Fa♯)")], dyn=[]),
+    85: dict(rh=[(0, 4, ["F3"], "o"), (4, 4, ["Db3"], "o"), (8, 4, ["F3", "F4"], "8")], lh=[],
+             ped=[], dyn=[], anm="beat 3 unter 8va (bis Takt 86); links ganze Pause, am Ende Violinschluessel"),
+    # --- System 3: Kadenz ---
+    86: dict(**_kadenz(["Bb4", "Db5", "Gb5", "Bb5"], ["Eb4", "Bb4", "Db5", "Gb5"], _L86), ped=[], dyn=[(0, "pp")],
+             anm="Akkord rechts unter 8va, links Violinschluessel; Lauf in Zweiunddreissigsteln ohne Mass, nach N8 a "
+                 "gleichmaessig (30 Toene, die ersten 14 unter 8va)"),
+    87: dict(**_aufwaerts(_L87, "Eb6"), ped=[(12, "Do♭ La♭")], dyn=[], tempo="Fermate auf dem Schlusston",
+             anm="Lauf aufwaerts (31 Toene, die letzten 11 unter 8va), Schlusston Eb7 mit Fermate"),
+    88: dict(rh=[(4, 4, ["Cb4"], "o")], lh=[(8, 4, ["Ab3"], "o")], ped=[(0, "Fa♭")], dyn=[]),
+    # --- System 4 ---
+    89: dict(rh=[(0, 4, ["Cb5"], "o"), (4, 4, ["Ab4"], "o"), (8, 4, ["Cb5", "Cb6"], "8")], lh=[],
+             ped=[(4, "Sol♯ Ré♯"), (8, "Si♮")], dyn=[], anm="beat 3 unter 8va (bis Takt 90)"),
+    90: dict(**_kadenz(["Ab4", "Cb5", "Eb5", "Ab5"], ["Fb4", "Ab4", "Cb5", "Eb5"], _L90), ped=[], dyn=[(0, "pp")],
+             anm="links Violinschluessel; Lauf wie Takt 86 (32 Toene, die ersten 11 unter 8va)"),
+    91: dict(**_aufwaerts(_L91, "Eb6"), ped=[], dyn=[], tempo="Fermate auf dem Schlusston",
+             anm="= Takt 92 der Erkennung; F5 F5 unter 8va ohne Zeichen, ♭ aus dem Takt gelesen (Fb5)"),
+    # --- System 5 ---
+    92: dict(rh=_triolen(1, ["C4", "A4", "Eb5"]) + _triolen(2, ["C5", "A5", "Eb6"]),
+             lh=_triolen(0, ["F2", "Eb3", "A3"]),
+             ped=[(0, "Do♮ La♮ Fa♮"), (8, "Sol♭ Si♯")], dyn=[(0, "p")],
+             anm="= Takt 93 der Erkennung; wie Takt 62; links am Ende Violinschluessel"),
+    93: dict(**_kadenz(["F5", "A5", "Eb6", "F6"], ["F5", "A5", "C6", "Eb6"], _L93), ped=[], dyn=[(0, "pp")],
+             anm="= Takte 94-96 der Erkennung; links Violinschluessel; Lauf 34 Toene, die ersten 9 unter 8va"),
+    94: dict(rh=[], lh=[(0, 12, ["F1", "F2"])], ped=[(12, "La♭ Ré♭")], dyn=[], tempo="Fermate",
+             anm="= Takt 97 der Erkennung; punktierte Halbe mit Fermate"),
+})
+
+# --- Seite 6 (PDF-Seite 10, S256): Allegro con moto ---
+# Sechzehntel-Sextolen ohne Ziffer: je Schlag sechs Stellen zu 2/3 Schritt (18 im Takt, nach den Abstaenden im Bild).
+_S = 2 / 3
+
+
+def _sext(schlag, stelle, toene, dauer=_S, zeichen="", ort=None):
+    e = (4 * schlag + stelle * _S, dauer, toene, zeichen)
+    return e + (ort,) if ort else e
+
+
+def _figur6(schlag, oben, unten, melodie=True):
+    """Ein Schlag: drei Sextolen-Sechzehntel rechts (der erste mit Hals nach oben klingt eine Viertel), dann drei links.
+    oben / unten: Listen von Tonnamen oder Akkorden (Listen)."""
+    rh = [_sext(schlag, i, t if isinstance(t, list) else [t], 4 if (i == 0 and melodie) else _S)
+          for i, t in enumerate(oben)]
+    lh = [_sext(schlag, 3 + i, t if isinstance(t, list) else [t]) for i, t in enumerate(unten)]
+    return rh, lh
+
+
+def _takt6(*schlaege, **rest):
+    """schlaege: je Schlag (oben, unten) oder None; rest: weitere Felder des Takts."""
+    rh, lh = [], []
+    for s, paar in enumerate(schlaege):
+        if paar:
+            r, l = _figur6(s, *paar)
+            rh += r
+            lh += l
+    return dict(rh=rh, lh=lh, **rest)
+
+
+TAKTE.update({
+    # --- System 1 ---
+    95: dict(rh=[(0, 2, ["Db4", "Ab4"])] + _figur6(1, ["F5", "Db5", "Ab4"], [])[0] + _figur6(2, ["Db5", "Ab4", "F4"], [])[0],
+             lh=[(0, 2, ["Ab1", "Ab2", "F3", "Ab3"])] + _figur6(1, [], ["F4", "Db4", "Ab3"])[1]
+             + _figur6(2, [], ["Db4", "Ab3", "F3"])[1],
+             ped=[(8, "Si♭")], dyn=[(0, "f"), (4, "p")], tempo="Allegro con moto",
+             anm="= Takt 98 der Erkennung; Achtelakkord f, dann p die Sextolen-Figur (rechts drei, links drei)"),
+    96: _takt6((["Eb5", "Bb4", "Gb4"], ["Eb4", "Db4", "Bb3"]), (["Gb4", "Eb4", "Db4"], ["Bb3", "Gb3", "Eb3"]),
+               (["Ab4", "Gb4", "Db4"], ["Ab3", "Db3", "Ab2"]), ped=[], dyn=[]),
+    97: _takt6((["Ab4", "F4", "Db4"], ["Ab3", "F3", "Db3"]), (["Ab5", "F5", "Db5"], ["Ab4", "F4", "Db4"]),
+               (["F5", "Db5", "Ab4"], ["F4", "Db4", "Ab3"]), ped=[], dyn=[],
+               anm="links ab beat 2 Violinschluessel (die Erkennung las ihn nicht)"),
+    # --- System 2 (links Violinschluessel) ---
+    98: _takt6((["Gb5", "Db5", "Bb4"], ["Gb4", "Eb4", "Db4"]), (["Eb5", "Bb4", "Gb4"], ["Eb4", "Db4", "Bb3"]),
+               (["F5", "Eb5", "Ab4"], ["Cb5", "Eb4", "Ab3"]), ped=[], dyn=[]),
+    99: _takt6((["F5", "D5", "Ab4"], ["Bb4", "F4", "Bb3"]), (["Gb5", "Eb5", "Bb4"], ["Gb4", "Bb3", "Eb3"]),
+               (["Ab5", "Eb5", "Cb5"], ["Gb4", "Eb4", "Cb4"]), ped=[], dyn=[],
+               anm="♮ vor D5; links beat 2 Bassschluessel (Gb4 mit drei Hilfslinien), beat 3 Violinschluessel"),
+    100: _takt6((["Ab5", "F5", "Cb5"], ["Ab4", "F4", "Db4"]), (["Bb5", "Gb5", "Db5"], ["Bb4", "Db4", "Gb3"]),
+                (["C6", "Gb5", "Eb5"], ["Bb4", "Gb4", "Eb4"]), ped=[], dyn=[], anm="♮ vor C6"),
+    # --- System 3 ---
+    101: _takt6((["C6", "A5", "Eb5"], ["C5", "A4", "F4"]), (["Db6", "Bb5", "Db5"], ["Bb4", "F4", "Bb3"]),
+                (["Db6", "Ab5", "F5"], ["Db5", "Ab4", "F4"]), ped=[], dyn=[(0, "cresc."), (8, "dim.")],
+                anm="♮ vor C6, A5, C5, A4; beat 3 (♭) vor Ab5, links Ab4 (das ♮ aus beat 1 aufgehoben wie rechts)"),
+    102: _takt6((["Db6", "G5", "Db5"], ["G4", "Eb4", "Db4"]), (["C6", "F5", "C5"], ["Ab4", "F4", "Db4"]),
+                (["Bb5", "G5", "Eb5"], ["Db5", "G4", "Eb4"]), ped=[], dyn=[(0, "cresc."), (8, "dim.")],
+                anm="♮ vor G5 und G4 gilt im Takt"),
+    103: dict(rh=[_sext(0, 0, ["Ab5"], 4), _sext(0, 1, ["Eb5"]), _sext(0, 2, ["C5"]), (2, 2, ["Ab4"]),
+                  _sext(1, 3, ["Ab4"]), _sext(1, 4, ["Cb5"]), _sext(1, 5, ["Fb5"]),
+                  _sext(2, 3, ["Fb4"]), _sext(2, 4, ["Ab4"]), _sext(2, 5, ["Cb5"])],
+              lh=[_sext(0, 4, ["Eb4"]), _sext(0, 5, ["C4"]),
+                  _sext(1, 0, ["Ab3"], 4, ">"), _sext(1, 1, ["Cb4"]), _sext(1, 2, ["Fb4"]),
+                  _sext(2, 0, ["Fb3"], 4, ">"), _sext(2, 1, ["Ab3"]), _sext(2, 2, ["Cb4"])],
+              ped=[(0, "(Sol♭)")], dyn=[],
+              anm="ab hier die Figur mit Akzent-Bass (v); links nach der Achtelpause Bassschluessel; Ab4 rechts "
+                  "als Achtel in beat 1"),
+    # --- System 4 ---
+    104: dict(rh=[_sext(0, 3, ["Fb5"]), _sext(0, 4, ["Db5"]), _sext(0, 5, ["Bbb4"]),
+                  _sext(1, 0, ["Gb4"], 4, ">"), _sext(1, 1, ["Db5"]), _sext(1, 2, ["Gb5"]),
+                  _sext(2, 0, ["Ab4"], 4, ">"), _sext(2, 1, ["Db5"]), _sext(2, 2, ["Ab5"])],
+              lh=[_sext(0, 0, ["Gb3"], 4, ">"), _sext(0, 1, ["Bbb3"]), _sext(0, 2, ["Db4"]),
+                  _sext(1, 3, ["Db4"]), _sext(1, 4, ["Gb3"]), _sext(1, 5, ["Eb3"]),
+                  _sext(2, 3, ["Gb4"]), _sext(2, 4, ["Db4"]), _sext(2, 5, ["Ab3"])],
+              ped=[], dyn=[], anm="(♭) ueber Ab5 in beat 3"),
+    105: dict(rh=[_sext(0, 0, ["Ab4"], 4, ">"), _sext(0, 1, ["Db5"]), _sext(0, 2, ["Ab5"]),
+                  _sext(1, 3, ["Cb5"]), _sext(1, 4, ["Fb5"]), _sext(1, 5, ["Ab5"]),
+                  _sext(2, 3, ["Ab4"]), _sext(2, 4, ["Cb5"]), _sext(2, 5, ["Fb5"])],
+              lh=[_sext(0, 3, ["Ab4"]), _sext(0, 4, ["F4"]), _sext(0, 5, ["Db4"]),
+                  _sext(1, 0, ["Cb4"], 4, ">"), _sext(1, 1, ["Fb4"]), _sext(1, 2, ["Ab4"]),
+                  _sext(2, 0, ["Ab3"], 4, ">"), _sext(2, 1, ["Cb4"]), _sext(2, 2, ["Fb4"])],
+              ped=[], dyn=[], anm="links Violinschluessel; ♮ vor F4 in beat 1, ♭ vor F4 in beat 2 gilt bis Taktende"),
+    106: dict(rh=[_sext(0, 3, ["Fb5"]), _sext(0, 4, ["Db5"]), _sext(0, 5, ["Bbb4"]),
+                  _sext(1, 0, ["Gb4"], 4, ">"), _sext(1, 1, ["Db5"]), _sext(1, 2, ["Gb5"]),
+                  _sext(2, 0, ["Ab4"], 4, ">"), _sext(2, 1, ["Db5"]), _sext(2, 2, ["Ab5"])],
+              lh=[_sext(0, 0, ["Bbb3"], 4, ">"), _sext(0, 1, ["Db4"]), _sext(0, 2, ["Fb4"]),
+                  _sext(1, 3, ["Db4"]), _sext(1, 4, ["Gb3"]), _sext(1, 5, ["Eb3"]),
+                  _sext(2, 3, ["Gb4"]), _sext(2, 4, ["Db4"]), _sext(2, 5, ["Ab3"])],
+              ped=[], dyn=[], anm="wie Takt 104; beat 1 links (Violinschluessel) Bbb3 Db4 Fb4, dann Bassschluessel"),
+    # --- System 5: beide Haende im oberen System ---
+    107: dict(rh=[_sext(0, 0, ["Ab4"], 4, ">"), _sext(0, 1, ["Db5"]), _sext(0, 2, ["Ab5"]),
+                  _sext(1, 0, ["Cb5"], 4, ">"), _sext(1, 1, ["Gb5"]), _sext(1, 2, ["Eb5", "Cb6"]),
+                  _sext(2, 0, ["Db5"], 4, ">"), _sext(2, 1, ["Ab5"]), _sext(2, 2, ["F5", "Db6"])],
+              lh=[_sext(0, 3, ["F4"]), _sext(0, 4, ["Ab3"]), _sext(0, 5, ["Db3"]),
+                  _sext(1, 3, ["Ab3"]), _sext(1, 4, ["Eb4"], ort="oben"), _sext(1, 5, ["Cb4", "Gb4"], ort="oben"),
+                  _sext(2, 3, ["Cb4"], ort="oben"), _sext(2, 4, ["F4"], ort="oben"),
+                  _sext(2, 5, ["Db4", "Ab4"], ort="oben")],
+              ped=[], dyn=[], anm="(♮) ueber F4 links; links ab beat 2 im oberen System"),
+    108: dict(rh=[_sext(0, 0, ["Db5"], 4, ">"), _sext(0, 1, ["Bb5"]), _sext(0, 2, ["Gb5", "Db6"]),
+                  _sext(1, 0, ["Eb5"], 4, ">"), _sext(1, 1, ["Bb5"]), _sext(1, 2, ["Gb5", "Eb6"]),
+                  _sext(2, 0, ["F5"], 4, ">"), _sext(2, 1, ["Eb6"]), _sext(2, 2, ["A5", "F6"])],
+              lh=[_sext(0, 3, ["Bb3"], ort="oben"), _sext(0, 4, ["Gb4"], ort="oben"),
+                  _sext(0, 5, ["Db4", "Bb4"], ort="oben"),
+                  _sext(1, 3, ["Db4"], ort="oben"), _sext(1, 4, ["Bb4"], ort="oben"),
+                  _sext(1, 5, ["Gb4", "Db5"], ort="oben"),
+                  _sext(2, 3, ["C4"], ort="oben"), _sext(2, 4, ["A4"], ort="oben"),
+                  _sext(2, 5, ["F4", "Eb5"], ort="oben")],
+              ped=[], dyn=[], anm="beat 3 ♮ vor A5 und A4, (♮) unter C4"),
+    109: dict(rh=[_sext(0, 0, ["F5"], 4, ">"), _sext(0, 1, ["D6"]), _sext(0, 2, ["Bb5", "F6"]),
+                  _sext(1, 0, ["Gb5"], 4, ">"), _sext(1, 1, ["Eb6"]), _sext(1, 2, ["Bb5", "Gb6"]),
+                  _sext(2, 0, ["Gb5"], 4, ">"), _sext(2, 1, ["Cb6"]), _sext(2, 2, ["Bb5", "Gb6"])],
+              lh=[_sext(0, 3, ["Bb3"], ort="oben"), _sext(0, 4, ["Ab4"], ort="oben"),
+                  _sext(0, 5, ["F4", "D5"], ort="oben"),
+                  _sext(1, 3, ["Eb4"], ort="oben"), _sext(1, 4, ["Bb4"], ort="oben"),
+                  _sext(1, 5, ["Gb4", "Eb5"], ort="oben"),
+                  _sext(2, 3, ["Gb3"], ort="oben"), _sext(2, 4, ["Gb4"], ort="oben"),
+                  _sext(2, 5, ["Db4", "Bb4"], ort="oben")],
+              ped=[], dyn=[(0, "cresc.")], anm="♮ vor D6 rechts und D5 links, ♭ vor C6 in beat 3 (vergroessert "
+                                                "gelesen; die Erkennung las Db6 und G6)"),
+})
+
+# --- Seite 7 (PDF-Seite 11, S256) ---
+
+
+def _schlag7(schlag, x, a, b, y, c, d, c_oben=False):
+    """Figur ab Takt 111: sechs Sextolen-Sechzehntel, die 1. und 4. zugleich betonte Achtel der Oberstimme (x, y);
+    x a b y rechts, c d links (c im oberen System, wo `c_oben`)."""
+    rh = [_sext(schlag, 0, [x], 2, ">"), _sext(schlag, 1, [a]), _sext(schlag, 2, [b]), _sext(schlag, 3, [y], 2, ">")]
+    lh = [_sext(schlag, 4, [c], ort="oben" if c_oben else None), _sext(schlag, 5, [d])]
+    return rh, lh
+
+
+def _takt7(*schlaege, **rest):
+    rh, lh = [], []
+    for s, args in enumerate(schlaege):
+        if args:
+            r, l = _schlag7(s, *args)
+            rh += r
+            lh += l
+    return dict(rh=rh, lh=lh, **rest)
+
+
+def _arp32(schlag, haelfte, toene, zeichen=""):
+    """Vier Zweiunddreissigstel ab Schlag `schlag`, Haelfte 0 / 1."""
+    return [(4 * schlag + 2 * haelfte + i / 2, 1 / 2, [t], zeichen) for i, t in enumerate(toene)]
+
+
+_t111 = _takt7(None, ("Ab4", "Gb5", "Db5", "Ab5", "Eb4", "Eb3", True), ("Ab3", "Eb4", "Db4", "Ab4", "Gb3", "Gb2"),
+               ped=[], dyn=[(4, "f")], tempo="a Tempo",
+               anm="beat 1 Ende der Figur von Takt 107 (links Db3, Db4, Ab3 mit F4 im oberen System); ab beat 2 die "
+                   "neue Figur: betonte Achtel oben, dazu Sextolen bis in den Bass")
+_t111["rh"] = [_sext(0, 0, ["Db5"], 4, ">"), _sext(0, 1, ["Ab5"]), _sext(0, 2, ["F5", "Db6"])] + _t111["rh"]
+_t111["lh"] = [_sext(0, 3, ["Db3"]), _sext(0, 4, ["Db4"], ort="oben"), _sext(0, 5, ["Ab3"]),
+               _sext(0, 5, ["F4"], ort="oben")] + _t111["lh"]
+
+TAKTE.update({
+    110: dict(rh=[_sext(0, 0, ["Gb5"], 4, ">"), _sext(0, 1, ["C6"]), _sext(0, 2, ["Ab5", "Gb6"]),
+                  _sext(1, 0, ["F5"], 4, ">"), _sext(1, 1, ["Db6"]), _sext(1, 2, ["Bb5", "F6"]),
+                  _sext(2, 0, ["Eb5"], 4, ">"), _sext(2, 1, ["Ab5"]), _sext(2, 2, ["Gb5", "Eb6"])],
+              lh=[_sext(0, 3, ["F3"], ort="oben"), _sext(0, 4, ["Eb4"], ort="oben"),
+                  _sext(0, 5, ["C4", "Ab4"], ort="oben"),
+                  _sext(1, 3, ["Gb3"], ort="oben"), _sext(1, 4, ["F4"], ort="oben"),
+                  _sext(1, 5, ["Db4", "Bb4"], ort="oben"),
+                  _sext(2, 3, ["Ab3"], ort="oben"), _sext(2, 4, ["Gb4"], ort="oben"),
+                  _sext(2, 5, ["Eb4", "C5"], ort="oben")],
+              ped=[], dyn=[(0, "cresc.")],
+              anm="wie Takt 107-109, beide Haende oben; links F3, Gb3, Ab3 mit Hilfslinien (die Erkennung sah C4 und "
+                  "Gb3 nicht)"),
+    111: _t111,
+    112: _takt7(("Bb3", "Ab4", "Db4", "Bb4", "F3", "F2"), ("Bb4", "Ab5", "Db5", "Bb5", "F4", "F3"),
+                ("Bb3", "F4", "Db4", "Bb4", "Ab3", "Ab2"), ped=[], dyn=[]),
+    # --- System 2 ---
+    113: _takt7(("C4", "Ab4", "Eb4", "C5", "Gb3", "Gb2"), ("C5", "Ab5", "Eb5", "C6", "Gb4", "Gb3"),
+                ("C4", "Gb4", "Eb4", "C5", "Bb3", "Bb2"), ped=[], dyn=[]),
+    114: _takt7(("Db4", "Bb4", "F4", "Db5", "Ab3", "Ab2"), ("Db4", "Ab4", "F4", "Db5", "C4", "C3"),
+                ("Eb4", "Db5", "G4", "Eb5", "Bb3", "Bb2"), ped=[], dyn=[], anm="♮ vor G4 in beat 3"),
+    115: _takt7(("Eb4", "C5", "Ab4", "Eb5", "Ab3", "Ab2"), ("Eb5", "Db6", "Ab5", "Eb6", "Bb4", "Bb3"),
+                ("Eb4", "Bb4", "Ab4", "Eb5", "Db4", "Db3"), ped=[], dyn=[],
+                anm="links beat 2 im Violinschluessel (Bb4, Bb3), beat 3 wieder Bassschluessel"),
+    # --- System 3 ---
+    116: _takt7(("F4", "Eb5", "Ab4", "F5", "C4", "C3"), ("F5", "Eb6", "Ab5", "F6", "C5", "C4"),
+                ("F4", "C5", "Ab4", "F5", "Eb4", "Eb3"), ped=[], dyn=[], anm="links beat 2 im Violinschluessel"),
+    117: _takt7(("Gb4", "Eb5", "Bb4", "Gb5", "Db4", "Db3"), ("Gb5", "Eb6", "Bb5", "Gb6", "Db5", "Db4"),
+                ("Gb4", "Db5", "Bb4", "Gb5", "F4", "F3"), ped=[], dyn=[],
+                anm="(♭) ueber Gb4; links beat 2 im Violinschluessel"),
+    118: _takt7(("Ab4", "F5", "C5", "Ab5", "Eb4", "Eb3"), ("Ab4", "Eb5", "C5", "Ab5", "Gb4", "Gb3"),
+                ("Bb4", "Ab5", "D5", "Bb5", "F4", "F3"), ped=[], dyn=[], anm="♮ vor D5 in beat 3"),
+    # --- System 4 ---
+    119: dict(rh=[(0, 4, ["Bb4", "Eb5", "Bb5"])] + _arp32(1, 1, ["Bb3", "Eb4", "Gb4", "Bb4"])
+              + _arp32(2, 1, ["Eb4", "Gb4", "Bb4", "Eb5"]),
+              lh=[(0, 4, ["Gb3", "Bb3", "Eb4", "Gb4"])] + _arp32(1, 0, ["Gb2", "Bb2", "Eb3", "Gb3"])
+              + _arp32(2, 0, ["Bb2", "Eb3", "Gb3", "Bb3"]),
+              ped=[], dyn=[(0, "ff")], anm="Akkord es-Moll ff, dann Arpeggien in Zweiunddreissigsteln (links, rechts)"),
+    120: dict(rh=_arp32(0, 1, ["Gb4", "Bb4", "Eb5", "Gb5"]) + _arp32(1, 1, ["Bb4", "Eb5", "Gb5", "Bb5"])
+              + _arp32(2, 1, ["Eb5", "Gb5", "Bb5", "Eb6"]),
+              lh=_arp32(0, 0, ["Eb3", "Gb3", "Bb3", "Eb4"]) + _arp32(1, 0, ["Gb3", "Bb3", "Eb4", "Gb4"])
+              + _arp32(2, 0, ["Bb3", "Eb4", "Gb4", "Bb4"]),
+              ped=[], dyn=[], anm="links ab beat 2 Violinschluessel (die Erkennung las ihn nicht)"),
+    # --- System 5: rechts unter 8va ---
+    121: dict(rh=_arp32(0, 1, ["Gb4", "Bb4", "Eb5", "Gb5"], "8") + _arp32(1, 1, ["Bb4", "Eb5", "Gb5", "Bb5"], "8")
+              + _arp32(2, 1, ["Bb4", "Eb5", "Gb5", "Bb5"], "8"),
+              lh=_arp32(0, 0, ["Eb4", "Gb4", "Bb4", "Eb5"]) + _arp32(1, 0, ["Gb4", "Bb4", "Eb5", "Gb5"])
+              + _arp32(2, 0, ["Gb4", "Bb4", "Eb5", "Gb5"]),
+              ped=[], dyn=[], anm="rechts unter 8va, links Violinschluessel; links beat 3 Gb4 von Hand"),
+    122: dict(rh=_arp32(0, 1, ["Bb4", "Eb5", "Gb5", "Bb5"], "8") + _arp32(1, 1, ["Cb5", "Eb5", "Gb5", "Cb6"], "8")
+              + _arp32(2, 1, ["Ab4", "Eb5", "Gb5", "Ab5"], "8"),
+              lh=_arp32(0, 0, ["Gb4", "Bb4", "Eb5", "Gb5"]) + _arp32(1, 0, ["Gb4", "Ab4", "Eb5", "Gb5"])
+              + _arp32(2, 0, ["Gb4", "Cb5", "Eb5", "Gb5"]),
+              ped=[], dyn=[], anm="rechts unter 8va"),
+})
+
+# --- Seite 8 (PDF-Seite 12, S256) ---
+
+
+def _arp_takt(gruppen, acht=False, oben_links=()):
+    """Drei Schlaege Zweiunddreissigstel: je Schlag (links 4 Toene, rechts 4 Toene). `acht`: rechts unter 8va;
+    `oben_links`: (schlag, index) der linken Toene, die im oberen System stehen."""
+    rh, lh = [], []
+    for s, (links, rechts) in enumerate(gruppen):
+        for i, t in enumerate(links):
+            e = (4 * s + i / 2, 1 / 2, [t], "")
+            lh.append(e + ("oben",) if (s, i) in oben_links else e)
+        rh += _arp32(s, 1, rechts, "8" if acht else "")
+    return dict(rh=rh, lh=lh)
+
+
+_G121 = [(["Eb4", "Gb4", "Bb4", "Eb5"], ["Gb4", "Bb4", "Eb5", "Gb5"]),
+         (["Gb4", "Bb4", "Eb5", "Gb5"], ["Bb4", "Eb5", "Gb5", "Bb5"]),
+         (["Gb4", "Bb4", "Eb5", "Gb5"], ["Bb4", "Eb5", "Gb5", "Bb5"])]
+_G122 = [(["Gb4", "Bb4", "Eb5", "Gb5"], ["Bb4", "Eb5", "Gb5", "Bb5"]),
+         (["Gb4", "Ab4", "Eb5", "Gb5"], ["Cb5", "Eb5", "Gb5", "Cb6"]),
+         (["Gb4", "Cb5", "Eb5", "Gb5"], ["Ab4", "Eb5", "Gb5", "Ab5"])]
+_G135 = [(["Db4", "F4", "Bb4", "Db5"], ["F5", "Bb5", "Db6", "F6"]),
+         (["Db4", "Eb4", "Bb4", "Db5"], ["Gb5", "Bb5", "Db6", "Gb6"]),
+         (["Db4", "Gb4", "Bb4", "Db5"], ["Eb5", "Bb5", "Db6", "Eb6"])]
+
+TAKTE.update({
+    # --- System 1: wie Takte 121 / 122, rechts unter 8va ---
+    123: dict(**_arp_takt([(["Gb4", "Bb4", "Eb5", "Gb5"], ["Bb4", "Eb5", "Gb5", "Bb5"])] * 3, acht=True), ped=[],
+              dyn=[(0, "dim.")], anm="wie Takt 121, aber schon beat 1 Gb4 Bb4 Eb5 Gb5 / Bb4 Eb5 Gb5 Bb5"),
+    124: dict(**_arp_takt(_G122, acht=True), ped=[], dyn=[], tempo="Poco rall.", anm="wie Takt 122"),
+    # --- System 2 ---
+    125: dict(rh=_arp32(0, 1, ["Bb4", "Eb5", "Gb5", "Bb5"], "8") + [(8, 4, ["Eb4"])],
+              lh=_arp32(0, 0, ["Gb4", "Bb4", "Eb5", "Gb5"]) + [(8, 4, ["Eb3"])],
+              ped=[], dyn=[(0, "pp"), (8, "f")], tempo="a Tempo (ab beat 2)",
+              anm="Arpeggio wie Takt 121 (rechts 8va), Viertelpause, dann Eb4 / Eb3 (links wieder Bassschluessel)"),
+    126: dict(rh=[(0, 4, ["Cb4", "Eb4", "F4"]), (4, 4, ["Eb4"]), (8, 2, ["F4"]), (10, 2, ["Gb4"])],
+              lh=[(0, 12, ["Ab1", "Ab2"], ">"), (0, 4, ["F3"]), (4, 4, ["Eb3"]), (8, 2, ["F3"]), (10, 2, ["Gb3"])],
+              ped=[], dyn=[], anm="rechts und links auf einem Hals (Oktaven); Ab1/Ab2 punktierte Halbe mit Akzent"),
+    127: dict(rh=[(0, 4, ["Eb4", "Ab4"]), (4, 2, ["Gb4"]), (6, 2, ["F4"]), (11, 1, ["Eb4"])],
+              lh=[(0, 4, ["Eb1", "Eb2"], ">"), (0, 4, ["Ab3", "Bb3"]), (4, 4, ["Bb2"], ">"), (4, 2, ["Gb3", "Bb3"]),
+                  (6, 2, ["F3"]), (8, 4, ["Bb1", "Bb2"], "^"), (9, 1, ["Bb3"]), (10, 1, ["Eb3"])],
+              ped=[], dyn=[], anm="beat 3 Sechzehntelpause, dann Bb3 Eb3 (links) Eb4 (rechts)"),
+    128: dict(rh=[(2, 2, ["Eb4"]), (5, 1, ["Eb4"]), (6, 1, ["Bb3"]), (7, 1, ["Bb4"]), (10, 2, ["Bb3", "Eb4", "Bb4"])],
+              lh=[(0, 4, ["Ab1", "Ab2"], "^"), (2, 2, ["Eb3", "Bb3"]), (4, 4, ["Ab2", "Ab3"], "^"),
+                  (8, 4, ["Ab1", "Ab2"], "^")],
+              ped=[], dyn=[]),
+    # --- System 3 ---
+    129: dict(rh=[(2.5 + i / 2, 1 / 2, [t]) for i, t in enumerate(["Eb4", "Gb4", "Bb4", "Eb5", "Gb5", "Bb5", "Eb6"])]
+              + [(6, 2, ["Bb6"]), (8, 4, ["Eb4"])],
+              lh=[(0, 8, ["Gb1", "Gb2"])] + [(0.5 + i / 2, 1 / 2, [t]) for i, t in enumerate(["Bb2", "Eb3", "Gb3", "Bb3"])]
+              + [(8, 4, ["Eb3"])],
+              ped=[], dyn=[(8, "f")],
+              anm="Zweiunddreissigstelpause, Arpeggio Bb2 bis Eb6 in Zweiunddreissigsteln, Bb6 (Viertelhals) ab 6 "
+                  "bis beat 3"),
+    130: dict(rh=[(0, 4, ["Eb4", "F4"]), (4, 4, ["Ab4"]), (8, 2, ["Eb4", "Gb4"]), (10, 2, ["Bb4"])],
+              lh=[(0, 8, ["Cb2", "Cb3"]), (0, 4, ["F3", "Ab3"]), (4, 4, ["Ab3"]), (8, 4, ["Eb2", "Bb2"]),
+                  (8, 2, ["Eb3", "Gb3", "Bb3"]), (10, 2, ["Bb3"])],
+              ped=[], dyn=[]),
+    131: dict(rh=[(0, 4, ["C4", "C5"]), (4, 4, ["F4"], "^"), (5, 1, ["Bb4"]), (6, 1, ["Db4"]), (7, 1, ["Db5"]),
+                  (10, 2, ["Db4", "Bb4", "Db5"])],
+              lh=[(4, 4, ["F3"]), (8, 4, ["F2", "F3"], "^")],
+              ped=[], dyn=[], anm="♮ vor C5 und C4 (die Erkennung sah den Akkord nicht)"),
+    132: dict(rh=[(1, 1, ["Bb4"]), (2, 1, ["F4"]), (3, 1, ["F5"]), (4, 4, ["Eb4"], "^"), (6, 2, ["F4", "Bb4", "F5"]),
+                  (10, 2, ["Bb4", "F5", "Bb5"])],
+              lh=[(0, 4, ["Eb2", "Eb3"], "^"), (4, 4, ["Eb3"]), (8, 4, ["Eb2", "Eb3"], "^")],
+              ped=[], dyn=[]),
+    # --- System 4 ---
+    133: dict(**_arp_takt([(["Db2", "F2", "Bb2", "Db3"], ["F3", "Bb3", "Db4", "F4"]),
+                           (["F2", "Bb2", "Db3", "F3"], ["Bb3", "Db4", "F4", "Bb4"]),
+                           (["Bb2", "Db3", "F3", "Bb3"], ["Db4", "F4", "Bb4", "Db5"])]),
+              ped=[], dyn=[], anm="beat 1: Db2 von Hand (die Erkennung sah ihn nicht); F3 Bb3 der zweiten Gruppe stehen "
+                                  "im unteren System"),
+    134: dict(**_arp_takt([(["Db3", "F3", "Bb3", "Db4"], ["F4", "Bb4", "Db5", "F5"]),
+                           (["F3", "Bb3", "Db4", "F4"], ["Bb4", "Db5", "F5", "Bb5"]),
+                           (["Bb3", "Db4", "F4", "Bb4"], ["Db5", "F5", "Bb5", "Db6"])],
+                          oben_links={(1, 2), (1, 3), (2, 1), (2, 2), (2, 3)}),
+              ped=[], dyn=[], anm="links am Ende Violinschluessel"),
+    # --- System 5 (links Violinschluessel) ---
+    135: dict(**_arp_takt(_G135), ped=[], dyn=[], anm="rechts beat 1 Db6 F6 nach Takt 136 (die Erkennung sah sie nicht)"),
+    136: dict(**_arp_takt(_G135), ped=[], dyn=[(0, "dim.")], anm="wie Takt 135"),
+})
+# --- Seite 9 (PDF-Seite 13, S256) ---
+
+
+def _paare16(toene, links=()):
+    """Zwoelf Sechzehntel (Oktavpaare); `links`: Stellen, die im unteren System stehen."""
+    rh, lh = [], []
+    for i, t in enumerate(toene.split()):
+        (lh if i in links else rh).append((i, 1, [t]))
+    return dict(rh=rh, lh=lh)
+
+
+def _lauf8(links, rechts, oben, acht_ab=99):
+    """Zweiunddreissigstelpause, dann 8 Toene (links, dann rechts) ab 0.5, dann der Spitzenton (Achtel) ab 4.5;
+    rechts ab Index `acht_ab` unter 8va, der Spitzenton auch."""
+    lh = [(0.5 + i / 2, 1 / 2, [t]) for i, t in enumerate(links)]
+    rh = [(0.5 + (len(links) + i) / 2, 1 / 2, [t], "8" if i >= acht_ab else "") for i, t in enumerate(rechts)]
+    rh.append((4.5, 2, [oben], "8" if acht_ab < 99 else ""))
+    return lh, rh
+
+
+_l144, _r144 = _lauf8(["Ab3", "Bb3"], ["Eb4", "Ab4", "Bb4", "Eb5", "Ab5", "Bb5"], "Bb6")
+_l147, _r147 = _lauf8([], ["Cb4", "Db4", "Gb4", "Cb5", "Db5", "Gb5", "Cb5", "Db5"], "Db6", acht_ab=6)
+_l150, _r150 = _lauf8([], ["Eb4", "F4", "Bb4", "Eb5", "F5", "Bb5", "Eb5", "F5"], "F6", acht_ab=6)
+_l152, _r152 = _lauf8(["Gb3", "Ab3"], ["Db4", "Gb4", "Ab4", "Db5", "Gb5", "Ab5"], "Ab6")
+_LAUF_ANM = ("Zweiunddreissigstelpause, acht Zweiunddreissigstel, Spitzenton als Achtel; die Erkennung zaehlt den Takt "
+             "falsch (5/8) — Lauf ab 0.5, links der gebundene Bass bis 6, dann die Sechzehntel ab beat 3")
+
+TAKTE.update({
+    # --- System 1 ---
+    137: dict(rh=_arp32(0, 1, ["F5", "Bb5", "Db6", "F6"]) + [(8, 4, ["Bb3", "Bb4"])],
+              lh=_arp32(0, 0, ["Db4", "F4", "Bb4", "Db5"]),
+              ped=[], dyn=[(0, "pp"), (8, "f")], anm="wie Takt 125 eine Quarte hoeher, ohne 8va; links am Ende "
+                                                       "Bassschluessel"),
+    138: dict(rh=[(0, 4, ["C4", "Eb4", "Gb4", "C5"]), (4, 4, ["Bb3", "Bb4"]), (8, 2, ["C4", "C5"]), (10, 2, ["Db4", "Db5"])],
+              lh=[(0, 4, ["Eb2", "Bb2", "Eb3", "Gb3"])], ped=[], dyn=[]),
+    139: dict(rh=[(0, 4, ["Eb4", "F4", "Bb4", "Eb5"]), (4, 2, ["Db4", "F4", "Db5"]), (6, 2, ["C4", "C5"]),
+                  (9, 1, ["F4"]), (10, 1, ["Bb3"]), (11, 1, ["Bb4"])],
+              lh=[(0, 4, ["Bb1", "Bb2"]), (4, 4, ["F3"], ">"), (8, 4, ["F2", "F3"], "^")], ped=[], dyn=[]),
+    140: dict(rh=[(2, 2, ["Bb3", "F4", "Bb4"]), (4, 4, ["Eb4"], "^"), (5, 1, ["Bb4"]), (6, 1, ["F4"]), (7, 1, ["F5"]),
+                  (10, 2, ["F4", "Bb4", "F5"])],
+              lh=[(0, 4, ["Eb2", "Eb3"], "^"), (4, 4, ["Eb3"]), (8, 4, ["Eb2", "Eb3"], "^")], ped=[], dyn=[]),
+    # --- System 2 ---
+    141: dict(rh=[(0.5 + i / 2, 1 / 2, [t], "8" if i >= 9 else "") for i, t in
+                  enumerate(["F3", "Bb3", "Db4", "F4", "Bb4", "Db5", "F5", "Bb5", "Db5", "F5", "Bb5"]) if i >= 2]
+              + [(6, 2, ["F6"], "8"), (10, 2, ["Bb3", "Bb4"])],
+              lh=[(0, 8, ["Db2", "Db3"], "^"), (0.5, 1 / 2, ["F3"]), (1, 1 / 2, ["Bb3"])],
+              ped=[], dyn=[],
+              anm="Lauf F3 bis Bb5, dann unter 8va Db6 F6 Bb6 und F7 (Achtel); die Unterstimme Bb4 Db5 F5 Bb5 "
+                  "(Sechzehntel) doppelt die Lauftoene; Bb3/Bb4 nach der Achtelpause ab 10"),
+    142: dict(rh=[(0, 4, ["C4", "Eb4", "Bb4", "C5"]), (4, 4, ["Eb4", "Eb5"]), (8, 2, ["Db4", "F4", "Bb4", "Db5"]),
+                  (10, 2, ["F4", "F5"])],
+              lh=[(0, 8, ["Gb2", "Bb2", "Eb3", "Gb3"]), (8, 4, ["Bb2", "F3", "Bb3"])],
+              ped=[], dyn=[], anm="(♮) ueber C5"),
+    143: dict(rh=[(0, 4, ["Gb4", "Gb5"]), (4, 4, ["Gb4"], "^"), (5, 1, ["Db5"]), (6, 1, ["Ab4"]), (7, 1, ["Ab5"]),
+                  (10, 2, ["Ab4", "Db5", "Ab5"])],
+              lh=[(4, 4, ["Gb3"]), (8, 4, ["Gb2", "Gb3"], "^")], ped=[], dyn=[]),
+    144: dict(rh=_r144 + [(10, 1, ["Ab3"]), (11, 1, ["Ab4"])],
+              lh=[(0, 6, ["F2", "F3"], "^")] + _l144 + [(8, 1, ["F3"]), (9, 1, ["F4"])],
+              ped=[], dyn=[], anm=_LAUF_ANM),
+    # --- System 3 ---
+    145: dict(**_paare16("Bb3 Bb4 Eb4 Eb5 Ab3 Ab4 Bb3 Bb4 Eb4 Eb5 Ab4 Ab5"), ped=[], dyn=[],
+              anm="Oktaven in Sechzehnteln; Ab3 von Hand (die Erkennung sah ihn nicht)"),
+    146: dict(rh=[(0, 4, ["Bb4", "Bb5"]), (4, 4, ["Bb4"], "^"), (5, 1, ["Fb5"]), (6, 1, ["Cb5"]), (7, 1, ["Cb6"]),
+                  (10, 2, ["Cb5", "Fb5", "Cb6"])],
+              lh=[(4, 4, ["Bb3"]), (8, 4, ["Bb2", "Bb3"], "^")], ped=[], dyn=[]),
+    147: dict(rh=_r147 + [(10, 1, ["Cb4"]), (11, 1, ["Cb5"])],
+              lh=[(0, 6, ["Ab2", "Ab3"], "^"), (8, 1, ["Ab3"]), (9, 1, ["Ab4"], "", "oben")],
+              ped=[], dyn=[], anm=_LAUF_ANM + "; Lauf Cb4 bis Gb5, unter 8va Cb6 Db6 und Db7"),
+    # --- System 4 ---
+    148: dict(**_paare16("Db4 Db5 Gb4 Gb5 Cb4 Cb5 Db4 Db5 Gb4 Gb5 Cb5 Cb6"), ped=[], dyn=[]),
+    149: dict(rh=[(0, 4, ["Db5", "Db6"]), (4, 4, ["Db5"], "^"), (5, 1, ["Ab5"]), (6, 1, ["Eb5"]), (7, 1, ["Eb6"]),
+                  (10, 2, ["Eb5", "Ab5", "Eb6"])],
+              lh=[(4, 4, ["Db4"], "", "oben"), (8, 4, ["Db3"], "^"), (8, 4, ["Db4"], "^", "oben")], ped=[], dyn=[]),
+    150: dict(rh=_r150 + [(9, 1, ["Cb5", "Cb6"]), (11, 1, ["Eb5", "Eb6"])],
+              lh=[(0, 6, ["C3", "C4"], ">"), (8, 1, ["Cb4"]), (10, 1, ["Eb4"])],
+              ped=[], dyn=[], anm=_LAUF_ANM + "; (♮) vor C4; Lauf Eb4 bis Bb5, unter 8va Eb6 F6 und F7"),
+    # --- System 5 ---
+    151: dict(rh=[(0, 2, ["F5", "F6"]), (4, 4, ["F4", "F5"], "^"), (5, 1, ["Cb6"]), (6, 1, ["Gb5"]), (7, 1, ["Gb6"]),
+                  (8, 4, ["F4"], "^"), (10, 2, ["Gb5", "Cb6", "Gb6"])],
+              lh=[(0, 2, ["F4"], "^"), (8, 4, ["F3"])], ped=[], dyn=[]),
+    152: dict(rh=_r152 + [(10, 1, ["Gb3"]), (11, 1, ["Gb4"])],
+              lh=[(0, 6, ["Eb3"], ">"), (0, 6, ["Eb4"], ">", "oben")] + _l152 + [(8, 1, ["Eb3"]), (9, 1, ["Eb4"])],
+              ped=[], dyn=[], anm=_LAUF_ANM),
+    # --- System 6 ---
+    153: dict(**_paare16("Ab3 Ab4 Db4 Db5 Gb4 Gb5 Ab4 Ab5 Eb3 Eb4 Gb3 Gb4", links=(0, 8, 10)), ped=[], dyn=[]),
+    154: dict(**_paare16("Ab3 Ab4 Eb4 Eb5 F4 F5 Ab4 Ab5 Ab3 Ab4 Eb4 Eb5", links=(0, 8)), ped=[], dyn=[],
+              tempo="rall."),
+    155: dict(**_paare16("F4 F5 Ab4 Ab5 Cb5 Cb6 Db5 Db6 Fb5 Fb6 Ab5 Ab6"), ped=[], dyn=[(2, "dim.")],
+              anm="(♮) vor F4; letztes Paar Ab5 Ab6 (die Erkennung las B5); links am Ende Violinschluessel"),
+})
+
+# --- Seite 10 (PDF-Seite 14, S256) ---
+# Takte 156-167: rechts unter 8va das Ostinato Cb6 Cb5 Cb5 Cb6 je Schlag (Pedal Si♮: klingt als B♮), links Akkorde.
+_OST = [(4 * s + i, 1, [t], "8") for s in range(3) for i, t in enumerate(["Cb6", "Cb5", "Cb5", "Cb6"])]
+
+
+def _ost(links, **rest):
+    return dict(rh=list(_OST), lh=links, **rest)
+
+
+# Takt 172: Lauf abwaerts in der Folge Ces Ces As Ges Fes Fes Des, die ersten zehn unter 8va, gleichmaessig (N8 a)
+_L172 = (_folge("rh", "Fb6 Fb6 Db6 Cb6 Cb6 Ab5 Gb5 Fb5 Fb5 Db5", "8")
+         + _folge("rh", "Cb6 Cb6 Ab5 Gb5 Fb5 Fb5 Db5 Cb5 Cb5 Ab4 Gb4 Fb4 Fb4 Db4 Cb4 Cb4")
+         + _folge("lh", "Ab3 Gb3 Fb3 Fb3 Db3 Cb3 Cb3 Ab2 Gb2"))
+
+TAKTE.update({
+    # --- System 1 ---
+    156: dict(rh=_OST[1:], lh=[(0, 2, ["Cb5"])], ped=[(0, "(Si♮)")], dyn=[(0, "p"), (1, "dim.")], tempo="a Tempo",
+              anm="rechts Sechzehntelpause, dann das Ostinato; links Violinschluessel"),
+    157: _ost([(0, 4, ["Cb4", "Fb4", "Ab4", "Cb5"])], ped=[], dyn=[(0, "p")]),
+    158: _ost([(0, 4, ["Cb3", "Fb3", "Ab3", "Cb4"])], ped=[], dyn=[(0, "p")],
+              anm="links Bassschluessel, am Ende Violinschluessel"),
+    # --- System 2 ---
+    159: _ost([(4, 4, ["Ab4"]), (8, 4, ["Fb4"])], ped=[], dyn=[]),
+    160: _ost([(0, 4, ["Bbb3", "Cb4", "Fb4", "Gb4"]), (4, 4, ["Bb3"]), (8, 4, ["Cb4"])], ped=[], dyn=[],
+              anm="Fingersatz 3 und 2 links"),
+    161: _ost([(0, 4, ["Cb3", "Fb3", "Ab3", "Cb4"]), (4, 4, ["Cb5"]), (8, 4, ["Ab4"])], ped=[], dyn=[],
+              anm="links Akkord im Bassschluessel (Cb4 oben von Hand), dann Violinschluessel"),
+    # --- System 3 ---
+    162: _ost([(0, 4, ["Cb4", "Db4", "Fb4", "Bbb4"]), (4, 4, ["Fb4"]), (8, 4, ["Gb4"])], ped=[], dyn=[]),
+    163: _ost([(0, 4, ["Fb3", "Bbb3", "Eb4", "Gb4"]), (4, 4, ["Bbb4"]), (8, 4, ["Cb5"])], ped=[], dyn=[(0, "cresc.")]),
+    164: _ost([(0, 4, ["Bbb3", "Db4", "Fb4", "Cb5"]), (4, 4, ["Db5"]), (8, 4, ["Fb5"])], ped=[], dyn=[]),
+    # --- System 4 ---
+    165: _ost([(0, 4, ["Db4", "Gb4", "Bbb4", "Fb5"]), (4, 4, ["Bbb4", "Bbb5"]), (8, 4, ["Ab4", "Ab5"])], ped=[], dyn=[],
+              anm="(♭) unter Ab4"),
+    166: _ost([(0, 4, ["Fb4", "Bb4", "Cbb5", "Fb5"]), (4, 8, ["Gb4", "Gb5"]), (8, 4, ["Cb4", "Eb4", "Bb4"])],
+              ped=[], dyn=[],
+              anm="beat 1: ♭♭ vor C5 (Cbb5 = Bb4 enharmonisch, wie die Doppelpaare der Laeufe); beat 2 Halbe"),
+    167: _ost([(0, 4, ["Ab4", "Cb5", "Fb5", "Ab5"])], ped=[], dyn=[]),
+    # --- System 5 ---
+    168: dict(rh=[(i, 1, [t], "8" if i == 0 else "") for i, t in
+                  enumerate("Cb6 Cb5 Cb5 Fb5 Fb5 Cb6 Cb6 Fb6 Cb7 Cb4 Cb4 Fb4".split())],
+              lh=[], ped=[(0, "(Mi♮)")], dyn=[(0, "pp")],
+              anm="zwei Stimmen im oberen System als eine Folge von Sechzehnteln gelesen; der erste Ton unter 8va"),
+    169: dict(rh=[(i, 1, [t]) for i, t in enumerate("Fb4 Cb5 Cb5 Fb5 Cb6 Cb4 Cb4 Fb4 Fb4 Cb5 Cb5 Fb5".split())],
+              lh=[], ped=[], dyn=[], anm="links am Ende Bassschluessel"),
+    170: dict(rh=[(0, 1, ["Cb6"])] + [(5 + i, 1, [t]) for i, t in enumerate(["Cb4", "Cb4", "Fb4", "Fb4"])],
+              lh=[(1 + i, 1, [t]) for i, t in enumerate(["Cb3", "Cb3", "Fb3", "Fb3"])]
+              + [(9 + i, 1, [t]) for i, t in enumerate(["Fb3", "Fb3", "Cb4"])],
+              ped=[], dyn=[], anm="links Bassschluessel (die Erkennung las Violinschluessel)"),
+    # --- System 6 ---
+    171: dict(rh=[(1 + i, 1, [t]) for i, t in
+                  enumerate("Fb4 Fb4 Cb5 Cb5 Fb5 Fb5 Cb6 Cb6 Fb6 Fb6 Cb7".split())],
+              lh=[(0, 1, ["Cb4"])], ped=[], dyn=[],
+              anm="links Cb4 (Bassschluessel, Hilfslinie), rechts Sechzehntel bis Cb7"),
+    172: dict(**_lauf(_L172, 0, 12), ped=[], dyn=[],
+              anm="Lauf abwaerts ohne Mass (35 Toene, die ersten zehn unter 8va) nach N8 a gleichmaessig; die "
+                  "hohen Toene des Anfangs nach der Erkennung und dem Muster (das Raster schwankt in den Hilfslinien); "
+                  "der Lauf endet auf Gb2 und geht auf Seite 11 weiter"),
+})
+
+# Takt 133 beat 1: F3 Bb3 (zweite Gruppe) stehen im unteren System
+TAKTE[133]["lh"] += [e for e in TAKTE[133]["rh"] if e[0] < 3 and e[2][0] in ("F3", "Bb3")]
+TAKTE[133]["rh"] = [e for e in TAKTE[133]["rh"] if not (e[0] < 3 and e[2][0] in ("F3", "Bb3"))]

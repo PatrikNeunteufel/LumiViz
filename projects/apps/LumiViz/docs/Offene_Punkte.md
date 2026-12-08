@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.493.0  
-> **Datum:** 2026-12-08 (Sessions 164 bis 255)  
+> **Version:** 1.494.0  
+> **Datum:** 2026-12-08 (Sessions 164 bis 256)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2987,8 +2987,8 @@ Thema der Messung. Die Herkunftstexte der Stab-Kurven sind deutsch wie in IC (im
 IC Session 5 liegt dort uncommittet.
 
 **Ganze Stücke der Instrumente mit Kern (GS, [Spielweisen_Konzept §5](audio/Spielweisen_Konzept.md)) — in Arbeit seit
-2026-12-08 (S255, GS-5 Fauré Seite 3 von 13):** Teilplan GS-1 bis GS-8, Entscheide GS1 a + b bis GS11 a. Offen: Fauré
-Seiten 4–13 (Takte 50–210 nach der Erkennung); Joplin gegen die Erstausgaben (Scans fehlen in `dld\`), Tempo nach
+2026-12-08 (S255, GS-5 Fauré Seite 10 von 13):** Teilplan GS-1 bis GS-8, Entscheide GS1 a + b bis GS11 a. Offen: Fauré
+Seiten 11–13 (ab Takt 173; die Erkennung zählt ab Takt 92 drei Takte mehr); Joplin gegen die Erstausgaben (Scans fehlen in `dld\`), Tempo nach
 Auftrag 46 der Werkbank; Tárrega und Oud (Scans bzw. CMO-PDF fehlen), arabisches Stück nach Auftrag 45; Vorlagen zu den
 Pedalen der Harfe (heute fest in der Tafel), zu Flageoletts der Harfe (der Loop gibt der Harfe keine Artikulation) und
 zur Klingdauer der Harfensaiten in Arpeggien; danach Nocturne v2 (Audiveris als zweite Lesung gegen
@@ -6509,6 +6509,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.494.0 | 2026-12-08 | Session 256 (Opus 5.5). §6 Ganze Stücke: Fauré Seiten 4–10 gelesen (Takte 50–172); offen Seiten 11–13. |
 | 1.493.0 | 2026-12-08 | Session 255 (Opus 5.5). §6: neuer Absatz Ganze Stücke (GS) — in Arbeit, Fauré Seiten 1–3 gelesen; offen Seiten 4–13, Joplin, Tárrega, Oud, Vorlagen Harfe; 34m-7a ruht bis danach. |
 | 1.492.0 | 2026-12-07 | Session 254 (Opus 5.5). §6: Zeile 34m — LS3-2 erledigt (nur die Harfe, 2 kHz, LS3-2-1 a bis LS3-2-3 a), nächster Schritt 34m-7a. |
 | 1.491.0 | 2026-12-07 | Session 253 (Opus 5.5). §6: Zeile 34m — vor 34m-7a LS3-2 (Rechenzeit der Harfe); Loop-Panel spielt früher (LS1 a, LS2 a), Threads nach Kernen (LS3-1 a), Bericht `modellierung/gezupfte-saite/2026-12-07_S253_rechenzeit_harfe.md`. |
