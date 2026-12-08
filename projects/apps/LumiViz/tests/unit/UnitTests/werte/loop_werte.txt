@@ -456,6 +456,7 @@ loop:modelled_instruments/bass_drum.lvloop	588000	0.886035979	29702.9704
 loop:modelled_instruments/bongo.lvloop	470400	0.886107087	7529.87361
 loop:modelled_instruments/celesta.lvloop	705600	0.798027456	33873.6502
 loop:modelled_instruments/classical_guitar.lvloop	1058400	0.493327141	70811.6578
+loop:modelled_instruments/classical_guitar2.lvloop	1058400	0.555233419	92925.3894
 loop:modelled_instruments/clavinet_modal.lvloop	823200	0.886012435	5251.02811
 loop:modelled_instruments/concert_harp.lvloop	470400	0.620936394	70271.1161
 loop:modelled_instruments/conga.lvloop	470400	0.886032462	10992.7509
