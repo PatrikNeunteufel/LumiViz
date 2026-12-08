@@ -6,9 +6,11 @@
 #include "InstrumentModels/zupf/Zupf.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <numbers>
+#include <string_view>
 #include <utility>
 
 namespace lumi::kern::zupf
@@ -52,12 +54,28 @@ Harfensaite harfensaiteDerTaste(const ZupfSpiel& s, int taste)
 
 Harfensaite gespielteHarfensaite(const ZupfSpiel& s, int note)
 {
+    return gespielteHarfensaite(s, note, s.pedale);
+}
+
+Harfensaite gespielteHarfensaite(const ZupfSpiel& s, int note, const Pedale& diagramm)
+{
     for (const int pedal : {0, 1, -1})
     {
         const int stamm = note - pedal;
-        if (stamm >= s.noteMin && stamm <= s.noteMax && istStammton(stamm) && pedalVon(stamm, s.pedale) == pedal) return {stamm, pedal};
+        if (stamm >= s.noteMin && stamm <= s.noteMax && istStammton(stamm) && pedalVon(stamm, diagramm) == pedal) return {stamm, pedal};
     }
     return harfensaiteDerTaste(s, note);
+}
+
+Pedale diagrammAus(const ZupfSpiel& s, const Tonauftrag& auftrag)
+{
+    static constexpr std::array<std::string_view, 7> kNamen = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
+    Pedale p = s.pedale;
+    if (!s.hatPedale) return p;
+    for (std::size_t i = 0; i < kNamen.size(); ++i)
+        if (const Spur* spur = findeSpur(auftrag, kNamen[i]); spur != nullptr && !spur->punkte.empty())
+            p[i] = std::clamp(static_cast<int>(std::lround(spurWert(*spur, 0, static_cast<double>(p[i])))), -1, 1);
+    return p;
 }
 
 std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& s, const Harfensaite& h)
@@ -197,6 +215,11 @@ int capoAus(const ZupfSpiel& s, const KettenNote& n)
 
 std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, bool mitFilter, int capo)
 {
+    return freieSaiten(s, note, saite, mitFilter, capo, s.pedale);
+}
+
+std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, bool mitFilter, int capo, const Pedale& pedale)
+{
     std::vector<FreieSaite> frei;
     std::string fehler;
     const auto dazu = [&](SchleifenSaite sa, int stegTaste) {
@@ -215,8 +238,8 @@ std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, boo
         // PD2 a: die Saiten in der Stellung ihres Pedals, deren Ton 0, 5 oder 7 Halbtoene modulo 12 von der Note liegt; die
         // gespielte (PD3 a) nicht
         const Pedale keine{0, 0, 0, 0, 0, 0, 0};
-        const Pedale& diagramm = s.hatPedale ? s.pedale : keine;
-        const Harfensaite gespielt = s.hatPedale ? gespielteHarfensaite(s, note) : harfensaiteDerTaste(s, note);
+        const Pedale& diagramm = s.hatPedale ? pedale : keine;
+        const Harfensaite gespielt = s.hatPedale ? gespielteHarfensaite(s, note, diagramm) : harfensaiteDerTaste(s, note);
         for (const int stamm : harfenSaiten(s.noteMin, s.noteMax, keine))
         {
             const Harfensaite h{stamm, pedalVon(stamm, diagramm)};
@@ -252,6 +275,11 @@ double freiBisStille(const FreieSaite& saite, const Steg& steg, const Steg::Punk
 
 ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long long halten, double rate)
 {
+    return zupfNote(s, note, saite, stufe, halten, rate, s.pedale);
+}
+
+ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long long halten, double rate, const Pedale& pedale)
+{
     ZupfNote n;
     if (rate != kKernRate)
     {
@@ -262,7 +290,7 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long lo
     if (!s.jeSaite())
     {
         // PD3 a: an der Harfe bestimmt das Diagramm die Saite
-        const Harfensaite h = s.hatPedale ? gespielteHarfensaite(s, note) : Harfensaite{note, 0};
+        const Harfensaite h = s.hatPedale ? gespielteHarfensaite(s, note, pedale) : Harfensaite{note, 0};
         const bool eigene = s.hatPedale && !istSaiteDerTaste(s, h);
         const std::optional<Tastensaite> t = eigene ? tastensaiteAus(s, h) : tastensaiteAus(s, note);
         if (!t)

@@ -18,9 +18,23 @@
 #include <QString>
 
 #include <functional>
+#include <vector>
 
 namespace lumi::loop
 {
+
+/// Ein Schalter, den der Kern eines Instruments liest (GS-5-1, GS12 a): eine Schalter-Spur des Musters mit diesem Namen
+/// setzt ihn am Anfang jeder Note. Der Bereich kommt aus der Angabe gleichen Namens in der Tafel des Kerns (die Pedale der
+/// Harfe −1 … 1, ganzzahlig), sonst 0 … 1.
+struct KernSchalter
+{
+    QString name;
+    double von = 0.0;
+    double bis = 1.0;
+    bool ganzzahl = false;
+
+    [[nodiscard]] bool operator==(const KernSchalter&) const = default;
+};
 
 /// Was die Planung ueber ein Instrument wissen muss.
 struct InstrumentAuskunft
@@ -30,6 +44,10 @@ struct InstrumentAuskunft
     /// Tragen die Toene die Anschlagstufe im Namen (`:a<stufe>`, HK2 a)? Ja, wenn eine eingeschaltete Kern-Schicht
     /// einen Kern traegt, dessen Auskunft es sagt (`kern::KernAuskunft::stufeImNamen`, 34d; bis dahin `hammer`).
     bool stufeImNamen = false;
+    /// Seit GS-5-1 (GS12 a): die Schalter der eingeschalteten Kern-Schichten — die Spuren des Kerns ohne Expression,
+    /// Pitch, Vibrato und Bend (`kern::KernAuskunft::spuren`), nach Namen geordnet. Leer = keine (jede Schalter-Spur
+    /// bleibt ohne Wirkung).
+    std::vector<KernSchalter> schalter;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.

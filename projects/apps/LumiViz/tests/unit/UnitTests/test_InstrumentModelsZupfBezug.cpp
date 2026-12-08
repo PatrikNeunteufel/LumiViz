@@ -1648,6 +1648,67 @@ TEST_CASE("InstrumentModels 34k-7d-6 Pedale: gespielte Saite, Mitschwingen, Tafe
     CHECK(a.stegTaste == b.stegTaste);
 }
 
+TEST_CASE("InstrumentModels GS-5-2 Diagramm aus dem Auftrag wie aus der Tafel (GS12 a)")
+{
+    // Das Diagramm ueber die Spuren `pedalC` … `pedalB` des Auftrags rechnet Bit fuer Bit wie dasselbe Diagramm in der Tafel —
+    // an den Faellen von `zupf_pedale.txt` (Harfe in Es-Dur, Ces-Dur, vermindert, Ganzton, C-Dur), mit Koerper und
+    // mitschwingenden Saiten; eine Spur ohne Punkte oder ein fehlendes Pedal laesst die Stellung der Tafel.
+    QFile datei(QString::fromStdString(umlaufDatei().string()));
+    REQUIRE(datei.open(QIODevice::ReadOnly));
+    const QJsonObject inst = QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    const kz::ZupfSpiel tafel = spielMitTafel("concert_harp", inst);
+    const lumi::koerper::Koerper koerper = ladeKoerperDatei(koerperName("concert_harp"));
+    const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(koerper));
+    static constexpr std::array<const char*, 7> kNamen = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
+    const auto frames = static_cast<lumi::kern::Frames>(kFs / 2);  // 0,5 s: Auswahl und Schleife, nicht der Nachklang
+    const std::vector<MitFall> faelle = liesMitschwingen("zupf_pedale.txt");
+    REQUIRE(faelle.size() == 5u);
+    for (const MitFall& f : faelle)
+    {
+        CAPTURE(f.name);
+        kz::ZupfSpiel mitTafel = tafel;
+        mitTafel.pedale = f.pedale;
+        const kz::ZupfKern ausTafel(mitTafel), ausSpur(tafel);  // die zweite Harfe steht in der Tafel auf C-Dur
+        const auto auftragVon = [&](bool spuren) {
+            lumi::kern::Tonauftrag a = lumi::kern::einzelnote(f.taste, 440.0 * std::exp2((f.taste - 69) / 12.0), 0, frames, frames, kFs);
+            a.steg = steg;
+            if (spuren)
+                for (std::size_t i = 0; i < kNamen.size(); ++i)
+                    a.spuren.push_back({kNamen[i], {{0, static_cast<double>(f.pedale[i])}}});
+            return a;
+        };
+        const lumi::kern::Tonauftrag mitSpur = auftragVon(true);
+        CHECK(kz::diagrammAus(tafel, mitSpur) == f.pedale);
+        CHECK(kz::diagrammAus(mitTafel, auftragVon(false)) == f.pedale);
+        std::vector<lumi::kern::Stegkraft> a, b;
+        ausTafel.rechneAmSteg(auftragVon(false), a, nullptr);
+        ausSpur.rechneAmSteg(mitSpur, b, nullptr);
+        REQUIRE(a.size() == b.size());
+        for (std::size_t p = 0; p < a.size(); ++p)
+        {
+            CAPTURE(p);
+            CHECK(a[p].taste == b[p].taste);
+            CHECK(a[p].kraft == b[p].kraft);
+        }
+        CHECK(ausTafel.nachklang(auftragVon(false), 1'000'000'000) == ausSpur.nachklang(mitSpur, 1'000'000'000));
+    }
+    // ein fehlendes Pedal und eine Spur ohne Punkte: die Stellung der Tafel; Werte ausserhalb auf −1 … 1
+    kz::ZupfSpiel es = tafel;
+    es.pedale = {0, -1, -1, 0, 0, -1, -1};
+    lumi::kern::Tonauftrag teil = lumi::kern::einzelnote(60, 261.6, 0, 100, 100, kFs);
+    teil.spuren.push_back({"pedalA", {{0, 0.0}}});
+    teil.spuren.push_back({"pedalF", {{0, 3.0}}});
+    teil.spuren.push_back({"pedalG", {}});
+    CHECK(kz::diagrammAus(es, teil) == kz::Pedale{0, -1, -1, 1, 0, 0, -1});
+    // ohne Pedalmechanik (die anderen Instrumente des Kerns) wirken die Spuren nicht
+    const kz::ZupfSpiel gitarre = spielMitTafel("classical_guitar", inst);
+    CHECK(kz::diagrammAus(gitarre, teil) == gitarre.pedale);
+    // die Auskunft nennt die sieben Spuren
+    const lumi::kern::KernTyp* typ = lumi::kern::kerne().typ("pluckedString");
+    REQUIRE(typ != nullptr);
+    for (const char* n : kNamen) CHECK(std::find(typ->auskunft.spuren.begin(), typ->auskunft.spuren.end(), n) != typ->auskunft.spuren.end());
+}
+
 // ---------------------------------------------------------------- 34k-7d-6: Tastenstoss
 
 TEST_CASE("InstrumentModels 34k-7d-6 Tastenstoss gegen den Bezug")

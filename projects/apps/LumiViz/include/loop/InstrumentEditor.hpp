@@ -282,6 +282,8 @@ public:
     {
         Steuerspur steuer = Steuerspur::Sustain;
         QString schalter;  ///< leer = die Steuer-Spur
+        /// GS-5-3 (GS15 a): die Zeile *Pedals* der Harfe — die sieben Schalter `pedalC` … `pedalB` als ein Diagramm
+        bool pedale = false;
 
         [[nodiscard]] bool operator==(const LeistenSpur&) const = default;
     };
@@ -331,6 +333,37 @@ public:
     [[nodiscard]] static QString wertText(const LeistenSpur& spur, double wert);
     static constexpr int kSpurHoehe = 36;  ///< je eingeblendeter Spur
     static constexpr int kPunktFang = 6;   ///< so nah faengt die Maus einen Punkt
+
+    // --- Die Pedale der Harfe (GS-5-3; Skizze gebilligt, Patrik S258: GS15 a, GS15-1 a) ---------
+    // Traegt das Instrument eine Pedalmechanik, bietet die Zeile *Lanes* eine Spur *Pedals*: an jeder
+    // Umschaltstelle das Harfendiagramm (links D C B, rechts E F G A; oben ♭, Mitte ♮, unten ♯), was
+    // sich dort aendert blau und als Text daneben. Ein Klick oeffnet `harpPedalsDialog` (sieben Pedale
+    // zu je drei Stellungen, *Suggest from notes*, *Remove change*). Eine Note, die unter dem Diagramm
+    // an ihrem Anfang nicht spielbar ist, ist rot markiert. In der Datei sieben Schalter-Spuren; vor dem
+    // ersten Punkt eines Pedals gilt die Stellung der Tafel (wie `schalterAmAnschlag`).
+    /// Das Diagramm der Tafel (C D E F G A H, −1 … 1); leer = keine Pedalmechanik, keine Spur.
+    void setzeHarfenPedale(std::optional<std::array<int, 7>> tafel);
+    [[nodiscard]] bool hatHarfenPedale() const { return m_pedaleTafel.has_value(); }
+    /// Die Namen der sieben Schalter in der Reihenfolge C D E F G A H.
+    [[nodiscard]] static const std::array<QString, 7>& pedalNamen();
+    /// Die Stellung aller Pedale an `stelle` (der letzte Punkt davor oder an ihr, sonst die Tafel).
+    [[nodiscard]] std::array<int, 7> pedalStand(double stelle) const;
+    /// Die Stellen, an denen wenigstens ein Pedal einen Punkt traegt, aufsteigend.
+    [[nodiscard]] std::vector<double> pedalWechsel() const;
+    /// An `stelle` dieses Diagramm: je Pedal ein Punkt, wo es vom Stand davor abweicht; einer, der
+    /// nichts mehr aendert, faellt weg. Ein Schritt fuer Undo; false = es aendert nichts.
+    bool setzePedalWechsel(double stelle, const std::array<int, 7>& diagramm);
+    /// *Remove change*: alle Punkte an `stelle`. false = dort war keiner.
+    bool entfernePedalWechsel(double stelle);
+    /// *Suggest from notes*: ein Diagramm, unter dem die Noten ab `stelle` bis zum naechsten Wechsel
+    /// spielbar sind (`pedaleVorschlag`, die wenigsten Pedale ausser ♮).
+    [[nodiscard]] std::array<int, 7> pedalVorschlag(double stelle) const;
+    /// Ist die Note (Platz in `muster().noten`) unter dem Diagramm an ihrem Anfang spielbar? Ein
+    /// Flageolett greift die Saite eine Oktave tiefer. Ohne Pedale immer.
+    [[nodiscard]] bool pedalSpielbar(int platz) const;
+    /// Der Wechsel, dessen Diagramm unter `x` steht; ohne einen der Schritt unter `x`. −1 = keiner.
+    [[nodiscard]] double pedalStelleBei(int x) const;
+    static constexpr int kPedalBreite = 64;  ///< so breit ist ein Diagramm (vier Schritte ohne Zoom)
 
     // --- Rollen ---------------------------------------------------------------
     void setRollen(int x, int y);
@@ -557,6 +590,13 @@ private:
     /// Tooltip, Menue und Zeiger in den Spuren; false = der Ort liegt nicht in ihnen.
     bool spurTooltip(const QHelpEvent& hilfe);
     bool spurMenue(const QContextMenuEvent& event);
+    // --- GS-5-3: die Pedale der Harfe
+    std::optional<std::array<int, 7>> m_pedaleTafel;
+    bool m_pedaleSichtbar = false;
+    /// Die Spur *Pedals* zeichnen (aus `zeichneSpuren`).
+    void zeichnePedale(QPainter& p, int y0);
+    /// Das Fenster `harpPedalsDialog` an `stelle` (ueber `fuehreDialogAus`).
+    void fragePedale(double stelle);
 };
 
 class InstrumentEditor : public QWidget

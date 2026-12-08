@@ -24,6 +24,10 @@
  * - 34k-8g-1 (S241): Messfall `LUMIVIZ_8G_MESSUNG=<datei.md>` — alle Spielweisen (Down, Up, Palm mute, Flageolett, Tapping,
  *   Hammer-on, Pull-off, Slide, Bend, Vibrato, Strum Down / Up, mit Capo) an Gitarre, Laute, Oud ueber Planung und Rechenkern:
  *   Lautheit, Spitze, Rechenzeit; ohne Variable nur eine Meldung.
+ * - GS-5-1 (S258, GS12 a): die Schalter-Spuren eines Musters setzen die Spuren des Kerns am Anfang jeder Note — die Pedale der
+ *   Harfe; ohne Punkte heisst jeder Ton wie bisher.
+ * - GS-5-3 (S258, GS15 a): der Instrument-Editor mit der Spur Pedals der Harfe — Wechsel, Vorschlag, rote Noten, das
+ *   Fenster ueber einen Klick in die Spur. `LUMIVIZ_HARFE_PEDALE_BILD=<datei.png>` legt ein Bild ab.
  *
  * Ohne Fenster; die Faelle 8e-2 rechnen Toene des Kerns mit Koerper (einige Sekunden).
  ****************************************************************************************
@@ -42,6 +46,7 @@
 #include "loop/InstrumentEditor.hpp"
 #include "loop/SaitenZeile.hpp"
 #include "loop/Loop.hpp"
+#include "loop/Pedalplan.hpp"
 #include "loop/Rechenkern.hpp"
 #include "loop/Saiten.hpp"
 #include "loop/Saitenplan.hpp"
@@ -50,6 +55,12 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QDialog>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QRadioButton>
+#include "UI/widgets/Bedienhilfe.hpp"
+#include "InstrumentModels/zupf/Pedale.hpp"
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QSpinBox>
@@ -473,6 +484,84 @@ TEST_CASE("Loop 34k-8e-3 das Instrument im Programm: Datei, Planung, Rechenkern"
     CHECK(spitze > 1e-3);
 }
 
+TEST_CASE("Loop GS-5-1 Schalter-Spuren erreichen den Kern: die Pedale der Harfe (GS12 a)")
+{
+    // Die Schalter-Spuren eines Musters setzen die Spuren des Kerns am Anfang jeder Note (`schalterAmAnschlag`): die Auskunft
+    // nennt die Schalter der Kern-Schicht mit dem Bereich ihrer Angabe in der Tafel; vor dem ersten Punkt gilt die Tafel; ohne
+    // Punkte heisst jeder Ton wie bisher; der Ton der App rechnet unter dem Diagramm der Spur.
+    using namespace lumi::loop;
+    QTemporaryDir ordner;
+    REQUIRE(ordner.isValid());
+    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    struct Zurueck
+    {
+        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+    } zurueck;
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
+    REQUIRE(speichereInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
+    const QString name = QStringLiteral("user:kern_harfe");
+    const InstrumentVon auskunft = instrumentAuskunft();
+    const InstrumentAuskunft a = auskunft(name);
+    CHECK_FALSE(a.saiten.istSaiteninstrument());
+    for (const char* p : {"pedalA", "pedalB", "pedalC", "pedalD", "pedalE", "pedalF", "pedalG"})
+    {
+        CAPTURE(p);
+        const auto k = std::find_if(a.schalter.begin(), a.schalter.end(), [&](const KernSchalter& s) { return s.name == QLatin1String(p); });
+        REQUIRE(k != a.schalter.end());
+        CHECK(k->von == -1.0);
+        CHECK(k->bis == 1.0);
+        CHECK(k->ganzzahl);
+    }
+    for (const KernSchalter& s : a.schalter) CHECK(s.name != QLatin1String("bend"));  // Steuer-Spuren sind keine Schalter
+
+    // ein Takt: Des4 an 0, 4 und 8; pedalC ab 0 auf ♯ (aus 1,4 gerundet), ab 4 auf ♮; pedalD ab 4 auf ♭; pedalE ohne Punkte
+    Loop loop;
+    Muster m;
+    m.name = QStringLiteral("Pedale");
+    m.art = MusterArt::Instrument;
+    m.instrument = name;
+    m.takte = 1;
+    m.noten = {Note{0, 2, 61}, Note{4, 2, 61}, Note{8, 2, 61}};
+    loop.muster.push_back(m);
+    loop.kanaele = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
+    loop.richte();
+    const Muster ohne = loop.muster.front();
+    loop.muster.front().zeitspuren.schalter = {SchalterSpur{QStringLiteral("pedalD"), {{4.0, -1.0}}},
+                                               SchalterSpur{QStringLiteral("pedalC"), {{0.0, 1.4}, {4.0, 0.0}}},
+                                               SchalterSpur{QStringLiteral("pedalE"), {}}};
+    const Muster& mit = loop.muster.front();
+    CHECK(spieltJeVorkommen(mit));
+    CHECK_FALSE(spieltJeVorkommen(ohne));
+    CHECK(schalterAmAnschlag(mit, 0, a.schalter) == std::vector<KernSpurWert>{{QStringLiteral("pedalC"), 1.0}});
+    CHECK(schalterAmAnschlag(mit, 1, a.schalter) ==
+          std::vector<KernSpurWert>{{QStringLiteral("pedalC"), 0.0}, {QStringLiteral("pedalD"), -1.0}});
+    CHECK(schalterAmAnschlag(mit, 1, {}).empty());  // ein Instrument ohne diese Schalter: keine Wirkung
+    // ohne Punkte derselbe Ton wie vorher (Bit fuer Bit derselbe Name)
+    for (std::size_t i = 0; i < ohne.noten.size(); ++i)
+        CHECK(tonKlang(tonImClip(loop, ohne, 1, 0, i, a)) == tonKlang(tonImClip(loop, ohne, 1, 0, i, a.stufeImNamen)));
+
+    // die Planung nennt die Toene mit den Werten, und der Ton rechnet unter dem Diagramm
+    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    int mitD = 0;
+    for (const QString& k : ablauf.klangNamen) mitD += k.contains(QStringLiteral("pedalD=-1")) ? 1 : 0;
+    CHECK(mitD == 1);  // die Noten an 4 und 8 sind gleich und stehen einmal
+    const TonAngabe vorne = tonImClip(loop, mit, 1, 0, 0, a), hinten = tonImClip(loop, mit, 1, 0, 1, a);
+    const Schicht& s = harfe.schichten.front();
+    const lumi::kern::Tonauftrag av = auftragAmSteg(harfe, s, 61, tonHz(61), &vorne, 24000, 0, 48000, 48000);
+    const lumi::kern::Tonauftrag ah = auftragAmSteg(harfe, s, 61, tonHz(61), &hinten, 24000, 0, 48000, 48000);
+    const lumi::kern::KernTyp* typ = lumi::kern::kerne().typ("pluckedString");
+    REQUIRE(typ != nullptr);
+    namespace kz = lumi::kern::zupf;
+    const kz::ZupfSpiel spiel = kz::spielAus(s.kernWerte);
+    CHECK(kz::diagrammAus(spiel, av) == kz::Pedale{1, 0, 0, 0, 0, 0, 0});
+    CHECK(kz::diagrammAus(spiel, ah) == kz::Pedale{0, -1, 0, 0, 0, 0, 0});
+    // Des4 auf der C-Saite in ♯ gegen die D-Saite in ♭: ein anderer Stegpunkt, ein anderer Ton
+    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::diagrammAus(spiel, av)) == kz::Harfensaite{60, 1});
+    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::diagrammAus(spiel, ah)) == kz::Harfensaite{62, -1});
+    CHECK(rendereTon(harfe, vorne, 48000).daten != rendereTon(harfe, hinten, 48000).daten);
+}
+
 TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt sie, die Planung rechnet nur den Rest als Pegel")
 {
     // S244: der Saitenplan setzte die Stufe nicht — `plane` rechnet fuer einen Kern mit `stufeImNamen` nur den Rest als
@@ -648,6 +737,133 @@ TEST_CASE("Loop 34k-8f-1 Instrument-Editor: Tabs einer Laute des Kerns bis zur G
         editor.resize(1280, 820);
         editor.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
         raster->zeigeHoehe(hoch);
+        QCoreApplication::processEvents();
+        CHECK(editor.grab().save(ziel));
+    }
+}
+
+TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
+{
+    // Die Zeile Pedals erscheint nur mit Pedalmechanik; ein Wechsel schreibt nur die Pedale, die sich aendern; eine Note,
+    // die unter dem Diagramm nicht spielbar ist, faellt auf; das Fenster setzt und entfernt einen Wechsel; ein Klick in die
+    // Spur oeffnet es am Schritt. `LUMIVIZ_HARFE_PEDALE_BILD=<datei.png>` legt ein Bild ab.
+    using namespace lumi::loop;
+    Anwendung anwendung;
+    QTemporaryDir ordner;
+    REQUIRE(ordner.isValid());
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
+    REQUIRE(harfenPedale(harfe) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+    const QString datei = QDir(ordner.path()).filePath(QStringLiteral("harfe.lvinst"));
+    REQUIRE(speichereInstrument(harfe, datei));
+    Instrument laute = zupftest::zupfInstrument("lute", inst, QStringLiteral("lib:lute"));
+    CHECK_FALSE(harfenPedale(laute).has_value());
+
+    // Des4 an 0, D4 an 4, F4 an 8
+    Loop loop = probe(datei, 61);
+    loop.muster.front().noten.push_back(Note{4, 4, 62, 1.0, -1});
+    loop.muster.front().noten.push_back(Note{8, 4, 65, 1.0, -1});
+    loop.richte();
+    InstrumentEditor editor;
+    QStringList gemeldet;
+    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        gemeldet << was;
+        loop = neu;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
+    NotenRaster* raster = editor.raster();
+    raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 600);
+    REQUIRE(raster->hatHarfenPedale());
+    const NotenRaster::LeistenSpur pedale{Steuerspur::Sustain, {}, true};
+    const std::vector<NotenRaster::LeistenSpur> angeboten = raster->angeboteneSpuren();
+    CHECK(std::find(angeboten.begin(), angeboten.end(), pedale) != angeboten.end());
+    CHECK_FALSE(raster->spurSichtbar(pedale));  // SK1 a: ohne Werte aus
+    raster->setzeSpurSichtbar(pedale, true);
+    const auto mel = [&]() -> const Muster& { return *loop.findeMuster(QStringLiteral("Mel")); };
+    const auto punkteVon = [&](const char* name) {
+        for (const SchalterSpur& s : mel().zeitspuren.schalter)
+            if (s.art == QLatin1String(name)) return s.punkte;
+        return std::vector<SpurPunkt>{};
+    };
+
+    // C-Dur der Tafel: Des4 ist ohne Pedal nicht spielbar (der Kern nimmt dann die Saite der Taste, PD3 a), D4 und F4 sind es
+    CHECK(raster->pedalStand(0.0) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+    CHECK_FALSE(raster->pedalSpielbar(0));
+    CHECK(raster->pedalSpielbar(1));
+    CHECK(raster->pedalSpielbar(2));
+    // Des-Dur an 0: nur D, E, G, A, H wechseln; D4 ist nicht mehr spielbar
+    const std::array<int, 7> des = {0, -1, -1, 0, -1, -1, -1};
+    REQUIRE(raster->setzePedalWechsel(0.0, des));
+    CHECK(gemeldet.back() == QStringLiteral("Pedals"));
+    CHECK(punkteVon("pedalC").empty());
+    CHECK(punkteVon("pedalD") == std::vector<SpurPunkt>{{0.0, -1.0}});
+    CHECK(raster->pedalStand(5.0) == des);
+    CHECK(raster->pedalWechsel() == std::vector<double>{0.0});
+    CHECK(raster->pedalSpielbar(0));
+    CHECK_FALSE(raster->pedalSpielbar(1));
+    CHECK(raster->pedalSpielbar(2));
+    CHECK_FALSE(raster->setzePedalWechsel(0.0, des));  // aendert nichts
+    // Suggest from notes an 4: D4 und F4 brauchen D ♮
+    const std::array<int, 7> vorschlag = raster->pedalVorschlag(4.0);
+    CHECK(lumi::kern::zupf::spielbar(62, vorschlag));
+    CHECK(lumi::kern::zupf::spielbar(65, vorschlag));
+    // an 4 nur D ♮: ein Punkt, nur in pedalD
+    std::array<int, 7> mitD = des;
+    mitD[1] = 0;
+    REQUIRE(raster->setzePedalWechsel(4.0, mitD));
+    CHECK(punkteVon("pedalD") == std::vector<SpurPunkt>{{0.0, -1.0}, {4.0, 0.0}});
+    CHECK(punkteVon("pedalE") == std::vector<SpurPunkt>{{0.0, -1.0}});
+    CHECK(raster->pedalSpielbar(1));
+
+    // ein Klick in die Spur an Schritt 8 oeffnet das Fenster dort; Fa♯ gesetzt, OK
+    const std::vector<NotenRaster::LeistenSpur> sichtbar = raster->sichtbareSpuren();
+    const int nr = static_cast<int>(std::find(sichtbar.begin(), sichtbar.end(), pedale) - sichtbar.begin());
+    REQUIRE(nr < static_cast<int>(sichtbar.size()));
+    QString titel;
+    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        titel = d.windowTitle();
+        auto* fis = d.findChild<QRadioButton*>(QStringLiteral("harpPedal_F_1"));
+        REQUIRE(fis != nullptr);
+        fis->setChecked(true);
+        return static_cast<int>(QDialog::Accepted);
+    });
+    const QPoint ort(raster->xVonStelle(8.0) + 4, raster->spurOben(nr) + NotenRaster::kSpurHoehe / 2);
+    QMouseEvent druck(QEvent::MouseButtonPress, QPointF(ort), QPointF(raster->mapToGlobal(ort)), Qt::LeftButton, Qt::LeftButton,
+                      Qt::NoModifier);
+    QCoreApplication::sendEvent(raster, &druck);
+    CHECK(titel == QStringLiteral("Pedals from bar 1"));
+    CHECK(punkteVon("pedalF") == std::vector<SpurPunkt>{{8.0, 1.0}});
+    CHECK_FALSE(raster->pedalSpielbar(2));  // F4 unter Fis nicht mehr
+    // ein Klick auf das Diagramm an 8: Remove change
+    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        auto* weg = d.findChild<QPushButton*>(QStringLiteral("harpPedalsRemove"));
+        REQUIRE(weg != nullptr);
+        CHECK(weg->isEnabled());
+        weg->click();
+        return d.result();
+    });
+    const QPoint aufDiagramm(raster->xVonStelle(8.0) + NotenRaster::kPedalBreite / 2, ort.y());
+    QMouseEvent zweiter(QEvent::MouseButtonPress, QPointF(aufDiagramm), QPointF(raster->mapToGlobal(aufDiagramm)), Qt::LeftButton,
+                        Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(raster, &zweiter);
+    lumi::ui::setzeDialogBeobachterFuerTests({});
+    CHECK(punkteVon("pedalF").empty());
+    CHECK(raster->pedalWechsel() == std::vector<double>{0.0, 4.0});
+    // ohne Pedalmechanik keine Spur
+    raster->setzeHarfenPedale(std::nullopt);
+    const std::vector<NotenRaster::LeistenSpur> ohne = raster->angeboteneSpuren();
+    CHECK(std::find(ohne.begin(), ohne.end(), pedale) == ohne.end());
+    raster->setzeHarfenPedale(harfenPedale(harfe));
+    raster->setzeSpurSichtbar(pedale, true);
+
+    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_HARFE_PEDALE_BILD"); !ziel.isEmpty())
+    {
+        REQUIRE(raster->setzePedalWechsel(8.0, std::array<int, 7>{1, 0, -1, 1, -1, -1, -1}));  // Do♯ Fa♯: F4 rot
+        editor.setAttribute(Qt::WA_DontShowOnScreen);
+        editor.resize(1280, 820);
+        editor.show();
+        raster->zeigeHoehe(63);
         QCoreApplication::processEvents();
         CHECK(editor.grab().save(ziel));
     }

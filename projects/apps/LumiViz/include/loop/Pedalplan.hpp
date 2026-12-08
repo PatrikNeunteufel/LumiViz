@@ -30,9 +30,11 @@
  */
 #pragma once
 
+#include "loop/Auskunft.hpp"
 #include "loop/Loop.hpp"
 
 #include <cstddef>
+#include <vector>
 
 namespace lumi::loop
 {
@@ -53,9 +55,17 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// Pedal genau `Loop::notenMs`, sonst die Zeit vom Anschlag bis `gehaltenBis`.
 [[nodiscard]] int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note);
 
-/// Rechnet das Muster seine Toene je Vorkommen (Pedal, Pitch oder Vibrato tragen Punkte)?
-/// Sonst heissen sie wie bis Stufe 27, je Tonhoehe und Dauer einer.
+/// Rechnet das Muster seine Toene je Vorkommen (Pedal, Pitch, Vibrato oder seit GS-5-1 ein
+/// Schalter tragen Punkte)? Sonst heissen sie wie bis Stufe 27, je Tonhoehe und Dauer einer.
 [[nodiscard]] bool spieltJeVorkommen(const Muster& muster);
+
+/// Die Werte der Schalter am Anfang der Note `note` (GS-5-1, GS12 a): je Schalter-Spur des Musters,
+/// deren Name `schalter` nennt und die Punkte traegt, der Wert der Stufe dort (`stufeBei`), in den
+/// Bereich des Schalters gelegt, ganzzahlig gerundet, wo er es ist. Vor dem ersten Punkt kein Wert —
+/// dort gilt die Vorgabe des Instruments. Gelesen im Muster, also in jedem Durchlauf gleich.
+/// Geordnet wie `richteKernSpuren`; ohne Spuren leer.
+[[nodiscard]] std::vector<KernSpurWert> schalterAmAnschlag(const Muster& muster, std::size_t note,
+                                                           const std::vector<KernSchalter>& schalter);
 
 /// Der Ton dieses Vorkommens eines Instruments ohne Saiten (Stufe 28c-1b): Dauer nach
 /// den Pedalen (`gehaltenMs`), dazu die Spuren Pitch und Vibrato ueber ihm — in ms ab
@@ -67,6 +77,10 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// `anschlagStufe`); ohne bleibt sie 0.
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   bool hammer = false);
+/// Wie oben mit der ganzen Auskunft (GS-5-1): Stufe nach `auskunft.stufeImNamen`, dazu die
+/// Schalter am Anschlag als feste Werte der Spuren des Kerns (`schalterAmAnschlag`).
+[[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                                  const InstrumentAuskunft& auskunft);
 /// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
 /// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
 [[nodiscard]] int stufeDerNote(const Note& note, bool hammer);

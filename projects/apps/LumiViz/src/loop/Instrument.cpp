@@ -3358,9 +3358,60 @@ Klang rendereTon(const Instrument& instrument, const TonAngabe& ton, int rate)
     return klang;
 }
 
+std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
+{
+    // GS-5-1 (GS12 a): die Spuren der eingeschalteten Kern-Schichten ohne die Steuer-Spuren; der Bereich aus der Angabe
+    // gleichen Namens in der Tafel (Ganzzahl oder Zahl), sonst ein Schalter 0 … 1
+    static const std::vector<std::string_view> steuer = {kern::spur::kExpression, kern::spur::kPitch, kern::spur::kVibrato,
+                                                         kern::spur::kBend};
+    std::vector<KernSchalter> schalter;
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!s.an || !istKernSchicht(s)) continue;
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        if (typ == nullptr) continue;
+        for (const std::string& name : typ->auskunft.spuren)
+        {
+            if (std::find(steuer.begin(), steuer.end(), name) != steuer.end()) continue;
+            KernSchalter k{QString::fromStdString(name)};
+            if (const kern::ParameterAngabe* a = kern::findeAngabe(typ->tafel, name);
+                a != nullptr && (a->art == kern::WertArt::Ganzzahl || a->art == kern::WertArt::Zahl))
+            {
+                k.von = a->von;
+                k.bis = a->bis;
+                k.ganzzahl = a->art == kern::WertArt::Ganzzahl;
+            }
+            if (std::none_of(schalter.begin(), schalter.end(), [&](const KernSchalter& x) { return x.name == k.name; }))
+                schalter.push_back(std::move(k));
+        }
+    }
+    std::sort(schalter.begin(), schalter.end(), [](const KernSchalter& a, const KernSchalter& b) { return a.name < b.name; });
+    return schalter;
+}
+
+std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument)
+{
+    static constexpr std::array<std::string_view, 7> kNamen = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!s.an || !istKernSchicht(s)) continue;
+        const kern::Wert* mechanik = s.kernWerte.finde("pedalMechanism");
+        const auto* wahl = mechanik != nullptr ? std::get_if<std::string>(mechanik) : nullptr;
+        if (wahl == nullptr || *wahl != "harp" || !kernLiestSpur(s, kNamen.front())) continue;
+        std::array<int, 7> tafel{};
+        for (std::size_t i = 0; i < kNamen.size(); ++i)
+            if (const kern::Wert* w = s.kernWerte.finde(kNamen[i]))
+                if (const auto* g = std::get_if<std::int64_t>(w)) tafel[i] = std::clamp(static_cast<int>(*g), -1, 1);
+        return tafel;
+    }
+    return std::nullopt;
+}
+
 InstrumentAuskunft auskunftVon(const Instrument& instrument)
 {
-    return InstrumentAuskunft(instrument.saiten, stufeImNamen(instrument));
+    InstrumentAuskunft auskunft(instrument.saiten, stufeImNamen(instrument));
+    auskunft.schalter = kernSchalter(instrument);
+    return auskunft;
 }
 
 InstrumentVon instrumentAuskunft()

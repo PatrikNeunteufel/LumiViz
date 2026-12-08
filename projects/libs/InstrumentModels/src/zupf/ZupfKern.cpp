@@ -565,6 +565,8 @@ const KernTyp& kernTyp()
         t.auskunft.rechenweg = Rechenweg::Kette;  // 34k-8c (ZG3 b): ein Ton ueber die gebundenen Noten
         t.auskunft.stufeImNamen = true;
         t.auskunft.spuren = {std::string(spur::kBend), std::string(spur::kVibrato)};
+        // GS-5-2 (GS12 a): das Diagramm der Harfe ueber der Zeit — je Pedal eine Spur, gelesen am Beginn des Tons (`diagrammAus`)
+        for (const std::string_view name : kPedalNamen) t.auskunft.spuren.emplace_back(name);
         t.auskunft.innere = {};
         t.auskunft.vorbereitungTeuer = false;
         t.auskunft.koerperAnDerSchicht = false;
@@ -619,8 +621,9 @@ Frames ZupfKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
         for (const Steg::Mode& m : auftrag.steg->moden)
             if (m.hz > 0.0 && m.verlust > 0.0) moden = std::max(moden, std::log(1000.0) / (std::numbers::pi * m.hz * m.verlust));
     double s = kVorlauf + m_spiel.daempfenS + moden + 0.02;
-    if (auftrag.steg)  // NF1 a: die mitschwingenden Saiten klingen frei aus
-        for (const FreieSaite& f : freieSaiten(m_spiel, auftrag.noten.front().note, auftrag.noten.front().saite, false, capoAus(m_spiel, auftrag.noten.front())))
+    if (auftrag.steg)  // NF1 a: die mitschwingenden Saiten klingen frei aus (GS-5-2: unter dem Diagramm des Auftrags)
+        for (const FreieSaite& f : freieSaiten(m_spiel, auftrag.noten.front().note, auftrag.noten.front().saite, false,
+                                               capoAus(m_spiel, auftrag.noten.front()), diagrammAus(m_spiel, auftrag)))
             if (const Steg::Punkt* p = auftrag.steg->punktZu(f.stegTaste)) s = std::max(s, kVorlauf + freiBisStille(f, *auftrag.steg, *p));
     return std::clamp<Frames>(static_cast<Frames>(std::ceil(s * auftrag.rate)), 1, std::max<Frames>(1, hoechstens));
 }
@@ -716,7 +719,9 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
     // 34k-8d-5 (ZG6 a, UD1 a): Up — die Stufe um *Up level* versetzt, der Winkel gespiegelt (nur am Saitensatz)
     const bool auf = n.richtung == Anschlagrichtung::Auf && spiel.jeSaite();
     const double stufe = static_cast<double>(auftrag.stufe) + (auf ? spiel.aufPegelDb : 0.0);
-    ZupfNote note = zupfNote(spiel, n.note, n.saite, stufe, ende - n.beginn, auftrag.rate);
+    // GS-5-2 (GS12 a): an der Harfe das Diagramm des Auftrags (die Pedal-Spuren am Beginn), sonst das der Tafel
+    const Pedale diagramm = diagrammAus(spiel, auftrag);
+    ZupfNote note = zupfNote(spiel, n.note, n.saite, stufe, ende - n.beginn, auftrag.rate, diagramm);
     aus.tasten = {note.stegTaste};
     aus.beginn = n.beginn;
     if (!note.fehler.empty()) return;
@@ -749,7 +754,7 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
         a.punkte.push_back(punkt);
         a.stossImpuls = note.stossImpuls;
         a.stossBreite = spiel.stossBreite;
-        for (FreieSaite& f : freieSaiten(spiel, n.note, n.saite, true, capoAus(spiel, n)))
+        for (FreieSaite& f : freieSaiten(spiel, n.note, n.saite, true, capoAus(spiel, n), diagramm))
         {
             const Steg::Punkt* q = steg->punktZu(f.stegTaste);
             if (q == nullptr) continue;

@@ -32,6 +32,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -849,5 +850,10 @@ inline constexpr double kGrenzeNachEndeS = 0.1;
 [[nodiscard]] InstrumentVon instrumentAuskunft();
 /// Dieselbe Auskunft fuer ein Instrument, das schon da ist (auch ungespeichert).
 [[nodiscard]] InstrumentAuskunft auskunftVon(const Instrument& instrument);
+/// Die Schalter der eingeschalteten Kern-Schichten (GS-5-1, GS12 a; `InstrumentAuskunft::schalter`).
+[[nodiscard]] std::vector<KernSchalter> kernSchalter(const Instrument& instrument);
+/// GS-5-3 (GS15 a): das Pedaldiagramm der Tafel (C D E F G A H, −1 … 1), wenn eine eingeschaltete Kern-Schicht eine
+/// Pedalmechanik traegt (`pedalMechanism` = `harp`) und ihr Kern die Pedale als Schalter liest; sonst leer.
+[[nodiscard]] std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument);
 
 }  // namespace lumi::loop

@@ -1008,7 +1008,7 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                     if (clip.muster != m.name || istEingefroren(k, clip)) continue;
                     for (int r = 0; r < clip.wiederholungen; ++r)
                         for (std::size_t i = 0; i < m.noten.size(); ++i)
-                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft.stufeImNamen)));
+                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft)));
                 }
             continue;
         }

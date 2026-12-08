@@ -7,15 +7,26 @@
 
 #include "loop/InstrumentEditor.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue: in Tests abfragbar
+#include "InstrumentModels/zupf/Pedale.hpp"  // GS-5-3: spielbar, pedaleVorschlag
+#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, fuehreDialogAus: in Tests abfragbar
 
+#include <QButtonGroup>
 #include <QContextMenuEvent>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QGridLayout>
+#include <QHBoxLayout>
 #include <QHelpEvent>
+#include <QLabel>
 #include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QStringList>
 #include <QToolTip>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -40,19 +51,46 @@ void NotenRaster::setzeGetrageneSpuren(const std::array<bool, kSteuerspuren>& tr
     update();
 }
 
+namespace
+{
+
+/// Ist `name` einer der sieben Schalter der Harfenpedale?
+bool istPedal(const QString& name)
+{
+    const std::array<QString, 7>& namen = NotenRaster::pedalNamen();
+    return std::find(namen.begin(), namen.end(), name) != namen.end();
+}
+
+/// Die Stellung eines Pedals als Zeichen.
+QString zeichenVon(int stellung)
+{
+    return stellung < 0 ? QStringLiteral("♭") : stellung > 0 ? QStringLiteral("♯") : QStringLiteral("♮");
+}
+
+/// Die Reihenfolge im Diagramm (Index in C D E F G A H): links D C H, rechts E F G A.
+constexpr std::array<int, 7> kDiagrammFolge = {1, 0, 6, 2, 3, 4, 5};
+constexpr std::array<const char*, 7> kPedalBuchstaben = {"C", "D", "E", "F", "G", "A", "B"};
+
+}  // namespace
+
 std::vector<NotenRaster::LeistenSpur> NotenRaster::angeboteneSpuren() const
 {
     std::vector<LeistenSpur> spuren;
     for (const Steuerspur s : kAlleSteuerspuren)
         if (traegt(s) || !m_muster.zeitspuren.von(s).empty()) spuren.push_back({s, {}});
-    for (const SchalterSpur& schalter : m_muster.zeitspuren.schalter) spuren.push_back({Steuerspur::Sustain, schalter.art});
+    // GS-5-3 (GS15 a): mit Pedalmechanik die sieben Pedale als eine Spur
+    if (hatHarfenPedale()) spuren.push_back({Steuerspur::Sustain, {}, true});
+    for (const SchalterSpur& schalter : m_muster.zeitspuren.schalter)
+        if (!hatHarfenPedale() || !istPedal(schalter.art)) spuren.push_back({Steuerspur::Sustain, schalter.art});
     return spuren;
 }
 
 void NotenRaster::setzeSpurSichtbar(const LeistenSpur& spur, bool sichtbar)
 {
     if (spurSichtbar(spur) == sichtbar) return;
-    if (spur.schalter.isEmpty())
+    if (spur.pedale)
+        m_pedaleSichtbar = sichtbar;
+    else if (spur.schalter.isEmpty())
         m_steuerSichtbar[static_cast<std::size_t>(spur.steuer)] = sichtbar;
     else if (sichtbar)
         m_schalterSichtbar.push_back(spur.schalter);
@@ -65,6 +103,7 @@ void NotenRaster::setzeSpurSichtbar(const LeistenSpur& spur, bool sichtbar)
 
 bool NotenRaster::spurSichtbar(const LeistenSpur& spur) const
 {
+    if (spur.pedale) return m_pedaleSichtbar;
     if (spur.schalter.isEmpty()) return m_steuerSichtbar[static_cast<std::size_t>(spur.steuer)];
     return std::find(m_schalterSichtbar.begin(), m_schalterSichtbar.end(), spur.schalter) != m_schalterSichtbar.end();
 }
@@ -76,6 +115,7 @@ void NotenRaster::zeigeSpurenMitWerten()
     m_schalterSichtbar.clear();
     for (const SchalterSpur& schalter : m_muster.zeitspuren.schalter)
         if (!schalter.punkte.empty()) m_schalterSichtbar.push_back(schalter.art);
+    m_pedaleSichtbar = hatHarfenPedale() && !pedalWechsel().empty();
     setRollen(m_rollX, m_rollY);
     update();
 }
@@ -90,12 +130,14 @@ std::vector<NotenRaster::LeistenSpur> NotenRaster::sichtbareSpuren() const
 
 bool NotenRaster::hatWerte(const LeistenSpur& spur) const
 {
+    if (spur.pedale) return !pedalWechsel().empty();
     const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
     return punkte != nullptr && !punkte->empty();
 }
 
 QString NotenRaster::spurKuerzel(const LeistenSpur& spur)
 {
+    if (spur.pedale) return tr("Pedals");
     if (!spur.schalter.isEmpty()) return spur.schalter.left(6);
     switch (spur.steuer)
     {
@@ -110,6 +152,7 @@ QString NotenRaster::spurKuerzel(const LeistenSpur& spur)
 
 QString NotenRaster::spurName(const LeistenSpur& spur)
 {
+    if (spur.pedale) return tr("Harp pedals");
     if (!spur.schalter.isEmpty()) return spur.schalter;
     switch (spur.steuer)
     {
@@ -131,6 +174,7 @@ int NotenRaster::spurBei(int y) const
 
 std::pair<double, double> NotenRaster::spurBereich(const LeistenSpur& spur) const
 {
+    if (spur.pedale) return {-1.0, 1.0};
     if (!spur.schalter.isEmpty()) return {0.0, 1.0};
     if (spur.steuer == Steuerspur::Pitch)
     {
@@ -178,6 +222,7 @@ namespace
 template <class M, class Spur>
 auto punkteIn(M& muster, const Spur& spur) -> decltype(&muster.zeitspuren.von(spur.steuer))
 {
+    if (spur.pedale) return nullptr;  // GS-5-3: sieben Spuren, keine eigene Punktliste
     if (spur.schalter.isEmpty()) return &muster.zeitspuren.von(spur.steuer);
     for (auto& schalter : muster.zeitspuren.schalter)
         if (schalter.art == spur.schalter) return &schalter.punkte;
@@ -262,6 +307,18 @@ bool NotenRaster::loescheSpurPunkt(const LeistenSpur& spur, int index)
 
 bool NotenRaster::leereSpur(const LeistenSpur& spur)
 {
+    if (spur.pedale)
+    {
+        bool war = false;
+        for (SchalterSpur& s : m_muster.zeitspuren.schalter)
+            if (istPedal(s.art) && !s.punkte.empty())
+            {
+                s.punkte.clear();
+                war = true;
+            }
+        if (war) meldeSpuren(tr("Clear lane"));
+        return war;
+    }
     std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
     if (punkte == nullptr || punkte->empty()) return false;
     punkte->clear();
@@ -350,6 +407,11 @@ void NotenRaster::zeichneSpuren(QPainter& p)
             p.setPen(linie);
             p.drawLine(x, y0, x, y0 + kSpurHoehe - 2);
         }
+        if (spur.pedale)
+        {
+            zeichnePedale(p, y0);  // GS-5-3 (GS15 a)
+            continue;
+        }
         const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
         if (punkte == nullptr || punkte->empty())
         {
@@ -415,6 +477,242 @@ void NotenRaster::zeichneSpuren(QPainter& p)
     p.setClipping(false);
 }
 
+// ---------------------------------------------------------------- GS-5-3: die Pedale der Harfe (GS15 a)
+
+const std::array<QString, 7>& NotenRaster::pedalNamen()
+{
+    static const std::array<QString, 7> namen = {QStringLiteral("pedalC"), QStringLiteral("pedalD"), QStringLiteral("pedalE"),
+                                                 QStringLiteral("pedalF"), QStringLiteral("pedalG"), QStringLiteral("pedalA"),
+                                                 QStringLiteral("pedalB")};
+    return namen;
+}
+
+void NotenRaster::setzeHarfenPedale(std::optional<std::array<int, 7>> tafel)
+{
+    if (tafel == m_pedaleTafel) return;
+    m_pedaleTafel = tafel;
+    if (!m_pedaleTafel) m_pedaleSichtbar = false;
+    setRollen(m_rollX, m_rollY);
+    update();
+}
+
+std::array<int, 7> NotenRaster::pedalStand(double stelle) const
+{
+    std::array<int, 7> stand = m_pedaleTafel.value_or(std::array<int, 7>{});
+    for (std::size_t i = 0; i < stand.size(); ++i)
+        for (const SchalterSpur& s : m_muster.zeitspuren.schalter)
+            if (s.art == pedalNamen()[i] && !s.punkte.empty())
+                stand[i] = std::clamp(static_cast<int>(std::lround(stufeBei(s.punkte, stelle, stand[i]))), -1, 1);
+    return stand;
+}
+
+std::vector<double> NotenRaster::pedalWechsel() const
+{
+    std::vector<double> stellen;
+    for (const SchalterSpur& s : m_muster.zeitspuren.schalter)
+        if (istPedal(s.art))
+            for (const lumi::loop::SpurPunkt& p : s.punkte) stellen.push_back(p.stelle);
+    std::sort(stellen.begin(), stellen.end());
+    stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
+    return stellen;
+}
+
+bool NotenRaster::setzePedalWechsel(double stelle, const std::array<int, 7>& diagramm)
+{
+    if (!hatHarfenPedale() || stelle < 0.0 || stelle >= schritte()) return false;
+    const Muster vorher = m_muster;
+    for (std::size_t i = 0; i < diagramm.size(); ++i)
+    {
+        const QString& name = pedalNamen()[i];
+        auto spur = std::find_if(m_muster.zeitspuren.schalter.begin(), m_muster.zeitspuren.schalter.end(),
+                                 [&](const SchalterSpur& s) { return s.art == name; });
+        if (spur == m_muster.zeitspuren.schalter.end())
+        {
+            m_muster.zeitspuren.schalter.push_back(SchalterSpur{name, {}});
+            spur = std::prev(m_muster.zeitspuren.schalter.end());
+        }
+        std::vector<lumi::loop::SpurPunkt>& punkte = spur->punkte;
+        // der Stand davor: ohne einen Punkt an dieser Stelle
+        std::vector<lumi::loop::SpurPunkt> ohne;
+        for (const lumi::loop::SpurPunkt& p : punkte)
+            if (p.stelle != stelle) ohne.push_back(p);
+        const int davor = ohne.empty() ? (*m_pedaleTafel)[i]
+                                       : static_cast<int>(std::lround(stufeBei(ohne, std::nextafter(stelle, -1.0), (*m_pedaleTafel)[i])));
+        const int wert = std::clamp(diagramm[i], -1, 1);
+        if (wert != davor)
+            ohne.insert(std::upper_bound(ohne.begin(), ohne.end(), stelle,
+                                         [](double s, const lumi::loop::SpurPunkt& p) { return s < p.stelle; }),
+                        lumi::loop::SpurPunkt{stelle, static_cast<double>(wert)});
+        punkte = std::move(ohne);
+    }
+    // ein Pedal ohne Punkte braucht keine Spur in der Datei
+    std::erase_if(m_muster.zeitspuren.schalter, [](const SchalterSpur& s) { return istPedal(s.art) && s.punkte.empty(); });
+    richteZeitspuren(m_muster.zeitspuren, schritte());
+    if (m_muster == vorher) return false;
+    meldeSpuren(tr("Pedals"));
+    return true;
+}
+
+bool NotenRaster::entfernePedalWechsel(double stelle)
+{
+    bool war = false;
+    for (SchalterSpur& s : m_muster.zeitspuren.schalter)
+    {
+        if (!istPedal(s.art)) continue;
+        const auto weg = std::remove_if(s.punkte.begin(), s.punkte.end(), [&](const lumi::loop::SpurPunkt& p) { return p.stelle == stelle; });
+        war = war || weg != s.punkte.end();
+        s.punkte.erase(weg, s.punkte.end());
+    }
+    std::erase_if(m_muster.zeitspuren.schalter, [](const SchalterSpur& s) { return istPedal(s.art) && s.punkte.empty(); });
+    if (war) meldeSpuren(tr("Remove pedal change"));
+    return war;
+}
+
+std::array<int, 7> NotenRaster::pedalVorschlag(double stelle) const
+{
+    const std::vector<double> wechsel = pedalWechsel();
+    const auto naechster = std::upper_bound(wechsel.begin(), wechsel.end(), stelle);
+    const double bis = naechster != wechsel.end() ? *naechster : static_cast<double>(schritte());
+    std::vector<int> noten;
+    for (const Note& n : m_muster.noten)
+        if (const double a = notenAnfang(n); a >= stelle && a < bis)
+            noten.push_back(n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0));
+    if (noten.empty()) return pedalStand(stelle);
+    return lumi::kern::zupf::pedaleVorschlag(noten);
+}
+
+bool NotenRaster::pedalSpielbar(int platz) const
+{
+    if (!hatHarfenPedale() || platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return true;
+    const Note& n = m_muster.noten[static_cast<std::size_t>(platz)];
+    return lumi::kern::zupf::spielbar(n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0), pedalStand(notenAnfang(n)));
+}
+
+double NotenRaster::pedalStelleBei(int x) const
+{
+    for (const double s : pedalWechsel())
+        if (const int x0 = xVonStelle(s); x >= x0 - kPunktFang && x <= x0 + kPedalBreite) return s;
+    const double stelle = stelleBei(x, false);
+    return stelle >= 0.0 && stelle < schritte() ? stelle : -1.0;
+}
+
+void NotenRaster::zeichnePedale(QPainter& p, int y0)
+{
+    const QPalette pal = palette();
+    const QColor text = pal.color(QPalette::Text);
+    const QColor blau = pal.color(QPalette::Highlight);
+    QColor flaeche = pal.color(QPalette::Link);
+    flaeche.setAlpha(28);
+    QFont klein = font();
+    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
+    p.setFont(klein);
+    std::vector<double> stellen = pedalWechsel();
+    // am Anfang das Diagramm der Tafel (oder was dort gilt), wenn dort kein Wechsel steht
+    if (stellen.empty() || stellen.front() > 0.0) stellen.insert(stellen.begin(), 0.0);
+    std::array<int, 7> vorher = m_pedaleTafel.value_or(std::array<int, 7>{});
+    for (std::size_t n = 0; n < stellen.size(); ++n)
+    {
+        const double stelle = stellen[n];
+        const std::array<int, 7> stand = pedalStand(stelle);
+        const int x0 = xVonStelle(stelle);
+        const QRect kasten(x0 + 2, y0 + 3, kPedalBreite - 4, kSpurHoehe - 8);
+        p.setPen(QPen(text, 0.5));
+        p.setBrush(flaeche);
+        p.drawRoundedRect(kasten, 3, 3);
+        const int mitte = kasten.center().y();
+        p.drawLine(kasten.left() + 3, mitte, kasten.right() - 3, mitte);
+        // je Pedal eine Marke von 4 px im Abstand 7, zwischen D C H und E F G A der Strich
+        const int teiler = kasten.left() + 5 + 3 * 7 + 1;
+        p.drawLine(teiler, kasten.top() + 3, teiler, kasten.bottom() - 3);
+        QStringList geaendert;
+        for (std::size_t k = 0; k < kDiagrammFolge.size(); ++k)
+        {
+            const auto i = static_cast<std::size_t>(kDiagrammFolge[k]);
+            const int x = kasten.left() + 5 + static_cast<int>(k) * 7 + (k >= 3 ? 5 : 0);
+            // oben ♭, Mitte ♮, unten ♯ (wie das gedruckte Diagramm)
+            const int y = mitte + stand[i] * 7;
+            const bool neu = stand[i] != vorher[i];  // am Anfang gegen die Tafel
+            p.fillRect(QRect(x, y - 3, 4, 6), neu ? blau : text);
+            if (neu) geaendert << QLatin1String(kPedalBuchstaben[i]) + zeichenVon(stand[i]);
+        }
+        // der Text bis vor das naechste Diagramm, gekuerzt; ganz steht er im Tooltip
+        const int bis = n + 1 < stellen.size() ? xVonStelle(stellen[n + 1]) - 2 : kasten.right() + 160;
+        if (const int platz = bis - kasten.right() - 4; !geaendert.isEmpty() && platz >= 14)
+        {
+            p.setPen(blau);
+            const QString zeile = p.fontMetrics().elidedText(geaendert.join(QLatin1Char(' ')), Qt::ElideRight, platz);
+            p.drawText(QRect(kasten.right() + 4, y0, platz, kSpurHoehe), Qt::AlignLeft | Qt::AlignVCenter, zeile);
+        }
+        vorher = stand;
+    }
+    p.setBrush(Qt::NoBrush);
+}
+
+void NotenRaster::fragePedale(double stelle)
+{
+    if (!hatHarfenPedale() || stelle < 0.0) return;
+    QDialog frage(this);
+    frage.setObjectName(QStringLiteral("harpPedalsDialog"));
+    const int takt = m_schlaege * m_jeSchlag > 0 ? static_cast<int>(stelle) / (m_schlaege * m_jeSchlag) + 1 : 1;
+    frage.setWindowTitle(tr("Pedals from bar %1").arg(takt));
+    auto* form = new QVBoxLayout(&frage);
+    auto* gitter = new QGridLayout;
+    const std::array<int, 7> stand = pedalStand(stelle);
+    std::array<QButtonGroup*, 7> gruppen{};
+    const QString stellungen[3] = {QStringLiteral("♭"), QStringLiteral("♮"), QStringLiteral("♯")};
+    for (int r = 0; r < 3; ++r) gitter->addWidget(new QLabel(stellungen[r], &frage), r + 1, 0);
+    for (std::size_t k = 0; k < kDiagrammFolge.size(); ++k)
+    {
+        const auto i = static_cast<std::size_t>(kDiagrammFolge[k]);
+        const int spalte = static_cast<int>(k) + 1 + (k >= 3 ? 1 : 0);
+        gitter->addWidget(new QLabel(QLatin1String(kPedalBuchstaben[i]), &frage), 0, spalte, Qt::AlignHCenter);
+        gruppen[i] = new QButtonGroup(&frage);
+        for (int r = 0; r < 3; ++r)
+        {
+            auto* knopf = new QRadioButton(&frage);
+            knopf->setObjectName(QStringLiteral("harpPedal_%1_%2").arg(QLatin1String(kPedalBuchstaben[i])).arg(r - 1));
+            gruppen[i]->addButton(knopf, r);  // die Kennung ist die Stellung + 1 (−1 vergaebe Qt selbst)
+            gitter->addWidget(knopf, r + 1, spalte, Qt::AlignHCenter);
+        }
+        gruppen[i]->button(stand[i] + 1)->setChecked(true);
+    }
+    gitter->setColumnMinimumWidth(4, 12);  // zwischen D C B und E F G A
+    form->addLayout(gitter);
+    auto* zeile = new QHBoxLayout;
+    auto* vorschlag = new QPushButton(tr("Suggest from notes"), &frage);
+    vorschlag->setObjectName(QStringLiteral("harpPedalsSuggest"));
+    connect(vorschlag, &QPushButton::clicked, &frage, [this, stelle, &gruppen] {
+        const std::array<int, 7> v = pedalVorschlag(stelle);
+        for (std::size_t i = 0; i < v.size(); ++i) gruppen[i]->button(v[i] + 1)->setChecked(true);
+    });
+    auto* entfernen = new QPushButton(tr("Remove change"), &frage);
+    entfernen->setObjectName(QStringLiteral("harpPedalsRemove"));
+    const std::vector<double> wechsel = pedalWechsel();
+    entfernen->setEnabled(std::find(wechsel.begin(), wechsel.end(), stelle) != wechsel.end());
+    bool weg = false;
+    connect(entfernen, &QPushButton::clicked, &frage, [&frage, &weg] {
+        weg = true;
+        frage.accept();
+    });
+    zeile->addWidget(vorschlag);
+    zeile->addWidget(entfernen);
+    zeile->addStretch();
+    form->addLayout(zeile);
+    auto* knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &frage);
+    connect(knoepfe, &QDialogButtonBox::accepted, &frage, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, &frage, &QDialog::reject);
+    form->addWidget(knoepfe);
+    if (lumi::ui::fuehreDialogAus(frage) != QDialog::Accepted) return;
+    if (weg)
+    {
+        (void)entfernePedalWechsel(stelle);
+        return;
+    }
+    std::array<int, 7> diagramm{};
+    for (std::size_t i = 0; i < diagramm.size(); ++i) diagramm[i] = gruppen[i]->checkedId() - 1;
+    (void)setzePedalWechsel(stelle, diagramm);
+}
+
 bool NotenRaster::spurTooltip(const QHelpEvent& hilfe)
 {
     const QPoint ort = hilfe.pos();
@@ -422,9 +720,19 @@ bool NotenRaster::spurTooltip(const QHelpEvent& hilfe)
     if (nr < 0 || ort.y() >= tabOben()) return false;
     const LeistenSpur spur = sichtbareSpuren()[static_cast<std::size_t>(nr)];
     QString text;
-    const bool getragen = !spur.schalter.isEmpty() || traegt(spur.steuer);
+    const bool getragen = spur.pedale || !spur.schalter.isEmpty() || traegt(spur.steuer);
     if (ort.x() < kTastenBreite)
         text = spurName(spur);  // SK2 a: der volle Name ueber dem Kuerzel
+    else if (spur.pedale)
+    {
+        // GS-5-3: das Diagramm an der Stelle unter der Maus, in Worten
+        const double stelle = std::max(0.0, stelleBei(ort.x(), true));
+        const std::array<int, 7> stand = pedalStand(stelle);
+        QStringList teile;
+        for (const int i : kDiagrammFolge) teile << QLatin1String(kPedalBuchstaben[static_cast<std::size_t>(i)]) + zeichenVon(stand[static_cast<std::size_t>(i)]);
+        text = tr("%1: %2 — click to set the pedals here, right-click: Remove change, Clear lane")
+                   .arg(spurName(spur), teile.join(QLatin1Char(' ')));
+    }
     else if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
         text = tr("%1: %2 — drag to move, double-click to delete")
                    .arg(spurName(spur), wertText(spur, (*punkteVon(m_muster, spur))[static_cast<std::size_t>(punkt)].wert));
@@ -443,6 +751,19 @@ bool NotenRaster::spurMenue(const QContextMenuEvent& event)
     const int nr = spurBei(ort.y());
     if (nr < 0 || ort.y() >= tabOben() || ort.x() < kTastenBreite) return false;
     const LeistenSpur spur = sichtbareSpuren()[static_cast<std::size_t>(nr)];
+    if (spur.pedale)
+    {
+        // GS-5-3: ein Wechsel nimmt alle Pedale an seiner Stelle weg
+        const double stelle = pedalStelleBei(ort.x());
+        const std::vector<double> wechsel = pedalWechsel();
+        const bool daIst = std::find(wechsel.begin(), wechsel.end(), stelle) != wechsel.end();
+        QMenu menu(this);
+        menu.setObjectName(QStringLiteral("instrumentLaneMenu"));
+        menu.addAction(tr("Remove change"), this, [this, stelle] { (void)entfernePedalWechsel(stelle); })->setEnabled(daIst);
+        menu.addAction(tr("Clear lane"), this, [this, spur] { (void)leereSpur(spur); })->setEnabled(hatWerte(spur));
+        lumi::ui::zeigeMenue(menu, event.globalPos());
+        return true;
+    }
     const int punkt = spurPunktBei(nr, ort);
     QMenu menu(this);
     menu.setObjectName(QStringLiteral("instrumentLaneMenu"));

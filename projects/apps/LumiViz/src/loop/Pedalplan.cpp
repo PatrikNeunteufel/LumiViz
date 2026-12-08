@@ -129,7 +129,31 @@ int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int r
 bool spieltJeVorkommen(const Muster& muster)
 {
     return hatPedal(muster) || !muster.zeitspuren.von(Steuerspur::Pitch).empty() ||
-           !muster.zeitspuren.von(Steuerspur::Vibrato).empty();
+           !muster.zeitspuren.von(Steuerspur::Vibrato).empty() ||
+           std::any_of(muster.zeitspuren.schalter.begin(), muster.zeitspuren.schalter.end(),
+                       [](const SchalterSpur& s) { return !s.punkte.empty(); });
+}
+
+std::vector<KernSpurWert> schalterAmAnschlag(const Muster& muster, std::size_t note, const std::vector<KernSchalter>& schalter)
+{
+    std::vector<KernSpurWert> werte;
+    if (note >= muster.noten.size() || schalter.empty()) return werte;
+    const double stelle = notenAnfang(muster.noten[note]);
+    for (const SchalterSpur& spur : muster.zeitspuren.schalter)
+    {
+        if (spur.punkte.empty()) continue;
+        const auto k = std::find_if(schalter.begin(), schalter.end(), [&](const KernSchalter& s) { return s.name == spur.art; });
+        if (k == schalter.end()) continue;
+        // vor dem ersten Punkt die Vorgabe des Instruments (die Punkte sind nach der Stelle geordnet, `richtePunkte`)
+        const double erster =
+            std::min_element(spur.punkte.begin(), spur.punkte.end(), [](const SpurPunkt& a, const SpurPunkt& b) { return a.stelle < b.stelle; })
+                ->stelle;
+        if (stelle < erster) continue;
+        double w = std::clamp(stufeBei(spur.punkte, stelle), k->von, k->bis);
+        if (k->ganzzahl) w = std::round(w);
+        werte.push_back({spur.art, w});
+    }
+    return richteKernSpuren(std::move(werte));
 }
 
 namespace
@@ -193,6 +217,14 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     ton.dauerMs = gehaltenMs(loop, muster, wiederholungen, runde, note);
     ton.anschlagStufe = stufeDerNote(n, hammer);  // Stufe 31b (HK2 a)
     setzeSpuren(ton, loop, muster, wiederholungen, runde, note);
+    return ton;
+}
+
+TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                    const InstrumentAuskunft& auskunft)
+{
+    TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen);
+    ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
     return ton;
 }
 

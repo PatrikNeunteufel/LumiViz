@@ -2987,11 +2987,10 @@ Thema der Messung. Die Herkunftstexte der Stab-Kurven sind deutsch wie in IC (im
 IC Session 5 liegt dort uncommittet.
 
 **Ganze Stücke der Instrumente mit Kern (GS, [Spielweisen_Konzept §5](audio/Spielweisen_Konzept.md)) — in Arbeit seit
-2026-12-08 (S255, GS-5 Fauré gelesen, Takte 1–207):** Teilplan GS-1 bis GS-8, Entscheide GS1 a + b bis GS11 a. Offen:
-Joplin gegen die Erstausgaben (Scans fehlen in `dld\`), Tempo nach
-Auftrag 46 der Werkbank; Tárrega und Oud (Scans bzw. CMO-PDF fehlen), arabisches Stück nach Auftrag 45; Vorlagen zu den
-Pedalen der Harfe (heute fest in der Tafel), zu Flageoletts der Harfe (der Loop gibt der Harfe keine Artikulation) und
-zur Klingdauer der Harfensaiten in Arpeggien; danach Nocturne v2 (Audiveris als zweite Lesung gegen
+2026-12-08 (S258, GS-5-1 bis GS-5-3 gebaut):** Teilplan GS-1 bis GS-8 und GS-5-1 bis GS-5-9, Entscheide GS1 a + b bis
+GS15-1 a. Offen: GS-5-4 bis GS-5-9 (Flageolett und *Let ring* an der Harfe, Dämpfzeichen, Schreiber, Rechenzeit am
+Ausschnitt, `impromptu_op86_demo`); Joplin gegen die Erstausgaben (Scans fehlen in `dld\`), Tempo nach
+Auftrag 46 der Werkbank; Tárrega und Oud (Scans bzw. CMO-PDF fehlen), arabisches Stück nach Auftrag 45; danach Nocturne v2 (Audiveris als zweite Lesung gegen
 `nocturne_op9_2.py`, Wunsch Patrik S255). 34m-7a ruht bis danach.
 
 ## 7. Backlog (bewusst nichts tun)

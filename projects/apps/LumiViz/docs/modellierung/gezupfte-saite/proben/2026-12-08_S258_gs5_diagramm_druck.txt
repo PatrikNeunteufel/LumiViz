@@ -1,0 +1,5 @@
+gedruckte Einzelwechsel angewandt: 78
+ergaenzte Wechsel (nach der Schreibweise): 111 in 74 Takten
+  je Pedal: [('C♭', 14), ('C♮', 13), ('A♮', 13), ('A♭', 13), ('D♮', 10), ('F♭', 10), ('F♮', 10), ('G♮', 9), ('G♭', 7), ('D♭', 6), ('E♮', 2), ('E♭', 2), ('B♭', 2)]
+  erste: [(4, 'Cb3', 'C♭'), (5, 'D5', 'D♮'), (6, 'Db5', 'D♭'), (6, 'C5', 'C♮'), (7, 'A4', 'A♮'), (7, 'Ab5', 'A♭'), (8, 'G5', 'G♮'), (9, 'Cb5', 'C♭'), (9, 'Fb5', 'F♭'), (10, 'Gb5', 'G♭'), (10, 'Bbb4', 'A♮'), (10, 'Ab4', 'A♭'), (11, 'F4', 'F♮'), (11, 'Fb5', 'F♭'), (12, 'Bbb5', 'A♮'), (12, 'Ab4', 'A♭'), (13, 'F4', 'F♮'), (14, 'C4', 'C♮'), (14, 'A5', 'A♮'), (15, 'Ab5', 'A♭'), (15, 'D6', 'D♮'), (15, 'Db6', 'D♭'), (29, 'G5', 'G♮'), (34, 'C3', 'C♮'), (34, 'Gb3', 'G♭')]
+Noten, die nach dem Druck auf einer anderen Saite als geschrieben klingen (enharmonisch): 34

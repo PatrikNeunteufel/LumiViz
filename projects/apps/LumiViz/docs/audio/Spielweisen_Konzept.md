@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.111.0
+> **Version:** 0.112.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6275,10 +6275,122 @@ schreibt die Pedale an (Sol♯ Do♯, Sol♭, Do♭, Fa♭, ♮) — in den Date
 System wechselt; einen von Audiveris nicht erkannten Schlüsselwechsel (Takt 48 links) prüft er nicht. Takt 29 berichtigt
 (Db6 statt übergebundenem C6, wie in den Takten 30 und 31).
 
+**Befund GS-5 vor den Vorlagen der Harfe (S258, Code und Daten gelesen; Proben
+`../modellierung/gezupfte-saite/proben/2026-12-08_S258_gs5_*.py` mit Ausgabe):** Das ganze Stück hat 3755 Noten, 8,5 min
+bei ♩ = 76.
+- **Pedale.** Der Kern liest nur das feste Diagramm der Tafel (`concert_harp.lvinst`: alle ♮). Die Bausteine einer Spur
+  (`zupf/Pedale`: `pedalSpurVorschlag`, `saitenFuer`) gibt es, aber niemand ruft sie. Die Schalter-Spuren des Musters
+  (`Zeitspur.hpp`) werden gespeichert und gezeigt, kein Klang liest sie. Gegen die Saite der Ausgabe gerechnet spielt das
+  feste Diagramm „alle ♮“ 2902 Noten (77 %) auf einer anderen Saite, ein festes Des-Dur 472 (13 %, Ces und Fes). Je Note
+  ändert die andere Saite den Ton um −2,6 … +3,3 LU und den Nachklang bis 3,5 dB (PD3 a). Dazu schwingen die falschen Saiten
+  mit (PD2 a). **Die gedruckten Wechsel widersprechen der Schreibweise an 26 von 76 Stellen.** Die Ausgabe spielt dort
+  enharmonisch: Sol♯ für das geschriebene As, Si♯ für C, Fa♭ für E, Ré♯ für Es. Die Schreibweise allein gibt also nicht
+  die Saite. Auf den Seiten 1 und 2 druckt die Ausgabe keine Pedale. Mit Des-Dur als Anfang, den 78 gedruckten Einzelwechseln
+  und einem ergänzten Wechsel überall, wo eine Note unter dem Diagramm nicht spielbar ist, kommen **111 ergänzte Wechsel in
+  74 Takten** dazu. Dann klingen 34 Noten enharmonisch auf einer anderen Saite als geschrieben, ohne Widerspruch am selben
+  Anschlag.
+- **Flageoletts.** 30 Noten in 15 Takten (9–17, 82–89), alle in der Oktave. Der Kern rechnet das Flageolett (ZG5 a) nur
+  an einem Saitensatz: an der Harfe klemmt `baueNote` den Teilton auf 1. Im Loop setzt den Teilton nur der Saitenplan, und
+  der plant die Harfe nicht, weil ihr Kern keinen Saitensatz meldet. `harmonicTouch` 0,3 und `harmonicPadWidth` 0,01 m
+  stehen ohne Quelle in der Tafel der Harfe.
+- **Klingdauer.** 1980 Noten (53 %) sind Sechzehntel oder kürzer. Wie notiert ist die Notenzeit zusammen 25 min (im Mittel
+  0,40 s), danach dämpft der Kern in 0,15 s. *Let ring* („bis zur nächsten Note auf derselben Saite“) gibt es nur im
+  Saitenplan, also nicht an der Harfe. Klänge jede Saite bis zum nächsten Zupf, höchstens 10 s, wären es 196 min
+  Notenzeit (im Mittel 3,1 s, das 7,8-fache). 2001 Noten klängen dann über 1 s länger als notiert. In der Lesung ist
+  kein Dämpfzeichen vermerkt.
+
+✅ **GS12 a** (Patrik S258): **Das Muster trägt eine Pedal-Spur der Harfe: sieben Stufen C … H, je −1 / 0 / +1, wie die
+Schalter-Spuren (SF8 a, „über eine Passage“). Die Planung liest das Diagramm am Anfang jeder Note und gibt es mit dem
+Ton an den Kern. Der Kern wählt damit die gespielte und die mitschwingenden Saiten (PD2 a, PD3 a), und das Diagramm geht in
+den Namen des Tons im Tonspeicher ein. Ohne Punkte gilt das Diagramm der Tafel, jeder bestehende Loop klingt wie heute.**
+Verworfen: b (das Diagramm an jeder Note der Datei), c (festes Des-Dur in einer eigenen Fassung der Harfe: 472 Noten auf
+der falschen Saite, das Mitschwingen in jeder Passage außerhalb von Des-Dur falsch). Kippt auf b, wenn sich die Spur im
+Editor nicht mit den Schalter-Spuren teilen lässt (Skizze vor dem Bau).
+
+✅ **GS12-1 a** (Patrik S258): **Start in Des-Dur nach der Vorzeichnung; die gedruckten Wechsel gelten an ihrer Stelle;
+wo eine Note unter dem Diagramm nicht spielbar ist, setzt der Schreiber am Anfang dieser Note den Wechsel nach ihrer
+Schreibweise (111 Wechsel in 74 Takten, je mit Vermerk „ergänzt“). Die Wechselzeit eines Pedals bleibt offen
+(`Pedale.hpp`).** Verworfen: b (nur die Schreibweise: 129 Wechsel, 26 gedruckte überstimmt), c (der Vorschlag des Kerns aus
+den Tonhöhen). Kippt nicht an der Regel; eine ergänzte Stelle, die sich am Scan als gedruckt erweist, gilt als gedruckt.
+
+✅ **GS13 a** (Patrik S258): **Die Harfe spielt Flageoletts im Kern wie Gitarre und Laute (ZG5 a): Teilton 2 auf der
+Saite eine Oktave unter dem klingenden Ton, unter dem Diagramm nach GS12 a. Im Loop trägt die Note *Harmonic* in
+klingender Höhe; die Planung gibt an der Harfe den Teilton 2. `harmonicPadWidth` und `harmonicTouch` der Harfe bekommen
+eine Quelle (die Harfe greift mit dem Handballen), sonst stehen sie als Annahme.** Verworfen: b (eine Oktave höher
+normal gezupft: richtige Höhe, falsches Spektrum). Kippt, wenn die Quelle höhere Teiltöne an der Harfe belegt — dann
+trägt die Note den Teilton.
+
+✅ **GS14 a** (Patrik S258): **An der Harfe klingt jede Saite, bis sie wieder gezupft wird, bis ein Pedalwechsel ihre Saite
+umstellt oder bis die Ausgabe dämpft — als *Let ring* der Harfe in der Planung (Saite = Stammton unter dem Diagramm); der
+Schreiber setzt *Let ring* an jede Note. Vorher werden die 13 Seiten auf Dämpfzeichen durchgesehen.** Verworfen: b (wie
+notiert), c (fester Zuschlag). Die Rechenzeit wird am Ausschnitt nach GS3 a mit a und b abwechselnd gemessen, bevor das
+Stück gebaut wird. Kippt, wenn a dort den Kipppunkt von GS3 a reißt — dann eine Grenze der Klingdauer an der Hörschwelle
+der Saite zur Vorlage, nicht b.
+
+**Teilplan GS-5 (S258; Nummern fest, PL31 a; GS12 a bis GS14 a):**
+- **GS-5-1 Schalter-Spuren erreichen den Kern:** die Planung setzt jedem Ton die Werte der Schalter-Spuren seines Musters
+  am Anfang der Note als feste Kern-Spuren (`kernSpuren`, wie die Spielweise einer Drum-Spur nach TM2 a), für die Spuren,
+  die der Kern nennt (`KernAuskunft::spuren`); der Wertebereich je Spur aus der Angabe gleichen Namens in der Tafel, sonst
+  0 / 1. Ohne Punkte unverändert (Bit für Bit). Nebenwirkung: *soft* und *practice* des Flügels wirken im Loop.
+- **GS-5-2 Der Kern der Harfe liest das Diagramm:** `pluckedString` nennt `pedalC` … `pedalB` als Spuren; gespielte Saite,
+  mitschwingende Saiten und Nachklang (`nachklang`, `freieSaiten`) nach dem Diagramm des Auftrags, sonst der Tafel.
+  Prüfung: das Diagramm über die Spur gleich dem über die Tafel, Bit für Bit, an den Fällen von `werte/zupf_pedale.txt`.
+- **GS-5-3 Die Spur im Editor:** nach gebilligter Skizze (eine Zeile *Pedals* mit dem Diagramm an jeder Umschaltstelle).
+- **GS-5-4 Flageolett an der Harfe (GS13 a):** Teilton im Kern an der Harfe, Teilton 2 aus der Planung; Quelle für
+  Breite und Druck des Handballens.
+- **GS-5-5 *Let ring* an der Harfe (GS14 a):** die Planung kennt die Saite einer Note unter dem Diagramm (Auskunft des
+  Kerns), das Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals.
+- **GS-5-6 Dämpfzeichen:** die 13 Seiten der Ausgabe danach durchsehen, Befund hierher.
+- **GS-5-7 Schreiber:** `ped` als Pedal-Spur nach GS12-1 a (die ergänzten Wechsel mit Vermerk), *Let ring* an jeder Note,
+  *Harmonic* in klingender Höhe; `ganzes_stueck.py` erweitert, die Nocturne bleibt Byte für Byte gleich.
+- **GS-5-8 Rechenzeit am Ausschnitt** (GS3 a, GS14 a): a und b abwechselnd, Kipppunkt wie oben.
+- **GS-5-9 `impromptu_op86_demo`** auf `concert_harp`; danach GS-7 (Pegel, Werte, Nennung).
+
+✅ **GS15 a** (Patrik S258, Skizze gebilligt): **Eine Zeile *Pedals* im Instrument-Editor, nur an Instrumenten mit
+Pedalmechanik. An jeder Umschaltstelle steht das Harfendiagramm: links D C B, rechts E F G A, oben ♭, Mitte ♮, unten ♯.
+Was sich dort ändert, ist blau markiert und steht als Text daneben. Ein Klick öffnet ein Fenster mit sieben Pedalen zu je
+drei Stellungen, *Suggest from notes* (`pedalSpurVorschlag`) und *Remove change*. Eine Note, die unter dem Diagramm nicht
+spielbar ist, ist rot markiert. In der Datei bleiben es sieben Schalter-Spuren `pedalC` … `pedalB`.** Verworfen: b (sieben
+eigene Zeilen). Kippt, wenn das Fenster beim Setzen vieler Wechsel zu langsam bedient — dann zusätzlich direktes Klicken
+auf das Diagramm in der Zeile, nicht b.
+
+✅ **GS15-1 a** (Patrik S258): **Der Vermerk „ergänzt“ steht nur in der Daten-Datei des Stücks (`anm`), nicht im Loop; im
+Editor sehen alle Wechsel gleich aus.** Verworfen: b (Feld `origin` je Punkt in der `.lvloop`). Kippt, wenn andere Stücke
+ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für Herkunft.
+
+**Stand GS-5-1 und GS-5-2 (S258, gebaut):**
+- **GS-5-1:** Die Auskunft eines Instruments trägt seine Schalter (`InstrumentAuskunft::schalter`, `kernSchalter`): die
+  Spuren der eingeschalteten Kern-Schichten ohne Expression, Pitch, Vibrato und Bend. Der Bereich jedes Schalters kommt aus
+  der Angabe gleichen Namens in der Tafel. `schalterAmAnschlag` setzt die Werte am Anfang jeder Note als `kernSpuren` des
+  Tons, in `tonImClip` (mit Auskunft) und im Saitenplan. `spieltJeVorkommen` zählt Schalter mit Punkten mit.
+- **GS-5-2:** `pluckedString` nennt `pedalC` … `pedalB` als Spuren. `diagrammAus` liest das Diagramm des Auftrags, und
+  `zupfNote`, `freieSaiten` und `gespielteHarfensaite` nehmen es als Parameter.
+- **Prüfung:** Unter Release-clang `*GS-5*,*Loop Werte*,*34k-7d-5*,*34k-7d-6*,*34k-8e*` 14 / 14. Kein mitgelieferter Loop
+  trägt Schalter mit Punkten. Das Diagramm über die Spur ist an den fünf Fällen von `zupf_pedale.txt` Bit für Bit das der
+  Tafel.
+
+**Stand GS-5-3 (S258, gebaut nach GS15 a):**
+- **Zeile *Pedals*:** `NotenRaster::LeistenSpur::pedale`. Die Zeile fasst die sieben Schalter zusammen, die einzelnen
+  Pedal-Schalter erscheinen dann nicht mehr als eigene Zeilen.
+- **Bedienung:** `setzePedalWechsel` schreibt nur die Pedale, die sich ändern. Weitere Wege sind `entfernePedalWechsel`,
+  `pedalVorschlag` (`pedaleVorschlag` über die Noten bis zum nächsten Wechsel) und `pedalSpielbar` (ein Flageolett greift
+  eine Oktave tiefer).
+- **Fenster:** `harpPedalsDialog` mit den Knöpfen `harpPedal_<Buchstabe>_<−1|0|1>`, `harpPedalsSuggest` und
+  `harpPedalsRemove`.
+- **Rote Marke:** Eine Note, die unter dem Diagramm an ihrem Anfang nicht spielbar ist, ist rot umrandet und trägt „!“.
+- **Weg der Daten:** `harfenPedale(instrument)` liefert die Tafel, wenn eine Kern-Schicht `pedalMechanism` = `harp`
+  trägt.
+- **Modell:** Schalter-Werte sind jetzt ganz von −1 bis 1 (`kSchalterMin`, `kSchalterMax`; vorher 0 / 1). An und aus
+  bleiben, wie sie waren.
+- **Prüfung:** Unter Release-clang `*GS-5*,*34k-8f*,*34k-7d-6 Pedale*` 7 / 7 und `test_LoopZeitspur`,
+  `test_LoopEditorSpuren`, `test_LoopVibratoPitch` 15 / 15. Das Bild aus dem Test ist angesehen. Testing-MSVC ist nicht
+  gelaufen. doctest zählt 2031 Fälle.
+
 ## Versionen
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.112.0 | 2026-12-08 | Session 258 (Opus 5.5). §5: Befund GS-5 vor den Vorlagen der Harfe (Pedale, Flageoletts, Klingdauer an den Fauré-Daten gezählt; 26 von 76 gedruckten Pedalwechseln enharmonisch); GS12 a (Pedal-Spur der Harfe), GS12-1 a (Druck vor Schreibweise, 111 ergänzte Wechsel), GS13 a (Flageolett an der Harfe im Kern), GS14 a (*Let ring* an der Harfe), Teilplan GS-5-1 bis GS-5-9; GS15 a (Zeile *Pedals*, Skizze gebilligt), GS15-1 a („ergänzt“ nur in der Daten-Datei); GS-5-1 bis GS-5-3 gebaut. |
 | 0.111.0 | 2026-12-08 | Session 255 (Opus 5.5). Neu §5 Ganze Stücke: GS1 a + b (Joplin *Maple Leaf Rag*, *The Entertainer*), GS2 a (Tárrega *Capricho árabe*), GS3 a (Fauré *Impromptu* op. 86), GS4 a (Oud: weiter suchen), GS5 a (solo, Oud mit Usul), GS6 a (Mutopia als Grundlage, wo gemeinfrei oder CC BY); Befund GS6 (Capricho unter CC BY-SA, von Hand); Befund GS4, GS7 a (Nihâvend Peşrev, CMO 11.54), GS7-1 a (arabische Quellen, Auftrag 45 der Werkbank), GS8 a (Oud-Datei CC BY-SA 4.0), Teilplan GS-1 bis GS-8. |
 | 0.110.0 | 2026-12-07 | Session 254 (Opus 5.5). §4.2: LS3-2 vor dem Bau an Gitarre, Laute, Oud gemessen (2 kHz verfehlt dort das Maß der Harfe; Ursache die Moden 2–4 kHz, nicht der Einklang); LS3-2-1 a (Grenze je Instrument), LS3-2-2 a (Kern-Wert `sympatheticModesUpTo` in der `.lvinst`, berichtigt LS3-2-1 a), Ersparnis abwechselnd gemessen (Harfe −26 %, Oud −15 %, Laute −7 %), LS3-2-3 a (nur die Harfe, 2 kHz); gebaut. |
 | 0.109.0 | 2026-12-07 | Session 253 (Opus 5.5). §4.2: Befund Wartezeit im Loop-Panel (der Kipppunkt von H2 a greift, Messfall `test_LoopStart.cpp`); LS1 a (Balken nach Rechnung), LS2 a (Reihenfolge nach Einsatz, früher Start mit Anhalten; ändert H2 a), LS3 a (Rechenzeit der Harfe zerlegen); LS1-1 a (Gewicht nach geschätzter Rechenzeit), LS2-1 a (Start mit Zuschlag 1,2); LS1 und LS2 gebaut (`loop/Tonstand`, Folge und Schätzung im `Tonauftrag`, `Programm::bereitBis`, Balken im Loop-Panel); LS3 zerlegt und gerechnet, LS3-1 a (Threads nach Kernen, gebaut), LS3-2 a (mitschwingende Saiten bis 2 kHz, nicht gebaut). |

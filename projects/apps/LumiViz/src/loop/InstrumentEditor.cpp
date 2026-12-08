@@ -127,8 +127,10 @@ void NotenRaster::zeigeZeiger(QPoint ort)
     else if (strumBei(ort) >= 0)
         form = Qt::PointingHandCursor;  // J: ein Anschlag in der Spur Strum laesst sich schalten
     else if (const int nr = spurBei(ort.y()); nr >= 0 && ort.y() < tabOben() && ort.x() >= kTastenBreite)
-        // Stufe 28d: ein Punkt laesst sich ziehen, eine freie Stelle nimmt einen
-        form = spurPunktBei(nr, ort) >= 0 ? Qt::SizeAllCursor : Qt::CrossCursor;
+        // Stufe 28d: ein Punkt laesst sich ziehen, eine freie Stelle nimmt einen; GS-5-3: die Pedale oeffnen ein Fenster
+        form = sichtbareSpuren()[static_cast<std::size_t>(nr)].pedale ? Qt::PointingHandCursor
+               : spurPunktBei(nr, ort) >= 0                           ? Qt::SizeAllCursor
+                                                                      : Qt::CrossCursor;
     else if (tabSaiteBei(ort.y()) >= 0)
         // Stufe 26c: eine Zahl laesst sich auf eine andere Saite ziehen, eine leere Stelle nimmt einen Bund,
         // der Name der Saite spielt sie an
@@ -1345,6 +1347,14 @@ void NotenRaster::paintEvent(QPaintEvent*)
         p.setPen(i == gewaehlt || istMarkiert(note) ? QPen(text, m_marken.size() > 1 ? 1.6 : 1.0) : Qt::NoPen);
         p.setBrush(farbe);
         p.drawRoundedRect(r, 2, 2);
+        // GS-5-3 (GS15 a): unter dem Diagramm an ihrem Anfang nicht spielbar — rot umrandet mit „!"
+        if (!pedalSpielbar(i))
+        {
+            p.setPen(QPen(QColor(226, 75, 74), 1.6));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(r, 2, 2);
+            p.drawText(r.adjusted(2, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("!"));
+        }
         if (!mitSaiten) continue;
         if (nichtGreifbar)
         {
@@ -1857,6 +1867,11 @@ void NotenRaster::mousePressEvent(QMouseEvent* event)
     {
         const int nr = spurBei(ort.y());
         if (nr < 0 || ort.x() < kTastenBreite) return;
+        if (sichtbareSpuren()[static_cast<std::size_t>(nr)].pedale)
+        {
+            fragePedale(pedalStelleBei(ort.x()));  // GS-5-3 (GS15 a): das Fenster an diesem Wechsel oder Schritt
+            return;
+        }
         const bool frei = (event->modifiers() & Qt::AltModifier) != 0;
         m_spurZug = sichtbareSpuren()[static_cast<std::size_t>(nr)];
         m_vorZug = m_muster;
@@ -2918,6 +2933,8 @@ void InstrumentEditor::zeigeAlles()
         if (gefunden)
             for (const Steuerspur s : kAlleSteuerspuren) traegt[static_cast<std::size_t>(s)] = traegtSpur(instrument, s);
         m_raster->setzeGetrageneSpuren(traegt, gefunden ? pitchBereichHt(instrument) : kPitchHalbtoeneMax);
+        // GS-5-3 (GS15 a): die Spur Pedals nur mit Pedalmechanik
+        m_raster->setzeHarfenPedale(gefunden ? harfenPedale(instrument) : std::nullopt);
         m_saitenWahlName->setVisible(mitSaiten);
         m_saitenWahl->setVisible(mitSaiten);
         m_saitenHinweis->setVisible(mitSaiten);

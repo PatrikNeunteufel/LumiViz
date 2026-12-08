@@ -80,7 +80,8 @@ TEST_SUITE("LoopZeitspur")
         s.schalter = {SchalterSpur{QStringLiteral("unaCorda"), {{4.0, 0.7}, {0.0, 0.2}}},
                       SchalterSpur{QStringLiteral("  "), {{0.0, 1.0}}},
                       SchalterSpur{QStringLiteral("leslie"), {{1.0, 1.0}}},
-                      SchalterSpur{QStringLiteral("unaCorda"), {{9.0, 1.0}}}};
+                      SchalterSpur{QStringLiteral("unaCorda"), {{9.0, 1.0}}},
+                      SchalterSpur{QStringLiteral("pedalD"), {{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}}}};
         richteZeitspuren(s, 16.0);
 
         // Stufen 0 … 1, sortiert; an derselben Stelle gilt der spaetere; vor 0 auf 0, ab dem Ende weg
@@ -92,11 +93,13 @@ TEST_SUITE("LoopZeitspur")
               std::vector<SpurPunkt>{{0.0, -kPitchHalbtoeneMax}, {1.0, kPitchHalbtoeneMax}, {2.0, 0.5}});
         CHECK(s.von(Steuerspur::Sostenuto).empty());
 
-        // Schalter: ohne Namen weg, je Name der erste, nach dem Namen sortiert, an oder aus
-        REQUIRE(s.schalter.size() == 2);
+        // Schalter: ohne Namen weg, je Name der erste, nach dem Namen sortiert, ganz von −1 bis 1 (GS-5-3: die Pedale)
+        REQUIRE(s.schalter.size() == 3);
         CHECK(s.schalter[0].art == QStringLiteral("leslie"));
-        CHECK(s.schalter[1].art == QStringLiteral("unaCorda"));
-        CHECK(s.schalter[1].punkte == std::vector<SpurPunkt>{{0.0, 0.0}, {4.0, 1.0}});
+        CHECK(s.schalter[1].art == QStringLiteral("pedalD"));
+        CHECK(s.schalter[1].punkte == std::vector<SpurPunkt>{{0.0, -1.0}, {2.0, -1.0}, {4.0, 0.0}});
+        CHECK(s.schalter[2].art == QStringLiteral("unaCorda"));
+        CHECK(s.schalter[2].punkte == std::vector<SpurPunkt>{{0.0, 0.0}, {4.0, 1.0}});
 
         // hoechstens kZeitspurPunkteMax
         std::vector<SpurPunkt> viele;

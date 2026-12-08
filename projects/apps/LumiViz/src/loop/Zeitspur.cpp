@@ -97,8 +97,9 @@ void richteZeitspuren(Zeitspuren& spuren, double schritte)
         if (s.art.isEmpty()) continue;
         if (std::any_of(gerichtet.begin(), gerichtet.end(), [&s](const SchalterSpur& g) { return g.art == s.art; }))
             continue;  // je Name bleibt der erste
-        richtePunkte(s.punkte, 0.0, 1.0, schritte);
-        for (SpurPunkt& p : s.punkte) p.wert = p.wert >= 0.5 ? 1.0 : 0.0;
+        // GS-5-3 (GS12 a): ein Schalter steht auf −1, 0 oder 1 — an (1) und aus (0), die Pedale der Harfe auch auf ♭ (−1)
+        richtePunkte(s.punkte, kSchalterMin, kSchalterMax, schritte);
+        for (SpurPunkt& p : s.punkte) p.wert = std::round(p.wert);
         gerichtet.push_back(std::move(s));
     }
     // nach dem Namen — so steht es auch in der Datei (ein JSON-Objekt sortiert seine Schluessel)

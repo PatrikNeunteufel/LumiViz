@@ -167,6 +167,11 @@ struct Harfensaite
 [[nodiscard]] Harfensaite harfensaiteDerTaste(const ZupfSpiel& spiel, int taste);
 /// Die Saite, die die Note unter dem Diagramm spielt (PD3 a).
 [[nodiscard]] Harfensaite gespielteHarfensaite(const ZupfSpiel& spiel, int note);
+/// Dasselbe unter einem anderen Diagramm als dem der Tafel (GS-5-2, GS12 a: das Diagramm des Auftrags).
+[[nodiscard]] Harfensaite gespielteHarfensaite(const ZupfSpiel& spiel, int note, const Pedale& diagramm);
+/// GS-5-2 (GS12 a): das Diagramm eines Auftrags — die Spuren `pedalC` … `pedalB` am Frame 0 (gerundet, −1 … 1), wo sie fehlen
+/// die Stellung der Tafel. Ohne Pedale (`hatPedale` falsch) immer das der Tafel.
+[[nodiscard]] Pedale diagrammAus(const ZupfSpiel& spiel, const Tonauftrag& auftrag);
 /// Die Werte der Saite in ihrer Stellung: die Saite der Taste aus den Kurven, sonst aus den Kurven ihrer weissen Taste, die
 /// Laenge und der Zupfort um 2^(−Pedal / 12) (PD4 a), der Stegpunkt der weissen Taste.
 [[nodiscard]] std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& spiel, const Harfensaite& saite);
@@ -191,6 +196,9 @@ struct ZupfNote
 /// Die Note `note` bei Stufe `stufe` (dB): Saite und Bund aus der Note (−1 = ohne Angabe), gehalten `halten` Frames, dann
 /// gedaempft (siehe Kopf). Die Stufe darf zwischen ganzen dB liegen (34k-8d-5: Up mit *Up level*); ganzzahlig wie bisher.
 [[nodiscard]] ZupfNote zupfNote(const ZupfSpiel& spiel, int note, int saite, double stufe, long long halten, double rate);
+/// Dasselbe an der Harfe unter dem Diagramm `diagramm` statt dem der Tafel (GS-5-2).
+[[nodiscard]] ZupfNote zupfNote(const ZupfSpiel& spiel, int note, int saite, double stufe, long long halten, double rate,
+                                const Pedale& diagramm);
 
 /// 34k-8c (ZG3 b): der Weg der Hand einer Kette — die erste Note des Auftrags und die gebundenen danach (bis zur ersten neu
 /// angeschlagenen; jede auf der Saite der ersten oder ohne Angabe), die Spuren `bend` (Cent) und `vibrato` (Tiefe in Cent) mit
@@ -233,6 +241,9 @@ struct FreieSaite
 /// faellt weg. Ohne `mitFilter` bleiben die Umlauf-Filter leer (fuer den Nachklang).
 /// `capo`: an Gitarre, Laute, Oud klingen die leeren Saiten so viele Buende hoeher (34k-7e; `capoAus`).
 [[nodiscard]] std::vector<FreieSaite> freieSaiten(const ZupfSpiel& spiel, int note, int saite, bool mitFilter = true, int capo = 0);
+/// Dasselbe an der Harfe unter dem Diagramm `diagramm` statt dem der Tafel (GS-5-2).
+[[nodiscard]] std::vector<FreieSaite> freieSaiten(const ZupfSpiel& spiel, int note, int saite, bool mitFilter, int capo,
+                                                  const Pedale& diagramm);
 
 /// Das Capo aus der Note: der Bund zaehlt ab dem Capo (`KettenNote::bund`, ZK2 a), die Lage ab dem Sattel — der Unterschied
 /// ist das Capo. 0 ohne Bund, ohne Saitensatz oder wenn es nicht passt.

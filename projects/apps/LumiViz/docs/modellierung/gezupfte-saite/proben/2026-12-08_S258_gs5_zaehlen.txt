@@ -1,0 +1,24 @@
+Noten 3755, Ende 2572.0 Sechzehntel
+
+Flageoletts: 30 Noten in 15 Takten; Takte [9, 10, 11, 12, 13, 14, 15, 16, 17, 82, 83, 84, 85, 88, 89]
+  geschriebene Lagen: [('Ab3', 4), ('Bb3', 4), ('Db4', 3), ('Cb3', 2), ('Fb3', 2), ('Cb4', 2), ('Gb3', 2), ('F3', 2), ('Db3', 2), ('Ab2', 1), ('C4', 1), ('Eb3', 1)]
+
+Doppelte Vorzeichen (auf der Harfe enharmonisch): 28 Counter({'Bbb4': 13, 'Bbb3': 6, 'Bbb5': 5, 'Bbb2': 3, 'Cbb5': 1})
+
+Pedalwechsel aus der Schreibweise: 129 (in 82 Takten)
+Gleichzeitige Konflikte (zwei Stellungen einer Saite am selben Anschlag): 0 []
+Gedruckte Pedalangaben: 54 in 43 Takten
+
+Festes Diagramm alle natural (heute): Saite/Stellung anders als gedruckt bei 2902 von 3755 Noten (77 %); andere Saite (Buchstabe) bei 2902
+  haeufigste: [('Ab', 578), ('Db', 520), ('Eb', 483), ('Bb', 436), ('Gb', 413), ('Cb', 361), ('Fb', 111)]
+
+Festes Diagramm Des-Dur: Saite/Stellung anders als gedruckt bei 472 von 3755 Noten (13 %); andere Saite (Buchstabe) bei 472
+  haeufigste: [('Cb', 361), ('Fb', 111)]
+
+Klingdauer (♩ = 76): notiert zusammen 25.0 min Notenzeit, mittel 0.40 s; Noten ≤ 1 Sechzehntel: 1980 (53 %)
+  bis zum naechsten Zupf derselben Saite (hoechstens 10 s): zusammen 195.6 min, mittel 3.13 s
+  laenger als notiert um > 0.5 s: 2766 Noten
+  laenger als notiert um > 1 s: 2001 Noten
+  laenger als notiert um > 2 s: 1517 Noten
+  laenger als notiert um > 4 s: 891 Noten
+Stueck: 8.5 min bei ♩ = 76 ohne Tempowechsel
