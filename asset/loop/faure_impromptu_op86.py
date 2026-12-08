@@ -4,8 +4,10 @@ GS11 a). Quelle: Durand & Fils 1904, Plate D. & F. 6428 (spaeterer Abzug Durand 
 
 Gelesen nach GS11 a: Notenerkennung mit Audiveris 5.11.0 (`musicxml_takte.py`), Takt fuer Takt am Scan berichtigt und
 mit der Rueckprojektion `pruefbild_takte.py` gegen das Notenbild geprueft (Abgleich Lage fuer Lage mit den erkannten
-Koepfen). **Stand: Seiten 1–3 (Takte 1–49) gelesen und geprueft; Seiten 4–13 (Takte 50–210 nach den Takten der
-Erkennung) offen.** Unsicher (in `anm`): Zeit der Triolen in den Takten 43 und 48. `8va` = {Feld: Oktaven} fuer Stellen unter 8va (Takte 26–29 rechts); Zeichen "^" = marcato.
+Koepfen). **Stand: Seiten 1–4 (Takte 1–76) gelesen und geprueft (Seite 4 in S256); Seiten 5–13 (Takte 77–210 nach
+den Takten der Erkennung) offen.** Unsicher (in `anm`): Zeit der Triolen in den Takten 43 und 48; Takt 53 Arpeggio als
+Zweiunddreissigstel ab beat 2 (kleine Koepfe, gebunden in den Schlussakkord). Ueber den Taktstrich gebundene Toene
+(Takte 54/55, 56/57) stehen als eine laengere Note im ersten Takt. `8va` = {Feld: Oktaven} fuer Stellen unter 8va (Takte 26–29 rechts); Zeichen "^" = marcato.
 Dynamik vorlaeufig (Gabeln ueber
 mehrere Takte als „cresc.“ je Takt), Pedalwechsel der Harfe noch nicht eingetragen.
 
@@ -301,3 +303,128 @@ TAKTE.update({
 })
 TAKTE[48]["lh"] = [e for e in TAKTE[48]["lh"] if e[2]]
 TAKTE[49]["rh"][:3] = [(a, d, t, "8") for a, d, t in TAKTE[49]["rh"][:3]]
+
+# --- Seite 4 (PDF-Seite 8, S256) ---
+# Takt 53: nach dem Akkord ein Arpeggio in Zweiunddreissigsteln (kleine Koepfe) durch beide Systeme, jeder Ton mit
+# Haltebogen in den hohlen Schlussakkord (Halbe ab beat 2) — als Lauf ab beat 2, jeder Ton klingt bis zum Taktende.
+_ARP53 = [("lh", t) for t in ("C2", "G2", "C3", "E3", "G3", "C4")] + [("rh", t) for t in ("E4", "G4", "C5", "E5")]
+_t53 = dict(rh=[(0, 4, ["D4", "F4", "Ab4", "D5"])], lh=[(0, 4, ["F2", "F3"])],
+            ped=[(12, "Sol♭ Ré♭")], dyn=[],
+            anm="Arpeggio C-Dur (E♮ und G♮ wie gemeint; G2, G3 ohne Zeichen, das G♮ des Pedals gilt) als "
+                "Zweiunddreissigstel ab beat 2, alle Toene gebunden bis Taktende; E5 nur im Schlussakkord")
+for _i, (_h, _ton) in enumerate(_ARP53):
+    _t53[_h].append((4 + _i / 2, 12 - (4 + _i / 2), [_ton]))
+
+TAKTE.update({
+    50: dict(rh=[(0, 4, ["Db4", "G4"]), (4, 4, ["F4"]), (8, 2, ["F4", "G4"]), (10, 2, ["Ab4"])],
+             lh=[(0, 8, ["Bb1", "Bb2"]), (0, 4, ["G3", "Bb3"]), (4, 4, ["F3"]), (8, 4, ["Db2", "Db3"]),
+                 (8, 2, ["G3", "Bb3"]), (10, 2, ["Ab3"])],
+             ped=[], dyn=[],
+             anm="♮ vor G4 und G3 gilt im Takt; beat 1 rechts Db4 G4 von Hand (Erkennung sah ihn nicht); die Achtel "
+                 "in beat 3 auf einem Hals durch beide Systeme"),
+    51: dict(rh=[(0, 4, ["F4", "Bb4"]), (4, 2, ["Ab4"]), (6, 2, ["G4"]), (8, 4, ["C4", "F4"])],
+             lh=[(0, 8, ["F1", "F2"]), (0, 4, ["Bb3", "C4"]), (4, 2, ["Ab3"]), (6, 2, ["G3"]),
+                 (8, 4, ["C2", "C3", "F3", "Ab3"])],
+             ped=[], dyn=[], anm="beat 3 links F3 von Hand (Erkennung nur Ab3)"),
+    52: dict(rh=[(0, 4, ["Db4", "G4"]), (4, 4, ["Bb4"]), (8, 2, ["C4", "F4", "Ab4"]), (10, 2, ["C4", "C5"])],
+             lh=[(0, 8, ["Bb1", "Bb2"]), (0, 4, ["G3", "Bb3"]), (4, 4, ["Bb3"]), (8, 4, ["C2", "C3"]),
+                 (8, 2, ["Ab3"])],
+             ped=[], dyn=[]),
+    53: _t53,
+    54: dict(rh=[(0, 4, ["Db5", "Db6"]), (4, 4, ["C5", "C6"]), (8, 4, ["Bb4"]), (8, 6, ["Bb5"]), (10, 2, ["Db5"])],
+             lh=[(4 / 3, 4 / 3, ["C3"]), (8 / 3, 4 / 3, ["Bb3"]), (4, 2, ["E4"]), (6, 2, ["Db4"])],
+             ped=[(4, "Fa♮")], dyn=[(0, "p")],
+             anm="Bb5 mit Haltebogen in Takt 55 (dort nicht neu angeschlagen); links Triole mit Achtelpause, "
+                 "E♮4 mit Hilfslinie"),
+    55: dict(rh=[(2, 2, ["Ab5"]), (4, 4 / 3, ["F5"]), (4 + 4 / 3, 4 / 3, ["Eb5"]), (4 + 8 / 3, 4 / 3, ["F5"]),
+                 (8, 2, ["Eb5"]), (10, 2, ["Db5"])],
+             lh=[(0, 4 / 3, ["Cb3"]), (4 / 3, 4 / 3, ["F3"]), (8 / 3, 4 / 3, ["Db4"]), (4, 8, ["Ab4"], "^")],
+             ped=[(0, "Do♭ Mi♭")], dyn=[],
+             anm="links ab beat 2 Violinschluessel: Ab4 als Halbe mit marcato (Erkennung las es im Bassschluessel)"),
+    56: dict(rh=[(0, 4, ["Cb5", "Cb6"]), (4, 4, ["Bb4", "Bb5"]), (8, 4, ["Ab4"]), (8, 6, ["Ab5"]), (10, 2, ["Cb5"])],
+             lh=[(4 / 3, 4 / 3, ["Bb2"]), (8 / 3, 4 / 3, ["Ab3"]), (4, 2, ["D4"]), (6, 2, ["Cb4"])],
+             ped=[(0, "Ré♮")], dyn=[], anm="Ab5 mit Haltebogen in Takt 57"),
+    57: dict(rh=[(2, 2, ["Gb5"]), (4, 4 / 3, ["Eb5"]), (4 + 4 / 3, 4 / 3, ["Db5"]), (4 + 8 / 3, 4 / 3, ["Eb5"]),
+                 (8, 2, ["Db5"]), (10, 2, ["Cb5"])],
+             lh=[(0, 4 / 3, ["Bbb2"]), (4 / 3, 4 / 3, ["Eb3"]), (8 / 3, 4 / 3, ["Cb4"]), (4, 8, ["Gb4"], "^")],
+             ped=[(0, "La♮ Ré♭"), (8, "La♭")], dyn=[],
+             anm="Bbb2 = A♮2 (Pedal La♮); links ab beat 2 Violinschluessel"),
+    58: dict(rh=[(2, 4, ["Cb4", "Cb5"]), (6, 4, ["Cb5", "Cb6"]), (10, 2, ["Bb4", "Bb5"])]
+             + _triolen(1, ["Fb4", "Ab4", "Fb4"]) + _triolen(2, ["Eb4"]),
+             lh=[(0, 4 / 3, ["Ab2"]), (8 / 3, 4 / 3, ["Ab3"]), (8 + 4 / 3, 4 / 3, ["Bb3"]), (8 + 8 / 3, 4 / 3, ["Gb3"])],
+             ped=[(8, "Fa♮")], dyn=[(0, "cresc."), (6, "dim.")],
+             anm="oben synkopiert (Achtelpause, Viertel, Viertel, Achtel); die Triole in beat 3 beginnt mit Eb4 im "
+                 "oberen System und geht links weiter; Gabeln < >"),
+    # --- System 3 ---
+    59: dict(rh=[(0, 8, ["A4", "A5"]), (2, 2, ["Gb5"])] + _triolen(1, ["Eb5", "Db5", "Eb5"])
+             + [(8, 8 / 3, ["Db5"]), (8 + 8 / 3, 4 / 3, ["C5"])],
+             lh=[(0, 4 / 3, ["F2"]), (4 / 3, 4 / 3, ["Eb3"]), (8 / 3, 4 / 3, ["A3"]), (6, 2, ["Eb4"]), (10, 2, ["A3"])],
+             ped=[(0, "La♮ Do♮")], dyn=[], anm="A4/A5 hohl (Halbe); beat 3 rechts Triole Viertel + Achtel"),
+    60: dict(rh=[(0, 12, ["Bbb4", "Bbb5"], ">"), (2, 2, ["Db5"])] + _triolen(1, ["Bbb4", "Gb4", "Bbb4"])
+             + [(8, 8 / 3, ["Cb5"]), (8 + 8 / 3, 4 / 3, ["Bbb4"])],
+             lh=[(0, 4 / 3, ["Eb2"]), (4 / 3, 4 / 3, ["Db3"]), (8 / 3, 4 / 3, ["Gb3"]), (6, 2, ["Db4"]), (10, 2, ["Gb3"])],
+             ped=[(0, "Do♭")], dyn=[(8, "dim.")], anm="punktierte Halbe Bbb4/Bbb5 mit Akzent"),
+    61: dict(rh=[(0, 12, ["Bbb4", "Bbb5"], ">"), (2, 2, ["Bbb4"])] + _triolen(1, ["Gb4", "F4", "Gb4"])
+             + [(8, 8 / 3, ["F4"]), (8 + 8 / 3, 4 / 3, ["Eb4"])],
+             lh=[(0, 4 / 3, ["Cb3"]), (4 / 3, 4 / 3, ["Gb3"]), (8 / 3, 4 / 3, ["Eb4"]), (6, 2, ["Bbb3"]), (10, 2, ["Cb3"])],
+             ped=[], dyn=[], anm="Achtel Bbb4 in beat 1 von Hand (Erkennung sah sie nicht)"),
+    62: dict(rh=_triolen(1, ["Eb4", "F4", "A4"]) + _triolen(2, ["Eb5", "F5", "A5"]),
+             lh=_triolen(0, ["F2", "Eb3", "A3"]), ped=[], dyn=[],
+             anm="beat 3 ohne Ziffer, nach dem Abstand Triole (Eb5 mit Faehnchen, F5 A5 mit Balken; wie Takt 63)"),
+    # --- System 4 ---
+    63: dict(rh=[(0, 4 / 3, ["Eb6"]), (4 / 3, 4 / 3, ["F5"], "8"), (8 / 3, 4 / 3, ["A5"], "8"), (4, 2, ["F6"], "8"),
+                 (8, 4, ["C4", "F4"])],
+             lh=[(8, 4, ["Eb2", "Eb3", "F3", "A3"])],
+             ped=[], dyn=[(8, "f")], tempo="Fermate auf der Achtelpause (beat 2)",
+             anm="8va ab F5 (Zeichen 8, klingt F6 A6 F7); Akkord beat 3 mit ♮ vor C4 und A3"),
+    64: dict(rh=[(0, 4, ["F4", "G4"]), (4, 4, ["F4"]), (8, 2, ["F4", "G4"]), (10, 2, ["A4"])],
+             lh=[(0, 8, ["Db2", "Db3"]), (0, 4, ["G3", "Bb3"]), (4, 4, ["F3"]), (8, 4, ["Db2", "Db3"]),
+                 (8, 2, ["G3", "Bb3"]), (10, 2, ["A3"])],
+             ped=[], dyn=[], tempo="a Tempo",
+             anm="wie Takt 50 ueber Db; beat 1 links Bb3 G3 von Hand (Erkennung nur Db2 Db3)"),
+    65: dict(rh=[(0, 4, ["Bb3", "E4", "G4", "Bb4"]), (4, 4, ["A3", "A4"]), (8, 4, ["Bb3", "E4", "G4", "Bb4"])],
+             lh=[(0, 8, ["C2", "C3"]), (8, 4, ["C2", "C3"])],
+             ped=[], dyn=[(4, "cresc.")], anm="♮ vor E4 und G4 (die Erkennung las das ♮ vor E4 als Kopf)"),
+    66: dict(rh=[(0, 4, ["C4", "E4", "G4", "C5"]), (4, 4, ["Bb3", "Bb4"]), (8, 2, ["C4", "E4", "G4", "C5"]),
+                 (10, 2, ["Db4", "Db5"])],
+             lh=[(0, 8, ["Bb1", "Bb2"]), (8, 4, ["Bb2", "E3", "G3", "Bb3"])],
+             ped=[(4, "La♭")], dyn=[], anm="beat 1 rechts C5 von Hand (Erkennung nur C4 E4 G4)"),
+    67: dict(rh=[(0, 4, ["Eb4", "F4", "Cb5", "Eb5"]), (4, 4, ["Db4", "Db5"]), (8, 4, ["Eb4", "F4", "Cb5", "Eb5"])],
+             lh=[(0, 8, ["Ab2", "Db3", "F3", "Cb4"]), (8, 4, ["Ab2", "Db3", "F3", "Cb4"])],
+             ped=[], dyn=[(0, "cresc."), (6, "dim.")], anm="Gabeln < >"),
+    # --- System 5 ---
+    68: dict(rh=[(0, 4, ["F4", "Bb4", "Db5", "F5"]), (4, 4, ["Eb4", "Eb5"]), (8, 4, ["Db4", "Gb4", "Bb4", "Db5"])],
+             lh=[(0, 8, ["Gb2", "Db3", "Gb3", "Bb3"]), (8, 4, ["Ab2", "Eb3", "Gb3", "Bb3"])],
+             ped=[], dyn=[(0, "f")], anm="sempre f; (♭) unter Gb2"),
+    69: dict(rh=[(0, 4, ["C4", "F4", "Ab4", "C5"]), (4, 4, ["Bb3", "Bb4"]), (8, 4, ["Ab3", "Db4", "Gb4", "Ab4"])],
+             lh=[(0, 8, ["Db2", "Ab2", "Db3", "F3"]), (8, 4, ["Eb2", "Eb3"])],
+             ped=[], dyn=[(4, "dim.")],
+             anm="beat 2 rechts Bb4, beat 3 Gb4 und Ab4 von Hand (Erkennung nur Bb3 bzw. Ab3 Db4)"),
+    70: dict(rh=[(0, 2, ["Db4", "F4", "Ab4"]), (2, 2, ["Gb4"]), (4, 4, ["F4"]), (8, 4, ["Eb4", "F4"])],
+             lh=[(0, 8, ["F2", "F3"]), (0, 2, ["Ab3"]), (2, 2, ["Gb3"]), (4, 4, ["F3"]), (8, 4, ["C2", "C3", "F3", "Bb3"])],
+             ped=[], dyn=[], anm="Achtel und Viertel auf einem Hals durch beide Systeme (wie Takt 50)"),
+    71: dict(rh=[(16 / 3, 4 / 3, ["F4"]), (20 / 3, 4 / 3, ["Bb4"]), (8, 4, ["Db5"], "^")],
+             lh=[(0, 4, ["Bb1", "Bb2"]), (4 / 3, 4 / 3, ["F3"]), (8 / 3, 4 / 3, ["Bb3"]), (4, 4, ["Db4"], "^")]
+             + _triolen(2, ["C4", "F4", "Ab4"]),
+             ped=[], dyn=[], tempo="espressivo",
+             anm="Klammern G / D: linke / rechte Hand; die Triolen enden auf dem Schlag mit marcato"),
+    72: dict(rh=[(0, 2, ["Db5", "Db6"]), (2, 2, ["F5"])] + _triolen(1, ["Db5", "C5", "Db5"])
+             + [(8, 2, ["C5"]), (10, 2, ["Bb4"])],
+             lh=_triolen(0, ["Eb3", "Bb3", "G4"]) + _triolen(1, ["F4", "Ab3"], 1) + _triolen(2, ["G3", "Eb4"], 1),
+             ped=[], dyn=[]),
+    # --- System 6 ---
+    73: dict(rh=[(16 / 3, 4 / 3, ["Eb4"]), (20 / 3, 4 / 3, ["Ab4"]), (8, 4, ["Cb5"], "^")],
+             lh=[(0, 4, ["Ab1", "Ab2"]), (4 / 3, 4 / 3, ["Eb3"]), (8 / 3, 4 / 3, ["Ab3"]), (4, 4, ["Cb4"], "^")]
+             + _triolen(2, ["Bb3", "Eb4", "Gb4"]),
+             ped=[], dyn=[], anm="wie Takt 71 einen Ton tiefer; (♭) unter Gb4"),
+    74: dict(rh=[(0, 2, ["Cb5", "Cb6"]), (2, 2, ["Eb5"])] + _triolen(1, ["Cb5", "Bb4", "Cb5"])
+             + [(8, 2, ["Bb4"]), (10, 2, ["Ab4"])],
+             lh=_triolen(0, ["Db3", "Ab3", "F4"]) + _triolen(1, ["Eb4", "Gb3"], 1) + _triolen(2, ["F3", "Db4"], 1),
+             ped=[], dyn=[]),
+    75: dict(rh=[(4, 4, ["Db5", "Db6"]), (8, 4, ["Bb4", "Bb5"])],
+             lh=_triolen(0, ["Gb2", "Db3", "Bb3"]) + _triolen(1, ["Gb4", "Db4"], 1) + _triolen(2, ["Db4", "Gb3"], 1),
+             ped=[(0, "Mi♮ Do♮")], dyn=[(4, "dim.")]),
+    76: dict(rh=[(4, 4, ["E5", "E6"]), (8, 4, ["Bb4", "Bb5"])],
+             lh=_triolen(0, ["C3", "G3", "Bb3"]) + _triolen(1, ["G4", "Db4"], 1) + _triolen(2, ["G3", "C3"], 1),
+             ped=[(0, "Sol♮")], dyn=[(4, "dim.")]),
+})
