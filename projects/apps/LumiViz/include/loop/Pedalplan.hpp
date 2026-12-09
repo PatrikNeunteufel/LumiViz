@@ -103,6 +103,17 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// naechste Durchlauf (wie der Saitenplan, S-W6 a). −1 ohne *Let ring*.
 [[nodiscard]] double harfeKlingtBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                     const HarfenAuskunft& harfe);
+/// S259: dasselbe fuer alle Noten eines Clips in einem Durchgang (Index `runde · Noten + note`; −1 ohne *Let ring*) — die
+/// Saite jeder Note einmal, je Saite und Pedal sortierte Listen; O(n log n) statt quadratisch.
+[[nodiscard]] std::vector<double> harfeKlingtBisAlle(const Loop& loop, const Muster& muster, int wiederholungen,
+                                                     const HarfenAuskunft& harfe);
+/// S259: die Enden fuer `tonImClip` einmal je Clip — leer ohne Harfe; wer ueber alle Noten eines Clips laeuft (`plane`,
+/// `Loop::klangNamen`), rechnet sie vorher und gibt sie mit.
+[[nodiscard]] std::vector<double> harfenEndenImClip(const Loop& loop, const Muster& muster, int wiederholungen,
+                                                    const InstrumentAuskunft& auskunft);
+/// Wie `tonImClip` mit Auskunft, mit den Enden aus `harfenEndenImClip` desselben Clips.
+[[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                                  const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden);
 /// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
 /// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
 [[nodiscard]] int stufeDerNote(const Note& note, bool hammer);

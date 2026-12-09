@@ -1007,9 +1007,11 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                 for (const LoopClip& clip : kanaele[k].clips)
                 {
                     if (clip.muster != m.name || istEingefroren(k, clip)) continue;
+                    // S259: die Enden von *Let ring* an der Harfe einmal je Clip (sonst quadratisch in den Noten)
+                    const std::vector<double> harfenEnden = harfenEndenImClip(*this, m, clip.wiederholungen, auskunft);
                     for (int r = 0; r < clip.wiederholungen; ++r)
                         for (std::size_t i = 0; i < m.noten.size(); ++i)
-                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft)));
+                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden)));
                 }
             continue;
         }

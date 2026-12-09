@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <vector>
 
 namespace lumi::loop
@@ -253,40 +254,73 @@ int harfenSaiteDerNote(const Muster& muster, std::size_t note, const HarfenAusku
 
 double harfeKlingtBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, const HarfenAuskunft& harfe)
 {
-    if (note >= muster.noten.size() || (muster.noten[note].artikulationen & kLetRing) == 0) return -1.0;
-    const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
-    if (schritte <= 0.0) return -1.0;
+    const std::vector<double> alle = harfeKlingtBisAlle(loop, muster, wiederholungen, harfe);
+    const std::size_t i = static_cast<std::size_t>(std::max(0, runde)) * muster.noten.size() + note;
+    return note < muster.noten.size() && i < alle.size() ? alle[i] : -1.0;
+}
+
+std::vector<double> harfeKlingtBisAlle(const Loop& loop, const Muster& muster, int wiederholungen, const HarfenAuskunft& harfe)
+{
+    // S259: in einem Durchgang — die Saite jeder Note einmal (bis S259 je Note die Saite jeder anderen: quadratisch, das
+    // Laden des ganzen Faure hing 22 s auf dem Fenster-Thread). Dasselbe Ergebnis wie dort beschrieben (`harfeKlingtBis`).
+    const std::size_t n = muster.noten.size();
     const int mal = std::max(1, wiederholungen);
+    std::vector<double> bis(static_cast<std::size_t>(mal) * n, -1.0);
+    const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+    if (schritte <= 0.0 || std::none_of(muster.noten.begin(), muster.noten.end(), [](const Note& x) { return (x.artikulationen & kLetRing) != 0; }))
+        return bis;
     const double clipLaenge = mal * schritte;
-    const double anfang = notenAnfang(muster.noten[note]);
-    const double start = runde * schritte + anfang;
-    const int stamm = harfenSaiteDerNote(muster, note, harfe);
-    const int pedal = kern::zupf::pedalVon(stamm, harfenDiagrammBei(muster, anfang, harfe));
-    // wie der Saitenplan (S-W6 a): bis zum naechsten Anschlag derselben Saite, nach dem letzten im Clip der erste im naechsten
-    // Durchlauf — eine Saite, die nur diese Note spielt, klingt einen ganzen Durchlauf
-    double abstand = clipLaenge;
-    const auto nimm = [&](double stelle) {
-        double d = std::fmod(stelle - start, clipLaenge);
-        if (d <= 0.0) d += clipLaenge;
-        abstand = std::min(abstand, d);
-    };
-    // die Stellen, an denen das Pedal der Saite wechseln kann: der Anfang jedes Durchlaufs (vor dem ersten Punkt gilt die
-    // Tafel) und jeder Punkt einer Pedal-Spur
+
+    // die Saite und die Stellung ihres Pedals am Anfang jeder Note; je Saite die Anfaenge ihrer Noten, sortiert
+    std::vector<double> anfang(n);
+    std::vector<int> stamm(n), pedal(n);
+    std::map<int, std::vector<double>> anschlaege;
+    for (std::size_t j = 0; j < n; ++j)
+    {
+        const Note& note = muster.noten[j];
+        anfang[j] = notenAnfang(note);
+        const std::array<int, 7> diagramm = harfenDiagrammBei(muster, anfang[j], harfe);
+        stamm[j] = kern::zupf::gespielterStamm(note.hoehe - ((note.artikulationen & kHarmonic) != 0 ? 12 : 0), diagramm, harfe.noteMin,
+                                               harfe.noteMax);
+        pedal[j] = kern::zupf::pedalVon(stamm[j], diagramm);
+        anschlaege[stamm[j]].push_back(anfang[j]);
+    }
+    for (auto& [s, stellen] : anschlaege) std::sort(stellen.begin(), stellen.end());
+
+    // je Pedal (C … H) die Stellen im Durchlauf, an denen es wechselt: der Anfang (vor dem ersten Punkt gilt die Tafel,
+    // gegen das Ende des vorigen Durchlaufs) und jeder Punkt einer Pedal-Spur, an dem die Stellung eine andere wird
     std::vector<double> stellen = {0.0};
     for (const SchalterSpur& spur : muster.zeitspuren.schalter)
         for (const SpurPunkt& p : spur.punkte)
             if (spur.art.startsWith(QLatin1String("pedal")) && p.stelle >= 0.0 && p.stelle < schritte) stellen.push_back(p.stelle);
-    std::vector<double> wechsel;
-    for (const double x : stellen)
-        if (kern::zupf::pedalVon(stamm, harfenDiagrammBei(muster, x, harfe)) != pedal) wechsel.push_back(x);
-    for (int r = 0; r < mal; ++r)
+    std::sort(stellen.begin(), stellen.end());
+    stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
+    std::vector<std::array<int, 7>> diagramme;
+    for (const double x : stellen) diagramme.push_back(harfenDiagrammBei(muster, x, harfe));
+    std::array<std::vector<double>, 7> wechsel;
+    for (std::size_t k = 0; k < stellen.size(); ++k)
     {
-        for (std::size_t j = 0; j < muster.noten.size(); ++j)
-            if (!(r == runde && j == note) && harfenSaiteDerNote(muster, j, harfe) == stamm)
-                nimm(r * schritte + notenAnfang(muster.noten[j]));
-        for (const double x : wechsel) nimm(r * schritte + x);
+        const std::array<int, 7>& davor = diagramme[k == 0 ? diagramme.size() - 1 : k - 1];
+        for (std::size_t i = 0; i < 7; ++i)
+            if (diagramme[k][i] != davor[i]) wechsel[i].push_back(stellen[k]);
     }
-    return start + abstand;
+
+    // das naechste Ereignis echt nach `a` in einer sortierten Liste des Durchlaufs, ueber die Naht in den naechsten
+    const auto naechstes = [&](const std::vector<double>& liste, double a) {
+        if (liste.empty()) return clipLaenge;
+        const auto danach = std::upper_bound(liste.begin(), liste.end(), a);
+        return danach != liste.end() ? *danach - a : schritte - a + liste.front();
+    };
+    static constexpr std::array<int, 12> kPedalDerKlasse = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
+    for (std::size_t j = 0; j < n; ++j)
+    {
+        if ((muster.noten[j].artikulationen & kLetRing) == 0) continue;
+        double abstand = std::min(clipLaenge, naechstes(anschlaege[stamm[j]], anfang[j]));
+        if (const int p = kPedalDerKlasse[static_cast<std::size_t>(((stamm[j] % 12) + 12) % 12)]; p >= 0)
+            abstand = std::min(abstand, naechstes(wechsel[static_cast<std::size_t>(p)], anfang[j]));
+        for (int r = 0; r < mal; ++r) bis[static_cast<std::size_t>(r) * n + j] = r * schritte + anfang[j] + abstand;
+    }
+    return bis;
 }
 
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, bool hammer)
@@ -302,16 +336,29 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     return ton;
 }
 
+std::vector<double> harfenEndenImClip(const Loop& loop, const Muster& muster, int wiederholungen, const InstrumentAuskunft& auskunft)
+{
+    if (!auskunft.harfe || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return {};
+    return harfeKlingtBisAlle(loop, muster, wiederholungen, *auskunft.harfe);
+}
+
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                     const InstrumentAuskunft& auskunft)
+{
+    return tonImClip(loop, muster, wiederholungen, runde, note, auskunft, harfenEndenImClip(loop, muster, wiederholungen, auskunft));
+}
+
+TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden)
 {
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen);
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
     if (note < muster.noten.size()) ton.teilton = teiltonDerNote(muster.noten[note], auskunft);  // GS-5-4 (GS13 a)
     // GS-5-5 (GS14 a): *Let ring* an der Harfe — gehalten bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres
-    // Pedals, dort abgedaempft (wie der Saitenplan, S-W6 a)
-    if (auskunft.harfe && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
-        if (const double bis = harfeKlingtBis(loop, muster, wiederholungen, runde, note, *auskunft.harfe); bis >= 0.0)
+    // Pedals, dort abgedaempft (wie der Saitenplan, S-W6 a); die Enden einmal je Clip (`harfenEndenImClip`)
+    const std::size_t stelle = static_cast<std::size_t>(std::max(0, runde)) * muster.noten.size() + note;
+    if (auskunft.harfe && loop.bpm > 0.0 && loop.schritteJeSchlag > 0 && note < muster.noten.size() && stelle < harfenEnden.size())
+        if (const double bis = harfenEnden[stelle]; bis >= 0.0)
         {
             const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
             const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();

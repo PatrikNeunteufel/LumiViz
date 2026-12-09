@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.117.0  
+> **Version:** 0.118.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6415,7 +6415,21 @@ der Saite zur Vorlage, nicht b.
   greift, und LS3 a (Rechenzeit der Harfe, Ziel 4,6 % der Echtzeit) als eigener Strang.
 - **GS-5-9 `impromptu_op86_demo`** auf `concert_harp`; danach GS-7 (Pegel, Werte, Nennung). — **Vorgemerkt S259:** ein
   Muster hat höchstens 64 Takte (`kTakteMax`, `Loop.hpp`); `richte` kürzt still, was darüber liegt. Das Stück hat 215
-  Loop-Takte zu 3/4 — wie die Nocturne mit 12 Schlägen je Loop-Takt schreiben (54 Takte) oder in Muster teilen.
+  Loop-Takte zu 3/4 — wie die Nocturne mit 12 Schlägen je Loop-Takt schreiben (54 Takte) oder in Muster teilen. —
+  **Gebaut S259:** `asset/loop/make_ganze_stuecke.py` (neuer Schreiber der ganzen Stücke; die Nocturne bleibt in
+  `make_fluegel_loops.py`) schreibt `modelled_instruments/full/impromptu_op86_demo.lvloop`: 3755 Noten, 54 Loop-Takte zu
+  12 Schlägen, ♩ = 76 fest (GS17 a), Pedal-Spur mit Des-Dur am Anfang, 78 gedruckten und 111 ergänzten Wechseln, *Let
+  ring* an jeder Note, 30 Flageoletts klingend, Dynamik nach DY2 a als Annahme (GS18 a; Auftrag 47 an die Werkbank
+  angelegt, nicht gestartet). Noten, Spuren und Takte gleich der Fassung, die GS-5-8 am ganzen Stück gemessen hat. Pegel
+  vorläufig (Lautstärke 0,35, Fader 0 dB, Begrenzer an) bis GS-7: Fader und Lautstärke nach LV1 a, `loop_werte.txt`,
+  `CREDITS.md`, Hörprobe. Die Datei liegt unter `full/` und gehört damit zu den mitgelieferten Loops (`Asset.cmake`).
+  **Behoben S259 (Meldung Patrik: das Programm hing beim Laden des Demos, „Keine Rückmeldung“, über 50 % CPU):** die
+  Planung von GS-5-5 rechnete je Note mit *Let ring* die Saite jeder anderen Note neu — quadratisch in den Noten; der
+  Spieler plant beim Laden auf dem Fenster-Thread. Gemessen unter Release-clang: `klangNamen` 7,3 s, `plane` 14,8 s.
+  Jetzt `harfeKlingtBisAlle` in einem Durchgang (die Saite jeder Note einmal, je Saite und Pedal sortierte Listen),
+  einmal je Clip (`harfenEndenImClip`, `tonImClip` mit den Enden): 0,02 / 0,05 s, dieselben 2995 Klänge, GS-5-5 mit
+  unveränderten Erwartungen. Wächter: „Loop GS-5-5 Planung des ganzen Faure in kurzer Zeit“ (unter 0,5 s). Das Muster
+  hält 3753 der 3755 Noten — `richte` hält dieselbe Höhe an derselben Stelle nur einmal (Takt 207 Db5 doppelt).
 
 ✅ **GS15 a** (Patrik S258, Skizze gebilligt): **Eine Zeile *Pedals* im Instrument-Editor, nur an Instrumenten mit
 Pedalmechanik. An jeder Umschaltstelle steht das Harfendiagramm: links D C B, rechts E F G A, oben ♭, Mitte ♮, unten ♯.
@@ -6432,6 +6446,19 @@ ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für 
 ✅ **GS16 a** (Patrik S259): **Die Rechenzeit für GS-5-8 wird an den Takten 1–49 gemessen, a und b abwechselnd (a, b, a, b)
 mit Affinität auf CCD2 und Taktprobe daneben.** Verworfen: b (Takte 1–17, hochgerechnet) — ohne den Lauf in Takt 32 und
 die dichten Pedalwechsel. Ergebnis unter GS-5-8.
+
+✅ **GS17 a** (Patrik S259): **Wie N4 a: der Fauré fest auf ♩ = 76 nach der Ausgabe; die Tempoangaben (*Meno mosso, a
+piacere*, *Allegro con moto*, *Poco rit.*, *Poco rall.*, *rall.*, *Molto slargando*, sieben Fermaten, sieben *a Tempo*)
+stehen mit Takt in der Beschreibung des Loops und werden eingetragen, sobald die Tempo-Spur (TP1 a) gebaut ist.** Grund:
+die Tempo-Spur liegt am Loop über der Taktachse, nicht in den Noten — nichts am Stück wird später neu gemacht. Verworfen:
+b (auf die Tempo-Spur warten). Kippt, wenn die steife Fassung beim Hören als Demo nicht taugt — dann die Tempo-Spur vor.
+
+✅ **GS18 a** (Patrik S259): **Die Harfe bekommt eine eigene Dynamik-Tafel nach dem Weg von DY2 a: ein Auftrag an die
+Werkbank sucht gemessene Lautstärkeabstände im Harfenspiel (pp … ff, Quelle mit Fundstelle), danach die Tafel als
+Vorlage mit Zahlen. Bis dahin schreibt GS-5-9 das Stück mit der Tafel aus DY2 a, Vermerk „Annahme, übernommen vom
+Flügel“.** Grund: die einzige Messung (VCSL-Harfe, f gegen mf 9,6 dB, ZD1 a) widerspricht der Tafel des Flügels (4 dB)
+schon dort. Verworfen: b (die Tafel des Flügels ohne Recherche). Kippt, wenn die Recherche keine brauchbare Quelle findet —
+dann die Tafel aus DY2 a, um die gemessenen 9,6 dB zwischen mf und f berichtigt, als Vorlage mit Messung.
 
 **Stand GS-5-1 und GS-5-2 (S258, gebaut):**
 - **GS-5-1:** Die Auskunft eines Instruments trägt seine Schalter (`InstrumentAuskunft::schalter`, `kernSchalter`): die
@@ -6465,6 +6492,7 @@ die dichten Pedalwechsel. Ergebnis unter GS-5-8.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.118.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS17 a (Tempo wie N4 a), GS18 a (Dynamik-Tafel der Harfe über die Werkbank, bis dahin DY2 a als Annahme); GS-5-9 gebaut — `make_ganze_stuecke.py`, `impromptu_op86_demo`; Pegel und Werte nach GS-7 offen. |
 | 0.117.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-8 erledigt (GS16 a) — Rechenzeit am Ausschnitt Takte 1–49 a / b abwechselnd auf CCD2 (a rund die Hälfte von b: RA1 a rechnet nur bis zum Abdämpfen) und am ganzen Stück a wie die App (Start nach 4,6 s, 3-mal kurz angehalten): der Kipppunkt von GS3 a ist nicht gerissen; für GS-5-9 vorgemerkt `kTakteMax` 64. |
 | 0.116.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-7 gebaut — Pedal-Spur der Harfe im Schreiber (`harfenpedale`, `unspielbar`), `DES_DUR` und `ERGAENZT` (111 Wechsel mit Vermerk) in der Daten-Datei, *Let ring* an jeder Note, *Harmonic* klingend; Nocturne Byte für Byte gleich. |
 | 0.115.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-6 erledigt — die Ausgabe Durand 1904 trägt auf allen 13 Seiten kein Dämpfzeichen; *Let ring* gilt an jeder Note; für GS-5-8 vorgemerkt: Saiten ohne späteren Zupf klingen bis in den nächsten Durchlauf. |

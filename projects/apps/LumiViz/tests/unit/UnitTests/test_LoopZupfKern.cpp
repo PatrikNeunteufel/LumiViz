@@ -729,6 +729,38 @@ TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben S
     CHECK(tonImClip(loop, ohneSpuren, 1, 0, 2, a).endeMs == static_cast<int>(std::lround(durchlaufMs)));
 }
 
+TEST_CASE("Loop GS-5-5 Planung des ganzen Faure in kurzer Zeit (S259)")
+{
+    // S259: das Laden von `impromptu_op86_demo` hing im Programm (Fenster ohne Rueckmeldung) — die Planung rechnete je
+    // Note mit *Let ring* die Saite jeder anderen Note neu (quadratisch in der Zahl der Noten). Der Spieler plant beim
+    // Laden auf dem Fenster-Thread (`klangNamen`, `plane`): beides zusammen muss im Bruchteil einer Sekunde fertig sein.
+    using namespace lumi::loop;
+    int argc = 1;
+    char arg0[10] = "UnitTests";
+    char* argv[2] = {arg0, nullptr};
+    QCoreApplication app{argc, argv};
+    Loop loop;
+    QStringList fehler;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/impromptu_op86_demo.lvloop"), loop, &fehler));
+    loop.richte();
+    REQUIRE(loop.muster.size() == 1u);
+    // 3755 Noten in den Daten; `richte` haelt dieselbe Hoehe an derselben Stelle nur einmal (Takt 207: Db5 doppelt)
+    REQUIRE(loop.muster.front().noten.size() >= 3750u);
+    const InstrumentVon auskunft = instrumentAuskunft();
+    REQUIRE(auskunft(QStringLiteral("concert_harp")).harfe.has_value());
+    const auto anfang = std::chrono::steady_clock::now();
+    const QStringList namen = loop.klangNamen(auskunft);
+    const auto mitte = std::chrono::steady_clock::now();
+    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    const auto ende = std::chrono::steady_clock::now();
+    const double namenS = std::chrono::duration<double>(mitte - anfang).count();
+    const double planS = std::chrono::duration<double>(ende - mitte).count();
+    MESSAGE("Faure: " << namen.size() << " Klaenge, klangNamen " << namenS << " s, plane " << planS << " s");
+    CHECK(namen.size() > 2000);
+    CHECK(namenS + planS < 0.5);
+    for (const Stimme& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+}
+
 TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt sie, die Planung rechnet nur den Rest als Pegel")
 {
     // S244: der Saitenplan setzte die Stufe nicht — `plane` rechnet fuer einen Kern mit `stufeImNamen` nur den Rest als

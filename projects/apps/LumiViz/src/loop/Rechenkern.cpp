@@ -243,6 +243,8 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                 // GS-5-1: die ganze Auskunft — Stufe und die Schalter des Kerns gehoeren zum Namen des Tons
                 const InstrumentAuskunft auskunft = saiten ? saiten(muster->instrument) : InstrumentAuskunft{};
                 const bool hammer = auskunft.stufeImNamen;
+                // S259: die Enden von *Let ring* an der Harfe einmal je Clip (sonst quadratisch in den Noten)
+                const std::vector<double> harfenEnden = harfenEndenImClip(loop, *muster, clip.wiederholungen, auskunft);
                 for (int runde = 0; runde < clip.wiederholungen; ++runde)
                 {
                     const std::int64_t schrittDavor =
@@ -281,7 +283,8 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                         };
                         // ohne Saiten: so lange, wie die Pedale halten (Stufe 28b), mit Pitch und
                         // Vibrato (28c-1b) — ohne Spuren derselbe Name wie bis Stufe 27
-                        schlage(geplant == nullptr ? tonKlang(tonImClip(loop, *muster, clip.wiederholungen, runde, noteNr, auskunft))
+                        schlage(geplant == nullptr ? tonKlang(tonImClip(loop, *muster, clip.wiederholungen, runde, noteNr, auskunft,
+                                                                        harfenEnden))
                                                    : tonKlang(*geplant));
                         // Stufe 25c (S-L12 a): beim Kopf einer Kette die Saite ueber die ganze Kette
                         if (geplant != nullptr)
