@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.118.0  
+> **Version:** 0.119.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6430,6 +6430,13 @@ der Saite zur Vorlage, nicht b.
   einmal je Clip (`harfenEndenImClip`, `tonImClip` mit den Enden): 0,02 / 0,05 s, dieselben 2995 Klänge, GS-5-5 mit
   unveränderten Erwartungen. Wächter: „Loop GS-5-5 Planung des ganzen Faure in kurzer Zeit“ (unter 0,5 s). Das Muster
   hält 3753 der 3755 Noten — `richte` hält dieselbe Höhe an derselben Stelle nur einmal (Takt 207 Db5 doppelt).
+- **GS-7 für den Fauré (S259):** LV1 a am Fauré allein (`LUMIVIZ_LOOP_SPITZEN_NUR=impromptu_op86_demo`): bei Lautstärke
+  0,35 Spitze −3,153 dBFS über zwei Durchläufe → **`FAURE_LAUTSTAERKE` 0,44** (−1,165 dBFS), Fader 0 dB, Begrenzer an
+  ohne Arbeit, keine Ausnahme. `loop_werte.txt`: nur die Zeile des Fauré dazu, die übrigen 504 gleich; *Loop Werte* und
+  LV1 a über alle 94 Loops grün (höchste übrige Spitze −1,050 dBFS, `modelled_ensemble`). `CREDITS.md` (Durand 1904,
+  Plate D. & F. 6428, Internet Archive `impromptupourlah01faur`) und `README.md` (Pedale, Klingdauer, Flageoletts,
+  Stärke als Annahme, Tempoangaben je Takt nach GS17 a). Hörprobe unter
+  `…\cmake\samples\Hoerproben\LumiViz\ganze_stuecke_gs7\`. `Asset.cmake` nimmt `full/*.lvloop` schon auf.
 
 ✅ **GS15 a** (Patrik S258, Skizze gebilligt): **Eine Zeile *Pedals* im Instrument-Editor, nur an Instrumenten mit
 Pedalmechanik. An jeder Umschaltstelle steht das Harfendiagramm: links D C B, rechts E F G A, oben ♭, Mitte ♮, unten ♯.
@@ -6459,6 +6466,32 @@ Vorlage mit Zahlen. Bis dahin schreibt GS-5-9 das Stück mit der Tafel aus DY2 a
 Flügel“.** Grund: die einzige Messung (VCSL-Harfe, f gegen mf 9,6 dB, ZD1 a) widerspricht der Tafel des Flügels (4 dB)
 schon dort. Verworfen: b (die Tafel des Flügels ohne Recherche). Kippt, wenn die Recherche keine brauchbare Quelle findet —
 dann die Tafel aus DY2 a, um die gemessenen 9,6 dB zwischen mf und f berichtigt, als Vorlage mit Messung.
+
+✅ **GS19 a** (Patrik S259): **Die Tests über alle mitgelieferten Loops (*Loop Werte*, *Loop Spitze LV1 a*) rechnen die
+Klänge wie die App auf mehreren Threads, jeden Klang in einem Lauf nur einmal, für beide Fälle gemeinsam; Bit für Bit wie
+bisher. Alle ganzen Stücke bleiben in jedem Lauf geprüft.** Grund: die Testhilfe `klaengeOhneEngine` rechnete auf einem
+Thread und ohne Speicher — der Fauré allein kostete so je Fall grob ein bis zwei Stunden. Verworfen: b (ganze Stücke nur
+auf Schalter). Kippt, wenn die Tests parallel nicht Bit für Bit gleich rechnen oder ein Lauf mit allen ganzen Stücken die
+engen Läufe spürbar aufhält (über 10 min) — dann zusätzlich b. **Gebaut S259:** `klaengeOhneEngine` rechnet jeden Namen
+einmal mit `rendereTon` auf `Tonauftrag::rechenThreads()` Threads (die Vorbereitung — Instrumente holen, Samples merken —
+bleibt auf dem rufenden Thread); mit `merken` (nur `test_LoopWerte`) behält sie die Klänge bis 8 GB für den nächsten
+Fall. Nicht über den Tonauftrag selbst: der liest Dateien über den Dekodierer der Engine, die Testhilfe über
+`liesWav`/`merkeSamplesOhneEngine` — so bleibt jede Zahl gleich. **Gemessen S259 (Release-clang, 15 Threads):** Prüfsummen
+aller 505 Einträge (`LUMIVIZ_LOOP_WERTE_GENAU`) mit der alten Hilfe, dann mit der neuen: **505 von 505 Bit für Bit gleich**.
+*Loop Werte* mit dem Fauré 5611 s → 640 s; LV1 a am Fauré allein 640 s; beide Fälle in einem Prozess 732 s. Der Fauré
+macht fast die ganze Zeit aus — **der Kipppunkt (über 10 min) ist erreicht**, Vorlage GS19-1.
+
+✅ **GS19-1 a** (Patrik S259): **Die ganzen Stücke unter `modelled_instruments/full/` (Fauré, Nocturne) rechnen die Fälle,
+die jeden mitgelieferten Loop durchrechnen, nur mit `LUMIVIZ_GANZE_STUECKE=1`; ohne den Schalter melden sie, was sie
+auslassen. Der Schalter ist Pflicht im vollen Lauf vor einem Push und nach jeder Änderung an einem Kern, den ein ganzes
+Stück spielt (Harfe, Flügel).** Grund: die ganzen Stücke prüfen keinen Kern, den die kurzen Loops nicht schon prüfen; neu
+an ihnen ist die Planung über das ganze Stück (bewacht vom schnellen Fall „Loop GS-5-5 Planung des ganzen Faure in kurzer
+Zeit“) und ihr Pegel. Verworfen: b (immer rechnen, rund 12 min je Lauf). Kippt, wenn sich ein Fehler zeigt, den nur ein
+ganzes Stück auslöst (etwa an der Naht langer Klänge über 30 s) — dann ein gekürzter Ausschnitt in die engen Läufe.
+**Gebaut S259:** `looptest::mitgelieferteLoopsZumRechnen` (`LoopOhneEngine.hpp`) für *Loop Werte*, *Loop Spitze LV1 a*
+(außer mit `LUMIVIZ_LOOP_SPITZEN_NUR`), *Beleg L3b* (`test_ComposerLautheit`) und *Loop Ton Threads 29a* — die beiden
+letzten rechnen jeden Loop ganz durch (L3b dreimal, 29a jeden Ton zusätzlich allein: am Fauré rund 1,9 h) und fallen
+unter denselben Entscheid. *Loop Werte* schreibt ohne Schalter die Zeilen der ganzen Stücke unverändert zurück.
 
 **Stand GS-5-1 und GS-5-2 (S258, gebaut):**
 - **GS-5-1:** Die Auskunft eines Instruments trägt seine Schalter (`InstrumentAuskunft::schalter`, `kernSchalter`): die
@@ -6492,6 +6525,7 @@ dann die Tafel aus DY2 a, um die gemessenen 9,6 dB zwischen mf und f berichtigt,
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.119.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS19 a gebaut (Testhilfe parallel mit Speicher, 505 / 505 Bit für Bit, 5611 → 640 s; Kipppunkt erreicht; GS19-1 a: ganze Stücke in den Fällen über alle Loops nur mit LUMIVIZ_GANZE_STUECKE=1); GS-7 für den Fauré — Lautstärke 0,44 nach LV1 a, loop_werte.txt, CREDITS.md, README.md, Hörprobe. |
 | 0.118.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS17 a (Tempo wie N4 a), GS18 a (Dynamik-Tafel der Harfe über die Werkbank, bis dahin DY2 a als Annahme); GS-5-9 gebaut — `make_ganze_stuecke.py`, `impromptu_op86_demo`; Pegel und Werte nach GS-7 offen. |
 | 0.117.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-8 erledigt (GS16 a) — Rechenzeit am Ausschnitt Takte 1–49 a / b abwechselnd auf CCD2 (a rund die Hälfte von b: RA1 a rechnet nur bis zum Abdämpfen) und am ganzen Stück a wie die App (Start nach 4,6 s, 3-mal kurz angehalten): der Kipppunkt von GS3 a ist nicht gerissen; für GS-5-9 vorgemerkt `kTakteMax` 64. |
 | 0.116.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-7 gebaut — Pedal-Spur der Harfe im Schreiber (`harfenpedale`, `unspielbar`), `DES_DUR` und `ERGAENZT` (111 Wechsel mit Vermerk) in der Daten-Datei, *Let ring* an jeder Note, *Harmonic* klingend; Nocturne Byte für Byte gleich. |

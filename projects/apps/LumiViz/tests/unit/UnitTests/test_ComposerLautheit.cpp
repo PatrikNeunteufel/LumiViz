@@ -245,8 +245,13 @@ TEST_SUITE("ComposerLautheit")
         const QDir wurzel(looptest::repoWurzel().filePath(QStringLiteral("asset/loop")));
         int geprueft = 0;
         int bitgleich = 0;
-        // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W2 a)
-        for (const QString& pfad : looptest::mitgelieferteLoops())
+        // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W2 a); ganze Stuecke nur mit
+        // `LUMIVIZ_GANZE_STUECKE=1` (GS19-1 a, S259)
+        QStringList ausgelassen;
+        const QStringList loops = looptest::mitgelieferteLoopsZumRechnen(&ausgelassen);
+        if (!ausgelassen.isEmpty())
+            MESSAGE("ganze Stuecke ausgelassen (GS19-1 a): " << ausgelassen.join(QStringLiteral(", ")).toStdString());
+        for (const QString& pfad : loops)
         {
             CAPTURE(wurzel.relativeFilePath(pfad).toStdString());
             lumi::loop::Loop loop;

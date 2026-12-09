@@ -108,7 +108,7 @@ Fassung 11.
 
 **Lautstärke der Loops mit Kern (S185, LV1 a):** kein mitgelieferter Loop kommt über −1 dBFS
 (Wächter `Loop Spitze LV1 a` in `test_LoopWerte.cpp`, über zwei Durchläufe; Ausnahme
-`full/nocturne_demo` nach NP2 a) — der Begrenzer am Ausgang arbeitet bei keinem. Die Loops unter
+`full/nocturne_demo` nach NP2 a; `full/impromptu_op86_demo` setzt seine Lautstärke im Schreiber) — der Begrenzer am Ausgang arbeitet bei keinem. Die Loops unter
 `modelled_instruments/` (ohne `full/`) bekommen die höchste Lautstärke bis 1, bei der das gilt; sie
 steht als gemessene Tafel in **`loop_lautstaerke.py`** (`LAUT`), die fünf Skripte der Loops mit Kern
 lesen sie. Nach einer Klangänderung an einem Instrument mit Kern: messen
@@ -542,6 +542,51 @@ Artikulation am Flügel), die Tempo-Angaben (bis zur Tempo-Spur).
 
 Pegel: der Fader des Kanals hebt um `NOCTURNE_GAIN_DB` (9.5); `instrument_pegel.py
 --loops` lässt Fassung 14 unberührt.
+
+## S259, Teilplan GS-5: Impromptu op. 86 auf der Harfe
+
+### modelled_instruments/full/impromptu_op86_demo.lvloop
+
+Gabriel Fauré, *Impromptu* op. 86 für Harfe, ganz: 207 Takte (3/4, ab Takt 186 4/4), 3755
+Noten (3753 nach dem Richten), auf `concert_harp`. Übertragen aus **Durand & Fils 1904**
+(Plate D. & F. 6428; Scan Internet Archive `impromptupourlah01faur`), gemeinfrei; Nennung in
+`CREDITS.md`. Gelesen mit Audiveris 5.11.0 (`musicxml_takte.py`), Takt für Takt am Scan
+berichtigt und mit `pruefbild_takte.py` gegen das Notenbild geprüft (GS11 a); unsicher Gelesenes
+steht je Takt in `faure_impromptu_op86.py` unter `anm`. Geschrieben von
+`make_ganze_stuecke.py` mit dem Schreiber `ganzes_stueck.py`:
+
+    python asset/loop/make_ganze_stuecke.py
+
+Ein Muster *Harp* mit beiden Händen, Stimmen *Right hand* und *Left hand* nach dem System der
+Partitur, ein Kanal, Pan 0. **12 Schläge je Loop-Takt** (vier 3/4-Takte, 54 Loop-Takte), weil
+ein Muster höchstens 64 Takte hat (`kTakteMax`); die 4/4-Takte ab 186 tragen 16 Schritte.
+
+**Pedale (GS12 a, GS12-1 a).** Sieben Schalter-Spuren `pedalC` … `pedalB`: am Anfang Des-Dur,
+die 78 gedruckten Wechsel der Ausgabe und 111 ergänzte (in 74 Takten), die sie nicht druckt,
+die aber die Noten verlangen — in den Daten unter `ERGAENZT` mit Vermerk. Der Schreiber prüft,
+dass jede Note unter der Spur spielbar ist.
+
+**Klingdauer (GS14 a).** Die Ausgabe trägt kein Dämpfzeichen (GS-5-6): jede Note trägt *Let
+ring* und klingt, bis dieselbe Saite wieder gezupft wird oder ihr Pedal wechselt.
+
+**Flageoletts (GS13 a).** Geschrieben eine Oktave unter dem Klang, im Loop klingend notiert
+mit *Harmonic*.
+
+**Stärke (GS18 a).** Mit der Tafel des Flügels nach DY2 a (ppp −21 … ff 0 dB der
+Anschlagstufe) — **Annahme, übernommen vom Flügel**, bis die Harfe eine eigene Tafel hat
+(Auftrag 47 an die Werkbank). Gabeln über mehrere Takte als *cresc.* je Takt.
+
+**Tempo (GS17 a, wie N4 a).** Fest ♩ = 76. Die Stellen für die Tempo-Spur (TP1 a): *Poco rit.*
+23 (Schlag 3), *a Tempo* 25, 34, 64, 111, 156, 174, *Meno mosso, a piacere* 38, *espressivo* 71,
+*Allegro con moto* 95, *Poco rall.* 124 mit *a Tempo* 125 (ab Schlag 2), *rall.* 154,
+*Molto slargando* 186; Fermaten in 33 und 49 (Schlag 2, *a Tempo* ab Schlag 3), 44 (Schlag 3),
+63 (Achtelpause), 87 und 91 (Schlusston des Laufs), 94.
+
+**Nicht umgesetzt:** die Tempoangaben (bis zur Tempo-Spur), Bögen, *espressivo*.
+
+Pegel nach LV1 a: Lautstärke `FAURE_LAUTSTAERKE` 0,44 (Spitze −1,17 dBFS über zwei
+Durchläufe), Fader 0 dB, Begrenzer an, aber ohne Arbeit. `loop_lautstaerke.py` lässt `full/`
+aus.
 
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 

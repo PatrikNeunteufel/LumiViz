@@ -27,8 +27,9 @@ STUFEN_FLUEGEL = {"ppp": -21, "pp": -18, "p": -14, "mp": -11, "mf": -8, "f": -4,
 
 FAURE_SCHLAEGE = 12  # je Loop-Takt: vier 3/4-Takte
 FAURE_SATZ = Satz(takt=12, auftakt=0, stufen=STUFEN_FLUEGEL, vorgabe="ff", stimmen={"rh": 1, "lh": 2}, let_ring=True)
-# Pegel bis GS-7 vorlaeufig: der Begrenzer des Loops faengt, was ueber 0 dBFS kaeme
-FAURE_LAUTSTAERKE = 0.35
+# Pegel nach LV1 a (GS-7, S259): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -3,153 dBFS, bei 0,44 also
+# -1,165 dBFS; der Begrenzer bleibt an wie bei jedem Loop, arbeitet aber nicht
+FAURE_LAUTSTAERKE = 0.44
 FAURE_GAIN_DB = 0.0
 FAURE_LIMITER = True
 

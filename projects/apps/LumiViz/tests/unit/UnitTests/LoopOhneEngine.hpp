@@ -19,6 +19,7 @@
 #include "loop/Loop.hpp"
 #include "loop/Rechenkern.hpp"
 #include "loop/Sample.hpp"
+#include "loop/Tonauftrag.hpp"  // rechenThreads (S259, GS19 a)
 
 #include <QDir>
 #include <QDirIterator>
@@ -27,9 +28,14 @@
 #include <QString>
 #include <QStringList>
 
+#include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstring>
+#include <map>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -132,6 +138,32 @@ inline QStringList mitgelieferteLoops()
     return loops;
 }
 
+/// GS19-1 a (Patrik S259): die ganzen Stuecke unter `modelled_instruments/full/` rechnen die Faelle, die jeden
+/// mitgelieferten Loop durchrechnen (*Loop Werte*, LV1 a, Beleg L3b, Ton Threads 29a), nur mit
+/// `LUMIVIZ_GANZE_STUECKE=1` — Pflicht im vollen Lauf vor einem Push und nach jeder Aenderung an einem Kern, den ein
+/// ganzes Stueck spielt (der Faure allein kostet je Fall rund 11 min).
+inline bool ganzeStueckeRechnen()
+{
+    return qEnvironmentVariableIntValue("LUMIVIZ_GANZE_STUECKE") == 1;
+}
+
+inline bool istGanzesStueck(const QString& pfad)
+{
+    return pfad.contains(QStringLiteral("modelled_instruments/full/"));
+}
+
+/// Die mitgelieferten Loops zum Durchrechnen: ohne die ganzen Stuecke, ausser mit dem Schalter. `ausgelassen` nimmt
+/// die Namen der ausgelassenen auf — der Aufrufer meldet sie.
+inline QStringList mitgelieferteLoopsZumRechnen(QStringList* ausgelassen = nullptr)
+{
+    QStringList loops = mitgelieferteLoops();
+    if (ganzeStueckeRechnen()) return loops;
+    for (const QString& pfad : loops)
+        if (istGanzesStueck(pfad) && ausgelassen) *ausgelassen << QFileInfo(pfad).completeBaseName();
+    loops.removeIf([](const QString& pfad) { return istGanzesStueck(pfad); });
+    return loops;
+}
+
 /// Eine WAV-Datei mit 16 Bit lesen, Stereo (eine Mono-Datei auf beide Seiten).
 /// Leer = nicht zu lesen.
 inline lumi::loop::Klang liesWav(const QString& pfad)
@@ -212,30 +244,115 @@ inline lumi::loop::Klaenge geteilt(std::vector<lumi::loop::Klang> werte)
     return klaenge;
 }
 
+namespace detail
+{
+/// S259 (GS19 a): gemerkte Klaenge ueber Faelle hinweg (nur auf Wunsch, `merken`), je Name und Rate, bis zur Grenze.
+struct KlangMerker
+{
+    std::mutex sperre;
+    std::map<std::pair<QString, int>, std::shared_ptr<const lumi::loop::Klang>> klaenge;
+    std::size_t bytes = 0;
+};
+inline KlangMerker& klangMerker()
+{
+    static KlangMerker merker;
+    return merker;
+}
+inline constexpr std::size_t kKlangMerkerGrenze = std::size_t{8} << 30;
+}  // namespace detail
+
 /// Die Klaenge eines Ablaufs ohne Audio-Engine: Toene gerechnet, das Kit und
 /// die mitgelieferten Samples aus ihren WAV-Dateien. Was sich nicht findet,
-/// bleibt `nullptr`. Am Tonspeicher vorbei: jeder Aufruf rechnet.
-inline lumi::loop::Klaenge klaengeOhneEngine(const lumi::loop::Ablauf& ablauf)
+/// bleibt `nullptr`. Am Tonspeicher vorbei.
+///
+/// Seit S259 (GS19 a): jeder Name einmal, die Toene mit `rendereTon` auf so vielen Threads wie die App
+/// (`Tonauftrag::rechenThreads`) — dieselbe Rechnung je Ton, Bit fuer Bit wie nacheinander. Instrumente holen und Samples
+/// merken bleibt auf dem rufenden Thread (nicht threadsicher). `merken` behaelt die Klaenge fuer spaetere Aufrufe im selben
+/// Lauf (bis 8 GB) — nur, wo sich mitgelieferte Instrumente nicht aendern (`test_LoopWerte`: *Loop Werte* und LV1 a
+/// rechnen dieselben Loops; ein ganzes Stueck kostet sonst je Fall Stunden).
+inline lumi::loop::Klaenge klaengeOhneEngine(const lumi::loop::Ablauf& ablauf, bool merken = false)
 {
     using namespace lumi::loop;
-    std::vector<Klang> klaenge;
-    for (const QString& name : ablauf.klangNamen)
+    const qsizetype anzahl = ablauf.klangNamen.size();
+    Klaenge ergebnis(static_cast<std::size_t>(anzahl));
+    struct Aufgabe
     {
+        TonAngabe ton;
+        std::shared_ptr<const Instrument> instrument;
+        std::vector<qsizetype> plaetze;  ///< alle Stellen dieses Namens
+        std::shared_ptr<const Klang> klang;
+    };
+    std::vector<Aufgabe> aufgaben;
+    std::map<QString, std::size_t> aufgabeVon;
+    std::map<QString, std::shared_ptr<const Instrument>> instrumente;
+    detail::KlangMerker& merker = detail::klangMerker();
+    for (qsizetype i = 0; i < anzahl; ++i)
+    {
+        const QString& name = ablauf.klangNamen[i];
+        if (merken)
+        {
+            const std::lock_guard<std::mutex> sperre(merker.sperre);
+            if (const auto ort = merker.klaenge.find({name, ablauf.rate}); ort != merker.klaenge.end())
+            {
+                ergebnis[static_cast<std::size_t>(i)] = ort->second;
+                continue;
+            }
+        }
+        if (const auto ort = aufgabeVon.find(name); ort != aufgabeVon.end())
+        {
+            aufgaben[ort->second].plaetze.push_back(i);
+            continue;
+        }
         TonAngabe ton;  // seit Stufe 23b mit Saite und Ende
         if (zerlegeTon(name, ton))
         {
-            // mitgeliefert, eigen (`user:`) oder eine Datei neben dem Loop
-            Instrument gefunden;
-            const bool da = holeInstrument(ton.instrument, gefunden);
-            if (da) merkeSamplesOhneEngine(gefunden);
-            klaenge.push_back(da ? rendereTon(gefunden, ton, ablauf.rate) : Klang{});
+            // mitgeliefert, eigen (`user:`) oder eine Datei neben dem Loop — je Instrument einmal geholt
+            auto inst = instrumente.find(ton.instrument);
+            if (inst == instrumente.end())
+            {
+                Instrument gefunden;
+                const bool da = holeInstrument(ton.instrument, gefunden);
+                if (da) merkeSamplesOhneEngine(gefunden);
+                inst = instrumente.emplace(ton.instrument, da ? std::make_shared<const Instrument>(std::move(gefunden)) : nullptr).first;
+            }
+            if (inst->second == nullptr) continue;  // bleibt nullptr
+            aufgabeVon.emplace(name, aufgaben.size());
+            aufgaben.push_back({ton, inst->second, {i}, nullptr});
         }
         else if (istMitgelieferterKlang(name))
-            klaenge.push_back(liesWav(mitgelieferteWav(name)));
-        else
-            klaenge.push_back({});
+        {
+            Klang klang = liesWav(mitgelieferteWav(name));
+            aufgabeVon.emplace(name, aufgaben.size());
+            aufgaben.push_back({{}, nullptr, {i}, klang.daten.empty() ? nullptr : std::make_shared<const Klang>(std::move(klang))});
+        }
     }
-    return geteilt(std::move(klaenge));
+    // die Toene parallel; jeder Thread nimmt die naechste offene Aufgabe
+    std::atomic<std::size_t> naechste{0};
+    const auto arbeite = [&] {
+        for (std::size_t a = naechste++; a < aufgaben.size(); a = naechste++)
+        {
+            Aufgabe& aufgabe = aufgaben[a];
+            if (aufgabe.instrument == nullptr) continue;
+            Klang klang = rendereTon(*aufgabe.instrument, aufgabe.ton, ablauf.rate);
+            if (!klang.daten.empty()) aufgabe.klang = std::make_shared<const Klang>(std::move(klang));
+        }
+    };
+    const int threads = std::max(1, std::min<int>(Tonauftrag::rechenThreads(), static_cast<int>(aufgaben.size())));
+    std::vector<std::thread> pool;
+    for (int t = 1; t < threads; ++t) pool.emplace_back(arbeite);
+    arbeite();
+    for (std::thread& t : pool) t.join();
+    for (const Aufgabe& aufgabe : aufgaben)
+    {
+        for (const qsizetype platz : aufgabe.plaetze) ergebnis[static_cast<std::size_t>(platz)] = aufgabe.klang;
+        if (!merken || aufgabe.klang == nullptr) continue;
+        const std::lock_guard<std::mutex> sperre(merker.sperre);
+        const std::size_t groesse = aufgabe.klang->daten.size() * sizeof(float);
+        if (merker.bytes + groesse > detail::kKlangMerkerGrenze) continue;
+        merker.klaenge.emplace(std::make_pair(ablauf.klangNamen[aufgabe.plaetze.front()], ablauf.rate), aufgabe.klang);
+        merker.bytes += groesse;
+    }
+    return ergebnis;
 }
 
 }  // namespace looptest

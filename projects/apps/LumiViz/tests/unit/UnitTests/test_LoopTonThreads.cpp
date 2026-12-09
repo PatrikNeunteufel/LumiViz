@@ -92,7 +92,8 @@ std::vector<TonAngabe> alleToene()
     std::vector<TonAngabe> toene;
     QStringList gesehen;
     const InstrumentVon saiten = instrumentAuskunft();
-    for (const QString& pfad : looptest::mitgelieferteLoops())
+    // ganze Stuecke nur mit `LUMIVIZ_GANZE_STUECKE=1` (GS19-1 a, S259): allein gerechnet kostete der Faure Stunden
+    for (const QString& pfad : looptest::mitgelieferteLoopsZumRechnen())
     {
         Loop loop;
         if (!ladeLoop(pfad, loop)) continue;

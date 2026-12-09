@@ -49,6 +49,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <vector>
@@ -123,7 +124,8 @@ std::vector<float> rechneLoop(const QString& pfad, bool ohneStrum = false, int d
         }
     const InstrumentVon saiten = instrumentAuskunft();
     const Ablauf ablauf = plane(loop, kRate, saiten);
-    const auto klaenge = std::make_shared<const Klaenge>(looptest::klaengeOhneEngine(ablauf));
+    // S259 (GS19 a): parallel und ueber die Faelle gemerkt — *Loop Werte* und LV1 a rechnen dieselben Klaenge
+    const auto klaenge = std::make_shared<const Klaenge>(looptest::klaengeOhneEngine(ablauf, true));
     Klangerzeuger erzeuger;
     erzeuger.setzeProgramm(baueProgramm(loop, kRate, klaenge, saiten));
     const int frames = static_cast<int>(ablauf.durchlaufFrames) * durchlaeufe;
@@ -131,6 +133,20 @@ std::vector<float> rechneLoop(const QString& pfad, bool ohneStrum = false, int d
     for (int stelle = 0; stelle < frames; stelle += 441)
         erzeuger.render(durchlauf.data() + 2 * static_cast<std::ptrdiff_t>(stelle), std::min(441, frames - stelle));
     return durchlauf;
+}
+
+using looptest::ganzeStueckeRechnen;
+using looptest::istGanzesStueck;
+
+// die mitgelieferten Loops nach GS19-1 a (`LoopOhneEngine.hpp`); meldet, was ausgelassen ist
+QStringList loopsDerWerte()
+{
+    QStringList ausgelassen;
+    QStringList loops = looptest::mitgelieferteLoopsZumRechnen(&ausgelassen);
+    if (!ausgelassen.isEmpty())
+        MESSAGE("ganze Stuecke ausgelassen (GS19-1 a, LUMIVIZ_GANZE_STUECKE=1 rechnet sie): "
+                << ausgelassen.join(QStringLiteral(", ")).toStdString());
+    return loops;
 }
 
 std::map<QString, Wert> rechneAlles()
@@ -146,7 +162,7 @@ std::map<QString, Wert> rechneAlles()
 
     // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W1 a, W2 a)
     const QDir wurzel(looptest::repoWurzel().filePath(QStringLiteral("asset/loop")));
-    const QStringList loops = looptest::mitgelieferteLoops();
+    const QStringList loops = loopsDerWerte();
     REQUIRE(loops.size() >= 20);
     for (const QString& pfad : loops)
     {
@@ -207,24 +223,8 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
     const std::map<QString, Wert> alles = rechneAlles();
     REQUIRE(alles.size() > 150);
 
-    // --- neu festhalten: nur auf Wunsch
-    if (qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WERTE_SCHREIBEN") == 1)
-    {
-        REQUIRE(QDir().mkpath(QFileInfo(werteDatei()).absolutePath()));
-        QFile datei(werteDatei());
-        REQUIRE(datei.open(QIODevice::WriteOnly));
-        QTextStream aus(&datei);
-        aus << "# Loop: gerechnete Werte, festgehalten von test_LoopWerte.cpp (LUMIVIZ_LOOP_WERTE_SCHREIBEN=1)\n";
-        aus << "# Eintrag <Tab> Abtastwerte <Tab> groesster Betrag <Tab> Summe der Betraege\n";
-        for (const auto& [name, wert] : alles)
-            aus << name << '\t' << wert.frames << '\t' << QString::number(wert.spitze, 'g', 9) << '\t'
-                << QString::number(wert.summe, 'g', 9) << '\n';
-        MESSAGE("festgehalten: " << alles.size() << " Eintraege in " << werteDatei().toStdString());
-    }
-
-    // --- der Vergleich mit dem Festgehaltenen
-    std::map<QString, Wert> festgehalten;
-    {
+    const auto liesFestgehalten = [] {
+        std::map<QString, Wert> werte;
         QFile datei(werteDatei());
         REQUIRE(datei.open(QIODevice::ReadOnly));
         QTextStream ein(&datei);
@@ -234,9 +234,35 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
             if (zeile.startsWith(QLatin1Char('#')) || zeile.trimmed().isEmpty()) continue;
             const QStringList teile = zeile.split(QLatin1Char('\t'));
             REQUIRE(teile.size() == 4);
-            festgehalten[teile[0]] = {teile[1].toLongLong(), teile[2].toDouble(), teile[3].toDouble(), 0};
+            werte[teile[0]] = {teile[1].toLongLong(), teile[2].toDouble(), teile[3].toDouble(), 0};
         }
+        return werte;
+    };
+
+    // --- neu festhalten: nur auf Wunsch; ohne den Schalter bleiben die Zeilen der ganzen Stuecke, wie sie sind
+    if (qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WERTE_SCHREIBEN") == 1)
+    {
+        std::map<QString, Wert> schreiben = alles;
+        if (!ganzeStueckeRechnen())
+            for (const auto& [name, wert] : liesFestgehalten())
+                if (istGanzesStueck(name)) schreiben.emplace(name, wert);
+        REQUIRE(QDir().mkpath(QFileInfo(werteDatei()).absolutePath()));
+        QFile datei(werteDatei());
+        REQUIRE(datei.open(QIODevice::WriteOnly));
+        QTextStream aus(&datei);
+        aus << "# Loop: gerechnete Werte, festgehalten von test_LoopWerte.cpp (LUMIVIZ_LOOP_WERTE_SCHREIBEN=1)\n";
+        aus << "# Eintrag <Tab> Abtastwerte <Tab> groesster Betrag <Tab> Summe der Betraege\n";
+        for (const auto& [name, wert] : schreiben)
+            aus << name << '\t' << wert.frames << '\t' << QString::number(wert.spitze, 'g', 9) << '\t'
+                << QString::number(wert.summe, 'g', 9) << '\n';
+        MESSAGE("festgehalten: " << schreiben.size() << " Eintraege in " << werteDatei().toStdString());
     }
+
+    // --- der Vergleich mit dem Festgehaltenen
+    std::map<QString, Wert> festgehalten = liesFestgehalten();
+    if (!ganzeStueckeRechnen())
+        for (auto it = festgehalten.begin(); it != festgehalten.end();)
+            it = istGanzesStueck(it->first) ? festgehalten.erase(it) : std::next(it);
     int verglichen = 0;
     QStringList neu;
     for (const auto& [name, wert] : alles)
@@ -283,6 +309,7 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
             {
                 const QStringList teile = ein.readLine().split(QLatin1Char('\t'));
                 if (teile.size() != 3) continue;
+                if (!ganzeStueckeRechnen() && istGanzesStueck(teile[0])) continue;
                 const auto wert = alles.find(teile[0]);
                 if (wert != alles.end() && wert->second.frames == teile[1].toLongLong() &&
                     wert->second.pruefsumme == teile[2].toULongLong())
@@ -314,8 +341,18 @@ TEST_CASE("Loop Spitze LV1 a: kein mitgelieferter Loop ueber -1 dBFS")
     };
     constexpr double kGrenzeDb = -1.0;
     const QDir wurzel(looptest::repoWurzel().filePath(QStringLiteral("asset/loop")));
-    const QStringList loops = looptest::mitgelieferteLoops();
+    // S259 (GS-7): `LUMIVIZ_LOOP_SPITZEN_NUR=<teil des pfads>,...` misst nur diese Loops (ein ganzes Stueck allein,
+    // auch ohne `LUMIVIZ_GANZE_STUECKE`); ohne die Liste die Loops nach GS19-1 a
+    const QStringList nur = qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
+    QStringList loops = nur.isEmpty() ? loopsDerWerte() : looptest::mitgelieferteLoops();
     REQUIRE(loops.size() >= 20);
+    if (!nur.isEmpty())
+    {
+        loops.erase(std::remove_if(loops.begin(), loops.end(),
+                                   [&](const QString& p) { return std::none_of(nur.begin(), nur.end(), [&](const QString& n) { return p.contains(n); }); }),
+                    loops.end());
+        REQUIRE_FALSE(loops.isEmpty());
+    }
 
     QFile tafel(qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_DATEI"));
     const bool schreiben = !tafel.fileName().isEmpty();
