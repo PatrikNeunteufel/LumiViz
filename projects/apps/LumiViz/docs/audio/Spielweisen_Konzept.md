@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.114.0  
+> **Version:** 0.115.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6354,7 +6354,18 @@ der Saite zur Vorlage, nicht b.
   nächsten Wechsel ihres Pedals (`harfeKlingtBis`); nach dem letzten im Clip zählt der nächste Durchlauf, wie im
   Saitenplan (S-W6 a). Noten ohne *Let ring* bleiben, wie sie waren; ein Muster mit *Let ring* an der Harfe spielt je
   Vorkommen (`spieltJeVorkommen` mit Auskunft).
-- **GS-5-6 Dämpfzeichen:** die 13 Seiten der Ausgabe danach durchsehen, Befund hierher.
+- **GS-5-6 Dämpfzeichen:** die 13 Seiten der Ausgabe danach durchsehen, Befund hierher. — **Erledigt S259 (Durand 1904,
+  PDF-Seiten 5–17 bei 110 dpi ganz gelesen, Zweifelsstellen bei 300 dpi):** **Die Ausgabe trägt kein Dämpfzeichen** —
+  kein *étouffez* / *étouffé*, kein ⊕, kein *sec*, kein *laissez vibrer*. Geprüft und keine Dämpfung: die Kreise über der
+  linken Hand in den Takten 9–17 und 82–89 sind Flageoletts (mit Akzent), „∨“ unter Noten (Seiten 6, 8, 9) Akzente, „D“ /
+  „G“ über einer Klammer (Seiten 4 und 13) *droite* / *gauche*, Fermaten über Pausen (Seite 3 vor *a Tempo*, Seite 5)
+  Halte, keine Dämpfung. Am Schluss (Seite 13) sind die Töne des Arpeggios mit Bögen an den Schlussakkord gebunden — sie
+  klingen notiert weiter. Die schnellen Wiederholungen auf Seite 10 (Ces, „(Si♮)“) beendet der nächste Zupf derselben Saite
+  nach GS14 a ohnehin. **Folge:** an jeder Note des Stücks gilt *Let ring* ohne Ausnahme bis zum nächsten Zupf derselben
+  Saite oder dem Wechsel ihres Pedals; der Schreiber (GS-5-7) setzt kein Dämpfen. **Für GS-5-8 vorgemerkt:** eine Saite,
+  die nach ihrer letzten Note im Stück nicht mehr gezupft wird und deren Pedal nicht mehr wechselt, klingt nach
+  `harfeKlingtBis` bis in den nächsten Durchlauf (wie im Saitenplan); im Stück von 8,5 min sind das bis zu einem ganzen
+  Durchlauf Notenzeit — die Rechenzeit am Ausschnitt muss diese Töne mit messen, der Kipppunkt steht in GS14 a.
 - **GS-5-7 Schreiber:** `ped` als Pedal-Spur nach GS12-1 a (die ergänzten Wechsel mit Vermerk), *Let ring* an jeder Note,
   *Harmonic* in klingender Höhe; `ganzes_stueck.py` erweitert, die Nocturne bleibt Byte für Byte gleich.
 - **GS-5-8 Rechenzeit am Ausschnitt** (GS3 a, GS14 a): a und b abwechselnd, Kipppunkt wie oben.
@@ -6404,6 +6415,7 @@ ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für 
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.115.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-6 erledigt — die Ausgabe Durand 1904 trägt auf allen 13 Seiten kein Dämpfzeichen; *Let ring* gilt an jeder Note; für GS-5-8 vorgemerkt: Saiten ohne späteren Zupf klingen bis in den nächsten Durchlauf. |
 | 0.114.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-5 gebaut — *Let ring* an der Harfe (GS14 a): Saite unter dem Diagramm nach derselben Regel wie der Kern (`gespielterStamm`), Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals, über die Naht des Durchlaufs wie der Saitenplan; `HarfenAuskunft` statt `flageolettOhneSaiten`. |
 | 0.113.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-4 gebaut — Flageolett an der Harfe (GS13 a): Teilton im Kern an Instrumenten mit Pedalen, Teilton 2 aus der Planung (`flageolettOhneSaiten`, `tonImClip`), Übergabe in `auftragAmSteg`; Quelle für Hand und Druck gesucht, keine gefunden, Annahme mit Vermerk. |
 | 0.112.0 | 2026-12-08 | Session 258 (Opus 5.5). §5: Befund GS-5 vor den Vorlagen der Harfe (Pedale, Flageoletts, Klingdauer an den Fauré-Daten gezählt; 26 von 76 gedruckten Pedalwechseln enharmonisch); GS12 a (Pedal-Spur der Harfe), GS12-1 a (Druck vor Schreibweise, 111 ergänzte Wechsel), GS13 a (Flageolett an der Harfe im Kern), GS14 a (*Let ring* an der Harfe), Teilplan GS-5-1 bis GS-5-9; GS15 a (Zeile *Pedals*, Skizze gebilligt), GS15-1 a („ergänzt“ nur in der Daten-Datei); GS-5-1 bis GS-5-3 gebaut. |
