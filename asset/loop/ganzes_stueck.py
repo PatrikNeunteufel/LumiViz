@@ -6,15 +6,44 @@ als Versatz nach N1 a. Kein Zufall: zwei Laeufe ergeben dieselbe Datei.
 Ein Stueck ist ein dict Takt -> dict mit den Feldern, die `nocturne_op9_2.py` beschreibt: je Stimme eine Liste
 (Anfang, Dauer, [Tonnamen], optional ">" fuer einen Akzent), `ped` (Liste (Anfang, 1|0) oder ein Name aus
 `Satz.pedalregeln`), `dyn` (Liste (Anfang, Zeichen)), optional `takte` (so viele Loop-Takte belegt der Partiturtakt).
+
+Seit GS-5-7 (S259) fuer die Harfe (Faure): `ped` sind dort die Pedalwechsel der Ausgabe als Text („Ré♭ Fa♮“), die
+`harfenpedale` mit dem Diagramm am Anfang und den ergaenzten Wechseln der Daten-Datei zur Pedal-Spur (Schalter-Spuren
+`pedalC` … `pedalB`) macht; `unspielbar` prueft, dass jede Note eine Saite hat. Eine Note mit dem Zeichen "o" (Flageolett,
+geschrieben die Saite) traegt *Harmonic* in klingender Hoehe; `Satz.let_ring` setzt *Let ring* an jede Note.
 """
 
 import math
+import re
 from dataclasses import dataclass, field
 
 TONNAMEN = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 # Gabeln: Richtung je Zeichen (DY1 a)
 GABELN = {"<": 1, "cresc.": 1, ">": -1, "dim.": -1}
+
+# Artikulationen einer Note (`Spielweise.hpp`): Let ring, Harmonic (GS-5-7)
+LET_RING, HARMONIC = 2, 8
+
+# Pedale der Harfe (GS12 a): die Schalter-Spuren C D E F G A H, je −1 ♭ / 0 ♮ / +1 ♯; ein Wechsel heisst wie in der
+# Ausgabe („Ré♭ Fa♮“, ein „♮“ allein gilt dem zuletzt genannten Pedal)
+HARFEN_PEDALE = ("pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB")
+_SILBEN = {"Do": 0, "Ré": 1, "Mi": 2, "Fa": 3, "Sol": 4, "La": 5, "Si": 6}
+_STELLUNG = {"♭": -1, "♮": 0, "♯": 1}
+_STAMM = (0, 2, 4, 5, 7, 9, 11)
+
+
+def pedalwechsel(text, letzte=None):
+    """„Ré♭ Fa♮“ → [(1, −1), (3, 0)] (Pedal 0 … 6, Stellung); „♮“ allein gilt `letzte`."""
+    teile = [(_SILBEN[s], _STELLUNG[z]) for s, z in re.findall(r"(Do|Ré|Mi|Fa|Sol|La|Si)([♭♮♯])", text)]
+    if not teile and text.strip() == "♮" and letzte is not None:
+        teile = [(letzte, 0)]
+    return teile
+
+
+def spielbar_unter(hoehe, diagramm):
+    """Gibt eine Saite unter dem Diagramm die Tonhoehe (Tonklasse)?"""
+    return any((_STAMM[i] + diagramm[i]) % 12 == hoehe % 12 for i in range(7))
 
 
 def tonhoehe(name):
@@ -46,6 +75,8 @@ class Satz:
     akzent_db: float = 4.0
     gabel_db: float = 4.0  # eine Gabel ohne Buchstaben an ihrem Ende fuehrt so weit hin (DY1 a)
     pedalregeln: dict = field(default_factory=dict)  # Name -> Liste (Anfang, 1|0) im Takt
+    # GS-5-7 (GS14 a): jede Note mit *Let ring* (die Harfe: klingt bis zum naechsten Zupf ihrer Saite)
+    let_ring: bool = False
 
 
 class Stueck:
@@ -114,9 +145,12 @@ class Stueck:
                     # viertes Feld: Zeichen als Text — ">" Akzent (Nocturne), "o" Flageolett (Faure, GS-5)
                     zeichen = eintrag[3] if len(eintrag) > 3 else ""
                     db = min(0.0, self.stufe(ort) + (self.satz.akzent_db if ">" in zeichen else 0))
-                    # "8" im Zeichen: diese Note steht unter 8va (8va mitten im Takt)
-                    hoch = 12 * (oktaven + (1 if "8" in zeichen else 0))
-                    noten += [note_mit_versatz(ort, dauer, tonhoehe(ton) + hoch, db, stimme) for ton in toene]
+                    # "8" im Zeichen: diese Note steht unter 8va (8va mitten im Takt); "o": geschrieben ist die Saite,
+                    # die Note traegt *Harmonic* in klingender Hoehe, eine Oktave hoeher (GS13 a, GS-5-7)
+                    flageolett = "o" in zeichen
+                    hoch = 12 * (oktaven + (1 if "8" in zeichen else 0) + (1 if flageolett else 0))
+                    art = (LET_RING if self.satz.let_ring else 0) | (HARMONIC if flageolett else 0)
+                    noten += [note_mit_versatz(ort, dauer, tonhoehe(ton) + hoch, db, stimme, art=art) for ton in toene]
         noten.sort(key=lambda n: (n[0], n[8], n[2]))
         return noten
 
@@ -129,7 +163,43 @@ class Stueck:
             punkte += [(self.stelle(t, s), w) for s, w in ped]
         return [[float(ort), float(w)] for ort, w in sorted(p for p in punkte if p[0] >= 0)]
 
+    def harfenpedale(self, start, ergaenzt=None):
+        """Die Pedal-Spur der Harfe (GS12 a, GS12-1 a): am Anfang das Diagramm `start` (C … H), dann die Wechsel aus
+        `ped` (gedruckt) und `ergaenzt` (Takt -> Liste (Anfang, Pedal); die Daten-Datei traegt den Vermerk, GS15-1 a)
+        an ihrer Stelle. Zurueck die Schalter-Spuren {Name: [[Stelle, Stellung], ...]}; mehrere Wechsel eines Pedals an
+        derselben Stelle: der letzte."""
+        wechsel = []
+        for t in sorted(self.takte):
+            letzte = None
+            for s, text in self.takte[t].get("ped", []):
+                for pedal, stellung in pedalwechsel(text, letzte):
+                    wechsel.append((self.stelle(t, s), pedal, stellung))
+                    letzte = pedal
+            for s, text in (ergaenzt or {}).get(t, []):
+                wechsel += [(self.stelle(t, s), p, w) for p, w in pedalwechsel(text)]
+        spuren_ = {name: [[0.0, float(start[i])]] for i, name in enumerate(HARFEN_PEDALE)}
+        for stelle, pedal, stellung in sorted(wechsel, key=lambda w: w[0]):  # stabil: gedruckt vor ergaenzt
+            punkte = spuren_[HARFEN_PEDALE[pedal]]
+            if abs(punkte[-1][0] - stelle) < 1e-9:
+                punkte[-1][1] = float(stellung)
+            else:
+                punkte.append([float(stelle), float(stellung)])
+        return spuren_
 
-def spuren(sustain=None):
+    def unspielbar(self, pedale):
+        """Die Noten (Takt, Ton geschrieben), die unter der Pedal-Spur an ihrem Anfang keine Saite haben — leer, wenn
+        jede spielbar ist (ein Flageolett zaehlt mit seiner Saite, der geschriebenen Hoehe)."""
+        fehlt = []
+        for t in sorted(self.takte):
+            for feld_ in self.satz.stimmen:
+                for eintrag in self.takte[t].get(feld_, []):
+                    ort = self.stelle(t, eintrag[0])
+                    diagramm = [next(w for s, w in reversed(pedale[n]) if s <= ort + 1e-9) for n in HARFEN_PEDALE]
+                    fehlt += [(t, ton) for ton in eintrag[2] if not spielbar_unter(tonhoehe(ton), diagramm)]
+        return fehlt
+
+
+def spuren(sustain=None, switches=None):
     """Die Spuren eines Musters, immer alle Felder (Fassung 14)."""
-    return {"sustain": sustain or [], "sostenuto": [], "expression": [], "vibrato": [], "pitch": [], "switches": {}}
+    return {"sustain": sustain or [], "sostenuto": [], "expression": [], "vibrato": [], "pitch": [],
+            "switches": switches or {}}

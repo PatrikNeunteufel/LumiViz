@@ -11,11 +11,13 @@ Stueck im 4/4-Takt: diese Takte tragen `takte` = 4/3 (16 Schritte). Unsicher (in
 Takten 43 und 48; Takt 53 Arpeggio als Zweiunddreissigstel ab beat 2; Kadenzlaeufe (86/87, 90/91, 93, 172) nach N8 a
 gleichmaessig; die Laeufe 129, 141, 144, 147, 150, 152 (Zeit des Spitzentons, die Erkennung zaehlt diese Takte falsch);
 Takt 167 oberster Ton Ab5; die Arpeggien der Takte 188, 190, 192 und die Laeufe 200, 201 (ohne Mass, nach N8 a
-gleichmaessig genaehert); Takt 207 die Klammer mit G ueber dem Schlussakkord (Bedeutung offen). Ueber den Taktstrich
+gleichmaessig genaehert); Takt 207 die Klammer mit G ueber dem Schlussakkord (wohl *gauche*, S259). Ueber den Taktstrich
 gebundene Toene (Takte 54/55, 56/57, links 174/175 und 176/177) stehen als eine laengere Note im ersten Takt.
 `8va` = {Feld: Oktaven} fuer Stellen unter 8va (Takte 26–29 rechts, 184, 185); Zeichen "^" = marcato.
 Dynamik vorlaeufig (Gabeln ueber
-mehrere Takte als „cresc.“ je Takt), Pedalwechsel der Harfe noch nicht eingetragen.
+mehrere Takte als „cresc.“ je Takt). Pedale der Harfe: `ped` die gedruckten Wechsel, am Ende `DES_DUR` (Anfang) und
+`ERGAENZT` (die nicht gedruckten, nach GS12-1 a, Vermerk „ergaenzt“; S259). Die Ausgabe traegt kein Daempfzeichen
+(GS-5-6): jede Note klingt nach GS14 a (*Let ring*).
 
 Einheiten: Schritte zu je einem Sechzehntel; ein 3/4-Takt hat 12 Schritte. Je Takt `rh` (oberes System), `lh`
 (unteres) = Liste (Anfang, Dauer, [Tonnamen geschrieben, mit Vorzeichen wie gemeint], Zeichen, System): Zeichen ist ein
@@ -1295,9 +1297,97 @@ TAKTE.update({
               takte=4 / 3, ped=[(0, "(Do♯)")], dyn=[], tempo="FIN",
               anm="Arpeggio in Zweiunddreissigsteln Db2 bis Db6, jeder Ton an den ganzen Schlussakkord gebunden (nicht "
                   "neu angeschlagen); Db5 doppelt (Pedal Do♯: einmal auf der C-Saite, wie gedruckt beide als Db5); "
-                  "ueber Db6 eine Klammer mit G (Bedeutung offen); die Erkennung las hier den Balken als Koepfe"),
+                  "ueber Db6 eine Klammer mit G (wohl *gauche*: Seite 4 traegt dasselbe Zeichen als Paar D / G ueber den "
+                  "Haenden, S259); die Erkennung las hier den Balken als Koepfe"),
 })
 
 # Takt 133 beat 1: F3 Bb3 (zweite Gruppe) stehen im unteren System
 TAKTE[133]["lh"] += [e for e in TAKTE[133]["rh"] if e[0] < 3 and e[2][0] in ("F3", "Bb3")]
 TAKTE[133]["rh"] = [e for e in TAKTE[133]["rh"] if not (e[0] < 3 and e[2][0] in ("F3", "Bb3"))]
+
+# --- Pedale der Harfe (GS12 a, GS12-1 a, GS15-1 a; S259, GS-5-7) ---
+# Das Diagramm beginnt in Des-Dur nach der Vorzeichnung (C D E F G A H: ♮ ♭ ♭ ♮ ♭ ♭ ♭); die gedruckten Wechsel in `ped`
+# gelten an ihrer Stelle. Wo eine Note unter dem Diagramm nicht spielbar ist, steht hier der Wechsel nach ihrer
+# Schreibweise am Anfang dieser Note: **Vermerk „ergaenzt“** — die Ausgabe druckt ihn nicht (GS15-1 a: der Vermerk steht
+# nur hier, im Loop sehen alle Wechsel gleich aus). Je Takt (Anfang im Takt, Pedal wie in `ped`); im Kommentar die
+# geschriebenen Toene, die den Wechsel brauchen. Doppelte Vorzeichen spielen auf der Saite ihrer Tonklasse (Bbb auf A♮).
+# Erweist sich eine Stelle am Scan als gedruckt, wandert sie nach `ped`. Gerechnet mit dem Verfahren von
+# `docs/modellierung/gezupfte-saite/proben/2026-12-08_S258_gs5_diagramm_druck.py` (111 in 74 Takten).
+DES_DUR = (0, -1, -1, 0, -1, -1, -1)
+ERGAENZT = {
+    4: [(8, "Do♭")],  # Cb3
+    5: [(0, "Ré♮")],  # D5
+    6: [(0, "Ré♭"), (8, "Do♮")],  # Db5, C5
+    7: [(0, "La♮"), (8, "La♭")],  # A4, Ab5
+    8: [(0, "Sol♮")],  # G5
+    9: [(6, "Do♭"), (6, "Fa♭")],  # Cb5, Fb5
+    10: [(1, "Sol♭"), (2, "La♮"), (8, "La♭")],  # Gb5, Bbb4, Ab4
+    11: [(0, "Fa♮"), (6, "Fa♭")],  # F4, Fb5
+    12: [(1, "La♮"), (8, "La♭")],  # Bbb5, Ab4
+    13: [(0, "Fa♮")],  # F4
+    14: [(8, "Do♮"), (10, "La♮")],  # C4, A5
+    15: [(2, "La♭"), (2, "Ré♮"), (10, "Ré♭")],  # Ab5, D6, Db6
+    29: [(5.5, "Sol♮")],  # G5
+    34: [(0, "Do♮"), (0, "Sol♭")],  # C3, Gb3
+    37: [(0, "Sol♮"), (4, "La♮")],  # G4, A4
+    41: [(2, "La♭")],  # Ab4
+    42: [(2, "Do♭")],  # Cb4
+    43: [(0, "La♮"), (10, "Do♮")],  # A4, C5
+    46: [(0, "Fa♭"), (5.333333333333333, "La♭")],  # Fb2, Ab4
+    47: [(10, "Fa♮")],  # F4
+    48: [(0.0, "Do♮"), (2.6666666666666665, "Sol♮")],  # C3, G4
+    49: [(8, "Fa♮")],  # F4
+    53: [(0, "Ré♮"), (5.5, "Mi♮")],  # D4, E3
+    58: [(4.0, "Fa♭")],  # Fb4
+    63: [(8, "Do♮")],  # C4
+    64: [(0, "Sol♮")],  # G4
+    65: [(0, "Mi♮")],  # E4
+    67: [(0, "Mi♭"), (0, "Do♭")],  # Eb4, Cb5
+    68: [(0, "Sol♭")],  # Gb2
+    69: [(0, "Do♮")],  # C4
+    72: [(2.6666666666666665, "Sol♮")],  # G4
+    73: [(4, "Do♭"), (10.666666666666666, "Sol♭")],  # Cb4, Gb4
+    77: [(9.333333333333334, "La♮")],  # A3
+    78: [(1.3333333333333333, "Ré♮")],  # D3
+    79: [(5.333333333333333, "La♭")],  # Ab4
+    82: [(1.3333333333333333, "Ré♭"), (2.6666666666666665, "Fa♮")],  # Db3, F3
+    85: [(0, "Fa♮")],  # F3
+    98: [(10.0, "Do♭")],  # Cb5
+    99: [(0.6666666666666666, "Ré♮")],  # D5
+    100: [(3.333333333333333, "Ré♭"), (8.0, "Do♮")],  # Db4, C6
+    101: [(0.6666666666666666, "La♮"), (8.666666666666666, "La♭")],  # A5, Ab5
+    102: [(0.6666666666666666, "Sol♮")],  # G5
+    103: [(4.666666666666667, "Do♭"), (5.333333333333333, "Fa♭")],  # Cb4, Fb4
+    104: [(0.6666666666666666, "La♮"), (8.0, "La♭")],  # Bbb3, Ab4
+    105: [(2.6666666666666665, "Fa♮"), (4.666666666666667, "Fa♭")],  # F4, Fb4
+    106: [(0.0, "La♮"), (8.0, "La♭")],  # Bbb3, Ab4
+    107: [(2.0, "Fa♮")],  # F4
+    108: [(9.333333333333334, "La♮"), (10.0, "Do♮")],  # A5, C4
+    109: [(0.6666666666666666, "Ré♮"), (2.6666666666666665, "La♭"), (8.666666666666666, "Do♭"),
+          (11.333333333333332, "Ré♭")],  # D6, Ab4, Cb6, Db4
+    110: [(0.6666666666666666, "Do♮")],  # C6
+    114: [(9.333333333333334, "Sol♮")],  # G4
+    117: [(0.0, "Sol♭")],  # Gb4
+    118: [(9.333333333333334, "Ré♮")],  # D5
+    122: [(6.0, "Do♭")],  # Cb5
+    131: [(0, "Do♮"), (6, "Ré♭")],  # C4, Db4
+    146: [(5, "Fa♭"), (6, "Do♭")],  # Fb5, Cb5
+    150: [(0, "Do♮"), (1.0, "Fa♮"), (8, "Do♭")],  # C3, F4, Cb4
+    155: [(8, "Fa♭")],  # Fb5
+    160: [(0, "La♮"), (4, "Si♭")],  # Bbb3, Bb3
+    161: [(0, "La♭")],  # Ab3
+    162: [(0, "La♮")],  # Bbb4
+    165: [(8, "La♭")],  # Ab4
+    178: [(1, "Do♭")],  # Cb5
+    182: [(1, "Do♮")],  # C6
+    183: [(2, "Sol♮")],  # G5
+    185: [(8, "Sol♭")],  # Gb4
+    187: [(8, "Do♭")],  # Cb5
+    188: [(4, "Fa♭")],  # Fb4
+    191: [(6, "Do♭")],  # Cb5
+    192: [(4, "Fa♭")],  # Fb4
+    194: [(0.5, "Ré♮")],  # D4
+    196: [(4, "Sol♭"), (12, "Mi♭")],  # Gb3, Eb3
+    197: [(0, "Ré♮")],  # D3
+    199: [(8, "Ré♮"), (8, "Si♭"), (8, "Fa♮")],  # D4, Bb4, F5
+}

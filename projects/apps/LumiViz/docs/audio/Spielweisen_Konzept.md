@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.115.0  
+> **Version:** 0.116.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6367,7 +6367,18 @@ der Saite zur Vorlage, nicht b.
   `harfeKlingtBis` bis in den nächsten Durchlauf (wie im Saitenplan); im Stück von 8,5 min sind das bis zu einem ganzen
   Durchlauf Notenzeit — die Rechenzeit am Ausschnitt muss diese Töne mit messen, der Kipppunkt steht in GS14 a.
 - **GS-5-7 Schreiber:** `ped` als Pedal-Spur nach GS12-1 a (die ergänzten Wechsel mit Vermerk), *Let ring* an jeder Note,
-  *Harmonic* in klingender Höhe; `ganzes_stueck.py` erweitert, die Nocturne bleibt Byte für Byte gleich.
+  *Harmonic* in klingender Höhe; `ganzes_stueck.py` erweitert, die Nocturne bleibt Byte für Byte gleich. — **Gebaut
+  S259:** die Daten-Datei trägt am Ende `DES_DUR` (Anfang) und `ERGAENZT` (die 111 nicht gedruckten Wechsel in 74 Takten
+  nach GS12-1 a, je Takt (Anfang, Pedal) mit den Tönen, die sie brauchen) — der Vermerk „ergänzt“ ist dieser Block, nicht
+  ein Text in `anm` (GS15-1 a: nur in der Daten-Datei; maschinenlesbar, eine Stelle wandert nach `ped`, wenn sie sich als
+  gedruckt erweist). Gerechnet mit dem Verfahren der Probe S258. `ganzes_stueck.py`: `Stueck.harfenpedale(start,
+  ergaenzt)` gibt die Schalter-Spuren `pedalC` … `pedalB` (am Anfang alle sieben, dann jeder Wechsel an seiner Stelle,
+  gedruckt vor ergänzt), `Stueck.unspielbar(spur)` die Noten ohne Saite, `Satz.let_ring` setzt *Let ring* an jede Note,
+  das Zeichen "o" gibt *Harmonic* und eine Oktave dazu, `spuren(…, switches=…)`. Am Fauré geprüft: 78 gedruckte und 111
+  ergänzte Wechsel wie S258, jede der 3755 Noten spielbar (nur mit den gedruckten wären es 351 Töne nicht), 30
+  Flageoletts (klingend MIDI 53–83), *Let ring* an allen; die Nocturne aus `make_fluegel_loops.py` Byte für Byte gleich.
+  Am Rand gefunden: `make_fluegel_loops.py` schreibt `grand_piano_demo` noch in Fassung 2 ohne `gain` (die Datei im Repo
+  stammt von `make_modelled_loops.py`) — nicht übernommen.
 - **GS-5-8 Rechenzeit am Ausschnitt** (GS3 a, GS14 a): a und b abwechselnd, Kipppunkt wie oben.
 - **GS-5-9 `impromptu_op86_demo`** auf `concert_harp`; danach GS-7 (Pegel, Werte, Nennung).
 
@@ -6415,6 +6426,7 @@ ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für 
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.116.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-7 gebaut — Pedal-Spur der Harfe im Schreiber (`harfenpedale`, `unspielbar`), `DES_DUR` und `ERGAENZT` (111 Wechsel mit Vermerk) in der Daten-Datei, *Let ring* an jeder Note, *Harmonic* klingend; Nocturne Byte für Byte gleich. |
 | 0.115.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-6 erledigt — die Ausgabe Durand 1904 trägt auf allen 13 Seiten kein Dämpfzeichen; *Let ring* gilt an jeder Note; für GS-5-8 vorgemerkt: Saiten ohne späteren Zupf klingen bis in den nächsten Durchlauf. |
 | 0.114.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-5 gebaut — *Let ring* an der Harfe (GS14 a): Saite unter dem Diagramm nach derselben Regel wie der Kern (`gespielterStamm`), Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals, über die Naht des Durchlaufs wie der Saitenplan; `HarfenAuskunft` statt `flageolettOhneSaiten`. |
 | 0.113.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-4 gebaut — Flageolett an der Harfe (GS13 a): Teilton im Kern an Instrumenten mit Pedalen, Teilton 2 aus der Planung (`flageolettOhneSaiten`, `tonImClip`), Übergabe in `auftragAmSteg`; Quelle für Hand und Druck gesucht, keine gefunden, Annahme mit Vermerk. |
