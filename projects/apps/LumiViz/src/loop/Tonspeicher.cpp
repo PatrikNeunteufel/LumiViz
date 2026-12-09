@@ -42,7 +42,20 @@ std::shared_ptr<const Klang> Tonspeicher::hole(const QString& schluessel)
 {
     const std::lock_guard<std::mutex> halt(m_sperre);
     const auto ort = m_orte.find(schluessel);
-    if (ort == m_orte.end()) return nullptr;
+    if (ort == m_orte.end())
+    {
+        // FZ9 a: an der Grenze gegangen, aber noch gehalten (vom Spieler, einem Auftrag)
+        const auto gehalten = m_gehalten.find(schluessel);
+        if (gehalten == m_gehalten.end()) return nullptr;
+        std::shared_ptr<const Klang> klang = gehalten->second.lock();
+        if (klang == nullptr)
+        {
+            m_gehalten.erase(gehalten);
+            return nullptr;
+        }
+        ++m_stand.treffer;
+        return klang;
+    }
     m_reihe.splice(m_reihe.begin(), m_reihe, ort->second);  // gerade gebraucht: nach vorn
     ++m_stand.treffer;
     return ort->second->klang;
@@ -59,19 +72,24 @@ void Tonspeicher::lege(const QString& schluessel, std::shared_ptr<const Klang> k
         m_reihe.erase(ort->second);
         m_orte.erase(ort);
     }
+    m_gehalten[schluessel] = klang;
+    m_zeiten[schluessel] = rechenzeitMs;
     m_reihe.push_front({schluessel, std::move(klang), bytes, rechenzeitMs});
     m_orte[schluessel] = m_reihe.begin();
     m_stand.bytes += bytes;
     ++m_stand.gelegt;
     haltGrenze();
+    // FZ9 a: losgelassene Toene aus der Liste der gehaltenen, wenn sie deutlich laenger ist als der Speicher
+    if (m_gehalten.size() > 2 * m_orte.size() + 1024)
+        std::erase_if(m_gehalten, [](const auto& eintrag) { return eintrag.second.expired(); });
 }
 
 std::optional<double> Tonspeicher::rechenzeitMs(const QString& schluessel) const
 {
     const std::lock_guard<std::mutex> halt(m_sperre);
-    const auto ort = m_orte.find(schluessel);
-    if (ort == m_orte.end()) return std::nullopt;
-    return ort->second->rechenzeitMs;
+    const auto ort = m_zeiten.find(schluessel);
+    if (ort == m_zeiten.end()) return std::nullopt;
+    return ort->second;
 }
 
 void Tonspeicher::setzeGrenze(std::size_t bytes)
@@ -100,6 +118,8 @@ void Tonspeicher::leere()
     const std::lock_guard<std::mutex> halt(m_sperre);
     m_reihe.clear();
     m_orte.clear();
+    m_zeiten.clear();
+    m_gehalten.clear();
     m_stand = {};
 }
 

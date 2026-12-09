@@ -1450,14 +1450,17 @@ QString Taktachse::freezeText(const FreezeMarke& marke)
 QString Taktachse::zeitText(const FreezeMarke& marke)
 {
     if (!marke.zeigeZeit || marke.zustand != FrozenZustand::Aus) return {};
-    return tr("%1 %2 s").arg(QChar(0x23F3)).arg(marke.gezeigtS(), 0, 'f', 1);
+    // FZ9 a: „~“, solange noch nicht jeder Klang gemessen ist
+    return tr("%1 %2%3 s").arg(QChar(0x23F3)).arg(marke.geschaetzt ? QStringLiteral("~") : QString()).arg(marke.gezeigtS(), 0, 'f', 1);
 }
 
 QString Taktachse::freezeTooltip(const FreezeMarke& marke)
 {
     if (marke.zustand == FrozenZustand::Aus && marke.zeigeZeit && !marke.rechnet)
-        return tr("Computing this clip takes %1 s of work (about %2 s waiting on %3 threads) — "
-                  "Freeze clip to start it at once")
+        return (marke.geschaetzt ? tr("Computing this clip takes about %1 s of work (about %2 s waiting on %3 threads; "
+                                      "estimated until all its sounds are measured) — Freeze clip to start it at once")
+                                 : tr("Computing this clip takes %1 s of work (about %2 s waiting on %3 threads) — "
+                                      "Freeze clip to start it at once"))
             .arg(marke.arbeitMs / 1000.0, 0, 'f', 1)
             .arg(marke.arbeitMs / 1000.0 / std::max(1, marke.threads), 0, 'f', 1)
             .arg(std::max(1, marke.threads));
@@ -1996,7 +1999,10 @@ void Taktachse::contextMenuEvent(QContextMenuEvent* event)
         {
             const FreezeMarke marke =
                 freezeMarke(clipKanal, m_loop.kanaele[static_cast<std::size_t>(clipKanal)].clips[static_cast<std::size_t>(clip)].startTakt);
-            if (marke.zeigeZeit) freezeEintrag = tr("Freeze clip (%1 s to compute)").arg(marke.gezeigtS(), 0, 'f', 1);
+            if (marke.zeigeZeit)
+                freezeEintrag = tr("Freeze clip (%1%2 s to compute)")
+                                    .arg(marke.geschaetzt ? QStringLiteral("~") : QString())
+                                    .arg(marke.gezeigtS(), 0, 'f', 1);
         }
         QAction* freeze = menu.addAction(freezeEintrag, this, [this, ein = !alleEingefroren] { (void)verlangeFreeze(ein); });
         freeze->setObjectName(QStringLiteral("loopClipFreeze"));

@@ -1355,8 +1355,10 @@ void LoopPanel::beimTakt()
     m_spitze = std::max(m_spitze, m_spieler.nimmSpitze());
     pruefeFreeze();  // Stufe 30g
     pruefeBounce();  // Stufe 15k-2
-    // Stufe 30h: neue Toene im Speicher — neu messen; die Settings etwa jede Sekunde
-    if (tonspeicher().stand().gelegt != m_gelegtGesehen)
+    // Stufe 30h: neue Toene im Speicher — neu messen; die Settings etwa jede Sekunde. FZ9 a: hoechstens etwa jede Sekunde
+    // (das Messen geht alle Klaenge des Clips durch — am ganzen Faure 3000, waehrend sie gerechnet werden)
+    ++m_zeitTakte;
+    if (tonspeicher().stand().gelegt != m_gelegtGesehen && m_zeitTakte >= 30)
     {
         bestimmeZeiten();
         zeigeFreezeMarken();
@@ -1857,6 +1859,7 @@ void LoopPanel::bestimmeZeiten()
 {
     m_freezeZeit.clear();
     m_gelegtGesehen = tonspeicher().stand().gelegt;
+    m_zeitTakte = 0;
     if (!m_geladen) return;
     const int rate = freezeRate();
     const InstrumentVon saiten = instrumentAuskunft();
@@ -1865,8 +1868,9 @@ void LoopPanel::bestimmeZeiten()
         {
             if (!clip.frozen.isEmpty()) continue;  // eingefroren: keine Sanduhr (FZ5 a A)
             const ClipOrt ort{static_cast<int>(k), clip.startTakt};
-            if (const std::optional<double> ms = clipRechenzeitMs(m_loop, ort, rate, saiten))
-                m_freezeZeit[{ort.kanal, ort.startTakt}] = *ms;
+            // FZ9 a: auch geschaetzt, solange nicht jeder Klang gemessen ist
+            if (const std::optional<ClipRechenzeit> zeit = clipRechenzeit(m_loop, ort, rate, saiten))
+                m_freezeZeit[{ort.kanal, ort.startTakt}] = *zeit;
         }
 }
 
@@ -1878,11 +1882,12 @@ void LoopPanel::zeigeFreezeMarken()
     const double schwelle = gemerkterFreezeHinweisS();
     const bool warten = gemerkteFreezeHinweisArt() == FreezeHinweisArt::Warten;
     const int threads = Tonauftrag::rechenThreads();
-    for (const auto& [ort, ms] : m_freezeZeit)
+    for (const auto& [ort, zeit] : m_freezeZeit)
     {
         if (m_freezeZustand.contains(ort)) continue;
         FreezeMarke marke;
-        marke.arbeitMs = ms;
+        marke.arbeitMs = zeit.ms;
+        marke.geschaetzt = zeit.geschaetzt;
         marke.threads = threads;
         marke.warten = warten;
         marke.zeigeZeit = marke.gezeigtS() >= schwelle;

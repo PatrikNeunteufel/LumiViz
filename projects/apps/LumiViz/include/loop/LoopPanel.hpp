@@ -367,8 +367,9 @@ private:
     std::map<std::pair<int, int>, FrozenZustand> m_freezeZustand;  ///< je eingefrorenem Clip
     QStringList m_freezeBericht;              ///< was beim letzten Einfrieren auffiel
     std::vector<ClipOrt> m_freezeMisslungen;  ///< nicht von selbst neu, bis sich etwas aendert
-    std::map<std::pair<int, int>, double> m_freezeZeit;  ///< Rechenzeit je Clip in ms, wo sie bekannt ist (30h)
+    std::map<std::pair<int, int>, ClipRechenzeit> m_freezeZeit;  ///< Rechenzeit je Clip, wo bekannt (30h; geschaetzt FZ9 a)
     std::uint64_t m_gelegtGesehen = ~std::uint64_t{0};   ///< `Tonspeicher::stand().gelegt` beim letzten Messen
+    int m_zeitTakte = 0;  ///< FZ9 a: Takte seit dem letzten Messen — neu gemessen wird hoechstens etwa jede Sekunde
     int m_hinweisTakte = 0;                              ///< zaehlt Takte bis zum naechsten Blick in die Settings
 };
 

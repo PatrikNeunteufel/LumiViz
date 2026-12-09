@@ -108,6 +108,14 @@ public:
     /// der Tonspeicher sie gemerkt hat (Stufe 30h, F4 a, FZ6 a) — jeder Name einmal; was nicht
     /// zu laden ist, zaehlt nicht. Leer = einer liegt nicht im Speicher. Laedt nichts.
     [[nodiscard]] std::optional<double> rechenzeitImSpeicherMs();
+    /// FZ9 a (S259): wie `rechenzeitImSpeicherMs`, aber auch, solange erst ein Teil gemessen ist.
+    struct Rechenzeit
+    {
+        double gemessenMs = 0.0;  ///< die Summe der gemessenen
+        int gemessen = 0;         ///< so viele Namen mit Zeit
+        int offen = 0;            ///< so viele zu ladende Namen ohne Zeit
+    };
+    [[nodiscard]] Rechenzeit rechenzeitBisher();
 
     /// So viele Threads rechnen in einem Auftrag, wenn `starte` sie waehlt: Kerne − 1, mindestens einer — Kerne, nicht
     /// logische Prozessoren (LS3-1 a, S253); ist ihre Zahl nicht zu erfahren, die logischen.

@@ -53,8 +53,9 @@ inline constexpr int kNachklangHoechstensMs = 30000;
 /// `rechneClip` braucht. Nennt ein wirksamer Baustein des Clips einen Kanal als
 /// Steuersignal (Stufe 15l, `steuerQuellen`), kommt dieser Kanal ausgeschaltet mit — mit
 /// allen Clips an ihrer Stelle und ihren Mustern, hinter dem eigenen, in der Folge der
-/// Kanaele: er steuert, klingt aber nicht.
-[[nodiscard]] std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort);
+/// Kanaele: er steuert, klingt aber nicht. Mit `saiten` (wie beim Planen, `instrumentAuskunft`) traegt der Clip die Toene
+/// seiner Saiten aus dem ganzen Loop (`LoopClip::saitenImLoop`, FZ8 a): er spielt allein dieselben Klaenge wie im Loop.
+[[nodiscard]] std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort, const InstrumentVon& saiten);
 
 /// Ein gerechneter Clip.
 struct Wellenform
@@ -69,7 +70,7 @@ struct Wellenform
 using Fortschritt = std::function<bool(double)>;
 
 /// Den Clip an `ort` rechnen (F3 a, siehe oben). `klaenge` gehoeren zu
-/// `clipFassung(loop, ort)->klangNamen(saiten)`. Leer = den Clip gibt es nicht, oder
+/// `clipFassung(loop, ort, saiten)->klangNamen(saiten)`. Leer = den Clip gibt es nicht, oder
 /// `fortschritt` hat abgebrochen.
 [[nodiscard]] std::optional<Wellenform> rechneClip(const Loop& loop, ClipOrt ort, int rate,
                                                    std::shared_ptr<const Klaenge> klaenge, const InstrumentVon& saiten,

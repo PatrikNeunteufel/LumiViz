@@ -132,10 +132,14 @@ TEST_SUITE("Loop Tonspeicher")
         (void)speicher.hole(QStringLiteral("a"));
         (void)speicher.hole(QStringLiteral("c"));
         speicher.lege(QStringLiteral("d"), klangAus(1000, 0.4f), 0.0);
-        CHECK(speicher.hole(QStringLiteral("b")) == nullptr);
-        CHECK(speicher.hole(QStringLiteral("a")) != nullptr);
+        CHECK(speicher.stand().toene == 3);
         CHECK(speicher.stand().verworfen == 1);
-        // wer einen verworfenen Ton haelt, behaelt ihn
+        // wer einen verworfenen Ton haelt, behaelt ihn — und `hole` findet ihn dort (FZ9 a), ohne ihn
+        // zurueckzulegen; seine Zeit bleibt
+        CHECK(speicher.hole(QStringLiteral("b")) == gehalten);
+        CHECK(speicher.stand().toene == 3);
+        CHECK(speicher.rechenzeitMs(QStringLiteral("b")) == doctest::Approx(2.5));
+        CHECK(speicher.hole(QStringLiteral("a")) != nullptr);
         CHECK(gehalten->daten.front() == 0.2f);
 
         // derselbe Schluessel ersetzt, zaehlt die Bytes nicht doppelt
@@ -144,17 +148,20 @@ TEST_SUITE("Loop Tonspeicher")
         CHECK(speicher.stand().bytes == (2 * 1000 + 500) * 8);
         CHECK(speicher.hole(QStringLiteral("d"))->daten.front() == 0.5f);
 
-        // ein Ton allein ueber der Grenze bleibt nicht — wer ihn gelegt hat, haelt ihn
-        const std::shared_ptr<const Klang> gross = klangAus(4000, 0.6f);
+        // ein Ton allein ueber der Grenze bleibt nicht — wer ihn gelegt hat, haelt ihn (und `hole`
+        // findet ihn, solange er gehalten wird, FZ9 a); losgelassen ist er weg
+        std::shared_ptr<const Klang> gross = klangAus(4000, 0.6f);
         speicher.lege(QStringLiteral("gross"), gross, 0.0);
-        CHECK(speicher.hole(QStringLiteral("gross")) == nullptr);
+        CHECK(speicher.hole(QStringLiteral("gross")) == gross);
         CHECK(gross->frames() == 4000);
+        gross.reset();
+        CHECK(speicher.hole(QStringLiteral("gross")) == nullptr);
 
         // der grosse hat alle anderen mitgenommen, bevor er selbst ging
         const TonspeicherStand stand = speicher.stand();
         CHECK(stand.toene == 0);
         CHECK(stand.gelegt == 6);
-        CHECK(stand.treffer == 6);
+        CHECK(stand.treffer == 8);
         CHECK(stand.verworfen == 5);
 
         // eine kleinere Grenze gilt sofort; leere vergisst alles

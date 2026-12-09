@@ -6,8 +6,8 @@ gemeinsamen Schreiber `ganzes_stueck.py`. Die Nocturne schreibt weiter `make_flu
 `ped`, die ergaenzten aus `ERGAENZT`), *Let ring* an jeder Note nach GS14 a (die Ausgabe traegt kein Daempfzeichen,
 GS-5-6), Flageoletts in klingender Hoehe nach GS13 a. Tempo fest ♩ = 76 nach GS17 a (wie N4 a): die Tempoangaben stehen
 je Takt in den Daten (`tempo=`; Meno mosso Takt 38, Allegro con moto Takt 95, Molto slargando Takt 186, Fermaten …) und
-werden mit der Tempo-Spur (TP1 a) eingetragen. Dynamik mit der Tafel der Harfe nach GS18-1 a (DY2 a, zwischen mf und f
-gemessen berichtigt). 12 Schlaege je Loop-Takt (vier 3/4-Takte), weil ein Muster hoechstens 64
+werden mit der Tempo-Spur (TP1 a) eingetragen. Dynamik mit der Tafel der Harfe nach GS18-1 a und GS18-2 a (DY2 a, zwischen mf und f
+nach der Lautheit berichtigt). 12 Schlaege je Loop-Takt (vier 3/4-Takte), weil ein Muster hoechstens 64
 Takte hat (`kTakteMax`); ab Takt 186 tragen die 4/4-Takte 16 Schritte (`takte` = 4/3 in den Daten).
 
 Aufruf: python make_ganze_stuecke.py (schreibt ins Repo).
@@ -22,11 +22,12 @@ from make_examples import als_text
 
 HIER = Path(__file__).resolve().parent
 
-# GS18-1 a (S259): die Tafel des Fluegels (DY2 a), zwischen mf und f um die an der VCSL-Konzertharfe gemessenen 9,6 dB
-# berichtigt (ZD1 a, f gegen mf, 19 Paare); pp -> ff 23,6 dB bleibt unter der Obergrenze 34 dB (Spielgrenzen pp / ff,
-# Weinzierl u. a. 2018, Tab. I und eigene Messung der Werkbank, Bericht 47). Die Stufe wirkt an der Harfe linear
-# (ZD1-1 a), ein dB der Tafel ist ein dB am Ausgang.
-STUFEN_HARFE = {"ppp": -26.6, "pp": -23.6, "p": -19.6, "mp": -16.6, "mf": -13.6, "f": -4, "ff": 0}
+# GS18-1 a, GS18-2 a / GS18-2-1 a (S259): die Tafel des Fluegels (DY2 a), zwischen mf und f um die an der
+# VCSL-Konzertharfe gemessene Lautheit berichtigt — hoechste Momentan-Lautheit (400 ms, K-Bewertung) f gegen mf, Median
+# ueber 18 Paare 6,2 LU (der Teiltonfit aus ZD1 a gab 9,6 dB und spreizte den Faure beim Hoeren zu weit); pp -> ff
+# 21,2 dB bleibt unter der Obergrenze 34 dB (Spielgrenzen pp / ff, Weinzierl u. a. 2018, Tab. I und Bericht 47 der
+# Werkbank). Die Stufe wirkt an der Harfe linear (ZD1-1 a), ein dB der Tafel ist ein dB am Ausgang.
+STUFEN_HARFE = {"ppp": -24.2, "pp": -21.2, "p": -17.2, "mp": -14.2, "mf": -10.2, "f": -4, "ff": 0}
 
 FAURE_SCHLAEGE = 12  # je Loop-Takt: vier 3/4-Takte
 FAURE_SATZ = Satz(takt=12, auftakt=0, stufen=STUFEN_HARFE, vorgabe="ff", stimmen={"rh": 1, "lh": 2}, let_ring=True)

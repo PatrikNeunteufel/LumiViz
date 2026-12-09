@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.120.0  
+> **Version:** 0.121.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5676,6 +5676,41 @@ Grenzen), alle Grenzen von Freeze stehen in den Settings. Verworfen: b (im Loop-
 die Sanduhr — ein Menüeintrag für eine Anzeige wäre in der Achse fremd). Kippt, wenn oft umgeschaltet wird —
 dann b zusätzlich.
 
+**Befund FZ8 / FZ9 (S259, Meldung Patrik: keine Sanduhr am Fauré, an Gitarre, Laute, Oud; Freeze ging dort nicht, am
+kurzen Harfen-Demo erst nach einer Weile):** gemessen mit dem Messfall `LUMIVIZ_FZ_SANDUHR_MESSUNG=1` in
+`test_LoopFreezeBedienung.cpp` (die Klänge wie der Spieler gerechnet, dann je Clip, was die Sanduhr fragt). (1) Gitarre,
+Laute, Oud: 6–7 von 31 Klängen im Clip *Notes* und einer in *Techniques* nennt der Clip allein (`clipFassung`) anders als
+der Spieler — im Loop endet eine klingende Saite an der Naht nach 24 s (`…:e24000`), im Clip allein mit dem Platz für den
+Nachklang (30a) klang sie weiter (`…:e48000`). Die Sanduhr fand diese Klänge nie, und die eingefrorene Wellenform klang
+anders als live. (2) Fauré: alle 3000 Namen stimmen, aber die Klänge belegen 4,7 GB gegen 1 GB des Tonspeichers; verworfene
+Klänge nahmen ihre Rechenzeit mit, die Sanduhr fand nie alle, und Freeze rechnete alle 3000 (8070 s Arbeit) ein zweites
+Mal neben dem Spieler. (3) Kurzes Harfen-Demo: alle Namen stimmen, die Sanduhr erschien, sobald alles gerechnet war
+(273 s Arbeit).
+
+✅ **FZ8 a** (Patrik S259): **Der Clip allein bekommt die Enden seiner Noten, wie sie im ganzen Loop liegen; Sanduhr,
+Freeze, Bounce und Export eines Clips nehmen dieselben Klänge wie der Spieler.** Löst für die Saiten den Platz aus 30a ab
+(dort klangen die letzten Töne über die Naht, statt von der ersten Note der nächsten Runde gedämpft zu werden — eine
+Setzung von Claude, kein Entscheid). Grund: eingefroren muss klingen wie live. Verworfen: b (nur die Sanduhr sucht die
+Klänge des Spielers, der Freeze bleibt — der hörbare Unterschied bliebe). Kippt, wenn ein Clip bewusst über die Naht klingen
+soll — dann eine eigene Einstellung. **Gebaut S259:** `LoopClip::saitenImLoop` (nie in einer Datei) trägt in der Fassung
+die Töne des Saitenplans aus dem ganzen Loop, `toeneImKanal` nimmt sie; `clipFassung(loop, ort, saiten)` und
+`abdruckFassung(loop, ort, saiten)` setzen sie (der Abdruck enthält die Enden über die Namen). Wächter „Loop Freeze FZ8 a“:
+alle 94 mitgelieferten Loops, 415 Clips, kein Name außerhalb des Spielers; „Loop Wellenform FZ8 a“ mit Gegenprobe (ohne
+Auskunft 6 Töne mit anderem Ende). Danach im Messfall Sanduhr 67,5 / 5,9 s (Gitarre), 58,5 / 8,8 s (Laute),
+46,8 / 10,5 s (Oud).
+
+✅ **FZ9 a** (Patrik S259): **Die gemessene Rechenzeit bleibt je Name, auch wenn der Klang an der Grenze des Tonspeichers
+geht; bis alles gemessen ist, zeigt die Sanduhr eine Schätzung mit „~“; ein verworfener Klang, den jemand noch hält (der
+Spieler), wird geholt statt neu gerechnet.** Grund: die Zeit ist eine Messgröße, der Klang ein Speicher; der Freeze teilt die
+Klänge des Spielers statt sie ein zweites Mal zu rechnen. Verworfen: b (Vorgabe des Tonspeichers auf 8 GB — hilft dem
+Fauré bis zum nächsten größeren Stück, kostet auf kleinen Rechnern, die doppelte Rechnung bliebe). Kippt, wenn der Spieler
+seine Klänge nicht über die ganze Freeze-Rechnung hält. **Gebaut S259:** `Tonspeicher` mit `m_zeiten` und `m_gehalten`
+(`hole` findet einen gehaltenen verworfenen Klang, ohne ihn zurückzulegen; `leere` vergisst beides),
+`Tonauftrag::rechenzeitBisher`, `clipRechenzeit` (gemessen plus je fehlenden Klang das Mittel der gemessenen),
+`FreezeMarke::geschaetzt` („⏳ ~12.3 s“, Tooltip und Menü), das Panel misst höchstens etwa jede Sekunde neu.
+Prüfung unter Release-clang: Freeze, Wellenform, Tonspeicher, Export, Bounce, Tonauftrag, Steuersignal, Wave-Klang, Publish
+mit Freeze, Spieler, Vorab, Ton-Threads 86 / 86; kein Testing-MSVC, kein voller Lauf, nicht in der App angesehen.
+
 **Befund vor 30i (Code S145, gelesen):** Publish (`paket/Packen`) lädt den gespeicherten Loop und schreibt
 jede Nennung einer Zugehörigen als `user:<name>`; `frozen` am Clip bleibt dabei stehen. Der Import
 (`paket/Import`) liest nur, was das Manifest unter `files` nennt — ein weiterer Block wird von einem
@@ -6550,6 +6585,24 @@ notierter Begleitrhythmus passt zu GS5 a. Verworfen: b (nur der Peşrev), c (wei
 Gallica von Hand, d'Erlanger Bd. 6). Kippt, wenn Patrik die Oud bewusst nur mit Repertoire des Maschrek will (dann c),
 oder wenn ein freier Scan von Laffage auftaucht.
 
+**Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
+Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
+p 5,6 dB tiefer als mit DY2 a. Der Kipppunkt von GS18-1 a („beim Hören zu weit gespreizt“) greift. Wörtliche
+Wiederholungen trägt das Stück kaum (2 von 207 Takten: 122 = 124, 135 = 136); gleiche Noten teilen sich schon einen Klang
+(3755 Noten, 3000 Klänge) — Abschnitte sparten keine Rechnung.
+
+✅ **GS18-2 a** (Patrik S259): **f gegen mf nach der Lautheit der VCSL-Harfe statt nach dem Teiltonfit; vor dem Eintrag
+nachgerechnet und vorgelegt.** Grund: gehört wird Lautheit, am Modell sind dB und LU gleich (die Stufe ändert nur die
+Stärke). Verworfen: b (DY2 a unverändert), c (lassen). Kippt, wenn die Nachrechnung nahe 9,6 liegt. **Nachgerechnet S259**
+(Skript im Scratchpad, K-Bewertung nach BS.1770, 18 Paare f / mf): höchste Momentan-Lautheit (400 ms) f − mf Median
+6,2 LU (Quartile 4,4 … 10,5), über 2 s ab dem Einsatz 5,5 LU, Spitze 7,7 dB — der Kipppunkt greift nicht.
+
+✅ **GS18-2-1 a** (Patrik S259): **f gegen mf 6,2 LU (höchste Momentan-Lautheit): ppp −24,2, pp −21,2, p −17,2, mp −14,2,
+mf −10,2, f −4, ff 0 dB.** Grund: gehört wird die Stärke am Anschlag; das Maß über 2 s mischt das je Aufnahme verschieden
+lange Abklingen hinein. Verworfen: b (5,5 LU über 2 s). Kippt, wenn der Fauré in den p-Stellen noch zu leise klingt — dann
+liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine eigene Frage. **Gebaut S259:** `STUFEN_HARFE`,
+`impromptu_op86_demo` neu (nur die Stufe von 1657 Noten anders), README.
+
 **Stand GS-5-1 und GS-5-2 (S258, gebaut):**
 - **GS-5-1:** Die Auskunft eines Instruments trägt seine Schalter (`InstrumentAuskunft::schalter`, `kernSchalter`): die
   Spuren der eingeschalteten Kern-Schichten ohne Expression, Pitch, Vibrato und Bend. Der Bereich jedes Schalters kommt aus
@@ -6582,6 +6635,7 @@ oder wenn ein freier Scan von Laffage auftaucht.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.121.0 | 2026-12-09 | Session 259 (Opus 5.5). §4.4: Befund FZ8 / FZ9 (Sanduhr und Freeze an Gitarre, Laute, Oud und am Fauré gemessen), FZ8 a (Clip allein mit den Enden aus dem ganzen Loop, gebaut), FZ9 a (Rechenzeit bleibt, Schätzung mit „~“, gehaltene Klänge werden geholt, gebaut). §5: Befund GS18-2, GS18-2 a (Tafel der Harfe nach Lautheit), GS18-2-1 a (6,2 LU, gebaut am Fauré). |
 | 0.120.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: Berichte 45–47 der Werkbank abgeholt und gegengelesen — Befund GS18, GS18-1 a (Tafel der Harfe: DY2 a mit f − mf 9,6 dB, gebaut am Fauré), Befund GS9, GS9-1 a (Konvention der eRoll-Scans zuerst, Auftrag 48), Befund GS7-1, GS7-2 a (Oud zusätzlich mit der *Touchiat Remel Maïa*, Yafil Nr. 23). |
 | 0.119.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS19 a gebaut (Testhilfe parallel mit Speicher, 505 / 505 Bit für Bit, 5611 → 640 s; Kipppunkt erreicht; GS19-1 a: ganze Stücke in den Fällen über alle Loops nur mit LUMIVIZ_GANZE_STUECKE=1); GS-7 für den Fauré — Lautstärke 0,44 nach LV1 a, loop_werte.txt, CREDITS.md, README.md, Hörprobe. |
 | 0.118.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS17 a (Tempo wie N4 a), GS18 a (Dynamik-Tafel der Harfe über die Werkbank, bis dahin DY2 a als Annahme); GS-5-9 gebaut — `make_ganze_stuecke.py`, `impromptu_op86_demo`; Pegel und Werte nach GS-7 offen. |

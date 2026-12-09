@@ -347,7 +347,7 @@ TEST_CASE("Loop Steuersignal 15l: Freeze nimmt den genannten Kanal mit, der Abdr
 
     SUBCASE("die Fassung: der genannte Kanal ausgeschaltet, ohne Fader; gerechnet wie live")
     {
-        const std::optional<Loop> fassung = clipFassung(loop, pad);
+        const std::optional<Loop> fassung = clipFassung(loop, pad, {});
         REQUIRE(fassung.has_value());
         REQUIRE(fassung->kanaele.size() == 3u);  // Pad, Kick, Platz fuer den Nachklang
         CHECK(fassung->kanaele[1].name == QStringLiteral("Kick"));

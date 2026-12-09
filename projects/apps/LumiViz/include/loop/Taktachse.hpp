@@ -52,6 +52,7 @@ struct FreezeMarke
     double arbeitMs = 0.0;   ///< die Rechenzeit, die Arbeit auf einem Kern (FZ6 a)
     int threads = 1;         ///< so viele rechnen — die Wartezeit ist `arbeitMs / threads`
     bool warten = false;     ///< die Sanduhr zeigt die Wartezeit statt der Arbeit (FZ7 a)
+    bool geschaetzt = false; ///< FZ9 a: noch nicht jeder Klang gemessen — „~“ vor der Zahl
 
     [[nodiscard]] double gezeigtS() const { return (warten ? arbeitMs / std::max(1, threads) : arbeitMs) / 1000.0; }
     [[nodiscard]] bool operator==(const FreezeMarke&) const = default;

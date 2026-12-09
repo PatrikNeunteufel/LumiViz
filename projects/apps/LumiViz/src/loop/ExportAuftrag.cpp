@@ -104,7 +104,7 @@ void ExportAuftrag::arbeite()
     switch (m_wunsch.art)
     {
     case ExportArt::Clip:
-        if (const std::optional<Loop> fassung = clipFassung(m_wunsch.loop, m_wunsch.clip)) namen = fassung->klangNamen(saiten);
+        if (const std::optional<Loop> fassung = clipFassung(m_wunsch.loop, m_wunsch.clip, saiten)) namen = fassung->klangNamen(saiten);
         else
         {
             ergebnis.fehler = text("The clip is not in the loop any more.");

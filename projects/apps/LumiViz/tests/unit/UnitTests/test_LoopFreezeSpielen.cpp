@@ -254,7 +254,7 @@ TEST_SUITE("Loop Freeze Spielen")
         REQUIRE(loop.laut < 1.0);
 
         // die Wellenform des Clips
-        const std::optional<Loop> fassung = clipFassung(loop, echo);
+        const std::optional<Loop> fassung = clipFassung(loop, echo, saiten);
         REQUIRE(fassung.has_value());
         const auto klaengeFassung =
             std::make_shared<const Klaenge>(looptest::klaengeOhneEngine(plane(*fassung, kRate, saiten)));

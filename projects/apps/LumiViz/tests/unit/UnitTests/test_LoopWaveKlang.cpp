@@ -337,7 +337,7 @@ TEST_SUITE("LoopWaveKlang")
         }
         SUBCASE("rechneClip (Freeze, Export): der Clip allein, Fader 0 dB, Lautstaerke 1")
         {
-            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 1});
+            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 1}, {});
             REQUIRE(fassung.has_value());
             REQUIRE(fassung->klangNamen() == ablauf.klangNamen);
             const std::optional<Wellenform> welle =

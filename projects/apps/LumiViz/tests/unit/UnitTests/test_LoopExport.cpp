@@ -161,7 +161,7 @@ TEST_SUITE("Loop Export")
 
         const InstrumentVon saiten = instrumentAuskunft();
         const std::optional<Wellenform> welle =
-            rechneClip(loop, echo, kRate, klaengeZu(clipFassung(loop, echo)->klangNamen(saiten)), saiten);
+            rechneClip(loop, echo, kRate, klaengeZu(clipFassung(loop, echo, saiten)->klangNamen(saiten)), saiten);
         REQUIRE(welle.has_value());
         const std::optional<lumi::audio::WavInhalt> gelesen = lumi::audio::liesWav(wunsch.datei);
         REQUIRE(gelesen.has_value());

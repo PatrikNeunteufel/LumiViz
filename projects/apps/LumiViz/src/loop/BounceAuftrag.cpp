@@ -63,7 +63,7 @@ void BounceAuftrag::arbeite()
     const InstrumentVon saiten = instrumentAuskunft();
     std::optional<Wellenform> welle;
     QStringList bericht;
-    if (const std::optional<Loop> fassung = clipFassung(m_loop, m_ort))
+    if (const std::optional<Loop> fassung = clipFassung(m_loop, m_ort, saiten))
     {
         std::shared_ptr<const Klaenge> klaenge;
         {

@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <map>
+#include <memory>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -592,6 +593,8 @@ struct ClipEffekte
     }
 };
 
+struct GeplanterTon;  // Saitenplan.hpp
+
 /// Ein Clip im Kanal: ein Muster ab einem Takt, einmal oder mehrfach
 /// hintereinander. Seine Laenge ist immer ein Vielfaches der Musterlaenge.
 struct LoopClip
@@ -617,6 +620,11 @@ struct LoopClip
     /// hiervon ab, ist der Clip seit dem Einfrieren veraendert. Geht nicht in den
     /// Abdruck ein. In der Datei `frozen` (seit Fassung 13, immer geschrieben).
     QString frozen;
+    /// FZ8 a (S259): nur in der Fassung eines Clips (`clipFassung`, `abdruckFassung`) — die Toene seiner Saiten
+    /// `[Wiederholung][Note]`, wie der Saitenplan sie im ganzen Loop setzt: mit den Enden an der Naht des Durchlaufs und an
+    /// den Anschlaegen der anderen Clips im Kanal. `toeneImKanal` nimmt sie, statt sie im Clip allein neu zu setzen — so
+    /// spielt der Clip allein dieselben Klaenge wie im Loop (Sanduhr, Freeze, Bounce). Leer = neu setzen. Nie in einer Datei.
+    std::shared_ptr<const std::vector<std::vector<GeplanterTon>>> saitenImLoop;
     /// Wirken seine Effekte gerade — Schalter an und ein Baustein an?
     [[nodiscard]] bool effekteWirken() const { return effekteAn && effekte.einerAn(); }
 

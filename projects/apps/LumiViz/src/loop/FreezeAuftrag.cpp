@@ -98,7 +98,7 @@ bool FreezeAuftrag::friere(const ClipOrt& ort, FreezeErgebnis& ergebnis)
     // die Auskunft ueber die Saiten lebt auf diesem Thread — nur er fragt sie
     const InstrumentVon saiten = instrumentAuskunft();
     const QByteArray abdruck = clipAbdruck(m_loop, ort, m_rate, saiten);
-    const std::optional<Loop> fassung = clipFassung(m_loop, ort);
+    const std::optional<Loop> fassung = clipFassung(m_loop, ort, saiten);
     if (abdruck.isEmpty() || !fassung)
     {
         ergebnis.fehlgeschlagen.push_back(ort);

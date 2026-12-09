@@ -60,8 +60,9 @@ inline constexpr int kKlangfassung = 6;
 /// ohne Tags und Namen (fuer Tests und zum Nachsehen). Leer = den Clip gibt es nicht.
 /// Bekommt der Clip ein Steuersignal (Stufe 15l, WV5 a), stehen die genannten Kanaele mit
 /// allen Clips darin, und der Clip bleibt an seinem Takt — wo er zu ihnen liegt, klingt;
-/// Namen und Kennungen werden fest (eigener Kanal 1, die genannten 2 …).
-[[nodiscard]] std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort);
+/// Namen und Kennungen werden fest (eigener Kanal 1, die genannten 2 …). Die Toene der Saiten stammen aus dem ganzen
+/// Loop (FZ8 a, `clipFassung` mit `saiten`): wo eine Saite im Loop abgedaempft wird, geht ueber die Namen mit ein.
+[[nodiscard]] std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort, const InstrumentVon& saiten);
 
 // --- die Dateien (Stufe 30e; Entscheide F5 a, FZ3 a) ---------------------------------
 //
@@ -164,6 +165,16 @@ void loeseFrozenMarken(Loop& loop, const std::vector<ClipOrt>& orte);
 /// Tonspeicher, in ms — die Arbeit auf einem Kern. Leer = den Clip gibt es nicht, oder einer
 /// seiner Klaenge liegt nicht (mehr) im Speicher. Laedt und rechnet nichts.
 [[nodiscard]] std::optional<double> clipRechenzeitMs(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten);
+
+/// FZ9 a (S259): die Rechenzeit eines Clips fuer die Sanduhr — gemessen, sobald jeder seiner Klaenge eine Zeit hat; vorher
+/// geschaetzt: die gemessenen und je fehlenden Klang ihr Mittel.
+struct ClipRechenzeit
+{
+    double ms = 0.0;
+    bool geschaetzt = false;
+};
+/// Leer = den Clip gibt es nicht, oder noch keiner seiner Klaenge ist gemessen. Laedt und rechnet nichts.
+[[nodiscard]] std::optional<ClipRechenzeit> clipRechenzeit(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten);
 
 /// Welche Zahl die Sanduhr zeigt (FZ6 a mit Zusatz, FZ7 a).
 enum class FreezeHinweisArt

@@ -6,6 +6,7 @@
 #include "loop/Wellenform.hpp"
 
 #include "audio/Begrenzer.hpp"
+#include "loop/Saitenplan.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -124,14 +125,22 @@ void begrenze(std::vector<float>& daten, int rate, std::size_t nachlauf = 0)
 
 }  // namespace
 
-std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort)
+std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort, const InstrumentVon& saiten)
 {
     const int nr = findeClip(loop, ort);
     if (nr < 0) return std::nullopt;
     const Kanal& kanal = loop.kanaele[static_cast<std::size_t>(ort.kanal)];
-    const LoopClip& clip = kanal.clips[static_cast<std::size_t>(nr)];
+    LoopClip clip = kanal.clips[static_cast<std::size_t>(nr)];
     const Muster* muster = loop.findeMuster(clip.muster);
     if (muster == nullptr || loop.bpm <= 0.0) return std::nullopt;
+    // FZ8 a (S259): die Toene seiner Saiten, wie sie im ganzen Loop liegen — allein klaengen die Saiten ueber die Naht
+    // des Durchlaufs und ueber die Anschlaege der anderen Clips im Kanal hinaus
+    if (saiten && !clip.saitenImLoop)
+    {
+        std::vector<ClipToene> toene = toeneImKanal(loop, static_cast<std::size_t>(ort.kanal), saiten);
+        if (static_cast<std::size_t>(nr) < toene.size() && !toene[static_cast<std::size_t>(nr)].empty())
+            clip.saitenImLoop = std::make_shared<const ClipToene>(std::move(toene[static_cast<std::size_t>(nr)]));
+    }
 
     Loop fassung = loop;
     fassung.laut = 1.0;  // nach den Effekten, bleibt live (WX5 a)
@@ -160,7 +169,7 @@ std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort)
 std::optional<Wellenform> rechneClip(const Loop& loop, ClipOrt ort, int rate, std::shared_ptr<const Klaenge> klaenge,
                                      const InstrumentVon& saiten, const Fortschritt& fortschritt)
 {
-    const std::optional<Loop> fassung = clipFassung(loop, ort);
+    const std::optional<Loop> fassung = clipFassung(loop, ort, saiten);
     if (!fassung || rate <= 0) return std::nullopt;
     const LoopClip& clip = fassung->kanaele.front().clips.front();
     const std::shared_ptr<const Programm> programm = baueProgramm(*fassung, rate, std::move(klaenge), saiten);

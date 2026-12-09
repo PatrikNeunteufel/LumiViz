@@ -18,6 +18,7 @@
 
 #include <doctest.h>
 
+#include "LoopOhneEngine.hpp"  // mitgelieferteLoops
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"
@@ -33,6 +34,9 @@
 
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QDir>
+#include <QFileInfo>
+#include <QSet>
 #include <QImage>
 #include <QLabel>
 #include <QMenu>
@@ -356,7 +360,7 @@ TEST_SUITE("Loop Freeze Bedienung")
         const Loop loop = probeLoop();
         CHECK_FALSE(clipRechenzeitMs(loop, ClipOrt{0, 0}, 44100, saiten).has_value());
         {
-            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 0});
+            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 0}, saiten);
             REQUIRE(fassung.has_value());
             Tonauftrag rechne(fassung->klangNamen(saiten), 44100,
                               [](const QString&, int, double) { return std::vector<float>{}; });
@@ -370,7 +374,7 @@ TEST_SUITE("Loop Freeze Bedienung")
         // im Speicher 600 ms — die Summe ist dann genau bekannt
         int toene = 0;
         {
-            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 0});
+            const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{0, 0}, saiten);
             REQUIRE(fassung.has_value());
             for (const QString& name : fassung->klangNamen(saiten))
             {
@@ -428,4 +432,118 @@ TEST_SUITE("Loop Freeze Bedienung")
         setzeFrozenOrdnerFuerTests({});
         tonspeicher().leere();
     }
+}
+
+// FZ8 a (S259): jeder Clip jedes mitgelieferten Loops nennt allein (`clipFassung` mit Auskunft) nur Klaenge, die der Spieler
+// im ganzen Loop rechnet — sonst faende die Sanduhr nie eine Zeit, und eingefroren klaenge er anders als live. Nur Namen,
+// nichts wird gerechnet.
+TEST_CASE("Loop Freeze FZ8 a: jeder Clip allein nennt die Klaenge des Spielers")
+{
+    int argc = 1;
+    char arg0[10] = "UnitTests";
+    char* argv[2] = {arg0, nullptr};
+    QCoreApplication app{argc, argv};
+    const QStringList loops = looptest::mitgelieferteLoops();
+    REQUIRE(loops.size() > 50);
+    const InstrumentVon saiten = instrumentAuskunft();
+    int clips = 0;
+    for (const QString& pfad : loops)
+    {
+        Loop loop;
+        REQUIRE_MESSAGE(ladeLoop(pfad, loop), pfad.toStdString());
+        loop.richte();
+        const QStringList imLoop = loop.klangNamen(saiten);
+        const QSet<QString> bekannt(imLoop.begin(), imLoop.end());
+        for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
+            for (const LoopClip& clip : loop.kanaele[k].clips)
+            {
+                const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{static_cast<int>(k), clip.startTakt}, saiten);
+                REQUIRE(fassung.has_value());
+                QStringList fremd;
+                for (const QString& name : fassung->klangNamen(saiten))
+                    if (!bekannt.contains(name)) fremd << name;
+                CHECK_MESSAGE(fremd.isEmpty(), QFileInfo(pfad).fileName().toStdString()
+                                                   << " Kanal " << k << " Takt " << clip.startTakt << ": "
+                                                   << fremd.size() << " fremd, etwa " << fremd.value(0).toStdString());
+                ++clips;
+            }
+    }
+    MESSAGE(loops.size() << " Loops, " << clips << " Clips");
+}
+
+// S259 (Meldung Patrik: keine Sanduhr am Faure, an Gitarre, Laute, Oud): rechnet die Klaenge eines Loops wie der Spieler
+// (gerichtet, ganzer Loop) in einen Speicher ohne Grenze und sieht dann je Clip nach, was die Sanduhr fragt
+// (`clipRechenzeitMs` mit dem Loop des Panels, ungerichtet) — welche Namen ihr fehlen, und wie viel Speicher der Loop
+// belegt. `LUMIVIZ_FZ_SANDUHR_MESSUNG=1`, `LUMIVIZ_FZ_LOOPS=<pfad,...>` (unter asset/loop/modelled_instruments).
+TEST_CASE("Loop Freeze S259: Sanduhr fragt andere Klaenge als der Spieler (Messfall)")
+{
+    if (qgetenv("LUMIVIZ_FZ_SANDUHR_MESSUNG").isEmpty())
+    {
+        MESSAGE("LUMIVIZ_FZ_SANDUHR_MESSUNG=1 misst je Clip, ob die Sanduhr die Klaenge des Spielers findet");
+        return;
+    }
+    int argc = 1;
+    char arg0[10] = "UnitTests";
+    char* argv[2] = {arg0, nullptr};
+    QCoreApplication app{argc, argv};
+    QStringList loops = QString::fromLocal8Bit(qgetenv("LUMIVIZ_FZ_LOOPS")).split(QLatin1Char(','), Qt::SkipEmptyParts);
+    if (loops.isEmpty())
+        loops = {QStringLiteral("classical_guitar.lvloop"), QStringLiteral("lute.lvloop"), QStringLiteral("oud.lvloop"),
+                 QStringLiteral("concert_harp.lvloop")};
+    const QDir basis(QStringLiteral("asset/loop/modelled_instruments"));
+    const InstrumentVon saiten = instrumentAuskunft();
+    constexpr int kRate = 48000;
+    const auto fehlt = [](const QString& name) {
+        Tonauftrag nachsehen({name}, kRate, {});
+        return !nachsehen.rechenzeitImSpeicherMs().has_value();
+    };
+    for (const QString& relativ : loops)
+    {
+        Loop roh;
+        REQUIRE_MESSAGE(ladeLoop(basis.filePath(relativ), roh), relativ.toStdString());
+        Loop gerichtet = roh;
+        gerichtet.richte();
+        tonspeicher().leere();
+        tonspeicher().setzeGrenze(std::size_t{48} << 30);
+        const QStringList namen = gerichtet.klangNamen(saiten);
+        {
+            Tonauftrag auftrag(namen, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
+            auftrag.starte(Tonauftrag::rechenThreads());
+            auftrag.warte();
+        }
+        const TonspeicherStand stand = tonspeicher().stand();
+        MESSAGE(relativ.toStdString() << ": " << namen.size() << " Klaenge, im Speicher " << stand.toene << ", "
+                                      << static_cast<double>(stand.bytes) / (1 << 20) << " MB");
+        for (std::size_t k = 0; k < roh.kanaele.size(); ++k)
+            for (const LoopClip& clip : roh.kanaele[k].clips)
+            {
+                const ClipOrt ort{static_cast<int>(k), clip.startTakt};
+                for (const bool richten : {false, true})
+                {
+                    const Loop& quelle = richten ? gerichtet : roh;
+                    const std::optional<Loop> fassung = clipFassung(quelle, ort, saiten);
+                    REQUIRE(fassung.has_value());
+                    const QStringList clipNamen = fassung->klangNamen(saiten);
+                    QStringList ohne;
+                    for (const QString& n : clipNamen)
+                        if (fehlt(n)) ohne << n;
+                    const std::optional<double> ms = clipRechenzeitMs(quelle, ort, kRate, saiten);
+                    MESSAGE("  Kanal " << k << " Clip " << clip.muster.toStdString()
+                                       << std::string(richten ? " gerichtet" : " wie im Panel")
+                                       << ": " << clipNamen.size() << " Namen, " << ohne.size() << " nicht beim Spieler; Sanduhr "
+                                       << (ms ? std::to_string(*ms / 1000.0) + " s" : std::string("keine")));
+                    for (qsizetype i = 0; i < std::min<qsizetype>(3, ohne.size()); ++i)
+                    {
+                        // der naechste Name des Spielers mit demselben Anfang (bis zum zweiten Doppelpunkt)
+                        const QString kopf = ohne[i].section(QLatin1Char(':'), 0, 2);
+                        QString nachbar;
+                        for (const QString& n : namen)
+                            if (n.startsWith(kopf)) { nachbar = n; break; }
+                        MESSAGE("    fehlt  " << ohne[i].toStdString() << "\n    Spieler " << nachbar.toStdString());
+                    }
+                }
+            }
+    }
+    tonspeicher().leere();
+    tonspeicher().setzeGrenze(kTonspeicherVorgabeBytes);
 }

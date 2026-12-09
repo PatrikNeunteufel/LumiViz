@@ -440,6 +440,26 @@ std::optional<double> Tonauftrag::rechenzeitImSpeicherMs()
     return summe;
 }
 
+Tonauftrag::Rechenzeit Tonauftrag::rechenzeitBisher()
+{
+    Rechenzeit r;
+    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
+    {
+        QString schluessel;
+        Geholt* geholt = nullptr;
+        (void)ausSpeicher(einer, schluessel, geholt);
+        if (schluessel.isEmpty()) continue;
+        if (const std::optional<double> zeit = tonspeicher().rechenzeitMs(schluessel))
+        {
+            r.gemessenMs += *zeit;
+            ++r.gemessen;
+        }
+        else
+            ++r.offen;
+    }
+    return r;
+}
+
 Klaenge Tonauftrag::klaenge() const
 {
     Klaenge klaenge;

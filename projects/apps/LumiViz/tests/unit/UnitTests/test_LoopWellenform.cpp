@@ -121,7 +121,7 @@ TEST_SUITE("Loop Wellenform")
         REQUIRE(findeClip(loop, echo) >= 0);
         REQUIRE(loop.kanaele[2].clips[static_cast<std::size_t>(findeClip(loop, echo))].effekteWirken());
 
-        const std::optional<Loop> fassung = clipFassung(loop, echo);
+        const std::optional<Loop> fassung = clipFassung(loop, echo, saiten);
         REQUIRE(fassung.has_value());
         CHECK(fassung->laut == 1.0);
         CHECK(fassung->kanaele.front().gainDb == 0.0);
@@ -163,7 +163,7 @@ TEST_SUITE("Loop Wellenform")
               std::pow(10.0, kNachklangStilleDb / 20.0));
 
         // --- den Clip gibt es nicht
-        CHECK_FALSE(clipFassung(loop, ClipOrt{2, 5}).has_value());
+        CHECK_FALSE(clipFassung(loop, ClipOrt{2, 5}, saiten).has_value());
         CHECK_FALSE(rechneClip(loop, ClipOrt{9, 0}, kRate, klaengeFuer(*fassung, saiten), saiten).has_value());
     }
 
@@ -176,7 +176,7 @@ TEST_SUITE("Loop Wellenform")
         REQUIRE(findeClip(loop, acid) >= 0);
         REQUIRE(loop.kanaele[1].gainDb != 0.0);
         REQUIRE(loop.laut < 1.0);
-        const std::optional<Loop> fassung = clipFassung(loop, acid);
+        const std::optional<Loop> fassung = clipFassung(loop, acid, saiten);
         REQUIRE(fassung.has_value());
         const std::optional<Wellenform> welle = rechneClip(loop, acid, kRate, klaengeFuer(*fassung, saiten), saiten);
         REQUIRE(welle.has_value());
@@ -192,7 +192,7 @@ TEST_SUITE("Loop Wellenform")
         CHECK(groessterBetrag(welle->klang.daten, 0, static_cast<std::size_t>(welle->clipFrames)) > 0.05);
     }
 
-    TEST_CASE("Loop Wellenform 30a: Saiten — die letzten Toene klingen hinter dem Ende aus, statt vom Anfang gedaempft zu werden")
+    TEST_CASE("Loop Wellenform FZ8 a: Saiten — der Clip allein spielt die Toene, die er im Loop spielt")
     {
         WellenApp app;
         Loop loop = beispiel("tabs_demo.lvloop");
@@ -214,26 +214,31 @@ TEST_SUITE("Loop Wellenform")
                 }
         }
         REQUIRE(mitSaiten.has_value());
-        const std::optional<Loop> fassung = clipFassung(loop, *mitSaiten);
+        const std::optional<Loop> fassung = clipFassung(loop, *mitSaiten, saiten);
         REQUIRE(fassung.has_value());
         const std::optional<Wellenform> welle =
             rechneClip(loop, *mitSaiten, kRate, klaengeFuer(*fassung, saiten), saiten);
         REQUIRE(welle.has_value());
-        CHECK(welle->klang.frames() > welle->clipFrames);
-        const auto ende = static_cast<std::size_t>(welle->clipFrames);
-        // gleich hinter dem Ende klingt noch etwas
-        CHECK(groessterBetrag(welle->klang.daten, ende, ende + kRate / 50) > 1e-4);
-        // ... und ein Ton haelt laenger als im gewoehnlichen Durchlauf, wo die erste Note der
-        // naechsten Runde ihn abdaempft: die Namen der Toene tragen ihr Ende (`:e<ms>`)
-        const QStringList gestreckt = fassung->klangNamen(saiten);
-        const QStringList imKreis = nurDieser(loop, *mitSaiten, false).klangNamen(saiten);
-        int nurGestreckt = 0;
-        for (const QString& name : gestreckt)
-            if (!imKreis.contains(name)) ++nurGestreckt;
-        CHECK(nurGestreckt > 0);
+        CHECK(welle->klang.frames() >= welle->clipFrames);
+        // FZ8 a (S259, ersetzt den Durchlauf mit Platz aus 30a fuer die Saiten): jeder Ton traegt sein Ende aus dem ganzen
+        // Loop (`:e<ms>`) — die letzten Toene daempft die erste Note der naechsten Runde wie live; im Clip allein ohne
+        // diese Toene klaengen sie ueber die Naht (Gegenprobe ohne Auskunft beim Fassen)
+        const QStringList imLoop = loop.klangNamen(saiten);
+        const QStringList allein = fassung->klangNamen(saiten);
+        int fremd = 0;
+        for (const QString& name : allein)
+            if (!imLoop.contains(name)) ++fremd;
+        CHECK(fremd == 0);
+        const std::optional<Loop> ohne = clipFassung(loop, *mitSaiten, {});
+        REQUIRE(ohne.has_value());
+        int fremdOhne = 0;
+        for (const QString& name : ohne->klangNamen(saiten))
+            if (!imLoop.contains(name)) ++fremdOhne;
+        CHECK(fremdOhne > 0);
         MESSAGE("tabs_demo, Kanal " << mitSaiten->kanal << " Takt " << mitSaiten->startTakt << ": Clip "
                                     << welle->clipFrames << " Frames, Nachklang "
-                                    << (welle->klang.frames() - welle->clipFrames) * 1000 / kRate << " ms");
+                                    << (welle->klang.frames() - welle->clipFrames) * 1000 / kRate << " ms; ohne FZ8 a "
+                                    << fremdOhne << " Toene mit anderem Ende");
     }
 
     TEST_CASE("Loop Wellenform 30a, WX3 a: ein Loop-Clip des Composers — Versatz, Laenge, der Durchlauf wiederholt sich")
@@ -272,7 +277,7 @@ TEST_SUITE("Loop Wellenform")
         const Loop loop = beispiel("effects_demo.lvloop");
         const InstrumentVon saiten = instrumentAuskunft();
         const ClipOrt echo{2, 4};
-        const auto klaenge = klaengeFuer(*clipFassung(loop, echo), saiten);
+        const auto klaenge = klaengeFuer(*clipFassung(loop, echo, saiten), saiten);
 
         std::vector<double> stand;
         REQUIRE(rechneClip(loop, echo, kRate, klaenge, saiten, [&](double s) {

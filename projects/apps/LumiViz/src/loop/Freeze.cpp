@@ -138,18 +138,21 @@ private:
 
 }  // namespace
 
-std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort)
+std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort, const InstrumentVon& saiten)
 {
     const int nr = findeClip(loop, ort);
     if (nr < 0) return std::nullopt;
     Loop kopie = loop;
-    LoopClip clip = loop.kanaele[static_cast<std::size_t>(ort.kanal)].clips[static_cast<std::size_t>(nr)];
+    // FZ8 a (S259): die Toene der Saiten an der Stelle im ganzen Loop — sie gehen ueber die Namen in den Abdruck
+    const std::optional<Loop> imLoop = clipFassung(loop, ort, saiten);
+    if (!imLoop) return std::nullopt;
+    LoopClip clip = imLoop->kanaele.front().clips.front();
     // die Stelle im Loop klingt nicht: der Clip allein auf Takt 0 — ausser er bekommt ein
     // Steuersignal (Stufe 15l): dann klingt, wo er zu den genannten Kanaelen liegt
     if (steuerQuellen(loop, ort.kanal, clip).empty()) clip.startTakt = 0;
     clip.frozen.clear();  // die Marke klingt nicht (30f) — sonst aenderte das Einfrieren den Abdruck
     kopie.kanaele[static_cast<std::size_t>(ort.kanal)].clips = {clip};
-    std::optional<Loop> fassung = clipFassung(kopie, ClipOrt{ort.kanal, clip.startTakt});
+    std::optional<Loop> fassung = clipFassung(kopie, ClipOrt{ort.kanal, clip.startTakt}, saiten);
     if (!fassung || fassung->muster.size() < 2 || fassung->kanaele.size() < 2) return std::nullopt;
 
     // was nicht klingt, faellt weg oder wird fest: der eigene Kanal mit dem Muster `clip`
@@ -194,7 +197,7 @@ std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort)
 
 QByteArray clipAbdruck(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten)
 {
-    const std::optional<Loop> fassung = abdruckFassung(loop, ort);
+    const std::optional<Loop> fassung = abdruckFassung(loop, ort, saiten);
     if (!fassung || rate <= 0) return {};
     const QStringList namen = fassung->klangNamen(saiten);  // mit den Nennungen: zum Nachschlagen
 
@@ -559,11 +562,21 @@ std::vector<ClipOrt> fehlendeFrozen(const Loop& loop, int rate, const Instrument
 
 std::optional<double> clipRechenzeitMs(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten)
 {
-    const std::optional<Loop> fassung = clipFassung(loop, ort);
+    const std::optional<Loop> fassung = clipFassung(loop, ort, saiten);
     if (!fassung || rate <= 0) return std::nullopt;
     // die Klaenge, wie der Clip sie live braucht — die Schluessel findet der Tonauftrag, ohne zu laden
     Tonauftrag nachsehen(fassung->klangNamen(saiten), rate, {});
     return nachsehen.rechenzeitImSpeicherMs();
+}
+
+std::optional<ClipRechenzeit> clipRechenzeit(const Loop& loop, ClipOrt ort, int rate, const InstrumentVon& saiten)
+{
+    const std::optional<Loop> fassung = clipFassung(loop, ort, saiten);
+    if (!fassung || rate <= 0) return std::nullopt;
+    Tonauftrag nachsehen(fassung->klangNamen(saiten), rate, {});
+    const Tonauftrag::Rechenzeit r = nachsehen.rechenzeitBisher();
+    if (r.gemessen == 0) return r.offen == 0 ? std::optional<ClipRechenzeit>(ClipRechenzeit{}) : std::nullopt;
+    return ClipRechenzeit{r.gemessenMs + r.offen * r.gemessenMs / r.gemessen, r.offen > 0};
 }
 
 namespace

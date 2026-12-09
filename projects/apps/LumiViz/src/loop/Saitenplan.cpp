@@ -371,6 +371,13 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
     for (std::size_t c = 0; c < kanal.clips.size(); ++c)
     {
         const LoopClip& clip = kanal.clips[c];
+        // FZ8 a (S259): ein Clip in seiner Fassung bringt seine Toene aus dem ganzen Loop mit — sie gelten, und seine
+        // Anschlaege daempfen hier nichts (er ist der einzige im Kanal)
+        if (clip.saitenImLoop)
+        {
+            toene[c] = *clip.saitenImLoop;
+            continue;
+        }
         const Muster* muster = loop.findeMuster(clip.muster);
         if (muster == nullptr || muster->art != MusterArt::Instrument) continue;
         auto ort = gegriffen.find(muster);
@@ -503,6 +510,7 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
     {
         if (toene[c].empty()) continue;
         const LoopClip& clip = kanal.clips[c];
+        if (clip.saitenImLoop) continue;  // FZ8 a: mit der Expression schon im ganzen Loop gesetzt
         const Muster* muster = loop.findeMuster(clip.muster);
         if (muster == nullptr) continue;
         if (muster->zeitspuren.von(Steuerspur::Expression).empty() && clip.expression.empty()) continue;

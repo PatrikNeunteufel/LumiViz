@@ -50,12 +50,15 @@ struct TonspeicherStand
 class Tonspeicher
 {
 public:
-    /// Der Ton zum Schluessel, nullptr = keiner. Ein gefundener gilt als gerade gebraucht.
+    /// Der Ton zum Schluessel, nullptr = keiner. Ein gefundener gilt als gerade gebraucht. FZ9 a (S259): auch einer, der
+    /// an der Grenze ging, den aber ein Programm oder Auftrag noch haelt — er kommt nicht zurueck in den Speicher (sonst
+    /// verdraengte er andere), wird aber nicht ein zweites Mal gerechnet.
     [[nodiscard]] std::shared_ptr<const Klang> hole(const QString& schluessel);
     /// Einen Ton aufnehmen (ein vorhandener zum selben Schluessel wird ersetzt), mit der
     /// Zeit, die er zum Rechnen oder Dekodieren brauchte. Danach gilt die Grenze.
     void lege(const QString& schluessel, std::shared_ptr<const Klang> klang, double rechenzeitMs);
-    /// Die gemessene Zeit des Tons (Grundlage fuer F4 a); leer = nicht im Speicher.
+    /// Die gemessene Zeit des Tons (Grundlage fuer F4 a); leer = nie gemessen. FZ9 a (S259): die Zeit bleibt, wenn der Ton
+    /// an der Grenze geht — sie ist eine Messung, kein Speicher; erst `leere` vergisst sie.
     [[nodiscard]] std::optional<double> rechenzeitMs(const QString& schluessel) const;
 
     void setzeGrenze(std::size_t bytes);
@@ -77,6 +80,10 @@ private:
     mutable std::mutex m_sperre;
     std::list<Eintrag> m_reihe;  ///< vorn der zuletzt gebrauchte
     std::map<QString, std::list<Eintrag>::iterator> m_orte;
+    /// FZ9 a: je Schluessel die gemessene Zeit — auch fuer Toene, die an der Grenze gingen
+    std::map<QString, double> m_zeiten;
+    /// FZ9 a: je Schluessel der Ton, solange ihn jemand haelt — auch nachdem er an der Grenze ging
+    std::map<QString, std::weak_ptr<const Klang>> m_gehalten;
     std::size_t m_grenze = kTonspeicherVorgabeBytes;
     TonspeicherStand m_stand;
 };
