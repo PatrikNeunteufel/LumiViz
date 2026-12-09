@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.121.0  
+> **Version:** 0.122.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6567,6 +6567,15 @@ Wahrscheinlichkeit um ein Drittel zu schnell, gegen Joplins „never play ragtim
 und 106, Vermerk „Umrechnung nicht belegt“), c (eine Spanne aus Aufnahmen nach dem Kipppunkt von GS9 a). Kippt, wenn
 auch Auftrag 48 keine Rolle in beiden Archiven findet — dann c, mit den beiden Lesarten als Rand der Spanne.
 
+**Befund GS9-2 (S259, Bericht 48 der Werkbank, abgelegt unter
+`../modellierung/hammer-saite/recherche/2026-12-09_S259_eroll_konvention_werkbank.md`):** Für die eRoll-Scans von
+pianola.co.nz gilt **400 Ticks je Zoll**. Getragen von der Rastermessung an zwei Scans derselben Anlage gegen belegte
+Stanzungen (Ampico 62391: 357 Reihen je Fuß gegen 360; Welte Licensee C1275: 404 gegen 405; in S259 nachgerechnet), gestützt
+von Trachtmans Beschreibung seines Wandlers („accuracy of 0.0025 inches“ je Tick) und zwei Welte-Paaren gegen SUPRA
+(Spielzeit ±0,6–3 % gegen 25 % bei Lesart 300). Damit *Maple Leaf Rag* (Uni-Record 202705, Rollentempo 55) ♩ ≈ 122
+(Strains 120,5–126,0), *The Entertainer* (QRS 30358, Rollentempo 70) ♩ ≈ 106. Offen bleibt Perrys „408 rows per foot“ für
+die Uni-Record-Rolle (passt nur zu 300; die Umrechnung berührt das nicht) und *School of Ragtime* im Original.
+
 **Befund GS7-1 (S259, Bericht 45 der Werkbank, abgelegt unter
 `../modellierung/gezupfte-saite/recherche/2026-12-09_S259_oud_arabische_noten_werkbank.md`):** Gefunden ist die *Touchiat
 Remel Maïa*, instrumentale Ouvertüre der Nūba im Modus Raml al-Māya, in Yafil / Rouanet, *Répertoire de musique arabe et
@@ -6584,6 +6593,32 @@ Grund: GS7-1 a verlangte ein arabisches Instrumentalstück; die Touchia ist bele
 notierter Begleitrhythmus passt zu GS5 a. Verworfen: b (nur der Peşrev), c (weiter nach dem Maschrek suchen — Laffage über
 Gallica von Hand, d'Erlanger Bd. 6). Kippt, wenn Patrik die Oud bewusst nur mit Repertoire des Maschrek will (dann c),
 oder wenn ein freier Scan von Laffage auftaucht.
+
+**Stand GS7-2 (S259, übertragen):** `asset/loop/touchiat_remel_maia.py` — die rechte Hand aller fünf Teile (Nr. 1–5,
+Seiten 5–11, 165 Takte, gespielte Folge mit ausgeschriebenen Wiederholungen 221 Takte, 1491 Töne), dazu `RHYTHMUS` (der
+Begleitrhythmus der Ausgabe je 4/8-Takt: hoch auf dem 2. und 6. Sechzehntel, tief auf dem 1., 3. und 4. Achtel).
+Gelesen am Scan je System; die Lagen gegen die Köpfe der Erkennung (Audiveris 5.11.0, aus der `.omr`, nicht dem Export —
+er verliert rund die Hälfte der Takte) Takt für Takt abgeglichen. Vorschläge auf dem Schlag zulasten der Hauptnote
+(sinngemäß VZ1 a, Annahme); wo der Druck eine Dauer offen lässt (Takte 12, 30, 49, 58, 64, 116), nach der Taktsumme
+gelesen, Vermerk in `anm`. Schluss „rall. e senza tempo“ als freier Takt von 25 Achteln mit Fermate (`takte` = 25/4),
+*più vivo* ab Takt 157 als `tempo` (für TP1 a). Kein Programmcode, noch kein Loop. Umfang geschrieben E4–D6 (MIDI 64–86);
+die Oud des Modells reicht bis C5 (72): eine Oktave tiefer lägen 8 der 1491 gespielten Töne darüber (C#6 und D6 in den
+Takten 73, 75, 81, 83, 124, 126, 132, 134) — vorgelegt als GS7-3.
+
+✅ **GS7-3 a** (Patrik S259): **Der Umfang der Oud wird erweitert, nachdem belegt ist, wie weit der höchste Chor gespielt
+wird (Auftrag 49 an die Werkbank); danach Umlauf-Filter, Stimmung, Akkorde und die Leser der Bundgrenze nach.** Verworfen:
+b (nur die 8 Töne eine Oktave tiefer — bricht die Linie an ihren Spitzen), c (alles zwei Oktaven tiefer, Basslage).
+Kippt, wenn die Quelle zeigt, dass über dem Halsansatz nicht gespielt wird — dann b.
+
+**Befund GS7-3 (S259, Bericht 49 der Werkbank, abgelegt unter
+`../modellierung/gezupfte-saite/recherche/2026-12-09_S259_oud_umfang_werkbank.md`):** Der Hals geht an der **Quinte**
+(7 Halbtöne, L/3) in den Körper über, belegt von al-Kindī bis zu heutigen Maßen (nicht an der Quarte, wie der Auftrag
+annahm). Gewöhnlich wird der höchste Chor bis dorthin gespielt (al-Khulaʿī um 1904, Grifftafel bis Jawāb al-Nawā, in
+S259 am Seitenbild nachgerechnet: 6,9 Halbtöne). Virtuosen spielen auf der Decke **bis an die Rosette** (Shaheen über
+*Blue Flame*: „reaching up to the rosette with very, very difficult runs“; die irakische Schule „mehr als drei Oktaven“
+durch Lagenspiel); die Rosette liegt nach Downings Proportion bei rund **16 Halbtönen** — gerechnet, nicht gemessen. Die 12
+des Modells trifft keine der beiden Grenzen; 13 und 14 liegen über der gewöhnlichen, unter der äußersten. Der Kipppunkt
+von GS7-3 a greift nicht.
 
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
@@ -6635,6 +6670,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.122.0 | 2026-12-10 | Session 259 (Opus 5.5). §5: Stand GS7-2 (Touchia übertragen, 165 Takte, `touchiat_remel_maia.py`); GS7-3 a (Umfang der Oud erweitern nach Quelle, Auftrag 49); Befund GS7-3 (Bericht 49: Hals an der Quinte, Virtuosen bis an die Rosette ≈ 16 Halbtöne); Befund GS9-2 (Bericht 48: eRoll 400 Ticks je Zoll, Maple Leaf ♩ ≈ 122, Entertainer ♩ ≈ 106). GS7-3-1 und GS9-2 vorgelegt. |
 | 0.121.0 | 2026-12-09 | Session 259 (Opus 5.5). §4.4: Befund FZ8 / FZ9 (Sanduhr und Freeze an Gitarre, Laute, Oud und am Fauré gemessen), FZ8 a (Clip allein mit den Enden aus dem ganzen Loop, gebaut), FZ9 a (Rechenzeit bleibt, Schätzung mit „~“, gehaltene Klänge werden geholt, gebaut). §5: Befund GS18-2, GS18-2 a (Tafel der Harfe nach Lautheit), GS18-2-1 a (6,2 LU, gebaut am Fauré). |
 | 0.120.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: Berichte 45–47 der Werkbank abgeholt und gegengelesen — Befund GS18, GS18-1 a (Tafel der Harfe: DY2 a mit f − mf 9,6 dB, gebaut am Fauré), Befund GS9, GS9-1 a (Konvention der eRoll-Scans zuerst, Auftrag 48), Befund GS7-1, GS7-2 a (Oud zusätzlich mit der *Touchiat Remel Maïa*, Yafil Nr. 23). |
 | 0.119.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS19 a gebaut (Testhilfe parallel mit Speicher, 505 / 505 Bit für Bit, 5611 → 640 s; Kipppunkt erreicht; GS19-1 a: ganze Stücke in den Fällen über alle Loops nur mit LUMIVIZ_GANZE_STUECKE=1); GS-7 für den Fauré — Lautstärke 0,44 nach LV1 a, loop_werte.txt, CREDITS.md, README.md, Hörprobe. |
