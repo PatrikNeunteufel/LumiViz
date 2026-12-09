@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.116.0  
+> **Version:** 0.117.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6379,8 +6379,43 @@ der Saite zur Vorlage, nicht b.
   Flageoletts (klingend MIDI 53–83), *Let ring* an allen; die Nocturne aus `make_fluegel_loops.py` Byte für Byte gleich.
   Am Rand gefunden: `make_fluegel_loops.py` schreibt `grand_piano_demo` noch in Fassung 2 ohne `gain` (die Datei im Repo
   stammt von `make_modelled_loops.py`) — nicht übernommen.
-- **GS-5-8 Rechenzeit am Ausschnitt** (GS3 a, GS14 a): a und b abwechselnd, Kipppunkt wie oben.
-- **GS-5-9 `impromptu_op86_demo`** auf `concert_harp`; danach GS-7 (Pegel, Werte, Nennung).
+- **GS-5-8 Rechenzeit am Ausschnitt** (GS3 a, GS14 a): a und b abwechselnd, Kipppunkt wie oben. — **In Arbeit S259,
+  Kalibrierung:** Ausschnitt Takte 1–49 (Seiten 1–3, 893 Noten, 116 s bei ♩ = 76) auf `concert_harp` mit Pedal-Spur und
+  Flageoletts, in zwei Fassungen, die sich nur in *Let ring* unterscheiden (a nach GS14 a, b wie notiert), geschrieben mit
+  dem Schreiber von GS-5-7 (Probe im Scratchpad, nicht im Repo). Messfall `LUMIVIZ_START_MESSUNG` (Release-clang, 8 Threads,
+  ohne Affinität), **nur b, einmal:** 542 Klänge, Arbeit 2611 s (22-mal die Spielzeit), teuerster Klang 18,4 s Rechnung für
+  30 s Klang; auf 15 Threads Arbeit / T 174 s gegen 116 s Spielzeit; am echten Auftrag (LS2 a, 8 Threads) Start nach
+  247 s, danach einmal angehalten (2,1 s). **Schon b trägt im Loop-Panel nicht** (Maß H2 a: Warten über 2 s; S253 hielt
+  12–30 s an der Harfe für zu lang). Ursache wie LS3 a (Harfe mit Mitschwingen 55–70 % der Echtzeit, Ziel 4,6 %): die
+  Klänge der Harfe sind fast alle 16–30 s lang durch den Nachklang der mitschwingenden Saiten (NF1 a), nicht durch die
+  Note. Jeder Ton ist in der App auf 30 s begrenzt (`kTonMaxSekunden`); a verlängert die Klänge bis zu dieser Grenze und
+  macht jede Note zu einem eigenen Klang. a noch nicht gemessen.
+  **Lauf a, b, a, b (GS16 a, S259):** derselbe Messfall, Affinität CCD2, 8 Threads, Taktprobe daneben (Median je Durchgang
+  2,15–2,23 ms, kein Wert über dem Doppelten: keine Drosselung).
+
+  | Fassung, Lauf | Klänge | Arbeit s | Arbeit / 15 s | Start nach Einsatz auf 15 (Rechnung) | am Auftrag, 8 Threads: Start / Anhalten |
+  |---|---|---|---|---|---|
+  | a 1 | 718 | 1303 | 87 | 11,5 | 13,6 s / 19-mal, 34,2 s |
+  | b 1 | 542 | 2410 | 161 | 55,4 | 184,4 s / 2-mal, 2,6 s |
+  | a 2 | 718 | 1548 | 103 | 15,1 | 17,7 s / 15-mal, 36,6 s |
+  | b 2 | 542 | 2587 | 173 | 63,9 | 231,6 s / 0-mal |
+
+  **a braucht rund die Hälfte der Rechnung von b.** Ursache (RA1 a, S241, `Instrument.cpp`): endet ein Ton am Abdämpfen
+  (`endeMs`), rechnet der Kern nur bis dorthin und eine Reserve. In a dämpft der nächste Zupf derselben Saite den Ton ab;
+  in b hat kein Ton ein Ende, jeder klingt mit den mitschwingenden Saiten frei aus (NF1 a, 16–30 s). Auf 15 Threads rechnet
+  a im Mittel schneller, als der Ausschnitt spielt (87–103 s gegen 116 s), b nicht (161–173 s).
+
+  **Das ganze Stück, Fassung a, wie die App (15 Threads, ohne Affinität; ein Lauf, ohne Taktprobe):** 3755 Noten, 2995
+  Klänge, 511,6 s Spielzeit (12 Schläge je Loop-Takt, siehe GS-5-9), Arbeit 6693 s (13-mal die Spielzeit), Arbeit / 15
+  446 s; am echten Auftrag nach LS2 a **Start nach 4,6 s, danach 3-mal angehalten, zusammen 7,2 s**, alles fertig nach
+  438 s. Teuerster Klang 18,3 s Rechnung für 30 s Klang. **Erledigt S259: a reißt den Kipppunkt von GS3 a nicht** — das
+  Stück spielt im Loop-Panel nach wenigen Sekunden und rechnet sich während des Spielens fertig; GS14 a bleibt, die Grenze
+  der Klingdauer an der Hörschwelle wird nicht vorgelegt. Zuerst lief die Messung am ganzen Stück auf 64 Takte gekürzt
+  (151,6 s, `kTakteMax`) und gilt nicht. Offen bleibt, dass das Anhalten (LS2 a) beim ersten Spielen dreimal kurz
+  greift, und LS3 a (Rechenzeit der Harfe, Ziel 4,6 % der Echtzeit) als eigener Strang.
+- **GS-5-9 `impromptu_op86_demo`** auf `concert_harp`; danach GS-7 (Pegel, Werte, Nennung). — **Vorgemerkt S259:** ein
+  Muster hat höchstens 64 Takte (`kTakteMax`, `Loop.hpp`); `richte` kürzt still, was darüber liegt. Das Stück hat 215
+  Loop-Takte zu 3/4 — wie die Nocturne mit 12 Schlägen je Loop-Takt schreiben (54 Takte) oder in Muster teilen.
 
 ✅ **GS15 a** (Patrik S258, Skizze gebilligt): **Eine Zeile *Pedals* im Instrument-Editor, nur an Instrumenten mit
 Pedalmechanik. An jeder Umschaltstelle steht das Harfendiagramm: links D C B, rechts E F G A, oben ♭, Mitte ♮, unten ♯.
@@ -6393,6 +6428,10 @@ auf das Diagramm in der Zeile, nicht b.
 ✅ **GS15-1 a** (Patrik S258): **Der Vermerk „ergänzt“ steht nur in der Daten-Datei des Stücks (`anm`), nicht im Loop; im
 Editor sehen alle Wechsel gleich aus.** Verworfen: b (Feld `origin` je Punkt in der `.lvloop`). Kippt, wenn andere Stücke
 ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für Herkunft.
+
+✅ **GS16 a** (Patrik S259): **Die Rechenzeit für GS-5-8 wird an den Takten 1–49 gemessen, a und b abwechselnd (a, b, a, b)
+mit Affinität auf CCD2 und Taktprobe daneben.** Verworfen: b (Takte 1–17, hochgerechnet) — ohne den Lauf in Takt 32 und
+die dichten Pedalwechsel. Ergebnis unter GS-5-8.
 
 **Stand GS-5-1 und GS-5-2 (S258, gebaut):**
 - **GS-5-1:** Die Auskunft eines Instruments trägt seine Schalter (`InstrumentAuskunft::schalter`, `kernSchalter`): die
@@ -6426,6 +6465,7 @@ ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für 
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.117.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-8 erledigt (GS16 a) — Rechenzeit am Ausschnitt Takte 1–49 a / b abwechselnd auf CCD2 (a rund die Hälfte von b: RA1 a rechnet nur bis zum Abdämpfen) und am ganzen Stück a wie die App (Start nach 4,6 s, 3-mal kurz angehalten): der Kipppunkt von GS3 a ist nicht gerissen; für GS-5-9 vorgemerkt `kTakteMax` 64. |
 | 0.116.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-7 gebaut — Pedal-Spur der Harfe im Schreiber (`harfenpedale`, `unspielbar`), `DES_DUR` und `ERGAENZT` (111 Wechsel mit Vermerk) in der Daten-Datei, *Let ring* an jeder Note, *Harmonic* klingend; Nocturne Byte für Byte gleich. |
 | 0.115.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-6 erledigt — die Ausgabe Durand 1904 trägt auf allen 13 Seiten kein Dämpfzeichen; *Let ring* gilt an jeder Note; für GS-5-8 vorgemerkt: Saiten ohne späteren Zupf klingen bis in den nächsten Durchlauf. |
 | 0.114.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-5 gebaut — *Let ring* an der Harfe (GS14 a): Saite unter dem Diagramm nach derselben Regel wie der Kern (`gespielterStamm`), Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals, über die Naht des Durchlaufs wie der Saitenplan; `HarfenAuskunft` statt `flageolettOhneSaiten`. |
