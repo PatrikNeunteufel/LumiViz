@@ -2910,7 +2910,9 @@ kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schi
         kopf.saite = angabe->saite;
         kopf.bund = bund;
     }
-    if (!kernSpieltSaiten(schicht)) return auftrag;  // die Harfe, das Cembalo: Saite und Bund, sonst nichts
+    // GS-5-4 (GS13 a): an der Harfe das Flageolett der Note selbst (die Planung setzt den Teilton nur dort, der Kern prueft es)
+    if (dieNote) kopf.teilton = teilton;
+    if (!kernSpieltSaiten(schicht)) return auftrag;  // die Harfe, das Cembalo: Saite, Bund und Teilton, sonst nichts
 
     // 34k-8e (ZG1 a, GZ1-1 a): die Spielweise der Note — der Kern rechnet sie selbst (34k-8d)
     kopf.richtung = angabe->richtung == Richtung::Auf ? kern::Anschlagrichtung::Auf : kern::Anschlagrichtung::Ab;
@@ -3411,6 +3413,7 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
 {
     InstrumentAuskunft auskunft(instrument.saiten, stufeImNamen(instrument));
     auskunft.schalter = kernSchalter(instrument);
+    auskunft.flageolettOhneSaiten = harfenPedale(instrument).has_value();  // GS-5-4 (GS13 a)
     return auskunft;
 }
 

@@ -78,9 +78,13 @@ inline constexpr double kPedalSchwelle = 0.5;
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   bool hammer = false);
 /// Wie oben mit der ganzen Auskunft (GS-5-1): Stufe nach `auskunft.stufeImNamen`, dazu die
-/// Schalter am Anschlag als feste Werte der Spuren des Kerns (`schalterAmAnschlag`).
+/// Schalter am Anschlag als feste Werte der Spuren des Kerns (`schalterAmAnschlag`); seit GS-5-4 der Teilton
+/// (`teiltonDerNote`).
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   const InstrumentAuskunft& auskunft);
+/// Seit GS-5-4 (GS13 a): der Teilton des Tons einer Note ohne Saitenplan — 2 bei *Harmonic* an einem Kern, der das
+/// Flageolett ohne Saitensatz spielt (`InstrumentAuskunft::flageolettOhneSaiten`, die Harfe), sonst 1.
+[[nodiscard]] int teiltonDerNote(const Note& note, const InstrumentAuskunft& auskunft);
 /// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
 /// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
 [[nodiscard]] int stufeDerNote(const Note& note, bool hammer);

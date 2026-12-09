@@ -4,6 +4,7 @@
  */
 
 #include "loop/Pedalplan.hpp"
+#include "loop/Spielweise.hpp"  // kHarmonic (GS-5-4)
 
 #include "InstrumentCore/Anschlag.hpp"  // anschlagStufe (Stufe 31b, seit S175 in der Bibliothek)
 
@@ -207,6 +208,12 @@ int stufeDerNote(const Note& note, bool hammer)
     return hammer ? kern::anschlagStufe(note.laut) : 0;
 }
 
+int teiltonDerNote(const Note& note, const InstrumentAuskunft& auskunft)
+{
+    // GS-5-4 (GS13 a): *Harmonic* an der Harfe — die Note ist die klingende Hoehe, der Kern zupft die Saite eine Oktave tiefer
+    return auskunft.flageolettOhneSaiten && (note.artikulationen & kHarmonic) != 0 ? 2 : 1;
+}
+
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, bool hammer)
 {
     TonAngabe ton;
@@ -225,6 +232,7 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
 {
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen);
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
+    if (note < muster.noten.size()) ton.teilton = teiltonDerNote(muster.noten[note], auskunft);  // GS-5-4 (GS13 a)
     return ton;
 }
 

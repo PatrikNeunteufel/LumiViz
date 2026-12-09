@@ -997,6 +997,7 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                     ton.hoehe = note.hoehe;
                     ton.dauerMs = notenMs(note);
                     ton.anschlagStufe = stufeDerNote(note, auskunft.stufeImNamen);
+                    ton.teilton = teiltonDerNote(note, auskunft);  // GS-5-4 (GS13 a), wie `tonImClip`
                     nimm(tonKlang(ton));
                 }
                 continue;

@@ -104,6 +104,7 @@ struct ZupfSpiel
     double palmMute = 0.6;           ///< *Mute*: ρ im Ganzen = Mute² (ZG7 a; die Vorgabe der Saiten-Schicht)
     double palmMuteVon = 0.020;      ///< die Auflage der Hand, m vom Steg (ZG7 a, uebertragen von E-Gitarren)
     double palmMuteBis = 0.060;
+    /// Flageolett: am Saitensatz und seit GS-5-4 (GS13 a) an der Harfe (`hatPedale`; Handballen oder Knoechel, Werte uebertragen)
     double flageolettDruck = 0.3;    ///< *Touch*: der Finger am Knoten, ρ = R / z₀ (ZG5 a; S134 an E-Gitarren)
     double flageolettKuppe = 0.010;  ///< Breite der Fingerkuppe, m: Tiefpass der Bilder (ZG5 a (3), Annahme)
     /// Saitenlage (ZG9 a): je leerer Saite (Taste) die Hoehe ueber der Bundebene an der Lage `saitenlageBei` (Halbtoene vom

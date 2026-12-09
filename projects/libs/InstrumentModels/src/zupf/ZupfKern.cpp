@@ -397,7 +397,8 @@ void belege(ParameterAngabe& a)
                                  "place in words only), three points at the middles of three equal parts");
     else if (n == "harmonicTouch")
         setze(Belegkraft::Gemessen, "rho 0.3 at the node (ZG5 a, Pakarinen 2005: the finger as a resistance; S134: partials without a node "
-                                    "fall 4-6 dB per period on electric guitars); the remainder of the pluck runs on the string with the finger");
+                                    "fall 4-6 dB per period on electric guitars); the remainder of the pluck runs on the string with the finger; "
+                                    "harp transferred (GS13 a: the heel of the left hand or the knuckle of the right, no measured value found, S259)");
     else if (n == "actionNut" || n == "actionAt")
         setze(Belegkraft::Quelle, "guitar 0.41 mm at the nut (Lee 2024 S. 7: 0.2 mm over fret 1 when stopped at fret 2; own calculation), action "
                                   "measured at fret 12 (Lee 2024); lute at fret 9 (Vorreiter), nut transferred from the guitar (assumption); oud "
@@ -413,7 +414,7 @@ void belege(ParameterAngabe& a)
                                     "assumption) — ZG8 a, ZG11 a");
     else if (n == "harmonicPadWidth")
         setze(Belegkraft::Offen, "10 mm, a Gaussian low-pass of the projected pluck like the finger width (ZG5 a (3); assumption, report 39 "
-                                 "gives no width)");
+                                 "gives no width); harp the same (GS13 a: heel of the hand or knuckle, no measured width found, S259)");
     else
         setze(Belegkraft::Offen, "open");
 }
@@ -611,6 +612,21 @@ KernSaitensatz saitensatzVon(const ZupfSpiel& spiel)
     return k;
 }
 
+namespace
+{
+/// Der Teilton einer Note: ein Flageolett (ZG5 a) am Saitensatz und, seit GS-5-4 (GS13 a), an der Harfe; sonst 1.
+int teiltonDer(const ZupfSpiel& spiel, const KettenNote& n)
+{
+    return spiel.jeSaite() || spiel.hatPedale ? std::clamp(n.teilton, 1, kFlageolettTeiltonMax) : 1;
+}
+
+/// Die Note der gezupften Saite: beim Flageolett um den Teilton unter der klingenden Hoehe (ZG5 a, GS13 a).
+int gezupfteNote(const ZupfSpiel& spiel, const KettenNote& n)
+{
+    return n.note - static_cast<int>(std::lround(12.0 * std::log2(static_cast<double>(teiltonDer(spiel, n)))));
+}
+}  // namespace
+
 ZupfKern::ZupfKern(ZupfSpiel spiel) : m_spiel(std::move(spiel)) {}
 
 Frames ZupfKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
@@ -622,7 +638,7 @@ Frames ZupfKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
             if (m.hz > 0.0 && m.verlust > 0.0) moden = std::max(moden, std::log(1000.0) / (std::numbers::pi * m.hz * m.verlust));
     double s = kVorlauf + m_spiel.daempfenS + moden + 0.02;
     if (auftrag.steg)  // NF1 a: die mitschwingenden Saiten klingen frei aus (GS-5-2: unter dem Diagramm des Auftrags)
-        for (const FreieSaite& f : freieSaiten(m_spiel, auftrag.noten.front().note, auftrag.noten.front().saite, false,
+        for (const FreieSaite& f : freieSaiten(m_spiel, gezupfteNote(m_spiel, auftrag.noten.front()), auftrag.noten.front().saite, false,
                                                capoAus(m_spiel, auftrag.noten.front()), diagrammAus(m_spiel, auftrag)))
             if (const Steg::Punkt* p = auftrag.steg->punktZu(f.stegTaste)) s = std::max(s, kVorlauf + freiBisStille(f, *auftrag.steg, *p));
     return std::clamp<Frames>(static_cast<Frames>(std::ceil(s * auftrag.rate)), 1, std::max<Frames>(1, hoechstens));
@@ -712,8 +728,8 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
     if (auftrag.noten.empty()) return;
     // 34k-8d-2 (ZG5 a): beim Flageolett ist `note` die klingende Hoehe, gegriffen ist die Saite um den Teilton tiefer
     KettenNote n = auftrag.noten.front();
-    const int teilton = spiel.jeSaite() ? std::clamp(n.teilton, 1, kFlageolettTeiltonMax) : 1;
-    n.note -= static_cast<int>(std::lround(12.0 * std::log2(static_cast<double>(teilton))));
+    const int teilton = teiltonDer(spiel, n);
+    n.note = gezupfteNote(spiel, n);
     // 34k-8c (ZG3 b): eine Kette haelt bis zum Ende ihrer letzten gebundenen Note; die Hand bewegt die gezupften Saiten
     const Frames ende = spiel.jeSaite() ? auftrag.noten[kettenGlieder(auftrag) - 1].ende : n.ende;  // ohne Satz keine Kette
     // 34k-8d-5 (ZG6 a, UD1 a): Up — die Stufe um *Up level* versetzt, der Winkel gespiegelt (nur am Saitensatz)

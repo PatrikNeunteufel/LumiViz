@@ -1,7 +1,7 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.34.0  
-> **Datum:** 2026-12-08  
+> **Version:** 0.35.0  
+> **Datum:** 2026-12-09  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 1)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
@@ -183,6 +183,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.35.0 | 2026-12-09 | Session 259 (Bibliothek 0.35.0, GS-5-4; Spielweisen_Konzept GS13 a). Der Kern `pluckedString` spielt das Flageolett (`KettenNote::teilton`, ZG5 a) auch an Instrumenten mit Pedalen (`ZupfSpiel::hatPedale`, die Harfe): gezupft wird die Saite um den Teilton unter der klingenden Note, unter dem Diagramm des Auftrags; `nachklang` sucht die freien Saiten von der gezupften Saite aus. Das Cembalo liest den Teilton weiter nicht. Ohne Teilton rechnet jeder Ton Bit fuer Bit wie vorher. `harmonicTouch` und `harmonicPadWidth` der Harfe bleiben Annahme (von der Gitarre uebertragen, keine Messung gefunden). |
 | 0.34.0 | 2026-12-08 | Session 258 (Bibliothek 0.34.0, GS-5-2; Spielweisen_Konzept GS12 a). Der Kern `pluckedString` nennt die sieben Pedale `pedalC` … `pedalB` als Spuren und liest das Pedaldiagramm der Harfe aus dem Auftrag (`diagrammAus`: die Spuren am Frame 0, gerundet auf −1 … 1, sonst die Tafel; ohne Pedalmechanik immer die Tafel). `zupfNote`, `freieSaiten` und `gespielteHarfensaite` haben je eine Form mit Diagramm; die Formen ohne nehmen das der Tafel. Ohne Pedal-Spuren rechnet jeder Ton Bit fuer Bit wie vorher. |
 | 0.33.0 | 2026-12-06 | Session 247 (Bibliothek 0.33.0, 34m-2). Neu der Kern `lipReed` (Klasse 7) unter `blech/` aus der IC-Vorlage per Skript, die Rechnung wortgleich: `Blech`, `Vorgaben` (Posaune, Alphorn, Trompete ungestimmt), `BlechKern` (Tafel, Adapter, drei Vorlagen ohne Datei, siebter Kern in `kerne()`); `gemeinsam/Rohr` und `gemeinsam/Rohrschleife` aus IC; das Messen zieht aus dem Kern (`BlechInnen`, Messung in `InstrumentMeasure/BlechStimmen`); Journal J92. |
 | 0.32.1 | 2026-12-06 | Session 244 (Bibliothek 0.32.1, 34k-9-2). `umlaufTafelListe` schreibt die Tafel des Umlauf-Filters immer nach Taste, Saitentaste, Chor, Saite geordnet. Der Stimmer haengte die Pedal-Eintraege der Harfe hinten an, der Schreiber des Bezugs sortierte — gleicher Inhalt, andere Folge, der Waechter 34k-9 sah eine Abweichung. Der Kern sucht je Eintrag; kein Wert und kein Ton aendert sich. |

@@ -26,6 +26,7 @@
  *   Lautheit, Spitze, Rechenzeit; ohne Variable nur eine Meldung.
  * - GS-5-1 (S258, GS12 a): die Schalter-Spuren eines Musters setzen die Spuren des Kerns am Anfang jeder Note — die Pedale der
  *   Harfe; ohne Punkte heisst jeder Ton wie bisher.
+ * - GS-5-4 (S259, GS13 a): *Harmonic* an der Harfe — die Planung gibt den Teilton 2 (Name `:h2`, Auftrag an den Kern).
  * - GS-5-3 (S258, GS15 a): der Instrument-Editor mit der Spur Pedals der Harfe — Wechsel, Vorschlag, rote Noten, das
  *   Fenster ueber einen Klick in die Spur. `LUMIVIZ_HARFE_PEDALE_BILD=<datei.png>` legt ein Bild ab.
  *
@@ -560,6 +561,64 @@ TEST_CASE("Loop GS-5-1 Schalter-Spuren erreichen den Kern: die Pedale der Harfe 
     CHECK(kz::gespielteHarfensaite(spiel, 61, kz::diagrammAus(spiel, av)) == kz::Harfensaite{60, 1});
     CHECK(kz::gespielteHarfensaite(spiel, 61, kz::diagrammAus(spiel, ah)) == kz::Harfensaite{62, -1});
     CHECK(rendereTon(harfe, vorne, 48000).daten != rendereTon(harfe, hinten, 48000).daten);
+}
+
+TEST_CASE("Loop GS-5-4 Harmonic an der Harfe: die Planung gibt den Teilton 2 (GS13 a)")
+{
+    // Eine Note mit *Harmonic* in klingender Hoehe: an der Harfe (Pedalmechanik, kein Saitensatz) traegt ihr Ton den Teilton 2
+    // im Namen und im Auftrag an den Kern; ohne *Harmonic* und am Cembalo bleibt alles wie bisher.
+    using namespace lumi::loop;
+    QTemporaryDir ordner;
+    REQUIRE(ordner.isValid());
+    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    struct Zurueck
+    {
+        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+    } zurueck;
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
+    const Instrument cembalo = zupftest::zupfInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
+    REQUIRE(speichereInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
+    REQUIRE(speichereInstrument(cembalo, ordner.filePath(QStringLiteral("kern_cembalo.lvinst"))));
+    const InstrumentVon auskunft = instrumentAuskunft();
+    const InstrumentAuskunft ah = auskunft(QStringLiteral("user:kern_harfe")), ac = auskunft(QStringLiteral("user:kern_cembalo"));
+    CHECK(ah.flageolettOhneSaiten);
+    CHECK_FALSE(ac.flageolettOhneSaiten);
+    CHECK_FALSE(auskunft(QStringLiteral("classical_guitar")).flageolettOhneSaiten);  // die Gitarre plant der Saitenplan
+
+    // C5 klingend mit Harmonic (die C4-Saite), dahinter C5 ohne
+    Loop loop;
+    Muster m;
+    m.name = QStringLiteral("Flageolett");
+    m.art = MusterArt::Instrument;
+    m.instrument = QStringLiteral("user:kern_harfe");
+    m.takte = 1;
+    Note flag{0, 4, 72};
+    flag.artikulationen = kHarmonic;
+    m.noten = {flag, Note{8, 4, 72}};
+    loop.muster.push_back(m);
+    loop.kanaele = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
+    loop.richte();
+    const Muster& mu = loop.muster.front();
+    const TonAngabe mit = tonImClip(loop, mu, 1, 0, 0, ah), ohne = tonImClip(loop, mu, 1, 0, 1, ah);
+    CHECK(mit.teilton == 2);
+    CHECK(ohne.teilton == 1);
+    CHECK(tonKlang(mit).contains(QStringLiteral(":h2")));
+    CHECK_FALSE(tonKlang(ohne).contains(QStringLiteral(":h")));
+    CHECK(tonImClip(loop, mu, 1, 0, 0, ac).teilton == 1);  // am Cembalo kein Flageolett
+    // die Planung nennt den Ton mit dem Teilton
+    // (ohne Spuren nimmt `klangNamen` einen eigenen Weg; jeder Schlag muss seinen Klang dort finden)
+    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    int mitH = 0;
+    for (const QString& k : ablauf.klangNamen) mitH += k.contains(QStringLiteral(":h2")) ? 1 : 0;
+    CHECK(mitH == 1);
+    REQUIRE_FALSE(ablauf.stimmen.empty());
+    for (const auto& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+    // der Auftrag an den Kern traegt ihn, und der Ton ist ein anderer als C5 gezupft
+    const Schicht& s = harfe.schichten.front();
+    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &mit, 24000, 0, 48000, 48000).noten.front().teilton == 2);
+    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &ohne, 24000, 0, 48000, 48000).noten.front().teilton == 1);
+    CHECK(rendereTon(harfe, mit, 48000).daten != rendereTon(harfe, ohne, 48000).daten);
 }
 
 TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt sie, die Planung rechnet nur den Rest als Pegel")

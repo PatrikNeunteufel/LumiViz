@@ -3580,7 +3580,7 @@ TEST_CASE("InstrumentModels 34k-8d-2 Flageolett gegen den Bezug (ZG5 a)")
     }
 }
 
-TEST_CASE("InstrumentModels 34k-8d-2 Flageolett: in Stuecken, Teilton 1 wie bisher, Harfe ohne (ZG5 a)")
+TEST_CASE("InstrumentModels 34k-8d-2 Flageolett: in Stuecken, Teilton 1 wie bisher, Cembalo ohne (ZG5 a)")
 {
     const QJsonObject inst = umlaufInstrumente();
     const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei("classical_guitar")));
@@ -3614,21 +3614,77 @@ TEST_CASE("InstrumentModels 34k-8d-2 Flageolett: in Stuecken, Teilton 1 wie bish
         REQUIRE(eins.size() == ohne.size());
         for (std::size_t p = 0; p < eins.size(); ++p) CHECK(eins[p].kraft == ohne[p].kraft);
     }
-    SUBCASE("Harfe und Cembalo lesen das Flageolett nicht (kein Saitensatz)")
+    SUBCASE("Das Cembalo liest das Flageolett nicht (kein Saitensatz, keine Pedale; die Harfe seit GS-5-4)")
     {
-        for (const char* name : {"concert_harp", "harpsichord"})
-        {
-            CAPTURE(name);
-            const kz::ZupfKern kern(spielMitTafel(name, inst));
-            lumi::kern::Tonauftrag a = lumi::kern::einzelnote(60, 261.63, 0, 24000, 24000, kFs);
-            std::vector<lumi::kern::Stegkraft> ohne, mit;
-            kern.rechneAmSteg(a, ohne);
-            a.noten.front().teilton = 2;
-            kern.rechneAmSteg(a, mit);
-            REQUIRE(mit.size() == ohne.size());
-            for (std::size_t p = 0; p < mit.size(); ++p) CHECK(mit[p].kraft == ohne[p].kraft);
-        }
+        const kz::ZupfKern kern(spielMitTafel("harpsichord", inst));
+        lumi::kern::Tonauftrag a = lumi::kern::einzelnote(60, 261.63, 0, 24000, 24000, kFs);
+        std::vector<lumi::kern::Stegkraft> ohne, mit;
+        kern.rechneAmSteg(a, ohne);
+        a.noten.front().teilton = 2;
+        kern.rechneAmSteg(a, mit);
+        REQUIRE(mit.size() == ohne.size());
+        for (std::size_t p = 0; p < mit.size(); ++p) CHECK(mit[p].kraft == ohne[p].kraft);
+        CHECK(kern.nachklang(a, 1'000'000'000) == kern.nachklang(lumi::kern::einzelnote(60, 261.63, 0, 24000, 24000, kFs), 1'000'000'000));
     }
+}
+
+namespace
+{
+/// Der Betrag der Stegkraft bei `hz` im Fenster `von` … `bis` (s), mit Hann-Fenster (eine Stelle der DFT).
+double betragBei(const std::vector<float>& x, double hz, double von, double bis)
+{
+    const auto a = static_cast<std::size_t>(von * kFs), b = std::min(x.size(), static_cast<std::size_t>(bis * kFs));
+    double re = 0.0, im = 0.0;
+    for (std::size_t i = a; i < b; ++i)
+    {
+        const double w = 0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(i - a) / static_cast<double>(b - a));
+        const double phi = 2.0 * std::numbers::pi * hz * static_cast<double>(i) / kFs;
+        re += w * x[i] * std::cos(phi);
+        im -= w * x[i] * std::sin(phi);
+    }
+    return std::hypot(re, im);
+}
+}  // namespace
+
+TEST_CASE("InstrumentModels GS-5-4 Flageolett an der Harfe (GS13 a)")
+{
+    // Die Harfe spielt das Flageolett wie Gitarre und Laute (ZG5 a): die Note ist die klingende Hoehe, gezupft ist die Saite eine
+    // Oktave tiefer unter dem Diagramm, der Handballen liegt an ihrer Mitte. Gegen aussen geprueft: dieselbe Saite (Stegpunkt) wie
+    // der normale Zupf eine Oktave tiefer, und an ihr der Grundton gegen den zweiten Teilton um wenigstens 20 dB tiefer als beim
+    // normalen Zupf (der Knoten des zweiten Teiltons liegt unter der Hand, der Grundton hat dort einen Bauch).
+    const QJsonObject inst = umlaufInstrumente();
+    const kz::ZupfSpiel harfe = spielMitTafel("concert_harp", inst);
+    REQUIRE(harfe.hatPedale);
+    const kz::ZupfKern kern(harfe);
+    const auto frames = static_cast<lumi::kern::Frames>(kFs / 2);
+    for (const int saite : {48, 60, 67})  // C3, C4, G4: die gezupften Saiten
+    {
+        CAPTURE(saite);
+        const double f1 = 440.0 * std::exp2((saite - 69) / 12.0);
+        lumi::kern::Tonauftrag normal = lumi::kern::einzelnote(saite, f1, 0, frames, frames, kFs);
+        lumi::kern::Tonauftrag flag = lumi::kern::einzelnote(saite + 12, 2.0 * f1, 0, frames, frames, kFs);
+        flag.noten.front().teilton = 2;
+        std::vector<lumi::kern::Stegkraft> n, f;
+        kern.rechneAmSteg(normal, n);
+        kern.rechneAmSteg(flag, f);
+        REQUIRE_FALSE(n.empty());
+        REQUIRE_FALSE(f.empty());
+        CHECK(f.front().taste == n.front().taste);  // dieselbe Saite
+        const auto abstandDb = [&](const std::vector<float>& x) {
+            return 20.0 * std::log10(betragBei(x, f1, 0.1, 0.5) / betragBei(x, 2.0 * f1, 0.1, 0.5));
+        };
+        const double normalDb = abstandDb(n.front().kraft), flagDb = abstandDb(f.front().kraft);
+        MESSAGE("Harfe Saite " << saite << ": Grundton gegen Teilton 2, normal " << normalDb << " dB, Flageolett " << flagDb << " dB");
+        CHECK(flagDb <= normalDb - 20.0);
+    }
+    // Teilton 1 rechnet an der Harfe Bit fuer Bit wie die Note ohne Teilton
+    lumi::kern::Tonauftrag eins = lumi::kern::einzelnote(60, 261.63, 0, 24000, 24000, kFs), ohne = eins;
+    eins.noten.front().teilton = 1;
+    std::vector<lumi::kern::Stegkraft> a, b;
+    kern.rechneAmSteg(eins, a);
+    kern.rechneAmSteg(ohne, b);
+    REQUIRE(a.size() == b.size());
+    for (std::size_t p = 0; p < a.size(); ++p) CHECK(a[p].kraft == b[p].kraft);
 }
 
 TEST_CASE("InstrumentModels 34k-8d-2 Aufbau des Flageoletts (nur Zahlen, Kipppunkt ZG5 a)")

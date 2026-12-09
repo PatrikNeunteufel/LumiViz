@@ -48,6 +48,9 @@ struct InstrumentAuskunft
     /// Pitch, Vibrato und Bend (`kern::KernAuskunft::spuren`), nach Namen geordnet. Leer = keine (jede Schalter-Spur
     /// bleibt ohne Wirkung).
     std::vector<KernSchalter> schalter;
+    /// Seit GS-5-4 (GS13 a): der Kern spielt *Harmonic* ohne Saitensatz als Flageolett mit Teilton 2 auf der Saite eine
+    /// Oktave tiefer — die Harfe (`harfenPedale`). Die Planung gibt einer solchen Note den Teilton 2 (`tonImClip`).
+    bool flageolettOhneSaiten = false;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.

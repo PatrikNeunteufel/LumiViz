@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.112.0  
+> **Version:** 0.113.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6337,7 +6337,14 @@ der Saite zur Vorlage, nicht b.
   Prüfung: das Diagramm über die Spur gleich dem über die Tafel, Bit für Bit, an den Fällen von `werte/zupf_pedale.txt`.
 - **GS-5-3 Die Spur im Editor:** nach gebilligter Skizze (eine Zeile *Pedals* mit dem Diagramm an jeder Umschaltstelle).
 - **GS-5-4 Flageolett an der Harfe (GS13 a):** Teilton im Kern an der Harfe, Teilton 2 aus der Planung; Quelle für
-  Breite und Druck des Handballens.
+  Breite und Druck des Handballens. — **Gebaut S259:** der Kern nimmt den Teilton am Saitensatz und an Instrumenten mit
+  Pedalen (`hatPedale`; `teiltonDer`, `gezupfteNote` auch für den Nachklang), das Cembalo weiter ohne. Die Auskunft der App
+  trägt `flageolettOhneSaiten` (= `harfenPedale`), `tonImClip` gibt einer Note mit *Harmonic* daran den Teilton 2 (Name
+  `:h2`), `auftragAmSteg` reicht ihn für die Note selbst an jeden Kern. **Quelle:** keine gemessene Breite und kein Druck
+  der Hand gefunden — gelesen Chadefaux 2012 (Diss., S. 10: Flageoletts nur historisch, links bis drei zugleich, rechts
+  eins), Chadefaux u. a. 2012 / 2013, Le Carrou 2006, Bell 1988, Camac 2024; im Netz nur Spielanleitungen (rechts der
+  Knöchel des Zeigefingers, links der Handballen). Nach GS13 a bleiben 0,3 und 10 mm als Annahme, von der Gitarre
+  übertragen; der Text der Quelle nennt es.
 - **GS-5-5 *Let ring* an der Harfe (GS14 a):** die Planung kennt die Saite einer Note unter dem Diagramm (Auskunft des
   Kerns), das Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals.
 - **GS-5-6 Dämpfzeichen:** die 13 Seiten der Ausgabe danach durchsehen, Befund hierher.
@@ -6390,6 +6397,7 @@ ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für 
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.113.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-4 gebaut — Flageolett an der Harfe (GS13 a): Teilton im Kern an Instrumenten mit Pedalen, Teilton 2 aus der Planung (`flageolettOhneSaiten`, `tonImClip`), Übergabe in `auftragAmSteg`; Quelle für Hand und Druck gesucht, keine gefunden, Annahme mit Vermerk. |
 | 0.112.0 | 2026-12-08 | Session 258 (Opus 5.5). §5: Befund GS-5 vor den Vorlagen der Harfe (Pedale, Flageoletts, Klingdauer an den Fauré-Daten gezählt; 26 von 76 gedruckten Pedalwechseln enharmonisch); GS12 a (Pedal-Spur der Harfe), GS12-1 a (Druck vor Schreibweise, 111 ergänzte Wechsel), GS13 a (Flageolett an der Harfe im Kern), GS14 a (*Let ring* an der Harfe), Teilplan GS-5-1 bis GS-5-9; GS15 a (Zeile *Pedals*, Skizze gebilligt), GS15-1 a („ergänzt“ nur in der Daten-Datei); GS-5-1 bis GS-5-3 gebaut. |
 | 0.111.0 | 2026-12-08 | Session 255 (Opus 5.5). Neu §5 Ganze Stücke: GS1 a + b (Joplin *Maple Leaf Rag*, *The Entertainer*), GS2 a (Tárrega *Capricho árabe*), GS3 a (Fauré *Impromptu* op. 86), GS4 a (Oud: weiter suchen), GS5 a (solo, Oud mit Usul), GS6 a (Mutopia als Grundlage, wo gemeinfrei oder CC BY); Befund GS6 (Capricho unter CC BY-SA, von Hand); Befund GS4, GS7 a (Nihâvend Peşrev, CMO 11.54), GS7-1 a (arabische Quellen, Auftrag 45 der Werkbank), GS8 a (Oud-Datei CC BY-SA 4.0), Teilplan GS-1 bis GS-8. |
 | 0.110.0 | 2026-12-07 | Session 254 (Opus 5.5). §4.2: LS3-2 vor dem Bau an Gitarre, Laute, Oud gemessen (2 kHz verfehlt dort das Maß der Harfe; Ursache die Moden 2–4 kHz, nicht der Einklang); LS3-2-1 a (Grenze je Instrument), LS3-2-2 a (Kern-Wert `sympatheticModesUpTo` in der `.lvinst`, berichtigt LS3-2-1 a), Ersparnis abwechselnd gemessen (Harfe −26 %, Oud −15 %, Laute −7 %), LS3-2-3 a (nur die Harfe, 2 kHz); gebaut. |
