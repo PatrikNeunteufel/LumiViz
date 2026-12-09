@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.119.0  
+> **Version:** 0.120.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6493,6 +6493,63 @@ ganzes Stück auslöst (etwa an der Naht langer Klänge über 30 s) — dann ein
 letzten rechnen jeden Loop ganz durch (L3b dreimal, 29a jeden Ton zusätzlich allein: am Fauré rund 1,9 h) und fallen
 unter denselben Entscheid. *Loop Werte* schreibt ohne Schalter die Zeilen der ganzen Stücke unverändert zurück.
 
+**Befund GS18 (S259, Bericht 47 der Werkbank, abgelegt unter
+`../modellierung/gezupfte-saite/recherche/2026-12-09_S259_harfe_dynamik_werkbank.md`):** Für die Konzertharfe ist nur der
+Abstand der äußersten Stufen gemessen: pp gegen ff rund 34 dB (29–42 dB über C2–C6, Höchstwert des Pegels „fast“,
+Kugelmittel über 32 Mikrofone; eigene Rechnung der Werkbank an den CC0-Aufnahmen von Weinzierl u. a. 2017, in S259 mit
+eigenem Skript auf das Zehntel nachgerechnet; Tab. I in Weinzierl u. a. 2018: L_W,ff,max 91, L_W,pp,min 54 dB). pp und ff
+sind dort „so leise / so laut wie möglich“ — eine Obergrenze, keine Stufen einer Partitur. Werte für p, mp, mf, f fand die
+Werkbank nicht; die Dissertation Chadefaux 2012 (in S259 selbst durchsucht) nennt keine Pegel je Stärke. Damit greift der
+Kipppunkt von GS18 a.
+
+✅ **GS18-1 a** (Patrik S259): **Die Harfe bekommt die Tafel aus DY2 a, zwischen mf und f um die gemessenen 9,6 dB
+berichtigt: ppp −26,6, pp −23,6, p −19,6, mp −16,6, mf −13,6, f −4, ff 0 dB; Akzent und Gabel 4 dB. Belegkraft: gemessen
+(VCSL-Konzertharfe f gegen mf, ZD1 a), die Spanne pp–ff (23,6 dB) unter der Obergrenze 34 dB nach Weinzierl u. a. 2018.
+Der Fauré wird neu geschrieben, Werte und Spitze mit `LUMIVIZ_GANZE_STUECKE=1`.** Grund: die einzige Messung an der Harfe
+selbst widerspricht der Tafel des Flügels um 5,6 dB; die gefundene Obergrenze hält. Die Stufe wirkt an der Harfe linear
+(ZD1-1 a). Verworfen: b (die Tafel aus DY2 a unverändert — Spielgrenzen von Flügel und Harfe ähnlich, die Gitarre nach
+Iowa ff−mf 7,9 dB; beides übertragen oder nur Grenze). Kippt, wenn OrchideaSOL (pp, mf, ff mit zurückgerechneten
+Pegeln, Anmeldung im Ircam-Forum) mf–ff deutlich unter 9,6 dB legt, oder der Fauré beim Hören zu weit gespreizt klingt.
+**Gebaut S259:** `STUFEN_HARFE` in `asset/loop/make_ganze_stuecke.py`, `impromptu_op86_demo` neu geschrieben (nur die
+Stufen der Noten unter f ändern sich; im Fauré stehen pp, p, mf, f, ff). Mit `LUMIVIZ_GANZE_STUECKE=1` unter Release-clang:
+*Loop Werte* 505 / 505, in `loop_werte.txt` nur die Zeile des Fauré neu (Energie 1 693 642 → 1 555 999, −0,37 dB — die
+Stellen in f und ff tragen die Energie); *Loop Spitze LV1 a* 94 Loops grün, Spitze des Fauré −1,166 dBFS wie vorher
+(ff unverändert), Lautstärke 0,44 bleibt.
+
+**Befund GS9 (S259, Bericht 46 der Werkbank, abgelegt unter
+`../modellierung/hammer-saite/recherche/2026-12-09_S259_joplin_tempo_werkbank.md`):** Belegt sind die Rollentempi —
+Joplins Uni-Record 202705 (Juni 1916, Scan der BluesTone-Nachpressung) 55, die Arrangeur-Rolle QRS 30358 des
+*Entertainer* 70 (Feldinhalte in S259 nachgelesen). In Vierteln je Minute hängt der Wert an der Konvention der
+eRoll-Scans: bei 400 Ticks je Zoll Papier ♩ ≈ 122 / ≈ 106, bei 300 Ticks je Zoll ♩ ≈ 92 / ≈ 79; für die 300 spricht das
+gemessene Lochraster (≈ 8,7 Ticks bei 408 Reihen je Fuß nach Perry), für die 400 die erklärte Absicht des Formats.
+
+✅ **GS9-1 a** (Patrik S259): **Die Konvention der eRoll-Scans wird geklärt, bevor ein Tempo gesetzt wird: Auftrag 48 an
+die Werkbank (`…\LumiViz_Research\auftraege\2026-12-09_48_eroll_konvention.md`) — dieselbe Rolle als eRoll-Scan und in
+SUPRA (300,25 dpi) vergleichen oder das Raster einer metrischen Rolle mit bekannter Stanzung messen; dazu *School of
+Ragtime* im Original. Bis dahin bleibt das Tempo der Rags offen.** Grund: die Lesarten trennt ein hörbarer Faktor 4/3,
+für die 300 spricht eine Messung, für die 400 nur die Absicht; ein Wert nach b stünde als „belegt“ und wäre mit einiger
+Wahrscheinlichkeit um ein Drittel zu schnell, gegen Joplins „never play ragtime fast“. Verworfen: b (Lesart 400, ♩ = 122
+und 106, Vermerk „Umrechnung nicht belegt“), c (eine Spanne aus Aufnahmen nach dem Kipppunkt von GS9 a). Kippt, wenn
+auch Auftrag 48 keine Rolle in beiden Archiven findet — dann c, mit den beiden Lesarten als Rand der Spanne.
+
+**Befund GS7-1 (S259, Bericht 45 der Werkbank, abgelegt unter
+`../modellierung/gezupfte-saite/recherche/2026-12-09_S259_oud_arabische_noten_werkbank.md`):** Gefunden ist die *Touchiat
+Remel Maïa*, instrumentale Ouvertüre der Nūba im Modus Raml al-Māya, in Yafil / Rouanet, *Répertoire de musique arabe et
+maure* Nr. 23 (Algier, Katalog „between 1904 and 1923“; Yafil † 1928, Rouanet † 1944; Scan archive.org mit Public Domain
+Mark): 165 Takte in fünf Abschnitten, 4/8, ♪ = 160, eine Vorzeichnung (fis), keine Viertel- oder Dreivierteltöne,
+Klaviersatz mit notiertem „Rythme d'accompagnement“; Titelseite und erste Notenseite in S259 am Bild bestätigt. Das PDF
+liegt unter `…\cmake\quellen\ganze-stuecke\Yafil_Rouanet_Repertoire_Nr23_Touchiat_Remel_Maia.pdf`. Maghrebinisch, nicht
+aus dem Maschrek; dort fand die Werkbank keine Ausgabe, die alle Bedingungen erfüllt (Kongress Kairo 1932 nur
+Rhythmen mit Gesangsbeispielen, d'Erlanger Bd. 5 / 6 Rechte offen, Laffage 1906 ohne freien Scan).
+
+✅ **GS7-2 a** (Patrik S259): **Die Oud spielt zwei Stücke: den Peşrev (GS7 a) und die *Touchiat Remel Maïa* (Yafil
+Nr. 23). Übertragen wird die rechte Hand, in der Oktave, die der Umfang der Oud verlangt; der Bass entfällt. Der notierte
+„Rythme d'accompagnement“ geht auf die Trommel (GS5 a). Vermerk: maghrebinisch, auf der Oud des Maschrek gespielt.**
+Grund: GS7-1 a verlangte ein arabisches Instrumentalstück; die Touchia ist belegt, gemeinfrei, gleichstufig, und ihr
+notierter Begleitrhythmus passt zu GS5 a. Verworfen: b (nur der Peşrev), c (weiter nach dem Maschrek suchen — Laffage über
+Gallica von Hand, d'Erlanger Bd. 6). Kippt, wenn Patrik die Oud bewusst nur mit Repertoire des Maschrek will (dann c),
+oder wenn ein freier Scan von Laffage auftaucht.
+
 **Stand GS-5-1 und GS-5-2 (S258, gebaut):**
 - **GS-5-1:** Die Auskunft eines Instruments trägt seine Schalter (`InstrumentAuskunft::schalter`, `kernSchalter`): die
   Spuren der eingeschalteten Kern-Schichten ohne Expression, Pitch, Vibrato und Bend. Der Bereich jedes Schalters kommt aus
@@ -6525,6 +6582,7 @@ unter denselben Entscheid. *Loop Werte* schreibt ohne Schalter die Zeilen der ga
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.120.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: Berichte 45–47 der Werkbank abgeholt und gegengelesen — Befund GS18, GS18-1 a (Tafel der Harfe: DY2 a mit f − mf 9,6 dB, gebaut am Fauré), Befund GS9, GS9-1 a (Konvention der eRoll-Scans zuerst, Auftrag 48), Befund GS7-1, GS7-2 a (Oud zusätzlich mit der *Touchiat Remel Maïa*, Yafil Nr. 23). |
 | 0.119.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS19 a gebaut (Testhilfe parallel mit Speicher, 505 / 505 Bit für Bit, 5611 → 640 s; Kipppunkt erreicht; GS19-1 a: ganze Stücke in den Fällen über alle Loops nur mit LUMIVIZ_GANZE_STUECKE=1); GS-7 für den Fauré — Lautstärke 0,44 nach LV1 a, loop_werte.txt, CREDITS.md, README.md, Hörprobe. |
 | 0.118.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS17 a (Tempo wie N4 a), GS18 a (Dynamik-Tafel der Harfe über die Werkbank, bis dahin DY2 a als Annahme); GS-5-9 gebaut — `make_ganze_stuecke.py`, `impromptu_op86_demo`; Pegel und Werte nach GS-7 offen. |
 | 0.117.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-8 erledigt (GS16 a) — Rechenzeit am Ausschnitt Takte 1–49 a / b abwechselnd auf CCD2 (a rund die Hälfte von b: RA1 a rechnet nur bis zum Abdämpfen) und am ganzen Stück a wie die App (Start nach 4,6 s, 3-mal kurz angehalten): der Kipppunkt von GS3 a ist nicht gerissen; für GS-5-9 vorgemerkt `kTakteMax` 64. |

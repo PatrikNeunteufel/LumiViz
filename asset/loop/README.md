@@ -572,9 +572,11 @@ ring* und klingt, bis dieselbe Saite wieder gezupft wird oder ihr Pedal wechselt
 **Flageoletts (GS13 a).** Geschrieben eine Oktave unter dem Klang, im Loop klingend notiert
 mit *Harmonic*.
 
-**Stärke (GS18 a).** Mit der Tafel des Flügels nach DY2 a (ppp −21 … ff 0 dB der
-Anschlagstufe) — **Annahme, übernommen vom Flügel**, bis die Harfe eine eigene Tafel hat
-(Auftrag 47 an die Werkbank). Gabeln über mehrere Takte als *cresc.* je Takt.
+**Stärke (GS18-1 a).** Mit der Tafel der Harfe: die Tafel des Flügels nach DY2 a, zwischen
+mf und f um die an der VCSL-Konzertharfe gemessenen 9,6 dB berichtigt — ppp −26,6, pp −23,6,
+p −19,6, mp −16,6, mf −13,6, f −4, ff 0 dB der Anschlagstufe; pp–ff 23,6 dB unter der
+Obergrenze 34 dB (Spielgrenzen nach Weinzierl u. a. 2018, Bericht 47 der Werkbank). Gabeln
+über mehrere Takte als *cresc.* je Takt.
 
 **Tempo (GS17 a, wie N4 a).** Fest ♩ = 76. Die Stellen für die Tempo-Spur (TP1 a): *Poco rit.*
 23 (Schlag 3), *a Tempo* 25, 34, 64, 111, 156, 174, *Meno mosso, a piacere* 38, *espressivo* 71,
