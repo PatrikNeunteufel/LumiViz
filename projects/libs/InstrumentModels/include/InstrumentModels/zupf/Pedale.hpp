@@ -47,6 +47,11 @@ struct PedalNote
 [[nodiscard]] std::vector<int> saitenFuer(int note, const Pedale& p);
 /// Spielbar unter dem Diagramm?
 [[nodiscard]] bool spielbar(int note, const Pedale& p);
+/// GS-5-5 (GS14 a): die Saite (ihr Stammton), die `note` unter dem Diagramm spielt, an einer Harfe mit Umfang `noteMin` …
+/// `noteMax` (PD3 a: zuerst ♮, dann ♯, dann ♭). Ist die Note nicht spielbar, die Saite ihrer Taste (KQ22 a: eine schwarze
+/// Taste an der Saite darunter in ♯, an der tiefsten Saite in ♭). Der Kern waehlt so (`gespielteHarfensaite`), die Planung
+/// findet so das Ende von *Let ring*.
+[[nodiscard]] int gespielterStamm(int note, const Pedale& p, int noteMin, int noteMax);
 /// Ein Glissando von `von` nach `bis`: die Tonhoehen aller Saiten dazwischen unter dem Diagramm (in Spielrichtung).
 [[nodiscard]] std::vector<int> glissandoNoten(int noteMin, int noteMax, int von, int bis, const Pedale& p);
 /// Ein Diagramm, unter dem alle `noten` spielbar sind, mit den wenigsten Pedalen ausser ♮ (bei Gleichstand die erste in der

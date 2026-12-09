@@ -27,6 +27,8 @@
  * - GS-5-1 (S258, GS12 a): die Schalter-Spuren eines Musters setzen die Spuren des Kerns am Anfang jeder Note — die Pedale der
  *   Harfe; ohne Punkte heisst jeder Ton wie bisher.
  * - GS-5-4 (S259, GS13 a): *Harmonic* an der Harfe — die Planung gibt den Teilton 2 (Name `:h2`, Auftrag an den Kern).
+ * - GS-5-5 (S259, GS14 a): *Let ring* an der Harfe — bis zum naechsten Zupf derselben Saite unter dem Diagramm oder zum
+ *   Wechsel ihres Pedals, wie der Saitenplan ueber die Naht des Durchlaufs.
  * - GS-5-3 (S258, GS15 a): der Instrument-Editor mit der Spur Pedals der Harfe — Wechsel, Vorschlag, rote Noten, das
  *   Fenster ueber einen Klick in die Spur. `LUMIVIZ_HARFE_PEDALE_BILD=<datei.png>` legt ein Bild ab.
  *
@@ -582,9 +584,11 @@ TEST_CASE("Loop GS-5-4 Harmonic an der Harfe: die Planung gibt den Teilton 2 (GS
     REQUIRE(speichereInstrument(cembalo, ordner.filePath(QStringLiteral("kern_cembalo.lvinst"))));
     const InstrumentVon auskunft = instrumentAuskunft();
     const InstrumentAuskunft ah = auskunft(QStringLiteral("user:kern_harfe")), ac = auskunft(QStringLiteral("user:kern_cembalo"));
-    CHECK(ah.flageolettOhneSaiten);
-    CHECK_FALSE(ac.flageolettOhneSaiten);
-    CHECK_FALSE(auskunft(QStringLiteral("classical_guitar")).flageolettOhneSaiten);  // die Gitarre plant der Saitenplan
+    REQUIRE(ah.harfe.has_value());
+    CHECK(ah.harfe->noteMin < ah.harfe->noteMax);
+    CHECK(ah.harfe->noteMin > 0);  // aus der Tafel gelesen, nicht die Vorgabe
+    CHECK_FALSE(ac.harfe.has_value());
+    CHECK_FALSE(auskunft(QStringLiteral("classical_guitar")).harfe.has_value());  // die Gitarre plant der Saitenplan
 
     // C5 klingend mit Harmonic (die C4-Saite), dahinter C5 ohne
     Loop loop;
@@ -619,6 +623,110 @@ TEST_CASE("Loop GS-5-4 Harmonic an der Harfe: die Planung gibt den Teilton 2 (GS
     CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &mit, 24000, 0, 48000, 48000).noten.front().teilton == 2);
     CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &ohne, 24000, 0, 48000, 48000).noten.front().teilton == 1);
     CHECK(rendereTon(harfe, mit, 48000).daten != rendereTon(harfe, ohne, 48000).daten);
+}
+
+TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres Pedals (GS14 a)")
+{
+    // Die Saite einer Note unter dem Diagramm der Pedal-Spuren (dieselbe Regel wie der Kern); *Let ring* haelt bis zum
+    // naechsten Anschlag derselben Saite oder zum naechsten Wechsel ihres Pedals, nach dem letzten im Clip der naechste
+    // Durchlauf (wie der Saitenplan); dort daempft der Ton ab (`endeMs`). Noten ohne *Let ring* bleiben, wie sie waren.
+    using namespace lumi::loop;
+    QTemporaryDir ordner;
+    REQUIRE(ordner.isValid());
+    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    struct Zurueck
+    {
+        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+    } zurueck;
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
+    REQUIRE(speichereInstrument(harfe, ordner.filePath(QStringLiteral("kern_harfe.lvinst"))));
+    const InstrumentVon auskunft = instrumentAuskunft();
+    const InstrumentAuskunft a = auskunft(QStringLiteral("user:kern_harfe"));
+    REQUIRE(a.harfe.has_value());
+    REQUIRE(a.harfe->tafel == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+
+    Loop loop;
+    REQUIRE(loop.schritteJeTakt() >= 16);
+    const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
+    const double durchlaufMs = loop.schritteJeTakt() * schrittMs;
+    Muster m;
+    m.name = QStringLiteral("Klingen");
+    m.art = MusterArt::Instrument;
+    m.instrument = QStringLiteral("user:kern_harfe");
+    m.takte = 1;
+    const auto klingt = [](int schritt, int laenge, int hoehe) {
+        Note n{schritt, laenge, hoehe};
+        n.artikulationen = kLetRing;
+        return n;
+    };
+    m.noten = {klingt(0, 1, 60),   // C4: die C-Saite spielt sonst nichts — bis zum naechsten Durchlauf
+               klingt(2, 1, 64),   // E4: pedalE wechselt an 6
+               klingt(4, 1, 62),   // D4: pedalD wechselt an 7, vor dem Des4 auf derselben Saite an 8
+               Note{8, 1, 61},     // Des4 unter D♭: die D-Saite, nicht die C-Saite
+               klingt(10, 4, 67),  // G4, notiert 4 Schritte: der naechste Zupf der G-Saite an 12
+               Note{12, 1, 67}};
+    m.zeitspuren.schalter = {SchalterSpur{QStringLiteral("pedalE"), {{6.0, -1.0}}}, SchalterSpur{QStringLiteral("pedalD"), {{7.0, -1.0}}}};
+    loop.muster.push_back(m);
+    loop.kanaele = {{QStringLiteral("Harfe"), true, {{m.name, 0, 1}}}};
+    loop.richte();
+    const Muster& mu = loop.muster.front();
+    REQUIRE(mu.noten.size() == 6u);
+
+    // die Saiten unter dem Diagramm an jedem Anfang
+    CHECK(harfenDiagrammBei(mu, 0.0, *a.harfe) == std::array<int, 7>{0, 0, 0, 0, 0, 0, 0});
+    CHECK(harfenDiagrammBei(mu, 8.0, *a.harfe) == std::array<int, 7>{0, -1, -1, 0, 0, 0, 0});
+    const std::array<int, 6> saiten = {60, 64, 62, 62, 67, 67};
+    for (std::size_t i = 0; i < saiten.size(); ++i)
+    {
+        CAPTURE(i);
+        CHECK(harfenSaiteDerNote(mu, i, *a.harfe) == saiten[i]);
+    }
+    // der Kern waehlt dieselbe Saite (PD3 a)
+    namespace kz = lumi::kern::zupf;
+    const kz::ZupfSpiel spiel = kz::spielAus(harfe.schichten.front().kernWerte);
+    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::Pedale{0, -1, -1, 0, 0, 0, 0}).stamm == 62);
+    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::Pedale{1, 0, 0, 0, 0, 0, 0}).stamm == 60);
+
+    // das Ende je Note
+    const auto ms = [&](double schritte) { return static_cast<int>(std::lround(schritte * schrittMs)); };
+    const std::array<int, 6> ende = {static_cast<int>(std::lround(durchlaufMs)), ms(4), ms(3), 0, ms(2), 0};
+    for (std::size_t i = 0; i < ende.size(); ++i)
+    {
+        CAPTURE(i);
+        const TonAngabe ton = tonImClip(loop, mu, 1, 0, i, a);
+        CHECK(ton.endeMs == ende[i]);
+        CHECK(ton.dauerMs == std::max(loop.notenMs(mu.noten[i]), ende[i]));
+    }
+    // ohne Harfe (dieselbe Auskunft ohne `harfe`) haelt Let ring nichts: der Ton wie bisher
+    InstrumentAuskunft ohneHarfe = a;
+    ohneHarfe.harfe.reset();
+    CHECK(tonImClip(loop, mu, 1, 0, 0, ohneHarfe).endeMs == 0);
+    // zwei Durchlaeufe: die C-Saite klingt bis zu ihrem Anschlag im zweiten, E4 im zweiten bis zum Wechsel dort
+    CHECK(tonImClip(loop, mu, 2, 0, 0, a).endeMs == static_cast<int>(std::lround(durchlaufMs)));
+    CHECK(tonImClip(loop, mu, 2, 1, 1, a).endeMs == ms(4));
+
+    // die Planung nennt jeden Ton so, wie der Rechenkern ihn schlaegt
+    CHECK(spieltJeVorkommen(mu, a));
+    const Ablauf ablauf = plane(loop, 48000, auskunft);
+    REQUIRE_FALSE(ablauf.stimmen.empty());
+    for (const auto& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+    int mitEnde = 0;
+    for (const QString& k : ablauf.klangNamen) mitEnde += k.contains(QStringLiteral(":e")) ? 1 : 0;
+    CHECK(mitEnde == 4);
+
+    // ohne Pedal-Spuren: das Muster spielte bisher nicht je Vorkommen (einfacher Weg in `klangNamen`) — mit Let ring an der
+    // Harfe jetzt doch, an jedem anderen Instrument nicht
+    loop.muster.front().zeitspuren.schalter.clear();
+    const Muster& ohneSpuren = loop.muster.front();
+    CHECK_FALSE(spieltJeVorkommen(ohneSpuren));
+    CHECK(spieltJeVorkommen(ohneSpuren, a));
+    CHECK_FALSE(spieltJeVorkommen(ohneSpuren, ohneHarfe));
+    const Ablauf ohne = plane(loop, 48000, auskunft);
+    for (const auto& stimme : ohne.stimmen) CHECK(stimme.klang >= 0);
+    // die D-Saite haelt jetzt bis zum Des4 (ohne Pedal D♭ spielt es die C-Saite: C4 endet dort)
+    CHECK(tonImClip(loop, ohneSpuren, 1, 0, 0, a).endeMs == ms(8));
+    CHECK(tonImClip(loop, ohneSpuren, 1, 0, 2, a).endeMs == static_cast<int>(std::lround(durchlaufMs)));
 }
 
 TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt sie, die Planung rechnet nur den Rest als Pegel")

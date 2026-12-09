@@ -59,12 +59,9 @@ Harfensaite gespielteHarfensaite(const ZupfSpiel& s, int note)
 
 Harfensaite gespielteHarfensaite(const ZupfSpiel& s, int note, const Pedale& diagramm)
 {
-    for (const int pedal : {0, 1, -1})
-    {
-        const int stamm = note - pedal;
-        if (stamm >= s.noteMin && stamm <= s.noteMax && istStammton(stamm) && pedalVon(stamm, diagramm) == pedal) return {stamm, pedal};
-    }
-    return harfensaiteDerTaste(s, note);
+    // GS-5-5: dieselbe Regel, die die Planung fuer *Let ring* nimmt (PD3 a, sonst die Saite der Taste nach KQ22 a)
+    const int stamm = gespielterStamm(note, diagramm, s.noteMin, s.noteMax);
+    return {stamm, note - stamm};
 }
 
 Pedale diagrammAus(const ZupfSpiel& s, const Tonauftrag& auftrag)

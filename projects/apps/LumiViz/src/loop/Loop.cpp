@@ -987,7 +987,7 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
         const InstrumentAuskunft auskunft = saiten ? saiten(m.instrument) : InstrumentAuskunft{};
         if (!auskunft.saiten.istSaiteninstrument())
         {
-            if (!spieltJeVorkommen(m))
+            if (!spieltJeVorkommen(m, auskunft))  // GS-5-5: an der Harfe auch mit *Let ring*
             {
                 for (const Note& note : m.noten)
                 {

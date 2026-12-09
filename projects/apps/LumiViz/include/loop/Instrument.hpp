@@ -855,5 +855,7 @@ inline constexpr double kGrenzeNachEndeS = 0.1;
 /// GS-5-3 (GS15 a): das Pedaldiagramm der Tafel (C D E F G A H, −1 … 1), wenn eine eingeschaltete Kern-Schicht eine
 /// Pedalmechanik traegt (`pedalMechanism` = `harp`) und ihr Kern die Pedale als Schalter liest; sonst leer.
 [[nodiscard]] std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument);
+/// GS-5-5 (GS14 a): dasselbe mit dem Umfang der Saiten (`noteMin`, `noteMax` der Kern-Schicht); sonst leer.
+[[nodiscard]] std::optional<HarfenAuskunft> harfeVon(const Instrument& instrument);
 
 }  // namespace lumi::loop

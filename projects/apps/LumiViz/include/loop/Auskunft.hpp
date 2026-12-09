@@ -17,7 +17,9 @@
 
 #include <QString>
 
+#include <array>
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace lumi::loop
@@ -36,6 +38,18 @@ struct KernSchalter
     [[nodiscard]] bool operator==(const KernSchalter&) const = default;
 };
 
+/// Seit GS-5-4 / GS-5-5 (GS13 a, GS14 a): eine Harfe mit Pedalmechanik — das Diagramm der Tafel (C D E F G A H, −1 … 1)
+/// und der Umfang ihrer Saiten. Damit findet die Planung die Saite einer Note unter dem Diagramm (`gespielterStamm`, wie der
+/// Kern), das Flageolett (Teilton 2) und das Ende von *Let ring*.
+struct HarfenAuskunft
+{
+    std::array<int, 7> tafel{};
+    int noteMin = 0;
+    int noteMax = 127;
+
+    [[nodiscard]] bool operator==(const HarfenAuskunft&) const = default;
+};
+
 /// Was die Planung ueber ein Instrument wissen muss.
 struct InstrumentAuskunft
 {
@@ -48,9 +62,10 @@ struct InstrumentAuskunft
     /// Pitch, Vibrato und Bend (`kern::KernAuskunft::spuren`), nach Namen geordnet. Leer = keine (jede Schalter-Spur
     /// bleibt ohne Wirkung).
     std::vector<KernSchalter> schalter;
-    /// Seit GS-5-4 (GS13 a): der Kern spielt *Harmonic* ohne Saitensatz als Flageolett mit Teilton 2 auf der Saite eine
-    /// Oktave tiefer — die Harfe (`harfenPedale`). Die Planung gibt einer solchen Note den Teilton 2 (`tonImClip`).
-    bool flageolettOhneSaiten = false;
+    /// Seit GS-5-4 (GS13 a, GS14 a): die Harfe (`harfeVon`); leer an jedem anderen Instrument. Ihr Kern spielt *Harmonic*
+    /// ohne Saitensatz als Flageolett mit Teilton 2 auf der Saite eine Oktave tiefer, und *Let ring* haelt bis zum
+    /// naechsten Zupf derselben Saite oder dem Wechsel ihres Pedals (`tonImClip`).
+    std::optional<HarfenAuskunft> harfe;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.

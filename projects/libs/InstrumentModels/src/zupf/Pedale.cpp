@@ -62,6 +62,17 @@ bool spielbar(int note, const Pedale& p)
     return !saitenFuer(note, p).empty();
 }
 
+int gespielterStamm(int note, const Pedale& p, int noteMin, int noteMax)
+{
+    for (const int pedal : {0, 1, -1})  // PD3 a
+    {
+        const int stamm = note - pedal;
+        if (stamm >= noteMin && stamm <= noteMax && istStammton(stamm) && pedalVon(stamm, p) == pedal) return stamm;
+    }
+    if (istStammton(note)) return note;  // KQ22 a: die Saite der Taste
+    return note <= noteMin ? note + 1 : note - 1;
+}
+
 std::vector<int> glissandoNoten(int noteMin, int noteMax, int von, int bis, const Pedale& p)
 {
     std::vector<int> alle = harfenSaiten(noteMin, noteMax, p);

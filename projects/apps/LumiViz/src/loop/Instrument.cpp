@@ -3391,7 +3391,7 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
     return schalter;
 }
 
-std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument)
+std::optional<HarfenAuskunft> harfeVon(const Instrument& instrument)
 {
     static constexpr std::array<std::string_view, 7> kNamen = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
     for (const Schicht& s : instrument.schichten)
@@ -3400,20 +3400,33 @@ std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument)
         const kern::Wert* mechanik = s.kernWerte.finde("pedalMechanism");
         const auto* wahl = mechanik != nullptr ? std::get_if<std::string>(mechanik) : nullptr;
         if (wahl == nullptr || *wahl != "harp" || !kernLiestSpur(s, kNamen.front())) continue;
-        std::array<int, 7> tafel{};
+        HarfenAuskunft harfe;
         for (std::size_t i = 0; i < kNamen.size(); ++i)
             if (const kern::Wert* w = s.kernWerte.finde(kNamen[i]))
-                if (const auto* g = std::get_if<std::int64_t>(w)) tafel[i] = std::clamp(static_cast<int>(*g), -1, 1);
-        return tafel;
+                if (const auto* g = std::get_if<std::int64_t>(w)) harfe.tafel[i] = std::clamp(static_cast<int>(*g), -1, 1);
+        const auto ganz = [&](std::string_view name, int vorgabe) {
+            const kern::Wert* w = s.kernWerte.finde(name);
+            const auto* g = w != nullptr ? std::get_if<std::int64_t>(w) : nullptr;
+            return g != nullptr ? static_cast<int>(*g) : vorgabe;
+        };
+        harfe.noteMin = ganz("noteMin", 0);
+        harfe.noteMax = ganz("noteMax", 127);
+        return harfe;
     }
     return std::nullopt;
+}
+
+std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument)
+{
+    const std::optional<HarfenAuskunft> harfe = harfeVon(instrument);
+    return harfe ? std::optional<std::array<int, 7>>(harfe->tafel) : std::nullopt;
 }
 
 InstrumentAuskunft auskunftVon(const Instrument& instrument)
 {
     InstrumentAuskunft auskunft(instrument.saiten, stufeImNamen(instrument));
     auskunft.schalter = kernSchalter(instrument);
-    auskunft.flageolettOhneSaiten = harfenPedale(instrument).has_value();  // GS-5-4 (GS13 a)
+    auskunft.harfe = harfeVon(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
     return auskunft;
 }
 

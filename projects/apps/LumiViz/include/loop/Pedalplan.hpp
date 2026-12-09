@@ -24,6 +24,10 @@
  *   (von Claude gesetzt: eine Taste hat eine Saite — der neue Anschlag nimmt den
  *   gehaltenen Ton ab, wie im Rechenkern derselbe Ton sich selbst abschneidet).
  *
+ * Seit GS-5-5 (GS14 a): an der Harfe haelt *Let ring* eine Note bis zum naechsten
+ * Zupf derselben Saite (unter dem Diagramm der Pedal-Spuren, dieselbe Regel wie
+ * der Kern) oder bis zum Wechsel ihres Pedals (`harfeKlingtBis`).
+ *
  * Ein Muster ohne Punkte auf den Pedalen bleibt, wie es war: seine Toene
  * heissen wie bis Stufe 27 (`tonKlang` mit `notenMs`). Kein Qt-Widget, keine
  * Audio-Engine.
@@ -83,8 +87,22 @@ inline constexpr double kPedalSchwelle = 0.5;
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   const InstrumentAuskunft& auskunft);
 /// Seit GS-5-4 (GS13 a): der Teilton des Tons einer Note ohne Saitenplan — 2 bei *Harmonic* an einem Kern, der das
-/// Flageolett ohne Saitensatz spielt (`InstrumentAuskunft::flageolettOhneSaiten`, die Harfe), sonst 1.
+/// Flageolett ohne Saitensatz spielt (`InstrumentAuskunft::harfe`), sonst 1.
 [[nodiscard]] int teiltonDerNote(const Note& note, const InstrumentAuskunft& auskunft);
+/// Wie oben, mit der Auskunft: seit GS-5-5 (GS14 a) auch an der Harfe mit einer Note *Let ring* (ihr Ende haengt an den
+/// Noten danach).
+[[nodiscard]] bool spieltJeVorkommen(const Muster& muster, const InstrumentAuskunft& auskunft);
+/// GS-5-5 (GS14 a): das Diagramm der Harfe an `stelle` (Schritte im Muster) — je Pedal die Stufe seiner Schalter-Spur
+/// (`pedalC` … `pedalB`, gerundet auf −1 … 1), vor ihrem ersten Punkt die Tafel; wie `schalterAmAnschlag`.
+[[nodiscard]] std::array<int, 7> harfenDiagrammBei(const Muster& muster, double stelle, const HarfenAuskunft& harfe);
+/// GS-5-5: die Saite (ihr Stammton), die die Note `note` unter dem Diagramm an ihrem Anfang zupft — mit *Harmonic* die
+/// Saite eine Oktave tiefer (GS13 a); dieselbe Regel wie der Kern (`kern::zupf::gespielterStamm`). −1 ohne Note.
+[[nodiscard]] int harfenSaiteDerNote(const Muster& muster, std::size_t note, const HarfenAuskunft& harfe);
+/// GS-5-5 (GS14 a): bis wohin eine Note mit *Let ring* an der Harfe klingt (Schritte ab dem Anfang des Clips): bis zum
+/// naechsten Anschlag derselben Saite oder zum naechsten Wechsel ihres Pedals; nach dem letzten im Clip zaehlt der
+/// naechste Durchlauf (wie der Saitenplan, S-W6 a). −1 ohne *Let ring*.
+[[nodiscard]] double harfeKlingtBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                                    const HarfenAuskunft& harfe);
 /// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
 /// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
 [[nodiscard]] int stufeDerNote(const Note& note, bool hammer);

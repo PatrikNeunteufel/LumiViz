@@ -4,11 +4,13 @@
  */
 
 #include "loop/Pedalplan.hpp"
-#include "loop/Spielweise.hpp"  // kHarmonic (GS-5-4)
+#include "loop/Spielweise.hpp"  // kHarmonic (GS-5-4), kLetRing (GS-5-5)
 
 #include "InstrumentCore/Anschlag.hpp"  // anschlagStufe (Stufe 31b, seit S175 in der Bibliothek)
+#include "InstrumentModels/zupf/Pedale.hpp"  // gespielterStamm, pedalVon (GS-5-5: dieselbe Regel wie der Kern)
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <vector>
 
@@ -211,7 +213,80 @@ int stufeDerNote(const Note& note, bool hammer)
 int teiltonDerNote(const Note& note, const InstrumentAuskunft& auskunft)
 {
     // GS-5-4 (GS13 a): *Harmonic* an der Harfe — die Note ist die klingende Hoehe, der Kern zupft die Saite eine Oktave tiefer
-    return auskunft.flageolettOhneSaiten && (note.artikulationen & kHarmonic) != 0 ? 2 : 1;
+    return auskunft.harfe && (note.artikulationen & kHarmonic) != 0 ? 2 : 1;
+}
+
+bool spieltJeVorkommen(const Muster& muster, const InstrumentAuskunft& auskunft)
+{
+    // GS-5-5 (GS14 a): an der Harfe haengt das Ende von *Let ring* an den Noten danach
+    return spieltJeVorkommen(muster) ||
+           (auskunft.harfe && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kLetRing) != 0; }));
+}
+
+std::array<int, 7> harfenDiagrammBei(const Muster& muster, double stelle, const HarfenAuskunft& harfe)
+{
+    static constexpr std::array<const char*, 7> kNamen = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
+    std::array<int, 7> diagramm = harfe.tafel;
+    for (const SchalterSpur& spur : muster.zeitspuren.schalter)
+    {
+        if (spur.punkte.empty()) continue;
+        for (std::size_t i = 0; i < kNamen.size(); ++i)
+        {
+            if (spur.art != QLatin1String(kNamen[i])) continue;
+            // wie `schalterAmAnschlag`: vor dem ersten Punkt die Tafel, sonst die Stufe, gerundet auf −1 … 1
+            const double erster =
+                std::min_element(spur.punkte.begin(), spur.punkte.end(), [](const SpurPunkt& a, const SpurPunkt& b) { return a.stelle < b.stelle; })
+                    ->stelle;
+            if (stelle >= erster) diagramm[i] = static_cast<int>(std::round(std::clamp(stufeBei(spur.punkte, stelle), -1.0, 1.0)));
+        }
+    }
+    return diagramm;
+}
+
+int harfenSaiteDerNote(const Muster& muster, std::size_t note, const HarfenAuskunft& harfe)
+{
+    if (note >= muster.noten.size()) return -1;
+    const Note& n = muster.noten[note];
+    const int gezupft = n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0);  // GS13 a: die Saite eine Oktave tiefer
+    return kern::zupf::gespielterStamm(gezupft, harfenDiagrammBei(muster, notenAnfang(n), harfe), harfe.noteMin, harfe.noteMax);
+}
+
+double harfeKlingtBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, const HarfenAuskunft& harfe)
+{
+    if (note >= muster.noten.size() || (muster.noten[note].artikulationen & kLetRing) == 0) return -1.0;
+    const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+    if (schritte <= 0.0) return -1.0;
+    const int mal = std::max(1, wiederholungen);
+    const double clipLaenge = mal * schritte;
+    const double anfang = notenAnfang(muster.noten[note]);
+    const double start = runde * schritte + anfang;
+    const int stamm = harfenSaiteDerNote(muster, note, harfe);
+    const int pedal = kern::zupf::pedalVon(stamm, harfenDiagrammBei(muster, anfang, harfe));
+    // wie der Saitenplan (S-W6 a): bis zum naechsten Anschlag derselben Saite, nach dem letzten im Clip der erste im naechsten
+    // Durchlauf — eine Saite, die nur diese Note spielt, klingt einen ganzen Durchlauf
+    double abstand = clipLaenge;
+    const auto nimm = [&](double stelle) {
+        double d = std::fmod(stelle - start, clipLaenge);
+        if (d <= 0.0) d += clipLaenge;
+        abstand = std::min(abstand, d);
+    };
+    // die Stellen, an denen das Pedal der Saite wechseln kann: der Anfang jedes Durchlaufs (vor dem ersten Punkt gilt die
+    // Tafel) und jeder Punkt einer Pedal-Spur
+    std::vector<double> stellen = {0.0};
+    for (const SchalterSpur& spur : muster.zeitspuren.schalter)
+        for (const SpurPunkt& p : spur.punkte)
+            if (spur.art.startsWith(QLatin1String("pedal")) && p.stelle >= 0.0 && p.stelle < schritte) stellen.push_back(p.stelle);
+    std::vector<double> wechsel;
+    for (const double x : stellen)
+        if (kern::zupf::pedalVon(stamm, harfenDiagrammBei(muster, x, harfe)) != pedal) wechsel.push_back(x);
+    for (int r = 0; r < mal; ++r)
+    {
+        for (std::size_t j = 0; j < muster.noten.size(); ++j)
+            if (!(r == runde && j == note) && harfenSaiteDerNote(muster, j, harfe) == stamm)
+                nimm(r * schritte + notenAnfang(muster.noten[j]));
+        for (const double x : wechsel) nimm(r * schritte + x);
+    }
+    return start + abstand;
 }
 
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, bool hammer)
@@ -233,6 +308,18 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen);
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
     if (note < muster.noten.size()) ton.teilton = teiltonDerNote(muster.noten[note], auskunft);  // GS-5-4 (GS13 a)
+    // GS-5-5 (GS14 a): *Let ring* an der Harfe — gehalten bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres
+    // Pedals, dort abgedaempft (wie der Saitenplan, S-W6 a)
+    if (auskunft.harfe && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
+        if (const double bis = harfeKlingtBis(loop, muster, wiederholungen, runde, note, *auskunft.harfe); bis >= 0.0)
+        {
+            const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
+            const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+            const double anschlag = runde * schritte + notenAnfang(muster.noten[note]);
+            ton.endeMs = std::max(1, static_cast<int>(std::lround((bis - anschlag) * schrittMs)));
+            ton.dauerMs = std::max(ton.dauerMs, ton.endeMs);
+            setzeSpuren(ton, loop, muster, wiederholungen, runde, note);  // Pitch und Vibrato ueber die ganze Dauer
+        }
     return ton;
 }
 

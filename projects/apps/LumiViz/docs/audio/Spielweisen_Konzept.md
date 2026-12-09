@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.113.0  
+> **Version:** 0.114.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6339,14 +6339,21 @@ der Saite zur Vorlage, nicht b.
 - **GS-5-4 Flageolett an der Harfe (GS13 a):** Teilton im Kern an der Harfe, Teilton 2 aus der Planung; Quelle für
   Breite und Druck des Handballens. — **Gebaut S259:** der Kern nimmt den Teilton am Saitensatz und an Instrumenten mit
   Pedalen (`hatPedale`; `teiltonDer`, `gezupfteNote` auch für den Nachklang), das Cembalo weiter ohne. Die Auskunft der App
-  trägt `flageolettOhneSaiten` (= `harfenPedale`), `tonImClip` gibt einer Note mit *Harmonic* daran den Teilton 2 (Name
+  trägt die Harfe (seit GS-5-5 `harfe`, zuerst `flageolettOhneSaiten`), `tonImClip` gibt einer Note mit *Harmonic* daran den Teilton 2 (Name
   `:h2`), `auftragAmSteg` reicht ihn für die Note selbst an jeden Kern. **Quelle:** keine gemessene Breite und kein Druck
   der Hand gefunden — gelesen Chadefaux 2012 (Diss., S. 10: Flageoletts nur historisch, links bis drei zugleich, rechts
   eins), Chadefaux u. a. 2012 / 2013, Le Carrou 2006, Bell 1988, Camac 2024; im Netz nur Spielanleitungen (rechts der
   Knöchel des Zeigefingers, links der Handballen). Nach GS13 a bleiben 0,3 und 10 mm als Annahme, von der Gitarre
   übertragen; der Text der Quelle nennt es.
 - **GS-5-5 *Let ring* an der Harfe (GS14 a):** die Planung kennt die Saite einer Note unter dem Diagramm (Auskunft des
-  Kerns), das Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals.
+  Kerns), das Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals. — **Gebaut S259:** die Regel der Saite
+  steht einmal als `gespielterStamm` in `zupf/Pedale` (PD3 a, sonst die Saite der Taste nach KQ22 a); der Kern
+  (`gespielteHarfensaite`) und die Planung rufen sie. Die Auskunft trägt die Harfe als `HarfenAuskunft` (Diagramm der
+  Tafel, Umfang; ersetzt `flageolettOhneSaiten` aus GS-5-4). `tonImClip` setzt bei *Let ring* an der Harfe Dauer und
+  Abdämpfen (`endeMs`) bis zum nächsten Anschlag derselben Saite unter dem Diagramm an seinem Anfang oder bis zum
+  nächsten Wechsel ihres Pedals (`harfeKlingtBis`); nach dem letzten im Clip zählt der nächste Durchlauf, wie im
+  Saitenplan (S-W6 a). Noten ohne *Let ring* bleiben, wie sie waren; ein Muster mit *Let ring* an der Harfe spielt je
+  Vorkommen (`spieltJeVorkommen` mit Auskunft).
 - **GS-5-6 Dämpfzeichen:** die 13 Seiten der Ausgabe danach durchsehen, Befund hierher.
 - **GS-5-7 Schreiber:** `ped` als Pedal-Spur nach GS12-1 a (die ergänzten Wechsel mit Vermerk), *Let ring* an jeder Note,
   *Harmonic* in klingender Höhe; `ganzes_stueck.py` erweitert, die Nocturne bleibt Byte für Byte gleich.
@@ -6397,6 +6404,7 @@ ihre Herkunft je Punkt im Loop zeigen sollen — dann ein allgemeines Feld für 
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.114.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-5 gebaut — *Let ring* an der Harfe (GS14 a): Saite unter dem Diagramm nach derselben Regel wie der Kern (`gespielterStamm`), Ende am nächsten Zupf derselben Saite oder am Wechsel ihres Pedals, über die Naht des Durchlaufs wie der Saitenplan; `HarfenAuskunft` statt `flageolettOhneSaiten`. |
 | 0.113.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: GS-5-4 gebaut — Flageolett an der Harfe (GS13 a): Teilton im Kern an Instrumenten mit Pedalen, Teilton 2 aus der Planung (`flageolettOhneSaiten`, `tonImClip`), Übergabe in `auftragAmSteg`; Quelle für Hand und Druck gesucht, keine gefunden, Annahme mit Vermerk. |
 | 0.112.0 | 2026-12-08 | Session 258 (Opus 5.5). §5: Befund GS-5 vor den Vorlagen der Harfe (Pedale, Flageoletts, Klingdauer an den Fauré-Daten gezählt; 26 von 76 gedruckten Pedalwechseln enharmonisch); GS12 a (Pedal-Spur der Harfe), GS12-1 a (Druck vor Schreibweise, 111 ergänzte Wechsel), GS13 a (Flageolett an der Harfe im Kern), GS14 a (*Let ring* an der Harfe), Teilplan GS-5-1 bis GS-5-9; GS15 a (Zeile *Pedals*, Skizze gebilligt), GS15-1 a („ergänzt“ nur in der Daten-Datei); GS-5-1 bis GS-5-3 gebaut. |
 | 0.111.0 | 2026-12-08 | Session 255 (Opus 5.5). Neu §5 Ganze Stücke: GS1 a + b (Joplin *Maple Leaf Rag*, *The Entertainer*), GS2 a (Tárrega *Capricho árabe*), GS3 a (Fauré *Impromptu* op. 86), GS4 a (Oud: weiter suchen), GS5 a (solo, Oud mit Usul), GS6 a (Mutopia als Grundlage, wo gemeinfrei oder CC BY); Befund GS6 (Capricho unter CC BY-SA, von Hand); Befund GS4, GS7 a (Nihâvend Peşrev, CMO 11.54), GS7-1 a (arabische Quellen, Auftrag 45 der Werkbank), GS8 a (Oud-Datei CC BY-SA 4.0), Teilplan GS-1 bis GS-8. |
