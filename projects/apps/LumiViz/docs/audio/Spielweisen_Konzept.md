@@ -6647,6 +6647,19 @@ Standardprobe C4–C6 spielt jetzt D5 und E5 mit: −7,66 LUFS statt −13,4; di
 Abdrücke der Oud in `werte/zupf_ic.txt` neu (Journal J94), in `loop_werte.txt` nur die vier Oud-Zeilen. `oud.lvchords`
 bleibt Byte für Byte gleich (Lagen bis zum 12. Bund, höchster Griff am 10.).
 
+**Befund GS7-4 (S260, Iowa MIS Gitarre aus der Messung S195 `../modellierung/gezupfte-saite/proben/2026-11-12_S195_ziele_aufnahmen.txt`,
+höchste Momentan-Lautheit, Median über die Paare je Saite und Note):** ff − mf 5,2 LU (115 Paare, Quartile 3,3 … 8,2),
+mf − pp 9,1 LU (111, 5,1 … 14,3), ff − pp 14,1 LU (112). DY2 a setzt 8 / 10 / 18 dB. Die Touchia nutzt p (21 % der
+Spielzeit), f (66 %), ff (13 %), dazu 23 Akzente und zwei Gabeln.
+
+✅ **GS7-4 a** (Patrik S260): **Die Oud bekommt die Tafel nach den gemessenen Abständen der Iowa-Gitarre: ppp −16,8,
+pp −14,1, p −10,5, mp −7,8, mf −5,2, f −2,6, ff 0 dB; Zwischenstufen nach den Schritten von DY2 a, gestreckt auf die
+Messung; Akzent und Gabel 4 dB. Vor dem Eintrag wird am Modell der Oud nachgemessen, wie viel LU ein dB Stufe ergibt,
+und vorgelegt.** Grund: die einzige Tafel, gemessen an einer gezupften Saite mit Finger, mit dem Maß von GS18-2-1 a; die
+Oud zupft im Modell mit dem Finger der Gitarre (GZ6 a). Verworfen: b (DY2 a unverändert, am Hammer gemessen), c (Tafel der
+Harfe, GS18-2-1 a). Kippt, wenn das Modell je dB Stufe deutlich mehr als 1 LU liefert (dann die Tafel um den Faktor enger),
+oder eine Messung an der Oud selbst auftaucht.
+
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
 p 5,6 dB tiefer als mit DY2 a. Der Kipppunkt von GS18-1 a („beim Hören zu weit gespreizt“) greift. Wörtliche
@@ -6697,7 +6710,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
-| 0.123.0 | 2026-12-10 | Session 260 (Opus 5.5). §5: GS7-3-1 a (Oud 16 Bünde bis an die Rosette, gerechnet an der Touchia), GS9-2 a (Rags fest ♩ = 122 / 106, Werte je Strain als `tempo` in den Daten). |
+| 0.123.0 | 2026-12-10 | Session 260 (Opus 5.5). §5: GS7-3-1 a (Oud 16 Bünde bis an die Rosette, gerechnet an der Touchia), GS9-2 a (Rags fest ♩ = 122 / 106, Werte je Strain als `tempo` in den Daten); Befund GS7-4, GS7-4 a (Stärken-Tafel der Oud nach der Iowa-Gitarre). |
 | 0.122.0 | 2026-12-10 | Session 259 (Opus 5.5). §5: Stand GS7-2 (Touchia übertragen, 165 Takte, `touchiat_remel_maia.py`); GS7-3 a (Umfang der Oud erweitern nach Quelle, Auftrag 49); Befund GS7-3 (Bericht 49: Hals an der Quinte, Virtuosen bis an die Rosette ≈ 16 Halbtöne); Befund GS9-2 (Bericht 48: eRoll 400 Ticks je Zoll, Maple Leaf ♩ ≈ 122, Entertainer ♩ ≈ 106). GS7-3-1 und GS9-2 vorgelegt. |
 | 0.121.0 | 2026-12-09 | Session 259 (Opus 5.5). §4.4: Befund FZ8 / FZ9 (Sanduhr und Freeze an Gitarre, Laute, Oud und am Fauré gemessen), FZ8 a (Clip allein mit den Enden aus dem ganzen Loop, gebaut), FZ9 a (Rechenzeit bleibt, Schätzung mit „~“, gehaltene Klänge werden geholt, gebaut). §5: Befund GS18-2, GS18-2 a (Tafel der Harfe nach Lautheit), GS18-2-1 a (6,2 LU, gebaut am Fauré). |
 | 0.120.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: Berichte 45–47 der Werkbank abgeholt und gegengelesen — Befund GS18, GS18-1 a (Tafel der Harfe: DY2 a mit f − mf 9,6 dB, gebaut am Fauré), Befund GS9, GS9-1 a (Konvention der eRoll-Scans zuerst, Auftrag 48), Befund GS7-1, GS7-2 a (Oud zusätzlich mit der *Touchiat Remel Maïa*, Yafil Nr. 23). |
