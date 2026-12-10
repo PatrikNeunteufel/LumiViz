@@ -10,6 +10,11 @@ werden mit der Tempo-Spur (TP1 a) eingetragen. Dynamik mit der Tafel der Harfe n
 nach der Lautheit berichtigt). 12 Schlaege je Loop-Takt (vier 3/4-Takte), weil ein Muster hoechstens 64
 Takte hat (`kTakteMax`); ab Takt 186 tragen die 4/4-Takte 16 Schritte (`takte` = 4/3 in den Daten).
 
+**`touchiat_remel_maia_demo`** (GS-6, S260): *Touchiat Remel Maïa*, Yafil / Rouanet Nr. 23 (gemeinfrei), auf `oud` —
+Daten `touchiat_remel_maia.py`. Die rechte Hand eine Oktave tiefer (GS7-2 a, GS7-3 a), Wiederholungen nach `FOLGE`
+(221 Takte), Tafel der Oud nach GS7-4 a / GS7-4-1 a, der Begleitrhythmus der Ausgabe auf Conga (Doum) und Bongo (Tek)
+nach GS5-1 a. Tempo fest ♪ = 160.
+
 Aufruf: python make_ganze_stuecke.py (schreibt ins Repo).
 """
 
@@ -17,6 +22,7 @@ import math
 from pathlib import Path
 
 import faure_impromptu_op86
+import touchiat_remel_maia
 from ganzes_stueck import Satz, Stueck, spuren
 from make_examples import als_text
 
@@ -59,7 +65,70 @@ def impromptu_op86_demo():
     }
 
 
-LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo}
+# GS7-4 a / GS7-4-1 a (S260): die Abstaende der Iowa-Gitarre (hoechste Momentan-Lautheit: ff-mf 5,2, mf-pp 9,1 LU),
+# geweitet um 1 / 0,736 — das Modell der Oud gibt je dB Stufe 0,74 LU (Neigung des Zupfs um 1 kHz, GZ6 a)
+STUFEN_OUD = {"ppp": -22.8, "pp": -19.2, "p": -14.3, "mp": -10.6, "mf": -7.1, "f": -3.5, "ff": 0}
+TOUCHIA_SCHLAEGE = 8  # je Loop-Takt vier 4/8-Takte (je 2 Viertel), ein Muster hat hoechstens 64 Takte
+TOUCHIA_SATZ = Satz(takt=8, auftakt=0, stufen=STUFEN_OUD, vorgabe="f", stimmen={"rh": 1}, akzent_db=5.4, gabel_db=5.4)
+# GS5-1 a (S260, nach Gehoer): Doum auf der Conga (Mitte), Tek auf dem Bongo (Rand), wie die Hoerprobe 4
+TOUCHIA_DOUM, TOUCHIA_TEK = 0.8, 0.55
+# Pegel nach LV1 a (GS-7, S260): bei 0,5 lag die Spitze bei 1,064, bei 0,41 also bei 0,873 = -1,18 dBFS
+TOUCHIA_LAUTSTAERKE = 0.41
+TOUCHIA_GAIN_DB = 0.0
+TOUCHIA_LIMITER = True
+
+
+def touchiat_remel_maia_demo():
+    """GS7-2 a: die rechte Hand eine Oktave tiefer (GS7-3 a, Oud bis E5), Wiederholungen nach `FOLGE` ausgeschrieben;
+    der Begleitrhythmus der Ausgabe auf Conga und Bongo in jedem Takt mit Mass (nicht im freien Schlusstakt).
+    Tempo fest ♪ = 160 (♩ = 80) nach der Ausgabe; *più vivo* (Takt 157) und das Schluss-*rall.* stehen in den Daten
+    (`tempo=`) fuer die Tempo-Spur (TP1 a)."""
+    takte, frei = {}, set()
+    for i, k in enumerate(touchiat_remel_maia.FOLGE, start=1):
+        takt = dict(touchiat_remel_maia.TAKTE[k])
+        takt["8va"] = {"rh": -1}
+        takte[i] = takt
+        if "takte" in takt:
+            frei.add(i)
+    stueck = Stueck(takte, TOUCHIA_SATZ)
+    noten = stueck.noten()
+    schritte = round(stueck.ende)  # der freie Schlusstakt traegt 25/4 Takte = 50 Schritte
+    tief, hoch = [0.0] * schritte, [0.0] * schritte
+    for i in takte:
+        if i in frei:
+            continue
+        anfang = round(stueck.stelle(i, 0))
+        for s in touchiat_remel_maia.RHYTHMUS["tief"]:
+            tief[anfang + s] = TOUCHIA_DOUM
+        for s in touchiat_remel_maia.RHYTHMUS["hoch"]:
+            hoch[anfang + s] = TOUCHIA_TEK
+    takte_loop = math.ceil(schritte / (4 * TOUCHIA_SCHLAEGE))
+    laenge = takte_loop * 4 * TOUCHIA_SCHLAEGE
+    tief += [0.0] * (laenge - schritte)
+    hoch += [0.0] * (laenge - schritte)
+
+    def spur(name, instrument, note, schlag, volumen):
+        return {"name": name, "sound": "", "volume": volumen, "pan": 0.0, "mute": False, "instrument": instrument,
+                "note": note, "length": 1000, "coreTracks": {"stroke": schlag}}
+
+    oud = {"name": "Oud", "kind": "instrument", "bars": takte_loop, "instrument": "oud", "volume": 0.8, "pan": 0.0,
+           "mute": False, "notes": noten, "voices": ["Melody"], "lanes": spuren()}
+    trommel = {"name": "Drums", "kind": "drumkit", "bars": takte_loop,
+               "tracks": [spur("Doum", "conga", 63, 1, 0.638), spur("Tek", "bongo", 60, 2, 0.637)], "rows": [tief, hoch]}
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": 80, "beatsPerBar": TOUCHIA_SCHLAEGE, "stepsPerBeat": 4,
+        "swing": 0.0, "volume": TOUCHIA_LAUTSTAERKE, "limiter": TOUCHIA_LIMITER,
+        "tags": {"title": "Touchiat Remel Maïa", "artist": "Traditional (Yafil, Rouanet)", "genre": "World"},
+        "patterns": [oud, trommel],
+        "channels": [{"name": "Oud", "enabled": True, "clips": [{"pattern": "Oud", "start": 0, "repeat": 1}],
+                      "gain": TOUCHIA_GAIN_DB},
+                     {"name": "Drums", "enabled": True, "clips": [{"pattern": "Drums", "start": 0, "repeat": 1}],
+                      "gain": TOUCHIA_GAIN_DB}],
+    }
+
+
+LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
+         "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo}
 
 
 def main():

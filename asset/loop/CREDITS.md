@@ -24,3 +24,12 @@ das Loop-Format ist eigene Arbeit; genannt wird die Ausgabe, aus der übertragen
 - **Übertragung:** Notenerkennung mit Audiveris 5.11.0, danach von Hand Takt für Takt am Scan
   berichtigt und gegen das Notenbild geprüft, LumiViz (2026). Wie Pedale, Dynamik, Tempo und
   Flageoletts umgesetzt sind, steht in der Beschreibung des Loops (`README.md` im Quellbaum).
+
+## modelled_instruments/full/touchiat_remel_maia_demo.lvloop
+
+- **Werk:** *Touchiat Remel Maïa* (Ouverture de la Nouba de Grenade, Mode Remel Maïa), überliefert. Gemeinfrei.
+- **Vorlage:** Edmond-Nathan Yafil, Jules Rouanet, *Répertoire de musique arabe et maure* Nr. 23, Alger: Yafil
+  (ohne Jahr). Scan: Internet Archive, Public Domain Mark. Gemeinfrei.
+- **Übertragung:** die rechte Hand, am Scan gelesen und gegen die Notenerkennung (Audiveris 5.11.0) abgeglichen,
+  LumiViz (2026). Wie Oktave, Trommel, Dynamik und Tempo umgesetzt sind, steht in der Beschreibung des Loops
+  (`README.md` im Quellbaum).

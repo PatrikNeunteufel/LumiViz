@@ -6660,6 +6660,36 @@ Oud zupft im Modell mit dem Finger der Gitarre (GZ6 a). Verworfen: b (DY2 a unve
 Harfe, GS18-2-1 a). Kippt, wenn das Modell je dB Stufe deutlich mehr als 1 LU liefert (dann die Tafel um den Faktor enger),
 oder eine Messung an der Oud selbst auftaucht.
 
+**Befund GS7-4-1 (S260, Messloop am Modell der Oud: acht Lagen F2–E5 je fünf Stufen der Tafel, 2 s je Ton über
+`LUMIVIZ_LOOP_WAV`, höchste Momentan-Lautheit nach BS.1770):** je dB Stufe 0,74 LU im Median (0,61 im Bass … 0,90 bei
+E5); am Ausgang ff − mf 3,9 statt 5,2 LU, mf − pp 6,5 statt 9,1. Ursache: die Stufe skaliert Auslenkung und Ablösetempo
+1:1 (`Zupf.cpp`), die Neigung um 1 kHz (`tiltPerStep` 0,16, GZ6 a) hebt bei leisem Anschlag die Teiltöne darunter, wo die
+Oud ihre Energie hat. Nebenbefund: E5 liegt bei gleicher Stufe 9,2 LU über C5 (64–72 flach), unter der Grenze 12 LU.
+
+✅ **GS7-4-1 a** (Patrik S260): **Die Tafel der Oud wird um 1 / 0,736 geweitet, damit am Ausgang die Abstände der
+Iowa-Gitarre stehen: ppp −22,8, pp −19,2, p −14,3, mp −10,6, mf −7,1, f −3,5, ff 0 dB; Akzent und Gabel 5,4 dB. Der
+Faktor ist der Median über acht Lagen (0,61 … 0,90) am Modell der Oud (S260).** Grund: GS7-4 a meint die gemessene
+Lautheit, ihr Kipppunkt passt die Tafel um den Faktor des Modells an — hier in die andere Richtung. Verworfen: b (Tafel
+wie GS7-4 a, am Ausgang ein Viertel enger), c (Neigung im Kern lautheitstreu — die Kippung ist gemessener Klang, drei
+Instrumente neu ohne Gewinn an Treue). Kippt, wenn die Gitarre im Modell bei Iowa-Stufen am Ausgang deutlich andere
+Abstände zeigt als Iowa selbst (dann GZ6 a als eigene Frage).
+
+**Hörproben GS5 (S260):** `…\cmake\samples\Hoerproben\LumiViz\touchia_trommel\` — die ersten 16 Takte der Touchia auf
+der Oud mit dem „Rythme d'accompagnement“ (tief = Doum in der Mitte des Fells, hoch = Tek am Rand, wie an der Darbuka):
+1 Conga, 2 Bongo, 3 Tabla, 4 Conga und Bongo, 5 Low Tom und Snare (Cross-stick).
+
+✅ **GS5-1 a** (Patrik S260, nach dem Hören): **Die Touchia spielt den Begleitrhythmus auf Conga (Doum, Mitte) und
+Bongo (Tek, Rand) — Probe 4.** Belegkraft: nach Gehör, ohne Quelle; keine Trommel mit Kern ist eine Darbuka, Tar oder
+Bendir. Verworfen: Proben 1–3, 5. Kippt, wenn eine Bechertrommel (Darbuka) als Kern dazukommt.
+
+**Gebaut S260 (GS-6 / GS-7 für die Touchia):** `modelled_instruments/full/touchiat_remel_maia_demo.lvloop` aus
+`make_ganze_stuecke.py` — Oud eine Oktave tiefer (221 Takte, 1491 Töne, E3–D5, Tafel nach GS7-4-1 a), Trommel nach
+GS5-1 a in jedem Takt mit Maß (nicht im freien Schlusstakt), ♪ = 160 fest, 8 Schläge je Loop-Takt (57 Loop-Takte).
+Pegel nach LV1 a: Lautstärke 0,41, Spitze −1,18 dBFS; `loop_werte.txt` und `klangfassung.txt` je eine Zeile neu, der
+Fauré unverändert; README, CREDITS; Hörprobe `…\Hoerproben\LumiViz\ganze_stuecke_gs7\touchiat_remel_maia_demo.wav`.
+Release-clang: *Loop Saiten*, *Modelled*, *Klangfassung*, *FZ8 a*, *Instrument Quellen*, *Loop Instrument* 60 / 60,
+*Loop Werte* mit `LUMIVIZ_GANZE_STUECKE=1` geschrieben, *Loop Spitze LV1 a* an der Touchia.
+
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
 p 5,6 dB tiefer als mit DY2 a. Der Kipppunkt von GS18-1 a („beim Hören zu weit gespreizt“) greift. Wörtliche

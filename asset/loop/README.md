@@ -591,6 +591,36 @@ Pegel nach LV1 a: Lautstärke `FAURE_LAUTSTAERKE` 0,44 (Spitze −1,17 dBFS übe
 Durchläufe), Fader 0 dB, Begrenzer an, aber ohne Arbeit. `loop_lautstaerke.py` lässt `full/`
 aus.
 
+### modelled_instruments/full/touchiat_remel_maia_demo.lvloop
+
+*Touchiat Remel Maïa* (Ouverture der Nouba im Modus Raml al-Māya), Yafil / Rouanet, *Répertoire
+de musique arabe et maure* Nr. 23 (Algier, ohne Jahr), gemeinfrei; Nennung in `CREDITS.md`. Auf
+`oud`: die rechte Hand (GS7-2 a) eine Oktave tiefer (geschrieben E4–D6, gespielt E3–D5; die Oud
+reicht seit GS7-3-1 a bis E5), der Bass entfällt; 165 Takte 4/8, mit den Wiederholungen nach
+`FOLGE` 221 Takte, 1491 Töne. Gelesen am Scan, gegen die Köpfe der Erkennung (Audiveris 5.11.0,
+aus der `.omr`) abgeglichen; Lesungen nach der Taktsumme stehen je Takt unter `anm` in
+`touchiat_remel_maia.py`. Geschrieben von `make_ganze_stuecke.py`. **8 Schläge je Loop-Takt**
+(vier 4/8-Takte, 57 Loop-Takte); der freie Schlusstakt (*rall. e senza tempo*, 25 Achtel) trägt
+50 Schritte.
+
+**Trommel (GS5 a, GS5-1 a).** Der „Rythme d'accompagnement“ der Ausgabe in jedem Takt mit Maß:
+tief (Doum, Conga in der Mitte) auf dem 1., 3. und 4. Achtel, hoch (Tek, Bongo am Rand) auf dem
+2. und 6. Sechzehntel — nach Gehör gewählt aus fünf Proben (S260).
+
+**Stärke (GS7-4 a, GS7-4-1 a).** Tafel der Oud nach der Iowa-Gitarre (höchste
+Momentan-Lautheit ff−mf 5,2, mf−pp 9,1 LU), geweitet um 1 / 0,736, weil das Modell der Oud je
+dB Stufe 0,74 LU gibt: ppp −22,8, pp −19,2, p −14,3, mp −10,6, mf −7,1, f −3,5, ff 0 dB;
+Akzent und Gabel 5,4 dB. Vorschläge auf dem Schlag zulasten der Hauptnote (sinngemäß VZ1 a).
+
+**Tempo.** Fest ♪ = 160 (♩ = 80) nach der Ausgabe. Für die Tempo-Spur (TP1 a): *più vivo* ab
+Takt 157, *rall. e senza tempo* im Schlusstakt.
+
+**Nicht umgesetzt:** die Tempoangaben (bis zur Tempo-Spur), die Risha (die Oud zupft mit dem
+Finger), Bögen.
+
+Pegel nach LV1 a: Lautstärke `TOUCHIA_LAUTSTAERKE` 0,41 (bei 0,5 Spitze 1,064, also −1,18 dBFS),
+Fader 0 dB, Begrenzer an.
+
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 
 ### instruments/ — neun Instrumente der Klasse 4

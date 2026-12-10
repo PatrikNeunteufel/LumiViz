@@ -147,7 +147,9 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
                   "full/nocturne_demo");
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/impromptu_op86_demo.lvloop")).absoluteFilePath()),
                   "full/impromptu_op86_demo");  // S259 (GS-5-9)
-    CHECK(hier.size() == erwartet.size() + 2);
+    CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/touchiat_remel_maia_demo.lvloop")).absoluteFilePath()),
+                  "full/touchiat_remel_maia_demo");  // S260 (GS-6)
+    CHECK(hier.size() == erwartet.size() + 3);
 
     std::map<QString, std::pair<int, int>> umfang;
     for (const QString& name : kMitKern) umfang[name] = umfangVon(name);
