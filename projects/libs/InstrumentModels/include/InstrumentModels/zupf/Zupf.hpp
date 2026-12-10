@@ -285,6 +285,8 @@ struct ZupfClip
 [[nodiscard]] ZupfSpiel baueVorgabeCembalo();
 [[nodiscard]] ZupfSpiel baueVorgabeHarfe();
 [[nodiscard]] ZupfSpiel baueVorgabeGitarre();
+/// GS-4-1 a (S261): die Gitarre mit der sechsten Saite in D (`saitensatzGitarre6D`), sonst wie `baueVorgabeGitarre`
+[[nodiscard]] ZupfSpiel baueVorgabeGitarre6D();
 [[nodiscard]] ZupfSpiel baueVorgabeLaute();
 [[nodiscard]] ZupfSpiel baueVorgabeOud();
 

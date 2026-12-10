@@ -227,6 +227,9 @@ KATALOG = {
                                 "plucked by a finger with sympathetic strings, through the harp's soundboard and air; unmeasured."),
     "classical_guitar": ("plucked", "Six nylon strings (Woodhouse et al. 2012) plucked by a finger 16 cm from the bridge, the open "
                                     "strings ringing along, through a measured guitar body (Mores 2021); unmeasured."),
+    # GS-4-1 a (S261): Tárrega, *Capricho árabe* — „6.ª en ré“
+    "classical_guitar_6d": ("plucked", "The classical guitar with its sixth string tuned down to D (by its tension, at the "
+                                       "bridge point of E), for pieces written in that tuning; unmeasured."),
     "lute": ("plucked", "Eight courses in G (Woodhouse & Lynch-Aird 2019), the bass courses with an octave string, plucked "
                         "by a finger, through the lute's soundboard and air; unmeasured."),
     "oud": ("plucked", "Six fretless courses tuned CFADGC (D'Addario EJ95A), plucked like a finger (no risha yet), through the oud's soundboard "

@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.123.0  
+> **Version:** 0.125.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6250,9 +6250,96 @@ Foren (85–121) sind keine Belege. Die gründliche Suche (Rollentempo und Noten
 Riedel, Lawrence, *School of Ragtime*, Aufnahmen bis 1930) geht als Auftrag 46 an die Research-Werkbank
 (`…\LumiViz_Research\auftraege\2026-12-08_46_joplin_tempo.md`); bis dahin steht das Tempo der Rags aus.
 
-**Stand GS-3 (S255):** `asset/loop/maple_leaf_rag.py` (145 Takte, 2566 Noten) und `asset/loop/the_entertainer.py`
-(153 Takte, 2621 Noten) aus den Mutopia-MIDIs, laufen durch `ganzes_stueck.Stueck`; offen das Gegenlesen an den
-Erstausgaben (Scans fehlen), Dynamik, *Repeat 8va*, Pedal nach GS10 a, Tempo nach Auftrag 46.
+**Stand GS-3 (S261):** fertig. `maple_leaf_rag_demo` und `entertainer_demo` auf `honky_tonk_piano` aus
+`make_ganze_stuecke.py`. Die Daten sind gegen die Erstausgaben geprüft, Dynamik, Akzente und *Repeat 8va* stehen
+darin, das Pedal folgt GS10 a, das Tempo GS9-2 a, der Pegel LV1 a (Befund GS-3).
+
+**Befund GS-1 Joplin (S261, Scans gelesen):** Die Erstausgaben liegen als IMSLP #270188 und #02607 unter
+`…\cmake\quellen\ganze-stuecke\` (`SHA256SUMS`, `HERKUNFT.md`). Patrik hat sie von Hand geladen, weil IMSLP das Laden mit
+einem Werkzeug durch eine Bot-Prüfung sperrt.
+- ***Maple Leaf Rag*:** Titelblatt „Sedalia, Mo. Published by John Stark & Son.“, „Price 50¢“. Die erste Notenseite
+  (gedruckt 3) trägt *Tempo di marcia* und am Fuß „Copyright 1899 by John Stark & Son.“, die Seitenfüße „M. L. R.“.
+  Es sind drei Notenseiten, gedruckt 3–5, mit „TRIO“ auf Seite 5.
+  Der Scan hat nur rund 100 ppi.
+- ***The Entertainer*:** Titelblatt „John Stark & Son, Sheet Music Publishers, St. Louis“, „Dedicated to James Brown and
+  his Mandolin Club“, „A Rag Time Two Step“. Die erste Notenseite (gedruckt 2) trägt „INTRO: Not fast.“ und am Fuß
+  „Copyright 1902 by John Stark & Son.“, die Seitenfüße „Entertainer. 4.“.
+  Die „10“ der Plattennummer 10-4, die IMSLP nennt, steht nicht am Fuß.
+  Es sind vier Notenseiten, gedruckt 2–5. Seite 3 trägt *Repeat 8va.* zu Beginn von Teil B und eine Linie „8……“ über
+  dessen erster Klammer. Auf Seite 4 wechselt die Tonart nach F-Dur. PDF-Seite 6 ist Werbung für den *Peacherine Rag*
+  (Copyright 1901).
+- **Pedal:** Keine der beiden Ausgaben trägt *Ped.* (alle Seiten angesehen, bei 50–60 dpi). Es gilt GS10 a.
+
+**Befund GS-3 (S261, Prüfweg GS11 an beiden Rags):** Die Notenseiten (Maple Leaf mit 300 dpi aus etwa 100 ppi
+hochgerechnet, Entertainer mit 300 dpi aus 1200 ppi) liefen durch Audiveris 5.11.0. Die Daten wurden in die
+Folge des Drucks gebracht (Wiederholungen einmal, 1. und 2. Klammer) und mit `pruefbild_takte.py` Lage für Lage
+gegen die erkannten Köpfe abgeglichen. Was nur eine Seite hatte, wurde im Bild nachgesehen (Kontaktbögen je Seite).
+- **Werkzeug:** In einer lokalen Kopie des Prüfwerkzeugs kamen hinzu:
+  - Schlüssel von Hand: Audiveris las am groben Maple-Leaf-Scan Violinschlüssel als C-Schlüssel und übersah
+    Wechsel in der linken Hand.
+  - Takte von Hand geteilt oder entfernt: an fehlenden Taktstrichen und an Vorzeichenwechseln.
+  - Schreibweise eine Lage daneben: Das MIDI schreibt mit b, der Druck schreibt Fis, Dis, Cis, Ces, Fes.
+- ***Maple Leaf Rag*:** 85 gedruckte Takte, Daten 2566 Töne. **Kein Ton fehlt, keiner ist falsch.**
+  - Der Rest der Abgleiche: Schreibweise, Haltebögen, Balken, Pausen, Schlüssel, Vorzeichen.
+  - Eine Note in Takt 26 (Seite 4) ist im groben Scan um eine Lage verlesen.
+  - Bässe auf Hilfslinien (Takte 58 und 81 der Druckfolge auf Seite 5) sind um eine Lage verlesen.
+- ***The Entertainer*:** **Die Taktstriche lagen ein Viertel daneben.**
+  - Der Druck hat keinen Auftakt, das Intro beginnt mit einem vollen 2/4-Takt. Der Mutopia-Satz hat ebenfalls
+    kein `\partial`.
+  - In S255 war das MIDI mit einem Auftakt von einem Viertel eingelesen worden (`midi_takte.py … 4 1`).
+    Neu gelesen ohne Auftakt ergeben sich dieselben 2621 Töne, Ton für Ton gleich, in 152 statt 153 Takten.
+  - Danach 92 gedruckte Takte: kein Ton fehlt, keiner ist falsch. Der Rest der Abgleiche: Schreibweise,
+    Noten auf Hilfslinien (Audiveris übersieht sie), Haltebögen.
+  - Die 1. Klammer von B steht im Druck unter einer Linie „8……“; das MIDI spielt sie so.
+- **Dynamik aus den Erstausgaben (Daten `dyn`):**
+  - *Maple Leaf*:
+    - f zu Beginn von A, p in Takt 7, mf mit Crescendo-Gabel in Takt 9. Im Druck reicht die Gabel bis in Takt 10,
+      nach DY1 a nur bis zum Ende ihres Takts.
+    - *f stacc.* zu Beginn von B; A wieder wie A.
+    - **Trio und D tragen kein Zeichen**, sie spielen deshalb mf weiter.
+    - *stacc.* ist nicht umgesetzt.
+  - *Entertainer*:
+    - f im Intro mit Decrescendo-Gabel vor A.
+    - In A der Wechsel p / f je zwei Takte mit Gabeln. B beginnt f, p in Takt 45 und 49, eine Gabel zu Takt 50.
+    - A wieder mit p / f, C beginnt f, mit *fz* zwischen zwei Gabeln in Takt 98 / 114.
+    - Zwischenspiel und D tragen kein Zeichen.
+  - Akzente der Ausgabe (^, v, *fz*) stehen als `'>'` an der Note.
+- ***Repeat 8va*:** die Wiederholung von B (Takte 53–67) rechts eine Oktave höher (`8va`). Die 2. Klammer (68)
+  ist nicht 8va; sie führt nach A zurück. Gelesen wie die übliche Spielweise; der Druck sagt nicht, ob die linke
+  Hand mitgeht.
+- **Pedal (GS10 a):** nieder ein Zweiunddreißigstel nach jedem Bass auf Schritt 0 und 4, hoch einen Viertelschritt
+  vor dem nächsten; im Schlusstakt unten.
+- **Pegel (LV1 a):** Lautstärke 0,33 und 0,23, Spitze −1,285 und −1,252 dBFS.
+
+**Befund GS-1 Tárrega (S261, Scan gelesen):** IMSLP #44647, Umschlag „Antich y Tena: Editores, S. Vicente 99,
+Valencia“, Notenseite „Al eminente maestro D. Tomás Breton“, „Serenata para guitarra“, Fuß „A. y T. 357.“, Stempel
+„Gåva fr. Ing. C. O. Boije af Gennäs 1924“; fünf Notenseiten. Über dem ersten System **„6.ª en ré“** — die sechste
+Saite auf D2. Unter `…\cmake\quellen\ganze-stuecke\` mit Prüfsumme.
+
+✅ **GS-4-1 a** (Patrik S261): **Eine eigene Vorlage im Kern, `classical_guitar_6d` („Classical guitar, 6th in D“):
+dieselben Saiten wie `classical_guitar`, die sechste über ihren Zug auf D2 gestimmt (EK1 a, 71,6 → 56,8 N), die
+Umlauf-Tafel dieser Saite neu gerechnet, gestimmt, eingepegelt und mitgeliefert; `capricho_arabe_demo` spielt sie.**
+Grund: die Stimmung gehört dem Instrument (S-M1 a), die umgestimmte Saite hält UL2 a nur mit einer für ihren Zug
+gerechneten Tafel, und die gibt es nur vorher. Verworfen: b (Stimmung am Loop — neue Fassung der `.lvloop`, Planung,
+Tafel je Stimmung). Kippt, wenn ein zweites ganzes Stück eine andere Skordatur verlangt — dann b mit Tafeln je Stimmung.
+
+✅ **GS-4-2 a** (Patrik S261): **Jeder Chor eines Saitensatzes nennt seinen Stegpunkt am Körper selbst; eine
+umgestimmte Saite hängt weiter am Ort ihrer Saite (die sechste der Gitarre in D am Stegpunkt 40).** Grund: der
+Stegpunkt ist ein Ort am Steg und gehört zur Saite, nicht zu ihrer Stimmung; bis S260 suchte der Kern ihn über die
+leere Taste (`n.stegTaste = leer`), eine Saite in D (38) hätte ohne Körper geklungen. Verworfen: b (eine Kopie des
+gemessenen Gitarrenkörpers mit umbenanntem Stegpunkt). Kippt, wenn eine Saite am Steg einen anderen Ort hat als in
+der Normalstimmung. **Umsetzung:** nicht als Feld je Eintrag in *String set* — dessen Text zählt im Abdruck der
+Umlauf-Tafel, Gitarre, Laute und Oud wären „veraltet gestimmt“ gewesen (rund 3 h Neustimmen ohne Änderung) —,
+sondern als eigener Wert `bridgeKeys` (Liste *course*, *bridgeKey*) in der Gruppe *Strings*, wie `fretless` nicht in
+den Abhängigkeiten der Tafel; `Saitenchor::stegTaste`.
+
+**Stand GS-4 (S261):** gebaut `bridgeKeys`, `saitensatzGitarre6D`, `baueVorgabeGitarre6D`, Vorlage
+`classical_guitar_6d` (Körper `classical_guitar` über `Vorlage::koerper`); Tafel in `werte/zupf_umlauf.json`: Chor 1
+(D2) neu gerechnet (16 min, größter Fehler 0,087 Cent), Chor 2 zur Probe gerechnet und Bit für Bit gleich wie an der
+Gitarre, Chöre 3–6 übernommen; `classical_guitar_6d.lvinst` geschrieben, **nicht gestimmt**; die fünf übrigen
+Zupfinstrumente tragen `bridgeKeys` (sonst unverändert). Audiveris hat die fünf Notenseiten gelesen (91 erkannte Takte
+mit der freien Einleitung). Offen: Stimmen (`InstrumentTuneTool --all --reference`, rund 1¼ h, Patrik: nächste
+Sitzung), Pegel, Credits, Leser der Vorlagen; dann die Übertragung (GS11 a), der Loop, Pegel nach LV1 a.
 
 **Befund GS-1 Fauré (S255, Scan gelesen):** Titelseite „Copyright by A. Durand & Fils, 1904“, Verlag „DURAND & Cie“
 mit „Made in France“ — ein späterer Abzug derselben Platten; Notenseite 1 „D. & F. 6428“, *Allegro molto moderato*
@@ -6740,6 +6827,8 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.125.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Tárrega (Antich y Tena A. y T. 357, „6.ª en ré“), GS-4-1 a (Vorlage `classical_guitar_6d`), GS-4-2 a (Stegpunkt je Chor, umgesetzt als Wert `bridgeKeys`), Stand GS-4. |
+| 0.124.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Joplin (Erstausgaben Stark 1899 / 1902 als IMSLP #270188 / #02607 unter `quellen`, kein *Ped.*), Befund GS-3 (beide Rags gegen den Druck geprüft; Entertainer ohne Auftakt neu eingeteilt; Dynamik, Akzente, *Repeat 8va*, Pedal nach GS10 a, Pegel), Stand GS-3 fertig. |
 | 0.123.0 | 2026-12-10 | Session 260 (Opus 5.5). §5: GS7-3-1 a (Oud 16 Bünde bis an die Rosette, gerechnet an der Touchia), GS9-2 a (Rags fest ♩ = 122 / 106, Werte je Strain als `tempo` in den Daten); Befund GS7-4, GS7-4 a (Stärken-Tafel der Oud nach der Iowa-Gitarre). |
 | 0.122.0 | 2026-12-10 | Session 259 (Opus 5.5). §5: Stand GS7-2 (Touchia übertragen, 165 Takte, `touchiat_remel_maia.py`); GS7-3 a (Umfang der Oud erweitern nach Quelle, Auftrag 49); Befund GS7-3 (Bericht 49: Hals an der Quinte, Virtuosen bis an die Rosette ≈ 16 Halbtöne); Befund GS9-2 (Bericht 48: eRoll 400 Ticks je Zoll, Maple Leaf ♩ ≈ 122, Entertainer ♩ ≈ 106). GS7-3-1 und GS9-2 vorgelegt. |
 | 0.121.0 | 2026-12-09 | Session 259 (Opus 5.5). §4.4: Befund FZ8 / FZ9 (Sanduhr und Freeze an Gitarre, Laute, Oud und am Fauré gemessen), FZ8 a (Clip allein mit den Enden aus dem ganzen Loop, gebaut), FZ9 a (Rechenzeit bleibt, Schätzung mit „~“, gehaltene Klänge werden geholt, gebaut). §5: Befund GS18-2, GS18-2 a (Tafel der Harfe nach Lautheit), GS18-2-1 a (6,2 LU, gebaut am Fauré). |

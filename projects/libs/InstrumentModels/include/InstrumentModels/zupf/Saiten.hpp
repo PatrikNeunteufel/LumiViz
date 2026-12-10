@@ -69,6 +69,9 @@ struct Chorsaite
 struct Saitenchor
 {
     int leer = 0;  ///< MIDI der leeren Saite
+    /// GS-4-2 a (S261): der Stegpunkt des Koerpers, an dem der Chor haengt (die Taste, unter der der Koerper ihn fuehrt) — in der
+    /// Normalstimmung die leere Saite; eine umgestimmte Saite haengt weiter am Ort ihrer Saite (Wert `bridgeKeys`)
+    int stegTaste = 0;
     std::vector<Chorsaite> saiten;
 };
 
@@ -84,6 +87,9 @@ struct Saitensatz
 };
 
 [[nodiscard]] Saitensatz saitensatzGitarre();
+/// GS-4-1 a (S261): die Gitarre mit der sechsten Saite in D (Tárrega, *Capricho árabe*: „6.ª en ré“) — dieselbe Saite, ueber
+/// ihren Zug auf D2 gestimmt (EK1 a), am Stegpunkt der E-Saite (GS-4-2 a)
+[[nodiscard]] Saitensatz saitensatzGitarre6D();
 [[nodiscard]] Saitensatz saitensatzLaute();
 [[nodiscard]] Saitensatz saitensatzOud();
 

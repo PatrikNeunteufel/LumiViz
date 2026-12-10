@@ -71,7 +71,7 @@ QString dateiVon(const zupf::Vorlage& v)
 
 QString koerperVon(const zupf::Vorlage& v)
 {
-    return QStringLiteral("lib:") + QString::fromStdString(v.name);
+    return QStringLiteral("lib:") + QString::fromStdString(v.koerper.empty() ? v.name : v.koerper);  // GS-4-2 a
 }
 
 /// Ohne Pedale: das Cembalo hat Daempfer ohne Pedal, die Harfe keine Daempfer; den Umfang traegt die Tafel (KL4 a), die
@@ -281,7 +281,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
         const int mitte = (v.spiel.noteMin + v.spiel.noteMax) / 2;
         CHECK(kern::abdruck(tonVon(s.kernWerte, mitte)) == kern::abdruck(tonVon(w, mitte)));
     }
-    CHECK(geprueft == 5);
+    CHECK(geprueft == 6);  // GS-4-1 a (S261): dazu die Gitarre in D
 }
 
 TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest_Helper: je Instrument drei Lagen und drei Staerken, Spielweisen, Mitschwingen")

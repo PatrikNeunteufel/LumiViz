@@ -166,6 +166,18 @@ ZupfSpiel baueVorgabeGitarre()
     return s;
 }
 
+ZupfSpiel baueVorgabeGitarre6D()
+{
+    ZupfSpiel s = baueVorgabeGitarre();
+    s.name = "classical_guitar_6d";
+    s.satz = saitensatzGitarre6D();
+    umfangAusSatz(s);
+    zupfortFest(s);  // der Umfang beginnt jetzt bei D2
+    // die Saitenlage gehoert zur Saite, nicht zu ihrer Stimmung: die sechste an ihrer leeren Taste D2
+    s.saitenlage.punkte.front().note = s.satz.choere.front().leer;
+    return s;
+}
+
 ZupfSpiel baueVorgabeLaute()
 {
     ZupfSpiel s;

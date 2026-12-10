@@ -15,6 +15,10 @@ Daten `touchiat_remel_maia.py`. Die rechte Hand eine Oktave tiefer (GS7-2 a, GS7
 (221 Takte), Tafel der Oud nach GS7-4 a / GS7-4-1 a, der Begleitrhythmus der Ausgabe auf Conga (Doum) und Bongo (Tek)
 nach GS5-1 a. Tempo fest ♪ = 160.
 
+**`maple_leaf_rag_demo`, `entertainer_demo`** (GS-3, S261): Joplin auf `honky_tonk_piano` — Daten `maple_leaf_rag.py`,
+`the_entertainer.py` (Mutopia, gegen die Erstausgaben Stark 1899 / 1902 geprueft). Dynamik nach der Tafel des
+Fluegels (DY2 a), Pedal nach GS10 a, Tempo fest nach GS9-2 a.
+
 Aufruf: python make_ganze_stuecke.py (schreibt ins Repo).
 """
 
@@ -22,9 +26,12 @@ import math
 from pathlib import Path
 
 import faure_impromptu_op86
+import maple_leaf_rag
+import the_entertainer
 import touchiat_remel_maia
 from ganzes_stueck import Satz, Stueck, spuren
 from make_examples import als_text
+from make_fluegel_loops import NOCTURNE_AKZENT_DB, NOCTURNE_STUFEN
 
 HIER = Path(__file__).resolve().parent
 
@@ -127,8 +134,63 @@ def touchiat_remel_maia_demo():
     }
 
 
+# GS-3 (S261): die Rags auf `honky_tonk_piano` (GS1 a / b). Dynamik nach der Tafel des Fluegels (DY2 a) aus den
+# Erstausgaben (Stark 1899 / 1902, Befund GS-3), Akzente der Ausgabe (^, v, fz) mit `akzent_db` wie die Nocturne.
+# Pedal nach GS10 a: nieder ein Zweiunddreissigstel nach jedem Bass des Grundschlags (Schritt 0 und 4), hoch ein
+# Viertelschritt vor dem naechsten (Bass und Nachschlag verbunden, Baesse getrennt); die Ausgaben tragen kein *Ped.*.
+# Im Schlusstakt bleibt das Pedal unten (Schlussakkord). 8 Schlaege je Loop-Takt (vier 2/4-Takte), weil ein Muster
+# hoechstens 64 Takte hat (`kTakteMax`).
+RAG_SCHLAEGE = 8
+RAG_PEDAL = [(0.5, 1), (3.75, 0), (4.5, 1), (7.75, 0)]
+
+
+def rag_satz(auftakt):
+    return Satz(takt=8, auftakt=auftakt, stufen=NOCTURNE_STUFEN, vorgabe="f", stimmen={"rh": 1, "lh": 2},
+                akzent_db=NOCTURNE_AKZENT_DB, gabel_db=4.0, pedalregeln={"rag": RAG_PEDAL, "schluss": [(0.5, 1)]})
+
+
+# Pegel nach LV1 a (GS-7, S261): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -0,774 dBFS (Maple Leaf) und
+# +2,394 dBFS (Entertainer: Akzente und fz auf f), also 0,33 und 0,23
+RAG_LAUTSTAERKE = {"maple_leaf_rag": 0.33, "the_entertainer": 0.23}
+RAG_GAIN_DB = 0.0
+RAG_LIMITER = True
+
+
+def rag_demo(daten, auftakt, titel, name):
+    schluss = max(daten.TAKTE)
+    takte = {t: {**v, "ped": v["ped"] or ("schluss" if t == schluss else "rag")} for t, v in daten.TAKTE.items()}
+    stueck = Stueck(takte, rag_satz(auftakt))
+    noten = stueck.noten()
+    takte_loop = math.ceil(max(n[0] + n[1] for n in noten) / (4 * RAG_SCHLAEGE))
+    muster_ = {
+        "name": "Piano", "kind": "instrument", "bars": takte_loop, "instrument": "honky_tonk_piano", "volume": 0.8,
+        "pan": 0.0, "mute": False, "notes": noten, "voices": ["Right hand", "Left hand"],
+        "lanes": spuren(stueck.pedal()),
+    }
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": daten.TEMPO, "beatsPerBar": RAG_SCHLAEGE, "stepsPerBeat": 4,
+        "swing": 0.0, "volume": RAG_LAUTSTAERKE[name], "limiter": RAG_LIMITER,
+        "tags": {"title": titel, "artist": "Scott Joplin", "genre": "Ragtime"},
+        "patterns": [muster_],
+        "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}],
+                      "gain": RAG_GAIN_DB}],
+    }
+
+
+def maple_leaf_rag_demo():
+    """*Maple Leaf Rag* (Stark 1899), Achtel-Auftakt (Schritt 6 von Takt 0), ♩ = 122 nach GS9-2 a."""
+    return rag_demo(maple_leaf_rag, 6, "Maple Leaf Rag", "maple_leaf_rag")
+
+
+def entertainer_demo():
+    """*The Entertainer* (Stark 1902), ohne Auftakt, ♩ = 106 nach GS9-2 a; *Repeat 8va* in den Daten."""
+    return rag_demo(the_entertainer, 0, "The Entertainer", "the_entertainer")
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
-         "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo}
+         "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
+         "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
+         "modelled_instruments/full/entertainer_demo": entertainer_demo}
 
 
 def main():

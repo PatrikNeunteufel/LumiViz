@@ -29,6 +29,9 @@ constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
 constexpr std::string_view kSatz = "stringSet";
 constexpr std::string_view kBundlos = "fretless";
+/// GS-4-2 a (S261): je Chor der Stegpunkt des Koerpers; nicht in den Abhaengigkeiten der Umlauf-Tafel (der Ort am Steg aendert
+/// die Saite nicht — die Tafel rechnet am starren Steg)
+constexpr std::string_view kStegpunkte = "bridgeKeys";
 constexpr std::string_view kKraftWahl = "pluckBy";
 constexpr std::string_view kWahlAuslenkung = "displacement";
 constexpr std::string_view kWahlKraft = "force";
@@ -163,6 +166,7 @@ std::vector<Saitenchor> choereAus(const Liste& l)
             if (const Wert* w = e.finde(f.angabe.name)) f.setze(x, *w);
         Saitenchor& c = choere[x.chor];
         c.leer = x.leer;
+        c.stegTaste = x.leer;  // GS-4-2 a: bis `bridgeKeys` (steht in der Tafel danach) anderes sagt
         Chorsaite cs;
         cs.werte = {x.zug, x.masse, x.biegesteife, x.verlustBiegung, x.verlustInnen, x.verlustLuft, x.durchmesser, x.dichte};
         cs.oktave = x.oktave;
@@ -172,6 +176,47 @@ std::vector<Saitenchor> choereAus(const Liste& l)
     std::vector<Saitenchor> v;
     for (auto& [_, c] : choere) v.push_back(std::move(c));
     return v;
+}
+
+/// GS-4-2 a: ein Eintrag der Liste `bridgeKeys` — der Chor und die Taste seines Stegpunkts am Koerper.
+struct Stegpunkt
+{
+    int chor = 0;
+    int taste = 40;
+};
+
+const std::vector<Feld<Stegpunkt>>& stegpunktFelder()
+{
+    static const std::vector<Feld<Stegpunkt>> f = {
+        ganzzahl<Stegpunkt>("course", "Course (from the lowest, as the app counts strings)", "", "", 0, 31, &Stegpunkt::chor),
+        ganzzahl<Stegpunkt>("bridgeKey", "Bridge point of the body (its key)", "", "MIDI", kUmfangMin, kUmfangMax, &Stegpunkt::taste),
+    };
+    return f;
+}
+
+Liste stegpunkteAlsListe(const Saitensatz& satz)
+{
+    Liste l;
+    for (std::size_t c = 0; c < satz.choere.size(); ++c)
+    {
+        const Stegpunkt x{static_cast<int>(c), satz.choere[c].stegTaste};
+        Werte e;
+        for (const Feld<Stegpunkt>& f : stegpunktFelder()) e.felder.emplace_back(f.angabe.name, f.lies(x));
+        l.eintraege.push_back(std::move(e));
+    }
+    return l;
+}
+
+/// Setzt die Stegpunkte der genannten Choere; ein Chor ohne Eintrag haengt an seiner leeren Saite (aus `stringSet`).
+void stegpunkteAus(const Liste& l, Saitensatz& satz)
+{
+    for (const Werte& e : l.eintraege)
+    {
+        Stegpunkt x;
+        for (const Feld<Stegpunkt>& f : stegpunktFelder())
+            if (const Wert* w = e.finde(f.angabe.name)) f.setze(x, *w);
+        if (x.chor >= 0 && static_cast<std::size_t>(x.chor) < satz.choere.size()) satz.choere[static_cast<std::size_t>(x.chor)].stegTaste = x.taste;
+    }
 }
 
 /// Alle Werte des Spiels in der Reihenfolge der Tafel (Gruppe fuer Gruppe), ausser dem Bezug.
@@ -206,6 +251,22 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         satz.angabe.eintraegeMin = 0;
         satz.angabe.eintraegeMax = 64;
         v.push_back(std::move(satz));
+        // GS-4-2 a (S261): nach `stringSet` (das die Stegpunkte auf die leeren Saiten setzt), nicht in den Abhaengigkeiten der
+        // Umlauf-Tafel
+        Feld<ZupfSpiel> steg{angabe(kStegpunkte, "Bridge point per course", "Strings", WertArt::Liste),
+                             [](const ZupfSpiel& s) { return Wert{stegpunkteAlsListe(s.satz)}; },
+                             [](ZupfSpiel& s, const Wert& w) {
+                                 if (const Liste* l = std::get_if<Liste>(&w)) stegpunkteAus(*l, s.satz);
+                             }};
+        for (const Feld<Stegpunkt>& e : stegpunktFelder())
+        {
+            ParameterAngabe a = e.angabe;
+            a.vorgabe = e.lies(Stegpunkt{});
+            steg.angabe.felder.push_back(std::move(a));
+        }
+        steg.angabe.eintraegeMin = 0;
+        steg.angabe.eintraegeMax = 64;
+        v.push_back(std::move(steg));
         v.push_back(Feld<ZupfSpiel>{angabe("scaleLength", "Scale length", "Strings", WertArt::Zahl, "m", 0.0, 2.0),
                                     [](const ZupfSpiel& s) { return Wert{s.satz.mensur}; },
                                     [](ZupfSpiel& s, const Wert& w) {
@@ -324,6 +385,10 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Quelle, "guitar: Woodhouse et al. 2012 Tab. I set (a) nylon, scale 650 mm, 19 frets; lute: 8 courses in G after "
                                   "Woodhouse & Lynch-Aird 2019 Tab. II, 625 mm, 12 frets, unison ±2 cent; oud: D'Addario EJ95A, 600 mm "
                                   "(assumption), 12 frets, unison ±1.5 cent (GZ1-1 a, KQ4 a, KQ5 a); empty for harp and harpsichord");
+    else if (n == kStegpunkte)
+        setze(Belegkraft::Rechnung, "the bridge point of the body each course hangs on: its open string in standard tuning; a retuned "
+                                    "string stays at the place of its string (guitar in D: the sixth at the bridge point of E2, "
+                                    "GS-4-2 a); empty for harp and harpsichord");
     else if (n == kKraftWahl)
         setze(Belegkraft::Quelle, "the harpsichord's plectrum releases at a force, not a displacement (GZ13 a, Perng 2011); the others by "
                                   "displacement");
@@ -462,7 +527,8 @@ Parametertafel baueTafel(const Vorlage& vorlage)
                     }
                     a.quellen = quellenIn(vorlage, a.name);
                     a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax;
-                    if (a.gruppe == "Strings" && a.name != kBundlos) saitenNamen.push_back(a.name);  // 34k-8b: bundlos stimmt nichts
+                    // 34k-8b: bundlos stimmt nichts; GS-4-2 a: der Stegpunkt auch nicht (die Tafel rechnet am starren Steg)
+                    if (a.gruppe == "Strings" && a.name != kBundlos && a.name != kStegpunkte) saitenNamen.push_back(a.name);
                 }
                 t.werte.push_back(std::move(a));
             }
@@ -556,6 +622,9 @@ const std::vector<Vorlage>& vorlagen()
         {"harpsichord", "Harpsichord", baueVorgabeCembalo(), quellenCembalo(), true},
         {"concert_harp", "Concert harp", baueVorgabeHarfe(), quellenHarfe(), true},
         {"classical_guitar", "Classical guitar", baueVorgabeGitarre(), quellenMitSatz(Q{"woodhouse2012"}, Q{"lee2024"}), true},
+        // GS-4-1 a (S261): die sechste Saite in D (Tárrega, *Capricho árabe*), gestimmt am Zug (EK1 a)
+        {"classical_guitar_6d", "Classical guitar (6th in D)", baueVorgabeGitarre6D(), quellenMitSatz(Q{"woodhouse2012", "lumiviz"}, Q{"lee2024"}),
+         true, "classical_guitar"},
         {"lute", "Lute", baueVorgabeLaute(), quellenMitSatz(Q{"woodhouse-lynchaird2019", "lumiviz"}, Q{"vorreiter-lute", "lumiviz"}), true},
         {"oud", "Oud", baueVorgabeOud(), quellenOud(), true},
     };

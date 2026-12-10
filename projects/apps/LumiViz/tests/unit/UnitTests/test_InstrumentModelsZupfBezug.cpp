@@ -336,6 +336,7 @@ const std::vector<Instrument>& instrumente()
         {"concert_harp", 25, 104, [](int t) { return kz::harfenSaite(t); }, {}},
         {"concert_harp_pedals", 26, 103, {}, {}},  // PD4 a: nur der Schreiber (je weisse Taste die Stellungen ohne eigene Taste)
         {"classical_guitar", 0, -1, {}, [] { return kz::saitensatzGitarre(); }},
+        {"classical_guitar_6d", 0, -1, {}, [] { return kz::saitensatzGitarre6D(); }},  // GS-4-1 a (S261)
         {"lute", 0, -1, {}, [] { return kz::saitensatzLaute(); }},
         {"oud", 0, -1, {}, [] { return kz::saitensatzOud(); }},
     };

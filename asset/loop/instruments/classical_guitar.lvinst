@@ -97,6 +97,32 @@
                     "source": "not used: the string set holds the strings (ZG2 a); the values of the harpsichord as a placeholder",
                     "sources": ["lumiviz"]
                 },
+                "bridgeKeys": [
+                    {
+                        "bridgeKey": 40,
+                        "course": 0
+                    },
+                    {
+                        "bridgeKey": 45,
+                        "course": 1
+                    },
+                    {
+                        "bridgeKey": 50,
+                        "course": 2
+                    },
+                    {
+                        "bridgeKey": 55,
+                        "course": 3
+                    },
+                    {
+                        "bridgeKey": 59,
+                        "course": 4
+                    },
+                    {
+                        "bridgeKey": 64,
+                        "course": 5
+                    }
+                ],
                 "buffDistance": 0.0005,
                 "buffResistance": 40,
                 "buffStop": "off",
@@ -4629,6 +4655,7 @@
             "coreSources": {
                 "actionAt": ["lee2024"],
                 "actionNut": ["lee2024"],
+                "bridgeKeys": ["lumiviz"],
                 "buffDistance": ["lumiviz"],
                 "buffResistance": ["lumiviz"],
                 "buffStop": ["lumiviz"],

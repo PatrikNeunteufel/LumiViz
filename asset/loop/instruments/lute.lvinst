@@ -93,6 +93,40 @@
                     "source": "not used: the string set holds the strings (ZG2 a); the values of the harpsichord as a placeholder",
                     "sources": ["lumiviz"]
                 },
+                "bridgeKeys": [
+                    {
+                        "bridgeKey": 38,
+                        "course": 0
+                    },
+                    {
+                        "bridgeKey": 41,
+                        "course": 1
+                    },
+                    {
+                        "bridgeKey": 43,
+                        "course": 2
+                    },
+                    {
+                        "bridgeKey": 48,
+                        "course": 3
+                    },
+                    {
+                        "bridgeKey": 53,
+                        "course": 4
+                    },
+                    {
+                        "bridgeKey": 57,
+                        "course": 5
+                    },
+                    {
+                        "bridgeKey": 62,
+                        "course": 6
+                    },
+                    {
+                        "bridgeKey": 67,
+                        "course": 7
+                    }
+                ],
                 "buffDistance": 0.0005,
                 "buffResistance": 40,
                 "buffStop": "off",
@@ -6511,6 +6545,7 @@
             "coreSources": {
                 "actionAt": ["vorreiter-lute", "lumiviz"],
                 "actionNut": ["vorreiter-lute", "lumiviz"],
+                "bridgeKeys": ["lumiviz"],
                 "buffDistance": ["lumiviz"],
                 "buffResistance": ["lumiviz"],
                 "buffStop": ["lumiviz"],

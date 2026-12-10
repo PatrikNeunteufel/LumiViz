@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.37.0  
+> **Version:** 0.38.0  
 > **Datum:** 2026-12-10  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 1)  
@@ -183,6 +183,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.38.0 | 2026-12-10 | Session 261 (Bibliothek 0.38.0, Spielweisen_Konzept GS-4-1 a, GS-4-2 a). Neu `Saitenchor::stegTaste` und der Wert `bridgeKeys` des Kerns `pluckedString` (Liste *course*, *bridgeKey*; nach `stringSet`, nicht in den Abhängigkeiten der Umlauf-Tafel): der Stegpunkt des Körpers je Chor — die gespielte Note und die mitschwingenden Saiten finden ihn darüber statt über die leere Saite (in der Normalstimmung Bit für Bit wie vorher). Neu `saitensatzGitarre6D`, `baueVorgabeGitarre6D` und die Vorlage `classical_guitar_6d` (sechste Saite auf D2 am Zug, 56,8 N, am Stegpunkt 40); `Vorlage::koerper` (leer = derselbe Name). |
 | 0.37.0 | 2026-12-10 | Session 260 (Bibliothek 0.37.0, Spielweisen_Konzept GS7-3-1 a). `saitensatzOud` mit 16 Bünden statt 12 (bis an die Rosette nach Bericht 49, `noteMax` E5); `quellenOud` nennt für `frets` und `noteMax` `shaheen-afropop2023`, `downing-fomrhi1936`. Die Tafel des Umlauf-Filters der Oud ist neu (`werte/zupf_umlauf.json`), die Abdrücke der Oud in `werte/zupf_ic.txt` (Journal J94). |
 | 0.36.0 | 2026-12-09 | Session 259 (Bibliothek 0.36.0, GS-5-5; Spielweisen_Konzept GS14 a). Neu `zupf::gespielterStamm(note, diagramm, noteMin, noteMax)` in `zupf/Pedale`: die Saite, die eine Note unter dem Diagramm spielt (PD3 a: ♮, dann ♯, dann ♭; sonst die Saite der Taste nach KQ22 a). `gespielteHarfensaite` ruft sie und rechnet Bit fuer Bit wie vorher; die App nimmt sie fuer das Ende von *Let ring* an der Harfe. |
 | 0.35.0 | 2026-12-09 | Session 259 (Bibliothek 0.35.0, GS-5-4; Spielweisen_Konzept GS13 a). Der Kern `pluckedString` spielt das Flageolett (`KettenNote::teilton`, ZG5 a) auch an Instrumenten mit Pedalen (`ZupfSpiel::hatPedale`, die Harfe): gezupft wird die Saite um den Teilton unter der klingenden Note, unter dem Diagramm des Auftrags; `nachklang` sucht die freien Saiten von der gezupften Saite aus. Das Cembalo liest den Teilton weiter nicht. Ohne Teilton rechnet jeder Ton Bit fuer Bit wie vorher. `harmonicTouch` und `harmonicPadWidth` der Harfe bleiben Annahme (von der Gitarre uebertragen, keine Messung gefunden). |

@@ -246,10 +246,13 @@ TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: Tafel, Fabrik, Vorlagen
         if (a.name == kUmlaufTafel) tafel = &a;
     REQUIRE(tafel != nullptr);
     CHECK(tafel->gestimmt);
-    CHECK(vorlagen().size() == 5u);
+    CHECK(vorlagen().size() == 6u);  // GS-4-1 a (S261): dazu die Gitarre in D
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
+        // GS-4-2 a: der Stegpunkt je Chor kommt hin und zurueck mit (die Gitarre in D: die sechste am Stegpunkt der E-Saite)
+        for (const Saitenchor& c : v.spiel.satz.choere)
+            CHECK(c.stegTaste == (v.name == "classical_guitar_6d" && &c == &v.spiel.satz.choere.front() ? 40 : c.leer));
         // hin und zurueck
         const Werte w = werteAus(v.spiel);
         CHECK(werteAus(spielAus(w)) == w);

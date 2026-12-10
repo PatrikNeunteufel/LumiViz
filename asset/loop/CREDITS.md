@@ -25,6 +25,26 @@ das Loop-Format ist eigene Arbeit; genannt wird die Ausgabe, aus der übertragen
   berichtigt und gegen das Notenbild geprüft, LumiViz (2026). Wie Pedale, Dynamik, Tempo und
   Flageoletts umgesetzt sind, steht in der Beschreibung des Loops (`README.md` im Quellbaum).
 
+## modelled_instruments/full/maple_leaf_rag_demo.lvloop
+
+- **Werk:** Scott Joplin, *Maple Leaf Rag* (1899). Gemeinfrei.
+- **Vorlage:** Mutopia Project, Satz von Chris Sawer (2011, piece-info 23, nach der Originalausgabe).
+  Lizenz: Public Domain.
+- **Gegenprobe:** Erstausgabe, John Stark & Son, Sedalia 1899. Scan: IMSLP #270188. Gemeinfrei.
+- **Übertragung:** aus dem MIDI des Mutopia-Satzes gelesen und Takt für Takt gegen die Erstausgabe geprüft,
+  Dynamik aus der Erstausgabe, LumiViz (2026). Wie Dynamik, Pedal und Tempo umgesetzt sind, steht in der
+  Beschreibung des Loops (`README.md` im Quellbaum).
+
+## modelled_instruments/full/entertainer_demo.lvloop
+
+- **Werk:** Scott Joplin, *The Entertainer* (1902). Gemeinfrei.
+- **Vorlage:** Mutopia Project, Satz nach der Originalausgabe (2016, piece-info 263). Lizenz: Public Domain.
+- **Gegenprobe:** Erstausgabe, John Stark & Son, St. Louis 1902. Scan: IMSLP #02607 (Library of Congress).
+  Gemeinfrei.
+- **Übertragung:** aus dem MIDI des Mutopia-Satzes gelesen und Takt für Takt gegen die Erstausgabe geprüft,
+  Dynamik, Akzente und *Repeat 8va* aus der Erstausgabe, LumiViz (2026). Wie das umgesetzt ist, steht in der
+  Beschreibung des Loops (`README.md` im Quellbaum).
+
 ## modelled_instruments/full/touchiat_remel_maia_demo.lvloop
 
 - **Werk:** *Touchiat Remel Maïa* (Ouverture de la Nouba de Grenade, Mode Remel Maïa), überliefert. Gemeinfrei.

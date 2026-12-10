@@ -3,7 +3,7 @@
     "version": 24,
     "title": "Oud",
     "category": "plucked",
-    "genres": ["Folk"],
+    "genres": ["Folk", "World"],
     "description": "Six fretless courses tuned CFADGC (D'Addario EJ95A), plucked like a finger (no risha yet), through the oud's soundboard and air; unmeasured.",
     "level": 0.4818,
     "layers": [
@@ -93,6 +93,32 @@
                     "source": "not used: the string set holds the strings (ZG2 a); the values of the harpsichord as a placeholder",
                     "sources": ["lumiviz"]
                 },
+                "bridgeKeys": [
+                    {
+                        "bridgeKey": 36,
+                        "course": 0
+                    },
+                    {
+                        "bridgeKey": 41,
+                        "course": 1
+                    },
+                    {
+                        "bridgeKey": 45,
+                        "course": 2
+                    },
+                    {
+                        "bridgeKey": 50,
+                        "course": 3
+                    },
+                    {
+                        "bridgeKey": 55,
+                        "course": 4
+                    },
+                    {
+                        "bridgeKey": 60,
+                        "course": 5
+                    }
+                ],
                 "buffDistance": 0.0005,
                 "buffResistance": 40,
                 "buffStop": "off",
@@ -4995,6 +5021,7 @@
             "coreSources": {
                 "actionAt": ["aydin-tutak-oud", "lumiviz"],
                 "actionNut": ["aydin-tutak-oud", "lumiviz"],
+                "bridgeKeys": ["lumiviz"],
                 "buffDistance": ["lumiviz"],
                 "buffResistance": ["lumiviz"],
                 "buffStop": ["lumiviz"],

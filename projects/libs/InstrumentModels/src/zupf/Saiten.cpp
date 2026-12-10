@@ -199,8 +199,18 @@ Saitensatz saitensatzGitarre()
         cs.werte.verlustLuft = g[6];
         cs.werte = gestimmtAmZug(cs.werte, s.mensur, hzVon(c.leer));  // EK1 a: T und m der Quelle sind gerundet
         c.saiten.push_back(cs);
+        c.stegTaste = c.leer;
         s.choere.push_back(c);
     }
+    return s;
+}
+
+Saitensatz saitensatzGitarre6D()
+{
+    Saitensatz s = saitensatzGitarre();
+    Saitenchor& sechste = s.choere.front();
+    sechste.leer = 38;  // D2 statt E2; der Stegpunkt bleibt der der E-Saite (GS-4-2 a)
+    for (Chorsaite& cs : sechste.saiten) cs.werte = gestimmtAmZug(cs.werte, s.mensur, hzVon(sechste.leer));  // EK1 a: 71,6 → 56,8 N
     return s;
 }
 
@@ -219,6 +229,7 @@ Saitensatz saitensatzLaute()
             c.saiten.push_back({gestimmtAmZug(monofil(z.dmm, hz, s.mensur, z.werkstoff), s.mensur, hz), z.oktave, 1.0});  // EK1 a
         }
         verstimme(c, 4.0);
+        c.stegTaste = c.leer;
         s.choere.push_back(c);
     }
     return s;
@@ -241,6 +252,7 @@ Saitensatz saitensatzOud()
                                               s.mensur, hzVon(leer)),
                                 0, 1.0});  // EK1 a
         verstimme(c, 3.0);
+        c.stegTaste = c.leer;
         s.choere.push_back(c);
     }
     return s;

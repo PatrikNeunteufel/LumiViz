@@ -228,7 +228,7 @@ std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, boo
         const std::size_t gespielt = chorDerNote(s.satz, note, saite);
         for (std::size_t c = 0; c < s.satz.choere.size(); ++c)
             if (c != gespielt)
-                for (SchleifenSaite& sa : saitenDesChors(s, c, capo, mitFilter, fehler)) dazu(std::move(sa), s.satz.choere[c].leer);
+                for (SchleifenSaite& sa : saitenDesChors(s, c, capo, mitFilter, fehler)) dazu(std::move(sa), s.satz.choere[c].stegTaste);
     }
     else if (s.mitschwingen == Mitschwingen::OktavenQuintenQuarten && !s.jeSaite())
     {
@@ -313,7 +313,7 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long lo
         }
         n.saiten = saitenDesChors(s, c, lage, true, n.fehler);
         if (!n.fehler.empty()) return n;
-        n.stegTaste = satz.choere[c].leer;
+        n.stegTaste = satz.choere[c].stegTaste;  // GS-4-2 a: der Ort der Saite am Steg, nicht ihre Stimmung
         xp = wertAn(s.zupfort, note, Skala::Linear);
     }
     // der Zupf nach der Stufe (GZ6 a, GZ10 a, ZD1 a, ZD2 a): Auslenkung bzw. Kraft und das Abloesetempo im selben

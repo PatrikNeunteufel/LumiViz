@@ -67,8 +67,11 @@ struct Vorlage
     QuellenJeWert quellen;
     /// mit Datei unter `asset/loop/instruments/` (wie KL1 a): seit 34k-9 alle fuenf (`test_LoopZupfInstrumente.cpp`)
     bool ausgeliefert = true;
+    /// GS-4-2 a (S261): der Koerper unter `asset/loop/instrument_bodies/`, leer = derselbe Name (die Gitarre in D klingt am
+    /// Koerper der Gitarre)
+    std::string koerper;
 };
-/// Die fuenf Vorlagen (Cembalo, Harfe, Gitarre, Laute, Oud; GZ1 a, GZ1-1 a).
+/// Die Vorlagen (Cembalo, Harfe, Gitarre, Gitarre in D, Laute, Oud; GZ1 a, GZ1-1 a, GS-4-1 a).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a).
 [[nodiscard]] Werte werteVon(const Vorlage& vorlage);

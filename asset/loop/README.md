@@ -621,6 +621,34 @@ Finger), Bögen.
 Pegel nach LV1 a: Lautstärke `TOUCHIA_LAUTSTAERKE` 0,41 (bei 0,5 Spitze 1,064, also −1,18 dBFS),
 Fader 0 dB, Begrenzer an.
 
+### modelled_instruments/full/maple_leaf_rag_demo.lvloop, entertainer_demo.lvloop
+
+Scott Joplin, *Maple Leaf Rag* (1899) und *The Entertainer* (1902), gemeinfrei; Nennung in `CREDITS.md`. Auf
+`honky_tonk_piano` (GS1 a / b), rechte und linke Hand als zwei Stimmen. Tonhöhen und Dauern aus den MIDIs der
+Mutopia-Sätze (`midi_takte.py`), Takt für Takt gegen die Erstausgaben (Stark 1899 / 1902, IMSLP #270188 / #02607)
+geprüft: es weichen nur Schreibweisen ab (Befund GS-3 im Spielweisen-Konzept). Daten `maple_leaf_rag.py`
+(145 Takte mit Achtel-Auftakt, 2566 Töne) und `the_entertainer.py` (152 Takte ohne Auftakt, 2621 Töne),
+Wiederholungen ausgeschrieben; geschrieben von `make_ganze_stuecke.py` (`rag_demo`). **8 Schläge je Loop-Takt**
+(vier 2/4-Takte, 36 und 38 Loop-Takte).
+
+**Dynamik.** Aus den Erstausgaben nach der Tafel des Flügels (DY2 a): Gabeln nach DY1 a, Akzente der Ausgabe (^, v,
+*fz*) mit 4 dB. *Maple Leaf*: f, p, mf mit Gabel in A, *f stacc.* in B; Trio und D tragen kein Zeichen und
+spielen mf. *Entertainer*: f im Intro, in A und B der Wechsel p / f mit Gabeln, *fz* in C.
+
+***Repeat 8va*** (*Entertainer*): die Wiederholung von B (Takte 53–67) rechts eine Oktave höher; die 1. Klammer
+steht im Druck unter 8va, die 2. Klammer nicht.
+
+**Pedal (GS10 a).** Die Ausgaben tragen kein *Ped.*: nieder ein Zweiunddreißigstel nach jedem Bass des Grundschlags,
+hoch einen Viertelschritt vor dem nächsten; im Schlusstakt bleibt es unten.
+
+**Tempo (GS9-2 a).** Fest ♩ = 122 und ♩ = 106 nach den Rollen; die Werte je Strain des *Maple Leaf* stehen als
+`tempo=` in den Daten für die Tempo-Spur (TP1 a).
+
+**Nicht umgesetzt:** *stacc.* (B des *Maple Leaf*), Bögen.
+
+Pegel nach LV1 a: Lautstärke 0,33 und 0,23 (bei 0,35 Spitze −0,774 und +2,394 dBFS; danach −1,285 und
+−1,252 dBFS), Fader 0 dB, Begrenzer an.
+
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 
 ### instruments/ — neun Instrumente der Klasse 4
