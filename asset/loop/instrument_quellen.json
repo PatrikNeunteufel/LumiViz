@@ -683,6 +683,22 @@
       "note": "34k-9 (S243): Saitenlage der Oud am Sattel und am Halsansatz (ZG9 a; Bericht 39, geringe Belegkraft)"
     },
     {
+      "key": "shaheen-afropop2023",
+      "credit": "Banning Eyre, Simon Shaheen discusses the history and art of the oud, Afropop Worldwide, 27 July 2023 (interview February 2003)",
+      "license": "not checked (web page) - statement used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "GS7-3-1 a (S260): Virtuosen spielen auf der Oud mit C als hoechstem Chor bis an die Rosette (Bericht 49)"
+    },
+    {
+      "key": "downing-fomrhi1936",
+      "credit": "John Downing, FoMRHI Comm. 1936 (FoMRHI Quarterly, Bulletin 118): proportions of the oud after Ibn al-Tahhan",
+      "license": "not checked (society bulletin) - proportions used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "GS7-3-1 a (S260): Halsansatz an der Quinte, Lage der Rosette (oberer Rand 16,4 Halbtoene, gerechnet; Bericht 49)"
+    },
+    {
       "key": "pakarinen2005",
       "credit": "J. Pakarinen, M. Karjalainen, V. Valimaki, S. Bilbao, Energy behavior in time-varying fractional delay filters for physical modeling synthesis of musical instruments, Proc. ICASSP 2005",
       "license": "not checked - numbers used, no text",

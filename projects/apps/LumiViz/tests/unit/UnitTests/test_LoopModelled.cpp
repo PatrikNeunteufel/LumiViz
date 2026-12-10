@@ -139,12 +139,15 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
     for (const QString& name : kMitKern) erwartet << name;
     erwartet << QStringLiteral("modelled_ensemble") << QStringLiteral("grand_piano_demo") << QStringLiteral("bars_demo")
              << QStringLiteral("membrane_demo") << QStringLiteral("keys_demo") << QStringLiteral("free_reeds_demo")
-             << QStringLiteral("plucked_strings_demo");  // 34k-10
+             << QStringLiteral("plucked_strings_demo")             // 34k-10
+             << QStringLiteral("classical_guitar_melody_demo");    // S254 von Hand, S260 als Beispiel
     for (const QString& name : erwartet)
         CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
                   "full/nocturne_demo");
-    CHECK(hier.size() == erwartet.size() + 1);
+    CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/impromptu_op86_demo.lvloop")).absoluteFilePath()),
+                  "full/impromptu_op86_demo");  // S259 (GS-5-9)
+    CHECK(hier.size() == erwartet.size() + 2);
 
     std::map<QString, std::pair<int, int>> umfang;
     for (const QString& name : kMitKern) umfang[name] = umfangVon(name);

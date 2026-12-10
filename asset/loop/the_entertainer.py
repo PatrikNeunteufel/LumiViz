@@ -10,7 +10,14 @@ spielt sie in der Lage des ersten Durchgangs, sie wird nach der Erstausgabe eine
 Einheiten: Schritte zu je einem Sechzehntel; ein 2/4-Takt hat 8 Schritte. Takt 0 ist der Auftakt (ein Viertel,
 Schritte 4–7). Je Takt `rh`, `lh` = Liste (Anfang, Dauer, [Tonnamen klingend]); das MIDI kennt keine Schreibweise, die
 Namen stehen mit b. `ped`, `dyn` wie in `nocturne_op9_2.py`.
+
+Tempo nach GS9-2 a (S260): fest `TEMPO` = ♩ 106, das Rollentempo der QRS 30358 (Rollentempo 70) in Lesart 400 Ticks je
+Zoll (Bericht 48; ganzes Stueck 105,6, je Strain 105,3–105,8 nach Bericht 46 Tab. 3.1 — kleiner als ein Schritt, daher
+kein Wert je Strain). Vorbehalt: eine Arrangeur-Rolle, nicht von Joplin gespielt; das Rollentempo ist die Absicht des
+Herstellers, nicht das gespielte Tempo.
 """
+
+TEMPO = 106
 
 TAKTE = {
     0: dict(rh=[(4, 1, ['D5', 'D6']), (5, 1, ['E5', 'E6']), (6, 1, ['C5', 'C6']), (7, 2, ['A4', 'A5'])], ped=[], dyn=[]),

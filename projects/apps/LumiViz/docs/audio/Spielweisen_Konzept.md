@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.122.0  
+> **Version:** 0.123.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6576,6 +6576,17 @@ von Trachtmans Beschreibung seines Wandlers („accuracy of 0.0025 inches“ je 
 (Strains 120,5–126,0), *The Entertainer* (QRS 30358, Rollentempo 70) ♩ ≈ 106. Offen bleibt Perrys „408 rows per foot“ für
 die Uni-Record-Rolle (passt nur zu 300; die Umrechnung berührt das nicht) und *School of Ragtime* im Original.
 
+✅ **GS9-2 a** (Patrik S260): **Die Rags spielen fest: *Maple Leaf Rag* ♩ = 122, *The Entertainer* ♩ = 106 (Rollentempo in
+Lesart 400, Bericht 48). Die gemessenen Werte je Strain stehen als `tempo` in den Daten (Maple Leaf A 121, B 125,4,
+D 121,7; Trio ohne Messung, Vermerk), damit die Tempo-Spur sie übernimmt, sobald es sie gibt (TP1 a). Belegkraft: Rolle
+gemessen; Vorbehalte Nachpressung und Arrangeur-Rolle als Vermerk.** Werte je Strain aus Bericht 46 Tab. 1.4 (Mitte der
+Spanne: A 120,5–121,5, B 124,7–126,0, D 120,8–122,6), ganzes Stück A → A über 64 Takte 122,3; Entertainer 105,3–105,8
+(Tab. 3.1). Grund: hält alles Gemessene so fest, dass ein Programm es liest (wie *più vivo* der Touchia). Verworfen: b (wie
+a, die Spanne nur als Vermerk in der Doku — so in S259 als a vorgelegt), c (Lesart 300: ♩ ≈ 92 / 79, gegen die
+Rastermessung). Kippt, wenn die Erstausgaben oder *School of Ragtime* ein deutlich anderes Tempo vorschreiben (neu
+vorlegen), oder eine zweite Quelle Perrys 408 Reihen je Fuß für die Uni-Record-Rolle bestätigt (Konvention für diese
+Rolle neu prüfen).
+
 **Befund GS7-1 (S259, Bericht 45 der Werkbank, abgelegt unter
 `../modellierung/gezupfte-saite/recherche/2026-12-09_S259_oud_arabische_noten_werkbank.md`):** Gefunden ist die *Touchiat
 Remel Maïa*, instrumentale Ouvertüre der Nūba im Modus Raml al-Māya, in Yafil / Rouanet, *Répertoire de musique arabe et
@@ -6619,6 +6630,22 @@ S259 am Seitenbild nachgerechnet: 6,9 Halbtöne). Virtuosen spielen auf der Deck
 durch Lagenspiel); die Rosette liegt nach Downings Proportion bei rund **16 Halbtönen** — gerechnet, nicht gemessen. Die 12
 des Modells trifft keine der beiden Grenzen; 13 und 14 liegen über der gewöhnlichen, unter der äußersten. Der Kipppunkt
 von GS7-3 a greift nicht.
+
+✅ **GS7-3-1 a** (Patrik S260): **Die Oud bekommt 16 Bünde (`buende` = 16, bis E5): die Grenze der Virtuosen bis an die
+Rosette nach Bericht 49 (Shaheen, irakische Schule; Lage der Rosette 16,4 Halbtöne nach Downing, gerechnet). Danach
+Umlauf-Filter aller sechs Chöre, Stimmung, `oud.lvchords`, Bezüge, die Leser der Bundgrenze und der Wächter 34k-8f-2.**
+Gerechnet S260 an der Touchia eine Oktave tiefer (1491 gespielte Töne, E3–D5): über 16 und 14 Bünden liegt kein Ton,
+über 12 (heute) 8 Töne in 8 Takten, über 7 Bünden 84 Töne in 17 Takten. Der Zupfort 0,16 m (ZW1 a) liegt am höchsten Bund
+bei 0,67 der klingenden Länge (heute 0,53) — bekannte Abweichung. Grund: die einzige Zahl aus der Quelle; b wäre auf ein
+Stück zugeschnitten, c verkleinert den Umfang gegen GS7-3 a. Verworfen: b (14 Bünde, genau die Touchia), c (7 Bünde, der
+gewöhnliche Griffbereich nach al-Khulaʿī). Kippt, wenn das Umlauf-Filter über 14 Bünden UL2 a nicht hält (dann b), oder
+wenn eine Messung an einer heutigen Oud die Rosette deutlich anders legt (dann der gemessene Wert).
+**Gebaut S260:** `saitensatzOud` 16 Bünde, Quellen `shaheen-afropop2023`, `downing-fomrhi1936` (`quellenOud`, Register).
+Umlauf-Filter aller sechs Chöre neu (32 min auf CCD2; größter Fehler 0,096 Cent, der Kipppunkt greift nicht), `oud.lvinst`
+geschrieben und gestimmt (Bezug 5,991 → 4,191, die Probe an der neuen Mitte 56), Pegel 0,9328 → 0,4818 (die
+Standardprobe C4–C6 spielt jetzt D5 und E5 mit: −7,66 LUFS statt −13,4; die Oud-Loops klingen dadurch rund 2,6 dB leiser),
+Abdrücke der Oud in `werte/zupf_ic.txt` neu (Journal J94), in `loop_werte.txt` nur die vier Oud-Zeilen. `oud.lvchords`
+bleibt Byte für Byte gleich (Lagen bis zum 12. Bund, höchster Griff am 10.).
 
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
@@ -6670,6 +6697,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.123.0 | 2026-12-10 | Session 260 (Opus 5.5). §5: GS7-3-1 a (Oud 16 Bünde bis an die Rosette, gerechnet an der Touchia), GS9-2 a (Rags fest ♩ = 122 / 106, Werte je Strain als `tempo` in den Daten). |
 | 0.122.0 | 2026-12-10 | Session 259 (Opus 5.5). §5: Stand GS7-2 (Touchia übertragen, 165 Takte, `touchiat_remel_maia.py`); GS7-3 a (Umfang der Oud erweitern nach Quelle, Auftrag 49); Befund GS7-3 (Bericht 49: Hals an der Quinte, Virtuosen bis an die Rosette ≈ 16 Halbtöne); Befund GS9-2 (Bericht 48: eRoll 400 Ticks je Zoll, Maple Leaf ♩ ≈ 122, Entertainer ♩ ≈ 106). GS7-3-1 und GS9-2 vorgelegt. |
 | 0.121.0 | 2026-12-09 | Session 259 (Opus 5.5). §4.4: Befund FZ8 / FZ9 (Sanduhr und Freeze an Gitarre, Laute, Oud und am Fauré gemessen), FZ8 a (Clip allein mit den Enden aus dem ganzen Loop, gebaut), FZ9 a (Rechenzeit bleibt, Schätzung mit „~“, gehaltene Klänge werden geholt, gebaut). §5: Befund GS18-2, GS18-2 a (Tafel der Harfe nach Lautheit), GS18-2-1 a (6,2 LU, gebaut am Fauré). |
 | 0.120.0 | 2026-12-09 | Session 259 (Opus 5.5). §5: Berichte 45–47 der Werkbank abgeholt und gegengelesen — Befund GS18, GS18-1 a (Tafel der Harfe: DY2 a mit f − mf 9,6 dB, gebaut am Fauré), Befund GS9, GS9-1 a (Konvention der eRoll-Scans zuerst, Auftrag 48), Befund GS7-1, GS7-2 a (Oud zusätzlich mit der *Touchiat Remel Maïa*, Yafil Nr. 23). |

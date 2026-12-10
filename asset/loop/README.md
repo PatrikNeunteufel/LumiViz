@@ -645,6 +645,9 @@ misst je Spur, dass sie den Ton hörbar ändert. Nicht dabei, weil die Werte aus
 den drei Hammer-Klavieren (`softFactor` 1), Bogen am Glockenspiel, Schlägelstelle an der Kalimba, Tastendruck am
 Clavinet (`keyPressureLimit` 0).
 
+`classical_guitar_melody_demo.lvloop` (S254 in der App gespeichert, S260 als Beispiel benannt): der Loop der Nuancen
+der Gitarre mit einer Melodie über den gehaltenen Tönen im Muster *Notes*; von Hand, kein Skript schreibt ihn.
+
 Neue Zeilen in `werte/loop_werte.txt` und `werte/klangfassung.txt`: nur die der neuen Loops; die Schlüssel der
 umgezogenen tragen den Pfad (`loop:modelled_instruments/…`). Ganze Stücke, die später unter `full/` dazukommen
 können: `projects/apps/LumiViz/docs/audio/Ganze_Stuecke_Kandidaten.md`.

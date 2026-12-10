@@ -327,7 +327,8 @@ TEST_CASE("Loop Saiten: jede mitgelieferte Datei liest sich und schreibt sich gl
         // setzt Tabs fuer Laute, Gitarre, Oud
         const bool nuancenMitSaiten = pfad.contains(QStringLiteral("/modelled_instruments/")) &&
                                       (name == QStringLiteral("classical_guitar.lvloop") || name == QStringLiteral("lute.lvloop") ||
-                                       name == QStringLiteral("oud.lvloop"));
+                                       name == QStringLiteral("oud.lvloop") ||
+                                       name == QStringLiteral("classical_guitar_melody_demo.lvloop"));  // S260
         const bool zupfDemo = name == QStringLiteral("plucked_strings_demo.lvloop");
         for (const Muster& m : loop.muster)
         {

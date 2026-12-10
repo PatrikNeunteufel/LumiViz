@@ -228,7 +228,9 @@ Saitensatz saitensatzOud()
 {
     Saitensatz s;
     s.mensur = 0.60;
-    s.buende = 12;
+    // GS7-3-1 a (S260): bis an die Rosette, die Grenze der Virtuosen (Shaheen; Rosette 16,4 Halbtoene nach Downing,
+    // gerechnet; Bericht 49) — vorher 12 ohne Quelle
+    s.buende = 16;
     s.bundlos = true;  // GZ1-1 a: die Oud ist bundlos
     for (const auto& [leer, zuege] : oud())
     {

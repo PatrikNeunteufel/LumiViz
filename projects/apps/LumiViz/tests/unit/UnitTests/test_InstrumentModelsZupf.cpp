@@ -475,6 +475,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: die Abdruecke in werte/
              "#   sie (ZB1 a, Journal J81)\n"
              "# VERMERK: S229 die Harfe neu (HM2 a, Journal J82: Verlust der Metallsaiten)\n"
              "# VERMERK: S231 alle neu (EK1 a, Journal J83: jede Saite ueber ihren Zug auf den Grundton am starren Steg gestimmt)\n"
+             "# VERMERK: S260 die Oud neu (GS7-3-1 a, Journal J94: 16 Buende, Tafel neu, Faelle an 36 / 56 / 76)\n"
              "# abdruck <name> <sha256>: je Vorlage tief / mitte / hoch, Stufe 0 / -9 / -18 (_s<betrag>), 0,4 s gehalten, 28800 Frames\n"
              "#   bei 48 kHz, ohne Steg im Auftrag (starrer Steg), mit der Tafel aus werte/zupf_umlauf.json und dem Bezug nach der Tafel\n";
         for (std::size_t i = 0; i < faelle.size(); ++i) o << "abdruck " << faelle[i].name << " " << ist[i] << "\n";

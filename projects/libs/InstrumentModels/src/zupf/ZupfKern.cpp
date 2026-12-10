@@ -536,6 +536,18 @@ QuellenJeWert quellenMitSatz(const Q& satz, const Q& lage)
             {"pullOffAngle", Q{"mitsou2023", "lumiviz"}}};
 }
 
+/// Die Oud: der Satz nach D'Addario EJ95A, der Umfang nach oben bis an die Rosette (GS7-3-1 a, Bericht 49).
+QuellenJeWert quellenOud()
+{
+    QuellenJeWert q = quellenMitSatz(Q{"daddario-ej95a", "lumiviz"}, Q{"aydin-tutak-oud", "lumiviz"});
+    for (auto& [name, quellen] : q)
+    {
+        if (name == kNameNoteMax) quellen = Q{"daddario-ej95a", "shaheen-afropop2023", "downing-fomrhi1936", "lumiviz"};
+        if (name == "frets") quellen = Q{"shaheen-afropop2023", "downing-fomrhi1936", "lumiviz"};
+    }
+    return q;
+}
+
 }  // namespace
 
 const std::vector<Vorlage>& vorlagen()
@@ -545,7 +557,7 @@ const std::vector<Vorlage>& vorlagen()
         {"concert_harp", "Concert harp", baueVorgabeHarfe(), quellenHarfe(), true},
         {"classical_guitar", "Classical guitar", baueVorgabeGitarre(), quellenMitSatz(Q{"woodhouse2012"}, Q{"lee2024"}), true},
         {"lute", "Lute", baueVorgabeLaute(), quellenMitSatz(Q{"woodhouse-lynchaird2019", "lumiviz"}, Q{"vorreiter-lute", "lumiviz"}), true},
-        {"oud", "Oud", baueVorgabeOud(), quellenMitSatz(Q{"daddario-ej95a", "lumiviz"}, Q{"aydin-tutak-oud", "lumiviz"}), true},
+        {"oud", "Oud", baueVorgabeOud(), quellenOud(), true},
     };
     return v;
 }

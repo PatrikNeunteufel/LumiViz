@@ -106,7 +106,7 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
         bool bundlos;
         double mensurMm;
     };
-    for (const Fall& f : {Fall{"classical_guitar", 19, false, 650.0}, Fall{"lute", 12, false, 625.0}, Fall{"oud", 12, true, 600.0}})
+    for (const Fall& f : {Fall{"classical_guitar", 19, false, 650.0}, Fall{"lute", 12, false, 625.0}, Fall{"oud", 16, true, 600.0}})  // Oud GS7-3-1 a (S260)
     {
         CAPTURE(f.name);
         Instrument i = zupftest::zupfInstrument(f.name, inst, QStringLiteral("lib:") + QString::fromLatin1(f.name));
@@ -1084,8 +1084,9 @@ TEST_CASE("Loop 34k-8f-2 Chords: Griffbilder der Instrumente des Kerns (GR1 a)")
         const char* vorlage;
         const char* sammlung;
         int zahl;
+        int capo;  // so hoch, dass Griffbilder herausfallen (S260: die Oud mit 16 Buenden greift bis zum 10. Bund)
     };
-    for (const Fall& f : {Fall{"classical_guitar", "guitar", 2069}, Fall{"lute", "lute", 468}, Fall{"oud", "oud", 468}})
+    for (const Fall& f : {Fall{"classical_guitar", "guitar", 2069, 6}, Fall{"lute", "lute", 468, 6}, Fall{"oud", "oud", 468, 10}})
     {
         CAPTURE(f.vorlage);
         Instrument i = zupftest::zupfInstrument(f.vorlage, inst, {});
@@ -1103,12 +1104,12 @@ TEST_CASE("Loop 34k-8f-2 Chords: Griffbilder der Instrumente des Kerns (GR1 a)")
             CHECK(toeneDesGriffbilds(a, i.saiten).has_value());
         }
         // mit Capo nur, was ueber dem Capo in der Grenze liegt
-        i.saiten.capo = 6;
+        i.saiten.capo = f.capo;
         const std::vector<Akkord> mitCapo = mitgelieferteAkkorde(i.saiten);
         CHECK(mitCapo.size() < alle.size());
         CHECK_FALSE(mitCapo.empty());
-        for (const Akkord& a : mitCapo) CHECK(*std::max_element(a.buende.begin(), a.buende.end()) <= i.saiten.buende - 6);
-        MESSAGE(std::string(f.vorlage) << ": " << alle.size() << " Griffbilder, mit Capo 6 " << mitCapo.size());
+        for (const Akkord& a : mitCapo) CHECK(*std::max_element(a.buende.begin(), a.buende.end()) <= i.saiten.buende - f.capo);
+        MESSAGE(std::string(f.vorlage) << ": " << alle.size() << " Griffbilder, mit Capo " << f.capo << " " << mitCapo.size());
     }
 
     // das Fenster mit einer Laute des Kerns: die Lagen der Laute, keine der Gitarre

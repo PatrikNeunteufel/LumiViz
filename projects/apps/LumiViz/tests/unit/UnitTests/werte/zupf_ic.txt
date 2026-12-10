@@ -5,6 +5,7 @@
 #   sie (ZB1 a, Journal J81)
 # VERMERK: S229 die Harfe neu (HM2 a, Journal J82: Verlust der Metallsaiten)
 # VERMERK: S231 alle neu (EK1 a, Journal J83: jede Saite ueber ihren Zug auf den Grundton am starren Steg gestimmt)
+# VERMERK: S260 die Oud neu (GS7-3-1 a, Journal J94: 16 Buende, Tafel neu, Faelle an 36 / 56 / 76)
 # abdruck <name> <sha256>: je Vorlage tief / mitte / hoch, Stufe 0 / -9 / -18 (_s<betrag>), 0,4 s gehalten, 28800 Frames
 #   bei 48 kHz, ohne Steg im Auftrag (starrer Steg), mit der Tafel aus werte/zupf_umlauf.json und dem Bezug nach der Tafel
 abdruck zupf2_harpsichord_29_s0 361d741015f4ab458571020ff02b83596e5ca71fab2f5f1d307b733b6eb1cc4f
@@ -43,12 +44,12 @@ abdruck zupf2_lute_58_s18 c7e98b2f115299a43068816fe3c60884ae92a776c71af5bb0e97c1
 abdruck zupf2_lute_79_s0 46ea642e02dd1b8cc1173d093e25a199460a3b7ea174a25070c7727c5304385f
 abdruck zupf2_lute_79_s9 06c10df56c2cde77bb4e56cb43e92a64d43a992f744c100e7047c13f646b5aae
 abdruck zupf2_lute_79_s18 7585bbff18eda2eccf20ea06b4a5172a945f302edde4e18ec02cd9c5db578de7
-abdruck zupf2_oud_36_s0 8d4c943833a840e50c3ea3ed10fc39fd3b7c1dae7c424f1ca756ffcab388b793
-abdruck zupf2_oud_36_s9 e143789994f3dd0a48f0d0254ff29c7b05ae5be70997a9b3bc15852df36eeabe
-abdruck zupf2_oud_36_s18 d842f82f193475135bca27cb822d2c14f5f56f4c25ba7d8d3641e63028b7652a
-abdruck zupf2_oud_54_s0 bc5acfb53b280c3e59c8420761838fd9f7564dfbb15c0a934bb9e0ba81c9a1e4
-abdruck zupf2_oud_54_s9 4c952ca3d1ffe8340b6e941097ea8edacd7f03e64dbf4a2c371488e6c5ffba1e
-abdruck zupf2_oud_54_s18 a2bbcc21d3b14fbe0d34d47d3512afb7733f68bb99c60abf1647abceaaab2457
-abdruck zupf2_oud_72_s0 3a2eeff7454096c84181ba4919f5ab5193d3332d5b47f3e3781ba5ed83399554
-abdruck zupf2_oud_72_s9 27b5c7c57b7e2b32677e6be94ec4ded2a92bcad601489842fdc1915cb03d73ae
-abdruck zupf2_oud_72_s18 4868a90f31811e8169e95b8376a88b293335a28c40c3e9a6515e93d10d9bb18e
+abdruck zupf2_oud_36_s0 c924c44b5bc7603eeb96ee94946406dd36f1afaf5487f13b4f028e9100671c23
+abdruck zupf2_oud_36_s9 3bee80025e42555e2264e6d43319a6fa2e2cd56c702aeaea4ac50f8ff9332bd6
+abdruck zupf2_oud_36_s18 3f8bb56c8c5956ed5f5ed4346aeac0df57e5983375b66969f502a597b0f1e06a
+abdruck zupf2_oud_56_s0 e020f74654271d8ec75c33501085137010314cb56df1caeb3218f9e8a339a7fa
+abdruck zupf2_oud_56_s9 142803fad08826aa5e02c194d0dbbb59c9305c974c2bba7c1046456afc8e6531
+abdruck zupf2_oud_56_s18 0d142b7b62fd65de3a1be93a0c6c786ddce556edf89f5c307212830b3b6352b2
+abdruck zupf2_oud_76_s0 d584e593bad4b1dba0567a7b4a8e69024cf2b66de050e80bdfc59ca3ea148e71
+abdruck zupf2_oud_76_s9 0ab0751ba8aa16b81cc2e84f4be33cb5bfb79888f8dc710e5c3ed0244ab7ba05
+abdruck zupf2_oud_76_s18 ae62407fd3ef81a07d1dcdedd40e4ee0a0a222f8a256f619f1b849cacc8e0027

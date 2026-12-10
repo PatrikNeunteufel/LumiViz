@@ -109,7 +109,7 @@ PEGEL = {
     "nylon_guitar": (0.638, 2.1107),
     "nylon_guitar_old": (0.75, 1.8968),
     "organ": (1.0, 0.539),
-    "oud": (0.9328, 0.9328),  # S244 (34k-10): -15.405 LUFS bei 0.7405 -> 0.9328 (die Anschlagstufe wirkt jetzt auch am Kern mit Saitensatz; alt = neu); S244 (34k-9-4): neu, 1.0 -> 0.7405
+    "oud": (0.4818, 0.4818),  # S260 (GS7-3-1 a, 16 Buende, Bezug 5.991 -> 4.191): -7.662 LUFS bei 0.9328 -> 0.4818 (alt = neu); S244 (34k-10): -15.405 LUFS bei 0.7405 -> 0.9328 (die Anschlagstufe wirkt jetzt auch am Kern mit Saitensatz; alt = neu); S244 (34k-9-4): neu, 1.0 -> 0.7405
     "overdrive_guitar": (0.568, 0.3769),
     "overdrive_guitar_old": (0.5, 0.5334),
     "piano": (1.0, 0.6294),

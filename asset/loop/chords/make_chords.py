@@ -62,7 +62,7 @@ GERECHNET_STIMMUNGEN = {
 }
 # die Grenze der Buende eines Instruments des Kerns (`KernSaitensatz::buende`); ohne Eintrag sucht die Regel bis
 # `LAGE_BIS` wie bisher
-GERECHNET_BUENDE = {"lute": 12, "oud": 12}
+GERECHNET_BUENDE = {"lute": 12, "oud": 16}  # Oud GS7-3-1 a (S260)
 LAGEN_MAX = 3      # je Akkord hoechstens so viele gerechnete Lagen
 SPANNE = 3         # hoechstens vier Buende: der hoechste gegriffene hoechstens drei ueber dem tiefsten
 LAGE_BIS = 12      # gesucht wird bis zur Lage am 12. Bund
