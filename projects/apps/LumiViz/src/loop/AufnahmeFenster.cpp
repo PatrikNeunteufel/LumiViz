@@ -1093,10 +1093,15 @@ bool AufnahmeFenster::starteWave()
     m_fassung = aufnahmeFassung(m_wave->loop, plan());
     // die Stelle, an der der Take beginnt — wie der Rechenkern einen Takt rechnet
     const Loop& f = m_fassung.loop;
-    const double schrittFrames = f.bpm > 0.0 ? m_wave->rate * 60.0 / f.bpm / f.schritteJeSchlag : 0.0;
-    m_vonUhr = std::llround(static_cast<double>(m_fassung.aufnahmeTakt) * f.schritteJeTakt() * schrittFrames);
+    // SPT-3: ueber die Tempoachse; ohne Tempo-Spur `takt * schritteJeTakt * schrittFrames`
+    const Tempoachse achse = f.zeitachse();
+    m_vonUhr = std::llround(achse.frameBei(static_cast<double>(m_fassung.aufnahmeTakt) * f.schritteJeTakt(), m_wave->rate));
     const int takte = plan().takte;
-    m_bisUhr = takte > 0 ? m_vonUhr + std::llround(static_cast<double>(takte) * f.schritteJeTakt() * schrittFrames) : -1;
+    const double schritte = static_cast<double>(takte) * f.schritteJeTakt();
+    m_bisUhr = takte <= 0      ? -1
+               : achse.fest() ? m_vonUhr + std::llround(schritte * achse.schrittFramesBei(0.0, m_wave->rate))
+                              : std::llround(achse.frameBei(static_cast<double>(m_fassung.aufnahmeTakt) * f.schritteJeTakt() + schritte,
+                                                            m_wave->rate));
     if (!m_wave->spiele(f, m_fassung.abspielTakt))
     {
         m_meldung = tr("The loop can't play now — the Composer has the audio.");

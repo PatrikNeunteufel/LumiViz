@@ -837,9 +837,8 @@ void LoopPanel::nimmTake(const QString& nennung, int startTakt, int takte)
         bearbeite(neu, tr("Record into wave pattern"));
         return;
     }
-    const double taktSekunden = neu.bpm > 0.0 ? neu.schlaegeJeTakt * 60.0 / neu.bpm : 0.0;
     const std::optional<ClipOrt> ort =
-        neuerWaveClip(neu, m_aufnahmeKanal, startTakt, nennung, sampleTitel(nennung), takte * taktSekunden);
+        neuerWaveClip(neu, m_aufnahmeKanal, startTakt, nennung, sampleTitel(nennung), neu.sekundenDerTakte(startTakt, takte));
     if (!ort) return;
     bearbeite(neu, tr("Record wave clip"));
     m_achse->waehle(ort->kanal, findeClip(m_loop, *ort));
@@ -1032,6 +1031,7 @@ bool LoopPanel::spieleAllein(const Muster& muster, int dauerMs)
     Muster ton = muster;
     ton.name = QStringLiteral("Preview");
     Loop allein = m_loop;
+    allein.tempo.clear();  // SPT-3: Anspielen im Tempo des BPM-Felds — die Dauern oben rechnen damit
     allein.muster = {ton};
     allein.kanaele = {Kanal{QStringLiteral("Preview"), true, {LoopClip{ton.name, 0, 1}}}};
     m_solo.clear();

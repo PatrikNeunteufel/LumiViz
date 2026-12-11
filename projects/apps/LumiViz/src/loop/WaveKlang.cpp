@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <utility>
 
 namespace lumi::loop
@@ -48,8 +49,17 @@ QString waveKlangName(const WaveKlang& k)
         name += QStringLiteral(";at:") + QStringList{zahl(a.anfang), zahl(a.ende), QString::number(a.zielHoehe),
                                                      QString::number(a.zielCent), zahl(a.staerke), zahl(a.speedMs)}
                                              .join(QLatin1Char(':'));
-    if (k.tempo != 1.0) name += QStringLiteral(";tempo:") + zahl(k.tempo);  // Stufe 15j
-    if (k.stimme && (!k.tonhoehe.empty() || !k.autotune.empty() || k.tempo != 1.0)) name += QLatin1Char(';') + kStimme;
+    if (k.spurBpm > 0.0)
+    {
+        // SPT3-1 a: die Spur der Wiederholung statt eines Faktors
+        name += QStringLiteral(";spur:") + zahl(k.spurBpm) + QLatin1Char(':') + QString::number(k.spurRaster) +
+                QLatin1Char(':') + zahl(k.bezugBpm);
+        for (const TempoPunkt& p : k.spur)
+            name += QLatin1Char(':') + zahl(p.stelle) + QLatin1Char('/') + zahl(p.bpm) + QLatin1Char('/') + QString::number(p.q);
+    }
+    else if (k.tempo != 1.0)
+        name += QStringLiteral(";tempo:") + zahl(k.tempo);  // Stufe 15j
+    if (k.stimme && (!k.tonhoehe.empty() || !k.autotune.empty() || k.gedehnt())) name += QLatin1Char(';') + kStimme;
     return name + QLatin1Char('|') + k.datei;
 }
 
@@ -65,14 +75,40 @@ bool zerlegeWaveKlang(const QString& name, WaveKlang& k)
     std::vector<AutotuneAbschnitt> autotune;
     double tempo = 1.0;
     bool stimme = false;
+    WaveKlang mitSpur;  // SPT3-1 a: nur `spurBpm`, `spurRaster`, `bezugBpm`, `spur`
     for (qsizetype i = 1; i < teile.size(); ++i)
     {
         // Stufe 15h: `;voice` als letztes, nur mit Spur oder Follow tempo
-        if (teile[i] == kStimme && i + 1 == teile.size() && (!tonhoehe.empty() || !autotune.empty() || tempo != 1.0))
+        if (teile[i] == kStimme && i + 1 == teile.size() &&
+            (!tonhoehe.empty() || !autotune.empty() || tempo != 1.0 || mitSpur.spurBpm > 0.0))
         {
             stimme = true;
             continue;
         }
+        // SPT3-1 a: `;spur:<bpm>:<raster>:<bezug>:<stelle>/<bpm>/<q>…` an der Stelle des Tempos
+        if (teile[i].startsWith(QLatin1String("spur:")))
+        {
+            if (tempo != 1.0 || mitSpur.spurBpm > 0.0) return false;
+            const QStringList w = teile[i].mid(5).split(QLatin1Char(':'));
+            if (w.size() < 3) return false;
+            bool ok[3] = {};
+            mitSpur.spurBpm = w[0].toDouble(&ok[0]);
+            mitSpur.spurRaster = w[1].toInt(&ok[1]);
+            mitSpur.bezugBpm = w[2].toDouble(&ok[2]);
+            if (!ok[0] || !ok[1] || !ok[2] || !(mitSpur.spurBpm > 0.0) || mitSpur.spurRaster <= 0 || !(mitSpur.bezugBpm > 0.0))
+                return false;
+            for (qsizetype j = 3; j < w.size(); ++j)
+            {
+                const QStringList p = w[j].split(QLatin1Char('/'));
+                if (p.size() != 3) return false;
+                bool okP[3] = {};
+                const TempoPunkt punkt{p[0].toDouble(&okP[0]), p[1].toDouble(&okP[1]), p[2].toInt(&okP[2])};
+                if (!okP[0] || !okP[1] || !okP[2] || !std::isfinite(punkt.stelle) || !(punkt.bpm > 0.0)) return false;
+                mitSpur.spur.push_back(punkt);
+            }
+            continue;
+        }
+        if (mitSpur.spurBpm > 0.0) return false;  // nach der Spur kommt nur noch `voice`
         // Stufe 15j: `;tempo:<faktor>` nach den Abschnitten
         if (teile[i].startsWith(QLatin1String("tempo:")))
         {
@@ -126,13 +162,51 @@ bool zerlegeWaveKlang(const QString& name, WaveKlang& k)
     neu.tonhoehe = std::move(tonhoehe);
     neu.autotune = std::move(autotune);
     neu.tempo = tempo;
+    neu.spurBpm = mitSpur.spurBpm;
+    neu.spurRaster = mitSpur.spurRaster;
+    neu.bezugBpm = mitSpur.bezugBpm;
+    neu.spur = std::move(mitSpur.spur);
     neu.stimme = stimme;
     k = std::move(neu);
     return true;
 }
 
-WaveKlang waveKlangVon(const Loop& loop, const Muster& muster)
+WaveKlang waveKlangVon(const Loop& loop, const Muster& muster, int startTakt, int runde)
 {
+    if (!loop.tempo.empty() && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
+    {
+        // SPT-3: Lage, Laenge und Spur Pitch in den Millisekunden dieser Wiederholung
+        const Tempoachse achse = loop.zeitachse();
+        const double jeTakt = loop.schritteJeTakt();
+        const double anfang = (static_cast<double>(startTakt) + static_cast<double>(runde) * muster.takte) * jeTakt;
+        const double laenge = static_cast<double>(muster.takte) * jeTakt;
+        const WaveAngaben& w = muster.wave;
+        WaveKlang k;
+        k.datei = w.datei;
+        k.startS = w.start;
+        k.endeS = w.ende;
+        k.versatzMs = achse.dauerMs(anfang, w.versatz);
+        k.laengeMs = achse.dauerMs(anfang, laenge);
+        k.gainDb = w.gainDb;
+        k.fadeInMs = w.fadeInMs;
+        k.fadeOutMs = w.fadeOutMs;
+        const std::vector<SpurPunkt>& pitch = muster.zeitspuren.von(Steuerspur::Pitch);
+        if (std::any_of(pitch.begin(), pitch.end(), [](const SpurPunkt& p) { return p.wert != 0.0; }))
+            for (const SpurPunkt& p : pitch) k.tonhoehe.push_back({achse.dauerMs(anfang, p.stelle), p.wert});
+        for (const AutotuneAbschnitt& a : w.autotune.abschnitte)
+            if (a.staerke > 0.0) k.autotune.push_back(a);
+        if (w.folgtTempo && w.bezugBpm > 0.0)
+        {
+            // SPT3-1 a: die Datei folgt den Schritten — die Spur der Wiederholung ab ihrem Anfang
+            const TempoAusschnitt aus = tempoAusschnitt(loop.tempo, loop.bpm, loop.schritteJeSchlag, anfang, anfang + laenge);
+            k.spurBpm = aus.bpm;
+            k.spurRaster = loop.schritteJeSchlag;
+            k.bezugBpm = w.bezugBpm;
+            k.spur = aus.punkte;
+        }
+        k.stimme = (!k.tonhoehe.empty() || !k.autotune.empty() || k.gedehnt()) && w.tonhoehenArt == TonhoehenArt::Stimme;
+        return k;
+    }
     const double schrittMs =
         loop.bpm > 0.0 && loop.schritteJeSchlag > 0 ? 60000.0 / loop.bpm / loop.schritteJeSchlag : 0.0;
     const WaveAngaben& w = muster.wave;
@@ -162,6 +236,12 @@ double waveBedarfSekunden(const WaveKlang& k)
     // bis zum Ende der letzten hoerbaren Stelle: der Musteranfang liegt bei start − versatz in der Datei
     // mit Follow tempo (Stufe 15j) braucht eine Sekunde des Musters `tempo` Sekunden der Datei
     double bis = k.startS + (k.laengeMs - k.versatzMs) / 1000.0 * (k.tempo > 0.0 ? k.tempo : 1.0);
+    if (k.spurBpm > 0.0 && k.spurRaster > 0 && k.bezugBpm > 0.0)
+    {
+        // SPT3-1 a: die Datei folgt den Schritten der Wiederholung, zum Bezugstempo
+        const Tempoachse achse(k.spurBpm, k.spurRaster, k.spur);
+        bis = k.startS + (achse.schrittBeiMs(k.laengeMs) - achse.schrittBeiMs(k.versatzMs)) * 60.0 / (k.bezugBpm * k.spurRaster);
+    }
     if (k.endeS > 0.0) bis = std::min(bis, k.endeS);
     return std::max(0.0, bis) + 0.01;  // ein Rest fuer das Runden auf Abtastwerte
 }
@@ -181,9 +261,18 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
     const std::int64_t ende = k.endeS > 0.0 ? std::min(dateiFrames, std::llround(k.endeS * rate)) : dateiFrames;
     // Stufe 15j: mit *Follow tempo* liegt Abtastwert k des Musters bei start + (k − v) · r in der
     // Datei (v = die Lage in Abtastwerten, r = `tempo`); ohne genau wie seit 15c
-    const bool gedehnt = k.tempo != 1.0 && k.tempo > 0.0;
+    const bool gedehnt = k.gedehnt();
     const double v = k.versatzMs * rate / 1000.0;
     const std::int64_t d = std::llround((k.startS - k.versatzMs / 1000.0) * rate);
+    // SPT3-1 a: unter einer Tempo-Spur liegt Abtastwert o des Musters bei start + (s(o) − s(v)) · B der Datei
+    // (s die Stelle in Schritten auf der Spur der Wiederholung, B Abtastwerte je Schritt zum Bezugstempo)
+    const bool mitSpur = k.spurBpm > 0.0 && k.spurRaster > 0 && k.bezugBpm > 0.0;
+    const Tempoachse achse(mitSpur ? k.spurBpm : 1.0, mitSpur ? k.spurRaster : 1, mitSpur ? k.spur : std::vector<TempoPunkt>{});
+    const double sv = mitSpur ? achse.schrittBeiMs(k.versatzMs) : 0.0;
+    const double bezugFrames = mitSpur ? rate * 60.0 / (k.bezugBpm * k.spurRaster) : 0.0;
+    const auto dateiBei = [&](double o) {
+        return k.startS * rate + (achse.schrittBeiMs(o * 1000.0 / rate) - sv) * bezugFrames;
+    };
     std::int64_t a = 0;
     std::int64_t b = 0;
     std::int64_t von = 0;  // der erste Abtastwert der Datei im hoerbaren Stueck
@@ -195,6 +284,15 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
         von = a + d;
         bis = b + d;
     }
+    else if (mitSpur)
+    {
+        const double anfang = k.startS * rate;
+        a = std::max<std::int64_t>(0, std::llround(v));
+        const double sEnde = sv + (static_cast<double>(ende) - anfang) / bezugFrames;
+        b = std::min(n, std::llround(achse.msBei(sEnde) * rate / 1000.0));
+        von = std::clamp<std::int64_t>(std::llround(dateiBei(static_cast<double>(a))), 0, dateiFrames);
+        bis = std::clamp<std::int64_t>(std::llround(dateiBei(static_cast<double>(b))), von, dateiFrames);
+    }
     else
     {
         const double anfang = k.startS * rate;
@@ -205,9 +303,16 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
     }
     if (b <= a || bis <= von) return klang;
     // die Sekunde der Datei unter Abtastwert i des hoerbaren Stuecks
-    const auto dateiSekunde = [&k, gedehnt, a, d, v, rate](std::int64_t i) {
+    const auto dateiSekunde = [&k, &dateiBei, mitSpur, gedehnt, a, d, v, rate](std::int64_t i) {
+        if (mitSpur) return dateiBei(static_cast<double>(a + i)) / rate;
         return gedehnt ? k.startS + (static_cast<double>(a + i) - v) * k.tempo / rate : static_cast<double>(a + i + d) / rate;
     };
+    // die Zeitkarte des Dehners: Abtastwert o des Stuecks -> Abtastwert seiner Eingabe; ohne Spur keine
+    const std::function<double(double)> karte =
+        mitSpur ? std::function<double(double)>([&dateiBei, a, von](double o) {
+                      return dateiBei(static_cast<double>(a) + o) - static_cast<double>(von);
+                  })
+                : std::function<double(double)>{};
 
     const double gain = waveGainFaktor(k.gainDb);
     const double fadeIn = k.fadeInMs * rate / 1000.0;
@@ -224,7 +329,8 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
                          const double spur = k.tonhoehe.empty() ? 0.0 : kurveBei(k.tonhoehe, 1000.0 * static_cast<double>(a + i) / rate, 0.0);
                          const double gezogen = mitAutotune ? autotuneBei(korrektur, *verlauf, dateiSekunde(i)) : 0.0;
                          return spur + gezogen;
-                     });
+                     },
+                             karte);
     klang.daten.assign(static_cast<std::size_t>(2 * b), 0.0f);
     for (std::int64_t i = a; i < b; ++i)
     {

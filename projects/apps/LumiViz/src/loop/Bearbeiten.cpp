@@ -109,10 +109,10 @@ std::optional<ClipOrt> neuerWaveClip(Loop& loop, int kanal, int startTakt, const
     const auto vergeben = [&loop](const QString& name) { return loop.findeMuster(name) != nullptr; };
     basis.name = vergeben(vorsatz) ? freierName(vorsatz, vergeben) : vorsatz;
     basis.art = MusterArt::Wave;
-    // WV3 a: die Laenge bei Bezugstempo (= Tempo des Loops), aufgerundet auf Takte
-    const double taktSekunden = loop.bpm > 0.0 ? loop.schlaegeJeTakt * 60.0 / loop.bpm : 0.0;
-    basis.takte = sekunden > 0.0 && taktSekunden > 0.0
-                      ? std::clamp(static_cast<int>(std::ceil(sekunden / taktSekunden - 1e-9)), kTakteMin, kWaveTakteMax)
+    // WV3 a: die Laenge bei Bezugstempo (= Tempo des Loops), aufgerundet auf Takte; SPT-3 ab der Stelle
+    const double takte = loop.takteFuerSekunden(startTakt, sekunden);
+    basis.takte = sekunden > 0.0 && takte > 0.0
+                      ? std::clamp(static_cast<int>(std::ceil(takte - 1e-9)), kTakteMin, kWaveTakteMax)
                       : kTakteNeu;
     basis.wave.datei = nennung;
     basis.wave.bezugBpm = loop.bpm;
@@ -512,12 +512,22 @@ Loop soloFassung(const Loop& loop, const QString& muster, std::optional<ClipOrt>
     Loop allein = loop;
     allein.muster = {*solo};
     LoopClip clip{muster, 0, 1};
+    // SPT-3: ohne Clip im Tempo des BPM-Felds, sonst im Tempo an der Stelle des Bezugsclips
+    allein.tempo.clear();
     if (const std::optional<ClipOrt> bezug = bezugsclip(loop, muster, markiert))
     {
         const LoopClip& vorbild =
             loop.kanaele[static_cast<std::size_t>(bezug->kanal)].clips[static_cast<std::size_t>(findeClip(loop, *bezug))];
         clip.effekte = vorbild.effekte;
         clip.effekteAn = vorbild.effekteAn;
+        if (!loop.tempo.empty())
+        {
+            const double von = static_cast<double>(vorbild.startTakt) * loop.schritteJeTakt();
+            const TempoAusschnitt aus = tempoAusschnitt(loop.tempo, loop.bpm, loop.schritteJeSchlag, von,
+                                                        von + static_cast<double>(solo->takte) * loop.schritteJeTakt());
+            allein.bpm = aus.bpm;
+            allein.tempo = aus.punkte;
+        }
     }
     allein.kanaele = {Kanal{QStringLiteral("Solo"), true, {clip}}};
     return allein;

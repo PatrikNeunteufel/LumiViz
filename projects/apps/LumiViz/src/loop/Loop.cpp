@@ -86,6 +86,9 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // Datei bekommt eine Kurve, deren erster Punkt nach dem Anfang liegt, dort einen Punkt mit
 // dessen Wert, und jede Stufe eines Pedals wird ein Sprung — sie klingt gleich. Ein aelteres
 // Programm laese zwei Punkte an einer Stelle als einen und Pedal-Rampen als Stufen.
+// 20 (S266, SPT-3, Entscheide TP1 a, TP1-1 a): die Tempo-Spur `tempo` am Loop (Stelle in
+// Schritten, BPM, q der Rampe), immer geschrieben — ein aelteres Programm spielte still im
+// festen Tempo.
 // Geschrieben wird immer die neueste.
 constexpr int kVersion = kLoopFassung;
 constexpr int kVersionAelteste = 2;
@@ -879,11 +882,32 @@ int Loop::durchlaufTakte() const
 double Loop::durchlaufMs() const
 {
     if (bpm <= 0.0 || schritteJeSchlag <= 0) return 0.0;
-    return durchlaufSchritte() * 60000.0 / bpm / schritteJeSchlag;
+    // SPT-3: ohne Tempo-Spur genau `durchlaufSchritte() * 60000.0 / bpm / schritteJeSchlag`
+    return zeitachse().dauerMs(0.0, durchlaufSchritte());
+}
+
+double Loop::takteFuerSekunden(int startTakt, double sekunden) const
+{
+    const double taktSekunden = bpm > 0.0 ? schlaegeJeTakt * 60.0 / bpm : 0.0;
+    if (taktSekunden <= 0.0 || schritteJeSchlag <= 0) return 0.0;
+    if (tempo.empty()) return sekunden / taktSekunden;
+    const Tempoachse achse = zeitachse();
+    const double von = static_cast<double>(startTakt) * schritteJeTakt();
+    return (achse.schrittBeiMs(achse.msBei(von) + sekunden * 1000.0) - von) / schritteJeTakt();
+}
+
+double Loop::sekundenDerTakte(int startTakt, double takte) const
+{
+    const double taktSekunden = bpm > 0.0 ? schlaegeJeTakt * 60.0 / bpm : 0.0;
+    if (taktSekunden <= 0.0 || schritteJeSchlag <= 0) return 0.0;
+    if (tempo.empty()) return takte * taktSekunden;
+    const double von = static_cast<double>(startTakt) * schritteJeTakt();
+    return zeitachse().dauerMs(von, takte * schritteJeTakt()) / 1000.0;
 }
 
 double Loop::schritteVonMs(double ms) const
 {
+    if (!tempo.empty() && bpm > 0.0 && schritteJeSchlag > 0) return zeitachse().schrittBeiMs(ms);
     const double dauer = durchlaufMs();
     return dauer > 0.0 ? ms / dauer * durchlaufSchritte() : 0.0;
 }
@@ -983,7 +1007,19 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
         if (m.art == MusterArt::Wave)
         {
             // Stufe 15c (WV8 a): je Wave-Muster ein vorab gerechneter Klang; ohne Datei keiner
-            if (!m.wave.datei.isEmpty()) nimm(waveKlangName(waveKlangVon(*this, m)));
+            if (m.wave.datei.isEmpty()) continue;
+            if (tempo.empty())
+            {
+                nimm(waveKlangName(waveKlangVon(*this, m)));
+                continue;
+            }
+            // SPT-3 (SPT3-1 a): mit Tempo-Spur je Wiederholung eines Clips einer — dieselbe Rechnung wie `plane`
+            for (std::size_t k = 0; k < kanaele.size(); ++k)
+                for (const LoopClip& clip : kanaele[k].clips)
+                {
+                    if (clip.muster != m.name || istEingefroren(k, clip)) continue;
+                    for (int r = 0; r < clip.wiederholungen; ++r) nimm(waveKlangName(waveKlangVon(*this, m, clip.startTakt, r)));
+                }
             continue;
         }
         if (m.art != MusterArt::Instrument)
@@ -994,7 +1030,8 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
         const InstrumentAuskunft auskunft = saiten ? saiten(m.instrument) : InstrumentAuskunft{};
         if (!auskunft.saiten.istSaiteninstrument())
         {
-            if (!spieltJeVorkommen(m, auskunft))  // GS-5-5: an der Harfe auch mit *Let ring*
+            // GS-5-5: an der Harfe auch mit *Let ring*; SPT-3: mit Tempo-Spur haengt jede Dauer an ihrer Stelle
+            if (!spieltJeVorkommen(m, auskunft) && tempo.empty())
             {
                 for (const Note& note : m.noten)
                 {
@@ -1018,7 +1055,7 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                     const std::vector<double> harfenEnden = harfenEndenImClip(*this, m, clip.wiederholungen, auskunft);
                     for (int r = 0; r < clip.wiederholungen; ++r)
                         for (std::size_t i = 0; i < m.noten.size(); ++i)
-                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden)));
+                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt)));
                 }
             continue;
         }
@@ -1116,6 +1153,7 @@ void Loop::richte(QStringList* bericht)
     schritteJeSchlag = std::clamp(schritteJeSchlag, 1, kRasterMax);
     swing = inGrenzen(swing, 0.0, 1.0, 0.0);
     laut = inGrenzen(laut, 0.0, 1.0, 0.5);
+    richteTempo(tempo, kBpmMin, kBpmMax);
 
     QStringList namen;
     for (std::size_t i = 0; i < muster.size(); ++i)
@@ -1374,6 +1412,7 @@ QJsonObject alsJson(const Loop& loop, const QString& basisOrdner)
     wurzel[QStringLiteral("swing")] = loop.swing;
     wurzel[QStringLiteral("volume")] = loop.laut;
     wurzel[QStringLiteral("limiter")] = loop.limiter;  // seit Fassung 11, immer geschrieben
+    wurzel[QStringLiteral("tempo")] = tempoAlsJson(loop.tempo);  // seit Fassung 20, immer geschrieben
     // die Tags: nur, was gesetzt ist — ein Loop ohne Tags traegt den Block nicht
     QJsonObject tags;
     const auto tag = [&tags](const char* name, const QString& wert) {
@@ -1542,6 +1581,7 @@ bool ausJson(const QJsonObject& wurzel, Loop& loop, const QString& basisOrdner, 
     neu.swing = wurzel.value(QStringLiteral("swing")).toDouble(neu.swing);
     neu.laut = wurzel.value(QStringLiteral("volume")).toDouble(neu.laut);
     neu.limiter = wurzel.value(QStringLiteral("limiter")).toBool(true);  // seit Fassung 11; fehlt es: an
+    neu.tempo = tempoAusJson(wurzel.value(QStringLiteral("tempo")).toArray());  // seit Fassung 20; fehlt sie: fest
     const QJsonObject tags = wurzel.value(QStringLiteral("tags")).toObject();
     neu.tags.titel = tags.value(QStringLiteral("title")).toString();
     neu.tags.kuenstler = tags.value(QStringLiteral("artist")).toString();

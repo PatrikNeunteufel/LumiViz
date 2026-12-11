@@ -258,6 +258,16 @@ double taktFrames(const Loop& loop, int rate)
 Leuchte leuchteBei(std::int64_t stelle, const Loop& loop, int rate)
 {
     if (stelle < 0 || loop.bpm <= 0.0 || loop.schlaegeJeTakt <= 0 || rate <= 0) return Leuchte::Aus;
+    if (!loop.tempo.empty() && loop.schritteJeSchlag > 0)
+    {
+        // SPT-3: der Schlag an der Stelle ueber die Tempoachse, das Leuchten ab seinem Anfang
+        const Tempoachse achse = loop.zeitachse();
+        const double schritt = achse.schrittBeiMs(static_cast<double>(stelle) * 1000.0 / rate);
+        const auto nummer = static_cast<std::int64_t>(std::floor(schritt / loop.schritteJeSchlag + 1e-9));
+        const double anfang = achse.frameBei(static_cast<double>(nummer) * loop.schritteJeSchlag, rate);
+        if (static_cast<double>(stelle) - anfang >= kLeuchteS * rate) return Leuchte::Aus;
+        return nummer % loop.schlaegeJeTakt == 0 ? Leuchte::Eins : Leuchte::Schlag;
+    }
     const double schlag = rate * 60.0 / loop.bpm;
     const auto nummer = static_cast<std::int64_t>(std::floor(static_cast<double>(stelle) / schlag));
     const double imSchlag = static_cast<double>(stelle) - static_cast<double>(nummer) * schlag;

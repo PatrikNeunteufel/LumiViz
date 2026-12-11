@@ -331,10 +331,11 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
     toene.resize(kanal.clips.size());
     if (!saitenVon || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return toene;
 
-    // dieselbe Stelle wie `plane`, in Millisekunden
-    const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
-    // Stufe 15a (RS1-1 a): der Swing je Muster, wie in `plane`
-    const auto swingMsVon = [&](const Muster& m) { return swingVon(loop, m) * 0.5 * schrittMs; };
+    // dieselbe Stelle wie `plane`, in Millisekunden — SPT-3 ueber die Tempoachse; ohne Tempo-Spur
+    // `schritt * schrittMs` mit `schrittMs = 60000 / bpm / schritteJeSchlag`
+    const Tempoachse achse = loop.zeitachse();
+    // Stufe 15a (RS1-1 a): der Swing je Muster, wie in `plane`, in der Laenge des Schritts an der Stelle
+    const auto swingMsBei = [&](const Muster& m, double schritt) { return swingVon(loop, m) * 0.5 * achse.schrittMsBei(schritt); };
     const int jeTakt = loop.schritteJeTakt();
     const double durchlaufMs = loop.durchlaufMs();
 
@@ -399,7 +400,8 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
         }
         const Gegriffen& g = ort->second;
         if (!g.saiten.istSaiteninstrument()) continue;
-        const double swingMs = swingMsVon(*muster);
+        const ZeitImClip zeit = loop.zeitImClip(clip.startTakt);
+        const double musterSchritte = static_cast<double>(muster->takte) * jeTakt;
 
         const auto runden = static_cast<std::size_t>(std::max(1, clip.wiederholungen));
         toene[c].assign(runden, std::vector<GeplanterTon>(muster->noten.size()));
@@ -414,7 +416,8 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
                 GeplanterTon& ton = toene[c][r][i];
                 ton.instrument = muster->instrument;
                 ton.hoehe = note.hoehe;
-                ton.dauerMs = loop.notenMs(note);
+                // SPT-3: die Dauer an der Stelle der Note; ohne Tempo-Spur `Loop::notenMs`
+                ton.dauerMs = notenMsAn(zeit, note, static_cast<double>(r) * musterSchritte + notenAnfang(note));
                 ton.saite = griff.saite;
                 // Stufe 24b: Richtung und Versatz des Akkords, die Artikulationen, das Flageolett
                 ton.richtung = g.anschlag[i].richtung;
@@ -429,11 +432,11 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
                 // spielt nur seine Schichten mit Own note, daempft nicht und wird nicht gedaempft
                 // Stufe 28b (SF6 a, SF7 a): die Saite hat kein Pedal — die Pedale halten nur die
                 // Schichten mit Own note; die der Saite folgen, klingen mit ihr
-                const int gehalten = gehaltenMs(loop, *muster, clip.wiederholungen, static_cast<int>(r), i);
+                const int gehalten = gehaltenMs(loop, *muster, clip.wiederholungen, static_cast<int>(r), i, clip.startTakt);
                 // Stufe 28c-2a: die Spuren Pitch und Vibrato ueber jedem Ton, ab seiner Note und
                 // so lange er gehalten wird (welche Schicht sie nimmt, entscheidet das Instrument)
                 const auto spuren = [&](TonAngabe& t, std::size_t vonNote) {
-                    setzeSpuren(t, loop, *muster, clip.wiederholungen, static_cast<int>(r), vonNote);
+                    setzeSpuren(t, loop, *muster, clip.wiederholungen, static_cast<int>(r), vonNote, clip.startTakt);
                 };
                 if (griff.vorige >= 0)
                 {
@@ -452,7 +455,7 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
                     const Kette& kette = g.ketten[static_cast<std::size_t>(k)];
                     TonAngabe saite = ton;
                     saite.teil = TonTeil::Folgend;
-                    setzeKette(saite, loop, *muster, kette);
+                    setzeKette(saite, loop, *muster, kette, clip.startTakt, static_cast<int>(r));
                     spuren(saite, i);  // ueber die ganze Kette, ab dem Kopf
                     ton.zusatz.push_back(std::move(saite));
                     ton.teil = TonTeil::Eigen;
@@ -463,7 +466,8 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
                 }
                 else
                 {
-                    if (!note.bend.empty()) setzeKette(ton, loop, *muster, Kette{i, {}});  // ein Bend allein: im Ton selbst
+                    if (!note.bend.empty())  // ein Bend allein: im Ton selbst
+                        setzeKette(ton, loop, *muster, Kette{i, {}}, clip.startTakt, static_cast<int>(r));
                     spuren(ton, i);
                     if (gehalten > ton.dauerMs)
                     {
@@ -479,8 +483,8 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
                 }
                 if (!griff.greifbar) continue;  // eine nicht greifbare Note daempft nicht und wird nicht gedaempft
                 const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
-                const double startMs = static_cast<double>(schrittDavor + note.schritt) * schrittMs +
-                                       (versetzt ? swingMs : 0.0) + ton.versatzMs;
+                const double schritt = static_cast<double>(schrittDavor + note.schritt);
+                const double startMs = achse.msBei(schritt) + (versetzt ? swingMsBei(*muster, schritt) : 0.0) + ton.versatzMs;
                 vorkommen.push_back({c, r, i, startMs, muster, griff.saite, zusatz, klingt});
                 anschlaege[{muster, griff.saite}].push_back(startMs);
             }
@@ -514,14 +518,16 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
         const Muster* muster = loop.findeMuster(clip.muster);
         if (muster == nullptr) continue;
         if (muster->zeitspuren.von(Steuerspur::Expression).empty() && clip.expression.empty()) continue;
-        const double swingMs = swingMsVon(*muster);
         for (std::size_t r = 0; r < toene[c].size(); ++r)
             for (std::size_t i = 0; i < toene[c][r].size(); ++i)
             {
                 const Note& note = muster->noten[i];
                 GeplanterTon& ton = toene[c][r][i];
                 const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
-                const double versatzMs = (versetzt ? swingMs : 0.0) + ton.versatzMs;
+                const double schritt =
+                    static_cast<double>(static_cast<std::int64_t>(clip.startTakt + static_cast<int>(r) * muster->takte) * jeTakt +
+                                        note.schritt);
+                const double versatzMs = (versetzt ? swingMsBei(*muster, schritt) : 0.0) + ton.versatzMs;
                 setzeAusdruck(ton, loop, *muster, clip, static_cast<int>(r), i, versatzMs);
                 for (TonAngabe& zusatz : ton.zusatz) setzeAusdruck(zusatz, loop, *muster, clip, static_cast<int>(r), i, versatzMs);
             }
@@ -553,30 +559,33 @@ std::vector<Kette> kettenImMuster(const Muster& muster, const std::vector<Griff>
     return ketten;
 }
 
-void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Kette& kette)
+void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Kette& kette, int startTakt, int runde)
 {
     ton.verlauf.clear();
     ton.biegung.clear();
     if (kette.kopf >= muster.noten.size() || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return;
-    // dieselben Stellen wie `toeneImKanal`: Schritte mal Schrittlaenge, mit Swing
-    const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
-    const double swingMs = swingVon(loop, muster) * 0.5 * schrittMs;
+    // dieselben Stellen wie `toeneImKanal`: Schritte mal Schrittlaenge, mit Swing — SPT-3 an der Stelle
+    // der Wiederholung `runde` im Clip ab `startTakt`; ohne Tempo-Spur `note.schritt * schrittMs`
+    const ZeitImClip zeit = loop.zeitImClip(startTakt);
+    const double davor = static_cast<double>(runde) * muster.takte * loop.schritteJeTakt();
     const auto startMs = [&](const Note& note) {
         const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
-        return note.schritt * schrittMs + (versetzt ? swingMs : 0.0);
+        const double stelle = davor + note.schritt;
+        return zeit.ms(davor, stelle) + (versetzt ? swingVon(loop, muster) * 0.5 * zeit.schrittMsBei(stelle) : 0.0);
     };
+    const auto dauerMs = [&](const Note& note) { return notenMsAn(zeit, note, davor + notenAnfang(note)); };
     const Note& kopf = muster.noten[kette.kopf];
     const double nullMs = startMs(kopf);
 
     std::vector<std::size_t> alle{kette.kopf};
     alle.insert(alle.end(), kette.glieder.begin(), kette.glieder.end());
-    double endeMs = static_cast<double>(loop.notenMs(kopf));
+    double endeMs = static_cast<double>(dauerMs(kopf));
     for (const std::size_t g : kette.glieder)
     {
         const Note& note = muster.noten[g];
         const double ab = startMs(note) - nullMs;
         ton.verlauf.push_back(TonWechsel{static_cast<int>(std::lround(ab)), note.hoehe, (note.artikulationen & kSlide) != 0});
-        endeMs = std::max(endeMs, ab + loop.notenMs(note));
+        endeMs = std::max(endeMs, ab + dauerMs(note));
     }
     ton.dauerMs = std::max(ton.dauerMs, static_cast<int>(std::lround(endeMs)));
 
@@ -590,7 +599,7 @@ void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Ke
     {
         const Note& note = muster.noten[i];
         const int ab = static_cast<int>(std::lround(startMs(note) - nullMs));
-        const int laenge = loop.notenMs(note);
+        const int laenge = dauerMs(note);
         if (!ton.biegung.empty() && ton.biegung.back().ms < ab) setze(ab, ton.biegung.back().viertel);
         if (note.bend.empty())
         {

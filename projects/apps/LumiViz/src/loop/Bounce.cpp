@@ -55,10 +55,11 @@ int bounceTakte(const Loop& loop, ClipOrt ort, const Wellenform& welle, bool* ab
     const Kanal& k = loop.kanaele[static_cast<std::size_t>(ort.kanal)];
     const LoopClip& c = k.clips[static_cast<std::size_t>(clip)];
     const int clipTakte = loop.clipTakte(c);
-    const double taktSekunden = loop.bpm > 0.0 ? loop.schlaegeJeTakt * 60.0 / loop.bpm : 0.0;
     int takte = clipTakte;
-    if (taktSekunden > 0.0 && welle.rate > 0)
-        takte = std::max(clipTakte, static_cast<int>(std::ceil(static_cast<double>(welle.klang.frames()) / welle.rate / taktSekunden - 1e-9)));
+    // SPT-3: die Takte, die die Wellenform ab dem Clip braucht; ohne Tempo-Spur Sekunden durch Taktlaenge
+    const double brauchtTakte =
+        welle.rate > 0 ? loop.takteFuerSekunden(c.startTakt, static_cast<double>(welle.klang.frames()) / welle.rate) : 0.0;
+    if (brauchtTakte > 0.0) takte = std::max(clipTakte, static_cast<int>(std::ceil(brauchtTakte - 1e-9)));
     // hoechstens bis zum Anfang des naechsten Clips im Kanal
     for (const LoopClip& anderer : k.clips)
         if (anderer.startTakt > c.startTakt && anderer.startTakt - c.startTakt < takte)

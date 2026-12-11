@@ -22,6 +22,7 @@
 
 #include "loop/Bausteine.hpp"
 #include "loop/Auskunft.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
+#include "loop/Tempo.hpp"
 #include "loop/WaveMuster.hpp"
 #include "loop/Zeitspur.hpp"
 
@@ -40,8 +41,8 @@ namespace lumi::loop
 {
 
 /// Die Fassung der Datei `.lvloop`, die das Programm schreibt (Verlauf in `Loop.cpp`); Tests pruefen gegen sie, nie
-/// gegen eine Zahl. 19 seit S265 (SPT-1: Spuren als Linien mit Spruengen, SV1 a, SV2 a).
-inline constexpr int kLoopFassung = 19;
+/// gegen eine Zahl. 20 seit S266 (SPT-3: die Tempo-Spur `tempo`, TP1 a, TP1-1 a).
+inline constexpr int kLoopFassung = 20;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
 inline constexpr int kRasterMax = 16;  ///< hoechstens so viele Schlaege je Takt und Schritte je Schlag
@@ -716,6 +717,10 @@ struct Loop
     /// allein der Limiter der Komposition. In der Datei `limiter` (Fassung 11, immer
     /// geschrieben); fehlt es, ist er an.
     bool limiter = true;
+    /// Die Tempo-Spur (SPT-3, TP1 a): Punkte in Schritten des Arrangements; vor dem ersten
+    /// gilt `bpm`. Leer = das feste Tempo `bpm`, Bit fuer Bit wie bis Fassung 19. In der
+    /// Datei `tempo` (Fassung 20, immer geschrieben).
+    std::vector<TempoPunkt> tempo;
 
     std::vector<Muster> muster;
     std::vector<Kanal> kanaele;
@@ -723,6 +728,19 @@ struct Loop
     [[nodiscard]] bool operator==(const Loop&) const = default;
 
     [[nodiscard]] int schritteJeTakt() const { return schlaegeJeTakt * schritteJeSchlag; }
+    /// Die Tempoachse Schritt <-> Zeit aus `bpm`, Raster und Tempo-Spur (SPT-3).
+    [[nodiscard]] Tempoachse zeitachse() const { return Tempoachse(bpm, schritteJeSchlag, tempo); }
+    /// Wie viele Takte ab `startTakt` `sekunden` brauchen, als Bruch (SPT-3): ohne Tempo-Spur
+    /// genau `sekunden / (schlaegeJeTakt * 60 / bpm)`; 0 bei ungueltigem Tempo.
+    [[nodiscard]] double takteFuerSekunden(int startTakt, double sekunden) const;
+    /// Die Sekunden der Takte `startTakt` bis `startTakt + takte` (SPT-3): ohne Tempo-Spur
+    /// genau `takte * (schlaegeJeTakt * 60 / bpm)`.
+    [[nodiscard]] double sekundenDerTakte(int startTakt, double takte) const;
+    /// Die Zeit in einem Clip, der am Takt `startTakt` beginnt (SPT-3, TP1-5 a).
+    [[nodiscard]] ZeitImClip zeitImClip(int startTakt) const
+    {
+        return ZeitImClip(zeitachse(), static_cast<double>(startTakt) * schritteJeTakt());
+    }
     /// Das erste Muster dieses Namens; nullptr = keins.
     [[nodiscard]] const Muster* findeMuster(const QString& name) const;
     /// Laenge eines Clips in Takten: Wiederholungen mal Musterlaenge; 0, wenn

@@ -141,6 +141,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopInstrumentPalette.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopFader.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopZeitspur.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_LoopTempo.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopNotenStimme.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopPedal.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopExpression.cpp"

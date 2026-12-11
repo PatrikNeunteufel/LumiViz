@@ -55,9 +55,17 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// Clips, nie hinter dem naechsten Anschlag derselben Tonhoehe darin.
 [[nodiscard]] double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note);
 
+/// Die Dauer der Note in Millisekunden, gerundet, an ihrer Stelle `anschlag` im Clip (SPT-3):
+/// ohne Tempo-Spur genau `Loop::notenMs`.
+[[nodiscard]] int notenMsAn(const ZeitImClip& zeit, const Note& note, double anschlag);
+
 /// Wie lange der Ton dieses Vorkommens gehalten wird, in Millisekunden: ohne
-/// Pedal genau `Loop::notenMs`, sonst die Zeit vom Anschlag bis `gehaltenBis`.
-[[nodiscard]] int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note);
+/// Pedal die Dauer der Note (`notenMsAn`), sonst die Zeit vom Anschlag bis `gehaltenBis`.
+/// `startTakt` ist der Anfang des Clips im Arrangement — mit der Tempo-Spur haengt die Zeit
+/// an der Stelle (SPT-3, TP1-5 a); ohne Spur wirkt er nicht. Gilt fuer alle Funktionen hier
+/// mit `startTakt`.
+[[nodiscard]] int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                             int startTakt = 0);
 
 /// Rechnet das Muster seine Toene je Vorkommen (Pedal, Pitch, Vibrato oder seit GS-5-1 ein
 /// Schalter tragen Punkte)? Sonst heissen sie wie bis Stufe 27, je Tonhoehe und Dauer einer.
@@ -80,12 +88,12 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// `InstrumentAuskunft::hammer`) traegt er die Anschlagstufe der Note (HK2 a,
 /// `anschlagStufe`); ohne bleibt sie 0.
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
-                                  bool hammer = false);
+                                  bool hammer = false, int startTakt = 0);
 /// Wie oben mit der ganzen Auskunft (GS-5-1): Stufe nach `auskunft.stufeImNamen`, dazu die
 /// Schalter am Anschlag als feste Werte der Spuren des Kerns (`schalterAmAnschlag`); seit GS-5-4 der Teilton
 /// (`teiltonDerNote`).
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
-                                  const InstrumentAuskunft& auskunft);
+                                  const InstrumentAuskunft& auskunft, int startTakt = 0);
 /// Seit GS-5-4 (GS13 a): der Teilton des Tons einer Note ohne Saitenplan — 2 bei *Harmonic* an einem Kern, der das
 /// Flageolett ohne Saitensatz spielt (`InstrumentAuskunft::harfe`), sonst 1.
 [[nodiscard]] int teiltonDerNote(const Note& note, const InstrumentAuskunft& auskunft);
@@ -113,14 +121,16 @@ inline constexpr double kPedalSchwelle = 0.5;
                                                     const InstrumentAuskunft& auskunft);
 /// Wie `tonImClip` mit Auskunft, mit den Enden aus `harfenEndenImClip` desselben Clips.
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
-                                  const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden);
+                                  const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden,
+                                  int startTakt = 0);
 /// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
 /// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
 [[nodiscard]] int stufeDerNote(const Note& note, bool hammer);
 /// Die Spuren Pitch und Vibrato ueber einen Ton legen, der mit der Note `note` dieses
 /// Vorkommens anschlaegt und `ton.dauerMs` gehalten wird — wie in `tonImClip`; auch fuer
 /// die Toene eines Instruments mit Saiten (Stufe 28c-2a, `toeneImKanal`).
-void setzeSpuren(TonAngabe& ton, const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note);
+void setzeSpuren(TonAngabe& ton, const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                 int startTakt = 0);
 /// Die Expression ueber einen Ton eines Instruments mit Saiten legen (Stufe 28c-2b; SF6 a,
 /// SF7 a, SK12 a): die Spur des Musters und die Kurve am Clip, je fuer sich, in ms ab dem
 /// Anschlag — der liegt `versatzMs` hinter dem Schritt der Note (Swing, Strum). Gelesen bis

@@ -133,17 +133,24 @@ double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, i
     return std::min(bis, mal * schritte);
 }
 
-int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note)
+int notenMsAn(const ZeitImClip& zeit, const Note& note, double anschlag)
+{
+    // ohne Tempo-Spur genau `Loop::notenMs`: lround(notenDauer · 60000 / bpm / schritteJeSchlag), mindestens 1
+    return std::max(1, static_cast<int>(std::lround(zeit.dauerMs(anschlag, notenDauer(note)))));
+}
+
+int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, int startTakt)
 {
     if (note >= muster.noten.size()) return 1;
     const Note& n = muster.noten[note];
-    if (!hatPedal(muster) || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return loop.notenMs(n);
+    const ZeitImClip zeit = loop.zeitImClip(startTakt);
     const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
     const double anschlag = runde * schritte + notenAnfang(n);
+    const int ohnePedal = notenMsAn(zeit, n, anschlag);
+    if (!hatPedal(muster) || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return ohnePedal;
     const double bis = gehaltenBis(loop, muster, wiederholungen, runde, note);
-    if (bis <= anschlag + notenDauer(n)) return loop.notenMs(n);  // nicht gehalten: wie ohne Pedal
-    const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
-    return std::max(loop.notenMs(n), static_cast<int>(std::lround((bis - anschlag) * schrittMs)));
+    if (bis <= anschlag + notenDauer(n)) return ohnePedal;  // nicht gehalten: wie ohne Pedal
+    return std::max(ohnePedal, static_cast<int>(std::lround(zeit.ms(anschlag, bis))));
 }
 
 bool spieltJeVorkommen(const Muster& muster)
@@ -183,7 +190,7 @@ namespace
 /// des Clips), in Cent (`jeWert` Cent je Wert der Spur); vor dem ersten Punkt eines
 /// Durchlaufs die `vorgabe` der Spur (SV1 a).
 std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double vorgabe, double schritte, int mal, double anschlag,
-                                 double bis, double schrittMs, double jeWert)
+                                 double bis, const ZeitImClip& zeit, double jeWert)
 {
     std::vector<TonPunkt> punkte;
     if (spur.empty()) return punkte;
@@ -194,7 +201,8 @@ std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double vorg
         return kurveBei(spur, imDurchlauf, vorgabe);
     };
     const auto setze = [&](double x, double w) {
-        const TonPunkt p{static_cast<int>(std::lround((x - anschlag) * schrittMs)), static_cast<int>(std::lround(w * jeWert))};
+        // SPT-3: die Zeit ab dem Anschlag an dieser Stelle; ohne Tempo-Spur `(x - anschlag) * schrittMs`
+        const TonPunkt p{static_cast<int>(std::lround(zeit.ms(anschlag, x))), static_cast<int>(std::lround(w * jeWert))};
         if (!punkte.empty() && punkte.back() == p) return;
         punkte.push_back(p);
     };
@@ -344,16 +352,17 @@ std::vector<double> harfeKlingtBisAlle(const Loop& loop, const Muster& muster, i
     return bis;
 }
 
-TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, bool hammer)
+TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, bool hammer,
+                    int startTakt)
 {
     TonAngabe ton;
     if (note >= muster.noten.size()) return ton;
     const Note& n = muster.noten[note];
     ton.instrument = muster.instrument;
     ton.hoehe = n.hoehe;
-    ton.dauerMs = gehaltenMs(loop, muster, wiederholungen, runde, note);
+    ton.dauerMs = gehaltenMs(loop, muster, wiederholungen, runde, note, startTakt);
     ton.anschlagStufe = stufeDerNote(n, hammer);  // Stufe 31b (HK2 a)
-    setzeSpuren(ton, loop, muster, wiederholungen, runde, note);
+    setzeSpuren(ton, loop, muster, wiederholungen, runde, note, startTakt);
     return ton;
 }
 
@@ -364,15 +373,16 @@ std::vector<double> harfenEndenImClip(const Loop& loop, const Muster& muster, in
 }
 
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
-                    const InstrumentAuskunft& auskunft)
+                    const InstrumentAuskunft& auskunft, int startTakt)
 {
-    return tonImClip(loop, muster, wiederholungen, runde, note, auskunft, harfenEndenImClip(loop, muster, wiederholungen, auskunft));
+    return tonImClip(loop, muster, wiederholungen, runde, note, auskunft, harfenEndenImClip(loop, muster, wiederholungen, auskunft),
+                     startTakt);
 }
 
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
-                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden)
+                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt)
 {
-    TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen);
+    TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen, startTakt);
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
     if (note < muster.noten.size()) ton.teilton = teiltonDerNote(muster.noten[note], auskunft);  // GS-5-4 (GS13 a)
     // GS-5-5 (GS14 a): *Let ring* an der Harfe — gehalten bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres
@@ -381,34 +391,35 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     if (auskunft.harfe && loop.bpm > 0.0 && loop.schritteJeSchlag > 0 && note < muster.noten.size() && stelle < harfenEnden.size())
         if (const double bis = harfenEnden[stelle]; bis >= 0.0)
         {
-            const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
+            const ZeitImClip zeit = loop.zeitImClip(startTakt);
             const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
             const double anschlag = runde * schritte + notenAnfang(muster.noten[note]);
-            ton.endeMs = std::max(1, static_cast<int>(std::lround((bis - anschlag) * schrittMs)));
+            ton.endeMs = std::max(1, static_cast<int>(std::lround(zeit.ms(anschlag, bis))));
             ton.dauerMs = std::max(ton.dauerMs, ton.endeMs);
-            setzeSpuren(ton, loop, muster, wiederholungen, runde, note);  // Pitch und Vibrato ueber die ganze Dauer
+            setzeSpuren(ton, loop, muster, wiederholungen, runde, note, startTakt);  // Pitch und Vibrato ueber die ganze Dauer
         }
     return ton;
 }
 
-void setzeSpuren(TonAngabe& ton, const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note)
+void setzeSpuren(TonAngabe& ton, const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                 int startTakt)
 {
     ton.tonhoehe.clear();
     ton.vibrato.clear();
     if (note >= muster.noten.size() || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return;
     const Note& n = muster.noten[note];
-    const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
+    const ZeitImClip zeit = loop.zeitImClip(startTakt);
     const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
     const int mal = std::max(1, wiederholungen);
     const double anschlag = runde * schritte + notenAnfang(n);  // 31d-9 (N1 a): mit Versatz
-    const double bis = anschlag + ton.dauerMs / schrittMs;
+    const double bis = zeit.schrittNach(anschlag, ton.dauerMs);
     ton.tonhoehe = kurveImTon(muster.zeitspuren.von(Steuerspur::Pitch), spurVorgabe(Steuerspur::Pitch), schritte, mal,
-                              anschlag, bis, schrittMs, 100.0);
+                              anschlag, bis, zeit, 100.0);
     if (std::all_of(ton.tonhoehe.begin(), ton.tonhoehe.end(), [](const TonPunkt& p) { return p.cent == 0; }))
         ton.tonhoehe.clear();
     // vor dem ersten Punkt `kVibratoDerSchicht` (−1 Cent): die Schicht setzt dort ihre Tiefe ein (SV1 a)
     ton.vibrato = kurveImTon(muster.zeitspuren.von(Steuerspur::Vibrato), spurVorgabe(Steuerspur::Vibrato), schritte, mal,
-                             anschlag, bis, schrittMs, 1.0);
+                             anschlag, bis, zeit, 1.0);
     if (std::all_of(ton.vibrato.begin(), ton.vibrato.end(), [](const TonPunkt& p) { return p.cent < 0; }))
         ton.vibrato.clear();
 }
@@ -419,15 +430,15 @@ void setzeAusdruck(TonAngabe& ton, const Loop& loop, const Muster& muster, const
     ton.ausdruckMuster.clear();
     ton.ausdruckClip.clear();
     if (note >= muster.noten.size() || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return;
-    const double schrittMs = 60000.0 / loop.bpm / loop.schritteJeSchlag;
+    const ZeitImClip zeit = loop.zeitImClip(clip.startTakt);
     const int jeTakt = loop.schritteJeTakt();
     const double schritte = static_cast<double>(muster.takte) * jeTakt;
     const int mal = std::max(1, clip.wiederholungen);
     const double clipEnde = mal * schritte;
-    const double anschlag = runde * schritte + notenAnfang(muster.noten[note]) + versatzMs / schrittMs;  // 31d-9: mit Versatz
+    const double anschlag = zeit.schrittNach(runde * schritte + notenAnfang(muster.noten[note]), versatzMs);  // 31d-9: mit Versatz
     // bis zum Ende des Clips, bei einem Ende des Tons bis dorthin (dahinter klingt er nicht)
     double bis = clipEnde;
-    if (ton.endeMs > 0) bis = std::min(bis, anschlag + ton.endeMs / schrittMs);
+    if (ton.endeMs > 0) bis = std::min(bis, zeit.schrittNach(anschlag, ton.endeMs));
     if (bis <= anschlag) bis = anschlag;
     const auto voll = [](const std::vector<PegelPunkt>& punkte) {
         return std::all_of(punkte.begin(), punkte.end(), [](const PegelPunkt& p) { return p.tausendstel == 1000; });
@@ -435,7 +446,7 @@ void setzeAusdruck(TonAngabe& ton, const Loop& loop, const Muster& muster, const
 
     // die Spur des Musters, Durchlauf fuer Durchlauf wie Pitch und Vibrato
     for (const TonPunkt& p : kurveImTon(muster.zeitspuren.von(Steuerspur::Expression), spurVorgabe(Steuerspur::Expression),
-                                        schritte, mal, anschlag, bis, schrittMs, 1000.0))
+                                        schritte, mal, anschlag, bis, zeit, 1000.0))
         ton.ausdruckMuster.push_back({p.ms, std::clamp(p.cent, 0, 1000)});
     if (voll(ton.ausdruckMuster)) ton.ausdruckMuster.clear();
 
@@ -445,7 +456,7 @@ void setzeAusdruck(TonAngabe& ton, const Loop& loop, const Muster& muster, const
     {
         const auto setze = [&](double x) {
             const double w = kurveBei(clip.expression, std::min(x, clipEnde) / jeTakt, 1.0);
-            const PegelPunkt p{static_cast<int>(std::lround((x - anschlag) * schrittMs)),
+            const PegelPunkt p{static_cast<int>(std::lround(zeit.ms(anschlag, x))),
                                std::clamp(static_cast<int>(std::lround(w * 1000.0)), 0, 1000)};
             if (ton.ausdruckClip.empty() || !(ton.ausdruckClip.back() == p)) ton.ausdruckClip.push_back(p);
         };

@@ -159,6 +159,12 @@ struct Ablauf
     QStringList klangNamen;
     std::vector<Stimme> stimmen;        ///< nur Stimmen mit Schlaegen
     double bpm = 0.0;                   ///< das Tempo des Loops — die Echo-Zeit haengt daran
+    /// Die Tempo-Spur des Loops (SPT-3); leer = fest, `schrittFrames` gilt ueberall. Mit
+    /// Punkten gilt `schrittFrames` nur vor dem ersten — die Stelle in Schritten rechnet
+    /// `zeitachse()`.
+    std::vector<TempoPunkt> tempo;
+    int schritteJeSchlag = 0;
+    [[nodiscard]] Tempoachse zeitachse() const { return Tempoachse(bpm, schritteJeSchlag, tempo); }
     /// Je Clip mit eingeschalteten Effekten in einem Kanal, der an ist, einer
     /// — auch wenn der Clip gerade keinen Schlag hat: sein Nachklang soll
     /// nicht abreissen, wenn jemand den letzten Schritt loescht.

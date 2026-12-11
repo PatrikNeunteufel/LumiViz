@@ -30,7 +30,10 @@ QString freierName(const Loop& loop)
 /// Durchlauf mit, ein Muster ohne Spuren klingt nicht.
 void platzFuerNachklang(Loop& fassung, const Loop& vorbild, int abTakt)
 {
-    const double msJeTakt = 60000.0 / vorbild.bpm * vorbild.schlaegeJeTakt;
+    // SPT-3: mit Tempo-Spur nach dem langsamsten Tempo — der Nachklang braucht dann die meisten Takte
+    double bpm = vorbild.bpm;
+    for (const TempoPunkt& p : vorbild.tempo) bpm = std::min(bpm, p.bpm);
+    const double msJeTakt = 60000.0 / bpm * vorbild.schlaegeJeTakt;
     const int platz = static_cast<int>(std::ceil(kNachklangHoechstensMs / msJeTakt)) + 1;
     Muster leer;
     leer.name = freierName(fassung);
@@ -173,11 +176,12 @@ std::optional<Wellenform> rechneClip(const Loop& loop, ClipOrt ort, int rate, st
     if (!fassung || rate <= 0) return std::nullopt;
     const LoopClip& clip = fassung->kanaele.front().clips.front();
     const std::shared_ptr<const Programm> programm = baueProgramm(*fassung, rate, std::move(klaenge), saiten);
-    const double schritt = programm->ablauf.schrittFrames;
     const double jeTakt = fassung->schritteJeTakt();
-    // dieselbe Stelle wie live: der Clip bleibt an seinem Takt
-    const std::int64_t anfang = std::llround(clip.startTakt * jeTakt * schritt);
-    const std::int64_t ende = std::llround((clip.startTakt + fassung->clipTakte(clip)) * jeTakt * schritt);
+    // dieselbe Stelle wie live: der Clip bleibt an seinem Takt — SPT-3 ueber die Tempoachse, ohne
+    // Tempo-Spur `takt * jeTakt * schrittFrames`
+    const Tempoachse achse = fassung->zeitachse();
+    const std::int64_t anfang = std::llround(achse.frameBei(clip.startTakt * jeTakt, rate));
+    const std::int64_t ende = std::llround(achse.frameBei((clip.startTakt + fassung->clipTakte(clip)) * jeTakt, rate));
 
     Wellenform welle;
     welle.rate = rate;
@@ -195,6 +199,9 @@ std::optional<Loop> loopFassung(const Loop& loop, int durchlaeufe)
     const int mal = std::clamp(durchlaeufe, 1, kDurchlaeufeMax);
     const int takte = loop.durchlaufTakte();
     Loop fassung = loop;
+    // SPT-3 (TP1-6 a): jeder Durchlauf spielt die Tempo-Spur von vorn
+    fassung.tempo = tempoFuerDurchlaeufe(loop.tempo, loop.bpm, loop.schritteJeSchlag,
+                                         static_cast<double>(takte) * loop.schritteJeTakt(), mal);
     for (Kanal& kanal : fassung.kanaele)
     {
         const std::vector<LoopClip> einmal = kanal.clips;
@@ -230,7 +237,8 @@ std::optional<Wellenform> rechneLoop(const Loop& loop, LoopEnde ende, int durchl
         const std::optional<Loop> fassung = loopFassung(loop, mal);
         if (!fassung) return std::nullopt;
         const std::shared_ptr<const Programm> programm = baueProgramm(*fassung, rate, std::move(klaenge), saiten);
-        welle.clipFrames = std::llround(static_cast<double>(mal * loop.durchlaufSchritte()) * programm->ablauf.schrittFrames);
+        welle.clipFrames =
+            std::llround(fassung->zeitachse().frameBei(static_cast<double>(mal * loop.durchlaufSchritte()), rate));
         if (!rechneMitNachklang(programm, 0, welle, fortschritt)) return std::nullopt;
         if (loop.limiter) begrenze(welle.klang.daten, rate);
         if (fortschritt) (void)fortschritt(1.0);

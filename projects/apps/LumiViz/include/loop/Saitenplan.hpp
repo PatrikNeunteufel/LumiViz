@@ -73,8 +73,10 @@ struct Kette
 /// Glied (ms ab dem Anschlag des Kopfes, die Tonhoehe, Slide oder Legato),
 /// `biegung` aus den Bends aller Noten der Kette, `dauerMs` bis zum Ende des
 /// letzten Glieds. Die Zeiten wie in der Planung: Schritte mal Schrittlaenge,
-/// mit Swing. Fuer eine Note allein nur ihr Bend.
-void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Kette& kette);
+/// mit Swing. Fuer eine Note allein nur ihr Bend. Mit der Tempo-Spur (SPT-3) an der Stelle
+/// der Wiederholung `runde` eines Clips ab `startTakt`; ohne Spur wirken beide nicht.
+void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Kette& kette, int startTakt = 0,
+                int runde = 0);
 
 /// Je Note des Musters (in seiner Reihenfolge) der Griff. Ohne Saiten: lauter
 /// leere Griffe. Das Muster muss gerichtet sein (`Loop::richte`).

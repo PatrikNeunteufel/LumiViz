@@ -1838,13 +1838,28 @@ void Taktachse::zeichneWelle(QPainter& p, const Muster& basis, const LoopClip& c
     p.setPen(QColor(255, 255, 255, 110));
     const int links = std::max(r.left() + 1, kopfBreite());
     const int rechts = std::min(r.right() - 1, width());
+    // SPT-3 (SPT3-1 a): unter einer Tempo-Spur folgt die Datei mit *Follow tempo* den Schritten zum
+    // Bezugstempo, ohne laeuft sie in der Zeit ab dem Anfang ihrer Wiederholung
+    const bool mitSpur = !m_loop.tempo.empty();
+    const Tempoachse achse = m_loop.zeitachse();
+    const double clipSchritt = static_cast<double>(clip.startTakt) * schritteJeTakt;
+    const auto sekundeBei = [&](double imClip) {
+        const double runde = std::floor(imClip / musterSchritte) * musterSchritte;
+        const double s = imClip - runde;
+        if (w.folgtTempo && w.bezugBpm > 0.0) return w.start + (s - w.versatz) * 60.0 / (w.bezugBpm * m_loop.schritteJeSchlag);
+        const double anfang = clipSchritt + runde;
+        return w.start + (achse.msBei(anfang + s) - achse.msBei(anfang + w.versatz)) / 1000.0;
+    };
     for (int x = links; x < rechts; ++x)
     {
         // die Stelle im Muster (jede Wiederholung beginnt neu) und die Sekunden der Datei dort
         const double s0 = std::fmod((x - r.left()) / pxJeTakt * schritteJeTakt, musterSchritte);
         const double s1 = s0 + schritteJeTakt / pxJeTakt;
-        const double f0 = std::max(w.start, w.start + (s0 - w.versatz) * schrittS * tempo);
-        const double f1 = std::min(ende, w.start + (s1 - w.versatz) * schrittS * tempo);
+        const double imClip = (x - r.left()) / pxJeTakt * schritteJeTakt;
+        const double f0 = mitSpur ? std::max(w.start, sekundeBei(imClip))
+                                  : std::max(w.start, w.start + (s0 - w.versatz) * schrittS * tempo);
+        const double f1 = mitSpur ? std::min(ende, sekundeBei(imClip + schritteJeTakt / pxJeTakt))
+                                  : std::min(ende, w.start + (s1 - w.versatz) * schrittS * tempo);
         if (f1 <= f0) continue;
         const float spitze = waveSpitze(bild, f0, f1);
         p.drawLine(QPointF(x + 0.5, mitte - spitze * halb), QPointF(x + 0.5, mitte + spitze * halb));

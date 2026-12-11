@@ -51,7 +51,8 @@ public:
     [[nodiscard]] bool behaeltFormanten() const override { return m_formanten; }
 
     [[nodiscard]] std::vector<float> rechne(const std::vector<float>& stereo, int rate, std::int64_t ausFrames,
-                                            const std::function<double(std::int64_t)>& halbtoene) const override
+                                            const std::function<double(std::int64_t)>& halbtoene,
+                                            const std::function<double(double)>& karte) const override
     {
         if (ausFrames <= 0 || rate <= 0) return {};
         std::vector<float> ergebnis(static_cast<std::size_t>(2 * ausFrames), 0.0f);
@@ -78,7 +79,14 @@ public:
         std::vector<float> ausRechts(static_cast<std::size_t>(ausFrames + aus), 0.0f);
 
         const double verhaeltnis = static_cast<double>(n) / static_cast<double>(ausFrames);
-        stretch.seek(Kanaele{links.data(), rechts.data()}, static_cast<int>(ein), verhaeltnis);
+        // die Stelle der Eingabe unter Abtastwert o des Ergebnisses; ohne Karte genau `o * verhaeltnis` (SPT3-1 a)
+        const auto eingabeBei = [&](std::int64_t o) {
+            return karte ? karte(static_cast<double>(o)) : static_cast<double>(o) * verhaeltnis;
+        };
+        const double erstes = karte ? (karte(static_cast<double>(std::min<std::int64_t>(kDehnerBlock, ausFrames))) - karte(0.0)) /
+                                          static_cast<double>(std::min<std::int64_t>(kDehnerBlock, ausFrames))
+                                    : verhaeltnis;
+        stretch.seek(Kanaele{links.data(), rechts.data()}, static_cast<int>(ein), erstes);
         // die Stelle der Eingabe, bis zu der gelesen ist: nach `seek` steht die Rechnung am Anfang
         // des Klangs, gelesen sind seine ersten `ein` Abtastwerte; `process` liest danach genau n
         const std::int64_t anfang = ein;
@@ -94,7 +102,7 @@ public:
             if (m_formanten && verlauf.schritt > 0 && !verlauf.hz.empty())
             {
                 const auto rahmen = std::clamp<std::int64_t>(
-                    std::llround(static_cast<double>(k + block / 2) * verhaeltnis / verlauf.schritt), 0,
+                    std::llround(eingabeBei(k + block / 2) / verlauf.schritt), 0,
                     static_cast<std::int64_t>(verlauf.hz.size()) - 1);
                 const double hz = verlauf.hz[static_cast<std::size_t>(rahmen)];  // 0 = stumm: Stretch schaetzt selbst
                 if (!(hz == grundton))
@@ -112,7 +120,7 @@ public:
                 stretch.setTransposeSemitones(static_cast<float>(ht));
                 tonhoehe = ht;
             }
-            const std::int64_t bis = anfang + std::llround(static_cast<double>(k + block) * verhaeltnis);
+            const std::int64_t bis = anfang + std::llround(eingabeBei(k + block));
             const std::int64_t lies = std::max<std::int64_t>(0, bis - gelesen);
             stretch.process(Kanaele{links.data() + gelesen, rechts.data() + gelesen}, static_cast<int>(lies),
                             Kanaele{ausLinks.data() + k, ausRechts.data() + k}, static_cast<int>(block));

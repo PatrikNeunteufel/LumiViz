@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace lumi::loop
@@ -56,6 +57,9 @@ struct EffektZustand
     std::vector<float*> abgriffZeiger;
     /// Je Bus und Baustein seiner Reihe der Block des Steuersignals oder nullptr; leer = keins
     std::vector<std::vector<const float*>> steuer;
+    /// SPT-3: mit Tempo-Spur die Tempoachse des Loops — ein gleitendes Echo hoert je Block das
+    /// Tempo an seiner Stelle; ohne Spur leer.
+    std::optional<Tempoachse> achse;
 };
 
 /// Ein uebersetzter Loop mit seinen Klaengen — unveraenderlich. Die Klaenge

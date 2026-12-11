@@ -31,11 +31,12 @@ constexpr std::size_t kWaveStimme = std::numeric_limits<std::size_t>::max();
 /// Die Kurve einer Spur ueber die Wiederholungen eines Clips (Stufe 28c-1): je
 /// Durchlauf am Anfang der erste Wert, die Punkte, bis zur Naht der letzte.
 Stuecke ueberDieWiederholungen(const std::vector<SpurPunkt>& spur, double clipSchritt, double schritte, int mal,
-                               double schrittFrames)
+                               const Tempoachse& achse, int rate)
 {
     Stuecke stuecke;
     if (spur.empty()) return stuecke;
-    const auto frame = [&](double schritt) { return std::llround((clipSchritt + schritt) * schrittFrames); };
+    // SPT-3: ohne Tempo-Spur `(clipSchritt + schritt) * schrittFrames`
+    const auto frame = [&](double schritt) { return std::llround(achse.frameBei(clipSchritt + schritt, rate)); };
     for (int r = 0; r < mal; ++r)
     {
         const double davor = r * schritte;
@@ -103,12 +104,22 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
     ablauf.rate = rate;
     ablauf.klangNamen = loop.klangNamen(saiten, eingefroren);
     ablauf.bpm = loop.bpm;
+    ablauf.tempo = loop.tempo;
+    ablauf.schritteJeSchlag = loop.schritteJeSchlag;
     if (rate <= 0 || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return ablauf;
 
-    const double schrittFrames = rate * 60.0 / loop.bpm / loop.schritteJeSchlag;
+    // SPT-3: die Stelle eines Schritts in Frames ueber die Tempoachse — ohne Tempo-Spur genau
+    // `schritt * schrittFrames` mit `schrittFrames = rate * 60 / bpm / schritteJeSchlag`
+    const Tempoachse achse = loop.zeitachse();
+    const auto frameBei = [&](double schritt) { return achse.frameBei(schritt, rate); };
+    const auto schrittFramesBei = [&](double schritt) { return achse.schrittFramesBei(schritt, rate); };
+    const double schrittFrames = schrittFramesBei(0.0);
     ablauf.schrittFrames = schrittFrames;
-    // Stufe 15a (RS1-1 a): der Swing je Muster — der des Loops mit dem Offset des Musters
-    const auto swingFramesVon = [&](const Muster& m) { return swingVon(loop, m) * 0.5 * schrittFrames; };
+    // Stufe 15a (RS1-1 a): der Swing je Muster — der des Loops mit dem Offset des Musters, in der
+    // Laenge des Schritts an seiner Stelle
+    const auto swingFramesBei = [&](const Muster& m, double schritt) {
+        return swingVon(loop, m) * 0.5 * schrittFramesBei(schritt);
+    };
     const int jeTakt = loop.schritteJeTakt();
     QHash<QString, int> klangVon;
     for (int i = 0; i < ablauf.klangNamen.size(); ++i) klangVon.insert(ablauf.klangNamen[i], i);
@@ -144,7 +155,6 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
             const ClipToene& toeneDesClips = saitenToene[clipNr];
             const Muster* muster = loop.findeMuster(clip.muster);
             if (muster == nullptr) continue;
-            const double swingFrames = swingFramesVon(*muster);
             // eingefroren (Stufe 30f): die Wellenform als ein Klang ab dem Anfang des Clips, mit
             // Fader und Lautstaerke des Loops (F3 a) — Effekte und Expression stecken in ihr
             if (const auto ort = eingefroren.find({static_cast<int>(kanalNr), clip.startTakt}); ort != eingefroren.end())
@@ -153,7 +163,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                 stimme.klang = klangVon.value(frozenKlang(ort->second), -1);
                 stimme.schneidet = false;  // FV1 a
                 Schlag schlag;
-                schlag.frame = std::llround(static_cast<double>(clip.startTakt) * jeTakt * schrittFrames);
+                schlag.frame = std::llround(frameBei(static_cast<double>(clip.startTakt) * jeTakt));
                 schlag.links = static_cast<float>(faderOhneBus * loopOhneBus);
                 schlag.rechts = schlag.links;
                 schlag.abgriff = abgriff;
@@ -199,10 +209,10 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                     const double clipSchritt = static_cast<double>(clip.startTakt) * jeTakt;
                     const int mal = std::max(1, clip.wiederholungen);
                     Ausdruck a;
-                    a.muster = ueberDieWiederholungen(spur, clipSchritt, schritte, mal, schrittFrames);
+                    a.muster = ueberDieWiederholungen(spur, clipSchritt, schritte, mal, achse, rate);
                     for (const SpurPunkt& p : clip.expression)
-                        a.clip.emplace_back(std::llround((clip.startTakt + p.stelle) * jeTakt * schrittFrames), p.wert);
-                    a.ende = std::llround((clipSchritt + mal * schritte) * schrittFrames);
+                        a.clip.emplace_back(std::llround(frameBei((clip.startTakt + p.stelle) * jeTakt)), p.wert);
+                    a.ende = std::llround(frameBei(clipSchritt + mal * schritte));
                     ausdruck = static_cast<int>(ablauf.ausdruecke.size());
                     ablauf.ausdruecke.push_back(std::move(a));
                 }
@@ -212,6 +222,32 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                 // Stufe 15c (WV8 a): je Wiederholung ein Schlag am Anfang des Musters — ohne Swing,
                 // ohne Panorama; die naechste Wiederholung schneidet die vorige ab (sie endet dort)
                 if (muster->wave.datei.isEmpty()) continue;
+                const auto laut = static_cast<float>(loopAmSchlag * faderAmSchlag);
+                if (!loop.tempo.empty())
+                {
+                    // SPT-3 (SPT3-1 a): je Wiederholung ihr eigener Klang — Lage, Laenge und Dehnung an ihrer
+                    // Stelle; eine Stimme je Klang (sie enden am Ende ihrer Wiederholung)
+                    for (int runde = 0; runde < clip.wiederholungen; ++runde)
+                    {
+                        const int klang = klangVon.value(waveKlangName(waveKlangVon(loop, *muster, clip.startTakt, runde)), -1);
+                        const auto [ort, neu] = tonStimmeVon.try_emplace({muster, klang}, ablauf.stimmen.size());
+                        if (neu)
+                        {
+                            Stimme stimme;
+                            stimme.klang = klang;
+                            ablauf.stimmen.push_back(std::move(stimme));
+                        }
+                        Schlag schlag;
+                        schlag.frame = std::llround(frameBei(static_cast<double>(clip.startTakt + runde * muster->takte) * jeTakt));
+                        schlag.links = laut;
+                        schlag.rechts = laut;
+                        schlag.bus = bus;
+                        schlag.ausdruck = ausdruck;
+                        schlag.abgriff = abgriffAmSchlag;
+                        ablauf.stimmen[ort->second].schlaege.push_back(schlag);
+                    }
+                    continue;
+                }
                 const int klang = klangVon.value(waveKlangName(waveKlangVon(loop, *muster)), -1);
                 const auto [ort, neu] = stimmeVon.try_emplace({muster, kWaveStimme}, ablauf.stimmen.size());
                 if (neu)
@@ -220,12 +256,10 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                     stimme.klang = klang;
                     ablauf.stimmen.push_back(std::move(stimme));
                 }
-                const auto laut = static_cast<float>(loopAmSchlag * faderAmSchlag);
                 for (int runde = 0; runde < clip.wiederholungen; ++runde)
                 {
                     Schlag schlag;
-                    schlag.frame = std::llround(static_cast<double>(clip.startTakt + runde * muster->takte) * jeTakt *
-                                                schrittFrames);
+                    schlag.frame = std::llround(frameBei(static_cast<double>(clip.startTakt + runde * muster->takte) * jeTakt));
                     schlag.links = laut;
                     schlag.rechts = laut;
                     schlag.bus = bus;
@@ -258,9 +292,10 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                         // Strum (Stufe 24b): eine Saite des Akkords schlaegt so viel spaeter an
                         const double strumFrames = geplant == nullptr ? 0.0 : geplant->versatzMs * rate / 1000.0;
                         // 31d-9 (N1 a): der Versatz des Anfangs in Bruchteilen eines Schritts; ohne ihn + 0
-                        const double stelle = static_cast<double>(schrittDavor + note.schritt) * schrittFrames +
-                                              (versetzt ? swingFrames : 0.0) + strumFrames +
-                                              note.versatzAnfang * schrittFrames;
+                        // SPT-3: Swing und Versatz in der Laenge des Schritts an der Stelle der Note
+                        const double schritt = static_cast<double>(schrittDavor + note.schritt);
+                        const double stelle = frameBei(schritt) + (versetzt ? swingFramesBei(*muster, schritt) : 0.0) +
+                                              strumFrames + note.versatzAnfang * schrittFramesBei(schritt);
                         const double laut =
                             (hammer ? kern::anschlagRest(note.laut, stufeDerNote(note, true)) : note.laut) * lautMuster;
                         const auto schlage = [&](const QString& name) {
@@ -284,7 +319,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                         // ohne Saiten: so lange, wie die Pedale halten (Stufe 28b), mit Pitch und
                         // Vibrato (28c-1b) — ohne Spuren derselbe Name wie bis Stufe 27
                         schlage(geplant == nullptr ? tonKlang(tonImClip(loop, *muster, clip.wiederholungen, runde, noteNr, auskunft,
-                                                                        harfenEnden))
+                                                                        harfenEnden, clip.startTakt))
                                                    : tonKlang(*geplant));
                         // Stufe 25c (S-L12 a): beim Kopf einer Kette die Saite ueber die ganze Kette
                         if (geplant != nullptr)
@@ -317,8 +352,8 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                             ablauf.stimmen.push_back(std::move(stimme));
                         }
                         const bool versetzt = (i % loop.schritteJeSchlag) % 2 == 1;
-                        const double stelle = static_cast<double>(schrittDavor + i) * schrittFrames +
-                                              (versetzt ? swingFrames : 0.0);
+                        const double schritt = static_cast<double>(schrittDavor + i);
+                        const double stelle = frameBei(schritt) + (versetzt ? swingFramesBei(*muster, schritt) : 0.0);
                         const double laut = wert * spur.laut * loopAmSchlag * faderAmSchlag;
                         Schlag schlag;
                         schlag.frame = std::llround(stelle);
@@ -333,7 +368,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
             }
         }
     }
-    ablauf.durchlaufFrames = std::llround(static_cast<double>(loop.durchlaufSchritte()) * schrittFrames);
+    ablauf.durchlaufFrames = std::llround(frameBei(static_cast<double>(loop.durchlaufSchritte())));
     return ablauf;
 }
 

@@ -152,7 +152,8 @@ public:
     [[nodiscard]] bool behaeltFormanten() const override { return true; }
 
     [[nodiscard]] std::vector<float> rechne(const std::vector<float>& stereo, int rate, std::int64_t ausFrames,
-                                            const std::function<double(std::int64_t)>& halbtoene) const override
+                                            const std::function<double(std::int64_t)>& halbtoene,
+                                            const std::function<double(double)>& karte) const override
     {
         if (ausFrames <= 0 || rate <= 0) return {};
         std::vector<float> ergebnis(static_cast<std::size_t>(2 * ausFrames), 0.0f);
@@ -183,11 +184,25 @@ public:
         const double verhaeltnis = static_cast<double>(n) / static_cast<double>(ausFrames);
         const double stumm = std::max(1.0, std::round(kPsolaStummAbstandS * rate));
 
-        double ts = stelle(0) / verhaeltnis;
+        // SPT3-1 a: die Stelle der Eingabe unter Abtastwert o des Ergebnisses; ohne Karte genau `o * verhaeltnis`
+        const auto eingabeBei = [&](double o) { return karte ? karte(o) : o * verhaeltnis; };
+        // und umgekehrt fuer die erste Marke (mit Karte durch Halbieren — sie steigt)
+        const auto ausgabeBei = [&](double e) {
+            if (!karte) return e / verhaeltnis;
+            double lo = 0.0;
+            double hi = static_cast<double>(ausFrames);
+            for (int i = 0; i < 60; ++i)
+            {
+                const double mitte = 0.5 * (lo + hi);
+                (karte(mitte) < e ? lo : hi) = mitte;
+            }
+            return 0.5 * (lo + hi);
+        };
+        double ts = ausgabeBei(stelle(0));
         while (ts < static_cast<double>(ausFrames))
         {
             // die Marke, die der Stelle der Eingabe am naechsten liegt
-            const double ta = ts * verhaeltnis;
+            const double ta = eingabeBei(ts);
             auto i = static_cast<std::int64_t>(
                 std::lower_bound(marken.begin(), marken.end(), ta, [](const PsolaMarke& mk, double t) { return mk.stelle < t; }) -
                 marken.begin());

@@ -176,10 +176,20 @@ void Verzerrer::rechne(float* stereo, int frames)
 
 // --- Echo ---
 
-void EchoEffekt::richteEin(const ClipEcho& werte, int rate, double bpm)
+void EchoEffekt::richteEin(const ClipEcho& werte, int rate, double bpm, double langsamstesBpm)
 {
     m_laenge = 0;
-    if (rate > 0 && bpm > 0.0)
+    m_gleitend = false;
+    if (rate > 0 && bpm > 0.0 && langsamstesBpm > 0.0)
+    {
+        // SPT-3 (TP1 a): gleitend — der Speicher fuer das langsamste Tempo, zwei Abtastwerte Rand fuer das Lesen
+        m_gleitend = true;
+        m_schlaegeMalRate = echoSchlaege(werte.zeit) * 60.0 * rate;
+        m_laenge = static_cast<int>(std::ceil(m_schlaegeMalRate / std::min(bpm, langsamstesBpm))) + 2;
+        m_verzoegerungVon = m_schlaegeMalRate / bpm;
+        m_verzoegerungBis = m_verzoegerungVon;
+    }
+    else if (rate > 0 && bpm > 0.0)
         m_laenge = std::max(1, static_cast<int>(std::lround(echoSchlaege(werte.zeit) * 60.0 / bpm * rate)));
     m_an = werte.an && werte.mix > 0.0 && m_laenge > 0;
     m_feedback = static_cast<float>(std::clamp(werte.feedback, 0.0, kEchoFeedbackMax));
@@ -199,9 +209,55 @@ void EchoEffekt::leere()
     m_zustand = {};
 }
 
+void EchoEffekt::setzeTempo(double bpmAnfang, double bpmEnde)
+{
+    if (!m_gleitend || bpmAnfang <= 0.0 || bpmEnde <= 0.0) return;
+    const double hoechstens = static_cast<double>(m_laenge) - 2.0;
+    m_verzoegerungVon = std::clamp(m_schlaegeMalRate / bpmAnfang, 1.0, hoechstens);
+    m_verzoegerungBis = std::clamp(m_schlaegeMalRate / bpmEnde, 1.0, hoechstens);
+}
+
+int EchoEffekt::verzoegerung() const
+{
+    if (!m_an) return 0;
+    return m_gleitend ? static_cast<int>(std::lround(m_verzoegerungVon)) : m_laenge;
+}
+
+void EchoEffekt::rechneGleitend(float* stereo, int frames)
+{
+    float* speicher = m_speicher.data();
+    const double schritt = frames > 0 ? (m_verzoegerungBis - m_verzoegerungVon) / frames : 0.0;
+    for (int f = 0; f < frames; ++f)
+    {
+        // gelesen vor der Verzoegerung an diesem Abtastwert, linear zwischen den Nachbarn
+        const double d = m_verzoegerungVon + schritt * f;
+        double lese = static_cast<double>(m_stelle) - d;
+        if (lese < 0.0) lese += m_laenge;
+        const int a = static_cast<int>(lese);
+        const int b = a + 1 < m_laenge ? a + 1 : 0;
+        const auto anteil = static_cast<float>(lese - a);
+        for (int seite = 0; seite < 2; ++seite)
+        {
+            float& wert = stereo[2 * f + seite];
+            const float echo = speicher[2 * a + seite] + anteil * (speicher[2 * b + seite] - speicher[2 * a + seite]);
+            float& zustand = m_zustand[static_cast<std::size_t>(seite)];
+            zustand += m_daempfung * (echo - zustand) + kWinzig;
+            speicher[2 * m_stelle + seite] = wert + zustand * m_feedback;
+            wert += m_mix * (echo - wert);
+        }
+        if (++m_stelle >= m_laenge) m_stelle = 0;
+    }
+    m_verzoegerungVon = m_verzoegerungBis;
+}
+
 void EchoEffekt::rechne(float* stereo, int frames)
 {
     if (!m_an) return;
+    if (m_gleitend)
+    {
+        rechneGleitend(stereo, frames);
+        return;
+    }
     float* speicher = m_speicher.data();
     for (int f = 0; f < frames; ++f)
     {
@@ -304,7 +360,13 @@ void HallEffekt::rechne(float* stereo, int frames)
 
 // --- Kette ---
 
-void EffektKette::richteEin(const ClipEffekte& effekte, int rate, double bpm)
+void EffektKette::setzeTempo(double bpmAnfang, double bpmEnde)
+{
+    for (Glied& glied : m_glieder)
+        if (auto* echo = std::get_if<EchoEffekt>(&glied)) echo->setzeTempo(bpmAnfang, bpmEnde);
+}
+
+void EffektKette::richteEin(const ClipEffekte& effekte, int rate, double bpm, double langsamstesBpm)
 {
     m_glieder.clear();
     m_glieder.reserve(effekte.reihe.size());
@@ -315,7 +377,7 @@ void EffektKette::richteEin(const ClipEffekte& effekte, int rate, double bpm)
         else if (const auto* verzerrung = std::get_if<ClipVerzerrung>(&baustein))
             std::get<Verzerrer>(m_glieder.emplace_back(Verzerrer{})).richteEin(*verzerrung, rate);
         else if (const auto* echo = std::get_if<ClipEcho>(&baustein))
-            std::get<EchoEffekt>(m_glieder.emplace_back(EchoEffekt{})).richteEin(*echo, rate, bpm);
+            std::get<EchoEffekt>(m_glieder.emplace_back(EchoEffekt{})).richteEin(*echo, rate, bpm, langsamstesBpm);
         else if (const auto* hall = std::get_if<ClipHall>(&baustein))
             std::get<HallEffekt>(m_glieder.emplace_back(HallEffekt{})).richteEin(*hall, rate);
         else if (const auto* sidechain = std::get_if<ClipSidechain>(&baustein))
@@ -355,10 +417,13 @@ void SidechainEffekt::rechne(float* stereo, int frames, const float* steuer)
 
 void EchoEffekt::uebernimm(EchoEffekt& alt)
 {
-    if (!m_an || !alt.m_an || m_laenge != alt.m_laenge || m_speicher.size() != alt.m_speicher.size()) return;
+    if (!m_an || !alt.m_an || m_gleitend != alt.m_gleitend || m_laenge != alt.m_laenge ||
+        m_speicher.size() != alt.m_speicher.size())
+        return;
     m_speicher.swap(alt.m_speicher);
     m_stelle = alt.m_stelle;
     m_zustand = alt.m_zustand;
+    if (m_gleitend) m_verzoegerungVon = alt.m_verzoegerungVon;
 }
 
 void HallEffekt::uebernimm(HallEffekt& alt)

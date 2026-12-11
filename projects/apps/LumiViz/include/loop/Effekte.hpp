@@ -57,20 +57,32 @@ private:
 class EchoEffekt
 {
 public:
-    /// `bpm` bestimmt die Laenge: die Zeit ist ein Notenwert.
-    void richteEin(const ClipEcho& werte, int rate, double bpm);
+    /// `bpm` bestimmt die Laenge: die Zeit ist ein Notenwert. Mit `langsamstesBpm` > 0 (der Loop
+    /// traegt eine Tempo-Spur, SPT-3, TP1 a) **gleitet** die Verzoegerung mit dem Tempo, das
+    /// `setzeTempo` je Block nennt; der Speicher reicht fuer das langsamste Tempo. In einer Rampe
+    /// aendert sich dabei die Tonhoehe der Wiederholungen leicht, wie beim Bandecho.
+    void richteEin(const ClipEcho& werte, int rate, double bpm, double langsamstesBpm = 0.0);
+    /// Nur gleitend: das Tempo am Anfang und am Ende des naechsten Blocks; dazwischen gleitet die
+    /// Verzoegerung linear. Holt keinen Speicher.
+    void setzeTempo(double bpmAnfang, double bpmEnde);
     void leere();
     void rechne(float* stereo, int frames);
-    /// Die Verzoegerung in Abtastwerten; 0 = aus.
-    [[nodiscard]] int verzoegerung() const { return m_an ? m_laenge : 0; }
+    /// Die Verzoegerung in Abtastwerten; 0 = aus. Gleitend die am Anfang des naechsten Blocks.
+    [[nodiscard]] int verzoegerung() const;
     /// Das Gedaechtnis von `alt` uebernehmen, wenn es passt (dieselbe
-    /// Verzoegerung); `alt` hat danach dieses. Holt keinen Speicher.
+    /// Verzoegerung, gleitend derselbe Speicher); `alt` hat danach dieses. Holt keinen Speicher.
     void uebernimm(EchoEffekt& alt);
 
 private:
+    void rechneGleitend(float* stereo, int frames);
+
     bool m_an = false;
-    int m_laenge = 0;
+    int m_laenge = 0;  ///< fest die Verzoegerung; gleitend die Laenge des Speichers
     int m_stelle = 0;
+    bool m_gleitend = false;
+    double m_schlaegeMalRate = 0.0;  ///< gleitend: Schlaege der Echo-Zeit mal 60 mal Rate
+    double m_verzoegerungVon = 0.0;  ///< gleitend: Verzoegerung am Anfang des Blocks, in Abtastwerten
+    double m_verzoegerungBis = 0.0;
     float m_feedback = 0.0f;
     float m_daempfung = 0.0f;
     float m_mix = 0.0f;
@@ -173,7 +185,9 @@ class EffektKette
 public:
     /// Die Werte uebernehmen und die Verzoegerungen anlegen; das Gedaechtnis
     /// ist danach leer. Holt Speicher — nicht im Ton-Thread.
-    void richteEin(const ClipEffekte& effekte, int rate, double bpm);
+    void richteEin(const ClipEffekte& effekte, int rate, double bpm, double langsamstesBpm = 0.0);
+    /// SPT-3: das Tempo am Anfang und Ende des naechsten Blocks an jedes gleitende Echo.
+    void setzeTempo(double bpmAnfang, double bpmEnde);
     /// Echo und Hall vergessen, was sie gehoert haben (nach einem weiten
     /// Sprung der Stelle, G1 b). Holt keinen Speicher.
     void leere();

@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.132.0  
+> **Version:** 0.133.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4718,8 +4718,8 @@ function of x (i.e., a linear function of t)“, q = 3 die Läufer. S. 1477: „
 ratings originated from the model with q = 2 and q = 3“. S. 1478: „the mean q value (q = 2.8) is very close to the
 initial value of q = 3“, je Stück aber 1,2 bis über 4. Der Kipppunkt ist nicht erreicht: Formel wie angenommen, q = 3
 liegt am Mittel der Messung, q = 2 gleichauf im Hörversuch — Vorgabe 3 bleibt. q = 1 ist gleichmäßig über die Schritte, q = 2 gleichmäßig in der Zeit, q = 3 konstante
-Bremsleistung. Dauer der Rampe gegen die Dauer bei Anfangstempo (q = 1 / 2 / 3): *poco rall.* 132 → 100 1,143 / 1,138 /
-1,131; *rit.* 132 → 66 1,386 / 1,333 / 1,286; *smorz.* 132 → 44 1,648 / 1,500 / 1,385 (bis 19 %). Grund: die einzige
+Bremsleistung. Dauer der Rampe gegen die Dauer bei Anfangstempo (q = 1 / 2 / 3): *poco rall.* 132 → 100 1,145 / 1,138 /
+1,131 (q = 1 in S266 nachgerechnet, vorher hier 1,143); *rit.* 132 → 66 1,386 / 1,333 / 1,286; *smorz.* 132 → 44 1,648 / 1,500 / 1,385 (bis 19 %). Grund: die einzige
 Form mit Messung an Musik; b und c sind als q = 1 und q = 2 enthalten. Verworfen: b (q = 1 fest, gerade Linie), c (q = 2
 fest). Kippt, wenn der Volltext die Formel anders gibt oder q = 2 klar vorn liegt — dann a mit anderer Vorgabe.
 
@@ -4811,6 +4811,34 @@ Leser: Aufnahme-Uhr und Leuchte, Wellenform, Export, Bounce, Stelle im Panel, *R
 der Stelle des ersten Clips des Musters (Spur ausgeschnitten wie beim Freeze). (5) Prüfung: Zeitachse gegen die
 geschlossene Formel und die Tabelle aus TP1-1 a, Umkehrung, Sprung; ohne Punkte Bit für Bit (`Loop Werte`, Prüfsummen
 `LUMIVIZ_LOOP_WERTE_GENAU` vorher ablegen); ein Loop mit Spur, Schlagzeiten gemessen.
+
+**SPT-3 gebaut (S266, nach dem Bauplan):** `loop/Tempo` — `TempoPunkt` (Stelle in Schritten, BPM, q), `richteTempo`
+(je Stelle erster und letzter Punkt), `Tempoachse` (Stelle ↔ Zeit: vor dem ersten Punkt `bpm`, je Paar eine Rampe nach
+Gl. (2) geschlossen integriert und umgekehrt, nach dem letzten Punkt dessen Tempo; ohne Punkte an jeder Stelle genau der
+Ausdruck bis Fassung 19 — `msBei`, `dauerMs`, `frameBei`, `schrittFramesBei` in der Rechenfolge der alten Stellen;
+`Zeitachse` hieß schon das Widget des Composers), `ZeitImClip` (Stellen ab dem Anfang eines Clips), `tempoAusschnitt`
+(eine Rampe bleibt beim Abschneiden dieselbe Kurve mit demselben q — nachgerechnet), `tempoFuerDurchlaeufe` (jeder
+Durchlauf von vorn, an der Naht ein Sprung). `Loop::tempo`, `.lvloop` Fassung 20 (`tempo`, immer geschrieben). Rechenkern,
+Pedal- und Saitenplan über die Achse: Schläge, Swing und Versatz mit der Schrittlänge an der Stelle, Dauer, Halten, Kette,
+Pitch, Vibrato und Expression je Ton an seiner Stelle (`notenMsAn`, `startTakt` an `tonImClip`, `gehaltenMs`,
+`setzeSpuren`, `setzeKette`); mit Spur heißen alle Töne je Vorkommen. Klangerzeuger: bei geänderter Spur bleibt die Stelle
+in Schritten; Echo gleitend (Speicher für das langsamste Tempo, Verzögerung je Block linear zwischen dem Tempo am Anfang
+und am Ende, gelesen linear zwischen Abtastwerten; Nachklang nach dem langsamsten Tempo). Wave-Clips nach SPT3-1 a: je
+Wiederholung ein Klang (`waveKlangVon(loop, muster, startTakt, runde)`, Name `;spur:…`), mit *Follow tempo* folgt die
+Datei den Schritten zum Bezugstempo, der Dehner bekommt eine Zeitkarte (`Dehner::rechne` mit `karte`, Signalsmith liest
+blockweise bis `karte(k + Block)`, PSOLA setzt die Körner nach der Karte); ohne *Follow tempo* läuft die Datei in der Zeit
+ab ihrer Wiederholung. Übrige Leser: Durchlauf (`durchlaufMs`, damit die Länge im Composer nach TP1-6 a), Stelle aus ms,
+Leuchte, Anfang und Ende eines Takes, Wave-Längen in Takten (`takteFuerSekunden`, `sekundenDerTakte`), Bounce, Wellenform
+und Export (Durchläufe von vorn), Nachklang des Exports nach dem langsamsten Tempo, *Play pattern* im Tempo an der Stelle
+des Bezugsclips (Ausschnitt), Anspielen im Tempo des BPM-Felds, die Wellenform in der Taktachse. **Geprüft:** ohne Punkte
+jeder mitgelieferte Loop mit den ganzen Stücken Bit für Bit wie vorher (Prüfsummen `LUMIVIZ_LOOP_WERTE_GENAU`, 516 von
+516); `test_LoopTempo` (9 Fälle: Rampe gegen Simpson-Integration und die Tabelle aus TP1-1 a, q = 2 linear in der Zeit,
+Umkehrung, Sprung, Ableitung, Schlagzeiten und Tondauern eines Loops mit Spur, gleitendes Echo, Ausschnitt, Wave-Clip
+unter *rit.* — die Mitte jedes Tons auf der Abweichung des Dehners selbst plus 5 ms; der Dehner allein, fest doppelt
+gedehnt: 58 Abtastwerte); eng 357 / 357 über die Leser unter Release-clang. **Offen, nicht in SPT-3:** der Wave editor zeigt
+die Wellenform im Tempo des BPM-Felds (er zeigt das Muster ohne Stelle); Einzählen und Taktzählung der freien Aufnahme
+rechnen fest; die Anzeige der Echo-Zeit in ms im Fenster *Clip effects* und *Repeat note* nehmen das BPM-Feld; der
+Freeze-Abdruck trägt die Spur erst mit SPT-4 (bis dahin friert eine Änderung der Spur nicht neu ein).
 
 ✅ **SPT3-1 a** (Patrik S265): **Wave-Clips mit *Follow tempo* dehnen laufend nach der Tempo-Spur: der Dehner bekommt
 eine Zeitkarte (Ausgabe-Frame → Frame der Datei) statt einer Länge und dehnt blockweise; ohne Spur ein Verhältnis, Bit
@@ -4968,10 +4996,10 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S265, SPT-1 und SPT-2 gebaut, Tempo-Spur offen) | — |
+| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S266, SPT-1 bis SPT-3 gebaut, nächster Schritt SPT-4) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
-| SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | offen | SPT-1 |
+| SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
 | SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | offen | SPT-3 |
 | SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | offen | SPT-3 |
 | SPT-6 | Agogik der ganzen Stücke aus `tempo=`, Pegel, Werte, Klangfassung, Hörproben | offen | SPT-4, SPT-5 |
@@ -7162,6 +7190,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.133.0 | 2026-12-12 | Session 266 (Opus 5.5). §7 Spuren und Tempo: SPT-3 gebaut (Tempoachse, Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a mit Zeitkarte im Dehner, übrige Leser; Bit für Bit 516 / 516); Tabelle in TP1-1 a berichtigt (*poco rall.* q = 1: 1,145). |
 | 0.132.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Bauplan SPT-3 (Zeitachse, Rechenweg, Echo gleitend, übrige Leser, Prüfung Bit für Bit), SPT3-1 a (Wave-Clips dehnen laufend nach der Spur). |
 | 0.131.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Volltext Friberg & Sundberg geprüft (TP1-1 a hält); Bericht 52 der Werkbank, CK2-1 a (Prélude Nr. 4 ♩ = 59), CK2-2 a (Nr. 15 ♩ = 75, Mittelteil ♩ = 87 für SPT-6), Kipppunkt an Mikuli, Scholtz, Catelin geprüft; SPT1-1 a (Schalter bleiben Stufen); SPT-1 und SPT-2 gebaut. |
 | 0.130.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: SK-T1 a (Skizze gebilligt, in Worten in `Loop_Konzept` §4q), TP1-1 a bis TP1-7 a (Rampe nach Friberg & Sundberg mit q, Fermate als Tempopunkte, Wertebereich folgt dem Loop, Abdruck mit Ausschnitt der Spur, Wiederholungen nach der Achse, Composer je Durchlauf, kein Rubato jetzt; vorgelegt als TS1–TS3, Kürzel belegt), PL-SPT a (Teilplan SPT-1 bis SPT-7). |

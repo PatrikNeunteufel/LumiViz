@@ -71,11 +71,20 @@ std::shared_ptr<const Programm> baueProgramm(const Loop& loop, int rate,
         zustand->abgriffZeiger.resize(abgriffe);
         for (std::size_t a = 0; a < abgriffe; ++a) zustand->abgriffZeiger[a] = zustand->abgriffPuffer.data() + a * block;
         zustand->steuer.resize(busse);
+        // SPT-3 (TP1 a): mit Tempo-Spur gleitet ein Echo mit dem Tempo; Speicher und Nachklang fuer das langsamste
+        double langsamstes = 0.0;
+        if (!loop.tempo.empty() && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
+        {
+            langsamstes = loop.bpm;
+            for (const TempoPunkt& p : loop.tempo) langsamstes = std::min(langsamstes, p.bpm);
+            zustand->achse.emplace(loop.zeitachse());
+        }
         for (std::size_t b = 0; b < busse; ++b)
         {
             const Bus& bus = programm->ablauf.busse[b];
-            zustand->ketten[b].richteEin(bus.effekte, rate, loop.bpm);
-            zustand->nachklang[b] = std::llround(nachklangSekunden(bus.effekte, loop.bpm) * rate);
+            zustand->ketten[b].richteEin(bus.effekte, rate, loop.bpm, langsamstes);
+            zustand->nachklang[b] =
+                std::llround(nachklangSekunden(bus.effekte, langsamstes > 0.0 ? langsamstes : loop.bpm) * rate);
             zustand->zeiger[b] = zustand->puffer.data() + b * block;
             for (const int a : bus.steuer)
                 zustand->steuer[b].push_back(a >= 0 ? zustand->abgriffZeiger[static_cast<std::size_t>(a)] : nullptr);
@@ -94,14 +103,31 @@ void Klangerzeuger::setzeProgramm(std::shared_ptr<const Programm> programm)
         m_abgegebenVoll.store(false, std::memory_order_release);
     }
     const std::shared_ptr<const Programm> alt = m_programm.load();
-    if (alt != nullptr && programm != nullptr && alt->ablauf.schrittFrames > 0.0 &&
-        programm->ablauf.schrittFrames > 0.0 && alt->ablauf.schrittFrames != programm->ablauf.schrittFrames)
+    if (alt != nullptr && programm != nullptr && alt->ablauf.schrittFrames > 0.0 && programm->ablauf.schrittFrames > 0.0)
     {
         // dieselbe Stelle in Schritten, in der neuen Schrittlaenge. Rechnet
         // der Ton-Thread gerade einen Block, zaehlt er danach nicht weiter
         // (`render` nimmt seine Stelle nur, wenn sie noch gilt).
-        const double schritte = static_cast<double>(m_stelle.load()) / alt->ablauf.schrittFrames;
-        m_stelle.store(std::llround(schritte * programm->ablauf.schrittFrames));
+        const Ablauf& a = alt->ablauf;
+        const Ablauf& n = programm->ablauf;
+        if (a.tempo.empty() && n.tempo.empty())
+        {
+            if (a.schrittFrames != n.schrittFrames)
+            {
+                const double schritte = static_cast<double>(m_stelle.load()) / a.schrittFrames;
+                m_stelle.store(std::llround(schritte * n.schrittFrames));
+            }
+        }
+        // SPT-3: mit einer Tempo-Spur ueber die Zeitachsen — die Stelle im Durchlauf in Schritten
+        else if (a.tempo != n.tempo || a.schrittFrames != n.schrittFrames || a.rate != n.rate)
+        {
+            const std::int64_t stelle = std::max<std::int64_t>(0, m_stelle.load());
+            const std::int64_t durchlauf = std::max<std::int64_t>(1, a.durchlaufFrames);
+            const std::int64_t runden = stelle / durchlauf;
+            const std::int64_t imDurchlauf = stelle % durchlauf;
+            const double schritte = a.zeitachse().schrittBeiMs(static_cast<double>(imDurchlauf) * 1000.0 / a.rate);
+            m_stelle.store(runden * n.durchlaufFrames + std::llround(n.zeitachse().frameBei(schritte, n.rate)));
+        }
     }
     m_programm.store(std::move(programm));
     m_davor = alt;
@@ -165,6 +191,18 @@ void Klangerzeuger::render(float* out, int frames)
             const auto werte = 2 * static_cast<std::ptrdiff_t>(n);
             float* const ziel = out + 2 * static_cast<std::ptrdiff_t>(ab);
             rechne(p->ablauf, klaenge, von + ab, n, ziel, effekte->zeiger.data(), effekte->abgriffZeiger.data());
+            // SPT-3: das Tempo am Anfang und Ende des Blocks an die gleitenden Echos (die Stelle im Durchlauf)
+            if (effekte->achse && p->ablauf.durchlaufFrames > 0 && p->ablauf.rate > 0)
+            {
+                const auto bpmBei = [&](std::int64_t frame) {
+                    const std::int64_t imDurchlauf = std::max<std::int64_t>(0, frame) % p->ablauf.durchlaufFrames;
+                    const Tempoachse& achse = *effekte->achse;
+                    return achse.bpmBei(achse.schrittBeiMs(static_cast<double>(imDurchlauf) * 1000.0 / p->ablauf.rate));
+                };
+                const double anfang = bpmBei(von + ab);
+                const double ende = bpmBei(von + ab + n);
+                for (EffektKette& kette : effekte->ketten) kette.setzeTempo(anfang, ende);
+            }
             // die Effekte eines Busses; nullptr = verklungen, nichts dazuzumischen
             const auto rechneBus = [&](std::size_t b) -> const float* {
                 float* const block = effekte->zeiger[b];
