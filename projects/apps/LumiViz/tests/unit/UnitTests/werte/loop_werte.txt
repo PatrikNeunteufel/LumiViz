@@ -51,6 +51,9 @@ inst:chord_stab:81:120	11025	0.672993422	1982.2543
 inst:classical_guitar:36:250	15524	0	0
 inst:classical_guitar:60:500	132300	0.469935894	3632.06076
 inst:classical_guitar:81:120	149940	0.343588382	1837.58857
+inst:classical_guitar_6d:36:250	15524	0	0
+inst:classical_guitar_6d:60:500	114660	0.468719035	3512.14378
+inst:classical_guitar_6d:81:120	141120	0.344893306	1825.82817
 inst:clave:36:250	28665	0.900663912	7746.38464
 inst:clave:60:500	39690	0.900663912	3316.59524
 inst:clave:81:120	22932	0.897997618	989.224707
@@ -462,6 +465,7 @@ loop:modelled_instruments/concert_harp.lvloop	470400	0.620936394	70271.1161
 loop:modelled_instruments/conga.lvloop	470400	0.886032462	10992.7509
 loop:modelled_instruments/electric_grand_piano.lvloop	470400	0.805868149	40759.5674
 loop:modelled_instruments/free_reeds_demo.lvloop	814154	0.535251677	86914.6869
+loop:modelled_instruments/full/capricho_arabe_demo.lvloop	12700800	0.86050874	1223509.63
 loop:modelled_instruments/full/entertainer_demo.lvloop	7588528	0.865733325	396123.18
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22560632	0.874428451	1609464.29
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6246295	0.862450957	473710.922

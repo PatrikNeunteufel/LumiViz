@@ -87,6 +87,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -1537,5 +1538,137 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
             MESSAGE(vorlage << " " << w.name << ": " << toene << " Toene, Momentary max " << l.momentanMaxLufs << " LUFS, Spitze " << l.spitzeDb
                             << " dBFS, " << sekunden << " s fuer " << tondauer << " s Ton");
         }
+    }
+}
+
+TEST_CASE("Loop GS-4 Messfall: LU je dB Stufe am Modell (CA3, LUMIVIZ_CA3_MESSUNG)")
+{
+    // CA3 a (S262): die Tafel der Iowa-Gitarre (GS7-4 a) wird um den Faktor des Modells geweitet (wie GS7-4-1 a an der
+    // Oud). Je Instrument acht Lagen, je ein Ton von 1 s ueber Planung und Rechenkern (Saite waehlt das Programm), mit
+    // Staerke 0 dB und −10 dB; LU je dB = Unterschied des Momentary-Maximums / 10. Die Oud ist die Gegenprobe des
+    // Verfahrens (S260: Median 0,736). Ohne Variable nur diese Meldung.
+    using namespace lumi::loop;
+    const char* ziel = std::getenv("LUMIVIZ_CA3_MESSUNG");
+    if (ziel == nullptr || *ziel == '\0')
+    {
+        MESSAGE("LUMIVIZ_CA3_MESSUNG=<datei.md> misst LU je dB Stufe an classical_guitar_6d und oud (Median ueber acht Lagen)");
+        return;
+    }
+    int argc = 1;
+    char arg0[10] = "UnitTests";
+    char* argv[2] = {arg0, nullptr};
+    QCoreApplication app{argc, argv};
+    constexpr int kRate = 48000;
+    const InstrumentVon auskunft = instrumentAuskunft();
+    std::ofstream md(ziel, std::ios::binary);
+    REQUIRE(md.good());
+    md << "# LU je dB Stufe am Modell (CA3, S262)\n\n> Geschrieben vom Testfall `Loop GS-4 Messfall` (`LUMIVIZ_CA3_MESSUNG`). "
+          "Je Lage ein Ton von 1 s (120 BPM, 8 Schritte) ueber Planung und Rechenkern, Staerke 0 und −10 dB; Momentary-Maximum "
+          "(EBU R128).\n\n| Instrument | Note | 0 dB LUFS | −10 dB LUFS | LU je dB |\n|---|---|---|---|---|\n";
+    const std::map<std::string, std::vector<int>> lagen = {{"classical_guitar_6d", {40, 45, 50, 55, 60, 65, 70, 76}},
+                                                           {"oud", {40, 45, 50, 55, 60, 65, 70, 74}}};
+    for (const auto& [name, hoehen] : lagen)
+    {
+        CAPTURE(name);
+        REQUIRE(auskunft(QString::fromStdString(name)).saiten.istSaiteninstrument());
+        std::vector<double> faktoren;
+        for (const int hoehe : hoehen)
+        {
+            double lufs[2] = {0.0, 0.0};
+            for (int k = 0; k < 2; ++k)
+            {
+                Loop loop;
+                Muster m;
+                m.name = QStringLiteral("Probe");
+                m.art = MusterArt::Instrument;
+                m.instrument = QString::fromStdString(name);
+                m.takte = 1;
+                Note n{0, 8, hoehe};
+                n.laut = k == 0 ? 1.0 : std::pow(10.0, -10.0 / 20.0);
+                m.noten = {n};
+                loop.muster.push_back(m);
+                loop.kanaele = {{QStringLiteral("Probe"), true, {{m.name, 0, 1}}}};
+                loop.richte();
+                const Ablauf ablauf = plane(loop, kRate, auskunft);
+                const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+                REQUIRE(ablauf.durchlaufFrames > 0);
+                std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+                rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+                lufs[k] = lumi::audio::messeLautheit(aus, kRate).momentanMaxLufs;
+                CHECK(lufs[k] > lumi::audio::kLufsStille);
+            }
+            const double faktor = (lufs[0] - lufs[1]) / 10.0;
+            faktoren.push_back(faktor);
+            md << "| " << name << " | " << hoehe << " | " << lufs[0] << " | " << lufs[1] << " | " << faktor << " |\n";
+        }
+        std::sort(faktoren.begin(), faktoren.end());
+        const double median = 0.5 * (faktoren[3] + faktoren[4]);
+        md << "| " << name << " | **Median** | | | **" << median << "** |\n";
+        md.flush();
+        MESSAGE(name << ": Median " << median << " LU je dB (" << faktoren.front() << " … " << faktoren.back() << ")");
+    }
+}
+
+TEST_CASE("Loop GS-4 Capricho: Griffe der Planung (CA1, S262)")
+{
+    // CA1 a (S262): Vor dem Bau der Saiten aus der Lage des Barres zaehlen, wie viele Toene die Planung schon auf die
+    // Saite der Lage legt. Der Fall schreibt je Note den Griff der Planung (`greifeNoten`) und prueft, dass jede
+    // gebundene Note (Legato, Slide) ihre vorige auf derselben Saite findet und die Flageoletts am 7. Bund den dritten
+    // Teilton spielen. Mit `LUMIVIZ_CA1_GRIFFE=<datei.tsv>` schreibt er die Griffe als Tabelle.
+    using namespace lumi::loop;
+    int argc = 1;
+    char arg0[10] = "UnitTests";
+    char* argv[2] = {arg0, nullptr};
+    QCoreApplication app{argc, argv};
+    Loop loop;
+    QStringList fehler;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/capricho_arabe_demo.lvloop"), loop, &fehler));
+    loop.richte();
+    REQUIRE(loop.muster.size() == 1u);
+    const Muster& muster = loop.muster.front();
+    const InstrumentVon auskunft = instrumentAuskunft();
+    const Saitensatz saiten = auskunft(muster.instrument).saiten;
+    REQUIRE(saiten.anzahl() == 6);
+    CHECK(saiten.leer.front() == 38);  // D2: die sechste Saite in D
+    const std::vector<Griff> griffe = greifeNoten(muster, saiten);
+    REQUIRE(griffe.size() == muster.noten.size());
+    int verbunden = 0, fehlt = 0, flageoletts = 0;
+    for (std::size_t i = 0; i < griffe.size(); ++i)
+    {
+        const Note& n = muster.noten[i];
+        if ((n.artikulationen & kVerbunden) != 0)
+        {
+            ++verbunden;
+            if (griffe[i].verbindungFehlt)
+            {
+                ++fehlt;
+                MESSAGE("ohne vorige Note: Schritt " << n.schritt << " Hoehe " << n.hoehe);
+            }
+        }
+        if ((n.artikulationen & kHarmonic) != 0 && n.schritt == 0)
+        {
+            ++flageoletts;
+            CHECK(griffe[i].teilton == 3);
+        }
+    }
+    CHECK(fehlt == 0);
+    CHECK(flageoletts == 3);
+    MESSAGE(muster.noten.size() << " Noten, " << verbunden << " gebunden, davon ohne vorige Note " << fehlt);
+
+    const QString ziel = qEnvironmentVariable("LUMIVIZ_CA1_GRIFFE");
+    if (ziel.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_CA1_GRIFFE nicht gesetzt: keine Tabelle geschrieben");
+        return;
+    }
+    std::ofstream aus(ziel.toStdString());
+    REQUIRE(aus.good());
+    aus << "schritt\tversatz\thoehe\tartikulationen\tsaite_gesetzt\tsaite\tbund\tgreifbar\tteilton\n";
+    for (std::size_t i = 0; i < griffe.size(); ++i)
+    {
+        const Note& n = muster.noten[i];
+        const Griff& g = griffe[i];
+        aus << n.schritt << '\t' << n.versatzAnfang << '\t' << n.hoehe << '\t' << n.artikulationen << '\t' << n.saite << '\t'
+            << g.saite << '\t' << g.bund << '\t' << (g.greifbar ? 1 : 0) << '\t' << g.teilton << '\n';
     }
 }

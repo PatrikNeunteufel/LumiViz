@@ -25,6 +25,7 @@ Aufruf: python make_ganze_stuecke.py (schreibt ins Repo).
 import math
 from pathlib import Path
 
+import capricho_arabe
 import faure_impromptu_op86
 import maple_leaf_rag
 import the_entertainer
@@ -187,10 +188,59 @@ def entertainer_demo():
     return rag_demo(the_entertainer, 0, "The Entertainer", "the_entertainer")
 
 
+# GS-4 (S262): Tárrega, *Capricho árabe*, auf `classical_guitar_6d` (GS-4-1 a). Die Daten in Sechzehnteln, der Loop
+# mit 16 Schritten je Schlag (Vorschlaege und Doppelvorschlaege auf eigenen Schritten, sonst fasst die Planung sie mit
+# der Hauptnote zu einem Anschlag zusammen und die Bindung faellt weg); 8 Schlaege je Loop-Takt (zwei 4/4-Takte), ein
+# Muster hat hoechstens 64 Takte. Die Einleitung (Takte 1–12) im 3/4: `takte` 3/4 eines 4/4-Takts, der freie Lauf in
+# Takt 11 einen ganzen. Saiten ohne Kreis im Barré aus der Lage (CA1 a: die Planung legte 236 von 334 anders).
+# Tempo VORLAEUFIG ♩ = 60 bis zum Bericht der Werkbank (CA2 a, Auftrag 2026-12-11_50_tarrega_tempo).
+CAPRICHO_SCHLAEGE = 8
+CAPRICHO_FEIN = 4
+CAPRICHO_TEMPO = 60  # vorlaeufig (CA2 a)
+# CA3 a (S262): die Abstaende der Iowa-Gitarre (GS7-4 a) geteilt durch den Faktor des Modells der Gitarre in D, 0,705 LU
+# je dB (Median ueber acht Lagen, Messfall `LUMIVIZ_CA3_MESSUNG`); Akzent und Gabel 4 dB / 0,705
+STUFEN_GITARRE = {"ppp": -23.8, "pp": -20.0, "p": -14.9, "mp": -11.1, "mf": -7.4, "f": -3.7, "ff": 0}
+CAPRICHO_SATZ = Satz(takt=16, auftakt=0, stufen=STUFEN_GITARRE, vorgabe="mf", stimmen={"o": 1, "m": 2, "u": 3},
+                     akzent_db=5.7, gabel_db=5.7, saiten_geschrieben=("E5", "B4", "G4", "D4", "A3", "D3"),
+                     oktaven_tiefer=1, feinheit=CAPRICHO_FEIN, saite_aus_barre=True)
+# Pegel nach LV1 a (S262): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei -11,225 dBFS; die Lautstaerke geht nur
+# bis 1 (-5,2 dBFS), den Rest traegt der Fader
+CAPRICHO_LAUTSTAERKE = 1.0
+CAPRICHO_GAIN_DB = 3.9
+CAPRICHO_LIMITER = True
+
+
+def capricho_arabe_demo():
+    """*Capricho árabe* (Antich y Tena, A. y T. 357), 73 Takte ohne Wiederholung; Tempo fest (vorlaeufig), die
+    Tempoangaben (acel., rit., a tempo, Fermaten) stehen in `anm` fuer die Tempo-Spur (TP1 a)."""
+    takte = {}
+    for t, v in capricho_arabe.TAKTE.items():
+        takt = dict(v)
+        if t <= 12:  # Einleitung im 3/4
+            takt["takte"] = takt.get("takte", 1) * 3 / 4
+        takte[t] = takt
+    stueck = Stueck(takte, CAPRICHO_SATZ)
+    noten = stueck.noten()
+    takte_loop = math.ceil(max(n[0] + n[1] for n in noten) / (CAPRICHO_SCHLAEGE * 4 * CAPRICHO_FEIN))
+    muster_ = {
+        "name": "Guitar", "kind": "instrument", "bars": takte_loop, "instrument": "classical_guitar_6d", "volume": 0.8,
+        "pan": 0.0, "mute": False, "notes": noten, "voices": ["Melody", "Middle", "Bass"], "lanes": spuren(),
+    }
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": CAPRICHO_TEMPO, "beatsPerBar": CAPRICHO_SCHLAEGE,
+        "stepsPerBeat": 4 * CAPRICHO_FEIN, "swing": 0.0, "volume": CAPRICHO_LAUTSTAERKE, "limiter": CAPRICHO_LIMITER,
+        "tags": {"title": "Capricho árabe", "artist": "Francisco Tárrega", "genre": "Classical"},
+        "patterns": [muster_],
+        "channels": [{"name": "Guitar", "enabled": True, "clips": [{"pattern": "Guitar", "start": 0, "repeat": 1}],
+                      "gain": CAPRICHO_GAIN_DB}],
+    }
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
-         "modelled_instruments/full/entertainer_demo": entertainer_demo}
+         "modelled_instruments/full/entertainer_demo": entertainer_demo,
+         "modelled_instruments/full/capricho_arabe_demo": capricho_arabe_demo}
 
 
 def main():

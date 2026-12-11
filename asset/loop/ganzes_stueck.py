@@ -22,8 +22,11 @@ TONNAMEN = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 # Gabeln: Richtung je Zeichen (DY1 a)
 GABELN = {"<": 1, "cresc.": 1, ">": -1, "dim.": -1}
 
-# Artikulationen einer Note (`Spielweise.hpp`): Let ring, Harmonic (GS-5-7)
-LET_RING, HARMONIC = 2, 8
+# Artikulationen einer Note (`Spielweise.hpp`): Let ring, Harmonic (GS-5-7); Legato, Slide (GS-4, Gitarre)
+LET_RING, HARMONIC, LEGATO, SLIDE = 2, 8, 16, 32
+
+# Flageolett am Bund (GS-4): so viele Halbtoene ueber der leeren Saite klingt der Teilton (Bund 12: 2., 7: 3., 5: 4.)
+FLAGEOLETT_BUND = {12: 12, 7: 19, 19: 19, 5: 24, 4: 28}
 
 # Pedale der Harfe (GS12 a): die Schalter-Spuren C D E F G A H, je −1 ♭ / 0 ♮ / +1 ♯; ein Wechsel heisst wie in der
 # Ausgabe („Ré♭ Fa♮“, ein „♮“ allein gilt dem zuletzt genannten Pedal)
@@ -55,6 +58,24 @@ def tonhoehe(name):
     return 12 * (int(rest) + 1) + TONNAMEN[ton] + vorzeichen
 
 
+def barre_bei(liste, schritt):
+    """Der Bund des Barrés an `schritt` im Takt (Liste (Schritt, Bund), Bund 0 = Ende); 0 = keines."""
+    bund = 0
+    for s, b in liste:
+        if s <= schritt + 1e-9:
+            bund = b
+    return bund
+
+
+def saite_in_lage(hoehe, offen, bund, belegt=()):
+    """CA1 a: die Saite (Stelle von der tiefsten an), auf der `hoehe` (geschrieben) im Bund `bund` … `bund`+4 liegt;
+    `offen` die leeren Saiten geschrieben von der hoechsten an, `belegt` die Saiten der uebrigen Toene des Akkords.
+    Zwei moeglich: der tiefere Bund. −1 = keine (das Programm waehlt)."""
+    kandidaten = [(hoehe - o, len(offen) - 1 - i) for i, o in enumerate(offen)
+                  if bund <= hoehe - o <= bund + 4 and len(offen) - 1 - i not in belegt]
+    return min(kandidaten)[1] if kandidaten else -1
+
+
 def note_mit_versatz(ort, dauer, hoehe, db, stimme, saite=-1, art=0, bend=None):
     """Eine Zeile der Fassung 14: Bruchteile als Schritt + Versatz des Anfangs, Laenge + Versatz des Endes (N1 a);
     die Staerke als Faktor der Anschlagstufe (N2 a)."""
@@ -77,6 +98,18 @@ class Satz:
     pedalregeln: dict = field(default_factory=dict)  # Name -> Liste (Anfang, 1|0) im Takt
     # GS-5-7 (GS14 a): jede Note mit *Let ring* (die Harfe: klingt bis zum naechsten Zupf ihrer Saite)
     let_ring: bool = False
+    # GS-4 (Gitarre): die leeren Saiten in geschriebener Hoehe, von der hoechsten (Saite 1) an. Ist die Liste gesetzt,
+    # gelten die Zeichen der Gitarre (`capricho_arabe.py`): `s1` … Saite je Ton, `L` Legato, `G` Slide, `o<bund>`
+    # Flageolett an der leeren Saite der geschriebenen Hoehe; sonst die der Harfe ("o" = Oktav-Flageolett).
+    saiten_geschrieben: tuple = ()
+    # so viele Oktaven klingt das Stueck unter der Schrift (Gitarre: 1)
+    oktaven_tiefer: int = 0
+    # Schritte des Loops je Schritt der Daten (die Daten in Sechzehnteln, der Loop feiner, damit Vorschlaege einen
+    # eigenen Schritt haben — die Planung fasst Noten eines Schritts zu einem Anschlag zusammen)
+    feinheit: int = 1
+    # CA1 a (S262): ohne Kreis in einem Barré (`barre` = Liste (Schritt, Bund) je Takt, Bund 0 = Ende) die Saite, die den
+    # Ton im Bund n … n+4 greift; ohne Barré oder ohne passende Saite waehlt das Programm
+    saite_aus_barre: bool = False
 
 
 class Stueck:
@@ -134,6 +167,8 @@ class Stueck:
         return db
 
     def noten(self):
+        if self.satz.saiten_geschrieben:
+            return self.noten_gitarre()
         noten = []
         for t in sorted(self.takte):
             for feld_, stimme in self.satz.stimmen.items():
@@ -151,6 +186,43 @@ class Stueck:
                     hoch = 12 * (oktaven + (1 if "8" in zeichen else 0) + (1 if flageolett else 0))
                     art = (LET_RING if self.satz.let_ring else 0) | (HARMONIC if flageolett else 0)
                     noten += [note_mit_versatz(ort, dauer, tonhoehe(ton) + hoch, db, stimme, art=art) for ton in toene]
+        noten.sort(key=lambda n: (n[0], n[8], n[2]))
+        return noten
+
+    def noten_gitarre(self):
+        """Die Zeichen der Gitarre (GS-4): Saite je Ton (`s1` … in der Reihenfolge der Toene), `L` / `G` an der Note,
+        die von der vorigen derselben Saite her gebunden ist / gleitet, `o<bund>` Flageolett — geschrieben die leere
+        Saite, klingend ihr Teilton, die Saite aus der geschriebenen Hoehe. Saite 1 ist die hoechste; im Loop zaehlt
+        die Saite von der tiefsten an (Stelle in `Saitensatz::leer`). Ohne Zeichen waehlt das Programm die Saite."""
+        offen = [tonhoehe(t) for t in self.satz.saiten_geschrieben]
+        anzahl, tiefer, fein = len(offen), 12 * self.satz.oktaven_tiefer, self.satz.feinheit
+        noten = []
+        for t in sorted(self.takte):
+            for feld_, stimme in self.satz.stimmen.items():
+                for eintrag in self.takte[t].get(feld_, []):
+                    anfang, dauer, toene = eintrag[:3]
+                    zeichen = (eintrag[3] if len(eintrag) > 3 else "").split()
+                    ort = self.stelle(t, anfang)
+                    db = min(0.0, self.stufe(ort) + (self.satz.akzent_db if ">" in zeichen else 0))
+                    saiten = [int(z[1:]) for z in zeichen if re.fullmatch(r"s\d", z)]
+                    bund = next((int(z[1:]) for z in zeichen if re.fullmatch(r"o\d+", z)), None)
+                    art = (LEGATO if "L" in zeichen else 0) | (SLIDE if "G" in zeichen else 0)
+                    lage = barre_bei(self.takte[t].get("barre", []), anfang) if self.satz.saite_aus_barre else 0
+                    belegt = [anzahl - s for s in saiten]
+                    for k, ton in enumerate(toene):
+                        hoehe, saite, art_ton = tonhoehe(ton), -1, art
+                        if k < len(saiten):
+                            saite = anzahl - saiten[k]
+                        elif lage > 0 and not art and bund is None:
+                            saite = saite_in_lage(hoehe, offen, lage, belegt)
+                            if saite >= 0:
+                                belegt.append(saite)
+                        if bund is not None:
+                            saite = anzahl - 1 - offen.index(hoehe)  # geschrieben ist die leere Saite
+                            hoehe += FLAGEOLETT_BUND[bund]
+                            art_ton |= HARMONIC
+                        noten.append(note_mit_versatz(ort * fein, dauer * fein, hoehe - tiefer, db, stimme, saite=saite,
+                                                      art=art_ton))
         noten.sort(key=lambda n: (n[0], n[8], n[2]))
         return noten
 

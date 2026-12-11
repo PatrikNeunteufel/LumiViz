@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.125.0  
+> **Version:** 0.126.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6341,6 +6341,48 @@ Zupfinstrumente tragen `bridgeKeys` (sonst unverändert). Audiveris hat die fün
 mit der freien Einleitung). Offen: Stimmen (`InstrumentTuneTool --all --reference`, rund 1¼ h, Patrik: nächste
 Sitzung), Pegel, Credits, Leser der Vorlagen; dann die Übertragung (GS11 a), der Loop, Pegel nach LV1 a.
 
+**Befund GS-4 Übertragung (S262, Scan und Erkennung gelesen):** Der Capricho hat **vier** Notenseiten (PDF-Seiten 2–5,
+73 Takte, Schlussstrich nach Takt 73), nicht fünf: PDF-Seite 6 ist *¡Adelita!*, Mazurka (A. y T. 361), Seite 7 das
+Verzeichnis des Verlags. Die Erkennung (Audiveris 5.11.0) zerliest die freie Einleitung und legt die drei Stimmen in
+ein System; ihr Export taugt nicht als erste Lesung (wie Fauré, GS11). Gelesen wurde am 300-dpi-Bild, je System
+vergrößert, die Lage jedes Kopfs aus der `.omr` rot über das Bild gelegt (über den Hilfslinien sonst nicht sicher), und
+je Notenzeile Lage für Lage gegen die erkannten Köpfe abgeglichen: übrig blieben nur übersehene Köpfe (Hilfslinien,
+Vorschläge) und Fehlköpfe der Erkennung (Balkenreste, ein ♯, ein Saitenkreis, Überbindungen doppelt). **„ar.“ heißt
+armónico, nicht arpeggiert:** es steht auch unter einem einzelnen Basston mit Bundzahl (Takte 41, 51) — die
+Einleitung (Takte 1, 5) beginnt mit Flageoletts am 7. Bund der drei tiefen leeren Saiten, der Schluss (Takt 73) mit
+Flageoletts am 12. Bund. Aufbau: Einleitung 3/4 (Takte 1–12, Takt 11 ein freier Lauf über vier Viertel), Thema d-Moll
+(13–34), F-Dur (35–44, chromatischer Aufgang in 43–44), D-Dur (45–60), Reprise d-Moll (61–73). Unsicher, je Takt unter
+`anm`: das ♯ zwischen Vorschlag und E5 (Takte 20, 30, 68, gelesen D#5-Vorschlag), die beiden ♯ vor B in Takt 50 (B#4,
+B#5), die Lage einzelner Vorschläge. Saitenkreise an 165 von 1066 Tönen; Barré („C. 3ª“ …) und Fingersätze stehen nur
+unter `anm`.
+**Stand GS-4 (S262):** übertragen (`asset/loop/capricho_arabe.py`), Loop `full/capricho_arabe_demo` (16 Schritte je
+Schlag, damit Vorschläge eigene Schritte haben), der gemeinsame Schreiber kennt die Zeichen der Gitarre (Saite,
+Legato, Slide, Flageolett am Bund, Oktavlage; die übrigen Stücke Byte für Byte gleich). Vorläufig bis zur Entscheidung:
+Tempo, Stärken-Tafel, Saiten ohne Kreis; Pegel nach LV1 a steht aus.
+
+✅ **CA1 a** (Patrik S262): **Saite je Ton nach dem Kreis; sonst in Takten mit Barré die Saite, die den Ton in der Lage
+des Barrés greift (Bund n … n + 4); ohne beides wählt das Programm.** Das Barré steht je Takt als `barre` (Schritt,
+Bund; Bund 0 = Ende) nach den gestrichelten Linien der Ausgabe; zwei Töne eines Akkords bekommen nicht dieselbe Saite.
+Grund: die Lage gehört zum Notentext. Verworfen: b (das Programm wählt). Kippte, wenn die Planung die Töne schon fast
+alle in die Lage legt. **Gezählt (S262, Messfall `Loop GS-4 Capricho: Griffe der Planung`, `LUMIVIZ_CA1_GRIFFE`):**
+387 Töne ohne Kreis im Barré, für 334 gibt die Lage eine Saite; die Planung legte 98 davon dorthin, 236 anders (etwa
+Takt 3 B♭4 im 13. statt im 3. Bund) — der Kipppunkt greift nicht. Danach tragen 506 von 1066 Tönen eine Saite, alle
+greifbar; jede der 141 gebundenen Noten findet ihre vorige auf derselben Saite.
+
+✅ **CA2 a** (Patrik S262): **Das Tempo wird belegt: Auftrag an die Research-Werkbank
+(`auftraege/2026-12-11_50_tarrega_tempo.md`: Metronomzahlen in Ausgaben aus Tárregas Umfeld, frühe Aufnahmen bis etwa
+1940, Literatur zum Vortrag); bis zum Bericht ♩ = 60 vorläufig.** Grund: derselbe Maßstab wie GS9-2 a. Verworfen: b
+(♩ = 60 fest). Kippt, wenn die Werkbank nichts findet — dann nach Gehör aus Hörproben bei 56 / 60 / 66.
+
+✅ **CA3 a** (Patrik S262): **Die Abstände der Iowa-Gitarre (GS7-4 a) werden um den Faktor des Modells der Gitarre in
+D geweitet; Vorgabe mf.** Verworfen: b (Tafel der Oud). **Gemessen (S262, Messfall `LUMIVIZ_CA3_MESSUNG`: je Lage ein
+Ton von 1 s über Planung und Rechenkern, Stärke 0 und −10 dB, Momentary-Maximum):** `classical_guitar_6d` Median
+0,705 LU je dB (0,63 … 0,93 über acht Lagen E2–E5) → Tafel ppp −23,8, pp −20,0, p −14,9, mp −11,1, mf −7,4, f −3,7,
+ff 0 dB, Akzent und Gabel 5,7 dB. **Befund zur Gegenprobe:** dasselbe Verfahren gibt an der Oud 0,671 (0,56 … 0,87),
+GS7-4-1 a nahm 0,736 (acht Lagen F2–E5, fünf Stufen der Tafel, 2 s je Ton) — rund 9 % auseinander. Die Verfahren
+unterscheiden sich (zwei gegen fünf Stufen, 1 gegen 2 s); die Probe von S260 liegt nicht im Repo, welches Maß die
+Tafel der Oud trägt, ist offen (offener Punkt). Gitarre und Oud mit demselben Verfahren: 0,705 / 0,671.
+
 **Befund GS-1 Fauré (S255, Scan gelesen):** Titelseite „Copyright by A. Durand & Fils, 1904“, Verlag „DURAND & Cie“
 mit „Made in France“ — ein späterer Abzug derselben Platten; Notenseite 1 „D. & F. 6428“, *Allegro molto moderato*
 ♩ = 76, **13 Notenseiten (PDF-Seiten 5–17, gedruckt 1–13, Schluss „FIN“)**; PDF-Seite 18 ist das Verzeichnis
@@ -6827,6 +6869,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.126.0 | 2026-12-11 | Session 262 (Opus 5.5). §5: Befund GS-4 Übertragung (vier Notenseiten, „ar.“ = armónico), Stand GS-4, CA1 a (Saite aus der Lage des Barrés, gezählt), CA2 a (Tempo über die Werkbank), CA3 a (0,705 LU je dB, Tafel; Gegenprobe Oud 0,671). |
 | 0.125.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Tárrega (Antich y Tena A. y T. 357, „6.ª en ré“), GS-4-1 a (Vorlage `classical_guitar_6d`), GS-4-2 a (Stegpunkt je Chor, umgesetzt als Wert `bridgeKeys`), Stand GS-4. |
 | 0.124.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Joplin (Erstausgaben Stark 1899 / 1902 als IMSLP #270188 / #02607 unter `quellen`, kein *Ped.*), Befund GS-3 (beide Rags gegen den Druck geprüft; Entertainer ohne Auftakt neu eingeteilt; Dynamik, Akzente, *Repeat 8va*, Pedal nach GS10 a, Pegel), Stand GS-3 fertig. |
 | 0.123.0 | 2026-12-10 | Session 260 (Opus 5.5). §5: GS7-3-1 a (Oud 16 Bünde bis an die Rosette, gerechnet an der Touchia), GS9-2 a (Rags fest ♩ = 122 / 106, Werte je Strain als `tempo` in den Daten); Befund GS7-4, GS7-4 a (Stärken-Tafel der Oud nach der Iowa-Gitarre). |

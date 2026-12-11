@@ -649,6 +649,32 @@ hoch einen Viertelschritt vor dem nächsten; im Schlusstakt bleibt es unten.
 Pegel nach LV1 a: Lautstärke 0,33 und 0,23 (bei 0,35 Spitze −0,774 und +2,394 dBFS; danach −1,285 und
 −1,252 dBFS), Fader 0 dB, Begrenzer an.
 
+### modelled_instruments/full/capricho_arabe_demo.lvloop
+
+Francisco Tárrega, *Capricho árabe*, gemeinfrei; Nennung in `CREDITS.md`. Auf `classical_guitar_6d` (die sechste
+Saite in D, „6.ª en ré“, GS-4-1 a); Stimmen Melodie, Mittelstimme, Bass. Von Hand am Scan der Erstausgabe (Antich y
+Tena, A. y T. 357; vier Notenseiten) gelesen, die Lage der Köpfe gegen die Erkennung (Audiveris 5.11.0, aus der
+`.omr`) Zeile für Zeile abgeglichen; Lesungen und Unsicheres stehen je Takt unter `anm` in `capricho_arabe.py`.
+73 Takte ohne Wiederholung, 1066 Töne, geschrieben von `make_ganze_stuecke.py` (`capricho_arabe_demo`).
+**8 Schläge je Loop-Takt, 16 Schritte je Schlag** (zwei 4/4-Takte, 36 Loop-Takte): Vorschläge liegen auf eigenen
+Schritten, sonst fasst die Planung sie mit der Hauptnote zu einem Anschlag zusammen und die Bindung fällt weg. Die
+Einleitung (Takte 1–12) im 3/4, der freie Lauf in Takt 11 über vier Viertel.
+
+**Gitarre.** Saite je Ton, wo die Ausgabe sie mit Kreis nennt (`s1` … `s6`); sonst in Takten mit Barré (`barre`
+in den Daten) die Saite, die den Ton in der Lage greift (Bund n … n + 4, CA1 a); ohne beides wählt das Programm.
+Bögen als *Legato* an der Zielnote (Hammer-on, Pull-off), Glissando-Striche als *Slide*; „ar.“ (armónico) mit
+Bundzahl als Flageolett an der leeren Saite (7. Bund: der dritte Teilton, 12. Bund: der zweite). Vorschläge auf dem
+Schlag zulasten der Hauptnote in Zweiunddreißigsteln, Doppelvorschläge in Vierundsechzigsteln (sinngemäß VZ1 a).
+
+**Stärke (CA3 a).** Tafel nach der Iowa-Gitarre (GS7-4 a), geweitet um den Faktor des Modells der Gitarre in D
+(0,705 LU je dB): ppp −23,8, pp −20,0, p −14,9, mp −11,1, mf −7,4, f −3,7, ff 0 dB; Vorgabe mf, Akzent und Gabel
+5,7 dB.
+
+**Tempo (CA2 a).** Vorläufig ♩ = 60 (die Ausgabe nennt nur „Andantino“), bis zum Bericht der Werkbank.
+
+**Nicht umgesetzt:** die Tempoangaben (acel., rit., a tempo, Fermaten; bis zur Tempo-Spur TP1 a), Fingersätze
+(stehen unter `anm`).
+
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 
 ### instruments/ — neun Instrumente der Klasse 4

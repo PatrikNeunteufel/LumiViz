@@ -64,6 +64,7 @@ PEGEL = {
     "cascade": (0.6, 0.5748),
     "celesta": (1.4287, 1.4287),  # S187 (HS-3 a, Hammer nach Kartofelev & Stulov 2014): -13.201 LUFS bei 1.4618 -> 1.4287 (alt = neu); S178 (34g): neu, die Loops fuer den Bezug geschrieben
     "chord_stab": (1.0, 2.5293),
+    "classical_guitar_6d": (0.1783, 0.1783),  # S262 (GS-4-1 a): neu, 1.579 LUFS bei 1.0 -> 0.1783 (alt = neu, der Loop kommt fuer den Bezug)
     "classical_guitar": (0.1829, 0.1829),  # S244 (34k-10): -14.681 LUFS bei 0.1578 -> 0.1829 (die Anschlagstufe wirkt jetzt auch am Kern mit Saitensatz; alt = neu); S244 (34k-9-4): neu, 1.0 -> 0.1578
     "clave": (0.49, 1.012),
     "clavinet": (0.705, 1.1452),

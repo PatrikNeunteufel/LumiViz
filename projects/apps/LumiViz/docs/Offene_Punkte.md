@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.498.0  
-> **Datum:** 2026-12-10 (Sessions 164 bis 261)  
+> **Version:** 1.499.0  
+> **Datum:** 2026-12-11 (Sessions 164 bis 262)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2987,11 +2987,13 @@ Thema der Messung. Die Herkunftstexte der Stab-Kurven sind deutsch wie in IC (im
 IC Session 5 liegt dort uncommittet.
 
 **Ganze Stücke der Instrumente mit Kern (GS, [Spielweisen_Konzept §5](audio/Spielweisen_Konzept.md)) — in Arbeit seit
-2026-12-08 (S261, Fauré, Touchia und die Rags fertig; Tárrega in Arbeit, die Gitarre in D gebaut, nicht gestimmt):**
-Teilplan GS-1 bis GS-8, Entscheide bis GS19-1 a, GS7-3-1 a, GS9-2 a, GS7-4-1 a, GS5-1 a, GS-4-1 a, GS-4-2 a. Offen:
-`classical_guitar_6d` stimmen (rund 1¼ h), Pegel, Leser der Vorlagen, dann *Capricho árabe* übertragen (Audiveris
-gelesen) und als Loop; Peşrev (CMO-PDF fehlt); Nocturne v2 (Audiveris als zweite Lesung gegen `nocturne_op9_2.py`,
-Wunsch Patrik S255). Vor einem Push der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`. 34m-7a ruht bis danach.
+2026-12-08 (S262, Fauré, Touchia, Rags und Capricho fertig bis auf das Tempo des Capricho):**
+Teilplan GS-1 bis GS-8, Entscheide bis GS19-1 a, GS7-3-1 a, GS9-2 a, GS7-4-1 a, GS5-1 a, GS-4-1 a, GS-4-2 a, CA1 a bis
+CA3 a. Offen: Tempo des Capricho (CA2 a, Auftrag `2026-12-11_50_tarrega_tempo` an die Werkbank, startet Patrik; bis
+dahin ♩ = 60); Hörprobe `…\Hoerproben\LumiViz\ganze_stuecke_gs4\` ungehört; 🟠 LU je dB der Oud mit dem Verfahren
+von S262 0,671 gegen 0,736 aus S260 (GS7-4-1 a) — welches Maß die Tafel der Oud trägt, offen; Peşrev (CMO-PDF
+fehlt); Nocturne v2 (Audiveris als zweite Lesung gegen `nocturne_op9_2.py`, Wunsch Patrik S255). Vor einem Push
+Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`. 34m-7a ruht bis danach.
 
 **Sanduhr und Freeze (FZ8 a, FZ9 a, S259) — gebaut, nicht in der App angesehen:** der Clip allein nimmt die Enden aus dem
 ganzen Loop, die Rechenzeit bleibt bei verworfenen Klängen, Schätzung mit „~“; Sichttest in der App offen.
@@ -6511,6 +6513,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.499.0 | 2026-12-11 | Session 262 (Opus 5.5). §6 Ganze Stücke: Gitarre in D gestimmt und eingepegelt, *Capricho árabe* übertragen und als Loop (CA1 a bis CA3 a); offen Tempo (Werkbank), Maß der Oud-Tafel, Peşrev, Nocturne v2. |
 | 1.498.0 | 2026-12-10 | Session 261 (Opus 5.5). §6 Ganze Stücke: die Rags fertig (GS-3, Entertainer ohne Auftakt berichtigt), GS-4-1 a / GS-4-2 a, Gitarre in D gebaut, nicht gestimmt; offen Stimmen, Capricho, Peşrev, Nocturne v2. |
 | 1.497.0 | 2026-12-10 | Session 260 (Opus 5.5). §6 Ganze Stücke: GS7-3-1 a gebaut (Oud 16 Bünde), GS9-2 a, GS7-4-1 a, GS5-1 a, Touchia als Loop fertig; offen Joplin, Tárrega, Peşrev, Nocturne v2. |
 | 1.496.0 | 2026-12-10 | Session 259 (Opus 5.5). §6 Ganze Stücke: Fauré fertig (GS-5-4 bis GS-5-9, GS-7), Touchia übertragen, offen GS7-3-1 und GS9-2 (vorgelegt); Sanduhr und Freeze (FZ8 a, FZ9 a) gebaut, Sichttest offen. |

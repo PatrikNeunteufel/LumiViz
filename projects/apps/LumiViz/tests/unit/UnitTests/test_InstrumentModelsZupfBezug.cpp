@@ -2177,7 +2177,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Vorlauf der Note (VL1 a)")
                     MESSAGE("VL1 " << v.name << " Taste " << taste << " Stufe " << stufe << ": verloren vor −V (Spitze / Energie dB)" << b.str()
                                    << " | Note 6 s: letzte 50 ms vor der halben FFT " << 20.0 * std::log10(ende / s6 + 1e-300) << " dB");
                     // die Kraft am Steg einer gehaltenen Note von 6,5 s: Pegel im Band je 100 ms von 4,8 bis 6,4 s
-                    const lumi::kern::Steg steg = lumi::koerper::stegAus(ladeKoerperDatei(v.name));
+                    const lumi::kern::Steg steg = lumi::koerper::stegAus(ladeKoerperDatei(v.koerper.empty() ? v.name : v.koerper));  // GS-4-2 a
                     const kz::ZupfNote lange = kz::zupfNote(s, taste, -1, stufe, static_cast<long long>(6.5 * kFs), kFs);
                     kz::Schleifenauftrag a;
                     a.saiten = lange.saiten;
@@ -2231,7 +2231,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 Note laenger als die Quelle (VL3 a)")
         CAPTURE(v.name);
         kz::ZupfSpiel s = v.spiel;
         s.umlauf = kz::umlaufTafelEintraege(lumi::loop::werteAusJson(tafelDerListe(), inst.value(QString::fromStdString(v.name)).toObject()).liste(kz::kUmlaufTafel));
-        const lumi::kern::Steg steg = lumi::koerper::stegAus(ladeKoerperDatei(v.name));
+        const lumi::kern::Steg steg = lumi::koerper::stegAus(ladeKoerperDatei(v.koerper.empty() ? v.name : v.koerper));  // GS-4-2 a
         for (const int stufe : {0, lumi::kern::kAnschlagStufeMin})
         {
             CAPTURE(stufe);

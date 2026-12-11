@@ -45,6 +45,15 @@ das Loop-Format ist eigene Arbeit; genannt wird die Ausgabe, aus der übertragen
   Dynamik, Akzente und *Repeat 8va* aus der Erstausgabe, LumiViz (2026). Wie das umgesetzt ist, steht in der
   Beschreibung des Loops (`README.md` im Quellbaum).
 
+## modelled_instruments/full/capricho_arabe_demo.lvloop
+
+- **Werk:** Francisco Tárrega, *Capricho árabe*, Serenata para guitarra. Gemeinfrei.
+- **Vorlage:** Antich y Tena, Valencia, Plate A. y T. 357 (Sammlung Boije, Stockholm). Scan: IMSLP #44647.
+  Gemeinfrei.
+- **Übertragung:** von Hand Takt für Takt am Scan gelesen, die Lage der Köpfe gegen die Notenerkennung
+  (Audiveris 5.11.0) abgeglichen, LumiViz (2026). Wie Saiten, Bindungen, Glissandi, Flageoletts und Vorschläge
+  umgesetzt sind, steht in der Beschreibung des Loops (`README.md` im Quellbaum).
+
 ## modelled_instruments/full/touchiat_remel_maia_demo.lvloop
 
 - **Werk:** *Touchiat Remel Maïa* (Ouverture de la Nouba de Grenade, Mode Remel Maïa), überliefert. Gemeinfrei.

@@ -286,7 +286,8 @@ const QStringList kMitSaiten = {QStringLiteral("guitar.lvinst"),       QStringLi
                                 QStringLiteral("pizzicato_violin.lvinst"), QStringLiteral("piezo_guitar.lvinst"),
                                 // 34k-9 (S243): der Saitensatz aus dem Kern pluckedString (34k-8e; die Datei traegt Capo,
                                 // Saitenwahl, Strum)
-                                QStringLiteral("classical_guitar.lvinst"), QStringLiteral("lute.lvinst"), QStringLiteral("oud.lvinst")};
+                                QStringLiteral("classical_guitar.lvinst"), QStringLiteral("lute.lvinst"), QStringLiteral("oud.lvinst"),
+                                QStringLiteral("classical_guitar_6d.lvinst")};  // S262 (GS-4-1 a)
 }  // namespace
 
 TEST_CASE("Loop Saiten: jede mitgelieferte Datei liest sich und schreibt sich gleich — Saiten nur die aus 23g")
@@ -330,6 +331,8 @@ TEST_CASE("Loop Saiten: jede mitgelieferte Datei liest sich und schreibt sich gl
                                        name == QStringLiteral("oud.lvloop") ||
                                        name == QStringLiteral("classical_guitar_melody_demo.lvloop"));  // S260
         const bool zupfDemo = name == QStringLiteral("plucked_strings_demo.lvloop");
+        // S262 (GS-4, CA1 a): der Capricho setzt die Saite, wo die Ausgabe sie nennt oder das Barre sie festlegt, sonst nicht
+        const bool capricho = name == QStringLiteral("capricho_arabe_demo.lvloop");
         for (const Muster& m : loop.muster)
         {
             CHECK(m.saitenwahl == Saitenwahl::JeKlang);
@@ -340,7 +343,9 @@ TEST_CASE("Loop Saiten: jede mitgelieferte Datei liest sich und schreibt sich gl
                                                m.name == QStringLiteral("Oud")));
             for (const Note& note : m.noten)
             {
-                if (gesetzt)
+                if (capricho)
+                    CHECK(note.saite >= -1);
+                else if (gesetzt)
                     CHECK(note.saite >= 0);
                 else
                     CHECK(note.saite == (hoheE ? 5 : -1));
