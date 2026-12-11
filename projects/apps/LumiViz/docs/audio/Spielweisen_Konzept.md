@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.131.0  
+> **Version:** 0.132.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4799,6 +4799,26 @@ Zeile unter dem Raster (`instrumentGestureHint`, `spurGeste`). Sustain und Soste
 Schalter Stufen. Test `test_LoopEditorSpuren` „SPT-2 …“ (durch den Editor mit Maus-Ereignissen), Bild mit
 `LUMIVIZ_EDITOR_SPUREN_BILD`.
 
+**Bauplan SPT-3 (S265, von Claude gesetzt, nach TP1 a, TP1-1 a bis TP1-6 a; nicht gebaut):** (1) `Loop::tempo` — Punkte
+(Stelle in Schritten, BPM, q, Vorgabe 3), Sprung = zwei Punkte an einer Stelle; `.lvloop` Fassung 20 mit `tempo`, immer
+geschrieben. (2) Eine Zeitachse Schritt ↔ Zeit, Rampen nach Friberg & Sundberg Gl. 2 geschlossen integriert und
+umgekehrt (q = 1, 2, 3); ohne Punkte an jeder Stelle genau der heutige Ausdruck (eine Rundung im letzten Bit kann die
+Millisekunden eines Tonnamens kippen). (3) Rechenkern und Planung: Frames der Schläge, Swing mit der Schrittlänge an der
+Stelle, Tondauern mit ihrer Stelle, Pedal- und Saitenplan, Pitch, Vibrato, Expression je Ton, Wave-Schläge, Durchlauf und
+Composer-Länge (TP1-6 a), Freeze-Abdruck (TP1-4 a), Echo mit gleitender Verzögerung nach TP1 a (in einer Rampe ändert
+sich die Tonhöhe der Wiederholungen leicht, wie beim Bandecho: *rit.* 132 → 66 über zwei Takte rund 4 %). (4) Übrige
+Leser: Aufnahme-Uhr und Leuchte, Wellenform, Export, Bounce, Stelle im Panel, *Repeat note*; *Play pattern* im Tempo an
+der Stelle des ersten Clips des Musters (Spur ausgeschnitten wie beim Freeze). (5) Prüfung: Zeitachse gegen die
+geschlossene Formel und die Tabelle aus TP1-1 a, Umkehrung, Sprung; ohne Punkte Bit für Bit (`Loop Werte`, Prüfsummen
+`LUMIVIZ_LOOP_WERTE_GENAU` vorher ablegen); ein Loop mit Spur, Schlagzeiten gemessen.
+
+✅ **SPT3-1 a** (Patrik S265): **Wave-Clips mit *Follow tempo* dehnen laufend nach der Tempo-Spur: der Dehner bekommt
+eine Zeitkarte (Ausgabe-Frame → Frame der Datei) statt einer Länge und dehnt blockweise; ohne Spur ein Verhältnis, Bit
+für Bit wie heute.** Rechnung für einen Clip über *rit.* 132 → 66 (q = 3): fest nach dem Tempo am Anfang 29 % zu früh am
+Ende, fest nach dem mittleren Tempo in der Mitte 7,5 % der Rampe daneben. Grund: TP1 a — alle Kanäle bleiben im Takt.
+Verworfen: b (fest nach dem mittleren Tempo), c (fest nach dem Anfang). Kippt, wenn blockweises Dehnen mit wechselndem
+Verhältnis an den Blockgrenzen hörbar knackt oder verschmiert — dann b und a als eigener Punkt nach SPT-7.
+
 **Teilplan 31d-9 „Nocturne Op. 9 Nr. 2 ganz“ (S157; Nummern fest, PL31 a; CH1 a, HD1 a, HD2 a, HD2-1 a, N1 a–N6 a):**
 - **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
   Werke* Band IV, Breitkopf & Härtel 1880, Plate C. IV. 1–3), Gegenprobe #86550 (Erstausgabe, Kistner 1833, Plate 995).
@@ -7142,6 +7162,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.132.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Bauplan SPT-3 (Zeitachse, Rechenweg, Echo gleitend, übrige Leser, Prüfung Bit für Bit), SPT3-1 a (Wave-Clips dehnen laufend nach der Spur). |
 | 0.131.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Volltext Friberg & Sundberg geprüft (TP1-1 a hält); Bericht 52 der Werkbank, CK2-1 a (Prélude Nr. 4 ♩ = 59), CK2-2 a (Nr. 15 ♩ = 75, Mittelteil ♩ = 87 für SPT-6), Kipppunkt an Mikuli, Scholtz, Catelin geprüft; SPT1-1 a (Schalter bleiben Stufen); SPT-1 und SPT-2 gebaut. |
 | 0.130.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: SK-T1 a (Skizze gebilligt, in Worten in `Loop_Konzept` §4q), TP1-1 a bis TP1-7 a (Rampe nach Friberg & Sundberg mit q, Fermate als Tempopunkte, Wertebereich folgt dem Loop, Abdruck mit Ausschnitt der Spur, Wiederholungen nach der Achse, Composer je Durchlauf, kein Rubato jetzt; vorgelegt als TS1–TS3, Kürzel belegt), PL-SPT a (Teilplan SPT-1 bis SPT-7). |
 | 0.129.0 | 2026-12-11 | Session 264 (Opus 5.5). §5: Stand Étude (gebaut, vier Agenten nach ET1 a), PS2-1 a (Probe 4 Conga/Bongo), PS1-1 a (♩ = 80 nach Yekta 1922, Bericht 51), Befund Chopin-Kandidaten (Ausgaben, Tempoangaben), CK1 a (Préludes Nr. 4 und 15 jetzt, Nocturne cis-Moll nach der Tempo-Spur), CK2 a (Tempo über Auftrag 52), ZA1 a (zwei Agenten); Peşrev und Préludes gebaut. |
