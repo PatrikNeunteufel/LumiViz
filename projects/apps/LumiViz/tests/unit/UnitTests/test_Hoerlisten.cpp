@@ -8,7 +8,7 @@
  *
  * @details
  * Je Liste im Repo (`hoertest/listen/<liste>/liste.json`, IC unter `hoertest/listen/ic/<liste>/`) die Liste und die
- * Abdruecke am Hoerort (`…\cmake\samples\Hoerproben\<LumiViz|IC>\<liste>\`, HoerlisteAblage.hpp) Byte fuer Byte.
+ * Abdruecke am Hoerort (`…\cmake\hoerproben\<LumiViz|IC>\<liste>\`, HoerlisteAblage.hpp) Byte fuer Byte.
  * Fehlt der Hoerort (abgeschlossen und archiviert, oder nicht auf diesem Rechner), meldet der Fall das nur. Listen im
  * Format des Behelfs (ohne `liste.json`, etwa `pv1`) zaehlen nicht.
  *

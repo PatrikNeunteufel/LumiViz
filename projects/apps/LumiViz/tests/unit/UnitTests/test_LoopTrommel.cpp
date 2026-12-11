@@ -361,7 +361,7 @@ TEST_CASE("Loop Trommel 34h-5 Spielweise im Klang: der Kern spielt den Randschla
 TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTest_Helper: je Trommel drei Staerken, Spielweisen, IC gegen Synth")
 {
     // Werkzeug (Teilplan 34h-6): schreibt die Liste der Trommeln im Format von HoerTest_Helper (dessen Konzept §11, §12,
-    // Schema 1; Muster `hoertest/listen/stab_34g`) in den Ordner der Variable — der Hoerort `…\cmake\samples\Hoerproben\LumiViz\membran_34h` (AU3, S182; Liste
+    // Schema 1; Muster `hoertest/listen/stab_34g`) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\membran_34h` (AU3, S182; Liste
     // und Abdruecke danach auch versioniert unter `hoertest/listen/membran_34h`, AU3-1 a):
     // `liste.json`, `klaenge/` (gitignored) und `klaenge.sha256`. Gerechnet wie im Programm (rendereTon aus der Datei),
     // 1,5 s gehalten; je Klang auf einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber 0,89). Die Staerken

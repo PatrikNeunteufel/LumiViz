@@ -209,7 +209,7 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
 {
     // Werkzeug (Teilplan 34g-6): schreibt die Liste der Stabspiele im Format von HoerTest_Helper (dessen Konzept §11,
     // §12, Schema 1; Muster der IC-Liste `hoertest/listen/ic/04_platte_stab`) in den Ordner der Variable — der Hoerort
-    // `…\cmake\samples\Hoerproben\LumiViz\stab_34g` (AU3, S182): `liste.json`, `klaenge/` und `klaenge.sha256`;
+    // `…\cmake\hoerproben\LumiViz\stab_34g` (AU3, S182): `liste.json`, `klaenge/` und `klaenge.sha256`;
     // die Liste und die Abdruecke kommen danach auch versioniert nach `hoertest/listen/stab_34g` (AU3-1 a). Gerechnet wie im
     // Programm (rendereTon aus der Datei), 2 s gehalten, jeder Klang auf einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber
     // 0,89; BS.1770-4, `AudioCore/Lautheit`;

@@ -395,7 +395,7 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
 {
     // Werkzeug (Teilplan 34j-9, Muster `Loop Klasse1 34i Hoerproben`): schreibt die Liste im Format von HoerTest_Helper
     // (dessen Konzept §11, §12, Schema 1) in den Ordner der Variable — der Hoerort
-    // `…\cmake\samples\Hoerproben\LumiViz\zunge_34j` (AU3), Liste und Abdruecke danach auch unter `hoertest/listen/zunge_34j`
+    // `…\cmake\hoerproben\LumiViz\zunge_34j` (AU3), Liste und Abdruecke danach auch unter `hoertest/listen/zunge_34j`
     // (AU3-1 a). Sie loest IC `10_zunge` ab (LG1 a). Gerechnet wie im Programm (rendereTon aus der Datei), jeder Klang auf
     // einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber 0,89). Je Instrument tief / mitte / hoch bei den
     // Stufen −18 / −9 / 0 (2 s), ein Crescendo ueber die Expression (0 → 1 in 2,5 s), Vibrato (20 Cent, 5 Hz); dazu die

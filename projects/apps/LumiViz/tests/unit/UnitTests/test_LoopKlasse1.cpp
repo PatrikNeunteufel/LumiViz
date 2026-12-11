@@ -255,7 +255,7 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
 TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest_Helper: je Instrument drei Lagen und drei Staerken, Paare")
 {
     // Werkzeug (Teilplan 34i-6, Muster `Loop Stab 34g Hoerproben`): schreibt die Liste im Format von HoerTest_Helper
-    // (dessen Konzept §11, §12, Schema 1) in den Ordner der Variable — der Hoerort `…\cmake\samples\Hoerproben\LumiViz\klasse1_34i` (AU3, S182; Liste
+    // (dessen Konzept §11, §12, Schema 1) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\klasse1_34i` (AU3, S182; Liste
     // und Abdruecke danach auch versioniert unter `hoertest/listen/klasse1_34i`, AU3-1 a):
     // `liste.json`, `klaenge/` (gitignored) und `klaenge.sha256`. Gerechnet wie im Programm (rendereTon aus der Datei),
     // 2 s gehalten, jeder Klang auf einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber 0,89). Paare:

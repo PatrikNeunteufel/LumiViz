@@ -59,7 +59,7 @@ Alle vier sind **ungemessen** (Z2 a). Genre *Folk* (aus `free_reeds_demo`).
   [proben/2026-11-12_S192_messung_34j7.md](proben/2026-11-12_S192_messung_34j7.md)), `LUMIVIZ_ZV12_MESSUNG=<datei.md>`
   (Klangfarbe über dem Druck, [proben/2026-11-12_S192_messung_zv12.md](proben/2026-11-12_S192_messung_zv12.md)), alle vier
   stimmen mit `LUMIVIZ_34J_STIMMEN=1` (rund 41 s).
-- **Hörliste** `hoertest/listen/zunge_34j` (`LUMIVIZ_34J_WAV`, Hörort `…\cmake\samples\Hoerproben\LumiViz\zunge_34j`):
+- **Hörliste** `hoertest/listen/zunge_34j` (`LUMIVIZ_34J_WAV`, Hörort `…\cmake\hoerproben\LumiViz\zunge_34j`):
   53 Klänge, 51 Punkte — je Instrument tief / mitte / hoch bei −18 / −9 / 0, Crescendo, Vibrato, Balgwechsel, Bass-Seite,
   Musette gegen einen Chor, die Befunde ZV14 a; löst IC `10_zunge` ab. **Ungehört.**
 
@@ -121,6 +121,6 @@ Die Grenze 4,6 % wird nach dem Tausch der Kühlung dreimal allein nach der Taktp
 - Rechenkern als Vorlage: `harvest/instruments-calculation/rechnung/klassen/10_zunge/` — **seit S192 gelöscht** (übernommen);
   zuletzt im Commit `6e9f4756` (für `abdruck_zunge.bat` und die Proben S188 von dort holen).
 - Hörliste aus IC: `10_zunge` — abgelöst durch `zunge_34j` (S192, wie LG1 a), aus dem Repo entfernt; am Hörort
-  `…\cmake\samples\Hoerproben\IC\10_zunge` mit `abgeloest.txt`.
+  `…\cmake\hoerproben\IC\10_zunge` mit `abgeloest.txt`.
 - Fremde Arbeiten: `…\cmake\quellen\zunge\` (28 Dateien seit S190, Herkunft je Datei in `LADELISTE.tsv` dort; Index
   `../../archiv/Index_quellen.md`).

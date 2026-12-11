@@ -334,7 +334,7 @@ def bearbeite(ordner, trocken):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    a.add_argument("hoerort", type=Path, help="Ordner mit den IC-Listen (…\\cmake\\samples\\Hoerproben\\IC)")
+    a.add_argument("hoerort", type=Path, help="Ordner mit den IC-Listen (…\\cmake\\hoerproben\\IC)")
     a.add_argument("--repo", type=Path, help="Ordner der versionierten IC-Listen (hoertest/listen/ic)")
     a.add_argument("--trocken", action="store_true", help="nur rechnen und melden, nichts schreiben")
     arg = a.parse_args()

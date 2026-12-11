@@ -8,7 +8,7 @@
  *
  * @details
  * Hoerproben (Liste, Abdruecke und Klaenge beisammen, Konzept HoerTest_Helper §11/§12) liegen am **Hoerort**
- * `…\Visuals_Project\cmake\samples\Hoerproben\<LumiViz|IC>\<liste>\`, ausserhalb des Repos. Die Liste selbst
+ * `…\Visuals_Project\cmake\hoerproben\<LumiViz|IC>\<liste>\`, ausserhalb des Repos. Die Liste selbst
  * (`liste.json`, `klaenge.sha256`) bleibt zusaetzlich versioniert unter `hoertest/listen/<liste>/` (IC:
  * `hoertest/listen/ic/<liste>/`) — sie bindet jede Antwort an einen Commit. Der Fall `*Hoerlisten AU3-1*` prueft,
  * dass beide gleich sind.
@@ -34,10 +34,10 @@ inline QDir repo()
     return QDir(QDir::currentPath());
 }
 
-/// Der Hoerort einer Liste: `…\cmake\samples\Hoerproben\<gruppe>\<liste>`.
+/// Der Hoerort einer Liste: `…\cmake\hoerproben\<gruppe>\<liste>`.
 inline QString hoerort(const QString& gruppe, const QString& liste)
 {
-    return QDir::cleanPath(repo().absoluteFilePath(QStringLiteral("../samples/Hoerproben/") + gruppe + QLatin1Char('/') + liste));
+    return QDir::cleanPath(repo().absoluteFilePath(QStringLiteral("../hoerproben/") + gruppe + QLatin1Char('/') + liste));
 }
 
 /// Die versionierte Kopie einer Liste im Repo (`hoertest/listen/<liste>`, IC unter `hoertest/listen/ic/<liste>`).
@@ -47,14 +47,14 @@ inline QString imRepo(const QString& gruppe, const QString& liste)
 }
 
 /// Nach dem Schreiben einer Liste am Hoerort: `liste.json` und `klaenge.sha256` ins Repo legen (AU3-1 a). Ein Ordner
-/// innerhalb des Repos ist kein Hoerort (AU3: die Klaenge gehoeren nach `cmake\samples\Hoerproben`) — dann rot.
+/// innerhalb des Repos ist kein Hoerort (AU3: die Klaenge gehoeren nach `cmake\hoerproben`) — dann rot.
 inline void legeInsRepo(const QDir& ort, const QString& gruppe = QStringLiteral("LumiViz"))
 {
     const QString pfad = QDir::cleanPath(ort.absolutePath());
     const QString root = QDir::cleanPath(repo().absolutePath());
     if (pfad.startsWith(root + QLatin1Char('/'), Qt::CaseInsensitive))
     {
-        FAIL_CHECK("Hoerort im Repo: " << pfad.toStdString() << " — die Klaenge gehoeren nach …\\cmake\\samples\\Hoerproben\\"
+        FAIL_CHECK("Hoerort im Repo: " << pfad.toStdString() << " — die Klaenge gehoeren nach …\\cmake\\hoerproben\\"
                                          << gruppe.toStdString() << "\\<liste> (AU3, S182)");
         return;
     }

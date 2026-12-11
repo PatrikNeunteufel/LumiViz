@@ -1,5 +1,5 @@
-"""Index der externen Ablagen (S182): was unter `cmake/samples` und `cmake/quellen` liegt — auf der Systemplatte und im
-Archiv auf der Wechselplatte —, auch wenn das Archiv nicht eingesteckt ist.
+"""Index der externen Ablagen (S182): was unter `cmake/samples`, `cmake/quellen` und `cmake/hoerproben` liegt — auf der
+Systemplatte und im Archiv auf der Wechselplatte —, auch wenn das Archiv nicht eingesteckt ist.
 
     python tools/archiv_index.py [--archiv <Laufwerk>]     z. B.  --archiv E
 
@@ -9,13 +9,14 @@ dieser Reihenfolge auch die frueheren Orte `<Laufwerk>:\\samples` und `<Laufwerk
 `<Laufwerk>:\\quellen`; ohne Angabe wird D: bis Z: gesucht). Ein Ordner `quellen` direkt in der Ablage der Samples ist das
 Archiv der Quellen (bis S224) und zaehlt nicht zu den Samples. Ist ein Ort nicht da, bleibt sein Abschnitt aus dem
 vorigen Index stehen (mit dem Datum, an dem er geschrieben wurde). Schreibt
-`projects/apps/LumiViz/docs/archiv/Index_samples.md` und `Index_quellen.md`.
+`projects/apps/LumiViz/docs/archiv/Index_samples.md`, `Index_quellen.md` und `Index_hoerproben.md`.
 
 Samples: je Quelle (ein Ordner mit `HERKUNFT.md`, sonst die Ordner der ersten Ebene) Zahl und Groesse der Dateien,
-Endungen, die erste Ueberschrift und die Zeilen zu Lizenz und Herkunft aus `HERKUNFT.md`/`README.md`; die Hoerproben
-(`Hoerproben\\<gruppe>\\<liste>`, AU3) je Liste mit Zustand — **abgeschlossen**, wenn eine `abgeschlossen.pass` darin
-liegt (erst dann darf sie ins Archiv). Quellen: je Datei Name und Groesse, nach Ordner; eine `NOTIZ.md` im Ordner wird
-mit ihrer ersten Zeile genannt. Liest nur, schreibt nur die beiden Index-Dateien.
+Endungen, die erste Ueberschrift und die Zeilen zu Lizenz und Herkunft aus `HERKUNFT.md`/`README.md`. Hoerproben (seit
+S263, HP2 a, eine eigene Ablage; vorher `samples\\Hoerproben`): `<gruppe>\\<liste>` (AU3) je Liste mit Zustand —
+**abgeschlossen**, wenn eine `abgeschlossen.pass` darin liegt (erst dann darf sie ins Archiv). Quellen: je Datei Name
+und Groesse, nach Ordner; eine `NOTIZ.md` im Ordner wird mit ihrer ersten Zeile genannt. Liest nur, schreibt nur die
+drei Index-Dateien.
 """
 
 import argparse
@@ -34,16 +35,24 @@ OHNE = {"README.md"}  # die Beschreibung der Ablage selbst
 QUELLEN_IN_SAMPLES = "quellen"  # S189 bis S224: das Archiv der Quellen lag unter dem der Samples
 # wo eine Ablage auf der Wechselplatte liegt, in dieser Reihenfolge gesucht (S224: unter `archive\LumiViz`)
 ARCHIV = {"samples": ("archive/LumiViz/samples", "samples"),
-          "quellen": ("archive/LumiViz/quellen", "samples/" + QUELLEN_IN_SAMPLES, "quellen")}
+          "quellen": ("archive/LumiViz/quellen", "samples/" + QUELLEN_IN_SAMPLES, "quellen"),
+          "hoerproben": ("archive/LumiViz/hoerproben",)}
 
 KOPF = {
-    "samples": ["# Index: Samples, Messdaten und Hörproben", "",
+    "samples": ["# Index: Samples und Messdaten", "",
                 "> Ablage `…\\Visuals_Project\\cmake\\samples`, aus Platzmangel archiviert auf der Wechselplatte",
                 "> (`<Laufwerk>:\\archive\\LumiViz\\samples` seit S224, vorher `<Laufwerk>:\\samples`; der Buchstabe kann",
                 "> wechseln). **Vor Gebrauch Patrik bitten, sie verfügbar zu",
-                "> machen.** Lizenz und Herkunft je Quelle stehen in deren `HERKUNFT.md`; hier nur die Zeilen dazu. Hörproben",
-                "> bleiben auf der Systemplatte, bis ihr Test abgeschlossen ist (`abgeschlossen.pass`). Erzeugt von",
+                "> machen.** Lizenz und Herkunft je Quelle stehen in deren `HERKUNFT.md`; hier nur die Zeilen dazu. Die",
+                "> Hörproben haben seit S263 eine eigene Ablage (`Index_hoerproben.md`). Erzeugt von",
                 "> `tools/archiv_index.py`."],
+    "hoerproben": ["# Index: Hörproben", "",
+                   "> Ablage `…\\Visuals_Project\\cmake\\hoerproben` — gerechnete Hörproben mit ihrer Liste",
+                   "> (`<LumiViz|IC>\\<liste>\\`, AU3; seit S263, HP2 a, vorher `…\\cmake\\samples\\Hoerproben`). Sie bleiben auf",
+                   "> der Systemplatte, bis ihr Test abgeschlossen ist (`abgeschlossen.pass`), dann archiviert auf der",
+                   "> Wechselplatte unter `<Laufwerk>:\\archive\\LumiViz\\hoerproben` (der Buchstabe kann wechseln), mit dem",
+                   "> Werkzeug `_werkzeug\\Hoertest`. **Vor Gebrauch Patrik bitten, sie verfügbar zu machen.** Erzeugt von",
+                   "> `tools/archiv_index.py`."],
     "quellen": ["# Index: fremde Dokumente", "",
                 "> Ablage `…\\Visuals_Project\\cmake\\quellen` — Paper, Bücher, Noten und andere Dokumente, die aus",
                 "> urheberrechtlichen Gründen nicht ins Repo gehören; archiviert auf der Wechselplatte unter",
@@ -92,11 +101,11 @@ def begleitzeilen(ordner):
 
 
 def eintraege_samples(wurzel):
-    """Quellen: Ordner mit HERKUNFT.md; ohne solche ein Ordner der ersten Ebene als Ganzes (ohne die Hoerproben und das
-    Archiv der Quellen)."""
+    """Quellen: Ordner mit HERKUNFT.md; ohne solche ein Ordner der ersten Ebene als Ganzes (ohne das Archiv der
+    Quellen)."""
     aus = []
     for oben in sorted(p for p in wurzel.iterdir()
-                       if p.is_dir() and not p.name.startswith("$") and p.name not in ("Hoerproben", QUELLEN_IN_SAMPLES)):
+                       if p.is_dir() and not p.name.startswith("$") and p.name != QUELLEN_IN_SAMPLES):
         mit = sorted(oben.rglob("HERKUNFT.md"))
         if mit:
             aus.extend(h.parent for h in mit)
@@ -107,12 +116,10 @@ def eintraege_samples(wurzel):
     return aus
 
 
-def hoerproben(wurzel):
-    hp = wurzel / "Hoerproben"
-    if not hp.is_dir():
-        return []
+def abschnitt_hoerproben(wurzel):
+    """Je Liste `<gruppe>/<liste>` Zahl der Klaenge, Groesse und Zustand; dazu die Dateien direkt in der Ablage."""
     z = []
-    for gruppe in sorted(p for p in hp.iterdir() if p.is_dir()):
+    for gruppe in sorted(p for p in wurzel.iterdir() if p.is_dir()):
         for liste in sorted(p for p in gruppe.iterdir() if p.is_dir()):
             wavs = [p for p in liste.rglob("*") if p.is_file() and p.suffix.lower() == ".wav"]
             if not wavs and gruppe.name != "_werkzeug":
@@ -120,9 +127,16 @@ def hoerproben(wurzel):
             zustand = ("Werkzeug" if gruppe.name == "_werkzeug"
                        else "**abgeschlossen**" if (liste / "abgeschlossen.pass").is_file() else "offen")
             z.append(f"| `{gruppe.name}/{liste.name}` | {len(wavs)} | {groesse(zusammenfassung(liste)[1])} | {zustand} |")
-    if not z:
-        return []
-    return ["### Hörproben", "", "| Liste | Klänge | Größe | Zustand |", "|---|---|---|---|"] + z + [""]
+    n_alle, b_alle, _ = zusammenfassung(wurzel)
+    aus = [f"**Gesamt:** {n_alle} Dateien, {groesse(b_alle)}.", ""]
+    if z:
+        aus += ["| Liste | Klänge | Größe | Zustand |", "|---|---|---|---|"] + z + [""]
+    else:
+        aus += ["*(keine Listen)*", ""]
+    lose = sorted(p for p in wurzel.iterdir() if p.is_file() and p.name not in OHNE)
+    if lose:
+        aus += ["### Dateien direkt in der Ablage", ""] + [f"- `{p.name}` ({groesse(p.stat().st_size)})" for p in lose] + [""]
+    return aus
 
 
 def abschnitt_samples(wurzel):
@@ -137,7 +151,6 @@ def abschnitt_samples(wurzel):
             n, b, end = zusammenfassung(e)
             z.append(f"| `{e.relative_to(wurzel).as_posix()}` | {n} | {groesse(b)} | {end} |")
         z.append("")
-    z += hoerproben(wurzel)
     for e in eintraege:
         z += [f"### {e.relative_to(wurzel).as_posix()}", ""]
         zeilen = begleitzeilen(e)
@@ -202,7 +215,8 @@ def main():
     args = a.parse_args()
     ZIEL.mkdir(parents=True, exist_ok=True)
     heute = datetime.date.today().isoformat()
-    for name, bau in (("samples", abschnitt_samples), ("quellen", abschnitt_quellen)):
+    for name, bau in (("samples", abschnitt_samples), ("quellen", abschnitt_quellen),
+                      ("hoerproben", abschnitt_hoerproben)):
         datei = ZIEL / f"Index_{name}.md"
         vorher = datei.read_text(encoding="utf-8") if datei.is_file() else ""
         z = KOPF[name] + [""]

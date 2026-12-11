@@ -6358,8 +6358,8 @@ unter `anm`.
 **Stand GS-4 (S263):** übertragen (`asset/loop/capricho_arabe.py`), Loop `full/capricho_arabe_demo` (16 Schritte je
 Schlag, damit Vorschläge eigene Schritte haben), der gemeinsame Schreiber kennt die Zeichen der Gitarre (Saite,
 Legato, Slide, Flageolett am Bund, Oktavlage; die übrigen Stücke Byte für Byte gleich). Saiten (CA1 a), Tempo
-♩ = 72 (CA2-1 a) und Stärken-Tafel (CA3 a) entschieden, Pegel nach LV1 a; offen nur die Durchsicht der IMSLP-Fassungen
-(CA2-2 a).
+♩ = 72 (CA2-1 a) und Stärken-Tafel (CA3 a) entschieden, Pegel nach LV1 a; die IMSLP-Fassungen tragen keine Zahl
+(CA2-2 a). GS-4 fertig bis auf die Agogik (TP1 a).
 
 ✅ **CA1 a** (Patrik S262): **Saite je Ton nach dem Kreis; sonst in Takten mit Barré die Saite, die den Ton in der Lage
 des Barrés greift (Bund n … n + 4); ohne beides wählt das Programm.** Das Barré steht je Takt als `barre` (Schritt,
@@ -6392,6 +6392,12 @@ sie) oder Forteas Aufnahme am Klang gemessen wird. Agogik (acel., rit., Fermaten
 
 ✅ **CA2-2 a** (Patrik S263): **Patrik lädt IMSLP #24145 und #266946 nach `dld\`; Claude legt sie mit Prüfsumme unter
 `quellen` ab und sieht sie auf eine Metronomzahl und auf die Plattennummer 2087 durch.** Verworfen: b (nicht laden).
+**Durchgesehen (S263, `quellen\ganze-stuecke`, am Seitenbild):** keine der beiden trägt eine Metronomzahl — CA2-1 a
+bleibt. #24145 ist derselbe Stich wie Orfeo Tracio 2087 („Al eminente maestro D. Tomás Breton“, „Propiedad.“, Fuß
+„2087.“, „Andantino.“), davor die Verlagsliste der Reihe „ESPAÑA — Auswahl der besten spanischen Gitarremusik,
+II. Serie“ mit Alleinvertretung Schlesinger (Berlin-Lichterfelde) und Carl Haslinger (Wien): „Haslinger“ ist nur der
+Vertrieb. #266946, Abschrift von G. Meier (Hamburg, August 1914), schreibt „Andantino“, „acel.“, „a tempo“, keine Zahl;
+sie trägt eine Wiederholung mit „1mo“ / „2do“ und „D. S. al“, die A. y T. 357 nicht hat.
 
 ✅ **CA3 a** (Patrik S262): **Die Abstände der Iowa-Gitarre (GS7-4 a) werden um den Faktor des Modells der Gitarre in
 D geweitet; Vorgabe mf.** Verworfen: b (Tafel der Oud). **Gemessen (S262, Messfall `LUMIVIZ_CA3_MESSUNG`: je Lage ein
@@ -6619,7 +6625,7 @@ der Saite zur Vorlage, nicht b.
   LV1 a über alle 94 Loops grün (höchste übrige Spitze −1,050 dBFS, `modelled_ensemble`). `CREDITS.md` (Durand 1904,
   Plate D. & F. 6428, Internet Archive `impromptupourlah01faur`) und `README.md` (Pedale, Klingdauer, Flageoletts,
   Stärke als Annahme, Tempoangaben je Takt nach GS17 a). Hörprobe unter
-  `…\cmake\samples\Hoerproben\LumiViz\ganze_stuecke_gs7\`. `Asset.cmake` nimmt `full/*.lvloop` schon auf.
+  `…\cmake\hoerproben\LumiViz\ganze_stuecke_gs7\`. `Asset.cmake` nimmt `full/*.lvloop` schon auf.
 
 ✅ **GS15 a** (Patrik S258, Skizze gebilligt): **Eine Zeile *Pedals* im Instrument-Editor, nur an Instrumenten mit
 Pedalmechanik. An jeder Umschaltstelle steht das Harfendiagramm: links D C B, rechts E F G A, oben ♭, Mitte ♮, unten ♯.
@@ -6822,7 +6828,7 @@ wie GS7-4 a, am Ausgang ein Viertel enger), c (Neigung im Kern lautheitstreu —
 Instrumente neu ohne Gewinn an Treue). Kippt, wenn die Gitarre im Modell bei Iowa-Stufen am Ausgang deutlich andere
 Abstände zeigt als Iowa selbst (dann GZ6 a als eigene Frage).
 
-**Hörproben GS5 (S260):** `…\cmake\samples\Hoerproben\LumiViz\touchia_trommel\` — die ersten 16 Takte der Touchia auf
+**Hörproben GS5 (S260):** `…\cmake\hoerproben\LumiViz\touchia_trommel\` — die ersten 16 Takte der Touchia auf
 der Oud mit dem „Rythme d'accompagnement“ (tief = Doum in der Mitte des Fells, hoch = Tek am Rand, wie an der Darbuka):
 1 Conga, 2 Bongo, 3 Tabla, 4 Conga und Bongo, 5 Low Tom und Snare (Cross-stick).
 
@@ -6888,7 +6894,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
-| 0.127.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund Bericht 50 (Tempo des Capricho, keine gedruckte Zahl), CA2-1 a (♩ = 72 nach den Aufnahmen Fortea und Robledo), CA2-2 a (IMSLP #24145, #266946 durchsehen). |
+| 0.127.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund Bericht 50 (Tempo des Capricho, keine gedruckte Zahl), CA2-1 a (♩ = 72 nach den Aufnahmen Fortea und Robledo), CA2-2 a (IMSLP #24145, #266946 durchgesehen: keine Metronomzahl). |
 | 0.126.0 | 2026-12-11 | Session 262 (Opus 5.5). §5: Befund GS-4 Übertragung (vier Notenseiten, „ar.“ = armónico), Stand GS-4, CA1 a (Saite aus der Lage des Barrés, gezählt), CA2 a (Tempo über die Werkbank), CA3 a (0,705 LU je dB, Tafel; Gegenprobe Oud 0,671). |
 | 0.125.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Tárrega (Antich y Tena A. y T. 357, „6.ª en ré“), GS-4-1 a (Vorlage `classical_guitar_6d`), GS-4-2 a (Stegpunkt je Chor, umgesetzt als Wert `bridgeKeys`), Stand GS-4. |
 | 0.124.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Joplin (Erstausgaben Stark 1899 / 1902 als IMSLP #270188 / #02607 unter `quellen`, kein *Ped.*), Befund GS-3 (beide Rags gegen den Druck geprüft; Entertainer ohne Auftakt neu eingeteilt; Dynamik, Akzente, *Repeat 8va*, Pedal nach GS10 a, Pegel), Stand GS-3 fertig. |

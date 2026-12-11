@@ -287,7 +287,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
 TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest_Helper: je Instrument drei Lagen und drei Staerken, Spielweisen, Mitschwingen")
 {
     // Werkzeug (Teilplan 34k-10-4, Muster `Loop Zunge 34j-9 Hoerproben`): schreibt die Liste im Format von HoerTest_Helper
-    // in den Ordner der Variable — der Hoerort `…\cmake\samples\Hoerproben\LumiViz\zupf_34k` (AU3), Liste und Abdruecke
+    // in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\zupf_34k` (AU3), Liste und Abdruecke
     // danach auch unter `hoertest/listen/zupf_34k` (AU3-1 a). Sie loest IC `02_zupf_saite` ab (LG1 a). Gerechnet wie im
     // Programm (Einzeltoene mit `rendereTon` aus der Datei, Akkorde ueber Planung und Rechenkern), jeder Klang auf einen
     // gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber 0,89). Ohne die Variable meldet er das und prueft nichts.

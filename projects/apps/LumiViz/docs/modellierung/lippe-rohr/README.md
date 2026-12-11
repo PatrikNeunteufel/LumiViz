@@ -40,5 +40,5 @@
 - [ic/](ic/README.md) — die Vorarbeiten aus IC unverändert (Modellentwurf, Modell, Messplan, offene Fragen,
   Recherchen); Wortlaut wie in IC, nur die Links gerichtet.
 - Rechenkern als Vorlage: `harvest/instruments-calculation/rechnung/klassen/``07_lippe_rohr/` (nicht gebaut, nach U5).
-- Hörliste aus IC: `hoertest/listen/ic/07_lippe_rohr/` (nach U6), Klänge unter `…\cmake\samples\Hoerproben\IC\`.
+- Hörliste aus IC: `hoertest/listen/ic/07_lippe_rohr/` (nach U6), Klänge unter `…\cmake\hoerproben\IC\`.
 - Fremde Arbeiten: `…\cmake\quellen\lippe-rohr\` (Index `../../archiv/Index_quellen.md`).

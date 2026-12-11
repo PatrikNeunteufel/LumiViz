@@ -8,5 +8,5 @@
 - [ic/](ic/README.md) — die Vorarbeiten aus IC unverändert (Modellentwurf, Modell, Messplan, offene Fragen,
   Recherchen); Wortlaut wie in IC, nur die Links gerichtet.
 - Rechenkern als Vorlage: `harvest/instruments-calculation/rechnung/klassen/``08_rohrblatt_rohr/` (nicht gebaut, nach U5).
-- Hörliste aus IC: `hoertest/listen/ic/08_rohrblatt_rohr/` (nach U6), Klänge unter `…\cmake\samples\Hoerproben\IC\`.
+- Hörliste aus IC: `hoertest/listen/ic/08_rohrblatt_rohr/` (nach U6), Klänge unter `…\cmake\hoerproben\IC\`.
 - Fremde Arbeiten: `…\cmake\quellen\rohrblatt-rohr\` (Index `../../archiv/Index_quellen.md`).

@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.500.0  
+> **Version:** 1.501.0  
 > **Datum:** 2026-12-11 (Sessions 164 bis 263)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2989,8 +2989,8 @@ IC Session 5 liegt dort uncommittet.
 **Ganze Stücke der Instrumente mit Kern (GS, [Spielweisen_Konzept §5](audio/Spielweisen_Konzept.md)) — in Arbeit seit
 2026-12-08 (S263, Fauré, Touchia, Rags und Capricho fertig):**
 Teilplan GS-1 bis GS-8, Entscheide bis GS19-1 a, GS7-3-1 a, GS9-2 a, GS7-4-1 a, GS5-1 a, GS-4-1 a, GS-4-2 a, CA1 a bis
-CA3 a, CA2-1 a, CA2-2 a. Offen: IMSLP #24145 und #266946 auf eine Metronomzahl durchsehen (CA2-2 a, Patrik lädt nach
-`dld\`; trägt eine eine Zahl, Tempo neu vorlegen); Hörprobe `…\Hoerproben\LumiViz\ganze_stuecke_gs4\` ungehört; 🟠 LU je dB der Oud mit dem Verfahren
+CA3 a, CA2-1 a, CA2-2 a (IMSLP-Fassungen ohne Metronomzahl, ♩ = 72 bleibt). Offen: Hörprobe
+`…\hoerproben\LumiViz\ganze_stuecke_gs4\` (♩ = 72, daneben `_q60`) und `…\ganze_stuecke_gs7\` ungehört; 🟠 LU je dB der Oud mit dem Verfahren
 von S262 0,671 gegen 0,736 aus S260 (GS7-4-1 a) — welches Maß die Tafel der Oud trägt, offen; Peşrev (CMO-PDF
 fehlt); Nocturne v2 (Audiveris als zweite Lesung gegen `nocturne_op9_2.py`, Wunsch Patrik S255). Vor einem Push
 Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`. 34m-7a ruht bis danach.
@@ -6513,7 +6513,8 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
-| 1.500.0 | 2026-12-11 | Session 263 (Opus 5.5). §6 Ganze Stücke: Tempo des Capricho ♩ = 72 (CA2-1 a nach Bericht 50), offen die Durchsicht der IMSLP-Fassungen (CA2-2 a). |
+| 1.501.0 | 2026-12-11 | Session 263 (Opus 5.5). Hörproben in eigener Ablage `…\cmake\hoerproben` (HP2 a; Archiv `E:\archive\LumiViz\hoerproben`, Index `Index_hoerproben.md`), `touchia_trommel` abgeschlossen und archiviert (HP1 a); `quellen` ganze-stuecke und gezupfte-saite vollständig archiviert. |
+| 1.500.0 | 2026-12-11 | Session 263 (Opus 5.5). §6 Ganze Stücke: Tempo des Capricho ♩ = 72 (CA2-1 a nach Bericht 50), IMSLP-Fassungen ohne Metronomzahl (CA2-2 a). |
 | 1.499.0 | 2026-12-11 | Session 262 (Opus 5.5). §6 Ganze Stücke: Gitarre in D gestimmt und eingepegelt, *Capricho árabe* übertragen und als Loop (CA1 a bis CA3 a); offen Tempo (Werkbank), Maß der Oud-Tafel, Peşrev, Nocturne v2. |
 | 1.498.0 | 2026-12-10 | Session 261 (Opus 5.5). §6 Ganze Stücke: die Rags fertig (GS-3, Entertainer ohne Auftakt berichtigt), GS-4-1 a / GS-4-2 a, Gitarre in D gebaut, nicht gestimmt; offen Stimmen, Capricho, Peşrev, Nocturne v2. |
 | 1.497.0 | 2026-12-10 | Session 260 (Opus 5.5). §6 Ganze Stücke: GS7-3-1 a gebaut (Oud 16 Bünde), GS9-2 a, GS7-4-1 a, GS5-1 a, Touchia als Loop fertig; offen Joplin, Tárrega, Peşrev, Nocturne v2. |
