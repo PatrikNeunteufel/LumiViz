@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.126.0  
+> **Version:** 0.127.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6355,10 +6355,11 @@ Flageoletts am 12. Bund. Aufbau: Einleitung 3/4 (Takte 1–12, Takt 11 ein freie
 `anm`: das ♯ zwischen Vorschlag und E5 (Takte 20, 30, 68, gelesen D#5-Vorschlag), die beiden ♯ vor B in Takt 50 (B#4,
 B#5), die Lage einzelner Vorschläge. Saitenkreise an 165 von 1066 Tönen; Barré („C. 3ª“ …) und Fingersätze stehen nur
 unter `anm`.
-**Stand GS-4 (S262):** übertragen (`asset/loop/capricho_arabe.py`), Loop `full/capricho_arabe_demo` (16 Schritte je
+**Stand GS-4 (S263):** übertragen (`asset/loop/capricho_arabe.py`), Loop `full/capricho_arabe_demo` (16 Schritte je
 Schlag, damit Vorschläge eigene Schritte haben), der gemeinsame Schreiber kennt die Zeichen der Gitarre (Saite,
-Legato, Slide, Flageolett am Bund, Oktavlage; die übrigen Stücke Byte für Byte gleich). Vorläufig bis zur Entscheidung:
-Tempo, Stärken-Tafel, Saiten ohne Kreis; Pegel nach LV1 a steht aus.
+Legato, Slide, Flageolett am Bund, Oktavlage; die übrigen Stücke Byte für Byte gleich). Saiten (CA1 a), Tempo
+♩ = 72 (CA2-1 a) und Stärken-Tafel (CA3 a) entschieden, Pegel nach LV1 a; offen nur die Durchsicht der IMSLP-Fassungen
+(CA2-2 a).
 
 ✅ **CA1 a** (Patrik S262): **Saite je Ton nach dem Kreis; sonst in Takten mit Barré die Saite, die den Ton in der Lage
 des Barrés greift (Bund n … n + 4); ohne beides wählt das Programm.** Das Barré steht je Takt als `barre` (Schritt,
@@ -6373,6 +6374,24 @@ greifbar; jede der 141 gebundenen Noten findet ihre vorige auf derselben Saite.
 (`auftraege/2026-12-11_50_tarrega_tempo.md`: Metronomzahlen in Ausgaben aus Tárregas Umfeld, frühe Aufnahmen bis etwa
 1940, Literatur zum Vortrag); bis zum Bericht ♩ = 60 vorläufig.** Grund: derselbe Maßstab wie GS9-2 a. Verworfen: b
 (♩ = 60 fest). Kippt, wenn die Werkbank nichts findet — dann nach Gehör aus Hörproben bei 56 / 60 / 66.
+
+**Befund Bericht 50 (S263, gegengelesen; `docs/modellierung/gezupfte-saite/recherche/2026-12-11_S263_tarrega_tempo_werkbank.md`):**
+keine gedruckte Zahl — die Ausgabe Orfeo Tracio, Platte 2087, druckt nur „Andantino.“, am Wechsel nach C kein neues
+Wort. Zwei Aufnahmen von Schülern Tárregas als Mittel über das ganze Stück (Dauer der Spur nach der Spurliste eines
+Händlers, 281 Viertel nach `capricho_arabe.py`): Daniel Fortea (Regal DK-8569, um 1932–36) 3:14 → ♩ ≈ 87, eine
+78er-Seite, wohl gedrängt oder gekürzt; Josefina Robledo (Jahr, Träger unbekannt) 5:00 → ♩ ≈ 56, mit Fermaten und der
+Stille um die Spur. Hummel (Wien, um 1828/38) gibt „Andantino“ an fremden Werken ♩ = 76 und ♩. = 52 (= ♩ 78), „gemässigt“
+im C Viertel 60 … 110. Nicht erreicht: IMSLP #24145 (dieselbe Plattennummer 2087, als Haslinger geführt) und #266946
+(Abschrift Hamburg 1914). Damit greift der Kipppunkt von CA2 a; statt nach Gehör entschied Patrik nach den Aufnahmen:
+
+✅ **CA2-1 a** (Patrik S263): **♩ = 72 fest über das ganze Stück — die Mitte der Aufnahmen Fortea und Robledo (Mittel
+71,5), in Hummels „gemässigt“.** Spieldauer 3:54. Grund: die einzigen Belege aus Tárregas Umfeld; Fortea liegt wohl
+zu schnell, Robledo zu langsam gemessen. Verworfen: b (♩ = 60 behalten, nahe Robledo, 4:41), c (♩ = 76, Hummels
+Andantino an einem fremden Werk, 3:42). Kippt, wenn IMSLP #24145 oder #266946 eine Metronomzahl tragen (dann gilt
+sie) oder Forteas Aufnahme am Klang gemessen wird. Agogik (acel., rit., Fermaten) bleibt bei TP1 a.
+
+✅ **CA2-2 a** (Patrik S263): **Patrik lädt IMSLP #24145 und #266946 nach `dld\`; Claude legt sie mit Prüfsumme unter
+`quellen` ab und sieht sie auf eine Metronomzahl und auf die Plattennummer 2087 durch.** Verworfen: b (nicht laden).
 
 ✅ **CA3 a** (Patrik S262): **Die Abstände der Iowa-Gitarre (GS7-4 a) werden um den Faktor des Modells der Gitarre in
 D geweitet; Vorgabe mf.** Verworfen: b (Tafel der Oud). **Gemessen (S262, Messfall `LUMIVIZ_CA3_MESSUNG`: je Lage ein
@@ -6869,6 +6888,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.127.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund Bericht 50 (Tempo des Capricho, keine gedruckte Zahl), CA2-1 a (♩ = 72 nach den Aufnahmen Fortea und Robledo), CA2-2 a (IMSLP #24145, #266946 durchsehen). |
 | 0.126.0 | 2026-12-11 | Session 262 (Opus 5.5). §5: Befund GS-4 Übertragung (vier Notenseiten, „ar.“ = armónico), Stand GS-4, CA1 a (Saite aus der Lage des Barrés, gezählt), CA2 a (Tempo über die Werkbank), CA3 a (0,705 LU je dB, Tafel; Gegenprobe Oud 0,671). |
 | 0.125.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Tárrega (Antich y Tena A. y T. 357, „6.ª en ré“), GS-4-1 a (Vorlage `classical_guitar_6d`), GS-4-2 a (Stegpunkt je Chor, umgesetzt als Wert `bridgeKeys`), Stand GS-4. |
 | 0.124.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Joplin (Erstausgaben Stark 1899 / 1902 als IMSLP #270188 / #02607 unter `quellen`, kein *Ped.*), Befund GS-3 (beide Rags gegen den Druck geprüft; Entertainer ohne Auftakt neu eingeteilt; Dynamik, Akzente, *Repeat 8va*, Pedal nach GS10 a, Pegel), Stand GS-3 fertig. |

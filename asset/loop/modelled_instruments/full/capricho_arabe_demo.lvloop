@@ -1,7 +1,7 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 60,
+    "bpm": 72,
     "beatsPerBar": 8,
     "stepsPerBeat": 16,
     "swing": 0.0,
@@ -1111,7 +1111,7 @@
                     "repeat": 1
                 }
             ],
-            "gain": 3.9
+            "gain": 4.8
         }
     ]
 }

@@ -193,10 +193,13 @@ def entertainer_demo():
 # der Hauptnote zu einem Anschlag zusammen und die Bindung faellt weg); 8 Schlaege je Loop-Takt (zwei 4/4-Takte), ein
 # Muster hat hoechstens 64 Takte. Die Einleitung (Takte 1–12) im 3/4: `takte` 3/4 eines 4/4-Takts, der freie Lauf in
 # Takt 11 einen ganzen. Saiten ohne Kreis im Barré aus der Lage (CA1 a: die Planung legte 236 von 334 anders).
-# Tempo VORLAEUFIG ♩ = 60 bis zum Bericht der Werkbank (CA2 a, Auftrag 2026-12-11_50_tarrega_tempo).
+# Tempo nach CA2-1 a (S263): keine gedruckte Zahl (Orfeo Tracio 2087 nur „Andantino.“), die Mitte der Aufnahmen der
+# Schueler Fortea (≈ 87, eine 78er-Seite) und Robledo (≈ 56, mit Fermaten und Stille) als Mittel ueber 281 Viertel
+# (Bericht 50, `docs/modellierung/gezupfte-saite/recherche/2026-12-11_S263_tarrega_tempo_werkbank.md`); neu vorlegen,
+# wenn IMSLP #24145 oder #266946 eine Metronomzahl tragen (CA2-2 a).
 CAPRICHO_SCHLAEGE = 8
 CAPRICHO_FEIN = 4
-CAPRICHO_TEMPO = 60  # vorlaeufig (CA2 a)
+CAPRICHO_TEMPO = 72  # CA2-1 a
 # CA3 a (S262): die Abstaende der Iowa-Gitarre (GS7-4 a) geteilt durch den Faktor des Modells der Gitarre in D, 0,705 LU
 # je dB (Median ueber acht Lagen, Messfall `LUMIVIZ_CA3_MESSUNG`); Akzent und Gabel 4 dB / 0,705
 STUFEN_GITARRE = {"ppp": -23.8, "pp": -20.0, "p": -14.9, "mp": -11.1, "mf": -7.4, "f": -3.7, "ff": 0}
@@ -204,14 +207,14 @@ CAPRICHO_SATZ = Satz(takt=16, auftakt=0, stufen=STUFEN_GITARRE, vorgabe="mf", st
                      akzent_db=5.7, gabel_db=5.7, saiten_geschrieben=("E5", "B4", "G4", "D4", "A3", "D3"),
                      oktaven_tiefer=1, feinheit=CAPRICHO_FEIN, saite_aus_barre=True)
 # Pegel nach LV1 a (S262): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei -11,225 dBFS; die Lautstaerke geht nur
-# bis 1 (-5,2 dBFS), den Rest traegt der Fader
+# bis 1 (-5,2 dBFS), den Rest traegt der Fader; S263 bei ♩ = 72 mit 3,9 dB -2,032 dBFS, also 4,8 dB
 CAPRICHO_LAUTSTAERKE = 1.0
-CAPRICHO_GAIN_DB = 3.9
+CAPRICHO_GAIN_DB = 4.8
 CAPRICHO_LIMITER = True
 
 
 def capricho_arabe_demo():
-    """*Capricho árabe* (Antich y Tena, A. y T. 357), 73 Takte ohne Wiederholung; Tempo fest (vorlaeufig), die
+    """*Capricho árabe* (Antich y Tena, A. y T. 357), 73 Takte ohne Wiederholung; Tempo fest (CA2-1 a), die
     Tempoangaben (acel., rit., a tempo, Fermaten) stehen in `anm` fuer die Tempo-Spur (TP1 a)."""
     takte = {}
     for t, v in capricho_arabe.TAKTE.items():
