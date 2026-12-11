@@ -1,15 +1,15 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.132.0
-> **Datum:** 2026-11-10 (Session 185)
+> **Version:** 0.133.0  
+> **Datum:** 2026-12-11 (Session 265)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
-> 5b) — im Programm noch nicht gehört und nicht gesehen
-> **Status:** Entwurf
-> **Zielgruppe:** App-Entwickler
+> 5b) — im Programm noch nicht gehört und nicht gesehen  
+> **Status:** Entwurf  
+> **Zielgruppe:** App-Entwickler  
 > **Bezug:** [Composer_Konzept.md](../ui/Composer_Konzept.md) §4 (Uhr,
-> Tonführung, Mixer) · [Audio_System.md](Audio_System.md)
+> Tonführung, Mixer) · [Audio_System.md](Audio_System.md)  
 > **Sprache:** Deutsch
 
 ---
@@ -4584,6 +4584,53 @@ Fassung 15 bekommt jeder Clip einen neuen Abdruck und wird beim nächsten Speich
 Fassung 14. Tests: `test_LoopSwingOffset` (drei Fälle), `test_LoopDrumEditor` angepasst, die Fassungs-Literale
 in zwölf Prüfungen auf 15.
 
+## 4q. Spuren und Tempo (Skizze gebilligt, Patrik S265, SK-T1 a; nicht gebaut)
+
+Grundlage: TP1 a, SV1 a, SV2 a, SV3 a (`Spielweisen_Konzept.md`, Teilplan „Spuren und Tempo“). Die Skizze zeigte
+oben das Loop-Panel mit der Tempo-Zeile, unten zwei Spuren des Instrument-Editors (*Expression*, *Sustain*).
+
+**Die Tempo-Zeile im Loop-Panel:**
+
+- **Ort:** eine eigene Zeile **Tempo** direkt unter dem Lineal, über allen Kanälen, so breit wie die Achse; sie
+  rollt und zoomt mit ihr. Sie gilt für den ganzen Loop, alle Kanäle (TP1 a). Im Kopf (150 px) stehen „Tempo“, der
+  Wertebereich der Zeile (in der Skizze „40 – 160 BPM“) und „♩ = 72 aus BPM“.
+- **Vorgabe:** bis zum ersten Punkt gilt das Feld **BPM** der Abspiel-Zeile; die Zeile zeigt es grau gestrichelt auf
+  seiner Höhe, beschriftet „72 (BPM)“. Ohne Punkte spielt der Loop wie heute.
+- **Punkte:** violett, durch eine Linie verbunden (Rampe); zwei Punkte an derselben Stelle sind ein **Sprung**,
+  gezeichnet als senkrechter Strich mit zwei Griffen (in der Skizze 72 → 60 am Anfang von Takt 3). Nach dem letzten
+  Punkt gilt sein Wert bis zum Ende, gepunktet gezeichnet. Werte an den Punkten als Zahl („84“).
+
+**Bedienung jeder Spur** (Tempo-Zeile und die Spuren des Instrument-Editors gleich, SV2 a):
+
+| Geste | Wirkung |
+|---|---|
+| Klick auf die Linie, wo kein Punkt ist | neuer Punkt mit dem Wert der Linie an dieser Stelle, sofort ziehbar |
+| Punkt ziehen | Stelle und Wert; die Stelle rastet auf Schritte |
+| Shift+Klick auf einen Punkt | wird zum Sprung: zwei Punkte an derselben Stelle |
+| Griff eines Sprungs senkrecht ziehen | Wert dieses Punkts |
+| Strich eines Sprungs waagrecht ziehen | beide Punkte zusammen |
+| Rechtsklick auf einen Punkt | löschen |
+| Doppelklick auf einen Punkt | Feld für den Wert |
+
+**Die Spuren des Instrument-Editors** (SV1 a): jede Spur zeigt ihre Vorgabe grau gestrichelt auf der wahren Höhe,
+beschriftet — *Expression* „1.0 (Vorgabe)“ oben, *Sustain* „0 (Vorgabe)“ unten. Ein Pedal kann damit auch langsam
+kommen oder gehen (Rampe), in der Skizze „Pedal langsam gehoben“.
+
+**Zeiger:** über der Linie ohne Punkt Fadenkreuz mit Plus; über einem Punkt offene Hand, beim Ziehen geschlossene;
+über dem Strich eines Sprungs Doppelpfeil waagrecht. Die Statuszeile nennt die Geste unter dem Zeiger.
+
+**Zeichen:** grau gestrichelt = Vorgabe bis zum ersten Punkt; durchgezogen = aus Punkten; gepunktet = letzter Wert bis
+zum Ende.
+
+**Von Claude gesetzt, mit der Skizze gebilligt:** die Gesten (Shift+Klick für den Sprung, Rechtsklick löscht,
+Doppelklick für den Wert), die Zeiger, der Hinweis in der Statuszeile, der Ort der Zeile unter dem Lineal, die Farben.
+**Entschieden S265** (`Spielweisen_Konzept.md`): Form einer Rampe nach Friberg & Sundberg mit q je Rampe, Vorgabe 3
+(TP1-1 a); Fermate als Sprung auf ein langsameres Tempo und zurück (TP1-2 a); Wertebereich der Zeile folgt dem Loop,
+15 % Rand, mindestens ±20 BPM um das Feld (TP1-3 a); der Abdruck eines Clips trägt die Spur über seinen Takten,
+verschoben auf seinen Anfang (TP1-4 a); jede Wiederholung spielt das Tempo an ihrer Stelle (TP1-5 a); im Composer
+spielt jeder Loop seine Spur je Durchlauf von vorn, Länge aus der Spur (TP1-6 a, erweitert L2 b); kein eigenes Rubato
+jetzt (TP1-7 a). Damit sind alle Umfangsfragen aus TP1 a entschieden.
+
 ## 5. Stufen
 
 | Stufe | Inhalt | Stand |
@@ -4711,6 +4758,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.133.0** (S265, 2026-12-11): §4q neu — Skizze „Spuren und Tempo“ gebilligt (SK-T1 a): Tempo-Zeile unter dem Lineal, Bedienung jeder Spur, Zeiger; Umfangsfragen offen. Kopf nach Markdown-Spezifikation (harte Umbrüche).
 - **0.132.0** (S185, 2026-11-10): §4n LV1 a — kein mitgelieferter Loop über −1 dBFS, Lautstärke der Loops mit Kern aus der gemessenen Tafel `loop_lautstaerke.py`, Wächter `Loop Spitze LV1 a`.
 - **0.131.0** (S171, 2026-11-02): §4p 15m — Handbuch, Sichttest-Liste, Bericht von Bounce im Panel („Wie 15m abgeschlossen ist“); Stufe 15 fertig.
 - **0.130.0** (S171, 2026-11-02): §4p ST1 a (Prüfbaustein = echter Baustein Sidechain), ST2 a (Kennung je Kanal, Fassung 17); 15l gebaut („Wie 15l gebaut ist“).

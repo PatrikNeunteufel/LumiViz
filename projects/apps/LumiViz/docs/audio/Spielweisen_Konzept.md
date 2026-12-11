@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.129.0  
+> **Version:** 0.130.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4693,6 +4693,78 @@ Tempo bekommen dasselbe Punktemodell, eine Migration statt zwei; wie man einen S
 Bau. Verworfen: b (SV1 und SV2 sofort als eigener Schritt, das Tempo später). Kippt, wenn die falsche Linie in leeren
 Spuren schon jetzt stört — dann nur die Anzeige aus SV1 vorziehen (Zeichnung, ohne Fassung).
 
+✅ **SK-T1 a** (Patrik S265, „a: passt“): **Die Skizze „Spuren und Tempo“ ist gebilligt** — gezeichnet mit dem
+Zeichenwerkzeug, in Worten in `Loop_Konzept.md` §4q (Tempo-Zeile im Loop-Panel, Bedienung jeder Spur, Zeiger). Kern:
+eine Zeile *Tempo* unter dem Lineal des Loop-Panels, über allen Kanälen; jede Spur zeigt ihre Vorgabe grau gestrichelt
+auf der wahren Höhe bis zum ersten Punkt, den letzten Wert gepunktet bis zum Ende; Klick auf die Linie setzt einen Punkt,
+Shift+Klick auf einen Punkt macht ihn zum Sprung (zwei Punkte an derselben Stelle, als senkrechter Strich mit zwei
+Griffen); dieselbe Bedienung an den Spuren des Instrument-Editors. Von Claude gesetzt und mit der Skizze gebilligt: die
+Gesten, die Zeiger, der Hinweis in der Statuszeile, der Ort der Zeile. Offen bleiben die Umfangsfragen aus TP1 a
+(Fermate, Art der Rampe, Wertebereich der Zeile, Freeze und Abdruck, Wiederholungen, Composer, Rubato) — sie kommen
+einzeln, dann der Bau.
+
+**Umfangsfragen der Tempo-Spur (S265; vorgelegt als TS1–TS3, die Kürzel waren schon belegt — eingetragen als TP1-1 bis
+TP1-3):**
+
+✅ **TP1-1 a** (Patrik S265, „alle nach Empfehlung“): **Eine Rampe folgt dem Modell nach Friberg & Sundberg 1999 (JASA
+105(3), 1469–1484, DOI 10.1121/1.426687): v(x) = [1 + (w^q − 1)·x]^(1/q), x die Stelle in der Rampe 0 … 1 in Schritten,
+w = Endtempo / Anfangstempo; q je Rampe, gespeichert am Punkt, an dem sie beginnt, wählbar 1, 2, 3, Vorgabe 3; die Spur
+zeichnet die gekrümmte Linie; ein Accelerando nimmt dieselbe Formel mit w > 1. Vor dem Bau Formel und Bewertung von q
+im Volltext nachlesen.** Belegt sind nur Titel, Autoren, Band (OpenAlex, Semantic Scholar); die Zusammenfassung ist aus
+dem Wortindex von OpenAlex zusammengesetzt (Geschwindigkeit gut bewerteter Stopps ∝ √t ≙ Kubikwurzel der Strecke,
+konstante Bremsleistung; Parameter q; q = 2 und q = 3 am besten bewertet), der Volltext gesperrt (Verlag 403, DiVA
+Bot-Sperre; Patrik lädt ihn). q = 1 ist gleichmäßig über die Schritte, q = 2 gleichmäßig in der Zeit, q = 3 konstante
+Bremsleistung. Dauer der Rampe gegen die Dauer bei Anfangstempo (q = 1 / 2 / 3): *poco rall.* 132 → 100 1,143 / 1,138 /
+1,131; *rit.* 132 → 66 1,386 / 1,333 / 1,286; *smorz.* 132 → 44 1,648 / 1,500 / 1,385 (bis 19 %). Grund: die einzige
+Form mit Messung an Musik; b und c sind als q = 1 und q = 2 enthalten. Verworfen: b (q = 1 fest, gerade Linie), c (q = 2
+fest). Kippt, wenn der Volltext die Formel anders gibt oder q = 2 klar vorn liegt — dann a mit anderer Vorgabe.
+
+✅ **TP1-2 a** (Patrik S265): **Eine Fermate ist ein Sprung auf ein langsameres Tempo und ein Sprung zurück — kein
+eigenes Element.** Beispiel: punktierte Viertel bei ♪ = 132 (1,36 s), Sprung auf 66 → 2,7 s; die Untergrenze 20 BPM
+erlaubt das 6,6-fache. Die Fermaten der ganzen Stücke werden so eingetragen; die Verlängerung um einen Loop-Takt der
+Schlussfermate der Nocturne (N8 a) entfällt, wenn sie ihre Spur bekommt. Grund: bleibt im Punktemodell von SV2 a; alles
+dehnt sich gleich mit (Stimmen, Pedal, Echos als Notenwert). Verworfen: b (Element *Halt* in Sekunden — Noten an der
+Haltestelle bräuchten eigene Regeln). Kippt, wenn eine Fermate länger halten soll, als 20 BPM über ihre Note hergeben.
+
+✅ **TP1-3 a** (Patrik S265): **Der Wertebereich der Tempo-Zeile folgt dem Loop: kleinste bis größte Zahl aus BPM-Feld
+und Punkten, 15 % Rand, mindestens ±20 BPM um das Feld; beim Ziehen über den Rand wächst er mit; der Kopf nennt die
+Grenzen.** Nocturne (66–132): 132 → 120 rund 9 px hoch (fest 20–400 logarithmisch rund 2 px). Grund: kleine Änderungen
+(*poco rall.*, *stretto*) bleiben lesbar. Verworfen: b (fest 20–400 logarithmisch), c (fest 40–160 linear — Étude 176
+und die Loops mit 200 BPM lägen darüber). Kippt, wenn der wandernde Bereich beim Ziehen stört — dann fest während des
+Ziehens, neu nach dem Loslassen.
+
+✅ **TP1-4 a** (Patrik S265; ändert die Liste in `Freeze.hpp`): **In den Abdruck eines Clips geht die Tempo-Spur,
+ausgeschnitten auf die Takte, die der Clip mit allen Wiederholungen belegt, verschoben auf seinen Anfang, mit dem dort
+geltenden Tempo am Anfang.** Gleiche Clips unter gleichem Tempoverlauf teilen weiter eine Datei; ein Punkt außerhalb
+friert nicht neu ein. Grund: FZ2 a — der Abdruck trägt genau, was der Clip hört. Verworfen: b (die ganze Spur in jeden
+Abdruck). Kippt nicht; reicht ein Nachklang (Echo als Notenwert) über das Clipende, umfasst der Ausschnitt ihn (im Bau).
+
+✅ **TP1-5 a** (Patrik S265): **Jede Wiederholung, jede Note eines Clips spielt das Tempo an ihrer Stelle der Achse.**
+Grund: TP1 a — alle Kanäle bleiben im selben Takt. Verworfen: b (ein Clip behält das Tempo an seinem Anfang — zwei
+Kanäle liefen über einer Rampe auseinander).
+
+✅ **TP1-6 a** (Patrik S265; erweitert L2 b): **Im Composer spielt jeder Loop seine eigene Spur, bei jedem Durchlauf von
+vorn; seine Länge ist die Dauer aus der Spur; zwei Loops laufen zusammen, wenn ihre Spuren gleich sind.** Grund: der
+Composer ordnet nach Zeit (L2 b), ein Loop mit Agogik ist dort ein Stück wie ein Song. Verworfen: b (Tempo im Composer —
+Kipppunkt von TP1 a). Kippt, wenn Loops im Composer im Takt zueinander geführt werden sollen.
+
+✅ **TP1-7 a** (Patrik S265): **Kein eigenes Rubato jetzt — Agogik über die Tempo-Spur, einzelne Noten über den Versatz
+nach N1 a; Rubato je Stimme (Melodie gegen gleichmäßige Begleitung) wird ein eigener späterer Punkt.** Grund: keine
+Quelle liefert Werte (die Ausgaben notieren kein Rubato außer einem *poco rubato* in der Nocturne). Verworfen: b
+(Versatz-Spur je Stimme jetzt). Kippt, wenn eine gemessene Quelle Rubato je Stimme liefert oder es beim Hören der ganzen
+Stücke fehlt.
+
+✅ **PL-SPT a** (Patrik S265): **Teilplan „Spuren und Tempo“ in sieben festen Schritten** (Übersicht unten, Zeilen
+SPT-1 bis SPT-7): SPT-1 Punktemodell und Vorgabe mit Migration (jeder mitgelieferte Loop Bit für Bit gleich, nur die
+Fassung im Abdruck neu), SPT-2 Spuren im Instrument-Editor, SPT-3 Tempo-Spur in Modell und Rechenweg (eine Abbildung
+Schritt ↔ Zeit ersetzt jede Rechnung mit festem `bpm`; ohne Punkte Bit für Bit gleich; Zeit gegen die geschlossene
+Formel für q = 1, 2, 3), SPT-4 Freeze-Abdruck und Composer, SPT-5 Tempo-Zeile im Loop-Panel, SPT-6 Agogik der ganzen
+Stücke (die Schlussfermate der Nocturne als Tempopunkte statt N8 a), SPT-7 Abschluss mit Handbuch, Sichttest-Liste und
+vollem Lauf unter beiden Compilern. Vor SPT-3 der Volltext Friberg & Sundberg 1999 (Patrik lädt ihn). Grund: ein
+Punktemodell für Spuren und Tempo, eine Migration (SV3 a); jeder Schritt endet mit einer Prüfung gegen den Bestand.
+Verworfen: b (Tempo-Spur vor dem Umbau der Spuren — sie bekäme das alte Modell und müsste zweimal umgestellt werden).
+Kippt, wenn die Agogik der Stücke vor dem Editor zu hören sein soll — dann SPT-1, 3, 4, 6, danach 2 und 5.
+
 **Teilplan 31d-9 „Nocturne Op. 9 Nr. 2 ganz“ (S157; Nummern fest, PL31 a; CH1 a, HD1 a, HD2 a, HD2-1 a, N1 a–N6 a):**
 - **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
   Werke* Band IV, Breitkopf & Härtel 1880, Plate C. IV. 1–3), Gegenprobe #86550 (Erstausgabe, Kistner 1833, Plate 995).
@@ -4842,7 +4914,14 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-| Spuren und Tempo | SV3 a: Skizze (Vorgabe-Linie, Sprung greifen), Umfangsfragen (dazu TP1 a), dann Bau: Punktemodell mit Sprung als zwei Punkte (SV2 a) und Migration, Vorgabe sichtbar und gültig vor dem ersten Punkt (SV1 a), Editor, Tempo-Spur am Loop (TP1 a) | offen | — |
+| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S265, Skizze und Umfangsfragen erledigt, Bau offen) | — |
+| SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | offen | — |
+| SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | offen | SPT-1 |
+| SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | offen | SPT-1, Volltext Friberg & Sundberg |
+| SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | offen | SPT-3 |
+| SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | offen | SPT-3 |
+| SPT-6 | Agogik der ganzen Stücke aus `tempo=`, Pegel, Werte, Klangfassung, Hörproben | offen | SPT-4, SPT-5 |
+| SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | offen | SPT-6 |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
 | 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
@@ -7007,6 +7086,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.130.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: SK-T1 a (Skizze gebilligt, in Worten in `Loop_Konzept` §4q), TP1-1 a bis TP1-7 a (Rampe nach Friberg & Sundberg mit q, Fermate als Tempopunkte, Wertebereich folgt dem Loop, Abdruck mit Ausschnitt der Spur, Wiederholungen nach der Achse, Composer je Durchlauf, kein Rubato jetzt; vorgelegt als TS1–TS3, Kürzel belegt), PL-SPT a (Teilplan SPT-1 bis SPT-7). |
 | 0.129.0 | 2026-12-11 | Session 264 (Opus 5.5). §5: Stand Étude (gebaut, vier Agenten nach ET1 a), PS2-1 a (Probe 4 Conga/Bongo), PS1-1 a (♩ = 80 nach Yekta 1922, Bericht 51), Befund Chopin-Kandidaten (Ausgaben, Tempoangaben), CK1 a (Préludes Nr. 4 und 15 jetzt, Nocturne cis-Moll nach der Tempo-Spur), CK2 a (Tempo über Auftrag 52), ZA1 a (zwei Agenten); Peşrev und Préludes gebaut. |
 | 0.128.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund GS-6 Peşrev (CMO 11.54 gelesen), PS1 a (Tempo über Auftrag 51), PS2 a (Trommel nach Gehör), CH3 a (Étude, Auswahl der Kandidaten vor Nocturne v2), CH4 c (dann Tempo-Spur, dann Ballade ganz); Stand GS-6 Peşrev (übertragen, Lesarten, Hörproben der Trommel). |
 | 0.127.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund Bericht 50 (Tempo des Capricho, keine gedruckte Zahl), CA2-1 a (♩ = 72 nach den Aufnahmen Fortea und Robledo), CA2-2 a (IMSLP #24145, #266946 durchgesehen: keine Metronomzahl). |

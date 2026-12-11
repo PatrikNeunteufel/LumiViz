@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.503.0  
-> **Datum:** 2026-12-11 (Sessions 164 bis 264)  
+> **Version:** 1.504.0  
+> **Datum:** 2026-12-11 (Sessions 164 bis 265)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2993,10 +2993,12 @@ CA3 a, CA2-1 a, CA2-2 a, PS1 a, PS2 a, PS1-1 a (Peşrev ♩ = 80), PS2-1 a (Cong
 ZA1 a. Offen: 🟠 **Tempo der Préludes** nach Auftrag 52 der Werkbank (CK2 a, startet Patrik; bis dahin ♩ = 50 / 60 —
 danach neu einpegeln und `loop_werte.txt`); Hörproben ungehört: `…\hoerproben\LumiViz\ganze_stuecke_gs4\`,
 `…\ganze_stuecke_gs7\`, `…\ganze_stuecke_etude\` (G♮ links Takte 72, 74, 75), `…\ganze_stuecke_pesrev\`,
-`…\ganze_stuecke_preludes\`; 🟠 LU je dB der Oud mit dem Verfahren von S262 0,671 gegen 0,736 aus S260 (GS7-4-1 a) —
-welches Maß die Tafel der Oud trägt, offen. Als Nächstes **Nocturne v2** (Audiveris als zweite Lesung gegen
-`nocturne_op9_2.py`, Wunsch Patrik S255), dann die **Tempo-Spur** (TP1 a: Skizze nach SV3 a, Umfangsfragen, Bau, Agogik
-der ganzen Stücke nachtragen), dann die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CK1 a, Ausgabe
+`…\ganze_stuecke_preludes\`, `…\nocturne_v2\` (Bass Bb1 nach NV1 a); 🟠 LU je dB der Oud mit dem Verfahren von S262
+0,671 gegen 0,736 aus S260 (GS7-4-1 a) — welches Maß die Tafel der Oud trägt, offen. **Nocturne v2** erledigt 2026-12-11
+(S265, NV1 a: Bass Schlag 2 der Takte 4, 8, 16, 24 Bb1 statt Ab1; Abgleich `.claude/handover/s265_nocturne/`). 🟡
+`make_fluegel_loops.py` schreibt `grand_piano_demo` noch in Fassung 2 ohne `gain` — die Datei im Repo kommt aus späteren
+Werkzeugen; vor einem vollen Lauf des Skripts das Skript nachziehen (S265). Als Nächstes die **Tempo-Spur** (Teilplan
+SPT-1 bis SPT-7, PL-SPT a, §7 Spielweisen), dann die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CK1 a, Ausgabe
 Benicke 1875 unter `quellen\noten\imslp\`). Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
 34m-7a ruht bis danach.
 
@@ -3423,7 +3425,14 @@ Idee Preset-Warmup/Pre-Roll.
   | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
   | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
   | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-  | Spuren und Tempo | SV3 a: Skizze (Vorgabe-Linie, Sprung greifen), Umfangsfragen (dazu TP1 a), dann Bau: Punktemodell mit Sprung als zwei Punkte (SV2 a) und Migration, Vorgabe sichtbar und gültig vor dem ersten Punkt (SV1 a), Editor, Tempo-Spur am Loop (TP1 a) | offen | — |
+  | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S265, Skizze und Umfangsfragen erledigt, Bau offen) | — |
+  | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration | offen | — |
+  | SPT-2 | Spuren im Instrument-Editor (`Loop_Konzept` §4q) | offen | SPT-1 |
+  | SPT-3 | Tempo-Spur in Modell und Rechenweg | offen | SPT-1, Volltext Friberg & Sundberg |
+  | SPT-4 | Freeze-Abdruck, Composer | offen | SPT-3 |
+  | SPT-5 | Tempo-Zeile im Loop-Panel | offen | SPT-3 |
+  | SPT-6 | Agogik der ganzen Stücke | offen | SPT-4, SPT-5 |
+  | SPT-7 | Abschluss mit vollem Lauf | offen | SPT-6 |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
   | 31i | **Feinabstimmung:** Probe 7.5.11 verfehlt (S163) → V2 a: 7.5.12 (A: δ im Chor, LM je Taste entkoppelt, Wanderer still, `detune` gestaffelt, drei Startpunkte; Lauf über Nacht, Probe wiederholt), 7.5.13 (B: Hörschwellen aus der Literatur, SP3 a neu, Ausreißer je Teilton), 7.5.14 (C: Dämpfung je Teilton nur bei Befund), dann 7.5.5, 7.5.6, 7.6, 7.7; verfehlt die Probe wieder, ZZ1 a; später Optimierung mit Spark möglich (eigener Entscheid); Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
@@ -6518,6 +6527,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.504.0 | 2026-12-11 | Session 265 (Opus 5.5). §6 Ganze Stücke: Nocturne v2 erledigt (NV1 a, Bass Bb1 in den Takten 4, 8, 16, 24), Befund `make_fluegel_loops.py` (grand_piano_demo in alter Fassung); Spuren und Tempo: Skizze und Umfangsfragen erledigt (SK-T1 a, TP1-1 a bis TP1-7 a), Teilplan SPT-1 bis SPT-7 (PL-SPT a). |
 | 1.503.0 | 2026-12-11 | Session 264 (Opus 5.5). §6 Ganze Stücke: Étude Op. 10 Nr. 4, Nihâvend Peşrev (PS1-1 a, PS2-1 a) und Préludes Op. 28 Nr. 4 und 15 (CK1 a, CK2 a, ZA1 a) als Loops fertig; offen Tempo der Préludes (Auftrag 52), Hörproben, Nocturne v2, Tempo-Spur, Ballade und Nocturne cis-Moll danach. |
 | 1.502.0 | 2026-12-11 | Session 263 (Opus 5.5). §6 Ganze Stücke: Peşrev in Arbeit (CMO 11.54 abgelegt, PS1 a Tempo über Auftrag 51, PS2 a Trommel nach Gehör), CH3 a, CH4 c (Chopin vor Nocturne v2, dann Tempo-Spur, dann Ballade ganz); Peşrev übertragen, Hörproben der Trommel. |
 | 1.501.0 | 2026-12-11 | Session 263 (Opus 5.5). Hörproben in eigener Ablage `…\cmake\hoerproben` (HP2 a; Archiv `E:\archive\LumiViz\hoerproben`, Index `Index_hoerproben.md`), `touchia_trommel` abgeschlossen und archiviert (HP1 a); `quellen` ganze-stuecke und gezupfte-saite vollständig archiviert. |

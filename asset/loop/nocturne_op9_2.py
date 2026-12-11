@@ -53,12 +53,14 @@ TAKTE = {
         rh=[(0, 4, ["Bb4"]), (4, 4, ["D6"]), (8, 4, ["C6"]), (12, 2, ["Bb5"]), (14, 2, ["Ab5"]), (16, 2, ["G5"]),
             (18, 2, ["Ab5"]), (20, 2, ["C5"]), (22, 2, ["D5"]), (24, 12, ["Eb5"]), (44, 4, ["Bb4"])],
         lh=[(0, 4, ["Bb2"]), (4, 4, ["F3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "Ab4"]),
-            (12, 4, ["Ab1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "Ab4"]),
+            (12, 4, ["Bb1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "Ab4"]),
             (24, 4, ["Eb2"]), (28, 4, ["G3", "Eb4"]), (32, 4, ["Bb3", "Eb4", "G4"]),
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
         ped=[(0, 1), (8, 0), (12, 1), (20, 0), (24, 1)],  # ab Schlag 3 gedrueckt bis zum ✱ in Takt 5
         dyn=[(0, "f")],
-        anm="Vorhalt Eb4/Ab4 ueber Bb in Schlag 1, Loesung nach D4 ueber Ab1; Viertelpause in Schlag 4",
+        anm="Vorhalt Eb4/Ab4 ueber Bb in Schlag 1, Loesung nach D4 ueber Bb1 (Bb7); Viertelpause in Schlag 4; "
+            "Bass Schlag 2 Bb1 wie in den Takten 8, 16, 24, 28: zwei Hilfslinien in beiden Ausgaben, der Kopf darunter "
+            "(NV1 a, S265; vorher Ab1 gelesen)",
     ),
     5: dict(
         rh=[(0, 12, ["G5"]), (12, 2, ["F5"]), (14, 2, ["G5"]),
@@ -112,7 +114,7 @@ TAKTE = {
             (20, 0.5, ["Ab5"]), (20.5, 1.5, ["C5"]), (22, 2, ["D5"]), (24, 12, ["Eb5"]),
             (36, 4, ["Eb5"]), (40, 4, ["D5"]), (44, 4, ["Eb5"])],
         lh=[(0, 4, ["Bb2"]), (4, 4, ["F3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "Ab4"]),
-            (12, 4, ["Ab1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "Ab4"]),
+            (12, 4, ["Bb1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "Ab4"]),
             (24, 4, ["Eb2"]), (28, 4, ["G3", "Eb4"]), (32, 4, ["Bb3", "Eb4", "G4"]),
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
         ped=[(0, 1), (8, 0), (12, 1), (20, 0), (24, 1), (44, 0)],
@@ -226,7 +228,7 @@ TAKTE = {
                ["C6", "B5", "Bb5", "A5", "Ab5", "F5", "D5", "Cb5", "Bb4", "D5", "G5", "F5", "Eb5"])]
            + [(24, 12, ["Eb5"]), (36, 4, ["Eb5"]), (40, 4, ["D5"]), (44, 4, ["Eb5"])],
         lh=[(0, 4, ["Bb2"]), (4, 4, ["F3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "Ab4"]),
-            (12, 4, ["Ab1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "D4", "Ab4"]),
+            (12, 4, ["Bb1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "D4", "Ab4"]),
             (24, 4, ["Eb2"]), (28, 4, ["G3", "Eb4"]), (32, 4, ["Bb3", "Eb4", "G4"]),
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
         ped=[],
@@ -346,7 +348,7 @@ TAKTE = {
             (22, 2 / 3, ["G5"]), (22 + 2 / 3, 2 / 3, ["F5"]), (22 + 4 / 3, 2 / 3, ["Eb5"]),
             (24, 24, ["Eb5"], ">")],
         lh=[(0, 4, ["Bb2"]), (4, 4, ["F3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "Ab4"]),
-            (12, 4, ["Ab1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "D4", "Ab4"]),
+            (12, 4, ["Bb1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "D4", "Ab4"]),
             (24, 4, ["Eb2"]), (28, 4, ["G3", "Eb4"]), (32, 4, ["Bb3", "Eb4", "G4"]),
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
         ped=[],
@@ -417,9 +419,9 @@ TAKTE = {
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
         ped=[(0, 1), (8, 0), (12, 1), (20, 0), (24, 1), (44, 0)],
         dyn=[],
-        unsicher="links Schlag 2 Bb1 gelesen (Takt 16: Ab1), Hoehe unter drei Hilfslinien",
         anm="Cb6 Bb5 B𝄫5 (Doppel-♭ in Kistner deutlich, in der Gesamtausgabe verschmiert), Seufzer in Sechzehnteln, "
-            "Ab5 punktiert mit G5, Eb5 punktierte Halbe mit Akzent; links Bb7 – Eb wie Takt 16; Ped./✱ je Schlag",
+            "Ab5 punktiert mit G5, Eb5 punktierte Halbe mit Akzent; links Bb7 – Eb wie Takt 16; Ped./✱ je Schlag; "
+            "links Schlag 2 Bb1 wie Takt 4, 8, 16, 24 — zwei Hilfslinien in beiden Ausgaben (NV1 a, S265)",
     ),
     29: dict(
         rh=[(0, 12, ["Eb5"])]
