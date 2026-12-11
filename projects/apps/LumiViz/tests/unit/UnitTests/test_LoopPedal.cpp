@@ -66,6 +66,14 @@ Muster& muster(Loop& loop)
     return loop.muster.front();
 }
 
+/// SPT-1: ein Pedal als Stufe gedacht (ein Wert gilt bis zum naechsten) — seit Fassung 19 als Linie mit
+/// Spruengen geschrieben, wie eine aeltere Datei beim Lesen umgestellt wird.
+std::vector<SpurPunkt> alsStufe(std::vector<SpurPunkt> punkte)
+{
+    stufeAlsLinie(punkte);
+    return punkte;
+}
+
 double bis(const Loop& loop, int runde, std::size_t note)
 {
     return gehaltenBis(loop, loop.muster.front(), loop.kanaele.front().clips.front().wiederholungen, runde, note);
@@ -118,13 +126,13 @@ TEST_SUITE("LoopPedal")
         CHECK(bis(loop, 0, 0) == 4.0);
 
         // gedrueckt bei 2, los bei 10: die Note (Ende 4) haelt bis 10
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{2.0, 1.0}, {10.0, 0.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 1.0}, {10.0, 0.0}});
         CHECK(hatPedal(muster(loop)));
         CHECK(bis(loop, 0, 0) == 10.0);
         CHECK(bis(loop, 1, 0) == 26.0);  // in der zweiten Wiederholung genauso
 
         // nie losgelassen, aber kein Punkt am Anfang: an der Naht ist es oben (SK5 a)
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{2.0, 1.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 1.0}});
         CHECK(bis(loop, 0, 1) == 16.0);
         // ein gedrueckter Punkt am Anfang: die Note haelt ueber die Naht, bis derselbe Ton neu anschlaegt
         muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}};
@@ -135,13 +143,13 @@ TEST_SUITE("LoopPedal")
         CHECK(bis(loop, 1, 0) == 32.0);
 
         // die Schwelle an einer Synth-Schicht (SK6 a): 0,4 haelt nicht, 0,5 haelt
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{2.0, 0.4}, {10.0, 0.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 0.4}, {10.0, 0.0}});
         CHECK(bis(loop, 0, 0) == 4.0);
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{2.0, 0.5}, {10.0, 0.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 0.5}, {10.0, 0.0}});
         CHECK(bis(loop, 0, 0) == 10.0);
 
         // losgelassen genau am Ende der Note: nicht gehalten
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{2.0, 1.0}, {4.0, 0.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 1.0}, {4.0, 0.0}});
         CHECK(bis(loop, 0, 0) == 4.0);
     }
 
@@ -149,7 +157,7 @@ TEST_SUITE("LoopPedal")
     {
         // A klingt beim Treten (2), D schlaegt im selben Moment an, C erst danach
         Loop loop = pedalLoop({Note{0, 4, 60}, Note{2, 2, 72}, Note{3, 2, 67}});
-        muster(loop).zeitspuren.von(Steuerspur::Sostenuto) = {{2.0, 1.0}, {12.0, 0.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sostenuto) = alsStufe({{2.0, 1.0}, {12.0, 0.0}});
         loop.richte();
         // nach `richte` nach Schritt, dann Tonhoehe sortiert: 60 (0), 72 (2), 67 (3)
         REQUIRE(muster(loop).noten[1].hoehe == 72);
@@ -157,7 +165,7 @@ TEST_SUITE("LoopPedal")
         CHECK(bis(loop, 0, 1) == 12.0);
         CHECK(bis(loop, 0, 2) == 5.0);
         // Sustain und Sostenuto zusammen: das laengere Halten gilt
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{4.5, 1.0}, {14.0, 0.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{4.5, 1.0}, {14.0, 0.0}});
         CHECK(bis(loop, 0, 2) == 14.0);
         CHECK(bis(loop, 0, 0) == 12.0);  // endet bei 4, Sustain kommt erst bei 4,5
     }
@@ -169,7 +177,7 @@ TEST_SUITE("LoopPedal")
         CHECK(gehaltenMs(ohne, ohne.muster.front(), 2, 0, 0) == 500);
 
         Loop mit = ohne;
-        muster(mit).zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}, {8.0, 0.0}};
+        muster(mit).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{0.0, 1.0}, {8.0, 0.0}});
         mit.richte();
         // 0 bis 8 Schritte = 1000 ms; in beiden Wiederholungen dasselbe, also ein Name
         CHECK(gehaltenMs(mit, mit.muster.front(), 2, 0, 0) == 1000);
@@ -197,7 +205,7 @@ TEST_SUITE("LoopPedal")
         // eine Note von 4 Schritten (500 ms), das Pedal bis Schritt 12 (1500 ms)
         Loop ohne = pedalLoop({Note{0, 4, 69}});
         Loop mit = ohne;
-        muster(mit).zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}, {12.0, 0.0}};
+        muster(mit).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{0.0, 1.0}, {12.0, 0.0}});
         mit.richte();
         const std::vector<float> trocken = rechneLoop(ohne);
         const std::vector<float> gehalten = rechneLoop(mit);
@@ -224,7 +232,7 @@ TEST_SUITE("LoopPedal")
             return satz;
         };
         Loop loop = pedalLoop({Note{0, 4, 64}, Note{8, 2, 69}});
-        muster(loop).zeitspuren.von(Steuerspur::Sustain) = {{2.0, 1.0}, {7.0, 0.0}};
+        muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 1.0}, {7.0, 0.0}});
         loop.richte();
         const std::vector<ClipToene> toene = toeneImKanal(loop, 0, saiten);
         REQUIRE(toene.size() == 1);
@@ -245,5 +253,34 @@ TEST_SUITE("LoopPedal")
         CHECK(namen.contains(tonKlang(gehalten.zusatz[0])));
         const Ablauf ablauf = plane(loop, kRate, saiten);
         for (const Stimme& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+    }
+
+    TEST_CASE("Loop Pedal SPT-1: das Pedal als Linie — eine Rampe schaltet, wo sie die Schwelle kreuzt, ein Sprung sofort")
+    {
+        // eine Note bis Schritt 3; das Pedal faellt von 1 (Schritt 0) auf 0 (Schritt 8): unter 0,5 ab Schritt 4 (SK6 a)
+        Loop rampe = pedalLoop({Note{0, 3, 60}});
+        muster(rampe).zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}, {8.0, 0.0}};
+        rampe.richte();
+        CHECK(bis(rampe, 0, 0) == doctest::Approx(4.0));
+
+        // steigt die Rampe erst ab Schritt 4 bis 12 an, kreuzt sie bei 8 — die Note (Ende 3) faellt vorher, kein Halten
+        Loop spaet = pedalLoop({Note{0, 3, 60}});
+        muster(spaet).zeitspuren.von(Steuerspur::Sustain) = {{4.0, 0.0}, {12.0, 1.0}};
+        spaet.richte();
+        CHECK(bis(spaet, 0, 0) == doctest::Approx(3.0));
+
+        // ein Sprung: an Schritt 6 von 1 auf 0 — gehalten bis genau dort
+        Loop sprung = pedalLoop({Note{0, 3, 60}});
+        muster(sprung).zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}, {6.0, 1.0}, {6.0, 0.0}};
+        sprung.richte();
+        CHECK(bis(sprung, 0, 0) == doctest::Approx(6.0));
+
+        // vor dem ersten Punkt die Vorgabe (oben, SV1 a): ein erster Punkt bei 2 mit 1 haelt die Note bis 3 nicht
+        // ueber ihr Ende hinaus, wohl aber eine, die bei 2 noch klingt
+        Loop vorgabe = pedalLoop({Note{0, 1, 60}, Note{0, 4, 62}});
+        muster(vorgabe).zeitspuren.von(Steuerspur::Sustain) = {{2.0, 1.0}, {10.0, 1.0}, {10.0, 0.0}};
+        vorgabe.richte();
+        CHECK(bis(vorgabe, 0, 0) == doctest::Approx(1.0));
+        CHECK(bis(vorgabe, 0, 1) == doctest::Approx(10.0));
     }
 }

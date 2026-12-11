@@ -470,9 +470,12 @@ void Taktachse::zeichneAusdruck(QPainter& p, int kanal, int clip, const QRect& r
         p.restore();
         return;
     }
-    // die Kurve: vor dem ersten Punkt dessen Wert, hinter dem letzten dessen — bis zum Ende des Clips
+    // die Kurve: vor dem ersten Punkt die Vorgabe 1 (SV1 a), hinter dem letzten dessen Wert — bis zum Ende des Clips;
+    // zwei Punkte an einer Stelle sind ein Sprung (SV2 a)
     QPolygon linie;
     linie << QPoint(r.left(), yVonAusdruck(r, kurveBei(c.expression, 0.0, 1.0)));
+    if (!c.expression.empty() && c.expression.front().stelle > 0.0 && c.expression.front().stelle < laenge)
+        linie << QPoint(xVonClipStelle(c, c.expression.front().stelle), yVonAusdruck(r, 1.0));
     for (const SpurPunkt& punkt : c.expression)
         if (punkt.stelle > 0.0 && punkt.stelle < laenge) linie << QPoint(xVonClipStelle(c, punkt.stelle), yVonAusdruck(r, punkt.wert));
     linie << QPoint(r.right(), yVonAusdruck(r, kurveBei(c.expression, laenge, 1.0)));

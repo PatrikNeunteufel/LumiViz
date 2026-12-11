@@ -32,6 +32,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 
+#include <cmath>
 #include <vector>
 
 using namespace lumi::loop;
@@ -84,8 +85,9 @@ TEST_SUITE("LoopZeitspur")
                       SchalterSpur{QStringLiteral("pedalD"), {{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}}}};
         richteZeitspuren(s, 16.0);
 
-        // Stufen 0 … 1, sortiert; an derselben Stelle gilt der spaetere; vor 0 auf 0, ab dem Ende weg
-        const std::vector<SpurPunkt> sustain{{0.0, 1.0}, {2.5, 1.0}, {8.0, 1.0}};
+        // 0 … 1, sortiert; an derselben Stelle ein Sprung vom ersten zum letzten (SV2 a, SPT-1); vor 0 auf 0, ab dem
+        // Ende weg
+        const std::vector<SpurPunkt> sustain{{0.0, 1.0}, {2.5, 0.5}, {2.5, 1.0}, {8.0, 1.0}};
         CHECK(s.von(Steuerspur::Sustain) == sustain);
         CHECK(s.von(Steuerspur::Expression) == std::vector<SpurPunkt>{{0.0, 0.0}, {4.0, 0.7}});
         CHECK(s.von(Steuerspur::Vibrato) == std::vector<SpurPunkt>{{0.0, kVibratoCentMax}});
@@ -110,8 +112,21 @@ TEST_SUITE("LoopZeitspur")
         CHECK(Zeitspuren{}.leer());
         CHECK_FALSE(s.leer());
         CHECK(spurMin(Steuerspur::Pitch) == -kPitchHalbtoeneMax);
-        CHECK(istStufenspur(Steuerspur::Sostenuto));
-        CHECK_FALSE(istStufenspur(Steuerspur::Expression));
+        // die Vorgaben (SV1 a): Pedale oben, Expression voll, Pitch 0, Vibrato wie die Schicht
+        CHECK(spurVorgabe(Steuerspur::Sostenuto) == 0.0);
+        CHECK(spurVorgabe(Steuerspur::Expression) == 1.0);
+        CHECK(spurVorgabe(Steuerspur::Pitch) == 0.0);
+        CHECK(spurVorgabe(Steuerspur::Vibrato) == kVibratoDerSchicht);
+    }
+
+    TEST_CASE("Loop Zeitspur SPT-1: richten — hoechstens zwei Punkte je Stelle, gleiche Werte einer, Schalter einer")
+    {
+        std::vector<SpurPunkt> linie{{4.0, 0.2}, {4.0, 0.5}, {4.0, 0.9}, {6.0, 0.3}, {6.0, 0.3}};
+        richtePunkte(linie, 0.0, 1.0, 16.0);
+        CHECK(linie == std::vector<SpurPunkt>{{4.0, 0.2}, {4.0, 0.9}, {6.0, 0.3}});  // drei an 4: der erste und der letzte
+        std::vector<SpurPunkt> stufe{{4.0, 0.0}, {4.0, 1.0}};
+        richtePunkte(stufe, -1.0, 1.0, 16.0, SpurArt::Stufe);
+        CHECK(stufe == std::vector<SpurPunkt>{{4.0, 1.0}});  // SPT1-1 a: ein Schalter kennt keinen Sprung, der spaetere gilt
     }
 
     TEST_CASE("Loop Zeitspur 28a: lesen — Stufen halten, Kurven linear, leer ist die Vorgabe")
@@ -125,17 +140,78 @@ TEST_SUITE("LoopZeitspur")
         CHECK(stufeBei({}, 3.0) == 0.0);
 
         const std::vector<SpurPunkt> kurve{{4.0, 0.2}, {8.0, 0.6}};
-        CHECK(kurveBei(kurve, 0.0, 1.0) == doctest::Approx(0.2));  // vor dem ersten: der erste
+        CHECK(kurveBei(kurve, 0.0, 1.0) == 1.0);  // vor dem ersten: die Vorgabe (SV1 a, SPT-1)
+        CHECK(kurveBei(kurve, 3.99, 1.0) == 1.0);
+        CHECK(kurveBei(kurve, 4.0, 1.0) == doctest::Approx(0.2));
         CHECK(kurveBei(kurve, 6.0, 1.0) == doctest::Approx(0.4));
         CHECK(kurveBei(kurve, 20.0, 1.0) == doctest::Approx(0.6));
         CHECK(kurveBei({}, 3.0, 1.0) == 1.0);  // leer: die Vorgabe
+
+        // ein Sprung (SV2 a): davor der erste Wert, an der Stelle und danach der zweite
+        const std::vector<SpurPunkt> sprung{{0.0, 0.0}, {4.0, 0.4}, {4.0, 1.0}, {8.0, 0.0}};
+        CHECK(kurveBei(sprung, 2.0, 1.0) == doctest::Approx(0.2));
+        CHECK(kurveBei(sprung, std::nextafter(4.0, 0.0), 1.0) == doctest::Approx(0.4));
+        CHECK(kurveBei(sprung, 4.0, 1.0) == doctest::Approx(1.0));
+        CHECK(kurveBei(sprung, 6.0, 1.0) == doctest::Approx(0.5));
+    }
+
+    TEST_CASE("Loop Zeitspur SPT-1: Dateien vor Fassung 19 klingen gleich — Pedale als Spruenge, Kurven mit Anfang")
+    {
+        // so lag es in Fassung 18: Pedale als Stufen, Kurven mit dem ersten Wert davor
+        Loop alt = instrumentLoop(2, 0, 2);
+        Zeitspuren& z = muster(alt).zeitspuren;
+        z.von(Steuerspur::Sustain) = {{2.0, 1.0}, {10.0, 0.0}, {14.0, 0.0}, {20.0, 1.0}};
+        z.von(Steuerspur::Sostenuto) = {{0.0, 1.0}, {8.0, 0.4}};
+        z.von(Steuerspur::Expression) = {{4.0, 0.5}, {12.0, 0.9}};
+        z.von(Steuerspur::Vibrato) = {{6.0, 20.0}};
+        z.von(Steuerspur::Pitch) = {{0.0, 1.0}, {16.0, -2.0}};
+        z.schalter = {SchalterSpur{QStringLiteral("unaCorda"), {{3.0, 1.0}, {9.0, 0.0}}}};
+        clip(alt).expression = {{1.0, 0.25}, {3.0, 0.75}};
+        const Zeitspuren vorher = z;
+        const std::vector<SpurPunkt> clipVorher = clip(alt).expression;
+        QJsonObject json = alsJson(alt);
+        json[QStringLiteral("version")] = 18;
+        Loop neu;
+        REQUIRE(ausJson(json, neu));
+        const Zeitspuren& n = muster(neu).zeitspuren;
+
+        // Pedale: an jedem Wechsel ein Sprung; derselbe Wert an jeder Stelle (bis 18 eine Stufe mit 0 davor)
+        CHECK(n.von(Steuerspur::Sustain) ==
+              std::vector<SpurPunkt>{{2.0, 1.0}, {10.0, 1.0}, {10.0, 0.0}, {14.0, 0.0}, {20.0, 0.0}, {20.0, 1.0}});
+        for (const Steuerspur pedal : {Steuerspur::Sustain, Steuerspur::Sostenuto})
+            for (double x = 0.0; x < 32.0; x += 0.25)
+            {
+                CAPTURE(x);
+                CHECK(kurveBei(n.von(pedal), x, 0.0) == stufeBei(vorher.von(pedal), x));
+            }
+        // Kurven: ein Punkt am Anfang mit dem ersten Wert; bis 18 galt dort der erste Wert
+        CHECK(n.von(Steuerspur::Expression).front() == SpurPunkt{0.0, 0.5});
+        CHECK(n.von(Steuerspur::Vibrato) == std::vector<SpurPunkt>{{0.0, 20.0}, {6.0, 20.0}});
+        CHECK(n.von(Steuerspur::Pitch) == vorher.von(Steuerspur::Pitch));  // der erste lag schon am Anfang
+        CHECK(clip(neu).expression == std::vector<SpurPunkt>{{0.0, 0.25}, {1.0, 0.25}, {3.0, 0.75}});
+        for (double x = 0.0; x < 32.0; x += 0.25)
+        {
+            CAPTURE(x);
+            const auto alterWert = [](const std::vector<SpurPunkt>& p, double s) { return s < p.front().stelle ? p.front().wert : kurveBei(p, s, 0.0); };
+            CHECK(kurveBei(n.von(Steuerspur::Expression), x, 1.0) == doctest::Approx(alterWert(vorher.von(Steuerspur::Expression), x)));
+            CHECK(kurveBei(n.von(Steuerspur::Vibrato), x, kVibratoDerSchicht) == doctest::Approx(alterWert(vorher.von(Steuerspur::Vibrato), x)));
+            CHECK(kurveBei(clip(neu).expression, x / 16.0, 1.0) == doctest::Approx(alterWert(clipVorher, x / 16.0)));
+        }
+        // Schalter bleiben Stufen (SPT1-1 a)
+        CHECK(n.schalter == vorher.schalter);
+
+        // eine Datei der Fassung 19 wird nicht umgestellt: vor dem ersten Punkt gilt die Vorgabe
+        Loop jetzt;
+        REQUIRE(ausJson(alsJson(alt), jetzt));
+        CHECK(muster(jetzt).zeitspuren == vorher);
+        CHECK(alsJson(jetzt).value(QStringLiteral("version")).toInt() == kLoopFassung);
     }
 
     TEST_CASE("Loop Zeitspur 28a: die Datei — lanes und expression immer, Fassung 12, alte Dateien, fremde Schalter")
     {
         // leer: die Felder stehen trotzdem da (Memory „Datei-Felder immer schreiben")
         const QJsonObject leer = alsJson(instrumentLoop());
-        CHECK(leer.value(QStringLiteral("version")).toInt() == 18);  // seit S157: 14 (Stimme und Versatz); S144: 13 (frozen am Clip)
+        CHECK(leer.value(QStringLiteral("version")).toInt() == kLoopFassung);  // seit S265: 19 (Linien mit Spruengen)
         const QJsonObject lanes =
             leer.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lanes")).toObject();
         for (const char* name : {"sustain", "sostenuto", "expression", "vibrato", "pitch"})

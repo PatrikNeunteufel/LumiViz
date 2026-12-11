@@ -39,6 +39,9 @@
 namespace lumi::loop
 {
 
+/// Die Fassung der Datei `.lvloop`, die das Programm schreibt (Verlauf in `Loop.cpp`); Tests pruefen gegen sie, nie
+/// gegen eine Zahl. 19 seit S265 (SPT-1: Spuren als Linien mit Spruengen, SV1 a, SV2 a).
+inline constexpr int kLoopFassung = 19;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
 inline constexpr int kRasterMax = 16;  ///< hoechstens so viele Schlaege je Takt und Schritte je Schlag

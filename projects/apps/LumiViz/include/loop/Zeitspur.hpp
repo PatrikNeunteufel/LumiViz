@@ -65,9 +65,13 @@ inline constexpr double kVibratoCentMax = 100.0;
 inline constexpr double kPitchHalbtoeneMax = 24.0;
 [[nodiscard]] double spurMin(Steuerspur spur);
 [[nodiscard]] double spurMax(Steuerspur spur);
-/// Stufen (die Pedale): der Wert gilt bis zum naechsten Punkt. Sonst eine Kurve,
-/// linear zwischen den Punkten.
-[[nodiscard]] bool istStufenspur(Steuerspur spur);
+/// Die Tiefe des Vibratos „wie die Schicht“: die Vorgabe der Spur Vibrato (SV1 a). Die Spur
+/// selbst traegt nie diesen Wert; im Verlauf eines Tons (`TonPunkt::cent`) steht er, wo die
+/// Spur noch keinen Punkt hat — die Schicht setzt dort ihre eigene Tiefe ein.
+inline constexpr double kVibratoDerSchicht = -1.0;
+/// Die Vorgabe einer Steuer-Spur (SV1 a): sie gilt bis zum ersten Punkt — Pedale 0 (oben),
+/// Expression 1, Pitch 0, Vibrato die Tiefe der Schicht (`kVibratoDerSchicht`).
+[[nodiscard]] double spurVorgabe(Steuerspur spur);
 /// Wie die Spur in einer Datei heisst: `sustain`, `sostenuto`, `expression`,
 /// `vibrato`, `pitch`.
 [[nodiscard]] QLatin1String steuerspurName(Steuerspur spur);
@@ -111,23 +115,45 @@ struct Zeitspuren
     [[nodiscard]] bool operator==(const Zeitspuren&) const = default;
 };
 
-/// Punkte in ihre Grenzen: Werte auf `min` … `max`; nach der Stelle sortiert, je
-/// Stelle ein Punkt (der spaetere gilt, wie beim Bend); hoechstens
-/// `kZeitspurPunkteMax`. Mit `ende` > 0 (im Muster) liegen die Stellen in
+/// Wie eine Spur zwischen ihren Punkten verlaeuft (SV2 a, SPT1-1 a).
+enum class SpurArt
+{
+    Linie,  ///< linear zwischen den Punkten; zwei Punkte an einer Stelle sind ein Sprung (Steuer-Spuren, Clip, Tempo)
+    Stufe,  ///< ein Punkt gilt bis zum naechsten (Schalter: sie kennen keine Werte dazwischen)
+};
+
+/// Punkte in ihre Grenzen: Werte auf `min` … `max`; nach der Stelle sortiert;
+/// hoechstens `kZeitspurPunkteMax`. Je Stelle: als Linie hoechstens zwei Punkte — der
+/// erste und der letzte, ein Sprung (SV2 a; gleiche Werte werden einer) —, als Stufe
+/// einer (der spaetere gilt). Mit `ende` > 0 (im Muster) liegen die Stellen in
 /// 0 … `ende`, Punkte ab dem Ende gehen, wie Noten. Am Clip (`ende` = 0) bleiben
 /// Punkte vor dem Anfang und hinter dem Ende stehen (SK8 a) — sie sind nur nicht
 /// zu hoeren.
-void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende = 0.0);
-/// Alle Spuren eines Musters von `schritte` Schritten richten; Schalter ohne
-/// Namen gehen, je Name bleibt der erste, sortiert nach dem Namen (wie in der Datei).
+void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende = 0.0, SpurArt art = SpurArt::Linie);
+/// Alle Spuren eines Musters von `schritte` Schritten richten (Steuer-Spuren als Linie,
+/// Schalter als Stufe); Schalter ohne Namen gehen, je Name bleibt der erste, sortiert
+/// nach dem Namen (wie in der Datei).
 void richteZeitspuren(Zeitspuren& spuren, double schritte);
 
-/// Der Wert einer Stufenspur an `stelle`: der des letzten Punkts davor (oder an
-/// ihr); vor dem ersten `vorher`. Ohne Punkte `vorher`.
+/// Der Wert einer Stufenspur (Schalter) an `stelle`: der des letzten Punkts davor
+/// (oder an ihr); vor dem ersten `vorher`. Ohne Punkte `vorher`.
 [[nodiscard]] double stufeBei(const std::vector<SpurPunkt>& punkte, double stelle, double vorher = 0.0);
-/// Der Wert einer Kurve an `stelle`, linear zwischen den Punkten; vor dem ersten
-/// der erste, nach dem letzten der letzte. Ohne Punkte `vorgabe`.
+/// Der Wert einer Linie an `stelle` (SV1 a, SV2 a): vor dem ersten Punkt die `vorgabe`,
+/// linear zwischen den Punkten, nach dem letzten dessen Wert; an einem Sprung (zwei
+/// Punkte an einer Stelle) genau dort der Wert des zweiten. Ohne Punkte `vorgabe`.
 [[nodiscard]] double kurveBei(const std::vector<SpurPunkt>& punkte, double stelle, double vorgabe);
+
+/// Liest eine Linie aus einer Datei vor Fassung 19 (SV1 a): liegt ihr erster Punkt nach
+/// dem Anfang, bekommt sie dort einen Punkt mit dessen Wert — bis Fassung 18 galt vor
+/// dem ersten Punkt sein Wert, nicht die Vorgabe. So klingt eine alte Datei gleich.
+void ergaenzeAnfang(std::vector<SpurPunkt>& punkte);
+/// Liest ein Pedal aus einer Datei vor Fassung 19 (SV2 a): bis dahin galt ein Wert bis
+/// zum naechsten Punkt; jetzt laeuft die Spur als Linie — vor jedem Punkt, dessen Wert
+/// ein anderer ist als der davor, steht derselbe Ort mit dem alten Wert (ein Sprung).
+void stufeAlsLinie(std::vector<SpurPunkt>& punkte, double vorher = 0.0);
+/// Alle Steuer-Spuren eines Musters aus einer Datei vor Fassung 19: Pedale als Linie,
+/// Expression, Vibrato und Pitch mit dem Punkt am Anfang. Schalter bleiben Stufen.
+void zeitspurenVorFassung19(Zeitspuren& spuren);
 
 /// In einer Datei je Punkt `[stelle, wert]`. Gelesen wird ungerichtet — wer
 /// liest, richtet.

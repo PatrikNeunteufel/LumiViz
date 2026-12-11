@@ -352,11 +352,12 @@ def nihavend_pesrev_demo():
 # Viertel im Alla breve) und ♩ = 60 (Nr. 15), belegt nach Auftrag 52 der Werkbank (CK2 a). Tafel des Fluegels (DY2 a),
 # Vorgabe p, sf als Akzent; Pedal nach der Ausgabe (N3 a). 8 Schlaege je Loop-Takt (zwei Takte).
 PRELUDE_SCHLAEGE = 8
-PRELUDE_TEMPO = {4: 50, 15: 60}
+PRELUDE_TEMPO = {4: 59, 15: 75}  # CK2-1 a, CK2-2 a (S265): nach Cortot, Bericht 52
 PRELUDE_AUFTAKT = {4: 12, 15: 0}
 # Pegel nach LV1 a (S264): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -9,151 (Nr. 4) und -6,514 dBFS (Nr. 15),
-# also 0,8894 und 0,6565 fuer -1,05 dBFS (bei ♩ = 50 / 60; nach Bericht 52 neu messen)
-PRELUDE_LAUTSTAERKE = {4: 0.8894, 15: 0.6565}
+# also 0,8894 und 0,6565 fuer -1,05 dBFS (bei ♩ = 50 / 60). Neu gemessen S265 bei ♩ = 59 / 75 mit 0,8894 / 0,6565:
+# +0,416 und -0,635 dBFS, also 0,7513 und 0,6259 fuer -1,05 dBFS.
+PRELUDE_LAUTSTAERKE = {4: 0.7513, 15: 0.6259}
 PRELUDE_GAIN_DB = 0.0
 PRELUDE_LIMITER = True
 

@@ -591,8 +591,13 @@ void uebernimmKernSaiten(Instrument& instrument);
 [[nodiscard]] bool anregungDauernd(const Schicht& schicht);
 /// Expression (Muster mal Clip), Pitch und Vibrato eines Tons als Spuren des Kerns, in Frames ab dem Einsatz der Schicht
 /// (34j-7): eine Expression allein mit ihren Punkten, beide zusammen als Produkt an den Punkten beider und dazwischen je
-/// Millisekunde; an einem Sprung der Wert davor einen Frame vorher.
-void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag);
+/// Millisekunde; an einem Sprung der Wert davor einen Frame vorher. Vibrato vor dem ersten Punkt der Spur
+/// (`kVibratoDerSchicht`) wird `vibratoDerSchicht` Cent (SV1 a).
+void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag,
+                       double vibratoDerSchicht = 0.0);
+/// Der Verlauf Vibrato eines Tons mit der Tiefe der Schicht dort, wo die Spur noch keinen Punkt hatte
+/// (`TonPunkt::cent` < 0, `kVibratoDerSchicht`; SV1 a).
+[[nodiscard]] std::vector<TonPunkt> vibratoMitSchicht(const std::vector<TonPunkt>& vibrato, double schichtCent);
 
 // --- die Datei `.lvinst` (Entscheide Patrik S110, I2 b und I3 a; S111, F1 a) --
 // Ein Instrument ist eine Datei, abgelegt wie die Klaenge des Kits: die

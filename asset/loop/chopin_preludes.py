@@ -4,7 +4,10 @@ Gesamtausgabe *Friedrich Chopin's Werke*, Band VI (Präludien), hg. von Woldemar
 Haertel 1839, Platte 6088 (IMSLP #85374) geprueft. Beide gemeinfrei. Gelesen Takt fuer Takt am Seitenbild 300 dpi mit
 den Koepfen der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, je Stueck ein Agent (ZA1 a, S264), zusammengefuehrt
 und gegengelesen in der Hauptsitzung. Auswahl nach CK1 a (beide im Tempo durchgehend; Tempoangaben unter `anm` fuer
-die Tempo-Spur TP1 a), Tempo nach CK2 a ueber Auftrag 52 der Werkbank.
+die Tempo-Spur TP1 a), Tempo nach CK2 a ueber Auftrag 52 der Werkbank: keine Ausgabe traegt eine Zahl, belegt sind
+Cortots Aufnahmen 1926–1933 — Nr. 4 ♩ = 59 (CK2-1 a), Nr. 15 ♩ = 75 mit dem Mittelteil ♩ = 87 als `tempo` ab Takt 28
+und a tempo ab Takt 76 (CK2-2 a, fuer die Tempo-Spur SPT-6). Bericht unter
+`docs/modellierung/hammer-saite/recherche/2026-12-11_S265_chopin_preludes_tempo_werkbank.md`.
 
 Einheiten: Schritte zu je einem Sechzehntel; ein Takt hat 16 Schritte (Nr. 4 Alla breve, Nr. 15 4/4). Felder wie
 `nocturne_op9_2.py`: `rh`, `lh` = Liste (Anfang, Dauer, [Tonnamen klingend, mit Vorzeichen], optional ">" Akzent);
@@ -409,6 +412,7 @@ TAKTE_15 = {
         lh=[(0, 2, ['G#3']), (2, 2, ['G#3']), (4, 2, ['G#3']), (6, 2, ['G#3']), (8, 2, ['G#3']), (10, 2, ['G#3']), (12, 2, ['G#3']), (14, 2, ['G#3']), (0, 4, ['C#2', 'G#2']), (4, 4, ['D#2', 'G#2']), (8, 4, ['E2', 'C#3']), (12, 4, ['D#2', 'B#2'])],
         ped=[],
         dyn=[(0, 'p'), (0, '<')],
+        tempo=[(0, '♩ = 87 — Mittelteil nach Cortot 1926 und 1933 (Bericht 52, CK2-2 a; keine Angabe im Druck)')],
         anm='Doppelstrich, Vorzeichnung cis-Moll (4 Kreuze); sotto voce; rechte Hand pausiert (Takte 28-34); EA: die obere Stimme links als Halbe mit Punkten (Abbreviatur der Achtel); Akkorde gleich',
     ),
     29: dict(
@@ -745,6 +749,7 @@ TAKTE_15 = {
         unsicher='linke Hand 8-16: EA zeigt Ab3 F3 Gb3? Ab3 — nicht trennbar, B&H gelassen',
     ),
     76: dict(
+        tempo=[(0, 'a tempo — ♩ = 75 wie Takt 1 (CK2-2 a)')],
         rh=[(0, 3, ['F5']), (3, 1, ['Db5']), (4, 8, ['Ab4']), (12, 4, ['Bb4'])],
         lh=[(0, 2, ['Db3']), (2, 2, ['Ab3']), (4, 8, ['Db4', 'F4']), (6, 2, ['Ab3']), (8, 2, ['Ab3']), (10, 2, ['Ab3']), (12, 4, ['Db4', 'F4']), (14, 2, ['Ab3'])],
         ped=[(0, 1), (12, 0), (12.25, 1)],

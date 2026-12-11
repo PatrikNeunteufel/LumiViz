@@ -79,8 +79,15 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // geschrieben) und der Baustein `sidechain`, der einen Kanal ueber die Kennung nennt — ein
 // aelteres Programm liesse den Baustein weg (unbekannt, mit Zeile im Bericht) und vergaesse
 // die Kennungen.
-// Geschrieben wird immer 17.
-constexpr int kVersion = 18;  // seit Stufe 34h-5 (TM2 a): `coreTracks` an einer Drum-Spur mit Instrument
+// 18 (Stufe 34h-5, TM2 a): `coreTracks` an einer Drum-Spur mit Instrument.
+// 19 (S265, SPT-1, Entscheide SV1 a, SV2 a, SPT1-1 a): jede Steuer-Spur und die Expression am
+// Clip sind Linien — vor dem ersten Punkt gilt die Vorgabe, zwei Punkte an einer Stelle sind
+// ein Sprung, die Pedale laufen als Linie (Schalter bleiben Stufen). Beim Lesen einer aelteren
+// Datei bekommt eine Kurve, deren erster Punkt nach dem Anfang liegt, dort einen Punkt mit
+// dessen Wert, und jede Stufe eines Pedals wird ein Sprung — sie klingt gleich. Ein aelteres
+// Programm laese zwei Punkte an einer Stelle als einen und Pedal-Rampen als Stufen.
+// Geschrieben wird immer die neueste.
+constexpr int kVersion = kLoopFassung;
 constexpr int kVersionAelteste = 2;
 const QString kKitVorsatz = QStringLiteral("kit:");
 const QString kBibliothekVorsatz = QStringLiteral("lib:");
@@ -1696,6 +1703,14 @@ bool ausJson(const QJsonObject& wurzel, Loop& loop, const QString& basisOrdner, 
         neu.kanaele.push_back(std::move(kanal));
     }
 
+    // bis Fassung 18 galt vor dem ersten Punkt einer Kurve ihr Wert und ein Pedal als Stufe —
+    // seit 19 die Vorgabe und eine Linie (SV1 a, SV2 a, SPT-1): umgestellt, so klingt die Datei gleich
+    if (version < 19)
+    {
+        for (Muster& m : neu.muster) zeitspurenVorFassung19(m.zeitspuren);
+        for (Kanal& kanal : neu.kanaele)
+            for (LoopClip& clip : kanal.clips) ergaenzeAnfang(clip.expression);
+    }
     neu.richte(bericht);
     loop = std::move(neu);
     return true;

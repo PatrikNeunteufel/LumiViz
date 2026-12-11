@@ -82,7 +82,8 @@ TEST_SUITE("LoopSpurenBeispiel")
             REQUIRE(m != nullptr);
             return m->zeitspuren.von(s);
         };
-        CHECK(spur("Keys", Steuerspur::Sustain).size() == 8);
+        // acht Stufen in der Datei (Fassung 12); seit Fassung 19 als Linie gelesen: sieben Spruenge, 15 Punkte (SPT-1)
+        CHECK(spur("Keys", Steuerspur::Sustain).size() == 15);
         CHECK_FALSE(spur("Pad", Steuerspur::Expression).empty());
         CHECK_FALSE(spur("Lead", Steuerspur::Vibrato).empty());
         CHECK_FALSE(spur("Lead", Steuerspur::Pitch).empty());

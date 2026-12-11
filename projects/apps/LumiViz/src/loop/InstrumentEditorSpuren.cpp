@@ -17,6 +17,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHelpEvent>
+#include <QInputDialog>
 #include <QLabel>
 #include <QMenu>
 #include <QPainter>
@@ -42,11 +43,12 @@ constexpr double kPitchBereichOhne = 2.0;
 
 }  // namespace
 
-void NotenRaster::setzeGetrageneSpuren(const std::array<bool, kSteuerspuren>& traegt, double pitchBereichHt)
+void NotenRaster::setzeGetrageneSpuren(const std::array<bool, kSteuerspuren>& traegt, double pitchBereichHt, double vibratoCent)
 {
-    if (traegt == m_traegt && pitchBereichHt == m_pitchBereich) return;
+    if (traegt == m_traegt && pitchBereichHt == m_pitchBereich && vibratoCent == m_vibratoVorgabe) return;
     m_traegt = traegt;
     m_pitchBereich = pitchBereichHt;
+    m_vibratoVorgabe = std::clamp(vibratoCent, 0.0, kVibratoCentMax);
     setRollen(m_rollX, m_rollY);  // die Noten koennen mehr oder weniger Hoehe haben
     update();
 }
@@ -229,7 +231,116 @@ auto punkteIn(M& muster, const Spur& spur) -> decltype(&muster.zeitspuren.von(sp
     return nullptr;
 }
 
+/// SPT-2 (§4q): eine Steuer-Spur ist eine Linie mit Spruengen (SV2 a); ein Schalter bleibt eine Stufe (SPT1-1 a).
+template <class Spur>
+bool istLinie(const Spur& spur)
+{
+    return !spur.pedale && spur.schalter.isEmpty();
+}
+
+/// Gehoert der Punkt `i` zu einem Sprung (ein zweiter Punkt an derselben Stelle davor oder danach)?
+bool imSprung(const std::vector<lumi::loop::SpurPunkt>& punkte, std::size_t i)
+{
+    return (i > 0 && punkte[i - 1].stelle == punkte[i].stelle) ||
+           (i + 1 < punkte.size() && punkte[i + 1].stelle == punkte[i].stelle);
+}
+
 }  // namespace
+
+double NotenRaster::vorgabeDerSpur(const LeistenSpur& spur) const
+{
+    if (!istLinie(spur)) return 0.0;
+    // SV1 a: Vibrato auf der Tiefe der Schicht (das Instrument gibt sie, `setzeGetrageneSpuren`)
+    return spur.steuer == Steuerspur::Vibrato ? m_vibratoVorgabe : spurVorgabe(spur.steuer);
+}
+
+int NotenRaster::sprungStrichBei(int nr, QPoint ort) const
+{
+    const std::vector<LeistenSpur> spuren = sichtbareSpuren();
+    if (nr < 0 || nr >= static_cast<int>(spuren.size()) || !istLinie(spuren[static_cast<std::size_t>(nr)])) return -1;
+    const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spuren[static_cast<std::size_t>(nr)]);
+    if (punkte == nullptr) return -1;
+    for (std::size_t i = 0; i + 1 < punkte->size(); ++i)
+    {
+        if ((*punkte)[i + 1].stelle != (*punkte)[i].stelle) continue;
+        // der senkrechte Strich zwischen den Griffen, ohne die Griffe selbst
+        const int a = yVonWert(nr, (*punkte)[i].wert);
+        const int b = yVonWert(nr, (*punkte)[i + 1].wert);
+        const int oben = std::min(a, b) + 4;
+        const int unten = std::max(a, b) - 4;
+        if (std::abs(ort.x() - xVonStelle((*punkte)[i].stelle)) <= 3 && ort.y() >= oben && ort.y() <= unten)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+int NotenRaster::legeSprung(const LeistenSpur& spur, int index)
+{
+    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
+    if (!istLinie(spur) || punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return -1;
+    if (imSprung(*punkte, static_cast<std::size_t>(index)) || static_cast<int>(punkte->size()) >= kZeitspurPunkteMax) return -1;
+    // zwei Punkte an derselben Stelle (SV2 a); der zweite ist der Griff, der danach gezogen wird
+    punkte->insert(punkte->begin() + index + 1, (*punkte)[static_cast<std::size_t>(index)]);
+    return index + 1;
+}
+
+bool NotenRaster::setzeSprung(const LeistenSpur& spur, int index, double wert)
+{
+    const Muster vorher = m_muster;
+    const int zweiter = legeSprung(spur, index);
+    if (zweiter < 0) return false;
+    (*punkteVon(m_muster, spur))[static_cast<std::size_t>(zweiter)].wert = wert;
+    richteZeitspuren(m_muster.zeitspuren, schritte());
+    if (m_muster == vorher) return false;
+    meldeSpuren(tr("Add jump"));
+    return true;
+}
+
+bool NotenRaster::setzeSpurWert(const LeistenSpur& spur, int index, double wert)
+{
+    std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
+    if (punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return false;
+    const Muster vorher = m_muster;
+    (*punkte)[static_cast<std::size_t>(index)].wert = wert;
+    richteZeitspuren(m_muster.zeitspuren, schritte());
+    if (m_muster == vorher) return false;
+    meldeSpuren(tr("Change lane point"));
+    return true;
+}
+
+void NotenRaster::frageSpurWert(const LeistenSpur& spur, int index)
+{
+    const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
+    if (punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return;
+    const auto [unten, oben] = spurBereich(spur);
+    QInputDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("instrumentLaneValueDialog"));
+    dialog.setWindowTitle(spurName(spur));
+    dialog.setLabelText(tr("Value"));
+    dialog.setInputMode(QInputDialog::DoubleInput);
+    dialog.setDoubleRange(unten, oben);
+    dialog.setDoubleDecimals(spur.steuer == Steuerspur::Vibrato || !spur.schalter.isEmpty() ? 0 : 2);
+    dialog.setDoubleValue((*punkte)[static_cast<std::size_t>(index)].wert);
+    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
+    (void)setzeSpurWert(spur, index, dialog.doubleValue());
+}
+
+QString NotenRaster::spurGeste(QPoint ort) const
+{
+    const int nr = spurBei(ort.y());
+    if (nr < 0 || ort.y() >= tabOben() || ort.x() < kTastenBreite) return {};
+    const LeistenSpur spur = sichtbareSpuren()[static_cast<std::size_t>(nr)];
+    if (spur.pedale) return tr("Click: set the harp pedals here");
+    if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
+    {
+        if (!istLinie(spur)) return tr("Drag: move the point · Double-click: type the value · Right-click: delete");
+        return imSprung(*punkteVon(m_muster, spur), static_cast<std::size_t>(punkt))
+                   ? tr("Drag up or down: value of this side of the jump · Double-click: type it · Right-click: delete")
+                   : tr("Drag: move the point · Shift+click: make it a jump · Double-click: type the value · Right-click: delete");
+    }
+    if (sprungStrichBei(nr, ort) >= 0) return tr("Drag sideways: move the jump");
+    return tr("Click: add a point here (Alt: off the grid) · Right-click: Clear lane");
+}
 
 std::vector<lumi::loop::SpurPunkt>* NotenRaster::punkteVon(Muster& muster, const LeistenSpur& spur)
 {
@@ -272,12 +383,13 @@ int NotenRaster::legeSpurPunkt(const LeistenSpur& spur, lumi::loop::SpurPunkt pu
 {
     std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
     if (punkte == nullptr || punkt.stelle < 0.0 || punkt.stelle >= schritte()) return -1;
-    const auto ort = std::find_if(punkte->begin(), punkte->end(),
+    // an einer Stelle mit Punkt: er ersetzt ihn — an einem Sprung den zweiten (SV2 a)
+    const auto ort = std::find_if(punkte->rbegin(), punkte->rend(),
                                   [&](const lumi::loop::SpurPunkt& p) { return p.stelle == punkt.stelle; });
-    if (ort != punkte->end())
+    if (ort != punkte->rend())
     {
-        ort->wert = punkt.wert;  // je Stelle ein Punkt: er ersetzt den alten
-        return static_cast<int>(ort - punkte->begin());
+        ort->wert = punkt.wert;
+        return static_cast<int>(std::prev(ort.base()) - punkte->begin());
     }
     if (static_cast<int>(punkte->size()) >= kZeitspurPunkteMax) return -1;
     const auto neu = punkte->insert(std::upper_bound(punkte->begin(), punkte->end(), punkt,
@@ -291,7 +403,8 @@ int NotenRaster::legeSpurPunkt(const LeistenSpur& spur, lumi::loop::SpurPunkt pu
 bool NotenRaster::setzeSpurPunkt(const LeistenSpur& spur, lumi::loop::SpurPunkt punkt)
 {
     const Muster vorher = m_muster;
-    if (legeSpurPunkt(spur, punkt) < 0 || m_muster == vorher) return false;
+    if (legeSpurPunkt(spur, punkt) < 0) return false;
+    if (m_muster == vorher) return false;
     meldeSpuren(tr("Add lane point"));
     return true;
 }
@@ -300,6 +413,7 @@ bool NotenRaster::loescheSpurPunkt(const LeistenSpur& spur, int index)
 {
     std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
     if (punkte == nullptr || index < 0 || index >= static_cast<int>(punkte->size())) return false;
+    // an einem Sprung nur diese Seite: der andere Punkt bleibt, die Spur laeuft dort wieder als Linie
     punkte->erase(punkte->begin() + index);
     meldeSpuren(tr("Delete lane point"));
     return true;
@@ -353,15 +467,20 @@ void NotenRaster::zieheSpurPunkt(QPoint ort, bool frei)
     const std::vector<LeistenSpur> spuren = sichtbareSpuren();
     const auto nr = static_cast<int>(std::find(spuren.begin(), spuren.end(), m_spurZug) - spuren.begin());
     if (nr >= static_cast<int>(spuren.size())) return;
-    lumi::loop::SpurPunkt& p = (*punkte)[static_cast<std::size_t>(m_spurIndex)];
-    // zwischen den Nachbarn: je Stelle ein Punkt (Modell 28a), die Reihenfolge bleibt
-    const double davor = m_spurIndex > 0 ? (*punkte)[static_cast<std::size_t>(m_spurIndex - 1)].stelle : -1.0;
-    const double danach = m_spurIndex + 1 < static_cast<int>(punkte->size())
-                              ? (*punkte)[static_cast<std::size_t>(m_spurIndex + 1)].stelle
-                              : static_cast<double>(schritte());
-    const double stelle = stelleBei(ort.x(), frei);
-    if (stelle > davor && stelle < danach && stelle >= 0.0) p.stelle = stelle;
-    p.wert = wertBei(nr, ort.y());
+    const auto i = static_cast<std::size_t>(m_spurIndex);
+    // SPT-2 (§4q): ein Griff eines Sprungs nur senkrecht; der Strich eines Sprungs beide Punkte waagrecht; sonst
+    // ein Punkt in Stelle und Wert — zwischen den Nachbarn, die Reihenfolge bleibt
+    const bool strich = m_zug == Zug::SpurSprung && i + 1 < punkte->size();
+    const std::size_t letzter = strich ? i + 1 : i;
+    if (m_zug != Zug::SpurGriff)
+    {
+        const double davor = i > 0 ? (*punkte)[i - 1].stelle : -1.0;
+        const double danach = letzter + 1 < punkte->size() ? (*punkte)[letzter + 1].stelle : static_cast<double>(schritte());
+        const double stelle = stelleBei(ort.x(), frei);
+        if (stelle > davor && stelle < danach && stelle >= 0.0)
+            for (std::size_t k = i; k <= letzter; ++k) (*punkte)[k].stelle = stelle;
+    }
+    if (!strich) (*punkte)[i].wert = wertBei(nr, ort.y());
     update();
 }
 
@@ -413,21 +532,35 @@ void NotenRaster::zeichneSpuren(QPainter& p)
             continue;
         }
         const std::vector<lumi::loop::SpurPunkt>* punkte = punkteVon(m_muster, spur);
-        if (punkte == nullptr || punkte->empty())
+        const bool leer = punkte == nullptr || punkte->empty();
+        // Pitch: die Mittellinie ist die gespielte Hoehe
+        if (spur.steuer == Steuerspur::Pitch && istLinie(spur))
         {
-            // eine leere Spur: die Vorgabe des Instruments (SF4 a, SF5 d)
-            QPen strich(blass);
+            p.setPen(blass);
+            const int null = yVonWert(nr, 0.0);
+            p.drawLine(links, null, rechts, null);
+        }
+        // SV1 a, §4q: die Vorgabe grau gestrichelt auf ihrer wahren Hoehe bis zum ersten Punkt, beschriftet mit dem Wert
+        if (istLinie(spur) || leer)
+        {
+            const double vorgabe = vorgabeDerSpur(spur);
+            const int yVorgabe = yVonWert(nr, vorgabe);
+            const int bisX = leer ? rechts : xVonStelle(punkte->front().stelle);
+            QPen strich(leise, 1.2);
             strich.setStyle(Qt::DashLine);
             p.setPen(strich);
-            const int mitte = y0 + kSpurHoehe / 2;
-            p.drawLine(links, mitte, rechts, mitte);
-            p.setPen(leise);
-            p.drawText(QRect(std::max(links, xVonSchritt(0)) + 4, y0, 160, kSpurHoehe / 2), Qt::AlignLeft | Qt::AlignVCenter,
-                       tr("Instrument default"));
-            continue;
+            p.drawLine(std::max(links, xVonSchritt(0)), yVorgabe, bisX, yVorgabe);
+            if (leer || bisX - std::max(links, xVonSchritt(0)) > 70)
+            {
+                p.setPen(leise);
+                const QRect feld(std::max(links, xVonSchritt(0)) + 4, yVorgabe <= y0 + kSpurHoehe / 2 ? yVorgabe + 1 : yVorgabe - 14,
+                                 220, 13);
+                p.drawText(feld, Qt::AlignLeft | Qt::AlignVCenter, tr("%1 (default)").arg(wertText(spur, vorgabe)));
+            }
         }
+        if (leer) continue;
         const QColor farbe = !getragen ? blass : !spur.schalter.isEmpty() ? schalterFarbe : an;
-        const bool stufen = !spur.schalter.isEmpty() || istStufenspur(spur.steuer);
+        const bool stufen = !istLinie(spur);
         const int boden = yVonWert(nr, spurBereich(spur).first);
         if (stufen)
         {
@@ -445,21 +578,26 @@ void NotenRaster::zeichneSpuren(QPainter& p)
         }
         else
         {
-            // Pitch: die Mittellinie ist die gespielte Hoehe
-            if (spur.steuer == Steuerspur::Pitch)
-            {
-                p.setPen(blass);
-                const int null = yVonWert(nr, 0.0);
-                p.drawLine(links, null, rechts, null);
-            }
-            // als Kurve: vor dem ersten Punkt sein Wert, nach dem letzten dessen
+            // als Linie (SV2 a): durch die Punkte — zwei an einer Stelle sind ein Sprung, ein senkrechter Strich
             QPainterPath pfad;
-            pfad.moveTo(xVonSchritt(0), yVonWert(nr, punkte->front().wert));
+            pfad.moveTo(xVonStelle(punkte->front().stelle), yVonWert(nr, punkte->front().wert));
             for (const lumi::loop::SpurPunkt& punkt : *punkte) pfad.lineTo(xVonStelle(punkt.stelle), yVonWert(nr, punkt.wert));
-            pfad.lineTo(xVonSchritt(zahl), yVonWert(nr, punkte->back().wert));
             p.setPen(QPen(farbe, 1.5));
             p.setBrush(Qt::NoBrush);
             p.drawPath(pfad);
+            for (std::size_t i = 0; i + 1 < punkte->size(); ++i)
+                if ((*punkte)[i + 1].stelle == (*punkte)[i].stelle)
+                {
+                    const int x = xVonStelle((*punkte)[i].stelle);
+                    p.setPen(QPen(farbe, 2.5));
+                    p.drawLine(x, yVonWert(nr, (*punkte)[i].wert), x, yVonWert(nr, (*punkte)[i + 1].wert));
+                }
+            // nach dem letzten Punkt sein Wert bis zum Ende, gepunktet (§4q)
+            QPen ende(farbe, 1.5);
+            ende.setStyle(Qt::DotLine);
+            p.setPen(ende);
+            const int yEnde = yVonWert(nr, punkte->back().wert);
+            p.drawLine(xVonStelle(punkte->back().stelle), yEnde, xVonSchritt(zahl), yEnde);
         }
         // die Punkte; einer jenseits des Bereichs (Pitch, SK3 a) hohl und rot — gekappt, nicht geaendert
         const auto [unten, oben] = spurBereich(spur);
@@ -467,7 +605,8 @@ void NotenRaster::zeichneSpuren(QPainter& p)
         {
             const lumi::loop::SpurPunkt& punkt = (*punkte)[static_cast<std::size_t>(i)];
             const bool gekappt = punkt.wert < unten || punkt.wert > oben;
-            const bool gezogen = m_zug == Zug::SpurPunkt && m_spurZug == spur && m_spurIndex == i;
+            const bool gezogen = istSpurZug() && m_spurZug == spur &&
+                                 (m_spurIndex == i || (m_zug == Zug::SpurSprung && m_spurIndex + 1 == i));
             p.setPen(gekappt ? QColor(Qt::red) : farbe);
             p.setBrush(gekappt ? QBrush(Qt::NoBrush) : QBrush(gezogen ? text : farbe));
             p.drawEllipse(QPoint(xVonStelle(punkt.stelle), yVonWert(nr, punkt.wert)), 3, 3);
@@ -734,12 +873,13 @@ bool NotenRaster::spurTooltip(const QHelpEvent& hilfe)
                    .arg(spurName(spur), teile.join(QLatin1Char(' ')));
     }
     else if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
-        text = tr("%1: %2 — drag to move, double-click to delete")
-                   .arg(spurName(spur), wertText(spur, (*punkteVon(m_muster, spur))[static_cast<std::size_t>(punkt)].wert));
+        text = tr("%1: %2 — %3")
+                   .arg(spurName(spur), wertText(spur, (*punkteVon(m_muster, spur))[static_cast<std::size_t>(punkt)].wert),
+                        spurGeste(ort));
     else if (!hatWerte(spur))
-        text = tr("%1: instrument default — click to add a point").arg(spurName(spur));
+        text = tr("%1: %2 (default) — %3").arg(spurName(spur), wertText(spur, vorgabeDerSpur(spur)), spurGeste(ort));
     else
-        text = tr("%1: click to add a point on the step (Alt: off the grid), right-click: Clear lane").arg(spurName(spur));
+        text = tr("%1: %2").arg(spurName(spur), spurGeste(ort));
     if (!getragen) text += tr("\nThis instrument does not use it — the values stay in the pattern");
     QToolTip::showText(hilfe.globalPos(), text, this);
     return true;
@@ -764,11 +904,14 @@ bool NotenRaster::spurMenue(const QContextMenuEvent& event)
         lumi::ui::zeigeMenue(menu, event.globalPos());
         return true;
     }
-    const int punkt = spurPunktBei(nr, ort);
+    // §4q (SPT-2): ein Rechtsklick auf einen Punkt loescht ihn; an einer freien Stelle das Menue
+    if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
+    {
+        (void)loescheSpurPunkt(spur, punkt);
+        return true;
+    }
     QMenu menu(this);
     menu.setObjectName(QStringLiteral("instrumentLaneMenu"));
-    menu.addAction(tr("Delete point"), this, [this, spur, punkt] { (void)loescheSpurPunkt(spur, punkt); })
-        ->setEnabled(punkt >= 0);
     menu.addAction(tr("Clear lane"), this, [this, spur] { (void)leereSpur(spur); })->setEnabled(hatWerte(spur));
     lumi::ui::zeigeMenue(menu, event.globalPos());
     return true;

@@ -148,15 +148,19 @@ TEST_SUITE("LoopVibratoPitch")
         CHECK(ton.tonhoehe == std::vector<TonPunkt>{{0, 0}, {1000, -100}, {2000, -100}});
         CHECK(ton.vibrato.empty());
 
-        // eine Note ueber die Naht (Pedal haelt sie) — die Spur springt dort auf ihren ersten Wert
+        // eine Note ueber die Naht (Pedal haelt sie) — dort gilt bis zum ersten Punkt die Vorgabe (SV1 a, SPT-1):
+        // die Tiefe der Schicht (`kVibratoDerSchicht`, −1), am ersten Punkt ein Sprung
         Loop naht = spurLoop({Note{12, 4, 69}}, 2);
         naht.muster.front().zeitspuren.von(Steuerspur::Vibrato) = {{4.0, 20.0}, {12.0, 60.0}};
         naht.muster.front().zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}};
         naht.richte();
         const TonAngabe ueber = tonImClip(naht, naht.muster.front(), 2, 0, 0);
         CHECK(ueber.dauerMs == 2000);  // gehalten bis zum neuen Anschlag bei 28
-        // ab 12: 60; an der Naht (16, 500 ms) 60, dann 20; bei 20 (1000 ms) 20, bei 28 (2000 ms) 60
-        CHECK(ueber.vibrato == std::vector<TonPunkt>{{0, 60}, {500, 60}, {500, 20}, {1000, 20}, {2000, 60}});
+        // ab 12: 60; an der Naht (16, 500 ms) 60, dann die Schicht; bei 20 (1000 ms) Sprung auf 20, bei 28 (2000 ms) 60
+        CHECK(ueber.vibrato == std::vector<TonPunkt>{{0, 60}, {500, 60}, {500, -1}, {1000, -1}, {1000, 20}, {2000, 60}});
+        // die Schicht setzt dort ihre Tiefe ein
+        CHECK(vibratoMitSchicht(ueber.vibrato, 35.0) ==
+              std::vector<TonPunkt>{{0, 60}, {500, 60}, {500, 35}, {1000, 35}, {1000, 20}, {2000, 60}});
         // die letzte Wiederholung: hinter dem Clip (32) der Wert dort
         const TonAngabe letzte = tonImClip(naht, naht.muster.front(), 2, 1, 0);
         CHECK(letzte.vibrato.back().cent == 60);

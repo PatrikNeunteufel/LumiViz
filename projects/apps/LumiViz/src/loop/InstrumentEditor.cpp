@@ -127,10 +127,18 @@ void NotenRaster::zeigeZeiger(QPoint ort)
     else if (strumBei(ort) >= 0)
         form = Qt::PointingHandCursor;  // J: ein Anschlag in der Spur Strum laesst sich schalten
     else if (const int nr = spurBei(ort.y()); nr >= 0 && ort.y() < tabOben() && ort.x() >= kTastenBreite)
-        // Stufe 28d: ein Punkt laesst sich ziehen, eine freie Stelle nimmt einen; GS-5-3: die Pedale oeffnen ein Fenster
+        // §4q (SPT-2): ueber einem Punkt die offene Hand, ueber dem Strich eines Sprungs der Doppelpfeil, sonst das
+        // Fadenkreuz (ein Klick setzt einen Punkt); GS-5-3: die Pedale oeffnen ein Fenster
         form = sichtbareSpuren()[static_cast<std::size_t>(nr)].pedale ? Qt::PointingHandCursor
-               : spurPunktBei(nr, ort) >= 0                           ? Qt::SizeAllCursor
+               : spurPunktBei(nr, ort) >= 0                           ? Qt::OpenHandCursor
+               : sprungStrichBei(nr, ort) >= 0                        ? Qt::SizeHorCursor
                                                                       : Qt::CrossCursor;
+    // die Hinweiszeile nennt die Geste unter der Maus (§4q)
+    if (const QString geste = spurGeste(ort); geste != m_geste)
+    {
+        m_geste = geste;
+        Q_EMIT gesteGeaendert(geste);
+    }
     else if (tabSaiteBei(ort.y()) >= 0)
         // Stufe 26c: eine Zahl laesst sich auf eine andere Saite ziehen, eine leere Stelle nimmt einen Bund,
         // der Name der Saite spielt sie an
@@ -1877,9 +1885,39 @@ void NotenRaster::mousePressEvent(QMouseEvent* event)
         m_vorZug = m_muster;
         m_spurIndex = spurPunktBei(nr, ort);
         m_neu = m_spurIndex < 0;
-        if (m_neu) m_spurIndex = legeSpurPunkt(m_spurZug, {stelleBei(ort.x(), frei), wertBei(nr, ort.y())});
-        if (m_spurIndex < 0) return;  // hinter dem Ende des Musters, oder die Spur ist voll
         m_zug = Zug::SpurPunkt;
+        if (!m_neu)
+        {
+            const std::vector<lumi::loop::SpurPunkt>& punkte = *punkteVon(m_muster, m_spurZug);
+            const auto i = static_cast<std::size_t>(m_spurIndex);
+            const bool sprung = (i > 0 && punkte[i - 1].stelle == punkte[i].stelle) ||
+                                (i + 1 < punkte.size() && punkte[i + 1].stelle == punkte[i].stelle);
+            // §4q (SPT-2): Shift+Klick macht den Punkt zum Sprung — der zweite Griff wird gleich gezogen
+            if ((event->modifiers() & Qt::ShiftModifier) != 0 && !sprung)
+            {
+                if (const int zweiter = legeSprung(m_spurZug, m_spurIndex); zweiter >= 0)
+                {
+                    m_spurIndex = zweiter;
+                    m_zug = Zug::SpurGriff;
+                }
+            }
+            else if (sprung)
+                m_zug = Zug::SpurGriff;  // ein Griff eines Sprungs nur senkrecht
+        }
+        else if (const int strich = sprungStrichBei(nr, ort); strich >= 0)
+        {
+            m_neu = false;
+            m_spurIndex = strich;
+            m_zug = Zug::SpurSprung;  // der Strich eines Sprungs: beide Punkte waagrecht
+        }
+        else
+            m_spurIndex = legeSpurPunkt(m_spurZug, {stelleBei(ort.x(), frei), wertBei(nr, ort.y())});
+        if (m_spurIndex < 0)
+        {
+            m_zug = Zug::Keiner;
+            return;  // hinter dem Ende des Musters, oder die Spur ist voll
+        }
+        if (cursor().shape() != Qt::ClosedHandCursor && m_zug != Zug::SpurSprung) setCursor(Qt::ClosedHandCursor);
         update();
         return;
     }
@@ -1999,7 +2037,7 @@ void NotenRaster::mousePressEvent(QMouseEvent* event)
 
 void NotenRaster::mouseMoveEvent(QMouseEvent* event)
 {
-    if (m_zug == Zug::SpurPunkt && (event->buttons() & Qt::LeftButton))
+    if (istSpurZug() && (event->buttons() & Qt::LeftButton))
         zieheSpurPunkt(event->position().toPoint(), (event->modifiers() & Qt::AltModifier) != 0);
     else if (m_zug != Zug::Keiner && (event->buttons() & Qt::LeftButton))
         zieheBei(event->position().toPoint());
@@ -2036,12 +2074,20 @@ void NotenRaster::mouseReleaseEvent(QMouseEvent* event)
         update();
         return;
     }
-    if (zug == Zug::SpurPunkt)
+    if (zug == Zug::SpurPunkt || zug == Zug::SpurGriff || zug == Zug::SpurSprung)
     {
-        // Stufe 28d: ein gesetzter oder gezogener Punkt — ein Schritt fuer Undo
+        // Stufe 28d: ein gesetzter oder gezogener Punkt — ein Schritt fuer Undo; gerichtet (ein Sprung mit gleichen
+        // Werten wird ein Punkt, SV2 a)
         m_spurIndex = -1;
+        richteZeitspuren(m_muster.zeitspuren, schritte());
+        zeigeZeiger(event->position().toPoint());
         update();
-        if (m_muster != m_vorZug) meldeSpuren(m_neu ? tr("Add lane point") : tr("Move lane point"));
+        if (m_muster != m_vorZug)
+        {
+            const std::size_t vorher = punkteVon(m_vorZug, m_spurZug) ? punkteVon(m_vorZug, m_spurZug)->size() : 0;
+            const std::size_t jetzt = punkteVon(m_muster, m_spurZug) ? punkteVon(m_muster, m_spurZug)->size() : 0;
+            meldeSpuren(m_neu ? tr("Add lane point") : jetzt > vorher ? tr("Add jump") : tr("Move lane point"));
+        }
         return;
     }
     if (m_muster == m_vorZug)
@@ -2061,13 +2107,13 @@ void NotenRaster::mouseReleaseEvent(QMouseEvent* event)
 
 void NotenRaster::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    // Stufe 28d: ein Doppelklick auf einen Punkt einer Spur nimmt ihn weg
+    // §4q (SPT-2): ein Doppelklick auf einen Punkt einer Spur oeffnet das Feld fuer seinen Wert
     const QPoint ort = event->position().toPoint();
     if (event->button() == Qt::LeftButton && ort.y() >= spurenOben() && ort.y() < tabOben())
     {
         if (const int nr = spurBei(ort.y()); nr >= 0)
             if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
-                (void)loescheSpurPunkt(sichtbareSpuren()[static_cast<std::size_t>(nr)], punkt);
+                frageSpurWert(sichtbareSpuren()[static_cast<std::size_t>(nr)], punkt);
         return;
     }
     QWidget::mouseDoubleClickEvent(event);
@@ -2568,6 +2614,11 @@ void InstrumentEditor::setupUI()
     zeile->addSpacing(12);
     zeile->addWidget(m_hinweis);
     zeile->addStretch(1);
+    // SPT-2 (§4q): die Geste unter der Maus in den Spuren, rechts in derselben Zeile
+    m_gesteHinweis = new QLabel(this);
+    m_gesteHinweis->setObjectName(QStringLiteral("instrumentGestureHint"));
+    m_gesteHinweis->setEnabled(false);
+    zeile->addWidget(m_gesteHinweis);
     aussen->addLayout(zeile);
     // Stufe 15a (RS1 a, SK15a-1 a): das Raster des Loops nur angezeigt, dazu der Swing offset
     // dieses Musters (RS1-1 a) — dieselbe Zeile wie im Drum-Editor
@@ -2729,6 +2780,7 @@ void InstrumentEditor::setupUI()
     });
     connect(m_raster, &NotenRaster::tonVerlangt, this, &InstrumentEditor::tonVerlangt);
     connect(m_raster, &NotenRaster::auswahlGeaendert, this, &InstrumentEditor::zeigeAuswahl);
+    connect(m_raster, &NotenRaster::gesteGeaendert, m_gesteHinweis, &QLabel::setText);
     connect(m_raster, &NotenRaster::abspielstelleGewaehlt, this, &InstrumentEditor::abspielstelleGewaehlt);
     m_raster->setRechtsklickLoescht(m_rechtsLoescht->isChecked());
     connect(m_rechtsLoescht, &QCheckBox::toggled, this, [this](bool an) {
@@ -2932,7 +2984,9 @@ void InstrumentEditor::zeigeAlles()
         std::array<bool, kSteuerspuren> traegt{true, true, true, true, true};
         if (gefunden)
             for (const Steuerspur s : kAlleSteuerspuren) traegt[static_cast<std::size_t>(s)] = traegtSpur(instrument, s);
-        m_raster->setzeGetrageneSpuren(traegt, gefunden ? pitchBereichHt(instrument) : kPitchHalbtoeneMax);
+        // SV1 a: die Vorgabe der Spur Vibrato ist die Tiefe der Schicht — gezeigt die der ersten
+        m_raster->setzeGetrageneSpuren(traegt, gefunden ? pitchBereichHt(instrument) : kPitchHalbtoeneMax,
+                                       gefunden && !instrument.schichten.empty() ? instrument.schichten.front().vibratoCent : 0.0);
         // GS-5-3 (GS15 a): die Spur Pedals nur mit Pedalmechanik
         m_raster->setzeHarfenPedale(gefunden ? harfenPedale(instrument) : std::nullopt);
         m_saitenWahlName->setVisible(mitSaiten);

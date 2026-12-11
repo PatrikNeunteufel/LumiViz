@@ -287,9 +287,21 @@ public:
 
         [[nodiscard]] bool operator==(const LeistenSpur&) const = default;
     };
-    /// Welche Steuer-Spuren das Instrument traegt (`traegtSpur`) und wie weit Pitch
-    /// reicht (`pitchBereichHt`; die Spur zeigt ±so viel, 0 = 2).
-    void setzeGetrageneSpuren(const std::array<bool, kSteuerspuren>& traegt, double pitchBereichHt);
+    /// Welche Steuer-Spuren das Instrument traegt (`traegtSpur`), wie weit Pitch
+    /// reicht (`pitchBereichHt`; die Spur zeigt ±so viel, 0 = 2) und die Tiefe des Vibratos
+    /// der Schicht (die Vorgabe der Spur Vibrato, SV1 a; `vibratoVorgabeCent`).
+    void setzeGetrageneSpuren(const std::array<bool, kSteuerspuren>& traegt, double pitchBereichHt, double vibratoCent = 0.0);
+    /// Die Vorgabe einer Spur (SV1 a): sie gilt bis zum ersten Punkt und steht gestrichelt auf ihrer Hoehe.
+    [[nodiscard]] double vorgabeDerSpur(const LeistenSpur& spur) const;
+    /// SPT-2 (§4q): der Sprung, dessen senkrechter Strich unter dem Ort liegt (der erste seiner zwei Punkte); -1 = keiner.
+    [[nodiscard]] int sprungStrichBei(int nr, QPoint ort) const;
+    /// Shift+Klick auf einen Punkt: er wird ein Sprung, der zweite Punkt an derselben Stelle mit `wert`. false = es
+    /// aendert nichts (schon ein Sprung, ein Schalter, gleicher Wert).
+    bool setzeSprung(const LeistenSpur& spur, int index, double wert);
+    /// Doppelklick auf einen Punkt: sein Wert. false = es aendert nichts.
+    bool setzeSpurWert(const LeistenSpur& spur, int index, double wert);
+    /// Was die Maus an diesem Ort in den Spuren tut — die Hinweiszeile (§4q); leer = nicht in den Spuren.
+    [[nodiscard]] QString spurGeste(QPoint ort) const;
     [[nodiscard]] bool traegt(Steuerspur spur) const { return m_traegt[static_cast<std::size_t>(spur)]; }
     /// Die Spuren, die die Zeile *Lanes* anbietet: die getragenen und die, die Werte
     /// tragen (sie klingen nur, wo das Instrument sie traegt), dann die Schalter des Musters.
@@ -440,6 +452,8 @@ Q_SIGNALS:
     void auswahlGeaendert();
     /// Ein Klick in die Zeile der Takte hat die Abspielstelle gesetzt (B4 b).
     void abspielstelleGewaehlt(int schritt);
+    /// SPT-2 (§4q): die Geste unter der Maus in den Spuren hat gewechselt (leer = ausserhalb).
+    void gesteGeaendert(const QString& text);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -488,7 +502,13 @@ private:
         Gruppe,       ///< mehrere markierte Noten zusammen in Zeit und Tonhoehe
         TabSaite,     ///< Stufe 26c: eine Zahl in den Tab-Linien auf eine andere Saite
         SpurPunkt,    ///< Stufe 28d: ein Punkt einer Spur ueber der Zeit
+        SpurGriff,    ///< SPT-2: ein Griff eines Sprungs, nur senkrecht
+        SpurSprung,   ///< SPT-2: der Strich eines Sprungs, beide Punkte waagrecht
     };
+    [[nodiscard]] bool istSpurZug() const
+    {
+        return m_zug == Zug::SpurPunkt || m_zug == Zug::SpurGriff || m_zug == Zug::SpurSprung;
+    }
     /// Eine eigene Aenderung uebernehmen: zeigen, die Marken setzen, melden.
     void uebernimm(const Muster& neu, const std::vector<NotenOrt>& marken, const QString& was);
     bool bewege(int schrittVersatz, int hoeheVersatz, bool imKreis);
@@ -571,6 +591,8 @@ private:
     // --- Stufe 28d: die Spuren ueber der Zeit (InstrumentEditorSpuren.cpp)
     std::array<bool, kSteuerspuren> m_traegt{true, true, true, true, true};
     double m_pitchBereich = kPitchHalbtoeneMax;
+    double m_vibratoVorgabe = 0.0;  ///< SV1 a: die Tiefe des Vibratos der Schicht in Cent
+    QString m_geste;                ///< SPT-2: die zuletzt gemeldete Geste unter der Maus
     std::array<bool, kSteuerspuren> m_steuerSichtbar{};
     std::vector<QString> m_schalterSichtbar;  ///< die eingeblendeten Schalter, beim Namen
     LeistenSpur m_spurZug;                    ///< beim Ziehen eines Punkts: seine Spur
@@ -581,8 +603,13 @@ private:
     /// Einen Punkt ins Muster legen, ohne zu melden (an derselben Stelle ersetzt er den
     /// alten); sein Platz in der Spur, -1 = nicht moeglich.
     int legeSpurPunkt(const LeistenSpur& spur, lumi::loop::SpurPunkt punkt);
-    /// Den gegriffenen Punkt an diese Stelle ziehen: zwischen seinen Nachbarn, im Muster.
+    /// Den gegriffenen Punkt an diese Stelle ziehen: zwischen seinen Nachbarn, im Muster — als Griff eines Sprungs
+    /// nur senkrecht, als Strich eines Sprungs beide Punkte waagrecht (SPT-2).
     void zieheSpurPunkt(QPoint ort, bool frei);
+    /// Einen Sprung legen, ohne zu melden: der zweite Punkt an derselben Stelle; sein Platz, -1 = nicht moeglich.
+    int legeSprung(const LeistenSpur& spur, int index);
+    /// Das Feld fuer den Wert eines Punkts (Doppelklick, §4q; `fuehreDialogAus`: in Tests abfragbar).
+    void frageSpurWert(const LeistenSpur& spur, int index);
     /// Eine Aenderung an den Spuren melden (ein Schritt fuer Undo).
     void meldeSpuren(const QString& was);
     /// Die Spuren zeichnen (aus `paintEvent`).
@@ -776,6 +803,7 @@ private:
     QSlider* m_pan = nullptr;
     QToolButton* m_stumm = nullptr;
     QLabel* m_hinweis = nullptr;
+    QLabel* m_gesteHinweis = nullptr;  ///< SPT-2: die Geste unter der Maus in den Spuren
     QLabel* m_auswahlZeile = nullptr;  ///< wie man markiert — oder was markiert ist und was die Tasten tun
     QCheckBox* m_rechtsLoescht = nullptr;  ///< „Right-click deletes"
     QCheckBox* m_wiederholen = nullptr;    ///< „Repeat when lengthening" (B2 a)

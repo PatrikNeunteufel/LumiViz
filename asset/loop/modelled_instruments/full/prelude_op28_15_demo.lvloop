@@ -1,11 +1,11 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 60,
+    "bpm": 75,
     "beatsPerBar": 8,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.6565,
+    "volume": 0.6259,
     "limiter": true,
     "tags": {
         "title": "Prélude Op. 28 No. 15",

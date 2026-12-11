@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.130.0  
+> **Version:** 0.131.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4710,10 +4710,14 @@ TP1-3):**
 105(3), 1469–1484, DOI 10.1121/1.426687): v(x) = [1 + (w^q − 1)·x]^(1/q), x die Stelle in der Rampe 0 … 1 in Schritten,
 w = Endtempo / Anfangstempo; q je Rampe, gespeichert am Punkt, an dem sie beginnt, wählbar 1, 2, 3, Vorgabe 3; die Spur
 zeichnet die gekrümmte Linie; ein Accelerando nimmt dieselbe Formel mit w > 1. Vor dem Bau Formel und Bewertung von q
-im Volltext nachlesen.** Belegt sind nur Titel, Autoren, Band (OpenAlex, Semantic Scholar); die Zusammenfassung ist aus
-dem Wortindex von OpenAlex zusammengesetzt (Geschwindigkeit gut bewerteter Stopps ∝ √t ≙ Kubikwurzel der Strecke,
-konstante Bremsleistung; Parameter q; q = 2 und q = 3 am besten bewertet), der Volltext gesperrt (Verlag 403, DiVA
-Bot-Sperre; Patrik lädt ihn). q = 1 ist gleichmäßig über die Schritte, q = 2 gleichmäßig in der Zeit, q = 3 konstante
+im Volltext nachlesen.** *Im Volltext geprüft (S265, nach dem Entscheid; KTH DiVA, abgelegt unter
+`quellen\ganze-stuecke\`):* S. 1475, Gl. (2), am Seitenbild: „v(x) = [1 + (v_end^q − 1)x]^1/q“, „tempo and v_end are
+normalized with respect to the pre-ritardando tempo v_pre and position is normalized with respect to total ritardando
+length measured in score units“; „q = 1, q = 2, and q = 3 correspond to (a) a linear function of x, (b) a square-root
+function of x (i.e., a linear function of t)“, q = 3 die Läufer. S. 1477: „the two curvatures that received the highest
+ratings originated from the model with q = 2 and q = 3“. S. 1478: „the mean q value (q = 2.8) is very close to the
+initial value of q = 3“, je Stück aber 1,2 bis über 4. Der Kipppunkt ist nicht erreicht: Formel wie angenommen, q = 3
+liegt am Mittel der Messung, q = 2 gleichauf im Hörversuch — Vorgabe 3 bleibt. q = 1 ist gleichmäßig über die Schritte, q = 2 gleichmäßig in der Zeit, q = 3 konstante
 Bremsleistung. Dauer der Rampe gegen die Dauer bei Anfangstempo (q = 1 / 2 / 3): *poco rall.* 132 → 100 1,143 / 1,138 /
 1,131; *rit.* 132 → 66 1,386 / 1,333 / 1,286; *smorz.* 132 → 44 1,648 / 1,500 / 1,385 (bis 19 %). Grund: die einzige
 Form mit Messung an Musik; b und c sind als q = 1 und q = 2 enthalten. Verworfen: b (q = 1 fest, gerade Linie), c (q = 2
@@ -4764,6 +4768,36 @@ vollem Lauf unter beiden Compilern. Vor SPT-3 der Volltext Friberg & Sundberg 19
 Punktemodell für Spuren und Tempo, eine Migration (SV3 a); jeder Schritt endet mit einer Prüfung gegen den Bestand.
 Verworfen: b (Tempo-Spur vor dem Umbau der Spuren — sie bekäme das alte Modell und müsste zweimal umgestellt werden).
 Kippt, wenn die Agogik der Stücke vor dem Editor zu hören sein soll — dann SPT-1, 3, 4, 6, danach 2 und 5.
+
+✅ **SPT1-1 a** (Patrik S265): **Schalter-Spuren (*Una corda*, die Pedale der Harfe und andere) bleiben Stufen: ein
+Punkt gilt bis zum nächsten, ein Schalter hat keinen Sprung und keine Rampe; die Bedienung nach §4q gilt sonst gleich.**
+Grund: ein Schalter hat keine Werte zwischen −1, 0 und 1 — eine Linie wäre etwas, das es nicht gibt, und klänge nur
+gerundet. Verworfen: b (Schalter als Linie, gerundet). Kippt, wenn ein Schalter stufenlos werden soll (halbes *Una
+corda*) — dann wird er eine Steuer-Spur.
+
+**SPT-1 gebaut (S265; Bauplan von Claude, mit SV1 a, SV2 a, SPT1-1 a):** `richtePunkte` behält je Stelle als Linie
+den ersten und den letzten Punkt (gleiche Werte werden einer), als Stufe einen (`SpurArt`); `kurveBei` gibt vor dem
+ersten Punkt die Vorgabe (`spurVorgabe`: Pedale 0, Expression 1, Pitch 0, Vibrato `kVibratoDerSchicht` = −1 — im
+Verlauf eines Tons setzt die Schicht dort ihre Tiefe ein, `vibratoMitSchicht`), an einem Sprung genau dort den zweiten
+Wert; die Pedale sind Linien, `Pedalplan` setzt einen Wechsel, wo eine Rampe 0,5 kreuzt (SK6 a); `.lvloop` Fassung 19
+(`kLoopFassung`), beim Lesen älterer Dateien `zeitspurenVorFassung19` (Pedalstufen als Sprünge, Kurven mit Punkt am
+Anfang) und `ergaenzeAnfang` am Clip — sie klingen gleich. Der Instrument-Editor zeigt und bearbeitet Sustain und
+Sostenuto bis SPT-2 weiter als Stufen (je Sprung der zweite Punkt; nach jeder Änderung `stufeAlsLinie`; mit SPT-2
+entfallen); die
+Expression am Clip zeichnet die Vorgabe bis zum ersten Punkt. Geprüft: `Loop Werte` mit `LUMIVIZ_GANZE_STUECKE=1` —
+jeder mitgelieferte Loop gibt nach der Umstellung dieselben Werte; die Klangfassung bleibt gleich.
+
+**SPT-2 gebaut (S265, nach §4q):** jede Steuer-Spur zeigt ihre Vorgabe gestrichelt auf der wahren Höhe bis zum ersten
+Punkt, beschriftet „<Wert> (default)“ (`vorgabeDerSpur`; Vibrato die Tiefe der ersten Schicht über
+`setzeGetrageneSpuren`), die Linie durch die Punkte, Sprünge als kräftiger senkrechter Strich, den letzten Wert
+gepunktet bis zum Ende; Shift+Klick auf einen Punkt legt einen Sprung (`legeSprung`, der zweite Griff wird gleich
+gezogen), ein Griff eines Sprungs zieht nur senkrecht (`Zug::SpurGriff`), der Strich beide Punkte waagrecht
+(`Zug::SpurSprung`, `sprungStrichBei`); Doppelklick öffnet das Feld für den Wert (`frageSpurWert`, über
+`fuehreDialogAus`), Rechtsklick auf einen Punkt löscht ihn (das Menü an freier Stelle nur noch *Clear lane*); Zeiger
+offene Hand / geschlossene Hand / waagrechter Doppelpfeil / Fadenkreuz; die Geste unter der Maus steht rechts in der
+Zeile unter dem Raster (`instrumentGestureHint`, `spurGeste`). Sustain und Sostenuto sind auch in der Bedienung Linien,
+Schalter Stufen. Test `test_LoopEditorSpuren` „SPT-2 …“ (durch den Editor mit Maus-Ereignissen), Bild mit
+`LUMIVIZ_EDITOR_SPUREN_BILD`.
 
 **Teilplan 31d-9 „Nocturne Op. 9 Nr. 2 ganz“ (S157; Nummern fest, PL31 a; CH1 a, HD1 a, HD2 a, HD2-1 a, N1 a–N6 a):**
 - **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
@@ -4914,10 +4948,10 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S265, Skizze und Umfangsfragen erledigt, Bau offen) | — |
-| SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | offen | — |
-| SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | offen | SPT-1 |
-| SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | offen | SPT-1, Volltext Friberg & Sundberg |
+| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S265, SPT-1 und SPT-2 gebaut, Tempo-Spur offen) | — |
+| SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
+| SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
+| SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | offen | SPT-1 |
 | SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | offen | SPT-3 |
 | SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | offen | SPT-3 |
 | SPT-6 | Agogik der ganzen Stücke aus `tempo=`, Pegel, Werte, Klangfassung, Hörproben | offen | SPT-4, SPT-5 |
@@ -7029,6 +7063,28 @@ wie CH2 a / CH4 c. Verworfen: b (alle drei, das Nocturne im festen Lento), c (nu
 Metronomzahl, zuerst Mikuli; frühe Aufnahmen; Literatur); bis dahin vorläufig ♩ = 50 (Nr. 4, Viertel im Alla breve) und
 ♩ = 60 (Nr. 15).** Verworfen: b (nach Gehör aus Hörproben). Kippt, wenn schon Mikulis Ausgabe eine Zahl trägt.
 
+**Bericht 52 (S265, abgelegt unter `docs/modellierung/hammer-saite/recherche/2026-12-11_S265_chopin_preludes_tempo_werkbank.md`,
+gegengelesen):** keine gedruckte Zahl — Klindworth 1880 S. 164 „Largo.“, Mikuli/Bessel 1890 „Praeludium 15“ S. 2
+„Sostenuto.“ (beide am Seitenbild), Joseffy 1915 ohne Zahl; Mikuli Nr. 4 (Schirmer 1895), Scholtz, Catelin nicht
+eingesehen (nur IMSLP). Gemessen an Cortot: Nr. 4 im Kern (T. 1 bis Fermate T. 23) ♩ = 56,8 / 60,2 / 59,3 (drei
+Aufnahmen 1926–1933; eigene Gegenmessung an CR 2046-2: 59,2), mit Auftakt bis Schluss 54,4–57,6; Nr. 15 Teil A
+(T. 1–27) 76,0 / 73,5, Mittelteil cis-Moll (T. 28–75) 87,1 / 87,1, ganzes Stück 81,0 / 77,4.
+
+✅ **CK2-1 a** (Patrik S265): **Prélude Nr. 4 ♩ = 59 — Mittel der drei Kernmessungen an Cortot; Fermate und Schluss mit
+der Tempo-Spur (SPT-6).** Dauer ohne Fermate 103 s (Cortot mit Fermate 101–107 s). Verworfen: b (♩ = 56, Mittel mit
+Fermate — im Kern 5 % zu langsam), c (♩ = 50). Kippt, wenn eine Ausgabe aus Chopins Umkreis (Mikuli Nr. 4, Scholtz,
+Catelin; nur bei IMSLP, Patrik lädt sie bei Bedarf) eine Zahl druckt. *Geprüft S265 (Patrik lud sie; abgelegt unter
+`quellen\noten\imslp\`, IMSLP #111373, #86359, #628278, #628279):* Mikuli/Schirmer 1895 S. 7 „Largo.“ und S. 23
+„Sostenuto.“, Scholtz/Peters 1879 „Largo.“ und „Sostenuto.“, Catelin 1839 (Heft I S. 6, Heft II S. 5) „Largo.“ und
+„Sostenuto.“ — keine Zahl, der Kipppunkt ist nicht erreicht (auch nicht für CK2-2 a).
+
+✅ **CK2-2 a** (Patrik S265): **Prélude Nr. 15 ♩ = 75 (Teil A nach Cortot); der Mittelteil ♩ = 87 steht als `tempo` ab
+Takt 28, *a tempo* ab Takt 76, und wird mit SPT-6 eingetragen.** Bis dahin 4:45 (Cortot 4:24–4:36), der Mittelteil 14 %
+zu langsam. Verworfen: b (♩ = 79, Mittel des ganzen Stücks — Teil A 6 % zu schnell, Mittelteil 9 % zu langsam), c
+(♩ = 60). Kippt, wenn SPT-6 weit hinausrückt — dann b bis dahin. **Gebaut S265:** `PRELUDE_TEMPO` 59 / 75, Lautstärke
+nach LV1 a neu 0,7513 / 0,6259 (bei 0,8894 / 0,6565 lagen die Spitzen bei +0,416 / −0,635 dBFS; jetzt −1,05),
+`tempo` in `chopin_preludes.py` Takt 28 und 76.
+
 ✅ **ZA1 a** (Patrik S264): **Die Préludes lesen zwei Agenten (je Stück einer) im freigegebenen Zeitfenster nach dem
 Verfahren von ET1 a, jeden Takt gegen die Erstausgabe 1839; Claude führt zusammen.** Verworfen: b (in der nächsten
 Sitzung). **Gebaut S264:** `asset/loop/chopin_preludes.py` (`TAKTE_4` 601 Töne, `TAKTE_15` 1524 Töne; Abweichungen der
@@ -7086,6 +7142,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.131.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Volltext Friberg & Sundberg geprüft (TP1-1 a hält); Bericht 52 der Werkbank, CK2-1 a (Prélude Nr. 4 ♩ = 59), CK2-2 a (Nr. 15 ♩ = 75, Mittelteil ♩ = 87 für SPT-6), Kipppunkt an Mikuli, Scholtz, Catelin geprüft; SPT1-1 a (Schalter bleiben Stufen); SPT-1 und SPT-2 gebaut. |
 | 0.130.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: SK-T1 a (Skizze gebilligt, in Worten in `Loop_Konzept` §4q), TP1-1 a bis TP1-7 a (Rampe nach Friberg & Sundberg mit q, Fermate als Tempopunkte, Wertebereich folgt dem Loop, Abdruck mit Ausschnitt der Spur, Wiederholungen nach der Achse, Composer je Durchlauf, kein Rubato jetzt; vorgelegt als TS1–TS3, Kürzel belegt), PL-SPT a (Teilplan SPT-1 bis SPT-7). |
 | 0.129.0 | 2026-12-11 | Session 264 (Opus 5.5). §5: Stand Étude (gebaut, vier Agenten nach ET1 a), PS2-1 a (Probe 4 Conga/Bongo), PS1-1 a (♩ = 80 nach Yekta 1922, Bericht 51), Befund Chopin-Kandidaten (Ausgaben, Tempoangaben), CK1 a (Préludes Nr. 4 und 15 jetzt, Nocturne cis-Moll nach der Tempo-Spur), CK2 a (Tempo über Auftrag 52), ZA1 a (zwei Agenten); Peşrev und Préludes gebaut. |
 | 0.128.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund GS-6 Peşrev (CMO 11.54 gelesen), PS1 a (Tempo über Auftrag 51), PS2 a (Trommel nach Gehör), CH3 a (Étude, Auswahl der Kandidaten vor Nocturne v2), CH4 c (dann Tempo-Spur, dann Ballade ganz); Stand GS-6 Peşrev (übertragen, Lesarten, Hörproben der Trommel). |

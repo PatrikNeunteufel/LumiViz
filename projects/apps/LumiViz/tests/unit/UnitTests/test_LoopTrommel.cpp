@@ -255,7 +255,7 @@ TEST_CASE("Loop Trommel 34h-5 Spielweise in der Datei: .lvloop Fassung 18 und .l
     loop.kanaele = {{QStringLiteral("K"), true, {{QStringLiteral("D"), 0, 1}}}};
     loop.richte();
     const QJsonObject json = alsJson(loop, QString());
-    CHECK(json.value(QStringLiteral("version")).toInt() == 18);
+    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFassung);
     const QJsonArray spuren = json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray();
     REQUIRE(spuren.size() == 3);
     CHECK_FALSE(spuren.at(0).toObject().contains(QStringLiteral("coreTracks")));  // ohne Instrument nicht

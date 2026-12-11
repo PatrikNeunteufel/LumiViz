@@ -739,8 +739,10 @@ unter `anm` / `unsicher` in `chopin_preludes.py`. Nr. 4: 25 Takte und ein Vierte
 die Fermaten stehen unter `anm` für die Tempo-Spur (TP1 a). Das Nocturne cis-Moll op. posth. kommt erst mit der
 Tempo-Spur (sechs Tempowechsel, 4/4 – 3/4 – 4/4).
 
-**Tempo (CK2 a).** Keine Ausgabe trägt eine Metronomzahl; vorläufig ♩ = 50 (Nr. 4, Viertel im Alla breve) und ♩ = 60
-(Nr. 15), belegt nach Auftrag 52 der Werkbank.
+**Tempo (CK2 a, CK2-1 a, CK2-2 a).** Keine Ausgabe trägt eine Metronomzahl (Klindworth 1880, Mikuli 1890, Joseffy
+1915 nachgesehen); das Tempo folgt Cortots Aufnahmen 1926–1933 (Auftrag 52 der Werkbank): Nr. 4 ♩ = 59 (Viertel im
+Alla breve, Mittel dreier Aufnahmen im Kern), Nr. 15 ♩ = 75 (Teil A); den Mittelteil spielt Cortot mit ♩ = 87 — er steht
+als Tempoangabe ab Takt 28 in den Daten und kommt mit der Tempo-Spur.
 
 **Stärke.** Tafel des Flügels (DY2 a) wie die Nocturne, Vorgabe p; *sf* als Akzent (4 dB), Gabeln nach DY1 a.
 **Pedal** nach den Zeichen der Ausgabe (N3 a), in Nr. 15 fast in jedem Takt.

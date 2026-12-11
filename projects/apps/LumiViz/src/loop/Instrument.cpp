@@ -2214,7 +2214,16 @@ std::vector<kern::SpurPunkt> spurPunkte(const std::vector<P>& punkte, W wert, in
 
 }  // namespace
 
-void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag)
+std::vector<TonPunkt> vibratoMitSchicht(const std::vector<TonPunkt>& vibrato, double schichtCent)
+{
+    std::vector<TonPunkt> v = vibrato;
+    const int tiefe = static_cast<int>(std::lround(std::max(0.0, schichtCent)));
+    for (TonPunkt& p : v)
+        if (p.cent < 0) p.cent = tiefe;  // `kVibratoDerSchicht`: vor dem ersten Punkt der Spur (SV1 a)
+    return v;
+}
+
+void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag, double vibratoDerSchicht)
 {
     const auto tausendstel = [](const PegelPunkt& p) { return p.tausendstel / 1000.0; };
     const auto cent = [](const TonPunkt& p) { return static_cast<double>(p.cent); };
@@ -2252,7 +2261,9 @@ void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, ker
         auftrag.spuren.push_back(std::move(e));
     }
     if (!ton.tonhoehe.empty()) auftrag.spuren.push_back({std::string(kern::spur::kPitch), spurPunkte(ton.tonhoehe, cent, rate, einsatz)});
-    if (!ton.vibrato.empty()) auftrag.spuren.push_back({std::string(kern::spur::kVibrato), spurPunkte(ton.vibrato, cent, rate, einsatz)});
+    if (!ton.vibrato.empty())
+        auftrag.spuren.push_back(
+            {std::string(kern::spur::kVibrato), spurPunkte(vibratoMitSchicht(ton.vibrato, vibratoDerSchicht), cent, rate, einsatz)});
 }
 
 std::shared_ptr<const kern::Tonkern> tonkernFuer(const Schicht& schicht)
@@ -2946,7 +2957,8 @@ kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schi
                                   spurPunkte(angabe->biegung, [](const TonBiegung& b) { return 50.0 * b.viertel; }, kernRate, ab)});
     if (!angabe->vibrato.empty() && kernLiestSpur(schicht, kern::spur::kVibrato))
         auftrag.spuren.push_back({std::string(kern::spur::kVibrato),
-                                  spurPunkte(angabe->vibrato, [](const TonPunkt& p) { return static_cast<double>(p.cent); }, kernRate, ab)});
+                                  spurPunkte(vibratoMitSchicht(angabe->vibrato, schicht.vibratoCent),
+                                             [](const TonPunkt& p) { return static_cast<double>(p.cent); }, kernRate, ab)});
     return auftrag;
 }
 
@@ -3090,7 +3102,8 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                 for (const KernSpurWert& w : angabe->kernSpuren)
                     auftrag.spuren.push_back(kern::Spur{w.name.toStdString(), {kern::SpurPunkt{0, w.wert}}});
             // Stufe 34j-7 (ZV3 a): ein Kern mit dauernder Anregung liest Expression, Pitch und Vibrato ueber die Zeit
-            if (angabe != nullptr && anregungDauernd(schicht)) haengeVerlaeufeAn(*angabe, rate, einsatz, auftrag);
+            if (angabe != nullptr && anregungDauernd(schicht))
+                haengeVerlaeufeAn(*angabe, rate, einsatz, auftrag, schicht.vibratoCent);
             if (!schicht.koerper.isEmpty())
                 if (const std::shared_ptr<const BodenImKlang> boden = bodenVon(schicht.koerper))
                     bodenKlang = bodenAntwortFuer(*boden, ton, rate);
@@ -3119,7 +3132,8 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                              angabe->verlauf, angabe->biegung, instrument.saiten.bundlos);
                 if (saiteSpuren)
                     bahn->setzeSpuren(rate, saitePitch, instrument.saiten.hebelRunterHt, instrument.saiten.hebelHochHt,
-                                      angabe->vibrato, saiteVibratoHz, saiteVibratoEinsatzMs);
+                                      vibratoMitSchicht(angabe->vibrato, schicht.vibratoCent), saiteVibratoHz,
+                                      saiteVibratoEinsatzMs);
                 spiel.art.bahn = &*bahn;
                 spiel.art.legatoLaut = std::clamp(schicht.legatoLaut, 0.0, 1.0);
             }
@@ -3158,7 +3172,8 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                 const double oben = folgt && hebel ? instrument.saiten.hebelHochHt : schicht.pitchRangeHt;
                 const double hz = folgt ? saiteVibratoHz : eigeneRate ? schicht.vibratoHz : kVibratoHzVorgabe;
                 const double einsatzVibrato = folgt ? saiteVibratoEinsatzMs : eigeneRate ? schicht.vibratoEinsatzMs : 0.0;
-                hand->setzeSpuren(rate, angabe->tonhoehe, unten, oben, angabe->vibrato, hz, einsatzVibrato);
+                hand->setzeSpuren(rate, angabe->tonhoehe, unten, oben, vibratoMitSchicht(angabe->vibrato, schicht.vibratoCent),
+                                  hz, einsatzVibrato);
             }
             const Handweg* weg = hand ? &*hand : nullptr;
             if (tonkern && stegImAuftrag(schicht))

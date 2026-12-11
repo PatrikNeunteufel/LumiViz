@@ -31,9 +31,17 @@ double spurMax(Steuerspur spur)
     return 1.0;
 }
 
-bool istStufenspur(Steuerspur spur)
+double spurVorgabe(Steuerspur spur)
 {
-    return spur == Steuerspur::Sustain || spur == Steuerspur::Sostenuto;
+    switch (spur)
+    {
+    case Steuerspur::Expression: return 1.0;
+    case Steuerspur::Vibrato: return kVibratoDerSchicht;
+    case Steuerspur::Sustain:
+    case Steuerspur::Sostenuto:
+    case Steuerspur::Pitch: break;
+    }
+    return 0.0;
 }
 
 QLatin1String steuerspurName(Steuerspur spur)
@@ -55,7 +63,7 @@ bool Zeitspuren::leer() const
            std::all_of(schalter.begin(), schalter.end(), [](const SchalterSpur& s) { return s.punkte.empty(); });
 }
 
-void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende)
+void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende, SpurArt art)
 {
     std::vector<SpurPunkt> gerichtet;
     gerichtet.reserve(punkte.size());
@@ -73,14 +81,20 @@ void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double
     }
     std::stable_sort(gerichtet.begin(), gerichtet.end(),
                      [](const SpurPunkt& a, const SpurPunkt& b) { return a.stelle < b.stelle; });
-    // je Stelle ein Punkt: der spaetere gilt (wie beim Bend)
     std::vector<SpurPunkt> einzeln;
-    for (const SpurPunkt& p : gerichtet)
+    for (std::size_t i = 0; i < gerichtet.size();)
     {
-        if (!einzeln.empty() && einzeln.back().stelle == p.stelle)
-            einzeln.back() = p;
+        // alle Punkte an dieser Stelle: [i, j)
+        std::size_t j = i + 1;
+        while (j < gerichtet.size() && gerichtet[j].stelle == gerichtet[i].stelle) ++j;
+        if (art == SpurArt::Stufe || gerichtet[j - 1].wert == gerichtet[i].wert)
+            einzeln.push_back(gerichtet[j - 1]);  // ein Punkt: der spaetere gilt (wie beim Bend)
         else
-            einzeln.push_back(p);
+        {
+            einzeln.push_back(gerichtet[i]);  // ein Sprung: vom ersten zum letzten (SV2 a)
+            einzeln.push_back(gerichtet[j - 1]);
+        }
+        i = j;
     }
     if (einzeln.size() > static_cast<std::size_t>(kZeitspurPunkteMax))
         einzeln.resize(static_cast<std::size_t>(kZeitspurPunkteMax));
@@ -98,8 +112,8 @@ void richteZeitspuren(Zeitspuren& spuren, double schritte)
         if (std::any_of(gerichtet.begin(), gerichtet.end(), [&s](const SchalterSpur& g) { return g.art == s.art; }))
             continue;  // je Name bleibt der erste
         // GS-5-3 (GS12 a): ein Schalter steht auf −1, 0 oder 1 — an (1) und aus (0), die Pedale der Harfe auch auf ♭ (−1)
-        richtePunkte(s.punkte, kSchalterMin, kSchalterMax, schritte);
-        for (SpurPunkt& p : s.punkte) p.wert = std::round(p.wert);
+        for (SpurPunkt& p : s.punkte) p.wert = std::isfinite(p.wert) ? std::round(p.wert) : p.wert;
+        richtePunkte(s.punkte, kSchalterMin, kSchalterMax, schritte, SpurArt::Stufe);  // SPT1-1 a: Schalter sind Stufen
         gerichtet.push_back(std::move(s));
     }
     // nach dem Namen — so steht es auch in der Datei (ein JSON-Objekt sortiert seine Schluessel)
@@ -120,16 +134,67 @@ double stufeBei(const std::vector<SpurPunkt>& punkte, double stelle, double vorh
 
 double kurveBei(const std::vector<SpurPunkt>& punkte, double stelle, double vorgabe)
 {
-    if (punkte.empty()) return vorgabe;
-    if (stelle <= punkte.front().stelle) return punkte.front().wert;
-    for (std::size_t i = 1; i < punkte.size(); ++i)
+    // SV1 a: vor dem ersten Punkt die Vorgabe
+    if (punkte.empty() || stelle < punkte.front().stelle) return vorgabe;
+    // der letzte Punkt an oder vor der Stelle — an einem Sprung der zweite (SV2 a)
+    std::size_t i = 0;
+    while (i + 1 < punkte.size() && punkte[i + 1].stelle <= stelle) ++i;
+    if (i + 1 == punkte.size()) return punkte.back().wert;
+    const SpurPunkt& a = punkte[i];
+    const SpurPunkt& b = punkte[i + 1];  // b.stelle > stelle >= a.stelle
+    return a.wert + (b.wert - a.wert) * (stelle - a.stelle) / (b.stelle - a.stelle);
+}
+
+namespace
+{
+
+void nachStelle(std::vector<SpurPunkt>& punkte)
+{
+    std::stable_sort(punkte.begin(), punkte.end(), [](const SpurPunkt& a, const SpurPunkt& b) { return a.stelle < b.stelle; });
+}
+
+}  // namespace
+
+void ergaenzeAnfang(std::vector<SpurPunkt>& punkte)
+{
+    if (punkte.empty()) return;
+    nachStelle(punkte);
+    if (punkte.front().stelle > 0.0) punkte.insert(punkte.begin(), SpurPunkt{0.0, punkte.front().wert});
+}
+
+void stufeAlsLinie(std::vector<SpurPunkt>& punkte, double vorher)
+{
+    nachStelle(punkte);
+    // bis Fassung 18: je Stelle ein Punkt, der spaetere gilt
+    std::vector<SpurPunkt> stufen;
+    for (const SpurPunkt& p : punkte)
     {
-        const SpurPunkt& a = punkte[i - 1];
-        const SpurPunkt& b = punkte[i];
-        if (stelle <= b.stelle)
-            return b.stelle > a.stelle ? a.wert + (b.wert - a.wert) * (stelle - a.stelle) / (b.stelle - a.stelle) : b.wert;
+        if (!stufen.empty() && stufen.back().stelle == p.stelle)
+            stufen.back() = p;
+        else
+            stufen.push_back(p);
     }
-    return punkte.back().wert;
+    std::vector<SpurPunkt> linie;
+    double davor = vorher;
+    for (const SpurPunkt& p : stufen)
+    {
+        // vor dem ersten Punkt gilt die Vorgabe (SV1 a) — dort braucht es keinen Punkt mit ihr
+        if (!linie.empty() && p.wert != davor) linie.push_back(SpurPunkt{p.stelle, davor});
+        linie.push_back(p);
+        davor = p.wert;
+    }
+    punkte = std::move(linie);
+}
+
+void zeitspurenVorFassung19(Zeitspuren& spuren)
+{
+    for (const Steuerspur spur : kAlleSteuerspuren)
+    {
+        if (spur == Steuerspur::Sustain || spur == Steuerspur::Sostenuto)
+            stufeAlsLinie(spuren.von(spur), spurVorgabe(spur));
+        else
+            ergaenzeAnfang(spuren.von(spur));
+    }
 }
 
 QJsonArray punkteAlsJson(const std::vector<SpurPunkt>& punkte)

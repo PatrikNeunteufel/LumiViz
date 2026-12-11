@@ -34,8 +34,10 @@ bool gedrueckt(double wert)
 }
 
 /// Die Wechsel einer Pedal-Spur ueber den ganzen Clip: je Durchlauf am Anfang der
-/// Wert dort (vor dem ersten Punkt oben, SK5 a), dann ihre Punkte; am Ende des
-/// Clips losgelassen.
+/// Wert dort (vor dem ersten Punkt oben, SK5 a, SV1 a), dann ihre Punkte; am Ende des
+/// Clips losgelassen. Die Spur ist eine Linie (SV2 a): wo eine Rampe die Schwelle kreuzt,
+/// steht ein Wechsel (SK6 a — ein halbes Pedal kommt mit 31f); zwei Punkte an einer
+/// Stelle sind ein Sprung.
 std::vector<Wechsel> wechselImClip(const std::vector<SpurPunkt>& spur, double schritte, int wiederholungen)
 {
     std::vector<Wechsel> wechsel;
@@ -43,9 +45,23 @@ std::vector<Wechsel> wechselImClip(const std::vector<SpurPunkt>& spur, double sc
     for (int r = 0; r < wiederholungen; ++r)
     {
         const double davor = r * schritte;
-        wechsel.push_back({davor, stufeBei(spur, 0.0)});
-        for (const SpurPunkt& p : spur)
-            if (p.stelle > 0.0) wechsel.push_back({davor + p.stelle, p.wert});
+        wechsel.push_back({davor, kurveBei(spur, 0.0, 0.0)});
+        for (std::size_t i = 0; i < spur.size(); ++i)
+        {
+            const SpurPunkt& p = spur[i];
+            if (p.stelle <= 0.0) continue;  // im Wert am Anfang enthalten
+            // eine Rampe vom Punkt davor (nicht vom ersten Punkt aus der Vorgabe, nicht ueber einen Sprung)
+            if (i > 0 && spur[i - 1].stelle < p.stelle)
+            {
+                const SpurPunkt& a = spur[i - 1];
+                if (gedrueckt(a.wert) != gedrueckt(p.wert))
+                {
+                    const double x = a.stelle + (kPedalSchwelle - a.wert) / (p.wert - a.wert) * (p.stelle - a.stelle);
+                    wechsel.push_back({davor + x, gedrueckt(p.wert) ? 1.0 : 0.0});
+                }
+            }
+            wechsel.push_back({davor + p.stelle, p.wert});
+        }
     }
     wechsel.push_back({wiederholungen * schritte, 0.0});
     return wechsel;
@@ -164,8 +180,9 @@ namespace
 {
 
 /// Eine Kurve der Spur ueber den Ton: von `anschlag` bis `bis` (Schritte ab dem Anfang
-/// des Clips), in Cent (`jeWert` Cent je Wert der Spur).
-std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double schritte, int mal, double anschlag,
+/// des Clips), in Cent (`jeWert` Cent je Wert der Spur); vor dem ersten Punkt eines
+/// Durchlaufs die `vorgabe` der Spur (SV1 a).
+std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double vorgabe, double schritte, int mal, double anschlag,
                                  double bis, double schrittMs, double jeWert)
 {
     std::vector<TonPunkt> punkte;
@@ -174,7 +191,7 @@ std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double schr
     // der Wert an `x`: in seiner Wiederholung (`ab` = der Durchlauf, dessen Anfang gilt), hinter dem Clip der Wert dort
     const auto wert = [&](double x, int durchlauf) {
         const double imDurchlauf = std::min(x, clipEnde) - durchlauf * schritte;
-        return kurveBei(spur, imDurchlauf, 0.0);
+        return kurveBei(spur, imDurchlauf, vorgabe);
     };
     const auto setze = [&](double x, double w) {
         const TonPunkt p{static_cast<int>(std::lround((x - anschlag) * schrittMs)), static_cast<int>(std::lround(w * jeWert))};
@@ -192,12 +209,16 @@ std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double schr
         {
             // die Naht: der letzte Wert des vorigen Durchlaufs, dann der erste dieses
             setze(davor, wert(davor - 1e-9, r - 1));
-            setze(davor, spur.front().wert);
+            setze(davor, kurveBei(spur, 0.0, vorgabe));
         }
-        for (const SpurPunkt& p : spur)
+        for (std::size_t i = 0; i < spur.size(); ++i)
         {
+            const SpurPunkt& p = spur[i];
             const double x = davor + p.stelle;
-            if (x > anschlag && x < bis) setze(x, p.wert);
+            if (x <= anschlag || x >= bis) continue;
+            // der erste Punkt nach dem Anfang: bis zu ihm die Vorgabe, dort ein Sprung (SV1 a) — nicht dorthin gleiten
+            if (i == 0 && p.stelle > 0.0) setze(x, vorgabe);
+            setze(x, p.wert);
         }
     }
     setze(bis, wert(bis, durchlaufVon(std::min(bis, clipEnde) - 1e-9)));
@@ -381,10 +402,15 @@ void setzeSpuren(TonAngabe& ton, const Loop& loop, const Muster& muster, int wie
     const int mal = std::max(1, wiederholungen);
     const double anschlag = runde * schritte + notenAnfang(n);  // 31d-9 (N1 a): mit Versatz
     const double bis = anschlag + ton.dauerMs / schrittMs;
-    ton.tonhoehe = kurveImTon(muster.zeitspuren.von(Steuerspur::Pitch), schritte, mal, anschlag, bis, schrittMs, 100.0);
+    ton.tonhoehe = kurveImTon(muster.zeitspuren.von(Steuerspur::Pitch), spurVorgabe(Steuerspur::Pitch), schritte, mal,
+                              anschlag, bis, schrittMs, 100.0);
     if (std::all_of(ton.tonhoehe.begin(), ton.tonhoehe.end(), [](const TonPunkt& p) { return p.cent == 0; }))
         ton.tonhoehe.clear();
-    ton.vibrato = kurveImTon(muster.zeitspuren.von(Steuerspur::Vibrato), schritte, mal, anschlag, bis, schrittMs, 1.0);
+    // vor dem ersten Punkt `kVibratoDerSchicht` (−1 Cent): die Schicht setzt dort ihre Tiefe ein (SV1 a)
+    ton.vibrato = kurveImTon(muster.zeitspuren.von(Steuerspur::Vibrato), spurVorgabe(Steuerspur::Vibrato), schritte, mal,
+                             anschlag, bis, schrittMs, 1.0);
+    if (std::all_of(ton.vibrato.begin(), ton.vibrato.end(), [](const TonPunkt& p) { return p.cent < 0; }))
+        ton.vibrato.clear();
 }
 
 void setzeAusdruck(TonAngabe& ton, const Loop& loop, const Muster& muster, const LoopClip& clip, int runde, std::size_t note,
@@ -408,8 +434,8 @@ void setzeAusdruck(TonAngabe& ton, const Loop& loop, const Muster& muster, const
     };
 
     // die Spur des Musters, Durchlauf fuer Durchlauf wie Pitch und Vibrato
-    for (const TonPunkt& p : kurveImTon(muster.zeitspuren.von(Steuerspur::Expression), schritte, mal, anschlag, bis,
-                                        schrittMs, 1000.0))
+    for (const TonPunkt& p : kurveImTon(muster.zeitspuren.von(Steuerspur::Expression), spurVorgabe(Steuerspur::Expression),
+                                        schritte, mal, anschlag, bis, schrittMs, 1000.0))
         ton.ausdruckMuster.push_back({p.ms, std::clamp(p.cent, 0, 1000)});
     if (voll(ton.ausdruckMuster)) ton.ausdruckMuster.clear();
 

@@ -1,11 +1,11 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 50,
+    "bpm": 59,
     "beatsPerBar": 8,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.8894,
+    "volume": 0.7513,
     "limiter": true,
     "tags": {
         "title": "Prélude Op. 28 No. 4",

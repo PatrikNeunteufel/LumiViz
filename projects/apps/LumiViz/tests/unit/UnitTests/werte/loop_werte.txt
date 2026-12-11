@@ -472,8 +472,8 @@ loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22560632	0.874428451	1
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6246295	0.862450957	473710.922
 loop:modelled_instruments/full/nihavend_pesrev_demo.lvloop	29635200	0.886016548	1995429.73
 loop:modelled_instruments/full/nocturne_demo.lvloop	9621818	1.40723991	571442.588
-loop:modelled_instruments/full/prelude_op28_15_demo.lvloop	15876000	0.886027217	773751.517
-loop:modelled_instruments/full/prelude_op28_4_demo.lvloop	5503680	0.886104047	257319.008
+loop:modelled_instruments/full/prelude_op28_15_demo.lvloop	12700800	0.886184812	661138.605
+loop:modelled_instruments/full/prelude_op28_4_demo.lvloop	4664136	0.886160493	195232.376
 loop:modelled_instruments/full/touchiat_remel_maia_demo.lvloop	15082200	0.872596145	1382395.35
 loop:modelled_instruments/glockenspiel.lvloop	588000	0.367225677	62555.5927
 loop:modelled_instruments/grand_piano.lvloop	470400	0.632703602	31505.2822

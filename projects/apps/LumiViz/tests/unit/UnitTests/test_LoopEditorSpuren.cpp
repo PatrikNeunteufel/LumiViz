@@ -28,6 +28,7 @@
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Saiten.hpp"
+#include "loop/Zeitspur.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 
 #include <QAction>
@@ -36,6 +37,8 @@
 #include <QContextMenuEvent>
 #include <QCoreApplication>
 #include <QDir>
+#include <QInputDialog>
+#include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QTemporaryDir>
@@ -281,13 +284,29 @@ TEST_SUITE("LoopEditorSpuren")
         maus(raster, QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(2.0), raster->yVonWert(0, 0.25)), Qt::NoButton);
         CHECK(expression().back().stelle == 10.0);
 
-        // ein Doppelklick nimmt einen Punkt weg
+        // §4q (SPT-2): ein Doppelklick oeffnet das Feld fuer den Wert, ein Rechtsklick auf den Punkt loescht ihn
         const int vorDoppel = static_cast<int>(gemeldet.size());
         const QPoint zweiter(raster->xVonStelle(10.0), raster->yVonWert(0, 0.25));
         maus(raster, QEvent::MouseButtonPress, zweiter, Qt::LeftButton);
         maus(raster, QEvent::MouseButtonRelease, zweiter, Qt::NoButton);
         CHECK(static_cast<int>(gemeldet.size()) == vorDoppel);  // greifen ohne ziehen aendert nichts
+        QString titel;
+        lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+            auto* feld = qobject_cast<QInputDialog*>(&d);
+            REQUIRE(feld != nullptr);
+            titel = d.windowTitle();
+            CHECK(feld->doubleValue() == doctest::Approx(0.25));
+            feld->setDoubleValue(0.4);
+            return static_cast<int>(QDialog::Accepted);
+        });
         maus(raster, QEvent::MouseButtonDblClick, zweiter, Qt::LeftButton);
+        lumi::ui::setzeDialogBeobachterFuerTests({});
+        CHECK(titel == QStringLiteral("Expression"));
+        CHECK(gemeldet.back() == QStringLiteral("Change lane point"));
+        CHECK(expression() == std::vector<SpurPunkt>{{6.25, 0.75}, {10.0, 0.4}});
+        const QPoint geaendert(raster->xVonStelle(10.0), raster->yVonWert(0, 0.4));
+        QContextMenuEvent aufPunkt(QContextMenuEvent::Mouse, geaendert, raster->mapToGlobal(geaendert));
+        QCoreApplication::sendEvent(raster, &aufPunkt);
         CHECK(gemeldet.back() == QStringLiteral("Delete lane point"));
         CHECK(expression() == std::vector<SpurPunkt>{{6.25, 0.75}});
 
@@ -306,7 +325,7 @@ TEST_SUITE("LoopEditorSpuren")
         QContextMenuEvent rechts(QContextMenuEvent::Mouse, frei, raster->mapToGlobal(frei));
         QCoreApplication::sendEvent(raster, &rechts);
         lumi::ui::setzeMenueBeobachterFuerTests({});
-        CHECK(eintraege == QStringList{QStringLiteral("Delete point (off)"), QStringLiteral("Clear lane")});
+        CHECK(eintraege == QStringList{QStringLiteral("Clear lane")});  // SPT-2: einen Punkt loescht der Rechtsklick auf ihn
         CHECK(gemeldet.back() == QStringLiteral("Clear lane"));
         CHECK(expression().empty());
         CHECK(raster->sichtbareSpuren().size() == 1);  // die Spur bleibt eingeblendet, jetzt leer
@@ -329,6 +348,97 @@ TEST_SUITE("LoopEditorSpuren")
         CHECK(editor.spurHaken()[0]->text() == QString::fromUtf8("Expression •"));
         CHECK(editor.spurHaken()[0]->toolTip().contains(QStringLiteral("does not use it")));
         CHECK(editor.spurHaken()[1]->text() == QStringLiteral("Vibrato"));
+    }
+
+    TEST_CASE("Loop Editor Spuren SPT-2: ueber den Editor — Vorgabe, Sprung, Griff, Strich, Zeiger, Pedal als Rampe")
+    {
+        Anwendung anwendung;
+        QTemporaryDir ordner;
+        REQUIRE(ordner.isValid());
+        Instrument keys;
+        keys.titel = QStringLiteral("Keys");
+        keys.schichten[0].vibratoCent = 25.0;
+        const QString datei = QDir(ordner.path()).filePath(QStringLiteral("keys.lvinst"));
+        REQUIRE(speichereInstrument(keys, datei));
+
+        InstrumentEditor editor;
+        Loop loop = probe(datei);
+        QStringList gemeldet;
+        QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+            gemeldet << was;
+            loop = neu;
+            editor.setLoop(loop);
+        });
+        REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
+        NotenRaster* raster = editor.raster();
+        raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 600);
+        const auto spur = [&](Steuerspur s) { return loop.findeMuster(QStringLiteral("Mel"))->zeitspuren.von(s); };
+
+        // SV1 a: die Vorgaben — Expression 1, Vibrato die Tiefe der Schicht, Pedale 0
+        CHECK(raster->vorgabeDerSpur(Leiste{Steuerspur::Expression, {}}) == 1.0);
+        CHECK(raster->vorgabeDerSpur(Leiste{Steuerspur::Vibrato, {}}) == 25.0);
+        CHECK(raster->vorgabeDerSpur(Leiste{Steuerspur::Sustain, {}}) == 0.0);
+
+        editor.spurHaken()[2]->setChecked(true);  // Expression
+        REQUIRE(raster->sichtbareSpuren().size() == 1);
+        klick(raster, QPoint(raster->xVonStelle(4.0), raster->yVonWert(0, 0.1)));
+        REQUIRE(spur(Steuerspur::Expression).size() == 1);
+        CHECK(spur(Steuerspur::Expression)[0].stelle == 4.0);
+        CHECK(std::abs(spur(Steuerspur::Expression)[0].wert - 0.1) < 0.04);  // der Wert unter der Maus: auf eine Pixelzeile
+
+        // Zeiger und Hinweis (§4q): ueber dem Punkt die offene Hand, daneben das Fadenkreuz
+        const QLabel* geste = editor.findChild<QLabel*>(QStringLiteral("instrumentGestureHint"));
+        REQUIRE(geste != nullptr);
+        maus(raster, QEvent::MouseMove, QPoint(raster->xVonStelle(4.0), raster->yVonWert(0, 0.1)), Qt::NoButton);
+        CHECK(raster->cursor().shape() == Qt::OpenHandCursor);
+        CHECK(geste->text().contains(QStringLiteral("Shift+click: make it a jump")));
+        maus(raster, QEvent::MouseMove, QPoint(raster->xVonStelle(12.0), raster->yVonWert(0, 0.5)), Qt::NoButton);
+        CHECK(raster->cursor().shape() == Qt::CrossCursor);
+        CHECK(geste->text().startsWith(QStringLiteral("Click: add a point")));
+
+        // Shift+Klick: ein Sprung — der zweite Griff wird gleich nach oben gezogen
+        maus(raster, QEvent::MouseButtonPress, QPoint(raster->xVonStelle(4.0), raster->yVonWert(0, 0.1)), Qt::LeftButton,
+             Qt::ShiftModifier);
+        maus(raster, QEvent::MouseMove, QPoint(raster->xVonStelle(6.0), raster->yVonWert(0, 0.9)), Qt::LeftButton, Qt::ShiftModifier);
+        maus(raster, QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(6.0), raster->yVonWert(0, 0.9)), Qt::NoButton,
+             Qt::ShiftModifier);
+        CHECK(gemeldet.back() == QStringLiteral("Add jump"));
+        REQUIRE(spur(Steuerspur::Expression).size() == 2);
+        CHECK(spur(Steuerspur::Expression)[0].stelle == 4.0);
+        CHECK(std::abs(spur(Steuerspur::Expression)[0].wert - 0.1) < 0.04);
+        CHECK(spur(Steuerspur::Expression)[1].stelle == 4.0);  // der Griff bleibt an der Stelle
+        CHECK(spur(Steuerspur::Expression)[1].wert == doctest::Approx(0.9).epsilon(0.05));
+
+        // ein Griff des Sprungs: nur senkrecht
+        const double oben = spur(Steuerspur::Expression)[1].wert;
+        maus(raster, QEvent::MouseButtonPress, QPoint(raster->xVonStelle(4.0), raster->yVonWert(0, oben)), Qt::LeftButton);
+        maus(raster, QEvent::MouseMove, QPoint(raster->xVonStelle(8.0), raster->yVonWert(0, 0.8)), Qt::LeftButton);
+        maus(raster, QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(8.0), raster->yVonWert(0, 0.8)), Qt::NoButton);
+        CHECK(gemeldet.back() == QStringLiteral("Move lane point"));
+        CHECK(spur(Steuerspur::Expression)[1].stelle == 4.0);
+        CHECK(spur(Steuerspur::Expression)[1].wert == doctest::Approx(0.8).epsilon(0.05));
+
+        // der Strich zwischen den Griffen: beide waagrecht, die Werte bleiben
+        const QPoint strich(raster->xVonStelle(4.0), raster->yVonWert(0, 0.45));
+        CHECK(raster->sprungStrichBei(0, strich) == 0);
+        maus(raster, QEvent::MouseMove, strich, Qt::NoButton);
+        CHECK(raster->cursor().shape() == Qt::SizeHorCursor);
+        CHECK(geste->text() == QStringLiteral("Drag sideways: move the jump"));
+        const double untenWert = spur(Steuerspur::Expression)[0].wert;
+        const double obenWert = spur(Steuerspur::Expression)[1].wert;
+        maus(raster, QEvent::MouseButtonPress, strich, Qt::LeftButton);
+        maus(raster, QEvent::MouseMove, QPoint(raster->xVonStelle(8.0), strich.y() + 6), Qt::LeftButton);
+        maus(raster, QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(8.0), strich.y() + 6), Qt::NoButton);
+        CHECK(spur(Steuerspur::Expression) == std::vector<SpurPunkt>{{8.0, untenWert}, {8.0, obenWert}});
+
+        // ein Pedal ist eine Linie (SV2 a): zwei Klicks sind eine Rampe, kein Treppenschritt
+        editor.spurHaken()[2]->setChecked(false);
+        editor.spurHaken()[0]->setChecked(true);  // Sustain
+        REQUIRE(raster->sichtbareSpuren().size() == 1);
+        klick(raster, QPoint(raster->xVonStelle(2.0), raster->yVonWert(0, 1.0)));
+        klick(raster, QPoint(raster->xVonStelle(10.0), raster->yVonWert(0, 0.0)));
+        CHECK(spur(Steuerspur::Sustain) == std::vector<SpurPunkt>{{2.0, 1.0}, {10.0, 0.0}});
+        CHECK(kurveBei(spur(Steuerspur::Sustain), 6.0, 0.0) == doctest::Approx(0.5));
     }
 
     TEST_CASE("Loop Editor Spuren 28d: ein anderes Muster oeffnen zeigt seine Spuren mit Werten (SK1 a)")
@@ -371,14 +481,15 @@ TEST_SUITE("LoopEditorSpuren")
         REQUIRE(speichereInstrument(voll, datei));
         Loop bild = probe(datei);
         Zeitspuren& z = bild.muster.front().zeitspuren;
-        z.von(Steuerspur::Sustain) = {{0.0, 1.0}, {7.0, 0.0}, {8.0, 0.5}, {14.0, 0.0}};
+        // SPT-2: Spruenge als Strich mit zwei Griffen, eine Rampe, die Vorgabe gestrichelt bis zum ersten Punkt
+        z.von(Steuerspur::Sustain) = {{0.0, 1.0}, {7.0, 1.0}, {7.0, 0.0}, {8.0, 0.0}, {8.0, 0.5}, {12.0, 0.5}, {14.0, 0.0}};
         z.von(Steuerspur::Expression) = {{0.0, 0.3}, {8.0, 1.0}, {12.0, 0.6}};
         z.von(Steuerspur::Vibrato) = {{4.0, 0.0}, {10.0, 40.0}};
         z.von(Steuerspur::Pitch) = {{8.0, 0.0}, {10.0, -2.0}, {12.0, 7.0}};  // 7 jenseits von ±5: gekappt gezeichnet
         bild.richte();
         InstrumentEditor gezeigt;
         REQUIRE(gezeigt.zeige(bild, QStringLiteral("Mel")));
-        gezeigt.spurHaken()[1]->setChecked(true);  // Sostenuto leer: „Instrument default"
+        gezeigt.spurHaken()[1]->setChecked(true);  // Sostenuto leer: die Vorgabe „0 % (default)" unten
         gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
         gezeigt.resize(1280, 760);
         gezeigt.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
