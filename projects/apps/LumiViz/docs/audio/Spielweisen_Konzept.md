@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.127.0  
+> **Version:** 0.128.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6844,6 +6844,70 @@ Fauré unverändert; README, CREDITS; Hörprobe `…\Hoerproben\LumiViz\ganze_st
 Release-clang: *Loop Saiten*, *Modelled*, *Klangfassung*, *FZ8 a*, *Instrument Quellen*, *Loop Instrument* 60 / 60,
 *Loop Werte* mit `LUMIVIZ_GANZE_STUECKE=1` geschrieben, *Loop Spitze LV1 a* an der Touchia.
 
+**Befund GS-6 Peşrev (S263, CMO 11.54 am Seitenbild gelesen; Dateien unter `…\cmake\quellen\ganze-stuecke\`):**
+Transkription und Kritischer Bericht von Semih Pelen, CC BY-SA 4.0, DOI 10.60670/CMO.00000851, Handschrift TR-Iüne
+214-12, Zuschreibung Büyük Osmân Bey (1816–1885), Werk-Nr. CMOi0561. **Aufbau** (Bericht „Structure“: je Hâne
+„|: 3 | 1(T) :|“): vier Hânes zu drei Umläufen, jede mit dem Teslîm (ein Umlauf) wiederholt, mit erstem und zweitem
+Schluss; 62 nummerierte Abschnitte der Handschrift. Der Usul steht als eigene Zeile (Düm unten, Tek oben), 14/2 mit
+„1 = 𝅗𝅥“ — ein Umlauf 28 Viertel; mit allen Wiederholungen 32 Umläufe, 896 Viertel. **Keine Metronomzahl.**
+Vorgezeichnet B♭ und E♭; im Text F und C mit dem ♯ mit einem Strich, A♭, laut Tonvorrat auch B mit dem ♭ mit Schrägstrich.
+Lesung nach GS7 a: je Zeichen der nächste gleichstufige Ton (♯ mit Strich = F♯ / C♯, Leitton vor G und D; höchstens ein
+Komma, rund 23 Cent daneben). Die Editionsrichtlinien des CMO, die die Zeichen festlegen, stehen hinter einer
+Bot-Prüfung und sind nicht gelesen. Umfang geschrieben D4–E♭6, gespielt eine Oktave tiefer wie die Touchia (D3–E♭5; die
+Oud reicht nach GS7-3-1 a bis E5).
+
+✅ **PS1 a** (Patrik S263): **Das Tempo wird belegt: Auftrag 51 an die Research-Werkbank
+(`auftraege/2026-12-11_51_pesrev_tempo.md`: Tempo des Devr-i kebîr in der Literatur, Metronomzahlen anderer Ausgaben,
+frühe Aufnahmen); bis zum Bericht ♩ = 100 vorläufig.** Grund: derselbe Maßstab wie GS9-2 a und CA2 a. Verworfen: b
+(♩ = 100 fest ohne Beleg). Kippt auf Gehör (drei Fassungen), wenn Patrik das Tempo an Hörproben wählen will.
+
+✅ **PS2 a** (Patrik S263): **Die Trommel des Usul wird nach Gehör gewählt: Hörproben wie S260 mit den ersten drei
+Umläufen der ersten Hâne, die fünf Kandidaten von damals (Conga, Bongo, Tabla, Conga mit Bongo, tiefes Tom mit Snare)
+spielen den Usul nach der Zeile der Ausgabe.** Grund: GS5 a verlangt die Wahl nach Gehör je Stück, der Devr-i kebîr
+ist ein anderer Usul als der Begleitrhythmus der Touchia. Verworfen: b (GS5-1 a übernehmen: Conga Düm, Bongo Tek).
+
+**Stand GS-6 Peşrev (S263):** übertragen (`asset/loop/nihavend_pesrev.py`, CC BY-SA 4.0 nach GS8 a): 68 Takte in eigener
+Zählung (55 eigene, 13 gleiche — der Teslîm in jeder Hâne Ton für Ton gleich), 440 Töne, `FOLGE` 128 Takte = 32 Umläufe,
+3584 Sechzehntel; der Usul als `USUL` (Düm 0, 8, 24, 32, 36, 64, 72, 80, 96, 104; Tek 16, 28, 34, 40, 56, 80, 100, 108 je
+Umlauf von 112). **Gelesen:** die Töne aus den Zeichen der Notenschrift im PDF (Schrift Opus mit Lage; Stufe = Abstand
+zum G-Schlüssel / 2,3 pt, an C5 in Takt 1 geprüft), die Dauern am Seitenbild (Balken sind Grafik); jeder Takt geht auf;
+die Folge der Tonhöhen gleich der Köpfe des PDF bis auf 13 Haltebögen. **Lesarten:** Vorzeichen der Schrift TSM `a`, `s`
+= ♯, `e` = ♭, `w` (Be mit Schrägstrich, einmal vor B in Takt 44) = B (Segâh); ein Vorzeichen gilt bis zum Taktende
+(Notensatz-Konvention; in Takt 13 „F♯5“ mit Zeichen und gleich danach „F5.“ ohne — nach der Taktregel ein wiederholtes
+F♯ im Hicaz-Tetrachord D–E♭–F♯–G, nach der Regel je Ton ein chromatischer Schritt). Ein Loop-Takt ist ein Umlauf
+(14 Halbe, 8 Sechzehntel je Halbe, 32 Loop-Takte). **Hörproben PS2 a** (`…\cmake\hoerproben\LumiViz\pesrev_trommel\`,
+Takte 1–12 eine Oktave tiefer, Vorgabe f, ♩ = 100): Conga, Bongo, Tabla, Conga mit Bongo, tiefes Tom mit Snare. Der
+Loop selbst wartet auf die Wahl der Trommel; das Tempo auf Bericht 51.
+
+✅ **CH3 a** (Patrik S263, „wir hatten auch noch andere Chopin-Stücke notiert … vielleicht vor Nocturne v2“): **Nach dem
+Peşrev die Étude Op. 10 Nr. 4 ganz (CH2 a), dann die Ballade Nr. 1 Op. 23 als Ausschnitt nach BL1 a (bis zur Tempo-Spur);
+für die Kandidaten aus `Ganze_Stuecke_Kandidaten.md` (Préludes Op. 28 Nr. 4 und 15, Nocturne cis-Moll op. posth.)
+danach eine eigene Auswahl mit Ausgabe und Beleg je Stück; dann Nocturne v2.** Verworfen: b (alle fünf in einem Zug).
+Die Ballade ändert CH4 c.
+
+✅ **CH4 c** (Patrik S263, Rückfrage „warum nur Ausschnitte von Chopin?“; ändert CH3 a für die Ballade): **Erst die
+übrigen Demos (Peşrev, Étude Op. 10 Nr. 4, die Auswahl der Kandidaten, Nocturne v2), dann die Tempo-Spur nach TP1 a
+(Skizze nach SV3 a, Umfangsfragen, Bau; die Tempoangaben der ganzen Stücke werden nachgetragen), dann die Ballade Nr. 1
+ganz.** Verworfen: a (Tempo-Spur gleich nach dem Peşrev, vor Chopin), b (Ballade ganz als Loops je Tempoabschnitt im
+Composer — Pedal hebt an jeder Naht, keine Rampen). Der Ausschnitt der Ballade entfällt.
+
+**Befund Étude Op. 10 Nr. 4 (S263, Gesamtausgabe gelesen):** Vorlage `…\cmake\quellen\noten\imslp\IMSLP113278-…_BH2.pdf`
+(Breitkopf & Härtel 1880, Band II), PDF-Seiten 12–15, Scan 600 dpi zweifarbig; „Presto. 𝅗𝅥 = 88“ (♩ = 176), kein
+Tempowechsel (kein *rit.*, kein *a tempo*; „con fuoco“, „con più fuoco possibile“ sind Vortrag; Fermate auf dem
+Schlussakkord) — die Bedingung aus CH2 a ist erfüllt, das Stück kommt ganz. Bei 8 Schlägen je Loop-Takt passen rund 82
+Takte in ein Muster (41 Loop-Takte), die Nähte aus CH2 a entfallen. Die Erstausgabe Kistner 1833 (#232114) liegt nur in
+geringer Auflösung vor (Seite rund 1350 Bildpunkte breit) und taugt für die Akkorde der linken Hand nicht als Gegenprobe.
+Audiveris 5.11.0 (300 dpi) erkennt alle Takte, der Export verliert 24 von 84; Akkorde mit Hilfslinien liest es oft als
+einen Kopf in der Mitte (Takt 3: C♯3 + E3 als „D3“). **Stand S263:** Lesehilfe (erkannte Köpfe mit Namen auf dem
+600-dpi-Bild, je Takt ein Bild), Takte 0–6 gelesen; Arbeitsdatei und Werkzeuge lokal unter
+`.claude/handover/s263_etude/`.
+
+✅ **ET1 a** (Patrik S263): **Die übrigen Takte lesen vier Agenten, je einer eine Seite der Gesamtausgabe, im von Patrik
+freigegebenen Zeitfenster nach demselben Verfahren (Lesehilfe, je Takt ein Ausschnitt, Vergrößerung an jedem Akkord,
+unsichere Stellen benannt) in je eine eigene Datei; Claude führt zusammen, prüft Lage für Lage gegen die Erkennung
+(`pruefbild_takte.py`) und sieht auffällige Takte selbst am Bild nach.** Verworfen: b (allein weiter über mehrere
+Sitzungen). Kippt, wenn kein Zeitfenster für parallele Agenten frei ist.
+
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
 p 5,6 dB tiefer als mit DY2 a. Der Kipppunkt von GS18-1 a („beim Hören zu weit gespreizt“) greift. Wörtliche
@@ -6894,6 +6958,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.128.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund GS-6 Peşrev (CMO 11.54 gelesen), PS1 a (Tempo über Auftrag 51), PS2 a (Trommel nach Gehör), CH3 a (Étude, Auswahl der Kandidaten vor Nocturne v2), CH4 c (dann Tempo-Spur, dann Ballade ganz); Stand GS-6 Peşrev (übertragen, Lesarten, Hörproben der Trommel). |
 | 0.127.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund Bericht 50 (Tempo des Capricho, keine gedruckte Zahl), CA2-1 a (♩ = 72 nach den Aufnahmen Fortea und Robledo), CA2-2 a (IMSLP #24145, #266946 durchgesehen: keine Metronomzahl). |
 | 0.126.0 | 2026-12-11 | Session 262 (Opus 5.5). §5: Befund GS-4 Übertragung (vier Notenseiten, „ar.“ = armónico), Stand GS-4, CA1 a (Saite aus der Lage des Barrés, gezählt), CA2 a (Tempo über die Werkbank), CA3 a (0,705 LU je dB, Tafel; Gegenprobe Oud 0,671). |
 | 0.125.0 | 2026-12-10 | Session 261 (Opus 5.5). §5: Befund GS-1 Tárrega (Antich y Tena A. y T. 357, „6.ª en ré“), GS-4-1 a (Vorlage `classical_guitar_6d`), GS-4-2 a (Stegpunkt je Chor, umgesetzt als Wert `bridgeKeys`), Stand GS-4. |

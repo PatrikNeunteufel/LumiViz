@@ -12,12 +12,13 @@
 
 *Stand 2026-12-11.*
 
-**Gesamt:** 82 Dateien, 260.4 MB.
+**Gesamt:** 93 Dateien, 302.9 MB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
 | `LumiViz/ganze_stuecke_gs4` | 2 | 88.8 MB | offen |
 | `LumiViz/ganze_stuecke_gs7` | 2 | 143.6 MB | offen |
+| `LumiViz/pesrev_trommel` | 5 | 42.5 MB | offen |
 | `LumiViz/zupf_34k` | 75 | 28.0 MB | offen |
 <!-- SYSTEM:ENDE -->
 

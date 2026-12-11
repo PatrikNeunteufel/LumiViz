@@ -12,7 +12,7 @@
 
 *Stand 2026-12-11.*
 
-**Gesamt:** 312 Dateien, 848.3 MB.
+**Gesamt:** 314 Dateien, 849.1 MB.
 
 ### .
 
@@ -30,15 +30,17 @@
 
 ### ganze-stuecke
 
+- `CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_Critical_report.pdf` (450.6 KB)
+- `CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_Transcription.pdf` (406.6 KB)
 - `Faure_1904_Impromptu_op86_Durand.pdf` (1.7 MB)
-- `HERKUNFT.md` (5.2 KB)
+- `HERKUNFT.md` (6.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.ly` (10.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.mid` (21.0 KB)
 - `Joplin_1899_Maple_Leaf_Rag_Stark_Erstausgabe_IMSLP270188.pdf` (887.2 KB)
 - `Joplin_1902_Entertainer_mutopia.ly` (10.8 KB)
 - `Joplin_1902_Entertainer_mutopia.mid` (21.6 KB)
 - `Joplin_1902_Entertainer_Stark_Erstausgabe_IMSLP02607.pdf` (2.1 MB)
-- `SHA256SUMS` (1.2 KB)
+- `SHA256SUMS` (1.5 KB)
 - `Tarrega_Capricho_arabe_AntichyTena_AyT357_IMSLP44647.pdf` (1.8 MB)
 - `Tarrega_Capricho_arabe_Meier1914_Abschrift_IMSLP266946.pdf` (1.1 MB)
 - `Tarrega_Capricho_arabe_OrfeoTracio2087_Espana_IMSLP24145.pdf` (254.2 KB)
@@ -379,7 +381,7 @@
 
 *Stand 2026-12-11.*
 
-**Gesamt:** 312 Dateien, 848.3 MB.
+**Gesamt:** 314 Dateien, 849.1 MB.
 
 ### .
 
@@ -397,15 +399,17 @@
 
 ### ganze-stuecke
 
+- `CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_Critical_report.pdf` (450.6 KB)
+- `CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_Transcription.pdf` (406.6 KB)
 - `Faure_1904_Impromptu_op86_Durand.pdf` (1.7 MB)
-- `HERKUNFT.md` (5.2 KB)
+- `HERKUNFT.md` (6.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.ly` (10.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.mid` (21.0 KB)
 - `Joplin_1899_Maple_Leaf_Rag_Stark_Erstausgabe_IMSLP270188.pdf` (887.2 KB)
 - `Joplin_1902_Entertainer_mutopia.ly` (10.8 KB)
 - `Joplin_1902_Entertainer_mutopia.mid` (21.6 KB)
 - `Joplin_1902_Entertainer_Stark_Erstausgabe_IMSLP02607.pdf` (2.1 MB)
-- `SHA256SUMS` (1.2 KB)
+- `SHA256SUMS` (1.5 KB)
 - `Tarrega_Capricho_arabe_AntichyTena_AyT357_IMSLP44647.pdf` (1.8 MB)
 - `Tarrega_Capricho_arabe_Meier1914_Abschrift_IMSLP266946.pdf` (1.1 MB)
 - `Tarrega_Capricho_arabe_OrfeoTracio2087_Espana_IMSLP24145.pdf` (254.2 KB)
