@@ -15,6 +15,9 @@ Daten `touchiat_remel_maia.py`. Die rechte Hand eine Oktave tiefer (GS7-2 a, GS7
 (221 Takte), Tafel der Oud nach GS7-4 a / GS7-4-1 a, der Begleitrhythmus der Ausgabe auf Conga (Doum) und Bongo (Tek)
 nach GS5-1 a. Tempo fest ♪ = 160.
 
+**`etude_op10_4_demo`** (CH3 a, ET1 a, S264): Chopin, Etude Op. 10 Nr. 4, auf `grand_piano` — Daten
+`etude_op10_4.py` (Breitkopf & Haertel 1880, gemeinfrei).
+
 **`maple_leaf_rag_demo`, `entertainer_demo`** (GS-3, S261): Joplin auf `honky_tonk_piano` — Daten `maple_leaf_rag.py`,
 `the_entertainer.py` (Mutopia, gegen die Erstausgaben Stark 1899 / 1902 geprueft). Dynamik nach der Tafel des
 Fluegels (DY2 a), Pedal nach GS10 a, Tempo fest nach GS9-2 a.
@@ -26,6 +29,7 @@ import math
 from pathlib import Path
 
 import capricho_arabe
+import etude_op10_4
 import faure_impromptu_op86
 import maple_leaf_rag
 import the_entertainer
@@ -239,11 +243,47 @@ def capricho_arabe_demo():
     }
 
 
+# CH3 a / ET1 a (S263–S264): Chopin, Etude Op. 10 Nr. 4, auf `grand_piano` — Daten `etude_op10_4.py` (B&H 1880, je Seite
+# ein Agent, zusammengefuehrt in S264). Presto 𝅗𝅥 = 88, also ♩ = 176 (CH2 a: kein Tempowechsel); 8 Schlaege je Loop-Takt
+# (zwei 4/4-Takte), ein Muster hat hoechstens 64 Takte. Auftakt ein Viertel (Schritt 12 von Takt 0). Dynamik nach der
+# Tafel des Fluegels (DY2 a), fff wie ff (0 dB ist die Obergrenze); sf als Akzent. Pedal nur, wo die Ausgabe es setzt
+# (Ped. in Takt 79 bis zum Stern nach dem Schluss, N3 a).
+ETUDE_SCHLAEGE = 8
+ETUDE_TEMPO = 176
+ETUDE_SATZ = Satz(takt=16, auftakt=12, stufen={**NOCTURNE_STUFEN, "fff": 0}, vorgabe="f", stimmen={"rh": 1, "lh": 2},
+                  akzent_db=NOCTURNE_AKZENT_DB, gabel_db=4.0)
+# Pegel nach LV1 a (S264): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei +3,248 dBFS, bei 0,2133 also -1,05 dBFS
+ETUDE_LAUTSTAERKE = 0.2133
+ETUDE_GAIN_DB = 0.0
+ETUDE_LIMITER = True
+
+
+def etude_op10_4_demo():
+    """Etude Op. 10 Nr. 4 (B&H 1880), 82 Takte und Auftakt ohne Wiederholung; Tempo fest."""
+    stueck = Stueck(etude_op10_4.TAKTE, ETUDE_SATZ)
+    noten = stueck.noten()
+    takte_loop = math.ceil(max(n[0] + n[1] for n in noten) / (4 * ETUDE_SCHLAEGE))
+    muster_ = {
+        "name": "Piano", "kind": "instrument", "bars": takte_loop, "instrument": "grand_piano", "volume": 0.8,
+        "pan": 0.0, "mute": False, "notes": noten, "voices": ["Right hand", "Left hand"],
+        "lanes": spuren(stueck.pedal()),
+    }
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": ETUDE_TEMPO, "beatsPerBar": ETUDE_SCHLAEGE, "stepsPerBeat": 4,
+        "swing": 0.0, "volume": ETUDE_LAUTSTAERKE, "limiter": ETUDE_LIMITER,
+        "tags": {"title": "Étude Op. 10 No. 4", "artist": "Frédéric Chopin", "genre": "Classical"},
+        "patterns": [muster_],
+        "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}],
+                      "gain": ETUDE_GAIN_DB}],
+    }
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
          "modelled_instruments/full/entertainer_demo": entertainer_demo,
-         "modelled_instruments/full/capricho_arabe_demo": capricho_arabe_demo}
+         "modelled_instruments/full/capricho_arabe_demo": capricho_arabe_demo,
+         "modelled_instruments/full/etude_op10_4_demo": etude_op10_4_demo}
 
 
 def main():

@@ -16,6 +16,15 @@ das Loop-Format ist eigene Arbeit; genannt wird die Ausgabe, aus der übertragen
   Dynamik, Pedal und die Kadenz umgesetzt sind, steht in der Beschreibung des
   Loops (`README.md` im Quellbaum).
 
+## modelled_instruments/full/etude_op10_4_demo.lvloop
+
+- **Werk:** Frédéric Chopin, Étude cis-Moll Op. 10 Nr. 4 (1830–1832). Gemeinfrei.
+- **Vorlage:** *Friedrich Chopin's Werke*, Band II (Etüden), herausgegeben von
+  Woldemar Bargiel, Breitkopf & Härtel, Leipzig 1880. Scan: IMSLP #113278. Gemeinfrei.
+- **Übertragung:** Takt für Takt am Scan gelesen, die Notenerkennung (Audiveris 5.11.0)
+  als Lesehilfe, LumiViz (2026). Wie Dynamik und Pedal umgesetzt sind, steht in der
+  Beschreibung des Loops (`README.md` im Quellbaum).
+
 ## modelled_instruments/full/impromptu_op86_demo.lvloop
 
 - **Werk:** Gabriel Fauré, *Impromptu* für Harfe op. 86 (1904). Gemeinfrei.

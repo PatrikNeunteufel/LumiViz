@@ -670,10 +670,33 @@ Schlag zulasten der Hauptnote in Zweiunddreißigsteln, Doppelvorschläge in Vier
 (0,705 LU je dB): ppp −23,8, pp −20,0, p −14,9, mp −11,1, mf −7,4, f −3,7, ff 0 dB; Vorgabe mf, Akzent und Gabel
 5,7 dB.
 
-**Tempo (CA2 a).** Vorläufig ♩ = 60 (die Ausgabe nennt nur „Andantino“), bis zum Bericht der Werkbank.
+**Tempo (CA2-1 a).** Fest ♩ = 72 (die Ausgabe nennt nur „Andantino“; Mitte der Aufnahmen der Schüler Fortea und
+Robledo nach Bericht 50 der Werkbank).
 
 **Nicht umgesetzt:** die Tempoangaben (acel., rit., a tempo, Fermaten; bis zur Tempo-Spur TP1 a), Fingersätze
 (stehen unter `anm`).
+
+### modelled_instruments/full/etude_op10_4_demo.lvloop
+
+Frédéric Chopin, Étude cis-Moll Op. 10 Nr. 4, gemeinfrei; Nennung in `CREDITS.md`. Auf `grand_piano`; Stimmen
+rechte und linke Hand. Gelesen am Scan der Gesamtausgabe (Breitkopf & Härtel 1880, IMSLP #113278, Seiten 12–15) bei
+600 dpi, die Köpfe der Notenerkennung (Audiveris 5.11.0) als Lesehilfe je Takt; Takte 0–6 in S263, die übrigen je
+Seite von einem Agenten (ET1 a, S264), zusammengeführt und gegengelesen in der Hauptsitzung (Reprise Takte 51–56
+gegen 1–6, strittige Akkorde am Bild). Lesungen und Unsicheres stehen je Takt unter `anm` / `unsicher` in
+`etude_op10_4.py` (50 Takte mit Vermerk). 82 Takte und ein Viertel Auftakt, 2218 Töne, geschrieben von
+`make_ganze_stuecke.py` (`etude_op10_4_demo`). 8 Schläge je Loop-Takt (zwei 4/4-Takte).
+
+**Tempo (CH2 a).** Presto, 𝅗𝅥 = 88 nach der Ausgabe, also ♩ = 176; kein Tempowechsel.
+
+**Stärke.** Tafel des Flügels (DY2 a) wie die Nocturne, Vorgabe f; *fff* wie *ff* (0 dB ist die Obergrenze),
+*sf* als Akzent (4 dB), *sfp* f auf dem Schlag, danach p; Gabeln nach DY1 a.
+
+**Pedal.** Nur, wo die Ausgabe es setzt: *Ped.* in Takt 79 bis zum Stern nach dem Schlussakkord.
+
+Pegel nach LV1 a: Lautstärke 0,2133 (bei 0,35 Spitze +3,248 dBFS), Fader 0 dB, Begrenzer an.
+
+**Nicht umgesetzt:** Bögen, Staccato und Keile, *con fuoco* / *con forza* / *con più fuoco possibile* (stehen unter
+`anm`), die Fermate des Schlusses.
 
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 
