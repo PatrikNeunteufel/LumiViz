@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.128.0  
+> **Version:** 0.129.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6908,6 +6908,55 @@ unsichere Stellen benannt) in je eine eigene Datei; Claude führt zusammen, prü
 (`pruefbild_takte.py`) und sieht auffällige Takte selbst am Bild nach.** Verworfen: b (allein weiter über mehrere
 Sitzungen). Kippt, wenn kein Zeitfenster für parallele Agenten frei ist.
 
+**Stand Étude (S264, gebaut):** vier Agenten je Seite (Seite 1: Takte 0–17, Seite 2: 21 Takte, Seite 3: 21, Seite 4:
+23 — zusammen 82 Takte und Auftakt), zusammengeführt zu `asset/loop/etude_op10_4.py` (2218 Töne, 50 Takte mit Vermerk
+unter `unsicher`). Gegengelesen: die Reprise (Takte 51–56) Ton für Ton gegen 1–6, strittige Stellen am Bild — Takt 4
+Schritt 2 nur A4 (der Klumpen darunter ist das Balkenende, gemeldet vom Agenten der Seite 3), Takt 54 Akkord auf 12 unten
+C♯4 (Erkennung C4, D♯-F♯♯-A-C♯ wie Takt 4). `pruefbild_takte.py` trägt hier wenig: es nimmt je System fest G / F an,
+die Étude wechselt im unteren System den Schlüssel; Seite 2 zählt in der Erkennung einen Scheintakt (Wechsel der
+Vorzeichnung am Zeilenende). Loop `full/etude_op10_4_demo` auf `grand_piano`, ♩ = 176, 8 Schläge je Loop-Takt,
+Tafel des Flügels (DY2 a) mit fff wie ff, sf als Akzent, Pedal nur Takt 79 bis Schluss; Lautstärke 0,2133 nach LV1 a
+(−1,054 dBFS). Offen zum Hören: G♮ links in den Takten 72, 74, 75 (nach der Taktregel, harmonisch wäre G♯ denkbar).
+
+✅ **PS2-1 a** (Patrik S264, nach den Hörproben): **Die Trommel des Peşrev ist Probe 4 — Düm auf der Conga (Mitte),
+Tek auf dem Bongo (Rand), wie die Touchia (GS5-1 a).** Verworfen: Conga allein, Bongo allein, Tabla, tiefes Tom mit
+Snare.
+
+✅ **PS1-1 a** (Patrik S264, nach Bericht 51 der Werkbank,
+`docs/modellierung/gezupfte-saite/recherche/2026-12-11_S264_pesrev_tempo_werkbank.md`): **♩ = 80 (𝅗𝅥 = 40, Umlauf
+21 s) nach Rauf Yekta 1922 (Lavignac, *Encyclopédie* I/5, S. 3049: Péchrev im Devr-i kebîr, 2e forme, 14/2, „(𝅗𝅥 =
+40)“), übertragen auf diesen Peşrev.** Gegengelesen: die Zahl am Scan, Yektas Usûl-Zeile deckt sich in den
+Grundschlägen mit der der CMO-Ausgabe, die Melodie ähnlich dicht. Für das Stück selbst ist keine Zahl gefunden.
+Verworfen: b (♩ = 100 der Hörproben, ohne Quelle). Kippt, wenn Beşiroğlu & Baysal (ITS 36) oder der Kritische Bericht des
+CMO etwas anderes nennen oder ♩ = 80 beim Hören deutlich zu schwer wirkt. **Gebaut S264:** `nihavend_pesrev_demo` auf
+`oud` (32 Umläufe, 1118 Töne, Conga und Bongo), Lautstärke 0,5069 (−1,051 dBFS), Nennung CC BY-SA 4.0 in `CREDITS.md`
+und `THIRD_PARTY_NOTICES.md` (GS8 a).
+
+**Befund Chopin-Kandidaten (S264, CH3 a):** Ausgaben auf IMSLP gesucht (Werkseiten gelesen, Nummern über
+`Special:ReverseLookup` geprüft), geladen von Patrik, abgelegt unter `…\cmake\quellen\noten\imslp\` (`SHA256SUMS`):
+Gesamtausgabe B&H Band VI (Bargiel, [1878–80], Plate C. VI. 1-24, #254000), Erstausgabe Breitkopf & Härtel 1839
+(Platte 6088, #85374), Nocturne cis-Moll B.49 in *3 Mazury i adagio*, Leipzig: Benicke 1875 (M. L. 18, Szulc, #1005676 —
+die einzige Ausgabe des 19. Jh. dort). Am Bild gemessen: Prélude Nr. 4 Largo, 25 Takte und Auftakt, nur *stretto*,
+*smorz.*, Fermaten; Nr. 15 Sostenuto, rund 89 Takte, *smorzando*, *slentando*, *ritenuto* erst am Schluss; Nocturne
+cis-Moll Lento → *poco più mosso* → 3/4 mit *rallent.* → Adagio → *a tempo*, freie Läufe zu 18, 35, 11, 13 Noten. Keine
+der Ausgaben trägt eine Metronomzahl.
+
+✅ **CK1 a** (Patrik S264): **Prélude Nr. 4 und Nr. 15 jetzt als ganze Stücke auf `grand_piano`, die Tempoangaben unter
+`anm` für die Tempo-Spur; das Nocturne cis-Moll nach der Tempo-Spur, zusammen mit der Ballade.** Grund: dieselbe Grenze
+wie CH2 a / CH4 c. Verworfen: b (alle drei, das Nocturne im festen Lento), c (nur Nr. 4). Kippt, wenn *stretto* oder
+*slentando* beim Hören so tragen, dass die Préludes auf die Tempo-Spur warten sollen.
+
+✅ **CK2 a** (Patrik S264): **Das Tempo der Préludes über Auftrag 52 der Werkbank (Ausgaben des 19. Jh. mit
+Metronomzahl, zuerst Mikuli; frühe Aufnahmen; Literatur); bis dahin vorläufig ♩ = 50 (Nr. 4, Viertel im Alla breve) und
+♩ = 60 (Nr. 15).** Verworfen: b (nach Gehör aus Hörproben). Kippt, wenn schon Mikulis Ausgabe eine Zahl trägt.
+
+✅ **ZA1 a** (Patrik S264): **Die Préludes lesen zwei Agenten (je Stück einer) im freigegebenen Zeitfenster nach dem
+Verfahren von ET1 a, jeden Takt gegen die Erstausgabe 1839; Claude führt zusammen.** Verworfen: b (in der nächsten
+Sitzung). **Gebaut S264:** `asset/loop/chopin_preludes.py` (`TAKTE_4` 601 Töne, `TAKTE_15` 1524 Töne; Abweichungen der
+Erstausgabe als „EA:“, in Nr. 15 sechs Lesungen nach ihr berichtigt, 19 Zeilen `unsicher`), Loops
+`full/prelude_op28_4_demo` und `full/prelude_op28_15_demo`, Lautstärke 0,8894 / 0,6565 (−1,050 / −1,051 dBFS).
+Der MusicXML-Export der Erkennung taugte auch beim dünnen Satz von Nr. 4 nicht (Akkordtöne und Vorzeichen fehlen).
+
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
 p 5,6 dB tiefer als mit DY2 a. Der Kipppunkt von GS18-1 a („beim Hören zu weit gespreizt“) greift. Wörtliche
@@ -6958,6 +7007,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.129.0 | 2026-12-11 | Session 264 (Opus 5.5). §5: Stand Étude (gebaut, vier Agenten nach ET1 a), PS2-1 a (Probe 4 Conga/Bongo), PS1-1 a (♩ = 80 nach Yekta 1922, Bericht 51), Befund Chopin-Kandidaten (Ausgaben, Tempoangaben), CK1 a (Préludes Nr. 4 und 15 jetzt, Nocturne cis-Moll nach der Tempo-Spur), CK2 a (Tempo über Auftrag 52), ZA1 a (zwei Agenten); Peşrev und Préludes gebaut. |
 | 0.128.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund GS-6 Peşrev (CMO 11.54 gelesen), PS1 a (Tempo über Auftrag 51), PS2 a (Trommel nach Gehör), CH3 a (Étude, Auswahl der Kandidaten vor Nocturne v2), CH4 c (dann Tempo-Spur, dann Ballade ganz); Stand GS-6 Peşrev (übertragen, Lesarten, Hörproben der Trommel). |
 | 0.127.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund Bericht 50 (Tempo des Capricho, keine gedruckte Zahl), CA2-1 a (♩ = 72 nach den Aufnahmen Fortea und Robledo), CA2-2 a (IMSLP #24145, #266946 durchgesehen: keine Metronomzahl). |
 | 0.126.0 | 2026-12-11 | Session 262 (Opus 5.5). §5: Befund GS-4 Übertragung (vier Notenseiten, „ar.“ = armónico), Stand GS-4, CA1 a (Saite aus der Lage des Barrés, gezählt), CA2 a (Tempo über die Werkbank), CA3 a (0,705 LU je dB, Tafel; Gegenprobe Oud 0,671). |

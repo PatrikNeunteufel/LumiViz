@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.502.0  
-> **Datum:** 2026-12-11 (Sessions 164 bis 263)  
+> **Version:** 1.503.0  
+> **Datum:** 2026-12-11 (Sessions 164 bis 264)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2987,18 +2987,18 @@ Thema der Messung. Die Herkunftstexte der Stab-Kurven sind deutsch wie in IC (im
 IC Session 5 liegt dort uncommittet.
 
 **Ganze Stücke der Instrumente mit Kern (GS, [Spielweisen_Konzept §5](audio/Spielweisen_Konzept.md)) — in Arbeit seit
-2026-12-08 (S263, Fauré, Touchia, Rags und Capricho fertig):**
+2026-12-08 (S264, Fauré, Touchia, Rags, Capricho, Étude, Peşrev, Préludes Nr. 4 und 15 fertig):**
 Teilplan GS-1 bis GS-8, Entscheide bis GS19-1 a, GS7-3-1 a, GS9-2 a, GS7-4-1 a, GS5-1 a, GS-4-1 a, GS-4-2 a, CA1 a bis
-CA3 a, CA2-1 a, CA2-2 a (IMSLP-Fassungen ohne Metronomzahl, ♩ = 72 bleibt), PS1 a, PS2 a, CH3 a. Offen: Hörprobe
-`…\hoerproben\LumiViz\ganze_stuecke_gs4\` (♩ = 72, daneben `_q60`) und `…\ganze_stuecke_gs7\` ungehört; 🟠 LU je dB der Oud mit dem Verfahren
-von S262 0,671 gegen 0,736 aus S260 (GS7-4-1 a) — welches Maß die Tafel der Oud trägt, offen; **Peşrev (GS-6, in
-Arbeit S263):** übertragen (`nihavend_pesrev.py`, 32 Umläufe); offen die Wahl der Trommel nach den Hörproben
-`…\hoerproben\LumiViz\pesrev_trommel\` (PS2 a), dann der Loop mit Pegel und Nennung (CC BY-SA, GS8 a); Tempo nach
-Auftrag 51 der Werkbank (PS1 a, startet Patrik; bis dahin ♩ = 100); danach (CH3 a, CH4 c) **Étude Op. 10 Nr. 4 ganz** (in Arbeit S263:
-♩ = 176 gedruckt, kein Tempowechsel; Takte 0–6 von rund 82 gelesen, Stand `.claude/handover/s263_etude/`), Auswahl der
-Chopin-Kandidaten, **Nocturne v2** (Audiveris als zweite Lesung gegen `nocturne_op9_2.py`, Wunsch Patrik S255), dann
-die **Tempo-Spur** (TP1 a: Skizze nach SV3 a, Umfangsfragen, Bau, Agogik der ganzen Stücke nachtragen), dann die
-**Ballade Nr. 1 ganz**. Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`. 34m-7a ruht bis danach.
+CA3 a, CA2-1 a, CA2-2 a, PS1 a, PS2 a, PS1-1 a (Peşrev ♩ = 80), PS2-1 a (Conga / Bongo), CH3 a, ET1 a, CK1 a, CK2 a,
+ZA1 a. Offen: 🟠 **Tempo der Préludes** nach Auftrag 52 der Werkbank (CK2 a, startet Patrik; bis dahin ♩ = 50 / 60 —
+danach neu einpegeln und `loop_werte.txt`); Hörproben ungehört: `…\hoerproben\LumiViz\ganze_stuecke_gs4\`,
+`…\ganze_stuecke_gs7\`, `…\ganze_stuecke_etude\` (G♮ links Takte 72, 74, 75), `…\ganze_stuecke_pesrev\`,
+`…\ganze_stuecke_preludes\`; 🟠 LU je dB der Oud mit dem Verfahren von S262 0,671 gegen 0,736 aus S260 (GS7-4-1 a) —
+welches Maß die Tafel der Oud trägt, offen. Als Nächstes **Nocturne v2** (Audiveris als zweite Lesung gegen
+`nocturne_op9_2.py`, Wunsch Patrik S255), dann die **Tempo-Spur** (TP1 a: Skizze nach SV3 a, Umfangsfragen, Bau, Agogik
+der ganzen Stücke nachtragen), dann die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CK1 a, Ausgabe
+Benicke 1875 unter `quellen\noten\imslp\`). Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
+34m-7a ruht bis danach.
 
 **Sanduhr und Freeze (FZ8 a, FZ9 a, S259) — gebaut, nicht in der App angesehen:** der Clip allein nimmt die Enden aus dem
 ganzen Loop, die Rechenzeit bleibt bei verworfenen Klängen, Schätzung mit „~“; Sichttest in der App offen.
@@ -6518,6 +6518,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.503.0 | 2026-12-11 | Session 264 (Opus 5.5). §6 Ganze Stücke: Étude Op. 10 Nr. 4, Nihâvend Peşrev (PS1-1 a, PS2-1 a) und Préludes Op. 28 Nr. 4 und 15 (CK1 a, CK2 a, ZA1 a) als Loops fertig; offen Tempo der Préludes (Auftrag 52), Hörproben, Nocturne v2, Tempo-Spur, Ballade und Nocturne cis-Moll danach. |
 | 1.502.0 | 2026-12-11 | Session 263 (Opus 5.5). §6 Ganze Stücke: Peşrev in Arbeit (CMO 11.54 abgelegt, PS1 a Tempo über Auftrag 51, PS2 a Trommel nach Gehör), CH3 a, CH4 c (Chopin vor Nocturne v2, dann Tempo-Spur, dann Ballade ganz); Peşrev übertragen, Hörproben der Trommel. |
 | 1.501.0 | 2026-12-11 | Session 263 (Opus 5.5). Hörproben in eigener Ablage `…\cmake\hoerproben` (HP2 a; Archiv `E:\archive\LumiViz\hoerproben`, Index `Index_hoerproben.md`), `touchia_trommel` abgeschlossen und archiviert (HP1 a); `quellen` ganze-stuecke und gezupfte-saite vollständig archiviert. |
 | 1.500.0 | 2026-12-11 | Session 263 (Opus 5.5). §6 Ganze Stücke: Tempo des Capricho ♩ = 72 (CA2-1 a nach Bericht 50), IMSLP-Fassungen ohne Metronomzahl (CA2-2 a). |

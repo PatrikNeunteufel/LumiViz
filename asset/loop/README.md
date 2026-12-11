@@ -621,6 +621,33 @@ Finger), Bögen.
 Pegel nach LV1 a: Lautstärke `TOUCHIA_LAUTSTAERKE` 0,41 (bei 0,5 Spitze 1,064, also −1,18 dBFS),
 Fader 0 dB, Begrenzer an.
 
+### modelled_instruments/full/nihavend_pesrev_demo.lvloop
+
+Tanburi Büyük Osmân Bey, *Nihâvend Peşrev*, Usûl Devr-i kebîr, nach der Transkription von Semih Pelen im Corpus Musicae
+Ottomanicae (CMO1-I/11.54) — **unter CC BY-SA 4.0 wie die Vorlage** (GS8 a); Nennung in `CREDITS.md` und
+`THIRD_PARTY_NOTICES.md`. Auf `oud`, eine Oktave tiefer als geschrieben (die Ausgabe notiert eine Oktave über dem
+Klang). Gelesen aus den Zeichen der Notenschrift im PDF (Tonhöhen exakt aus der Lage), die Dauern am Seitenbild
+(S263); 68 Takte in eigener Zählung, mit den Wiederholungen nach `FOLGE` (vier Hâne zu drei Umläufen und dem Teslîm,
+je wiederholt mit erstem und zweitem Schluss) 128 Partiturtakte, 1118 Töne. Daten `nihavend_pesrev.py`, geschrieben von
+`make_ganze_stuecke.py`. **Ein Loop-Takt = ein Umlauf des Usûl:** 14 Halbe, 8 Sechzehntel je Halbe, 32 Loop-Takte.
+
+**Vorzeichen (GS7 a).** Die Zeichen der Ausgabe für Kommas werden gleichstufig gelesen (Kreuz mit einem oder zwei
+Strichen ♯, Be ♭, Be mit Schrägstrich vor B = B, Segâh, einzig in Takt 44); ein Zeichen gilt bis zum Taktende.
+
+**Trommel (PS2 a, PS2-1 a).** Der Usûl nach der Zeile der Ausgabe (`USUL`) in jedem Umlauf: Düm auf der Conga (Mitte),
+Tek auf dem Bongo (Rand) — nach Gehör gewählt aus fünf Proben (S263 / S264), wie die Touchia.
+
+**Stärke.** Tafel der Oud wie die Touchia (GS7-4-1 a), Vorgabe f; die Ausgabe hat keine Dynamik.
+
+**Tempo (PS1-1 a).** Fest ♩ = 80 (𝅗𝅥 = 40, Umlauf 21 s): die Metronomzahl, die Rauf Yekta 1922 (Lavignac,
+*Encyclopédie* I/5, S. 3049) für einen Peşrev im Devr-i kebîr in derselben Notierung (14/2) druckt; für dieses Stück
+selbst ist keine Zahl gefunden (Bericht 51 der Werkbank). Die Usûl-Zeile Yektas deckt sich in den Grundschlägen mit
+der der Ausgabe.
+
+**Nicht umgesetzt:** die Kommas der Vorzeichen (gleichstufig), die Risha, Verzierungen über die Ausgabe hinaus.
+
+Pegel nach LV1 a: Lautstärke `PESREV_LAUTSTAERKE` 0,5069 (bei 0,5 Spitze −1,170 dBFS), Fader 0 dB, Begrenzer an.
+
 ### modelled_instruments/full/maple_leaf_rag_demo.lvloop, entertainer_demo.lvloop
 
 Scott Joplin, *Maple Leaf Rag* (1899) und *The Entertainer* (1902), gemeinfrei; Nennung in `CREDITS.md`. Auf
@@ -697,6 +724,32 @@ Pegel nach LV1 a: Lautstärke 0,2133 (bei 0,35 Spitze +3,248 dBFS), Fader 0 dB, 
 
 **Nicht umgesetzt:** Bögen, Staccato und Keile, *con fuoco* / *con forza* / *con più fuoco possibile* (stehen unter
 `anm`), die Fermate des Schlusses.
+
+### modelled_instruments/full/prelude_op28_4_demo.lvloop, prelude_op28_15_demo.lvloop
+
+Frédéric Chopin, Préludes Op. 28 Nr. 4 (e-Moll, Largo) und Nr. 15 (Des-Dur, Sostenuto), gemeinfrei; Nennung in
+`CREDITS.md`. Auf `grand_piano`; Stimmen rechte und linke Hand. Gelesen am Scan der Gesamtausgabe (Breitkopf & Härtel
+[1878–80], Band VI, IMSLP #254000) bei 300 dpi, die Köpfe der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, je
+Stück ein Agent (ZA1 a, S264), jeden Takt gegen die Erstausgabe Breitkopf & Härtel 1839 (IMSLP #85374) gehalten;
+Abweichungen der Erstausgabe stehen als „EA:“ unter `anm`, es gilt die Gesamtausgabe. Lesungen und Unsicheres je Takt
+unter `anm` / `unsicher` in `chopin_preludes.py`. Nr. 4: 25 Takte und ein Viertel Auftakt, 601 Töne; Nr. 15: 89 Takte,
+1524 Töne. Geschrieben von `make_ganze_stuecke.py`; 8 Schläge je Loop-Takt (zwei Takte).
+
+**Auswahl (CK1 a).** Beide gehen im Tempo durch: *stretto* (Nr. 4, Takt 16), *smorz.*, *slentando*, *ritenuto* und
+die Fermaten stehen unter `anm` für die Tempo-Spur (TP1 a). Das Nocturne cis-Moll op. posth. kommt erst mit der
+Tempo-Spur (sechs Tempowechsel, 4/4 – 3/4 – 4/4).
+
+**Tempo (CK2 a).** Keine Ausgabe trägt eine Metronomzahl; vorläufig ♩ = 50 (Nr. 4, Viertel im Alla breve) und ♩ = 60
+(Nr. 15), belegt nach Auftrag 52 der Werkbank.
+
+**Stärke.** Tafel des Flügels (DY2 a) wie die Nocturne, Vorgabe p; *sf* als Akzent (4 dB), Gabeln nach DY1 a.
+**Pedal** nach den Zeichen der Ausgabe (N3 a), in Nr. 15 fast in jedem Takt.
+
+Pegel nach LV1 a: Lautstärke 0,8894 (Nr. 4) und 0,6565 (Nr. 15), bei 0,35 Spitze −9,151 und −6,514 dBFS; Fader 0 dB,
+Begrenzer an.
+
+**Nicht umgesetzt:** Bögen, Staccato, der Doppelschlag der Erstausgabe in Nr. 4 Takt 16 (die Gesamtausgabe hat ihn
+nicht), die Fermaten.
 
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 

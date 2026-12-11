@@ -15,6 +15,12 @@ Daten `touchiat_remel_maia.py`. Die rechte Hand eine Oktave tiefer (GS7-2 a, GS7
 (221 Takte), Tafel der Oud nach GS7-4 a / GS7-4-1 a, der Begleitrhythmus der Ausgabe auf Conga (Doum) und Bongo (Tek)
 nach GS5-1 a. Tempo fest ♪ = 160.
 
+**`prelude_op28_4_demo`, `prelude_op28_15_demo`** (CK1 a, CK2 a, S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15,
+auf `grand_piano` — Daten `chopin_preludes.py` (B&H 1878–80, gegen die Erstausgabe 1839 geprueft).
+
+**`nihavend_pesrev_demo`** (GS-6, S264): Osmân Bey, *Nihâvend Peşrev*, auf `oud` mit Conga und Bongo — Daten
+`nihavend_pesrev.py` (CMO1-I/11.54, CC BY-SA 4.0; der Loop unter derselben Lizenz, GS8 a).
+
 **`etude_op10_4_demo`** (CH3 a, ET1 a, S264): Chopin, Etude Op. 10 Nr. 4, auf `grand_piano` — Daten
 `etude_op10_4.py` (Breitkopf & Haertel 1880, gemeinfrei).
 
@@ -29,9 +35,11 @@ import math
 from pathlib import Path
 
 import capricho_arabe
+import chopin_preludes
 import etude_op10_4
 import faure_impromptu_op86
 import maple_leaf_rag
+import nihavend_pesrev
 import the_entertainer
 import touchiat_remel_maia
 from ganzes_stueck import Satz, Stueck, spuren
@@ -278,12 +286,121 @@ def etude_op10_4_demo():
     }
 
 
+# GS-6 (S263–S264): Tanburi Büyük Osmân Bey, Nihâvend Peşrev (Devr-i kebîr), auf `oud` — Daten `nihavend_pesrev.py`
+# (CMO1-I/11.54, CC BY-SA 4.0; der Loop steht unter derselben Lizenz, GS8 a). Wie die Touchia: die Melodie eine Oktave
+# tiefer (geschrieben eine Oktave hoeher als gespielt), Tafel der Oud (GS7-4-1 a), Vorgabe f (die Ausgabe hat keine
+# Dynamik); die Folge der Hâne mit Wiederholungen ausgeschrieben (`FOLGE`, 128 Partiturtakte = 32 Umlaeufe). Ein
+# Loop-Takt = ein Umlauf des Usûl: 14 Halbe, 8 Sechzehntel je Halbe (die Ausgabe zaehlt „14, 1 = 𝅗𝅥“). Usûl nach der
+# Zeile der Ausgabe (`USUL`) in jedem Umlauf: Düm auf der Conga (Mitte), Tek auf dem Bongo (Rand) — PS2-1 a (S264, nach
+# Gehoer: Probe 4 wie die Touchia, GS5-1 a).
+PESREV_SCHLAEGE = 14
+# PS1-1 a (S264): ♩ = 80 nach Rauf Yekta 1922 (Lavignac, Encyclopédie I/5, S. 3049: Péchrev im Devr-i kebîr, 2e forme,
+# 14/2, „(𝅗𝅥 = 40)“), uebertragen — fuer dieses Stueck selbst keine Zahl; Usûl-Zeile Yektas deckt sich in den
+# Grundschlaegen mit `USUL` (Bericht 51 der Werkbank)
+PESREV_TEMPO = 40  # Halbe je Minute
+PESREV_SATZ = Satz(takt=32, auftakt=0, stufen=STUFEN_OUD, vorgabe="f", stimmen={"rh": 1}, akzent_db=5.4, gabel_db=5.4)
+PESREV_DUEM, PESREV_TEK = 0.8, 0.55
+# Pegel nach LV1 a (S264): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei -1,170 dBFS, bei 0,5069 also -1,05 dBFS
+PESREV_LAUTSTAERKE = 0.5069
+PESREV_GAIN_DB = 0.0
+PESREV_LIMITER = True
+
+
+def nihavend_pesrev_demo():
+    """*Nihâvend Peşrev* (CMO1-I/11.54), vier Hâne mit Teslîm, je wiederholt mit erstem und zweitem Schluss."""
+    takte = {}
+    for i, k in enumerate(nihavend_pesrev.FOLGE, start=1):
+        takt = dict(nihavend_pesrev.TAKTE[k])
+        takt["8va"] = {"rh": -1}
+        takte[i] = takt
+    stueck = Stueck(takte, PESREV_SATZ)
+    noten = stueck.noten()
+    schritte = round(stueck.ende)
+    umlauf = nihavend_pesrev.UMLAUF
+    assert schritte % umlauf == 0, f"die Folge geht nicht in Umlaeufen auf: {schritte}"
+    umlaeufe = schritte // umlauf
+    duem, tek = [0.0] * schritte, [0.0] * schritte
+    for u in range(umlaeufe):
+        for s in nihavend_pesrev.USUL["duem"]:
+            duem[u * umlauf + s] = PESREV_DUEM
+        for s in nihavend_pesrev.USUL["tek"]:
+            tek[u * umlauf + s] = PESREV_TEK
+
+    def spur(name, instrument, note, schlag, volumen):
+        return {"name": name, "sound": "", "volume": volumen, "pan": 0.0, "mute": False, "instrument": instrument,
+                "note": note, "length": 1000, "coreTracks": {"stroke": schlag}}
+
+    oud = {"name": "Oud", "kind": "instrument", "bars": umlaeufe, "instrument": "oud", "volume": 0.8, "pan": 0.0,
+           "mute": False, "notes": noten, "voices": ["Melody"], "lanes": spuren()}
+    trommel = {"name": "Drums", "kind": "drumkit", "bars": umlaeufe,
+               "tracks": [spur("Duem", "conga", 63, 1, 0.638), spur("Tek", "bongo", 60, 2, 0.637)], "rows": [duem, tek]}
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": PESREV_TEMPO, "beatsPerBar": PESREV_SCHLAEGE, "stepsPerBeat": 8,
+        "swing": 0.0, "volume": PESREV_LAUTSTAERKE, "limiter": PESREV_LIMITER,
+        "tags": {"title": "Nihâvend Peşrev", "artist": "Tanburi Büyük Osmân Bey", "genre": "World"},
+        "patterns": [oud, trommel],
+        "channels": [{"name": "Oud", "enabled": True, "clips": [{"pattern": "Oud", "start": 0, "repeat": 1}],
+                      "gain": PESREV_GAIN_DB},
+                     {"name": "Drums", "enabled": True, "clips": [{"pattern": "Drums", "start": 0, "repeat": 1}],
+                      "gain": PESREV_GAIN_DB}],
+    }
+
+
+# CK1 a / CK2 a (S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15, auf `grand_piano` — Daten `chopin_preludes.py`
+# (Gesamtausgabe B&H Band VI, gegen die Erstausgabe 1839 geprueft). Beide im Tempo durchgehend: *stretto*, *smorz.*,
+# *slentando*, *ritenuto* und Fermaten stehen unter `anm` fuer die Tempo-Spur (TP1 a). Tempo vorlaeufig ♩ = 50 (Nr. 4,
+# Viertel im Alla breve) und ♩ = 60 (Nr. 15), belegt nach Auftrag 52 der Werkbank (CK2 a). Tafel des Fluegels (DY2 a),
+# Vorgabe p, sf als Akzent; Pedal nach der Ausgabe (N3 a). 8 Schlaege je Loop-Takt (zwei Takte).
+PRELUDE_SCHLAEGE = 8
+PRELUDE_TEMPO = {4: 50, 15: 60}
+PRELUDE_AUFTAKT = {4: 12, 15: 0}
+# Pegel nach LV1 a (S264): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -9,151 (Nr. 4) und -6,514 dBFS (Nr. 15),
+# also 0,8894 und 0,6565 fuer -1,05 dBFS (bei ♩ = 50 / 60; nach Bericht 52 neu messen)
+PRELUDE_LAUTSTAERKE = {4: 0.8894, 15: 0.6565}
+PRELUDE_GAIN_DB = 0.0
+PRELUDE_LIMITER = True
+
+
+def prelude_demo(nr, takte, titel):
+    satz = Satz(takt=16, auftakt=PRELUDE_AUFTAKT[nr], stufen={**NOCTURNE_STUFEN, "fff": 0}, vorgabe="p",
+                stimmen={"rh": 1, "lh": 2}, akzent_db=NOCTURNE_AKZENT_DB, gabel_db=4.0)
+    stueck = Stueck(takte, satz)
+    noten = stueck.noten()
+    takte_loop = math.ceil(max(n[0] + n[1] for n in noten) / (4 * PRELUDE_SCHLAEGE))
+    muster_ = {
+        "name": "Piano", "kind": "instrument", "bars": takte_loop, "instrument": "grand_piano", "volume": 0.8,
+        "pan": 0.0, "mute": False, "notes": noten, "voices": ["Right hand", "Left hand"],
+        "lanes": spuren(stueck.pedal()),
+    }
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": PRELUDE_TEMPO[nr], "beatsPerBar": PRELUDE_SCHLAEGE,
+        "stepsPerBeat": 4, "swing": 0.0, "volume": PRELUDE_LAUTSTAERKE[nr], "limiter": PRELUDE_LIMITER,
+        "tags": {"title": titel, "artist": "Frédéric Chopin", "genre": "Classical"},
+        "patterns": [muster_],
+        "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}],
+                      "gain": PRELUDE_GAIN_DB}],
+    }
+
+
+def prelude_op28_4_demo():
+    """Prélude e-Moll Op. 28 Nr. 4 (Largo), 25 Takte und Auftakt."""
+    return prelude_demo(4, chopin_preludes.TAKTE_4, "Prélude Op. 28 No. 4")
+
+
+def prelude_op28_15_demo():
+    """Prélude Des-Dur Op. 28 Nr. 15 (Sostenuto)."""
+    return prelude_demo(15, chopin_preludes.TAKTE_15, "Prélude Op. 28 No. 15")
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
          "modelled_instruments/full/entertainer_demo": entertainer_demo,
          "modelled_instruments/full/capricho_arabe_demo": capricho_arabe_demo,
-         "modelled_instruments/full/etude_op10_4_demo": etude_op10_4_demo}
+         "modelled_instruments/full/etude_op10_4_demo": etude_op10_4_demo,
+         "modelled_instruments/full/nihavend_pesrev_demo": nihavend_pesrev_demo,
+         "modelled_instruments/full/prelude_op28_4_demo": prelude_op28_4_demo,
+         "modelled_instruments/full/prelude_op28_15_demo": prelude_op28_15_demo}
 
 
 def main():

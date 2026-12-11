@@ -3,6 +3,20 @@
 Die Loops unter `loop/` sind eigene Werke, bis auf die Übertragungen gemeinfreier
 Kompositionen. Für diese gilt: Die Komposition ist gemeinfrei, die Übertragung in
 das Loop-Format ist eigene Arbeit; genannt wird die Ausgabe, aus der übertragen wurde.
+Eine Ausnahme ist der *Nihâvend Peşrev*: Die Vorlage, eine wissenschaftliche Transkription,
+steht unter CC BY-SA 4.0, und der Loop als ihre Bearbeitung unter derselben Lizenz.
+
+## modelled_instruments/full/nihavend_pesrev_demo.lvloop
+
+- **Werk:** Tanburi Büyük Osmân Bey (1816–1885), *Nihâvend Peşrev*, Usûl Devr-i kebîr. Gemeinfrei.
+- **Vorlage:** Corpus Musicae Ottomanicae, CMO1-I/11.54, „Nihâvend ʿOsmān Beğ devr-i kebīr“,
+  Transkription und Kritischer Bericht von Semih Pelen (nach der Handschrift TR-Iüne 214-12),
+  DOI 10.60670/CMO.00000851. Lizenz: Creative Commons Namensnennung – Weitergabe unter gleichen
+  Bedingungen 4.0 International (CC BY-SA 4.0, <https://creativecommons.org/licenses/by-sa/4.0/>).
+- **Bearbeitung:** in das Loop-Format übertragen, Wiederholungen ausgeschrieben, eine Oktave tiefer
+  für die Oud, Vorzeichen gleichstufig gelesen, der Usûl auf Conga und Bongo, Tempo ♩ = 80 nach
+  Rauf Yekta (1922), LumiViz (2026). **Der Loop steht unter CC BY-SA 4.0.** Wie das umgesetzt ist,
+  steht in der Beschreibung des Loops (`README.md` im Quellbaum).
 
 ## modelled_instruments/full/nocturne_demo.lvloop
 
@@ -15,6 +29,17 @@ das Loop-Format ist eigene Arbeit; genannt wird die Ausgabe, aus der übertragen
 - **Übertragung:** von Hand, Takt für Takt, LumiViz (2026). Wie Verzierungen,
   Dynamik, Pedal und die Kadenz umgesetzt sind, steht in der Beschreibung des
   Loops (`README.md` im Quellbaum).
+
+## modelled_instruments/full/prelude_op28_4_demo.lvloop, prelude_op28_15_demo.lvloop
+
+- **Werk:** Frédéric Chopin, 24 Préludes Op. 28 (1838–1839), Nr. 4 e-Moll und Nr. 15 Des-Dur. Gemeinfrei.
+- **Vorlage:** *Friedrich Chopin's Werke*, Band VI (Präludien), herausgegeben von Woldemar Bargiel,
+  Breitkopf & Härtel, Leipzig [1878–80], Plate C. VI. 1-24. Scan: IMSLP #254000. Gemeinfrei.
+- **Gegenprobe:** Erstausgabe (deutsch), Breitkopf & Härtel, Leipzig 1839, Platte 6088.
+  Scan: IMSLP #85374. Gemeinfrei.
+- **Übertragung:** Takt für Takt am Scan gelesen, die Notenerkennung (Audiveris 5.11.0) als
+  Lesehilfe, gegen die Erstausgabe gehalten, LumiViz (2026). Wie Dynamik, Pedal und Tempo umgesetzt
+  sind, steht in der Beschreibung der Loops (`README.md` im Quellbaum).
 
 ## modelled_instruments/full/etude_op10_4_demo.lvloop
 

@@ -416,6 +416,15 @@ Quelle geprüft (`asset/loop/chords/make_chords.py`). Der Lizenztext steht in
 Griffbilder unter `drop_d/`, `bass/`, `violin/` und die Voicings unter
 `voicings/` sind von LumiViz gerechnet.
 
+## Noten der mitgelieferten Loops — `asset/loop/modelled_instruments/full/` (gemeinfrei, CC BY-SA 4.0)
+
+Die ganzen Stücke unter `full/` sind Übertragungen gemeinfreier Kompositionen; die Ausgaben, aus denen übertragen
+wurde, nennt **`asset/loop/CREDITS.md`** — diese Datei geht mit neben die Exe. Eine Vorlage steht unter einer Lizenz
+mit Bedingungen: der *Nihâvend Peşrev* (`nihavend_pesrev_demo.lvloop`, Daten `asset/loop/nihavend_pesrev.py`) nach der
+Transkription von Semih Pelen im Corpus Musicae Ottomanicae (CMO1-I/11.54, DOI 10.60670/CMO.00000851), **CC BY-SA 4.0**
+(<https://creativecommons.org/licenses/by-sa/4.0/>). Loop und Daten-Datei sind eine Bearbeitung und stehen unter
+derselben Lizenz (Entscheid Patrik S255, GS8 a); sie ändert nichts an der Lizenz des übrigen Codes.
+
 ## Werte der mitgelieferten Instrumente — `asset/loop/instruments/`
 
 Die Instrumente sind eigene Arbeit; manche ihrer Werte stammen aus Veröffentlichungen oder sind an fremden Aufnahmen
