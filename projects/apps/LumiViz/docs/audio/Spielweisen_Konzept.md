@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.133.0  
+> **Version:** 0.134.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4847,6 +4847,23 @@ Ende, fest nach dem mittleren Tempo in der Mitte 7,5 % der Rampe daneben. Grund:
 Verworfen: b (fest nach dem mittleren Tempo), c (fest nach dem Anfang). Kippt, wenn blockweises Dehnen mit wechselndem
 Verhältnis an den Blockgrenzen hörbar knackt oder verschmiert — dann b und a als eigener Punkt nach SPT-7.
 
+**SPT-4 gebaut (S267, nach TP1-4 a und TP1-6 a):** In den Abdruck eines Clips (`abdruckFassung` in `loop/Freeze`) geht
+von der Tempo-Spur nur der Ausschnitt `tempoAusschnitt` über die Takte, die der Clip mit allen Wiederholungen belegt,
+verschoben auf seinen Anfang; die Vorgabe der Fassung wird das Tempo dort. Klingt ein Echo des Clips nach (oder eines in
+den Kanälen, die ihn steuern, Stufe 15l), reicht der Ausschnitt bis `kNachklangHoechstensMs` hinter das Ende — sein
+Abstand ist ein Notenwert und gleitet mit dem Tempo. Mit Steuersignal bleibt der Clip an seinem Takt, die Spur dann ab
+dem Anfang des Loops bis zum Ende des Ausschnitts. Ohne Spur bleibt der Abdruck Bit für Bit wie bis Fassung 19. Damit
+teilen gleiche Clips unter gleichem Tempo eine Datei, ein Punkt außerhalb friert nicht neu ein (bis S266 ging die ganze
+Spur in jeden Abdruck: jede Änderung irgendwo an der Spur fror alle Clips neu ein — gerechnet wurde dabei richtig, die
+Wellenform entsteht aus `clipFassung` mit der ganzen Spur an der Stelle des Clips). Ein Punkt genau am Ende des
+Ausschnitts zählt mit (dort kann eine Rampe enden). Der Composer (TP1-6 a) rechnete schon seit SPT-3 nach der Spur:
+Länge über `durchlaufMs` (Zeitachse des Composers, `loopAlsSong`), Durchlauf des Klangerzeugers über
+`Ablauf::durchlaufFrames` aus der Tempoachse, jeder Durchlauf von vorn; SPT-4 hält das mit einem Test fest.
+**Geprüft:** `test_LoopTempo` „SPT-4 Freeze-Abdruck …“ (Clip unter festem Tempo nach einer Rampe gleich dem Clip im
+festen Loop, Punkt davor und dahinter gleich, Punkt im Clip verschieden, mit Echo der Punkt dahinter verschieden,
+ausgeschaltet gleich) und „SPT-4 Composer …“; eng `*SPT*,*Freeze*,*Steuersignal*,*Klangfassung*` 38 / 38 unter
+Release-clang.
+
 **Teilplan 31d-9 „Nocturne Op. 9 Nr. 2 ganz“ (S157; Nummern fest, PL31 a; CH1 a, HD1 a, HD2 a, HD2-1 a, N1 a–N6 a):**
 - **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
   Werke* Band IV, Breitkopf & Härtel 1880, Plate C. IV. 1–3), Gegenprobe #86550 (Erstausgabe, Kistner 1833, Plate 995).
@@ -4996,11 +5013,11 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S266, SPT-1 bis SPT-3 gebaut, nächster Schritt SPT-4) | — |
+| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-4 gebaut, nächster Schritt SPT-5) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
 | SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
-| SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | offen | SPT-3 |
+| SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | erledigt 2026-12-12 (S267, `test_LoopTempo` SPT-4) | SPT-3 |
 | SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | offen | SPT-3 |
 | SPT-6 | Agogik der ganzen Stücke aus `tempo=`, Pegel, Werte, Klangfassung, Hörproben | offen | SPT-4, SPT-5 |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | offen | SPT-6 |
@@ -7190,6 +7207,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.134.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-4 gebaut (Freeze-Abdruck mit dem Ausschnitt der Spur nach TP1-4 a, mit nachklingendem Echo bis über den Nachklang; Composer nach TP1-6 a geprüft, `test_LoopTempo` zwei Fälle mehr). |
 | 0.133.0 | 2026-12-12 | Session 266 (Opus 5.5). §7 Spuren und Tempo: SPT-3 gebaut (Tempoachse, Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a mit Zeitkarte im Dehner, übrige Leser; Bit für Bit 516 / 516); Tabelle in TP1-1 a berichtigt (*poco rall.* q = 1: 1,145). |
 | 0.132.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Bauplan SPT-3 (Zeitachse, Rechenweg, Echo gleitend, übrige Leser, Prüfung Bit für Bit), SPT3-1 a (Wave-Clips dehnen laufend nach der Spur). |
 | 0.131.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Volltext Friberg & Sundberg geprüft (TP1-1 a hält); Bericht 52 der Werkbank, CK2-1 a (Prélude Nr. 4 ♩ = 59), CK2-2 a (Nr. 15 ♩ = 75, Mittelteil ♩ = 87 für SPT-6), Kipppunkt an Mikuli, Scholtz, Catelin geprüft; SPT1-1 a (Schalter bleiben Stufen); SPT-1 und SPT-2 gebaut. |

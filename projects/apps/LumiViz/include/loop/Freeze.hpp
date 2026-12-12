@@ -8,7 +8,9 @@
  * sich etwas, das in den Clip eingeht, entsteht ein neuer Name — ueberschrieben
  * wird nie, und ein Undo findet die alte Datei wieder (F1 a). In den Abdruck geht:
  * der Clip mit seinem Muster, seinen Effekten und seiner Kurve, Tempo, Swing und
- * Raster des Loops, die Rate, je Klang sein Inhalt (das Instrument mit seinen
+ * Raster des Loops — von einer Tempo-Spur nur der Ausschnitt, den der Clip mit allen
+ * Wiederholungen hoert, auf seinen Anfang verschoben, mit einem nachklingenden Echo bis ueber
+ * den Nachklang (SPT-4, TP1-4 a) —, die Rate, je Klang sein Inhalt (das Instrument mit seinen
  * Sample-Dateien und Zeichnungen, die Klangdatei) und die **Klangfassung** des
  * Programms. Jeder Verweis auf eine Datei geht ueber ihren **Inhalt** ein, nicht
  * ueber Ort oder Zeit (FZ2 a) — so passt ein Abdruck auch auf einem anderen

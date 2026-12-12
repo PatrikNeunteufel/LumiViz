@@ -94,6 +94,27 @@ QString verweis(const QString& nennung, const QString& datei)
     return hash.isEmpty() ? QStringLiteral("missing:") + nennung : QStringLiteral("content:") + QString::fromLatin1(hash);
 }
 
+/// SPT-4 (TP1-4 a): klingt nach dem Ende des Clips ein Echo, das dem Tempo folgt? Sein eigenes,
+/// oder eines in den Kanaelen, die ihn steuern (Stufe 15l) — sie laufen mit, solange er nachklingt.
+bool echoKlingtNach(const Loop& loop, int kanal, const LoopClip& clip, const std::vector<int>& quellen)
+{
+    const auto mitEcho = [](const LoopClip& c) {
+        if (!c.effekteWirken()) return false;
+        return std::any_of(c.effekte.reihe.begin(), c.effekte.reihe.end(), [](const ClipBaustein& b) {
+            const auto* echo = std::get_if<ClipEcho>(&b);
+            return echo != nullptr && echo->an;
+        });
+    };
+    if (mitEcho(clip)) return true;
+    for (const int quelle : quellen)
+    {
+        if (quelle == kanal || quelle < 0 || quelle >= static_cast<int>(loop.kanaele.size())) continue;
+        const auto& clips = loop.kanaele[static_cast<std::size_t>(quelle)].clips;
+        if (std::any_of(clips.begin(), clips.end(), mitEcho)) return true;
+    }
+    return false;
+}
+
 /// Je Instrument einmal: es selbst mit seinen Samples und Zeichnungen, aus dem Inhalt.
 class Instrumente
 {
@@ -147,11 +168,34 @@ std::optional<Loop> abdruckFassung(const Loop& loop, ClipOrt ort, const Instrume
     const std::optional<Loop> imLoop = clipFassung(loop, ort, saiten);
     if (!imLoop) return std::nullopt;
     LoopClip clip = imLoop->kanaele.front().clips.front();
+    const int startImLoop = clip.startTakt;
     // die Stelle im Loop klingt nicht: der Clip allein auf Takt 0 — ausser er bekommt ein
     // Steuersignal (Stufe 15l): dann klingt, wo er zu den genannten Kanaelen liegt
-    if (steuerQuellen(loop, ort.kanal, clip).empty()) clip.startTakt = 0;
+    const std::vector<int> quellen = steuerQuellen(loop, ort.kanal, clip);
+    if (quellen.empty()) clip.startTakt = 0;
     clip.frozen.clear();  // die Marke klingt nicht (30f) — sonst aenderte das Einfrieren den Abdruck
     kopie.kanaele[static_cast<std::size_t>(ort.kanal)].clips = {clip};
+    // SPT-4 (TP1-4 a): von der Tempo-Spur nur, was der Clip hoert — die Takte mit allen
+    // Wiederholungen, verschoben auf seinen Anfang, mit dem Tempo dort als Vorgabe. Klingt ein
+    // Echo nach (sein Abstand ist ein Notenwert, er gleitet mit dem Tempo), reicht der
+    // Ausschnitt ueber den Nachklang. Ohne Spur bleibt alles wie bis Fassung 19.
+    if (!loop.tempo.empty())
+    {
+        const double jeTakt = loop.schritteJeTakt();
+        const double anfang = static_cast<double>(startImLoop) * jeTakt;
+        const double ende = anfang + static_cast<double>(loop.clipTakte(clip)) * jeTakt;
+        double bis = ende;
+        if (echoKlingtNach(loop, ort.kanal, clip, quellen))
+        {
+            const Tempoachse achse = loop.zeitachse();
+            bis = achse.schrittBeiMs(achse.msBei(ende) + static_cast<double>(kNachklangHoechstensMs));
+        }
+        // mit Steuersignal bleibt der Clip an seinem Takt — die Spur dann ab dem Anfang des Loops
+        const double von = quellen.empty() ? anfang : 0.0;
+        const TempoAusschnitt aus = tempoAusschnitt(loop.tempo, loop.bpm, loop.schritteJeSchlag, von, bis);
+        kopie.bpm = aus.bpm;
+        kopie.tempo = aus.punkte;
+    }
     std::optional<Loop> fassung = clipFassung(kopie, ClipOrt{ort.kanal, clip.startTakt}, saiten);
     if (!fassung || fassung->muster.size() < 2 || fassung->kanaele.size() < 2) return std::nullopt;
 

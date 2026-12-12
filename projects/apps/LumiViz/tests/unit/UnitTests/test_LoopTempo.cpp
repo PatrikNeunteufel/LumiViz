@@ -17,19 +17,25 @@
  *   (nachgerechnet S266: *poco rall.* q = 1 ist 1,1452, nicht 1,143).
  * - Umkehrung, Sprung (Fermate nach TP1-2 a), Accelerando, das Tempo an der Stelle.
  * - Richten und Datei: `tempo` immer geschrieben, Fassung `kLoopFassung`.
+ * - SPT-4 (TP1-4 a): der Freeze-Abdruck traegt den Ausschnitt der Spur, den der Clip hoert
+ *   (mit nachklingendem Echo bis ueber den Nachklang); (TP1-6 a) Laenge und Durchlauf im Composer.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
 #include "loop/Effekte.hpp"
+#include "loop/Freeze.hpp"
+#include "loop/Klangerzeuger.hpp"
 #include "loop/Loop.hpp"
+#include "loop/Offen.hpp"
 #include "loop/Pedalplan.hpp"
 #include "loop/Rechenkern.hpp"
 #include "loop/Tempo.hpp"
 #include "loop/WaveKlang.hpp"
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 
 #include <algorithm>
@@ -481,4 +487,127 @@ TEST_CASE("SPT-3 Tempo-Spur: richten und in der Datei")
     REQUIRE(ausJson(ohne, gelesen));
     CHECK(gelesen.tempo.empty());
     CHECK(gelesen.zeitachse().fest());
+}
+
+namespace
+{
+
+/// Ein Loop fuer SPT-4: Muster A (ein Takt, vier Viertel), Clips an Takt 0 und 4; ohne Spur.
+Loop loopMitZweiClips(double bpm)
+{
+    Loop loop;
+    loop.bpm = bpm;
+    loop.schritteJeSchlag = 4;
+    Muster m;
+    m.name = QStringLiteral("A");
+    m.art = MusterArt::Instrument;
+    m.instrument = QStringLiteral("sine");
+    m.takte = 1;
+    for (int s = 0; s < 16; s += 4) m.noten.push_back(Note{s, 2, 60, 1.0});
+    loop.muster.push_back(m);
+    Kanal kanal;
+    kanal.clips.push_back(LoopClip{QStringLiteral("A"), 0, 1});
+    kanal.clips.push_back(LoopClip{QStringLiteral("A"), 4, 1});
+    loop.kanaele.push_back(kanal);
+    loop.richte();
+    return loop;
+}
+
+/// Was in den Abdruck eingeht (ohne die Inhalte der Dateien): die Fassung als JSON und die Namen der Klaenge.
+QByteArray abdruckEingaben(const Loop& loop, ClipOrt ort)
+{
+    const std::optional<Loop> fassung = abdruckFassung(loop, ort, {});
+    if (!fassung) return {};
+    return QJsonDocument(alsJson(*fassung)).toJson(QJsonDocument::Compact) + '|' +
+           fassung->klangNamen().join(QLatin1Char('|')).toUtf8();
+}
+
+}  // namespace
+
+TEST_CASE("SPT-4 Freeze-Abdruck: der Ausschnitt der Spur, den der Clip hoert (TP1-4 a)")
+{
+    // rit. 120 -> 90 von Takt 2 bis 3 (Schritte 32 … 48), danach 90: der Clip an Takt 4 hoert nur 90
+    Loop loop = loopMitZweiClips(120.0);
+    loop.tempo = {TempoPunkt{32.0, 120.0, 3}, TempoPunkt{48.0, 90.0, 3}};
+    loop.richte();
+    REQUIRE(loop.tempo.size() == 2);
+
+    const std::optional<Loop> hinten = abdruckFassung(loop, ClipOrt{0, 4}, {});
+    REQUIRE(hinten);
+    CHECK(hinten->bpm == 90.0);
+    CHECK(hinten->tempo.empty());
+    CHECK(hinten->kanaele.front().clips.front().startTakt == 0);
+    // ... gleich dem Clip in einem Loop mit festem Tempo 90: sie teilen eine Datei
+    const QByteArray bei90 = abdruckEingaben(loopMitZweiClips(90.0), ClipOrt{0, 0});
+    CHECK(abdruckEingaben(loop, ClipOrt{0, 4}) == bei90);
+    // der vordere hoert 120 — wie im festen Loop mit 120
+    CHECK(abdruckEingaben(loop, ClipOrt{0, 0}) == abdruckEingaben(loopMitZweiClips(120.0), ClipOrt{0, 0}));
+
+    // ein Punkt ausserhalb friert nicht neu ein ...
+    Loop anders = loop;
+    anders.tempo = {TempoPunkt{24.0, 120.0, 2}, TempoPunkt{40.0, 90.0, 1}};
+    anders.richte();
+    CHECK(abdruckEingaben(anders, ClipOrt{0, 4}) == bei90);
+    Loop dahinter = loop;
+    dahinter.tempo.push_back(TempoPunkt{96.0, 90.0, 3});  // ein Sprung auf 60 an Takt 6, hinter dem Clip
+    dahinter.tempo.push_back(TempoPunkt{96.0, 60.0, 3});
+    dahinter.richte();
+    CHECK(abdruckEingaben(dahinter, ClipOrt{0, 4}) == bei90);
+    // ... einer im Clip schon
+    Loop darin = loop;
+    darin.tempo.push_back(TempoPunkt{72.0, 90.0, 3});  // ein Sprung auf 100 mitten im Clip
+    darin.tempo.push_back(TempoPunkt{72.0, 100.0, 3});
+    darin.richte();
+    const std::optional<Loop> mitPunkt = abdruckFassung(darin, ClipOrt{0, 4}, {});
+    REQUIRE(mitPunkt);
+    CHECK(mitPunkt->bpm == 90.0);
+    REQUIRE_FALSE(mitPunkt->tempo.empty());
+    CHECK(mitPunkt->zeitachse().bpmBei(8.0) == doctest::Approx(darin.zeitachse().bpmBei(72.0)).epsilon(1e-12));
+    CHECK(abdruckEingaben(darin, ClipOrt{0, 4}) != bei90);
+
+    // mit einem Echo reicht der Ausschnitt ueber den Nachklang: der Punkt dahinter friert neu ein
+    ClipEcho echo;
+    echo.an = true;
+    for (Loop* l : {&loop, &dahinter}) l->kanaele[0].clips[1].effekte.reihe = {echo};
+    CHECK(abdruckEingaben(dahinter, ClipOrt{0, 4}) != abdruckEingaben(loop, ClipOrt{0, 4}));
+    // ... ausgeschaltet nicht
+    for (Loop* l : {&loop, &dahinter}) l->kanaele[0].clips[1].effekteAn = false;
+    CHECK(abdruckEingaben(dahinter, ClipOrt{0, 4}) == abdruckEingaben(loop, ClipOrt{0, 4}));
+
+    // ohne Spur unveraendert: Vorgabe und keine Punkte
+    const std::optional<Loop> fest = abdruckFassung(loopMitZweiClips(120.0), ClipOrt{0, 4}, {});
+    REQUIRE(fest);
+    CHECK(fest->bpm == 120.0);
+    CHECK(fest->tempo.empty());
+}
+
+TEST_CASE("SPT-4 Composer: Laenge und Durchlauf aus der Spur (TP1-6 a)")
+{
+    // rit. 120 -> 60 ueber den Loop (fuenf Takte, Clips an 0 und 4): die Laenge ist die Dauer aus der Spur
+    Loop loop = loopMitZweiClips(120.0);
+    loop.tempo = {TempoPunkt{16.0, 120.0, 3}, TempoPunkt{80.0, 60.0, 3}};
+    loop.richte();
+    constexpr int rate = 48000;
+    const Tempoachse achse = loop.zeitachse();
+    const double soll = achse.msBei(static_cast<double>(loop.durchlaufSchritte()));
+    CHECK(loop.durchlaufMs() == doctest::Approx(soll).epsilon(1e-12));
+    CHECK(soll > loop.durchlaufSchritte() * 60000.0 / 120.0 / 4.0 + 1000.0);  // laenger als fest bei 120
+
+    // die Laenge im Composer (Song) und der Durchlauf des Klangerzeugers (Tonfuehrung)
+    const TrackInfo song = loopAlsSong(loop, QStringLiteral("x.lvloop"), rate);
+    CHECK(song.durationMs == static_cast<int>(std::lround(soll)));
+    const auto programm = baueProgramm(loop, rate, nullptr, {});
+    REQUIRE(programm != nullptr);
+    CHECK(programm->ablauf.durchlaufFrames == std::llround(achse.frameBei(loop.durchlaufSchritte(), rate)));
+
+    // jeder Durchlauf spielt die Spur von vorn: die Schlaege des Clips an Takt 4 liegen im Durchlauf an
+    // derselben Stelle, wie oft er auch wiederholt — zwei Loops mit gleicher Spur laufen zusammen
+    const Ablauf ablauf = plane(loop, rate, {}, {});
+    std::vector<std::int64_t> frames;
+    for (const Stimme& stimme : ablauf.stimmen)
+        for (const Schlag& schlag : stimme.schlaege) frames.push_back(schlag.frame);
+    std::sort(frames.begin(), frames.end());
+    REQUIRE(frames.size() == 8);
+    CHECK(frames[4] == std::llround(achse.frameBei(64.0, rate)));
+    for (const std::int64_t f : frames) CHECK(f < ablauf.durchlaufFrames);
 }
