@@ -95,7 +95,12 @@ public:
     void setZeilenProzent(int prozent, int yFest = -1);
     /// Die Hoehe einer Zeile und einer Kopfzeile in Pixeln.
     [[nodiscard]] int kanalHoch() const { return kZeilenHoehe * m_zeilenProzent / 100; }
-    [[nodiscard]] int kopfHoch() const { return kanalHoch() * 60 / 100; }
+    [[nodiscard]] int kopfHoch() const { return kanalHoch() * m_kopfAnteil / 100; }
+    /// Die Hoehe einer Kopfzeile in Prozent einer Zeile (Vorgabe 60, der Composer). Das
+    /// Loop-Panel traegt dort die Tempo-Zeile und braucht sie hoeher (SPT-5, TP1-3 a).
+    static constexpr int kKopfAnteilVorgabe = 60;
+    void setzeKopfAnteil(int prozent);
+    [[nodiscard]] int kopfAnteil() const { return m_kopfAnteil; }
 
     // --- Zuruecksetzen und Schwenken (S102, Entscheide Patrik ZO7: a, ZO8: a) --
     //
@@ -255,6 +260,7 @@ private:
     void folgeDerMarke();
 
     int m_kopfZeilen = 0;
+    int m_kopfAnteil = kKopfAnteilVorgabe;
     double m_feinsteJePixel = 1.0;
     std::int64_t m_laenge = 0;
     std::int64_t m_stelle = 0;

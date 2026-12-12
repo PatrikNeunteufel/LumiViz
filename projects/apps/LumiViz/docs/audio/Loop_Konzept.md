@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.134.0  
-> **Datum:** 2026-12-11 (Session 265)  
+> **Version:** 0.135.0  
+> **Datum:** 2026-12-12 (Session 267)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -4584,7 +4584,7 @@ Fassung 15 bekommt jeder Clip einen neuen Abdruck und wird beim nächsten Speich
 Fassung 14. Tests: `test_LoopSwingOffset` (drei Fälle), `test_LoopDrumEditor` angepasst, die Fassungs-Literale
 in zwölf Prüfungen auf 15.
 
-## 4q. Spuren und Tempo (Skizze gebilligt, Patrik S265, SK-T1 a; Spuren im Editor gebaut, SPT-2; Tempo-Zeile offen)
+## 4q. Spuren und Tempo (Skizze gebilligt, Patrik S265, SK-T1 a; Spuren im Editor gebaut, SPT-2; Tempo-Zeile gebaut, SPT-5)
 
 Grundlage: TP1 a, SV1 a, SV2 a, SV3 a (`Spielweisen_Konzept.md`, Teilplan „Spuren und Tempo“). Die Skizze zeigte
 oben das Loop-Panel mit der Tempo-Zeile, unten zwei Spuren des Instrument-Editors (*Expression*, *Sustain*).
@@ -4630,6 +4630,27 @@ Doppelklick für den Wert), die Zeiger, der Hinweis in der Statuszeile, der Ort 
 verschoben auf seinen Anfang (TP1-4 a); jede Wiederholung spielt das Tempo an ihrer Stelle (TP1-5 a); im Composer
 spielt jeder Loop seine Spur je Durchlauf von vorn, Länge aus der Spur (TP1-6 a, erweitert L2 b); kein eigenes Rubato
 jetzt (TP1-7 a). Damit sind alle Umfangsfragen aus TP1 a entschieden.
+
+**Gebaut (SPT-5, S267):** die Tempo-Zeile ist die Kopfzeile der Taktachse (`Taktachse`, Zeichnen und Gesten in
+`TaktachseTempo.cpp`, die Logik ohne Widget in `loop/TempoZeile`). Die Basis `lumi::ui::Achse` kennt dafür die Höhe
+einer Kopfzeile in Prozent einer Zeile (`setzeKopfAnteil`, Vorgabe 60 wie im Composer). Im Kopf „Tempo“, der
+Wertebereich und „♩ = 72 from BPM“; die Rampen als Kurve nach der Tempoachse (Friberg & Sundberg mit dem q der Rampe),
+an jedem Punkt die Zahl. Jede Änderung ist ein Undo-Schritt über das Loop-Panel (*Add tempo point*, *Move tempo point*,
+*Add tempo jump*, *Move tempo jump*, *Change tempo point*, *Change ramp shape*, *Delete tempo point*, *Clear tempo*); Esc
+bricht einen Zug ab. **Von Claude gesetzt (S267):** das Tempo auf ganze BPM beim Ziehen, eine Nachkommastelle im Feld
+des Doppelklicks; ein Klick irgendwo in der Zeile setzt den Punkt auf die Linie (§4q: „mit dem Wert der Linie“), der Zug
+danach bringt ihn auf die Höhe der Maus; die Zahl an einem Punkt nur, wo sein Tempo von dem des Punkts davor abweicht.
+
+✅ **TZ1 a** (Patrik S267): **Die Krümmung q einer Rampe wählt man im Rechtsklick-Menü am Punkt, an dem sie beginnt:
+*Ramp shape* mit „1 — even over the steps“, „2 — even in time“, „3 — as players do (default)“, gesperrt, wo keine Rampe
+beginnt.** Grund: das Menü am Punkt trägt schon *Delete point*, die Haken zeigen das gewählte q ohne Dialog; q gehört
+zur Rampe nach dem Punkt, nicht zum Punkt. Verworfen: b (Auswahl im Feld des Doppelklicks). Kippt, wenn q beim Eintragen
+der Agogik (SPT-6) oft zusammen mit dem Tempo gesetzt wird.
+
+✅ **TZ2 a** (Patrik S267): **Die Tempo-Zeile ist zwei Kanalzeilen hoch (72 px bei 100 %) und wächst mit dem
+Höhen-Zoom.** Grund: TP1-3 a rechnete mit rund 64 px nutzbarer Höhe (Nocturne 132 → 120 ≈ 9 px); als Kopfzeile wie im
+Composer (22 px) wären es rund 2 px. Verworfen: b (eine Kanalzeile, rund 4 px). Kippt, wenn das Loop-Panel meist so
+niedrig angedockt ist, dass die zweite Kanalzeile fehlt — dann b oder eine Zeile, die sich ohne Punkte einklappt.
 
 ## 5. Stufen
 
@@ -4758,6 +4779,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.135.0** (S267, 2026-12-12): §4q — die Tempo-Zeile im Loop-Panel ist gebaut (SPT-5): Kopfzeile der Taktachse, zwei Kanalzeilen hoch (TZ2 a), Wertebereich nach TP1-3 a, Gesten wie die Spuren im Editor, q im Menü *Ramp shape* (TZ1 a).
 - **0.134.0** (S265, 2026-12-11): §4q — die Spuren im Instrument-Editor sind gebaut (SPT-2): Vorgabe gestrichelt mit Beschriftung, Linie mit Sprüngen, letzter Wert gepunktet, Shift+Klick, Griff und Strich, Doppelklick-Wertfeld, Rechtsklick löscht, Zeiger, Hinweiszeile `instrumentGestureHint`; Schalter bleiben Stufen (SPT1-1 a). §4 Datei: Fassung 19 (SPT-1).
 - **0.133.0** (S265, 2026-12-11): §4q neu — Skizze „Spuren und Tempo“ gebilligt (SK-T1 a): Tempo-Zeile unter dem Lineal, Bedienung jeder Spur, Zeiger; Umfangsfragen offen. Kopf nach Markdown-Spezifikation (harte Umbrüche).
 - **0.132.0** (S185, 2026-11-10): §4n LV1 a — kein mitgelieferter Loop über −1 dBFS, Lautstärke der Loops mit Kern aus der gemessenen Tafel `loop_lautstaerke.py`, Wächter `Loop Spitze LV1 a`.

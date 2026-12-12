@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.134.0  
+> **Version:** 0.135.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5013,12 +5013,12 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-4 gebaut, nächster Schritt SPT-5) | — |
+| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-5 gebaut, nächster Schritt SPT-6) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
 | SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
 | SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | erledigt 2026-12-12 (S267, `test_LoopTempo` SPT-4) | SPT-3 |
-| SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | offen | SPT-3 |
+| SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | erledigt 2026-12-12 (S267, `test_LoopTempoZeile`) | SPT-3 |
 | SPT-6 | Agogik der ganzen Stücke aus `tempo=`, Pegel, Werte, Klangfassung, Hörproben | offen | SPT-4, SPT-5 |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | offen | SPT-6 |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
@@ -7207,6 +7207,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.135.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-5 gebaut (Tempo-Zeile im Loop-Panel nach `Loop_Konzept` §4q, TP1-3 a; `test_LoopTempoZeile`). |
 | 0.134.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-4 gebaut (Freeze-Abdruck mit dem Ausschnitt der Spur nach TP1-4 a, mit nachklingendem Echo bis über den Nachklang; Composer nach TP1-6 a geprüft, `test_LoopTempo` zwei Fälle mehr). |
 | 0.133.0 | 2026-12-12 | Session 266 (Opus 5.5). §7 Spuren und Tempo: SPT-3 gebaut (Tempoachse, Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a mit Zeitkarte im Dehner, übrige Leser; Bit für Bit 516 / 516); Tabelle in TP1-1 a berichtigt (*poco rall.* q = 1: 1,145). |
 | 0.132.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Bauplan SPT-3 (Zeitachse, Rechenweg, Echo gleitend, übrige Leser, Prüfung Bit für Bit), SPT3-1 a (Wave-Clips dehnen laufend nach der Spur). |

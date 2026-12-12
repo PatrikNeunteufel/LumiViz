@@ -539,8 +539,9 @@ TEST_SUITE("LoopArrangement")
             CHECK(achse.kanalBei(achse.yVonZeile(1)) == 1);
             CHECK(achse.kanalBei(achse.yVonZeile(2)) == -1);  // die Zeile fuer einen neuen Kanal
             CHECK(achse.kanalBei(10) == -1);                  // das Lineal
-            // keine Kopfzeilen: die erste Zeile beginnt unter dem Lineal
-            CHECK(achse.zeileOben(0) == Taktachse::kLinealHoehe);
+            // SPT-5: unter dem Lineal die Tempo-Zeile (zwei Kanalzeilen hoch), darunter der erste Kanal
+            CHECK(achse.kopfHoch() == 2 * achse.kanalHoch());
+            CHECK(achse.zeileOben(0) == Taktachse::kLinealHoehe + achse.kopfHoch());
             // verbundene Kopien tragen eine Farbe, eine andere Basis eine andere
             CHECK(achse.basisFarbe(QStringLiteral("A"), true) != achse.basisFarbe(QStringLiteral("B"), true));
             CHECK(achse.basisFarbe(QStringLiteral("A"), true) != achse.basisFarbe(QStringLiteral("A"), false));

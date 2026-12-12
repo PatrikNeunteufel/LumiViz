@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.507.0  
+> **Version:** 1.508.0  
 > **Datum:** 2026-12-12 (Sessions 164 bis 266)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -3001,7 +3001,7 @@ Werkzeugen; vor einem vollen Lauf des Skripts das Skript nachziehen (S265). 🟡
 SPT-3):** der Wave editor zeigt die Wellenform im Tempo des BPM-Felds; Einzählen und Taktzählung der freien Aufnahme
 rechnen fest; die Echo-Zeit in ms im Fenster *Clip effects* und *Repeat note* nehmen das BPM-Feld. **SPT-4** erledigt
 2026-12-12 (S267, Freeze-Abdruck mit dem Ausschnitt der Spur; bis dahin fror jede Änderung der Spur alle Clips neu ein).
-Als Nächstes die **Tempo-Spur** weiter (SPT-5 bis SPT-7, PL-SPT a,
+**SPT-5** erledigt 2026-12-12 (S267, Tempo-Zeile im Loop-Panel). Als Nächstes die **Tempo-Spur** weiter (SPT-6, SPT-7, PL-SPT a,
 §7 Spielweisen), dann die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CK1 a, Ausgabe
 Benicke 1875 unter `quellen\noten\imslp\`). Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
 34m-7a ruht bis danach.
@@ -3429,12 +3429,12 @@ Idee Preset-Warmup/Pre-Roll.
   | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
   | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
   | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-  | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-4 gebaut, nächster Schritt SPT-5) | — |
+  | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-5 gebaut, nächster Schritt SPT-6) | — |
   | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration | erledigt 2026-12-11 (S265, `Loop Werte` unverändert) | — |
   | SPT-2 | Spuren im Instrument-Editor (`Loop_Konzept` §4q) | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
   | SPT-3 | Tempo-Spur in Modell und Rechenweg | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
   | SPT-4 | Freeze-Abdruck, Composer | erledigt 2026-12-12 (S267, `test_LoopTempo` SPT-4) | SPT-3 |
-  | SPT-5 | Tempo-Zeile im Loop-Panel | offen | SPT-3 |
+  | SPT-5 | Tempo-Zeile im Loop-Panel | erledigt 2026-12-12 (S267, `test_LoopTempoZeile`) | SPT-3 |
   | SPT-6 | Agogik der ganzen Stücke | offen | SPT-4, SPT-5 |
   | SPT-7 | Abschluss mit vollem Lauf | offen | SPT-6 |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
@@ -6531,6 +6531,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.508.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-5 gebaut (Tempo-Zeile im Loop-Panel). |
 | 1.507.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-4 gebaut (Freeze-Abdruck mit dem Ausschnitt der Spur, Composer geprüft). |
 | 1.506.0 | 2026-12-12 | Session 266 (Opus 5.5). Spuren und Tempo: SPT-3 gebaut (Tempoachse, `.lvloop` Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a); Reste aus SPT-3 eingetragen. |
 | 1.505.0 | 2026-12-11 | Session 265 (Opus 5.5). §6 Ganze Stücke: Préludes ♩ = 59 / 75 nach Bericht 52 (CK2-1 a, CK2-2 a); Spuren und Tempo: SPT1-1 a, SPT-1 und SPT-2 gebaut; Release-clang mit dem Clang aus VS (BU1). |

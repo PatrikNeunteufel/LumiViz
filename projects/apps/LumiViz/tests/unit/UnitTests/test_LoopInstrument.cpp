@@ -351,7 +351,7 @@ TEST_SUITE("LoopInstrument")
         // und drei Besen (S124, Stufe 21d)
         // S178 (34g, KS4 a): neun aus dem Kern `bar`; die Nachbildungen marimba, vibraphone, kalimba heissen synth_<name>
         // S179 (34h, TM4 a): sieben aus dem Kern `membrane`; die Nachbildung conga heisst synth_conga
-        REQUIRE(alle.size() == 137);  // S243 (34k-9): harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion, harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (Stufe 23g): acht alte als <name>_old, sechs neue (S-G3 a)
+        REQUIRE(alle.size() == 138);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion, harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (Stufe 23g): acht alte als <name>_old, sechs neue (S-G3 a)
         for (std::size_t i = 1; i < alle.size(); ++i)
             CHECK(alle[i - 1].titel.compare(alle[i].titel, Qt::CaseInsensitive) <= 0);
         CHECK(alle.front().titel == QStringLiteral("808 Bass"));  // Ziffern stehen vor Buchstaben
@@ -702,7 +702,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(jeArt[QStringLiteral("bass")] == 15);  // S133: slap_bass_old, upright_bass_old, finger_bass
         CHECK(jeArt[QStringLiteral("lead")] == 7);
         CHECK(jeArt[QStringLiteral("pads")] == 9);
-        CHECK(jeArt[QStringLiteral("plucked")] == 26);  // S243 (34k-9): concert_harp, classical_guitar, lute, oud; S133: fuenf Gitarren *_old, fuenf neue
+        CHECK(jeArt[QStringLiteral("plucked")] == 27);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): concert_harp, classical_guitar, lute, oud; S133: fuenf Gitarren *_old, fuenf neue
         CHECK(jeArt[QStringLiteral("wind")] == 9);  // S192 (34j-8): melodica, harmonica
         CHECK(jeArt[QStringLiteral("percussion")] == 20);  // S179 (34h): timpani, tabla, conga, bongo; S178 (34g): sechs Stabspiele
         CHECK(jeArt[QStringLiteral("drums")] == 23);  // S179 (34h): low_tom, bass_drum, snare_drum; Stufe 11f, S123, drei Besen S124
@@ -776,7 +776,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(geholt == *findeInstrument(QStringLiteral("piano")));
         REQUIRE(holeInstrument(QStringLiteral("user:piano"), geholt));
         CHECK(geholt.schichten == findeInstrument(QStringLiteral("organ"))->schichten);
-        CHECK(instrumente().size() == 137);  // S243 (34k-9): fuenf aus Klasse 2; S192 (34j-8): vier aus Klasse 10; S181 (34i): vier aus Klasse 1;  // die mitgelieferten bleiben, wie sie sind
+        CHECK(instrumente().size() == 138);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): fuenf aus Klasse 2; S192 (34j-8): vier aus Klasse 10; S181 (34i): vier aus Klasse 1;  // die mitgelieferten bleiben, wie sie sind
 
         // --- die Liste: nach Titel, jedes Mal neu gelesen; was kein Muster nennen kann, fehlt
         {

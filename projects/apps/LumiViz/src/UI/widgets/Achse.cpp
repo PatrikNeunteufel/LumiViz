@@ -35,6 +35,16 @@ Achse::Achse(int kopfZeilen, double feinsteJePixel, QWidget* parent)
 {
 }
 
+void Achse::setzeKopfAnteil(int prozent)
+{
+    prozent = std::max(10, prozent);
+    if (prozent == m_kopfAnteil) return;
+    m_kopfAnteil = prozent;
+    updateGeometry();
+    passeRollenAn();
+    update();
+}
+
 void Achse::setStelle(std::int64_t stelle)
 {
     if (stelle == m_stelle) return;

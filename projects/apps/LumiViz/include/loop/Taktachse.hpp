@@ -22,6 +22,7 @@
 #include "loop/Bearbeiten.hpp"
 #include "loop/Freeze.hpp"
 #include "loop/Loop.hpp"
+#include "loop/TempoZeile.hpp"  // TempoBereich (SPT-5)
 #include "loop/WaveEditor.hpp"  // WaveBild, Dekodierer (Stufe 15e)
 
 #include <QColor>
@@ -261,6 +262,43 @@ public:
     /// *Clear expression*. false = der Clip hat keine Kurve.
     bool leereAusdruck(int kanal, int clip);
 
+    // --- SPT-5 (Loop_Konzept §4q, SK-T1 a, TP1-3 a): die Tempo-Zeile -----------------
+    //
+    // Die Kopfzeile unter dem Lineal, ueber allen Kanaelen, rollt und zoomt mit der
+    // Achse; so hoch wie zwei Kanalzeilen (TP1-3 a rechnet mit rund 64 px). Bis zum
+    // ersten Punkt gilt das Feld BPM (grau gestrichelt), Punkte durch die Rampen nach
+    // Friberg & Sundberg verbunden, ein Sprung als senkrechter Strich, nach dem letzten
+    // gepunktet. Bedienung wie die Spuren im Instrument-Editor (SV2 a); die Kruemmung q
+    // einer Rampe im Menue am Punkt, an dem sie beginnt. Jede Aenderung ein Undo-Schritt.
+    /// Die Hoehe der Tempo-Zeile in Prozent einer Kanalzeile.
+    static constexpr int kTempoAnteil = 200;
+    /// Die Tempo-Zeile rechts der Namensspalte, im Fenster.
+    [[nodiscard]] QRect tempoRechteck() const;
+    /// Der Wertebereich der Zeile jetzt (TP1-3 a).
+    [[nodiscard]] TempoBereich tempoBereichJetzt() const;
+    [[nodiscard]] int yVonTempo(double bpm) const;
+    /// Das Tempo unter `y`, auf ganze BPM, im Wertebereich.
+    [[nodiscard]] double tempoBeiY(int y) const;
+    /// Die Stelle unter `x` in Schritten des Arrangements: auf Schritte, `frei` auf Hundertstel.
+    [[nodiscard]] double tempoStelleBei(int x, bool frei) const;
+    [[nodiscard]] int xVonTempoStelle(double schritt) const;
+    /// Der Punkt unter dem Ort (bis 5 Pixel daneben); -1 = keiner.
+    [[nodiscard]] int tempoPunktBei(QPoint ort) const;
+    /// Der Strich eines Sprungs unter dem Ort (ohne die Griffe): der erste der beiden Punkte; -1 = keiner.
+    [[nodiscard]] int tempoStrichBei(QPoint ort) const;
+    /// Was die Maus am Ort tun kann (die Statuszeile); leer = nicht in der Tempo-Zeile.
+    [[nodiscard]] QString tempoGeste(QPoint ort) const;
+    /// Einen Punkt setzen (an derselben Stelle nimmt der alte das Tempo) — ein Undo-Schritt.
+    bool setzeTempoPunkt(TempoPunkt punkt);
+    /// Aus dem Punkt `index` einen Sprung auf `bpm` machen.
+    bool setzeTempoSprung(int index, double bpm);
+    bool setzeTempoWert(int index, double bpm);
+    /// Die Kruemmung der Rampe, die am Punkt `index` beginnt (TP1-1 a: 1, 2, 3).
+    bool setzeTempoForm(int index, int q);
+    bool loescheTempoPunkt(int index);
+    /// *Clear tempo*. false = die Spur ist leer.
+    bool leereTempo();
+
 Q_SIGNALS:
     /// Ein Clip wurde angeklickt — oder die freie Flaeche (dann -1, -1).
     void auswahlGeaendert();
@@ -315,7 +353,27 @@ private:
         KanteRechts,
         Rahmen,  ///< auf freier Flaeche: ein Rahmen, der Clips markiert
         Ausdruck,  ///< Stufe 28e: ein Punkt der Expression am angeklickten Clip
+        Tempo,         ///< SPT-5: ein Punkt der Tempo-Spur, in Stelle und Wert
+        TempoGriff,    ///< SPT-5: ein Griff eines Sprungs, nur senkrecht
+        TempoStrich,   ///< SPT-5: der Strich eines Sprungs, beide Punkte waagrecht
     };
+    /// SPT-5: ein Druck in die Tempo-Zeile — einen Punkt greifen, einen Sprung legen
+    /// (Shift) oder einen neuen Punkt mit dem Tempo der Linie setzen (Alt: frei).
+    void drueckeTempo(QPoint ort, Qt::KeyboardModifiers tasten);
+    /// SPT-5: den gegriffenen Punkt (oder Sprung) an den Ort ziehen — zwischen seinen Nachbarn.
+    void zieheTempo(QPoint ort, bool frei);
+    /// SPT-5: die Tempo-Zeile zeichnen (aus `paintEvent`).
+    void zeichneTempo(QPainter& p);
+    /// SPT-5: Doppelklick auf einen Punkt — das Feld fuer sein Tempo.
+    void frageTempoWert(int index);
+    /// SPT-5: das Menue in der Tempo-Zeile; false = der Ort liegt nicht dort.
+    bool tempoMenue(const QContextMenuEvent& event);
+    /// SPT-5: eine geaenderte Spur richten und als Undo-Schritt melden; false = nichts geaendert.
+    bool meldeTempo(Loop neu, const QString& was);
+    int m_tempoIndex = -1;        ///< der gegriffene Punkt der Tempo-Spur
+    bool m_tempoNeu = false;      ///< der Zug begann mit einem neuen Punkt
+    bool m_tempoSprungNeu = false;  ///< der Zug begann mit Shift+Klick (ein neuer Sprung)
+    bool m_hinweisTempo = false;  ///< der Hinweis spricht gerade von der Tempo-Zeile
     /// Einen Punkt in die Kurve legen, ohne zu melden; sein Platz, -1 = nicht moeglich.
     static int legeAusdruckPunkt(LoopClip& clip, SpurPunkt punkt);
     /// Den gegriffenen Punkt an diese Stelle ziehen: zwischen seinen Nachbarn, im Clip.

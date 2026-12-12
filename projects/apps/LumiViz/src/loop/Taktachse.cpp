@@ -69,9 +69,10 @@ int naechsterTakt(std::int64_t ticks)
 
 }  // namespace
 
-Taktachse::Taktachse(QWidget* parent) : lumi::ui::Achse(0, kFeinsteTicksJePixel, parent)
+Taktachse::Taktachse(QWidget* parent) : lumi::ui::Achse(1, kFeinsteTicksJePixel, parent)
 {
     setObjectName(QStringLiteral("loopTaktachse"));
+    setzeKopfAnteil(kTempoAnteil);  // SPT-5: die Kopfzeile ist die Tempo-Zeile
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);  // sie rollt selbst
     setFocusPolicy(Qt::StrongFocus);                                // Entf und Esc
     setMouseTracking(true);                                         // der Zeiger an den Kanten der Clips
@@ -795,6 +796,7 @@ void Taktachse::paintEvent(QPaintEvent*)
             }
         }
     }
+    zeichneTempo(p);  // SPT-5: die Tempo-Zeile unter dem Lineal
     p.setClipRect(ausschnitte.zeilen);
     p.setPen(linie);
     p.drawLine(kopfBreite() - 1, 0, kopfBreite() - 1, unten);
@@ -878,6 +880,12 @@ void Taktachse::mousePressEvent(QMouseEvent* event)
         // B4 (S124): ein Klick ins Lineal waehlt die Stelle — dorthin springen oder dort beginnen
         m_imLineal = true;
         Q_EMIT stelleGewaehlt(schrittBeiX(ort.x()));
+        return;
+    }
+    // SPT-5 (§4q): in der Tempo-Zeile ein Punkt der Tempo-Spur
+    if (zeileBei(ort.y()) == -1)
+    {
+        if (ort.x() >= kopfBreite()) drueckeTempo(ort, event->modifiers());
         return;
     }
     // am Fader (27e-2, LL12 a): Ctrl+Klick setzt 0 dB, sonst zieht die Maus ihn senkrecht
@@ -1083,6 +1091,12 @@ void Taktachse::brichZugAb()
         m_loop = m_vorZug;  // Stufe 28e: der Punkt geht zurueck (ein neuer verschwindet)
         m_ausdruckIndex = -1;
     }
+    else if (m_griff == Griff::Tempo || m_griff == Griff::TempoGriff || m_griff == Griff::TempoStrich)
+    {
+        m_loop = m_vorZug;  // SPT-5: die Tempo-Spur wie vor dem Druck
+        m_tempoIndex = -1;
+        unsetCursor();
+    }
     else if (m_zugLaeuft)
     {
         m_loop = m_vorZug;
@@ -1137,6 +1151,30 @@ void Taktachse::mouseMoveEvent(QMouseEvent* event)
     {
         zieheAusdruck(ort, (event->modifiers() & Qt::AltModifier) != 0);
         return;
+    }
+    const bool tempoZug = m_griff == Griff::Tempo || m_griff == Griff::TempoGriff || m_griff == Griff::TempoStrich;
+    if (tempoZug && (event->buttons() & Qt::LeftButton))
+    {
+        if (!m_zugLaeuft && (ort - m_zugStart).manhattanLength() < 3) return;
+        zieheTempo(ort, (event->modifiers() & Qt::AltModifier) != 0);
+        return;
+    }
+    // SPT-5: ueber der Tempo-Zeile sagen Zeiger und Hinweis, was geht (§4q)
+    if (m_geladen && m_griff == Griff::Keiner && zeileBei(ort.y()) == -1 && ort.x() >= kopfBreite())
+    {
+        setzeFaderUnterMaus(-1);
+        Q_EMIT hinweis(tempoGeste(ort));
+        m_hinweisTempo = true;
+        setCursor(tempoPunktBei(ort) >= 0   ? Qt::OpenHandCursor
+                  : tempoStrichBei(ort) >= 0 ? Qt::SizeHorCursor
+                                             : Qt::CrossCursor);
+        return;
+    }
+    if (m_hinweisTempo)
+    {
+        m_hinweisTempo = false;
+        Q_EMIT hinweis(QString());
+        unsetCursor();
     }
     if (m_griff != Griff::Keiner && (event->buttons() & Qt::LeftButton))
     {
@@ -1231,6 +1269,25 @@ void Taktachse::mouseReleaseEvent(QMouseEvent* event)
             uebernimm(gezogen, m_zugKanal, m_zugClip, m_ausdruckNeu ? tr("Add expression point") : tr("Move expression point"));
         else
             update();
+        return;
+    }
+    if ((m_griff == Griff::Tempo || m_griff == Griff::TempoGriff || m_griff == Griff::TempoStrich) &&
+        event->button() == Qt::LeftButton)
+    {
+        // SPT-5: ein gesetzter, gezogener oder neuer Sprung — ein Undo-Schritt
+        const Loop gezogen = m_loop;
+        const Griff griff = m_griff;
+        m_loop = m_vorZug;
+        m_griff = Griff::Keiner;
+        m_tempoIndex = -1;
+        m_zugLaeuft = false;
+        unsetCursor();
+        const QString was = m_tempoSprungNeu           ? tr("Add tempo jump")
+                            : m_tempoNeu               ? tr("Add tempo point")
+                            : griff == Griff::TempoStrich ? tr("Move tempo jump")
+                                                       : tr("Move tempo point");
+        if (!meldeTempo(gezogen, was)) update();
+        Q_EMIT hinweis(tempoGeste(event->position().toPoint()));
         return;
     }
     if (m_griff == Griff::Keiner) return;
@@ -1502,6 +1559,12 @@ bool Taktachse::event(QEvent* event)
 void Taktachse::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (!m_geladen || event->button() != Qt::LeftButton) return;
+    // SPT-5 (§4q): ein Doppelklick auf einen Punkt der Tempo-Spur — das Feld fuer sein Tempo
+    if (const int punkt = tempoPunktBei(event->position().toPoint()); punkt >= 0)
+    {
+        frageTempoWert(punkt);
+        return;
+    }
     if (const int fader = faderBei(event->position().toPoint()); fader >= 0)
     {
         // am Fader (27e-2): den Wert tippen — „-6.5", „-6,5", „+3", „-inf"
@@ -1948,6 +2011,7 @@ void Taktachse::contextMenuEvent(QContextMenuEvent* event)
         lumi::ui::zeigeMenue(menu, event->globalPos());
         return;
     }
+    if (tempoMenue(*event)) return;  // SPT-5: Delete point, Ramp shape, Clear tempo
     const int kanal = kanalBei(ort.y());
     if (kanal >= 0 && ort.x() < kopfBreite())
     {

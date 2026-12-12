@@ -124,7 +124,7 @@ TEST_CASE("Loop Instruments-Fenster: der Baum nach Art — waehlen, anspielen, v
     CHECK(fenster.unter(QStringLiteral("Bass")).size() == 15);
     CHECK(fenster.unter(QStringLiteral("Lead")).size() == 7);
     CHECK(fenster.unter(QStringLiteral("Pads and strings")).size() == 9);
-    CHECK(fenster.unter(QStringLiteral("Plucked")).size() == 26);  // S244 (34k-9): concert_harp, classical_guitar, lute, oud
+    CHECK(fenster.unter(QStringLiteral("Plucked")).size() == 27);  // S262 (GS-4): classical_guitar_6d; S244 (34k-9): concert_harp, classical_guitar, lute, oud
     CHECK(fenster.unter(QStringLiteral("Wind")).size() == 9);  // S192 (34j-8): melodica, harmonica
     CHECK(fenster.unter(QStringLiteral("Percussion")).size() == 20);  // S179 (34h): vier aus dem Kern membrane; S178 (34g): sechs aus bar
     CHECK(fenster.unter(QStringLiteral("Drums")).size() == 23);  // S179 (34h): drei aus membrane; Stufe 11f, S123, drei Besen S124
@@ -277,7 +277,7 @@ TEST_CASE("Loop Instruments-Fenster: Suche und Genre — was nicht passt, versch
     // „All" und die Genres, die die Instrumente tragen
     CHECK(genre->itemText(0) == QStringLiteral("All"));
     CHECK(genre->count() == bekannteGenres().size() + 1);
-    CHECK(bekannteGenres().size() == 31);  // S123: Chillout, Electronica, Jazz, World aus make_showcase.py; S133: Classical (pizzicato_demo); S136: Folk (strum_demo); S182: Fusion (make_modelled_loops.py)
+    CHECK(bekannteGenres().size() == 32);  // S261: Ragtime (die Rags von Joplin); S123: Chillout, Electronica, Jazz, World aus make_showcase.py; S133: Classical (pizzicato_demo); S136: Folk (strum_demo); S182: Fusion (make_modelled_loops.py)
     CHECK(bekannteGenres().contains(QStringLiteral("Funk")));
 
     // --- Genre: die vier aus dem Funk-Loop, je unter ihrer Art
