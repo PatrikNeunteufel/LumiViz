@@ -6,7 +6,7 @@ den Koepfen der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, je Stueck ein A
 und gegengelesen in der Hauptsitzung. Auswahl nach CK1 a (beide im Tempo durchgehend; Tempoangaben unter `anm` fuer
 die Tempo-Spur TP1 a), Tempo nach CK2 a ueber Auftrag 52 der Werkbank: keine Ausgabe traegt eine Zahl, belegt sind
 Cortots Aufnahmen 1926–1933 — Nr. 4 ♩ = 59 (CK2-1 a), Nr. 15 ♩ = 75 mit dem Mittelteil ♩ = 87 als `tempo` ab Takt 28
-und a tempo ab Takt 76 (CK2-2 a, fuer die Tempo-Spur SPT-6). Bericht unter
+und a tempo ab Takt 76 (CK2-2 a, als `bpm` die Tempo-Spur seit SPT-6a). Bericht unter
 `docs/modellierung/hammer-saite/recherche/2026-12-11_S265_chopin_preludes_tempo_werkbank.md`.
 
 Einheiten: Schritte zu je einem Sechzehntel; ein Takt hat 16 Schritte (Nr. 4 Alla breve, Nr. 15 4/4). Felder wie
@@ -413,6 +413,7 @@ TAKTE_15 = {
         ped=[],
         dyn=[(0, 'p'), (0, '<')],
         tempo=[(0, '♩ = 87 — Mittelteil nach Cortot 1926 und 1933 (Bericht 52, CK2-2 a; keine Angabe im Druck)')],
+        bpm=[(0, 87)],
         anm='Doppelstrich, Vorzeichnung cis-Moll (4 Kreuze); sotto voce; rechte Hand pausiert (Takte 28-34); EA: die obere Stimme links als Halbe mit Punkten (Abbreviatur der Achtel); Akkorde gleich',
     ),
     29: dict(
@@ -750,6 +751,7 @@ TAKTE_15 = {
     ),
     76: dict(
         tempo=[(0, 'a tempo — ♩ = 75 wie Takt 1 (CK2-2 a)')],
+        bpm=[(0, 75)],
         rh=[(0, 3, ['F5']), (3, 1, ['Db5']), (4, 8, ['Ab4']), (12, 4, ['Bb4'])],
         lh=[(0, 2, ['Db3']), (2, 2, ['Ab3']), (4, 8, ['Db4', 'F4']), (6, 2, ['Ab3']), (8, 2, ['Ab3']), (10, 2, ['Ab3']), (12, 4, ['Db4', 'F4']), (14, 2, ['Ab3'])],
         ped=[(0, 1), (12, 0), (12.25, 1)],
@@ -849,3 +851,26 @@ TAKTE_15 = {
         anm='Fermate auf der Ganzen beider Haende; Stern am Ende; EA Fine',
     ),
 }
+
+
+# --- Agogik (SPT-6b, S267): Faktoren zum Grundtempo (Nr. 4 ♩ = 59, Nr. 15 ♩ = 75; AG3 a), gemessen nach AG6 a an Cortot
+# (Nr. 4 drei Aufnahmen, Nr. 15 1926 und 1933), Bericht 53 (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); Mittel ueber die Strecke gegen dieselbe Strecke davor, Median,
+# Rampe mit q = 3 gleicher Dauer.
+# Nr. 4: Takte 14-16 bis zum stretto Mittel 1,304 (Bezug T. 5-11) -> Ende 1,566; Takt 17 fest 1,191, Takt 18 wieder 1;
+# smorz. Takte 21-22 Mittel 0,861 (Bezug T. 18-20) -> Ende 0,705; Takt 23 (Halbe und Pause mit Fermate, keine Dehnung)
+# 1,062 des Mittels von T. 21-22 = 0,913; Takt 24 0,763 dieses Mittels = 0,657; Schlussfermate (Ganze) x 1,28 (AG4 a,
+# Schlussfermaten der Messung) = 0,513.
+TAKTE_4[14]["agogik"] = [(0, 1.0)]
+TAKTE_4[17]["agogik"] = [(0, 1.566, 3), (0, 1.191)]
+TAKTE_4[18]["agogik"] = [(0, 1.0)]
+TAKTE_4[21]["agogik"] = [(0, 1.0)]
+TAKTE_4[23]["agogik"] = [(0, 0.705, 3), (0, 0.913)]
+TAKTE_4[24]["agogik"] = [(0, 0.657)]
+TAKTE_4[25]["agogik"] = [(0, 0.513)]
+# Nr. 15: smorzando Takte 79-80 Mittel 0,818 -> Ende 0,604; slentando 81.1-82.3 fest 0,599; Takte 83-86 (nur 1933) fest
+# 0,852, bis zum ritenuto; ritenuto Takt 88 (nur 1933) 0,631 davon = 0,538; Schlussfermate x 1,28 = 0,420.
+TAKTE_15[79]["agogik"] = [(0, 1.0)]
+TAKTE_15[81]["agogik"] = [(0, 0.604, 3), (0, 0.599)]
+TAKTE_15[82]["agogik"] = [(8, 0.852)]
+TAKTE_15[88]["agogik"] = [(0, 0.538)]
+TAKTE_15[89]["agogik"] = [(0, 0.420)]

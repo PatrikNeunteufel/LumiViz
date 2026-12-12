@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.508.0  
+> **Version:** 1.510.0  
 > **Datum:** 2026-12-12 (Sessions 164 bis 266)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -3001,7 +3001,11 @@ Werkzeugen; vor einem vollen Lauf des Skripts das Skript nachziehen (S265). 🟡
 SPT-3):** der Wave editor zeigt die Wellenform im Tempo des BPM-Felds; Einzählen und Taktzählung der freien Aufnahme
 rechnen fest; die Echo-Zeit in ms im Fenster *Clip effects* und *Repeat note* nehmen das BPM-Feld. **SPT-4** erledigt
 2026-12-12 (S267, Freeze-Abdruck mit dem Ausschnitt der Spur; bis dahin fror jede Änderung der Spur alle Clips neu ein).
-**SPT-5** erledigt 2026-12-12 (S267, Tempo-Zeile im Loop-Panel). Als Nächstes die **Tempo-Spur** weiter (SPT-6, SPT-7, PL-SPT a,
+**SPT-5** erledigt 2026-12-12 (S267, Tempo-Zeile im Loop-Panel). **SPT-6a** erledigt 2026-12-12 (S267, AG1 a, AG2 a:
+belegte Tempi als Spur, Maple Leaf und Prélude 15). **SPT-6b** erledigt 2026-12-12 (S267, Bericht 53, AG3 a bis
+AG6 a: Agogik der sieben Stücke). 🟡 **Nachauftrag an die Werkbank nach dem 19.12.2026** (AG5 a, Guthaben bis dahin rund
+6 USD): gedruckte Grundtempi für *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré) und *più vivo* (Touchia),
+dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Als Nächstes die **Tempo-Spur** weiter (SPT-6c, SPT-7, PL-SPT a,
 §7 Spielweisen), dann die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CK1 a, Ausgabe
 Benicke 1875 unter `quellen\noten\imslp\`). Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
 34m-7a ruht bis danach.
@@ -3429,14 +3433,16 @@ Idee Preset-Warmup/Pre-Roll.
   | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
   | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
   | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-  | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-5 gebaut, nächster Schritt SPT-6) | — |
+  | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-6b gebaut, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
   | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration | erledigt 2026-12-11 (S265, `Loop Werte` unverändert) | — |
   | SPT-2 | Spuren im Instrument-Editor (`Loop_Konzept` §4q) | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
   | SPT-3 | Tempo-Spur in Modell und Rechenweg | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
   | SPT-4 | Freeze-Abdruck, Composer | erledigt 2026-12-12 (S267, `test_LoopTempo` SPT-4) | SPT-3 |
   | SPT-5 | Tempo-Zeile im Loop-Panel | erledigt 2026-12-12 (S267, `test_LoopTempoZeile`) | SPT-3 |
-  | SPT-6 | Agogik der ganzen Stücke | offen | SPT-4, SPT-5 |
-  | SPT-7 | Abschluss mit vollem Lauf | offen | SPT-6 |
+  | SPT-6a | belegte Tempi der ganzen Stücke als Spur (AG2 a) | erledigt 2026-12-12 (S267, Loop Werte 514 gleich, 2 neu) | SPT-4, SPT-5 |
+  | SPT-6b | übrige Agogik nach Bericht 53 (AG1 a), Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht 53 |
+  | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
+  | SPT-7 | Abschluss mit vollem Lauf | offen | SPT-6b |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
   | 31i | **Feinabstimmung:** Probe 7.5.11 verfehlt (S163) → V2 a: 7.5.12 (A: δ im Chor, LM je Taste entkoppelt, Wanderer still, `detune` gestaffelt, drei Startpunkte; Lauf über Nacht, Probe wiederholt), 7.5.13 (B: Hörschwellen aus der Literatur, SP3 a neu, Ausreißer je Teilton), 7.5.14 (C: Dämpfung je Teilton nur bei Befund), dann 7.5.5, 7.5.6, 7.6, 7.7; verfehlt die Probe wieder, ZZ1 a; später Optimierung mit Spark möglich (eigener Entscheid); Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
@@ -6531,6 +6537,8 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.510.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: Bericht 53, AG3 a bis AG6 a, SPT-6b gebaut, SPT-6c und Nachauftrag offen. |
+| 1.509.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: AG1 a, AG2 a; SPT-6a gebaut; Auftrag 53 angelegt. |
 | 1.508.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-5 gebaut (Tempo-Zeile im Loop-Panel). |
 | 1.507.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-4 gebaut (Freeze-Abdruck mit dem Ausschnitt der Spur, Composer geprüft). |
 | 1.506.0 | 2026-12-12 | Session 266 (Opus 5.5). Spuren und Tempo: SPT-3 gebaut (Tempoachse, `.lvloop` Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a); Reste aus SPT-3 eingetragen. |

@@ -531,13 +531,39 @@ TAKTE[33] = dict(
 )
 
 TAKTE[34] = dict(
-    takte=2,  # N8 a: ein Takt mehr mit gedruecktem Pedal fuer die Schlussfermate
-    rh=[(0, 12, ["G4", "Eb5"]), (12, 12, ["G5", "Eb6"]), (24, 72, ["Eb4"])],
-    lh=[(0, 12, ["Eb3", "Bb3"]), (12, 12, ["Eb4", "Bb4"]), (24, 72, ["Eb2", "Bb2", "G3"])],
-    ped=[(95, 0)],
+    # SPT-6b: die Schlussfermate traegt die Tempo-Spur (`agogik` unten); der Takt mehr aus N8 a entfaellt
+    rh=[(0, 12, ["G4", "Eb5"]), (12, 12, ["G5", "Eb6"]), (24, 24, ["Eb4"])],
+    lh=[(0, 12, ["Eb3", "Bb3"]), (12, 12, ["Eb4", "Bb4"]), (24, 24, ["Eb2", "Bb2", "G3"])],
+    ped=[(47, 0)],
     dyn=[(0, "ppp")],
     unsicher="links Schlag 2 Eb4/Bb4 im Violinschluessel gelesen; Schlussakkord links Eb2 Bb2 G3 (unterer Kopf "
              "knapp zwischen Eb2 und D2)",
     anm="Schluss: punktierte Viertel G4/Eb5 und G5/Eb6 ueber Eb3/Bb3 und Eb4/Bb4, Schlussakkord Eb (rechts Eb4, "
-        "links Eb2 Bb2 G3) mit Fermate, ✱ danach; die Fermate dauert die punktierte Halbe und einen Takt",
+        "links Eb2 Bb2 G3) mit Fermate, ✱ danach; die Dauer der Fermate traegt seit SPT-6b die Tempo-Spur",
 )
+
+
+# --- Agogik (SPT-6b, S267): Faktoren zum Grundtempo ♪ = 132 (AG3 a), gemessen nach AG6 a an Cortot 1930, Godowsky 1913,
+# Moiseiwitsch, Bericht 53 (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); Mittel ueber die Strecke gegen dieselbe Strecke in Nachbartakten, Median, Rampe mit q = 3 gleicher
+# Dauer. (Anfang, Faktor) ein Sprung, (Anfang, Faktor, q) eine Rampe vom Punkt davor bis hier (`ganzes_stueck.py`).
+# Takt 10 poco ritard.: Mittel 0,929 -> Ende 0,854; Takt 12 2. Haelfte poco rallent.: 0,725 -> 0,342; Takt 20 2. Haelfte
+# poco rall.: 0,815 -> 0,597; jeweils Tempo I danach. Takt 26 poco rubato: nicht in der Spur (TP1-7 a).
+TAKTE[10]["agogik"] = [(0, 1.0)]
+TAKTE[11]["agogik"] = [(0, 0.854, 3), (0, 1.0)]
+TAKTE[12]["agogik"] = [(24, 1.0)]
+TAKTE[13]["agogik"] = [(0, 0.342, 3), (0, 1.0)]
+TAKTE[20]["agogik"] = [(24, 1.0)]
+TAKTE[21]["agogik"] = [(0, 0.597, 3), (0, 1.0)]
+# Takt 30 Schlag 4 stretto: Mittel 30.10-31.10 1,153 -> Ende 1,293, gehalten bis zur Kadenz
+TAKTE[30]["agogik"] = [(36, 1.0)]
+TAKTE[31]["agogik"] = [(36, 1.293, 3)]
+# Takt 32 Kadenz senza Tempo (nur Moiseiwitsch gemessen): 14,89 s bei seinem Tempo 103,5 = 25,69 Achtel des Grundtempos.
+# Die Noten bleiben auf dem Raum aus N8 a (240 Schritte = 60 Achtel); gleichmaessig bis rallent. smorz. (Schritt 184 der
+# Notation), dann eine Rampe auf 0,60 (Tafel AG6 a): 51,1 Achtel bei c, 8,9 Achtel im Mittel bei 0,8185 c
+# -> (51,1 + 10,87) / c = 25,69, c = 2,412 (♪ = 318). Die Lage der 15 Gruppen ist nicht gemessen.
+_K = 240 / 216
+TAKTE[32]["agogik"] = [(0, 2.412), (184 * _K, 2.412)]
+# Takt 33 Tempo I: Moiseiwitsch 0,936 seines Mittels; Takt 34: 34.1-34.4 0,762, 34.4-34.7 0,533 des Tempos von Takt 33,
+# Schlussakkord 9 Achtel dieses Tempos fuer 6 notierte (bis zum Abdaempfen) -> 0,936 * 6 / 9
+TAKTE[33]["agogik"] = [(0, 1.448, 3), (0, 0.936)]
+TAKTE[34]["agogik"] = [(0, 0.713), (12, 0.499), (24, 0.624)]

@@ -203,7 +203,8 @@ TAKTE = {
              m=[(2, 2, ["A4", "C5"], "s4 s3"), (6, 2, ["A4", "C5"])],
              u=[(0, 8, ["A3"]), (8, 4, ["D4"]), (12, 4, ["G3"])], barre=[(0, 5)], dyn=[],
              anm="C.5ª; Vorschlag mit Strich (wie Takt 15) vor C6, Lage A5/Bb5 unsicher, gelesen A5; Vorschlag vor "
-                 "Schlag 4 gelesen G5; „ritar.“"),
+                 "Schlag 4 gelesen G5; kein ritar. (S267 an der Ausgabe S. 2 geprueft — der Vermerk bis S266 war "
+                 "ein Lesefehler)"),
     # --- Seite 3 (Notenseite), System 1 --------------------------------------------------------------------------------
     38: dict(o=[(0, 4, ["G5"]), (4, 4, ["C5"], "s2 >"),
                 (9, 1, ["Bb4"], "s3"), (10, 1, ["D5"]), (11, 1, ["E5"]),
@@ -436,3 +437,33 @@ TAKTE = {
              anm="„ar.“ mit „12“: Flageoletts am 12. Bund der drei tiefen leeren Saiten (halbe); dann D4 (leer, "
                  "Kreis 0) mit F5 A5 D6 als halbe mit Fermaten oben und unten; Schlussstrich"),
 }
+
+
+# --- Agogik (SPT-6b, S267): keine frei liegende Aufnahme (Bericht 53); Tafel nach AG4 a / AG6 a, Faktoren zum Grundtempo
+# ♩ = 72: acel. Rampe auf 1,29; ritar. / rit. Rampe auf 0,60 des Tempos davor; molto rit. und das Schluss-rit. 0,43;
+# Fermate ueber einer Note: die Note dauert x 1,28, die Zeit dazu liegt bis zum naechsten Einsatz (hier immer das Ende
+# der Note: Faktor 1 / 1,28 = 0,781). Gegen die Ausgabe (Seiten 2-4) gelesen in S267: nach acel. Takt 31 kein a tempo
+# (das ritar. Takt 34 fuehrt zurueck, a tempo Takt 35), nach acel. Takt 69 kein a tempo (rit. Takt 72, Schluss); Takt 37
+# traegt kein ritar. (Vermerk in `anm` berichtigt); nach molto rit. Takt 60 beginnt Takt 61 die Reprise ohne gedrucktes
+# a tempo — von Claude als a tempo gesetzt; rit. Takt 52 unter Schlag 4, ritar. Takt 34 ab Schlag 3, molto rit. Takt 60
+# ab dem Takt, rit. Takt 72 ab Schlag 3.
+TAKTE[12]["agogik"] = [(0, 0.781), (8, 1.0)]
+TAKTE[20]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+TAKTE[21]["agogik"] = [(8, 1.0)]
+TAKTE[23]["agogik"] = [(0, 1.29, 3), (0, 1.0)]
+TAKTE[30]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+TAKTE[31]["agogik"] = [(8, 1.0)]
+TAKTE[33]["agogik"] = [(0, 1.29, 3)]
+TAKTE[34]["agogik"] = [(8, 1.29)]
+TAKTE[35]["agogik"] = [(0, 0.774, 3), (0, 1.0)]
+TAKTE[52]["agogik"] = [(12, 1.0)]
+TAKTE[53]["agogik"] = [(0, 0.60, 3), (0, 1.0)]
+TAKTE[58]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+TAKTE[59]["agogik"] = [(12, 0.781), (15, 1.0)]
+TAKTE[60]["agogik"] = [(0, 1.0)]
+TAKTE[61]["agogik"] = [(0, 0.43, 3), (0, 1.0)]
+TAKTE[68]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+TAKTE[69]["agogik"] = [(8, 1.0)]
+TAKTE[71]["agogik"] = [(0, 1.29, 3)]
+TAKTE[72]["agogik"] = [(8, 1.29), (14, 0.555, 3), (14, 0.433)]
+TAKTE[73]["agogik"] = [(0, 0.555), (8, 0.433)]

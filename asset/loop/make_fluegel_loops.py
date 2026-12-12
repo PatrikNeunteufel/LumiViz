@@ -122,6 +122,7 @@ def nocturne_demo():
     }
     return {
         "format": "lumiviz-loop", "version": 14, "bpm": 132, "beatsPerBar": 12, "stepsPerBeat": 4, "swing": 0.0,
+        "tempo": stueck.tempo(132),  # SPT-6b: Agogik nach Bericht 53 (AG3 a, AG6 a), die Kadenz frei statt N8 a
         "volume": 0.35, "limiter": NOCTURNE_LIMITER,
         "tags": {"title": "Nocturne Op. 9 No. 2", "artist": "Frédéric Chopin", "genre": "Classical"},
         "patterns": [muster_],

@@ -5,8 +5,80 @@
     "beatsPerBar": 8,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.7513,
+    "volume": 0.6849,
     "limiter": true,
+    "tempo": [
+        {
+            "position": 212,
+            "bpm": 59.0,
+            "q": 3
+        },
+        {
+            "position": 260,
+            "bpm": 92.394,
+            "q": 3
+        },
+        {
+            "position": 260,
+            "bpm": 92.394,
+            "q": 3
+        },
+        {
+            "position": 260,
+            "bpm": 70.269,
+            "q": 3
+        },
+        {
+            "position": 276,
+            "bpm": 70.269,
+            "q": 3
+        },
+        {
+            "position": 276,
+            "bpm": 59.0,
+            "q": 3
+        },
+        {
+            "position": 324,
+            "bpm": 59.0,
+            "q": 3
+        },
+        {
+            "position": 356,
+            "bpm": 41.595,
+            "q": 3
+        },
+        {
+            "position": 356,
+            "bpm": 41.595,
+            "q": 3
+        },
+        {
+            "position": 356,
+            "bpm": 53.867,
+            "q": 3
+        },
+        {
+            "position": 372,
+            "bpm": 53.867,
+            "q": 3
+        },
+        {
+            "position": 372,
+            "bpm": 38.763,
+            "q": 3
+        },
+        {
+            "position": 388,
+            "bpm": 38.763,
+            "q": 3
+        },
+        {
+            "position": 388,
+            "bpm": 30.267,
+            "q": 3
+        }
+    ],
     "tags": {
         "title": "Prélude Op. 28 No. 4",
         "artist": "Frédéric Chopin",

@@ -412,3 +412,9 @@ FOLGE = [*range(1, 17), *range(1, 16), 17, 18,
          *range(36, 53), *range(36, 53),
          *range(53, 91),
          *range(91, 103), *range(91, 101), *range(103, 166)]
+
+
+# --- Agogik (SPT-6b, S267): keine frei liegende Aufnahme (Bericht 53); Tafel nach AG4 a / AG6 a, Faktoren zum Grundtempo
+# ♪ = 160: Schlusstakt rall. e senza tempo als Schluss-Ritardando auf 0,43 bis zum letzten Ton, die Fermate darauf x 1,28
+# (0,43 / 1,28 = 0,336). più vivo (Takt 157) bleibt im Grundtempo bis SPT-6c (AG5 a).
+TAKTE[165]["agogik"] = [(0, 1.0), (42, 0.43, 3), (42, 0.336)]

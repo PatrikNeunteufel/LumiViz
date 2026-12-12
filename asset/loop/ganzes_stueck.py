@@ -7,6 +7,13 @@ Ein Stueck ist ein dict Takt -> dict mit den Feldern, die `nocturne_op9_2.py` be
 (Anfang, Dauer, [Tonnamen], optional ">" fuer einen Akzent), `ped` (Liste (Anfang, 1|0) oder ein Name aus
 `Satz.pedalregeln`), `dyn` (Liste (Anfang, Zeichen)), optional `takte` (so viele Loop-Takte belegt der Partiturtakt).
 
+Seit SPT-6a (S267) die Tempo-Spur: `bpm` = Liste (Anfang, BPM) — ein Sprung auf dieses Tempo — oder (Anfang, BPM, q) —
+eine Rampe vom Punkt davor bis hierher nach Friberg & Sundberg mit diesem q (TP1-1 a). Belegt sein muss jeder Wert
+(AG1 a); Worte wie *rit.* bleiben unter `tempo`. `Stueck.tempo` macht daraus die Punkte der `.lvloop` (`tempo`).
+Seit SPT-6b `agogik` = dieselben Eintraege mit einem Faktor statt BPM: Faktor mal Grundtempo (das Feld BPM des Loops),
+nach AG3 a (Verhaeltnisse zum Grundtempo) und AG6 a; in einem Takt erst `bpm`, dann `agogik`, je in Listenfolge. Ein
+Sprung auf das Tempo, das schon gilt, legt nur einen Punkt (den Anfang einer Rampe).
+
 Seit GS-5-7 (S259) fuer die Harfe (Faure): `ped` sind dort die Pedalwechsel der Ausgabe als Text („Ré♭ Fa♮“), die
 `harfenpedale` mit dem Diagramm am Anfang und den ergaenzten Wechseln der Daten-Datei zur Pedal-Spur (Schalter-Spuren
 `pedalC` … `pedalB`) macht; `unspielbar` prueft, dass jede Note eine Saite hat. Eine Note mit dem Zeichen "o" (Flageolett,
@@ -134,6 +141,35 @@ class Stueck:
             if ende > stelle:
                 return ende
         return self.ende
+
+    def tempo(self, bpm):
+        """Die Tempo-Spur aus den Feldern `bpm` (SPT-6a): Liste von dicts wie `tempoAlsJson` (Stelle in Schritten des
+        Loops, BPM, q). Vor dem ersten Punkt gilt `bpm` (das Feld BPM des Loops). Ein Sprung legt zwei Punkte an eine
+        Stelle: das Tempo davor (es gilt bis hierher, eine Gerade gleicher Hoehe) und das neue. Ein Tempo am ersten
+        Takt nach dem Auftakt gilt mit dem Auftakt (er gehoert zur Phrase), also ab 0."""
+        punkte, jetzt = [], bpm
+        for t in sorted(self.takte):
+            eintraege = [(e, 1.0) for e in self.takte[t].get("bpm", [])]
+            eintraege += [(e, bpm) for e in self.takte[t].get("agogik", [])]
+            for eintrag, mal in eintraege:
+                anfang, wert = eintrag[0], round(float(eintrag[1]) * mal, 4)
+                stelle = max(0, self.stelle(t, anfang)) * self.satz.feinheit
+                if self.satz.auftakt and t == 1 and anfang == 0 and not punkte:
+                    stelle = 0
+                if len(eintrag) > 2:  # Rampe: endet hier, beginnt am Punkt davor (dessen q traegt die Form)
+                    if not punkte:
+                        raise ValueError(f"Takt {t}: eine Rampe braucht einen Punkt davor")
+                    punkte[-1]["q"] = int(eintrag[2])
+                    punkte.append({"position": stelle, "bpm": wert, "q": 3})
+                elif wert == jetzt:  # nur ein Punkt: hier beginnt eine Rampe
+                    if not (punkte and punkte[-1]["position"] == stelle and punkte[-1]["bpm"] == wert):
+                        punkte.append({"position": stelle, "bpm": wert, "q": 3})
+                else:
+                    if stelle > 0 or punkte:
+                        punkte.append({"position": stelle, "bpm": jetzt, "q": 3})
+                    punkte.append({"position": stelle, "bpm": wert, "q": 3})
+                jetzt = wert
+        return punkte
 
     def grundstufe(self, stelle):
         """Stufe aus den Buchstaben bis `stelle`; sfp = f auf dem Schlag samt Vorschlaegen davor, danach p."""

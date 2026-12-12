@@ -5,6 +5,148 @@
     "beatsPerBar": 12,
     "stepsPerBeat": 4,
     "swing": 0.0,
+    "tempo": [
+        {
+            "position": 272,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 292,
+            "bpm": 45.6,
+            "q": 3
+        },
+        {
+            "position": 292,
+            "bpm": 45.6,
+            "q": 3
+        },
+        {
+            "position": 292,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 580,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 580,
+            "bpm": 59.356,
+            "q": 3
+        },
+        {
+            "position": 584,
+            "bpm": 59.356,
+            "q": 3
+        },
+        {
+            "position": 584,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1042,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1042,
+            "bpm": 55.328,
+            "q": 3
+        },
+        {
+            "position": 1048,
+            "bpm": 55.328,
+            "q": 3
+        },
+        {
+            "position": 1048,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1090,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1090,
+            "bpm": 35.872,
+            "q": 3
+        },
+        {
+            "position": 1092,
+            "bpm": 35.872,
+            "q": 3
+        },
+        {
+            "position": 1092,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1116,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1116,
+            "bpm": 59.356,
+            "q": 3
+        },
+        {
+            "position": 1128,
+            "bpm": 59.356,
+            "q": 3
+        },
+        {
+            "position": 1128,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1476,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1492,
+            "bpm": 45.6,
+            "q": 3
+        },
+        {
+            "position": 1492,
+            "bpm": 45.6,
+            "q": 3
+        },
+        {
+            "position": 1492,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1836,
+            "bpm": 76.0,
+            "q": 3
+        },
+        {
+            "position": 1860,
+            "bpm": 45.6,
+            "q": 3
+        },
+        {
+            "position": 1860,
+            "bpm": 45.6,
+            "q": 3
+        },
+        {
+            "position": 1860,
+            "bpm": 76.0,
+            "q": 3
+        }
+    ],
     "volume": 0.44,
     "limiter": true,
     "tags": {

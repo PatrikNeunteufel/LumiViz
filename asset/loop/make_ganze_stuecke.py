@@ -77,6 +77,7 @@ def impromptu_op86_demo():
     }
     return {
         "format": "lumiviz-loop", "version": 14, "bpm": 76, "beatsPerBar": FAURE_SCHLAEGE, "stepsPerBeat": 4, "swing": 0.0,
+        "tempo": stueck.tempo(76),
         "volume": FAURE_LAUTSTAERKE, "limiter": FAURE_LIMITER,
         "tags": {"title": "Impromptu Op. 86", "artist": "Gabriel Fauré", "genre": "Classical"},
         "patterns": [muster_],
@@ -137,6 +138,7 @@ def touchiat_remel_maia_demo():
                "tracks": [spur("Doum", "conga", 63, 1, 0.638), spur("Tek", "bongo", 60, 2, 0.637)], "rows": [tief, hoch]}
     return {
         "format": "lumiviz-loop", "version": 14, "bpm": 80, "beatsPerBar": TOUCHIA_SCHLAEGE, "stepsPerBeat": 4,
+        "tempo": stueck.tempo(80),
         "swing": 0.0, "volume": TOUCHIA_LAUTSTAERKE, "limiter": TOUCHIA_LIMITER,
         "tags": {"title": "Touchiat Remel Maïa", "artist": "Traditional (Yafil, Rouanet)", "genre": "World"},
         "patterns": [oud, trommel],
@@ -182,7 +184,7 @@ def rag_demo(daten, auftakt, titel, name):
     }
     return {
         "format": "lumiviz-loop", "version": 14, "bpm": daten.TEMPO, "beatsPerBar": RAG_SCHLAEGE, "stepsPerBeat": 4,
-        "swing": 0.0, "volume": RAG_LAUTSTAERKE[name], "limiter": RAG_LIMITER,
+        "swing": 0.0, "volume": RAG_LAUTSTAERKE[name], "limiter": RAG_LIMITER, "tempo": stueck.tempo(daten.TEMPO),
         "tags": {"title": titel, "artist": "Scott Joplin", "genre": "Ragtime"},
         "patterns": [muster_],
         "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}],
@@ -243,6 +245,7 @@ def capricho_arabe_demo():
     }
     return {
         "format": "lumiviz-loop", "version": 14, "bpm": CAPRICHO_TEMPO, "beatsPerBar": CAPRICHO_SCHLAEGE,
+        "tempo": stueck.tempo(CAPRICHO_TEMPO),
         "stepsPerBeat": 4 * CAPRICHO_FEIN, "swing": 0.0, "volume": CAPRICHO_LAUTSTAERKE, "limiter": CAPRICHO_LIMITER,
         "tags": {"title": "Capricho árabe", "artist": "Francisco Tárrega", "genre": "Classical"},
         "patterns": [muster_],
@@ -278,6 +281,7 @@ def etude_op10_4_demo():
     }
     return {
         "format": "lumiviz-loop", "version": 14, "bpm": ETUDE_TEMPO, "beatsPerBar": ETUDE_SCHLAEGE, "stepsPerBeat": 4,
+        "tempo": stueck.tempo(ETUDE_TEMPO),
         "swing": 0.0, "volume": ETUDE_LAUTSTAERKE, "limiter": ETUDE_LIMITER,
         "tags": {"title": "Étude Op. 10 No. 4", "artist": "Frédéric Chopin", "genre": "Classical"},
         "patterns": [muster_],
@@ -356,8 +360,10 @@ PRELUDE_TEMPO = {4: 59, 15: 75}  # CK2-1 a, CK2-2 a (S265): nach Cortot, Bericht
 PRELUDE_AUFTAKT = {4: 12, 15: 0}
 # Pegel nach LV1 a (S264): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -9,151 (Nr. 4) und -6,514 dBFS (Nr. 15),
 # also 0,8894 und 0,6565 fuer -1,05 dBFS (bei ♩ = 50 / 60). Neu gemessen S265 bei ♩ = 59 / 75 mit 0,8894 / 0,6565:
-# +0,416 und -0,635 dBFS, also 0,7513 und 0,6259 fuer -1,05 dBFS.
-PRELUDE_LAUTSTAERKE = {4: 0.7513, 15: 0.6259}
+# +0,416 und -0,635 dBFS, also 0,7513 und 0,6259 fuer -1,05 dBFS. SPT-6a (S267): Nr. 15 mit der Tempo-Spur (Mittelteil
+# ♩ = 87) bei 0,6259 -1,496 dBFS, also 0,6588; Maple Leaf mit der Spur bei 0,33 -1,249 dBFS (bleibt, zwei Stellen).
+# SPT-6b (S267): Nr. 4 mit der Agogik bei 0,7513 -0,247 dBFS, also 0,6849; Nr. 15 bleibt (-1,051).
+PRELUDE_LAUTSTAERKE = {4: 0.6849, 15: 0.6588}
 PRELUDE_GAIN_DB = 0.0
 PRELUDE_LIMITER = True
 
@@ -376,6 +382,7 @@ def prelude_demo(nr, takte, titel):
     return {
         "format": "lumiviz-loop", "version": 14, "bpm": PRELUDE_TEMPO[nr], "beatsPerBar": PRELUDE_SCHLAEGE,
         "stepsPerBeat": 4, "swing": 0.0, "volume": PRELUDE_LAUTSTAERKE[nr], "limiter": PRELUDE_LIMITER,
+        "tempo": stueck.tempo(PRELUDE_TEMPO[nr]),
         "tags": {"title": titel, "artist": "Frédéric Chopin", "genre": "Classical"},
         "patterns": [muster_],
         "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}],
@@ -408,7 +415,9 @@ def main():
     for name, bau in LOOPS.items():
         ziel = HIER / (name + ".lvloop")
         ziel.parent.mkdir(parents=True, exist_ok=True)
-        ziel.write_text(als_text(bau()), encoding="utf-8", newline="\n")
+        daten = bau()
+        daten.setdefault("tempo", [])  # die Tempo-Spur immer geschrieben (SPT-6a); ohne `bpm` in den Daten leer
+        ziel.write_text(als_text(daten), encoding="utf-8", newline="\n")
     print(len(LOOPS), "ganze(s) Stueck(e)")
 
 

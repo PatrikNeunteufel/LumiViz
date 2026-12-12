@@ -7,6 +7,43 @@
     "swing": 0.0,
     "volume": 0.33,
     "limiter": true,
+    "tempo": [
+        {
+            "position": 0,
+            "bpm": 121.0,
+            "q": 3
+        },
+        {
+            "position": 258,
+            "bpm": 121.0,
+            "q": 3
+        },
+        {
+            "position": 258,
+            "bpm": 125.4,
+            "q": 3
+        },
+        {
+            "position": 514,
+            "bpm": 125.4,
+            "q": 3
+        },
+        {
+            "position": 514,
+            "bpm": 121.0,
+            "q": 3
+        },
+        {
+            "position": 898,
+            "bpm": 121.0,
+            "q": 3
+        },
+        {
+            "position": 898,
+            "bpm": 121.7,
+            "q": 3
+        }
+    ],
     "tags": {
         "title": "Maple Leaf Rag",
         "artist": "Scott Joplin",

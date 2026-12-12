@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.135.0  
+> **Version:** 0.137.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4864,6 +4864,146 @@ festen Loop, Punkt davor und dahinter gleich, Punkt im Clip verschieden, mit Ech
 ausgeschaltet gleich) und „SPT-4 Composer …“; eng `*SPT*,*Freeze*,*Steuersignal*,*Klangfassung*` 38 / 38 unter
 Release-clang.
 
+**Agogik der ganzen Stücke (S267, vor SPT-6).** In den Daten stehen als Zahl nur die Rags je Strain (GS9-2 a) und der
+Mittelteil von Prélude 15 (CK2-2 a). Sonst stehen nur Worte: Nocturne *poco ritard.* / *poco rallent.* / *poco rall.*
+mit *Tempo I*, *poco rubato*, *stretto*, Kadenz *senza Tempo* mit *rallent. smorz.*, Schlussfermate; Prélude 4 *stretto*,
+*smorz.*, zwei Fermaten; Prélude 15 *smorzando*, *slentando*, *ritenuto*, Fermate; Étude Schlussfermate; Capricho acht
+Fermaten, drei *acel.*, *ritar.* / *rit.*, *molto rit.*; Fauré *Poco rit.*, *Poco rall.*, *rall.*, *Molto slargando*,
+sieben Fermaten, *Meno mosso, a piacere*, *Allegro con moto*; Touchia *più vivo*, Schluss *rall. e senza tempo*.
+Gemessen ist in der Literatur nur das Schluss-Ritardando: Friberg & Sundberg 1999 S. 1478, Tab. IV (12 Ritardandi bei
+Bach) Endtempo 0,43 des Tempos davor (s.d. 0,07, 32–51 %), q im Mittel 2,8; die letzte Note dort 1,25-mal der vorletzte
+Abstand (S. 1475).
+
+✅ **AG1 a** (Patrik S267): **Die Werte der Agogik ohne Zahl werden an Aufnahmen gemessen: ein Auftrag an die Werkbank
+misst je Stück an zwei bis drei Aufnahmen die Schlagzeiten an jeder bezeichneten Stelle; je Angabe der Median —
+Endtempo und q angepasst nach Gl. (2) von Friberg & Sundberg, Fermaten in Schlägen, neue Grundtempi (*Meno mosso*,
+*Allegro con moto*, *più vivo*) als Mittel. Wo ein Stück keine messbare Aufnahme hat, gilt für dieses Stück eine Tafel
+(Schluss-Ritardando 0,43 mit q = 3 nach Tab. IV, die übrigen Werte aus den gemessenen Stellen der anderen Stücke).**
+Grund: wie das Grundtempo (CK2-1 a, CA2-1 a, GS9-2 a) ist die Agogik an Aufnahmen messbar; ein gemessener Satz je
+Stelle schlägt eine Tafel mit einem belegten Wert, der je Stück selbst um ±20 % streut. Verworfen: b (eine Tafel für
+alle, nur der Schlusswert belegt), c (nach Gehör). Kippt, wenn die Werkbank für die meisten Stücke keine messbare
+Aufnahme findet, oder die Agogik vor dem Bericht zu hören sein soll — dann b bis dahin.
+
+✅ **AG2 a** (Patrik S267): **SPT-6 in zwei feste Teile: SPT-6a die Schreiber lesen `tempo` als Spur, eingetragen die
+belegten Werte (Maple Leaf je Strain, Prélude 15 ♩ = 87 / 75), danach Lautstärke, Loop-Werte, Klangfassung; der Auftrag
+an die Werkbank wird angelegt und erst auf Patriks Wort gestartet. SPT-6b nach dem Bericht: alle übrigen Stellen,
+Kadenz und Schlussfermate der Nocturne (statt N8 a), Hörproben.** Grund: die belegten Werte hängen an keiner offenen
+Frage, und der Weg von den Daten zur Spur ist an echten Stücken geprüft, bevor die gemessenen Werte kommen. Verworfen:
+b (SPT-6 wartet ganz auf den Bericht). Kippt, wenn Lautstärke und Werte der ganzen Stücke nicht zweimal neu gerechnet
+werden sollen.
+
+**SPT-6a gebaut (S267, nach AG2 a):** die Daten der ganzen Stücke tragen belegte Tempi als Feld `bpm` je Takt —
+(Anfang, BPM) ein Sprung, (Anfang, BPM, q) eine Rampe vom Punkt davor bis hierher; Worte wie *rit.* bleiben unter
+`tempo`. `Stueck.tempo` in `asset/loop/ganzes_stueck.py` macht daraus die Punkte der `.lvloop` (ein Sprung = das Tempo
+davor und das neue an einer Stelle; ein Tempo am ersten Takt nach dem Auftakt gilt mit dem Auftakt, ab 0 — **von Claude
+gesetzt**); `make_ganze_stuecke.py` schreibt `tempo` in jedes ganze Stück, ohne `bpm` leer. Eingetragen: *Maple Leaf
+Rag* A 121,0 ab dem Auftakt, B 125,4 (T. 33), A 121,0 (T. 65), D 121,7 (T. 113), das Trio im Tempo des A davor
+(nicht gemessen — **von Claude gesetzt**); Prélude 15 ♩ = 87 ab T. 28, 75 ab T. 76. Die übrigen sieben Stücke sind
+bis auf die leere Spur gleich, die Nocturne (eigener Schreiber) unverändert. Lautstärke nach LV1 a: Prélude 15 bei
+0,6259 −1,496 dBFS, neu 0,6588 (−1,051); Maple Leaf bei 0,33 −1,249 dBFS, bleibt (zwei Stellen wie in S261). Auftrag 53
+an die Werkbank (`2026-12-12_53_agogik_ganze_stuecke`) angelegt, nicht gestartet. **Geprüft:** `Loop Werte` mit
+`LUMIVIZ_GANZE_STUECKE=1` neu geschrieben — geändert nur Maple Leaf und Prélude 15 (21,2 s kürzer, wie aus den Takten
+gerechnet), 514 Einträge gleich; Klangfassung neu (die Abdrücke der neun Stücke), 516 / 516; die Testdateien, die jeden
+mitgelieferten Loop lesen, und `test_LoopTempo` 78 / 78 unter Release-clang (ohne die ganzen Stücke in Ton-Threads und
+Beleg L3b).
+
+**Bericht 53 (S267, abgelegt unter `docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md`,
+gegengelesen aus den Schlagzeiten):** gemessen Nocturne (Cortot 1930, Godowsky 1913, Moiseiwitsch), Prélude 4 (dreimal
+Cortot), Prélude 15 (Cortot 1926, 1933), Étude (Backhaus 1929, Cortot 1933, 1942); für Capricho, Fauré und Touchia keine
+frei liegende Aufnahme. Kleinstes Tempo je ♩. bzw. Halbe gegen das Tempo davor: *poco ritard. / rallent. / rall.* 0,52–1,00
+(Median 0,65, neun Werte), *smorz., slentando, ritenuto* 0,56–0,85 (0,62, neun), *stretto* 1,08 / 1,13 / 1,23; die
+Fermate über der Pause in Prélude 4 T. 23 dehnt nicht (0,9–1,0 der notierten Dauer), Schlussfermaten 1,0–2,8 (1,28).
+Die Nocturne-Aufnahmen spielen im Mittel ♪ ≈ 96–103 (gedruckt 132).
+
+✅ **AG3 a** (Patrik S267): **Übernommen werden Verhältnisse zum Tempo vor der Stelle (Median der Aufnahmen), angelegt an
+das entschiedene Grundtempo jedes Stücks; die Rampe endet, wo die Messung das kleinste Tempo zeigt; q angepasst an den
+Schlägen, sonst 3.** Grund: das Grundtempo ist je Stück entschieden (bei der Nocturne Chopins Zahl, N4 a), gemessen wird,
+wie stark gespielt wird; Verhältnisse sind frei vom Fehler der Überspielung (Cortot 1930 und Godowsky 1913 rund ±6 %).
+Verworfen: b (gemessene Tempi als Zahl, Nocturne ♪ ≈ 101 statt 132). Kippt, wenn die Nocturne mit 132 und der gemessenen
+Agogik gehetzt wirkt — dann das Grundtempo neu.
+
+✅ **AG4 a** (Patrik S267): **Tafel für Stellen ohne Messung (Capricho, Fauré, Touchia, *stretto* der Nocturne): *poco
+rit./rall.* 0,65; *rit., ritar., rall., smorz., slentando, ritenuto* 0,62; *molto rit., Molto slargando* und das
+Ritardando am Schluss 0,43 mit q = 3 (Friberg & Sundberg Tab. IV); *stretto* und *acel.* 1,13 (*acel.* mit Vermerk);
+Fermate über einer Pause ohne Dehnung, über einer Note die Dauer × 1,28.** Grund: jede Angabe so genau, wie die Messung
+reicht; die eine gemessene Unterscheidung (Pause gegen Note) bleibt. Verworfen: b (ein Wert 0,63 für jedes Verlangsamen,
+× 1,28 für jede Fermate). Kippt, wenn das Capricho mit 1,28 an jeder seiner Fermaten zerfällt — dann nur die
+Schlussfermaten.
+
+✅ **AG5 a** (Patrik S267): **Die Grundtempi der Abschnitte *Meno mosso, a piacere* (Fauré T. 38), *Allegro con moto*
+(Fauré T. 95) und *più vivo* (Touchia T. 157) sucht ein kleiner Nachauftrag an die Werkbank nach dem 19.12.2026
+(Guthaben; rund 3 USD) in gedruckten Zahlen (spätere Durand-Ausgaben, Harfenausgaben, *Répertoire* Yafil / Rouanet,
+Literatur); bis dahin bleiben die Abschnitte im Grundtempo mit den Angaben nach AG4 a, ihr Tempo kommt als eigener
+Schritt SPT-6c.** Grund: jedes andere Grundtempo trägt ein Beleg (CK2, CA2, GS9-2); 150 Takte Fauré gesetzt wären der
+größte unbelegte Eingriff. Verworfen: b (Patrik nennt die Zahlen nach Gehör), c (Verhältnisse von Claude gesetzt).
+Kippt, wenn der Nachauftrag nichts findet oder das Guthaben nicht reicht — dann b.
+
+**Befund zu Bericht 53 (S267, vor dem Bau):** das Tempo je ♩. bzw. Halbe schwankt auch in Takten ohne Angabe um 30–50 %
+(Nocturne Schlag 4 in fast jedem Takt 55–85 ♪/min bei 100–130 davor, T. 13.4, 21.4, 22.4 in allen drei Aufnahmen) — das
+kleinste Tempo eines Fensters, aus dem der Bericht die Werte nimmt (und AG4 a seine Tafel), trägt den Rhythmus der Takte
+und liegt zu tief; ein q lässt sich an den Schlägen nicht anpassen. Robust ist das Mittel über die bezeichnete Strecke
+gegen dieselbe Strecke in Nachbartakten ohne Angabe (`docs/modellierung/hammer-saite/proben/2026-12-12_S267_agogik_strecken.py <ordner des Berichts>`):
+
+| Stelle | Mittel / Bezug je Aufnahme | Median | Form |
+|---|---|---|---|
+| Nocturne T. 10 *poco ritard.* | 0,93 / 0,85 / 1,02 | 0,93 | Rampe auf 0,85 |
+| Nocturne T. 12 2. Hälfte *poco rallent.* | 0,88 / 0,61 / 0,73 | 0,73 | Rampe auf 0,34 |
+| Nocturne T. 20 2. Hälfte *poco rall.* | 0,92 / 0,62 / 0,82 | 0,82 | Rampe auf 0,60 |
+| Nocturne T. 30–31 *stretto* | 1,15 / 1,00 / 1,23 | 1,15 | Rampe auf 1,29 |
+| Nocturne T. 33 *Tempo I* (Moiseiwitsch) | 0,94 | | fest |
+| Prélude 4 T. 14–16 bis *stretto* (Bezug T. 5–11) | 1,47 / 1,30 / 1,30 | 1,30 | Rampe auf 1,57 |
+| Prélude 4 T. 17 | 1,26 / 1,00 / 1,19 | 1,19 | fest |
+| Prélude 4 T. 21–22 *smorz.* | 0,86 / 0,88 / 0,86 | 0,86 | Rampe auf 0,70 |
+| Prélude 4 T. 23 Fermate über der Pause (Bezug T. 21–22) | 1,12 / 1,06 / 1,01 | 1,06 | fest, keine Dehnung |
+| Prélude 4 T. 24 (Bezug T. 21–22) | 0,74 / 0,76 / 0,80 | 0,76 | fest |
+| Prélude 15 T. 79–80 *smorzando* | 0,88 / 0,76 | 0,82 | Rampe auf 0,60 |
+| Prélude 15 T. 81–82.3 *slentando* | 0,75 / 0,45 | 0,60 | fest |
+| Prélude 15 T. 83–86 (nur 1933) | 0,85 | | fest |
+| Prélude 15 T. 88 *ritenuto* (nur 1933, Bezug T. 83–86) | 0,63 | | fest |
+| Étude T. 81 Schluss | 0,56 / 0,86 / 0,81 | 0,81 | Rampe auf 0,59 |
+
+Rampen mit q = 3 über die Strecke, Endtempo aus gleicher Dauer. Die Schlussfermaten (Dauer gemessen) bleiben 1,28.
+
+✅ **AG6 a** (Patrik S267; ändert AG3 a und die Werte von AG4 a): **Gemessen wird das Mittel über die bezeichnete
+Strecke gegen dieselbe Strecke in Nachbartakten; daraus das Endtempo einer Rampe mit q = 3 gleicher Dauer; *ritenuto*
+und *slentando* als festes Tempo. Die Chopin-Stücke nehmen die Werte je Stelle der Tabelle; die Tafel für Capricho,
+Fauré, Touchia: *poco rit./rall.* und *rit., ritar., rall., smorz.* Rampe auf 0,60 (q = 3); *ritenuto, slentando* fest
+0,62; *molto rit., Molto slargando*, Schluss-Ritardando 0,43; *stretto, acel.* Rampe auf 1,29; Fermaten wie AG4 a.**
+Grund: a misst, wie viel länger eine Stelle dauert; das Fenster-Minimum misst einen Schlag, der in Takten ohne Angabe
+ebenso tief liegt (*stretto* wäre halb so stark wie gespielt). Verworfen: b (AG4 a mit den Minima). Kippt, wenn die
+Rampe auf 0,34 in Nocturne T. 12 zu abrupt endet — dort q = 2 (Ende 0,45).
+
+**SPT-6b gebaut (S267, nach AG3 a, AG4 a, AG6 a):** die Daten tragen neben `bpm` das Feld `agogik` — dieselben Einträge
+mit einem Faktor zum Grundtempo (`Stueck.tempo`; ein Sprung auf das Tempo, das schon gilt, legt nur den Anfang einer
+Rampe). Je Datei ein Block am Ende mit der Herleitung jeder Stelle. Chopin nach den Werten je Stelle (Tabelle oben);
+Capricho, Fauré, Touchia nach der Tafel. **Von Claude gesetzt:** eine Fermate über einer Note dehnt die Note um 0,28 ihrer
+Dauer, die Zeit dazu liegt zwischen ihrem Einsatz und dem nächsten Einsatz (Faktor (s₂ − s₁) / ((s₂ − s₁) + 0,28 · D);
+gleich 1 / 1,28, wo der nächste Einsatz am Ende der Note liegt; Fauré T. 87 0,728, T. 91 0,472). Die Kadenz der Nocturne
+bleibt auf dem Raum aus N8 a (240 Schritte), ihre Dauer folgt Moiseiwitsch (25,69 Achtel des Grundtempos; gleichmäßig
+♪ = 318, ab *rallent. smorz.* eine Rampe auf 0,60); die Schlussfermate trägt die Spur (9 Achtel für 6 notierte nach
+Moiseiwitsch), der Takt mehr aus N8 a entfällt (39 statt 40 Loop-Takte). **Gegen die Ausgaben gelesen (S267):**
+Capricho — nach *acel.* T. 31 kein *a tempo* (das *ritar.* T. 34 führt zurück), nach *acel.* T. 69 keines (*rit.* T. 72,
+Schluss), T. 37 ohne *ritar.* (der Vermerk in den Daten war ein Lesefehler, berichtigt), T. 61 (Reprise nach *molto
+rit.*) ohne gedrucktes *a tempo* — **von Claude als *a tempo* gesetzt**; Fauré — *Molto slargando* T. 186 steht mit dem
+Wechsel auf 4/4 (Ausgabe S. 11): das Tempo eines Abschnitts, keine Rampe — **zu SPT-6c gelegt, nicht nach der Tafel
+(0,43)**, bestätigt mit AG7 a. Spielzeit aus der Spur (bis zum Ende der letzten Note): Prélude 4 106,9 s (Cortot vom
+Auftakt bis zum Ende 106–112 s), Prélude 15 278,5 s (Cortot 269–281 s), Étude 112,9 s, Nocturne 197,1 s (Aufnahmen
+246–282 s — Grundtempo 132 nach AG3 a), Capricho 236,2 s, Fauré 512,1 s, Touchia 344,9 s. Lautstärke nach LV1 a:
+Prélude 4 bei 0,7513 −0,247 dBFS, neu 0,6849; die übrigen unter −1 dBFS (Nocturne NP2 a mit Begrenzer, +2,95 dBFS wie
+vorher). `make_fluegel_loops.py` schreibt `grand_piano_demo` nicht mehr wie im Repo (Fassung 2 statt 11, ohne `gain`) —
+älterer Rückstand, die Datei nicht übernommen. **Geprüft:** `Loop Werte` mit `LUMIVIZ_GANZE_STUECKE=1` neu
+geschrieben — geändert genau die sieben Stücke, ihre Länge in Frames gleich der Rechnung aus der Spur in Python
+(unabhängig von `Tempoachse`; Prélude 4 112,85 s, Nocturne 205,1 s, Fauré 516,0 s); Klangfassung 516 / 516; die
+Testdateien, die jeden mitgelieferten Loop lesen, und `test_LoopTempo` 78 / 78 unter Release-clang. Hörproben der sieben
+Stücke unter `…\cmake\hoerproben\LumiViz\agogik_spt6b\` (WAV, noch ohne Liste des Hörtests).
+
+✅ **AG7 a** (Patrik S267; grenzt AG6 a ein): ***Molto slargando* in Fauré T. 186 ist das Grundtempo eines Abschnitts
+(mit dem Wechsel auf 4/4, Ausgabe S. 11), gehört zu SPT-6c und wird mit dem Nachauftrag belegt; die Tafel 0,43 gilt nur
+für *molto rit.* und das Ritardando am Schluss.** Grund: der Taktwechsel im selben Takt zeigt einen breiteren Abschnitt;
+eine Rampe über 22 Takte wäre fünfmal so lang wie jede gemessene Stelle, 0,43 stammt aus Schluss-Ritardandi weniger
+Noten. Verworfen: b (Rampe auf 0,43 über T. 186–207, ♩ ≈ 33 am Schluss). Kippt, wenn der Nachauftrag das Wort hier als
+fortlaufendes Verbreitern bis zum Schluss belegt.
+
 **Teilplan 31d-9 „Nocturne Op. 9 Nr. 2 ganz“ (S157; Nummern fest, PL31 a; CH1 a, HD1 a, HD2 a, HD2-1 a, N1 a–N6 a):**
 - **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
   Werke* Band IV, Breitkopf & Härtel 1880, Plate C. IV. 1–3), Gegenprobe #86550 (Erstausgabe, Kistner 1833, Plate 995).
@@ -5013,14 +5153,16 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-5 gebaut, nächster Schritt SPT-6) | — |
+| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-6b gebaut, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
 | SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
 | SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | erledigt 2026-12-12 (S267, `test_LoopTempo` SPT-4) | SPT-3 |
 | SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | erledigt 2026-12-12 (S267, `test_LoopTempoZeile`) | SPT-3 |
-| SPT-6 | Agogik der ganzen Stücke aus `tempo=`, Pegel, Werte, Klangfassung, Hörproben | offen | SPT-4, SPT-5 |
-| SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | offen | SPT-6 |
+| SPT-6a | Schreiber lesen `tempo` als Spur; belegte Werte (Maple Leaf je Strain, Prélude 15) eingetragen; Lautstärke, Werte, Klangfassung; Auftrag der Werkbank angelegt (AG2 a) | erledigt 2026-12-12 (S267, Loop Werte 514 gleich, 2 neu) | SPT-4, SPT-5 |
+| SPT-6b | übrige Agogik nach dem Bericht der Werkbank (AG1 a), Kadenz und Schlussfermate der Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht |
+| SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
+| SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | offen | SPT-6b |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
 | 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
@@ -7207,6 +7349,8 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.137.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: Bericht 53 abgeholt und gegengelesen, AG3 a bis AG6 a, SPT-6b gebaut (Feld `agogik`, Kadenz der Nocturne statt N8 a), SPT-6c (Abschnitte ohne Messung). |
+| 0.136.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: AG1 a (Agogik an Aufnahmen gemessen), AG2 a (SPT-6a / SPT-6b); SPT-6a gebaut (Feld `bpm`, `Stueck.tempo`, Maple Leaf, Prélude 15); Auftrag 53 angelegt. |
 | 0.135.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-5 gebaut (Tempo-Zeile im Loop-Panel nach `Loop_Konzept` §4q, TP1-3 a; `test_LoopTempoZeile`). |
 | 0.134.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-4 gebaut (Freeze-Abdruck mit dem Ausschnitt der Spur nach TP1-4 a, mit nachklingendem Echo bis über den Nachklang; Composer nach TP1-6 a geprüft, `test_LoopTempo` zwei Fälle mehr). |
 | 0.133.0 | 2026-12-12 | Session 266 (Opus 5.5). §7 Spuren und Tempo: SPT-3 gebaut (Tempoachse, Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a mit Zeitkarte im Dehner, übrige Leser; Bit für Bit 516 / 516); Tabelle in TP1-1 a berichtigt (*poco rall.* q = 1: 1,145). |

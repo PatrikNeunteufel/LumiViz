@@ -1391,3 +1391,26 @@ ERGAENZT = {
     197: [(0, "Ré♮")],  # D3
     199: [(8, "Ré♮"), (8, "Si♭"), (8, "Fa♮")],  # D4, Bb4, F5
 }
+
+
+# --- Agogik (SPT-6b, S267): keine frei liegende Aufnahme (Bericht 53); Tafel nach AG4 a / AG6 a, Faktoren zum Grundtempo
+# ♩ = 76: Poco rit. / Poco rall. / rall. Rampe auf 0,60 bis zum a Tempo; Fermate ueber einer Pause ohne Dehnung (Takte 33,
+# 44, 63: beat 2 / 3 leer bzw. Achtelpause), ueber einer Note x 1,28, die Zeit dazu bis zum naechsten Einsatz: Takt 49
+# (Triole auf beat 2, 4 Schritte, Einsatz bei 8) 0,781; Takt 87 (Schlusston Eb6 ab 10, 8 Schritte, naechster Einsatz
+# Takt 88 Schritt 4: 6 / (6 + 0,28 * 8)) 0,728; Takt 91 (Eb6 ab 10, naechster Einsatz Takt 92 bei 0: 2 / (2 + 2,24))
+# 0,472; Takt 94 (punktierte Halbe) 0,781. Meno mosso (Takt 38), Allegro con moto (Takt 95) und Molto slargando
+# (Takt 186 mit dem Wechsel auf 4/4 — nach der Ausgabe S. 11 das Tempo eines Abschnitts, keine Rampe) bleiben im
+# Grundtempo bis SPT-6c (AG5 a).
+TAKTE[23]["agogik"] = [(8, 1.0)]
+TAKTE[25]["agogik"] = [(4, 0.60, 3), (4, 1.0)]
+TAKTE[49]["agogik"] = [(4, 0.781), (8, 1.0)]
+TAKTE[87]["agogik"] = [(10, 0.728)]
+TAKTE[88]["agogik"] = [(4, 1.0)]
+TAKTE[91]["agogik"] = [(10, 0.472)]
+TAKTE[92]["agogik"] = [(0, 1.0)]
+TAKTE[94]["agogik"] = [(0, 0.781)]
+TAKTE[95]["agogik"] = [(0, 1.0)]
+TAKTE[124]["agogik"] = [(0, 1.0)]
+TAKTE[125]["agogik"] = [(4, 0.60, 3), (4, 1.0)]
+TAKTE[154]["agogik"] = [(0, 1.0)]
+TAKTE[156]["agogik"] = [(0, 0.60, 3), (0, 1.0)]

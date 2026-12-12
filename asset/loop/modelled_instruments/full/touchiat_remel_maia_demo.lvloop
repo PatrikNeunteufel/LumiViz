@@ -4,6 +4,28 @@
     "bpm": 80,
     "beatsPerBar": 8,
     "stepsPerBeat": 4,
+    "tempo": [
+        {
+            "position": 1760,
+            "bpm": 80.0,
+            "q": 3
+        },
+        {
+            "position": 1802,
+            "bpm": 34.4,
+            "q": 3
+        },
+        {
+            "position": 1802,
+            "bpm": 34.4,
+            "q": 3
+        },
+        {
+            "position": 1802,
+            "bpm": 26.88,
+            "q": 3
+        }
+    ],
     "swing": 0.0,
     "volume": 0.41,
     "limiter": true,

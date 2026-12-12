@@ -637,3 +637,10 @@ TAKTE = {
         unsicher='welche der unteren Ganzen in der Klammer stehen (gelesen: nur C#1)',
     ),
 }
+
+
+# --- Agogik (SPT-6b, S267): Faktoren zum Grundtempo ♩ = 176 (AG3 a), gemessen nach AG6 a an Backhaus 1929, Cortot 1933
+# und 1942, Bericht 53 (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md): Takt 81 Mittel 0,812 (Bezug T. 76-78) -> Rampe auf 0,589 (q = 3); Schlussfermate (Ganze) 5,1 Viertel
+# des Tempos von Takt 79 (Median) fuer 4 notierte -> 4 / 5,1 = 0,784.
+TAKTE[81]["agogik"] = [(0, 1.0)]
+TAKTE[82]["agogik"] = [(0, 0.589, 3), (0, 0.784)]

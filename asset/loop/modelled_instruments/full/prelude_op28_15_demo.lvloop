@@ -5,8 +5,80 @@
     "beatsPerBar": 8,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.6259,
+    "volume": 0.6588,
     "limiter": true,
+    "tempo": [
+        {
+            "position": 432,
+            "bpm": 75,
+            "q": 3
+        },
+        {
+            "position": 432,
+            "bpm": 87.0,
+            "q": 3
+        },
+        {
+            "position": 1200,
+            "bpm": 87.0,
+            "q": 3
+        },
+        {
+            "position": 1200,
+            "bpm": 75.0,
+            "q": 3
+        },
+        {
+            "position": 1248,
+            "bpm": 75.0,
+            "q": 3
+        },
+        {
+            "position": 1280,
+            "bpm": 45.3,
+            "q": 3
+        },
+        {
+            "position": 1280,
+            "bpm": 45.3,
+            "q": 3
+        },
+        {
+            "position": 1280,
+            "bpm": 44.925,
+            "q": 3
+        },
+        {
+            "position": 1304,
+            "bpm": 44.925,
+            "q": 3
+        },
+        {
+            "position": 1304,
+            "bpm": 63.9,
+            "q": 3
+        },
+        {
+            "position": 1392,
+            "bpm": 63.9,
+            "q": 3
+        },
+        {
+            "position": 1392,
+            "bpm": 40.35,
+            "q": 3
+        },
+        {
+            "position": 1408,
+            "bpm": 40.35,
+            "q": 3
+        },
+        {
+            "position": 1408,
+            "bpm": 31.5,
+            "q": 3
+        }
+    ],
     "tags": {
         "title": "Prélude Op. 28 No. 15",
         "artist": "Frédéric Chopin",
