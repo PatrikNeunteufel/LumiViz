@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.206.0
-> **Datum:** 2026-11-02
+> **Version:** 1.207.0
+> **Datum:** 2026-12-12
 > **Typ:** Benutzerhandbuch
 > **Status:** Aktiv
 > **Zielgruppe:** Anwender
@@ -2663,7 +2663,8 @@ Clap, Tom) unter `asset\loop\kit`. Zwei weitere Beispiele mit Instrumenten:
 | **Export audio...** | Der ganze Loop als WAV-Datei, wie das Panel ihn spielt — siehe „Als WAV exportieren“ |
 | **New** / **Load...** / **Save** / **Save As...** | Ein leerer Loop mit einem Kanal; eine Datei laden; speichern. New, Load und das Beenden von LumiViz fragen nach, wenn Ungespeichertes verloren ginge (Save / Discard / Cancel). Der zuletzt geladene Loop steht nach dem Neustart wieder da |
 | **Play** / **Stop** | Spielt den Loop im Kreis — von vorn oder ab der grünen Marke im Lineal |
-| **BPM** | Das Tempo des ganzen Loops, 20 bis 400 |
+| **BPM** | Das Tempo des ganzen Loops, 20 bis 400. NEU in 1.207.0: trägt die Zeile **Tempo** Punkte, ist BPM das Tempo **bis zum ersten Punkt** — siehe „Das Tempo über die Zeit“ unten |
+| Zeile **Tempo** | NEU in 1.207.0. Unter dem Lineal, über allen Kanälen, zwei Kanalzeilen hoch: der Verlauf des Tempos über den ganzen Loop — siehe unten |
 | **Beats per bar**, **Steps per beat**, **Swing** | NEU in 1.205.0 hier (bis 1.204.0 im Drum-Editor). Das Raster des **ganzen Loops**: Schläge je Takt, Schritte je Schlag (1 bis 16) und Swing — er verzögert jeden zweiten Schritt eines Schlags, bei 100 % um einen halben Schritt, an Drum-Schritten wie an Noten. Ein Muster kann mit seinem **Swing offset** davon abweichen (Drum- und Instrument-Editor). Je ein Schritt für Ctrl+Z |
 | Zeile daneben | Tempo, Zahl der Kanäle, Takte und Dauer eines Durchlaufs; beim Spielen rechts die Stelle als *Bar · Step* |
 | **Scroll with playhead** | Standard an. Läuft eine Marke — **Play**, **Play pattern** oder der Composer —, folgen ihr die Achse und die Editoren, wenn sie hineingezoomt oder länger als das Fenster sind; stetig oder seitenweise wie für den Composer eingestellt (Settings). Während du an einem Rollbalken ziehst, rollt nichts. Spielt der Composer denselben Loop mehrfach zugleich, steht die Marke beim lautesten Clip, die übrigen sind blasser zu sehen. Liegt ein Muster im Loop zugleich in mehreren Kanälen, zeigt sein Editor jede Stelle — voll die des zuletzt begonnenen Clips |
@@ -2674,6 +2675,42 @@ Clap, Tom) unter `asset\loop\kit`. Zwei weitere Beispiele mit Instrumenten:
 | Kanal am **Namen** ziehen | Legt den Kanal an einen anderen Platz — ein Strich zeigt, wo er landet; Esc bricht ab. Oder Rechtsklick auf den Namen → **Move channel up** / **Move channel down**. Clips und Auswahl gehen mit, der Klang bleibt; ein Schritt für Undo |
 | **Fader** rechts im Kanalkopf | Die Lautstärke des Kanals in dB, von −∞ bis +24 dB, für alle Clips darin — zum Mischen. Senkrecht **ziehen** oder das **Mausrad** stellt ihn in Schritten von 0,5 dB, mit **Shift** von 0,1 dB; **Doppelklick** öffnet ein Feld zum Tippen (auch „-6,5“ oder „-inf“); **Ctrl+Klick** setzt 0 dB. Bei 0 dB steht der Wert matt da, sonst gerahmt; über dem Feld nennt die Zeile unter der Achse die Gesten. Er wirkt nach den Effekten der Clips, wie an einem Mischpult; jeder Zug ist ein Schritt für Undo. Neben den Instrumenten liegen die Drums eines frischen Kits rund 8 dB leiser — hier gleicht man es aus |
 | Haken **Limiter** | Hält die Summe aller Kanäle unter 0 dB, solange das Panel den Loop spielt: Spitzen darüber — etwa von einem Fader über 0 dB — werden weich gesenkt statt abgeschnitten, alles darunter bleibt, wie es ist. Aus: die Summe geht, wie sie ist. Gehört zum Loop, Vorgabe an. Im Composer gilt stattdessen sein eigener Limiter |
+
+**Das Tempo über die Zeit: die Zeile Tempo.** NEU in 1.207.0. Ein Loop muss nicht in einem Tempo
+spielen: *ritardando*, *accelerando*, eine Fermate oder ein neuer Abschnitt stehen in der Zeile
+**Tempo** unter dem Lineal. Sie gilt für alle Kanäle zugleich — alles bleibt im Takt. Ohne Punkte
+spielt der Loop im Tempo des Felds **BPM**, wie bisher.
+
+| Element | Wirkung |
+|---|---|
+| Kopf der Zeile | „Tempo“, der Bereich, den die Zeile zeigt („52 – 152 BPM“), und „♩ = 120 from BPM“. Der Bereich reicht vom kleinsten bis zum größten Tempo, mit Rand, mindestens 20 BPM um das Feld BPM; zieht man darüber hinaus, wächst er mit |
+| Gestrichelte Linie | Bis zum ersten Punkt gilt das Feld BPM, beschriftet „120 (BPM)“ |
+| Punkte, Linie | Violett. Zwischen zwei Punkten ändert sich das Tempo **allmählich** (eine Rampe) — gezeichnet als die Kurve, wie sie klingt. Nach dem letzten Punkt gilt sein Tempo bis zum Ende (gepunktet). An einem Punkt steht seine Zahl, wo sie sich ändert |
+| Senkrechter Strich | Ein **Sprung**: zwei Punkte an derselben Stelle — das Tempo wechselt dort sofort (ein neuer Abschnitt, *a tempo*). Eine **Fermate** ist ein Sprung auf ein langsameres Tempo und ein Sprung zurück |
+| Klick in die Zeile | Setzt einen Punkt auf die Linie, an den nächsten Schritt (mit **Alt** frei zwischen den Schritten); weitergezogen bringt ihn auf die Höhe der Maus. Ganze BPM |
+| Einen Punkt ziehen | Stelle und Tempo, zwischen seinen Nachbarn |
+| **Shift+Klick** auf einen Punkt | Macht ihn zum Sprung; der zweite Griff hängt gleich an der Maus |
+| Griff eines Sprungs ziehen | Nur senkrecht: das Tempo dieser Seite des Sprungs |
+| Strich eines Sprungs ziehen | Waagrecht: beide Punkte zusammen |
+| **Doppelklick** auf einen Punkt | Ein Feld für das Tempo, auf eine Nachkommastelle |
+| **Rechtsklick** auf einen Punkt | **Delete point**; **Ramp shape** — wie die Rampe nach diesem Punkt verläuft: „1 — even over the steps“ (gleichmäßig über die Noten), „2 — even in time“ (gleichmäßig in der Zeit), „3 — as players do (default)“ (wie Spieler bremsen: zuerst wenig, gegen Ende mehr — nach Friberg & Sundberg 1999). Gesperrt, wo keine Rampe beginnt |
+| **Rechtsklick** in die freie Zeile | **Clear tempo** — alle Punkte weg |
+| **Esc** | Bricht einen Zug ab |
+
+Der Zeiger zeigt, was geht (offene Hand über einem Punkt, Doppelpfeil über dem Strich eines Sprungs,
+Kreuz in der freien Zeile), die Hinweiszeile des Panels sagt es in Worten. Jede Änderung ist ein
+Schritt für Undo. Mit dem Tempo laufen alle mit: jede Note, jede Wiederholung eines Clips spielt das
+Tempo an ihrer Stelle; das **Echo** eines Clips ist ein Notenwert und gleitet mit (die Zeit in ms im
+Fenster Clip effects und *Repeat note* rechnen noch mit dem Feld BPM); ein **Wave-Clip** mit
+**Follow tempo** dehnt sich laufend mit (ohne Follow tempo spielt er, wie aufgenommen). Die Zeile
+daneben nennt die Dauer eines Durchlaufs **mit** dem Tempoverlauf. Im **Composer** spielt ein
+Loop-Clip seinen Tempoverlauf bei jedem Durchlauf von vorn, seine Länge ist diese Dauer. Ein
+**eingefrorener** Clip friert nur neu ein, wenn sich das Tempo **in seinen Takten** ändert (oder im
+Nachklang seines Echos).
+
+Die mitgelieferten **ganzen Stücke** (`asset\loop\modelled_instruments\full`) tragen ihren
+Tempoverlauf: die Chopin-Stücke an Aufnahmen gemessen (Cortot, Godowsky, Moiseiwitsch, Backhaus), die
+übrigen nach einer Tafel aus diesen Messungen, die Rags je Strain an Joplins Notenrolle.
 
 **Die Lautstärke des Loops.** Jeder Loop hat eine Lautstärke — in der Datei `volume`, ein neuer
 Loop 0,5 (= −6 dB). Sie ist Luft nach oben, damit sich die Kanäle addieren können, ohne gleich
@@ -3102,11 +3139,13 @@ Schicht, die gespielte Höhe.
 |---|---|
 | Zeile **Lanes** | Unter der Zeile Strum: je Spur, die das Instrument trägt, ein Haken mit ihrem Namen; rechts **Tab** (die Tab-Linien, bis 1.196.0 am Ende der Zeile Strum). Der Haken blendet die Spur ein oder aus — **nur die Ansicht**: eine ausgeblendete Spur klingt weiter. Trägt sie dann Werte, steht ein Punkt hinter ihrem Namen (*Vibrato •*, Tooltip „hidden, still playing"). Beim Öffnen eines Musters sind die Spuren mit Werten eingeblendet, die übrigen aus |
 | Welche Spuren | Ein Instrument ohne Saiten trägt alle fünf. Ein Saiteninstrument trägt **Vibrato** immer (der Finger), **Expression** nur mit Tonabnehmer, **Pitch** nur mit Vibratohebel (*Tremolo arm* im Creator) und die **Pedale** nur, wenn eine Schicht mit *Own note* dabei ist; eine Schicht, die keine Saite ist, nimmt Expression, Vibrato und Pitch immer. Eine Spur mit Werten, die das Instrument nicht trägt (nach einem Wechsel des Instruments), bleibt in der Zeile — blass, mit dem Tooltip „This instrument does not use it" |
-| Die Spuren im Raster | Unter der Spur Strum je eingeblendeter Spur eine Leiste, links ihr Kürzel (**Sus**, **Sost**, **Expr**, **Vib**, **Pitch**; der volle Name im Tooltip). Die Pedale als Fläche von unten — ein halb gedrücktes Pedal ist eine halbe Fläche; Expression, Vibrato und Pitch als Linie mit Punkten. **Pitch** zeigt den Bereich des Instruments um eine Mittellinie (die gespielte Höhe); ein Wert jenseits davon wird beim Spielen auf die Grenze gekappt und steht als roter, hohler Punkt am Rand. Eine leere Spur ist gestrichelt und sagt „Instrument default" |
+| Die Spuren im Raster | Unter der Spur Strum je eingeblendeter Spur eine Leiste, links ihr Kürzel (**Sus**, **Sost**, **Expr**, **Vib**, **Pitch**; der volle Name im Tooltip). NEU in 1.207.0: jede Spur ist eine Linie durch ihre Punkte, auch die Pedale — ein Pedal kann so langsam kommen oder gehen; bis zum ersten Punkt steht ihre Vorgabe gestrichelt auf der wahren Höhe, beschriftet „1.0 (default)“ bzw. „0 (default)“, nach dem letzten Punkt gilt sein Wert gepunktet bis zum Ende. Zwei Punkte an derselben Stelle sind ein **Sprung** (ein kräftiger senkrechter Strich). Schalter (*Una corda*, die Pedale der Harfe) bleiben Stufen: ein Punkt gilt bis zum nächsten. **Pitch** zeigt den Bereich des Instruments um eine Mittellinie (die gespielte Höhe); ein Wert jenseits davon wird beim Spielen auf die Grenze gekappt und steht als roter, hohler Punkt am Rand. Eine leere Spur ist gestrichelt und sagt „Instrument default" |
 | Klick in eine Spur | Setzt einen Punkt auf den nächsten Schritt; weitergezogen wandert er mit. Mit **Alt** frei zwischen den Schritten. Der Zeiger wird dort zum Kreuz |
-| Einen Punkt ziehen | Verschiebt ihn in Zeit und Wert — zwischen seinen Nachbarn, nicht über sie hinaus. Der Zeiger wird über einem Punkt zum Kreuzpfeil |
-| Doppelklick auf einen Punkt | Löscht ihn |
-| Rechtsklick in eine Spur | **Delete point** (über einem Punkt) und **Clear lane** (alle Punkte der Spur) |
+| Einen Punkt ziehen | Verschiebt ihn in Zeit und Wert — zwischen seinen Nachbarn, nicht über sie hinaus. Der Zeiger ist über einem Punkt eine offene Hand, beim Ziehen eine geschlossene |
+| **Shift+Klick** auf einen Punkt | NEU in 1.207.0. Macht ihn zum Sprung; der zweite Griff hängt gleich an der Maus. Einen Griff zieht man nur senkrecht, den Strich waagrecht (beide Punkte zusammen, Zeiger Doppelpfeil) |
+| Doppelklick auf einen Punkt | NEU in 1.207.0 (bis 1.206.0: löschen): ein Feld für den Wert |
+| Rechtsklick | Auf einem Punkt: löscht ihn. In der freien Spur: **Clear lane** (alle Punkte der Spur) |
+| Hinweiszeile | Unter dem Raster steht die Geste unter dem Zeiger („Drag: move the point · Shift+click: make it a jump · …“) |
 | Tooltip | Der Wert des Punkts: die Pedale in Prozent, **Expression mit dem Pegel in dB** (0,5 = −12 dB, 0 = still), Vibrato in Cent, Pitch in Halbtönen |
 
 Jeder Zug ist ein Schritt für Undo. Wie die Spuren klingen: ein **Pedal** hält
@@ -3814,7 +3853,11 @@ Ordner der `.lvloop` liegt. NEU in 1.206.0: ein Wave-Muster steht als
 `kind: "wave"` mit der Tondatei unter `file` (genannt wie ein Sample), jeder
 Kanal trägt seine Kennung `id`, und ein Baustein `sidechain` nennt den Kanal
 über diese Kennung (`channel`) — wer von Hand einen Kanal kopiert, gibt der
-Kopie eine eigene `id` oder lässt sie weg (LumiViz vergibt dann eine).
+Kopie eine eigene `id` oder lässt sie weg (LumiViz vergibt dann eine). NEU in 1.207.0: `tempo` ist eine
+Liste von Punkten `{"position": <Schritt>, "bpm": <Tempo>, "q": <1|2|3>}` — zwei an derselben Stelle
+sind ein Sprung, `q` gilt für die Rampe nach dem Punkt; leer spielt der Loop in `bpm`. Die Spuren eines
+Musters (`lanes`) sind Linien durch ihre Punkte; Dateien vor Fassung 19 lesen sich mit Stufen wie
+früher.
 
 ---
 
@@ -3931,6 +3974,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.207.0 | 2026-12-12 | Sessions 265–267 (Spuren und Tempo, SPT-1 bis SPT-7). §16 NEU „Das Tempo über die Zeit: die Zeile Tempo“ — Punkte, Rampen mit *Ramp shape*, Sprünge und Fermaten, Bedienung, was dem Tempo folgt (Noten, Wiederholungen, Echo, Wave-Clips mit Follow tempo, Composer, Freeze), die ganzen Stücke mit Tempoverlauf; BPM als Tempo bis zum ersten Punkt. Instrument-Editor: die Spuren als Linien mit Vorgabe und Sprüngen (auch die Pedale), **Shift+Klick** für einen Sprung, **Doppelklick** öffnet das Feld für den Wert (bisher: löschen), Rechtsklick löscht einen Punkt, Hinweiszeile; Schalter bleiben Stufen. „Eine Loop-Datei von Hand“: `tempo`. |
 | 1.206.0 | 2026-11-02 | Session 171 (Stufe 15, Sessions 169–171). §16 neu „Tondateien im Loop: Wave-Clips“ — *New wave clip...*, *Record wave clip...* mit *Measure latency*, der Wave editor (Ausschnitt, Gain, Blenden, *Follow tempo*, *Pitch method*, Spuren Expression, Pitch und Autotune mit *Detect notes*), *Bounce to wave clip*, *Bounce again*, *Revert to source*; „Effekte am Clip“ mit dem Baustein **Sidechain**; „Eine Loop-Datei von Hand“ mit `wave`, `id`, `sidechain`. §17: `.wav` auch als Tondatei eines Wave-Clips. |
 | 1.205.0 | 2026-10-31 | Session 168. §16 Raster und Swing im Kopf des Panels Loop neben BPM (bisher im Drum-Editor); in Drum- und Instrument-Editor die Zeile „Grid of the loop“ mit **Swing offset** je Muster. |
 | 1.204.0 | 2026-10-31 | Session 167. §16 NEU „Muster, Clips und Spuren als Dateien“: `.lvpattern`, `.lvclip`, `.lvtrack` — Export und Import an der Taktachse, Umrechnung nach Schlägen, gleiche Namen, Publish; §17 die drei dazu und `.lvchords`, `.lvp` mit Icons. |

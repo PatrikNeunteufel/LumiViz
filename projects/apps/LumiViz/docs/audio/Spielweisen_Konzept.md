@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.137.0  
+> **Version:** 0.138.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5004,6 +5004,22 @@ eine Rampe über 22 Takte wäre fünfmal so lang wie jede gemessene Stelle, 0,43
 Noten. Verworfen: b (Rampe auf 0,43 über T. 186–207, ♩ ≈ 33 am Schluss). Kippt, wenn der Nachauftrag das Wort hier als
 fortlaufendes Verbreitern bis zum Schluss belegt.
 
+**SPT-7 (S267):** Handbuch 1.207.0 (§16 „Das Tempo über die Zeit: die Zeile Tempo“, die Spuren im Instrument-Editor als
+Linien mit Sprüngen, `tempo` in „Eine Loop-Datei von Hand“); Sichttest-Liste `.claude/handover/Sichttest_Tempo.md`
+(lokal; T, G, S, C, H, U).
+
+✅ **VL1 a** (Patrik S267): **Die vollen Läufe für SPT-7 laufen jetzt — Testing-MSVC neu bauen (Toolset 37032), dann
+Release-clang und Testing-MSVC voll mit `LUMIVIZ_GANZE_STUECKE=1`; nach SPT-6c genügen die engen Läufe über die Leser der
+Daten.** Grund: unter Testing-MSVC ist seit S265 nichts gelaufen (Tempoachse, Punktemodell, Migration der Fassung 19);
+SPT-6c ändert nur Daten. Verworfen: b (warten bis nach SPT-6c). Kippt, wenn vor dem nächsten Push noch Code geändert
+wird.
+
+**Ergebnis VL1 a (S267):** Release-clang voll mit `LUMIVIZ_GANZE_STUECKE=1` 2056 / 2057 in 172 min; rot nur
+„InstrumentModels RK2 a“ — er lud den Körper über den Namen des Instruments, `classical_guitar_6d` hat nach GS-4-2 a
+keinen eigenen (seit S261, ohne vollen Lauf unbemerkt). Angeglichen an die zwei Fälle mit `Vorlage::koerper`, danach
+allein 1 / 1 (196 Prüfungen). Testing-MSVC neu gebaut, der volle Lauf darunter nicht gefahren (Patrik S267): die ganzen
+Stücke mit Tempo-Spur sind unter MSVC ungeprüft — voller Lauf unter Testing-MSVC vor dem nächsten Push.
+
 **Teilplan 31d-9 „Nocturne Op. 9 Nr. 2 ganz“ (S157; Nummern fest, PL31 a; CH1 a, HD1 a, HD2 a, HD2-1 a, N1 a–N6 a):**
 - **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
   Werke* Band IV, Breitkopf & Härtel 1880, Plate C. IV. 1–3), Gegenprobe #86550 (Erstausgabe, Kistner 1833, Plate 995).
@@ -5153,7 +5169,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
-| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-6b gebaut, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
+| Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
 | SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
@@ -5162,7 +5178,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6a | Schreiber lesen `tempo` als Spur; belegte Werte (Maple Leaf je Strain, Prélude 15) eingetragen; Lautstärke, Werte, Klangfassung; Auftrag der Werkbank angelegt (AG2 a) | erledigt 2026-12-12 (S267, Loop Werte 514 gleich, 2 neu) | SPT-4, SPT-5 |
 | SPT-6b | übrige Agogik nach dem Bericht der Werkbank (AG1 a), Kadenz und Schlussfermate der Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht |
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
-| SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | offen | SPT-6b |
+| SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
 | 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
@@ -7349,6 +7365,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.138.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-7 (Handbuch 1.207.0, Sichttest-Liste, VL1 a); Release-clang voll 2056 / 2057, RK2 a nimmt den Körper der Vorlage (Gitarre in D); Testing-MSVC ohne vollen Lauf. |
 | 0.137.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: Bericht 53 abgeholt und gegengelesen, AG3 a bis AG6 a, SPT-6b gebaut (Feld `agogik`, Kadenz der Nocturne statt N8 a), SPT-6c (Abschnitte ohne Messung). |
 | 0.136.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: AG1 a (Agogik an Aufnahmen gemessen), AG2 a (SPT-6a / SPT-6b); SPT-6a gebaut (Feld `bpm`, `Stueck.tempo`, Maple Leaf, Prélude 15); Auftrag 53 angelegt. |
 | 0.135.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-5 gebaut (Tempo-Zeile im Loop-Panel nach `Loop_Konzept` §4q, TP1-3 a; `test_LoopTempoZeile`). |

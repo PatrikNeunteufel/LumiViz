@@ -2981,7 +2981,8 @@ TEST_CASE("InstrumentModels RK2 a: die Moden skalar und mit AVX Bit fuer Bit gle
         const std::string name = v.name;
         CAPTURE(name);
         const kz::ZupfSpiel spiel = spielMitTafel(name, inst);
-        const auto steg = std::make_shared<const lumi::kern::Steg>(lumi::koerper::stegAus(ladeKoerperDatei(name)));
+        const auto steg = std::make_shared<const lumi::kern::Steg>(
+            lumi::koerper::stegAus(ladeKoerperDatei(v.koerper.empty() ? v.name : v.koerper)));  // GS-4-2 a
         CAPTURE(steg->moden.size());
         const kz::ZupfKern kern(spiel);
         for (const int note : {spiel.noteMin, (spiel.noteMin + spiel.noteMax) / 2})
