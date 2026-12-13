@@ -1,0 +1,454 @@
+/**
+ * S271, 34m-8 Tonbeginn (TB1 a): KOPIE von projects/libs/InstrumentModels/src/blech/Blech.cpp (Stand ec86ca0a) mit
+ * Schaltern fuer den Tonbeginn (`tonbeginn`, thread_local). Ohne Schalter Bit fuer Bit wie der Kern. Geaendert nur in
+ * `simuliere`: Form des Druckanstiegs (linear wie der Kern oder Kosinus), Ueberschwinger des Blasdrucks, Anfangszustand der
+ * Lippe (y0, v0), Spur der Lippe. Herleitung `../2026-12-13_S271_herleitung_tonbeginn.md`.
+ */
+#include "InstrumentModels/blech/Blech.hpp"
+#include "2026-12-13_S271_tonbeginn.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+namespace lumi::kern::blech
+{
+
+thread_local Tonbeginn tonbeginn;
+
+namespace
+{
+
+constexpr double kPi = std::numbers::pi;
+constexpr double kAusblendenS = 0.005;
+constexpr int kVorbereitetRate = 48000;
+/// LR27 a: der Ausgang des modalen Resonators aus den Polen bis 6 kHz und einem FIR mit 1024 Takten.
+constexpr double kAusgangPoleBisHz = 6000.0;
+constexpr std::size_t kAusgangFirTakte = 1024;
+/// §2.2: Eingangsglied 512, Reflexion 2048, Abstrahlung 512 Takte.
+constexpr std::size_t kGliedTakte = 512, kReflexionTakte = 2048, kAbstrahlungTakte = 512;
+
+double lin(const Kurve& k, int n) { return wertAn(k, n, Skala::Linear); }
+
+/// ∫ 1/D dx ueber Abschnitte ab der Stelle `abM` (Kegel geschlossen, Zylinder als Sonderfall).
+double integralEinsDurchD(const std::vector<Abschnitt>& abschnitte, double abM)
+{
+    double x = 0.0, summe = 0.0;
+    for (const Abschnitt& a : abschnitte)
+    {
+        const double von = std::max(x, abM), bis = x + a.laengeM;
+        if (bis > von)
+        {
+            const auto r = [&](double t) { return a.radiusEinM + (a.radiusAusM - a.radiusEinM) * (t - x) / a.laengeM; };
+            const double r0 = r(von), r1 = r(bis), l = bis - von;
+            summe += std::abs(r1 - r0) < 1e-15 ? l / (2.0 * r0) : l * std::log(r1 / r0) / (2.0 * (r1 - r0));
+        }
+        x += a.laengeM;
+    }
+    return summe;
+}
+
+Bohrung restMitDaempfer(const BlechSpiel& s, int index, bool handZu)
+{
+    Bohrung rest = s.bohrung.rest;
+    if (index > 0)
+    {
+        const Daempfer& d = s.daempfer[static_cast<std::size_t>(index - 1)];
+        rest.daempferHz = d.hz;
+        rest.daempferQ = d.q;
+        rest.daempferRest = handZu ? d.restZu : d.restFlaeche;
+    }
+    return rest;
+}
+
+double zusatzGanz(const BlechSpiel& s)
+{
+    if (s.zugMaxM > 0.0) return s.zugMaxM;
+    double summe = 0.0;
+    for (const double v : s.ventilM) summe += v;
+    return summe;
+}
+
+/// Der Vokaltrakt in Reihe (zwei Resonanzen, Fletcher et al. 2006 II) als Moden der Impedanz.
+std::vector<ImpedanzMode> vokalModen(const BlechSpiel& s, double vokal)
+{
+    (void)vokal;  // die Abbildung der Spur „Vokal“ ist offen (Vorgabe: unveraendert)
+    return {{s.vokalHz1, s.vokalQ, s.vokalSpitzePa * s.vokalGewicht}, {s.vokalHz2, s.vokalQ, s.vokalSpitzePa * s.vokalGewicht}};
+}
+
+std::shared_ptr<const BlechVorbereitet> vorbereitetVon(const BlechSpiel& s)
+{
+    if (s.vorbereitet) return s.vorbereitet;
+    BlechSpiel t = s;
+    bereite(t);
+    return t.vorbereitet;
+}
+
+/// Die Lippe je Note bei der Staerke `expression` aus den drei gestimmten Kurven (in e linear zwischen pp, mf, ff).
+double lippeAn(const BlechSpiel& s, int note, double expression)
+{
+    const double leise = lin(s.lippeJeNoteLeise, note), mitte = lin(s.lippeJeNote, note), laut = lin(s.lippeJeNoteLaut, note);
+    const double e = std::clamp(expression, 0.0, 1.0);
+    return e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5;
+}
+
+/// Der Ton mit vorgegebener Steuerung.
+void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono, std::int64_t frames,
+               BlechInnen* innen)
+{
+    mono.assign(static_cast<std::size_t>(std::max<std::int64_t>(0, frames)), 0.0f);
+    if (frames <= 0 || a.rate <= 0 || a.kette.empty() || !spielbar(s, a.kette.front().note)) return;
+    const double fs = a.rate;
+    const double dt = 1.0 / fs;
+    const Luft luft;
+    const std::shared_ptr<const BlechVorbereitet> vb = vorbereitetVon(s);
+    const bool modal = s.resonator == Resonator::Modal;
+    const double ganz = vb->zusatzGanzM;
+    // --- das Rohr
+    const int index = !modal && a.daempfer >= 0 && a.daempfer < static_cast<int>(s.daempfer.size()) ? a.daempfer + 1 : 0;
+    const auto i = static_cast<std::size_t>(index);
+    std::unique_ptr<Wellenschleife> schleife;
+    std::unique_ptr<ModalKern> kern;
+    std::unique_ptr<Rohrausgang> ausgang;
+    double zusatzJetzt = st.zusatz.front();
+    const auto setzeZusatz = [&](double z) {
+        schleife->setzeZylinderLaenge(s.bohrung.zylinderLaengeM + z);
+        if (ganz > 0.0) schleife->setzeMischung(std::clamp(z / ganz, 0.0, 1.0));
+        schleife->setzeNichtlinear(betaWirksam(s, z), s.schmetternEckHz);
+    };
+    const bool mitWah = !modal && index > 0 && !a.wah.empty() && s.daempfer[i - 1].restZu > 0.0 && i < vb->handZu.size() &&
+                        !vb->handZu[i].reflexion.empty();
+    if (modal)
+    {
+        kern = std::make_unique<ModalKern>(vb->impedanz);
+        ausgang = std::make_unique<Rohrausgang>(vb->ausgang);
+    }
+    else
+    {
+        schleife = std::make_unique<Wellenschleife>(vb->glied, vb->zu[i], s.bohrung.zylinderLaengeM + zusatzJetzt, a.rate, luft);
+        if (ganz > 0.0) schleife->setzeZweitSatz(vb->ganz[i]);
+        if (mitWah) schleife->setzeHandSaetze(vb->handZu[i], ganz > 0.0 ? vb->handGanz[i] : vb->handZu[i]);
+        setzeZusatz(zusatzJetzt);
+    }
+    const auto oeffnung = [&](double t) {
+        if (t <= a.wah.front().first) return a.wah.front().second;
+        for (std::size_t k = 1; k < a.wah.size(); ++k)
+            if (t <= a.wah[k].first)
+            {
+                const auto& [t0, o0] = a.wah[k - 1];
+                const auto& [t1, o1] = a.wah[k];
+                return t1 > t0 ? o0 + (o1 - o0) * (t - t0) / (t1 - t0) : o1;
+            }
+        return a.wah.back().second;
+    };
+    // Vokaltrakt (T5 a): p_Mund = P − Z_V·U, normal null
+    const bool mitVokal = s.vokalGewicht > 0.0;
+    RohrKern vokal(vokalModen(s, a.vokal), fs);
+    // Growl: Mundraum zwischen Stimmlippen und Lippe
+    const double mundC = s.mundM3 / (luft.dichte * luft.schall * luft.schall);
+    double pMund = 0.0;
+    double y = tonbeginn.y0, v = tonbeginn.v0;
+    if (tonbeginn.lippe) tonbeginn.lippe->assign(static_cast<std::size_t>(frames), 0.0);
+    double phaseVib = 0.0, phaseGrowl = 0.0;
+    const auto halten = static_cast<std::int64_t>(std::llround(a.haltenS * fs));
+    const double druckMax = st.druckPa > 0.0 ? st.druckPa : blasdruck(s, a.kette.front().note, a.expression);
+    std::vector<double> summe(static_cast<std::size_t>(frames), 0.0);
+    std::size_t aktiv = 0;
+    const std::int64_t schwankungAb = std::min(frames, halten) * 4 / 5;
+    double pkMin = 1e300, pkMax = -1e300;
+    const bool kesselMerken = innen != nullptr && innen->kesselMerken;
+    if (kesselMerken)
+    {
+        innen->kessel.assign(static_cast<std::size_t>(frames), 0.0);
+        innen->fluss.assign(static_cast<std::size_t>(frames), 0.0);
+    }
+    const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
+    for (std::int64_t n = 0; n < frames; ++n)
+    {
+        const double t = static_cast<double>(n) * dt;
+        while (aktiv + 1 < a.kette.size() && t >= a.kette[aktiv + 1].abS) ++aktiv;
+        const Glied& kn = a.kette[aktiv];
+        // der Druck: Anstieg, Halten, Absetzen
+        double env = std::min(1.0, t / std::max(1e-4, s.anblasS));
+        if (tonbeginn.kosinus) env = t >= s.anblasS ? 1.0 : 0.5 * (1.0 - std::cos(kPi * t / s.anblasS));
+        if (tonbeginn.stossFaktor != 1.0 && t < tonbeginn.stossS)
+            env *= 1.0 + (tonbeginn.stossFaktor - 1.0) * (1.0 - t / tonbeginn.stossS);
+        if (n >= halten) env *= std::max(0.0, 1.0 - (t - a.haltenS) / std::max(1e-4, s.absetzenS));
+        const double druck = druckMax * env;
+        // die Lippe: Note, Bend, Vibrato, Fall/Doit
+        double cent = a.pitchCent;
+        phaseVib += 2.0 * kPi * a.vibratoHz * dt;
+        cent += a.vibratoCent * std::sin(phaseVib);
+        const double rest0 = a.haltenS - a.endeLaengeS;
+        if (a.ende != Endart::Normal && t > rest0)
+        {
+            const double anteil = std::min(1.0, (t - rest0) / std::max(1e-3, a.endeLaengeS));
+            cent += (a.ende == Endart::Fall ? -1.0 : 1.0) * 100.0 * a.endeTiefe * anteil * anteil;
+        }
+        const double fL = kn.hz * st.lippeJeNote[aktiv] * std::exp2(cent / 1200.0);
+        const double wL = 2.0 * kPi * fL;
+        // der Zug: auf die Laenge der Note in `zugBewegungS`, mit dem Bend (eine Zugbewegung); Ventile sofort
+        if (!modal)
+        {
+            if (s.zugMaxM > 0.0)
+            {
+                const double l = laengeGanz + st.zusatz[aktiv];
+                const double ziel = st.zusatz[aktiv] + l * (std::exp2(-a.pitchCent / 1200.0) - 1.0);
+                const double schritt = s.zugMaxM / std::max(1e-3, s.zugBewegungS) * dt;
+                const double vorher = zusatzJetzt;
+                zusatzJetzt = std::clamp(zusatzJetzt + std::clamp(ziel - zusatzJetzt, -schritt, schritt), 0.0, s.zugMaxM);
+                if (zusatzJetzt != vorher) setzeZusatz(zusatzJetzt);
+            }
+            else if (st.zusatz[aktiv] != zusatzJetzt)
+            {
+                zusatzJetzt = st.zusatz[aktiv];
+                setzeZusatz(zusatzJetzt);
+            }
+            if (mitWah) schleife->setzeHand(1.0 - std::clamp(oeffnung(t), 0.0, 1.0));
+        }
+        const double vorherRohr = modal ? kern->vorher() : schleife->vorher();
+        const double durchRohr = modal ? kern->durchgriff() : schleife->durchgriff();
+        // der Mund: ohne Growl der Druck der Lunge, mit Growl der Raum hinter dem zweiten Ventil
+        double quelle = druck;
+        if (a.growl)
+        {
+            phaseGrowl += 2.0 * kPi * kn.hz * std::exp2(a.growlIntervall / 12.0) * dt;
+            const double offen = s.growlFlaecheM2 * 0.5 * (1.0 + std::sin(phaseGrowl));
+            const double dpg = druck - pMund;
+            const double ug = offen * std::sqrt(2.0 * std::abs(dpg) / luft.dichte) * (dpg >= 0.0 ? 1.0 : -1.0);
+            quelle = pMund;
+            pMund += dt * ug / mundC;
+        }
+        // Lippe offen, Fluss nach Bernoulli, im selben Takt mit dem Rohr (und dem Vokaltrakt) geloest:
+        // U = k·sgn(X − D·U)·√|X − D·U|
+        const double h = std::max(0.0, ruhespalt(s, fL) + y);
+        const double kA = s.lippeBreiteM * h * std::sqrt(2.0 / luft.dichte);
+        double x = quelle - vorherRohr;
+        double d = durchRohr;
+        if (mitVokal)
+        {
+            x -= vokal.vorher();
+            d += vokal.durchgriff();
+        }
+        double u = 0.0;
+        if (kA > 0.0)
+        {
+            const double a2 = kA * kA;
+            if (x >= 0.0)
+                u = 0.5 * (-a2 * d + std::sqrt(a2 * a2 * d * d + 4.0 * a2 * x));
+            else
+                u = -0.5 * (-a2 * d + std::sqrt(a2 * a2 * d * d - 4.0 * a2 * x));
+        }
+        const double dp = x - d * u;  // Druck ueber der Lippe
+        const double pLippe = vorherRohr + durchRohr * u;
+        if (mitVokal) vokal.nachher(u);
+        if (a.growl) pMund -= dt * u / mundC;
+        // die Lippe nach aussen schlagend
+        v += dt * (dp / s.lippeMasseJeFlaeche - wL / s.lippeGuete * v - wL * wL * y);
+        y += dt * v;
+        if (tonbeginn.lippe) (*tonbeginn.lippe)[static_cast<std::size_t>(n)] = y;
+        double abgestrahlt = 0.0;
+        if (modal)
+        {
+            kern->nachher(u);
+            abgestrahlt = ausgang->schritt(u);
+        }
+        else
+            abgestrahlt = schleife->nachher(u);
+        if (kesselMerken)
+        {
+            innen->kessel[static_cast<std::size_t>(n)] = pLippe;
+            innen->fluss[static_cast<std::size_t>(n)] = u;
+        }
+        if (n >= schwankungAb && n < halten)
+        {
+            pkMin = std::min(pkMin, pLippe);
+            pkMax = std::max(pkMax, pLippe);
+        }
+        summe[static_cast<std::size_t>(n)] = a.kesselAusgeben ? pLippe : abgestrahlt;
+    }
+    if (innen != nullptr)
+    {
+        innen->summe = summe;
+        innen->kesselMin = pkMin;
+        innen->kesselMax = pkMax;
+        innen->druckMax = druckMax;
+    }
+    const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kAusblendenS * fs)));
+    for (std::int64_t k = 0; k < frames; ++k)
+    {
+        double wert = summe[static_cast<std::size_t>(k)] / s.ausgangBezug;
+        const std::int64_t rest1 = frames - 1 - k;
+        if (rest1 < blende) wert *= static_cast<double>(rest1) / static_cast<double>(blende);
+        mono[static_cast<std::size_t>(k)] = static_cast<float>(wert);
+    }
+}
+
+}  // namespace
+
+bool spielbar(const BlechSpiel& s, int note)
+{
+    if (s.tasten.empty()) return note >= s.noteMin && note <= s.noteMax;
+    return std::any_of(s.tasten.begin(), s.tasten.end(), [&](const Taste& t) { return t.note == note; });
+}
+
+double zieltonHz(const BlechSpiel& s, int note)
+{
+    for (const Taste& t : s.tasten)
+        if (t.note == note && t.naturton > 0) return t.naturton * s.naturGrundHz;
+    return 440.0 * std::exp2((note - 69) / 12.0);
+}
+
+double ruhespalt(const BlechSpiel& s, double lippeHz)
+{
+    if (s.lippeSpaltBeiHz <= 0.0 || lippeHz <= 0.0) return s.lippeSpaltM;
+    if (s.lippeSpaltExponent == -1.0) return s.lippeSpaltM * s.lippeSpaltBeiHz / lippeHz;
+    return s.lippeSpaltM * std::pow(lippeHz / s.lippeSpaltBeiHz, s.lippeSpaltExponent);
+}
+
+double betaWirksam(const BlechSpiel& s, double zusatzM)
+{
+    if (s.resonator == Resonator::Modal || s.beta <= 0.0) return 0.0;
+    const double r = s.bohrung.zylinderRadiusM;
+    const double zylinder = (s.bohrung.zylinderLaengeM + zusatzM) / (2.0 * r);
+    if (zylinder <= 0.0) return s.beta;
+    const double ganz = integralEinsDurchD(s.bohrung.eingang.abschnitte, s.mundstueckM) + zylinder +
+                        integralEinsDurchD(s.bohrung.rest.abschnitte, 0.0);
+    return s.beta * ganz / zylinder;
+}
+
+double blasdruck(const BlechSpiel& s, int note, double expression)
+{
+    const int n = std::clamp(note, s.noteMin, s.noteMax);
+    const double schwelle = s.schwelleJeNote.punkte.empty() ? s.schwelleOhneStimmungPa : wertAn(s.schwelleJeNote, n, Skala::Logarithmisch);
+    const double e = std::clamp(expression, 0.0, 1.0);
+    double p = schwelle * s.ppFaktor * std::pow(s.ffFaktor / s.ppFaktor, e);
+    if (!s.endeJeNote.punkte.empty()) p = std::min(p, wertAn(s.endeJeNote, n, Skala::Logarithmisch));
+    return p;
+}
+
+Bohrung ganzeBohrung(const BlechSpiel& s, double zusatzM) { return kern::ganzeBohrung(s.bohrung, zusatzM); }
+
+BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a)
+{
+    BlechSteuerung st;
+    for (const Glied& k : a.kette)
+    {
+        const int n = std::clamp(k.note, s.noteMin, s.noteMax);
+        st.lippeJeNote.push_back(lippeAn(s, n, a.expression));
+        st.zusatz.push_back(std::clamp(lin(s.zugJeNote, n), 0.0, std::max(s.zugMaxM, 10.0)));
+    }
+    return st;
+}
+
+void rechneBlechTon(const BlechSpiel& s, const BlechAnschlag& a, std::vector<float>& mono, std::int64_t frames, BlechInnen* innen)
+{
+    simuliere(s, a, steuerungAus(s, a), mono, frames, innen);
+}
+
+void rechneBlechTonGesteuert(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono,
+                             std::int64_t frames, BlechInnen* innen)
+{
+    if (st.lippeJeNote.size() < a.kette.size() || st.zusatz.size() < a.kette.size())
+    {
+        mono.assign(static_cast<std::size_t>(std::max<std::int64_t>(0, frames)), 0.0f);
+        return;
+    }
+    simuliere(s, a, st, mono, frames, innen);
+}
+
+std::vector<double> registerSpitzen(const BlechSpiel& s, double zusatzM, double bisHz)
+{
+    const Luft luft;
+    const Bohrung b = ganzeBohrung(s, zusatzM);
+    const auto betrag = [&](double hz) { return std::abs(eingangsImpedanz(b, hz, luft)); };
+    std::vector<double> spitzen;
+    const double schritt = 0.5;
+    double y0 = betrag(schritt), y1 = betrag(2 * schritt);
+    for (double f = 3 * schritt; f <= bisHz; f += schritt)
+    {
+        const double y2 = betrag(f);
+        if (y1 > y0 && y1 >= y2)
+        {
+            const double d = 0.5 * (y0 - y2) / (y0 - 2.0 * y1 + y2);
+            spitzen.push_back(f - schritt + d * schritt);
+        }
+        y0 = y1;
+        y1 = y2;
+    }
+    return spitzen;
+}
+
+Komplex impedanzImKern(const BlechSpiel& s, double zusatzM, double hz, int daempfer)
+{
+    const std::shared_ptr<const BlechVorbereitet> vb = vorbereitetVon(s);
+    if (s.resonator == Resonator::Modal) return vb->impedanz.bei(hz);
+    const auto i = static_cast<std::size_t>(daempfer >= 0 && daempfer < static_cast<int>(s.daempfer.size()) ? daempfer + 1 : 0);
+    const double w = vb->zusatzGanzM > 0.0 ? std::clamp(zusatzM / vb->zusatzGanzM, 0.0, 1.0) : 0.0;
+    return schleifenImpedanz(vb->glied, vb->zu[i], vb->zusatzGanzM > 0.0 ? vb->ganz[i] : SchleifenFilter{}, w,
+                             s.bohrung.zylinderLaengeM + zusatzM, hz, kVorbereitetRate);
+}
+
+void bereite(BlechSpiel& s)
+{
+    auto vb = std::make_shared<BlechVorbereitet>();
+    const Luft luft;
+    if (s.resonator == Resonator::Modal)
+    {
+        const Bohrung b = ganzeBohrung(s, 0.0);
+        const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, kAusgangPoleBisHz, 0.25, luft);
+        std::vector<UebertragungsPol> unten(pole.begin(), pole.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(pole.size(), std::max(1, s.modalPole))));
+        std::vector<UebertragungsPol> bank;
+        for (const UebertragungsPol& p : pole)
+            if (p.hz < kAusgangPoleBisHz) bank.push_back(p);
+        if (!unten.empty())
+            vb->impedanz = passeResiduen(unten, [&](double f) { return eingangsImpedanz(b, f, luft); }, 30.0, unten.back().hz, kVorbereitetRate);
+        const AbstrahlungJeFluss ziel(b, kVorbereitetRate, luft);
+        vb->ausgang = passeAusgang(bank, std::cref(ziel), kAusgangFirTakte, kVorbereitetRate);
+    }
+    else
+    {
+        vb->glied = eingangsglied(s.bohrung.eingang, s.bohrung.zylinderRadiusM, kVorbereitetRate, kGliedTakte, luft);
+        vb->zusatzGanzM = zusatzGanz(s);
+        std::vector<double> laengen{s.bohrung.zylinderLaengeM};
+        if (vb->zusatzGanzM > 0.0) laengen.push_back(s.bohrung.zylinderLaengeM + vb->zusatzGanzM);
+        for (int i = 0; i <= static_cast<int>(s.daempfer.size()); ++i)
+        {
+            std::vector<SchleifenFilter> f = schleifenFilterFestJe(restMitDaempfer(s, i, false), s.bohrung.zylinderRadiusM, laengen,
+                                                                   kVorbereitetRate, kReflexionTakte, kAbstrahlungTakte, luft);
+            vb->zu.push_back(f.front());
+            vb->ganz.push_back(f.size() > 1 ? f[1] : SchleifenFilter{});
+            if (i > 0 && s.daempfer[static_cast<std::size_t>(i - 1)].restZu > 0.0)
+            {
+                std::vector<SchleifenFilter> h = schleifenFilterFestJe(restMitDaempfer(s, i, true), s.bohrung.zylinderRadiusM, laengen,
+                                                                       kVorbereitetRate, kReflexionTakte, kAbstrahlungTakte, luft);
+                vb->handZu.push_back(h.front());
+                vb->handGanz.push_back(h.size() > 1 ? h[1] : SchleifenFilter{});
+            }
+            else
+            {
+                vb->handZu.emplace_back();
+                vb->handGanz.emplace_back();
+            }
+        }
+    }
+    s.vorbereitet = vb;
+}
+
+void richteBlechSpiel(BlechSpiel& s)
+{
+    s.lippeMasseJeFlaeche = std::clamp(s.lippeMasseJeFlaeche, 0.05, 50.0);
+    s.lippeGuete = std::clamp(s.lippeGuete, 0.3, 100.0);
+    s.lippeBreiteM = std::clamp(s.lippeBreiteM, 1e-3, 0.05);
+    s.lippeSpaltM = std::clamp(s.lippeSpaltM, 0.0, 1e-2);
+    s.lippeSpaltBeiHz = std::clamp(s.lippeSpaltBeiHz, 0.0, 5000.0);
+    s.lippeSpaltExponent = std::clamp(s.lippeSpaltExponent, -3.0, 3.0);
+    s.ppFaktor = std::clamp(s.ppFaktor, 1.0, 20.0);
+    s.ffFaktor = std::clamp(s.ffFaktor, s.ppFaktor, 50.0);
+    s.beta = std::clamp(s.beta, 0.0, 2.0);
+    s.vokalGewicht = std::clamp(s.vokalGewicht, 0.0, 1.0);
+    s.zugMaxM = std::clamp(s.zugMaxM, 0.0, 2.0);
+    s.modalPole = std::clamp(s.modalPole, 1, 256);
+}
+
+}  // namespace lumi::kern::blech
