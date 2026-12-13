@@ -165,7 +165,9 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
 {
     const kern::Luft luft;
     const double wl = 2.0 * kPi * lippeHz;
-    const double hRuhe = l.spaltMalHz > 0.0 ? l.spaltMalHz / lippeHz : l.spaltM;
+    const double hRuhe = l.spaltMalHz <= 0.0         ? l.spaltM
+                         : l.spaltExponent == 1.0 ? l.spaltMalHz / lippeHz
+                                                  : l.spaltMalHz * std::pow(lippeHz, -l.spaltExponent);
     const auto gleichgewicht = [&](double pm, double& h0, double& druck) {
         h0 = hRuhe + pm / (l.masseJeFlaeche * wl * wl);
         druck = pm + r.gleichZ * l.breiteM * h0 * std::sqrt(2.0 * pm / luft.dichte);

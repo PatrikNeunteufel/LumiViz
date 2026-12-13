@@ -65,9 +65,16 @@ struct Abschnitt
 
 enum class Abschluss
 {
-    Offen,        ///< Abstrahlung ohne Flansch
+    Offen,        ///< Abstrahlung ohne Flansch, Naeherung kleiner ka (Levine–Schwinger, siehe Kopf)
     Geschlossen,  ///< starr (Resonator der Stabspiele am Boden)
     Ideal,        ///< Druck 0 (ohne Abstrahlung, fuer analytische Tests)
+    /// Abstrahlung ohne Flansch ueber den ganzen Bereich (34m-7a, LR20 a): R = −|R|·e^(−2ik·l) mit den rationalen
+    /// Naeherungen von |R| und l/a nach Silva, Guillemain, Kergomard, Mallaroni & Norris 2009 (J. Sound Vib. 322,
+    /// Tab. 1; an der Quelle nachgelesen S253), x = (ka)²:
+    /// |R| = (1 + 0,800·x) / (1 + 1,300·x + 0,266·x² + 0,0263·x³),
+    /// l/a = 0,6133·(1 + 0,0599·x) / (1 + 0,238·x − 0,0153·x² + 0,00150·x³); Z_L = Z_c·(1 + R)/(1 − R).
+    /// Fuer kleine ka gleich `Offen`, fuer grosse geht Z_L gegen Z_c (Herleitung S250 §9.7 Punkt 3).
+    Unbeflanscht,
 };
 
 /// Eine Bohrung vom Eingang (Mundstueck) zum Ende.
@@ -98,7 +105,8 @@ struct Kettenmatrix
 };
 [[nodiscard]] Kettenmatrix kettenmatrix(const Bohrung& b, double hz, const Luft& luft = {});
 
-/// Die Abschlussimpedanz am Ende (offen: Levine–Schwinger genaehert; geschlossen: unendlich → 1e300; ideal: 0).
+/// Die Abschlussimpedanz am Ende (offen: Levine–Schwinger genaehert; unbeflanscht: Silva u. a. 2009; geschlossen:
+/// unendlich → 1e300; ideal: 0).
 [[nodiscard]] Komplex abschlussImpedanz(const Bohrung& b, double hz, const Luft& luft = {});
 
 /// Die Wellenzahl Γ eines Zylinders mit Radius r bei f (mit Wandverlusten, wenn `verluste`).

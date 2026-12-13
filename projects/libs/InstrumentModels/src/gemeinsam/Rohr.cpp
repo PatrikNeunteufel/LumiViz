@@ -110,6 +110,15 @@ Komplex abschlussImpedanz(const Bohrung& b, double hz, const Luft& luft)
     const double zc = luft.dichte * luft.schall / (std::numbers::pi * r * r);
     const double ka = omega / luft.schall * r;
     Komplex rad = zc * Komplex(ka * ka / 4.0, 0.6133 * ka);
+    if (b.ende == Abschluss::Unbeflanscht)
+    {
+        // Silva u. a. 2009 Tab. 1 (Kopf von Rohr.hpp)
+        const double x = ka * ka;
+        const double betrag = (1.0 + 0.800 * x) / (1.0 + 1.300 * x + 0.266 * x * x + 0.0263 * x * x * x);
+        const double la = 0.6133 * (1.0 + 0.0599 * x) / (1.0 + 0.238 * x - 0.0153 * x * x + 0.00150 * x * x * x);
+        const Komplex refl = -betrag * std::exp(Komplex(0.0, -2.0 * ka * la));
+        rad = zc * (1.0 + refl) / (1.0 - refl);
+    }
     if (b.gitterGrenzeHz > 0.0)
     {
         const double x8 = std::pow(hz / b.gitterGrenzeHz, 8.0);

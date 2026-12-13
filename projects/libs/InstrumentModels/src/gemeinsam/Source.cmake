@@ -20,6 +20,8 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Umlauf.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Rohr.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Rohrschleife.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Wellenschleife.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Modalresonator.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Balken.hpp"
@@ -28,6 +30,8 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Umlauf.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Rohr.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Rohrschleife.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Wellenschleife.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Modalresonator.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

@@ -51,6 +51,52 @@ struct SchleifenFilter
 [[nodiscard]] SchleifenFilter schleifenFilter(const Bohrung& rest, double zylinderRadiusM, double zylinderLaengeM, int rate,
                                               const Luft& luft = {}, std::size_t laengeMax = 8192);
 
+/// Ein Skalarprodukt in vier Teilsummen fester Reihenfolge (E1 a: dieselbe Reihenfolge bei jedem Aufruf, ohne
+/// fast-math parallel rechenbar) — dasselbe, das die Schleife rechnet.
+[[nodiscard]] double skalarprodukt(const double* a, const double* b, std::size_t n);
+
+/// Eine Geschichte rueckwaerts und doppelt geschrieben: `daten()[k]` ist der Wert vor k Eintraegen, zusammenhaengend
+/// (das Skalarprodukt mit einem FIR laeuft ohne Modulo).
+class Verlauf
+{
+public:
+    explicit Verlauf(std::size_t n = 1) : m_n(n < 1 ? 1 : n), m_w(2 * m_n, 0.0) {}
+    void schiebe(double x)
+    {
+        m_kopf = m_kopf == 0 ? m_n - 1 : m_kopf - 1;
+        m_w[m_kopf] = x;
+        m_w[m_kopf + m_n] = x;
+    }
+    [[nodiscard]] const double* daten() const { return m_w.data() + m_kopf; }
+
+private:
+    std::size_t m_n;
+    std::vector<double> m_w;
+    std::size_t m_kopf = 0;
+};
+
+/// Die Laenge der FFT, aus der die Filter fester Laenge entstehen (Aufloesung 2,9 Hz bei 48 kHz).
+inline constexpr std::size_t kFestFft = std::size_t{1} << 14;
+
+/// Ein FIR fester Laenge aus seinem Spektrum (n/2 + 1 Werte): die ersten `laenge` Werte der inversen FFT, das letzte
+/// Fuenftel weich ausgeblendet, ohne Kuerzung nach der Energie.
+[[nodiscard]] std::vector<double> firFest(const std::vector<Komplex>& spektrum, std::size_t n, std::size_t laenge);
+
+/// Der Faktor der Abstrahlung ueber ka = 1 (LR26 a, Patrik S269): der Druck in 1 m aus der Leistung ueber alle
+/// Richtungen, |p| = |U_Ende|·√(ρc·Re Z_L/(4π)), statt des Monopols ωρ|U_Ende|/(4π) — als Faktor auf den Monopol mit dem
+/// Betrag √(4πc·Re Z_L/(ρω²)), minimalphasig (reelles Cepstrum), auf n/2 + 1 Bins. Fuer kleine ka 1; mit Daempfer die
+/// Restflaeche als Oeffnung; geschlossen oder ideal ueberall 1. Begruendung und Zahlen:
+/// `docs/modellierung/lippe-rohr/proben/2026-12-13_S269_messfall_34m7a.md` §3, §4.
+[[nodiscard]] std::vector<Komplex> abstrahlFaktor(const Bohrung& b, int rate, std::size_t n = kFestFft, const Luft& luft = {});
+
+/// Die Filter der Rechenfassung 2 (34m-7a): wie `schleifenFilter`, aber mit fester Laenge (Herleitung S250 §2.2 und §9.6:
+/// die Kuerzung auf 99,99 % der Energie kostete bis 17 % Hoehe und 8 Cent; Reflexion 2048 Takte haelt ±5 Cent, ±10 %) und
+/// die Abstrahlung mit `abstrahlFaktor` (LR26 a; 512 Takte treffen das Ziel an den Teiltoenen bis 7 kHz auf 0,23 dB an der
+/// Posaune, 0,28 dB an der Trompete).
+[[nodiscard]] SchleifenFilter schleifenFilterFest(const Bohrung& rest, double zylinderRadiusM, double zylinderLaengeM, int rate,
+                                                  std::size_t reflexionTakte = 2048, std::size_t abstrahlungTakte = 512,
+                                                  const Luft& luft = {});
+
 /// Die Schleife im Zeitbereich.
 class Rohrschleife
 {

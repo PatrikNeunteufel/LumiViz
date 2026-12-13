@@ -14,10 +14,12 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Blech.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/BlechKern.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Vorgaben.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Bohrungen.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/blech/Blech.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/blech/BlechKern.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/blech/Bohrungen.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

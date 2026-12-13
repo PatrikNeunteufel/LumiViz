@@ -60,14 +60,18 @@ double skalar(const double* a, const double* b, std::size_t n)
 
 }  // namespace
 
-SchleifenFilter schleifenFilter(const Bohrung& rest, double zylinderRadiusM, double zylinderLaengeM, int rate, const Luft& luft,
-                                std::size_t laengeMax)
+double skalarprodukt(const double* a, const double* b, std::size_t n) { return skalar(a, b, n); }
+
+namespace
 {
-    SchleifenFilter f;
-    const std::size_t n = 1 << 14;
+
+/// Die Spektren von Reflexion und Abstrahlung des Rests (n/2 + 1 Werte), siehe `schleifenFilter`.
+void spektrenDesRests(const Bohrung& rest, double zylinderRadiusM, double zylinderLaengeM, int rate, const Luft& luft, std::size_t n,
+                      std::vector<Komplex>& r, std::vector<Komplex>& a)
+{
     const double zc = luft.dichte * luft.schall / (kPi * zylinderRadiusM * zylinderRadiusM);
-    f.zylinderZc = zc;
-    std::vector<Komplex> r(n / 2 + 1), a(n / 2 + 1);
+    r.assign(n / 2 + 1, Komplex(0.0, 0.0));
+    a.assign(n / 2 + 1, Komplex(0.0, 0.0));
     for (std::size_t k = 0; k <= n / 2; ++k)
     {
         const double hz = std::max(1e-3, static_cast<double>(k) * rate / n);
@@ -85,7 +89,7 @@ SchleifenFilter schleifenFilter(const Bohrung& rest, double zylinderRadiusM, dou
         const Komplex p2 = km.d * p1 - km.b * u1;
         Komplex u2 = -km.c * p1 + km.a * u1;
         // mit Daempfer strahlt nur der Fluss durch die Restflaeche ab
-        if (rest.daempferHz > 0.0 && rest.ende == Abschluss::Offen)
+        if (rest.daempferHz > 0.0 && (rest.ende == Abschluss::Offen || rest.ende == Abschluss::Unbeflanscht))
         {
             Bohrung ohne = rest;
             ohne.daempferHz = 0.0;
@@ -99,8 +103,76 @@ SchleifenFilter schleifenFilter(const Bohrung& rest, double zylinderRadiusM, dou
     r[n / 2] = r[n / 2].real();
     a[0] = 0.0;
     a[n / 2] = a[n / 2].real();
+}
+
+}  // namespace
+
+SchleifenFilter schleifenFilter(const Bohrung& rest, double zylinderRadiusM, double zylinderLaengeM, int rate, const Luft& luft,
+                                std::size_t laengeMax)
+{
+    SchleifenFilter f;
+    const std::size_t n = 1 << 14;
+    f.zylinderZc = luft.dichte * luft.schall / (kPi * zylinderRadiusM * zylinderRadiusM);
+    std::vector<Komplex> r, a;
+    spektrenDesRests(rest, zylinderRadiusM, zylinderLaengeM, rate, luft, n, r, a);
     f.reflexion = firAus(r, n, laengeMax);
     f.abstrahlung = firAus(a, n, laengeMax);
+    return f;
+}
+
+std::vector<double> firFest(const std::vector<Komplex>& spektrum, std::size_t n, std::size_t laenge)
+{
+    std::vector<double> h(n);
+    fft().rueckwaerts(spektrum, h);
+    h.resize(std::min(laenge, n));
+    // das letzte Fuenftel weich auslaufen lassen (wie `firAus`)
+    const std::size_t m = h.size();
+    const std::size_t blende = std::max<std::size_t>(1, m / 5);
+    for (std::size_t i = 0; i < blende; ++i) h[m - 1 - i] *= 0.5 - 0.5 * std::cos(kPi * static_cast<double>(i) / blende);
+    return h;
+}
+
+std::vector<Komplex> abstrahlFaktor(const Bohrung& b, int rate, std::size_t n, const Luft& luft)
+{
+    std::vector<Komplex> m(n / 2 + 1, Komplex(1.0, 0.0));
+    if (b.abschnitte.empty() || (b.ende != Abschluss::Offen && b.ende != Abschluss::Unbeflanscht)) return m;
+    // die abstrahlende Oeffnung: mit Daempfer die Restflaeche (Radius mal √Rest), ohne den Helmholtz-Zweig
+    Bohrung oeffnung = b;
+    oeffnung.daempferHz = 0.0;
+    if (b.daempferHz > 0.0) oeffnung.abschnitte.back().radiusAusM *= std::sqrt(std::max(1e-6, b.daempferRest));
+    // ln des Betrags √(4πc·Re Z_L/(ρω²)) auf den Bins; bei 0 Hz der Grenzwert 1 (kleine ka: Monopol)
+    std::vector<Komplex> logBetrag(n / 2 + 1, Komplex(0.0, 0.0));
+    for (std::size_t k = 1; k <= n / 2; ++k)
+    {
+        const double hz = static_cast<double>(k) * rate / static_cast<double>(n), w = 2.0 * kPi * hz;
+        const double v = 4.0 * kPi * luft.schall * abschlussImpedanz(oeffnung, hz, luft).real() / (luft.dichte * w * w);
+        logBetrag[k] = 0.5 * std::log(std::max(1e-24, v));
+    }
+    // reelles Cepstrum, gefaltet (kausal), zurueck: minimalphasig mit demselben Betrag
+    std::vector<double> c(n);
+    fft().rueckwaerts(logBetrag, c);
+    for (std::size_t k = 1; k < n / 2; ++k) c[k] *= 2.0;
+    for (std::size_t k = n / 2 + 1; k < n; ++k) c[k] = 0.0;
+    fft().vorwaerts(c, m);
+    for (Komplex& x : m) x = std::exp(x);
+    return m;
+}
+
+SchleifenFilter schleifenFilterFest(const Bohrung& rest, double zylinderRadiusM, double zylinderLaengeM, int rate, std::size_t reflexionTakte,
+                                    std::size_t abstrahlungTakte, const Luft& luft)
+{
+    SchleifenFilter f;
+    const std::size_t n = kFestFft;
+    f.zylinderZc = luft.dichte * luft.schall / (kPi * zylinderRadiusM * zylinderRadiusM);
+    std::vector<Komplex> r, a;
+    spektrenDesRests(rest, zylinderRadiusM, zylinderLaengeM, rate, luft, n, r, a);
+    // LR26 a: der Druck in 1 m aus der Leistung ueber alle Richtungen (Monopol mal minimalphasigem Faktor)
+    const std::vector<Komplex> faktor = abstrahlFaktor(rest, rate, n, luft);
+    for (std::size_t k = 0; k <= n / 2; ++k) a[k] *= faktor[k];
+    a[0] = 0.0;
+    a[n / 2] = a[n / 2].real();
+    f.reflexion = firFest(r, n, reflexionTakte);
+    f.abstrahlung = firFest(a, n, abstrahlungTakte);
     return f;
 }
 

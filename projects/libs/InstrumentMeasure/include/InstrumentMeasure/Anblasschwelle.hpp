@@ -48,6 +48,9 @@ struct LippeLinear
     double breiteM = 0.01;
     double spaltM = 2.9e-4;       ///< Ruhespalt H (fest, wenn `spaltMalHz` 0)
     double spaltMalHz = 0.0;      ///< > 0: H = spaltMalHz / f_L (Mattéoli u. a. 2021 nach Elliott & Bowsher 1982)
+    /// Mit `spaltMalHz`: H = spaltMalHz · f_L^(−spaltExponent) (Trompete und Alphorn nach Doc u. a. 2023 Tab. II,
+    /// Herleitung S250 §3.2, §3.3: 0,333 bzw. 0,608); 1 = wie oben.
+    double spaltExponent = 1.0;
 };
 
 /// Die Lippe eines Spiels.
