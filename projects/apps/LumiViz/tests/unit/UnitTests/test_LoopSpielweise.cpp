@@ -250,7 +250,7 @@ TEST_SUITE("LoopSpielweise")
         QJsonObject wild = json;
         QJsonObject wildMuster = musterJson(wild);
         QJsonArray wildNoten = wildMuster.value(QStringLiteral("notes")).toArray();
-        wildNoten[1] = QJsonArray{0, 2, 47, 1.0, -1, 0x3C0 | kTapping};  // Bits von morgen (seit S136 sind 16 und 32 bekannt)
+        wildNoten[1] = QJsonArray{0, 2, 47, 1.0, -1, 0x1E00 | kTapping};  // Bits von morgen (seit S136 sind 16 und 32, seit 34m-8 64, 128, 256 bekannt)
         wildMuster[QStringLiteral("notes")] = wildNoten;
         wildMuster[QStringLiteral("strokes")] = QJsonArray{
             QJsonObject{{QStringLiteral("step"), 8}, {QStringLiteral("stroke"), QStringLiteral("down")}},
@@ -823,7 +823,7 @@ TEST_SUITE("LoopSpielweise")
     TEST_CASE("Loop Spielweise 25a: Legato, Slide und Bend — das Modell, die Grenzen, .lvloop Fassung 10")
     {
         // --- die Bits: zwei neue, ein unbekanntes faellt beim Richten weg
-        CHECK(kArtikulationenAlle == 63);
+        CHECK(kArtikulationenAlle == 511);  // seit 34m-8 dazu Fall, Doit, Growl (64, 128, 256)
         CHECK(kVerbunden == (kLegato | kSlide));
 
         // --- die Kurve: Grenzen, Raster in Vierteln, sortiert, dieselbe Zeit — der spaetere gilt
@@ -903,12 +903,12 @@ TEST_SUITE("LoopSpielweise")
             }
         CHECK(gesehen);
 
-        // --- ein unbekanntes Bit (64) faellt weg, ein Bend ohne Biegung auch
+        // --- ein unbekanntes Bit (512; seit 34m-8 sind 64 bis 256 bekannt) faellt weg, ein Bend ohne Biegung auch
         QJsonObject fremd = alsJson(probe());
         QJsonArray muster = fremd.value(QStringLiteral("patterns")).toArray();
         QJsonObject erstes = muster[0].toObject();
         QJsonArray mitFremdem = erstes.value(QStringLiteral("notes")).toArray();
-        mitFremdem.append(QJsonArray{2, 1, 50, 1.0, -1, 64 | kSlide, QJsonArray{QJsonArray{0.0, 0.0}}});
+        mitFremdem.append(QJsonArray{2, 1, 50, 1.0, -1, 512 | kSlide, QJsonArray{QJsonArray{0.0, 0.0}}});
         erstes[QStringLiteral("notes")] = mitFremdem;
         muster[0] = erstes;
         fremd[QStringLiteral("patterns")] = muster;

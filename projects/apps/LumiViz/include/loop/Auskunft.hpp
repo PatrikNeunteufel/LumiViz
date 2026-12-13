@@ -34,6 +34,12 @@ struct KernSchalter
     double von = 0.0;
     double bis = 1.0;
     bool ganzzahl = false;
+    /// Seit 34m-8 (BW5 a): der Wert ohne Spur — der des Instruments (`Schicht::kernWerte`), sonst die Vorgabe der Tafel;
+    /// er gilt vor dem ersten Punkt einer Spur in jedem Durchlauf
+    double vorgabe = 0.0;
+    /// Seit 34m-8 (Skizze S271): die Namen der Stufen 0, 1, … einer ganzzahligen Spur (`kern::KernTyp::stufenNamen`, etwa
+    /// `mute`: open, straight, cup, harmon); leer = ohne Namen. Gibt es Namen, reicht die Spur bis zur letzten Stufe.
+    std::vector<QString> stufen;
 
     [[nodiscard]] bool operator==(const KernSchalter&) const = default;
 };
@@ -62,6 +68,12 @@ struct InstrumentAuskunft
     /// Pitch, Vibrato und Bend (`kern::KernAuskunft::spuren`), nach Namen geordnet. Leer = keine (jede Schalter-Spur
     /// bleibt ohne Wirkung).
     std::vector<KernSchalter> schalter;
+    /// Seit 34m-8 (BW5 a): eine eingeschaltete Kern-Schicht regt dauernd an (`kern::KernAuskunft::anregungDauernd`) — dann
+    /// bekommen ihre Toene die Schalter-Spuren ueber die ganze Dauer (`TonAngabe::schalterVerlauf`), sonst den Wert am Anschlag.
+    bool schalterUeberDieZeit = false;
+    /// Seit 34m-8 (BW1 a, BW2 a): eine eingeschaltete Kern-Schicht liest Fall, Doit und Growl der Note
+    /// (`kern::KernAuskunft::geblaseneSpielweise`) — die Toene tragen dann diese Bits (`TonAngabe::artikulationen`).
+    bool geblasen = false;
     /// Seit GS-5-4 (GS13 a, GS14 a): die Harfe (`harfeVon`); leer an jedem anderen Instrument. Ihr Kern spielt *Harmonic*
     /// ohne Saitensatz als Flageolett mit Teilton 2 auf der Saite eine Oktave tiefer, und *Let ring* haelt bis zum
     /// naechsten Zupf derselben Saite oder dem Wechsel ihres Pedals (`tonImClip`).

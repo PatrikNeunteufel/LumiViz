@@ -69,6 +69,9 @@ struct KernAuskunft
     /// Bund, Richtung und Artikulation (`KettenNote`). Welchen Satz ein Instrument traegt, sagt `KernTyp::saitensatzAus` aus seinen
     /// Werten (leer = keinen: die Harfe und das Cembalo des Kerns `pluckedString`)
     bool saitensatz = false;
+    /// Seit 0.15.0 (34m-8, BW1 a, BW2 a): der Kern liest die Spielweise einer geblasenen Note (`KettenNote::endgeste`,
+    /// `KettenNote::growl`) — die App bietet sie dann an der Note an und gibt sie in den Auftrag
+    bool geblaseneSpielweise = false;
 
     [[nodiscard]] bool operator==(const KernAuskunft&) const = default;
 };
@@ -156,6 +159,9 @@ struct KernTyp
     std::function<std::shared_ptr<const Tonkern>(const Werte& werte)> erzeuge;
     /// Seit 0.12.0 (34k-8b, ZG2 a): der Saitensatz aus gerichteten Werten; Pflicht, wenn `auskunft.saitensatz`, sonst leer
     std::function<KernSaitensatz(const Werte& werte)> saitensatzAus;
+    /// Seit 0.15.0 (34m-8, Skizze S271): die Namen der Stufen einer ganzzahligen Schalter-Spur aus den Werten eines Instruments
+    /// (Stufe 0, 1, … — etwa `mute`: `open`, dann die Art je Daempfer); leer = ohne Namen (die Zahl wird gezeigt). Freiwillig
+    std::function<std::vector<std::string>(const Werte& werte, std::string_view spur)> stufenNamen;
 };
 
 /// Die Kerne je Name.

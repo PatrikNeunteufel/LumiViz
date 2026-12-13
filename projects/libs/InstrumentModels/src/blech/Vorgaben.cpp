@@ -44,7 +44,7 @@ BlechSpiel baueVorgabePosaune()
     s.lippeSpaltExponent = -1.0;
     s.beta = 1.2;
     // Daempfer (T3b a, IC): Straight um 77 Hz, Cup −20 dB um 1 kHz, Harmon mit Wah-Wah — Werte offen
-    s.daempfer = {{77.0, 5.0, 0.1}, {1000.0, 2.0, 0.1}, {1500.0, 3.0, 0.05, 0.01}};
+    s.daempfer = {{77.0, 5.0, 0.1, 0.0, "straight"}, {1000.0, 2.0, 0.1, 0.0, "cup"}, {1500.0, 3.0, 0.05, 0.01, "harmon"}};
     bereite(s);
     return s;
 }

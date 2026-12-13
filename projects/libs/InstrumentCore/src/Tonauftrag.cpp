@@ -65,6 +65,8 @@ std::vector<std::string> pruefeAuftrag(const Tonauftrag& auftrag)
         if (n.richtung != Anschlagrichtung::Ab && n.richtung != Anschlagrichtung::Auf) fehler.push_back(wo + ": unknown stroke direction");
         if (n.bindung != Bindung::Neu && n.bindung != Bindung::Legato && n.bindung != Bindung::Slide) fehler.push_back(wo + ": unknown binding");
         else if (i == 0 && n.bindung != Bindung::Neu) fehler.push_back(wo + ": the first note cannot be bound");
+        if (n.endgeste != Endgeste::Keine && n.endgeste != Endgeste::Fall && n.endgeste != Endgeste::Doit)
+            fehler.push_back(wo + ": unknown end gesture");
     }
     if (auftrag.steg)
         for (const std::string& f : pruefeSteg(*auftrag.steg)) fehler.push_back("steg: " + f);

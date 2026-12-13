@@ -87,7 +87,6 @@ double lippeAn(const BlechSpiel& s, int note, double expression)
     const double e = std::clamp(expression, 0.0, 1.0);
     return e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5;
 }
-
 /// Der Ton mit vorgegebener Steuerung.
 void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono, std::int64_t frames,
                BlechInnen* innen)
@@ -143,7 +142,10 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     // Growl: Mundraum zwischen Stimmlippen und Lippe
     const double mundC = s.mundM3 / (luft.dichte * luft.schall * luft.schall);
     double pMund = 0.0;
-    double y = 0.0, v = 0.0;
+    // LR16 a (neu): beim Loesen der Zunge steht die Lippe auf ihrer groessten Oeffnung im Dauerzustand, Geschwindigkeit null
+    double y = st.lippeAnfang > 0.0 ? st.lippeAnfang * ruhespalt(s, a.kette.front().hz * st.lippeJeNote.front()) : 0.0;
+    double v = 0.0;
+    double lpMax = -1e300;
     double phaseVib = 0.0, phaseGrowl = 0.0;
     const auto halten = static_cast<std::int64_t>(std::llround(a.haltenS * fs));
     const double druckMax = st.druckPa > 0.0 ? st.druckPa : blasdruck(s, a.kette.front().note, a.expression);
@@ -158,6 +160,9 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         innen->fluss.assign(static_cast<std::size_t>(frames), 0.0);
     }
     const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
+    // 34m-8: mit festem Blasdruck (Stimmer, Messung) folgt nichts der Expression
+    const bool expressionLaeuft = !a.expressionVerlauf.punkte.empty() && st.druckPa <= 0.0;
+    const bool growlIrgendwo = std::any_of(a.kette.begin(), a.kette.end(), [](const Glied& g) { return g.growl; });
     for (std::int64_t n = 0; n < frames; ++n)
     {
         const double t = static_cast<double>(n) * dt;
@@ -166,18 +171,29 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         // der Druck: Anstieg, Halten, Absetzen
         double env = std::min(1.0, t / std::max(1e-4, s.anblasS));
         if (n >= halten) env *= std::max(0.0, 1.0 - (t - a.haltenS) / std::max(1e-4, s.absetzenS));
-        const double druck = druckMax * env;
+        // 34m-8: laeuft die Expression, folgen Blasdruck (LR14 a) und Lippe (pp / mf / ff) ihr je Frame
+        double lippe = st.lippeJeNote[aktiv];
+        double druckJetzt = druckMax;
+        if (expressionLaeuft)
+        {
+            const double e = std::clamp(spurWert(a.expressionVerlauf, n, a.expression), 0.0, 1.0);
+            druckJetzt = blasdruck(s, a.kette.front().note, e);
+            lippe = lippeAn(s, std::clamp(kn.note, s.noteMin, s.noteMax), e);
+        }
+        const double druck = druckJetzt * env;
         // die Lippe: Note, Bend, Vibrato, Fall/Doit
-        double cent = a.pitchCent;
+        const double pitchJetzt = a.pitchVerlauf.punkte.empty() ? a.pitchCent : spurWert(a.pitchVerlauf, n, a.pitchCent);
+        const double vibratoJetzt = a.vibratoVerlauf.punkte.empty() ? a.vibratoCent : spurWert(a.vibratoVerlauf, n, a.vibratoCent);
+        double cent = pitchJetzt;
         phaseVib += 2.0 * kPi * a.vibratoHz * dt;
-        cent += a.vibratoCent * std::sin(phaseVib);
-        const double rest0 = a.haltenS - a.endeLaengeS;
+        cent += vibratoJetzt * std::sin(phaseVib);
+        const double rest0 = a.haltenS - s.endeLaengeS;
         if (a.ende != Endart::Normal && t > rest0)
         {
-            const double anteil = std::min(1.0, (t - rest0) / std::max(1e-3, a.endeLaengeS));
-            cent += (a.ende == Endart::Fall ? -1.0 : 1.0) * 100.0 * a.endeTiefe * anteil * anteil;
+            const double anteil = std::min(1.0, (t - rest0) / std::max(1e-3, s.endeLaengeS));
+            cent += (a.ende == Endart::Fall ? -1.0 : 1.0) * 100.0 * s.endeTiefe * anteil * anteil;
         }
-        const double fL = kn.hz * st.lippeJeNote[aktiv] * std::exp2(cent / 1200.0);
+        const double fL = kn.hz * lippe * std::exp2(cent / 1200.0);
         const double wL = 2.0 * kPi * fL;
         // der Zug: auf die Laenge der Note in `zugBewegungS`, mit dem Bend (eine Zugbewegung); Ventile sofort
         if (!modal)
@@ -185,7 +201,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
             if (s.zugMaxM > 0.0)
             {
                 const double l = laengeGanz + st.zusatz[aktiv];
-                const double ziel = st.zusatz[aktiv] + l * (std::exp2(-a.pitchCent / 1200.0) - 1.0);
+                const double ziel = st.zusatz[aktiv] + l * (std::exp2(-pitchJetzt / 1200.0) - 1.0);
                 const double schritt = s.zugMaxM / std::max(1e-3, s.zugBewegungS) * dt;
                 const double vorher = zusatzJetzt;
                 zusatzJetzt = std::clamp(zusatzJetzt + std::clamp(ziel - zusatzJetzt, -schritt, schritt), 0.0, s.zugMaxM);
@@ -202,15 +218,17 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         const double durchRohr = modal ? kern->durchgriff() : schleife->durchgriff();
         // der Mund: ohne Growl der Druck der Lunge, mit Growl der Raum hinter dem zweiten Ventil
         double quelle = druck;
-        if (a.growl)
+        if (kn.growl)
         {
-            phaseGrowl += 2.0 * kPi * kn.hz * std::exp2(a.growlIntervall / 12.0) * dt;
+            phaseGrowl += 2.0 * kPi * kn.hz * std::exp2(s.growlIntervall / 12.0) * dt;
             const double offen = s.growlFlaecheM2 * 0.5 * (1.0 + std::sin(phaseGrowl));
             const double dpg = druck - pMund;
             const double ug = offen * std::sqrt(2.0 * std::abs(dpg) / luft.dichte) * (dpg >= 0.0 ? 1.0 : -1.0);
             quelle = pMund;
             pMund += dt * ug / mundC;
         }
+        else if (growlIrgendwo)
+            pMund = druck;  // BW2 a: setzt der Growl an einer spaeteren Note ein, beginnt der Mundraum beim Blasdruck
         // Lippe offen, Fluss nach Bernoulli, im selben Takt mit dem Rohr (und dem Vokaltrakt) geloest:
         // U = k·sgn(X − D·U)·√|X − D·U|
         const double h = std::max(0.0, ruhespalt(s, fL) + y);
@@ -234,7 +252,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         const double dp = x - d * u;  // Druck ueber der Lippe
         const double pLippe = vorherRohr + durchRohr * u;
         if (mitVokal) vokal.nachher(u);
-        if (a.growl) pMund -= dt * u / mundC;
+        if (kn.growl) pMund -= dt * u / mundC;
         // die Lippe nach aussen schlagend
         v += dt * (dp / s.lippeMasseJeFlaeche - wL / s.lippeGuete * v - wL * wL * y);
         y += dt * v;
@@ -255,6 +273,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         {
             pkMin = std::min(pkMin, pLippe);
             pkMax = std::max(pkMax, pLippe);
+            lpMax = std::max(lpMax, y);
         }
         summe[static_cast<std::size_t>(n)] = a.kesselAusgeben ? pLippe : abgestrahlt;
     }
@@ -263,6 +282,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         innen->summe = summe;
         innen->kesselMin = pkMin;
         innen->kesselMax = pkMax;
+        innen->lippeMax = lpMax;
         innen->druckMax = druckMax;
     }
     const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kAusblendenS * fs)));
@@ -276,6 +296,15 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
 }
 
 }  // namespace
+
+double oeffnungAn(const BlechSpiel& s, int note, double expression)
+{
+    // LR16 a (neu): wie `lippeAn` zwischen pp, mf, ff; 0 (Lippe in Ruhe), solange die drei Kurven nicht gestimmt sind
+    if (s.oeffnungJeNote.punkte.empty() || s.oeffnungJeNoteLeise.punkte.empty() || s.oeffnungJeNoteLaut.punkte.empty()) return 0.0;
+    const double leise = lin(s.oeffnungJeNoteLeise, note), mitte = lin(s.oeffnungJeNote, note), laut = lin(s.oeffnungJeNoteLaut, note);
+    const double e = std::clamp(expression, 0.0, 1.0);
+    return std::max(0.0, e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5);
+}
 
 bool spielbar(const BlechSpiel& s, int note)
 {
@@ -329,6 +358,7 @@ BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a)
         st.lippeJeNote.push_back(lippeAn(s, n, a.expression));
         st.zusatz.push_back(std::clamp(lin(s.zugJeNote, n), 0.0, std::max(s.zugMaxM, 10.0)));
     }
+    if (!a.kette.empty()) st.lippeAnfang = oeffnungAn(s, std::clamp(a.kette.front().note, s.noteMin, s.noteMax), a.expression);
     return st;
 }
 

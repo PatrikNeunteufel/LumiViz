@@ -87,6 +87,8 @@ namespace
 {
 
 constexpr int kRate = 48000;
+/// BW4 a: so lange nach dem Ende des Haltens wird der Ausklang hoechstens gerechnet (am Kern gemessen bis 1,65 s, S271).
+constexpr double kAusklangBisS = 6.0;
 /// Der hoechste Blasdruck, den das Ende der Kennlinie prueft (wie die Proben S252).
 constexpr double kHoechstPa = 32000.0;
 
@@ -182,6 +184,7 @@ struct Mess
 {
     bool endlich = false, steht = false, richtig = false;
     double fl = 0.0, druck = 0.0, hz = 0.0, cent = 0.0, hubRel = 0.0, la = -200.0, halb = -1.0;
+    double lippeMax = 0.0;  ///< groesste Auslenkung der Lippe im letzten Fuenftel, m (LR16 a)
 };
 
 /// Was je Taste fest steht, waehrend die Lippe gesucht wird.
@@ -192,7 +195,7 @@ struct Taste
     double ziel = 0.0, zusatz = 0.0, dauerS = 4.0;
 };
 
-Mess miss(const Taste& t, double fl, double druck)
+Mess miss(const Taste& t, double fl, double druck, double lippeAnfang = 0.0)
 {
     Mess m;
     m.fl = fl;
@@ -202,12 +205,13 @@ Mess miss(const Taste& t, double fl, double druck)
     a.expression = 0.5;
     a.haltenS = t.dauerS + 1.0;
     a.rate = kRate;
-    const BlechSteuerung st{{fl / t.ziel}, {t.zusatz}, druck};
+    const BlechSteuerung st{{fl / t.ziel}, {t.zusatz}, druck, lippeAnfang};
     BlechInnen innen;
     innen.kesselMerken = true;
     std::vector<float> ton;
     kern::blech::rechneBlechTonGesteuert(*t.spiel, a, st, ton, static_cast<std::int64_t>(std::llround(t.dauerS * kRate)), &innen);
     const BlechLauf l = messeLauf(innen, t.dauerS, druck);
+    m.lippeMax = innen.lippeMax;
     m.endlich = l.endlich;
     m.hubRel = l.hubRel;
     m.hz = l.hz;
@@ -283,6 +287,9 @@ BlechStaerkeBericht feld(const Taste& t, double flVon, double flBis, const std::
     b.cent = best.cent;
     b.pegelDbA = best.la;
     b.halbS = best.halb;
+    // LR16 a (neu): die groesste Oeffnung im Dauerzustand ueber dem Ruhespalt dieser Lippe — dort beginnt sie im Ton
+    const double h0 = kern::blech::ruhespalt(*t.spiel, best.fl);
+    b.oeffnung = h0 > 0.0 ? std::max(0.0, best.lippeMax) / h0 : 0.0;
     if (flBest) *flBest = best.fl;
     return b;
 }
@@ -294,6 +301,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     // aus dem ungestimmten Spiel (die gestimmten Kurven wirken beim Stimmen nicht)
     BlechSpiel s = spiel;
     s.lippeJeNote = s.lippeJeNoteLeise = s.lippeJeNoteLaut = s.zugJeNote = s.schwelleJeNote = s.endeJeNote = kern::Kurve{};
+    s.oeffnungJeNote = s.oeffnungJeNoteLeise = s.oeffnungJeNoteLaut = s.nachklangJeNote = kern::Kurve{};
     if (!s.vorbereitet) kern::blech::bereite(s);
     const bool modal = s.resonator == kern::blech::Resonator::Modal;
     std::vector<int> noten;
@@ -429,6 +437,13 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
             const auto x = [&](std::size_t k) { return r.staerke[k].steht ? fl[k] : fl[1]; };
             return e < 0.5 ? x(0) + (x(1) - x(0)) * e / 0.5 : x(1) + (x(2) - x(1)) * (e - 0.5) / 0.5;
         };
+        // LR16 a (neu, S271): das Ende mit dem Beginn des Tons — die Lippe beim Loesen auf ihrer groessten Oeffnung, wie im Kern
+        // zwischen den gestimmten Staerken (Herleitung Tonbeginn §10)
+        const auto oeffnungBei = [&](double m) {
+            const double e = std::clamp(std::log(m / mal[0]) / std::log(mal[2] / mal[0]), 0.0, 1.0);
+            const auto x = [&](std::size_t k) { return r.staerke[k].steht ? r.staerke[k].oeffnung : r.staerke[1].oeffnung; };
+            return std::max(0.0, e < 0.5 ? x(0) + (x(1) - x(0)) * e / 0.5 : x(1) + (x(2) - x(1)) * (e - 0.5) / 0.5);
+        };
         double laVor = r.staerke[1].steht ? r.staerke[1].pegelDbA : -200.0;
         double letzteGut = mal[1] * sTaste;
         r.endeGrund = "kein Ende";
@@ -437,7 +452,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         {
             if (m <= mal[1]) continue;
             if (m * sTaste > kHoechstPa) break;
-            const Mess x = miss(t, lippeBei(m), m * sTaste);
+            const Mess x = miss(t, lippeBei(m), m * sTaste, oeffnungBei(m));
             const bool haelt = x.endlich && x.hz > 0.0 && x.richtig && x.hubRel > 0.5;
             if (!haelt || (laVor > -199.0 && x.la < laVor - 3.0))
             {
@@ -453,16 +468,43 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         if (!gefallen) r.endeMal = letzteGut / sTaste;
         // liegt das Ende unter ff, wird ff dort gestimmt (LR14 a, LR17 a: ff endet am ersten Abfall)
         if (gefallen && r.endePa < mal[2] * sTaste) r.staerke[2] = feld(t, feldVon, feldBis, fest(r.endePa), &fl[2]);
+        // 4. BW4 a: der Ausklang im pp (dort klingt die Taste am laengsten; ohne pp im mf) — gehalten wie im Kennfeld, nach
+        //    dem Ende bis 6 s gerechnet; Bezug die Spitze des Drucks in 1 m in den letzten 0,2 s des Haltens, das Ende dort, wo
+        //    der Betrag dauerhaft 60 dB darunter bleibt (das Absetzen eingeschlossen)
+        const std::size_t k = r.staerke[0].steht ? 0 : 1;
+        if (r.staerke[k].steht)
+        {
+            BlechAnschlag a;
+            a.kette = {{0.0, t.note, t.ziel}};
+            a.expression = 0.5 * static_cast<double>(k);
+            a.haltenS = t.dauerS;
+            a.rate = kRate;
+            const BlechSteuerung st{{fl[k] / t.ziel}, {t.zusatz}, r.staerke[k].druckPa, r.staerke[k].oeffnung};
+            BlechInnen innen;
+            std::vector<float> ton;
+            kern::blech::rechneBlechTonGesteuert(s, a, st, ton, static_cast<std::int64_t>(std::llround((t.dauerS + kAusklangBisS) * kRate)),
+                                                 &innen);
+            const auto ende = static_cast<std::size_t>(std::llround(t.dauerS * kRate));
+            double bezug = 0.0;
+            for (std::size_t i = ende - static_cast<std::size_t>(0.2 * kRate); i < ende && i < innen.summe.size(); ++i)
+                bezug = std::max(bezug, std::abs(innen.summe[i]));
+            std::size_t letzte = ende;
+            for (std::size_t i = ende; i < innen.summe.size(); ++i)
+                if (std::abs(innen.summe[i]) > 1e-3 * bezug) letzte = i;
+            r.nachklangS = bezug > 0.0 ? static_cast<double>(letzte + 1 - ende) / kRate : 0.0;
+        }
         r.sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     });
 
     BlechStimmung st;
-    for (kern::Kurve* k : {&st.lippe, &st.lippeLeise, &st.lippeLaut, &st.zug, &st.schwelle, &st.ende})
+    for (kern::Kurve* k : {&st.lippe, &st.lippeLeise, &st.lippeLaut, &st.zug, &st.schwelle, &st.ende, &st.oeffnung, &st.oeffnungLeise,
+                           &st.oeffnungLaut, &st.nachklang})
     {
         k->belegkraft = kern::Belegkraft::Rechnung;
-        k->herkunft = "tuned through the model (34m-7d): register and slide or fingering from the threshold analysis at the impedance the "
-                      "lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map "
-                      "of the lip resonance at the steady state, the end of the characteristic as its first drop; one point per key";
+        k->herkunft = "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance "
+                      "the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a "
+                      "map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its "
+                      "first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key";
     }
     for (const BlechTastenBericht& r : je)
     {
@@ -475,6 +517,12 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         st.zug.punkte.push_back({r.note, r.zusatzM});
         st.schwelle.punkte.push_back({r.note, r.schwellePa});
         st.ende.punkte.push_back({r.note, r.endePa});
+        const double oMitte = r.staerke[1].steht ? r.staerke[1].oeffnung : (r.staerke[0].steht ? r.staerke[0].oeffnung : r.staerke[2].oeffnung);
+        const auto oeffnung = [&](std::size_t k) { return r.staerke[k].steht ? r.staerke[k].oeffnung : oMitte; };
+        st.oeffnung.punkte.push_back({r.note, oeffnung(1)});
+        st.oeffnungLeise.punkte.push_back({r.note, oeffnung(0)});
+        st.oeffnungLaut.punkte.push_back({r.note, oeffnung(2)});
+        st.nachklang.punkte.push_back({r.note, r.nachklangS > 0.0 ? r.nachklangS : 1.0});
     }
     if (bericht) *bericht = std::move(je);
     return st;
@@ -485,7 +533,8 @@ Stimmer blechStimmer()
     using namespace kern::blech;
     return Stimmer{std::string(kKernName), [](const kern::Fabrik&, const kern::Werte& werte, const std::vector<std::string>& namen) {
                        GestimmteWerte aus;
-                       const std::string_view alle[] = {kLippe, kLippeLeise, kLippeLaut, kZug, kSchwelle, kEnde};
+                       const std::string_view alle[] = {kLippe,     kLippeLeise,    kLippeLaut,    kZug,      kSchwelle,
+                                                        kEnde,      kOeffnung,      kOeffnungLeise, kOeffnungLaut, kNachklang};
                        if (std::none_of(std::begin(alle), std::end(alle), [&](std::string_view n) { return enthaelt(namen, n); })) return aus;
                        // alle sechs entstehen zusammen (die Lippe an Zuglage bzw. Griff, Schwelle und Ende der Taste)
                        const BlechStimmung st = blechStimmung(spielAus(werte));
@@ -498,6 +547,10 @@ Stimmer blechStimmer()
                        gib(kZug, st.zug);
                        gib(kSchwelle, st.schwelle);
                        gib(kEnde, st.ende);
+                       gib(kOeffnung, st.oeffnung);
+                       gib(kOeffnungLeise, st.oeffnungLeise);
+                       gib(kOeffnungLaut, st.oeffnungLaut);
+                       gib(kNachklang, st.nachklang);
                        return aus;
                    }};
 }

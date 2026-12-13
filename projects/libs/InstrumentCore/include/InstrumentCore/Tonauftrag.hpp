@@ -46,6 +46,15 @@ enum class Bindung : int
     Slide = 2,   ///< aus der vorigen gebunden, die Hand gleitet
 };
 
+/// Seit 0.15.0 (34m-8, BW1 a): eine Geste am Ende einer geblasenen Note — die Lippe gleitet ab (*Fall*) oder hinauf (*Doit*).
+/// Kerne ohne Blechblaeser lesen sie nicht.
+enum class Endgeste : int
+{
+    Keine = 0,
+    Fall = 1,
+    Doit = 2,
+};
+
 /// Seit 0.12.0: der hoechste Teilton eines Flageoletts (`KettenNote::teilton`; die App nimmt ihn als `kFlageolettTeiltonMax`).
 inline constexpr int kFlageolettTeiltonMax = 6;
 
@@ -71,6 +80,10 @@ struct KettenNote
     /// *Harmonic*: der Teilton, der klingt (2 … `kFlageolettTeiltonMax`; 1 = keines). `note` und `hz` sind die klingende
     /// Hoehe, gegriffen ist die Saite um diesen Teilton tiefer (`bund` zaehlt die gegriffene Stelle).
     int teilton = 1;
+    /// Seit 0.15.0 (34m-8, BW1 a, BW2 a): Endgeste und Growl einer geblasenen Note. Ohne Angabe (keine, ohne Growl) wie
+    /// bisher; ein Kern mit Ketten liest die Endgeste an der Note, die die Kette beendet
+    Endgeste endgeste = Endgeste::Keine;
+    bool growl = false;
 
     [[nodiscard]] bool operator==(const KettenNote&) const = default;
 };

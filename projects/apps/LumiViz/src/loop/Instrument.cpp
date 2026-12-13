@@ -2261,6 +2261,9 @@ void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, ker
         auftrag.spuren.push_back(std::move(e));
     }
     if (!ton.tonhoehe.empty()) auftrag.spuren.push_back({std::string(kern::spur::kPitch), spurPunkte(ton.tonhoehe, cent, rate, einsatz)});
+    // 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit (die Stufen wie gezeichnet; vor dem ersten Punkt nimmt der Kern seine Vorgabe)
+    for (const SchalterVerlauf& v : ton.schalterVerlauf)
+        auftrag.spuren.push_back({v.name.toStdString(), spurPunkte(v.punkte, [](const SchalterPunkt& p) { return p.wert; }, rate, einsatz)});
     if (!ton.vibrato.empty())
         auftrag.spuren.push_back(
             {std::string(kern::spur::kVibrato), spurPunkte(vibratoMitSchicht(ton.vibrato, vibratoDerSchicht), cent, rate, einsatz)});
@@ -3096,6 +3099,15 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
         else if (tonkern)
         {
             auftrag = kern::einzelnote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, huelle.ende, 0, rate);
+            // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note (nur ein Kern mit `geblaseneSpielweise` liest sie)
+            if (angabe != nullptr)
+            {
+                kern::KettenNote& n = auftrag.noten.front();
+                n.endgeste = (angabe->artikulationen & kFall) != 0   ? kern::Endgeste::Fall
+                             : (angabe->artikulationen & kDoit) != 0 ? kern::Endgeste::Doit
+                                                                     : kern::Endgeste::Keine;
+                n.growl = (angabe->artikulationen & kGrowl) != 0;
+            }
             // Stufe 34h-5 (TM2 a): die festen Werte der Spuren des Kerns am Beginn des Tons (Spielweise einer Drum-Spur
             // oder Kit-Rolle) — vor dem Nachklang, ein Wirbel verlaengert ihn
             if (angabe != nullptr)
@@ -3397,7 +3409,19 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
                 k.von = a->von;
                 k.bis = a->bis;
                 k.ganzzahl = a->art == kern::WertArt::Ganzzahl;
+                // 34m-8 (BW5 a): der Wert ohne Spur — der des Instruments, sonst die Vorgabe der Tafel
+                const auto zahlVon = [](const kern::Wert& w, double sonst) {
+                    if (const auto* d = std::get_if<double>(&w)) return *d;
+                    if (const auto* i = std::get_if<std::int64_t>(&w)) return static_cast<double>(*i);
+                    return sonst;
+                };
+                k.vorgabe = zahlVon(a->vorgabe, 0.0);
+                if (const kern::Wert* w = s.kernWerte.finde(name)) k.vorgabe = zahlVon(*w, k.vorgabe);
             }
+            // 34m-8 (Skizze S271): die Namen der Stufen aus den Werten des Instruments (mute: open und die Art je Daempfer)
+            if (typ->stufenNamen)
+                for (const std::string& n : typ->stufenNamen(s.kernWerte, name)) k.stufen.push_back(QString::fromStdString(n));
+            if (!k.stufen.empty()) k.bis = std::min(k.bis, static_cast<double>(k.stufen.size() - 1));
             if (std::none_of(schalter.begin(), schalter.end(), [&](const KernSchalter& x) { return x.name == k.name; }))
                 schalter.push_back(std::move(k));
         }
@@ -3441,6 +3465,13 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
 {
     InstrumentAuskunft auskunft(instrument.saiten, stufeImNamen(instrument));
     auskunft.schalter = kernSchalter(instrument);
+    auskunft.schalterUeberDieZeit = std::any_of(instrument.schichten.begin(), instrument.schichten.end(),
+                                                [](const Schicht& s) { return s.an && anregungDauernd(s); });  // 34m-8 (BW5 a)
+    auskunft.geblasen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
+        if (!s.an || !istKernSchicht(s)) return false;
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        return typ != nullptr && typ->auskunft.geblaseneSpielweise;
+    });  // 34m-8 (BW1 a, BW2 a)
     auskunft.harfe = harfeVon(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
     return auskunft;
 }

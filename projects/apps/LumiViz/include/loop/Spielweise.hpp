@@ -137,9 +137,15 @@ enum Artikulation : int
     // Note auf derselben Saite und wird nicht angeschlagen
     kLegato = 16,  ///< *Legato*: Hammer-on (hoeher) oder Pull-off (tiefer) — nach der Richtung benannt
     kSlide = 32,   ///< *Slide*: gleitet von der vorigen Note auf derselben Saite her
+    // --- Stufe 34m-8 (BW1 a, BW2 a): geblasene Noten, an einem Kern mit `geblaseneSpielweise`
+    kFall = 64,    ///< *Fall*: am Ende gleitet die Lippe abwaerts
+    kDoit = 128,   ///< *Doit*: am Ende gleitet die Lippe aufwaerts
+    kGrowl = 256,  ///< *Growl*: in den Ton gesungen
 };
 /// Alle Bits, die dieses Programm kennt — andere fallen beim Lesen weg.
-inline constexpr int kArtikulationenAlle = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide;
+inline constexpr int kArtikulationenAlle = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl;
+/// Die Bits einer geblasenen Note (34m-8); Fall und Doit schliessen sich aus.
+inline constexpr int kGeblasen = kFall | kDoit | kGrowl;
 /// Die Bits, die eine Note mit der vorigen auf ihrer Saite verbinden.
 inline constexpr int kVerbunden = kLegato | kSlide;
 

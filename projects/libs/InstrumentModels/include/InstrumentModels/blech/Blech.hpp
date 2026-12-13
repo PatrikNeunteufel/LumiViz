@@ -42,6 +42,7 @@
 #pragma once
 
 #include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/Tonauftrag.hpp"
 #include "InstrumentModels/gemeinsam/Modalresonator.hpp"
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
 #include "InstrumentModels/gemeinsam/Wellenschleife.hpp"
@@ -62,6 +63,9 @@ struct Daempfer
     double restFlaeche = 1.0;   ///< Anteil der Flaeche des Schallstuecks, der noch abstrahlt
     /// Wah-Wah (T3b a): die Restflaeche, wenn die Hand den Daempfer schliesst (0 = kein Wah-Wah an diesem Daempfer)
     double restZu = 0.0;
+    /// 34m-8 (Skizze S271): die Art (`straight`, `cup`, `harmon`, `plunger`, `bucket`, `practice`) — der Name der Stufe in
+    /// der Spur `mute`
+    std::string art = "straight";
 };
 
 /// Eine spielbare Taste (LR17 a, LR22 a, LR19 a).
@@ -121,7 +125,7 @@ struct BlechSpiel
     double ppFaktor = 1.25;              ///< P bei e = 0 in Vielfachen der Schwelle (LR14 a)
     double ffFaktor = 3.4;               ///< … bei e = 1
     double schwelleOhneStimmungPa = 1000.0;
-    double anblasS = 0.005;
+    double anblasS = 0.001;              ///< LR16 a (neu): der Druck springt beim Loesen der Zunge in 1 ms
     double absetzenS = 0.05;
     double zugBewegungS = 0.05;
     // --- Schmettern ---
@@ -134,13 +138,27 @@ struct BlechSpiel
     Kurve zugJeNote;                     ///< Zusatzlaenge des Zylinders, m (linear)
     Kurve schwelleJeNote;                ///< Schwelle des Modells am gestimmten Ton, Pa (log)
     Kurve endeJeNote;                    ///< Ende der Kennlinie, Pa (log); leer = ohne Grenze
+    /// LR16 a (neu, S271): die groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt (y_max / H0, linear) bei mf,
+    /// pp, ff — dort steht die Lippe beim Loesen der Zunge; leer = in Ruhe
+    Kurve oeffnungJeNote;
+    Kurve oeffnungJeNoteLeise;
+    Kurve oeffnungJeNoteLaut;
+    Kurve nachklangJeNote;               ///< BW4 a: Ausklang nach dem Ende des Haltens im pp bis −60 dB, s (log)
     // --- Vokaltrakt (T5 a, normal null) ---
     double vokalGewicht = 0.0;
     double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;
     // --- Growl ---
     double growlFlaecheM2 = 2e-5;
     double mundM3 = 5e-5;
+    double growlIntervall = -12.0;       ///< gesungen relativ zum Ton, Halbtoene (34m-8, BW2 a: Wert des Instruments)
+    // --- Fall und Doit (34m-8, BW1 a: Werte des Instruments) ---
+    double endeTiefe = 5.0;              ///< Halbtoene
+    double endeLaengeS = 0.25;
     std::vector<Daempfer> daempfer;
+    /// 34m-8 (BW3 a): ohne Spur `mute` der Daempfer des Instruments (0 = offen, k = der k-te der Liste) und ohne Spur `wah`
+    /// die Hand (1 = offen … 0 = zu; wirkt nur an einem Daempfer mit Wah-Wah)
+    int daempferVorgabe = 0;
+    double wahVorgabe = 1.0;
     std::shared_ptr<const BlechVorbereitet> vorbereitet;
     double ausgangBezug = 1.0;
 };
@@ -151,6 +169,7 @@ struct Glied
     double abS = 0.0;
     int note = 60;
     double hz = 261.63;
+    bool growl = false;  ///< 34m-8 (BW2 a): Growl an dieser Note
 };
 
 /// Die Art einer Note am Ende (T3c a).
@@ -169,11 +188,11 @@ struct BlechAnschlag
     double vibratoCent = 0.0;
     double vibratoHz = 5.0;
     double pitchCent = 0.0;         ///< Bend der ganzen Kette
-    Endart ende = Endart::Normal;
-    double endeTiefe = 5.0;         ///< Halbtoene
-    double endeLaengeS = 0.25;
-    bool growl = false;
-    double growlIntervall = -12.0;  ///< gesungen relativ zum Ton, Halbtoene
+    /// 34m-8 (ZV3 a wie die Zunge): laufende Spuren in Frames ab dem Beginn der ersten Note; ohne Punkte gilt der feste Wert
+    /// oben (Bit fuer Bit wie 34m-7). `expressionVerlauf` 0 … 1 waehlt Blasdruck und Lippe je Frame (LR14 a),
+    /// `pitchVerlauf` und `vibratoVerlauf` in Cent
+    Spur expressionVerlauf, pitchVerlauf, vibratoVerlauf;
+    Endart ende = Endart::Normal;   ///< am Ende der Kette (BW1 a); Tiefe und Laenge aus dem Spiel
     double vokal = 0.0;             ///< Spur „Vokal“ 0 … 1 (nur mit Vokaltrakt)
     int daempfer = -1;              ///< Index in `BlechSpiel::daempfer`, −1 = offen
     /// Wah-Wah: die Oeffnung der Hand ueber die Zeit — Stuetzpunkte (s, 0 = zu … 1 = offen); leer = offen
@@ -191,6 +210,7 @@ struct BlechInnen
     std::vector<double> fluss;     ///< der Fluss der Lippe je Frame, m³/s (nur mit `kesselMerken`)
     double kesselMin = 1e300;      ///< im letzten Fuenftel des gehaltenen Teils
     double kesselMax = -1e300;
+    double lippeMax = -1e300;      ///< groesste Auslenkung der Lippe im letzten Fuenftel des gehaltenen Teils, m (LR16 a)
     double druckMax = 0.0;         ///< der Blasdruck im gehaltenen Teil, Pa
 };
 
@@ -200,7 +220,13 @@ struct BlechSteuerung
     std::vector<double> lippeJeNote;  ///< f_L/f
     std::vector<double> zusatz;       ///< m
     double druckPa = 0.0;             ///< > 0: der Blasdruck fest (sonst aus Schwelle und Expression)
+    /// LR16 a (neu): die Lippe beim Loesen der Zunge auf y_max / H0 (am Beginn der Kette, Geschwindigkeit null); 0 = in Ruhe
+    double lippeAnfang = 0.0;
 };
+
+/// Die groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt bei `expression` (LR16 a; aus den drei gestimmten
+/// Kurven wie die Lippe, 0 ohne sie).
+[[nodiscard]] double oeffnungAn(const BlechSpiel& s, int note, double expression);
 
 /// Ist die Taste spielbar (in der Liste bzw. im Umfang)?
 [[nodiscard]] bool spielbar(const BlechSpiel& s, int note);

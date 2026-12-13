@@ -511,7 +511,13 @@ ZungenAnschlag anschlagAus(const ZungenSpiel& spiel, const Tonauftrag& auftrag)
         a.vibratoCent = spurWert(*v, n.beginn, 0.0);
         if (lauf(v)) a.vibratoVerlauf = *v;
     }
-    if (const Spur* b = findeSpur(auftrag, kSpurBalg); b != nullptr && !b->punkte.empty()) a.balgVerlauf = *b;
+    if (const Spur* b = findeSpur(auftrag, kSpurBalg); b != nullptr && !b->punkte.empty())
+    {
+        a.balgVerlauf = *b;
+        // BW5 a (S271): eine Schalter-Spur gilt ab ihrem ersten Punkt; davor die Richtung ohne Spur (0), dort der Sprung
+        if (const Frames erst = b->punkte.front().frame; erst > n.beginn)
+            a.balgVerlauf.punkte.insert(a.balgVerlauf.punkte.begin(), {SpurPunkt{n.beginn, 0.0}, SpurPunkt{erst, 0.0}});
+    }
     return a;
 }
 

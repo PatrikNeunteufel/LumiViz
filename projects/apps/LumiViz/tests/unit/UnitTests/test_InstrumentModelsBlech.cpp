@@ -246,9 +246,9 @@ TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte 
     {
         CAPTURE(v.name);
         Werte w = werteVon(v);
-        // ungestimmt: richteWerte meldet genau die sechs leeren gestimmten Kurven
+        // ungestimmt: richteWerte meldet genau die leeren gestimmten Kurven (seit 34m-8 zehn: dazu Oeffnung pp / mf / ff, Nachklang)
         const std::vector<std::string> f = richteWerte(t.tafel, w);
-        CHECK(f.size() == 6);
+        CHECK(f.size() == 10);
         for (const std::string& e : f) CHECK_MESSAGE(e.find("tuned value empty") != std::string::npos, e);
         const BlechSpiel s = spielAus(w);
         CHECK(werteAus(s) == werteAus(v.spiel));
@@ -499,9 +499,8 @@ TEST_CASE("InstrumentModels 34m-7b Verhalten: Schmettern, Kette mit Zug, Vibrato
     // Growl aendert den Ton; der Daempfer (Cup) ist leiser
     {
         BlechAnschlag g;
-        g.kette = {{0.0, 58, o4.lippeHz}};
+        g.kette = {{0.0, 58, o4.lippeHz, true}};
         g.haltenS = 2.0;
-        g.growl = true;
         BlechInnen mitG, ohneG;
         const std::vector<float> a = spiele(p, o4.lippeHz, 2.0 * o4.druckPa, 0.8, mitG, 0.0, &g);
         const std::vector<float> b = spiele(p, o4.lippeHz, 2.0 * o4.druckPa, 0.8, ohneG);
@@ -566,6 +565,9 @@ TEST_CASE("InstrumentModels 34m-7b Determinismus ueber Threads, innere Groesse m
     w.setze(std::string(kZug), einPunkt(0.0));
     w.setze(std::string(kSchwelle), einPunkt(op.druckPa));
     w.setze(std::string(kEnde), einPunkt(1e5));
+    // 34m-8: die Lippe beginnt in Ruhe (Oeffnung 0, wie vor LR16 a neu), Nachklang 1 s
+    for (const std::string_view n : {kOeffnung, kOeffnungLeise, kOeffnungLaut}) w.setze(std::string(n), einPunkt(0.0));
+    w.setze(std::string(kNachklang), einPunkt(1.0));
     const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
     REQUIRE_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
     std::vector<std::string> fehler;
@@ -962,8 +964,10 @@ std::filesystem::path bezugsDatei() { return std::filesystem::path(__FILE__).par
 
 const std::vector<std::string>& gestimmteNamen()
 {
-    static const std::vector<std::string> n = {std::string(kLippe), std::string(kLippeLeise), std::string(kLippeLaut),
-                                               std::string(kZug),   std::string(kSchwelle),   std::string(kEnde)};
+    static const std::vector<std::string> n = {std::string(kLippe),     std::string(kLippeLeise),    std::string(kLippeLaut),
+                                               std::string(kZug),       std::string(kSchwelle),      std::string(kEnde),
+                                               std::string(kOeffnung),  std::string(kOeffnungLeise), std::string(kOeffnungLaut),
+                                               std::string(kNachklang)};
     return n;
 }
 
@@ -1065,7 +1069,7 @@ std::vector<std::pair<std::string, BlechAnschlag>> abdruckFaelle(const std::stri
     a.ende = Endart::Doit;
     f.emplace_back(m + "_doit", a);
     a = ton(mitte, 0.5);
-    a.growl = true;
+    a.kette.front().growl = true;
     f.emplace_back(m + "_growl", a);
     if (s.resonator == Resonator::Schleife)
         for (std::size_t d = 0; d < s.daempfer.size(); ++d)
@@ -1107,8 +1111,7 @@ struct Gehoert
 Werte gestimmt(const Vorlage& v)
 {
     Werte w = werteVon(v);
-    const std::vector<std::string> namen = {std::string(kLippe), std::string(kLippeLeise), std::string(kLippeLaut),
-                                            std::string(kZug),   std::string(kSchwelle),   std::string(kEnde)};
+    const std::vector<std::string>& namen = gestimmteNamen();
     const lumi::messung::GestimmteWerte g = lumi::messung::blechStimmer().stimme(kerne(), w, namen);
     REQUIRE(g.size() == namen.size());
     for (const auto& [name, wert] : g) w.setze(name, wert);
@@ -1503,4 +1506,257 @@ TEST_CASE("InstrumentModels 34m-7f Messfall Zielgroessen aus 34m-6 am gebauten K
         CHECK(nichtEndlich == 0);
     }
     MESSAGE("geschrieben: " << std::string(ziel));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 34m-8: laufende Anregung (wie ZV3 a) und Spielweisen der Note (BW1 a, BW2 a, BW3 a)
+// ---------------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+/// Ein Auftrag mit einer Note an der Taste, gehalten `haltenS`, `frames` Werte, dazu Spuren.
+Tonauftrag auftragMit(const BlechSpiel& s, int note, double haltenS, std::int64_t frames, std::vector<Spur> spuren = {})
+{
+    Tonauftrag a = einzelnote(note, zieltonHz(s, note), 0, static_cast<Frames>(haltenS * kRate), frames, kRate);
+    a.spuren = std::move(spuren);
+    return a;
+}
+
+std::vector<double> summeVon(const BlechSpiel& s, const BlechAnschlag& a, std::int64_t frames)
+{
+    BlechInnen innen;
+    std::vector<float> ton;
+    rechneBlechTon(s, a, ton, frames, &innen);
+    return innen.summe;
+}
+
+int mittlereTaste(const BlechSpiel& s)
+{
+    for (const Taste& t : s.tasten)
+        if (t.note >= 58) return t.note;
+    return s.tasten.empty() ? s.noteMin : s.tasten.back().note;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-8 Kern lipReed: eine Spur, die nicht laeuft, gibt Bit fuer Bit den festen Wert")
+{
+    for (const char* name : {"trombone", "trumpet", "alphorn"})
+    {
+        CAPTURE(name);
+        const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
+        const int mitte = mittlereTaste(s);
+        // zwei Punkte gleichen Werts: der Kern liest sie je Frame (Weg der laufenden Spur) und muss den festen Wert treffen
+        const std::vector<Spur> laufend = {{std::string(spur::kExpression), {{0, 0.7}, {kAbdruckFrames, 0.7}}},
+                                           {std::string(spur::kPitch), {{0, -20.0}, {kAbdruckFrames, -20.0}}},
+                                           {std::string(spur::kVibrato), {{0, 15.0}, {kAbdruckFrames, 15.0}}}};
+        const std::vector<Spur> fest = {{std::string(spur::kExpression), {{0, 0.7}}},
+                                        {std::string(spur::kPitch), {{0, -20.0}}},
+                                        {std::string(spur::kVibrato), {{0, 15.0}}}};
+        const BlechAnschlag aL = anschlagAus(auftragMit(s, mitte, 0.4, kAbdruckFrames, laufend), s);
+        const BlechAnschlag aF = anschlagAus(auftragMit(s, mitte, 0.4, kAbdruckFrames, fest), s);
+        CHECK_FALSE(aL.expressionVerlauf.punkte.empty());
+        CHECK(aF.expressionVerlauf.punkte.empty());
+        std::vector<float> l, f;
+        rechneBlechTon(s, aL, l, kAbdruckFrames);
+        rechneBlechTon(s, aF, f, kAbdruckFrames);
+        CHECK(abdruck(l) == abdruck(f));
+    }
+}
+
+TEST_CASE("InstrumentModels 34m-8 Kern lipReed: ein Crescendo am gehaltenen Ton aendert Pegel und Teiltoene, Pitch zieht den Zug")
+{
+    // Crescendo an Trompete und Posaune: mf gehalten bis 1,5 s (das Einschwingen im mf dauert bis rund 1,2 s — LR16 offen),
+    // dann Expression 0,5 → 1 bis 2,5 s, gehalten bis 3,0 s; gemessen mf in 1,1–1,45 s, ff in 2,6–2,95 s
+    for (const char* name : {"trumpet", "trombone"})
+    {
+        CAPTURE(name);
+        const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
+        const int note = mittlereTaste(s);
+        const auto frames = static_cast<std::int64_t>(3.0 * kRate);
+        const Tonauftrag auf = auftragMit(s, note, 3.0, frames,
+                                          {{std::string(spur::kExpression), {{0, 0.5}, {static_cast<Frames>(1.5 * kRate), 0.5},
+                                                                             {static_cast<Frames>(2.5 * kRate), 1.0}}}});
+        const std::vector<double> p = summeVon(s, anschlagAus(auf, s), frames);
+        const double hz = zieltonHz(s, note);
+        const lumi::messung::BlechSchall mf = lumi::messung::blechSchall(p, hz, 1.1, 1.45);
+        const lumi::messung::BlechSchall ff = lumi::messung::blechSchall(p, hz, 2.6, 2.95);
+        // dieselben Fenster mit festem mf bzw. ff (Lippe und Druck folgen der Expression)
+        const auto fest = [&](double e, double von, double bis) {
+            const Tonauftrag f = auftragMit(s, note, 3.0, frames, {{std::string(spur::kExpression), {{0, e}}}});
+            return lumi::messung::blechSchall(summeVon(s, anschlagAus(f, s), frames), hz, von, bis);
+        };
+        const lumi::messung::BlechSchall mfFest = fest(0.5, 1.1, 1.45), ffFest = fest(1.0, 2.6, 2.95);
+        MESSAGE(std::string(name) << " Taste " << note << ": mf " << mf.lk << " dB(K) (fest " << mfFest.lk << "), Schwerpunkt "
+                                  << mf.schwerpunktHz << " Hz; ff " << ff.lk << " dB(K) (fest " << ffFest.lk << "), "
+                                  << ff.schwerpunktHz << " Hz (fest " << ffFest.schwerpunktHz << ")");
+        CHECK(ff.lk > mf.lk + 3.0);
+        CHECK(ff.schwerpunktHz > mf.schwerpunktHz * 1.1);
+        CHECK(std::abs(mf.lk - mfFest.lk) < 0.5);
+        CHECK(std::abs(ff.lk - ffFest.lk) < 1.0);
+    }
+    // Pitch an der Posaune: −100 Cent ab 0,5 s in 0,5 s — der Zug folgt, der Ton liegt am Ende einen Halbton tiefer
+    {
+        const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
+        const int note = mittlereTaste(s);
+        const auto frames = static_cast<std::int64_t>(2.5 * kRate);
+        const Tonauftrag auf = auftragMit(s, note, 2.5, frames,
+                                          {{std::string(spur::kPitch), {{0, 0.0}, {static_cast<Frames>(0.5 * kRate), 0.0},
+                                                                        {static_cast<Frames>(1.0 * kRate), -100.0}}}});
+        std::vector<double> p = summeVon(s, anschlagAus(auf, s), frames);
+        p.resize(static_cast<std::size_t>(2.45 * kRate));
+        const double c = cent(lumi::messung::grundtonAmEnde(p), zieltonHz(s, note));
+        MESSAGE("Posaune Taste " << note << " mit Pitch -100 Cent: " << c << " Cent");
+        CHECK(std::abs(c + 100.0) < 25.0);
+    }
+}
+
+TEST_CASE("InstrumentModels 34m-8 Kern lipReed: Daempfer, Wah, Fall, Doit und Growl ueber den Auftrag wie direkt (BW1 a bis BW3 a)")
+{
+    const KernTyp& typ = kernTyp();
+    CHECK(typ.auskunft.anregungDauernd);
+    for (const std::string_view n : {kSpurDaempfer, kSpurWah})
+    {
+        CHECK(std::find(typ.auskunft.spuren.begin(), typ.auskunft.spuren.end(), std::string(n)) != typ.auskunft.spuren.end());
+        const ParameterAngabe* a = findeAngabe(typ.tafel, n);
+        REQUIRE(a != nullptr);
+        CHECK(a->art == (n == kSpurDaempfer ? WertArt::Ganzzahl : WertArt::Zahl));
+    }
+    const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
+    REQUIRE(s.daempfer.size() >= 3);
+    const int note = mittlereTaste(s);
+    const auto direkt = [&](const BlechAnschlag& a) {
+        std::vector<float> t;
+        rechneBlechTon(s, a, t, kAbdruckFrames);
+        return abdruck(t);
+    };
+    const auto ueberAuftrag = [&](const Tonauftrag& auf) { return direkt(anschlagAus(auf, s)); };
+    const Tonauftrag basis = auftragMit(s, note, 0.4, kAbdruckFrames);
+    const BlechAnschlag a0 = anschlagAus(basis, s);
+    CHECK(a0.daempfer == -1);
+    CHECK(a0.wah.empty());
+    CHECK(a0.ende == Endart::Normal);
+    // BW3 a: die Spur mute (2 = Cup) am Beginn der Kette
+    {
+        BlechAnschlag d = a0;
+        d.daempfer = 1;
+        CHECK(ueberAuftrag(auftragMit(s, note, 0.4, kAbdruckFrames, {{std::string(kSpurDaempfer), {{0, 2.0}}}})) == direkt(d));
+        // ausserhalb der Liste: offen
+        CHECK(anschlagAus(auftragMit(s, note, 0.4, kAbdruckFrames, {{std::string(kSpurDaempfer), {{0, 7.0}}}}), s).daempfer == -1);
+    }
+    // die Hand am Harmon ueber die Zeit
+    {
+        BlechAnschlag w = a0;
+        w.daempfer = 2;
+        w.wah = {{0.0, 1.0}, {0.2, 0.0}, {0.4, 1.0}};
+        const Tonauftrag auf = auftragMit(s, note, 0.4, kAbdruckFrames,
+                                          {{std::string(kSpurDaempfer), {{0, 3.0}}},
+                                           {std::string(kSpurWah), {{0, 1.0}, {9600, 0.0}, {19200, 1.0}}}});
+        CHECK(ueberAuftrag(auf) == direkt(w));
+        CHECK(ueberAuftrag(auf) != ueberAuftrag(auftragMit(s, note, 0.4, kAbdruckFrames, {{std::string(kSpurDaempfer), {{0, 3.0}}}})));
+    }
+    // BW1 a: Fall und Doit an der Note, die die Kette beendet
+    for (const Endgeste g : {Endgeste::Fall, Endgeste::Doit})
+    {
+        Tonauftrag auf = basis;
+        auf.noten.back().endgeste = g;
+        CHECK(pruefeAuftrag(auf).empty());
+        BlechAnschlag e = a0;
+        e.ende = g == Endgeste::Fall ? Endart::Fall : Endart::Doit;
+        CHECK(ueberAuftrag(auf) == direkt(e));
+        CHECK(ueberAuftrag(auf) != direkt(a0));
+    }
+    // BW2 a: Growl je Note
+    {
+        Tonauftrag auf = basis;
+        auf.noten.front().growl = true;
+        BlechAnschlag g = a0;
+        g.kette.front().growl = true;
+        CHECK(ueberAuftrag(auf) == direkt(g));
+        CHECK(ueberAuftrag(auf) != direkt(a0));
+    }
+}
+
+TEST_CASE("InstrumentModels 34m-8 Messfall: Ausklang am Kern je Taste und Staerke (LUMIVIZ_34M8_NACHKLANG=<datei.md>)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M8_NACHKLANG");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M8_NACHKLANG=<datei.md> misst den Ausklang nach dem Absetzen am Kern (jede dritte Taste, pp / mf / ff)");
+        return;
+    }
+    std::ofstream md(ziel);
+    md << "# 34m-8 Ausklang am Kern lipReed (S271)\n\n"
+          "Gehalten 1,5 s, danach bis 6 s gerechnet; Bezug ist die Spitze des Drucks in 1 m in den letzten 0,2 s des Haltens; der "
+          "Ausklang endet, wo der Betrag dauerhaft 60 dB darunter bleibt (Zeit ab dem Ende des Haltens, das Absetzen "
+          "`pressureRelease` eingeschlossen), daneben die gestimmte Kurve `releaseTime` (BW4 a).\n\n"
+          "| Instrument | Taste | pp s | mf s | ff s | releaseTime s |\n|---|---|---|---|---|---|\n";
+    for (const Vorlage& v : vorlagen())
+    {
+        const BlechSpiel s = spielAus(werteAusBeleg(v));
+        std::vector<int> tasten;
+        for (std::size_t i = 0; i < s.tasten.size(); i += 3) tasten.push_back(s.tasten[i].note);
+        if (tasten.back() != s.tasten.back().note) tasten.push_back(s.tasten.back().note);
+        std::vector<std::array<double, 3>> zeit(tasten.size());
+        parallelJe(tasten.size() * 3, [&](std::size_t k) {
+            const int note = tasten[k / 3];
+            const double e = 0.5 * static_cast<double>(k % 3);
+            BlechAnschlag a;
+            a.kette = {{0.0, note, zieltonHz(s, note)}};
+            a.expression = e;
+            a.haltenS = 1.5;
+            const auto frames = static_cast<std::int64_t>(6.0 * kRate);
+            const std::vector<double> p = summeVon(s, a, frames);
+            const auto ende = static_cast<std::size_t>(1.5 * kRate);
+            double bezug = 0.0;
+            for (std::size_t i = ende - static_cast<std::size_t>(0.2 * kRate); i < ende; ++i) bezug = std::max(bezug, std::abs(p[i]));
+            std::size_t letzte = ende;
+            for (std::size_t i = ende; i < p.size(); ++i)
+                if (std::abs(p[i]) > 1e-3 * bezug) letzte = i;
+            zeit[k / 3][k % 3] = bezug > 0.0 ? static_cast<double>(letzte - ende) / kRate : -1.0;
+        });
+        double hoechst = 0.0;
+        for (std::size_t i = 0; i < tasten.size(); ++i)
+        {
+            const double gestimmt =
+                s.nachklangJeNote.punkte.empty() ? -1.0 : wertAn(s.nachklangJeNote, tasten[i], Skala::Logarithmisch);
+            md << "| " << v.name << " | " << tasten[i] << " | " << zeit[i][0] << " | " << zeit[i][1] << " | " << zeit[i][2] << " | " << gestimmt
+               << " |\n";
+            for (const double z : zeit[i]) hoechst = std::max(hoechst, z);
+        }
+        MESSAGE(v.name << ": Ausklang am Kern hoechstens " << hoechst << " s");
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
+}
+
+TEST_CASE("InstrumentModels 34m-8 Kern lipReed: der Nachklang reicht, bis der Ton ausgeklungen ist")
+{
+    for (const Vorlage& v : vorlagen())
+    {
+        CAPTURE(v.name);
+        const Werte w = werteAusBeleg(v);
+        std::vector<std::string> fehler;
+        const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, w, &fehler);
+        REQUIRE(k != nullptr);
+        const BlechSpiel s = spielAus(w);
+        const int mitte = mittlereTaste(s);
+        const auto halten = static_cast<Frames>(0.5 * kRate);
+        Tonauftrag auf = einzelnote(mitte, zieltonHz(s, mitte), 0, halten, halten, kRate);
+        const Frames nach = k->nachklang(auf, 20 * static_cast<Frames>(kRate));
+        MESSAGE(v.name << ": Nachklang " << static_cast<double>(nach) / kRate << " s (Absetzen " << s.absetzenS << " s)");
+        CHECK(nach > static_cast<Frames>(s.absetzenS * kRate));
+        CHECK(nach < 8 * static_cast<Frames>(kRate));
+        // am Ausgang vor der Ausblende (`BlechInnen::summe`): die Ausblende am Ende verdeckte, was abgeschnitten wird
+        auf.frames = halten + nach;
+        const std::vector<double> p = summeVon(s, anschlagAus(auf, s), auf.frames);
+        double spitze = 0.0, rest = 0.0;
+        for (std::size_t i = 0; i < p.size(); ++i)
+        {
+            spitze = std::max(spitze, std::abs(p[i]));
+            if (i + static_cast<std::size_t>(0.02 * kRate) >= p.size()) rest = std::max(rest, std::abs(p[i]));
+        }
+        MESSAGE(v.name << ": Rest in den letzten 20 ms " << 20.0 * std::log10(std::max(1e-300, rest) / spitze) << " dB unter der Spitze");
+        CHECK(rest < 1e-2 * spitze);
+    }
 }

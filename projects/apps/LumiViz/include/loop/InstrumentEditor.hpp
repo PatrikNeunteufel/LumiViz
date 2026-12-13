@@ -24,6 +24,7 @@
  */
 #pragma once
 
+#include "loop/Auskunft.hpp"  // KernSchalter (34m-8)
 #include "loop/Auswahl.hpp"
 #include "loop/Bearbeiten.hpp"  // ClipOrt
 #include "loop/Loop.hpp"
@@ -355,6 +356,15 @@ public:
     // ersten Punkt eines Pedals gilt die Stellung der Tafel (wie `schalterAmAnschlag`).
     /// Das Diagramm der Tafel (C D E F G A H, −1 … 1); leer = keine Pedalmechanik, keine Spur.
     void setzeHarfenPedale(std::optional<std::array<int, 7>> tafel);
+    // --- 34m-8 (Skizze gebilligt, Patrik S271): Schalter des Kerns und geblasene Spielweise ---------
+    // Die Zeile *Lanes* bietet jeden Schalter des Kerns an, auch ohne Punkte (ausser den Pedalen der Harfe, die
+    // ihre eigene Zeile haben), gezeichnet als Stufen im Bereich der Tafel; eine Spur mit Namen der Stufen
+    // (`mute`) zeigt sie als Text, eine ganzzahlige ohne Namen die Zahl, eine andere Hundertstel. Mit
+    // `geblasen` bietet das Kontextmenue *Fall*, *Doit*, *Growl* an der Note.
+    void setzeKernSchalter(std::vector<KernSchalter> schalter, bool geblasen);
+    [[nodiscard]] bool spieltGeblasen() const { return m_geblasen; }
+    /// Ein Wert der Spur als Text, mit den Schaltern des Kerns (Namen der Stufen, Bereich); sonst wie `wertText`.
+    [[nodiscard]] QString spurWertText(const LeistenSpur& spur, double wert) const;
     [[nodiscard]] bool hatHarfenPedale() const { return m_pedaleTafel.has_value(); }
     /// Die Namen der sieben Schalter in der Reihenfolge C D E F G A H.
     [[nodiscard]] static const std::array<QString, 7>& pedalNamen();
@@ -619,6 +629,10 @@ private:
     bool spurMenue(const QContextMenuEvent& event);
     // --- GS-5-3: die Pedale der Harfe
     std::optional<std::array<int, 7>> m_pedaleTafel;
+    // --- 34m-8: die Schalter des Kerns, die geblasene Spielweise
+    std::vector<KernSchalter> m_kernSchalter;
+    bool m_geblasen = false;
+    [[nodiscard]] const KernSchalter* kernSchalterVon(const QString& name) const;
     bool m_pedaleSichtbar = false;
     /// Die Spur *Pedals* zeichnen (aus `zeichneSpuren`).
     void zeichnePedale(QPainter& p, int y0);

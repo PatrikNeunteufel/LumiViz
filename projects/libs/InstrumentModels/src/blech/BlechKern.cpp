@@ -130,6 +130,15 @@ const std::vector<Feld<Daempfer>>& daempferFelder()
         zahl<Daempfer>("q", "Quality factor", "", "", 0.1, 100.0, &Daempfer::q),
         zahl<Daempfer>("openArea", "Radiating share of the bell", "", "", 0.0, 1.0, &Daempfer::restFlaeche),
         zahl<Daempfer>("closedArea", "Share with the hand closed (wah-wah)", "", "", 0.0, 1.0, &Daempfer::restZu),
+        [] {
+            // 34m-8 (Skizze S271): die Art des Daempfers, ihr Name steht in der Spur `mute`
+            ParameterAngabe a = angabe("kind", "Kind", "", WertArt::Wahl);
+            a.wahlen = {kDaempferArten.begin(), kDaempferArten.end()};
+            return Feld<Daempfer>{std::move(a), [](const Daempfer& d) { return Wert{d.art}; },
+                                  [](Daempfer& d, const Wert& w) {
+                                      if (const auto* t = std::get_if<std::string>(&w)) d.art = *t;
+                                  }};
+        }(),
     };
     return f;
 }
@@ -179,7 +188,7 @@ const std::vector<Feld<BlechSpiel>>& felder()
         v.push_back(zahl<BlechSpiel>("pressureFf", "Blowing pressure at ff (times the threshold)", "Blowing", "", 1.0, 50.0, &BlechSpiel::ffFaktor));
         v.push_back(zahl<BlechSpiel>("untunedThreshold", "Threshold without tuning", "Blowing", "Pa", 1.0, 1e5, &BlechSpiel::schwelleOhneStimmungPa));
         v.push_back(zahl<BlechSpiel>("attackTime", "Rise of the pressure", "Blowing", "s", 1e-4, 1.0, &BlechSpiel::anblasS));
-        v.push_back(zahl<BlechSpiel>("releaseTime", "Release of the pressure", "Blowing", "s", 1e-4, 2.0, &BlechSpiel::absetzenS));
+        v.push_back(zahl<BlechSpiel>("pressureRelease", "Release of the pressure", "Blowing", "s", 1e-4, 2.0, &BlechSpiel::absetzenS));
         v.push_back(zahl<BlechSpiel>("slideTime", "Slide movement", "Blowing", "s", 1e-3, 2.0, &BlechSpiel::zugBewegungS));
         v.push_back(zahl<BlechSpiel>("vocalWeight", "Vocal tract", "Blowing", "", 0.0, 1.0, &BlechSpiel::vokalGewicht));
         v.push_back(zahl<BlechSpiel>("vocalFormant1", "Vocal tract resonance 1", "Blowing", "Hz", 50.0, 10000.0, &BlechSpiel::vokalHz1));
@@ -188,6 +197,13 @@ const std::vector<Feld<BlechSpiel>>& felder()
         v.push_back(zahl<BlechSpiel>("vocalPeak", "Vocal tract impedance peak", "Blowing", "Pa·s/m³", 0.0, 1e9, &BlechSpiel::vokalSpitzePa));
         v.push_back(zahl<BlechSpiel>("growlArea", "Growl: opening of the vocal folds", "Blowing", "m²", 0.0, 1e-3, &BlechSpiel::growlFlaecheM2));
         v.push_back(zahl<BlechSpiel>("mouthVolume", "Growl: mouth volume", "Blowing", "m³", 1e-7, 1e-2, &BlechSpiel::mundM3));
+        v.push_back(zahl<BlechSpiel>("growlInterval", "Growl: sung interval to the note", "Blowing", "semitones", -36.0, 36.0,
+                                     &BlechSpiel::growlIntervall));
+        v.push_back(zahl<BlechSpiel>("endDepth", "Fall / doit: depth", "Blowing", "semitones", 0.0, 24.0, &BlechSpiel::endeTiefe));
+        v.push_back(zahl<BlechSpiel>("endLength", "Fall / doit: length", "Blowing", "s", 0.01, 2.0, &BlechSpiel::endeLaengeS));
+        v.push_back(ganzzahl<BlechSpiel>(kSpurDaempfer, "Mute (0 = open, k = the k-th of the list)", "Mutes", "", 0, 8, &BlechSpiel::daempferVorgabe));
+        v.push_back(zahl<BlechSpiel>(kSpurWah, "Wah-wah: the hand at the mute (1 = open … 0 = closed)", "Mutes", "", 0.0, 1.0,
+                                     &BlechSpiel::wahVorgabe));
         return v;
     }();
     return f;
@@ -220,6 +236,17 @@ const std::vector<GestimmtFeld>& gestimmtFelder()
         {kEnde, "End of the characteristic per key", "Pa",
          "tuned through the model: the first drop of the characteristic over the blowing pressure (LR14 a: ff at most this)", 1.0, 1e6,
          Skala::Logarithmisch, &BlechSpiel::endeJeNote},
+        {kOeffnung, "Lip opening at the start / rest opening, mf", "",
+         "tuned through the model: the largest opening of the lip in the steady state of the key at mf over the rest opening; there the "
+         "lip starts when the tongue releases it (LR16 a)",
+         0.0, 100.0, Skala::Linear, &BlechSpiel::oeffnungJeNote},
+        {kOeffnungLeise, "Lip opening at the start / rest opening, pp", "", "tuned through the model like lipOpening, at pp", 0.0, 100.0,
+         Skala::Linear, &BlechSpiel::oeffnungJeNoteLeise},
+        {kOeffnungLaut, "Lip opening at the start / rest opening, ff", "", "tuned through the model like lipOpening, at ff", 0.0, 100.0,
+         Skala::Linear, &BlechSpiel::oeffnungJeNoteLaut},
+        {kNachklang, "Release time per key", "s",
+         "tuned through the model: after the end of the note until the sound stays 60 dB below the held note, at pp (BW4 a, like ZV11 a)",
+         0.001, 20.0, Skala::Logarithmisch, &BlechSpiel::nachklangJeNote},
     };
     return f;
 }
@@ -270,8 +297,14 @@ void belege(ParameterAngabe& a)
                                  "to a fifth, open) — Helmholtz resonators at the bell; values open");
     else if (n.rfind("vocal", 0) == 0)
         setze(Belegkraft::Offen, "two resonances after Fletcher et al. 2006 II Tab. I (report only); off (weight 0) on all three");
-    else if (n == "growlArea" || n == "mouthVolume")
-        setze(Belegkraft::Offen, "growl as a second valve before the lip (IC T3c a); values open");
+    else if (n == "growlArea" || n == "mouthVolume" || n == "growlInterval")
+        setze(Belegkraft::Offen, "growl as a second valve before the lip (IC T3c a), an articulation of the note (BW2 a); values open");
+    else if (n == "endDepth" || n == "endLength")
+        setze(Belegkraft::Offen, "fall and doit: the lip glides down or up at the end of the chain, a quadratic glide (IC T3a a), an "
+                                 "articulation of the note (BW1 a); values open");
+    else if (n == kSpurDaempfer || n == kSpurWah)
+        setze(Belegkraft::Rechnung, "played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) "
+                                    "set them (BW3 a)");
     else
         setze(Belegkraft::Offen, "IC Vorgaben.cpp (open)");
 }
@@ -449,11 +482,23 @@ const KernTyp& kernTyp()
         t.tafel = baueTafel(vorlagen().front());
         t.auskunft.rechenweg = Rechenweg::Kette;  // T2 a: eine Kette verbundener Noten ist ein Ton
         t.auskunft.stufeImNamen = true;
-        t.auskunft.spuren = {std::string(spur::kExpression), std::string(spur::kPitch), std::string(spur::kVibrato)};
+        t.auskunft.spuren = {std::string(spur::kExpression), std::string(spur::kPitch), std::string(spur::kVibrato),
+                             std::string(kSpurDaempfer), std::string(kSpurWah)};
+        t.auskunft.anregungDauernd = true;  // 34m-8 (SK4 a, wie ZV3 a): die Expression ist der Blasdruck, kein Pegel
+        t.auskunft.geblaseneSpielweise = true;  // 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl an der Note
         t.auskunft.innere = {std::string(kInnererKessel)};
         t.auskunft.vorbereitungTeuer = true;  // Filter bzw. Pole aus der Bohrung (bis rund 1,2 s am Alphorn auf Threads)
         t.auskunft.koerperAnDerSchicht = false;
         t.erzeuge = [](const Werte& w) -> std::shared_ptr<const Tonkern> { return std::make_shared<const BlechKern>(spielAus(w)); };
+        // 34m-8 (Skizze S271): die Stufen der Spur mute — offen, dann die Art je Daempfer der Liste
+        t.stufenNamen = [](const Werte& w, std::string_view spur) {
+            std::vector<std::string> namen;
+            if (spur != kSpurDaempfer) return namen;
+            namen.emplace_back("open");
+            if (const Wert* liste = w.finde(kDaempfer))
+                for (const Daempfer& d : eintraegeAus(*liste, daempferFelder())) namen.push_back(d.art);
+            return namen;
+        };
         return t;
     }();
     return typ;
@@ -507,11 +552,63 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
     const KettenNote& erste = auftrag.noten.front();
     a.kette.clear();
     for (const KettenNote& n : auftrag.noten)
-        a.kette.push_back(Glied{static_cast<double>(n.beginn - erste.beginn) / auftrag.rate, n.note, zieltonHz(spiel, n.note)});
+        a.kette.push_back(Glied{static_cast<double>(n.beginn - erste.beginn) / auftrag.rate, n.note, zieltonHz(spiel, n.note), n.growl});
     a.haltenS = static_cast<double>(auftrag.noten.back().ende - erste.beginn) / auftrag.rate;
-    if (const Spur* e = findeSpur(auftrag, spur::kExpression)) a.expression = std::clamp(spurWert(*e, erste.beginn, 1.0), 0.0, 1.0);
-    if (const Spur* p = findeSpur(auftrag, spur::kPitch)) a.pitchCent = spurWert(*p, erste.beginn, 0.0);
-    if (const Spur* v = findeSpur(auftrag, spur::kVibrato)) a.vibratoCent = spurWert(*v, erste.beginn, 0.0);
+    // BW1 a: Fall und Doit an der Note, die die Kette beendet
+    switch (auftrag.noten.back().endgeste)
+    {
+    case Endgeste::Fall: a.ende = Endart::Fall; break;
+    case Endgeste::Doit: a.ende = Endart::Doit; break;
+    case Endgeste::Keine: break;
+    }
+    // der Wert am Beginn der Kette; laeuft die Spur (mehr als ein Punkt), liest der Kern sie ueber die Zeit (34m-8 wie ZV3 a),
+    // in Frames ab dem Beginn der ersten Note
+    const auto lauf = [](const Spur* s) { return s != nullptr && s->punkte.size() > 1; };
+    const auto abBeginn = [&](const Spur& s, double von, double bis) {
+        Spur v = s;
+        for (SpurPunkt& p : v.punkte)
+        {
+            p.frame -= erste.beginn;
+            p.wert = std::clamp(p.wert, von, bis);
+        }
+        return v;
+    };
+    constexpr double kOhneGrenze = 1e300;
+    if (const Spur* e = findeSpur(auftrag, spur::kExpression))
+    {
+        a.expression = std::clamp(spurWert(*e, erste.beginn, 1.0), 0.0, 1.0);
+        if (lauf(e)) a.expressionVerlauf = abBeginn(*e, 0.0, 1.0);
+    }
+    if (const Spur* p = findeSpur(auftrag, spur::kPitch))
+    {
+        a.pitchCent = spurWert(*p, erste.beginn, 0.0);
+        if (lauf(p)) a.pitchVerlauf = abBeginn(*p, -kOhneGrenze, kOhneGrenze);
+    }
+    if (const Spur* v = findeSpur(auftrag, spur::kVibrato))
+    {
+        a.vibratoCent = spurWert(*v, erste.beginn, 0.0);
+        if (lauf(v)) a.vibratoVerlauf = abBeginn(*v, -kOhneGrenze, kOhneGrenze);
+    }
+    // BW3 a: der Daempfer am Beginn der Kette (0 = offen, k = der k-te der Liste), die Hand am Daempfer ueber die Zeit
+    // BW5 a: eine Schalter-Spur gilt ab ihrem ersten Punkt; davor die Vorgabe des Instruments (wie `schalterAmAnschlag`)
+    double daempfer = spiel.daempferVorgabe;
+    if (const Spur* d = findeSpur(auftrag, kSpurDaempfer); d != nullptr && !d->punkte.empty() && d->punkte.front().frame <= erste.beginn)
+        daempfer = spurWert(*d, erste.beginn, daempfer);
+    const auto k = static_cast<int>(std::lround(std::clamp(daempfer, 0.0, 8.0)));
+    a.daempfer = k >= 1 && k <= static_cast<int>(spiel.daempfer.size()) ? k - 1 : -1;
+    if (const Spur* w = findeSpur(auftrag, kSpurWah); w != nullptr && !w->punkte.empty())
+    {
+        const Spur ab = abBeginn(*w, 0.0, 1.0);
+        if (ab.punkte.front().frame > 0)
+        {
+            const double vorgabe = std::clamp(spiel.wahVorgabe, 0.0, 1.0);
+            a.wah = {{0.0, vorgabe}, {static_cast<double>(ab.punkte.front().frame) / auftrag.rate, vorgabe}};
+        }
+        for (const SpurPunkt& p : ab.punkte)
+            a.wah.emplace_back(std::max(0.0, static_cast<double>(p.frame) / auftrag.rate), p.wert);
+    }
+    else if (spiel.wahVorgabe < 1.0)
+        a.wah = {{0.0, std::clamp(spiel.wahVorgabe, 0.0, 1.0)}};
     return a;
 }
 
@@ -520,7 +617,11 @@ BlechKern::BlechKern(BlechSpiel spiel) : m_spiel(std::move(spiel)) {}
 Frames BlechKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
 {
     if (auftrag.noten.empty()) return std::min<Frames>(hoechstens, 1);
-    return std::clamp<Frames>(static_cast<Frames>(auftrag.rate), 1, std::max<Frames>(1, hoechstens));
+    // BW4 a: der gestimmte Ausklang an der Taste der letzten Note (im pp gemessen, dort klingt sie am laengsten)
+    const int note = std::clamp(auftrag.noten.back().note, m_spiel.noteMin, m_spiel.noteMax);
+    const double s = m_spiel.nachklangJeNote.punkte.empty() ? 1.0 : std::max(0.0, wertAn(m_spiel.nachklangJeNote, note, Skala::Logarithmisch));
+    const auto f = static_cast<Frames>(std::ceil(s * auftrag.rate));
+    return std::clamp<Frames>(f, 1, std::max<Frames>(1, hoechstens));
 }
 
 void BlechKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere) const

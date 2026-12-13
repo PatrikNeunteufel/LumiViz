@@ -300,7 +300,9 @@ bool NotenRaster::setzeAnschlagSpread(double ms)
 
 bool NotenRaster::schalteArtikulation(int bit)
 {
-    if (!m_saiten.istSaiteninstrument() || m_marken.empty() || (bit & kArtikulationenAlle) == 0) return false;
+    // 34m-8 (Skizze S271): Fall, Doit, Growl an einem geblasenen Instrument, die uebrigen an einem mit Saiten
+    const bool geblasen = (bit & kGeblasen) != 0;
+    if ((geblasen ? !m_geblasen : !m_saiten.istSaiteninstrument()) || m_marken.empty() || (bit & kArtikulationenAlle) == 0) return false;
     // tragen sie alle markierten, geht er weg — sonst bekommen ihn alle
     bool alle = true;
     for (const Note& note : m_muster.noten)
@@ -312,6 +314,8 @@ bool NotenRaster::schalteArtikulation(int bit)
         note.artikulationen = alle ? note.artikulationen & ~bit : note.artikulationen | bit;
         // Stufe 26d (S-L3 a E): Legato und Slide schliessen sich aus — eine Note kommt auf eine Art her
         if (!alle && (bit & kVerbunden) != 0) note.artikulationen &= ~(kVerbunden & ~bit);
+        // 34m-8 (Skizze S271): Fall und Doit schliessen sich aus — eine Note endet auf eine Art
+        if (!alle && (bit == kFall || bit == kDoit)) note.artikulationen &= ~((kFall | kDoit) & ~bit);
     }
     if (neu == m_muster) return false;
     uebernimm(neu, m_marken, (alle ? tr("%1 off") : tr("%1 on")).arg(artikulationsName(bit)));
@@ -352,6 +356,9 @@ QString NotenRaster::artikulationsName(int bit)
     case kHarmonic: return tr("Harmonic");
     case kLegato: return tr("Legato (hammer-on / pull-off)");  // Stufe 26d, S-L3 a E
     case kSlide: return tr("Slide");
+    case kFall: return tr("Fall");  // 34m-8 (Skizze S271)
+    case kDoit: return tr("Doit");
+    case kGrowl: return tr("Growl");
     default: return {};
     }
 }
@@ -363,6 +370,10 @@ QString NotenRaster::artikulationsKuerzel(int artikulationen)
     if ((artikulationen & kLetRing) != 0) kuerzel << QStringLiteral("LR");
     if ((artikulationen & kTapping) != 0) kuerzel << QStringLiteral("T");
     if ((artikulationen & kHarmonic) != 0) kuerzel << QString::fromUtf8("◇");
+    // 34m-8 (Skizze S271)
+    if ((artikulationen & kGrowl) != 0) kuerzel << QStringLiteral("Gr");
+    if ((artikulationen & kFall) != 0) kuerzel << QString::fromUtf8("↘");
+    if ((artikulationen & kDoit) != 0) kuerzel << QString::fromUtf8("↗");
     return kuerzel.join(QLatin1Char(' '));
 }
 
@@ -2362,6 +2373,22 @@ void NotenRaster::contextMenuEvent(QContextMenuEvent* event)
         bend->addSeparator();
         bend->addAction(tr("Edit bend..."), this, [this] { frageBend(); });
     }
+    // 34m-8 (Skizze gebilligt, Patrik S271): Fall, Doit, Growl an einem Instrument, dessen Kern sie liest
+    if (m_geblasen)
+    {
+        menu.addSeparator();
+        for (const int bit : {kFall, kDoit, kGrowl})
+        {
+            bool alleTragen = etwas;
+            for (const Note& n : m_muster.noten)
+                if (istMarkiert(n)) alleTragen = alleTragen && (n.artikulationen & bit) != 0;
+            QAction* haken = menu.addAction(artikulationsName(bit), this, [this, bit] { (void)schalteArtikulation(bit); });
+            haken->setObjectName(QStringLiteral("instrumentBlownArticulation%1").arg(bit));
+            haken->setCheckable(true);
+            haken->setChecked(alleTragen);
+            haken->setEnabled(etwas);
+        }
+    }
     menu.addSeparator();
     menu.addAction(tr("Select all"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markiereAlle(); });
     lumi::ui::zeigeMenue(menu, event->globalPos());
@@ -2989,6 +3016,14 @@ void InstrumentEditor::zeigeAlles()
                                        gefunden && !instrument.schichten.empty() ? instrument.schichten.front().vibratoCent : 0.0);
         // GS-5-3 (GS15 a): die Spur Pedals nur mit Pedalmechanik
         m_raster->setzeHarfenPedale(gefunden ? harfenPedale(instrument) : std::nullopt);
+        // 34m-8 (Skizze S271): die Schalter des Kerns als Spuren, Fall / Doit / Growl an einem geblasenen Instrument
+        if (gefunden)
+        {
+            const InstrumentAuskunft a = auskunftVon(instrument);
+            m_raster->setzeKernSchalter(a.schalter, a.geblasen);
+        }
+        else
+            m_raster->setzeKernSchalter({}, false);
         m_saitenWahlName->setVisible(mitSaiten);
         m_saitenWahl->setVisible(mitSaiten);
         m_saitenHinweis->setVisible(mitSaiten);

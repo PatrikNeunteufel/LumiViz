@@ -81,6 +81,10 @@ struct BlechStimmung
     kern::Kurve zug;         ///< `slideExtension`
     kern::Kurve schwelle;    ///< `blowingThreshold`
     kern::Kurve ende;        ///< `blowingEnd`
+    kern::Kurve oeffnung;       ///< `lipOpening` (LR16 a neu, S271)
+    kern::Kurve oeffnungLeise;  ///< `lipOpeningPp`
+    kern::Kurve oeffnungLaut;   ///< `lipOpeningFf`
+    kern::Kurve nachklang;      ///< `releaseTime` (BW4 a)
 };
 
 /// Was der Stimmer an einer Staerke einer Taste findet.
@@ -91,7 +95,8 @@ struct BlechStaerkeBericht
     double lippe = 0.0;        ///< f_L / Zielton
     double cent = 0.0;         ///< gegen den Zielton
     double pegelDbA = -200.0;  ///< in 1 m, A-bewertet, aus den Teiltoenen des abgestrahlten Drucks
-    double halbS = -1.0;       ///< Zeit bis zum halben Hub (ohne Anstoss)
+    double halbS = -1.0;       ///< Zeit bis zum halben Hub (aus der Ruhe)
+    double oeffnung = 0.0;     ///< LR16 a (neu): groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt
     int stellen = 0;           ///< Stellen des Kennfelds mit stehendem Ton des richtigen Registers
     int innerhalb = 0;         ///< davon auf ±10 Cent
     int laeufe = 0;
@@ -111,6 +116,7 @@ struct BlechTastenBericht
     double endeMal = 0.0;      ///< der Blasdruck des ersten Abfalls (bzw. der letzte gepruefte) in Vielfachen von S
     std::string endeGrund;
     std::array<BlechStaerkeBericht, 3> staerke;  ///< pp, mf, ff
+    double nachklangS = 0.0;   ///< BW4 a: Ausklang nach dem Ende des Haltens im pp (ohne pp: mf) bis −60 dB
     double sekunden = 0.0;
 };
 

@@ -630,6 +630,10 @@ QString tonKlang(const TonAngabe& ton)
     if (ton.richtung == Richtung::Auf) name += QStringLiteral(":u");
     if ((ton.artikulationen & kPalmMute) != 0) name += QStringLiteral(":m");
     if ((ton.artikulationen & kTapping) != 0) name += QStringLiteral(":t");
+    // seit Stufe 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl
+    if ((ton.artikulationen & kFall) != 0) name += QStringLiteral(":f");
+    if ((ton.artikulationen & kDoit) != 0) name += QStringLiteral(":d");
+    if ((ton.artikulationen & kGrowl) != 0) name += QStringLiteral(":g");
     // seit Stufe 25b (S-L6 a): der Verlauf und der Bend, lesbar
     if (!ton.verlauf.empty())
     {
@@ -662,6 +666,18 @@ QString tonKlang(const TonAngabe& ton)
         QStringList teile;
         for (const KernSpurWert& w : werte) teile << w.name + QLatin1Char('=') + QString::number(w.wert, 'g', 12);
         name += QStringLiteral(":k") + teile.join(QLatin1Char(','));
+    }
+    // seit Stufe 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit
+    if (!ton.schalterVerlauf.empty())
+    {
+        QStringList spuren;
+        for (const SchalterVerlauf& v : ton.schalterVerlauf)
+        {
+            QStringList punkte;
+            for (const SchalterPunkt& p : v.punkte) punkte << QStringLiteral("%1=%2").arg(p.ms).arg(QString::number(p.wert, 'g', 12));
+            spuren << v.name + QLatin1Char('@') + punkte.join(QLatin1Char(','));
+        }
+        name += QStringLiteral(":z") + spuren.join(QLatin1Char('/'));
     }
     if (ton.anschlagStufe < 0) name += QStringLiteral(":a%1").arg(ton.anschlagStufe);  // seit Stufe 31a (HK2 a)
     if (ton.endeMs > 0) name += QStringLiteral(":e%1").arg(ton.endeMs);
@@ -727,6 +743,29 @@ bool zerlegePunkte(QStringView text, std::vector<Punkt>& punkte)
     return !punkte.empty();
 }
 
+/// `:zmute@0=2/wah@0=1,120=1,120=0` — je Schalter-Spur der Name, `@`, die Punkte ms=wert (Stufe 34m-8, BW5 a).
+bool zerlegeSchalterVerlauf(QStringView text, std::vector<SchalterVerlauf>& verlauf)
+{
+    for (const QStringView spur : text.split(QLatin1Char('/')))
+    {
+        const qsizetype at = spur.indexOf(QLatin1Char('@'));
+        if (at <= 0) return false;
+        SchalterVerlauf v{spur.left(at).toString(), {}};
+        for (const QStringView teil : spur.mid(at + 1).split(QLatin1Char(',')))
+        {
+            const qsizetype gleich = teil.indexOf(QLatin1Char('='));
+            if (gleich <= 0) return false;
+            bool msOk = false, wertOk = false;
+            const int ms = teil.left(gleich).toInt(&msOk);
+            const double wert = teil.mid(gleich + 1).toDouble(&wertOk);
+            if (!msOk || !wertOk || ms < 0) return false;
+            v.punkte.push_back({ms, wert});
+        }
+        verlauf.push_back(std::move(v));
+    }
+    return !verlauf.empty();
+}
+
 /// `:kroll=1,stroke=4` — je Wert der Name (Buchstaben) und die Zahl (Stufe 34h-5).
 bool zerlegeKernSpuren(QStringView text, std::vector<KernSpurWert>& werte)
 {
@@ -750,7 +789,7 @@ bool zerlegeKernSpuren(QStringView text, std::vector<KernSpurWert>& werte)
 bool zerlegeTonRest(QString rest, TonAngabe& ton)
 {
     TonAngabe zusatz;
-    for (int runde = 0; runde < 15; ++runde)
+    for (int runde = 0; runde < 20; ++runde)
     {
         const qsizetype vor = rest.lastIndexOf(QLatin1Char(':'));
         if (vor < 0 || vor + 2 > rest.size()) break;
@@ -765,6 +804,12 @@ bool zerlegeTonRest(QString rest, TonAngabe& ton)
             zusatz.artikulationen |= kPalmMute;
         else if (stueck == QLatin1String("t"))
             zusatz.artikulationen |= kTapping;
+        else if (stueck == QLatin1String("f"))
+            zusatz.artikulationen |= kFall;
+        else if (stueck == QLatin1String("d"))
+            zusatz.artikulationen |= kDoit;
+        else if (stueck == QLatin1String("g"))
+            zusatz.artikulationen |= kGrowl;
         else if (stueck.front() == QLatin1Char('v') && stueck.size() > 1 && stueck[1].isDigit())
         {
             if (!zerlegeVerlauf(stueck.mid(1), zusatz.verlauf)) return false;
@@ -794,6 +839,11 @@ bool zerlegeTonRest(QString rest, TonAngabe& ton)
             // seit Stufe 34h-5 (TM2 a): feste Werte der Spuren des Kerns
             if (!zerlegeKernSpuren(stueck.mid(1), zusatz.kernSpuren)) return false;
             zusatz.kernSpuren = richteKernSpuren(std::move(zusatz.kernSpuren));
+        }
+        else if (stueck.front() == QLatin1Char('z') && stueck.size() > 1 && stueck[1].isLetter())
+        {
+            // seit Stufe 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit
+            if (!zerlegeSchalterVerlauf(stueck.mid(1), zusatz.schalterVerlauf)) return false;
         }
         else if (stueck.front() == QLatin1Char('a') && stueck.size() > 2 && stueck[1] == QLatin1Char('-'))
         {

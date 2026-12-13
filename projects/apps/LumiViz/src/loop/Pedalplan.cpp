@@ -233,6 +233,50 @@ std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double vorg
     return punkte;
 }
 
+/// 34m-8 (BW5 a): die Stufen einer Schalter-Spur ueber den Ton, von `anschlag` bis `bis` (Schritte ab dem Anfang des Clips),
+/// in jeder Wiederholung vor dem ersten Punkt der Wert ohne Spur (`KernSchalter::vorgabe`, wie `schalterAmAnschlag`); an
+/// einem Wechsel zwei Punkte an derselben Stelle.
+std::vector<SchalterPunkt> stufenImTon(const std::vector<SpurPunkt>& spur, const KernSchalter& k, double schritte, int mal,
+                                       double anschlag, double bis, const ZeitImClip& zeit)
+{
+    std::vector<SchalterPunkt> punkte;
+    if (spur.empty()) return punkte;
+    const double clipEnde = mal * schritte;
+    const auto gerichtet = [&](double w) {
+        w = std::clamp(w, k.von, k.bis);
+        return k.ganzzahl ? std::round(w) : w;
+    };
+    const auto wert = [&](double x, int durchlauf) {
+        return gerichtet(stufeBei(spur, std::min(x, clipEnde) - durchlauf * schritte, k.vorgabe));
+    };
+    const auto setze = [&](double x, double w) {
+        const SchalterPunkt p{static_cast<int>(std::lround(zeit.ms(anschlag, x))), w};
+        if (!punkte.empty() && punkte.back() == p) return;
+        punkte.push_back(p);
+    };
+    const auto durchlaufVon = [&](double x) { return std::clamp(static_cast<int>(std::floor(x / schritte)), 0, mal - 1); };
+    const int erster = durchlaufVon(anschlag);
+    setze(anschlag, wert(anschlag, erster));
+    for (int r = erster; r < mal; ++r)
+    {
+        const double davor = r * schritte;
+        if (davor >= bis) break;
+        if (r > erster)
+        {
+            setze(davor, wert(davor - 1e-9, r - 1));
+            setze(davor, gerichtet(stufeBei(spur, 0.0, k.vorgabe)));
+        }
+        for (const SpurPunkt& p : spur)
+        {
+            const double x = davor + p.stelle;
+            if (x <= anschlag || x >= bis) continue;
+            setze(x, wert(x - 1e-9, r));
+            setze(x, gerichtet(p.wert));
+        }
+    }
+    return punkte;
+}
+
 }  // namespace
 
 int stufeDerNote(const Note& note, bool hammer)
@@ -384,6 +428,27 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
 {
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen, startTakt);
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
+    // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note, nur an einem Kern, der sie liest
+    if (auskunft.geblasen && note < muster.noten.size()) ton.artikulationen |= muster.noten[note].artikulationen & kGeblasen;
+    // 34m-8 (BW5 a): ein Kern mit dauernder Anregung bekommt die Schalter-Spuren ueber die ganze Dauer des Tons
+    if (auskunft.schalterUeberDieZeit && note < muster.noten.size() && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
+    {
+        const ZeitImClip zeit = loop.zeitImClip(startTakt);
+        const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+        const double anschlag = runde * schritte + notenAnfang(muster.noten[note]);
+        const double bis = zeit.schrittNach(anschlag, ton.dauerMs);
+        for (const SchalterSpur& spur : muster.zeitspuren.schalter)
+        {
+            const auto k = std::find_if(auskunft.schalter.begin(), auskunft.schalter.end(), [&](const KernSchalter& s) { return s.name == spur.art; });
+            if (spur.punkte.empty() || k == auskunft.schalter.end()) continue;
+            SchalterVerlauf v{spur.art, stufenImTon(spur.punkte, *k, schritte, std::max(1, wiederholungen), anschlag, bis, zeit)};
+            if (v.punkte.empty()) continue;
+            std::erase_if(ton.kernSpuren, [&](const KernSpurWert& w) { return w.name == spur.art; });
+            ton.schalterVerlauf.push_back(std::move(v));
+        }
+        std::sort(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(),
+                  [](const SchalterVerlauf& a, const SchalterVerlauf& b) { return a.name < b.name; });
+    }
     if (note < muster.noten.size()) ton.teilton = teiltonDerNote(muster.noten[note], auskunft);  // GS-5-4 (GS13 a)
     // GS-5-5 (GS14 a): *Let ring* an der Harfe — gehalten bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres
     // Pedals, dort abgedaempft (wie der Saitenplan, S-W6 a); die Enden einmal je Clip (`harfenEndenImClip`)

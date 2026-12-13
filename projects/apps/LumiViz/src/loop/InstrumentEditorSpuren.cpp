@@ -84,7 +84,44 @@ std::vector<NotenRaster::LeistenSpur> NotenRaster::angeboteneSpuren() const
     if (hatHarfenPedale()) spuren.push_back({Steuerspur::Sustain, {}, true});
     for (const SchalterSpur& schalter : m_muster.zeitspuren.schalter)
         if (!hatHarfenPedale() || !istPedal(schalter.art)) spuren.push_back({Steuerspur::Sustain, schalter.art});
+    // 34m-8 (Skizze S271): jeder Schalter des Kerns, auch ohne Punkte (die Pedale der Harfe haben ihre eigene Zeile)
+    for (const KernSchalter& k : m_kernSchalter)
+    {
+        if (hatHarfenPedale() && istPedal(k.name)) continue;
+        const LeistenSpur s{Steuerspur::Sustain, k.name};
+        if (std::find(spuren.begin(), spuren.end(), s) == spuren.end()) spuren.push_back(s);
+    }
     return spuren;
+}
+
+void NotenRaster::setzeKernSchalter(std::vector<KernSchalter> schalter, bool geblasen)
+{
+    if (m_kernSchalter == schalter && m_geblasen == geblasen) return;
+    m_kernSchalter = std::move(schalter);
+    m_geblasen = geblasen;
+    setRollen(m_rollX, m_rollY);
+    update();
+}
+
+const KernSchalter* NotenRaster::kernSchalterVon(const QString& name) const
+{
+    const auto it = std::find_if(m_kernSchalter.begin(), m_kernSchalter.end(), [&](const KernSchalter& k) { return k.name == name; });
+    return it == m_kernSchalter.end() ? nullptr : &*it;
+}
+
+QString NotenRaster::spurWertText(const LeistenSpur& spur, double wert) const
+{
+    const KernSchalter* k = spur.schalter.isEmpty() ? nullptr : kernSchalterVon(spur.schalter);
+    if (k == nullptr) return wertText(spur, wert);
+    const auto stufe = static_cast<qsizetype>(std::lround(wert));
+    if (!k->stufen.empty() && stufe >= 0 && stufe < k->stufen.size())
+    {
+        QString name = k->stufen[stufe];
+        if (!name.isEmpty()) name[0] = name[0].toUpper();
+        return name;
+    }
+    if (k->ganzzahl) return QString::number(stufe);
+    return QString::number(wert, 'f', 2);
 }
 
 void NotenRaster::setzeSpurSichtbar(const LeistenSpur& spur, bool sichtbar)
@@ -177,7 +214,12 @@ int NotenRaster::spurBei(int y) const
 std::pair<double, double> NotenRaster::spurBereich(const LeistenSpur& spur) const
 {
     if (spur.pedale) return {-1.0, 1.0};
-    if (!spur.schalter.isEmpty()) return {0.0, 1.0};
+    if (!spur.schalter.isEmpty())
+    {
+        // 34m-8: der Bereich der Tafel (mit Namen bis zur letzten Stufe); ein Schalter, den der Kern nicht kennt, an und aus
+        if (const KernSchalter* k = kernSchalterVon(spur.schalter); k != nullptr && k->bis > k->von) return {k->von, k->bis};
+        return {0.0, 1.0};
+    }
     if (spur.steuer == Steuerspur::Pitch)
     {
         // SK3 a: der Bereich des Instruments — was dahinter liegt, wird gekappt gezeichnet
@@ -204,7 +246,14 @@ double NotenRaster::wertBei(int nr, int y) const
     const LeistenSpur& spur = spuren[static_cast<std::size_t>(nr)];
     const auto [unten, oben] = spurBereich(spur);
     const double anteil = std::clamp(static_cast<double>(spurOben(nr) + kSpurHoehe - 4 - y) / (kSpurHoehe - 8), 0.0, 1.0);
-    if (!spur.schalter.isEmpty()) return anteil >= 0.5 ? 1.0 : 0.0;
+    if (!spur.schalter.isEmpty())
+    {
+        const KernSchalter* k = kernSchalterVon(spur.schalter);
+        if (k == nullptr) return anteil >= 0.5 ? 1.0 : 0.0;
+        // 34m-8: ganzzahlig auf die Stufe, sonst Hundertstel
+        const double w = unten + anteil * (oben - unten);
+        return std::clamp(k->ganzzahl ? std::round(w) : std::round(w * 100.0) / 100.0, unten, oben);
+    }
     double wert = unten + anteil * (oben - unten);
     // auf eine lesbare Stufe: Hundertstel, Vibrato ganze Cent, Pitch Hundertstel eines Halbtons
     wert = spur.steuer == Steuerspur::Vibrato ? std::round(wert) : std::round(wert * 100.0) / 100.0;
@@ -249,6 +298,9 @@ bool imSprung(const std::vector<lumi::loop::SpurPunkt>& punkte, std::size_t i)
 
 double NotenRaster::vorgabeDerSpur(const LeistenSpur& spur) const
 {
+    // 34m-8: vor dem ersten Punkt eines Schalters des Kerns sein Wert ohne Spur (wie `schalterAmAnschlag`)
+    if (!spur.schalter.isEmpty())
+        if (const KernSchalter* k = kernSchalterVon(spur.schalter)) return k->vorgabe;
     if (!istLinie(spur)) return 0.0;
     // SV1 a: Vibrato auf der Tiefe der Schicht (das Instrument gibt sie, `setzeGetrageneSpuren`)
     return spur.steuer == Steuerspur::Vibrato ? m_vibratoVorgabe : spurVorgabe(spur.steuer);
@@ -319,7 +371,8 @@ void NotenRaster::frageSpurWert(const LeistenSpur& spur, int index)
     dialog.setLabelText(tr("Value"));
     dialog.setInputMode(QInputDialog::DoubleInput);
     dialog.setDoubleRange(unten, oben);
-    dialog.setDoubleDecimals(spur.steuer == Steuerspur::Vibrato || !spur.schalter.isEmpty() ? 0 : 2);
+    const KernSchalter* k = spur.schalter.isEmpty() ? nullptr : kernSchalterVon(spur.schalter);
+    dialog.setDoubleDecimals(spur.steuer == Steuerspur::Vibrato || (!spur.schalter.isEmpty() && (k == nullptr || k->ganzzahl)) ? 0 : 2);
     dialog.setDoubleValue((*punkte)[static_cast<std::size_t>(index)].wert);
     if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
     (void)setzeSpurWert(spur, index, dialog.doubleValue());
@@ -541,7 +594,9 @@ void NotenRaster::zeichneSpuren(QPainter& p)
             p.drawLine(links, null, rechts, null);
         }
         // SV1 a, §4q: die Vorgabe grau gestrichelt auf ihrer wahren Hoehe bis zum ersten Punkt, beschriftet mit dem Wert
-        if (istLinie(spur) || leer)
+        // 34m-8 (Skizze S271): an einem Schalter des Kerns ebenso — vor dem ersten Punkt gilt sein Wert ohne Spur
+        const KernSchalter* kernSchalter = spur.schalter.isEmpty() ? nullptr : kernSchalterVon(spur.schalter);
+        if (istLinie(spur) || leer || kernSchalter != nullptr)
         {
             const double vorgabe = vorgabeDerSpur(spur);
             const int yVorgabe = yVonWert(nr, vorgabe);
@@ -555,7 +610,7 @@ void NotenRaster::zeichneSpuren(QPainter& p)
                 p.setPen(leise);
                 const QRect feld(std::max(links, xVonSchritt(0)) + 4, yVorgabe <= y0 + kSpurHoehe / 2 ? yVorgabe + 1 : yVorgabe - 14,
                                  220, 13);
-                p.drawText(feld, Qt::AlignLeft | Qt::AlignVCenter, tr("%1 (default)").arg(wertText(spur, vorgabe)));
+                p.drawText(feld, Qt::AlignLeft | Qt::AlignVCenter, tr("%1 (default)").arg(spurWertText(spur, vorgabe)));
             }
         }
         if (leer) continue;
@@ -572,6 +627,13 @@ void NotenRaster::zeichneSpuren(QPainter& p)
                 const double von = (*punkte)[i].stelle;
                 const double bis = i + 1 < punkte->size() ? (*punkte)[i + 1].stelle : static_cast<double>(zahl);
                 const int oben = yVonWert(nr, (*punkte)[i].wert);
+                // 34m-8 (Skizze S271): eine Spur mit Namen der Stufen traegt den Namen in jedem Abschnitt, der breit genug ist
+                if (kernSchalter != nullptr && !kernSchalter->stufen.empty() && xVonStelle(bis) - xVonStelle(von) > 50)
+                {
+                    p.setPen(farbe);
+                    p.drawText(QRect(xVonStelle(von) + 4, y0 + 2, xVonStelle(bis) - xVonStelle(von) - 6, 13),
+                               Qt::AlignLeft | Qt::AlignVCenter, spurWertText(spur, (*punkte)[i].wert));
+                }
                 if (oben >= boden) continue;
                 p.fillRect(QRect(QPoint(xVonStelle(von), oben), QPoint(xVonStelle(bis) - 1, boden)), flaeche);
             }
@@ -874,10 +936,10 @@ bool NotenRaster::spurTooltip(const QHelpEvent& hilfe)
     }
     else if (const int punkt = spurPunktBei(nr, ort); punkt >= 0)
         text = tr("%1: %2 — %3")
-                   .arg(spurName(spur), wertText(spur, (*punkteVon(m_muster, spur))[static_cast<std::size_t>(punkt)].wert),
+                   .arg(spurName(spur), spurWertText(spur, (*punkteVon(m_muster, spur))[static_cast<std::size_t>(punkt)].wert),
                         spurGeste(ort));
     else if (!hatWerte(spur))
-        text = tr("%1: %2 (default) — %3").arg(spurName(spur), wertText(spur, vorgabeDerSpur(spur)), spurGeste(ort));
+        text = tr("%1: %2 (default) — %3").arg(spurName(spur), spurWertText(spur, vorgabeDerSpur(spur)), spurGeste(ort));
     else
         text = tr("%1: %2").arg(spurName(spur), spurGeste(ort));
     if (!getragen) text += tr("\nThis instrument does not use it — the values stay in the pattern");

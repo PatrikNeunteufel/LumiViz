@@ -273,6 +273,23 @@ struct PegelPunkt
     [[nodiscard]] bool operator==(const PegelPunkt&) const = default;
 };
 
+/// Ein Punkt einer Schalter-Spur im Ton (Stufe 34m-8, BW5 a): `ms` nach dem Anschlag ihr Wert.
+struct SchalterPunkt
+{
+    int ms = 0;
+    double wert = 0.0;
+
+    [[nodiscard]] bool operator==(const SchalterPunkt&) const = default;
+};
+/// Eine Schalter-Spur ueber dem Ton (BW5 a).
+struct SchalterVerlauf
+{
+    QString name;
+    std::vector<SchalterPunkt> punkte;
+
+    [[nodiscard]] bool operator==(const SchalterVerlauf&) const = default;
+};
+
 /// Welche Schichten ein Ton rechnet (Stufe 25c, S-L12 a): in einer Kette verbundener
 /// Noten laeuft die Saite (*Extended KS*, *Waveguide*) als ein Ton ueber die Kette, mit
 /// ihr jede Schicht mit *Follow string* (seit 25c-4); die uebrigen spielen je Note
@@ -299,7 +316,7 @@ struct TonAngabe
     int endeMs = 0;
     // --- seit Stufe 24b (S-W2 a, S-W6 a, S-W7 a): was den Klang des Anschlags aendert ---
     Richtung richtung = Richtung::Ab;  ///< Up: von der anderen Seite angeschlagen
-    /// Nur die Bits, die den Klang aendern: `kPalmMute`, `kTapping`. *Let ring*
+    /// Nur die Bits, die den Klang aendern: `kPalmMute`, `kTapping`, seit 34m-8 `kFall`, `kDoit`, `kGrowl`. *Let ring*
     /// steckt in Dauer und Ende, *Harmonic* in `teilton`.
     int artikulationen = 0;
     /// Ein Flageolett: der Teilton, der klingt (2 … 6); 1 = keines. Die Tonhoehe
@@ -335,6 +352,11 @@ struct TonAngabe
     // --- seit Stufe 34h-5 (TM2 a): die Spielweise einer Kern-Schicht ---
     /// Feste Werte der Spuren des Kerns am Beginn des Tons (geordnet, `richteKernSpuren`); leer = keine.
     std::vector<KernSpurWert> kernSpuren{};
+    // --- seit Stufe 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit fuer Kerne mit dauernder Anregung ---
+    /// Je Schalter-Spur (nach Namen geordnet) ihre Stufen ueber den Ton: `ms` ab dem Anschlag, an einem Wechsel zwei Punkte
+    /// an derselben Stelle; der erste Punkt ist der erste der Spur im Ton (davor gilt die Vorgabe des Instruments). Eine
+    /// Spur steht hier oder in `kernSpuren`, nie in beiden. Leer = keine.
+    std::vector<SchalterVerlauf> schalterVerlauf{};
 
     [[nodiscard]] bool operator==(const TonAngabe&) const = default;
 };
@@ -346,7 +368,8 @@ struct TonAngabe
 /// (seit Stufe 28c-2b) `:x<ms>=<tausendstel>,…` bei der Spur Expression und
 /// `:y<ms>=<tausendstel>,…` bei der Kurve am Clip, (seit Stufe 25c) `:p1` nur die
 /// Saite, `:p2` ohne die Saite, (seit Stufe 34h-5, TM2 a) `:k<name>=<wert>,…` bei
-/// festen Werten der Spuren des Kerns, (seit Stufe 31a, HK2 a) `:a<stufe>` bei einer
+/// festen Werten der Spuren des Kerns, (seit Stufe 34m-8, BW5 a) `:z<name>@<ms>=<wert>,…/<name>@…` bei Schalter-Spuren
+/// ueber die Zeit, (seit Stufe 31a, HK2 a) `:a<stufe>` bei einer
 /// Anschlagstufe unter 0, zuletzt `:e<ms>` bei einem Ende — ohne alles derselbe
 /// Name wie bis Stufe 22.
 [[nodiscard]] QString tonKlang(const TonAngabe& ton);

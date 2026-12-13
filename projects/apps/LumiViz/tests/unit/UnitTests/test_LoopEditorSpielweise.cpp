@@ -138,7 +138,7 @@ TEST_CASE("Loop Instrument Editor Spielweise: I und K — Versatz der Akkordnote
     CHECK(NotenRaster::artikulationsKuerzel(0).isEmpty());
     CHECK(NotenRaster::artikulationsKuerzel(kPalmMute) == QStringLiteral("PM"));
     CHECK(NotenRaster::artikulationsKuerzel(kHarmonic | kPalmMute) == QString::fromUtf8("PM ◇"));
-    CHECK(NotenRaster::artikulationsKuerzel(kArtikulationenAlle) == QString::fromUtf8("PM LR T ◇"));
+    CHECK(NotenRaster::artikulationsKuerzel(kArtikulationenAlle) == QString::fromUtf8("PM LR T ◇ Gr ↘ ↗"));  // seit 34m-8 Growl, Fall, Doit
 
     // I: 4/4, vier Schritte je Schlag; Strum der Gitarre ohne die Up-Stelle: ↓ ↑ ↓ ↑ in Achteln, 8 ms
     Saitensatz saiten = gitarre().saiten;

@@ -34,6 +34,7 @@
 #include "InstrumentCore/Tonkern.hpp"
 #include "InstrumentModels/blech/Blech.hpp"
 
+#include <array>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -51,10 +52,22 @@ inline constexpr std::string_view kLippeLaut = "lipRatioFf";
 inline constexpr std::string_view kZug = "slideExtension";
 inline constexpr std::string_view kSchwelle = "blowingThreshold";
 inline constexpr std::string_view kEnde = "blowingEnd";
+/// LR16 a (neu, S271): die groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt bei mf, pp, ff.
+inline constexpr std::string_view kOeffnung = "lipOpening";
+inline constexpr std::string_view kOeffnungLeise = "lipOpeningPp";
+inline constexpr std::string_view kOeffnungLaut = "lipOpeningFf";
+/// BW4 a (S271): der Ausklang nach dem Ende des Haltens, im pp bis −60 dB gemessen (wie `releaseTime` der Zunge, ZV11 a).
+inline constexpr std::string_view kNachklang = "releaseTime";
 /// Der Bezug des Ausgangs.
 inline constexpr std::string_view kBezug = "outputReference";
 /// Die innere Groesse: der Druck an der Lippe (im Mundstueck) je Frame, Pa.
 inline constexpr std::string_view kInnererKessel = "mouthpiecePressure";
+/// 34m-8 (BW3 a): die Schalter-Spuren des Kerns — der Daempfer (Ganzzahl, 0 = offen; am Beginn jeder Kette) und die Hand am
+/// Daempfer (1 = offen … 0 = zu, ueber die Zeit). Gleichnamig in der Tafel: die Werte ohne Spur und der Bereich der Spur.
+inline constexpr std::string_view kSpurDaempfer = "mute";
+inline constexpr std::string_view kSpurWah = "wah";
+/// 34m-8 (Skizze S271): die Arten eines Daempfers (Feld `kind` der Liste `mutes`).
+inline constexpr std::array<std::string_view, 6> kDaempferArten = {"straight", "cup", "harmon", "plunger", "bucket", "practice"};
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
 [[nodiscard]] const KernTyp& kernTyp();
@@ -90,7 +103,8 @@ class BlechKern final : public Tonkern
 public:
     explicit BlechKern(BlechSpiel spiel);
 
-    /// Bis 34m-8 hoechstens eine Sekunde (das Absetzen des Drucks und der Ausklang der Bohrung).
+    /// BW4 a: der gestimmte Ausklang der letzten Note (`releaseTime`, im pp bis −60 dB, das Absetzen eingeschlossen); ohne
+    /// Stimmung 1 s.
     [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
     /// Die Kette (Rechenweg Kette) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `mouthpiecePressure`.
     void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
