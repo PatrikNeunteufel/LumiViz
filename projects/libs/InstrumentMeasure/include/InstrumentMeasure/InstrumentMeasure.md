@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.18.0  
+> **Version:** 0.19.0  
 > **Datum:** 2026-12-13  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
@@ -50,7 +50,7 @@ Setzen sein `Modell` (ME3 a). Jede Übernahme steht im
 | `Samples.hpp` | aus IC, allgemein: die Wurzel lokaler Aufnahmen aus einer Umgebungsvariable (Name vom Aufrufer), `SHA256SUMS` lesen, Dateien prüfen |
 | `StabStimmen.hpp` | 34g (KS2 a, KS3 a), aus IC: der Stimmer des Kerns `bar` — `stabPartnerPegel` (IC `setzePartnerAbstrahl`), `stabBogenFenster` (IC `stimmeBogen`), `stabSpielHz` (die Tonhöhe des gestrichenen Tons, YIN; in IC im Kern gemessen) |
 | `ZungeStimmen.hpp` | 34j: der Stimmer des Kerns `freeReed` — je Taste f₀ am mittleren Druck an den Nulldurchgängen der Auslenkung (`messeZungenTaste`, `stimmeZunge`, ZV5 a), der Bend über das Ventil (`messeBend`, ZV8 a), der Windbereich als Prüfgröße (`messeWindbereich`), die Stärke je Stufe (`tonLautheit`, `messeDynamik`; auf 0,05 LU eingegabelt, ZV10 a) und der Nachklang (`messeNachklang` über `kNachklangHalten` × `kNachklangStaerken`, ZV13 a), in einer zweiten Runde mit der gestimmten f₀ aller Noten; `zungenStimmung`, `zungeStimmer()` (in `stimmer()`) |
-| `BlechMessung.hpp` | seit 0.18.0 (34m-7e): die Messkette am Kern `lipReed` — `grundtonAmEnde` (FFT 2^14, ueber die Phase nachgeschaerft, Teiler 2 / 3), `blechSchall` (Pegel in 1 m am Ausgang des Kerns nach LR26 a: unbewertet, A, K, Schwerpunkt), `schwelleAmTon` (Wachstum am erwarteten Ton, Kessel ohne Mittelwert, Hann; Raster in ln P und Halbierung; am Alphorn 12 s nach §10.2); aus den Proben S252 und dem Test 34m-7b gezogen, der Stimmer misst damit |
+| `BlechMessung.hpp` | seit 0.18.0 (34m-7e): die Messkette am Kern `lipReed` — seit 0.19.0 (34m-7f) `messeLauf` (`BlechLauf`: endlich, steht, Grundton, Hub, Kessel, Einschwingen, Pegel in den letzten 0,6 s; geteilt von Stimmer, Wächter und Messfall); `grundtonAmEnde` (FFT 2^14, ueber die Phase nachgeschaerft, Teiler 2 / 3), `blechSchall` (Pegel in 1 m am Ausgang des Kerns nach LR26 a: unbewertet, A, K, Schwerpunkt), `schwelleAmTon` (Wachstum am erwarteten Ton, Kessel ohne Mittelwert, Hann; Raster in ln P und Halbierung; am Alphorn 12 s nach §10.2); aus den Proben S252 und dem Test 34m-7b gezogen, der Stimmer misst damit |
 | `BlechStimmen.hpp` | seit 0.17.0 (34m-7d) der Stimmer der Rechenfassung 2: je spielbare Taste Register und Zug bzw. Griff aus der Analyse an der Impedanz im Kern, die Lippe je Staerke im Kennfeld, die Schwelle an der gestimmten mf-Lippe (BS2 a), das Ende der Kennlinie als erster Abfall (`blowingEnd`); `blechStimmung(spiel, nurTasten, bericht)` mit `BlechTastenBericht`, `BlechStaerkeBericht` (der Stimmer aus IC entfaellt); 34m-2, aus IC: das Messen am Kern `lipReed` (`BlechTon`: Tonhoehe der letzten Note mit YIN 25 … 2000 Hz, schwingt, Schwankung des Kessels ueber dem Blasdruck) aus den inneren Groessen `BlechInnen` (`messeBlechTon`), mit Rechnen (`messeBlech`, `messeBlechGesteuert`); seit 0.14.0 (34m-3) der Stimmer: `blechStimmung` (IC `stimme` wortgleich, die Noten auf dem Pool, aus dem ungestimmten Spiel), `BlechStimmung`, `blechStimmer` in `stimmer()` |
 | `Anblasschwelle.hpp` | seit 0.16.0 (34m-7b, LR28 a) an der Rechenfassung 2: die Impedanz im Kern aus der Schleife bzw. dem modalen Resonator ohne Takt der Kopplung, der Lauf mit festem Druck ueber `BlechSteuerung::druckPa`, die Lippe mit dem Gesetz des Ruhespalts (`LippeLinear::spaltExponent`); seit 0.15.0 (34m-4): der Prüfstand Anblasschwelle am Kern `lipReed` — die lineare Stabilitätsanalyse aus der Probe S246 (`schwelleBei`, `schwelleJeSpitze` auf einem `AdmittanzRaster`; erweitert um den Gleichanteil Z(0)), das Raster der genauen Bohrung mit Kessel (`rasterDerBohrung`), die Impedanz, die die Lippe im Kern sieht (`schleifenImpedanz`: Antwort der Schleife auf einen Flussimpuls, mit und ohne den Takt der Kopplung), die Schwelle des Kerns im Zeitbereich (`kernSchwelle`: Wachstum im Kessel zwischen 0,30–0,60 und 1,20–1,50 s, Raster und Halbierung in ln P), nach dem Mass des Stimmers (`stimmerSchwelle`), ein Lauf bei festem Druck (`kernLauf`) und der Verlauf des Kessels (`kesselVerlauf`) |
 | `ZupfStimmen.hpp` | 34k-7d-3, 34k-7d-4: der Stimmer des Kerns `pluckedString` (`zupfStimmer`, stimmt `loopFilterTable` — je Taste `entwirfUmlaufJeTaste`, je Saite `entwirfUmlaufJeSaite`, seit 0.12.0 an der Harfe dazu je Saite und Pedal `entwirfUmlaufPedale`, PD4 a); der Teil nach IC (`delayFactor`, `messeZupfSumme`, `zupfLaufzeit`) ging mit Rechenfassung 1 (ZB1 a, S224) |
@@ -81,7 +81,9 @@ Das Ergebnis ist ein Vorschlag (L18).
   der Ton ueber den Kern im mf); der Messfall ueber den ganzen Umfang `LUMIVIZ_34M7D_MESSUNG=<datei.md>`
   (`LUMIVIZ_34M7D_NUR=trombone,trumpet,alphorn`, alle drei rund 2½ min); `*34m-7e*`: der Waechter „jede Taste des Umfangs
   spricht an“ (WB1 a: stimmt jedes Instrument durch `blechStimmer`, spielt jede Taste bei pp, mf, ff ueber den Kern, die
-  bekannten Abweichungen mit Wert, rot bei verstimmter Lippe; rund 3 min).
+  bekannten Abweichungen mit Wert, rot bei verstimmter Lippe; rund 3 min; vergleicht die Stimmung Bit fuer Bit mit
+  `werte/blech_ic.txt`); `*34m-7f*`: die Abdruecke aus `werte/blech_ic.txt` Bit fuer Bit (neu schreiben mit
+  `LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, rund 3 min) und der Messfall der Zielgroessen `LUMIVIZ_34M_MESSUNG=<datei.md>` (43 s).
 - `test_InstrumentMeasureAnblasschwelle.cpp` — `*34m-7b*`: Analyse und modaler Resonator gegen die Probe S252 am Alphorn, die Impedanz im Zeitschritt gleich der des Kerns (der Kern gegen die Analyse steht in `test_InstrumentModelsBlech.cpp`).
 - `test_LoopSalamanderSuche.cpp` — LM einfach und je Block (7.5.10, 7.5.12); die Flügel-Suche über `setzen`
   (`LUMIVIZ_75_SUCHE2`, mit `…_ITERATIONEN` für eine kurze Probe).
@@ -90,6 +92,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.19.0 | 2026-12-13 | Session 270 (Bibliothek 0.19.0, 34m-7f). `BlechMessung::messeLauf` (`BlechLauf`): die Messung eines Laufs aus dem Stimmer in die Messkette gezogen; Stimmer, Wächter und der Messfall 34m-7f messen damit (Werte gleich). |
 | 0.18.0 | 2026-12-13 | Session 270 (Bibliothek 0.18.0, 34m-7e, WB1 a). Neu `BlechMessung`: Grundton, Pegel in 1 m, Schwelle am Ton als Messkette der Klasse 7 (vorher in den Proben S252, im Stimmer und im Test 34m-7b); `BlechStimmen` misst damit, Werte gleich. |
 | 0.17.0 | 2026-12-13 | Session 270 (Bibliothek 0.17.0, 34m-7d, BS2 a). `BlechStimmen`: der Stimmer der Rechenfassung 2 ersetzt den aus IC (Kennfeld statt Sekante, Schwelle an der gestimmten mf-Lippe, Ende der Kennlinie, Bericht je Taste); der ganze Umfang in rund 2½ min auf 11 Threads. |
 | 0.16.0 | 2026-12-13 | Session 269 (Bibliothek 0.16.0, 34m-7b, LR28 a). `Anblasschwelle` und `BlechStimmen` an der Rechenfassung 2 des Kerns `lipReed`; `LippeLinear::spaltExponent`. |

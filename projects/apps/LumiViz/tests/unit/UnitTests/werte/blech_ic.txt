@@ -1,570 +1,565 @@
-# Bezuege der Klasse 7 aus InstrumentsCalculation (Vorlage unter harvest/), gerechnet 34m-1 (S247)
-# mit docs/modellierung/anbindung-ic/abdruck_blech.cpp unter MSVC (/MD) — nicht von Hand aendern
-# abdruck <name> <sha256>: 28800 Frames bei 48 kHz; _e0/_e05/_e1 = Expression; 0,4 s gehalten, ausser den
-#   drei IC-Abdruecken blech_<Instrument>_m<n>_mf (IC test_blech: Expression 0,5, 0,6 s gehalten)
-# nichtendlich <name> <erster Frame> <sha256 der Frames davor>: der Ton traegt ab diesem Frame NaN oder Inf
-# messung <name> <spielHz hex> <schwingt 0|1> <kesselSchwankung hex>: BlechMessung des Tons <name>
-# bezug <name> <hex der 64 Bit> <Zahl>: ausgangBezug nach IC normiere (0,5 s, Expression 1, Mitte)
-# bezugLv <name> <hex> <Zahl>: dieselbe Rechnung mit der Probe von LumiViz (Mitte noteMin…noteMax, 1 s)
-# kurve <name> <lippeJeNote|lippeJeNoteLeise|lippeJeNoteLaut|zugJeNote|schwelleJeNote> <note> <hex> <Zahl>:
-#   die Stimmung aus Stimmung.inc
-abdruck blech_Posaune_m58_mf b4cb41f7a591980c7750e4e46f9fc9344809352a30deeead5287e13de09b8517
-abdruck blech_Alphorn_m57_mf f52f6d81fcfb995a45738ec8215f1a6112ebffac8372013f9e290e09820feae6
-abdruck blech_Trompete_m70_mf dfb941447d7d9601c00f6d7460970317a8540794e389b32e95254beca7ba4ce4
-abdruck blech_Posaune_m40_e0 9ecd50b1ff17dacf38bd7b30e2500104438c1a212716d10836d9b899ad2e46df
-abdruck blech_Posaune_m40_e05 564235725e0cb11f1fb3a45e55ed51cfc9683b087e3cb47b6f5db6c3fa969230
-abdruck blech_Posaune_m40_e1 22096994ad96e82b4101e6b0ddb861a27ca35ea1de8d06946a7c9ab16becbae5
-abdruck blech_Posaune_m58_e0 81f6d1006952945a47ca41bec327d3a11be9b5729bcf9c82424e1d827114603d
-abdruck blech_Posaune_m58_e05 a03c0453a50ae8689ca134112e78ba7b6f036e481779d082fa5e51f65f6e25e6
-abdruck blech_Posaune_m58_e1 12dbb3193bb6950baab31aff830a05659919ad36246cbb7c7c8c1c0ceb09e97c
-abdruck blech_Posaune_m77_e0 57359a73f98152e8f7e02ab940a60e20b3672b6995a3c26218015aef08d3f35b
-abdruck blech_Posaune_m77_e05 1d081dec282d158494364bdffd1783b6a9ff5319c2fe31127bc7d296b6e50314
-abdruck blech_Posaune_m77_e1 57359a73f98152e8f7e02ab940a60e20b3672b6995a3c26218015aef08d3f35b
-nichtendlich blech_Alphorn_m42_e0 2162 052a8f3954555376d3e6fe85074edf1f15e4161a60f0770cd7a2b99df931e082
-nichtendlich blech_Alphorn_m42_e05 1197 5147a1834afaf37244dd2de47245a1a8c6a0ac735f4c40fe45ae9df4d0326769
-nichtendlich blech_Alphorn_m42_e1 2162 052a8f3954555376d3e6fe85074edf1f15e4161a60f0770cd7a2b99df931e082
-abdruck blech_Alphorn_m57_e0 cf54435b9f4b94e3d13dac8abd1b15119c89b90d5049fad5a218660bb57f360b
-abdruck blech_Alphorn_m57_e05 fe29c7a9c720705d722191607ecd879b02dbe56df09c64747b8ced3007c05477
-abdruck blech_Alphorn_m57_e1 cf54435b9f4b94e3d13dac8abd1b15119c89b90d5049fad5a218660bb57f360b
-abdruck blech_Alphorn_m73_e0 6e646040aa9ff38b77088bd86290d346fafb0db460982bb3a621e176387d470d
-abdruck blech_Alphorn_m73_e05 bd16145e06b17ef7cc249609568558627d286dba0125a3e5691e7adfe69c0ea0
-abdruck blech_Alphorn_m73_e1 d97654da2c35d7b2e0f3e85b1da1d87ca96de0ec1b351305bc5aac26a58f24dd
-abdruck blech_Trompete_m54_e0 73cadefed0a8c27012bcfa2cc6d692cfc1079c43b7ee9afc4ce2ed16eea80549
-abdruck blech_Trompete_m54_e05 f6c66cccb2bfc9e081c619a33e06c232c411de4f165be28cf56cae429fe89490
-abdruck blech_Trompete_m54_e1 5e044d1d73d6fb4156765f48e203d12803c5b341400c06bf0048b5aaca6b518c
-abdruck blech_Trompete_m68_e0 fce95d6bf9c3ca1a4302c0e9fed71c98f3c7f148193cc4b8d008c5ed72815c3a
-abdruck blech_Trompete_m68_e05 af0056275fb2dc64f7c5c363db545196471a3d85b995cd3946623ba94c661de1
-abdruck blech_Trompete_m68_e1 833b6995a2a1aae9bb3cbbce33bc5f980b8b3539fe96f1b186c38a0c5330a159
-abdruck blech_Trompete_m82_e0 a6366e9a3626b8948cd3334b8786c4226646cd19f85f93abe3ead1672d1438c3
-abdruck blech_Trompete_m82_e05 e41f96fd1279a4d17beb2a27e4156d79cff7b261d7db3da10ba88d88e3287dcc
-abdruck blech_Trompete_m82_e1 a6366e9a3626b8948cd3334b8786c4226646cd19f85f93abe3ead1672d1438c3
-abdruck blech_Posaune_m58_vibrato 151d38783abef33b14957f7e4b203d8439f05f5ad3fa62fd0922ecb0b547b7c1
-abdruck blech_Posaune_m58_bend b25285b07e076a2beb1365aabff42dc2b470b3d26f30066827397aef31a0ede9
-abdruck blech_Posaune_m58_kette 97a8af58c8310d4a78e9febd9807fd3f503ed097530e54a66b57e9af359c8d6e
-abdruck blech_Posaune_m58_fall 1c031db3893bf7584cec3b4b8ff8159513fd44020c95d9720b0836fc4b2d0466
-abdruck blech_Posaune_m58_doit f77fb8c2a3885c9cab01881b114f904730c4984e5ed9b9dbd0037029e1e7a060
-abdruck blech_Posaune_m58_growl 3c7a492e6587d0f4f2c3e8c8d812af0267c4415705380c31ad7e2c27b35b6e51
-abdruck blech_Posaune_m58_kessel 2d0f7c06287163f1c732da0efe02dc078620af89556a90a20c294f5fc208eda7
-messung blech_Posaune_m58_kessel 406d2e1b0b704151 1 400702b7ce1fb174
-abdruck blech_Alphorn_m57_vibrato 917d099824da5848e5549f3abd22e7d6358f978f902a3279a7ade8dc3f4f43e4
-abdruck blech_Alphorn_m57_bend e7060d6356179540f641f93073b14811c91641b9d0a3a4bc422a91a66434cda1
-abdruck blech_Alphorn_m57_kette 6d8c50289f6cbb25270bbcbdbc1d7af03bdf70d88ac613735a0c605a6e129454
-nichtendlich blech_Alphorn_m57_fall 19271 0162319a55adf712d94521381fe1380188f418a378e3487118508fab7306af6a
-abdruck blech_Alphorn_m57_doit 8af66339a6428d42d1aebd61c92fb68b2a3973030c97069a89538002e0b4c9d3
-abdruck blech_Alphorn_m57_growl 068d75ba2135582f97fa9940c9c9c8dc5d1be705d9be3e802b0b4bb62cc2dbe5
-abdruck blech_Alphorn_m57_kessel adf77de4a2fc07e695e3a6c48067688458c9ce6c978def801771613236f00d6f
-messung blech_Alphorn_m57_kessel 0000000000000000 0 3f447a3a9bfe537f
-abdruck blech_Trompete_m68_vibrato e9263419a5776e13f222f88753c36e6498e6cd2bf4c1e82eac86dac727e27c1a
-abdruck blech_Trompete_m68_bend 8a50c29137474e95b5dc08a1a93f90b068badd4acb0eee5c3476d68e3729899d
-abdruck blech_Trompete_m68_kette f02458170be5e34a35d9989c824a973a15b7c38540a83f2d460fe8fb35e7f8a8
-abdruck blech_Trompete_m68_fall 320f563eb1a109bb030cee4ef944ff387dd0e41d3ad8b5cc48a19f7fcb862ad1
-abdruck blech_Trompete_m68_doit 9bda3f9bed60e138a1eed6f7d6d7886b09320f00b9d9977158143410888de4b8
-abdruck blech_Trompete_m68_growl 2e4cccd223bcc214903c9a227275ec7f0b0e425563bc865578bc08f2261c26a5
-abdruck blech_Trompete_m68_kessel 46ada378bd9d225804595dadf073120ea133801661ba853801f8f2c7fc30fcf7
-messung blech_Trompete_m68_kessel 4079f75d96d14705 1 40014fd77a4d3b10
-abdruck blech_Posaune_m58_Straight f8d30be16de40234b55dfc950e45e407ab0e73aa67cbfdaa73000ff71fe1d94d
-abdruck blech_Posaune_m58_Cup ca85425a004e4068f6cba7468cbee633b97fae36d67f6856b9e5fa9b52b6379b
-abdruck blech_Posaune_m58_Harmon 615fa3d71ad6bcca392497021f993a4ef5035e54fe55ad81427f7e56753c58f8
-abdruck blech_Posaune_m58_Harmon_wah 960cdbbd54f1ef7cd46ae2276584cd9084a2e8f0980b9a415c47609421cf164a
-bezug Posaune 4029a86de0000000 12.828963279724121
-bezugLv Posaune 4029a86de0000000 12.828963279724121
-bezug Alphorn 3ff7130f20000000 1.4421530961990356
-bezugLv Alphorn 3ff7130f20000000 1.4421530961990356
-bezug Trompete 4039e7d600000000 25.905609130859375
-bezugLv Trompete 4039e801e0000000 25.906278610229492
-kurve Posaune lippeJeNote 40 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 41 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 42 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 43 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 44 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 45 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 46 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 47 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 48 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 49 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 50 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 51 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 52 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 53 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 54 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 55 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 56 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 57 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 58 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 59 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 60 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 61 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 62 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 63 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 64 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 65 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 66 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 67 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 68 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 69 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 70 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 71 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 72 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 73 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 74 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 75 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 76 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNote 77 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 40 3fe707fa55160897 0.71972385996220367
-kurve Posaune lippeJeNoteLeise 41 3fec7b5c2fb72c70 0.89005860633313993
-kurve Posaune lippeJeNoteLeise 42 3fec77abc2b277e3 0.88960826899323953
-kurve Posaune lippeJeNoteLeise 43 3fec72370ce5358b 0.88894226568815904
-kurve Posaune lippeJeNoteLeise 44 3fec6b63b83fdf52 0.88810907350760204
-kurve Posaune lippeJeNoteLeise 45 3fec61a8cd045e33 0.88692131082911485
-kurve Posaune lippeJeNoteLeise 46 3fec17fa53917d6c 0.87792698213517673
-kurve Posaune lippeJeNoteLeise 47 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 48 3fe90ff2601ba927 0.78319662829497794
-kurve Posaune lippeJeNoteLeise 49 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 50 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 51 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 52 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 53 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 54 3fec9e09eae3ccb9 0.89429183842584969
-kurve Posaune lippeJeNoteLeise 55 3feca06c5b409cd8 0.89458291838391357
-kurve Posaune lippeJeNoteLeise 56 3fecba7726efe5ae 0.8977618942728236
-kurve Posaune lippeJeNoteLeise 57 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 58 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 59 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 60 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 61 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 62 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 63 3feced91f1adafd1 0.90400025561165809
-kurve Posaune lippeJeNoteLeise 64 3fed036469a1ca91 0.90666409140824744
-kurve Posaune lippeJeNoteLeise 65 3fed04ab36efa63a 0.90681992273056911
-kurve Posaune lippeJeNoteLeise 66 3fed062dae71261b 0.90700420447064134
-kurve Posaune lippeJeNoteLeise 67 3fed241e04b4a2bb 0.91065884512962414
-kurve Posaune lippeJeNoteLeise 68 3fed27170aeb59c1 0.91102172978099116
-kurve Posaune lippeJeNoteLeise 69 3fed06e01e4d4361 0.90708928983995574
-kurve Posaune lippeJeNoteLeise 70 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 71 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 72 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 73 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 74 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 75 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLeise 76 3fee2b41ec819a80 0.94278045838002811
-kurve Posaune lippeJeNoteLeise 77 3fece945194def6f 0.90347533170959859
-kurve Posaune lippeJeNoteLaut 40 3fe768041aa698af 0.73144726948955519
-kurve Posaune lippeJeNoteLaut 41 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 42 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 43 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 44 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 45 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 46 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 47 3fec6b62e889d74c 0.88810868661560383
-kurve Posaune lippeJeNoteLaut 48 3feb01d99c9c7573 0.84397583568686085
-kurve Posaune lippeJeNoteLaut 49 3fec6b26f8ade968 0.8880801064508832
-kurve Posaune lippeJeNoteLaut 50 3fec7c8b8ef7184e 0.89020326540845374
-kurve Posaune lippeJeNoteLaut 51 3fec8a9690ab71f2 0.89191749816705923
-kurve Posaune lippeJeNoteLaut 52 3fec8f0933005514 0.8924604412192445
-kurve Posaune lippeJeNoteLaut 53 3fec8bb5701d68bb 0.89205428979337087
-kurve Posaune lippeJeNoteLaut 54 3fec75db6494f6d7 0.88938684124851874
-kurve Posaune lippeJeNoteLaut 55 3fec88342135d31e 0.89162641989114255
-kurve Posaune lippeJeNoteLaut 56 3fec7b95d2d73f36 0.89008608989568105
-kurve Posaune lippeJeNoteLaut 57 3fec7b34049b79c0 0.89003945255154093
-kurve Posaune lippeJeNoteLaut 58 3fec82ac49c776b4 0.89095129404059614
-kurve Posaune lippeJeNoteLaut 59 3fec6a1aae64e7ab 0.88795217572554941
-kurve Posaune lippeJeNoteLaut 60 3fec6db3e0de2470 0.88839143676262999
-kurve Posaune lippeJeNoteLaut 61 3fec71861c2a04ae 0.88885789395148662
-kurve Posaune lippeJeNoteLaut 62 3fec71be8673c9fe 0.88888479480948468
-kurve Posaune lippeJeNoteLaut 63 3fec6108223fd39d 0.88684469880410044
-kurve Posaune lippeJeNoteLaut 64 3fec2c4c568a1737 0.88040749456624823
-kurve Posaune lippeJeNoteLaut 65 3fec10c8681740f0 0.8770486863159288
-kurve Posaune lippeJeNoteLaut 66 3fec0d39007573f7 0.87661409463510054
-kurve Posaune lippeJeNoteLaut 67 3fec403a1f5ba539 0.88284021496398346
-kurve Posaune lippeJeNoteLaut 68 3fec54961729714c 0.88532547496610325
-kurve Posaune lippeJeNoteLaut 69 3fec1384378e5742 0.87738238192353202
-kurve Posaune lippeJeNoteLaut 70 3feca967a09c41b0 0.89567929619993514
-kurve Posaune lippeJeNoteLaut 71 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 72 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 73 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 74 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 75 3feccccccccccccd 0.90000000000000002
-kurve Posaune lippeJeNoteLaut 76 3fee2b41ec819a80 0.94278045838002811
-kurve Posaune lippeJeNoteLaut 77 3fece945194def6f 0.90347533170959859
-kurve Posaune zugJeNote 40 3ff0f5c28f5c28f6 1.0600000000000001
-kurve Posaune zugJeNote 41 3ff027c80442f1c1 1.009712235113611
-kurve Posaune zugJeNote 42 3fe9d3f809b32b04 0.80712510962015971
-kurve Posaune zugJeNote 43 3fe3b21d695457b4 0.61549254009400167
-kurve Posaune zugJeNote 44 3fdbd1438f850af5 0.43464745536418486
-kurve Posaune zugJeNote 45 3fd0de117fb433f5 0.26355397673688624
-kurve Posaune zugJeNote 46 3fba7647531a4cd7 0.10336728838801733
-kurve Posaune zugJeNote 47 3fbe221fc8d8e258 0.11770819333549676
-kurve Posaune zugJeNote 48 3ff0f5c28f5c28f6 1.0600000000000001
-kurve Posaune zugJeNote 49 3ff0d7f34f5c548e 1.0527222728754029
-kurve Posaune zugJeNote 50 3fea81afe6dd1252 0.8283309468320772
-kurve Posaune zugJeNote 51 3fe3b59c01b14066 0.61591911631149965
-kurve Posaune zugJeNote 52 3fdaa5d4e1630b47 0.41637155542791898
-kurve Posaune zugJeNote 53 3fcc587103d92fa8 0.22144901931676242
-kurve Posaune zugJeNote 54 3fef0667ebe571e8 0.9695319754933367
-kurve Posaune zugJeNote 55 3fe806daabf2423e 0.75083669265047326
-kurve Posaune zugJeNote 56 3fe17d4e5ced2768 0.54654615544971552
-kurve Posaune zugJeNote 57 3fd67c8c04d9b9bd 0.35135174249344542
-kurve Posaune zugJeNote 58 3fc539388427a43b 0.16580873921273728
-kurve Posaune zugJeNote 59 3fe611f2200b4196 0.68969064959132953
-kurve Posaune zugJeNote 60 3fe00ca74b26291b 0.50154461553146079
-kurve Posaune zugJeNote 61 3fd52fbb6f8b92cc 0.33103834050261294
-kurve Posaune zugJeNote 62 3fc623178dc8b97d 0.17294592307139203
-kurve Posaune zugJeNote 63 3fe28fa92cb1c1ef 0.58003672341697932
-kurve Posaune zugJeNote 64 3fda64e69963b90d 0.41240849475333691
-kurve Posaune zugJeNote 65 3fcfd38a50c80356 0.24864319748305758
-kurve Posaune zugJeNote 66 3fb6c0463a2b54e6 0.088871373368721501
-kurve Posaune zugJeNote 67 3fd838359a37b4fa 0.37843074856102954
-kurve Posaune zugJeNote 68 3fca149ccd27d582 0.20375404374469147
-kurve Posaune zugJeNote 69 3fdac68e14dc051f 0.41836883580261203
-kurve Posaune zugJeNote 70 3fcbba0a9c514685 0.21661503441514554
-kurve Posaune zugJeNote 71 3fd9454367ae1037 0.39485249638551373
-kurve Posaune zugJeNote 72 3fcd34842c5d86d0 0.22816517034794126
-kurve Posaune zugJeNote 73 3fb40448223c91ba 0.078190334662003119
-kurve Posaune zugJeNote 74 3fcd7a911735f237 0.23030294068657195
-kurve Posaune zugJeNote 75 3fb2dfb3ebeaa6d1 0.073725934120967965
-kurve Posaune zugJeNote 76 0000000000000000 0
-kurve Posaune zugJeNote 77 0000000000000000 0
-kurve Posaune schwelleJeNote 40 404e7a1fdc2335a7 60.954097287361314
-kurve Posaune schwelleJeNote 41 4050a4196b93df56 66.564051527411124
-kurve Posaune schwelleJeNote 42 40525fa9a765ebed 73.494729852230833
-kurve Posaune schwelleJeNote 43 40544968feffdb8a 81.147033452855027
-kurve Posaune schwelleJeNote 44 40566626795c2b2b 89.596098270424292
-kurve Posaune schwelleJeNote 45 4058bb314a48aeae 98.92488343332181
-kurve Posaune schwelleJeNote 46 40598fb6e4589cf6 102.24553784040094
-kurve Posaune schwelleJeNote 47 40598fb6e4589cf6 102.24553784040094
-kurve Posaune schwelleJeNote 48 406103c2edb35da9 136.11754498512644
-kurve Posaune schwelleJeNote 49 40633450c577615b 153.63485978428329
-kurve Posaune schwelleJeNote 50 4065704632c3d10e 171.50856912846979
-kurve Posaune schwelleJeNote 51 4067eec621be3f29 191.46168601186335
-kurve Posaune schwelleJeNote 52 406b033e80d2aaa1 216.10137978692822
-kurve Posaune schwelleJeNote 53 406e7d2f41eabb84 243.9120187363261
-kurve Posaune schwelleJeNote 54 40722e015a1e3f90 290.87533008399714
-kurve Posaune schwelleJeNote 55 407484f0ed0fc41d 328.30881982954617
-kurve Posaune schwelleJeNote 56 4076e80ffdc698e6 366.50390412880949
-kurve Posaune schwelleJeNote 57 40794aa198413f36 404.6644518421848
-kurve Posaune schwelleJeNote 58 407c3be1f57dee24 451.74266575995921
-kurve Posaune schwelleJeNote 59 4080d5c6e0ced7df 538.72210847469603
-kurve Posaune schwelleJeNote 60 4083a3b2ed0cb926 628.46236619892147
-kurve Posaune schwelleJeNote 61 40883500fe7d3085 774.62548539928741
-kurve Posaune schwelleJeNote 62 408e2ac8a970148e 965.34797942698219
-kurve Posaune schwelleJeNote 63 40922fd4a70a1c6a 1163.9576684551089
-kurve Posaune schwelleJeNote 64 409487005d55a855 1313.7503560432426
-kurve Posaune schwelleJeNote 65 40972b47eef51839 1482.8202474876437
-kurve Posaune schwelleJeNote 66 409ba14d41509921 1768.3254444688284
-kurve Posaune schwelleJeNote 67 40a302522c426729 2433.1604939223221
-kurve Posaune schwelleJeNote 68 40aabcec1cc6af37 3422.4611570443044
-kurve Posaune schwelleJeNote 69 40b231a822e1b3f8 4657.6567822517754
-kurve Posaune schwelleJeNote 70 40b3de53dc2e0506 5086.327578426577
-kurve Posaune schwelleJeNote 71 40b72d9b7b9fb686 5933.6073551006903
-kurve Posaune schwelleJeNote 72 40bce28929236161 7394.5357839691869
-kurve Posaune schwelleJeNote 73 40c33a1a449cf9a1 9844.2052189082042
-kurve Posaune schwelleJeNote 74 40cb580000000000 14000
-kurve Posaune schwelleJeNote 75 40cb580000000000 14000
-kurve Posaune schwelleJeNote 76 40cb580000000000 14000
-kurve Posaune schwelleJeNote 77 40cb580000000000 14000
-kurve Alphorn lippeJeNote 42 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 43 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 44 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 45 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 46 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 47 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 48 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 49 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 50 3ff0b18c46498e5e 1.0433466668700002
-kurve Alphorn lippeJeNote 51 3ff640c69c19b70f 1.3908144090341386
-kurve Alphorn lippeJeNote 52 3ff4f9c1f0ef4a1e 1.3109759723198589
-kurve Alphorn lippeJeNote 53 3ff11fe4a2c657f9 1.0702864035024489
-kurve Alphorn lippeJeNote 54 3ff11fe4a2c657f9 1.0702864035024489
-kurve Alphorn lippeJeNote 55 3ff11fe4a2c657f9 1.0702864035024489
-kurve Alphorn lippeJeNote 56 3ff11fe4a2c657f9 1.0702864035024489
-kurve Alphorn lippeJeNote 57 3fe837c2d6d1be81 0.75680677372834293
-kurve Alphorn lippeJeNote 58 3fe837c2d6d1be81 0.75680677372834293
-kurve Alphorn lippeJeNote 59 3fe837c2d6d1be81 0.75680677372834293
-kurve Alphorn lippeJeNote 60 3fe837c2d6d1be82 0.75680677372834304
-kurve Alphorn lippeJeNote 61 3fe87d63c367b03b 0.76530635991139861
-kurve Alphorn lippeJeNote 62 3fe4c320e845b296 0.64881940236735391
-kurve Alphorn lippeJeNote 63 3fe6414c9f5c2955 0.69547110676766499
-kurve Alphorn lippeJeNote 64 3fe52f02c2429ba7 0.66198862019961247
-kurve Alphorn lippeJeNote 65 3fe4b13b34afa291 0.64663467684029474
-kurve Alphorn lippeJeNote 66 3fe47eeed03ea89c 0.64049473450474492
-kurve Alphorn lippeJeNote 67 3fe4ad47a8bb135b 0.64615233378627168
-kurve Alphorn lippeJeNote 68 3fe61d521acf1047 0.69107918964483239
-kurve Alphorn lippeJeNote 69 3fe6237974dbfb8c 0.691830375901064
-kurve Alphorn lippeJeNote 70 3fe566658100ad19 0.6687495727141225
-kurve Alphorn lippeJeNote 71 3fe65328937fcac7 0.69765118416247496
-kurve Alphorn lippeJeNote 72 3fe5da456dc91916 0.68289443438041775
-kurve Alphorn lippeJeNote 73 3fe8557109141155 0.76042987607119505
-kurve Alphorn lippeJeNoteLeise 42 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLeise 43 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLeise 44 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLeise 45 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLeise 46 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLeise 47 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLeise 48 3ff58ae86afc3a59 1.3464130572425772
-kurve Alphorn lippeJeNoteLeise 49 3ff50fa2b44624d6 1.3163172761872395
-kurve Alphorn lippeJeNoteLeise 50 3ff3da22354766e3 1.240755279656178
-kurve Alphorn lippeJeNoteLeise 51 3ff2b665fb4055c8 1.1695308508400206
-kurve Alphorn lippeJeNoteLeise 52 3ff1a368ef5688b0 1.1023949956075221
-kurve Alphorn lippeJeNoteLeise 53 3ff45d5b5c3f4f6b 1.2727922061357855
-kurve Alphorn lippeJeNoteLeise 54 3feccccccccccccc 0.89999999999999991
-kurve Alphorn lippeJeNoteLeise 55 3feccccccccccccc 0.89999999999999991
-kurve Alphorn lippeJeNoteLeise 56 3feccccccccccccc 0.89999999999999991
-kurve Alphorn lippeJeNoteLeise 57 3feccccccccccccb 0.8999999999999998
-kurve Alphorn lippeJeNoteLeise 58 3feccccccccccccb 0.8999999999999998
-kurve Alphorn lippeJeNoteLeise 59 3feccccccccccccb 0.8999999999999998
-kurve Alphorn lippeJeNoteLeise 60 3fe45d5b5c3f4f6b 0.63639610306789274
-kurve Alphorn lippeJeNoteLeise 61 3fe4dd353ba9493a 0.65200292255966663
-kurve Alphorn lippeJeNoteLeise 62 3fe50b83efd32bf8 0.657655685813892
-kurve Alphorn lippeJeNoteLeise 63 3fe5219d759dab38 0.66035340282301203
-kurve Alphorn lippeJeNoteLeise 64 3fe568a3746210f7 0.66902325373715044
-kurve Alphorn lippeJeNoteLeise 65 3fe6156ee81c31a8 0.69011636098871509
-kurve Alphorn lippeJeNoteLeise 66 3fe4d6c16b9e7ecb 0.65121527690276915
-kurve Alphorn lippeJeNoteLeise 67 3fe4a3049fce76ca 0.644899665948935
-kurve Alphorn lippeJeNoteLeise 68 3fe47db0c0696c3d 0.64034307079726427
-kurve Alphorn lippeJeNoteLeise 69 3fe67b4de752d6cf 0.70255179577244486
-kurve Alphorn lippeJeNoteLeise 70 3fe655609feb8335 0.6979220508038454
-kurve Alphorn lippeJeNoteLeise 71 3fe7c6850a03fe69 0.74298335987255115
-kurve Alphorn lippeJeNoteLeise 72 3fe6f690928e3eef 0.7175982344069477
-kurve Alphorn lippeJeNoteLeise 73 3fe7537ace063e1e 0.72894039382112275
-kurve Alphorn lippeJeNoteLaut 42 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLaut 43 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLaut 44 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLaut 45 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLaut 46 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLaut 47 3ff35a369d80ebc6 1.2095247414097101
-kurve Alphorn lippeJeNoteLaut 48 3ff58ae86afc3a59 1.3464130572425772
-kurve Alphorn lippeJeNoteLaut 49 3ff50fa2b44624d6 1.3163172761872395
-kurve Alphorn lippeJeNoteLaut 50 3ff3da22354766e3 1.240755279656178
-kurve Alphorn lippeJeNoteLaut 51 3ff2b665fb4055c8 1.1695308508400206
-kurve Alphorn lippeJeNoteLaut 52 3ff1a368ef5688b0 1.1023949956075221
-kurve Alphorn lippeJeNoteLaut 53 3ff45d5b5c3f4f6b 1.2727922061357855
-kurve Alphorn lippeJeNoteLaut 54 3feccccccccccccc 0.89999999999999991
-kurve Alphorn lippeJeNoteLaut 55 3feccccccccccccc 0.89999999999999991
-kurve Alphorn lippeJeNoteLaut 56 3feccccccccccccc 0.89999999999999991
-kurve Alphorn lippeJeNoteLaut 57 3feccccccccccccb 0.8999999999999998
-kurve Alphorn lippeJeNoteLaut 58 3feccccccccccccb 0.8999999999999998
-kurve Alphorn lippeJeNoteLaut 59 3feccccccccccccb 0.8999999999999998
-kurve Alphorn lippeJeNoteLaut 60 3fe45d5b5c3f4f6b 0.63639610306789274
-kurve Alphorn lippeJeNoteLaut 61 3fe4dd353ba9493a 0.65200292255966663
-kurve Alphorn lippeJeNoteLaut 62 3fe50b83efd32bf8 0.657655685813892
-kurve Alphorn lippeJeNoteLaut 63 3fe5219d759dab38 0.66035340282301203
-kurve Alphorn lippeJeNoteLaut 64 3fe568a3746210f7 0.66902325373715044
-kurve Alphorn lippeJeNoteLaut 65 3fe6156ee81c31a8 0.69011636098871509
-kurve Alphorn lippeJeNoteLaut 66 3fe4d6c16b9e7ecb 0.65121527690276915
-kurve Alphorn lippeJeNoteLaut 67 3fe4a3049fce76ca 0.644899665948935
-kurve Alphorn lippeJeNoteLaut 68 3fe47db0c0696c3d 0.64034307079726427
-kurve Alphorn lippeJeNoteLaut 69 3fe63512987658b8 0.69397859361449488
-kurve Alphorn lippeJeNoteLaut 70 3fe642926dac5d6d 0.69562646313253895
-kurve Alphorn lippeJeNoteLaut 71 3fe5eca4eda8e6d9 0.68513723771976764
-kurve Alphorn lippeJeNoteLaut 72 3fe53d1062af06e5 0.66370410226974441
-kurve Alphorn lippeJeNoteLaut 73 3fe829dd923fe11b 0.75511053623543789
-kurve Alphorn zugJeNote 42 0000000000000000 0
-kurve Alphorn zugJeNote 43 0000000000000000 0
-kurve Alphorn zugJeNote 44 0000000000000000 0
-kurve Alphorn zugJeNote 45 0000000000000000 0
-kurve Alphorn zugJeNote 46 0000000000000000 0
-kurve Alphorn zugJeNote 47 0000000000000000 0
-kurve Alphorn zugJeNote 48 0000000000000000 0
-kurve Alphorn zugJeNote 49 0000000000000000 0
-kurve Alphorn zugJeNote 50 0000000000000000 0
-kurve Alphorn zugJeNote 51 0000000000000000 0
-kurve Alphorn zugJeNote 52 0000000000000000 0
-kurve Alphorn zugJeNote 53 0000000000000000 0
-kurve Alphorn zugJeNote 54 0000000000000000 0
-kurve Alphorn zugJeNote 55 0000000000000000 0
-kurve Alphorn zugJeNote 56 0000000000000000 0
-kurve Alphorn zugJeNote 57 0000000000000000 0
-kurve Alphorn zugJeNote 58 0000000000000000 0
-kurve Alphorn zugJeNote 59 0000000000000000 0
-kurve Alphorn zugJeNote 60 0000000000000000 0
-kurve Alphorn zugJeNote 61 0000000000000000 0
-kurve Alphorn zugJeNote 62 0000000000000000 0
-kurve Alphorn zugJeNote 63 0000000000000000 0
-kurve Alphorn zugJeNote 64 0000000000000000 0
-kurve Alphorn zugJeNote 65 0000000000000000 0
-kurve Alphorn zugJeNote 66 0000000000000000 0
-kurve Alphorn zugJeNote 67 0000000000000000 0
-kurve Alphorn zugJeNote 68 0000000000000000 0
-kurve Alphorn zugJeNote 69 0000000000000000 0
-kurve Alphorn zugJeNote 70 0000000000000000 0
-kurve Alphorn zugJeNote 71 0000000000000000 0
-kurve Alphorn zugJeNote 72 0000000000000000 0
-kurve Alphorn zugJeNote 73 0000000000000000 0
-kurve Alphorn schwelleJeNote 42 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 43 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 44 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 45 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 46 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 47 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 48 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 49 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 50 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 51 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 52 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 53 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 54 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 55 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 56 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 57 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 58 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 59 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 60 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 61 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 62 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 63 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 64 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 65 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 66 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 67 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 68 40cb580000000000 14000
-kurve Alphorn schwelleJeNote 69 40bf32b6e1c41073 7986.7143824138793
-kurve Alphorn schwelleJeNote 70 40b44f85fe45be74 5199.5234111394857
-kurve Alphorn schwelleJeNote 71 40b01e9841de7630 4126.5947550810379
-kurve Alphorn schwelleJeNote 72 40b138486a89773a 4408.2828756252366
-kurve Alphorn schwelleJeNote 73 40ab55416afb219c 3498.6277693251159
-kurve Trompete lippeJeNote 54 3fec453c88453eb6 0.88345171561555591
-kurve Trompete lippeJeNote 55 3febfab0fc8beee1 0.87435197186956881
-kurve Trompete lippeJeNote 56 3feafd2ba3b17d36 0.84340459796286527
-kurve Trompete lippeJeNote 57 3feabc03a9ae8d1c 0.83545096531853202
-kurve Trompete lippeJeNote 58 3fec61700773b81f 0.88689423995470296
-kurve Trompete lippeJeNote 59 3fea6c8000615e1e 0.82574462961469286
-kurve Trompete lippeJeNote 60 3fec3370b118e825 0.88127932156863109
-kurve Trompete lippeJeNote 61 3fecf4f828d1cc14 0.90490348789751573
-kurve Trompete lippeJeNote 62 3fecabf0e9f49038 0.89598890013122112
-kurve Trompete lippeJeNote 63 3fec1d724ccdbfb2 0.87859454155658612
-kurve Trompete lippeJeNote 64 3fed9570f5a7cbc3 0.92449233989315649
-kurve Trompete lippeJeNote 65 3fed9ecdeb52c8f7 0.925635299316382
-kurve Trompete lippeJeNote 66 3fee04318cb84e4b 0.93801190838207427
-kurve Trompete lippeJeNote 67 3fe9d9594f2bb550 0.80778184378656626
-kurve Trompete lippeJeNote 68 3fee73fa9ba838ba 0.95165758516102206
-kurve Trompete lippeJeNote 69 3fead94e14a3bc6d 0.8390264895550793
-kurve Trompete lippeJeNote 70 3fea27621cba615d 0.81730752573916343
-kurve Trompete lippeJeNote 71 3fee4bc5b7dcb729 0.94674955282764472
-kurve Trompete lippeJeNote 72 3fedff89a22a7f39 0.93744355843589411
-kurve Trompete lippeJeNote 73 3feddd9792897f8d 0.93329981442001186
-kurve Trompete lippeJeNote 74 3feda8a33a299f37 0.92683564529304518
-kurve Trompete lippeJeNote 75 3fed29ddcd8d0f2c 0.91136064669305972
-kurve Trompete lippeJeNote 76 3feafe0111d7891a 0.84350636944535329
-kurve Trompete lippeJeNote 77 3febb8ed4327ea50 0.86632407299414105
-kurve Trompete lippeJeNote 78 3fee3974aab8cb42 0.94451363891708007
-kurve Trompete lippeJeNote 79 3fee1d40246f03c2 0.94107062450358847
-kurve Trompete lippeJeNote 80 3fee39ee3dda1fbc 0.94457161026456715
-kurve Trompete lippeJeNote 81 3fee500158b27675 0.94726626704841854
-kurve Trompete lippeJeNote 82 3fee9c3d749479cd 0.95657227296379121
-kurve Trompete lippeJeNoteLeise 54 3fec453c88453eb6 0.88345171561555591
-kurve Trompete lippeJeNoteLeise 55 3fec19f94d3cfb71 0.87817063413227292
-kurve Trompete lippeJeNoteLeise 56 3feb3eb2d30dc713 0.85140362950753212
-kurve Trompete lippeJeNoteLeise 57 3fe876319a5b2050 0.76442794940613545
-kurve Trompete lippeJeNoteLeise 58 3fecd23143776902 0.90065825631180041
-kurve Trompete lippeJeNoteLeise 59 3feae0aed0fbeabb 0.83992710892865519
-kurve Trompete lippeJeNoteLeise 60 3fec5d530becf3a7 0.88639213875977851
-kurve Trompete lippeJeNoteLeise 61 3fed76b144474995 0.92073882423055642
-kurve Trompete lippeJeNoteLeise 62 3fece0170cf57b78 0.90235474139249927
-kurve Trompete lippeJeNoteLeise 63 3fec1d724ccdbfb2 0.87859454155658612
-kurve Trompete lippeJeNoteLeise 64 3fed82733621dc16 0.92217407772739324
-kurve Trompete lippeJeNoteLeise 65 3fed9ecdeb52c8f7 0.925635299316382
-kurve Trompete lippeJeNoteLeise 66 3fedc7fd545c02a8 0.93066278912018152
-kurve Trompete lippeJeNoteLeise 67 3fe9ce2ac7c05104 0.80641688360131569
-kurve Trompete lippeJeNoteLeise 68 3fee310091ff63da 0.94348171725425378
-kurve Trompete lippeJeNoteLeise 69 3feb15476f09153a 0.8463475388204309
-kurve Trompete lippeJeNoteLeise 70 3fea27621cba615d 0.81730752573916343
-kurve Trompete lippeJeNoteLeise 71 3fee334cf1199955 0.9437622746452613
-kurve Trompete lippeJeNoteLeise 72 3fee25d7d8bd2c15 0.94211952525927478
-kurve Trompete lippeJeNoteLeise 73 3feddd9792897f8d 0.93329981442001186
-kurve Trompete lippeJeNoteLeise 74 3fedde4ef46fecf2 0.93338725797312194
-kurve Trompete lippeJeNoteLeise 75 3fed7bf25ca6b654 0.92138021560612993
-kurve Trompete lippeJeNoteLeise 76 3fead22b23cb4d19 0.8381553362945936
-kurve Trompete lippeJeNoteLeise 77 3feb868cbef7a7ed 0.86017453478166106
-kurve Trompete lippeJeNoteLeise 78 3fee148ab71b2c61 0.94000755083960652
-kurve Trompete lippeJeNoteLeise 79 3fedfeb761dacd12 0.93734330284351786
-kurve Trompete lippeJeNoteLeise 80 3fee39ee3dda1fbc 0.94457161026456715
-kurve Trompete lippeJeNoteLeise 81 3fee500158b27675 0.94726626704841854
-kurve Trompete lippeJeNoteLeise 82 3feeab71c4bd6f06 0.95842827249313767
-kurve Trompete lippeJeNoteLaut 54 3fec1d787128040f 0.87859747029153989
-kurve Trompete lippeJeNoteLaut 55 3febc67d3d34741c 0.86797964052277932
-kurve Trompete lippeJeNoteLaut 56 3feafd2ba3b17d36 0.84340459796286527
-kurve Trompete lippeJeNoteLaut 57 3feabc03a9ae8d1c 0.83545096531853202
-kurve Trompete lippeJeNoteLaut 58 3feb3ba78f5e3478 0.85103204728660753
-kurve Trompete lippeJeNoteLaut 59 3fea513b5d0062c4 0.82241600193363995
-kurve Trompete lippeJeNoteLaut 60 3febffe963e1759a 0.874989218787664
-kurve Trompete lippeJeNoteLaut 61 3fec178fff20e4a4 0.8778762801149651
-kurve Trompete lippeJeNoteLaut 62 3fec607571698902 0.88677475119428117
-kurve Trompete lippeJeNoteLaut 63 3febad21a3068e03 0.86488420334757199
-kurve Trompete lippeJeNoteLaut 64 3fed287068af22ad 0.9111864132510924
-kurve Trompete lippeJeNoteLaut 65 3fed4fea90a964c3 0.91600540403592168
-kurve Trompete lippeJeNoteLaut 66 3fedc1d84b52834c 0.92991270743741827
-kurve Trompete lippeJeNoteLaut 67 3fe9a4434ed9ff13 0.8013016262120537
-kurve Trompete lippeJeNoteLaut 68 3fee21ff4284e4a6 0.94165003768934663
-kurve Trompete lippeJeNoteLaut 69 3fea0d21ce190580 0.8141030335756767
-kurve Trompete lippeJeNoteLaut 70 3fe91c28a4775427 0.78468734857836331
-kurve Trompete lippeJeNoteLaut 71 3fedc639411137cb 0.93044722279022929
-kurve Trompete lippeJeNoteLaut 72 3fedafd6083deabf 0.92771436319102196
-kurve Trompete lippeJeNoteLaut 73 3fed7e1ab5f868eb 0.92164359608730473
-kurve Trompete lippeJeNoteLaut 74 3fed3ccbf880aab2 0.91367147956528627
-kurve Trompete lippeJeNoteLaut 75 3fece2dd8c365d69 0.90269353280284037
-kurve Trompete lippeJeNoteLaut 76 3feb8137cd2aea21 0.85952367851070133
-kurve Trompete lippeJeNoteLaut 77 3febb8ed4327ea50 0.86632407299414105
-kurve Trompete lippeJeNoteLaut 78 3fee613c1fc3e896 0.94936948970941404
-kurve Trompete lippeJeNoteLaut 79 3fee1d40246f03c2 0.94107062450358847
-kurve Trompete lippeJeNoteLaut 80 3fee39ee3dda1fbc 0.94457161026456715
-kurve Trompete lippeJeNoteLaut 81 3fee500158b27675 0.94726626704841854
-kurve Trompete lippeJeNoteLaut 82 3feeab71c4bd6f06 0.95842827249313767
-kurve Trompete zugJeNote 54 3fe0661b5fd9277c 0.51246422500956568
-kurve Trompete zugJeNote 55 3fdba41d38408efa 0.43189173215272059
-kurve Trompete zugJeNote 56 3fd1056adfebd4f3 0.26595565669352011
-kurve Trompete zugJeNote 57 3fc6774fb01448dc 0.17551609132403356
-kurve Trompete zugJeNote 58 3fd1056adfebd4f3 0.26595565669352011
-kurve Trompete zugJeNote 59 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 60 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 61 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 62 3fdba41d38408efa 0.43189173215272059
-kurve Trompete zugJeNote 63 3fd1056adfebd4f3 0.26595565669352011
-kurve Trompete zugJeNote 64 3fd1056adfebd4f3 0.26595565669352011
-kurve Trompete zugJeNote 65 3fb7143c1c9ca99b 0.090152508721678279
-kurve Trompete zugJeNote 66 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 67 3fd1056adfebd4f3 0.26595565669352011
-kurve Trompete zugJeNote 68 3fd1056adfebd4f3 0.26595565669352011
-kurve Trompete zugJeNote 69 3fb7143c1c9ca99b 0.090152508721678279
-kurve Trompete zugJeNote 70 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 71 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 72 3fd1056adfebd4f3 0.26595565669352011
-kurve Trompete zugJeNote 73 3fc6774fb01448dc 0.17551609132403356
-kurve Trompete zugJeNote 74 3fb7143c1c9ca99b 0.090152508721678279
-kurve Trompete zugJeNote 75 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 76 3fc6774fb01448dc 0.17551609132403356
-kurve Trompete zugJeNote 77 3fd62d84675d94f2 0.34652814955036526
-kurve Trompete zugJeNote 78 3fb7143c1c9ca99b 0.090152508721678279
-kurve Trompete zugJeNote 79 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 80 3fb7143c1c9ca99b 0.090152508721678279
-kurve Trompete zugJeNote 81 3f839eaff6ad4cf7 0.0095800158648331312
-kurve Trompete zugJeNote 82 3fe0661b5fd9277c 0.51246422500956568
-kurve Trompete schwelleJeNote 54 406d2d0a1d64ec61 233.40748471938699
-kurve Trompete schwelleJeNote 55 40701b5c0e6ddd5f 257.70997469821845
-kurve Trompete schwelleJeNote 56 40722e015a1e3f90 290.87533008399714
-kurve Trompete schwelleJeNote 57 406f2ae36d67683e 249.34026212879866
-kurve Trompete schwelleJeNote 58 407134d3ae4d7f9d 275.30167989991043
-kurve Trompete schwelleJeNote 59 407484f0ed0fc41d 328.30881982954617
-kurve Trompete schwelleJeNote 60 40799247ef50395a 409.14256221139442
-kurve Trompete schwelleJeNote 61 407b9e8750d92bb6 441.90803608734439
-kurve Trompete schwelleJeNote 62 407f84c43a0b3bbd 504.29790691745785
-kurve Trompete schwelleJeNote 63 4082cb2be994eb79 601.39644161552053
-kurve Trompete schwelleJeNote 64 40876bbe015340ff 749.46777596513846
-kurve Trompete schwelleJeNote 65 40894be69db4afca 809.48760548745599
-kurve Trompete schwelleJeNote 66 408a2547bbfdd2c7 836.66002653407566
-kurve Trompete schwelleJeNote 67 408a6f597f47558c 845.91869979600733
-kurve Trompete schwelleJeNote 68 408cde2fff7cb0e2 923.77343652167133
-kurve Trompete schwelleJeNote 69 4090a771160cc745 1065.8604356762528
-kurve Trompete schwelleJeNote 70 4093dc5559e2a26c 1271.0833506976733
-kurve Trompete schwelleJeNote 71 40987acf5b01f58a 1566.7024956041446
-kurve Trompete schwelleJeNote 72 409cdfa2fabf20cc 1847.9091596473472
-kurve Trompete schwelleJeNote 73 409dd7c14195ac8b 1909.9387267481386
-kurve Trompete schwelleJeNote 74 40a1376b2ad2f711 2203.7093110968203
-kurve Trompete schwelleJeNote 75 40a4c23243a1444a 2657.0981722255574
-kurve Trompete schwelleJeNote 76 40aa27e7cb79553d 3347.9527242580939
-kurve Trompete schwelleJeNote 77 40b138486a89773a 4408.2828756252366
-kurve Trompete schwelleJeNote 78 40b6ac6e21cbd0fd 5804.4302031884408
-kurve Trompete schwelleJeNote 79 40bddac059bc0cfc 7642.7513692409229
-kurve Trompete schwelleJeNote 80 40c23291f2675ea3 9317.1402100765317
-kurve Trompete schwelleJeNote 81 40c5b38a632d7a08 11111.081151661478
-kurve Trompete schwelleJeNote 82 40cabf9b6624f519 13695.214054698636
-# IC-Abdruecke und normiere nachgerechnet: gleich fuer alle drei
+# Bezug des Kerns lipReed, Rechenfassung 2 (34m-7f, S270) — gerechnet vom Kern in LumiViz (test_InstrumentModelsBlech,
+# LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern
+# Vermerk: bis S269 trug diese Datei den Beleg der IC-Vorlage (34m-1, Journal J91; Stand in Git bis e5b70cee); mit
+#   Rechenfassung 2 (LR28 a: Mundstueck als Eingangsglied, Lippe mit Quelle, Alphorn modal, Stimmer 34m-7d) sind alle
+#   Zeilen bewusst neu (Journal J95)
+# abdruck <name> <sha256>: 28800 Frames bei 48 kHz ueber rechneBlechTon mit den gestimmten Kurven dieser Datei und dem
+#   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),
+#   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _daempferN, _wahN (Hand zu und auf)
+#   Ohne bezugLv: der Bezug kommt mit 34m-9 (die Probe an der Mitte des Umfangs, Taste 62, ist am Alphorn keine
+#   spielbare Taste und klingt nicht — Befund S270)
+# kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a) — lipRatio, lipRatioPp,
+#   lipRatioFf, slideExtension, blowingThreshold, blowingEnd
+abdruck blech_trombone_m34_e0 5f5f7af360977136fac9da153cb16b5fc1cce7d5102ee7778426b3d3e8e2eee2
+abdruck blech_trombone_m34_e05 973099208e3bd7564ace1aa52931fa866b97c80486bc4ea882accc37eb5d15ef
+abdruck blech_trombone_m34_e1 67bb1df7047ffaa6f019f370a9137173464526010e622b98095d1a7ffeefabd0
+abdruck blech_trombone_m57_e0 8289080f344f4ddd5dd39026620980f8e0c31edb7a10ed5f3cc3fa9d6b18c15c
+abdruck blech_trombone_m57_e05 2ab9ff5ef0df22461e96108809ed59397620f341d0e05aa51a9e1d5784a58ea6
+abdruck blech_trombone_m57_e1 10632b047b718ac49d5e9c7917dcc4ab17b3e2c8094f59bc04ea3abee446fa9d
+abdruck blech_trombone_m74_e0 1943af95c4d3f44382f9cfb91fc9780c8b978909010e6d61df87034bca556231
+abdruck blech_trombone_m74_e05 7c7ce00939f83802757fb4a5ae7c1372e08340f7a6c41d587b8343a6a4d3170c
+abdruck blech_trombone_m74_e1 1bf53ef60bee48910fe8994de445162024e3516bbcee691d98ded83e9a4fd8c8
+abdruck blech_trombone_m57_vibrato 1740fd7584285404be5b910b351e32b8501957172dea05209f91af8108164a2b
+abdruck blech_trombone_m57_bend e92a3994acee0803d942ad23126a8378404338f01c0258099fea7d5ebf9ccdb0
+abdruck blech_trombone_m57_kette cb1ad76c82ddba2f62a83e51cb966a6707b994ffa72cdf4d3bffad59a3c78a0e
+abdruck blech_trombone_m57_fall ec0a94b3ad779f6f3d95d8b2fc9cbf82c38b01cc3f257e05aa284aaf96a19e89
+abdruck blech_trombone_m57_doit fdbeedb451858b85dd7c51abeb67686912a1991b8ab96c13636c715c473bc0a5
+abdruck blech_trombone_m57_growl 65ea0c79ab4b9ba3e0d3a513b0f022f8fe544e8bef0849bf2a9e874ee44c524f
+abdruck blech_trombone_m57_daempfer0 a94f75cb20484067385f5c80e70ab759bc7db95403fe66d2ff4bdf3f7ca773a2
+abdruck blech_trombone_m57_daempfer1 f4c05ad6558a2b46196ffb24effb1a542507d5071988647f75d4c08b4e8a6397
+abdruck blech_trombone_m57_daempfer2 60756f579f9c808f780678be743dab95fe901dd0f390e5014a273d97def0311e
+abdruck blech_trombone_m57_wah2 875dde0ea14c207a95822e6ea80eaf9864ab43992853c711a9fcd77222a09fa8
+abdruck blech_alphorn_m42_e0 fca31c5c832e8f3f9972093734f2866bdd9230bb5dfc321a1fe618d01927807e
+abdruck blech_alphorn_m42_e05 08421b9dd7529e4faf08caaa13be27e735bdbe0966d7f27802b63aa06dbe74e9
+abdruck blech_alphorn_m42_e1 08421b9dd7529e4faf08caaa13be27e735bdbe0966d7f27802b63aa06dbe74e9
+abdruck blech_alphorn_m73_e0 510bd93cfa76de03375c6ce0509d04d1ac3c672480a6abdafa8d0e35542366ef
+abdruck blech_alphorn_m73_e05 ae6eb7df09cbe2a9abc5ae32cf0e1d449bcf7e194b9d98573700bb18e7af831e
+abdruck blech_alphorn_m73_e1 caf67810a1a5e09f70cfcbbffebfca1574c7939ac6958ac8b5087674b95500e4
+abdruck blech_alphorn_m83_e0 61bbf5ba53a1ff5120088997c620f5f3ae2670f6f44b090f56d1b593827e9e67
+abdruck blech_alphorn_m83_e05 f958488bf7152b0d8e8c024879f147861c05f053586899ceeca4f7bbb223953a
+abdruck blech_alphorn_m83_e1 64407ad498bbdcd76fbc00ce9a95c7a78918b7feb9013e21feeed961454ac9e8
+abdruck blech_alphorn_m73_vibrato 70609569f4de0b3868cabff7c213b832be34eeae4d2b840b7a1fb51e535c7cba
+abdruck blech_alphorn_m73_bend d385fd1a9c152e009392f1ccb225eb368d65e19d98d7a27004db18f8f22755dc
+abdruck blech_alphorn_m73_kette 54855bdcf7c9e483b52ff4224995298596b0e8fbfadc8c616e29a9037f644466
+abdruck blech_alphorn_m73_fall 5059e4f0de61e9528c5a823b69d9d2ffe602eb3b3ea5fec9fd3085b523ae41e0
+abdruck blech_alphorn_m73_doit a6c02373661ee4b54d62cc3c656c2a19af44514297e154b1c2e31a5536ebfbba
+abdruck blech_alphorn_m73_growl 78ab72d598372fd7a9f3837cc7ccfc75d7a90603579b956413792ac1762d3a10
+abdruck blech_trumpet_m54_e0 9d6504f9a9bfe845867c7bb272accb8b3801b1946e6abe2236c16408a48e8ef1
+abdruck blech_trumpet_m54_e05 18efe7947113a037b9c5259302553ee2ad14cdd0bb160d43aa2735988a281e49
+abdruck blech_trumpet_m54_e1 90924fa77570696f7c3305d71f372589a6b0b192d016ca6aca4e4d0bc93edff0
+abdruck blech_trumpet_m68_e0 b8882ec7c80ac48787c5d2ecdb6dea03efca51eb3c40c21b629dfdb8cce42cf4
+abdruck blech_trumpet_m68_e05 a14b138a7b4dfb4f92ceac8251973b36a4d736576fecc68e8a45073461e70e8a
+abdruck blech_trumpet_m68_e1 ef6f0738eab781e8f1631c67503f892a64d68f8187fae271bfb22d7d00a104a0
+abdruck blech_trumpet_m82_e0 4c72de14b0f426c64be32274acd2fe68c68cba3d7c8107dae5063c019aa4bf50
+abdruck blech_trumpet_m82_e05 15260648ae077b2a4cca5e4f64f03c8438679eef0e5f7bce22ca2ce0e35138e0
+abdruck blech_trumpet_m82_e1 5110ed1f95ba3a7a53a5fe50d849ebf6b1f3a52c26f908977777d47f43980665
+abdruck blech_trumpet_m68_vibrato 65c1162c8195c5189117c4342280b41d7b1af45e0f26eb8f8816d0bc0b2e370f
+abdruck blech_trumpet_m68_bend aa6ce5925ed6c9080c9747c3cf2b03aaff957bf3d649a7d375ecd256be602f36
+abdruck blech_trumpet_m68_kette 805d0f3c58358f0e6b538f506f91ba490360fd3aff450c6d05c1fc1846f5604c
+abdruck blech_trumpet_m68_fall 5daa1be71b7bd41820e88c530ca1f70a1484ba88a33155024cb1c96173563bc2
+abdruck blech_trumpet_m68_doit 3d8279e1408e949e8b54e46bd3db2ef9f3a0524e59837da27a611b01ea537f5b
+abdruck blech_trumpet_m68_growl ca6549132ba96fe08976ec19ffa79f2f3d939b9580df15f496847f0113c95e6e
+kurve trombone lipRatio 34 3feed9af3c0797cd 0.96407281612914064
+kurve trombone lipRatio 41 3feeaef761c88e43 0.95885819528889049
+kurve trombone lipRatio 42 3fee9a5813313822 0.95634082554329702
+kurve trombone lipRatio 43 3fee8e50c93bce57 0.95487250617447728
+kurve trombone lipRatio 44 3fee7f1b8d291999 0.95301606722277932
+kurve trombone lipRatio 45 3fee70e8bcf52885 0.95128285318175243
+kurve trombone lipRatio 46 3fee686ca7f966a0 0.95024712378945608
+kurve trombone lipRatio 47 3fee6b0ab7dd3481 0.95056663428262322
+kurve trombone lipRatio 48 3fee92a38015d32f 0.95540022865916352
+kurve trombone lipRatio 49 3fee44eda91adc0a 0.94591410663895314
+kurve trombone lipRatio 50 3fee55f2444887ce 0.94799149834238405
+kurve trombone lipRatio 51 3fee64e870d2b913 0.94981786762017106
+kurve trombone lipRatio 52 3fee73bbe44e6cde 0.95162767973979689
+kurve trombone lipRatio 53 3fee82afb561fde5 0.95345292497944156
+kurve trombone lipRatio 54 3fee909f041196bc 0.9551539496867103
+kurve trombone lipRatio 55 3fee5cfb2f4e9cd8 0.94885024299301346
+kurve trombone lipRatio 56 3fee63a20a9cfebf 0.94966222832587011
+kurve trombone lipRatio 57 3fee67d052d1dd6a 0.95017257858027659
+kurve trombone lipRatio 58 3fee714867e4a96b 0.95132847110407448
+kurve trombone lipRatio 59 3fee576910df4ad9 0.94817021651609956
+kurve trombone lipRatio 60 3fee6cef7d8f7e6b 0.95079779170550915
+kurve trombone lipRatio 61 3fee7f1d5df5209b 0.95301693297462309
+kurve trombone lipRatio 62 3fee89e31be49c36 0.95433192680218926
+kurve trombone lipRatio 63 3fee71967007f714 0.95136567956044127
+kurve trombone lipRatio 64 3fee77c579395bc5 0.9521205299050669
+kurve trombone lipRatio 65 3fee8232a2968f41 0.95339328532688949
+kurve trombone lipRatio 66 3fee727e85c086fd 0.9514763462395589
+kurve trombone lipRatio 67 3fee80d4022bb333 0.95322609352078869
+kurve trombone lipRatio 68 3fee925376bef558 0.9553620642906635
+kurve trombone lipRatio 69 3fee9a756b7b5026 0.95635481827276148
+kurve trombone lipRatio 70 3feea5d84c55bbde 0.95774474057349912
+kurve trombone lipRatio 71 3feeacfc6c2edfa4 0.9586164582205936
+kurve trombone lipRatio 72 3feeac6fb2f98145 0.95854935604078462
+kurve trombone lipRatio 73 3feeb3a7432990df 0.95943034284257667
+kurve trombone lipRatio 74 3feed2d6b8d566c0 0.96323715305626223
+kurve trombone lipRatioPp 34 3feecfdba9791606 0.96287329769319352
+kurve trombone lipRatioPp 41 3fee8cec69be4e92 0.95470257428174166
+kurve trombone lipRatioPp 42 3fee7ce4fe77ee77 0.95274591160655475
+kurve trombone lipRatioPp 43 3fee76e589821f5e 0.95201374871337996
+kurve trombone lipRatioPp 44 3fee6fa6dd41ee6d 0.95112937178005341
+kurve trombone lipRatioPp 45 3fee675854cb3b2d 0.95011536179831568
+kurve trombone lipRatioPp 46 3fee62aa13282659 0.94954398862428058
+kurve trombone lipRatioPp 47 3fee624aa8976ad0 0.9494984906007975
+kurve trombone lipRatioPp 48 3fee92a38015d32f 0.95540022865916352
+kurve trombone lipRatioPp 49 3fee38b6c9516b9e 0.9444230968468792
+kurve trombone lipRatioPp 50 3fee4b74cd76d568 0.94671096925473552
+kurve trombone lipRatioPp 51 3fee5a7e5ff0f26c 0.94854658831134264
+kurve trombone lipRatioPp 52 3fee6a6f790007ee 0.95049260742984898
+kurve trombone lipRatioPp 53 3fee7a4e28dd999d 0.9524298475414984
+kurve trombone lipRatioPp 54 3fee891cba29ae01 0.9542373310081872
+kurve trombone lipRatioPp 55 3fee5c4bf6a7e319 0.94876669096911137
+kurve trombone lipRatioPp 56 3fee63a20a9cfebf 0.94966222832587011
+kurve trombone lipRatioPp 57 3fee657a25e0621b 0.94988734624627413
+kurve trombone lipRatioPp 58 3fee6f941b00400a 0.95112042688015319
+kurve trombone lipRatioPp 59 3fee5b9c47f3a318 0.94868291905467839
+kurve trombone lipRatioPp 60 3fee6e67f5583e3f 0.95097730559240989
+kurve trombone lipRatioPp 61 3fee7d317e2a66ca 0.95278238908505242
+kurve trombone lipRatioPp 62 3fee853bf25b6ac6 0.95376393638010692
+kurve trombone lipRatioPp 63 3fee72f0f9931f37 0.95153092141206386
+kurve trombone lipRatioPp 64 3fee7963597e0526 0.95231788138349738
+kurve trombone lipRatioPp 65 3fee837de60c6a16 0.95355124408098635
+kurve trombone lipRatioPp 66 3fee7d2c75bf4a8e 0.95277998921877027
+kurve trombone lipRatioPp 67 3fee8796727be135 0.95405123100412104
+kurve trombone lipRatioPp 68 3fee925376bef558 0.9553620642906635
+kurve trombone lipRatioPp 69 3feea1fa8af3905e 0.95727278841924224
+kurve trombone lipRatioPp 70 3feea9a0bdae6289 0.95820653006656287
+kurve trombone lipRatioPp 71 3feeb57b4ec77546 0.9596535242705293
+kurve trombone lipRatioPp 72 3feeb72aa95d9e83 0.95985920981634398
+kurve trombone lipRatioPp 73 3feec13bd565b4c6 0.96108810118826038
+kurve trombone lipRatioPp 74 3feed276fcbd1811 0.96319150317208557
+kurve trombone lipRatioFf 34 3feed5ea08d2af08 0.96361257289160651
+kurve trombone lipRatioFf 41 3feeb87230b81080 0.96001538768224748
+kurve trombone lipRatioFf 42 3fee9228ecd523ec 0.95534178024638328
+kurve trombone lipRatioFf 43 3fee897cd828354f 0.95428316324402285
+kurve trombone lipRatioFf 44 3fee796b96db6cf2 0.95232181038173125
+kurve trombone lipRatioFf 45 3fee67d360bdfd2b 0.95017403502416664
+kurve trombone lipRatioFf 46 3fee5e915601ddf2 0.94904391096400631
+kurve trombone lipRatioFf 47 3fee630dc6674e86 0.94959152937595159
+kurve trombone lipRatioFf 48 3fee82445bc9d19c 0.95340173652089133
+kurve trombone lipRatioFf 49 3fee336e9ac1be50 0.94377832628192415
+kurve trombone lipRatioFf 50 3fee449b88627ead 0.94587494504590597
+kurve trombone lipRatioFf 51 3fee53f1e3ba3a09 0.9477471778680534
+kurve trombone lipRatioFf 52 3fee646f0f1de3ef 0.94975998833171882
+kurve trombone lipRatioFf 53 3fee7571a498f6de 0.95183641574814337
+kurve trombone lipRatioFf 54 3fee84ba7540de78 0.95370219136289247
+kurve trombone lipRatioFf 55 3fee48ef90d8c17b 0.94640329637881793
+kurve trombone lipRatioFf 56 3fee50244a659a71 0.94728292971269756
+kurve trombone lipRatioFf 57 3fee5671e9bcb31f 0.94805236484316768
+kurve trombone lipRatioFf 58 3fee60de1e2c037b 0.94932466404871663
+kurve trombone lipRatioFf 59 3fee4080137d3e4b 0.94537357145777301
+kurve trombone lipRatioFf 60 3fee5bd380cba0e5 0.94870925097805225
+kurve trombone lipRatioFf 61 3fee6b50d2f38623 0.95060006333750768
+kurve trombone lipRatioFf 62 3fee7a89ac03804a 0.95245822521611356
+kurve trombone lipRatioFf 63 3fee5c10b03002af 0.94873842631939975
+kurve trombone lipRatioFf 64 3fee638e26f757f9 0.94965274439414238
+kurve trombone lipRatioFf 65 3fee6c64b3fbbf99 0.95073161271101292
+kurve trombone lipRatioFf 66 3fee5fd804122d1f 0.94919968409650213
+kurve trombone lipRatioFf 67 3fee65027346348c 0.94983026995181907
+kurve trombone lipRatioFf 68 3fee75fda05b476c 0.95190316505089134
+kurve trombone lipRatioFf 69 3fee9289a5da7ed7 0.95538790124188722
+kurve trombone lipRatioFf 70 3feea4e2fb3df90e 0.95762776442259834
+kurve trombone lipRatioFf 71 3feebf576cb54bb1 0.9608571170050394
+kurve trombone lipRatioFf 72 3feec160c256c162 0.96110570866407508
+kurve trombone lipRatioFf 73 3feec6342a2e7362 0.96169479597629626
+kurve trombone lipRatioFf 74 3feee68323810529 0.96563870367405003
+kurve trombone slideExtension 34 3fcf4e63ca6e9849 0.24457976707816645
+kurve trombone slideExtension 41 3ff0f5c28f5c28f6 1.0600000000000001
+kurve trombone slideExtension 42 3fefb10cfc36fbf5 0.9903626371450388
+kurve trombone slideExtension 43 3fe953f17b4196db 0.79149698327520512
+kurve trombone slideExtension 44 3fe33067a7214864 0.59965880053119891
+kurve trombone slideExtension 45 3fda969d0861a58c 0.41544271296023605
+kurve trombone slideExtension 46 3fcfe1bf08f3b638 0.24907672822102866
+kurve trombone slideExtension 47 3fb592eefde77880 0.084273278225255766
+kurve trombone slideExtension 48 0000000000000000 0
+kurve trombone slideExtension 49 3fef9abb934ad6a5 0.98763827102694235
+kurve trombone slideExtension 50 3fe8e8b7ef3475fb 0.77840801925384484
+kurve trombone slideExtension 51 3fe2695e35a1620d 0.57536230539977995
+kurve trombone slideExtension 52 3fd88b3534371928 0.38349657153266259
+kurve trombone slideExtension 53 3fc9b3be0146153f 0.20079779684253116
+kurve trombone slideExtension 54 3f9c86bbc17a8628 0.027857717212674299
+kurve trombone slideExtension 55 3fe70de425e0e6d2 0.72044570348881565
+kurve trombone slideExtension 56 3fe0819aa928226c 0.51582081831391013
+kurve trombone slideExtension 57 3fd4a75f217c42ae 0.32271555204446656
+kurve trombone slideExtension 58 3fc22e720610a3ca 0.14204240127699413
+kurve trombone slideExtension 59 3fe51ba2d94d3ce3 0.65962355081310553
+kurve trombone slideExtension 60 3fdda8f00b394f9b 0.46343613716202875
+kurve trombone slideExtension 61 3fd1dfcddfe362a6 0.27928492416462303
+kurve trombone slideExtension 62 3fbb5eb7c0e60801 0.1069140287345647
+kurve trombone slideExtension 63 3fdf85dc2283be13 0.49254516001289622
+kurve trombone slideExtension 64 3fd3ca90a4f942d7 0.30923858748159944
+kurve trombone slideExtension 65 3fc132c9dda5260f 0.13436244318499788
+kurve trombone slideExtension 66 3fdb328f1641073c 0.42496087239497959
+kurve trombone slideExtension 67 3fcda15a905868b3 0.23148662613022494
+kurve trombone slideExtension 68 3fa49b72fc9b8221 0.040248483024474042
+kurve trombone slideExtension 69 3fcfb365bc67c6ef 0.24766227435571106
+kurve trombone slideExtension 70 3fb0c026fc90bdce 0.065432011281465224
+kurve trombone slideExtension 71 3fd041efe5a2f7e8 0.25402448106240039
+kurve trombone slideExtension 72 3fb7807c922df921 0.091804300011038467
+kurve trombone slideExtension 73 3fd0023fe9a18c09 0.25013730826884789
+kurve trombone slideExtension 74 3fb5679872eee354 0.083611991939404107
+kurve trombone blowingThreshold 34 407ad2565334c952 429.14607544536295
+kurve trombone blowingThreshold 41 40855703fc15367b 682.87694565365325
+kurve trombone blowingThreshold 42 408625261d7edf7b 708.64361094588764
+kurve trombone blowingThreshold 43 40869e89c752c1a8 723.81727471021168
+kurve trombone blowingThreshold 44 4087308b2810474e 742.06794750897984
+kurve trombone blowingThreshold 45 4087e5c01d8a45c3 764.71880634332081
+kurve trombone blowingThreshold 46 4088c447f8946753 792.535142096904
+kurve trombone blowingThreshold 47 4089c738f0dc77d8 824.90280315628752
+kurve trombone blowingThreshold 48 408d60354800fdde 940.02601624274007
+kurve trombone blowingThreshold 49 409115a2b3059769 1093.4088860391296
+kurve trombone blowingThreshold 50 4091cf275733664e 1139.7884185820762
+kurve trombone blowingThreshold 51 40928f4fccac3356 1187.8279292017301
+kurve trombone blowingThreshold 52 40935d2cfab44b72 1239.2939251109169
+kurve trombone blowingThreshold 53 40942fdb093f4311 1291.9639024624523
+kurve trombone blowingThreshold 54 409508bc6cb08bc9 1346.1840083680456
+kurve trombone blowingThreshold 55 4099a4f50c597ad4 1641.2393049222201
+kurve trombone blowingThreshold 56 409a50bb0bee23c1 1684.1826626977274
+kurve trombone blowingThreshold 57 409af8eb14feedc6 1726.2295722801805
+kurve trombone blowingThreshold 58 409bb3a1f853747b 1772.9081738509983
+kurve trombone blowingThreshold 59 40a06658ed5c05c4 2099.1736859089888
+kurve trombone blowingThreshold 60 40a0c39e6f40b9d2 2145.8094425417739
+kurve trombone blowingThreshold 61 40a1247869d905f1 2194.2351825542214
+kurve trombone blowingThreshold 62 40a18a07aa8f7112 2245.0149731469655
+kurve trombone blowingThreshold 63 40a4178635505312 2571.7621255017666
+kurve trombone blowingThreshold 64 40a49c4dc22ef77d 2638.1518721272573
+kurve trombone blowingThreshold 65 40a56ac22a540420 2741.3792291884456
+kurve trombone blowingThreshold 66 40a8ee3d9012aa90 3191.1202398141104
+kurve trombone blowingThreshold 67 40aaeb6a015cc7df 3445.7070416444762
+kurve trombone blowingThreshold 68 40ad5f50c3a20642 3759.6577425606383
+kurve trombone blowingThreshold 69 40b112d062fc5595 4370.8140104016247
+kurve trombone blowingThreshold 70 40b20db1693fa965 4621.6930122173844
+kurve trombone blowingThreshold 71 40b587ad12748f84 5511.6760628557568
+kurve trombone blowingThreshold 72 40b8cbb8058d4213 6347.7188347135843
+kurve trombone blowingThreshold 73 40c0b575b0f0b3c8 8554.9194622876967
+kurve trombone blowingThreshold 74 40c631322f53c6f8 11362.392069313195
+kurve trombone blowingEnd 34 40aad2565334c952 3433.1686035629036
+kurve trombone blowingEnd 41 40baacc4fb1a841a 6828.7694565365327
+kurve trombone blowingEnd 42 40b09bdc961f279c 4251.8616656753256
+kurve trombone blowingEnd 43 40b69e89c752c1a8 5790.5381976816934
+kurve trombone blowingEnd 44 40b7308b2810474e 5936.5435800718387
+kurve trombone blowingEnd 45 40bddf3024ecd734 7647.1880634332083
+kurve trombone blowingEnd 46 40bef559f6b98128 7925.3514209690402
+kurve trombone blowingEnd 47 40c01c839689cae7 8249.0280315628752
+kurve trombone blowingEnd 48 40c25c214d009eab 9400.2601624274012
+kurve trombone blowingEnd 49 40b9a0740c88631e 6560.453316234778
+kurve trombone blowingEnd 50 40bab6bb02cd1975 6838.7305114924575
+kurve trombone blowingEnd 51 40bbd6f7b3024d01 7126.9675752103803
+kurve trombone blowingEnd 52 40c35d2cfab44b72 9914.3514008873353
+kurve trombone blowingEnd 53 40c42fdb093f4311 10335.711219699619
+kurve trombone blowingEnd 54 40c508bc6cb08bc9 10769.472066944365
+kurve trombone blowingEnd 55 40c33bb7c9431c1f 9847.4358295333204
+kurve trombone blowingEnd 56 40c3bc8c48f29ad1 10105.095976186365
+kurve trombone blowingEnd 57 40caf8eb14feedc6 13809.836578241444
+kurve trombone blowingEnd 58 40d150453b3428cd 17729.081738509984
+kurve trombone blowingEnd 59 40c47fef28b30735 10495.868429544944
+kurve trombone blowingEnd 60 40c2dc123d28d10c 9656.1424914379822
+kurve trombone blowingEnd 61 40c56d96844f476d 10971.175912771107
+kurve trombone blowingEnd 62 40c5ec8995334d56 11225.074865734827
+kurve trombone blowingEnd 63 40c91d67c2a467d6 12858.810627508832
+kurve trombone blowingEnd 64 40c9c36132bab55c 13190.759360636286
+kurve trombone blowingEnd 65 40cac572b4e90528 13706.896145942228
+kurve trombone blowingEnd 66 40c8ee3d9012aa90 12764.480959256442
+kurve trombone blowingEnd 67 40caeb6a015cc7df 13782.828166577905
+kurve trombone blowingEnd 68 40d0859d6e0b2385 16918.459841522872
+kurve trombone blowingEnd 69 40d112d062fc5595 17483.256041606499
+kurve trombone blowingEnd 70 40d44f6796679e92 20797.618554978231
+kurve trombone blowingEnd 71 40d587ad12748f84 22046.704251423027
+kurve trombone blowingEnd 72 40d78e553879652b 24121.331571911618
+kurve trombone blowingEnd 73 40d6f981d34af733 23526.028521291166
+kurve trombone blowingEnd 74 40dbbd7ebb28b8b6 28405.980173282987
+kurve alphorn lipRatio 42 3fece0effa05449d 0.90245817978042775
+kurve alphorn lipRatio 49 3fef1806c767f727 0.97168291994578204
+kurve alphorn lipRatio 54 3fedc6775e7e8cf9 0.93047684150624754
+kurve alphorn lipRatio 58 3feb5506a4359f86 0.85412914344941337
+kurve alphorn lipRatio 61 3feb0f793ad422f2 0.84563886156055745
+kurve alphorn lipRatio 64 3feaaf54117054aa 0.83390239149107015
+kurve alphorn lipRatio 66 3febcd5558361b6a 0.86881510952740126
+kurve alphorn lipRatio 68 3fecbc2370faec2a 0.89796611849249541
+kurve alphorn lipRatio 70 3fed627a7f241e64 0.91827130157703296
+kurve alphorn lipRatio 72 3fedd29bb072dab5 0.93195900404574294
+kurve alphorn lipRatio 73 3fee2af3507b5b8c 0.9427429744636
+kurve alphorn lipRatio 74 3fee78aa59fb0a63 0.95222966741887338
+kurve alphorn lipRatio 76 3feeb771645d4882 0.95989293672961673
+kurve alphorn lipRatio 77 3feef0b678888101 0.96688388387340762
+kurve alphorn lipRatio 78 3fef1c8b7933ab1e 0.97223447487099057
+kurve alphorn lipRatio 79 3fef48460a6af5a3 0.97757246050575863
+kurve alphorn lipRatio 80 3fef66f386c7c6ab 0.9813172943524554
+kurve alphorn lipRatio 81 3fef7f9413effb6f 0.98432353872327194
+kurve alphorn lipRatio 82 3fef90529900c44f 0.98636751063725991
+kurve alphorn lipRatio 83 3fef98ad63d6d258 0.98738736629327217
+kurve alphorn lipRatioPp 42 3fece0effa05449d 0.90245817978042775
+kurve alphorn lipRatioPp 49 3feefc27d3ec7039 0.96828071013761197
+kurve alphorn lipRatioPp 54 3fed54fb88365b7d 0.91662384609195124
+kurve alphorn lipRatioPp 58 3feb5506a4359f86 0.85412914344941337
+kurve alphorn lipRatioPp 61 3feb0f793ad422f2 0.84563886156055745
+kurve alphorn lipRatioPp 64 3feaaf54117054aa 0.83390239149107015
+kurve alphorn lipRatioPp 66 3febf1025842f8a9 0.87317006338687009
+kurve alphorn lipRatioPp 68 3fecbc2370faec2a 0.89796611849249541
+kurve alphorn lipRatioPp 70 3fed4fe35b7fc6ea 0.91600196715282078
+kurve alphorn lipRatioPp 72 3fedd29bb072dab5 0.93195900404574294
+kurve alphorn lipRatioPp 73 3fee1a1f76595651 0.94068883051904539
+kurve alphorn lipRatioPp 74 3fee6676e3c96ae3 0.95000786294562223
+kurve alphorn lipRatioPp 76 3feea32ae4c7b951 0.95741791423442113
+kurve alphorn lipRatioPp 77 3feee887111db390 0.9658847173974312
+kurve alphorn lipRatioPp 78 3fef18392cba5728 0.97170695053020939
+kurve alphorn lipRatioPp 79 3fef48460a6af5a3 0.97757246050575863
+kurve alphorn lipRatioPp 80 3fef66c2b1ca8b87 0.98129400944559186
+kurve alphorn lipRatioPp 81 3fef80d77f40c86f 0.98447775701630558
+kurve alphorn lipRatioPp 82 3fef9289fea5cc6a 0.98663806663388454
+kurve alphorn lipRatioPp 83 3fef9de6d7cd685c 0.98802511357213119
+kurve alphorn lipRatioFf 42 3fece0effa05449d 0.90245817978042775
+kurve alphorn lipRatioFf 49 3fef0ba6f3d11408 0.97017238254977745
+kurve alphorn lipRatioFf 54 3fee1312c6c355ae 0.9398282892313341
+kurve alphorn lipRatioFf 58 3feb5506a4359f86 0.85412914344941337
+kurve alphorn lipRatioFf 61 3feb0f793ad422f2 0.84563886156055745
+kurve alphorn lipRatioFf 64 3fea8d41caa91177 0.82974328596223657
+kurve alphorn lipRatioFf 66 3febcd5558361b6a 0.86881510952740126
+kurve alphorn lipRatioFf 68 3fecbc2370faec2a 0.89796611849249541
+kurve alphorn lipRatioFf 70 3fed627a7f241e64 0.91827130157703296
+kurve alphorn lipRatioFf 72 3fedd29bb072dab5 0.93195900404574294
+kurve alphorn lipRatioFf 73 3fee2f88f951e783 0.94330261893559031
+kurve alphorn lipRatioFf 74 3fee7c01c5c6b9a4 0.95263756397416843
+kurve alphorn lipRatioFf 76 3feea32ae4c7b951 0.95741791423442113
+kurve alphorn lipRatioFf 77 3feef0b678888101 0.96688388387340762
+kurve alphorn lipRatioFf 78 3fef16dbddb229cd 0.97154038715353297
+kurve alphorn lipRatioFf 79 3fef40a4b8d4fc4d 0.9766410455703266
+kurve alphorn lipRatioFf 80 3fef5d026c8ab0b3 0.98010369491159677
+kurve alphorn lipRatioFf 81 3fef73f513ffa08d 0.98290494829144992
+kurve alphorn lipRatioFf 82 3fef838c5585b06d 0.98480812743720281
+kurve alphorn lipRatioFf 83 3fef8d61813447a8 0.98600840792845634
+kurve alphorn slideExtension 42 0000000000000000 0
+kurve alphorn slideExtension 49 0000000000000000 0
+kurve alphorn slideExtension 54 0000000000000000 0
+kurve alphorn slideExtension 58 0000000000000000 0
+kurve alphorn slideExtension 61 0000000000000000 0
+kurve alphorn slideExtension 64 0000000000000000 0
+kurve alphorn slideExtension 66 0000000000000000 0
+kurve alphorn slideExtension 68 0000000000000000 0
+kurve alphorn slideExtension 70 0000000000000000 0
+kurve alphorn slideExtension 72 0000000000000000 0
+kurve alphorn slideExtension 73 0000000000000000 0
+kurve alphorn slideExtension 74 0000000000000000 0
+kurve alphorn slideExtension 76 0000000000000000 0
+kurve alphorn slideExtension 77 0000000000000000 0
+kurve alphorn slideExtension 78 0000000000000000 0
+kurve alphorn slideExtension 79 0000000000000000 0
+kurve alphorn slideExtension 80 0000000000000000 0
+kurve alphorn slideExtension 81 0000000000000000 0
+kurve alphorn slideExtension 82 0000000000000000 0
+kurve alphorn slideExtension 83 0000000000000000 0
+kurve alphorn blowingThreshold 42 40592edb826e86f3 100.73214779657046
+kurve alphorn blowingThreshold 49 406f6ca2b036676d 251.3948594153002
+kurve alphorn blowingThreshold 54 407b70132a71c22c 439.00467914997967
+kurve alphorn blowingThreshold 58 4096ddcfa499131f 1463.4527763288422
+kurve alphorn blowingThreshold 61 40a2998729bb73f4 2380.7639902667088
+kurve alphorn blowingThreshold 64 40b0a8358c4f6f90 4264.2091722152109
+kurve alphorn blowingThreshold 66 40af9ce3b5d64bcd 4046.4447466819315
+kurve alphorn blowingThreshold 68 40ad2018bcbd0bf2 3728.0483149602014
+kurve alphorn blowingThreshold 70 40a877bc90e2bf29 3131.8682928903913
+kurve alphorn blowingThreshold 72 40a5d67cc5ffdc27 2795.243698115944
+kurve alphorn blowingThreshold 73 40a35130e8c1e009 2472.5955257974606
+kurve alphorn blowingThreshold 74 40a1b51673060dfe 2266.5438463108139
+kurve alphorn blowingThreshold 76 40a0e3364db1b34c 2161.6060615092629
+kurve alphorn blowingThreshold 77 40a1216592a21e4b 2192.6983843481044
+kurve alphorn blowingThreshold 78 40a2d76a88eb910b 2411.7080758680872
+kurve alphorn blowingThreshold 79 40a62164a0bad286 2832.6965387708651
+kurve alphorn blowingThreshold 80 40ab62be00355074 3505.3710953388891
+kurve alphorn blowingThreshold 81 40b1892aee486911 4489.167698407794
+kurve alphorn blowingThreshold 82 40b7515ee444a1b0 5969.3706705946679
+kurve alphorn blowingThreshold 83 40bf5ceea27cd84d 8028.9321668651655
+kurve alphorn blowingEnd 42 4069f544c09f1491 207.66464263029459
+kurve alphorn blowingEnd 49 4091ad1b831e9a2d 1131.2768673688508
+kurve alphorn blowingEnd 54 40b1260bfa87195c 4390.0467914997971
+kurve alphorn blowingEnd 58 40cc95438dbf57e7 14634.527763288423
+kurve alphorn blowingEnd 61 40d73fe8f42a50f1 23807.639902667088
+kurve alphorn blowingEnd 64 40d8fc5052772758 25585.255033291265
+kurve alphorn blowingEnd 66 40d7b5aac860b8da 24278.66848009159
+kurve alphorn blowingEnd 68 40dd2018bcbd0bf2 29824.386519681611
+kurve alphorn blowingEnd 70 40de95abb51b6ef3 31318.682928903912
+kurve alphorn blowingEnd 72 40d5d67cc5ffdc27 22361.949584927552
+kurve alphorn blowingEnd 73 40d8257d22f2580b 24725.955257974605
+kurve alphorn blowingEnd 74 40ca8fa1ac8914fd 13599.263077864884
+kurve alphorn blowingEnd 76 40c51c03e11e201f 10808.030307546314
+kurve alphorn blowingEnd 77 40d569bef74aa5de 21926.983843481044
+kurve alphorn blowingEnd 78 40d78d452b26754e 24117.080758680873
+kurve alphorn blowingEnd 79 40dba9bdc8e98728 28326.965387708653
+kurve alphorn blowingEnd 80 40db62be00355074 28042.968762711113
+kurve alphorn blowingEnd 81 40da4dc0656c9d9a 26935.006190446766
+kurve alphorn blowingEnd 82 40dd25b69d55ca1c 29846.853352973339
+kurve alphorn blowingEnd 83 40ddcb7c4d9033e2 30509.942234087626
+kurve trumpet lipRatio 54 3feeec3301b6f5d0 0.96633291563892421
+kurve trumpet lipRatio 55 3feedd1e3e8e70f8 0.96449196069764209
+kurve trumpet lipRatio 56 3feeccaee1b1b5d6 0.96248573380369851
+kurve trumpet lipRatio 57 3feec00dd88d1943 0.96094410224103688
+kurve trumpet lipRatio 58 3feeb03874e9797b 0.95901129564644749
+kurve trumpet lipRatio 59 3feb710ac2ce821f 0.85754907653978651
+kurve trumpet lipRatio 60 3fec8fcffd5a671c 0.89255523188623753
+kurve trumpet lipRatio 61 3feda71d57e931ad 0.92664973421192587
+kurve trumpet lipRatio 62 3fedf8fceecb22e5 0.93664404525142386
+kurve trumpet lipRatio 63 3fee53a3c1dc0995 0.94770992148578392
+kurve trumpet lipRatio 64 3fee75d5347f14b9 0.95188389065938062
+kurve trumpet lipRatio 65 3fee97ede6fb21cc 0.95604605782960439
+kurve trumpet lipRatio 66 3fee2ed3c5a351a7 0.94321621514477705
+kurve trumpet lipRatio 67 3fee68141c612f6b 0.95020490210434383
+kurve trumpet lipRatio 68 3fee97f548d02bd7 0.9560495779163557
+kurve trumpet lipRatio 69 3feea669683cae3b 0.95781393393321623
+kurve trumpet lipRatio 70 3feea87314f893e3 0.95806268783473703
+kurve trumpet lipRatio 71 3fee847799f199ab 0.9536703116144073
+kurve trumpet lipRatio 72 3feea39490117a69 0.95746830118498594
+kurve trumpet lipRatio 73 3feeb1acddf3c3d5 0.9591888747219125
+kurve trumpet lipRatio 74 3feebdc9f74f211d 0.96066759398039248
+kurve trumpet lipRatio 75 3fee8855526ab730 0.95414224717180751
+kurve trumpet lipRatio 76 3fee9f5b1df0b8b9 0.95695262763708577
+kurve trumpet lipRatio 77 3feeb1c8cc5c540c 0.95920219339552792
+kurve trumpet lipRatio 78 3fee65f36ed56f73 0.94994517943585632
+kurve trumpet lipRatio 79 3fee9409ba9f614c 0.95557104539606419
+kurve trumpet lipRatio 80 3feecdb0e993a6b7 0.96260877247296761
+kurve trumpet lipRatio 81 3feee8d7eb770d50 0.96592327107684106
+kurve trumpet lipRatio 82 3fef03ec6f4a7300 0.96922895180213686
+kurve trumpet lipRatioPp 54 3feee0c4043a8095 0.96493721795924847
+kurve trumpet lipRatioPp 55 3feed86cfc65b774 0.96391915603974931
+kurve trumpet lipRatioPp 56 3feec5af26dc80b2 0.96163137045006963
+kurve trumpet lipRatioPp 57 3feeb3ea9f64913a 0.95946246272482161
+kurve trumpet lipRatioPp 58 3feea0736e7d56f5 0.95708629207612594
+kurve trumpet lipRatioPp 59 3feb710ac2ce821f 0.85754907653978651
+kurve trumpet lipRatioPp 60 3fec22f4293a95b5 0.87926681568631315
+kurve trumpet lipRatioPp 61 3fed9247240328d8 0.92410618814144652
+kurve trumpet lipRatioPp 62 3fede6407e72ccb8 0.93435692498169143
+kurve trumpet lipRatioPp 63 3fee4ec4ed60d09f 0.94711538660932948
+kurve trumpet lipRatioPp 64 3fee70ef7fad52b3 0.95128607689783562
+kurve trumpet lipRatioPp 65 3fee91f2660089fa 0.95531577989851191
+kurve trumpet lipRatioPp 66 3fee27401432c939 0.94229129738804496
+kurve trumpet lipRatioPp 67 3fee6348f73e2e4a 0.94961975373866747
+kurve trumpet lipRatioPp 68 3fee9d3d847ea405 0.95669437291974246
+kurve trumpet lipRatioPp 69 3feea0fc56dd7dd0 0.95715157476291246
+kurve trumpet lipRatioPp 70 3fee9db5c229d13a 0.95675170824555456
+kurve trumpet lipRatioPp 71 3fee861be76a65af 0.95387072752344249
+kurve trumpet lipRatioPp 72 3feea87d1cc736c9 0.95806747074831222
+kurve trumpet lipRatioPp 73 3feeb1982168520f 0.95917898678686864
+kurve trumpet lipRatioPp 74 3feebac90526f167 0.96030093199037203
+kurve trumpet lipRatioPp 75 3fee836f06c2cd9f 0.95354415245531132
+kurve trumpet lipRatioPp 76 3fee97e35e741b2b 0.95604103515583938
+kurve trumpet lipRatioPp 77 3feea9126b31cf5d 0.95813866554679417
+kurve trumpet lipRatioPp 78 3fee5daa92192c07 0.94893387350873659
+kurve trumpet lipRatioPp 79 3fee8e668327c27a 0.95488286606094097
+kurve trumpet lipRatioPp 80 3feec838c353c39e 0.96194112920612773
+kurve trumpet lipRatioPp 81 3feee0a3ec8ad7e2 0.96492191505126024
+kurve trumpet lipRatioPp 82 3feefd61a9aa444b 0.96843035829272972
+kurve trumpet lipRatioFf 54 3feede680a015104 0.96464921907548318
+kurve trumpet lipRatioFf 55 3feed32e0c55a864 0.96327879342176148
+kurve trumpet lipRatioFf 56 3feec42d9b1f78b4 0.96144752786110255
+kurve trumpet lipRatioFf 57 3feebaec2b533b30 0.96031769239366405
+kurve trumpet lipRatioFf 58 3feeae027a1f0377 0.95874141551767778
+kurve trumpet lipRatioFf 59 3feb710ac2ce821f 0.85754907653978651
+kurve trumpet lipRatioFf 60 3feceebb409ace2b 0.90414202325923065
+kurve trumpet lipRatioFf 61 3fedb90f7030b77c 0.92884036934059067
+kurve trumpet lipRatioFf 62 3fedf983ddf05166 0.9367083868733459
+kurve trumpet lipRatioFf 63 3fee473381571328 0.94619155179734538
+kurve trumpet lipRatioFf 64 3fee6ad84d59d424 0.95054259402843799
+kurve trumpet lipRatioFf 65 3fee8e8ecfd51df6 0.95490208236964125
+kurve trumpet lipRatioFf 66 3fee1549dd073e01 0.94009869737232077
+kurve trumpet lipRatioFf 67 3fee56ca5c003606 0.9480945393458462
+kurve trumpet lipRatioFf 68 3fee7626e32c21bd 0.95192283982856163
+kurve trumpet lipRatioFf 69 3fee9a9a4821577e 0.9563723954004073
+kurve trumpet lipRatioFf 70 3feea4a2d7cc62d3 0.9575971808254401
+kurve trumpet lipRatioFf 71 3fee6db496e010d2 0.95089177577804151
+kurve trumpet lipRatioFf 72 3fee87ef523eb8e4 0.95409360946157706
+kurve trumpet lipRatioFf 73 3feea02588016eaf 0.95704914630501559
+kurve trumpet lipRatioFf 74 3feeb0af110fe105 0.95906785328318789
+kurve trumpet lipRatioFf 75 3fee7f6f5985b1ab 0.95305602536023082
+kurve trumpet lipRatioFf 76 3fee97d9831ad05d 0.95603633505244157
+kurve trumpet lipRatioFf 77 3feeab6817cf966b 0.95842365885318992
+kurve trumpet lipRatioFf 78 3fee441f456a7339 0.94581569249894593
+kurve trumpet lipRatioFf 79 3fee930f4894580e 0.95545162368466818
+kurve trumpet lipRatioFf 80 3feec702c548d52a 0.96179331333283824
+kurve trumpet lipRatioFf 81 3feee19fad6d6a3e 0.96504196045436408
+kurve trumpet lipRatioFf 82 3feefe47a92ed9ad 0.96854002994114341
+kurve trumpet slideExtension 54 3fd76f1921dbb6cc 0.36615589434118756
+kurve trumpet slideExtension 55 3fd124e47410c8a8 0.26787673315551297
+kurve trumpet slideExtension 56 3fc714b9698ed18d 0.18031995443528751
+kurve trumpet slideExtension 57 3fb66a1efd257f85 0.08755677872022545
+kurve trumpet slideExtension 58 0000000000000000 0
+kurve trumpet slideExtension 59 3fe17cbaeb518fca 0.54647584877647515
+kurve trumpet slideExtension 60 3fdd5eee1759bfb2 0.45891907005624966
+kurve trumpet slideExtension 61 3fd76f1921dbb6cc 0.36615589434118756
+kurve trumpet slideExtension 62 3fd124e47410c8a8 0.26787673315551297
+kurve trumpet slideExtension 63 3fc714b9698ed18d 0.18031995443528751
+kurve trumpet slideExtension 64 3fb66a1efd257f85 0.08755677872022545
+kurve trumpet slideExtension 65 0000000000000000 0
+kurve trumpet slideExtension 66 3fd76f1921dbb6cc 0.36615589434118756
+kurve trumpet slideExtension 67 3fd124e47410c8a8 0.26787673315551297
+kurve trumpet slideExtension 68 3fc714b9698ed18d 0.18031995443528751
+kurve trumpet slideExtension 69 3fb66a1efd257f85 0.08755677872022545
+kurve trumpet slideExtension 70 0000000000000000 0
+kurve trumpet slideExtension 71 3fd124e47410c8a8 0.26787673315551297
+kurve trumpet slideExtension 72 3fc714b9698ed18d 0.18031995443528751
+kurve trumpet slideExtension 73 3fb66a1efd257f85 0.08755677872022545
+kurve trumpet slideExtension 74 0000000000000000 0
+kurve trumpet slideExtension 75 3fc714b9698ed18d 0.18031995443528751
+kurve trumpet slideExtension 76 3fb66a1efd257f85 0.08755677872022545
+kurve trumpet slideExtension 77 0000000000000000 0
+kurve trumpet slideExtension 78 3fd76f1921dbb6cc 0.36615589434118756
+kurve trumpet slideExtension 79 3fd124e47410c8a8 0.26787673315551297
+kurve trumpet slideExtension 80 3fc714b9698ed18d 0.18031995443528751
+kurve trumpet slideExtension 81 3fb66a1efd257f85 0.08755677872022545
+kurve trumpet slideExtension 82 0000000000000000 0
+kurve trumpet blowingThreshold 54 4087f7279f81be0a 766.89434720383838
+kurve trumpet blowingThreshold 55 40887edc0c46b4d0 783.85744528998657
+kurve trumpet blowingThreshold 56 4089f2dafa817b3e 830.35692311436992
+kurve trumpet blowingThreshold 57 408b8688879d9d75 880.81666491638919
+kurve trumpet blowingThreshold 58 408ddc31b1864143 955.52426438223517
+kurve trumpet blowingThreshold 59 40a8abf693d0a4f7 3157.9815964890836
+kurve trumpet blowingThreshold 60 40a276e118feec98 2363.4396438278018
+kurve trumpet blowingThreshold 61 409d5beb3af405f4 1878.9797170761713
+kurve trumpet blowingThreshold 62 409cf0152ce9b526 1852.0206791416945
+kurve trumpet blowingThreshold 63 409cbcfb853de106 1839.2456254643052
+kurve trumpet blowingThreshold 64 409d5e21c875138d 1879.532991246527
+kurve trumpet blowingThreshold 65 409dd07bd400ecac 1908.1209259170964
+kurve trumpet blowingThreshold 66 40a44b5687a5a79f 2597.6690036551586
+kurve trumpet blowingThreshold 67 40a40012668e3229 2560.0359386860114
+kurve trumpet blowingThreshold 68 40a4740888516c93 2618.0166650242841
+kurve trumpet blowingThreshold 69 40a3bbc3e3cf12c9 2525.8825974188262
+kurve trumpet blowingThreshold 70 40a3abccc823b468 2517.8999644429896
+kurve trumpet blowingThreshold 71 40a84b35bb811001 3109.60494616814
+kurve trumpet blowingThreshold 72 40a905549c61b6c2 3202.665255597648
+kurve trumpet blowingThreshold 73 40a902eef96a88e9 3201.4667466442229
+kurve trumpet blowingThreshold 74 40a96f6b857d69a6 3255.7100028220621
+kurve trumpet blowingThreshold 75 40ad34fff0acc8d4 3738.4998830790664
+kurve trumpet blowingThreshold 76 40ad796a21f37822 3772.7072902759692
+kurve trumpet blowingThreshold 77 40adc8166db49af1 3812.0438057364595
+kurve trumpet blowingThreshold 78 40b243bf9e5b2e25 4675.7485100734384
+kurve trumpet blowingThreshold 79 40b1b7deeda7fc1d 4535.8708138456832
+kurve trumpet blowingThreshold 80 40b1723b53426090 4466.2317391858815
+kurve trumpet blowingThreshold 81 40b19896dcfe0b48 4504.5893095758001
+kurve trumpet blowingThreshold 82 40b1fc96af79ff7f 4604.5886150597353
+kurve trumpet blowingEnd 54 40adf4f187622d8c 3834.4717360191917
+kurve trumpet blowingEnd 55 40b25f250935079c 4703.1446717399194
+kurve trumpet blowingEnd 56 40b376243be11c6e 4982.1415386862191
+kurve trumpet blowingEnd 57 40bb8688879d9d75 7046.5333193311135
+kurve trumpet blowingEnd 58 40c2a99f0ef3e8ca 9555.242643822352
+kurve trumpet blowingEnd 59 40cbc175664ab996 14210.917184200876
+kurve trumpet blowingEnd 60 40c714995f3ea7be 11817.198219139009
+kurve trumpet blowingEnd 61 40c2597304d883b8 9394.8985853808554
+kurve trumpet blowingEnd 62 40c2160d3c121138 9260.1033957084728
+kurve trumpet blowingEnd 63 40bcbcfb853de106 7356.982501857221
+kurve trumpet blowingEnd 64 40c084f300c1daff 8457.8984606093709
+kurve trumpet blowingEnd 65 40c2a24d648093ec 9540.6046295854831
+kurve trumpet blowingEnd 66 40c140098ce66814 8832.0746124275393
+kurve trumpet blowingEnd 67 40c200108f7ff9f2 9216.1293792696415
+kurve trumpet blowingEnd 68 40c2686e1449481e 9424.8599940874228
+kurve trumpet blowingEnd 69 40c6333c6048f522 11366.471688384718
+kurve trumpet blowingEnd 70 40cd81b32c358e9c 15107.399786657938
+kurve trumpet blowingEnd 71 40d84b35bb811001 24876.83956934512
+kurve trumpet blowingEnd 72 40c7c510615cd405 12170.127971271062
+kurve trumpet blowingEnd 73 40cc234cd897da06 14406.600359899003
+kurve trumpet blowingEnd 74 40cfcb4666dcc410 16278.550014110311
+kurve trumpet blowingEnd 75 40cbbf2657d75863 14206.299555700452
+kurve trumpet blowingEnd 76 40cd796a21f37822 15090.829161103877
+kurve trumpet blowingEnd 77 40cdc8166db49af1 15248.175222945838
+kurve trumpet blowingEnd 78 40cf0cc5c067ce72 15897.54493424969
+kurve trumpet blowingEnd 79 40ce1efafa6a5fcb 15421.960767075323
+kurve trumpet blowingEnd 80 40d3a082bdaaaca2 20098.042826336467
+kurve trumpet blowingEnd 81 40d5febc943d8e1a 22522.946547879001
+kurve trumpet blowingEnd 82 40d1fc96af79ff7f 18418.354460238941

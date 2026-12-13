@@ -133,6 +133,60 @@ BlechSchall blechSchall(const std::vector<double>& p, double hz, double vonS, do
     return s;
 }
 
+namespace
+{
+
+/// Spitze–Spitze von x in [von, bis] s.
+double hub(const std::vector<double>& x, double von, double bis, double* lo = nullptr)
+{
+    const auto a = static_cast<std::size_t>(std::max(0.0, von) * kRate), b = std::min(x.size(), static_cast<std::size_t>(bis * kRate));
+    double l = 1e300, h = -1e300;
+    for (std::size_t i = a; i < b; ++i)
+    {
+        l = std::min(l, x[i]);
+        h = std::max(h, x[i]);
+    }
+    if (lo) *lo = l;
+    return b > a ? h - l : 0.0;
+}
+
+/// Zeit, ab der der Hub (Fenster von wenigstens zwei Perioden) dauerhaft ueber dem halben Endwert bleibt.
+double halbZeit(const std::vector<double>& x, double hz, double endHub)
+{
+    const double ende = static_cast<double>(x.size()) / kRate;
+    const double fenster = std::max(0.025, 2.0 / std::max(20.0, hz));
+    double ab = -1.0;
+    bool drueber = false;
+    for (double t = 0.0; t + fenster <= ende; t += 0.5 * fenster)
+    {
+        const bool jetzt = hub(x, t, t + fenster) >= 0.5 * endHub;
+        if (jetzt && !drueber) ab = t + 0.5 * fenster;
+        drueber = jetzt;
+    }
+    return drueber ? ab : -1.0;
+}
+
+}  // namespace
+
+BlechLauf messeLauf(const kern::blech::BlechInnen& innen, double dauerS, double druckPa)
+{
+    constexpr double fensterS = 0.6;
+    BlechLauf m;
+    const std::vector<double>& k = innen.kessel;
+    m.endlich = !k.empty() && std::all_of(k.begin(), k.end(), [](double x) { return std::isfinite(x); });
+    if (!m.endlich) return m;
+    const double endHub = hub(k, dauerS - fensterS, dauerS, &m.kesselMinPa);
+    m.hubRel = endHub / druckPa;
+    if (m.hubRel < 0.02) return m;
+    m.hz = grundtonAmEnde(innen.fluss);
+    if (m.hz <= 0.0) return m;
+    const double stetig = endHub / std::max(1e-9, hub(k, dauerS - 3.0 * fensterS, dauerS - 2.0 * fensterS));
+    m.steht = std::abs(stetig - 1.0) <= 0.03 && m.hubRel > 0.5;
+    m.schall = blechSchall(innen.summe, m.hz, dauerS - fensterS, dauerS);
+    m.einschwingS = halbZeit(k, m.hz, endHub);
+    return m;
+}
+
 KernSchwelle schwelleAmTon(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double zielHz, double vonPa, double bisPa,
                            double dauerS)
 {

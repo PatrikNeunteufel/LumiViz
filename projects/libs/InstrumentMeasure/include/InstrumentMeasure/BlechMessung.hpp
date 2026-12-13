@@ -46,6 +46,21 @@ struct BlechSchall
 /// Aus dem abgestrahlten Druck `p` (Pa in 1 m, 48 kHz) an den Teiltoenen von `hz` im Fenster [vonS, bisS].
 [[nodiscard]] BlechSchall blechSchall(const std::vector<double>& p, double hz, double vonS, double bisS);
 
+/// Was ein Lauf des Kerns zeigt (aus seinen inneren Groessen mit `kesselMerken`), gemessen in den letzten 0,6 s.
+struct BlechLauf
+{
+    bool endlich = false;      ///< kein NaN, kein Unendlich im Kessel
+    bool steht = false;        ///< Hub im Kessel ueber dem halben Blasdruck, das letzte Fenster gegen das 1,2 s davor auf 3 %
+    double hz = 0.0;           ///< Grundton des Flusses (`grundtonAmEnde`); 0 = keiner
+    double hubRel = 0.0;       ///< Spitze–Spitze des Kessels im letzten Fenster ueber dem Blasdruck
+    double kesselMinPa = 0.0;  ///< kleinster Druck im Kessel im letzten Fenster
+    double einschwingS = -1.0; ///< ab hier bleibt der Hub dauerhaft ueber dem halben Endwert (−1: nie)
+    BlechSchall schall;        ///< Pegel in 1 m im letzten Fenster
+};
+
+/// Misst einen Lauf von `dauerS` (48 kHz) bei Blasdruck `druckPa`.
+[[nodiscard]] BlechLauf messeLauf(const kern::blech::BlechInnen& innen, double dauerS, double druckPa);
+
 /// Die Schwelle am Ton (siehe Kopf) bei Lippenfrequenz `lippeHz` und Zusatzlaenge `zusatzM`, gesucht zwischen `vonPa` und
 /// `bisPa` mit Laeufen von `dauerS`.
 [[nodiscard]] KernSchwelle schwelleAmTon(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double zielHz, double vonPa,

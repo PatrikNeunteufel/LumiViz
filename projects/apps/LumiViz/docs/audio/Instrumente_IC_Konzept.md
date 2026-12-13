@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.153.0  
+> **Version:** 0.154.0  
 > **Datum:** 2026-12-13 (Session 270)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -423,7 +423,7 @@ wird. Hörproben sammelt Patrik später (Memory „Proben später“); kein Teil
 | 34i | Klasse 1 ohne Flügel | Upright, Honky-tonk, elektrischer Flügel (CP-70), Clavinet (Name nach den Hörproben, IK2-8 a); ehemals Stufe 32 | wie 34g |
 | 34j | Klasse 10 | Akkordeon, Harmonium, Melodica, Mundharmonika; Stimmung über `InstrumentTuneTool`; Vorlage `harvest/instruments-calculation/rechnung/klassen/10_zunge/` (S182). **Seit S188 nach ZV1 a–ZV3 a:** erst der Umzug Bit für Bit als Beleg, dann die Vorgaben je Taste mit Quellen hergeleitet, ein Winddruck für alle Tasten, laufender Wind — Teilplan 34j unten | Zielgrößen je Instrument (jede Taste spricht im Windbereich an, Lautheit über den Umfang ≤ 15 LU, ±10 Cent); Wächter der Stimmung; voller Lauf |
 | 34k | Klasse 2 je Note | Cembalo, Harfe, Gitarre, Laute, Oud; Vorlage `harvest/instruments-calculation/rechnung/klassen/02_zupf_saite/` (S182). **Seit S193 nach GZ1 a–GZ4 a, GZ1-1 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 mit Quellen (Zupf als Auslenkung, Saiten je Taste bzw. je Saite), Steg und Abstrahlung aus einem Körper nach KB1 a (statt `korpusImpulsantwort`), Mitschwingen je Note, Spielweisen am Kern mit Saitensatz — Teilplan 34k unten | Zielgrößen je Instrument (Lautheit über den Umfang ≤ 15 LU, kein Sprung über 6 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung und der Stegmoden; Bericht Luftraum und Steg gegen `korpusImpulsantwort`; voller Lauf |
-| 34m | Klasse 7 (LR1 a; nach 34j und 34k, **vor 34l**) | Kern `Blech` mit laufender Anregung (Blasdruck als Spur) für alle spielbaren Instrumente der Klasse: Posaune, Trompete, Alphorn; Vorlage `harvest/instruments-calculation/rechnung/klassen/07_lippe_rohr/`, Doku `../modellierung/lippe-rohr/ic/`; Ursache des NaN am Alphorn A2 (ab rund 53 ms), Geometrie des Alphorns aus einer Quelle (R1, Mundstück, Becher, Länge); Rechenzeit (nach dem Tausch der Kühlung); Loops als Demos, das Alphorn zuerst; Hörliste. Tuba, Horn, Didgeridoo erst mit belegter Bohrung bzw. Lippe. **Seit S246 nach LR2 a–LR6 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 — Mundstück als Teil der Bohrung, Lippe mit Quelle, das Alphorn mit modalem Resonator, nach den Quellen gestreckt und nur an seinen Naturtönen — Teilplan 34m unten; **in Arbeit seit 2026-12-06 (S247), 34m-7a bis 34m-7e erledigt, nächster Schritt 34m-7f** | Zielgrößen je Instrument (jede Taste des Umfangs spricht bei jeder Stärke an, kein NaN, Schwelle und Ton gegen die Stabilitätsanalyse, Lautheit über den Umfang ≤ 15 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung; Rechenzeit im Bericht; voller Lauf |
+| 34m | Klasse 7 (LR1 a; nach 34j und 34k, **vor 34l**) | Kern `Blech` mit laufender Anregung (Blasdruck als Spur) für alle spielbaren Instrumente der Klasse: Posaune, Trompete, Alphorn; Vorlage `harvest/instruments-calculation/rechnung/klassen/07_lippe_rohr/`, Doku `../modellierung/lippe-rohr/ic/`; Ursache des NaN am Alphorn A2 (ab rund 53 ms), Geometrie des Alphorns aus einer Quelle (R1, Mundstück, Becher, Länge); Rechenzeit (nach dem Tausch der Kühlung); Loops als Demos, das Alphorn zuerst; Hörliste. Tuba, Horn, Didgeridoo erst mit belegter Bohrung bzw. Lippe. **Seit S246 nach LR2 a–LR6 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 — Mundstück als Teil der Bohrung, Lippe mit Quelle, das Alphorn mit modalem Resonator, nach den Quellen gestreckt und nur an seinen Naturtönen — Teilplan 34m unten; **in Arbeit seit 2026-12-06 (S247), 34m-1 bis 34m-7 erledigt, nächster Schritt 34m-8** | Zielgrößen je Instrument (jede Taste des Umfangs spricht bei jeder Stärke an, kein NaN, Schwelle und Ton gegen die Stabilitätsanalyse, Lautheit über den Umfang ≤ 15 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung; Rechenzeit im Bericht; voller Lauf |
 | 34l | Abschluss | Handbuch, Sichttest-Liste, Hörprobenliste für HörTest, Doku (Modul-Doku der Bibliotheken); ~~Auftrag an IC als Datei~~ entfällt (IC aufgelöst S182, LP2 b); den Teil der übernommenen Klassen in `harvest/instruments-calculation/` löschen | Bereich und voller Lauf unter beiden Compilern |
 
 ✅ **LR1 a** (Patrik S186): **Klasse 7 kommt als eigene Stufe 34m in den Plan**, über den ganzen Kern `Blech` mit
@@ -2506,7 +2506,7 @@ die fünf Werte auf 0,004 mm), Silva u. a. Tab. 1 (oben), Streckung, Pole, Passi
 | 34m-7c | Rechenzeit: die Skalarprodukte mit AVX, zur Laufzeit gewählt (wie RK2 a), Bit für Bit gleich wie skalar; Messung mit Taktprobe | ≤ 4,6 % der Echtzeit (RZ7 a: je Ton mit ruhendem oder einzeln bewegtem Zug bzw. Hand). **Haltepunkt**, falls nicht: Glied 256 und Reflexion 1024 (§2.2 / §2.3 halten an den Spitzen ab 2) als Entscheid (Probe skalar 10,5 %) — erledigt S270 |
 | 34m-7d | Stimmer neu: je Taste die Schwelle am gestimmten Ton, das Ende der Kennlinie als erster Abfall (neue Kurve), Zug, Griff und Lippe im Dauerzustand bei pp, mf, ff, das Pianissimo eigens; am Alphorn im Kennfeld, nicht mit einer Sekante; Dauer gemessen | die Zahlen aus §9 und §10 halten je Taste ±10 Cent, sonst bekannte Abweichung mit Wert — erledigt S270 (BS2 a) |
 | 34m-7e | Messkette in `InstrumentMeasure`: Pegel in 1 m aus dem Fluss am offenen Ende; Schwellenmaß am Ton (Alphorn 12 s); Wächter „jede Taste des Umfangs spricht an“ mit den bekannten Abweichungen mit Wert (Taste 42 nach LR11 a, Naturtöne 5 und 6 im pp, H3 mit Griff 123, Dynamik an Cis5 und D5) | Wächter grün, rot bei absichtlich verstimmten Werten — erledigt S270 (WB1 a) |
-| 34m-7f | Messfall `LUMIVIZ_34M_MESSUNG=<datei.md>` mit allen Zielgrößen aus 34m-6 je Instrument; `werte/blech_ic.txt` mit Vermerk neu (Journal); IC-Fälle mit Grund angepasst | die Zielgrößen aus 34m-6 am gebauten Kern wie am Prüfstand |
+| 34m-7f | Messfall `LUMIVIZ_34M_MESSUNG=<datei.md>` mit allen Zielgrößen aus 34m-6 je Instrument; `werte/blech_ic.txt` mit Vermerk neu (Journal); IC-Fälle mit Grund angepasst | die Zielgrößen aus 34m-6 am gebauten Kern wie am Prüfstand — erledigt S270 |
 
 Prüfung je Teilschritt nach MT1 a (eng unter Release-clang); am Ende von 34m-7f die engen Fälle unter Testing-MSVC; der
 volle Lauf bleibt bei 34m-11. Modell Opus.
@@ -2645,6 +2645,26 @@ steigend; Trompete H3 (Griff 123) +15,6 / +12,3 Cent im pp / mf (ff +5,2 hält);
 Pegel, 5 und 6 halten seit BS2 a). Rot bei verstimmten Werten: die Lippe im mf der Posaune um 5 % höher gibt an allen 35
 Tasten einen Befund.
 
+**34m-7f erledigt S270, damit 34m-7** (Messfall
+[proben/2026-12-13_S270_messfall_34m.md](../modellierung/lippe-rohr/proben/2026-12-13_S270_messfall_34m.md),
+`LUMIVIZ_34M_MESSUNG=<datei.md>`, 43 s; Journal J95): `werte/blech_ic.txt` vom Kern neu (49 Abdrücke, 504 Kurvenpunkte,
+Bit für Bit; `blech_stimmung_ic.txt` entfällt); der Messfall spielt jede Taste bei pp, mf, ff über den Kern mit der
+Stimmung der Datei und misst mit `BlechMessung::messeLauf` (neu, geteilt mit Stimmer und Wächter). Am gebauten Kern wie
+am Prüfstand: ±10 Cent (Grundton und unabhängig YIN gleich) Posaune 35 / 35 / 35, Trompete 28 / 28 / 29, Alphorn
+19 / 19 / 19; kein nicht endlicher Lauf; Lautheit über den Bereich des Prüfstands pp / mf / ff (LK) Posaune 41–72
+20,4 / 18,9 / 15,4 LU (§9.2 20,5 / 18,1 / 14,5 dB(K)), Trompete 14,7 / 14,1 / 13,1 (§10.1 14,3 / 13,9 / 13,3), Alphorn
+Naturtöne 3–16 23,7 / 23,7 / 24,3 (§9.4 rund 24); Kessel im ff Posaune −14,5 … −5,1 kPa (§9.2 −14 … −5), Trompete
+−23,3 … −11,5 (§10.1 −22 … −12); Schwelle gegen Gilbert 0,57–1,30, gegen Doc 0,72–2,79 (die Ränder an Pedalton,
+Cis5 / D5, H3 und C4); Einschwingen ohne Anstoß im pp bis 1,8 s (Posaune), 3,0 s (Trompete), 6,7 s (Alphorn).
+**Befunde:** (1) Über den ganzen Umfang liegt die Lautheit der Posaune im pp / mf bei 25,8 / 23,1 LU (mit dem Pedalton
+und Cis5 / D5, die erst seit 34m-7d tragen) und die des Alphorns bei 23,7–24,3 LU — über der Grenze 22 LU der Klasse
+(LR21 a), die im Wächter LP3 a der App gilt (34m-9); gemessen hier als Spanne der K-bewerteten Pegel der tragenden
+Tasten, nicht wie LP3 a. Der Kipppunkt von BS2 a greift nicht: unter b lagen die Spannen ebenso darüber (Posaune
+28,5 / 25,4 dB(A)). (2) Fletcher GC an der Trompete mit der Lippe im Kennfeld beim gemessenen Druck: C4 / F4 / C5
+−6,5 / −3,5 / −5,6 dB(A) (§10.1 −7,5 / −3,6 / −4,0), F5 −14,2 dB — 19,8 kPa liegen dort bei 5,2 · S, hinter dem Ende der
+Kennlinie des Modells (4 · S). (3) Die Probe des Bezugs (`bezugsProbe`, die Mitte des Umfangs) trifft am Alphorn Taste
+62, keine spielbare Taste (Bezug 1) — für 34m-9.
+
 Abgeleitet (ohne Entscheid, Patrik S246 vorgelegt): Umzug Bit für Bit zuerst (wie ZV1 a, GZ1 a); das Mundstück als Teil
 der Bohrung; die Kopplung Lippe–Kessel im selben Takt; der Bezug des Pegels an einem klingenden Ton; die stummen Ränder
 erst nach der Rechenfassung 2; die Stabilitätsanalyse als Bezug, der mit dem Zeitschritt nur die Übertragungsmatrix teilt.
@@ -2711,6 +2731,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.154.0 | 2026-12-13 | Session 270. §6: 34m-7f erledigt, damit 34m-7 (Messfall der Zielgrößen am gebauten Kern wie am Prüfstand, `werte/blech_ic.txt` vom Kern neu, J95); Befunde: Lautheit über den ganzen Umfang an Posaune und Alphorn über 22 LU, Fletcher F5 hinter dem Ende der Kennlinie, Probe des Bezugs am Alphorn still (für 34m-9). |
 | 0.153.0 | 2026-12-13 | Session 270. §6: WB1 a (der Wächter stimmt selbst bis zu den `.lvinst`); 34m-7e erledigt (Messkette `BlechMessung`, Wächter „jede Taste spricht an“ mit bekannten Abweichungen, rot bei verstimmter Lippe). |
 | 0.152.0 | 2026-12-13 | Session 270. §6: BS2 a (Schwelle einer Taste an der gestimmten mf-Lippe); 34m-7d erledigt (Stimmer der Rechenfassung 2: Kennfeld, Ende der Kennlinie, Standardgriffe der Trompete an den Tasten; Posaune 35, Trompete 28 / 28 / 29, Alphorn 19 je Stärke auf ±10 Cent). |
 | 0.151.0 | 2026-12-13 | Session 270. §6: 34m-7c erledigt (Skalarprodukt mit 16 Teilsummen und AVX, `Polbank`, Mischen der Sätze bei ruhendem Zug, `gemeinsam/Avx`; mit AVX 1,0–3,4 % der Echtzeit); RZ7 a (die Grenze je Ton mit ruhendem oder einzeln bewegtem Zug bzw. Hand, der schwerste Fall 4,69 % bekannte Abweichung, Glied und Reflexion bleiben); C4723 geklärt. |

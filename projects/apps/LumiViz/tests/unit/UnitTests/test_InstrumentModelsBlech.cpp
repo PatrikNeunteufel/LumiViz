@@ -29,7 +29,10 @@
  * Seit 34m-7c die Rechenzeit (skalar gegen AVX), seit 34m-7d der Stimmer, seit 34m-7e **der Waechter „jede Taste des
  * Umfangs spricht an“** (WB1 a): jedes Instrument durch seinen Stimmer gestimmt (rund 2½ min fuer alle drei), dann jede
  * Taste bei pp, mf, ff ueber den Kern — der Ton steht, liegt auf ±10 Cent, und pp < mf < ff im Pegel; die bekannten
- * Abweichungen mit Wert; rot bei absichtlich verstimmten Werten.
+ * Abweichungen mit Wert; rot bei absichtlich verstimmten Werten. Seit 34m-7f **die Bezugsdatei `werte/blech_ic.txt` der
+ * Rechenfassung 2** (vom Kern geschrieben mit `LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, Journal J95): 49 Abdruecke Bit fuer Bit mit
+ * der Stimmung der Datei, die Stimmung selbst vergleicht der Waechter; und **der Messfall der Zielgroessen aus 34m-6**
+ * (`LUMIVIZ_34M_MESSUNG=<datei.md>`).
  ****************************************************************************************
  */
 
@@ -37,6 +40,7 @@
 
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
+#include "InstrumentCore/Pruefsumme.hpp"
 #include "InstrumentMeasure/Anblasschwelle.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentMeasure/BlechMessung.hpp"
@@ -50,13 +54,17 @@
 #include "InstrumentModels/gemeinsam/Skalarprodukt.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <complex>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <numbers>
 #include <sstream>
@@ -926,6 +934,163 @@ TEST_CASE("InstrumentModels 34m-7d Messfall Stimmer ueber den Umfang (LUMIVIZ_34
     MESSAGE("geschrieben: " << std::string(ziel));
 }
 
+// --- 34m-7f: die Bezugsdatei werte/blech_ic.txt der Rechenfassung 2 ---------------------------------------------------
+
+namespace
+{
+
+constexpr std::int64_t kAbdruckFrames = 28800;  // 0,6 s bei 48 kHz, wie der Beleg der Rechenfassung 1
+
+std::string hexVon(double x)
+{
+    std::uint64_t b = 0;
+    std::memcpy(&b, &x, sizeof b);
+    char t[32];
+    std::snprintf(t, sizeof t, "%016llx", static_cast<unsigned long long>(b));
+    return t;
+}
+
+double ausHex(const std::string& h)
+{
+    const std::uint64_t b = std::stoull(h, nullptr, 16);
+    double x = 0.0;
+    std::memcpy(&x, &b, sizeof x);
+    return x;
+}
+
+std::filesystem::path bezugsDatei() { return std::filesystem::path(__FILE__).parent_path() / "werte" / "blech_ic.txt"; }
+
+const std::vector<std::string>& gestimmteNamen()
+{
+    static const std::vector<std::string> n = {std::string(kLippe), std::string(kLippeLeise), std::string(kLippeLaut),
+                                               std::string(kZug),   std::string(kSchwelle),   std::string(kEnde)};
+    return n;
+}
+
+/// Die Bezugsdatei: Abdruecke, je Instrument und gestimmtem Wert die Punkte.
+struct Beleg
+{
+    std::map<std::string, std::string> abdruck;
+    std::map<std::string, std::map<std::string, std::vector<NotenWert>>> kurven;
+};
+
+const Beleg& beleg()
+{
+    static const Beleg b = [] {
+        Beleg r;
+        std::ifstream f(bezugsDatei());
+        std::string zeile;
+        while (std::getline(f, zeile))
+        {
+            std::istringstream z(zeile);
+            std::string art, name;
+            z >> art >> name;
+            if (art == "abdruck")
+            {
+                std::string wert;
+                z >> wert;
+                r.abdruck[name] = wert;
+            }
+            else if (art == "kurve")
+            {
+                std::string welche, hex;
+                int note = 0;
+                z >> welche >> note >> hex;
+                r.kurven[name][welche].push_back(NotenWert{note, ausHex(hex)});
+            }
+        }
+        return r;
+    }();
+    return b;
+}
+
+/// Die Werte einer Vorlage mit der Stimmung aus der Datei (Bezug 1).
+Werte werteAusBeleg(const Vorlage& v)
+{
+    Werte w = werteVon(v);
+    for (const std::string& n : gestimmteNamen())
+    {
+        Kurve k;
+        k.punkte = beleg().kurven.at(v.name).at(n);
+        k.belegkraft = Belegkraft::Rechnung;
+        k.herkunft = "werte/blech_ic.txt";
+        w.setze(n, k);
+    }
+    w.setze(std::string(kBezug), 1.0);  // der Bezug kommt mit 34m-9 (Kopf der Datei)
+    const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+    REQUIRE_MESSAGE(f.empty(), v.name << ": " << (f.empty() ? std::string() : f.front()));
+    return w;
+}
+
+/// Die Faelle der Abdruecke je Spiel: tief / mitte / hoch der spielbaren Tasten bei Expression 0 / 0,5 / 1 (0,4 s gehalten),
+/// an der Mitte Vibrato, Bend, Kette, Fall, Doit, Growl, mit Schleife die Daempfer und Wah-Wah am Harmon.
+std::vector<std::pair<std::string, BlechAnschlag>> abdruckFaelle(const std::string& name, const BlechSpiel& s)
+{
+    std::vector<int> tasten;
+    for (int n = s.noteMin; n <= s.noteMax; ++n)
+        if (spielbar(s, n)) tasten.push_back(n);
+    const std::size_t im = tasten.size() / 2;
+    const int tief = tasten.front(), mitte = tasten[im], hoch = tasten.back();
+    const auto ton = [&](int note, double e) {
+        BlechAnschlag a;
+        a.kette = {{0.0, note, zieltonHz(s, note)}};
+        a.expression = e;
+        a.haltenS = 0.4;
+        return a;
+    };
+    std::vector<std::pair<std::string, BlechAnschlag>> f;
+    const std::string basis = "blech_" + name + "_m";
+    const struct
+    {
+        const char* name;
+        double e;
+    } stufen[] = {{"e0", 0.0}, {"e05", 0.5}, {"e1", 1.0}};
+    for (const int n : {tief, mitte, hoch})
+        for (const auto& st : stufen) f.emplace_back(basis + std::to_string(n) + "_" + st.name, ton(n, st.e));
+    const std::string m = basis + std::to_string(mitte);
+    BlechAnschlag a = ton(mitte, 0.5);
+    a.vibratoCent = 20.0;
+    a.vibratoHz = 5.5;
+    f.emplace_back(m + "_vibrato", a);
+    a = ton(mitte, 0.5);
+    a.pitchCent = -50.0;
+    f.emplace_back(m + "_bend", a);
+    a = ton(mitte, 0.5);
+    const int davor = tasten[im - 2];
+    a.kette.push_back({0.2, davor, zieltonHz(s, davor)});
+    f.emplace_back(m + "_kette", a);
+    a = ton(mitte, 0.5);
+    a.ende = Endart::Fall;
+    f.emplace_back(m + "_fall", a);
+    a.ende = Endart::Doit;
+    f.emplace_back(m + "_doit", a);
+    a = ton(mitte, 0.5);
+    a.growl = true;
+    f.emplace_back(m + "_growl", a);
+    if (s.resonator == Resonator::Schleife)
+        for (std::size_t d = 0; d < s.daempfer.size(); ++d)
+        {
+            a = ton(mitte, 0.5);
+            a.daempfer = static_cast<int>(d);
+            f.emplace_back(m + "_daempfer" + std::to_string(d), a);
+            if (s.daempfer[d].restZu > 0.0)
+            {
+                a.wah = {{0.0, 1.0}, {0.2, 0.0}, {0.4, 1.0}};
+                f.emplace_back(m + "_wah" + std::to_string(d), a);
+            }
+        }
+    return f;
+}
+
+std::string abdruckVon(const BlechSpiel& s, const BlechAnschlag& a)
+{
+    std::vector<float> t;
+    rechneBlechTon(s, a, t, kAbdruckFrames);
+    return abdruck(t);
+}
+
+}  // namespace
+
 namespace
 {
 
@@ -975,20 +1140,11 @@ std::vector<Gehoert> hoereUmfang(const BlechSpiel& s)
         innen.kesselMerken = true;
         std::vector<float> t;
         rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
-        const std::vector<double>& k = innen.kessel;
-        const auto hub = [&](double von, double bis) {
-            const auto i0 = static_cast<std::size_t>(von * kRate), i1 = static_cast<std::size_t>(bis * kRate);
-            const auto [lo, hi] = std::minmax_element(k.begin() + static_cast<std::ptrdiff_t>(i0), k.begin() + static_cast<std::ptrdiff_t>(i1));
-            return *hi - *lo;
-        };
-        if (!std::all_of(k.begin(), k.end(), [](double x) { return std::isfinite(x); })) return;
-        const double ende = hub(dauer - 0.6, dauer), vorher = hub(dauer - 1.8, dauer - 1.2);
-        const double druck = blasdruck(s, g.note, a.expression);
-        const double hz = lumi::messung::grundtonAmEnde(innen.fluss);
-        if (hz <= 0.0) return;
-        g.cent = cent(hz, ziel);
-        g.steht = ende > 0.5 * druck && std::abs(ende / std::max(1e-9, vorher) - 1.0) <= 0.03;
-        g.la = lumi::messung::blechSchall(innen.summe, hz, dauer - 0.6, dauer).la;
+        const lumi::messung::BlechLauf l = lumi::messung::messeLauf(innen, dauer, blasdruck(s, g.note, a.expression));
+        if (l.hz <= 0.0) return;
+        g.cent = cent(l.hz, ziel);
+        g.steht = l.steht;
+        g.la = l.schall.la;
     });
     return h;
 }
@@ -1033,8 +1189,16 @@ TEST_CASE("InstrumentModels 34m-7e Waechter: jede Taste des Umfangs spricht an (
     for (const Vorlage& v : vorlagen())
     {
         const auto t0 = std::chrono::steady_clock::now();
-        const BlechSpiel s = spielAus(gestimmt(v));
+        const Werte w = gestimmt(v);
         const double stimmS = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        // die Stimmung Bit fuer Bit wie in werte/blech_ic.txt (34m-7f; neu schreiben mit LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)
+        for (const std::string& n : gestimmteNamen())
+        {
+            INFO(v.name << " " << n);
+            REQUIRE(beleg().kurven.count(v.name) == 1);
+            CHECK(std::get<Kurve>(*w.finde(n)).punkte == beleg().kurven.at(v.name).at(n));
+        }
+        const BlechSpiel s = spielAus(w);
         const std::vector<Gehoert> h = hoereUmfang(s);
         const std::vector<std::pair<int, std::size_t>> b = befunde(h);
         MESSAGE(v.name << ": gestimmt in " << stimmS << " s, " << h.size() / 3 << " Tasten, " << b.size() << " Befunde");
@@ -1065,4 +1229,278 @@ TEST_CASE("InstrumentModels 34m-7e Waechter: jede Taste des Umfangs spricht an (
         if (staerke == 1) ++mf;
     MESSAGE("verstimmt (Lippe im mf +5 %): " << mf << " Befunde im mf");
     CHECK(mf > 10);
+}
+
+
+TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)")
+{
+    const char* an = std::getenv("LUMIVIZ_BLECH_BEZUG_SCHREIBEN");
+    if (!an || std::string(an) != "1")
+    {
+        MESSAGE("LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1 stimmt alle drei Instrumente (rund 2½ min) und schreibt werte/blech_ic.txt neu");
+        return;
+    }
+    std::ostringstream o;
+    o << "# Bezug des Kerns lipReed, Rechenfassung 2 (34m-7f, S270) — gerechnet vom Kern in LumiViz (test_InstrumentModelsBlech,\n"
+         "# LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern\n"
+         "# Vermerk: bis S269 trug diese Datei den Beleg der IC-Vorlage (34m-1, Journal J91; Stand in Git bis e5b70cee); mit\n"
+         "#   Rechenfassung 2 (LR28 a: Mundstueck als Eingangsglied, Lippe mit Quelle, Alphorn modal, Stimmer 34m-7d) sind alle\n"
+         "#   Zeilen bewusst neu (Journal J95)\n"
+         "# abdruck <name> <sha256>: 28800 Frames bei 48 kHz ueber rechneBlechTon mit den gestimmten Kurven dieser Datei und dem\n"
+         "#   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),\n"
+         "#   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _daempferN, _wahN (Hand zu und auf)\n"
+         "#   Ohne bezugLv: der Bezug kommt mit 34m-9 (die Probe an der Mitte des Umfangs, Taste 62, ist am Alphorn keine\n"
+         "#   spielbare Taste und klingt nicht — Befund S270)\n"
+         "# kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a) — lipRatio, lipRatioPp,\n"
+         "#   lipRatioFf, slideExtension, blowingThreshold, blowingEnd\n";
+    std::vector<std::string> kurven, abdruecke;
+    for (const Vorlage& v : vorlagen())
+    {
+        const auto beginn = std::chrono::steady_clock::now();
+        Werte w = gestimmt(v);
+        w.setze(std::string(kBezug), 1.0);
+        for (const std::string& n : gestimmteNamen())
+            for (const NotenWert& p : std::get<Kurve>(*w.finde(n)).punkte)
+            {
+                char z[200];
+                std::snprintf(z, sizeof z, "kurve %s %s %d %s %.17g", v.name.c_str(), n.c_str(), p.note, hexVon(p.wert).c_str(), p.wert);
+                kurven.emplace_back(z);
+            }
+        const BlechSpiel s = spielAus(w);
+        for (const auto& [name, a] : abdruckFaelle(v.name, s)) abdruecke.push_back("abdruck " + name + " " + abdruckVon(s, a));
+        MESSAGE(v.name << ": gestimmt in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count() << " s");
+    }
+    for (const auto* liste : {&abdruecke, &kurven})
+        for (const std::string& z : *liste) o << z << "\n";
+    std::ofstream f(bezugsDatei(), std::ios::binary);
+    f << o.str();
+    REQUIRE(f.good());
+    MESSAGE("geschrieben: " << bezugsDatei().string() << " (" << abdruecke.size() << " Abdruecke, " << kurven.size() << " Kurvenpunkte)");
+}
+
+TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Abdruecke aus werte/blech_ic.txt Bit fuer Bit")
+{
+    std::size_t geprueft = 0;
+    for (const Vorlage& v : vorlagen())
+    {
+        const BlechSpiel s = spielAus(werteAusBeleg(v));
+        for (const auto& [name, a] : abdruckFaelle(v.name, s))
+        {
+            CAPTURE(name);
+            REQUIRE(beleg().abdruck.count(name) == 1);
+            CHECK(abdruckVon(s, a) == beleg().abdruck.at(name));
+            ++geprueft;
+        }
+    }
+    CHECK(geprueft == beleg().abdruck.size());
+    // ueber den Kern: dieselbe Mitte bei Stufe 0 wie direkt (Expression ohne Spur 1, SK4 a)
+    const Vorlage& p = vorlage("trombone");
+    const Werte w = werteAusBeleg(p);
+    std::vector<std::string> fehler;
+    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, w, &fehler);
+    REQUIRE_MESSAGE(k != nullptr, (fehler.empty() ? std::string() : fehler.front()));
+    const BlechSpiel s = spielAus(w);
+    Tonauftrag auftrag = einzelnote(58, zieltonHz(s, 58), 0, 19200, kAbdruckFrames, 48000.0);
+    std::vector<float> ueberKern, direkt;
+    k->rechne(auftrag, ueberKern);
+    rechneBlechTon(s, anschlagAus(auftrag, s), direkt, kAbdruckFrames);
+    CHECK(abdruck(ueberKern) == abdruck(direkt));
+}
+
+namespace
+{
+
+/// Die Schwelle der Tenorposaune nach Gilbert u. a. 2018 (HP6 a) und der Trompete nach Doc u. a. 2023 Tab. I, in ln f / ln p
+/// zwischen den Naturtoenen (wie die Proben S252).
+double loglog(const std::vector<std::pair<double, double>>& tab, double f)
+{
+    std::size_t i = 0;
+    while (i + 2 < tab.size() && f > tab[i + 1].first) ++i;
+    return std::exp(std::log(tab[i].second) + std::log(f / tab[i].first) * std::log(tab[i + 1].second / tab[i].second) / std::log(tab[i + 1].first / tab[i].first));
+}
+
+const std::vector<std::pair<double, double>> kGilbert = {{57.0, 751},    {116.5, 944},  {173.8, 1372}, {232.7, 1779},
+                                                         {293.9, 2333}, {347.8, 2888}, {414.7, 3916}, {465.2, 5109}};
+const std::vector<std::pair<double, double>> kDoc = {{233.08, 1047}, {349.23, 1788}, {466.16, 2477}, {587.33, 3158}, {698.46, 4109}};
+
+/// Ein Ton der Messung: je Taste und Staerke ueber `rechneBlechTon` mit den gestimmten Kurven.
+struct Zielton
+{
+    int note = 0;
+    std::size_t staerke = 0;
+    double druck = 0.0;
+    lumi::messung::BlechLauf lauf;
+    double cent = 0.0;     ///< Grundton der Messkette
+    double centYin = 0.0;  ///< unabhaengig: YIN am abgestrahlten Druck (`messeBlechTon`)
+    bool yin = false;
+};
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-7f Messfall Zielgroessen aus 34m-6 am gebauten Kern (LUMIVIZ_34M_MESSUNG)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M_MESSUNG");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen");
+        return;
+    }
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-7f Zielgroessen aus 34m-6 am gebauten Kern (Messfall LUMIVIZ_34M_MESSUNG)\n\n"
+       << "Die Stimmung aus `werte/blech_ic.txt` (34m-7d, BS2 a), Bezug 1. Je spielbare Taste pp / mf / ff ueber `rechneBlechTon` "
+          "(Blasdruck nach LR14 a aus den gestimmten Kurven, ohne Anstoss), Lauf 4 s (unter 300 Hz 6 s, Alphorn 12 s), gemessen "
+          "mit `BlechMessung::messeLauf` in den letzten 0,6 s; die Tonhoehe zweifach: Grundton des Flusses (FFT, Phase) und "
+          "unabhaengig YIN am abgestrahlten Druck (`messeBlechTon`). Pegel in 1 m am Ausgang des Kerns (LR26 a).\n";
+    const char* st[3] = {"pp", "mf", "ff"};
+    for (const Vorlage& v : vorlagen())
+    {
+        const BlechSpiel s = spielAus(werteAusBeleg(v));
+        const bool modal = s.resonator == Resonator::Modal;
+        std::vector<Zielton> t;
+        for (int note = s.noteMin; note <= s.noteMax; ++note)
+            if (spielbar(s, note))
+                for (std::size_t k = 0; k < 3; ++k) t.push_back({note, k});
+        parallelJe(t.size(), [&](std::size_t i) {
+            Zielton& z = t[i];
+            const double hz = zieltonHz(s, z.note);
+            const double dauer = modal ? 12.0 : (hz < 300.0 ? 6.0 : 4.0);
+            BlechAnschlag a;
+            a.kette = {{0.0, z.note, hz}};
+            a.expression = 0.5 * static_cast<double>(z.staerke);
+            a.haltenS = dauer + 1.0;
+            a.rate = kRate;
+            BlechInnen innen;
+            innen.kesselMerken = true;
+            std::vector<float> ton;
+            const auto frames = static_cast<std::int64_t>(dauer * kRate);
+            rechneBlechTon(s, a, ton, frames, &innen);
+            z.druck = blasdruck(s, z.note, a.expression);
+            z.lauf = lumi::messung::messeLauf(innen, dauer, z.druck);
+            if (z.lauf.hz > 0.0) z.cent = cent(z.lauf.hz, hz);
+            const lumi::messung::BlechTon y = lumi::messung::messeBlechTon(innen, a, frames);
+            z.yin = y.schwingt;
+            if (y.schwingt) z.centYin = cent(y.spielHz, hz);
+        });
+        md << "\n## " << v.name << "\n\n| Taste | Hz | S Pa | S / Messung | Ende / S | pp Cent (YIN) | mf Cent (YIN) | ff Cent (YIN) | dB(A) pp / mf / ff | "
+           << "LK pp / mf / ff | halb pp / mf / ff s | Kessel min ff kPa |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+        std::array<int, 3> traegt{}, traegtYin{};
+        int nichtEndlich = 0;
+        std::array<double, 3> lkLo{1e9, 1e9, 1e9}, lkHi{-1e9, -1e9, -1e9}, halbLo{1e9, 1e9, 1e9}, halbHi{-1e9, -1e9, -1e9};
+        // der Bereich, ueber den der Pruefstand S252 die Lautheit nannte (§9.2 Posaune 41–72, §9.4 Alphorn Naturtoene 3–16,
+        // §10.1 Trompete der ganze Umfang)
+        const int pruefVon = v.name == "trombone" ? 41 : (v.name == "alphorn" ? 49 : s.noteMin);
+        const int pruefBis = v.name == "trombone" ? 72 : (v.name == "alphorn" ? 77 : s.noteMax);
+        std::array<double, 3> lkLoP{1e9, 1e9, 1e9}, lkHiP{-1e9, -1e9, -1e9};
+        double dynLo = 1e9, dynHi = -1e9, kesselLo = 1e9, kesselHi = -1e9, sLo = 1e9, sHi = -1e9, endeLo = 1e9, endeHi = -1e9;
+        int endeUnterFf = 0;
+        for (std::size_t i = 0; i + 2 < t.size(); i += 3)
+        {
+            const int note = t[i].note;
+            const double hz = zieltonHz(s, note);
+            const double sPa = wertAn(s.schwelleJeNote, note, Skala::Logarithmisch), endePa = wertAn(s.endeJeNote, note, Skala::Logarithmisch);
+            double mess = 0.0;
+            if (v.name == "trombone") mess = loglog(kGilbert, hz);
+            if (v.name == "trumpet") mess = loglog(kDoc, hz);
+            md << "| " << note << " | " << hz << " | " << sPa << " | " << (mess > 0.0 ? std::to_string(sPa / mess) : std::string("–")) << " | " << endePa / sPa << " |";
+            if (mess > 0.0)
+            {
+                sLo = std::min(sLo, sPa / mess);
+                sHi = std::max(sHi, sPa / mess);
+            }
+            endeLo = std::min(endeLo, endePa / sPa);
+            endeHi = std::max(endeHi, endePa / sPa);
+            if (endePa < s.ffFaktor * sPa) ++endeUnterFf;
+            for (std::size_t k = 0; k < 3; ++k)
+            {
+                const Zielton& z = t[i + k];
+                if (!z.lauf.endlich) ++nichtEndlich;
+                const bool gut = z.lauf.steht && std::abs(z.cent) <= 10.0;
+                if (gut) ++traegt[k];
+                if (z.yin && std::abs(z.centYin) <= 10.0) ++traegtYin[k];
+                if (gut && note >= pruefVon && note <= pruefBis)
+                {
+                    lkLoP[k] = std::min(lkLoP[k], z.lauf.schall.lk);
+                    lkHiP[k] = std::max(lkHiP[k], z.lauf.schall.lk);
+                }
+                if (gut)
+                {
+                    lkLo[k] = std::min(lkLo[k], z.lauf.schall.lk);
+                    lkHi[k] = std::max(lkHi[k], z.lauf.schall.lk);
+                    if (z.lauf.einschwingS >= 0.0)
+                    {
+                        halbLo[k] = std::min(halbLo[k], z.lauf.einschwingS);
+                        halbHi[k] = std::max(halbHi[k], z.lauf.einschwingS);
+                    }
+                }
+                md << " " << (z.lauf.steht ? std::to_string(z.cent) : std::string("–")) << " (" << (z.yin ? std::to_string(z.centYin) : std::string("–")) << ") |";
+            }
+            md << " " << t[i].lauf.schall.la << " / " << t[i + 1].lauf.schall.la << " / " << t[i + 2].lauf.schall.la << " | " << t[i].lauf.schall.lk << " / "
+               << t[i + 1].lauf.schall.lk << " / " << t[i + 2].lauf.schall.lk << " | " << t[i].lauf.einschwingS << " / " << t[i + 1].lauf.einschwingS << " / "
+               << t[i + 2].lauf.einschwingS << " | " << t[i + 2].lauf.kesselMinPa / 1e3 << " |\n";
+            if (t[i].lauf.steht && t[i + 2].lauf.steht)
+            {
+                dynLo = std::min(dynLo, t[i + 2].lauf.schall.la - t[i].lauf.schall.la);
+                dynHi = std::max(dynHi, t[i + 2].lauf.schall.la - t[i].lauf.schall.la);
+                kesselLo = std::min(kesselLo, t[i + 2].lauf.kesselMinPa / 1e3);
+                kesselHi = std::max(kesselHi, t[i + 2].lauf.kesselMinPa / 1e3);
+            }
+        }
+        const std::size_t n = t.size() / 3;
+        md << "\n- Tasten auf ±10 Cent (Grundton, steht) pp / mf / ff: " << traegt[0] << " / " << traegt[1] << " / " << traegt[2] << " von " << n
+           << "; unabhaengig mit YIN: " << traegtYin[0] << " / " << traegtYin[1] << " / " << traegtYin[2] << "\n"
+           << "- nicht endliche Laeufe: " << nichtEndlich << "\n";
+        for (std::size_t k = 0; k < 3; ++k)
+            md << "- " << st[k] << ": Lautheit ueber den Umfang (LK der tragenden Tasten) " << lkHi[k] - lkLo[k] << " LU, ueber den Bereich des "
+               << "Pruefstands (Tasten " << pruefVon << "–" << pruefBis << ") " << lkHiP[k] - lkLoP[k] << " LU (Grenze der Klasse 22 LU, LR21 a, "
+               << "gilt im Waechter LP3 a der App); Zeit bis zum halben Hub ohne Anstoss " << halbLo[k] << " … " << halbHi[k] << " s\n";
+        md << "- Dynamik pp → ff je Taste " << dynLo << " … " << dynHi << " dB(A); Kessel im ff " << kesselLo << " … " << kesselHi << " kPa\n"
+           << "- Ende der Kennlinie " << endeLo << " … " << endeHi << " · S, unter 3,4 · S an " << endeUnterFf << " Tasten\n";
+        if (sHi > 0.0) md << "- Schwelle gegen die Messung (" << (v.name == "trombone" ? "Gilbert u. a. 2018, Tenor" : "Doc u. a. 2023 Tab. I") << "): " << sLo << " … " << sHi << "\n";
+        if (v.name == "trumpet")
+        {
+            // Fletcher & Tarnopolsky 1999 Abb. 1, Spieler GC: groesster Blasdruck und dB(A) in 1 m (Herleitung §9.7 Punkt 2)
+            const double gc[4][3] = {{60, 6.6, 102}, {65, 6.8, 103}, {72, 12.6, 108}, {77, 19.8, 112}};
+            md << "- Fletcher GC am groessten Druck (Modell auf der Achse nicht gerechnet, LR26 a ueber alle Richtungen):";
+            for (const auto& g : gc)
+            {
+                // wie der Pruefstand (§10.1): beim gemessenen Blasdruck die Lippe im Kennfeld um die ff-Lippe (±8 %,
+                // Schritte 0,5 %), der stehende Ton der Taste am naechsten
+                const int note = static_cast<int>(g[0]);
+                const double hz = zieltonHz(s, note);
+                BlechAnschlag a;
+                a.kette = {{0.0, note, hz}};
+                a.expression = 1.0;
+                a.haltenS = 5.0;
+                const BlechSteuerung basis = steuerungAus(s, a);
+                std::vector<double> lippen;
+                for (double x = -0.08; x <= 0.0801; x += 0.005) lippen.push_back(basis.lippeJeNote.front() * std::exp(x));
+                std::vector<lumi::messung::BlechLauf> l(lippen.size());
+                parallelJe(lippen.size(), [&](std::size_t i) {
+                    BlechSteuerung steuerung = basis;
+                    steuerung.lippeJeNote = {lippen[i]};
+                    steuerung.druckPa = g[1] * 1e3;
+                    BlechInnen innen;
+                    innen.kesselMerken = true;
+                    std::vector<float> ton;
+                    rechneBlechTonGesteuert(s, a, steuerung, ton, 4 * kRate, &innen);
+                    l[i] = lumi::messung::messeLauf(innen, 4.0, steuerung.druckPa);
+                });
+                const lumi::messung::BlechLauf* best = nullptr;
+                for (const lumi::messung::BlechLauf& x : l)
+                    if (x.steht && x.hz > 0.0 && (!best || std::abs(cent(x.hz, hz)) < std::abs(cent(best->hz, hz)))) best = &x;
+                if (best)
+                    md << " " << note << ": " << best->schall.la << " gegen " << g[2] << " dB(A) (" << (best->schall.la - g[2]) << ", " << cent(best->hz, hz) << " Cent);";
+                else
+                    md << " " << note << ": kein stehender Ton;";
+            }
+            md << "\n";
+        }
+        md.flush();
+        MESSAGE(v.name << ": ±10 Cent " << traegt[0] << " / " << traegt[1] << " / " << traegt[2] << " von " << n << " (YIN " << traegtYin[0] << " / " << traegtYin[1]
+                       << " / " << traegtYin[2] << "), nicht endlich " << nichtEndlich << ", LK-Spanne " << lkHi[0] - lkLo[0] << " / " << lkHi[1] - lkLo[1] << " / "
+                       << lkHi[2] - lkLo[2] << " LU");
+        CHECK(nichtEndlich == 0);
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
 }
