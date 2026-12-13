@@ -8,6 +8,7 @@
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Anblasschwelle.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
+#include "InstrumentMeasure/BlechMessung.hpp"
 #include "InstrumentModels/blech/BlechKern.hpp"
 
 #include <algorithm>
@@ -85,7 +86,6 @@ BlechTon messeBlechGesteuert(const BlechSpiel& spiel, const BlechAnschlag& a, co
 namespace
 {
 
-constexpr double kPi = std::numbers::pi;
 constexpr int kRate = 48000;
 /// Gemessen wird in den letzten 0,6 s eines Laufs; ob der Ton steht, gegen das Fenster 1,2 s davor.
 constexpr double kFensterS = 0.6;
@@ -177,96 +177,7 @@ std::size_t naechstesTal(const Analyse& a, double ziel)
     return wahl;
 }
 
-// --- Messen am Lauf (wie die Proben S252: Grundton aus dem Fluss, Pegel aus den Teiltoenen) -----------------------------
-
-/// Die komplexe Amplitude von x bei hz im Fenster [von, bis] s (Hann).
-Komplex amp(const std::vector<double>& x, double hz, double von, double bis)
-{
-    const auto a = static_cast<std::size_t>(std::max(0.0, von) * kRate), b = std::min(x.size(), static_cast<std::size_t>(bis * kRate));
-    if (b <= a + 1) return {0.0, 0.0};
-    Komplex s(0.0, 0.0);
-    double g = 0.0;
-    const double dph = 2.0 * kPi * hz / kRate;
-    const Komplex dreh(std::cos(dph), -std::sin(dph));
-    Komplex z(std::cos(dph * static_cast<double>(a)), -std::sin(dph * static_cast<double>(a)));
-    const double dw = 2.0 * kPi / static_cast<double>(b - a);
-    for (std::size_t i = a; i < b; ++i)
-    {
-        const double w = 0.5 - 0.5 * std::cos(dw * static_cast<double>(i - a));
-        s += w * x[i] * z;
-        g += w;
-        z *= dreh;
-    }
-    return 2.0 * s / g;
-}
-
-/// Der Grundton am Ende des Laufs: staerkste Linie 25–2000 Hz (FFT ueber die letzten 2^14 Takte), ueber die Phase
-/// nachgeschaerft; traegt die halbe oder drittel Frequenz mehr als 15 % der Linie, ist sie der Grundton. 0 = kein Ton.
-double grundton(const std::vector<double>& x)
-{
-    constexpr std::size_t n = std::size_t{1} << 14;
-    if (x.size() < n + 16) return 0.0;
-    const double ende = static_cast<double>(x.size()) / kRate;
-    std::vector<double> f(n);
-    double mittel = 0.0;
-    for (std::size_t i = 0; i < n; ++i) mittel += x[x.size() - n + i];
-    mittel /= static_cast<double>(n);
-    for (std::size_t i = 0; i < n; ++i)
-        f[i] = (x[x.size() - n + i] - mittel) * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
-    std::vector<Komplex> a(n / 2 + 1);
-    kern::fft().vorwaerts(f, a);
-    std::size_t best = 0;
-    double hoch = 0.0;
-    for (auto k = static_cast<std::size_t>(25.0 * n / kRate); k < static_cast<std::size_t>(2000.0 * n / kRate); ++k)
-        if (std::abs(a[k]) > hoch)
-        {
-            hoch = std::abs(a[k]);
-            best = k;
-        }
-    if (best == 0 || hoch <= 0.0) return 0.0;
-    const double l = std::abs(a[best - 1]), m = std::abs(a[best]), r = std::abs(a[best + 1]);
-    const double nenner = l - 2.0 * m + r;
-    double hz = (static_cast<double>(best) + (nenner != 0.0 ? 0.5 * (l - r) / nenner : 0.0)) * kRate / static_cast<double>(n);
-    const auto schaerfe = [&](double g) {
-        for (int i = 0; i < 4; ++i)
-        {
-            const Komplex hinten = amp(x, g, ende - 0.15, ende), vorne = amp(x, g, ende - 0.30, ende - 0.15);
-            if (std::abs(hinten) == 0.0 || std::abs(vorne) == 0.0) break;
-            g += std::arg(hinten / vorne) / (2.0 * kPi * 0.15);
-        }
-        return g;
-    };
-    hz = schaerfe(hz);
-    const double stark = std::abs(amp(x, hz, ende - 0.3, ende));
-    for (const int teiler : {3, 2})
-    {
-        const double g = hz / teiler;
-        if (g < 25.0) continue;
-        if (std::abs(amp(x, g, ende - 0.3, ende)) > 0.15 * stark) return schaerfe(g);
-    }
-    return hz;
-}
-
-/// A-Bewertung in dB.
-double aDb(double f)
-{
-    const double f2 = f * f;
-    const double ra = 12194.0 * 12194.0 * f2 * f2 / ((f2 + 20.6 * 20.6) * std::sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194.0));
-    return 20.0 * std::log10(std::max(1e-30, ra)) + 2.0;
-}
-
-/// Der A-bewertete Pegel des abgestrahlten Drucks in 1 m (Pa) aus seinen Teiltoenen bis 12 kHz, dB re 20 µPa.
-double pegelA(const std::vector<double>& p, double hz, double von, double bis)
-{
-    if (hz <= 0.0) return -200.0;
-    double q = 0.0;
-    for (int k = 1; k * hz < 12000.0; ++k)
-    {
-        const double a = std::abs(amp(p, k * hz, von, bis));
-        q += 0.5 * a * a * std::pow(10.0, 0.1 * aDb(k * hz));
-    }
-    return 10.0 * std::log10(std::max(1e-30, q) / 4e-10);
-}
+// --- Messen am Lauf (Grundton aus dem Fluss, Pegel aus den Teiltoenen: `BlechMessung`) ----------------------------------
 
 /// Spitze–Spitze von x in [von, bis] s.
 double hub(const std::vector<double>& x, double von, double bis, double* lo = nullptr)
@@ -334,13 +245,13 @@ Mess miss(const Taste& t, double fl, double druck)
     const double endHub = hub(innen.kessel, ende - kFensterS, ende);
     m.hubRel = endHub / druck;
     if (m.hubRel < 0.02) return m;
-    m.hz = grundton(innen.fluss);
+    m.hz = grundtonAmEnde(innen.fluss);
     if (m.hz <= 0.0) return m;
     m.cent = cent(m.hz, t.ziel);
     m.richtig = std::abs(m.cent) <= 60.0;
     const double stetig = endHub / std::max(1e-9, hub(innen.kessel, ende - 3.0 * kFensterS, ende - 2.0 * kFensterS));
     m.steht = std::abs(stetig - 1.0) <= 0.03 && m.hubRel > 0.5;
-    m.la = pegelA(innen.summe, m.hz, ende - kFensterS, ende);
+    m.la = blechSchall(innen.summe, m.hz, ende - kFensterS, ende).la;
     m.halb = halbZeit(innen.kessel, m.hz, endHub);
     return m;
 }

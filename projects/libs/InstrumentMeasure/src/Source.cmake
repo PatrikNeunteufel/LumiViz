@@ -33,6 +33,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/ZungeStimmen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ZupfStimmen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/BlechStimmen.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/BlechMessung.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Grundton.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Anblasschwelle.cpp"
 )
@@ -55,6 +56,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/ZungeStimmen.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/ZupfStimmen.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/BlechStimmen.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/BlechMessung.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Grundton.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Anblasschwelle.hpp"
 )
