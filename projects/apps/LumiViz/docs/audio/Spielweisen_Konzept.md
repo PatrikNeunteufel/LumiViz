@@ -7331,6 +7331,27 @@ Zeitfenster.** Grund: die Erkennung neben dem Lauf hätte Wärme und Zeitmessung
 Verworfen: b (Agenten sofort, Affinität CCD1), c (allein über mehrere Sitzungen wie der Fauré). Kippt, wenn kein
 Zeitfenster für parallele Agenten frei ist.
 
+✅ **BA3 a** (Patrik S268): **Die sechs Agenten der Ballade starten gleich nach der Erkennung (Audiveris über Ballade und
+Nocturne in vier Minuten), parallel; Claude liest derweil das Nocturne.** Gemeinsamer Auftrag unter
+`.claude/handover/s268/ballade/AUFTRAG.md` (Lesung je Seite, Takte je Seite von 1 an, `mass` je Takt), Werkzeuge unter
+`…/s268/werkzeug/`. Verworfen: b (später, Fenster nach Patrik). Kippt, wenn der Rechner in den Stunden der Agenten
+für anderes gebraucht wird.
+
+✅ **BA4 a** (Patrik S268): **Tempo und Agogik von Nocturne cis-Moll und Ballade Nr. 1 belegt Auftrag 54 der Werkbank
+(Metronomzahlen früher Ausgaben, Schlagzeiten gemeinfreier Aufnahmen bis etwa 1940 an den Tempostellen wie Auftrag 53),
+gestartet nach dem 19.12. zusammen mit dem Nachauftrag zu SPT-6c. Bis dahin tragen die Loops ein vorläufiges festes
+Tempo ohne Quelle, in Daten und README so bezeichnet** (wie die Préludes vor Bericht 52, CH6 a). Die Benicke-Ausgabe des
+Nocturnes trägt nur „Lento con gran espressione“. Grund: das Guthaben der Werkbank bis zum 19.12. ist für SPT-6c
+zurückgehalten; die vorläufige Zahl ist eine Konstante je Stück. Verworfen: b (Auftrag jetzt). Kippt, wenn das
+Guthaben für beide Aufträge reicht.
+
+✅ **FA1 a** (Patrik S268): **Im Repo liegt die `.lvloop` eines ganzen Stücks so, wie `make_ganze_stuecke.py` sie
+schreibt; eine vom Programm gespeicherte Fassung wird nicht committet.** Anlass: die vom Programm gespeicherte
+`impromptu_op86_demo.lvloop` (Fassung 20, Freeze-Abdruck, 3753 statt 3755 Noten, Klang Bit für Bit gleich) war mit dem
+Abschluss von S267 (`b738e64b`) ins Repo gekommen; zurück auf die Schreiber-Fassung von `e47e1182`, der Abdruck in
+`klangfassung.txt` bleibt `22900d…`. Verworfen: b (Programm-Fassung behalten, Schreiber sperren). Kippt, wenn ein
+ganzes Stück im Programm bearbeitet und nicht mehr geschrieben wird.
+
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
 p 5,6 dB tiefer als mit DY2 a. Der Kipppunkt von GS18-1 a („beim Hören zu weit gespreizt“) greift. Wörtliche
@@ -7381,7 +7402,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
-| 0.139.0 | 2026-12-13 | Session 268 (Opus 5.5). §5: BA1 a (Ballade Nr. 1 und Nocturne cis-Moll vor SPT-6c und 34m-7a), BA2 a (sechs Agenten nach dem MSVC-Lauf, das Nocturne liest Claude); die Chopin-Entscheide aus S264 / S265 heißen CH5 a, CH6 a, CH6-1 a, CH6-2 a (bis dahin CK1 a, CK2 a, CK2-1 a, CK2-2 a — doppelt mit `Instrumente_IC_Konzept.md` §6a). |
+| 0.139.0 | 2026-12-13 | Session 268 (Opus 5.5). §5: BA1 a (Ballade Nr. 1 und Nocturne cis-Moll vor SPT-6c und 34m-7a), BA2 a (sechs Agenten nach dem MSVC-Lauf, das Nocturne liest Claude), BA3 a (die Agenten gleich nach der Erkennung), BA4 a (Tempo über Auftrag 54 nach dem 19.12., bis dahin vorläufig), FA1 a (im Repo die Fassung des Schreibers); die Chopin-Entscheide aus S264 / S265 heißen CH5 a, CH6 a, CH6-1 a, CH6-2 a (bis dahin CK1 a, CK2 a, CK2-1 a, CK2-2 a — doppelt mit `Instrumente_IC_Konzept.md` §6a). |
 | 0.138.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-7 (Handbuch 1.207.0, Sichttest-Liste, VL1 a); Release-clang voll 2056 / 2057, RK2 a nimmt den Körper der Vorlage (Gitarre in D); Testing-MSVC ohne vollen Lauf. |
 | 0.137.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: Bericht 53 abgeholt und gegengelesen, AG3 a bis AG6 a, SPT-6b gebaut (Feld `agogik`, Kadenz der Nocturne statt N8 a), SPT-6c (Abschnitte ohne Messung). |
 | 0.136.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: AG1 a (Agogik an Aufnahmen gemessen), AG2 a (SPT-6a / SPT-6b); SPT-6a gebaut (Feld `bpm`, `Stueck.tempo`, Maple Leaf, Prélude 15); Auftrag 53 angelegt. |

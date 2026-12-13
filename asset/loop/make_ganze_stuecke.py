@@ -36,6 +36,8 @@ from pathlib import Path
 
 import capricho_arabe
 import chopin_preludes
+import nocturne_cis_moll
+import ballade_op23
 import etude_op10_4
 import faure_impromptu_op86
 import maple_leaf_rag
@@ -400,6 +402,76 @@ def prelude_op28_15_demo():
     return prelude_demo(15, chopin_preludes.TAKTE_15, "Prélude Op. 28 No. 15")
 
 
+# BA1 a / BA2 a (S268): Chopin, Nocturne cis-Moll (Lento con gran espressione, op. posth.), auf `grand_piano` — Daten
+# `nocturne_cis_moll.py` (Benicke 1875). Tempo VORLAEUFIG ♩ = 60 ohne Quelle (BA4 a: belegt ueber Auftrag 54 der
+# Werkbank nach dem 19.12.); die Ausgabe traegt nur „Lento con gran espressione“, die Tempoworte (poco piu mosso,
+# rallent., Adagio, a tempo, rall.) und Fermaten stehen unter `tempo` fuer die Tempo-Spur. Tafel des Fluegels (DY2 a),
+# Vorgabe p, Akzent wie Nocturne; Pedal nach der Ausgabe (N3 a, gedruckt nur in den Takten 5, 6, 21). Die Takte 33–43
+# im 3/4 belegen je 0,75 Partiturtakte (`takte`). 8 Schlaege je Loop-Takt wie die Préludes.
+NOCTURNE_CIS_TEMPO = 60  # vorlaeufig (BA4 a)
+NOCTURNE_CIS_LAUTSTAERKE = 0.7984  # LV1 a (S268): bei 0,6 lag die Spitze ueber zwei Durchlaeufe bei -3,531 dBFS
+NOCTURNE_CIS_GAIN_DB = 0.0
+NOCTURNE_CIS_LIMITER = True
+
+
+def nocturne_cis_moll_demo():
+    """Nocturne cis-Moll op. posth. (Lento con gran espressione), 64 Takte."""
+    satz = Satz(takt=16, auftakt=0, stufen={**NOCTURNE_STUFEN, "fff": 0}, vorgabe="p",
+                stimmen={"rh": 1, "lh": 2}, akzent_db=NOCTURNE_AKZENT_DB, gabel_db=4.0)
+    stueck = Stueck(nocturne_cis_moll.TAKTE, satz)
+    noten = stueck.noten()
+    takte_loop = math.ceil(max(n[0] + n[1] for n in noten) / (4 * PRELUDE_SCHLAEGE))
+    muster_ = {
+        "name": "Piano", "kind": "instrument", "bars": takte_loop, "instrument": "grand_piano", "volume": 0.8,
+        "pan": 0.0, "mute": False, "notes": noten, "voices": ["Right hand", "Left hand"],
+        "lanes": spuren(stueck.pedal()),
+    }
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": NOCTURNE_CIS_TEMPO, "beatsPerBar": PRELUDE_SCHLAEGE,
+        "stepsPerBeat": 4, "swing": 0.0, "volume": NOCTURNE_CIS_LAUTSTAERKE, "limiter": NOCTURNE_CIS_LIMITER,
+        "tempo": stueck.tempo(NOCTURNE_CIS_TEMPO),
+        "tags": {"title": "Nocturne in C-sharp minor, Op. posth.", "artist": "Frédéric Chopin", "genre": "Classical"},
+        "patterns": [muster_],
+        "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}],
+                      "gain": NOCTURNE_CIS_GAIN_DB}],
+    }
+
+
+# BA1 a / BA2 a / BA3 a (S268): Chopin, Ballade Nr. 1 g-Moll Op. 23, auf `grand_piano` — Daten `ballade_op23.py`
+# (Gesamtausgabe B&H 1878, wo der Scan grob ist nach der Erstausgabe 1836). Tempo VORLAEUFIG ♩ = 120 ohne Quelle fuer das
+# ganze Stueck (BA4 a: belegt ueber Auftrag 54 der Werkbank nach dem 19.12.); Largo, Moderato, meno mosso, animato,
+# Presto con fuoco und die uebrigen Worte stehen unter `tempo` fuer die Tempo-Spur. Tafel des Fluegels (DY2 a), Vorgabe p,
+# fff wie ff; Pedal nach der Ausgabe (N3 a). 6/4-Takte belegen 1,5 Partiturtakte (`takte`); 12 Schlaege je Loop-Takt.
+BALLADE_TEMPO = 120  # vorlaeufig (BA4 a)
+BALLADE_SCHLAEGE = 12
+BALLADE_LAUTSTAERKE = 0.1924  # LV1 a (S268): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +7,244 dBFS
+BALLADE_GAIN_DB = 0.0
+BALLADE_LIMITER = True
+
+
+def ballade_op23_demo():
+    """Ballade Nr. 1 g-Moll Op. 23, 264 Takte."""
+    satz = Satz(takt=16, auftakt=0, stufen={**NOCTURNE_STUFEN, "fff": 0}, vorgabe="p",
+                stimmen={"rh": 1, "lh": 2}, akzent_db=NOCTURNE_AKZENT_DB, gabel_db=4.0)
+    stueck = Stueck(ballade_op23.TAKTE, satz)
+    noten = stueck.noten()
+    takte_loop = math.ceil(max(n[0] + n[1] for n in noten) / (4 * BALLADE_SCHLAEGE))
+    muster_ = {
+        "name": "Piano", "kind": "instrument", "bars": takte_loop, "instrument": "grand_piano", "volume": 0.8,
+        "pan": 0.0, "mute": False, "notes": noten, "voices": ["Right hand", "Left hand"],
+        "lanes": spuren(stueck.pedal()),
+    }
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": BALLADE_TEMPO, "beatsPerBar": BALLADE_SCHLAEGE,
+        "stepsPerBeat": 4, "swing": 0.0, "volume": BALLADE_LAUTSTAERKE, "limiter": BALLADE_LIMITER,
+        "tempo": stueck.tempo(BALLADE_TEMPO),
+        "tags": {"title": "Ballade No. 1 in G minor, Op. 23", "artist": "Frédéric Chopin", "genre": "Classical"},
+        "patterns": [muster_],
+        "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}],
+                      "gain": BALLADE_GAIN_DB}],
+    }
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
@@ -408,7 +480,9 @@ LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/etude_op10_4_demo": etude_op10_4_demo,
          "modelled_instruments/full/nihavend_pesrev_demo": nihavend_pesrev_demo,
          "modelled_instruments/full/prelude_op28_4_demo": prelude_op28_4_demo,
-         "modelled_instruments/full/prelude_op28_15_demo": prelude_op28_15_demo}
+         "modelled_instruments/full/prelude_op28_15_demo": prelude_op28_15_demo,
+         "modelled_instruments/full/nocturne_cis_moll_demo": nocturne_cis_moll_demo,
+         "modelled_instruments/full/ballade_op23_demo": ballade_op23_demo}
 
 
 def main():

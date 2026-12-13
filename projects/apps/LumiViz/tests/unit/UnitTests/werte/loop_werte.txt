@@ -465,12 +465,14 @@ loop:modelled_instruments/concert_harp.lvloop	470400	0.620936394	70271.1161
 loop:modelled_instruments/conga.lvloop	470400	0.886032462	10992.7509
 loop:modelled_instruments/electric_grand_piano.lvloop	470400	0.805868149	40759.5674
 loop:modelled_instruments/free_reeds_demo.lvloop	814154	0.535251677	86914.6869
+loop:modelled_instruments/full/ballade_op23_demo.lvloop	16934400	0.886005402	475934.407
 loop:modelled_instruments/full/capricho_arabe_demo.lvloop	11012315	0.877812862	1223902.91
 loop:modelled_instruments/full/entertainer_demo.lvloop	7588528	0.865733325	396123.18
 loop:modelled_instruments/full/etude_op10_4_demo.lvloop	5110920	0.885738254	283852.212
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22755905	0.874428451	1614132.79
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6240824	0.866087198	461569.026
 loop:modelled_instruments/full/nihavend_pesrev_demo.lvloop	29635200	0.886016548	1995429.73
+loop:modelled_instruments/full/nocturne_cis_moll_demo.lvloop	10936800	0.886223376	517720.806
 loop:modelled_instruments/full/nocturne_demo.lvloop	9045927	1.40404963	550694.025
 loop:modelled_instruments/full/prelude_op28_15_demo.lvloop	12616641	0.886002719	671296.185
 loop:modelled_instruments/full/prelude_op28_4_demo.lvloop	4976653	0.886071444	173593.027

@@ -41,6 +41,24 @@ steht unter CC BY-SA 4.0, und der Loop als ihre Bearbeitung unter derselben Lize
   Lesehilfe, gegen die Erstausgabe gehalten, LumiViz (2026). Wie Dynamik, Pedal und Tempo umgesetzt
   sind, steht in der Beschreibung der Loops (`README.md` im Quellbaum).
 
+## modelled_instruments/full/ballade_op23_demo.lvloop
+
+- **Werk:** Frédéric Chopin, Ballade Nr. 1 g-Moll Op. 23 (1835). Gemeinfrei.
+- **Vorlage:** *Friedrich Chopin's Werke*, Band I (Balladen), herausgegeben von Woldemar Bargiel,
+  Breitkopf & Härtel, Leipzig 1878. Scan: IMSLP #113137. Gemeinfrei.
+- **Gegenprobe:** Erstausgabe (deutsch), Breitkopf & Härtel, Leipzig 1836. Scan: IMSLP #979572. Gemeinfrei.
+- **Übertragung:** Takt für Takt am Scan gelesen, die Notenerkennung (Audiveris 5.11.0) als
+  Lesehilfe, wo der Scan grob ist an der Erstausgabe, LumiViz (2026). Wie Dynamik, Pedal und Tempo
+  umgesetzt sind, steht in der Beschreibung des Loops (`README.md` im Quellbaum).
+
+## modelled_instruments/full/nocturne_cis_moll_demo.lvloop
+
+- **Werk:** Frédéric Chopin, Nocturne cis-Moll „Lento con gran espressione“, op. posth. (1830). Gemeinfrei.
+- **Vorlage:** Ausgabe Benicke, Leipzig 1875. Scan: IMSLP #1005676. Gemeinfrei.
+- **Übertragung:** Takt für Takt am Scan gelesen, die Notenerkennung (Audiveris 5.11.0) als
+  Lesehilfe, LumiViz (2026). Wie Dynamik, Pedal, Verzierungen und Tempo umgesetzt sind, steht in der
+  Beschreibung des Loops (`README.md` im Quellbaum).
+
 ## modelled_instruments/full/etude_op10_4_demo.lvloop
 
 - **Werk:** Frédéric Chopin, Étude cis-Moll Op. 10 Nr. 4 (1830–1832). Gemeinfrei.

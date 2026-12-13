@@ -736,8 +736,8 @@ unter `anm` / `unsicher` in `chopin_preludes.py`. Nr. 4: 25 Takte und ein Vierte
 1524 Töne. Geschrieben von `make_ganze_stuecke.py`; 8 Schläge je Loop-Takt (zwei Takte).
 
 **Auswahl (CH5 a).** Beide gehen im Tempo durch: *stretto* (Nr. 4, Takt 16), *smorz.*, *slentando*, *ritenuto* und
-die Fermaten stehen unter `anm` für die Tempo-Spur (TP1 a). Das Nocturne cis-Moll op. posth. kommt erst mit der
-Tempo-Spur (sechs Tempowechsel, 4/4 – 3/4 – 4/4).
+die Fermaten stehen unter `anm` für die Tempo-Spur (TP1 a). Das Nocturne cis-Moll op. posth. (sechs Tempowechsel,
+4/4 – 3/4 – 4/4) kam nach der Tempo-Spur dazu (S268, BA1 a, unten).
 
 **Tempo (CH6 a, CH6-1 a, CH6-2 a).** Keine Ausgabe trägt eine Metronomzahl (Klindworth 1880, Mikuli 1890, Joseffy
 1915 nachgesehen); das Tempo folgt Cortots Aufnahmen 1926–1933 (Auftrag 52 der Werkbank): Nr. 4 ♩ = 59 (Viertel im
@@ -752,6 +752,52 @@ Begrenzer an.
 
 **Nicht umgesetzt:** Bögen, Staccato, der Doppelschlag der Erstausgabe in Nr. 4 Takt 16 (die Gesamtausgabe hat ihn
 nicht), die Fermaten.
+
+### modelled_instruments/full/nocturne_cis_moll_demo.lvloop
+
+Frédéric Chopin, Nocturne cis-Moll op. posth. (Lento con gran espressione, KK IVa/16, Brown 49), gemeinfrei;
+Nennung in `CREDITS.md`. Auf `grand_piano`; Stimmen rechte und linke Hand. Gelesen am Scan der Ausgabe Benicke,
+Leipzig 1875 (IMSLP #1005676, S. 9–11), Takt für Takt in der Hauptsitzung (BA2 a, S268), die Köpfe der Notenerkennung
+(Audiveris 5.11.0) als Lesehilfe, danach mit `pruefbild_takte.py` Lage für Lage gegen die Erkennung abgeglichen. Eine
+zweite Ausgabe liegt nicht vor. 64 Takte (33–43 im 3/4), 931 Töne mit ausgeschriebenen Trillern; 8va klingend
+eingetragen; die freien Gruppen zu 18, 35, 11 und 13 Noten gleich verteilt (N1 a). Lesungen und Unsicheres je Takt unter
+`anm` / `unsicher` in `nocturne_cis_moll.py`. Geschrieben von `make_ganze_stuecke.py`; 8 Schläge je Loop-Takt.
+
+**Tempo vorläufig (BA4 a).** ♩ = 60 **ohne Quelle**: die Ausgabe trägt nur „Lento con gran espressione“. Belegt
+werden Tempo und Agogik über Auftrag 54 der Werkbank (frühe Ausgaben, Aufnahmen bis etwa 1940), gestartet nach dem
+19.12.2026. Die Tempoworte (*poco più mosso*, *rallent.*, *Adagio*, *a tempo*, *rall.*) und Fermaten stehen unter
+`tempo` in den Daten für die Tempo-Spur.
+
+**Stärke.** Tafel des Flügels (DY2 a) wie die Nocturne Op. 9 Nr. 2, Vorgabe p; Akzente, Gabeln nach DY1 a.
+**Pedal** nur, wo die Ausgabe es setzt (Takte 5, 6, 21; N3 a). **Verzierungen** nach VZ1 a: Vorschläge auf dem Schlag,
+Triller in Zweiunddreißigsteln.
+
+Pegel nach LV1 a: Lautstärke 0,7984 (bei 0,6 Spitze −3,531 dBFS), Fader 0 dB, Begrenzer an.
+
+**Nicht umgesetzt:** Bögen, die Fermaten (bis zur Tempo-Spur), die Fußnoten 1) bis 4) der Ausgabe.
+
+### modelled_instruments/full/ballade_op23_demo.lvloop
+
+Frédéric Chopin, Ballade Nr. 1 g-Moll Op. 23, gemeinfrei; Nennung in `CREDITS.md`. Auf `grand_piano`; Stimmen rechte
+und linke Hand. Gelesen am Scan der Gesamtausgabe (Breitkopf & Härtel 1878, Band I, IMSLP #113137), wo der Scan grob
+ist an der deutschen Erstausgabe Breitkopf & Härtel 1836 (IMSLP #979572); Abweichungen der Erstausgabe stehen als „EA:“
+unter `anm`, es gilt die Gesamtausgabe. Seite für Seite von Agenten nach dem Verfahren von ET1 a (BA2 a, BA3 a), in der
+Hauptsitzung zusammengeführt (Nähte der Seiten, Stichproben am Bild). 264 Takte: 1–7 Largo im 4/4, 8–207 im 6/4,
+208–264 Presto con fuoco alla breve; 5032 Töne; 8va klingend eingetragen. Lesungen und Unsicheres je Takt unter
+`anm` / `unsicher` in `ballade_op23.py`. Geschrieben von `make_ganze_stuecke.py`; 12 Schläge je Loop-Takt.
+
+**Tempo vorläufig (BA4 a).** ♩ = 120 **ohne Quelle** für das ganze Stück. Belegt werden Tempo und Agogik über Auftrag
+54 der Werkbank, gestartet nach dem 19.12.2026; die Tempoworte (*Largo*, *Moderato*, *meno mosso*, *sempre più
+animato*, *Presto con fuoco* u. a.) stehen unter `tempo` in den Daten für die Tempo-Spur.
+
+**Stärke.** Tafel des Flügels (DY2 a), Vorgabe p, *fff* wie *ff*; Akzente, Gabeln nach DY1 a. **Pedal** nach den
+Zeichen der Ausgabe (N3 a). **Verzierungen** nach VZ1 a; Pralltriller und Doppelschläge, die die Ausgabe nicht
+ausschreibt, stehen unter `anm` und klingen nicht.
+
+Pegel nach LV1 a: Lautstärke 0,1924 (bei 0,5 Spitze +7,244 dBFS), Fader 0 dB, Begrenzer an.
+
+**Nicht umgesetzt:** Bögen, Staccato, Fermaten, die nicht ausgeschriebenen Verzierungen, die Tempowechsel (bis zur
+Tempo-Spur).
 
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 

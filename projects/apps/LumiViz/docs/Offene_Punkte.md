@@ -3007,8 +3007,10 @@ AG6 a: Agogik der sieben Stücke). **SPT-7** erledigt 2026-12-12 (S267, Handbuch
 Release-clang voll, RK2 a berichtigt). 🟡 **Voller Lauf unter Testing-MSVC mit `LUMIVIZ_GANZE_STUECKE=1` vor dem
 nächsten Push** (in S267 nicht gefahren, Patrik). 🟡 **Nachauftrag an die Werkbank nach dem 19.12.2026** (AG5 a, Guthaben bis dahin rund
 6 USD): gedruckte Grundtempi für *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré) und *più vivo* (Touchia),
-dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Als Nächstes nach BA1 a (S268) die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CH5 a, Ausgabe
-Benicke 1875 unter `quellen\noten\imslp\`), dann die **Tempo-Spur** weiter (SPT-6c, PL-SPT a, §7 Spielweisen). Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
+dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Nach BA1 a (S268) sind die **Ballade Nr. 1** (`full/ballade_op23_demo`, 264 Takte, BA2 a / BA3 a) und das **Nocturne
+cis-Moll op. posth.** (`full/nocturne_cis_moll_demo`, 64 Takte) als ganze Stücke gebaut, Tempo vorläufig; als Nächstes
+die **Tempo-Spur** weiter (SPT-6c, PL-SPT a, §7 Spielweisen). Tempo beider Stücke nach BA4 a über Auftrag 54 der
+Werkbank, gestartet nach dem 19.12. mit dem Nachauftrag zu SPT-6c; bis dahin vorläufig ohne Quelle. Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
 34m-7a ruht bis danach.
 
 **Sanduhr und Freeze (FZ8 a, FZ9 a, S259) — gebaut, nicht in der App angesehen:** der Clip allein nimmt die Enden aus dem
@@ -6538,7 +6540,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
-| 1.512.0 | 2026-12-13 | Session 268 (Opus 5.5). §6 Ganze Stücke: BA1 a (Ballade und Nocturne cis-Moll vor SPT-6c und 34m-7a); Chopin-Kürzel CH5 a, CH6 a, CH6-1 a, CH6-2 a statt der doppelten CK1 a / CK2 a. |
+| 1.512.0 | 2026-12-13 | Session 268 (Opus 5.5). §6 Ganze Stücke: BA1 a (Ballade und Nocturne cis-Moll vor SPT-6c und 34m-7a), BA4 a (Tempo über Auftrag 54 nach dem 19.12.); Ballade und Nocturne cis-Moll als ganze Stücke gebaut; Chopin-Kürzel CH5 a, CH6 a, CH6-1 a, CH6-2 a statt der doppelten CK1 a / CK2 a. |
 | 1.511.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-7 erledigt (Handbuch, Sichttest-Liste, Release-clang voll, RK2 a berichtigt); voller Lauf unter Testing-MSVC offen bis vor den Push. |
 | 1.510.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: Bericht 53, AG3 a bis AG6 a, SPT-6b gebaut, SPT-6c und Nachauftrag offen. |
 | 1.509.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: AG1 a, AG2 a; SPT-6a gebaut; Auftrag 53 angelegt. |
