@@ -110,7 +110,20 @@ private:
     void bereite();
 
     void groesseAmEnde();
-    double gemischt(bool reflexion, const double* h) const;
+    /// 34m-7c: Reflexion und Abstrahlung am Ende aus der Geschichte `h`, nach Zug und Hand gemischt (linear, dasselbe
+    /// Modell auf jedem Weg). Der Zug in Bewegung (Mischung anders als im Takt davor): die Ausgaenge der Saetze gemischt
+    /// wie bis S269, bis zu vier Skalarprodukte je Art. Der Zug in Ruhe: die Saetze einmal nach dem Zug gemischt; bewegt
+    /// sich die Hand, zwei Skalarprodukte je Art und die Ausgaenge gemischt, steht auch sie, die Filter einmal nach der Hand
+    /// gemischt und ein Skalarprodukt je Art.
+    void reflexionUndAbstrahlung(const double* h, double& refl, double& abstr);
+    /// Die Saetze nach dem Zug gemischt (`m_offen`, `m_zu`), neu nur fuer ein neues w.
+    void nachDemZug(double w);
+    static void mischeSatz(const SchleifenFilter& a, const SchleifenFilter& b, double x, SchleifenFilter& aus);
+
+    SchleifenFilter m_offen, m_zu;  ///< nach dem Zug gemischt: Hand offen, Hand zu
+    SchleifenFilter m_gemischt;     ///< dazu nach der Hand
+    double m_zugFuer = -1.0, m_handFuer = -1.0;    ///< wofuer `m_offen` / `m_zu` und `m_gemischt` gelten
+    double m_letzteW = -1.0, m_letzteHand = -1.0;  ///< Mischung und Hand im Takt davor
 
     Eingangsglied m_glied;
     SchleifenFilter m_a;

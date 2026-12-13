@@ -19,22 +19,6 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-/// Ein Skalarprodukt in vier Teilsummen fester Reihenfolge (E1 a).
-double skalar(const double* a, const double* b, std::size_t n)
-{
-    double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
-    std::size_t j = 0;
-    for (; j + 4 <= n; j += 4)
-    {
-        s0 += a[j] * b[j];
-        s1 += a[j + 1] * b[j + 1];
-        s2 += a[j + 2] * b[j + 2];
-        s3 += a[j + 3] * b[j + 3];
-    }
-    for (; j < n; ++j) s0 += a[j] * b[j];
-    return (s0 + s1) + (s2 + s3);
-}
-
 /// Je Frequenz der Rest einmal: die Reflexion am Ende des Zylinders, der Monopol je p⁺ und die Wellenzahl der Verluste.
 struct Roh
 {
@@ -78,7 +62,6 @@ std::vector<Roh> rohDesRests(const Bohrung& rest, double zylinderRadiusM, int ra
 
 }  // namespace
 
-double skalarprodukt(const double* a, const double* b, std::size_t n) { return skalar(a, b, n); }
 
 std::vector<double> firFest(const std::vector<Komplex>& spektrum, std::size_t n, std::size_t laenge)
 {

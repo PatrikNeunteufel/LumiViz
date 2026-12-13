@@ -18,6 +18,7 @@
 #pragma once
 
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
+#include "InstrumentModels/gemeinsam/Skalarprodukt.hpp"
 
 #include <vector>
 
@@ -31,10 +32,6 @@ struct SchleifenFilter
     std::vector<double> abstrahlung; ///< Druck in 1 m je p⁺ am Zylinderende
     double zylinderZc = 0.0;
 };
-
-/// Ein Skalarprodukt in vier Teilsummen fester Reihenfolge (E1 a: dieselbe Reihenfolge bei jedem Aufruf, ohne
-/// fast-math parallel rechenbar).
-[[nodiscard]] double skalarprodukt(const double* a, const double* b, std::size_t n);
 
 /// Eine Geschichte rueckwaerts und doppelt geschrieben: `daten()[k]` ist der Wert vor k Eintraegen, zusammenhaengend
 /// (das Skalarprodukt mit einem FIR laeuft ohne Modulo).

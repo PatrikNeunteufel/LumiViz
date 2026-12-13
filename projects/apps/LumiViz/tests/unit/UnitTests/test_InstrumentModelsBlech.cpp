@@ -40,11 +40,16 @@
 #include "InstrumentModels/blech/Bohrungen.hpp"
 #include "InstrumentModels/gemeinsam/Modalresonator.hpp"
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
+#include "InstrumentModels/gemeinsam/Polbank.hpp"
+#include "InstrumentModels/gemeinsam/Skalarprodukt.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <cstdlib>
+#include <fstream>
 #include <memory>
 #include <numbers>
 #include <sstream>
@@ -635,4 +640,223 @@ TEST_CASE("InstrumentModels 34m-7b Determinismus ueber Threads, innere Groesse m
     double e = 0.0;
     for (const float x : t) e += double(x) * x;
     CHECK(e > 0.0);
+}
+
+namespace
+{
+
+/// 34m-7c: ein Ton mit fester Steuerung (Lippe, Zusatzlaenge, Blasdruck), wie er fuer die Rechenzeit gemessen wird.
+struct ZeitFall
+{
+    std::string name;
+    const BlechSpiel* spiel = nullptr;
+    BlechAnschlag anschlag;
+    BlechSteuerung steuerung;
+};
+
+std::vector<float> rechneZeitFall(const ZeitFall& f, double dauerS)
+{
+    std::vector<float> t;
+    rechneBlechTonGesteuert(*f.spiel, f.anschlag, f.steuerung, t, static_cast<std::int64_t>(std::llround(dauerS * kRate)));
+    return t;
+}
+
+/// Die Faelle der Rechenzeit: je Instrument ein ruhiger Ton, dazu die Posaune mit dem Zug zwischen den Saetzen (zwei Saetze
+/// je Takt) und mit Harmon und halb geschlossener Hand (vier Saetze je Takt, der schwerste Fall der Schleife).
+std::vector<ZeitFall> zeitFaelle()
+{
+    const BlechSpiel& p = vorlage("trombone").spiel;
+    const BlechSpiel& tr = vorlage("trumpet").spiel;
+    const BlechSpiel& al = vorlage("alphorn").spiel;
+    const double laengeGanz = laenge(p.bohrung.eingang) + p.bohrung.zylinderLaengeM + laenge(p.bohrung.rest);
+    const double z2 = laengeGanz * (std::exp2(2.0 / 12.0) - 1.0);
+    const auto fall = [](std::string name, const BlechSpiel& s, const Ort& o, double zusatz, int daempfer, bool handHalb) {
+        ZeitFall f;
+        f.name = std::move(name);
+        f.spiel = &s;
+        f.anschlag.kette = {{0.0, ersteTaste(s), o.lippeHz}};
+        f.anschlag.expression = 0.5;
+        f.anschlag.haltenS = 10.0;
+        f.anschlag.rate = kRate;
+        f.anschlag.daempfer = daempfer;
+        if (handHalb) f.anschlag.wah = {{0.0, 0.5}};
+        f.steuerung.lippeJeNote = {1.0};
+        f.steuerung.zusatz = {zusatz};
+        f.steuerung.druckPa = 2.0 * o.druckPa;
+        return f;
+    };
+    const Ort oz = ortDerSpitze(p, 4, z2);
+    // die Hand stets in Bewegung: Wah-Wah 4 Hz von zu nach offen und zurueck, ueber den ganzen Ton
+    ZeitFall bewegt = fall("Posaune, Zug zwei Halbtoene, Harmon mit Hand stets bewegt (Wah 4 Hz)", p, oz, z2, 2, true);
+    bewegt.anschlag.wah.clear();
+    for (int k = 0; k <= 80; ++k) bewegt.anschlag.wah.emplace_back(0.125 * k, k % 2 == 0 ? 0.0 : 1.0);
+    // dazu der Zug stets in Bewegung: eine Kette von 8 Noten je Sekunde zwischen Zug zu und zwei Halbtoenen (der Zug
+    // erreicht sein Ziel nicht ganz, er wandert fast jeden Takt)
+    ZeitFall kette = bewegt;
+    kette.name = "Posaune, Kette 8 Noten je s ueber den Zug, Harmon mit Hand stets bewegt (schwerster Fall)";
+    const Ort o0 = ortDerSpitze(p, 4);
+    kette.anschlag.kette.clear();
+    kette.steuerung.lippeJeNote.clear();
+    kette.steuerung.zusatz.clear();
+    for (int k = 0; k < 80; ++k)
+    {
+        const bool unten = k % 2 == 1;
+        kette.anschlag.kette.push_back({0.125 * k, ersteTaste(p), unten ? oz.lippeHz : o0.lippeHz});
+        kette.steuerung.lippeJeNote.push_back(1.0);
+        kette.steuerung.zusatz.push_back(unten ? z2 : 0.0);
+    }
+    return {fall("Posaune, Zug zu", p, ortDerSpitze(p, 4), 0.0, -1, false),
+            fall("Posaune, Zug zwei Halbtoene (zwei Saetze)", p, oz, z2, -1, false),
+            fall("Posaune, Zug zwei Halbtoene, Harmon mit Hand halb (vier Saetze)", p, oz, z2, 2, true),
+            bewegt,
+            kette,
+            fall("Trompete", tr, ortDerSpitze(tr, 4), 0.0, -1, false),
+            fall("Alphorn (modal)", al, ortAmTon(al, 8.0 * kFis1), 0.0, -1, false)};
+}
+
+struct WegZurueck
+{
+    ~WegZurueck() { setzeTaktWeg(SimdWahl::Automatisch); }
+};
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-7c Skalarprodukt mit AVX Bit fuer Bit wie skalar, am FIR und am ganzen Ton")
+{
+    if (!avxMoeglich())
+    {
+        MESSAGE("dieser Rechner kann kein AVX - nur der skalare Weg wird gerechnet");
+        CHECK(std::string(taktWeg()) == "scalar");
+        return;
+    }
+    const WegZurueck zurueck;
+    CHECK(std::string(taktWeg()) == "avx");
+    // am Skalarprodukt: Laengen mit jedem Rest, die Laengen der Filter, Werte ueber viele Groessenordnungen
+    std::uint64_t z = 0x9E3779B97F4A7C15ull;
+    const auto zufall = [&] {
+        z ^= z << 13;
+        z ^= z >> 7;
+        z ^= z << 17;
+        const double u = static_cast<double>(z >> 11) / 9007199254740992.0;
+        return (u - 0.5) * std::exp2(static_cast<double>(z % 41) - 20.0);
+    };
+    std::vector<double> a(2051), b(2051);
+    for (double& x : a) x = zufall();
+    for (double& x : b) x = zufall();
+    for (std::size_t n : {0, 1, 2, 3, 4, 5, 7, 8, 15, 16, 17, 31, 32, 33, 511, 512, 513, 1023, 1024, 2047, 2048, 2051})
+        for (std::size_t versatz : {0, 1, 3})
+        {
+            if (n + versatz > a.size()) continue;
+            setzeTaktWeg(SimdWahl::Skalar);
+            const double s = skalarprodukt(a.data() + versatz, b.data(), n);
+            setzeTaktWeg(SimdWahl::Avx);
+            const double v = skalarprodukt(a.data() + versatz, b.data(), n);
+            CHECK_MESSAGE(s == v, "n " << n << ", Versatz " << versatz << ": " << s << " gegen " << v);
+            // gegen die Summe in long double der Reihe nach: nur Rundung
+            long double genau = 0.0L, betrag = 0.0L;
+            for (std::size_t j = 0; j < n; ++j)
+            {
+                genau += static_cast<long double>(a[j + versatz]) * b[j];
+                betrag += std::abs(static_cast<long double>(a[j + versatz]) * b[j]);
+            }
+            CHECK(std::abs(static_cast<long double>(s) - genau) <= 1e-14L * betrag);
+            // das lineare Mischen zweier Filter (Zug, Hand)
+            std::vector<double> ms(n), mv(n);
+            setzeTaktWeg(SimdWahl::Skalar);
+            mischeLinear(a.data() + versatz, b.data(), 0.3, ms.data(), n);
+            setzeTaktWeg(SimdWahl::Avx);
+            mischeLinear(a.data() + versatz, b.data(), 0.3, mv.data(), n);
+            CHECK_MESSAGE(ms == mv, "Mischen n " << n << ", Versatz " << versatz);
+        }
+    // an der Polbank: Laengen mit jedem Rest bis zur Bank des Alphorns; je Takt skalar gegen AVX, beide gegen
+    // std::complex mit der Summe der Reihe nach (dieselben Zustaende, die Summe nur in anderer Reihenfolge gerundet)
+    for (std::size_t n : {0, 1, 3, 4, 5, 8, 113})
+    {
+        std::vector<Komplex> pol(n), gewicht(n);
+        for (std::size_t k = 0; k < n; ++k)
+        {
+            const double r = 0.999 - 0.01 * std::abs(zufall()) / std::exp2(20.0), w = 2.0 * kPi * (0.001 + 0.4 * static_cast<double>(k) / 113.0);
+            pol[k] = std::polar(r, w);
+            gewicht[k] = Komplex(zufall(), zufall());
+        }
+        Polbank bs(pol, gewicht), bv(pol, gewicht);
+        std::vector<Komplex> zust(n, Komplex(0.0, 0.0));
+        bool gleich = true, nahe = true;
+        for (int t = 0; t < 4000; ++t)
+        {
+            const double e = t < 2000 ? zufall() : 0.0;
+            setzeTaktWeg(SimdWahl::Skalar);
+            const double s = bs.schritt(e);
+            setzeTaktWeg(SimdWahl::Avx);
+            const double v = bv.schritt(e);
+            double r = 0.0, betrag = 0.0;
+            for (std::size_t k = 0; k < n; ++k)
+            {
+                zust[k] = pol[k] * zust[k] + e;
+                const double x = 2.0 * (gewicht[k] * zust[k]).real();
+                r += x;
+                betrag += std::abs(x);
+            }
+            gleich = gleich && s == v;
+            nahe = nahe && std::abs(s - r) <= 1e-13 * betrag;
+        }
+        CHECK_MESSAGE(gleich, "Polbank " << n << " Pole: skalar gegen AVX");
+        CHECK_MESSAGE(nahe, "Polbank " << n << " Pole: gegen std::complex");
+        CHECK(bs.groesse() == n);
+    }
+    // am ganzen Ton: jede Art der Schleife und der modale Weg
+    for (const ZeitFall& f : zeitFaelle())
+    {
+        setzeTaktWeg(SimdWahl::Skalar);
+        CHECK(std::string(taktWeg()) == "scalar");
+        const std::vector<float> s = rechneZeitFall(f, 0.4);
+        setzeTaktWeg(SimdWahl::Avx);
+        const std::vector<float> v = rechneZeitFall(f, 0.4);
+        double e = 0.0;
+        for (const float x : s) e += double(x) * x;
+        CHECK_MESSAGE(e > 0.0, f.name);
+        CHECK_MESSAGE(s == v, f.name);
+    }
+}
+
+TEST_CASE("InstrumentModels 34m-7c Messfall Rechenzeit (LUMIVIZ_34M7C_ZEIT)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M7C_ZEIT");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M7C_ZEIT=<datei.md> nicht gesetzt — nichts gemessen");
+        return;
+    }
+    const WegZurueck zurueck;
+    const char* malText = std::getenv("LUMIVIZ_34M7C_MAL");
+    const int mal = malText && *malText ? std::max(1, std::atoi(malText)) : 3;
+    constexpr double dauerS = 2.0;
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-7c Rechenzeit der Klasse 7 (Messfall LUMIVIZ_34M7C_ZEIT)\n\n"
+       << "Je Fall ein Ton von " << dauerS << " s auf einem Thread (die Vorbereitung vorher einmal, sie ist gemerkt), "
+       << mal << " Runden, die Wege abwechselnd; je Weg die kleinste Zeit. AVX moeglich: " << (avxMoeglich() ? "ja" : "nein") << ".\n\n"
+       << "| Fall | skalar s | skalar % Echtzeit | AVX s | AVX % Echtzeit | skalar / AVX |\n|---|---|---|---|---|---|\n";
+    for (const ZeitFall& f : zeitFaelle())
+    {
+        (void)rechneZeitFall(f, 0.05);  // Vorbereitung gemerkt
+        double best[2] = {1e300, 1e300};
+        for (int r = 0; r < mal; ++r)
+            for (int w = 0; w < 2; ++w)
+            {
+                if (w == 1 && !avxMoeglich()) continue;
+                setzeTaktWeg(w == 0 ? SimdWahl::Skalar : SimdWahl::Avx);
+                const auto t0 = std::chrono::steady_clock::now();
+                const std::vector<float> t = rechneZeitFall(f, dauerS);
+                const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+                CHECK(t.size() == static_cast<std::size_t>(dauerS * kRate));
+                best[w] = std::min(best[w], s);
+            }
+        const double ps = 100.0 * best[0] / dauerS, pa = 100.0 * best[1] / dauerS;
+        md << "| " << f.name << " | " << best[0] << " | " << ps << " | " << (avxMoeglich() ? best[1] : 0.0) << " | " << (avxMoeglich() ? pa : 0.0) << " | "
+           << (avxMoeglich() ? best[0] / best[1] : 0.0) << " |\n";
+        md.flush();
+        MESSAGE(f.name << ": skalar " << ps << " %, AVX " << pa << " % der Echtzeit");
+    }
+    MESSAGE("geschrieben: " << ziel);
 }

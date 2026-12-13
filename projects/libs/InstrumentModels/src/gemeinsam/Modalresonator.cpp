@@ -19,6 +19,13 @@ namespace
 constexpr double kPi = std::numbers::pi;
 
 /// n × n komplex, Gauss mit Spaltenpivot (zeilenweise).
+///
+/// Unter MSVC nicht eingebettet (S270): eingebettet in `poleAusUebertragung` traegt die Matrix Eintraege mit festem
+/// Imaginaerteil 0 (Spalte (1, 0)); der Optimierer sieht dann in `<complex>` den Zweig „Divisor null“ erreichbar und
+/// warnt C4723. Zur Laufzeit ist das Pivot nie null (es ist die Zahl der Punkte, mindestens 7). Der Weg rechnet gleich.
+#if defined(_MSC_VER) && !defined(__clang__)
+__declspec(noinline)
+#endif
 std::vector<Komplex> loeseKomplex(std::vector<Komplex> a, std::vector<Komplex> r, std::size_t n)
 {
     for (std::size_t s = 0; s < n; ++s)
@@ -245,20 +252,26 @@ double kleinsterRealteil(const Modensumme& m, double vonHz, double bisHz, double
     return klein;
 }
 
-ModalKern::ModalKern(const Modensumme& m)
-    : m_pol(m.pol), m_gewicht(m.gewicht), m_zustand(m.pol.size(), Komplex(0.0, 0.0)), m_dt(1.0 / m.rate), m_durchgriff(m.durchgriff())
+namespace
+{
+
+/// Das Gewicht der Bank im Resonator: Residuum mal Pol (der Druck aus der Vergangenheit ist Σ 2·Re(g·p·z)).
+std::vector<Komplex> gewichtMalPol(const Modensumme& m)
+{
+    std::vector<Komplex> g(m.pol.size());
+    for (std::size_t n = 0; n < g.size(); ++n) g[n] = m.gewicht[n] * m.pol[n];
+    return g;
+}
+
+}  // namespace
+
+ModalKern::ModalKern(const Modensumme& m) : m_bank(m.pol, gewichtMalPol(m)), m_dt(1.0 / m.rate), m_durchgriff(m.durchgriff())
 {
 }
 
 void ModalKern::nachher(double fluss)
 {
-    double v = 0.0;
-    for (std::size_t n = 0; n < m_pol.size(); ++n)
-    {
-        m_zustand[n] = m_pol[n] * m_zustand[n] + fluss * m_dt;
-        v += 2.0 * (m_gewicht[n] * m_pol[n] * m_zustand[n]).real();
-    }
-    m_vorher = v;
+    m_vorher = m_bank.schritt(fluss * m_dt);
 }
 
 AbstrahlungJeFluss::AbstrahlungJeFluss(const Bohrung& b, int rate, const Luft& luft)
@@ -376,9 +389,7 @@ Ausgangsfilter passeAusgang(const std::vector<UebertragungsPol>& pole, const std
 }
 
 Rohrausgang::Rohrausgang(const Ausgangsfilter& f)
-    : m_pol(f.bank.pol),
-      m_gewicht(f.bank.gewicht),
-      m_zustand(f.bank.pol.size(), Komplex(0.0, 0.0)),
+    : m_bank(f.bank.pol, f.bank.gewicht),
       m_fir(f.fir),
       m_fluss(f.fir.size()),
       m_dt(1.0 / f.bank.rate)
@@ -387,12 +398,7 @@ Rohrausgang::Rohrausgang(const Ausgangsfilter& f)
 
 double Rohrausgang::schritt(double fluss)
 {
-    double s = 0.0;
-    for (std::size_t n = 0; n < m_pol.size(); ++n)
-    {
-        m_zustand[n] = m_pol[n] * m_zustand[n] + fluss * m_dt;
-        s += 2.0 * (m_gewicht[n] * m_zustand[n]).real();
-    }
+    const double s = m_bank.schritt(fluss * m_dt);
     m_fluss.schiebe(fluss);
     return s + skalarprodukt(m_fir.data(), m_fluss.daten(), m_fir.size());
 }

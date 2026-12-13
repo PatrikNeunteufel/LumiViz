@@ -20,6 +20,8 @@
  */
 #pragma once
 
+#include "InstrumentModels/gemeinsam/Avx.hpp"
+
 #include <cstddef>
 
 namespace lumi::kern::zupf
@@ -53,12 +55,8 @@ struct ModenWeg
     const char* name = "";
 };
 
-enum class ModenWahl
-{
-    Automatisch,  ///< AVX, wenn moeglich
-    Skalar,
-    Avx,  ///< nur, wenn moeglich — sonst skalar
-};
+/// Die Wahl des Wegs (seit S270 die gemeinsame Wahl aus `gemeinsam/Avx`).
+using ModenWahl = SimdWahl;
 
 /// Der Weg nach der Wahl (Vorgabe: automatisch).
 [[nodiscard]] const ModenWeg& modenWeg();

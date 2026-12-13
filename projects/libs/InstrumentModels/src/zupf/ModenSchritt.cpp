@@ -5,28 +5,17 @@
  *
  * Der AVX-Weg steht als Intrinsics da, nicht als Schalter fuer die ganze Datei: so traegt nur dieser Code AVX-Befehle, keine
  * Inline-Funktion, die der Linker anderswo einsetzen koennte, und jede Rechnung steht in ihrer Reihenfolge (kein FMA). Unter
- * clang und gcc tragen die Funktionen `target("avx")`, MSVC erlaubt die Intrinsics ohne Schalter.
+ * clang und gcc tragen die Funktionen `target("avx")`, MSVC erlaubt die Intrinsics ohne Schalter. Die Pruefung auf AVX und
+ * `LUMI_AVX` stehen seit S270 in `gemeinsam/Avx` (geteilt mit `gemeinsam/Skalarprodukt`).
  */
 #include "InstrumentModels/zupf/ModenSchritt.hpp"
 
+#include "InstrumentModels/gemeinsam/Avx.hpp"
+
 #include <atomic>
 
-#if defined(__x86_64__) || defined(_M_X64)
-#define LUMI_MODEN_X64 1
+#if defined(LUMI_X64)
 #include <immintrin.h>
-#if defined(_MSC_VER)
-#include <intrin.h>
-#else
-#include <cpuid.h>
-#endif
-#endif
-
-#if defined(LUMI_MODEN_X64) && (defined(__clang__) || defined(__GNUC__))
-#define LUMI_AVX __attribute__((target("avx")))
-#define LUMI_XSAVE __attribute__((target("xsave")))
-#else
-#define LUMI_AVX
-#define LUMI_XSAVE
 #endif
 
 namespace lumi::kern::zupf
@@ -95,7 +84,7 @@ void zurueckSkalar(const ModenFelder& f, const double* kraft)
     }
 }
 
-#if defined(LUMI_MODEN_X64)
+#if defined(LUMI_X64)
 // --- AVX: vier Moden je Schritt, dieselben Rechnungen in derselben Reihenfolge -----------------------------------------
 
 LUMI_AVX void vorAvx(const ModenFelder& f, double* uf)
@@ -164,25 +153,10 @@ LUMI_AVX void zurueckAvx(const ModenFelder& f, const double* kraft)
         f.zI[n] += f.b0I[n] * f.ef[n];
     }
 }
-
-LUMI_XSAVE bool avxDa()
-{
-    int r[4] = {0, 0, 0, 0};
-#if defined(_MSC_VER)
-    __cpuid(r, 1);
-#else
-    unsigned a = 0, b = 0, c = 0, d = 0;
-    if (__get_cpuid(1, &a, &b, &c, &d) == 0) return false;
-    r[2] = static_cast<int>(c);
-#endif
-    const bool osxsave = (r[2] & (1 << 27)) != 0, avx = (r[2] & (1 << 28)) != 0;
-    if (!osxsave || !avx) return false;
-    return (_xgetbv(0) & 0x6) == 0x6;  // XMM und YMM sichert das Betriebssystem
-}
 #endif
 
 const ModenWeg kSkalar{&vorSkalar, &zurueckSkalar, "scalar"};
-#if defined(LUMI_MODEN_X64)
+#if defined(LUMI_X64)
 const ModenWeg kAvx{&vorAvx, &zurueckAvx, "avx"};
 #endif
 
@@ -196,17 +170,12 @@ std::atomic<ModenWahl>& wahl()
 
 bool modenAvxMoeglich()
 {
-#if defined(LUMI_MODEN_X64)
-    static const bool da = avxDa();
-    return da;
-#else
-    return false;
-#endif
+    return avxMoeglich();
 }
 
 const ModenWeg& modenWeg()
 {
-#if defined(LUMI_MODEN_X64)
+#if defined(LUMI_X64)
     if (wahl().load() != ModenWahl::Skalar && modenAvxMoeglich()) return kAvx;
 #endif
     return kSkalar;

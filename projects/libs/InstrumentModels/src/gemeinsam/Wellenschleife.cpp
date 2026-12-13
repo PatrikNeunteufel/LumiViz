@@ -105,6 +105,7 @@ void Wellenschleife::setzeZweitSatz(SchleifenFilter zweit)
 {
     m_b = std::move(zweit);
     m_mitB = true;
+    m_zugFuer = -1.0;  // die gemischten Saetze neu
     groesseAmEnde();
 }
 
@@ -113,6 +114,7 @@ void Wellenschleife::setzeHandSaetze(SchleifenFilter zuA, SchleifenFilter zuB)
     m_c = std::move(zuA);
     m_d = std::move(zuB);
     m_mitHand = true;
+    m_zugFuer = -1.0;  // die gemischten Saetze neu
     groesseAmEnde();
 }
 
@@ -122,24 +124,113 @@ void Wellenschleife::setzeNichtlinear(double beta, double eckHz)
     m_gleichPol = std::exp(-2.0 * kPi * std::max(0.0, eckHz) / m_rate);
 }
 
-double Wellenschleife::gemischt(bool reflexion, const double* h) const
+void Wellenschleife::reflexionUndAbstrahlung(const double* h, double& refl, double& abstr)
 {
-    const auto aus = [&](const SchleifenFilter& s) {
+    const auto aus = [&](const SchleifenFilter& s, bool reflexion) {
         const std::vector<double>& f = reflexion ? s.reflexion : s.abstrahlung;
         return skalarprodukt(f.data(), h, f.size());
     };
+    if (!m_mitB && !m_mitHand)
+    {
+        refl = aus(m_a, true);
+        abstr = aus(m_a, false);
+        return;
+    }
     const double w = m_mitB ? std::clamp(m_mischung, 0.0, 1.0) : 0.0;
     const double hand = m_mitHand ? std::clamp(m_hand, 0.0, 1.0) : 0.0;
-    const auto zwischen = [&](const SchleifenFilter& a, const SchleifenFilter& b) {
-        if (w == 0.0) return aus(a);
-        if (w == 1.0) return aus(b);
-        const double x = aus(a);
-        return x + w * (aus(b) - x);
-    };
-    if (hand == 0.0) return zwischen(m_a, m_b);
-    if (hand == 1.0) return zwischen(m_c, m_d);
-    const double offen = zwischen(m_a, m_b);
-    return offen + hand * (zwischen(m_c, m_d) - offen);
+    const bool zugRuhig = w == m_letzteW, handRuhig = hand == m_letzteHand;
+    m_letzteW = w;
+    m_letzteHand = hand;
+    if (!zugRuhig)
+    {
+        // der Zug in Bewegung (je Takt neu): die Ausgaenge der Saetze gemischt, (1 − h)·[(1 − w)·A + w·B] + h·[…]
+        const auto gemischt = [&](bool reflexion) {
+            const auto zwischen = [&](const SchleifenFilter& a, const SchleifenFilter& b) {
+                if (w == 0.0) return aus(a, reflexion);
+                if (w == 1.0) return aus(b, reflexion);
+                const double x = aus(a, reflexion);
+                return x + w * (aus(b, reflexion) - x);
+            };
+            if (hand == 0.0) return zwischen(m_a, m_b);
+            if (hand == 1.0) return zwischen(m_c, m_d);
+            const double offen = zwischen(m_a, m_b);
+            return offen + hand * (zwischen(m_c, m_d) - offen);
+        };
+        refl = gemischt(true);
+        abstr = gemischt(false);
+        return;
+    }
+    // der Zug in Ruhe: die Saetze einmal nach dem Zug gemischt (Hand offen, Hand zu)
+    nachDemZug(w);
+    if (hand == 0.0 || hand == 1.0)
+    {
+        const SchleifenFilter& s = hand == 0.0 ? m_offen : m_zu;
+        refl = aus(s, true);
+        abstr = aus(s, false);
+        return;
+    }
+    if (!handRuhig)
+    {
+        // nur die Hand in Bewegung: zwei Skalarprodukte je Art, die Ausgaenge gemischt
+        const auto gemischt = [&](bool reflexion) {
+            const double offen = aus(m_offen, reflexion);
+            return offen + hand * (aus(m_zu, reflexion) - offen);
+        };
+        refl = gemischt(true);
+        abstr = gemischt(false);
+        return;
+    }
+    // alles in Ruhe: die Filter auch nach der Hand einmal gemischt, ein Skalarprodukt je Art
+    if (hand != m_handFuer)
+    {
+        mischeSatz(m_offen, m_zu, hand, m_gemischt);
+        m_handFuer = hand;
+    }
+    refl = aus(m_gemischt, true);
+    abstr = aus(m_gemischt, false);
+}
+
+namespace
+{
+
+/// Linear je Glied der Impulsantwort: x + a·(y − x); gleich lange Filter (eine Laenge je Art, §2.2).
+void mische(const std::vector<double>& x, const std::vector<double>& y, double a, std::vector<double>& aus)
+{
+    if (a == 0.0)
+        aus = x;
+    else if (a == 1.0)
+        aus = y;
+    else if (x.size() != y.size())  // nicht vorgesehen: ungleich lange Saetze, mit Nullen aufgefuellt
+    {
+        aus.assign(std::max(x.size(), y.size()), 0.0);
+        for (std::size_t j = 0; j < aus.size(); ++j)
+        {
+            const double u = j < x.size() ? x[j] : 0.0, v = j < y.size() ? y[j] : 0.0;
+            aus[j] = u + a * (v - u);
+        }
+    }
+    else
+    {
+        aus.resize(x.size());
+        mischeLinear(x.data(), y.data(), a, aus.data(), x.size());
+    }
+}
+
+}  // namespace
+
+void Wellenschleife::mischeSatz(const SchleifenFilter& a, const SchleifenFilter& b, double x, SchleifenFilter& aus)
+{
+    mische(a.reflexion, b.reflexion, x, aus.reflexion);
+    mische(a.abstrahlung, b.abstrahlung, x, aus.abstrahlung);
+}
+
+void Wellenschleife::nachDemZug(double w)
+{
+    if (w == m_zugFuer) return;
+    mischeSatz(m_a, m_b, w, m_offen);
+    if (m_mitHand) mischeSatz(m_c, m_d, w, m_zu);
+    m_zugFuer = w;
+    m_handFuer = -1.0;
 }
 
 void Wellenschleife::setzeZylinderLaenge(double laengeM)
@@ -167,8 +258,8 @@ void Wellenschleife::bereite()
     // 2. Reflexion und Abstrahlung am Ende
     m_amEnde.schiebe(amEnde);
     const double* h = m_amEnde.daten();
-    const double refl = gemischt(true, h);
-    m_abgestrahlt = gemischt(false, h);
+    double refl = 0.0;
+    reflexionUndAbstrahlung(h, refl, m_abgestrahlt);
     // 3. zurueck: p⁻ kommt nach L/c am Eingang an (gebrochen gelesen)
     m_zurueck[m_pos] = refl;
     const double lesen = static_cast<double>(m_pos) - m_laenge / m_luft.schall * m_rate + kRing;

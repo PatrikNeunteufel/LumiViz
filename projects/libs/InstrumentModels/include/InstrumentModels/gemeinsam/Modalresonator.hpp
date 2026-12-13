@@ -26,6 +26,7 @@
  */
 #pragma once
 
+#include "InstrumentModels/gemeinsam/Polbank.hpp"
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
 #include "InstrumentModels/gemeinsam/Rohrschleife.hpp"
 
@@ -85,9 +86,7 @@ public:
     void nachher(double fluss);
 
 private:
-    std::vector<Komplex> m_pol;
-    std::vector<Komplex> m_gewicht;
-    std::vector<Komplex> m_zustand;
+    Polbank m_bank;  ///< Gewicht = Residuum · Pol (34m-7c: `gemeinsam/Polbank`)
     double m_dt = 1.0 / 48000.0;
     double m_durchgriff = 0.0;
     double m_vorher = 0.0;
@@ -135,9 +134,7 @@ public:
     double schritt(double fluss);
 
 private:
-    std::vector<Komplex> m_pol;
-    std::vector<Komplex> m_gewicht;
-    std::vector<Komplex> m_zustand;
+    Polbank m_bank;  ///< 34m-7c: `gemeinsam/Polbank`
     std::vector<double> m_fir;
     Verlauf m_fluss;
     double m_dt = 1.0 / 48000.0;
