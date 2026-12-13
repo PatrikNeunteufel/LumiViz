@@ -20,6 +20,10 @@
  * Kurven sind dieselben wie der Reihe nach. Gestimmt wird immer aus dem ungestimmten Spiel: die gestimmten Kurven der
  * Werte wirken dabei nicht (IC stimmte die frische Vorgabe — mit einer alten Schwelle waehlte der Griff anders).
  *
+ * **Seit 34m-7b (LR28 a)** rechnet der Stimmer an der Rechenfassung 2 nur weiter (die Register aus der Eingangsimpedanz
+ * ohne Kessel, je spielbare Taste auf ihren Zielton, die Schwelle mit festem Blasdruck bis 32 kPa statt bis zum
+ * Hoechstdruck); das Ende der Kennlinie stimmt er nicht. Der Stimmer der Rechenfassung 2 kommt mit 34m-7d.
+ *
  * Ohne Qt.
  */
 #pragma once

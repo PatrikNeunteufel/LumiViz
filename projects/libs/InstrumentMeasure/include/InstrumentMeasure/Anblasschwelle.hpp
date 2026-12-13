@@ -13,10 +13,10 @@
  * haengt dann am Druck ueber der Lippe Δp₀, der Blasdruck ist P = Δp₀ + Z₀·U₀. Mit Z₀ = 0 rechnet die Analyse wie die
  * Probe (das Raster ohne aufsummierte Schritte).
  *
- * **Die Impedanz im Kern** (`schleifenImpedanz`): die Schleife des Kerns (Filter der Vorgabe, Kessel, Zylinder,
- * linear) mit einem Fluss-Impuls angestossen; der Druck im Kessel, den die Lippe im selben Takt liest (er traegt den
- * Fluss bis zum vorigen Takt), durch die FFT. Mit `ohneTakt` um den einen Takt verschoben — das, was die Schleife
- * zeigte, wenn Lippe und Kessel im selben Takt geloest wuerden (Konzept 34m-6 (2)).
+ * **Die Impedanz im Kern** (`schleifenImpedanz`; seit 34m-7b nach LR28 a an der Rechenfassung 2): das Rohr des Kerns
+ * (die Schleife mit Eingangsglied, linear, bzw. der modale Resonator) mit einem Fluss-Impuls angestossen; der Druck an
+ * der Lippe p = vorher + D·U durch die FFT. Lippe und Rohr loesen im selben Takt — die Verschiebung um einen Takt der
+ * Rechenfassung 1 (`ohneTakt`) entfaellt.
  *
  * **Die Schwelle im Kern** (`kernSchwelle`): der Kern mit fester Lippe und festem Druck, der Druck in 0,1 s angehoben
  * (der Knick am Ende stoesst die Schwingung klein an); ueber der Schwelle waechst der Druck im Kessel zwischen den
@@ -69,7 +69,7 @@ struct AdmittanzRaster
 [[nodiscard]] AdmittanzRaster rasterAus(const std::function<kern::Komplex(double)>& z, double vonHz, double bisHz,
                                         double schrittHz = 0.1, double gleichZ = 0.0);
 
-/// Das Raster der genauen Bohrung eines Spiels bei Zusatzlaenge `zusatzM`, der Kessel parallel zum Eingang.
+/// Das Raster der genauen Bohrung eines Spiels bei Zusatzlaenge `zusatzM` (das Mundstueck ist Teil der Bohrung).
 [[nodiscard]] AdmittanzRaster rasterDerBohrung(const kern::blech::BlechSpiel& s, double zusatzM, double bisHz = 1400.0,
                                                double schrittHz = 0.1);
 
@@ -113,8 +113,8 @@ struct SchleifenImpedanz
     double gleichZ = 0.0;          ///< Z bei 0 Hz (die Summe der Antwort)
     bool abgeklungen = true;       ///< falsch: die Antwort klingt in der Messzeit nicht ab (die Schleife allein ist nicht passiv)
     int rate = 48000;
-    /// Z bei f (linear zwischen den Bins); `ohneTakt`: um den einen Takt der Kopplung verschoben
-    [[nodiscard]] kern::Komplex bei(double hz, bool ohneTakt = false) const;
+    /// Z bei f (linear zwischen den Bins)
+    [[nodiscard]] kern::Komplex bei(double hz) const;
 };
 [[nodiscard]] SchleifenImpedanz schleifenImpedanz(const kern::blech::BlechSpiel& s, double zusatzM, int rate = 48000);
 

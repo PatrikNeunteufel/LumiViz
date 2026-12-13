@@ -30,6 +30,7 @@
 #include <doctest.h>
 
 #include "InstrumentCore/Fft.hpp"
+#include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Anblasschwelle.hpp"
 #include "InstrumentModels/blech/Bohrungen.hpp"
 #include "InstrumentModels/gemeinsam/Modalresonator.hpp"
@@ -731,4 +732,52 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
         }
     }
     MESSAGE("geschrieben: " << ziel);
+}
+
+TEST_CASE("InstrumentModels 34m-7b Messfall Ladezeit des Alphorns (LUMIVIZ_34M7B_LADEZEIT)")
+{
+    const char* an = std::getenv("LUMIVIZ_34M7B_LADEZEIT");
+    if (!an || !*an)
+    {
+        MESSAGE("LUMIVIZ_34M7B_LADEZEIT=1 nicht gesetzt — nichts gemessen");
+        return;
+    }
+    const Bohrung b = blech::alphorn();
+    struct Lauf
+    {
+        double pole = 0.0, residuen = 0.0, ausgang = 0.0;
+        Modensumme z;
+        Ausgangsfilter aus;
+    };
+    const auto lauf = [&](unsigned threads) {
+        setzePoolHoechstens(threads);
+        Lauf l;
+        auto t = std::chrono::steady_clock::now();
+        const auto bisher = [&] {
+            const auto jetzt = std::chrono::steady_clock::now();
+            const double s = std::chrono::duration<double>(jetzt - t).count();
+            t = jetzt;
+            return s;
+        };
+        const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, 6000.0);
+        l.pole = bisher();
+        std::vector<UebertragungsPol> unten;
+        for (const UebertragungsPol& p : pole)
+            if (p.hz < 1500.0) unten.push_back(p);
+        l.z = passeResiduen(unten, [&](double f) { return eingangsImpedanz(b, f); }, 30.0, unten.back().hz, kRate);
+        l.residuen = bisher();
+        const AbstrahlungJeFluss ziel(b, kRate);
+        l.aus = passeAusgang(pole, std::cref(ziel), 1024, kRate);
+        l.ausgang = bisher();
+        setzePoolHoechstens(0);
+        return l;
+    };
+    const Lauf eins = lauf(1), viele = lauf(kPoolHoechstens);
+    MESSAGE("Ladezeit Alphorn auf 1 Thread: Pole " << eins.pole << " s, Residuen " << eins.residuen << " s, Ausgang " << eins.ausgang << " s, zusammen "
+                                                 << eins.pole + eins.residuen + eins.ausgang << " s");
+    MESSAGE("auf " << kPoolHoechstens << " Threads: Pole " << viele.pole << " s, Residuen " << viele.residuen << " s, Ausgang " << viele.ausgang
+                   << " s, zusammen " << viele.pole + viele.residuen + viele.ausgang << " s");
+    CHECK(eins.z.gewicht == viele.z.gewicht);
+    CHECK(eins.aus.bank.gewicht == viele.aus.bank.gewicht);
+    CHECK(eins.aus.fir == viele.aus.fir);
 }

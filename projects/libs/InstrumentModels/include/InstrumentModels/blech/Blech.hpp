@@ -1,60 +1,59 @@
 /**
  * @file Blech.hpp
- * @brief InstrumentModels, Klasse 7 Lippe und Rohr: ein Ton eines Blechblasinstruments — Lippe als nach aussen schlagendes Ventil mit
- *        einem Freiheitsgrad, Kessel, Zylinder als veraenderliche und druckabhaengige Verzoegerung (Zug, Schmettern),
- *        Rest der Bohrung als Reflexion (`gemeinsam/Rohrschleife`), Vokaltrakt in Reihe, Growl als zweites Ventil
- *        (`klassen/Klasse 7 - Lippe und Rohr/modell-entwurf.md`; Entscheide Patrik 2026-10-29: F-1 … F-7 a ueber
- *        FRAGEN_KONSOLIDIERT T2, T3a, T3b, T3c, T5, T7, T8)
+ * @brief InstrumentModels, Klasse 7 Lippe und Rohr, Rechenfassung 2 (34m-7b, LR28 a): ein Ton eines Blechblasinstruments —
+ *        Lippe als nach aussen schlagendes Ventil mit einem Freiheitsgrad, das Rohr als Schleife mit Eingangsglied
+ *        (Posaune, Trompete) oder als modaler Resonator (Alphorn), Vokaltrakt in Reihe, Growl als zweites Ventil
  *
- * **Lippe** (Entwurf §2 Punkt 2): ÿ + (ω_L/Q)·ẏ + ω_L²·y = Δp/µ (Masse je Flaeche µ, Form wie Petiot et al. 2023),
- * Δp = p_Mund − p_Kessel, nach aussen schlagend (Δp > 0 oeffnet); Spalt h = max(0, H0 + y); Fluss nach Bernoulli
- * U = w·h·√(2|Δp|/ρ)·sgn Δp. Mit Vokaltrakt in Reihe (T5 a, normal null) ist p_Mund = P − Z_V·U — die Gleichung in U
- * wird geschlossen geloest (quadratisch, wie bei Guillemain et al. 2005 — nur Bericht).
+ * Herleitung und Entscheide: `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md`, Konzept §6 (Teilplan 34m-7).
  *
- * **Je Note gestimmt** (Entwurf §4: „Lippenresonanz je Note gesucht, so dass die Spielfrequenz den Ton trifft“): das
- * Register aus den Spitzen der Eingangsimpedanz, dann — mit Zug — die Zuglaenge, sonst die Lippe, durch das Modell
- * hindurch auf 3 Cent (`stimme`), an drei Staerken (der Weg durch Druck **und** Ansatz, T3a a: der Ansatz haelt die
- * Tonhoehe). Ergebnis als Kurven ueber den Tonumfang (`lippeJeNote`, `zugJeNote`, Belegkraft „Rechnung“).
+ * **Rohr** (`Resonator`): *Schleife* (LR2 a fuer Posaune und Trompete) — Mundstueck und Mundrohr als Eingangsglied, der
+ * Zylinder als Verzoegerung (Zug, Ventile, Schmettern), der Rest als Reflexion und Abstrahlung fester Laenge, zwei Saetze
+ * nach Zug bzw. Griff gemischt (`gemeinsam/Wellenschleife`, §2, LR20 a, LR26 a); *modal* (LR2 a, LR23 a, LR24 a, LR27 a
+ * fuer das Alphorn) — Pole aus der Uebertragung, komplexe Residuen der Eingangsimpedanz, Ausgang aus Bank und FIR 1024
+ * (`gemeinsam/Modalresonator`), beim Vorbereiten aus der Bohrung gerechnet. Der Abschluss ohne Flansch ueber den ganzen
+ * Bereich (LR20 a). Die Lippe loest ihre Gleichung im selben Takt: p_Lippe = vorher + D·U.
  *
- * **Kette verbundener Noten** (T2 a, F-R4 a): ein Ton; an jeder Note wechseln Zuglaenge (in `zugBewegungS`) und
- * Lippe, der Anreger laeuft durch. **Vibrato** (T3a a, Blech: die Lippe) moduliert ω_L; **Pitch** (Bend) verstimmt die
- * Lippe und — mit Zug — den Zug. **Fall, Doit** (T3c a): die Lippe gleitet am Ende um `tiefe` Halbtoene in `laenge` s
- * — das Register springt von selbst. **Growl** (T3c a): ein zweites Ventil vor der Lippe (Stimmlippen mit
- * vorgegebener Bewegung, Oeffnung (1 + sin)/2 bei der gesungenen Tonhoehe, Fluss nach Bernoulli in den Mundraum als
- * Nachgiebigkeit) — die Kombinationstoene entstehen aus den zwei Ventilen.
+ * **Lippe** (§3): ÿ + (ω_L/Q)·ẏ + ω_L²·y = Δp/µ, Δp = p_Mund − p_Lippe, nach aussen schlagend; Spalt h = max(0, H0 + y);
+ * U = w·h·√(2|Δp|/ρ)·sgn Δp. Der Ruhespalt als Gesetz H0 = H_ref·(f_L/f_ref)^k (LR25 a): Posaune 0,141 m·Hz/f_L (LR8 a),
+ * Trompete 0,448 mm bei 246,4 Hz, k = −0,608 (LR22 a), Alphorn 0,242 mm bei 235 Hz, k = −0,333 (Lippe D, LR15 a).
  *
- * **Daempfer** (T3b a): je Daempfer ein vorab gerechneter Satz — hier ein Helmholtz-Resonator am Schallstueck
- * (Frequenz, Guete, Restflaeche der Abstrahlung) als Abschluss der Bohrung; die Umschaltstelle braucht eine Pause
- * (kein Uebergang). Werte offen (Entwurf §4: „Straight ~77 Hz bei der Posaune, Cup −20 dB um 1 kHz“ — nur Bericht).
+ * **Schmettern** (§7, LR12 a, LR13 a): im Zylinder der Schleife mit c + β_eff·(p⁺ − p⁺₀)/(ρc), p⁺₀ der Gleichanteil
+ * (Tiefpass 2 Hz); β_eff = β·V, V das Verhaeltnis des Brassiness-Potentials der ganzen Bohrung hinter dem Mundstueck zu dem
+ * im Zylinder (Logie 2012 Gl. 2.19: B ∝ ∫ D₀/D dx — D₀ und L_ecl kuerzen sich im Verhaeltnis), je Zuglage bzw. Griff
+ * gerechnet (Posaune 1. Lage 1,96, 7. Lage 1,63). Das Alphorn ohne Schmettern (B = 0,25, §7.3).
  *
- * Uebernommen aus IC `rechnung/klassen/07_lippe_rohr/` (Vorlage unter `harvest/`), die Rechnung wortgleich; geaendert
- * (Instrumente_IC_Konzept.md 34m-2, Uebernahme-Journal J92): Namensraum und Includes; die Note der Kette heisst `Glied`
- * (`KettenNote` ist der Name in `InstrumentCore`); das Messen zieht aus dem Kern (IK2-2 a) — statt `BlechMessung` gibt
- * der Kern auf Wunsch die inneren Groessen `BlechInnen` (die Summe vor Bezug und Ausblende, den Druck im Kessel, seine
- * Grenzen im letzten Fuenftel des Haltens und den Blasdruck), Tonhoehe und Schwankung misst
- * `InstrumentMeasure/BlechStimmen`; die Steuerung je Note (`BlechSteuerung`) und der Ton mit vorgegebener Steuerung
- * sind oeffentlich (der Stimmer, 34m-3); `stimme` zieht nach `InstrumentMeasure` (34m-3); das Spiel ohne `spielbar`,
- * `grund`, `kennzeichen` und die Gerueste Tuba, Horn, Didgeridoo (in IC still; „ungemessen“ folgt aus der Herkunft,
- * IK2-9); der Daempfer ohne Namen (die Tafel hat keine freie Zeichenkette; die Namen stehen in den Vorgaben).
+ * **Blasdruck** (§8, LR14 a): P = S·1,25·(3,4/1,25)^e mit der Schwelle S des Modells am gestimmten Ton (Kurve, gestimmt),
+ * hoechstens bis zum Ende der Kennlinie (Kurve, gestimmt; leer = ohne Grenze); ohne gestimmte Schwelle die Vorgabe
+ * `schwelleOhneStimmungPa`.
+ *
+ * **Tasten** (LR17 a, LR22 a, LR19 a): die spielbaren Tasten als Liste mit dem Naturton (0 = gleichstufig; sonst klingt
+ * die Taste auf n · `naturGrundHz`, LR10 a); leer = jede Taste von `noteMin` bis `noteMax` gleichstufig. Eine Taste
+ * ausserhalb der Liste klingt nicht.
+ *
+ * **Je Note gestimmt** (bis 34m-7d nach dem Stimmer der Rechenfassung 1): die Lippe je Note bei pp, mf, ff, die
+ * Zusatzlaenge (Zuglage bzw. Griff), die Schwelle und das Ende der Kennlinie.
+ *
+ * **Kette, Vibrato, Pitch, Fall, Doit, Growl, Daempfer, Wah-Wah** wie in Rechenfassung 1 (IC T2 a, T3a a, T3b a, T3c a);
+ * der Daempfer als Helmholtz-Zweig am Schallstueck, nur an der Schleife.
  *
  * Reines C++ ohne Qt, deterministisch.
  */
 #pragma once
 
 #include "InstrumentCore/Kurve.hpp"
+#include "InstrumentModels/gemeinsam/Modalresonator.hpp"
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
-#include "InstrumentModels/gemeinsam/Rohrschleife.hpp"
-
-#include <memory>
+#include "InstrumentModels/gemeinsam/Wellenschleife.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace lumi::kern::blech
 {
 
-/// Ein Daempfer als Satz (T3b a): offen bzw. ein Helmholtz-Resonator am Schallstueck.
+/// Ein Daempfer als Satz (T3b a): ein Helmholtz-Resonator am Schallstueck.
 struct Daempfer
 {
     double hz = 0.0;            ///< Resonanz des Daempfers (0 = kein Daempfer)
@@ -64,52 +63,81 @@ struct Daempfer
     double restZu = 0.0;
 };
 
+/// Eine spielbare Taste (LR17 a, LR22 a, LR19 a).
+struct Taste
+{
+    int note = 60;
+    int naturton = 0;  ///< 0 = gleichstufig; n > 0: die Taste klingt auf n · `naturGrundHz` (LR10 a)
+};
+
+/// Die Art des Rohrs (LR2 a).
+enum class Resonator
+{
+    Schleife,
+    Modal,
+};
+
+/// Was `bereite` aus Bohrung und Daempfern rechnet.
+struct BlechVorbereitet
+{
+    Eingangsglied glied;
+    /// je Daempfer (Index 0 = offen) zwei Saetze: Zug zu bzw. Ventile offen, Zug ganz bzw. alle Ventile
+    std::vector<SchleifenFilter> zu;
+    std::vector<SchleifenFilter> ganz;
+    /// … dieselben bei geschlossener Hand (Wah-Wah; leer, wo keiner)
+    std::vector<SchleifenFilter> handZu;
+    std::vector<SchleifenFilter> handGanz;
+    double zusatzGanzM = 0.0;  ///< die Zusatzlaenge des zweiten Satzes
+    Modensumme impedanz;       ///< modal: die Eingangsimpedanz
+    Ausgangsfilter ausgang;    ///< modal: p(1 m) je Fluss der Lippe
+};
+
 struct BlechSpiel
 {
     std::string name;
     int noteMin = 40;
     int noteMax = 77;
-    // --- Bohrung ---
-    double zylinderRadiusM = 0.007;
-    double zylinderGrundM = 1.596;  ///< Laenge des Zylinders in der ersten Lage bzw. ohne Ventil
-    double zugMaxM = 0.0;           ///< so viel laenger hoechstens (Posaune: zweimal der Aussenzug)
-    std::vector<double> ventilM;    ///< Zusatzlaengen je Ventil (im Zylinder)
-    Bohrung rest;                   ///< hinter dem Zylinder bis zum Schallstueck
-    double kesselM3 = 11.6e-6;
+    std::vector<Taste> tasten;           ///< leer = noteMin … noteMax gleichstufig
+    double naturGrundHz = 46.249302838954; ///< Grundton der Naturtoene (Alphorn: Fis1)
+    // --- Rohr ---
+    Resonator resonator = Resonator::Schleife;
+    GeteilteBohrung bohrung;
+    double mundstueckM = 0.08;           ///< Laenge des Mundstuecks im Eingangsglied (ab dort zaehlt das Brassiness-Potential)
+    double zugMaxM = 0.0;                ///< so viel laenger hoechstens (Posaune: zweimal der Aussenzug)
+    std::vector<double> ventilM;         ///< Zusatzlaengen je Ventil (im Zylinder)
+    int modalPole = 32;                  ///< modal: Pole der Eingangsimpedanz (LR23 a)
     // --- Lippe ---
-    double lippeMasseJeFlaeche = 1.3;  ///< µ, kg/m²
-    double lippeGuete = 5.0;
-    double lippeBreiteM = 0.01;
-    double lippeSpaltM = 2.9e-4;       ///< H0
-    // --- Druck (Expression 0 … 1: P = P_min·(P_max/P_min)^e) ---
-    double druckMinPa = 500.0;
-    double druckMaxPa = 6000.0;
-    double anblasS = 0.005;         ///< Anstieg des Drucks (Zungenstoss: die Zunge gibt den Druck frei — offen)
+    double lippeMasseJeFlaeche = 9.0;    ///< µ, kg/m²
+    double lippeGuete = 20.0;
+    double lippeBreiteM = 0.012;
+    double lippeSpaltM = 2.42e-4;        ///< H_ref
+    double lippeSpaltBeiHz = 235.0;      ///< f_ref
+    double lippeSpaltExponent = -0.333;  ///< k
+    // --- Druck ---
+    double ppFaktor = 1.25;              ///< P bei e = 0 in Vielfachen der Schwelle (LR14 a)
+    double ffFaktor = 3.4;               ///< … bei e = 1
+    double schwelleOhneStimmungPa = 1000.0;
+    double anblasS = 0.005;
     double absetzenS = 0.05;
     double zugBewegungS = 0.05;
     // --- Schmettern ---
-    double beta = 1.2;              ///< (γ + 1)/2; 0 = linear
-    // --- je Note gestimmt (Rechnung, `stimme`) ---
-    Kurve lippeJeNote;              ///< f_L/f_Note bei mf (linear)
-    Kurve lippeJeNoteLeise;         ///< … bei pp
-    Kurve lippeJeNoteLaut;          ///< … bei ff
-    Kurve zugJeNote;                ///< Zusatzlaenge des Zylinders, m (linear)
-    /// Die Anblasschwelle je Note, Pa (log): der kleinste Druck, bei dem der Kessel nach 0,4 s mit mindestens 30 % des
-    /// Blasdrucks schwingt — der Druck ist P = 1,3·P_s·(min(P_max, 6·P_s)/(1,3·P_s))^e (T3a a: Expression als Weg ueber den
-    /// Tonumfang; pp spricht an jeder Note an; 1,3 und 6 offen). Leer: P = P_min·(P_max/P_min)^e.
-    Kurve schwelleJeNote;
+    double beta = 1.2;                   ///< (γ + 1)/2; β_eff = β · V (LR13 a); 0 = linear
+    double schmetternEckHz = 2.0;        ///< Tiefpass des Gleichanteils (LR12 a)
+    // --- je Note gestimmt ---
+    Kurve lippeJeNote;                   ///< f_L/f_Note bei mf (linear)
+    Kurve lippeJeNoteLeise;              ///< … bei pp
+    Kurve lippeJeNoteLaut;               ///< … bei ff
+    Kurve zugJeNote;                     ///< Zusatzlaenge des Zylinders, m (linear)
+    Kurve schwelleJeNote;                ///< Schwelle des Modells am gestimmten Ton, Pa (log)
+    Kurve endeJeNote;                    ///< Ende der Kennlinie, Pa (log); leer = ohne Grenze
     // --- Vokaltrakt (T5 a, normal null) ---
-    double vokalGewicht = 0.0;      ///< 0 = ohne; 1 = Fletcher et al. 2006 II Tab. I (nur Bericht)
-    double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;  ///< Pa·s/m³ an der Spitze (offen)
+    double vokalGewicht = 0.0;
+    double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;
     // --- Growl ---
-    double growlFlaecheM2 = 2e-5;   ///< groesste Oeffnung der Stimmlippen (offen)
-    double mundM3 = 5e-5;           ///< Mundraum zwischen beiden Ventilen (offen)
+    double growlFlaecheM2 = 2e-5;
+    double mundM3 = 5e-5;
     std::vector<Daempfer> daempfer;
-    /// Die Filter der Schleife je Daempfer (Index 0 = offen, dann je Daempfer), vorab gerechnet (`bereite`) — die
-    /// Verluste des Zylinders bei der Grundlaenge plus halbem Zug (die Aenderung mit dem Zug ist klein, offen.md).
-    std::shared_ptr<const std::vector<SchleifenFilter>> filter;
-    /// … und je Daempfer mit Wah-Wah der Satz bei geschlossener Hand (Index wie `filter`; leer, wo keiner)
-    std::shared_ptr<const std::vector<SchleifenFilter>> filterZu;
+    std::shared_ptr<const BlechVorbereitet> vorbereitet;
     double ausgangBezug = 1.0;
 };
 
@@ -132,7 +160,7 @@ enum class Endart
 struct BlechAnschlag
 {
     std::vector<Glied> kette;  ///< mindestens eine Note
-    double expression = 0.5;        ///< 0 … 1 (T3a a: Weg durch Druck und Ansatz)
+    double expression = 0.5;        ///< 0 … 1
     double haltenS = 1.0;           ///< bis zum Absetzen
     double vibratoCent = 0.0;
     double vibratoHz = 5.0;
@@ -142,59 +170,74 @@ struct BlechAnschlag
     double endeLaengeS = 0.25;
     bool growl = false;
     double growlIntervall = -12.0;  ///< gesungen relativ zum Ton, Halbtoene
-    double vokal = 0.0;             ///< Spur „Vokal“ 0 … 1 (T3c a; nur mit Vokaltrakt)
+    double vokal = 0.0;             ///< Spur „Vokal“ 0 … 1 (nur mit Vokaltrakt)
     int daempfer = -1;              ///< Index in `BlechSpiel::daempfer`, −1 = offen
-    /// Wah-Wah (T3b a): die Oeffnung der Hand am Daempfer ueber die Zeit der Note — Stuetzpunkte (Zeit s, Oeffnung 0 = zu
-    /// … 1 = offen), linear dazwischen, davor und danach der Rand; leer = offen. Nur an einem Daempfer mit `restZu`.
+    /// Wah-Wah: die Oeffnung der Hand ueber die Zeit — Stuetzpunkte (s, 0 = zu … 1 = offen); leer = offen
     std::vector<std::pair<double, double>> wah;
-    bool kesselAusgeben = false;    ///< statt des abgestrahlten Drucks den Druck im Kessel (Mundstueck) ausgeben (Messung)
+    bool kesselAusgeben = false;    ///< statt des abgestrahlten Drucks den Druck an der Lippe ausgeben (Messung)
     int rate = 48000;
 };
 
-/// Die inneren Groessen eines Tons fuer das Messen (IK2-2 a; IC rechnete daraus `BlechMessung` im Kern).
+/// Die inneren Groessen eines Tons fuer das Messen (IK2-2 a).
 struct BlechInnen
 {
-    bool kesselMerken = false;     ///< auch den Druck im Kessel je Frame merken
-    std::vector<double> summe;     ///< der Ausgang je Frame vor Bezug und Ausblende (Druck in 1 m bzw. im Kessel)
-    std::vector<double> kessel;    ///< der Druck im Kessel je Frame, Pa (nur mit `kesselMerken`)
-    /// kleinster und groesster Druck im Kessel im letzten Fuenftel des gehaltenen Teils (vor dem Absetzen), Pa
-    double kesselMin = 1e300;
+    bool kesselMerken = false;     ///< auch den Druck an der Lippe je Frame merken
+    std::vector<double> summe;     ///< der Ausgang je Frame vor Bezug und Ausblende
+    std::vector<double> kessel;    ///< der Druck an der Lippe (im Mundstueck) je Frame, Pa (nur mit `kesselMerken`)
+    std::vector<double> fluss;     ///< der Fluss der Lippe je Frame, m³/s (nur mit `kesselMerken`)
+    double kesselMin = 1e300;      ///< im letzten Fuenftel des gehaltenen Teils
     double kesselMax = -1e300;
     double druckMax = 0.0;         ///< der Blasdruck im gehaltenen Teil, Pa
 };
 
-/// Was der Ton je Note der Kette braucht (aus den Kurven oder beim Stimmen vorgegeben).
+/// Was der Ton je Note der Kette braucht (aus den Kurven oder beim Stimmen und Messen vorgegeben).
 struct BlechSteuerung
 {
     std::vector<double> lippeJeNote;  ///< f_L/f
     std::vector<double> zusatz;       ///< m
+    double druckPa = 0.0;             ///< > 0: der Blasdruck fest (sonst aus Schwelle und Expression)
 };
+
+/// Ist die Taste spielbar (in der Liste bzw. im Umfang)?
+[[nodiscard]] bool spielbar(const BlechSpiel& s, int note);
+/// Der Zielton einer Taste (gleichstufig oder Naturton).
+[[nodiscard]] double zieltonHz(const BlechSpiel& s, int note);
+/// Der Ruhespalt bei Lippenfrequenz f_L (LR25 a).
+[[nodiscard]] double ruhespalt(const BlechSpiel& s, double lippeHz);
+/// β_eff bei Zusatzlaenge `zusatzM` (LR13 a; 0 am modalen Resonator).
+[[nodiscard]] double betaWirksam(const BlechSpiel& s, double zusatzM);
+/// Der Blasdruck einer Taste bei Expression e aus Schwelle, Faktoren und Ende (LR14 a).
+[[nodiscard]] double blasdruck(const BlechSpiel& s, int note, double expression);
 
 /// Die Steuerung eines Anschlags aus den gestimmten Kurven (je Note der Kette).
 [[nodiscard]] BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a);
 
-/// Einen Ton rechnen (`frames` Werte Mono, in Einheiten von `ausgangBezug`).
+/// Einen Ton rechnen (`frames` Werte Mono, in Einheiten von `ausgangBezug`); eine nicht spielbare erste Taste: still.
 void rechneBlechTon(const BlechSpiel& s, const BlechAnschlag& a, std::vector<float>& mono, std::int64_t frames,
                     BlechInnen* innen = nullptr);
 
-/// Dasselbe mit vorgegebener Steuerung (je Glied der Kette ein Eintrag) — der Weg des Stimmers.
+/// Dasselbe mit vorgegebener Steuerung (je Glied der Kette ein Eintrag) — der Weg des Stimmers und der Messung.
 void rechneBlechTonGesteuert(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono,
                              std::int64_t frames, BlechInnen* innen = nullptr);
 
-/// Die gesamte Laenge der Bohrung bei Zusatzlaenge `zusatz` (fuer Tests).
+/// Die ganze Bohrung bei Zusatzlaenge `zusatzM`.
 [[nodiscard]] Bohrung ganzeBohrung(const BlechSpiel& s, double zusatzM);
 
-/// Die Spitzen der Eingangsimpedanz mit Kessel bei Zusatzlaenge `zusatzM` bis `bisHz` (die Register).
+/// Die Spitzen der Eingangsimpedanz bei Zusatzlaenge `zusatzM` bis `bisHz` (die Register).
 [[nodiscard]] std::vector<double> registerSpitzen(const BlechSpiel& s, double zusatzM, double bisHz);
 
-/// Die Filter vorab rechnen (nach jeder Aenderung an Bohrung oder Daempfern).
+/// Die Impedanz, die die Lippe sieht, bei Zusatzlaenge `zusatzM` (Schleife: an den abgetasteten Filtern, gemischt wie im
+/// Ton; modal: die Modensumme) — fuer die Analyse am Kern.
+[[nodiscard]] Komplex impedanzImKern(const BlechSpiel& s, double zusatzM, double hz, int daempfer = -1);
+
+/// Filter, Eingangsglied bzw. Pole, Residuen und Ausgang vorab rechnen (nach jeder Aenderung an Bohrung oder Daempfern;
+/// 48 kHz).
 void bereite(BlechSpiel& s);
 
 /// Grenzen (danach `bereite`).
 void richteBlechSpiel(BlechSpiel& s);
 
-/// Die Vorgaben, ungestimmt (die gestimmten Kurven und den Bezug setzt `InstrumentTuneTool`, IK2-11 a); vorbereitet
-/// (`bereite`).
+/// Die Vorgaben (Rechenfassung 2), ungestimmt, vorbereitet.
 [[nodiscard]] BlechSpiel baueVorgabePosaune();
 [[nodiscard]] BlechSpiel baueVorgabeAlphorn();
 [[nodiscard]] BlechSpiel baueVorgabeTrompete();

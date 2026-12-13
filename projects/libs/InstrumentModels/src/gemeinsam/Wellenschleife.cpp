@@ -90,17 +90,56 @@ Wellenschleife::Wellenschleife(Eingangsglied glied, SchleifenFilter satz, double
     bereite();
 }
 
+void Wellenschleife::groesseAmEnde()
+{
+    if (m_zeit != 0.0) return;
+    std::size_t l = std::max(m_a.reflexion.size(), m_a.abstrahlung.size());
+    for (const SchleifenFilter* s : {&m_b, &m_c, &m_d}) l = std::max({l, s->reflexion.size(), s->abstrahlung.size()});
+    m_amEnde = Verlauf(l);
+    m_zurueck.assign(kRing, 0.0);
+    m_zurueckAmEingang = Verlauf(std::max(m_glied.zr.size(), m_glied.rr.size()));
+    bereite();
+}
+
 void Wellenschleife::setzeZweitSatz(SchleifenFilter zweit)
 {
     m_b = std::move(zweit);
     m_mitB = true;
-    if (m_zeit == 0.0)
-    {
-        m_amEnde = Verlauf(std::max({m_a.reflexion.size(), m_a.abstrahlung.size(), m_b.reflexion.size(), m_b.abstrahlung.size()}));
-        m_zurueck.assign(kRing, 0.0);
-        m_zurueckAmEingang = Verlauf(std::max(m_glied.zr.size(), m_glied.rr.size()));
-        bereite();
-    }
+    groesseAmEnde();
+}
+
+void Wellenschleife::setzeHandSaetze(SchleifenFilter zuA, SchleifenFilter zuB)
+{
+    m_c = std::move(zuA);
+    m_d = std::move(zuB);
+    m_mitHand = true;
+    groesseAmEnde();
+}
+
+void Wellenschleife::setzeNichtlinear(double beta, double eckHz)
+{
+    m_beta = beta;
+    m_gleichPol = std::exp(-2.0 * kPi * std::max(0.0, eckHz) / m_rate);
+}
+
+double Wellenschleife::gemischt(bool reflexion, const double* h) const
+{
+    const auto aus = [&](const SchleifenFilter& s) {
+        const std::vector<double>& f = reflexion ? s.reflexion : s.abstrahlung;
+        return skalarprodukt(f.data(), h, f.size());
+    };
+    const double w = m_mitB ? std::clamp(m_mischung, 0.0, 1.0) : 0.0;
+    const double hand = m_mitHand ? std::clamp(m_hand, 0.0, 1.0) : 0.0;
+    const auto zwischen = [&](const SchleifenFilter& a, const SchleifenFilter& b) {
+        if (w == 0.0) return aus(a);
+        if (w == 1.0) return aus(b);
+        const double x = aus(a);
+        return x + w * (aus(b) - x);
+    };
+    if (hand == 0.0) return zwischen(m_a, m_b);
+    if (hand == 1.0) return zwischen(m_c, m_d);
+    const double offen = zwischen(m_a, m_b);
+    return offen + hand * (zwischen(m_c, m_d) - offen);
 }
 
 void Wellenschleife::setzeZylinderLaenge(double laengeM)
@@ -128,17 +167,8 @@ void Wellenschleife::bereite()
     // 2. Reflexion und Abstrahlung am Ende
     m_amEnde.schiebe(amEnde);
     const double* h = m_amEnde.daten();
-    double refl = skalarprodukt(m_a.reflexion.data(), h, m_a.reflexion.size());
-    double rad = skalarprodukt(m_a.abstrahlung.data(), h, m_a.abstrahlung.size());
-    if (m_mitB && m_mischung != 0.0)
-    {
-        const double w = std::clamp(m_mischung, 0.0, 1.0);
-        const double reflB = skalarprodukt(m_b.reflexion.data(), h, m_b.reflexion.size());
-        const double radB = skalarprodukt(m_b.abstrahlung.data(), h, m_b.abstrahlung.size());
-        refl = w == 1.0 ? reflB : refl + w * (reflB - refl);
-        rad = w == 1.0 ? radB : rad + w * (radB - rad);
-    }
-    m_abgestrahlt = rad;
+    const double refl = gemischt(true, h);
+    m_abgestrahlt = gemischt(false, h);
     // 3. zurueck: p⁻ kommt nach L/c am Eingang an (gebrochen gelesen)
     m_zurueck[m_pos] = refl;
     const double lesen = static_cast<double>(m_pos) - m_laenge / m_luft.schall * m_rate + kRing;
@@ -158,8 +188,9 @@ double Wellenschleife::nachher(double fluss)
     m_fluss.schiebe(fluss);
     const double pPlus = skalarprodukt(m_glied.tu.data(), m_fluss.daten(), m_glied.tu.size()) +
                          skalarprodukt(m_glied.rr.data(), m_zurueckAmEingang.daten(), m_glied.rr.size());
-    // in den Zylinder; die Ankunft am Ende mit der Geschwindigkeit c + β·p⁺/(ρc)
-    const double c = m_luft.schall + m_beta * pPlus / (m_luft.dichte * m_luft.schall);
+    // in den Zylinder; die Ankunft am Ende mit der Geschwindigkeit c + β·(p⁺ − p⁺₀)/(ρc) (LR12 a)
+    const double c = m_luft.schall + m_beta * (pPlus - m_gleich) / (m_luft.dichte * m_luft.schall);
+    m_gleich = m_gleichPol * m_gleich + (1.0 - m_gleichPol) * pPlus;
     double ankunft = n + m_laenge / std::max(0.5 * m_luft.schall, c) * m_rate;
     if (ankunft < m_letzteAnkunft) ankunft = m_letzteAnkunft;  // ueberholt: Stoss, die Werte verschmelzen
     m_letzteAnkunft = ankunft;

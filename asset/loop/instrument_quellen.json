@@ -721,6 +721,70 @@
       "creditRequired": true,
       "shippable": true,
       "note": "QL1 a (S243): nur von LumiViz gemessene Kennzahlen, keine Aufnahme und keine Bearbeitung ausgeliefert; die Kennzahl ist eine eigene Messung, die Quelle wird genannt; Hammer-on und Pull-off (S136, LI4 a)"
+    },
+    {
+      "key": "braden2006",
+      "credit": "A. Braden, PhD thesis on bore optimisation and impedance modelling of brass instruments, University of Edinburgh (2006), Tab. 5.1, Fig. 5.3, Fig. 8.3 (Conn 88H)",
+      "license": "not checked (thesis) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7b (S269): Bohrung der Posaune Conn 88H mit Mundstueck und Mundrohr (LR7 a); Herleitung lippe-rohr S250 §1.1"
+    },
+    {
+      "key": "harrisonharsley2018",
+      "credit": "R. Harrison-Harsley, PhD thesis on FDTD brass modelling, University of Edinburgh (2018), Fig. 4.15, 4.16 (Smith-Watkins B-flat trumpet, measurements by J. Chick)",
+      "license": "not checked (thesis) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7b (S269): Bohrung der Trompete (LR22 a); Herleitung lippe-rohr S250 §10.1"
+    },
+    {
+      "key": "marcinno2026",
+      "credit": "Marcinno et al., the Swiss alphorn, arXiv:2607.22823 (2026), Tab. 3 (horn 3), Fig. 3b",
+      "license": "arXiv distribution license (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7b (S269): Kegel und Becher des Alphorns (LR19 a); Herleitung lippe-rohr S250 §4.1"
+    },
+    {
+      "key": "schneider1995",
+      "credit": "Schneider, Der Alphornblaeser, self-published (1995), pp. 15-16",
+      "license": "not checked (book) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7b (S269): Mundstueck des Alphorns; Herleitung lippe-rohr S246 §5"
+    },
+    {
+      "key": "matteoli2021",
+      "credit": "Matteoli et al., minimal blowing pressure of bass brass, arXiv:2112.08751 (2021), Tab. 1",
+      "license": "arXiv distribution license (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7b (S269): Lippe der Posaune (Masse, Breite; Guete und Ruhespalt nach LR8 a); Herleitung lippe-rohr S250 §3.1"
+    },
+    {
+      "key": "doc2023",
+      "credit": "Doc, Vergez, Hannebicq, inverse lip model of the trumpet, hal-04019734 (2023), Tab. I, Tab. II",
+      "license": "HAL (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7b (S269): Lippe der Trompete (HP5 a, LR22 a) und des Alphorns (Lippe D, LR15 a); Herleitung lippe-rohr S250 §3.2, §3.3"
+    },
+    {
+      "key": "silva2009",
+      "credit": "Silva, Guillemain, Kergomard, Mallaroni, Norris, radiation impedance of a cylindrical pipe, J. Sound Vib. 322 (2009); arXiv:0811.3625, Tab. 1",
+      "license": "arXiv distribution license (not checked) - formulas used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7a (S269): Abschluss ohne Flansch ueber den ganzen Bereich (LR20 a)"
+    },
+    {
+      "key": "logie2012",
+      "credit": "Logie, PhD thesis on playing characteristics of brass instruments, University of Edinburgh (2012), eq. 2.19 (brassiness potential)",
+      "license": "not checked (thesis) - formula used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-7b (S269): beta_eff aus dem Brassiness-Potential (LR13 a); Herleitung lippe-rohr S250 §7.3"
     }
   ]
 }

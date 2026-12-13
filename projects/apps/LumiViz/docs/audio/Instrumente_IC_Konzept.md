@@ -423,7 +423,7 @@ wird. Hörproben sammelt Patrik später (Memory „Proben später“); kein Teil
 | 34i | Klasse 1 ohne Flügel | Upright, Honky-tonk, elektrischer Flügel (CP-70), Clavinet (Name nach den Hörproben, IK2-8 a); ehemals Stufe 32 | wie 34g |
 | 34j | Klasse 10 | Akkordeon, Harmonium, Melodica, Mundharmonika; Stimmung über `InstrumentTuneTool`; Vorlage `harvest/instruments-calculation/rechnung/klassen/10_zunge/` (S182). **Seit S188 nach ZV1 a–ZV3 a:** erst der Umzug Bit für Bit als Beleg, dann die Vorgaben je Taste mit Quellen hergeleitet, ein Winddruck für alle Tasten, laufender Wind — Teilplan 34j unten | Zielgrößen je Instrument (jede Taste spricht im Windbereich an, Lautheit über den Umfang ≤ 15 LU, ±10 Cent); Wächter der Stimmung; voller Lauf |
 | 34k | Klasse 2 je Note | Cembalo, Harfe, Gitarre, Laute, Oud; Vorlage `harvest/instruments-calculation/rechnung/klassen/02_zupf_saite/` (S182). **Seit S193 nach GZ1 a–GZ4 a, GZ1-1 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 mit Quellen (Zupf als Auslenkung, Saiten je Taste bzw. je Saite), Steg und Abstrahlung aus einem Körper nach KB1 a (statt `korpusImpulsantwort`), Mitschwingen je Note, Spielweisen am Kern mit Saitensatz — Teilplan 34k unten | Zielgrößen je Instrument (Lautheit über den Umfang ≤ 15 LU, kein Sprung über 6 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung und der Stegmoden; Bericht Luftraum und Steg gegen `korpusImpulsantwort`; voller Lauf |
-| 34m | Klasse 7 (LR1 a; nach 34j und 34k, **vor 34l**) | Kern `Blech` mit laufender Anregung (Blasdruck als Spur) für alle spielbaren Instrumente der Klasse: Posaune, Trompete, Alphorn; Vorlage `harvest/instruments-calculation/rechnung/klassen/07_lippe_rohr/`, Doku `../modellierung/lippe-rohr/ic/`; Ursache des NaN am Alphorn A2 (ab rund 53 ms), Geometrie des Alphorns aus einer Quelle (R1, Mundstück, Becher, Länge); Rechenzeit (nach dem Tausch der Kühlung); Loops als Demos, das Alphorn zuerst; Hörliste. Tuba, Horn, Didgeridoo erst mit belegter Bohrung bzw. Lippe. **Seit S246 nach LR2 a–LR6 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 — Mundstück als Teil der Bohrung, Lippe mit Quelle, das Alphorn mit modalem Resonator, nach den Quellen gestreckt und nur an seinen Naturtönen — Teilplan 34m unten; **in Arbeit seit 2026-12-06 (S247), 34m-7a erledigt, nächster Schritt 34m-7b** | Zielgrößen je Instrument (jede Taste des Umfangs spricht bei jeder Stärke an, kein NaN, Schwelle und Ton gegen die Stabilitätsanalyse, Lautheit über den Umfang ≤ 15 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung; Rechenzeit im Bericht; voller Lauf |
+| 34m | Klasse 7 (LR1 a; nach 34j und 34k, **vor 34l**) | Kern `Blech` mit laufender Anregung (Blasdruck als Spur) für alle spielbaren Instrumente der Klasse: Posaune, Trompete, Alphorn; Vorlage `harvest/instruments-calculation/rechnung/klassen/07_lippe_rohr/`, Doku `../modellierung/lippe-rohr/ic/`; Ursache des NaN am Alphorn A2 (ab rund 53 ms), Geometrie des Alphorns aus einer Quelle (R1, Mundstück, Becher, Länge); Rechenzeit (nach dem Tausch der Kühlung); Loops als Demos, das Alphorn zuerst; Hörliste. Tuba, Horn, Didgeridoo erst mit belegter Bohrung bzw. Lippe. **Seit S246 nach LR2 a–LR6 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 — Mundstück als Teil der Bohrung, Lippe mit Quelle, das Alphorn mit modalem Resonator, nach den Quellen gestreckt und nur an seinen Naturtönen — Teilplan 34m unten; **in Arbeit seit 2026-12-06 (S247), 34m-7a und 34m-7b erledigt, nächster Schritt 34m-7c** | Zielgrößen je Instrument (jede Taste des Umfangs spricht bei jeder Stärke an, kein NaN, Schwelle und Ton gegen die Stabilitätsanalyse, Lautheit über den Umfang ≤ 15 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung; Rechenzeit im Bericht; voller Lauf |
 | 34l | Abschluss | Handbuch, Sichttest-Liste, Hörprobenliste für HörTest, Doku (Modul-Doku der Bibliotheken); ~~Auftrag an IC als Datei~~ entfällt (IC aufgelöst S182, LP2 b); den Teil der übernommenen Klassen in `harvest/instruments-calculation/` löschen | Bereich und voller Lauf unter beiden Compilern |
 
 ✅ **LR1 a** (Patrik S186): **Klasse 7 kommt als eigene Stufe 34m in den Plan**, über den ganzen Kern `Blech` mit
@@ -2544,8 +2544,20 @@ bis 6 kHz und ein FIR mit 1024 Takten, gemeinsam an p(1 m)/U angepasst von 30 Hz
 0,18 dB bis 12 kHz und 0,02 dB von 12–20 kHz, 1928 Multiplikationen je Takt (FIR 512: 2,6 dB über 5 kHz; 256: bis
 40 dB; Messfall §2, §5). Kipppunkt: reißt in 34m-7c die Rechenzeit, ist das FIR der erste Hebel, die Frage kommt mit
 gemessener Zeit wieder. Verworfen: b (Bank allein wie LR23 a mit Bandgrenze bei 6 kHz) — 2,2 dB bis 5 kHz, darüber
-abgeschnitten. Nebenbefund für LR24 a: Suche der Pole (4,7 s) und Anpassung des Ausgangs (4,1 s) unter Release-clang
-zusammen rund 9 s beim Laden — der Kipppunkt von LR24 a („deutlich über eine Sekunde“) greift; in 34m-7b vorlegen.
+abgeschnitten. Zu LR24 a (S269 gemessen, Release-clang): Suche der Pole, Residuen und Ausgang zusammen 9,2 s auf einem Thread,
+1,16 s auf 11 Threads (Raster und Ziel je Stelle, Normalgleichungen je Block von Zeilen, Cholesky je Block von Spalten
+auf Threads — Bit für Bit gleich für jede Zahl der Threads; Messfall `LUMIVIZ_34M7B_LADEZEIT=1`) — der Kipppunkt
+(„deutlich über eine Sekunde“) ist nicht erreicht, LR24 a bleibt.
+
+✅ **LR28 a** (Patrik S269): **In 34m-7b ersetzt die Rechenfassung 2 die Rechenfassung 1 im Kern `lipReed` ganz, und die
+Belege werden im selben Schritt umgestellt:** die Abdrücke Bit für Bit gegen IC (`werte/blech_ic.txt`) und der Stimmer
+Bit für Bit (BS1 a) entfallen — sie belegten die Übernahme, die mit S247 abgeschlossen ist (Journal J91–J93, Commit);
+die IC-Fälle aus `test_blech` werden auf den neuen Kern umgestellt oder mit Grund entfernt; der Prüfstand der
+Anblasschwelle liest die Impedanz aus `schleifenImpedanz` bzw. der Modensumme; der Stimmer bleibt rechenfähig, bis
+34m-7d ihn ersetzt. 34m-7f schreibt nur noch den Messfall der Zielgrößen und den neuen Abdruck mit Vermerk. Grund: eine
+Rechnung, eine Struktur des Spiels, eine Tafel — b (beide Fassungen nebeneinander mit Schalter bis 7f) trüge vier
+Schritte lang zwei Bohrungsmodelle und zwei Lippengesetze; Vorbild ZB1 a. Kipppunkt: steht 34m-7b länger auf einem
+Haltepunkt, dann b nachträglich.
 
 **34m-7a erledigt S269:** `Abschluss::Unbeflanscht` (Silva u. a. 2009 Tab. 1) in `gemeinsam/Rohr`; Filter fester Länge
 und `abstrahlFaktor` in `gemeinsam/Rohrschleife` (die Filter der Rechenfassung 1 Bit für Bit unverändert); Eingangsglied
@@ -2556,6 +2568,19 @@ und 3,4 % (Zug zu, ein Viertel, Mitte, ganz), Trompete ≤ 0,3 Cent und 1,5 % (o
 (+0,14 MΩ), Spitzen 1–22 ≤ 2,6 Cent und 7,5 %, Schwelle B / A 1,02–1,11 und ≤ 1,8 Cent (Ton an derselben Lippenfrequenz
 verglichen; die 6,5 Cent im ersten Lauf waren ein Rasterschritt der Täler, mit beiden Abschlüssen); der Haltepunkt
 greift nicht.
+
+**34m-7b erledigt S269:** der Kern `lipReed` in Rechenfassung 2 (LR28 a) — `BlechSpiel` mit Tasten und Naturton (LR17 a,
+LR22 a, LR19 a, LR10 a), Art des Rohrs (`loop` / `modal`), `GeteilteBohrung` aus `blech/Bohrungen`, Ruhespalt als Gesetz
+(LR25 a), Blasdruck S · 1,25 … 3,4 bis zum Ende der Kennlinie (LR14 a; neue gestimmte Kurve `blowingEnd`), Schmettern ohne
+Gleichanteil (LR12 a) mit β_eff aus dem Brassiness-Potential der Bohrung je Zuglage bzw. Griff (LR13 a: Posaune 1,963 /
+1,633, Trompete Smith-Watkins 2,46 offen, 1,85 mit allen Ventilen), Quellen je Wert (QM1 a; acht neue Schlüssel im Register);
+die Tafel Rechenfassung 2; `Anblasschwelle` und der Stimmer der Rechenfassung 1 (bis 34m-7d nur rechenfähig) umgestellt.
+Geprüft: **der Kern gegen die Analyse an je drei Tönen** — Posaune Spitzen 2 / 4 / 6 Schwelle C/A 1,005–1,032, Ton
++0,5 … +0,7 Cent, Pegel gegen die genaue Übertragung ≤ 0,28 dB; Trompete Spitzen 2 / 4 / 6 C/A 1,001–1,011, +0,5 … +1,1 Cent,
+≤ 0,44 dB; Alphorn Naturtöne 4 / 10 / 16 (Schwelle am Ton) C/A 1,057–1,095 (gegen die Modensumme 1,01–1,03 wie §10.2),
++0,6 … +3,0 Cent, ≤ 0,33 dB; die Analyse und der modale Resonator gegen die unabhängige Probe S252 (B / A auf 0,004).
+Nebenbefund: unter Testing-MSVC (Toolset 14.38) drei Warnungen C4723 aus `<complex>` beim Übersetzen der neuen Dateien
+(am ehesten `Modalresonator.cpp`), Release-clang ohne Warnung; offen.
 
 Abgeleitet (ohne Entscheid, Patrik S246 vorgelegt): Umzug Bit für Bit zuerst (wie ZV1 a, GZ1 a); das Mundstück als Teil
 der Bohrung; die Kopplung Lippe–Kessel im selben Takt; der Bezug des Pegels an einem klingenden Ton; die stummen Ränder
@@ -2623,7 +2648,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
-| 0.150.0 | 2026-12-13 | Session 269. §6: 34m-7a erledigt (Bausteine unter `gemeinsam/`, Bohrungen unter `blech/`); LR26 a (Abstrahlung als Leistung über alle Richtungen, minimalphasig), LR27 a (Ausgang des Alphorns aus Bank und FIR 1024, ändert LR23 a); Kipppunkt von LR24 a greift (rund 9 s beim Laden), Vorlage in 34m-7b. |
+| 0.150.0 | 2026-12-13 | Session 269. §6: 34m-7a erledigt (Bausteine unter `gemeinsam/`, Bohrungen unter `blech/`); LR26 a (Abstrahlung als Leistung über alle Richtungen, minimalphasig), LR27 a (Ausgang des Alphorns aus Bank und FIR 1024, ändert LR23 a); LR24 a hält auf Threads (1,16 s beim Laden); LR28 a (Rechenfassung 2 ersetzt 1 in 34m-7b, Belege im selben Schritt umgestellt); 34m-7b erledigt (Kern `lipReed` Rechenfassung 2, der Kern gegen die Analyse an je drei Tönen). |
 | 0.149.0 | 2026-12-07 | Session 253. §6: Teilplan 34m-7 (34m-7a bis 34m-7f) nach dem Gegenlesen der Herleitung §9.7 und §10 an den Ausgaben; LR24 a (Pole des Alphorns in `bereite` aus der Bohrung), LR25 a (Ruhespalt als Gesetz mit drei Werten); Abschlussimpedanz an Silva u. a. Tab. 1 nachgelesen (Beiwerte bestätigt). |
 | 0.148.0 | 2026-12-07 | Session 252. §6: 34m-6 (`../modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §10): LR22 a (die Trompete wird die Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15, 58,1 mm Stimmzug, Standardgriffe, neues Gesetz des Ruhespalts), LR23 a (Resonator des Alphorns mit Polen aus der Übertragung und komplexen Residuen, Ausgang über eine Bank von 125 Moden; LR19 a hält); 34m-7 kann beginnen. |
 | 0.147.0 | 2026-12-07 | Session 252. §6: 34m-6 Haltepunkt Umfang (`../modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §9): LR17 a (Posaune Tasten 34, 41–74), LR18 a (Trompete bekommt eine vermessene B♭-Bohrung, Auftrag 44), LR19 a (Alphorn Naturtöne 2–21, Bohrung 3,457 m, ändert die Tafel aus LR10 a), LR20 a (Abstrahlfilter 512 Takte gemischt, Abschluss über den ganzen Bereich, Ausgang des Alphorns über Moden mit Polen aus dem Nenner — eigene Herleitung vor 34m-7), LR21 a (eigene Grenze 22 LU der Klasse 7 im Wächter LP3 a, ändert die Zeile 34m-9); offen vor 34m-7 und Vormerkungen. |

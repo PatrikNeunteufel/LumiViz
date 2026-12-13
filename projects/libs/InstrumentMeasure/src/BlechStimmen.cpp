@@ -83,7 +83,8 @@ bool enthaelt(const std::vector<std::string>& namen, std::string_view name)
     return std::find(namen.begin(), namen.end(), name) != namen.end();
 }
 
-double hzVon(int note) { return 440.0 * std::exp2((note - 69) / 12.0); }
+/// Bis 34m-7d: die hoechste Schwelle, die gesucht wird (LR14 a hob den Deckel von 14 kPa auf).
+constexpr double kSchwelleBisPa = 32000.0;
 
 /// Was der Stimmer je Note findet.
 struct NotenStimmung
@@ -99,7 +100,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel)
 {
     // IC Blech.cpp stimme (Zeilen 292–508), je Note auf dem Pool; aus dem ungestimmten Spiel
     BlechSpiel s = spiel;
-    s.lippeJeNote = s.lippeJeNoteLeise = s.lippeJeNoteLaut = s.zugJeNote = s.schwelleJeNote = kern::Kurve{};
+    s.lippeJeNote = s.lippeJeNoteLeise = s.lippeJeNoteLaut = s.zugJeNote = s.schwelleJeNote = s.endeJeNote = kern::Kurve{};
     // die Spitzen auf einem Raster der Zuglage (ohne Zug nur eine)
     const int raster = s.zugMaxM > 0.0 ? 22 : 1;
     const double bis = 440.0 * std::exp2((s.noteMax + 3 - 69) / 12.0);
@@ -119,7 +120,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel)
         }
     // der Griff je Note am Modell: jeder Griff bei mf mit f_L/f = 0,82, der naechste gewinnt (je Ventil 3 Cent Aufschlag)
     const auto griffWahl = [&](int note, double stimmzug, double* cent) {
-        const double f = hzVon(note);
+        const double f = kern::blech::zieltonHz(s, note);
         double beste = 1e300, wahl = stimmzug;
         for (std::size_t g = 0; g < griffe.size(); ++g)
         {
@@ -141,11 +142,13 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel)
         return wahl;
     };
     // der Stimmzug (fuer das ganze Instrument): das obere Quartil der Abweichung beim besten Griff, als Laenge
+    const double laengeGanz = kern::laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + kern::laenge(s.bohrung.rest);
     double stimmzug = 0.0;
     if (!griffe.empty())
     {
         std::vector<int> noten;
-        for (int note = s.noteMin; note <= s.noteMax; note += 2) noten.push_back(note);
+        for (int note = s.noteMin; note <= s.noteMax; note += 2)
+            if (kern::blech::spielbar(s, note)) noten.push_back(note);
         std::vector<double> abw(noten.size(), 0.0);
         kern::parallelJe(noten.size(), [&](std::size_t i) {
             double c = 0.0;
@@ -154,15 +157,15 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel)
         });
         std::sort(abw.begin(), abw.end());
         const double quartil = abw[(3 * abw.size()) / 4];
-        stimmzug = std::clamp((s.zylinderGrundM + kern::laenge(s.rest)) * (std::exp2(quartil / 1200.0) - 1.0), 0.0, 0.2);
+        stimmzug = std::clamp(laengeGanz * (std::exp2(quartil / 1200.0) - 1.0), 0.0, 0.2);
     }
-    const double lRest = kern::laenge(s.rest);
     std::vector<int> noten;
-    for (int note = s.noteMin; note <= s.noteMax; ++note) noten.push_back(note);
+    for (int note = s.noteMin; note <= s.noteMax; ++note)
+        if (kern::blech::spielbar(s, note)) noten.push_back(note);
     std::vector<NotenStimmung> je(noten.size());
     kern::parallelJe(noten.size(), [&](std::size_t ni) {
         const int note = noten[ni];
-        const double f = hzVon(note);
+        const double f = kern::blech::zieltonHz(s, note);
         // 1. Register (Spitze n ≥ 2) und Zuglage; mit Ventilen der Griff am Modell plus Stimmzug
         double zusatz = 0.0;
         if (!griffe.empty())
@@ -184,22 +187,19 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel)
                     }
                 }
         }
-        // 2. die Anblasschwelle bei mf-Lippe (Halbierung in ln P zwischen 50 Pa und P_max)
-        double schwelle = s.druckMaxPa;
+        // 2. die Anblasschwelle bei mf-Lippe (Halbierung in ln P zwischen 50 Pa und 32 kPa, bis 34m-7d)
+        double schwelle = kSchwelleBisPa;
         {
-            double lo = std::log(50.0), hi = std::log(s.druckMaxPa);
+            double lo = std::log(50.0), hi = std::log(kSchwelleBisPa);
             for (int i = 0; i < 9; ++i)
             {
                 const double mitteP = 0.5 * (lo + hi);
-                BlechSpiel t = s;
-                t.schwelleJeNote = kern::Kurve{};
-                t.druckMinPa = t.druckMaxPa = std::exp(mitteP);
                 BlechAnschlag a;
                 a.kette = {{0.0, note, f}};
                 a.expression = 0.0;
                 a.haltenS = 0.4;
-                const BlechSteuerung st{{0.9}, {zusatz}};  // die Lippe der Vorgabe (vor der Feinstimmung)
-                const BlechTon m = messeBlechGesteuert(t, a, st, static_cast<std::int64_t>(0.4 * a.rate));
+                const BlechSteuerung st{{0.9}, {zusatz}, std::exp(mitteP)};  // die Lippe der Vorgabe (vor der Feinstimmung)
+                const BlechTon m = messeBlechGesteuert(s, a, st, static_cast<std::int64_t>(0.4 * a.rate));
                 if (m.kesselSchwankung >= 0.3)
                     hi = mitteP;
                 else
@@ -286,7 +286,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel)
                 const double fehler = 1200.0 * std::log2(m.spielHz / f);
                 if (std::abs(fehler) < 3.0) break;
                 if (raster > 1 && k == 0 && std::abs(fehler) < 300.0)
-                    zusatz = std::clamp(zusatz + (s.zylinderGrundM + zusatz + lRest) * (m.spielHz / f - 1.0), 0.0, s.zugMaxM);
+                    zusatz = std::clamp(zusatz + (laengeGanz + zusatz) * (m.spielHz / f - 1.0), 0.0, s.zugMaxM);
                 else
                     r *= std::exp2(-std::clamp(fehler, -300.0, 300.0) / 1200.0);
             }

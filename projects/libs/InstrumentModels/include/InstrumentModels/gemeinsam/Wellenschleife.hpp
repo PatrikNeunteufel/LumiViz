@@ -83,14 +83,21 @@ class Wellenschleife
 public:
     Wellenschleife(Eingangsglied glied, SchleifenFilter satz, double zylinderLaengeM, int rate, const Luft& luft = {});
 
-    /// Der zweite Satz (vor dem ersten Takt), zwischen denen `setzeMischung` linear mischt.
+    /// Der zweite Satz (vor dem ersten Takt), zwischen denen `setzeMischung` linear mischt (Zug, Ventile).
     void setzeZweitSatz(SchleifenFilter zweit);
-    /// 0 = der erste Satz, 1 = der zweite.
+    /// Zwei Saetze bei geschlossener Hand am Daempfer (Wah-Wah, vor dem ersten Takt): zum ersten bzw. zweiten Satz.
+    /// Gemischt wird bilinear: (1 − h)·[(1 − w)·A + w·B] + h·[(1 − w)·C + w·D].
+    void setzeHandSaetze(SchleifenFilter zuA, SchleifenFilter zuB);
+    /// w: 0 = der erste Satz, 1 = der zweite.
     void setzeMischung(double w) { m_mischung = w; }
+    /// h: 0 = Hand offen, 1 = Hand zu.
+    void setzeHand(double h) { m_hand = h; }
     /// Die Laenge des Zylinders ab dem naechsten Takt (Zug, Ventile).
     void setzeZylinderLaenge(double laengeM);
-    /// Das Schmettern (β = 0: linear; Vorgabe linear).
-    void setzeNichtlinear(double beta) { m_beta = beta; }
+    /// Das Schmettern nach LR12 a: die Welle laeuft hin mit c + β·(p⁺ − p⁺₀)/(ρc), p⁺₀ der Gleichanteil (Tiefpass erster
+    /// Ordnung `eckHz`; Herleitung S250 §7.1 — der Gleichanteil des mittleren Flusses verschob sonst den Ton). β = 0 linear
+    /// (Vorgabe).
+    void setzeNichtlinear(double beta, double eckHz = 2.0);
 
     /// Der Druck an der Lippe aus der Vergangenheit (ohne den Fluss dieses Takts).
     [[nodiscard]] double vorher() const { return m_vorher; }
@@ -102,15 +109,24 @@ public:
 private:
     void bereite();
 
+    void groesseAmEnde();
+    double gemischt(bool reflexion, const double* h) const;
+
     Eingangsglied m_glied;
     SchleifenFilter m_a;
     SchleifenFilter m_b;
+    SchleifenFilter m_c;
+    SchleifenFilter m_d;
     bool m_mitB = false;
+    bool m_mitHand = false;
     double m_mischung = 0.0;
+    double m_hand = 0.0;
     Luft m_luft;
     double m_rate;
     double m_laenge;
     double m_beta = 0.0;
+    double m_gleichPol = 0.0;
+    double m_gleich = 0.0;
     double m_zeit = 0.0;
     double m_vorher = 0.0;
     double m_abgestrahlt = 0.0;

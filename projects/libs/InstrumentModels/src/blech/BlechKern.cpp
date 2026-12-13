@@ -1,7 +1,7 @@
 /**
  * @file BlechKern.cpp
- * @brief InstrumentModels, Kern `lipReed`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (34m-2; Herleitung im Kopf von
- *        `BlechKern.hpp`)
+ * @brief InstrumentModels, Kern `lipReed`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (Rechenfassung 2, 34m-7b; Herleitung im
+ *        Kopf von `BlechKern.hpp` und `Blech.hpp`)
  */
 #include "InstrumentModels/blech/BlechKern.hpp"
 
@@ -22,6 +22,9 @@ constexpr int kUmfangMax = 108;  // C8
 
 constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
+constexpr std::string_view kTasten = "keys";
+constexpr std::string_view kResonator = "resonator";
+constexpr std::string_view kMundstueck = "mouthpieceSections";
 constexpr std::string_view kVentile = "valves";
 constexpr std::string_view kAbschnitte = "boreSections";
 constexpr std::string_view kDaempfer = "mutes";
@@ -56,6 +59,17 @@ struct Feld
     std::function<void(S&, const Wert&)> setze;
 };
 
+/// Eine Zahl, die nicht unmittelbar ein Feld von S ist (etwa in der Bohrung): Lesen und Setzen als Funktionen.
+template <typename S>
+Feld<S> zahlUeber(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
+                  std::function<double(const S&)> lies, std::function<void(S&, double)> setze)
+{
+    return Feld<S>{angabe(name, titel, gruppe, WertArt::Zahl, einheit, von, bis), [lies](const S& s) { return Wert{lies(s)}; },
+                   [setze](S& s, const Wert& w) {
+                       if (const auto* d = std::get_if<double>(&w)) setze(s, *d);
+                   }};
+}
+
 template <typename S>
 Feld<S> zahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
              double S::* feld)
@@ -89,10 +103,19 @@ const std::vector<Feld<Ventil>>& ventilFelder()
     return f;
 }
 
+const std::vector<Feld<Taste>>& tastenFelder()
+{
+    static const std::vector<Feld<Taste>> f = {
+        ganzzahl<Taste>("key", "Key", "", "MIDI", kUmfangMin, kUmfangMax, &Taste::note),
+        ganzzahl<Taste>("harmonic", "Natural tone (0 = equal temperament)", "", "", 0, 64, &Taste::naturton),
+    };
+    return f;
+}
+
 const std::vector<Feld<Abschnitt>>& abschnittFelder()
 {
     static const std::vector<Feld<Abschnitt>> f = {
-        zahl<Abschnitt>("length", "Length", "", "m", 1e-6, 20.0, &Abschnitt::laengeM),
+        zahl<Abschnitt>("length", "Length", "", "m", 0.0, 20.0, &Abschnitt::laengeM),
         zahl<Abschnitt>("radiusIn", "Radius at the start", "", "m", 1e-5, 1.0, &Abschnitt::radiusEinM),
         zahl<Abschnitt>("radiusOut", "Radius at the end", "", "m", 1e-5, 1.0, &Abschnitt::radiusAusM),
     };
@@ -117,23 +140,43 @@ const std::vector<Feld<BlechSpiel>>& felder()
         std::vector<Feld<BlechSpiel>> v = {
             ganzzahl<BlechSpiel>(kNameNoteMin, "Lowest key", "Keys", "MIDI", kUmfangMin, kUmfangMax, &BlechSpiel::noteMin),
             ganzzahl<BlechSpiel>(kNameNoteMax, "Highest key", "Keys", "MIDI", kUmfangMin, kUmfangMax, &BlechSpiel::noteMax),
-            zahl<BlechSpiel>("cylinderRadius", "Cylinder radius", "Bore", "m", 1e-4, 0.1, &BlechSpiel::zylinderRadiusM),
-            zahl<BlechSpiel>("cylinderLength", "Cylinder length", "Bore", "m", 1e-3, 20.0, &BlechSpiel::zylinderGrundM),
-            zahl<BlechSpiel>("slideMax", "Slide extension at most", "Bore", "m", 0.0, 2.0, &BlechSpiel::zugMaxM),
+            zahl<BlechSpiel>("naturalBase", "Fundamental of the natural tones", "Keys", "Hz", 1.0, 1000.0, &BlechSpiel::naturGrundHz),
         };
-        v.push_back(Feld<BlechSpiel>{angabe(kVerluste, "Wall losses behind the cylinder", "Bore", WertArt::Schalter),
-                                     [](const BlechSpiel& s) { return Wert{s.rest.verluste}; },
+        ParameterAngabe r = angabe(kResonator, "Air column", "Bore", WertArt::Wahl);
+        r.wahlen = {"loop", "modal"};
+        v.push_back(Feld<BlechSpiel>{std::move(r),
+                                     [](const BlechSpiel& s) { return Wert{std::string(s.resonator == Resonator::Modal ? "modal" : "loop")}; },
                                      [](BlechSpiel& s, const Wert& w) {
-                                         if (const auto* b = std::get_if<bool>(&w)) s.rest.verluste = *b;
+                                         if (const auto* t = std::get_if<std::string>(&w)) s.resonator = *t == "modal" ? Resonator::Modal : Resonator::Schleife;
                                      }});
+        v.push_back(zahlUeber<BlechSpiel>(
+            "cylinderRadius", "Cylinder radius", "Bore", "m", 1e-4, 0.2, [](const BlechSpiel& s) { return s.bohrung.zylinderRadiusM; },
+            [](BlechSpiel& s, double x) { s.bohrung.zylinderRadiusM = x; }));
+        v.push_back(zahlUeber<BlechSpiel>(
+            "cylinderLength", "Cylinder length", "Bore", "m", 0.0, 20.0, [](const BlechSpiel& s) { return s.bohrung.zylinderLaengeM; },
+            [](BlechSpiel& s, double x) { s.bohrung.zylinderLaengeM = x; }));
+        v.push_back(zahl<BlechSpiel>("slideMax", "Slide extension at most", "Bore", "m", 0.0, 2.0, &BlechSpiel::zugMaxM));
+        v.push_back(Feld<BlechSpiel>{angabe(kVerluste, "Wall losses", "Bore", WertArt::Schalter),
+                                     [](const BlechSpiel& s) { return Wert{s.bohrung.rest.verluste}; },
+                                     [](BlechSpiel& s, const Wert& w) {
+                                         if (const auto* b = std::get_if<bool>(&w)) s.bohrung.rest.verluste = s.bohrung.eingang.verluste = *b;
+                                     }});
+        v.push_back(ganzzahl<BlechSpiel>("modalPoles", "Poles of the modal air column", "Bore", "", 1, 256, &BlechSpiel::modalPole));
         v.push_back(zahl<BlechSpiel>("brassiness", "Brassiness (gamma + 1) / 2", "Bore", "", 0.0, 2.0, &BlechSpiel::beta));
-        v.push_back(zahl<BlechSpiel>("cupVolume", "Cup volume", "Mouthpiece", "m³", 1e-9, 1e-3, &BlechSpiel::kesselM3));
-        v.push_back(zahl<BlechSpiel>("lipMass", "Lip mass per area", "Lip", "kg/m²", 0.05, 20.0, &BlechSpiel::lippeMasseJeFlaeche));
-        v.push_back(zahl<BlechSpiel>("lipQ", "Lip quality factor", "Lip", "", 0.3, 50.0, &BlechSpiel::lippeGuete));
+        v.push_back(zahl<BlechSpiel>("brassinessCutoff", "Brassiness: cutoff of the mean pressure", "Bore", "Hz", 0.0, 100.0,
+                                     &BlechSpiel::schmetternEckHz));
+        v.push_back(zahl<BlechSpiel>("mouthpieceLength", "Length of the mouthpiece", "Mouthpiece", "m", 0.0, 1.0, &BlechSpiel::mundstueckM));
+        v.push_back(zahl<BlechSpiel>("lipMass", "Lip mass per area", "Lip", "kg/m²", 0.05, 50.0, &BlechSpiel::lippeMasseJeFlaeche));
+        v.push_back(zahl<BlechSpiel>("lipQ", "Lip quality factor", "Lip", "", 0.3, 100.0, &BlechSpiel::lippeGuete));
         v.push_back(zahl<BlechSpiel>("lipWidth", "Lip width", "Lip", "m", 1e-3, 0.05, &BlechSpiel::lippeBreiteM));
-        v.push_back(zahl<BlechSpiel>("lipGap", "Lip rest opening", "Lip", "m", 0.0, 3e-3, &BlechSpiel::lippeSpaltM));
-        v.push_back(zahl<BlechSpiel>("pressureMin", "Lowest blowing pressure", "Blowing", "Pa", 10.0, 2e4, &BlechSpiel::druckMinPa));
-        v.push_back(zahl<BlechSpiel>("pressureMax", "Highest blowing pressure", "Blowing", "Pa", 10.0, 3e4, &BlechSpiel::druckMaxPa));
+        v.push_back(zahl<BlechSpiel>("lipGap", "Lip rest opening at the reference frequency", "Lip", "m", 0.0, 1e-2, &BlechSpiel::lippeSpaltM));
+        v.push_back(zahl<BlechSpiel>("lipGapFrequency", "Reference frequency of the rest opening", "Lip", "Hz", 0.0, 5000.0,
+                                     &BlechSpiel::lippeSpaltBeiHz));
+        v.push_back(zahl<BlechSpiel>("lipGapExponent", "Exponent of the rest opening over the lip frequency", "Lip", "", -3.0, 3.0,
+                                     &BlechSpiel::lippeSpaltExponent));
+        v.push_back(zahl<BlechSpiel>("pressurePp", "Blowing pressure at pp (times the threshold)", "Blowing", "", 1.0, 20.0, &BlechSpiel::ppFaktor));
+        v.push_back(zahl<BlechSpiel>("pressureFf", "Blowing pressure at ff (times the threshold)", "Blowing", "", 1.0, 50.0, &BlechSpiel::ffFaktor));
+        v.push_back(zahl<BlechSpiel>("untunedThreshold", "Threshold without tuning", "Blowing", "Pa", 1.0, 1e5, &BlechSpiel::schwelleOhneStimmungPa));
         v.push_back(zahl<BlechSpiel>("attackTime", "Rise of the pressure", "Blowing", "s", 1e-4, 1.0, &BlechSpiel::anblasS));
         v.push_back(zahl<BlechSpiel>("releaseTime", "Release of the pressure", "Blowing", "s", 1e-4, 2.0, &BlechSpiel::absetzenS));
         v.push_back(zahl<BlechSpiel>("slideTime", "Slide movement", "Blowing", "s", 1e-3, 2.0, &BlechSpiel::zugBewegungS));
@@ -161,27 +204,26 @@ struct GestimmtFeld
 const std::vector<GestimmtFeld>& gestimmtFelder()
 {
     static const std::vector<GestimmtFeld> f = {
-        {kLippe, "Lip resonance / key, mf", "",
-         "tuned through the model: the lip resonance over the frequency of the key so that it plays the key at mf (3 cent)", 0.01,
-         10.0, Skala::Linear, &BlechSpiel::lippeJeNote},
+        {kLippe, "Lip resonance / key, mf", "", "tuned through the model: the lip resonance over the target of the key so that it plays the key at mf",
+         0.01, 10.0, Skala::Linear, &BlechSpiel::lippeJeNote},
         {kLippeLeise, "Lip resonance / key, pp", "", "tuned through the model like lipRatio, at pp", 0.01, 10.0, Skala::Linear,
          &BlechSpiel::lippeJeNoteLeise},
         {kLippeLaut, "Lip resonance / key, ff", "", "tuned through the model like lipRatio, at ff", 0.01, 10.0, Skala::Linear,
          &BlechSpiel::lippeJeNoteLaut},
         {kZug, "Extra cylinder length per key", "m",
-         "tuned through the model: the register from the peaks of the input impedance with the cup, then the slide position (with "
-         "a slide) or the fingering on the model (with valves)",
-         0.0, 10.0, Skala::Linear, &BlechSpiel::zugJeNote},
+         "tuned through the model: the slide position (with a slide) or the fingering (with valves) for the key", 0.0, 10.0, Skala::Linear,
+         &BlechSpiel::zugJeNote},
         {kSchwelle, "Blowing threshold per key", "Pa",
-         "tuned through the model: the lowest pressure at which the cup pressure swings by at least 30 % of the blowing pressure "
-         "after 0.4 s (mf lip of the template); pp blows 1.3 times, ff at most 6 times this, never above the highest pressure",
-         1.0, 1e6, Skala::Logarithmisch, &BlechSpiel::schwelleJeNote},
+         "tuned through the model: the threshold at the tuned note (LR14 a: pp blows 1.25 times, ff 3.4 times this)", 1.0, 1e6,
+         Skala::Logarithmisch, &BlechSpiel::schwelleJeNote},
+        {kEnde, "End of the characteristic per key", "Pa",
+         "tuned through the model: the first drop of the characteristic over the blowing pressure (LR14 a: ff at most this)", 1.0, 1e6,
+         Skala::Logarithmisch, &BlechSpiel::endeJeNote},
     };
     return f;
 }
 
-/// Belegkraft und Herkunft der Vorgaben (tafelweit, der Text nennt alle drei Instrumente; IC `Vorgaben.cpp`, `Blech.hpp`,
-/// `modell.md`). Die Quellen der Klasse stehen noch nicht im Register (34m-5, 34m-7) — die Schluessel bleiben `lumiviz`.
+/// Belegkraft und Herkunft der Vorgaben (tafelweit, der Text nennt alle drei Instrumente; Herleitung lippe-rohr S250).
 void belege(ParameterAngabe& a)
 {
     const auto setze = [&](Belegkraft b, std::string h) {
@@ -189,28 +231,39 @@ void belege(ParameterAngabe& a)
         a.herkunft = std::move(h);
     };
     const std::string& n = a.name;
-    if (n == kNameNoteMin || n == kNameNoteMax)
-        setze(Belegkraft::Offen, "the range of each instrument as in IC Vorgaben.cpp: trombone E2–F5, alphorn F#2–C#5, trumpet F#3–A#5 "
-                                 "(open)");
-    else if (n == "cylinderRadius" || n == "cylinderLength" || n == "slideMax" || n == kAbschnitte)
-        setze(Belegkraft::Quelle, "trombone after Willemsen et al. 2021 Tab. 1 (read in IC; bell as a Bessel horn eps = 0.7, open), "
-                                  "alphorn after Marcinnò et al. 2026 Tab. 3, horn 3 (read in IC; R1 and bell open), trumpet after "
-                                  "Soares et al. 2025 Fig. 4 (read in IC)");
+    if (n == kNameNoteMin || n == kNameNoteMax || n == kTasten)
+        setze(Belegkraft::Rechnung, "the playable keys computed in S252: trombone B-flat1 and E2 … D5 without E2 (LR17 a), trumpet F#3 … A#5 with "
+                                    "standard fingerings (LR22 a), alphorn natural tones 2 … 21 on their keys (LR19 a, LR10 a)");
+    else if (n == "naturalBase")
+        setze(Belegkraft::Rechnung, "alphorn in F#: the natural tones sound on n · F#1 = n · 46.249 Hz (LR10 a)");
+    else if (n == kResonator)
+        setze(Belegkraft::Rechnung, "trombone and trumpet as a loop with the mouthpiece as an input element, alphorn as a modal air column "
+                                    "with poles of the transfer and complex residues (LR2 a, LR23 a, LR24 a, LR27 a)");
+    else if (n == "cylinderRadius" || n == "cylinderLength" || n == "slideMax" || n == kAbschnitte || n == kMundstueck || n == "mouthpieceLength")
+        setze(Belegkraft::Quelle, "trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after "
+                                  "Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 58.1 mm (LR22 a), alphorn after Marcinno et al. "
+                                  "2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, stretched to 3.457 m (LR19 a); "
+                                  "the end without flange after Silva et al. 2009 (LR20 a)");
     else if (n == kVentile)
-        setze(Belegkraft::Rechnung, "trumpet: 2 / 1 / 3 semitones as L·(2^(k/12) − 1) with L = 1.355 m (computed; real valve slides open)");
+        setze(Belegkraft::Rechnung, "trumpet: 2 / 1 / 3 semitones as L·(2^(k/12) − 1) with L = c/(2 · 116.54 Hz) = 1.4725 m (computed; "
+                                    "measured valve slides open)");
     else if (n == kVerluste)
         setze(Belegkraft::Offen, "wall losses after Keefe 1984 / Chaigne & Kergomard 2016 in first order (from memory in IC, open)");
-    else if (n == "brassiness")
-        setze(Belegkraft::Offen, "(gamma + 1) / 2 = 1.2 (Burgers, as Cooper & Abel 2010; textbook, open)");
-    else if (n == "cupVolume")
-        setze(Belegkraft::Offen, "trombone 11.6 cm³ (Boutin 2013, report only), alphorn a half sphere of 19 mm (computed from a maker's "
-                                 "figure, report only), trumpet cup, throat and backbore of Soares et al. 2025 as one volume (computed)");
-    else if (n == "lipMass" || n == "lipQ" || n == "lipWidth" || n == "lipGap")
-        setze(Belegkraft::Offen, "width 0.01 m, rest opening 2.9e-4 m (Willemsen et al. 2021 Tab. 2, report only); mass 1.3 kg/m², Q 5 "
-                                 "(Petiot et al. 2023 Tab. 2 at the trumpet, report only) — the same lip on all three (open)");
-    else if (n == "pressureMin" || n == "pressureMax")
-        setze(Belegkraft::Quelle, "500 to 14000 Pa (Petiot et al. 2023 Tab. 1, read in IC); with a tuned threshold per key the pressure "
-                                  "runs from 1.3 times the threshold to at most 6 times it (open)");
+    else if (n == "modalPoles")
+        setze(Belegkraft::Rechnung, "alphorn: 32 poles up to 1.5 kHz, passive, peaks 1–22 within 2.6 cent and 7.5 % (LR23 a, S269)");
+    else if (n == "brassiness" || n == "brassinessCutoff")
+        setze(Belegkraft::Quelle, "(gamma + 1) / 2 = 1.2 (Burgers), times the ratio of the brassiness potential of the bore behind the "
+                                  "mouthpiece to that of the cylinder (Logie 2012 eq. 2.19; LR13 a); the wave without its mean "
+                                  "(low pass 2 Hz, LR12 a); alphorn without (B = 0.25)");
+    else if (n == "lipMass" || n == "lipQ" || n == "lipWidth" || n == "lipGap" || n == "lipGapFrequency" || n == "lipGapExponent")
+        setze(Belegkraft::Quelle, "trombone after Matteoli et al. 2021 Tab. 1 with Q 12 and H = 0.141 m·Hz / f_L (LR8 a: the measured "
+                                  "thresholds of Gilbert et al. 2018 within 0.86–1.00), trumpet after Doc et al. 2023 Tab. II with "
+                                  "H = 0.448 mm (f_L / 246.4 Hz)^-0.608 (LR22 a), alphorn Doc et al. 2023 Tab. II unchanged (LR15 a)");
+    else if (n == "pressurePp" || n == "pressureFf")
+        setze(Belegkraft::Quelle, "1.25 and 3.4 times the threshold of the model at the tuned note (LR14 a; 3.4 the median of the largest "
+                                  "over the smallest pressure in Velut 2016 and Fletcher & Tarnopolsky 1999; 1.25 open)");
+    else if (n == "untunedThreshold")
+        setze(Belegkraft::Offen, "used only without a tuned threshold (open)");
     else if (n == kDaempfer)
         setze(Belegkraft::Offen, "trombone straight ~77 Hz, cup −20 dB around 1 kHz (report only), harmon with wah-wah (the hand closes "
                                  "to a fifth, open) — Helmholtz resonators at the bell; values open");
@@ -285,14 +338,21 @@ std::vector<Ventil> ventileVon(const BlechSpiel& s)
 /// Die Listen einer Gruppe in ihrer Reihenfolge, mit Wert und Angabe.
 void listenDerGruppe(std::string_view gruppe, const BlechSpiel& s, const std::function<void(std::string_view, Wert, ParameterAngabe)>& tue)
 {
+    if (gruppe == "Keys")
+        tue(kTasten, listeAus(s.tasten, tastenFelder()),
+            liste<Taste>(kTasten, "Playable keys (empty = every key of the range)", "Keys", tastenFelder(), 0, 88, listeAus(s.tasten, tastenFelder())));
     if (gruppe == "Bore")
     {
         tue(kVentile, listeAus(ventileVon(s), ventilFelder()),
             liste<Ventil>(kVentile, "Valves", "Bore", ventilFelder(), 0, 8, listeAus(ventileVon(s), ventilFelder())));
-        tue(kAbschnitte, listeAus(s.rest.abschnitte, abschnittFelder()),
-            liste<Abschnitt>(kAbschnitte, "Bore behind the cylinder", "Bore", abschnittFelder(), 1, 256,
-                             listeAus(s.rest.abschnitte, abschnittFelder())));
+        tue(kAbschnitte, listeAus(s.bohrung.rest.abschnitte, abschnittFelder()),
+            liste<Abschnitt>(kAbschnitte, "Bore behind the cylinder", "Bore", abschnittFelder(), 0, 512,
+                             listeAus(s.bohrung.rest.abschnitte, abschnittFelder())));
     }
+    if (gruppe == "Mouthpiece")
+        tue(kMundstueck, listeAus(s.bohrung.eingang.abschnitte, abschnittFelder()),
+            liste<Abschnitt>(kMundstueck, "Mouthpiece and mouthpipe (modal: the whole bore)", "Mouthpiece", abschnittFelder(), 1, 512,
+                             listeAus(s.bohrung.eingang.abschnitte, abschnittFelder())));
     if (gruppe == "Mutes")
         tue(kDaempfer, listeAus(s.daempfer, daempferFelder()),
             liste<Daempfer>(kDaempfer, "Mutes", "Mutes", daempferFelder(), 0, 8, listeAus(s.daempfer, daempferFelder())));
@@ -304,7 +364,7 @@ Parametertafel baueTafel(const Vorlage& vorlage)
     Parametertafel t;
     t.kern = std::string(kKernName);
     t.titel = "Lip reed";
-    t.rechenFassung = 1;
+    t.rechenFassung = 2;
     t.noteMin = kUmfangMin;
     t.noteMax = kUmfangMax;
     for (const std::string_view g : kGruppen) t.gruppen.emplace_back(g);
@@ -342,24 +402,33 @@ Parametertafel baueTafel(const Vorlage& vorlage)
     ParameterAngabe bezug = angabe(kBezug, "Output reference", "Output", WertArt::Zahl, "", 1e-12, 1e12);
     bezug.vorgabe = 1.0;
     bezug.belegkraft = Belegkraft::Rechnung;
-    bezug.herkunft = "normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a; IC: 0.5 s at "
-                     "the same key)";
+    bezug.herkunft = "normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a)";
     bezug.klangbestimmend = false;
     t.werte.push_back(std::move(bezug));
     t.bezugWert = std::string(kBezug);
     return t;
 }
 
-double hzVon(int note) { return 440.0 * std::exp2((note - 69) / 12.0); }
+/// QM1 a: die Quellen der Werte ohne Kurve je Vorlage (34m-7b).
+QuellenJeWert quellenDerBohrung(std::vector<std::string> bohrung, std::vector<std::string> lippe)
+{
+    QuellenJeWert q;
+    for (const std::string_view n : {kMundstueck, kAbschnitte, std::string_view("cylinderRadius"), std::string_view("cylinderLength"),
+                                     std::string_view("slideMax"), std::string_view("mouthpieceLength")})
+        q.emplace_back(std::string(n), bohrung);
+    for (const std::string_view n : {"lipMass", "lipQ", "lipWidth", "lipGap", "lipGapFrequency", "lipGapExponent"}) q.emplace_back(std::string(n), lippe);
+    q.emplace_back("brassiness", std::vector<std::string>{"logie2012"});
+    return q;
+}
 
 }  // namespace
 
 const std::vector<Vorlage>& vorlagen()
 {
     static const std::vector<Vorlage> v = {
-        {"trombone", "Trombone", baueVorgabePosaune(), {}},
-        {"alphorn", "Alphorn", baueVorgabeAlphorn(), {}},
-        {"trumpet", "Trumpet", baueVorgabeTrompete(), {}},
+        {"trombone", "Trombone", baueVorgabePosaune(), quellenDerBohrung({"braden2006", "silva2009"}, {"matteoli2021"})},
+        {"alphorn", "Alphorn", baueVorgabeAlphorn(), quellenDerBohrung({"marcinno2026", "schneider1995", "silva2009"}, {"doc2023"})},
+        {"trumpet", "Trumpet", baueVorgabeTrompete(), quellenDerBohrung({"harrisonharsley2018", "silva2009"}, {"doc2023"})},
     };
     return v;
 }
@@ -381,7 +450,7 @@ const KernTyp& kernTyp()
         t.auskunft.stufeImNamen = true;
         t.auskunft.spuren = {std::string(spur::kExpression), std::string(spur::kPitch), std::string(spur::kVibrato)};
         t.auskunft.innere = {std::string(kInnererKessel)};
-        t.auskunft.vorbereitungTeuer = false;
+        t.auskunft.vorbereitungTeuer = true;  // Filter bzw. Pole aus der Bohrung (bis rund 1,2 s am Alphorn auf Threads)
         t.auskunft.koerperAnDerSchicht = false;
         t.erzeuge = [](const Werte& w) -> std::shared_ptr<const Tonkern> { return std::make_shared<const BlechKern>(spielAus(w)); };
         return t;
@@ -407,14 +476,17 @@ Werte werteAus(const BlechSpiel& spiel)
 BlechSpiel spielAus(const Werte& werte)
 {
     BlechSpiel s;
+    s.bohrung.rest.ende = Abschluss::Unbeflanscht;  // LR20 a
     for (const Feld<BlechSpiel>& f : felder())
         if (const Wert* w = werte.finde(f.angabe.name)) f.setze(s, *w);
+    if (const Wert* w = werte.finde(kTasten)) s.tasten = eintraegeAus(*w, tastenFelder());
     if (const Wert* w = werte.finde(kVentile))
     {
         s.ventilM.clear();
         for (const Ventil& v : eintraegeAus(*w, ventilFelder())) s.ventilM.push_back(v.laengeM);
     }
-    if (const Wert* w = werte.finde(kAbschnitte)) s.rest.abschnitte = eintraegeAus(*w, abschnittFelder());
+    if (const Wert* w = werte.finde(kMundstueck)) s.bohrung.eingang.abschnitte = eintraegeAus(*w, abschnittFelder());
+    if (const Wert* w = werte.finde(kAbschnitte)) s.bohrung.rest.abschnitte = eintraegeAus(*w, abschnittFelder());
     if (const Wert* w = werte.finde(kDaempfer)) s.daempfer = eintraegeAus(*w, daempferFelder());
     for (const GestimmtFeld& g : gestimmtFelder())
         if (const Wert* w = werte.finde(g.name))
@@ -425,7 +497,7 @@ BlechSpiel spielAus(const Werte& werte)
     return s;
 }
 
-BlechAnschlag anschlagAus(const Tonauftrag& auftrag)
+BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
 {
     BlechAnschlag a;
     a.rate = static_cast<int>(auftrag.rate);
@@ -434,7 +506,7 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag)
     const KettenNote& erste = auftrag.noten.front();
     a.kette.clear();
     for (const KettenNote& n : auftrag.noten)
-        a.kette.push_back(Glied{static_cast<double>(n.beginn - erste.beginn) / auftrag.rate, n.note, hzVon(n.note)});
+        a.kette.push_back(Glied{static_cast<double>(n.beginn - erste.beginn) / auftrag.rate, n.note, zieltonHz(spiel, n.note)});
     a.haltenS = static_cast<double>(auftrag.noten.back().ende - erste.beginn) / auftrag.rate;
     if (const Spur* e = findeSpur(auftrag, spur::kExpression)) a.expression = std::clamp(spurWert(*e, erste.beginn, 1.0), 0.0, 1.0);
     if (const Spur* p = findeSpur(auftrag, spur::kPitch)) a.pitchCent = spurWert(*p, erste.beginn, 0.0);
@@ -460,7 +532,7 @@ void BlechKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Inner
     const bool kessel = innere != nullptr && std::find(innere->gewuenscht.begin(), innere->gewuenscht.end(), kInnererKessel) != innere->gewuenscht.end();
     BlechInnen i;
     i.kesselMerken = kessel;
-    rechneBlechTon(m_spiel, anschlagAus(auftrag), ton, auftrag.frames, kessel ? &i : nullptr);
+    rechneBlechTon(m_spiel, anschlagAus(auftrag, m_spiel), ton, auftrag.frames, kessel ? &i : nullptr);
     if (kessel) innere->ergebnis.push_back(InnereGroesse{std::string(kInnererKessel), "Pa", std::move(i.kessel)});
 }
 

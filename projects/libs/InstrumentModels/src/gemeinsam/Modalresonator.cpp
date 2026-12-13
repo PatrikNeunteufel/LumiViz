@@ -4,6 +4,8 @@
  */
 #include "InstrumentModels/gemeinsam/Modalresonator.hpp"
 
+#include "InstrumentCore/Pool.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -75,6 +77,54 @@ std::vector<double> loeseReell(std::vector<double> a, std::vector<double> r, std
     return r;
 }
 
+/// f(x_k) fuer alle k, auf Threads (jede Stelle rechnet fuer sich; das Ergebnis haengt nicht an der Zahl der Threads).
+std::vector<Komplex> werteAuf(const std::function<Komplex(double)>& f, const std::vector<double>& x)
+{
+    std::vector<Komplex> y(x.size());
+    constexpr std::size_t stueck = 128;
+    parallelJe((x.size() + stueck - 1) / stueck, [&](std::size_t b) {
+        for (std::size_t k = b * stueck; k < std::min(x.size(), (b + 1) * stueck); ++k) y[k] = f(x[k]);
+    });
+    return y;
+}
+
+/// Die Normalgleichungen M·x = r (nur das obere Dreieck von M) ueber `punkte` Zeilen der Ausgleichsrechnung;
+/// `zeile(q, z)` fuellt die gewichtete Zeile des Punkts q und gibt die gewichtete rechte Seite. Auf Threads je Block von
+/// Zeilen von M: jedes Element summiert ein Thread ueber die Punkte in derselben Reihenfolge — Bit fuer Bit wie
+/// nacheinander, fuer jede Zahl der Threads.
+void normalgleichungen(std::size_t punkte, std::size_t u, const std::function<Komplex(std::size_t, std::vector<Komplex>&)>& zeile,
+                       std::vector<double>& m, std::vector<double>& r)
+{
+    m.assign(u * u, 0.0);
+    r.assign(u, 0.0);
+    // Bloecke gleicher Arbeit im oberen Dreieck (Zeile i hat u − i Elemente)
+    constexpr std::size_t bloecke = 24;
+    std::vector<std::size_t> grenze{0};
+    const double gesamt = 0.5 * static_cast<double>(u) * static_cast<double>(u + 1);
+    double summe = 0.0;
+    for (std::size_t i = 0; i < u; ++i)
+    {
+        summe += static_cast<double>(u - i);
+        if (summe >= gesamt * static_cast<double>(grenze.size()) / bloecke && grenze.size() < bloecke) grenze.push_back(i + 1);
+    }
+    if (grenze.back() != u) grenze.push_back(u);
+    parallelJe(grenze.size() - 1, [&](std::size_t b) {
+        const std::size_t i0 = grenze[b], i1 = grenze[b + 1];
+        std::vector<Komplex> z(u);
+        for (std::size_t q = 0; q < punkte; ++q)
+        {
+            const Komplex rechts = zeile(q, z);
+            for (std::size_t i = i0; i < i1; ++i)
+            {
+                r[i] += z[i].real() * rechts.real() + z[i].imag() * rechts.imag();
+                const double ar = z[i].real(), ai = z[i].imag();
+                double* zm = m.data() + i * u;
+                for (std::size_t j = i; j < u; ++j) zm[j] += ar * z[j].real() + ai * z[j].imag();
+            }
+        }
+    });
+}
+
 }  // namespace
 
 Komplex uebertragungZumEnde(const Bohrung& b, double hz, const Luft& luft)
@@ -86,8 +136,9 @@ Komplex uebertragungZumEnde(const Bohrung& b, double hz, const Luft& luft)
 std::vector<UebertragungsPol> poleAusUebertragung(const Bohrung& b, double bisHz, double rasterHz, const Luft& luft)
 {
     constexpr double von = 15.0;
-    std::vector<Komplex> h;
-    for (double f = von; f <= bisHz + 40.0; f += rasterHz) h.push_back(uebertragungZumEnde(b, f, luft));
+    std::vector<double> raster;
+    for (double f = von; f <= bisHz + 40.0; f += rasterHz) raster.push_back(f);
+    const std::vector<Komplex> h = werteAuf([&](double f) { return uebertragungZumEnde(b, f, luft); }, raster);
     std::vector<std::size_t> spitzen;
     for (std::size_t i = 1; i + 1 < h.size(); ++i)
         if (std::abs(h[i]) > std::abs(h[i - 1]) && std::abs(h[i]) >= std::abs(h[i + 1])) spitzen.push_back(i);
@@ -149,27 +200,24 @@ Modensumme passeResiduen(const std::vector<UebertragungsPol>& pole, const std::f
     Modensumme ms;
     ms.rate = rate;
     for (const UebertragungsPol& p : pole) ms.pol.push_back(std::exp(p.s / static_cast<double>(rate)));
-    std::vector<double> m(u * u, 0.0), r(u, 0.0);
-    std::vector<Komplex> zeile(u);
-    for (double f = vonHz; f <= bisHz; f += schrittHz)
-    {
-        const Komplex t = ziel(f);
-        const double w = 1.0 / std::abs(t);
-        const Komplex z = std::exp(Komplex(0.0, -2.0 * kPi * f / rate));
-        for (std::size_t i = 0; i < n; ++i)
-        {
-            const Komplex x = 1.0 / (1.0 - ms.pol[i] * z) / static_cast<double>(rate);
-            const Komplex y = 1.0 / (1.0 - std::conj(ms.pol[i]) * z) / static_cast<double>(rate);
-            zeile[2 * i] = (x + y) * w;                          // Realteil des Gewichts
-            zeile[2 * i + 1] = Komplex(0.0, 1.0) * (x - y) * w;  // Imaginaerteil
-        }
-        const Komplex rechts = t * w;
-        for (std::size_t i = 0; i < u; ++i)
-        {
-            r[i] += zeile[i].real() * rechts.real() + zeile[i].imag() * rechts.imag();
-            for (std::size_t j = i; j < u; ++j) m[i * u + j] += zeile[i].real() * zeile[j].real() + zeile[i].imag() * zeile[j].imag();
-        }
-    }
+    std::vector<double> stellen;
+    for (double f = vonHz; f <= bisHz; f += schrittHz) stellen.push_back(f);
+    const std::vector<Komplex> t = werteAuf(ziel, stellen);
+    std::vector<double> m, r;
+    normalgleichungen(stellen.size(), u,
+                      [&](std::size_t q, std::vector<Komplex>& zeile) {
+                          const double w = 1.0 / std::abs(t[q]);
+                          const Komplex z = std::exp(Komplex(0.0, -2.0 * kPi * stellen[q] / rate));
+                          for (std::size_t i = 0; i < n; ++i)
+                          {
+                              const Komplex x = 1.0 / (1.0 - ms.pol[i] * z) / static_cast<double>(rate);
+                              const Komplex y = 1.0 / (1.0 - std::conj(ms.pol[i]) * z) / static_cast<double>(rate);
+                              zeile[2 * i] = (x + y) * w;                          // Realteil des Gewichts
+                              zeile[2 * i + 1] = Komplex(0.0, 1.0) * (x - y) * w;  // Imaginaerteil
+                          }
+                          return t[q] * w;
+                      },
+                      m, r);
     double spur = 0.0;
     for (std::size_t i = 0; i < u; ++i)
     {
@@ -242,36 +290,39 @@ Ausgangsfilter passeAusgang(const std::vector<UebertragungsPol>& pole, const std
     a.bank.rate = rate;
     for (const UebertragungsPol& p : pole) a.bank.pol.push_back(std::exp(p.s / static_cast<double>(rate)));
     // Normalgleichungen (nur das obere Dreieck)
-    std::vector<double> m(u * u, 0.0), r(u, 0.0);
-    std::vector<Komplex> zeile(u);
-    const auto dazu = [&](double f, double gewicht) {
-        const Komplex t = ziel(f);
-        const double w = gewicht / std::abs(t);
-        const Komplex z = std::exp(Komplex(0.0, -2.0 * kPi * f / rate));
-        for (std::size_t i = 0; i < np; ++i)
-        {
-            const Komplex x = 1.0 / (1.0 - a.bank.pol[i] * z) / static_cast<double>(rate);
-            const Komplex y = 1.0 / (1.0 - std::conj(a.bank.pol[i]) * z) / static_cast<double>(rate);
-            zeile[2 * i] = (x + y) * w;
-            zeile[2 * i + 1] = Komplex(0.0, 1.0) * (x - y) * w;
-        }
-        Komplex zk(1.0, 0.0);
-        for (std::size_t j = 0; j < firTakte; ++j)
-        {
-            zeile[2 * np + j] = zk * w;
-            zk *= z;
-        }
-        const Komplex rechts = t * w;
-        for (std::size_t i = 0; i < u; ++i)
-        {
-            r[i] += zeile[i].real() * rechts.real() + zeile[i].imag() * rechts.imag();
-            const double ar = zeile[i].real(), ai = zeile[i].imag();
-            double* zm = m.data() + i * u;
-            for (std::size_t j = i; j < u; ++j) zm[j] += ar * zeile[j].real() + ai * zeile[j].imag();
-        }
-    };
-    for (double f = 30.0; f < std::min(2000.0, bisHz); f += 1.0) dazu(f, 1.0);
-    for (double f = 2000.0; f <= bisHz; f += 5.0) dazu(f, std::sqrt(5.0));
+    std::vector<double> stellen, gewichte;
+    for (double f = 30.0; f < std::min(2000.0, bisHz); f += 1.0)
+    {
+        stellen.push_back(f);
+        gewichte.push_back(1.0);
+    }
+    for (double f = 2000.0; f <= bisHz; f += 5.0)
+    {
+        stellen.push_back(f);
+        gewichte.push_back(std::sqrt(5.0));
+    }
+    const std::vector<Komplex> t = werteAuf(ziel, stellen);
+    std::vector<double> m, r;
+    normalgleichungen(stellen.size(), u,
+                      [&](std::size_t q, std::vector<Komplex>& zeile) {
+                          const double w = gewichte[q] / std::abs(t[q]);
+                          const Komplex z = std::exp(Komplex(0.0, -2.0 * kPi * stellen[q] / rate));
+                          for (std::size_t i = 0; i < np; ++i)
+                          {
+                              const Komplex x = 1.0 / (1.0 - a.bank.pol[i] * z) / static_cast<double>(rate);
+                              const Komplex y = 1.0 / (1.0 - std::conj(a.bank.pol[i]) * z) / static_cast<double>(rate);
+                              zeile[2 * i] = (x + y) * w;
+                              zeile[2 * i + 1] = Komplex(0.0, 1.0) * (x - y) * w;
+                          }
+                          Komplex zk(1.0, 0.0);
+                          for (std::size_t j = 0; j < firTakte; ++j)
+                          {
+                              zeile[2 * np + j] = zk * w;
+                              zk *= z;
+                          }
+                          return t[q] * w;
+                      },
+                      m, r);
     double spur = 0.0;
     for (std::size_t i = 0; i < u; ++i)
     {
@@ -279,18 +330,33 @@ Ausgangsfilter passeAusgang(const std::vector<UebertragungsPol>& pole, const std
         for (std::size_t j = 0; j < i; ++j) m[i * u + j] = m[j * u + i];
     }
     for (std::size_t i = 0; i < u; ++i) m[i * u + i] += 1e-12 * spur / static_cast<double>(u);
-    // Cholesky (symmetrisch positiv), unteres Dreieck
-    for (std::size_t j = 0; j < u; ++j)
+    // Cholesky (symmetrisch positiv), unteres Dreieck, links schauend: L[i][j] = (M[i][j] − Σ_{k<j} L[i][k]·L[j][k]) / L[j][j].
+    // Je Block von Spalten erst seine Zeilen nacheinander, dann die Zeilen darunter auf Threads — jedes Element mit
+    // derselben Formel und Reihenfolge, Bit fuer Bit wie nacheinander.
+    const auto element = [&](std::size_t i, std::size_t j) {
+        double s = m[i * u + j];
+        const double* li = m.data() + i * u;
+        const double* lj = m.data() + j * u;
+        for (std::size_t k = 0; k < j; ++k) s -= li[k] * lj[k];
+        return s;
+    };
+    constexpr std::size_t block = 64;
+    for (std::size_t j0 = 0; j0 < u; j0 += block)
     {
-        double d = m[j * u + j];
-        for (std::size_t k = 0; k < j; ++k) d -= m[j * u + k] * m[j * u + k];
-        d = std::sqrt(std::max(d, 1e-300));
-        m[j * u + j] = d;
-        for (std::size_t i = j + 1; i < u; ++i)
+        const std::size_t j1 = std::min(u, j0 + block);
+        for (std::size_t j = j0; j < j1; ++j)
         {
-            double s = m[i * u + j];
-            for (std::size_t k = 0; k < j; ++k) s -= m[i * u + k] * m[j * u + k];
-            m[i * u + j] = s / d;
+            const double d = std::sqrt(std::max(element(j, j), 1e-300));
+            m[j * u + j] = d;
+            for (std::size_t i = j + 1; i < j1; ++i) m[i * u + j] = element(i, j) / d;
+        }
+        if (j1 < u)
+        {
+            constexpr std::size_t stueck = 16;
+            parallelJe((u - j1 + stueck - 1) / stueck, [&](std::size_t b) {
+                for (std::size_t i = j1 + b * stueck; i < std::min(u, j1 + (b + 1) * stueck); ++i)
+                    for (std::size_t j = j0; j < j1; ++j) m[i * u + j] = element(i, j) / m[j * u + j];
+            });
         }
     }
     std::vector<double> x(r);

@@ -7,11 +7,13 @@
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
 #include "InstrumentModels/gemeinsam/Rohrschleife.hpp"
+#include "InstrumentModels/gemeinsam/Wellenschleife.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <numbers>
 
 namespace lumi::messung
@@ -92,15 +94,14 @@ bool rechneKessel(const BlechSpiel& s, double lippeHz, double zusatzM, double dr
                   std::vector<double>& kessel, BlechInnen* aussen = nullptr)
 {
     BlechSpiel t = s;
-    t.schwelleJeNote = kern::Kurve{};
-    t.druckMinPa = t.druckMaxPa = druckPa;
     if (anblasS > 0.0) t.anblasS = anblasS;
     BlechAnschlag a;
-    a.kette = {{0.0, 60, lippeHz}};
+    // eine spielbare Taste; die Lippe steht mit dem Verhaeltnis 1 auf `lippeHz`
+    a.kette = {{0.0, s.tasten.empty() ? s.noteMin : s.tasten.front().note, lippeHz}};
     a.expression = 0.0;
     a.haltenS = aussen != nullptr ? dauerS : dauerS + 1.0;
     a.rate = kRate;
-    const BlechSteuerung st{{1.0}, {zusatzM}};
+    const BlechSteuerung st{{1.0}, {zusatzM}, druckPa};
     BlechInnen innen;
     innen.kesselMerken = aussen == nullptr;
     std::vector<float> mono;
@@ -121,6 +122,12 @@ LippeLinear lippeAus(const BlechSpiel& s)
     l.guete = s.lippeGuete;
     l.breiteM = s.lippeBreiteM;
     l.spaltM = s.lippeSpaltM;
+    // LR25 a: H0 = H_ref·(f_L/f_ref)^k = (H_ref·f_ref^(−k))·f_L^k
+    if (s.lippeSpaltBeiHz > 0.0)
+    {
+        l.spaltMalHz = s.lippeSpaltExponent == -1.0 ? s.lippeSpaltM * s.lippeSpaltBeiHz : s.lippeSpaltM * std::pow(s.lippeSpaltBeiHz, -s.lippeSpaltExponent);
+        l.spaltExponent = -s.lippeSpaltExponent;
+    }
     return l;
 }
 
@@ -140,10 +147,7 @@ AdmittanzRaster rasterDerBohrung(const BlechSpiel& s, double zusatzM, double bis
 {
     const kern::Luft luft;
     const kern::Bohrung b = kern::blech::ganzeBohrung(s, zusatzM);
-    const double c = s.kesselM3 / (luft.dichte * luft.schall * luft.schall);
-    return rasterAus(
-        [&](double hz) { return 1.0 / (Komplex(0.0, 2.0 * kPi * hz * c) + 1.0 / kern::eingangsImpedanz(b, hz, luft)); }, 15.0,
-        bisHz, schrittHz, 0.0);
+    return rasterAus([&](double hz) { return kern::eingangsImpedanz(b, hz, luft); }, 15.0, bisHz, schrittHz, 0.0);
 }
 
 std::vector<ImpedanzSpitze> spitzenAus(const AdmittanzRaster& r)
@@ -228,42 +232,62 @@ std::vector<SchwelleDerSpitze> schwelleJeSpitze(const AdmittanzRaster& r, const 
     return je;
 }
 
-Komplex SchleifenImpedanz::bei(double hz, bool ohneTakt) const
+Komplex SchleifenImpedanz::bei(double hz) const
 {
-    if (z.empty() || binHz <= 0.0) return {};
+    if (z.size() < 2 || binHz <= 0.0) return {};
     const double k = std::clamp(hz / binHz, 0.0, static_cast<double>(z.size() - 1));
     const auto i = std::min(static_cast<std::size_t>(k), z.size() - 2);
     const double t = k - static_cast<double>(i);
-    Komplex w = z[i] + t * (z[i + 1] - z[i]);
-    if (ohneTakt) w *= std::polar(1.0, 2.0 * kPi * hz / rate);
-    return w;
+    return z[i] + t * (z[i + 1] - z[i]);
 }
 
 SchleifenImpedanz schleifenImpedanz(const BlechSpiel& s, double zusatzM, int rate)
 {
+    // die Filter bzw. Pole sind fuer 48 kHz vorbereitet (`bereite`)
+    (void)rate;
     const kern::Luft luft;
-    kern::SchleifenFilter f;
-    if (s.filter && !s.filter->empty() && rate == 48000)
-        f = s.filter->front();
+    BlechSpiel t = s;
+    if (!t.vorbereitet) kern::blech::bereite(t);
+    const kern::blech::BlechVorbereitet& vb = *t.vorbereitet;
+    const bool modal = t.resonator == kern::blech::Resonator::Modal;
+    std::unique_ptr<kern::Wellenschleife> schleife;
+    std::unique_ptr<kern::ModalKern> kernModal;
+    if (modal)
+        kernModal = std::make_unique<kern::ModalKern>(vb.impedanz);
     else
-        f = kern::schleifenFilter(s.rest, s.zylinderRadiusM, s.zylinderGrundM + 0.5 * s.zugMaxM, rate, luft, 2048);
-    kern::Rohrschleife schleife(std::move(f), s.kesselM3, s.zylinderGrundM + zusatzM, rate, luft);
-    schleife.setzeNichtlinear(0.0);
+    {
+        schleife = std::make_unique<kern::Wellenschleife>(vb.glied, vb.zu.front(), t.bohrung.zylinderLaengeM + zusatzM, kRate, luft);
+        if (vb.zusatzGanzM > 0.0)
+        {
+            schleife->setzeZweitSatz(vb.ganz.front());
+            schleife->setzeMischung(std::clamp(zusatzM / vb.zusatzGanzM, 0.0, 1.0));
+        }
+    }
     constexpr std::size_t kMessen = std::size_t{1} << 17;
     constexpr std::size_t kFft = std::size_t{1} << 19;
-    constexpr double kU0 = 1e-6;
     std::vector<double> h(kFft, 0.0);
     double gesamt = 0.0, spaet = 0.0;
     for (std::size_t n = 0; n < kMessen; ++n)
     {
-        h[n] = schleife.kesselDruck() / kU0;
-        (void)schleife.schritt(n == 0 ? kU0 : 0.0);
+        // der Druck an der Lippe auf einen Fluss-Impuls von 1 m³/s in einem Takt (linear)
+        const double u = n == 0 ? 1.0 : 0.0;
+        if (modal)
+        {
+            h[n] = kernModal->vorher() + kernModal->durchgriff() * u;
+            kernModal->nachher(u);
+        }
+        else
+        {
+            h[n] = schleife->vorher() + schleife->durchgriff() * u;
+            (void)schleife->nachher(u);
+        }
         gesamt += h[n] * h[n];
         if (n >= kMessen - kMessen / 8) spaet += h[n] * h[n];
     }
+    const int rateKern = kRate;
     SchleifenImpedanz z;
-    z.rate = rate;
-    z.binHz = static_cast<double>(rate) / static_cast<double>(kFft);
+    z.rate = rateKern;
+    z.binHz = static_cast<double>(rateKern) / static_cast<double>(kFft);
     z.abgeklungen = std::isfinite(gesamt) && spaet <= 1e-8 * gesamt;
     z.z.resize(kFft / 2 + 1);
     kern::fft().vorwaerts(h, z.z);
