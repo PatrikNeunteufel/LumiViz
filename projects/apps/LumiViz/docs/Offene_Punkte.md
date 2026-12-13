@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.512.0  
+> **Version:** 1.513.0  
 > **Datum:** 2026-12-12 (Sessions 164 bis 266)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2995,9 +2995,8 @@ Offen: Hörproben ungehört: `…\hoerproben\LumiViz\ganze_stuecke_gs4\`,
 `…\ganze_stuecke_gs7\`, `…\ganze_stuecke_etude\` (G♮ links Takte 72, 74, 75), `…\ganze_stuecke_pesrev\`,
 `…\ganze_stuecke_preludes\`, `…\nocturne_v2\` (Bass Bb1 nach NV1 a), `…\ganze_stuecke_preludes_ck2\` (♩ = 59 / 75); 🟠 LU je dB der Oud mit dem Verfahren von S262
 0,671 gegen 0,736 aus S260 (GS7-4-1 a) — welches Maß die Tafel der Oud trägt, offen. **Nocturne v2** erledigt 2026-12-11
-(S265, NV1 a: Bass Schlag 2 der Takte 4, 8, 16, 24 Bb1 statt Ab1; Abgleich `.claude/handover/s265_nocturne/`). 🟡
-`make_fluegel_loops.py` schreibt `grand_piano_demo` noch in Fassung 2 ohne `gain` — die Datei im Repo kommt aus späteren
-Werkzeugen; vor einem vollen Lauf des Skripts das Skript nachziehen (S265). 🟡 **Reste aus SPT-3 (S266, nicht in
+(S265, NV1 a: Bass Schlag 2 der Takte 4, 8, 16, 24 Bb1 statt Ab1; Abgleich `.claude/handover/s265_nocturne/`). `make_fluegel_loops.py` / `grand_piano_demo` erledigt 2026-12-13 (S268: das Skript schreibt Fassung 2, der dokumentierte
+zweite Schritt `instrument_pegel.py --loops` hebt auf Fassung 11 mit `gain` — zusammen Byte für Byte die Datei im Repo). 🟡 **Reste aus SPT-3 (S266, nicht in
 SPT-3):** der Wave editor zeigt die Wellenform im Tempo des BPM-Felds; Einzählen und Taktzählung der freien Aufnahme
 rechnen fest; die Echo-Zeit in ms im Fenster *Clip effects* und *Repeat note* nehmen das BPM-Feld. **SPT-4** erledigt
 2026-12-12 (S267, Freeze-Abdruck mit dem Ausschnitt der Spur; bis dahin fror jede Änderung der Spur alle Clips neu ein).
@@ -3005,13 +3004,13 @@ rechnen fest; die Echo-Zeit in ms im Fenster *Clip effects* und *Repeat note* ne
 belegte Tempi als Spur, Maple Leaf und Prélude 15). **SPT-6b** erledigt 2026-12-12 (S267, Bericht 53, AG3 a bis
 AG6 a: Agogik der sieben Stücke). **SPT-7** erledigt 2026-12-12 (S267, Handbuch 1.207.0, Sichttest-Liste;
 Release-clang voll, RK2 a berichtigt). 🟡 **Voller Lauf unter Testing-MSVC mit `LUMIVIZ_GANZE_STUECKE=1` vor dem
-nächsten Push** (in S267 nicht gefahren, Patrik). 🟡 **Nachauftrag an die Werkbank nach dem 19.12.2026** (AG5 a, Guthaben bis dahin rund
+nächsten Push** erledigt 2026-12-13 (S268, 2057 / 2057). 🟡 **Nachauftrag an die Werkbank nach dem 19.12.2026** (AG5 a, Guthaben bis dahin rund
 6 USD): gedruckte Grundtempi für *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré) und *più vivo* (Touchia),
 dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Nach BA1 a (S268) sind die **Ballade Nr. 1** (`full/ballade_op23_demo`, 264 Takte, BA2 a / BA3 a) und das **Nocturne
 cis-Moll op. posth.** (`full/nocturne_cis_moll_demo`, 64 Takte) als ganze Stücke gebaut, Tempo vorläufig; als Nächstes
 die **Tempo-Spur** weiter (SPT-6c, PL-SPT a, §7 Spielweisen). Tempo beider Stücke nach BA4 a über Auftrag 54 der
-Werkbank, gestartet nach dem 19.12. mit dem Nachauftrag zu SPT-6c; bis dahin vorläufig ohne Quelle. Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
-34m-7a ruht bis danach.
+Werkbank, gestartet nach dem 19.12. mit dem Nachauftrag zu SPT-6c; bis dahin vorläufig ohne Quelle. Bis dahin 34m-7a
+(WS1 a, S269).
 
 **Sanduhr und Freeze (FZ8 a, FZ9 a, S259) — gebaut, nicht in der App angesehen:** der Clip allein nimmt die Enden aus dem
 ganzen Loop, die Rechenzeit bleibt bei verworfenen Klängen, Schätzung mit „~“; Sichttest in der App offen.
@@ -6540,6 +6539,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.513.0 | 2026-12-13 | Session 268 (Opus 5.5), Abschluss. §6: `grand_piano_demo` erledigt (Schreiber plus Pegel-Schritt ergibt die Datei); voller MSVC-Lauf vor dem Push erledigt; nächster Schritt 34m-7a (WS1 a). |
 | 1.512.0 | 2026-12-13 | Session 268 (Opus 5.5). §6 Ganze Stücke: BA1 a (Ballade und Nocturne cis-Moll vor SPT-6c und 34m-7a), BA4 a (Tempo über Auftrag 54 nach dem 19.12.); Ballade und Nocturne cis-Moll als ganze Stücke gebaut; Chopin-Kürzel CH5 a, CH6 a, CH6-1 a, CH6-2 a statt der doppelten CK1 a / CK2 a. |
 | 1.511.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-7 erledigt (Handbuch, Sichttest-Liste, Release-clang voll, RK2 a berichtigt); voller Lauf unter Testing-MSVC offen bis vor den Push. |
 | 1.510.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: Bericht 53, AG3 a bis AG6 a, SPT-6b gebaut, SPT-6c und Nachauftrag offen. |
