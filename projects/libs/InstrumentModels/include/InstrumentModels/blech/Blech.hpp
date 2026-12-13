@@ -30,8 +30,9 @@
  * die Taste auf n · `naturGrundHz`, LR10 a); leer = jede Taste von `noteMin` bis `noteMax` gleichstufig. Eine Taste
  * ausserhalb der Liste klingt nicht.
  *
- * **Je Note gestimmt** (bis 34m-7d nach dem Stimmer der Rechenfassung 1): die Lippe je Note bei pp, mf, ff, die
- * Zusatzlaenge (Zuglage bzw. Griff), die Schwelle und das Ende der Kennlinie.
+ * **Je Note gestimmt** (seit 34m-7d durch den Stimmer der Rechenfassung 2, `InstrumentMeasure/BlechStimmen`): die Lippe
+ * je Note bei pp, mf, ff, die Zusatzlaenge (Zuglage bzw. Griff; mit Ventilen der Griff der Taste), die Schwelle (an der
+ * gestimmten mf-Lippe, BS2 a) und das Ende der Kennlinie.
  *
  * **Kette, Vibrato, Pitch, Fall, Doit, Growl, Daempfer, Wah-Wah** wie in Rechenfassung 1 (IC T2 a, T3a a, T3b a, T3c a);
  * der Daempfer als Helmholtz-Zweig am Schallstueck, nur an der Schleife.
@@ -68,6 +69,9 @@ struct Taste
 {
     int note = 60;
     int naturton = 0;  ///< 0 = gleichstufig; n > 0: die Taste klingt auf n · `naturGrundHz` (LR10 a)
+    /// Mit Ventilen der Griff der Taste (Bit k = Ventil k gedrueckt; LR22 a Standardgriffe), −1 = keiner vorgegeben (der
+    /// Stimmer waehlt das naechste Tal; 34m-7d)
+    int griff = -1;
 };
 
 /// Die Art des Rohrs (LR2 a).

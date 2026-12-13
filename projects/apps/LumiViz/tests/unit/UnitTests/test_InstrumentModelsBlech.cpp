@@ -406,8 +406,20 @@ TEST_CASE("InstrumentModels 34m-7b Spiel: Tasten, Zielton, Ruhespalt, beta_eff, 
     for (int n = 41; n <= 74; ++n) CHECK(spielbar(p, n));
     CHECK_FALSE(spielbar(p, 75));
     CHECK(zieltonHz(p, 69) == doctest::Approx(440.0));
-    // LR22 a: 54 … 82
-    CHECK(tr.tasten.empty());
+    // LR22 a: 54 … 82 mit den Standardgriffen (34m-7d: Bit k = Ventil k; klingend, notiert zwei Halbtoene hoeher —
+    // Dis4 (notiert F4) Griff 1, F4 und B♭4 offen, H3 (notiert Cis4) Griff 123, Fis3 (notiert Gis3) Griff 23)
+    REQUIRE(tr.tasten.size() == 29);
+    for (const Taste& t : tr.tasten) CHECK(t.naturton == 0);
+    const auto griffVon = [&](int note) {
+        for (const Taste& t : tr.tasten)
+            if (t.note == note) return t.griff;
+        return -2;
+    };
+    CHECK(griffVon(63) == 1);
+    CHECK(griffVon(65) == 0);
+    CHECK(griffVon(70) == 0);
+    CHECK(griffVon(59) == 7);
+    CHECK(griffVon(54) == 6);
     CHECK(spielbar(tr, 54));
     CHECK(spielbar(tr, 82));
     CHECK_FALSE(spielbar(tr, 83));
@@ -859,4 +871,128 @@ TEST_CASE("InstrumentModels 34m-7c Messfall Rechenzeit (LUMIVIZ_34M7C_ZEIT)")
         MESSAGE(f.name << ": skalar " << ps << " %, AVX " << pa << " % der Echtzeit");
     }
     MESSAGE("geschrieben: " << ziel);
+}
+
+TEST_CASE("InstrumentModels 34m-7d Stimmer an je zwei Tasten: pp, mf, ff auf ±10 Cent, Schwelle, Ende, Kurven")
+{
+    struct Fall
+    {
+        std::string vorlage;
+        std::vector<int> tasten;
+    };
+    // Posaune B♭2 und F3 (der Zug stimmt); Trompete F4 (offen) und C5 (Griff 1); Alphorn Naturtoene 8 und 12
+    const std::vector<Fall> faelle = {{"trombone", {46, 53}}, {"trumpet", {65, 72}}, {"alphorn", {66, 73}}};
+    for (const Fall& f : faelle)
+    {
+        const BlechSpiel& s = vorlage(f.vorlage).spiel;
+        std::vector<lumi::messung::BlechTastenBericht> bericht;
+        const lumi::messung::BlechStimmung st = lumi::messung::blechStimmung(s, f.tasten, &bericht);
+        REQUIRE(bericht.size() == f.tasten.size());
+        for (const lumi::messung::BlechTastenBericht& r : bericht)
+        {
+            INFO(f.vorlage << " Taste " << r.note);
+            CHECK(r.schwellePa > 0.0);
+            // am Alphorn erreicht der Ton an der Schwelle nicht jeden Naturton (am 8. nicht, §6.2): dann vom Tal aus
+            if (f.vorlage != "alphorn") CHECK(r.ortAufTon);
+            for (std::size_t k = 0; k < 3; ++k)
+            {
+                INFO("Staerke " << k);
+                CHECK(r.staerke[k].steht);
+                CHECK(std::abs(r.staerke[k].cent) <= 10.0);
+            }
+            CHECK(r.endePa >= r.staerke[1].druckPa);
+            CHECK(r.staerke[0].pegelDbA < r.staerke[2].pegelDbA);
+            MESSAGE(f.vorlage << " " << r.note << ": Register " << r.spitze << ", Zusatz " << r.zusatzM << " m, S " << r.schwellePa << " Pa, Cent pp/mf/ff "
+                              << r.staerke[0].cent << " / " << r.staerke[1].cent << " / " << r.staerke[2].cent << ", dB(A) " << r.staerke[0].pegelDbA << " … "
+                              << r.staerke[2].pegelDbA << ", Ende " << r.endeMal << " S (" << r.endeGrund << "), " << r.sekunden << " s");
+        }
+        for (const Kurve* k : {&st.lippe, &st.lippeLeise, &st.lippeLaut, &st.zug, &st.schwelle, &st.ende}) CHECK(k->punkte.size() == f.tasten.size());
+        // die gestimmten Werte spielen den Ton ueber den Kern: mf auf der Taste
+        BlechSpiel g = s;
+        g.lippeJeNote = st.lippe;
+        g.lippeJeNoteLeise = st.lippeLeise;
+        g.lippeJeNoteLaut = st.lippeLaut;
+        g.zugJeNote = st.zug;
+        g.schwelleJeNote = st.schwelle;
+        g.endeJeNote = st.ende;
+        const int note = f.tasten.front();
+        BlechAnschlag a;
+        a.kette = {{0.0, note, zieltonHz(g, note)}};
+        a.expression = 0.5;
+        a.haltenS = 5.0;
+        CHECK(blasdruck(g, note, 0.5) == doctest::Approx(bericht.front().staerke[1].druckPa).epsilon(1e-9));
+        BlechInnen innen;
+        std::vector<float> t;
+        rechneBlechTon(g, a, t, 4 * kRate, &innen);
+        const lumi::messung::BlechTon m = lumi::messung::messeBlechTon(innen, a, 4 * kRate);
+        REQUIRE(m.schwingt);
+        MESSAGE(f.vorlage << " " << note << " ueber den Kern im mf: " << cent(m.spielHz, zieltonHz(g, note)) << " Cent");
+        CHECK(std::abs(cent(m.spielHz, zieltonHz(g, note))) <= 10.0);
+    }
+}
+
+TEST_CASE("InstrumentModels 34m-7d Messfall Stimmer ueber den Umfang (LUMIVIZ_34M7D_MESSUNG)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M7D_MESSUNG");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M7D_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M7D_NUR=trombone,trumpet,alphorn)");
+        return;
+    }
+    const char* nurText = std::getenv("LUMIVIZ_34M7D_NUR");
+    const std::string nur = nurText ? nurText : "";
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-7d Stimmer der Rechenfassung 2 ueber den Umfang (Messfall LUMIVIZ_34M7D_MESSUNG)\n\n"
+       << "Je Taste: Register, Zug bzw. Griff, Schwelle S an der gestimmten mf-Lippe (BS2 a; * = kein Ort auf der Taste, das Kennfeld vom Tal aus), je Staerke "
+          "der Ton gegen die Taste (Cent), der Pegel in 1 m (dB(A)), die Zeit bis zum halben Hub ohne Anstoss und die Stellen "
+          "des Kennfelds (stehend / davon ±10 Cent); das Ende der Kennlinie in Vielfachen von S.\n";
+    for (const std::string name : {"trombone", "trumpet", "alphorn"})
+    {
+        if (!nur.empty() && nur.find(name) == std::string::npos) continue;
+        const BlechSpiel& s = vorlage(name).spiel;
+        const auto t0 = std::chrono::steady_clock::now();
+        std::vector<lumi::messung::BlechTastenBericht> bericht;
+        (void)lumi::messung::blechStimmung(s, {}, &bericht);
+        const double sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s auf " << kPoolHoechstens << " Threads.\n\n"
+           << "| Taste | Hz | Reg. | Zusatz m | Tal Cent | S Pa | pp Cent | mf Cent | ff Cent | pp dB(A) | mf dB(A) | ff dB(A) | halb pp / mf / ff s | Stellen pp / mf / ff | Ende |\n"
+           << "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+        std::array<int, 3> traegt = {0, 0, 0};
+        std::array<double, 3> lo = {1e9, 1e9, 1e9}, hi = {-1e9, -1e9, -1e9};
+        std::array<std::string, 3> nicht;
+        for (const lumi::messung::BlechTastenBericht& r : bericht)
+        {
+            md << "| " << r.note << " | " << r.zielHz << " | " << r.spitze << " | " << r.zusatzM << " | " << r.talCent << " | " << r.schwellePa
+               << (r.ortAufTon ? "" : "*") << " |";
+            for (std::size_t k = 0; k < 3; ++k) md << " " << (r.staerke[k].steht ? std::to_string(r.staerke[k].cent) : std::string("–")) << " |";
+            for (std::size_t k = 0; k < 3; ++k) md << " " << (r.staerke[k].steht ? std::to_string(r.staerke[k].pegelDbA) : std::string("–")) << " |";
+            md << " " << r.staerke[0].halbS << " / " << r.staerke[1].halbS << " / " << r.staerke[2].halbS << " | " << r.staerke[0].stellen << "/"
+               << r.staerke[0].innerhalb << " · " << r.staerke[1].stellen << "/" << r.staerke[1].innerhalb << " · " << r.staerke[2].stellen << "/"
+               << r.staerke[2].innerhalb << " | " << r.endeMal << " S, " << r.endeGrund << " |\n";
+            for (std::size_t k = 0; k < 3; ++k)
+            {
+                if (r.staerke[k].steht && std::abs(r.staerke[k].cent) <= 10.0)
+                {
+                    ++traegt[k];
+                    lo[k] = std::min(lo[k], r.staerke[k].pegelDbA);
+                    hi[k] = std::max(hi[k], r.staerke[k].pegelDbA);
+                }
+                else
+                    nicht[k] += " " + std::to_string(r.note);
+            }
+            md.flush();
+        }
+        md << "\n";
+        const std::string st[3] = {"pp", "mf", "ff"};
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            md << "- " << st[k] << ": " << traegt[k] << " von " << bericht.size() << " Tasten auf ±10 Cent; nicht:" << (nicht[k].empty() ? " –" : nicht[k])
+               << "; Pegel ueber die tragenden " << hi[k] - lo[k] << " dB(A)\n";
+            MESSAGE(name << " " << st[k] << ": " << traegt[k] << " / " << bericht.size() << " auf ±10 Cent, nicht:" << nicht[k]);
+        }
+        MESSAGE(name << ": gestimmt in " << sekunden << " s");
+        md.flush();
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
 }

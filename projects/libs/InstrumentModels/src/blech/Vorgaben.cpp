@@ -87,6 +87,10 @@ BlechSpiel baueVorgabeTrompete()
     s.name = "Trompete";
     s.noteMin = 54;  // LR22 a: F♯3 … A♯5, Standardgriffe
     s.noteMax = 82;
+    // die Standardgriffe der B♭-Trompete je klingender Taste (notiert zwei Halbtoene hoeher, Gis3 … C6; Bit k = Ventil k
+    // mit Ventil 1 = zwei, 2 = ein, 3 = drei Halbtoene), wie die Probe 2026-12-07_S252_trompete_sw2.cpp (Herleitung §10.1)
+    constexpr int griffe[29] = {6, 3, 1, 2, 0, 7, 5, 6, 3, 1, 2, 0, 6, 3, 1, 2, 0, 3, 1, 2, 0, 1, 2, 0, 6, 3, 1, 2, 0};
+    for (int n = 54; n <= 82; ++n) s.tasten.push_back({n, 0, griffe[n - 54]});
     s.resonator = Resonator::Schleife;
     s.bohrung = trompeteSmithWatkins();
     s.mundstueckM = 0.08739;  // Harrison-Harsley Abb. 4.15: das Mundrohr beginnt hinter dem Sprung bei 87,4 mm

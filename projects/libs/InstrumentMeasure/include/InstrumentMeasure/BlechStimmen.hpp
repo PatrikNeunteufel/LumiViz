@@ -10,19 +10,31 @@
  * Teil der letzten Note (ab 0,1 s nach ihrem Beginn, fruehestens ab der Haelfte des Haltens, mindestens 0,1 s, mehr als
  * die Haelfte stimmhaft) am Ausgang vor Bezug und Ausblende.
  *
- * **Der Stimmer** (34m-3; IC `Blech.cpp` `stimme` wortgleich, je Note ein Stuetzpunkt): die Register aus den Spitzen der
- * Eingangsimpedanz mit Kessel (mit Zug auf einem Raster von 22 Zuglagen), mit Ventilen der Griff je Note am Modell
- * (jeder Griff bei mf mit f_L/f = 0,82, je gedruecktes Ventil 3 Cent Aufschlag) und ein Stimmzug fuer das ganze
- * Instrument (das obere Quartil der Abweichung an jeder zweiten Note); je Note die Anblasschwelle (Halbierung in ln P
- * zwischen 50 Pa und dem Hoechstdruck, neun Schritte, Kriterium Schwankung ≥ 0,3 nach 0,4 s mit der Lippe 0,9), dann
- * die Lippe bei mf, pp, ff durch das Modell auf 3 Cent (mit Zug stimmt bei mf die Zuglage, mit Ventilen die Lippe im
- * Sekantenverfahren je Griff). Die Noten rechnen unabhaengig voneinander und laufen auf dem Pool (`parallelJe`), die
- * Kurven sind dieselben wie der Reihe nach. Gestimmt wird immer aus dem ungestimmten Spiel: die gestimmten Kurven der
- * Werte wirken dabei nicht (IC stimmte die frische Vorgabe — mit einer alten Schwelle waehlte der Griff anders).
+ * **Der Stimmer der Rechenfassung 2** (34m-7d, S270; nach den Proben S252 `umfang_posaune`, `trompete_sw2`,
+ * `umfang_alphorn`, Herleitung `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §8–§10), je spielbare Taste
+ * auf dem Pool, aus dem ungestimmten Spiel (die gestimmten Kurven wirken dabei nicht):
  *
- * **Seit 34m-7b (LR28 a)** rechnet der Stimmer an der Rechenfassung 2 nur weiter (die Register aus der Eingangsimpedanz
- * ohne Kessel, je spielbare Taste auf ihren Zielton, die Schwelle mit festem Blasdruck bis 32 kPa statt bis zum
- * Hoechstdruck); das Ende der Kennlinie stimmt er nicht. Der Stimmer der Rechenfassung 2 kommt mit 34m-7d.
+ * 1. **Register und Zug bzw. Griff** aus der linearen Analyse (`Anblasschwelle`) an der Impedanz, die die Lippe im Kern
+ *    sieht (`impedanzImKern`), Lippenfrequenz in Schritten von 0,2 %: mit Zug ein Gitter von 22 Zuglagen, je Spitze die
+ *    Zuglage, bei der ihr Tal (kleinste Schwelle) auf der Taste liegt, die kuerzeste gewinnt, einmal nachgestellt; traegt
+ *    kein Tal die Taste, der Zug am Anschlag (§9.2). Mit Ventilen der Griff der Taste (`Taste::griff`, LR22 a
+ *    Standardgriffe), das Register die Spitze mit dem naechsten Tal; ohne beides (Alphorn) ebenso.
+ * 2. **Der Ort:** wo der Ton an der Schwelle auf der Taste liegt, sonst das Tal; er spannt das Kennfeld auf.
+ * 3. **Lippe je Staerke im Kennfeld**, nicht mit einer Sekante (§10.1: die Sekante scheiterte an der Trompete). Zuerst das
+ *    mf mit dem Blasdruck 2,06-mal die Schwelle der Analyse an jeder Lippe; **die Schwelle S der Taste ist die an der
+ *    gestimmten mf-Lippe (BS2 a, Patrik S270; liest LR14 a „am gestimmten Ton“ wie die Probe `trompete_sw2`)**, dann pp
+ *    und ff mit 1,25 / 3,4 · S fest (der Kern kennt eine Schwelle je Taste). Lippenfrequenz in Schritten von 0,5 % vom Ort bis zum Tal, je 4 % darueber
+ *    hinaus (ohne Ort auf der Taste 12 % unter das Tal), Lauf 4 s (unter 300 Hz 6 s, Alphorn 12 s) ohne Anstoss; die beste
+ *    Stelle ist der stehende Ton des richtigen Registers (±60 Cent, Hub ueber dem halben Blasdruck, das Fenster der letzten
+ *    0,6 s gegen das 1,2 s davor auf 3 %) am naechsten zur Taste, dann zwischen ihr und einem Nachbarn mit Vorzeichenwechsel
+ *    zweimal linear in Cent nachgeschaerft. Das Pianissimo wird so eigens gestimmt (§9.5: bei fester Lippe wandert der Ton
+ *    nahe der Schwelle).
+ * 4. **Ende der Kennlinie** (neue Kurve `blowingEnd`): ueber dem mf auf dem Raster 2,25 … 10 · S (hoechstens 32 kPa) mit der
+ *    Lippe wie im Ton zwischen den gestimmten Staerken der erste Abfall — der Ton haelt nicht oder der A-bewertete Pegel
+ *    faellt um mehr als 3 dB (§9.7 Punkt 5: das Ende ist der erste Abfall); gespeichert der letzte Blasdruck davor. Liegt
+ *    er unter 3,4 · S, wird ff dort gestimmt (LR17 a).
+ *
+ * Der Bericht je Taste (`BlechTastenBericht`) traegt, was der Messfall 34m-7d gegen §9 und §10 haelt.
  *
  * Ohne Qt.
  */
@@ -31,7 +43,9 @@
 #include "InstrumentMeasure/Stimmen.hpp"
 #include "InstrumentModels/blech/Blech.hpp"
 
+#include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace lumi::messung
@@ -58,7 +72,7 @@ struct BlechTon
 [[nodiscard]] BlechTon messeBlechGesteuert(const kern::blech::BlechSpiel& spiel, const kern::blech::BlechAnschlag& a,
                                            const kern::blech::BlechSteuerung& st, std::int64_t frames, std::vector<float>* ton = nullptr);
 
-/// Die gestimmten Kurven eines Spiels (Belegkraft *Rechnung*, je Note `noteMin` … `noteMax` ein Stuetzpunkt).
+/// Die gestimmten Kurven eines Spiels (Belegkraft *Rechnung*, je spielbare Taste ein Stuetzpunkt).
 struct BlechStimmung
 {
     kern::Kurve lippe;       ///< `lipRatio` (mf)
@@ -66,10 +80,44 @@ struct BlechStimmung
     kern::Kurve lippeLaut;   ///< `lipRatioFf`
     kern::Kurve zug;         ///< `slideExtension`
     kern::Kurve schwelle;    ///< `blowingThreshold`
+    kern::Kurve ende;        ///< `blowingEnd`
 };
 
-/// Stimmt ein Spiel ueber seinen Umfang (siehe Kopf); die gestimmten Kurven in `spiel` wirken dabei nicht.
-[[nodiscard]] BlechStimmung blechStimmung(const kern::blech::BlechSpiel& spiel);
+/// Was der Stimmer an einer Staerke einer Taste findet.
+struct BlechStaerkeBericht
+{
+    bool steht = false;        ///< ein stehender Ton des richtigen Registers gefunden
+    double druckPa = 0.0;
+    double lippe = 0.0;        ///< f_L / Zielton
+    double cent = 0.0;         ///< gegen den Zielton
+    double pegelDbA = -200.0;  ///< in 1 m, A-bewertet, aus den Teiltoenen des abgestrahlten Drucks
+    double halbS = -1.0;       ///< Zeit bis zum halben Hub (ohne Anstoss)
+    int stellen = 0;           ///< Stellen des Kennfelds mit stehendem Ton des richtigen Registers
+    int innerhalb = 0;         ///< davon auf ±10 Cent
+    int laeufe = 0;
+};
+
+/// Was der Stimmer je Taste findet (fuer den Messfall 34m-7d).
+struct BlechTastenBericht
+{
+    int note = 0;
+    double zielHz = 0.0;
+    int spitze = 0;            ///< das Register (1 = die erste Spitze der Impedanz)
+    double zusatzM = 0.0;      ///< Zuglage bzw. Griff
+    bool ortAufTon = false;    ///< der Ton an der Schwelle erreicht die Taste (sonst vom Tal aus)
+    double talCent = 0.0;      ///< der Ton im Tal gegen die Taste
+    double schwellePa = 0.0;   ///< 0: das Register spricht nicht an
+    double endePa = 0.0;
+    double endeMal = 0.0;      ///< der Blasdruck des ersten Abfalls (bzw. der letzte gepruefte) in Vielfachen von S
+    std::string endeGrund;
+    std::array<BlechStaerkeBericht, 3> staerke;  ///< pp, mf, ff
+    double sekunden = 0.0;
+};
+
+/// Stimmt ein Spiel ueber seine spielbaren Tasten (siehe Kopf; `nurTasten` nicht leer: nur diese); die gestimmten Kurven
+/// in `spiel` wirken dabei nicht.
+[[nodiscard]] BlechStimmung blechStimmung(const kern::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {},
+                                          std::vector<BlechTastenBericht>* bericht = nullptr);
 
 /// Der Stimmer des Kerns `lipReed`.
 [[nodiscard]] Stimmer blechStimmer();

@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.40.0  
+> **Version:** 0.41.0  
 > **Datum:** 2026-12-13  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 2, Rechenzeit mit AVX seit 34m-7c)  
@@ -189,6 +189,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.41.0 | 2026-12-13 | Session 270 (Bibliothek 0.41.0, 34m-7d). `blech::Taste::griff` (Wert `fingering` in der Liste `keys`: Bit k = Ventil k, −1 = keiner vorgegeben); die Trompete traegt ihre 29 Tasten mit den Standardgriffen der B♭-Trompete (LR22 a, wie die Probe `trompete_sw2`). Der Stimmer (`InstrumentMeasure` 0.17.0) liest sie. |
 | 0.40.0 | 2026-12-13 | Session 270 (Bibliothek 0.40.0, 34m-7c). Neu unter `gemeinsam/`: `Avx` (die Pruefung auf AVX aus `zupf/ModenSchritt`, `ModenWahl` ist jetzt `SimdWahl`; die Wahl `taktMitAvx` der Klasse 7), `Skalarprodukt` (16 Teilsummen statt vier, skalar oder AVX, `mischeLinear`), `Polbank` (`ModalKern`, `Rohrausgang`). `Wellenschleife` mischt bei ruhendem Zug die Filter statt der Ausgaenge. Die Rundung des Kerns `lipReed` aendert sich gegen 0.39.0 auf der Ebene einzelner Bits (andere feste Summenreihenfolge, Mischung der Filter); skalar und AVX sind Bit fuer Bit gleich. Rechenzeit mit AVX auf einem Thread 0,9–3,4 % der Echtzeit, der schwerste Fall 4,7 %. `loeseKomplex` unter MSVC nicht eingebettet (C4723). |
 | 0.39.0 | 2026-12-13 | Session 269 (Bibliothek 0.39.0, 34m-7a, 34m-7b; LR26 a, LR27 a, LR28 a). Der Kern `lipReed` in Rechenfassung 2: `blech/Blech`, `blech/BlechKern`, `blech/Vorgaben` neu, `blech/Bohrungen`; unter `gemeinsam/` `Wellenschleife`, `Modalresonator`, `Abschluss::Unbeflanscht` in `Rohr`, `Rohrschleife` auf die Filter fester Laenge zurueckgefuehrt (die Schleife der Rechenfassung 1 entfernt). |
 | 0.38.0 | 2026-12-10 | Session 261 (Bibliothek 0.38.0, Spielweisen_Konzept GS-4-1 a, GS-4-2 a). Neu `Saitenchor::stegTaste` und der Wert `bridgeKeys` des Kerns `pluckedString` (Liste *course*, *bridgeKey*; nach `stringSet`, nicht in den Abhängigkeiten der Umlauf-Tafel): der Stegpunkt des Körpers je Chor — die gespielte Note und die mitschwingenden Saiten finden ihn darüber statt über die leere Saite (in der Normalstimmung Bit für Bit wie vorher). Neu `saitensatzGitarre6D`, `baueVorgabeGitarre6D` und die Vorlage `classical_guitar_6d` (sechste Saite auf D2 am Zug, 56,8 N, am Stegpunkt 40); `Vorlage::koerper` (leer = derselbe Name). |

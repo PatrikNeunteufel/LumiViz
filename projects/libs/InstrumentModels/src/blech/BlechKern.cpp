@@ -108,6 +108,7 @@ const std::vector<Feld<Taste>>& tastenFelder()
     static const std::vector<Feld<Taste>> f = {
         ganzzahl<Taste>("key", "Key", "", "MIDI", kUmfangMin, kUmfangMax, &Taste::note),
         ganzzahl<Taste>("harmonic", "Natural tone (0 = equal temperament)", "", "", 0, 64, &Taste::naturton),
+        ganzzahl<Taste>("fingering", "Valves pressed (bit k = valve k; -1 = none given)", "", "", -1, 255, &Taste::griff),
     };
     return f;
 }
