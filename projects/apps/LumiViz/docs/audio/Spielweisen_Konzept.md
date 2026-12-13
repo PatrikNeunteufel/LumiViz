@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.138.0  
+> **Version:** 0.139.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4865,7 +4865,7 @@ ausgeschaltet gleich) und „SPT-4 Composer …“; eng `*SPT*,*Freeze*,*Steuers
 Release-clang.
 
 **Agogik der ganzen Stücke (S267, vor SPT-6).** In den Daten stehen als Zahl nur die Rags je Strain (GS9-2 a) und der
-Mittelteil von Prélude 15 (CK2-2 a). Sonst stehen nur Worte: Nocturne *poco ritard.* / *poco rallent.* / *poco rall.*
+Mittelteil von Prélude 15 (CH6-2 a). Sonst stehen nur Worte: Nocturne *poco ritard.* / *poco rallent.* / *poco rall.*
 mit *Tempo I*, *poco rubato*, *stretto*, Kadenz *senza Tempo* mit *rallent. smorz.*, Schlussfermate; Prélude 4 *stretto*,
 *smorz.*, zwei Fermaten; Prélude 15 *smorzando*, *slentando*, *ritenuto*, Fermate; Étude Schlussfermate; Capricho acht
 Fermaten, drei *acel.*, *ritar.* / *rit.*, *molto rit.*; Fauré *Poco rit.*, *Poco rall.*, *rall.*, *Molto slargando*,
@@ -4879,7 +4879,7 @@ misst je Stück an zwei bis drei Aufnahmen die Schlagzeiten an jeder bezeichnete
 Endtempo und q angepasst nach Gl. (2) von Friberg & Sundberg, Fermaten in Schlägen, neue Grundtempi (*Meno mosso*,
 *Allegro con moto*, *più vivo*) als Mittel. Wo ein Stück keine messbare Aufnahme hat, gilt für dieses Stück eine Tafel
 (Schluss-Ritardando 0,43 mit q = 3 nach Tab. IV, die übrigen Werte aus den gemessenen Stellen der anderen Stücke).**
-Grund: wie das Grundtempo (CK2-1 a, CA2-1 a, GS9-2 a) ist die Agogik an Aufnahmen messbar; ein gemessener Satz je
+Grund: wie das Grundtempo (CH6-1 a, CA2-1 a, GS9-2 a) ist die Agogik an Aufnahmen messbar; ein gemessener Satz je
 Stelle schlägt eine Tafel mit einem belegten Wert, der je Stück selbst um ±20 % streut. Verworfen: b (eine Tafel für
 alle, nur der Schlusswert belegt), c (nach Gehör). Kippt, wenn die Werkbank für die meisten Stücke keine messbare
 Aufnahme findet, oder die Agogik vor dem Bericht zu hören sein soll — dann b bis dahin.
@@ -4934,7 +4934,7 @@ Schlussfermaten.
 (Fauré T. 95) und *più vivo* (Touchia T. 157) sucht ein kleiner Nachauftrag an die Werkbank nach dem 19.12.2026
 (Guthaben; rund 3 USD) in gedruckten Zahlen (spätere Durand-Ausgaben, Harfenausgaben, *Répertoire* Yafil / Rouanet,
 Literatur); bis dahin bleiben die Abschnitte im Grundtempo mit den Angaben nach AG4 a, ihr Tempo kommt als eigener
-Schritt SPT-6c.** Grund: jedes andere Grundtempo trägt ein Beleg (CK2, CA2, GS9-2); 150 Takte Fauré gesetzt wären der
+Schritt SPT-6c.** Grund: jedes andere Grundtempo trägt ein Beleg (CH6, CA2, GS9-2); 150 Takte Fauré gesetzt wären der
 größte unbelegte Eingriff. Verworfen: b (Patrik nennt die Zahlen nach Gehör), c (Verhältnisse von Claude gesetzt).
 Kippt, wenn der Nachauftrag nichts findet oder das Guthaben nicht reicht — dann b.
 
@@ -7277,12 +7277,12 @@ die einzige Ausgabe des 19. Jh. dort). Am Bild gemessen: Prélude Nr. 4 Largo, 2
 cis-Moll Lento → *poco più mosso* → 3/4 mit *rallent.* → Adagio → *a tempo*, freie Läufe zu 18, 35, 11, 13 Noten. Keine
 der Ausgaben trägt eine Metronomzahl.
 
-✅ **CK1 a** (Patrik S264): **Prélude Nr. 4 und Nr. 15 jetzt als ganze Stücke auf `grand_piano`, die Tempoangaben unter
+✅ **CH5 a** (Patrik S264; bis S268 „CK1 a“, doppelt mit `Instrumente_IC_Konzept.md` §6a): **Prélude Nr. 4 und Nr. 15 jetzt als ganze Stücke auf `grand_piano`, die Tempoangaben unter
 `anm` für die Tempo-Spur; das Nocturne cis-Moll nach der Tempo-Spur, zusammen mit der Ballade.** Grund: dieselbe Grenze
 wie CH2 a / CH4 c. Verworfen: b (alle drei, das Nocturne im festen Lento), c (nur Nr. 4). Kippt, wenn *stretto* oder
 *slentando* beim Hören so tragen, dass die Préludes auf die Tempo-Spur warten sollen.
 
-✅ **CK2 a** (Patrik S264): **Das Tempo der Préludes über Auftrag 52 der Werkbank (Ausgaben des 19. Jh. mit
+✅ **CH6 a** (Patrik S264; bis S268 „CK2 a“, ebenso, mit CH6-1 a / CH6-2 a): **Das Tempo der Préludes über Auftrag 52 der Werkbank (Ausgaben des 19. Jh. mit
 Metronomzahl, zuerst Mikuli; frühe Aufnahmen; Literatur); bis dahin vorläufig ♩ = 50 (Nr. 4, Viertel im Alla breve) und
 ♩ = 60 (Nr. 15).** Verworfen: b (nach Gehör aus Hörproben). Kippt, wenn schon Mikulis Ausgabe eine Zahl trägt.
 
@@ -7293,15 +7293,15 @@ eingesehen (nur IMSLP). Gemessen an Cortot: Nr. 4 im Kern (T. 1 bis Fermate T. 2
 Aufnahmen 1926–1933; eigene Gegenmessung an CR 2046-2: 59,2), mit Auftakt bis Schluss 54,4–57,6; Nr. 15 Teil A
 (T. 1–27) 76,0 / 73,5, Mittelteil cis-Moll (T. 28–75) 87,1 / 87,1, ganzes Stück 81,0 / 77,4.
 
-✅ **CK2-1 a** (Patrik S265): **Prélude Nr. 4 ♩ = 59 — Mittel der drei Kernmessungen an Cortot; Fermate und Schluss mit
+✅ **CH6-1 a** (Patrik S265): **Prélude Nr. 4 ♩ = 59 — Mittel der drei Kernmessungen an Cortot; Fermate und Schluss mit
 der Tempo-Spur (SPT-6).** Dauer ohne Fermate 103 s (Cortot mit Fermate 101–107 s). Verworfen: b (♩ = 56, Mittel mit
 Fermate — im Kern 5 % zu langsam), c (♩ = 50). Kippt, wenn eine Ausgabe aus Chopins Umkreis (Mikuli Nr. 4, Scholtz,
 Catelin; nur bei IMSLP, Patrik lädt sie bei Bedarf) eine Zahl druckt. *Geprüft S265 (Patrik lud sie; abgelegt unter
 `quellen\noten\imslp\`, IMSLP #111373, #86359, #628278, #628279):* Mikuli/Schirmer 1895 S. 7 „Largo.“ und S. 23
 „Sostenuto.“, Scholtz/Peters 1879 „Largo.“ und „Sostenuto.“, Catelin 1839 (Heft I S. 6, Heft II S. 5) „Largo.“ und
-„Sostenuto.“ — keine Zahl, der Kipppunkt ist nicht erreicht (auch nicht für CK2-2 a).
+„Sostenuto.“ — keine Zahl, der Kipppunkt ist nicht erreicht (auch nicht für CH6-2 a).
 
-✅ **CK2-2 a** (Patrik S265): **Prélude Nr. 15 ♩ = 75 (Teil A nach Cortot); der Mittelteil ♩ = 87 steht als `tempo` ab
+✅ **CH6-2 a** (Patrik S265): **Prélude Nr. 15 ♩ = 75 (Teil A nach Cortot); der Mittelteil ♩ = 87 steht als `tempo` ab
 Takt 28, *a tempo* ab Takt 76, und wird mit SPT-6 eingetragen.** Bis dahin 4:45 (Cortot 4:24–4:36), der Mittelteil 14 %
 zu langsam. Verworfen: b (♩ = 79, Mittel des ganzen Stücks — Teil A 6 % zu schnell, Mittelteil 9 % zu langsam), c
 (♩ = 60). Kippt, wenn SPT-6 weit hinausrückt — dann b bis dahin. **Gebaut S265:** `PRELUDE_TEMPO` 59 / 75, Lautstärke
@@ -7314,6 +7314,22 @@ Sitzung). **Gebaut S264:** `asset/loop/chopin_preludes.py` (`TAKTE_4` 601 Töne,
 Erstausgabe als „EA:“, in Nr. 15 sechs Lesungen nach ihr berichtigt, 19 Zeilen `unsicher`), Loops
 `full/prelude_op28_4_demo` und `full/prelude_op28_15_demo`, Lautstärke 0,8894 / 0,6565 (−1,050 / −1,051 dBFS).
 Der MusicXML-Export der Erkennung taugte auch beim dünnen Satz von Nr. 4 nicht (Akkordtöne und Vorzeichen fehlen).
+
+✅ **BA1 a** (Patrik S268, nach der Rückfrage „sind wir dann mit den aktuellen Demos durch und können mit den Instrumenten
+weitermachen?“): **Die Ballade Nr. 1 ganz und das Nocturne cis-Moll op. posth. kommen jetzt, vor SPT-6c (bis zum
+19.12.2026 an den Nachauftrag der Werkbank gebunden) und vor 34m-7a.** Grund: die Ballade ist der Prüffall der
+Tempo-Spur mit vielen Abschnitten und Pedal über die Wechsel (deshalb nach CH4 c zurückgestellt); Fehler der Spur zeigen
+sich so, bevor andere Arbeit auf ihr steht. 34m-7a berührt die Spur nicht. Verworfen: b (34m-7a zuerst, die Stücke
+danach). Kippt, wenn die Instrumente inhaltlich vorgehen sollen oder die Spur nach den Sichttests der Tempo-Zeile als
+geprüft genug gilt.
+
+✅ **BA2 a** (Patrik S268): **Die Ballade lesen sechs Agenten — fünf je zwei Seiten der Gesamtausgabe (Breitkopf & Härtel
+1878, IMSLP #113137), der sechste Seite 11 (Coda) allein — nach dem Verfahren von ET1 a, wo die Lesung unsicher ist mit
+der Gegenprobe an der deutschen Erstausgabe 1836 (#979572); das Nocturne cis-Moll (Benicke 1875, #1005676, drei Seiten)
+liest Claude selbst. Die Agenten starten nach dem vollen Lauf unter Testing-MSVC im von Patrik freigegebenen
+Zeitfenster.** Grund: die Erkennung neben dem Lauf hätte Wärme und Zeitmessung des Belegs vor dem Push gestört.
+Verworfen: b (Agenten sofort, Affinität CCD1), c (allein über mehrere Sitzungen wie der Fauré). Kippt, wenn kein
+Zeitfenster für parallele Agenten frei ist.
 
 **Befund GS18-2 (S259, Meldung Patrik: größere Abschnitte des Fauré sehr leise):** die leisen Stellen sind p / pp der
 Partitur — 39 % der Spielzeit 20–24 dB unter ff (Takte 38–48, 54–62, 82–110, 156–185), f 41 %, ff 10 %; seit GS18-1 a liegt
@@ -7365,6 +7381,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.139.0 | 2026-12-13 | Session 268 (Opus 5.5). §5: BA1 a (Ballade Nr. 1 und Nocturne cis-Moll vor SPT-6c und 34m-7a), BA2 a (sechs Agenten nach dem MSVC-Lauf, das Nocturne liest Claude); die Chopin-Entscheide aus S264 / S265 heißen CH5 a, CH6 a, CH6-1 a, CH6-2 a (bis dahin CK1 a, CK2 a, CK2-1 a, CK2-2 a — doppelt mit `Instrumente_IC_Konzept.md` §6a). |
 | 0.138.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-7 (Handbuch 1.207.0, Sichttest-Liste, VL1 a); Release-clang voll 2056 / 2057, RK2 a nimmt den Körper der Vorlage (Gitarre in D); Testing-MSVC ohne vollen Lauf. |
 | 0.137.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: Bericht 53 abgeholt und gegengelesen, AG3 a bis AG6 a, SPT-6b gebaut (Feld `agogik`, Kadenz der Nocturne statt N8 a), SPT-6c (Abschnitte ohne Messung). |
 | 0.136.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: AG1 a (Agogik an Aufnahmen gemessen), AG2 a (SPT-6a / SPT-6b); SPT-6a gebaut (Feld `bpm`, `Stueck.tempo`, Maple Leaf, Prélude 15); Auftrag 53 angelegt. |
@@ -7372,9 +7389,9 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 | 0.134.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-4 gebaut (Freeze-Abdruck mit dem Ausschnitt der Spur nach TP1-4 a, mit nachklingendem Echo bis über den Nachklang; Composer nach TP1-6 a geprüft, `test_LoopTempo` zwei Fälle mehr). |
 | 0.133.0 | 2026-12-12 | Session 266 (Opus 5.5). §7 Spuren und Tempo: SPT-3 gebaut (Tempoachse, Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a mit Zeitkarte im Dehner, übrige Leser; Bit für Bit 516 / 516); Tabelle in TP1-1 a berichtigt (*poco rall.* q = 1: 1,145). |
 | 0.132.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Bauplan SPT-3 (Zeitachse, Rechenweg, Echo gleitend, übrige Leser, Prüfung Bit für Bit), SPT3-1 a (Wave-Clips dehnen laufend nach der Spur). |
-| 0.131.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Volltext Friberg & Sundberg geprüft (TP1-1 a hält); Bericht 52 der Werkbank, CK2-1 a (Prélude Nr. 4 ♩ = 59), CK2-2 a (Nr. 15 ♩ = 75, Mittelteil ♩ = 87 für SPT-6), Kipppunkt an Mikuli, Scholtz, Catelin geprüft; SPT1-1 a (Schalter bleiben Stufen); SPT-1 und SPT-2 gebaut. |
+| 0.131.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: Volltext Friberg & Sundberg geprüft (TP1-1 a hält); Bericht 52 der Werkbank, CH6-1 a (Prélude Nr. 4 ♩ = 59), CH6-2 a (Nr. 15 ♩ = 75, Mittelteil ♩ = 87 für SPT-6), Kipppunkt an Mikuli, Scholtz, Catelin geprüft; SPT1-1 a (Schalter bleiben Stufen); SPT-1 und SPT-2 gebaut. |
 | 0.130.0 | 2026-12-11 | Session 265 (Opus 5.5). §7 Spuren und Tempo: SK-T1 a (Skizze gebilligt, in Worten in `Loop_Konzept` §4q), TP1-1 a bis TP1-7 a (Rampe nach Friberg & Sundberg mit q, Fermate als Tempopunkte, Wertebereich folgt dem Loop, Abdruck mit Ausschnitt der Spur, Wiederholungen nach der Achse, Composer je Durchlauf, kein Rubato jetzt; vorgelegt als TS1–TS3, Kürzel belegt), PL-SPT a (Teilplan SPT-1 bis SPT-7). |
-| 0.129.0 | 2026-12-11 | Session 264 (Opus 5.5). §5: Stand Étude (gebaut, vier Agenten nach ET1 a), PS2-1 a (Probe 4 Conga/Bongo), PS1-1 a (♩ = 80 nach Yekta 1922, Bericht 51), Befund Chopin-Kandidaten (Ausgaben, Tempoangaben), CK1 a (Préludes Nr. 4 und 15 jetzt, Nocturne cis-Moll nach der Tempo-Spur), CK2 a (Tempo über Auftrag 52), ZA1 a (zwei Agenten); Peşrev und Préludes gebaut. |
+| 0.129.0 | 2026-12-11 | Session 264 (Opus 5.5). §5: Stand Étude (gebaut, vier Agenten nach ET1 a), PS2-1 a (Probe 4 Conga/Bongo), PS1-1 a (♩ = 80 nach Yekta 1922, Bericht 51), Befund Chopin-Kandidaten (Ausgaben, Tempoangaben), CH5 a (Préludes Nr. 4 und 15 jetzt, Nocturne cis-Moll nach der Tempo-Spur), CH6 a (Tempo über Auftrag 52), ZA1 a (zwei Agenten); Peşrev und Préludes gebaut. |
 | 0.128.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund GS-6 Peşrev (CMO 11.54 gelesen), PS1 a (Tempo über Auftrag 51), PS2 a (Trommel nach Gehör), CH3 a (Étude, Auswahl der Kandidaten vor Nocturne v2), CH4 c (dann Tempo-Spur, dann Ballade ganz); Stand GS-6 Peşrev (übertragen, Lesarten, Hörproben der Trommel). |
 | 0.127.0 | 2026-12-11 | Session 263 (Opus 5.5). §5: Befund Bericht 50 (Tempo des Capricho, keine gedruckte Zahl), CA2-1 a (♩ = 72 nach den Aufnahmen Fortea und Robledo), CA2-2 a (IMSLP #24145, #266946 durchgesehen: keine Metronomzahl). |
 | 0.126.0 | 2026-12-11 | Session 262 (Opus 5.5). §5: Befund GS-4 Übertragung (vier Notenseiten, „ar.“ = armónico), Stand GS-4, CA1 a (Saite aus der Lage des Barrés, gezählt), CA2 a (Tempo über die Werkbank), CA3 a (0,705 LU je dB, Tafel; Gegenprobe Oud 0,671). |

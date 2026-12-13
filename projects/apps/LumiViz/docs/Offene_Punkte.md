@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.511.0  
+> **Version:** 1.512.0  
 > **Datum:** 2026-12-12 (Sessions 164 bis 266)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2989,8 +2989,8 @@ IC Session 5 liegt dort uncommittet.
 **Ganze Stücke der Instrumente mit Kern (GS, [Spielweisen_Konzept §5](audio/Spielweisen_Konzept.md)) — in Arbeit seit
 2026-12-08 (S264, Fauré, Touchia, Rags, Capricho, Étude, Peşrev, Préludes Nr. 4 und 15 fertig):**
 Teilplan GS-1 bis GS-8, Entscheide bis GS19-1 a, GS7-3-1 a, GS9-2 a, GS7-4-1 a, GS5-1 a, GS-4-1 a, GS-4-2 a, CA1 a bis
-CA3 a, CA2-1 a, CA2-2 a, PS1 a, PS2 a, PS1-1 a (Peşrev ♩ = 80), PS2-1 a (Conga / Bongo), CH3 a, ET1 a, CK1 a, CK2 a,
-ZA1 a, CK2-1 a, CK2-2 a (Préludes ♩ = 59 / 75 nach Cortot, Bericht 52; Mittelteil Nr. 15 ♩ = 87 mit der Tempo-Spur).
+CA3 a, CA2-1 a, CA2-2 a, PS1 a, PS2 a, PS1-1 a (Peşrev ♩ = 80), PS2-1 a (Conga / Bongo), CH3 a, ET1 a, CH5 a, CH6 a,
+ZA1 a, CH6-1 a, CH6-2 a (Préludes ♩ = 59 / 75 nach Cortot, Bericht 52; Mittelteil Nr. 15 ♩ = 87 mit der Tempo-Spur).
 Offen: Hörproben ungehört: `…\hoerproben\LumiViz\ganze_stuecke_gs4\`,
 `…\ganze_stuecke_gs7\`, `…\ganze_stuecke_etude\` (G♮ links Takte 72, 74, 75), `…\ganze_stuecke_pesrev\`,
 `…\ganze_stuecke_preludes\`, `…\nocturne_v2\` (Bass Bb1 nach NV1 a), `…\ganze_stuecke_preludes_ck2\` (♩ = 59 / 75); 🟠 LU je dB der Oud mit dem Verfahren von S262
@@ -3007,9 +3007,8 @@ AG6 a: Agogik der sieben Stücke). **SPT-7** erledigt 2026-12-12 (S267, Handbuch
 Release-clang voll, RK2 a berichtigt). 🟡 **Voller Lauf unter Testing-MSVC mit `LUMIVIZ_GANZE_STUECKE=1` vor dem
 nächsten Push** (in S267 nicht gefahren, Patrik). 🟡 **Nachauftrag an die Werkbank nach dem 19.12.2026** (AG5 a, Guthaben bis dahin rund
 6 USD): gedruckte Grundtempi für *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré) und *più vivo* (Touchia),
-dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Als Nächstes die **Tempo-Spur** weiter (SPT-6c, PL-SPT a,
-§7 Spielweisen), dann die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CK1 a, Ausgabe
-Benicke 1875 unter `quellen\noten\imslp\`). Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
+dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Als Nächstes nach BA1 a (S268) die **Ballade Nr. 1 ganz** und das **Nocturne cis-Moll op. posth.** (CH5 a, Ausgabe
+Benicke 1875 unter `quellen\noten\imslp\`), dann die **Tempo-Spur** weiter (SPT-6c, PL-SPT a, §7 Spielweisen). Vor einem Push Testing-MSVC und der volle Lauf mit `LUMIVIZ_GANZE_STUECKE=1`.
 34m-7a ruht bis danach.
 
 **Sanduhr und Freeze (FZ8 a, FZ9 a, S259) — gebaut, nicht in der App angesehen:** der Clip allein nimmt die Enden aus dem
@@ -6539,15 +6538,16 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.512.0 | 2026-12-13 | Session 268 (Opus 5.5). §6 Ganze Stücke: BA1 a (Ballade und Nocturne cis-Moll vor SPT-6c und 34m-7a); Chopin-Kürzel CH5 a, CH6 a, CH6-1 a, CH6-2 a statt der doppelten CK1 a / CK2 a. |
 | 1.511.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-7 erledigt (Handbuch, Sichttest-Liste, Release-clang voll, RK2 a berichtigt); voller Lauf unter Testing-MSVC offen bis vor den Push. |
 | 1.510.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: Bericht 53, AG3 a bis AG6 a, SPT-6b gebaut, SPT-6c und Nachauftrag offen. |
 | 1.509.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: AG1 a, AG2 a; SPT-6a gebaut; Auftrag 53 angelegt. |
 | 1.508.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-5 gebaut (Tempo-Zeile im Loop-Panel). |
 | 1.507.0 | 2026-12-12 | Session 267 (Opus 5.5). Spuren und Tempo: SPT-4 gebaut (Freeze-Abdruck mit dem Ausschnitt der Spur, Composer geprüft). |
 | 1.506.0 | 2026-12-12 | Session 266 (Opus 5.5). Spuren und Tempo: SPT-3 gebaut (Tempoachse, `.lvloop` Fassung 20, Rechenweg, Echo gleitend, Wave-Clips nach SPT3-1 a); Reste aus SPT-3 eingetragen. |
-| 1.505.0 | 2026-12-11 | Session 265 (Opus 5.5). §6 Ganze Stücke: Préludes ♩ = 59 / 75 nach Bericht 52 (CK2-1 a, CK2-2 a); Spuren und Tempo: SPT1-1 a, SPT-1 und SPT-2 gebaut; Release-clang mit dem Clang aus VS (BU1). |
+| 1.505.0 | 2026-12-11 | Session 265 (Opus 5.5). §6 Ganze Stücke: Préludes ♩ = 59 / 75 nach Bericht 52 (CH6-1 a, CH6-2 a); Spuren und Tempo: SPT1-1 a, SPT-1 und SPT-2 gebaut; Release-clang mit dem Clang aus VS (BU1). |
 | 1.504.0 | 2026-12-11 | Session 265 (Opus 5.5). §6 Ganze Stücke: Nocturne v2 erledigt (NV1 a, Bass Bb1 in den Takten 4, 8, 16, 24), Befund `make_fluegel_loops.py` (grand_piano_demo in alter Fassung); Spuren und Tempo: Skizze und Umfangsfragen erledigt (SK-T1 a, TP1-1 a bis TP1-7 a), Teilplan SPT-1 bis SPT-7 (PL-SPT a). |
-| 1.503.0 | 2026-12-11 | Session 264 (Opus 5.5). §6 Ganze Stücke: Étude Op. 10 Nr. 4, Nihâvend Peşrev (PS1-1 a, PS2-1 a) und Préludes Op. 28 Nr. 4 und 15 (CK1 a, CK2 a, ZA1 a) als Loops fertig; offen Tempo der Préludes (Auftrag 52), Hörproben, Nocturne v2, Tempo-Spur, Ballade und Nocturne cis-Moll danach. |
+| 1.503.0 | 2026-12-11 | Session 264 (Opus 5.5). §6 Ganze Stücke: Étude Op. 10 Nr. 4, Nihâvend Peşrev (PS1-1 a, PS2-1 a) und Préludes Op. 28 Nr. 4 und 15 (CH5 a, CH6 a, ZA1 a) als Loops fertig; offen Tempo der Préludes (Auftrag 52), Hörproben, Nocturne v2, Tempo-Spur, Ballade und Nocturne cis-Moll danach. |
 | 1.502.0 | 2026-12-11 | Session 263 (Opus 5.5). §6 Ganze Stücke: Peşrev in Arbeit (CMO 11.54 abgelegt, PS1 a Tempo über Auftrag 51, PS2 a Trommel nach Gehör), CH3 a, CH4 c (Chopin vor Nocturne v2, dann Tempo-Spur, dann Ballade ganz); Peşrev übertragen, Hörproben der Trommel. |
 | 1.501.0 | 2026-12-11 | Session 263 (Opus 5.5). Hörproben in eigener Ablage `…\cmake\hoerproben` (HP2 a; Archiv `E:\archive\LumiViz\hoerproben`, Index `Index_hoerproben.md`), `touchia_trommel` abgeschlossen und archiviert (HP1 a); `quellen` ganze-stuecke und gezupfte-saite vollständig archiviert. |
 | 1.500.0 | 2026-12-11 | Session 263 (Opus 5.5). §6 Ganze Stücke: Tempo des Capricho ♩ = 72 (CA2-1 a nach Bericht 50), IMSLP-Fassungen ohne Metronomzahl (CA2-2 a). |

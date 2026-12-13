@@ -15,7 +15,7 @@ Daten `touchiat_remel_maia.py`. Die rechte Hand eine Oktave tiefer (GS7-2 a, GS7
 (221 Takte), Tafel der Oud nach GS7-4 a / GS7-4-1 a, der Begleitrhythmus der Ausgabe auf Conga (Doum) und Bongo (Tek)
 nach GS5-1 a. Tempo fest ♪ = 160.
 
-**`prelude_op28_4_demo`, `prelude_op28_15_demo`** (CK1 a, CK2 a, S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15,
+**`prelude_op28_4_demo`, `prelude_op28_15_demo`** (CH5 a, CH6 a, S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15,
 auf `grand_piano` — Daten `chopin_preludes.py` (B&H 1878–80, gegen die Erstausgabe 1839 geprueft).
 
 **`nihavend_pesrev_demo`** (GS-6, S264): Osmân Bey, *Nihâvend Peşrev*, auf `oud` mit Conga und Bongo — Daten
@@ -350,13 +350,13 @@ def nihavend_pesrev_demo():
     }
 
 
-# CK1 a / CK2 a (S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15, auf `grand_piano` — Daten `chopin_preludes.py`
+# CH5 a / CH6 a (S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15, auf `grand_piano` — Daten `chopin_preludes.py`
 # (Gesamtausgabe B&H Band VI, gegen die Erstausgabe 1839 geprueft). Beide im Tempo durchgehend: *stretto*, *smorz.*,
 # *slentando*, *ritenuto* und Fermaten stehen unter `anm` fuer die Tempo-Spur (TP1 a). Tempo vorlaeufig ♩ = 50 (Nr. 4,
-# Viertel im Alla breve) und ♩ = 60 (Nr. 15), belegt nach Auftrag 52 der Werkbank (CK2 a). Tafel des Fluegels (DY2 a),
+# Viertel im Alla breve) und ♩ = 60 (Nr. 15), belegt nach Auftrag 52 der Werkbank (CH6 a). Tafel des Fluegels (DY2 a),
 # Vorgabe p, sf als Akzent; Pedal nach der Ausgabe (N3 a). 8 Schlaege je Loop-Takt (zwei Takte).
 PRELUDE_SCHLAEGE = 8
-PRELUDE_TEMPO = {4: 59, 15: 75}  # CK2-1 a, CK2-2 a (S265): nach Cortot, Bericht 52
+PRELUDE_TEMPO = {4: 59, 15: 75}  # CH6-1 a, CH6-2 a (S265): nach Cortot, Bericht 52
 PRELUDE_AUFTAKT = {4: 12, 15: 0}
 # Pegel nach LV1 a (S264): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -9,151 (Nr. 4) und -6,514 dBFS (Nr. 15),
 # also 0,8894 und 0,6565 fuer -1,05 dBFS (bei ♩ = 50 / 60). Neu gemessen S265 bei ♩ = 59 / 75 mit 0,8894 / 0,6565:

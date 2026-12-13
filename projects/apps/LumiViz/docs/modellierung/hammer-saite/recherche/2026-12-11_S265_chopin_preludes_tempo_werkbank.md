@@ -1,6 +1,6 @@
 # Bericht: Belegtes Tempo für Chopins Préludes Op. 28 Nr. 4 und Nr. 15
 
-> **Herkunft:** Bericht der Research-Werkbank `…\cmake\LumiViz_Research`, Auftrag `2026-12-11_52_chopin_preludes_tempo` (gestellt in LumiViz S264 nach CK2 a), 1 Segment: 2026-12-11 21:38–21:53, claude-opus-5-5, 96 Runden, success, 4.08 USD; Status `fertig`.  
+> **Herkunft:** Bericht der Research-Werkbank `…\cmake\LumiViz_Research`, Auftrag `2026-12-11_52_chopin_preludes_tempo` (gestellt in LumiViz S264 nach CH6 a), 1 Segment: 2026-12-11 21:38–21:53, claude-opus-5-5, 96 Runden, success, 4.08 USD; Status `fertig`.  
 > **Unverändert abgelegt in S265** — nur dieser Kopf ist dazugekommen. Gelesene Drucke, Aufnahmen (MP3), Seitenbilder und Messskripte liegen im Ordner gleichen Namens bei der Werkbank.
 >
 > **Gegengelesen in S265** (Seitenbilder, eigene Messung):
@@ -8,7 +8,7 @@
 > - **Mikuli, Bessel 1890, „Praeludium 15“ S. 2 — stimmt:** Kopf „Sostenuto.“, keine Zahl.
 > - **Messung Cortot CR 2046-2 (Nr. 4) — deckt sich:** eigene Hüllkurve (50-ms-Effektivwert): Auftakt 2,05 s, T. 1 3,45 s, Einsatz des E in T. 23 bei 92,65 s, Schlussakkorde 97,1 / 100,15 / 103,25 s; T. 1 bis Taktanfang 23 = 88 Viertel in 89,2 s → ♩ = 59,2 (Bericht 60,2 bis zum Beginn der Pause — der Unterschied liegt darin, wo das Ende der Halben angesetzt wird).
 > - **Nicht geprüft:** die Messungen an Nr. 15 und an den beiden anderen Aufnahmen von Nr. 4, Kleczyński und Joseffy am Bild, die Datierung von CR 2046-2.
-> - **Entscheid:** CK2-1 (vorgelegt S265).
+> - **Entscheid:** CH6-1 (vorgelegt S265).
 
 > **Auftrag:** `auftraege/2026-12-11_52_chopin_preludes_tempo.md`  
 > **Datum:** 2026-12-11  

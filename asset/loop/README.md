@@ -735,11 +735,11 @@ Abweichungen der Erstausgabe stehen als „EA:“ unter `anm`, es gilt die Gesam
 unter `anm` / `unsicher` in `chopin_preludes.py`. Nr. 4: 25 Takte und ein Viertel Auftakt, 601 Töne; Nr. 15: 89 Takte,
 1524 Töne. Geschrieben von `make_ganze_stuecke.py`; 8 Schläge je Loop-Takt (zwei Takte).
 
-**Auswahl (CK1 a).** Beide gehen im Tempo durch: *stretto* (Nr. 4, Takt 16), *smorz.*, *slentando*, *ritenuto* und
+**Auswahl (CH5 a).** Beide gehen im Tempo durch: *stretto* (Nr. 4, Takt 16), *smorz.*, *slentando*, *ritenuto* und
 die Fermaten stehen unter `anm` für die Tempo-Spur (TP1 a). Das Nocturne cis-Moll op. posth. kommt erst mit der
 Tempo-Spur (sechs Tempowechsel, 4/4 – 3/4 – 4/4).
 
-**Tempo (CK2 a, CK2-1 a, CK2-2 a).** Keine Ausgabe trägt eine Metronomzahl (Klindworth 1880, Mikuli 1890, Joseffy
+**Tempo (CH6 a, CH6-1 a, CH6-2 a).** Keine Ausgabe trägt eine Metronomzahl (Klindworth 1880, Mikuli 1890, Joseffy
 1915 nachgesehen); das Tempo folgt Cortots Aufnahmen 1926–1933 (Auftrag 52 der Werkbank): Nr. 4 ♩ = 59 (Viertel im
 Alla breve, Mittel dreier Aufnahmen im Kern), Nr. 15 ♩ = 75 (Teil A); den Mittelteil spielt Cortot mit ♩ = 87 — er steht
 als Tempoangabe ab Takt 28 in den Daten und kommt mit der Tempo-Spur.
