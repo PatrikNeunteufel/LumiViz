@@ -212,42 +212,61 @@ const std::vector<Feld<BlechSpiel>>& felder()
 /// Eine gestimmte Kurve des Spiels in der Tafel (IK2-11 a), in der Reihenfolge des Stimmers.
 struct GestimmtFeld
 {
-    std::string_view name, titel, einheit, herkunft;
+    std::string name, titel, einheit, herkunft;
     double von, bis;
     Skala skala;
-    Kurve BlechSpiel::* feld;
+    std::function<Kurve&(BlechSpiel&)> zu;  ///< seit S272 (BD1 a) ein Zugriff: die Stufen liegen in einer Liste
 };
 
 const std::vector<GestimmtFeld>& gestimmtFelder()
 {
-    static const std::vector<GestimmtFeld> f = {
-        {kLippe, "Lip resonance / key, mf", "", "tuned through the model: the lip resonance over the target of the key so that it plays the key at mf",
+    static const std::vector<GestimmtFeld> f = [] {
+        std::vector<GestimmtFeld> v = {
+        {std::string(kLippe), "Lip resonance / key, mf", "", "tuned through the model: the lip resonance over the target of the key so that it plays the key at mf",
          0.01, 10.0, Skala::Linear, &BlechSpiel::lippeJeNote},
-        {kLippeLeise, "Lip resonance / key, pp", "", "tuned through the model like lipRatio, at pp", 0.01, 10.0, Skala::Linear,
+        {std::string(kLippeLeise), "Lip resonance / key, pp", "", "tuned through the model like lipRatio, at pp", 0.01, 10.0, Skala::Linear,
          &BlechSpiel::lippeJeNoteLeise},
-        {kLippeLaut, "Lip resonance / key, ff", "", "tuned through the model like lipRatio, at ff", 0.01, 10.0, Skala::Linear,
+        {std::string(kLippeLaut), "Lip resonance / key, ff", "", "tuned through the model like lipRatio, at ff", 0.01, 10.0, Skala::Linear,
          &BlechSpiel::lippeJeNoteLaut},
-        {kZug, "Extra cylinder length per key", "m",
+        {std::string(kZug), "Extra cylinder length per key", "m",
          "tuned through the model: the slide position (with a slide) or the fingering (with valves) for the key", 0.0, 10.0, Skala::Linear,
          &BlechSpiel::zugJeNote},
-        {kSchwelle, "Blowing threshold per key", "Pa",
+        {std::string(kSchwelle), "Blowing threshold per key", "Pa",
          "tuned through the model: the threshold at the tuned note (LR14 a: pp blows 1.25 times, ff 3.4 times this)", 1.0, 1e6,
          Skala::Logarithmisch, &BlechSpiel::schwelleJeNote},
-        {kEnde, "End of the characteristic per key", "Pa",
+        {std::string(kEnde), "End of the characteristic per key", "Pa",
          "tuned through the model: the first drop of the characteristic over the blowing pressure (LR14 a: ff at most this)", 1.0, 1e6,
          Skala::Logarithmisch, &BlechSpiel::endeJeNote},
-        {kOeffnung, "Lip opening at the start / rest opening, mf", "",
+        {std::string(kOeffnung), "Lip opening at the start / rest opening, mf", "",
          "tuned through the model: the largest opening of the lip in the steady state of the key at mf over the rest opening; there the "
          "lip starts when the tongue releases it (LR16 a)",
          0.0, 100.0, Skala::Linear, &BlechSpiel::oeffnungJeNote},
-        {kOeffnungLeise, "Lip opening at the start / rest opening, pp", "", "tuned through the model like lipOpening, at pp", 0.0, 100.0,
+        {std::string(kOeffnungLeise), "Lip opening at the start / rest opening, pp", "", "tuned through the model like lipOpening, at pp", 0.0, 100.0,
          Skala::Linear, &BlechSpiel::oeffnungJeNoteLeise},
-        {kOeffnungLaut, "Lip opening at the start / rest opening, ff", "", "tuned through the model like lipOpening, at ff", 0.0, 100.0,
+        {std::string(kOeffnungLaut), "Lip opening at the start / rest opening, ff", "", "tuned through the model like lipOpening, at ff", 0.0, 100.0,
          Skala::Linear, &BlechSpiel::oeffnungJeNoteLaut},
-        {kNachklang, "Release time per key", "s",
+        {std::string(kNachklang), "Release time per key", "s",
          "tuned through the model: after the end of the note until the sound stays 60 dB below the held note, at pp (BW4 a, like ZV11 a)",
          0.001, 20.0, Skala::Logarithmisch, &BlechSpiel::nachklangJeNote},
-    };
+        };
+        // BD1 a, BD2 a (S272): Stufe → Staerke je Taste am Dauerton, wie ZV10 a an der Zunge
+        for (int k = 0; k < dynamik::kStufen; ++k)
+        {
+            const std::string titel = "Strength at " + std::to_string(dynamik::stufeDb(k)) + " dB";
+            v.push_back({dynamik::stufenName(k), titel, "",
+                         "tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than "
+                         "at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below "
+                         "the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression "
+                         "(SK4 a)",
+                         0.0, 1.0, Skala::Linear,
+                         [k](BlechSpiel& s) -> Kurve& { return s.staerkeJeStufe[static_cast<std::size_t>(k)]; }});
+        }
+        v.push_back({std::string(dynamik::kDynamik), "Dynamic range", "dB",
+                     "tuned through the model (BD3 a): how much quieter the steady tone of the key sounds at expression 0 than at "
+                     "1; below it a level plays expression 0 and lowers the output by the rest",
+                     0.0, 120.0, Skala::Linear, [](BlechSpiel& s) -> Kurve& { return s.dynamikDb; }});
+        return v;
+    }();
     return f;
 }
 
@@ -513,7 +532,7 @@ Werte werteAus(const BlechSpiel& spiel)
             if (f.angabe.gruppe == gruppe) w.felder.emplace_back(f.angabe.name, f.lies(spiel));
         listenDerGruppe(gruppe, spiel, [&](std::string_view name, Wert wert, ParameterAngabe) { w.felder.emplace_back(std::string(name), std::move(wert)); });
         if (gruppe == "Tunable")
-            for (const GestimmtFeld& g : gestimmtFelder()) w.felder.emplace_back(std::string(g.name), spiel.*g.feld);
+            for (const GestimmtFeld& g : gestimmtFelder()) w.felder.emplace_back(g.name, g.zu(const_cast<BlechSpiel&>(spiel)));  // nur lesend
     }
     w.felder.emplace_back(std::string(kBezug), spiel.ausgangBezug);
     return w;
@@ -536,7 +555,7 @@ BlechSpiel spielAus(const Werte& werte)
     if (const Wert* w = werte.finde(kDaempfer)) s.daempfer = eintraegeAus(*w, daempferFelder());
     for (const GestimmtFeld& g : gestimmtFelder())
         if (const Wert* w = werte.finde(g.name))
-            if (const Kurve* k = std::get_if<Kurve>(w)) s.*g.feld = *k;
+            if (const Kurve* k = std::get_if<Kurve>(w)) g.zu(s) = *k;
     if (const Wert* w = werte.finde(kBezug))
         if (const auto* d = std::get_if<double>(w)) s.ausgangBezug = *d;
     bereite(s);
@@ -574,10 +593,19 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
         return v;
     };
     constexpr double kOhneGrenze = 1e300;
+    // BD1 a, BD3 a (S272): die Stufe setzt die Staerke an der Kurve der ersten Taste, mal der Expression (SK4 a); unter der
+    // Dynamik der Taste Expression 0 und der Rest als Pegel; bei Stufe 0 genau 1
+    const dynamik::AnStufe stufe = stufeBei(spiel, erste.note, auftrag.stufe);
+    a.expression = stufe.staerke;
+    a.pegel = stufe.pegel;
     if (const Spur* e = findeSpur(auftrag, spur::kExpression))
     {
-        a.expression = std::clamp(spurWert(*e, erste.beginn, 1.0), 0.0, 1.0);
-        if (lauf(e)) a.expressionVerlauf = abBeginn(*e, 0.0, 1.0);
+        a.expression = stufe.staerke * std::clamp(spurWert(*e, erste.beginn, 1.0), 0.0, 1.0);
+        if (lauf(e))
+        {
+            a.expressionVerlauf = abBeginn(*e, 0.0, 1.0);
+            for (SpurPunkt& p : a.expressionVerlauf.punkte) p.wert *= stufe.staerke;
+        }
     }
     if (const Spur* p = findeSpur(auftrag, spur::kPitch))
     {

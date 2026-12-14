@@ -269,6 +269,7 @@ std::vector<std::pair<std::string, Kurve>> gestimmteKurven(const lumi::messung::
     v.emplace_back(std::string(kBendGrenzeOeffnung), st.bendGrenzeOeffnung);
     v.emplace_back(std::string(kBendGrenzeCent), st.bendGrenzeCent);
     for (int k = 0; k < kStaerkeStufen; ++k) v.emplace_back(staerkeStufenName(k), st.staerkeJeStufe[static_cast<std::size_t>(k)]);
+    v.emplace_back(std::string(dynamik::kDynamik), st.dynamik);  // BD3 a (S272)
     v.emplace_back(std::string(kNachklang), st.nachklang);
     return v;
 }
@@ -291,8 +292,8 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Bezugsdatei neu schreiben (
          "#   _bend = pitch -20 Cent (ueber die gestimmte Kurve der Taste); der Bezug aus der Zeile bezugLv\n"
          "# bezugLv <name> <hex der 64 Bit> <Zahl>: ausgangBezug nach kern::normiereNachTafel (Mitte noteMin…noteMax, 1 s)\n"
          "# kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (zungenStimmung, am mittleren Druck) — reedFrequency,\n"
-         "#   bendStep1 … bendStep7, bendLimitOpening, bendLimitCent, strengthAtLevel2 … strengthAtLevel20 (ZV10 a), releaseTime\n"
-         "#   (ZV11 a, ZV13 a; beide seit 34j-7, S192)\n";
+         "#   bendStep1 … bendStep7, bendLimitOpening, bendLimitCent, strengthAtLevel2 … strengthAtLevel20 (ZV10 a), dynamicRange\n"
+         "#   (BD3 a, seit S272), releaseTime (ZV11 a, ZV13 a; mit den Stufen seit 34j-7, S192)\n";
     std::vector<std::string> kurven, bezuege, abdruecke;
     for (const Vorlage& v : vorlagen())
     {
@@ -360,7 +361,7 @@ TEST_CASE("InstrumentModels 34j-2 Kern freeReed: Tafel, Fabrik, Vorlagen, Werte 
                                                "bendStep7", "bendLimitOpening", "bendLimitCent", "strengthAtLevel2", "strengthAtLevel4",
                                                "strengthAtLevel6", "strengthAtLevel8", "strengthAtLevel10", "strengthAtLevel12",
                                                "strengthAtLevel14", "strengthAtLevel16", "strengthAtLevel18", "strengthAtLevel20",
-                                               "releaseTime"});
+                                               "dynamicRange", "releaseTime"});
     CHECK(kurven == std::vector<std::string>{"reedLength", "reedWidth", "reedMassPerArea", "reedDamping", "reedRest", "sideGap", "chamberVolume",
                                              "channelLength", "channelArea", "valveArea"});
 
@@ -713,10 +714,15 @@ TEST_CASE("InstrumentModels 34j-7 Kern freeReed: die Stufe setzt die Staerke je 
                 vorher = st;
                 CHECK(staerkeBei(s, n, staerkeStufeDb(k)) == doctest::Approx(st).epsilon(1e-12));
             }
-            // zwischen den Stufen linear, unter −20 dB der Wert dort
+            // zwischen den Stufen linear; BD3 a (S272): unter der Dynamik der Taste Staerke 0 und der Rest als Pegel
             const double s2 = staerkeBei(s, n, -2.0);
             CHECK(staerkeBei(s, n, -1.0) == doctest::Approx(0.5 * (1.0 + s2)).epsilon(1e-12));
-            CHECK(staerkeBei(s, n, -40.0) == staerkeBei(s, n, -20.0));
+            const double dyn = wertAn(s.dynamikDb, n, Skala::Linear);
+            CHECK(dyn > 0.0);
+            const dynamik::AnStufe unten = stufeBei(s, n, -dyn - 6.0);
+            CHECK(unten.staerke == 0.0);
+            CHECK(unten.pegel == doctest::Approx(std::pow(10.0, -6.0 / 20.0)).epsilon(1e-12));
+            CHECK(stufeBei(s, n, -0.5 * dyn).pegel == 1.0);
             CHECK(nachklangBei(s, n) > 0.01);
         }
         CHECK(nichtMonoton == 0);

@@ -38,6 +38,7 @@
 
 #include "InstrumentCore/Kurve.hpp"
 #include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentModels/gemeinsam/Dynamik.hpp"
 
 #include <cstdint>
 #include <string>
@@ -88,16 +89,20 @@ struct ZungenSpiel
     /// ZV10 a: die Staerke (Expression 0 … 1), bei der die Taste um 2, 4 … 20 dB leiser klingt als bei voller Staerke
     /// (`kStaerkeStufen`); leiser als bei Staerke 0 kann sie nicht, dort 0
     std::vector<Kurve> staerkeJeStufe = std::vector<Kurve>(10);  // kStaerkeStufen
+    Kurve dynamikDb;  ///< BD3 a (S272): wie viel leiser die Taste bei Staerke 0 klingt als bei 1, dB (`gemeinsam/Dynamik`)
     Kurve nachklangS;  ///< ZV11 a, ZV13 a: der laengste Ausklang nach dem Wind bis −60 dB unter der lautesten Stelle der Note
     double ausgangBezug = 1.0;
 };
 
 /// Die Stufen der Kurven Stufe → Staerke (ZV10 a): −2, −4 … −20 dB.
-inline constexpr int kStaerkeStufen = 10;
+inline constexpr int kStaerkeStufen = dynamik::kStufen;
 static_assert(kStaerkeStufen == 10, "ZungenSpiel::staerkeJeStufe mitziehen");
-[[nodiscard]] constexpr int staerkeStufeDb(int k) { return -2 * (k + 1); }  ///< k = 0 … kStaerkeStufen − 1
-/// Die Staerke einer Taste bei einer Anschlagstufe in dB (ZV10 a): 1 bei 0 dB, dazwischen linear zwischen den gestimmten
-/// Stufen, unter −20 dB der Wert bei −20 dB; ohne gestimmte Kurven 1 (die Stufe wirkt nicht).
+[[nodiscard]] constexpr int staerkeStufeDb(int k) { return dynamik::stufeDb(k); }  ///< k = 0 … kStaerkeStufen − 1
+/// Staerke und Pegel einer Taste bei einer Anschlagstufe in dB (ZV10 a, BD3 a; `dynamik::anStufe`): 1 bei 0 dB,
+/// dazwischen linear zwischen den gestimmten Stufen bis (−Dynamik, 0), darunter Staerke 0 und der Rest als Pegel; ohne
+/// gestimmte Kurven 1 und 1 (die Stufe wirkt nicht).
+[[nodiscard]] dynamik::AnStufe stufeBei(const ZungenSpiel& s, int note, double stufeDb);
+/// Nur die Staerke aus `stufeBei`.
 [[nodiscard]] double staerkeBei(const ZungenSpiel& s, int note, double stufeDb);
 /// Der Ausklang einer Taste nach dem Ende des Winds in Sekunden (ZV11 a); ohne gestimmte Kurve 1 s.
 [[nodiscard]] double nachklangBei(const ZungenSpiel& s, int note);
@@ -146,6 +151,7 @@ struct ZungenAnschlag
     double vibratoCent = 0.0;  ///< Druckmodulation (Balg-, Atemvibrato)
     double vibratoHz = 5.0;
     double balgwechselS = -1.0;  ///< ≥ 0: Druckeinbruch (F-3 a)
+    double pegel = 1.0;          ///< BD3 a: der Faktor am Ausgang (der Rest einer Stufe unter der Dynamik der Taste)
     int rate = 48000;
     /// 34j-7 (ZV3 a): die Verlaeufe ueber die Zeit, in Frames ab dem Beginn des Tons (linear zwischen den Punkten wie
     /// `spurWert`); ohne Punkte gilt der feste Wert oben. `balg`: die Richtung des Balgs 0/1 — an jedem Wechsel (der

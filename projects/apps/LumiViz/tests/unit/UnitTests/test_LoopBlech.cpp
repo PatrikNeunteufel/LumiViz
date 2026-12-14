@@ -65,7 +65,7 @@ Instrument posaune()
         z >> name >> note >> hex >> wert;
         kurven[name].punkte.push_back({note, wert});
     }
-    REQUIRE(kurven.size() == 10);
+    REQUIRE(kurven.size() == 21);  // seit S272 dazu zehn Stufen und die Dynamik (BD1 a, BD3 a)
     for (auto& [name, k] : kurven)
     {
         k.belegkraft = kern::Belegkraft::Rechnung;

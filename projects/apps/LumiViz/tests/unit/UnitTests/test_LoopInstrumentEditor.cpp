@@ -2281,12 +2281,13 @@ TEST_SUITE("LoopInstrumentEditor")
             REQUIRE(bild != nullptr);
             CHECK(bild->werte().size() == static_cast<std::size_t>(93 - 29 + 1));
             CHECK_FALSE(zeileVon(a.name.c_str()).contains(QStringLiteral("missing")));
-            if (a.name == "strengthAtLevel2" || a.name == "releaseTime" || a.name == "bendLimitCent")
+            if (a.name == "strengthAtLevel2" || a.name == "releaseTime" || a.name == "bendLimitCent" || a.name == "dynamicRange")
                 CHECK(std::any_of(bild->werte().begin(), bild->werte().end(), [](double w) { return w != 0.0; }));
             ++gestimmt;
         }
         MESSAGE(gestimmt << " gestimmte Kurven in der Ansicht");
-        CHECK(gestimmt == 21);  // f₀, sieben Stufen des Bends und die Grenze in Oeffnung und Cent (ZV8 a), zehn Stufen (ZV10 a), Nachklang (ZV13 a)
+        CHECK(gestimmt == 22);  // f₀, sieben Stufen des Bends und die Grenze in Oeffnung und Cent (ZV8 a), zehn Stufen (ZV10 a),
+                                // Dynamik (BD3 a, S272), Nachklang (ZV13 a)
         CHECK_FALSE(creator.geaendert());
 
         // Save as: Bit fuer Bit, klingt gleich

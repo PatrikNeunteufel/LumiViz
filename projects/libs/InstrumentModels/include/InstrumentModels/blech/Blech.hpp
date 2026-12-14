@@ -43,6 +43,7 @@
 
 #include "InstrumentCore/Kurve.hpp"
 #include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentModels/gemeinsam/Dynamik.hpp"
 #include "InstrumentModels/gemeinsam/Modalresonator.hpp"
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
 #include "InstrumentModels/gemeinsam/Wellenschleife.hpp"
@@ -144,6 +145,9 @@ struct BlechSpiel
     Kurve oeffnungJeNoteLeise;
     Kurve oeffnungJeNoteLaut;
     Kurve nachklangJeNote;               ///< BW4 a: Ausklang nach dem Ende des Haltens im pp bis −60 dB, s (log)
+    /// BD1 a (S272): die Expression, bei der die Taste am Dauerton 2, 4 … 20 dB leiser klingt als bei 1 (`dynamik::kStufen`)
+    std::vector<Kurve> staerkeJeStufe = std::vector<Kurve>(10);
+    Kurve dynamikDb;                     ///< BD3 a: wie viel leiser die Taste am Dauerton bei Expression 0 klingt als bei 1, dB
     // --- Vokaltrakt (T5 a, normal null) ---
     double vokalGewicht = 0.0;
     double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;
@@ -198,6 +202,7 @@ struct BlechAnschlag
     /// Wah-Wah: die Oeffnung der Hand ueber die Zeit — Stuetzpunkte (s, 0 = zu … 1 = offen); leer = offen
     std::vector<std::pair<double, double>> wah;
     bool kesselAusgeben = false;    ///< statt des abgestrahlten Drucks den Druck an der Lippe ausgeben (Messung)
+    double pegel = 1.0;             ///< BD3 a: der Faktor am Ausgang (der Rest einer Stufe unter der Dynamik der Taste)
     int rate = 48000;
 };
 
@@ -238,6 +243,9 @@ struct BlechSteuerung
 [[nodiscard]] double betaWirksam(const BlechSpiel& s, double zusatzM);
 /// Der Blasdruck einer Taste bei Expression e aus Schwelle, Faktoren und Ende (LR14 a).
 [[nodiscard]] double blasdruck(const BlechSpiel& s, int note, double expression);
+/// Staerke und Pegel einer Taste bei einer Anschlagstufe in dB (BD1 a, BD3 a; `dynamik::anStufe`): ohne gestimmte Kurven
+/// 1 und 1.
+[[nodiscard]] dynamik::AnStufe stufeBei(const BlechSpiel& s, int note, double stufeDb);
 
 /// Die Steuerung eines Anschlags aus den gestimmten Kurven (je Note der Kette).
 [[nodiscard]] BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a);

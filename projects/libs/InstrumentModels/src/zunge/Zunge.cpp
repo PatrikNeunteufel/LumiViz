@@ -134,23 +134,14 @@ double ventilFuerCent(const ZungenSpiel& s, int note, double cent)
     return oeffnungFuer(bendAn(s, note), cent);
 }
 
+dynamik::AnStufe stufeBei(const ZungenSpiel& s, int note, double stufeDb)
+{
+    return dynamik::anStufe(s.staerkeJeStufe, s.dynamikDb, std::clamp(note, s.noteMin, s.noteMax), stufeDb);
+}
+
 double staerkeBei(const ZungenSpiel& s, int note, double stufeDb)
 {
-    if (stufeDb >= 0.0 || static_cast<int>(s.staerkeJeStufe.size()) != kStaerkeStufen ||
-        std::any_of(s.staerkeJeStufe.begin(), s.staerkeJeStufe.end(), [](const Kurve& k) { return k.punkte.empty(); }))
-        return 1.0;
-    const int n = std::clamp(note, s.noteMin, s.noteMax);
-    const auto wert = [&](int k) { return std::clamp(wertAn(s.staerkeJeStufe[static_cast<std::size_t>(k)], n, Skala::Linear), 0.0, 1.0); };
-    // von 0 dB (Staerke 1) ueber die Stufen −2, −4 … −20 dB, dazwischen linear
-    double vorDb = 0.0, vorS = 1.0;
-    for (int k = 0; k < kStaerkeStufen; ++k)
-    {
-        const double db = staerkeStufeDb(k), st = wert(k);
-        if (stufeDb >= db) return vorS + (stufeDb - vorDb) / (db - vorDb) * (st - vorS);
-        vorDb = db;
-        vorS = st;
-    }
-    return vorS;
+    return stufeBei(s, note, stufeDb).staerke;
 }
 
 double nachklangBei(const ZungenSpiel& s, int note)
@@ -286,7 +277,7 @@ void rechneZungenTon(const ZungenSpiel& s, const ZungenAnschlag& a, std::vector<
     const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(0.005 * a.rate)));
     for (std::int64_t i = 0; i < frames; ++i)
     {
-        double w = summe[static_cast<std::size_t>(i)] / s.ausgangBezug;
+        double w = summe[static_cast<std::size_t>(i)] / s.ausgangBezug * a.pegel;  // BD3 a: 1 ausser unter der Dynamik
         const std::int64_t rest = frames - 1 - i;
         if (rest < blende) w *= static_cast<double>(rest) / static_cast<double>(blende);
         mono[static_cast<std::size_t>(i)] = static_cast<float>(w);

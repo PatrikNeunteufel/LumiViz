@@ -30,6 +30,9 @@ Alle vier sind **ungemessen** (Z2 a). Genre *Folk* (aus `free_reeds_demo`).
   (ZV5 a, bis −24 Cent bei ff).
 - **Stärke je Stufe** (ZV10 a): je Taste gestimmt, bei welcher Stärke der Ton 2, 4 … 20 dB leiser klingt; unter der Dynamik
   der Taste 0 (Akkordeon bei −18 und −20 dB an jeder Taste, Melodica ab −16 dB). Mit Expression gilt Stärke mal Expression.
+  Seit S272 (BD3 a, gemeinsam mit dem Blech unter `gemeinsam/Dynamik`): die Kurve `dynamicRange` je Taste, die letzte
+  Stützstelle ist (−Dynamik, 0), darunter bläst der Kern Stärke 0 und senkt den Ausgang um den Rest — eine Note bei −x dB
+  klingt an jeder Taste x dB leiser.
 - **Nachklang je Taste** (ZV13 a): der längste Ausklang über Haltedauern 0,1–4 s und Stärken 0 / 0,5 / 1 bis −60 dB unter
   der lautesten Stelle der Note — Akkordeon bis 4,6 s im Bass, Mundharmonika bis 0,34 s.
 - **Spielweisen:** `vibrato` (Cent; der Druck schwankt um ±0,2 % je Cent, 5 Hz), `pitch` (Cent über das Ventil, nur

@@ -29,6 +29,7 @@
  */
 #pragma once
 
+#include "InstrumentMeasure/Dynamik.hpp"
 #include "InstrumentMeasure/Stimmen.hpp"
 #include "InstrumentModels/zunge/Zunge.hpp"
 
@@ -84,6 +85,7 @@ struct ZungenStimmung
     kern::Kurve bendGrenzeOeffnung;             ///< `bendLimitOpening`
     kern::Kurve bendGrenzeCent;                 ///< `bendLimitCent`
     std::vector<kern::Kurve> staerkeJeStufe;    ///< `strengthAtLevel2` … `strengthAtLevel20`
+    kern::Kurve dynamik;                        ///< `dynamicRange` (BD3 a)
     kern::Kurve nachklang;                      ///< `releaseTime`
     std::vector<int> stumm;
 };
@@ -92,15 +94,8 @@ struct ZungenStimmung
 /// ueber die letzten 0,4 s des Haltens (ZV10 a; die Groesse des Befunds S188 und des Messfalls S191).
 [[nodiscard]] double tonLautheit(const kern::zunge::ZungenSpiel& spiel, int note, double staerke);
 
-/// Stufe → Staerke einer Taste (ZV10 a): je Stufe −2 … −20 dB die Staerke, bei der der ganze Ton so viel leiser klingt
-/// als bei Staerke 1 — auf dem Raster 0, 0,05 … 1 von oben die erste Stelle, die den Pegel erreicht, dann eingegabelt
-/// auf 0,05 LU (hoechstens 14 Halbierungen); leiser als bei Staerke 0 kann die Taste nicht, dort 0.
-struct ZungenDynamik
-{
-    std::vector<double> staerkeJeStufe;
-    double dynamikLu = 0.0;  ///< Staerke 1 gegen 0
-};
-[[nodiscard]] ZungenDynamik messeDynamik(const kern::zunge::ZungenSpiel& spiel, int note);
+/// Stufe → Staerke und Dynamik einer Taste (ZV10 a, BD3 a) an `tonLautheit` — die gemeinsame Messung `Dynamik.hpp`.
+[[nodiscard]] Dynamik messeDynamik(const kern::zunge::ZungenSpiel& spiel, int note);
 
 /// Der Ausklang einer Note nach dem Wind (ZV11 a, ZV13 a): der ganze Ton bei einer Haltedauer und Staerke; vom Ende des
 /// Winds, bis jeder 5-ms-Block (Mittel der Energie) 60 dB unter dem lautesten Block derselben Note bleibt — auch wenn die

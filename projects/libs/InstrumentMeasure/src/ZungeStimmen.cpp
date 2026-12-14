@@ -255,50 +255,9 @@ double tonLautheit(const ZungenSpiel& s, int note, double staerke)
     return l.ergebnis().momentanMaxLufs;
 }
 
-ZungenDynamik messeDynamik(const ZungenSpiel& s, int note)
+Dynamik messeDynamik(const ZungenSpiel& s, int note)
 {
-    constexpr int kRaster = 21;  // Staerke 0, 0,05 … 1
-    std::vector<double> rel(kRaster);
-    for (int j = 0; j < kRaster; ++j) rel[static_cast<std::size_t>(j)] = tonLautheit(s, note, j / 20.0);
-    const double voll = rel.back();
-    for (double& x : rel) x -= voll;
-    ZungenDynamik d;
-    d.dynamikLu = -rel.front();
-    for (int k = 0; k < kern::zunge::kStaerkeStufen; ++k)
-    {
-        const double ziel = kern::zunge::staerkeStufeDb(k);
-        if (ziel <= rel.front())
-        {
-            d.staerkeJeStufe.push_back(0.0);  // unter der Dynamik der Taste
-            continue;
-        }
-        // von oben die erste Stelle, an der die Kurve den Pegel erreicht: das groesste j mit rel[j] ≤ ziel < rel[j + 1]
-        int j = kRaster - 2;
-        while (j > 0 && rel[static_cast<std::size_t>(j)] > ziel) --j;
-        double lo = j / 20.0, hi = (j + 1) / 20.0;
-        double lLo = rel[static_cast<std::size_t>(j)], lHi = rel[static_cast<std::size_t>(j + 1)];
-        double st = -1.0;
-        for (int r = 0; r < 14 && st < 0.0; ++r)
-        {
-            const double mitte = 0.5 * (lo + hi);
-            const double l = tonLautheit(s, note, mitte) - voll;
-            if (std::abs(l - ziel) < 0.05)
-                st = mitte;
-            else if (l < ziel)
-            {
-                lo = mitte;
-                lLo = l;
-            }
-            else
-            {
-                hi = mitte;
-                lHi = l;
-            }
-        }
-        if (st < 0.0) st = lHi > lLo ? lo + (ziel - lLo) / (lHi - lLo) * (hi - lo) : lo;
-        d.staerkeJeStufe.push_back(std::clamp(st, 0.0, 1.0));
-    }
-    return d;
+    return lumi::messung::messeDynamik([&](double staerke) { return tonLautheit(s, note, staerke); });
 }
 
 double messeNachklang(const ZungenSpiel& s, int note)
@@ -391,7 +350,7 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
     mitF0.bendGrenzeCent = st.bendGrenzeCent;
     // je Taste die Dynamik und die 18 Ausklaenge (ZV13 a) als eigene Auftraege auf dem Pool
     constexpr std::size_t kH = std::size(kNachklangHalten), kS = std::size(kNachklangStaerken), kJe = 1 + kH * kS;
-    std::vector<ZungenDynamik> dynamik(anzahl);
+    std::vector<Dynamik> dynamik(anzahl);
     std::vector<double> ausklang(anzahl * kH * kS, 0.0);
     kern::parallelJe(kJe * anzahl, [&](std::size_t k) {
         const std::size_t i = k / kJe, j = k % kJe;
@@ -407,6 +366,7 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
                                          ausklang.begin() + static_cast<std::ptrdiff_t>((i + 1) * kH * kS));
     for (int k = 0; k < kern::zunge::kStaerkeStufen; ++k)
         st.staerkeJeStufe.push_back(gestimmt("tuned through the model (ZV10 a; messeDynamik: the whole tone of the key, within 0.05 LU)"));
+    st.dynamik = gestimmt("tuned through the model (BD3 a; messeDynamik: the whole tone of the key at strength 0 against 1)");
     st.nachklang = gestimmt("tuned through the model (ZV11 a, ZV13 a; messeNachklang: the longest release over six hold times and three "
                             "strengths, down to -60 dB under the loudest 5 ms block of the note)");
     for (std::size_t i = 0; i < anzahl; ++i)
@@ -414,6 +374,7 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
         const int note = s.noteMin + static_cast<int>(i);
         for (std::size_t k = 0; k < st.staerkeJeStufe.size(); ++k) st.staerkeJeStufe[k].punkte.push_back({note, dynamik[i].staerkeJeStufe[k]});
         st.nachklang.punkte.push_back({note, nachklang[i]});
+        st.dynamik.punkte.push_back({note, dynamik[i].dynamikDb});
     }
     return st;
 }
@@ -454,6 +415,7 @@ Stimmer zungeStimmer()
                        gib(std::string(kBendGrenzeOeffnung), st.bendGrenzeOeffnung);
                        gib(std::string(kBendGrenzeCent), st.bendGrenzeCent);
                        for (int k = 0; k < kStaerkeStufen; ++k) gib(staerkeStufenName(k), st.staerkeJeStufe[static_cast<std::size_t>(k)]);
+                       gib(std::string(kern::dynamik::kDynamik), st.dynamik);
                        gib(std::string(kNachklang), st.nachklang);
                        return aus;
                    }};

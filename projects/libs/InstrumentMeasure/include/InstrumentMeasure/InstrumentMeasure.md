@@ -1,7 +1,7 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.19.0  
-> **Datum:** 2026-12-13  
+> **Version:** 0.21.0  
+> **Datum:** 2026-12-14  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
 > **Modul:** InstrumentMeasure (STATIC, `projects/libs/InstrumentMeasure`)  
@@ -92,6 +92,8 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.21.0 | 2026-12-14 | Session 272 (Bibliothek 0.21.0, 34m-8, BD1 a–BD3 a). Neu `Dynamik` (`messeDynamik` aus einer Messung des Pegels ueber der Staerke: Kurve, Dynamik, Staerke je Stufe auf 0,05 dB — bis S272 die Messung der Zunge in `ZungeStimmen`). `BlechStimmen`: `dauertonPegel` (BD2 a) und eine zweite Runde mit allen gestimmten Kurven — Staerke je Stufe und `dynamicRange` je Taste. `ZungeStimmen`: `messeDynamik` ueber die gemeinsame Messung (Werte gleich), dazu `dynamicRange`. |
+| 0.20.0 | 2026-12-13 | Session 271 (Bibliothek 0.20.0, 34m-8). `BlechStimmen` misst die groesste Oeffnung der Lippe je Staerke (LR16 a), das Ende der Kennlinie mit offenem Beginn und den Nachklang im pp bis −60 dB (BW4 a). |
 | 0.19.0 | 2026-12-13 | Session 270 (Bibliothek 0.19.0, 34m-7f). `BlechMessung::messeLauf` (`BlechLauf`): die Messung eines Laufs aus dem Stimmer in die Messkette gezogen; Stimmer, Wächter und der Messfall 34m-7f messen damit (Werte gleich). |
 | 0.18.0 | 2026-12-13 | Session 270 (Bibliothek 0.18.0, 34m-7e, WB1 a). Neu `BlechMessung`: Grundton, Pegel in 1 m, Schwelle am Ton als Messkette der Klasse 7 (vorher in den Proben S252, im Stimmer und im Test 34m-7b); `BlechStimmen` misst damit, Werte gleich. |
 | 0.17.0 | 2026-12-13 | Session 270 (Bibliothek 0.17.0, 34m-7d, BS2 a). `BlechStimmen`: der Stimmer der Rechenfassung 2 ersetzt den aus IC (Kennfeld statt Sekante, Schwelle an der gestimmten mf-Lippe, Ende der Kennlinie, Bericht je Taste); der ganze Umfang in rund 2½ min auf 11 Threads. |

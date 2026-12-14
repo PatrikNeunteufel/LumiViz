@@ -187,10 +187,16 @@ const std::vector<GestimmtFeld>& gestimmtFelder()
             v.push_back({staerkeStufenName(k), titel, "",
                          "tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds "
                          "this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); "
-                         "0 below the dynamics of the key; strength = this value times the expression (SK4 a)",
+                         "0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the "
+                         "expression (SK4 a)",
                          Skala::Linear, 0.0, 1.0,
                          [k](ZungenSpiel& s) -> Kurve& { return s.staerkeJeStufe[static_cast<std::size_t>(k)]; }});
         }
+        v.push_back({std::string(dynamik::kDynamik), "Dynamic range", "dB",
+                     "tuned through the model (BD3 a): how much quieter the whole tone of the key sounds at strength 0 than at 1 "
+                     "(momentary loudness of the last 0.4 s of 1 s held); below it a level plays strength 0 and lowers the output "
+                     "by the rest",
+                     Skala::Linear, 0.0, 120.0, [](ZungenSpiel& s) -> Kurve& { return s.dynamikDb; }});
         v.push_back({std::string(kNachklang), "Release time", "s",
                      "tuned through the model (ZV11 a, ZV13 a): the whole tone of the key, the longest release over the hold times "
                      "0.1, 0.25, 0.5, 1, 2, 4 s and the strengths 0, 0.5, 1 — from the end of the wind until every 5 ms block stays 60 dB "
@@ -395,7 +401,7 @@ std::string bendStufenName(int k)
 
 std::string staerkeStufenName(int k)
 {
-    return "strengthAtLevel" + std::to_string(-staerkeStufeDb(k));
+    return dynamik::stufenName(k);
 }
 
 std::vector<std::string> gestimmteNamen()
@@ -487,9 +493,12 @@ ZungenAnschlag anschlagAus(const ZungenSpiel& spiel, const Tonauftrag& auftrag)
     const KettenNote& n = auftrag.noten.front();
     a.note = n.note;
     a.haltenS = static_cast<double>(n.ende - n.beginn) / auftrag.rate;
-    // ZV10 a: die Staerke der Stufe an der gespielten Taste, mal der Expression (SK4 a); bei Stufe 0 genau 1
-    const double staerke = staerkeBei(spiel, n.note, auftrag.stufe);
+    // ZV10 a: die Staerke der Stufe an der gespielten Taste, mal der Expression (SK4 a); bei Stufe 0 genau 1; unter der
+    // Dynamik der Taste Staerke 0 und der Rest als Pegel (BD3 a)
+    const dynamik::AnStufe stufe = stufeBei(spiel, n.note, auftrag.stufe);
+    const double staerke = stufe.staerke;
     a.expression = staerke;
+    a.pegel = stufe.pegel;
     // der Wert am Beginn der Note; laeuft die Spur (mehr als ein Punkt), liest der Kern sie ueber die Zeit (34j-7, ZV3 a)
     const auto lauf = [](const Spur* s) { return s != nullptr && s->punkte.size() > 1; };
     if (const Spur* e = findeSpur(auftrag, spur::kExpression))

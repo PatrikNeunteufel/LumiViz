@@ -9,6 +9,7 @@
 #include "InstrumentMeasure/Anblasschwelle.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentMeasure/BlechMessung.hpp"
+#include "InstrumentMeasure/Dynamik.hpp"
 #include "InstrumentModels/blech/BlechKern.hpp"
 
 #include <algorithm>
@@ -301,7 +302,8 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     // aus dem ungestimmten Spiel (die gestimmten Kurven wirken beim Stimmen nicht)
     BlechSpiel s = spiel;
     s.lippeJeNote = s.lippeJeNoteLeise = s.lippeJeNoteLaut = s.zugJeNote = s.schwelleJeNote = s.endeJeNote = kern::Kurve{};
-    s.oeffnungJeNote = s.oeffnungJeNoteLeise = s.oeffnungJeNoteLaut = s.nachklangJeNote = kern::Kurve{};
+    s.oeffnungJeNote = s.oeffnungJeNoteLeise = s.oeffnungJeNoteLaut = s.nachklangJeNote = s.dynamikDb = kern::Kurve{};
+    s.staerkeJeStufe.assign(kern::dynamik::kStufen, kern::Kurve{});
     if (!s.vorbereitet) kern::blech::bereite(s);
     const bool modal = s.resonator == kern::blech::Resonator::Modal;
     std::vector<int> noten;
@@ -524,8 +526,63 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         st.oeffnungLaut.punkte.push_back({r.note, oeffnung(2)});
         st.nachklang.punkte.push_back({r.note, r.nachklangS > 0.0 ? r.nachklangS : 1.0});
     }
+    // BD1 a, BD2 a, BD3 a (S272): die zweite Runde mit allen gestimmten Kurven — je Taste Stufe → Staerke und Dynamik am
+    // Dauerton (wie ZV10 a an der Zunge)
+    kern::blech::BlechSpiel mit = s;
+    mit.lippeJeNote = st.lippe;
+    mit.lippeJeNoteLeise = st.lippeLeise;
+    mit.lippeJeNoteLaut = st.lippeLaut;
+    mit.zugJeNote = st.zug;
+    mit.schwelleJeNote = st.schwelle;
+    mit.endeJeNote = st.ende;
+    mit.oeffnungJeNote = st.oeffnung;
+    mit.oeffnungJeNoteLeise = st.oeffnungLeise;
+    mit.oeffnungJeNoteLaut = st.oeffnungLaut;
+    mit.nachklangJeNote = st.nachklang;
+    std::vector<int> gestimmt;
+    for (const BlechTastenBericht& r : je)
+        if (r.schwellePa > 0.0) gestimmt.push_back(r.note);
+    std::vector<Dynamik> dyn(gestimmt.size());
+    kern::parallelJe(gestimmt.size(), [&](std::size_t i) {
+        dyn[i] = messeDynamik([&](double e) { return dauertonPegel(mit, gestimmt[i], e); });
+    });
+    st.staerkeJeStufe.assign(kern::dynamik::kStufen, kern::Kurve{});
+    for (kern::Kurve* k : {&st.dynamik})
+    {
+        k->belegkraft = kern::Belegkraft::Rechnung;
+        k->herkunft = "tuned through the model (BD3 a, S272): the steady tone of the key at expression 0 against 1, K-weighted "
+                      "level in 1 m of the last 0.6 s; one point per key";
+    }
+    for (kern::Kurve& k : st.staerkeJeStufe)
+    {
+        k.belegkraft = kern::Belegkraft::Rechnung;
+        k.herkunft = "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this "
+                     "many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key";
+    }
+    for (std::size_t i = 0; i < gestimmt.size(); ++i)
+    {
+        st.dynamik.punkte.push_back({gestimmt[i], dyn[i].dynamikDb});
+        for (std::size_t k = 0; k < st.staerkeJeStufe.size(); ++k)
+            st.staerkeJeStufe[k].punkte.push_back({gestimmt[i], dyn[i].staerkeJeStufe[k]});
+    }
     if (bericht) *bericht = std::move(je);
     return st;
+}
+
+double dauertonPegel(const kern::blech::BlechSpiel& s, int note, double expression)
+{
+    const double ziel = kern::blech::zieltonHz(s, note);
+    const double dauer = s.resonator == kern::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
+    BlechAnschlag a;
+    a.kette = {{0.0, note, ziel}};
+    a.expression = expression;
+    a.haltenS = dauer + 1.0;
+    a.rate = kRate;
+    BlechInnen innen;
+    innen.kesselMerken = true;
+    std::vector<float> t;
+    kern::blech::rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+    return messeLauf(innen, dauer, kern::blech::blasdruck(s, note, expression)).schall.lk;
 }
 
 Stimmer blechStimmer()
@@ -534,8 +591,12 @@ Stimmer blechStimmer()
     return Stimmer{std::string(kKernName), [](const kern::Fabrik&, const kern::Werte& werte, const std::vector<std::string>& namen) {
                        GestimmteWerte aus;
                        const std::string_view alle[] = {kLippe,     kLippeLeise,    kLippeLaut,    kZug,      kSchwelle,
-                                                        kEnde,      kOeffnung,      kOeffnungLeise, kOeffnungLaut, kNachklang};
-                       if (std::none_of(std::begin(alle), std::end(alle), [&](std::string_view n) { return enthaelt(namen, n); })) return aus;
+                                                        kEnde,      kOeffnung,      kOeffnungLeise, kOeffnungLaut, kNachklang,
+                                                        kern::dynamik::kDynamik};
+                       bool stufe = false;
+                       for (int k = 0; k < kern::dynamik::kStufen; ++k) stufe = stufe || enthaelt(namen, kern::dynamik::stufenName(k));
+                       if (!stufe && std::none_of(std::begin(alle), std::end(alle), [&](std::string_view n) { return enthaelt(namen, n); }))
+                           return aus;
                        // alle sechs entstehen zusammen (die Lippe an Zuglage bzw. Griff, Schwelle und Ende der Taste)
                        const BlechStimmung st = blechStimmung(spielAus(werte));
                        const auto gib = [&](std::string_view name, const kern::Kurve& k) {
@@ -551,6 +612,9 @@ Stimmer blechStimmer()
                        gib(kOeffnungLeise, st.oeffnungLeise);
                        gib(kOeffnungLaut, st.oeffnungLaut);
                        gib(kNachklang, st.nachklang);
+                       for (int k = 0; k < kern::dynamik::kStufen; ++k)
+                           gib(kern::dynamik::stufenName(k), st.staerkeJeStufe[static_cast<std::size_t>(k)]);
+                       gib(kern::dynamik::kDynamik, st.dynamik);
                        return aus;
                    }};
 }

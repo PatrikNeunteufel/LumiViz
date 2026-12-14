@@ -246,9 +246,10 @@ TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte 
     {
         CAPTURE(v.name);
         Werte w = werteVon(v);
-        // ungestimmt: richteWerte meldet genau die leeren gestimmten Kurven (seit 34m-8 zehn: dazu Oeffnung pp / mf / ff, Nachklang)
+        // ungestimmt: richteWerte meldet genau die leeren gestimmten Kurven (seit 34m-8 zehn: dazu Oeffnung pp / mf / ff, Nachklang;
+        // seit S272 21: dazu zehn Stufen und die Dynamik, BD1 a, BD3 a)
         const std::vector<std::string> f = richteWerte(t.tafel, w);
-        CHECK(f.size() == 10);
+        CHECK(f.size() == 21);
         for (const std::string& e : f) CHECK_MESSAGE(e.find("tuned value empty") != std::string::npos, e);
         const BlechSpiel s = spielAus(w);
         CHECK(werteAus(s) == werteAus(v.spiel));
@@ -568,6 +569,9 @@ TEST_CASE("InstrumentModels 34m-7b Determinismus ueber Threads, innere Groesse m
     // 34m-8: die Lippe beginnt in Ruhe (Oeffnung 0, wie vor LR16 a neu), Nachklang 1 s
     for (const std::string_view n : {kOeffnung, kOeffnungLeise, kOeffnungLaut}) w.setze(std::string(n), einPunkt(0.0));
     w.setze(std::string(kNachklang), einPunkt(1.0));
+    // BD1 a, BD3 a (S272): Staerke je Stufe linear, Dynamik 20 dB — der Fall spielt Stufe 0
+    for (int s = 0; s < dynamik::kStufen; ++s) w.setze(dynamik::stufenName(s), einPunkt(1.0 + dynamik::stufeDb(s) / 20.0));
+    w.setze(std::string(dynamik::kDynamik), einPunkt(20.0));
     const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
     REQUIRE_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
     std::vector<std::string> fehler;
@@ -968,7 +972,13 @@ const std::vector<std::string>& gestimmteNamen()
                                                std::string(kZug),       std::string(kSchwelle),      std::string(kEnde),
                                                std::string(kOeffnung),  std::string(kOeffnungLeise), std::string(kOeffnungLaut),
                                                std::string(kNachklang)};
-    return n;
+    static const std::vector<std::string> mitStufen = [] {
+        std::vector<std::string> v = n;
+        for (int k = 0; k < dynamik::kStufen; ++k) v.push_back(dynamik::stufenName(k));  // BD1 a (S272)
+        v.emplace_back(dynamik::kDynamik);                                                  // BD3 a
+        return v;
+    }();
+    return mitStufen;
 }
 
 /// Die Bezugsdatei: Abdruecke, je Instrument und gestimmtem Wert die Punkte.
@@ -1071,6 +1081,12 @@ std::vector<std::pair<std::string, BlechAnschlag>> abdruckFaelle(const std::stri
     a = ton(mitte, 0.5);
     a.kette.front().growl = true;
     f.emplace_back(m + "_growl", a);
+    // BD1 a, BD3 a (S272): die Anschlagstufe ueber den Auftrag — −6 dB ueber der Dynamik, −30 dB darunter (Rest als Pegel)
+    for (const int stufe : {-6, -30})
+    {
+        const Tonauftrag auf = einzelnote(mitte, zieltonHz(s, mitte), stufe, static_cast<Frames>(0.4 * kRate), static_cast<Frames>(0.4 * kRate), kRate);
+        f.emplace_back(m + "_stufe" + std::to_string(-stufe), anschlagAus(auf, s));
+    }
     if (s.resonator == Resonator::Schleife)
         for (std::size_t d = 0; d < s.daempfer.size(); ++d)
         {
@@ -1251,11 +1267,13 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (
          "#   Zeilen bewusst neu (Journal J95)\n"
          "# abdruck <name> <sha256>: 28800 Frames bei 48 kHz ueber rechneBlechTon mit den gestimmten Kurven dieser Datei und dem\n"
          "#   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),\n"
-         "#   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _daempferN, _wahN (Hand zu und auf)\n"
+         "#   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _stufe6 / _stufe30 (Anschlagstufe\n"
+         "#   ueber den Auftrag, BD1 a, BD3 a), _daempferN, _wahN (Hand zu und auf)\n"
          "#   Ohne bezugLv: der Bezug kommt mit 34m-9 (die Probe an der Mitte des Umfangs, Taste 62, ist am Alphorn keine\n"
          "#   spielbare Taste und klingt nicht — Befund S270)\n"
-         "# kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a) — lipRatio, lipRatioPp,\n"
-         "#   lipRatioFf, slideExtension, blowingThreshold, blowingEnd\n";
+         "# kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a, 34m-8) — lipRatio,\n"
+         "#   lipRatioPp, lipRatioFf, slideExtension, blowingThreshold, blowingEnd, lipOpening, lipOpeningPp, lipOpeningFf\n"
+         "#   (LR16 a), releaseTime (BW4 a), strengthAtLevel2 … strengthAtLevel20 (BD1 a), dynamicRange (BD3 a)\n";
     std::vector<std::string> kurven, abdruecke;
     for (const Vorlage& v : vorlagen())
     {
@@ -1758,5 +1776,242 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: der Nachklang reicht, bis der To
         }
         MESSAGE(v.name << ": Rest in den letzten 20 ms " << 20.0 * std::log10(std::max(1e-300, rest) / spitze) << " dB unter der Spitze");
         CHECK(rest < 1e-2 * spitze);
+    }
+}
+
+namespace
+{
+
+/// Ein Lauf fuer den Messfall Stufe → Staerke: Pegel (K-bewertet in 1 m) am Dauerton (die letzten 0,6 s wie der Stimmer)
+/// und ueber die erste Sekunde (mit dem Einschwingen), dazu der Schwerpunkt am Dauerton und ob der Ton steht.
+struct StufenLauf
+{
+    double dauer = -200.0, ersteS = -200.0, schwer = 0.0;
+    bool steht = false;
+};
+
+StufenLauf stufenLauf(const BlechSpiel& s, int note, double e)
+{
+    const double ziel = zieltonHz(s, note);
+    const double dauer = s.resonator == Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
+    BlechAnschlag a;
+    a.kette = {{0.0, note, ziel}};
+    a.expression = e;
+    a.haltenS = dauer + 1.0;
+    a.rate = kRate;
+    BlechInnen innen;
+    innen.kesselMerken = true;
+    std::vector<float> t;
+    rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+    const lumi::messung::BlechLauf l = lumi::messung::messeLauf(innen, dauer, blasdruck(s, note, e));
+    StufenLauf r;
+    r.steht = l.steht && l.hz > 0.0;
+    r.dauer = l.schall.lk;
+    r.schwer = l.schall.schwerpunktHz;
+    r.ersteS = lumi::messung::blechSchall(innen.summe, l.hz > 0.0 ? l.hz : ziel, 0.0, 1.0).lk;
+    return r;
+}
+
+/// Die Staerke zu einem Pegel `ziel` (dB gegen Staerke 1) an einer Kurve auf dem Raster `kRaster`: von oben die erste
+/// Stelle, an der die Kurve ihn erreicht (wie der Messfall der Zunge S191); 0, wenn er unter der Kurve liegt.
+double staerkeAnKurve(const std::vector<double>& rel, double ziel)
+{
+    const int n = static_cast<int>(rel.size());
+    if (ziel >= 0.0) return 1.0;
+    for (int j = n - 1; j > 0; --j)
+    {
+        const double lo = rel[static_cast<std::size_t>(j - 1)], hi = rel[static_cast<std::size_t>(j)];
+        if (std::min(lo, hi) <= ziel && ziel <= std::max(lo, hi) && hi != lo)
+            return (j - 1 + (ziel - lo) / (hi - lo)) / static_cast<double>(n - 1);
+    }
+    return 0.0;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-8 Messfall: Anschlagstufe → Staerke am Blech (LUMIVIZ_34M8_STUFE=<datei.md>)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M8_STUFE");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M8_STUFE=<datei.md> misst je Taste den Pegel ueber der Expression und die Abbildungen Stufe → Staerke");
+        return;
+    }
+    constexpr int kRaster = 21;  // Expression 0, 0,05 … 1
+    const std::vector<double> stufen = {-2.0, -4.0, -6.0, -8.0, -10.0, -14.0, -20.0};
+    std::ofstream md(ziel);
+    md << "# 34m-8 Anschlagstufe → Staerke am Blech (S272)\n\n"
+          "Je spielbare Taste der Pegel K-bewertet in 1 m (`BlechMessung`) ueber der Expression 0 … 1 im Raster 0,05, mit den "
+          "gestimmten Werten aus `werte/blech_ic.txt`; am Dauerton (letzte 0,6 s, Laenge wie der Waechter) und ueber die erste "
+          "Sekunde (mit dem Einschwingen). Relativ zu Expression 1. Ziel: eine Note bei −x dB klingt x dB leiser, hoechstens "
+          "bis zur Dynamik der Taste (darunter traegt den Rest der Pegel).\n\n"
+          "Optionen: **a** je Taste an ihrer Kurve (gestimmt wie ZV10 a; hier aus dem Raster abgelesen), **b** an der mittleren "
+          "Kurve des Instruments, **c** die Gerade e = 1 + Stufe/Dynamik der Taste, **d** nur Pegel (Expression 1, Klang wie ff). "
+          "Fehler am Ton nachgemessen.\n";
+    for (const Vorlage& v : vorlagen())
+    {
+        const BlechSpiel s = spielAus(werteAusBeleg(v));
+        std::vector<int> noten;
+        for (const Taste& t : s.tasten)
+            if (spielbar(s, t.note)) noten.push_back(t.note);
+        const std::size_t nT = noten.size();
+        std::vector<StufenLauf> kurve(nT * kRaster);
+        parallelJe(kurve.size(), [&](std::size_t k) {
+            kurve[k] = stufenLauf(s, noten[k / kRaster], static_cast<double>(k % kRaster) / (kRaster - 1));
+        });
+        std::vector<std::vector<double>> rel(nT, std::vector<double>(kRaster)), relE(nT, std::vector<double>(kRaster));
+        std::vector<double> mittel(kRaster, 0.0);
+        int nichtSteht = 0, nichtMonoton = 0;
+        std::vector<double> dyn(nT), dynE(nT);
+        for (std::size_t i = 0; i < nT; ++i)
+        {
+            const StufenLauf& voll = kurve[i * kRaster + kRaster - 1];
+            bool monoton = true;
+            for (int j = 0; j < kRaster; ++j)
+            {
+                const StufenLauf& l = kurve[i * kRaster + static_cast<std::size_t>(j)];
+                if (!l.steht) ++nichtSteht;
+                rel[i][static_cast<std::size_t>(j)] = l.dauer - voll.dauer;
+                relE[i][static_cast<std::size_t>(j)] = l.ersteS - voll.ersteS;
+                mittel[static_cast<std::size_t>(j)] += rel[i][static_cast<std::size_t>(j)] / static_cast<double>(nT);
+                if (j > 0 && rel[i][static_cast<std::size_t>(j)] < rel[i][static_cast<std::size_t>(j - 1)] - 0.1) monoton = false;
+            }
+            if (!monoton) ++nichtMonoton;
+            dyn[i] = -rel[i].front();
+            dynE[i] = -relE[i].front();
+        }
+        std::vector<double> dSort = dyn, eSort = dynE;
+        std::sort(dSort.begin(), dSort.end());
+        std::sort(eSort.begin(), eSort.end());
+        // die mittlere Kurve: Pegel je Expression, von … bis ueber die Tasten
+        md << "\n## " << v.name << " (" << nT << " Tasten)\n\n"
+           << "Dynamik ff − pp am Dauerton " << dSort.front() << " … " << dSort[nT / 2] << " … " << dSort.back()
+           << " dB (kleinste, Median, groesste); ueber die erste Sekunde " << eSort.front() << " … " << eSort[nT / 2] << " … "
+           << eSort.back() << " dB. Nicht stehend: " << nichtSteht << " von " << kurve.size() << " Laeufen; nicht monoton (Abfall > 0,1 dB): "
+           << nichtMonoton << " Tasten.\n\n| Expression | Dauerton Mittel | von | bis | erste Sekunde Mittel | Schwerpunkt Mittel / ff |\n|---|---|---|---|---|---|\n";
+        for (int j = 0; j < kRaster; j += 2)
+        {
+            double lo = 1e9, hi = -1e9, mE = 0.0, sw = 0.0;
+            for (std::size_t i = 0; i < nT; ++i)
+            {
+                lo = std::min(lo, rel[i][static_cast<std::size_t>(j)]);
+                hi = std::max(hi, rel[i][static_cast<std::size_t>(j)]);
+                mE += relE[i][static_cast<std::size_t>(j)] / static_cast<double>(nT);
+                const double ff = kurve[i * kRaster + kRaster - 1].schwer;
+                sw += (ff > 0.0 ? kurve[i * kRaster + static_cast<std::size_t>(j)].schwer / ff : 0.0) / static_cast<double>(nT);
+            }
+            char z[200];
+            std::snprintf(z, sizeof z, "| %.2f | %+.1f | %+.1f | %+.1f | %+.1f | %.2f |\n", j / (kRaster - 1.0), mittel[static_cast<std::size_t>(j)], lo, hi, mE, sw);
+            md << z;
+        }
+        // die drei Abbildungen, am Ton nachgemessen
+        const std::size_t nS = stufen.size();
+        std::vector<double> e[3];
+        for (auto& x : e) x.resize(nT * nS);
+        std::vector<double> soll(nT * nS);
+        int unterPp = 0;
+        for (std::size_t i = 0; i < nT; ++i)
+            for (std::size_t j = 0; j < nS; ++j)
+            {
+                const double st = stufen[j];
+                const std::size_t k = i * nS + j;
+                soll[k] = std::max(st, rel[i].front());
+                if (st < rel[i].front()) ++unterPp;
+                e[0][k] = staerkeAnKurve(rel[i], st);
+                e[1][k] = staerkeAnKurve(mittel, st);
+                e[2][k] = std::max(0.0, 1.0 + st / dyn[i]);
+            }
+        std::vector<StufenLauf> ist(3 * soll.size());
+        parallelJe(ist.size(), [&](std::size_t k) {
+            const std::size_t o = k / soll.size(), m = k % soll.size();
+            ist[k] = stufenLauf(s, noten[m / nS], e[o][m]);
+        });
+        md << "\n| Stufe | Ziel Mittel | a groesster Fehler | b | c | a mittel | b | c | erste Sekunde a | b | c | Schwerpunkt d / a |\n"
+              "|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+        double gesamt[3] = {0, 0, 0};
+        for (std::size_t j = 0; j < nS; ++j)
+        {
+            double gross[3] = {0, 0, 0}, mitt[3] = {0, 0, 0}, grossE[3] = {0, 0, 0}, zielM = 0.0, swDa = 0.0;
+            for (std::size_t i = 0; i < nT; ++i)
+            {
+                const std::size_t m = i * nS + j;
+                const StufenLauf& voll = kurve[i * kRaster + kRaster - 1];
+                zielM += soll[m] / static_cast<double>(nT);
+                const double sollE = std::max(stufen[j], relE[i].front());
+                for (int o = 0; o < 3; ++o)
+                {
+                    const StufenLauf& l = ist[static_cast<std::size_t>(o) * soll.size() + m];
+                    const double f = std::abs(l.dauer - voll.dauer - soll[m]);
+                    gross[o] = std::max(gross[o], f);
+                    mitt[o] += f / static_cast<double>(nT);
+                    grossE[o] = std::max(grossE[o], std::abs(l.ersteS - voll.ersteS - sollE));
+                    gesamt[o] = std::max(gesamt[o], f);
+                }
+                const double sa = ist[m].schwer;  // a: der natuerliche Ton bei diesem Pegel
+                swDa += (sa > 0.0 ? voll.schwer / sa : 0.0) / static_cast<double>(nT);
+            }
+            char z[300];
+            std::snprintf(z, sizeof z, "| %.0f | %+.1f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |\n", stufen[j], zielM, gross[0],
+                          gross[1], gross[2], mitt[0], mitt[1], mitt[2], grossE[0], grossE[1], grossE[2], swDa);
+            md << z;
+        }
+        md << "\nStufen unter der Dynamik der Taste (Rest als Pegel): " << unterPp << " von " << soll.size() << ".\n";
+        MESSAGE(v.name << ": Dynamik " << dSort.front() << " … " << dSort.back() << " dB, groesster Fehler a " << gesamt[0] << " / b " << gesamt[1]
+                       << " / c " << gesamt[2] << " dB");
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
+}
+
+TEST_CASE("InstrumentModels 34m-8 Kern lipReed: die Anschlagstufe setzt die Staerke je Taste, darunter der Rest als Pegel (BD1 a bis BD3 a)")
+{
+    // BD1 a: die Stufe −x dB laesst den Dauerton der Taste x dB leiser klingen (am Ton nachgemessen, BD2 a); BD3 a: unter der
+    // Dynamik der Taste Expression 0 und der Rest als Pegel; ueber den Auftrag wie direkt
+    for (const Vorlage& v : vorlagen())
+    {
+        CAPTURE(v.name);
+        const BlechSpiel s = spielAus(werteAusBeleg(v));
+        REQUIRE(static_cast<int>(s.staerkeJeStufe.size()) == dynamik::kStufen);
+        const int note = mittlereTaste(s);
+        const double dyn = wertAn(s.dynamikDb, note, Skala::Linear);
+        MESSAGE(v.name << ": Dynamik der Taste " << note << " " << dyn << " dB");
+        REQUIRE(dyn > 2.0);
+        const double voll = lumi::messung::dauertonPegel(s, note, 1.0);
+        // ueber der Dynamik: die halbe Dynamik und eine Stufe dazwischen
+        for (const double stufe : {-0.5 * dyn, -1.0})
+        {
+            CAPTURE(stufe);
+            const dynamik::AnStufe a = stufeBei(s, note, stufe);
+            CHECK(a.pegel == 1.0);
+            CHECK(a.staerke > 0.0);
+            CHECK(a.staerke < 1.0);
+            const double ist = lumi::messung::dauertonPegel(s, note, a.staerke) - voll;
+            MESSAGE(v.name << ": Stufe " << stufe << " dB klingt " << ist << " dB");
+            CHECK(std::abs(ist - stufe) < 0.3);  // gestimmt auf 0,05 dB an den Stufen, dazwischen linear in der Expression
+        }
+        // darunter: Staerke 0, der Rest als Pegel
+        const dynamik::AnStufe unten = stufeBei(s, note, -dyn - 10.0);
+        CHECK(unten.staerke == 0.0);
+        CHECK(20.0 * std::log10(unten.pegel) == doctest::Approx(-10.0).epsilon(1e-12));
+        // ueber den Auftrag: Expression und Pegel wie direkt, die Spur Expression mal der Staerke (SK4 a)
+        const auto halten = static_cast<Frames>(0.5 * kRate);
+        for (const int stufe : {-4, -30})
+        {
+            CAPTURE(stufe);
+            const dynamik::AnStufe d = stufeBei(s, note, stufe);
+            Tonauftrag auf = einzelnote(note, zieltonHz(s, note), stufe, halten, halten, kRate);
+            const BlechAnschlag a = anschlagAus(auf, s);
+            CHECK(a.expression == d.staerke);
+            CHECK(a.pegel == d.pegel);
+            auf.spuren = {Spur{std::string(spur::kExpression), {{0, 0.5}, {halten, 1.0}}}};
+            const BlechAnschlag b = anschlagAus(auf, s);
+            CHECK(b.expression == doctest::Approx(0.5 * d.staerke).epsilon(1e-12));
+            REQUIRE(b.expressionVerlauf.punkte.size() == 2);
+            CHECK(b.expressionVerlauf.punkte.back().wert == doctest::Approx(d.staerke).epsilon(1e-12));
+        }
+        // Stufe 0 Bit fuer Bit wie ohne Stufe
+        const Tonauftrag null = einzelnote(note, zieltonHz(s, note), 0, halten, halten, kRate);
+        const BlechAnschlag n0 = anschlagAus(null, s);
+        CHECK(n0.expression == 1.0);
+        CHECK(n0.pegel == 1.0);
     }
 }

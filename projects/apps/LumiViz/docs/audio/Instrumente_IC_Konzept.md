@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.155.0  
-> **Datum:** 2026-12-13 (Session 271)  
+> **Version:** 0.156.0  
+> **Datum:** 2026-12-14 (Session 272)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -942,7 +942,8 @@ Mundharmonika 60–340. Das Stimmen aller vier dauert 41 s (vorher 13 s). Messun
 [`proben/2026-11-12_S192_messung_34j7.md`](../modellierung/zunge/proben/2026-11-12_S192_messung_34j7.md). ZV12 a danach
 untersucht, ZV14 a (unten).
 
-✅ **ZV10 a** (Patrik S191, „alle nach Empfehlung“): **Die Stufe setzt die Stärke je Taste an ihrer gemessenen Kurve** —
+✅ **ZV10 a** (Patrik S191, „alle nach Empfehlung“; **seit S272 mit BD3 a:** unter der Dynamik der Taste Stärke 0 und der
+Rest als Pegel, letzte Stützstelle (−Dynamik, 0), Kurve `dynamicRange` — siehe 34m-8): **Die Stufe setzt die Stärke je Taste an ihrer gemessenen Kurve** —
 gestimmte Kurven `strengthAtLevel2` … `strengthAtLevel20` (die Stärke, bei der die Taste 2, 4 … 20 dB leiser klingt als
 bei voller Stärke; unter ihrer Dynamik 0), dazwischen linear; Stärke = diese Stärke mal Expression (SK4 a). Grund: am Ton
 nachgemessen größter Fehler gegen TM1 a 1,8 LU (Akkordeon, Melodica), 0,3 LU (Harmonium, Mundharmonika); an der
@@ -2734,6 +2735,34 @@ ohne dauernde Anregung (Harfe) bleiben Bit für Bit. Verworfen: b (`wah` linear,
 gegen dicht gesetzte Stufen), c (nur am Anschlag). Kipppunkt: klingt das gestufte Wah im Hörtest (34m-10) treppig, ist b
 richtig.
 
+✅ **BD1 a** (Patrik S272, „Alle nach Empfehlung“): **Die Anschlagstufe setzt die Stärke am Blech je Taste an ihrer
+gemessenen Kurve, wie ZV10 a an der Zunge — gestimmte Kurven `strengthAtLevel2` … `strengthAtLevel20` (die Expression,
+bei der die Taste 2, 4 … 20 dB leiser klingt als bei 1), dazwischen linear; Stärke = dieser Wert mal Expression (SK4 a).**
+Befund vorher: der Kern las die Stufe nicht, die App gleicht nur den Rest unter einem Schritt aus (`anschlagRest`) — eine
+Note bei −10 dB klang wie ff. Gemessen an allen spielbaren Tasten (`LUMIVIZ_34M8_STUFE`,
+[`proben/2026-12-14_S272_stufe_staerke.md`](../modellierung/lippe-rohr/proben/2026-12-14_S272_stufe_staerke.md)):
+Dynamik ff − pp am Dauerton Posaune 6,2 … 14,6 … 18,5 dB, Trompete 8,8 … 10,9 … 12,0 dB, Alphorn 3,6 … 9,3 … 13,4 dB
+(kleinste, Median, größte); größter Fehler gegen das Ziel a 0,02 dB, b (mittlere Kurve) 7,2 / 2,1 / 3,6 dB, c (Gerade
+1 + Stufe/Dynamik) 3,5 / 1,3 / 1,6 dB; d (nur Pegel, Klang wie ff) an der Posaune bis dreimal so hell wie der Ton
+gleichen Pegels. Verworfen: b, c, d. Kipppunkt: zeigen sich die drei Tasten, die unter ff lauter werden (Posaune zwei,
+Trompete eine), in 34m-9 als Fehler des Modells und laufen die Kurven danach gerade, ist c richtig.
+
+✅ **BD2 a** (Patrik S272): **Gestimmt wird am Pegel des Dauertons (K-bewertet in 1 m über die letzten 0,6 s, gehalten
+wie der Wächter — `dauertonPegel`).** Grund: dasselbe Maß wie die Zunge (Momentary am Ende des Haltens) und der Wächter;
+die Dynamik bleibt in der Stufe, die Ansprache im Tonbeginn. Verworfen: b (Pegel über die erste Sekunde) — glich das
+langsame Einschwingen im pp mit Druck aus (am Alphorn bis 9,7 dB), der gehaltene Ton würde zu laut und zu hell.
+Kipppunkt: ein Hörtest zeigt, dass kurze Noten über die Stufe gemischt werden müssen und der Tonbeginn nicht schneller
+werden kann.
+
+✅ **BD3 a** (Patrik S272): **Unter der Dynamik der Taste bläst der Kern Stärke 0 und senkt seinen Ausgang um den Rest
+(10^((Stufe + Dynamik)/20)); dazu die gestimmte Kurve `dynamicRange` (dB). Die Regel gilt gleich für Blech und Zunge —
+gemeinsam unter `InstrumentModels/gemeinsam/Dynamik` (Abbildung) und `InstrumentMeasure/Dynamik` (Messung, bis S272
+`messeDynamik` der Zunge).** Ändert ZV10 a in einem Punkt: die letzte Stützstelle der Kurve ist (−Dynamik, 0), nicht die
+nächste Stufe darunter. Grund: die Stufe sagt, wie laut die Note ist, an jeder Taste; 20 bis 42 % der Stufen −2 … −20 dB
+liegen unter der Dynamik der Taste. Verworfen: b (nur Blech — die Zunge beantwortete dieselbe Frage anders), c (klemmen bei
+pp — verfehlt bei −20 dB an Posaune und Alphorn um 6 bis 16 dB). Kipppunkt: an der Zunge war eine Stufe unter der Dynamik
+bewusst als „so leise, wie das Instrument kann“ gemeint.
+
 Abgeleitet (ohne Entscheid, Patrik S246 vorgelegt): Umzug Bit für Bit zuerst (wie ZV1 a, GZ1 a); das Mundstück als Teil
 der Bohrung; die Kopplung Lippe–Kessel im selben Takt; der Bezug des Pegels an einem klingenden Ton; die stummen Ränder
 erst nach der Rechenfassung 2; die Stabilitätsanalyse als Bezug, der mit dem Zeitschritt nur die Übertragungsmatrix teilt.
@@ -2800,6 +2829,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.156.0 | 2026-12-14 | Session 272. §6: 34m-8 in Arbeit — BD1 a (Stufe → Stärke am Blech je Taste, gestimmt), BD2 a (am Pegel des Dauertons), BD3 a (unter der Dynamik der Rest als Pegel, für Blech und Zunge gemeinsam; ändert ZV10 a an der letzten Stützstelle). |
 | 0.155.0 | 2026-12-13 | Session 271. §6: 34m-8 in Arbeit — BW1 a (Fall und Doit als Artikulation der Note), BW2 a (Growl als Artikulation der Note), BW3 a (Dämpfer als Schalter-Spur `mute`), TB1 a (Tonbeginn als eigene Herleitung), LR16 a neu (Drucksprung 1 ms, Lippe auf ihrer größten Öffnung; ersetzt LR16 a aus S252), LR16-1 a (pp bleibt 1,25 · S), BW4 a (Nachklang als gestimmte Kurve), BW5 a (Schalter-Spuren über die Zeit für Kerne mit dauernder Anregung). |
 | 0.154.0 | 2026-12-13 | Session 270. §6: 34m-7f erledigt, damit 34m-7 (Messfall der Zielgrößen am gebauten Kern wie am Prüfstand, `werte/blech_ic.txt` vom Kern neu, J95); Befunde: Lautheit über den ganzen Umfang an Posaune und Alphorn über 22 LU, Fletcher F5 hinter dem Ende der Kennlinie, Probe des Bezugs am Alphorn still (für 34m-9). |
 | 0.153.0 | 2026-12-13 | Session 270. §6: WB1 a (der Wächter stimmt selbst bis zu den `.lvinst`); 34m-7e erledigt (Messkette `BlechMessung`, Wächter „jede Taste spricht an“ mit bekannten Abweichungen, rot bei verstimmter Lippe). |

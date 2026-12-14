@@ -288,7 +288,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kAusblendenS * fs)));
     for (std::int64_t k = 0; k < frames; ++k)
     {
-        double wert = summe[static_cast<std::size_t>(k)] / s.ausgangBezug;
+        double wert = summe[static_cast<std::size_t>(k)] / s.ausgangBezug * a.pegel;  // BD3 a: 1 ausser unter der Dynamik
         const std::int64_t rest1 = frames - 1 - k;
         if (rest1 < blende) wert *= static_cast<double>(rest1) / static_cast<double>(blende);
         mono[static_cast<std::size_t>(k)] = static_cast<float>(wert);
@@ -345,6 +345,11 @@ double blasdruck(const BlechSpiel& s, int note, double expression)
     double p = schwelle * s.ppFaktor * std::pow(s.ffFaktor / s.ppFaktor, e);
     if (!s.endeJeNote.punkte.empty()) p = std::min(p, wertAn(s.endeJeNote, n, Skala::Logarithmisch));
     return p;
+}
+
+dynamik::AnStufe stufeBei(const BlechSpiel& s, int note, double stufeDb)
+{
+    return dynamik::anStufe(s.staerkeJeStufe, s.dynamikDb, std::clamp(note, s.noteMin, s.noteMax), stufeDb);
 }
 
 Bohrung ganzeBohrung(const BlechSpiel& s, double zusatzM) { return kern::ganzeBohrung(s.bohrung, zusatzM); }

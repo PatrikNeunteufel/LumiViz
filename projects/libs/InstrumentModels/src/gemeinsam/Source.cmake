@@ -25,6 +25,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Avx.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Skalarprodukt.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Polbank.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Dynamik.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Balken.hpp"
@@ -38,6 +39,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Avx.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Skalarprodukt.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Polbank.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Dynamik.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

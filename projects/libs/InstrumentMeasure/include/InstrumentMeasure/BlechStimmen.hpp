@@ -85,6 +85,8 @@ struct BlechStimmung
     kern::Kurve oeffnungLeise;  ///< `lipOpeningPp`
     kern::Kurve oeffnungLaut;   ///< `lipOpeningFf`
     kern::Kurve nachklang;      ///< `releaseTime` (BW4 a)
+    std::vector<kern::Kurve> staerkeJeStufe;  ///< `strengthAtLevel2` … `strengthAtLevel20` (BD1 a, S272)
+    kern::Kurve dynamik;                      ///< `dynamicRange` (BD3 a)
 };
 
 /// Was der Stimmer an einer Staerke einer Taste findet.
@@ -122,6 +124,10 @@ struct BlechTastenBericht
 
 /// Stimmt ein Spiel ueber seine spielbaren Tasten (siehe Kopf; `nurTasten` nicht leer: nur diese); die gestimmten Kurven
 /// in `spiel` wirken dabei nicht.
+/// Der Pegel des Dauertons einer Taste bei einer Expression (BD2 a): K-bewertet in 1 m ueber die letzten 0,6 s, gehalten
+/// wie der Waechter (am modalen Resonator 12 s, sonst unter 300 Hz 6 s, darueber 4 s), aus den gestimmten Kurven von `spiel`.
+[[nodiscard]] double dauertonPegel(const kern::blech::BlechSpiel& spiel, int note, double expression);
+
 [[nodiscard]] BlechStimmung blechStimmung(const kern::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {},
                                           std::vector<BlechTastenBericht>* bericht = nullptr);
 
