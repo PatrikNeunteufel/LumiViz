@@ -32,7 +32,9 @@
  * Abweichungen mit Wert; rot bei absichtlich verstimmten Werten. Seit 34m-7f **die Bezugsdatei `werte/blech_ic.txt` der
  * Rechenfassung 2** (vom Kern geschrieben mit `LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, Journal J95): 49 Abdruecke Bit fuer Bit mit
  * der Stimmung der Datei, die Stimmung selbst vergleicht der Waechter; und **der Messfall der Zielgroessen aus 34m-6**
- * (`LUMIVIZ_34M_MESSUNG=<datei.md>`).
+ * (`LUMIVIZ_34M_MESSUNG=<datei.md>`). Seit S275 (K1) **der Waechter der Periodizitaet**: jede Taste bei pp, mf, ff, die
+ * Energie neben den Teiltoenen; was ueber −40 dB liegt, steht mit Wert in `werte/blech_periodisch.txt` (bekannte
+ * Abweichung bis K1-1, neu mit `LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1`).
  ****************************************************************************************
  */
 
@@ -2262,4 +2264,145 @@ TEST_CASE("InstrumentModels 34m-9 Messfall: die Stimmung bei 44,1 und 96 kHz geg
     aus << o.str();
     REQUIRE(aus.good());
     MESSAGE("geschrieben: " << ziel);
+}
+
+// --- K1 (S275): schwingt die Lippe periodisch? ----------------------------------------------------------------------------
+
+namespace
+{
+
+/// Grenze „periodisch“: Energie neben den Teiltoenen hoechstens so viel unter der auf den Teiltoenen (K1, S275).
+constexpr double kPeriodischDb = -40.0;
+/// So weit darf ein bekannter Wert wachsen, bevor der Waechter rot wird.
+constexpr double kPeriodischSpielraumDb = 3.0;
+
+std::filesystem::path periodischDatei() { return std::filesystem::path(__FILE__).parent_path() / "werte" / "blech_periodisch.txt"; }
+
+/// Energie neben den Teiltoenen (dB gegen die auf den Teiltoenen) der letzten Sekunde des Dauertons ueber den Weg der App
+/// (`rechneBlechTon`, Expression 0 / 0,5 / 1 fuer pp / mf / ff; Dauer wie `rateTon`). Teiltoene: k · f0 ± max(2 % f0, 4 Hz)
+/// mit dem gemessenen f0, Hann, ab Kanal 30 (30 Hz). +100 = kein Ton.
+double nebenDb(const BlechSpiel& s, int note, std::size_t staerke)
+{
+    const double ziel = zieltonHz(s, note);
+    const double dauer = s.resonator == Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
+    BlechAnschlag a;
+    a.kette = {{0.0, note, ziel}};
+    a.expression = 0.5 * static_cast<double>(staerke);
+    a.haltenS = dauer + 1.0;
+    a.rate = kRate;
+    std::vector<float> t;
+    rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate));
+    const std::vector<double> stueck(t.end() - kRate, t.end());
+    const lumi::messung::Tonhoehe th = lumi::messung::tonhoehe(stueck, kRate, 0.5 * ziel, 2.0 * ziel);
+    std::vector<double> hz;
+    for (const double f : th.hz)
+        if (f > 0.0) hz.push_back(f);
+    if (hz.size() * 2 < th.hz.size()) return 100.0;
+    std::sort(hz.begin(), hz.end());
+    const double f0 = hz[hz.size() / 2];
+    const std::size_t n = stueck.size();
+    std::vector<double> x(n);
+    for (std::size_t i = 0; i < n; ++i) x[i] = stueck[i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
+    std::vector<std::complex<double>> spektrum(n / 2 + 1);
+    fft().vorwaerts(x, spektrum);
+    const double breite = std::max(0.02 * f0, 4.0);
+    double teil = 0.0, neben = 0.0;
+    for (std::size_t k = 30; k < n / 2; ++k)
+    {
+        const double f = static_cast<double>(k) * kRate / static_cast<double>(n);
+        const double h = std::round(f / f0);
+        (h >= 1.0 && std::abs(f - h * f0) <= breite ? teil : neben) += std::norm(spektrum[k]);
+    }
+    return 10.0 * std::log10(neben / std::max(teil, 1e-300) + 1e-30);
+}
+
+struct NebenFall
+{
+    std::string vorlage;
+    int note = 0;
+    std::size_t staerke = 0;
+    double db = 0.0;
+};
+
+/// Jede spielbare Taste jedes Instruments bei pp, mf, ff mit der Stimmung aus `werte/blech_ic.txt` (rund 10 s auf Threads).
+std::vector<NebenFall> nebenUmfang()
+{
+    std::vector<NebenFall> f;
+    std::vector<BlechSpiel> spiele;
+    for (const Vorlage& v : vorlagen()) spiele.push_back(spielAus(werteAusBeleg(v)));
+    for (std::size_t i = 0; i < spiele.size(); ++i)
+        for (int note = spiele[i].noteMin; note <= spiele[i].noteMax; ++note)
+            if (spielbar(spiele[i], note))
+                for (std::size_t k = 0; k < 3; ++k) f.push_back({vorlagen()[i].name, note, k, 0.0});
+    for (const BlechSpiel& s : spiele) (void)vorbereitetBei(s, kRate);
+    parallelJe(f.size(), [&](std::size_t i) {
+        std::size_t j = 0;
+        while (vorlagen()[j].name != f[i].vorlage) ++j;
+        f[i].db = nebenDb(spiele[j], f[i].note, f[i].staerke);
+    });
+    return f;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-K1 Waechter: der Dauerton ist periodisch, die bekannten Abweichungen mit Wert (werte/blech_periodisch.txt)")
+{
+    // K1 (S275): an Trompete und Posaune schwingt die Lippe im ff (3,4 · Schwelle, LR14 a) nicht periodisch — Nebentoene
+    // neben jedem Teilton (Proben `docs/modellierung/lippe-rohr/proben/2026-12-14_S275_k1_ff_periodisch.md`). Die Abhilfe
+    // im Modell steht aus (K1-1 a); bis dahin haelt dieser Waechter den Stand fest: jeder Fall ueber −40 dB steht mit Wert
+    // in der Datei, keiner waechst um mehr als 3 dB, kein neuer kommt dazu, und ein Fall, der periodisch geworden ist,
+    // wird gestrichen. Neu schreiben mit LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1 (nach einer gewollten Aenderung, Diff pruefen).
+    const auto t0 = std::chrono::steady_clock::now();
+    const std::vector<NebenFall> f = nebenUmfang();
+    const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    std::size_t ueber = 0;
+    for (const NebenFall& x : f)
+        if (x.db > kPeriodischDb) ++ueber;
+    MESSAGE(f.size() << " Faelle in " << sek << " s, " << ueber << " ueber " << kPeriodischDb << " dB neben den Teiltoenen");
+    const char* schreiben = std::getenv("LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN");
+    if (schreiben != nullptr && std::string(schreiben) == "1")
+    {
+        std::ofstream aus(periodischDatei(), std::ios::binary);
+        aus << "# Blech: Faelle, deren Dauerton nicht periodisch ist (Energie neben den Teiltoenen ueber -40 dB), K1 S275.\n"
+               "# Geschrieben vom Test \"InstrumentModels 34m-K1 Waechter\" mit LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1 aus der\n"
+               "# Stimmung in werte/blech_ic.txt — nicht von Hand aendern. Spalten: Instrument, Taste, Staerke (0 pp, 1 mf, 2 ff),\n"
+               "# dB neben den Teiltoenen (100 = kein Ton).\n";
+        for (const NebenFall& x : f)
+            if (x.db > kPeriodischDb)
+            {
+                char z[120];
+                std::snprintf(z, sizeof z, "%s %d %zu %.1f\n", x.vorlage.c_str(), x.note, x.staerke, x.db);
+                aus << z;
+            }
+        REQUIRE(aus.good());
+        MESSAGE("geschrieben: " << periodischDatei().string());
+        return;
+    }
+    std::ifstream ein(periodischDatei());
+    REQUIRE_MESSAGE(ein.good(), "werte/blech_periodisch.txt fehlt — LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1");
+    std::vector<NebenFall> bekannt;
+    std::string zeile;
+    while (std::getline(ein, zeile))
+    {
+        if (zeile.empty() || zeile[0] == '#') continue;
+        std::istringstream z(zeile);
+        NebenFall b;
+        z >> b.vorlage >> b.note >> b.staerke >> b.db;
+        bekannt.push_back(b);
+    }
+    for (const NebenFall& x : f)
+    {
+        const auto treffer = std::find_if(bekannt.begin(), bekannt.end(), [&](const NebenFall& b) {
+            return b.vorlage == x.vorlage && b.note == x.note && b.staerke == x.staerke;
+        });
+        INFO(x.vorlage << " Taste " << x.note << " Staerke " << x.staerke << ": " << x.db << " dB neben den Teiltoenen");
+        if (treffer == bekannt.end())
+            CHECK_MESSAGE(x.db <= kPeriodischDb, "nicht periodisch und nicht bekannt");
+        else
+        {
+            CHECK_MESSAGE(x.db <= treffer->db + kPeriodischSpielraumDb, "bekannt mit " << treffer->db << " dB, gewachsen");
+            CHECK_MESSAGE(x.db > kPeriodischDb, "periodisch geworden — aus werte/blech_periodisch.txt streichen");
+        }
+    }
+    CHECK(bekannt.size() == ueber);
 }

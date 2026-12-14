@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.522.0  
-> **Datum:** 2026-12-14 (Sessions 164 bis 274)  
+> **Version:** 1.523.0  
+> **Datum:** 2026-12-14 (Sessions 164 bis 275)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2959,8 +2959,29 @@ Zentimeter, das Schmettern macht daraus NaN), Posaune / Trompete 45,5 / 29,2 LU 
 (|R| bis 1,09), Geometrie des Alphorns hinter den Quellen S202 / S203
 ([Befund](modellierung/lippe-rohr/2026-12-06_S245_befund_ic_vorlage.md)); **Stand S274: 34m-9 / 34m-10 auch für das Alphorn
 gebaut** (RT2 a, RT3 e, LR11-2 a, BS3 a; `alphorn.lvinst`, Loops, `alphorn_demo`; LA1-1 a: LP3 a am Alphorn mit 2 s, 27,0 LU
-bekannte Abweichung, Quelle offen — [Proben](modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md)); **offen:** Hörliste
-`blech_34m` mit dem Alphorn schreiben und prüfen, Testing-MSVC eng, **34m-10b ganze Stücke** (GSB1 a; Kandidaten
+bekannte Abweichung, Quelle offen — [Proben](modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md)); **offen:** 🟠 Befund
+S275 (Patrik am Ohr, an der Hörliste gemessen): im ff schwingt die Lippe an Trompete 80 / 68 und Posaune 72 nicht mehr
+periodisch (Nebentöne ±66 / ±37 Hz neben jedem Teilton, bis −18 dB; „drei Töne wie ein Klavier“) — Wächter `34m-K1` mit 62 bekannten Abweichungen (`werte/blech_periodisch.txt`);
+Ursache nach der Herleitung K1-1 a (Fable, [Herleitung](modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md)):
+Faltung der Stoßfront und eine falsche Stoßregel in `gemeinsam/Wellenschleife`, nicht die Lippe — **SS1 a: Flächenregel
+als konkave Hülle, Sprung und Knicke steiler Fronten bandbegrenzt (Weg C), `lipReed` Rechenfassung 3, danach Abdrücke,
+Stimmung, Instrumente, Loop-Werte, Hörliste neu, Rechenzeit mit Taktprobe — nicht gebaut**; 🟠 der Dauerton ist vollkommen
+gleichmäßig (Tonhöhe 0,00 Cent, Pegel unter 0,06 dB Streuung, kein Atemgeräusch, „zu sauber“) — **AT1 a / AT2 a:
+Schwankung und Atemgeräusch zuerst an den TU-Aufnahmen messen (`…\cmake\samples\Klasse 7 - Lippe-Rohr\`, Trompete,
+Tenorposaune, Naturhorn), dann zwei langsame Zufallsprozesse (Blasdruck, Lippe) und Turbulenz am Lippenspalt im Kern**; dazu Wunsch Patrik S275: eigene Spuren *Atem*
+(Ein- und Ausatmen, Lungenvolumen, Nachatmen) und *Lippe* (Lippendruck) für alle Blasinstrumente, heute steuert die
+Expression Blasdruck und Lippe gemeinsam; dazu ein Autoset, das Atem und Lippendruck aus den Noten vorbelegt und von Hand
+änderbar bleibt (Patrik S275) — **AT3 a: *Atem* = Blasdruck nach LR14 a, *Lippe* = Abweichung der Lippenfrequenz in Cent,
+ohne Punkte Bit für Bit wie heute, Lungenvolumen in der Planung; AT4 a: erst Recherche zu Fluss je Ton und Stärke und zu
+Atemstellen, dann die Vorbelegung mit gemessenem Flussgesetz** — Skizze vor dem Bau; Hörliste `blech_34m` mit dem Alphorn geschrieben und gültig
+(S275), Testing-MSVC eng (nach K1-1), **34m-10b ganze Stücke** (GSB1 a; S275 GSB2 a Trompete Arban *Fantaisie
+brillante* — am Scan klingend 55–79 —, GSB3 a Posaune Guilmant *Morceau symphonique* — Pedal-B♭1 = 34 und 41–72 —, GSB4 a
+Alphorn ein rein naturtöniger Kuhreihen aus Wyss / Kuhn / Huber 1826 solo — GSB4-1 a: Nr. 9 „Kühreihen der Appenzeller“
+(S. 13–18), einen Halbton tiefer, jeder Takt beim Übertragen am Bild bestätigt
+([Befund](modellierung/lippe-rohr/2026-12-14_S275_kuehreihen_naturtoene.md)); Scans unter
+`…\cmake\quellen\ganze-stuecke\`; Wunsch Patrik S275: der **Trychler** (Treichel, genietetes Blech mit Klöppel,
+geschüttelt) kommt als Instrument dazu — physikalisch Klasse 6 Becken und Gong, noch nicht gebaut, in die Fragen zu den
+Klassen 3, 6, 8, 9, 11 aufnehmen; Kandidaten
 [Recherche](modellierung/lippe-rohr/recherche/2026-12-14_S274_ganze_stuecke_blech.md)), Zahlen des Naturhorns (TU Berlin) für
 LA1-1 a, dann 34m-11 (archivieren statt löschen, beide vollen Läufe). **Teilplan 34m-1 bis 34m-11 seit S246**
 (LR2 a–LR6 a; [Gegenproben](modellierung/lippe-rohr/2026-12-06_S246_gegenproben_vor_teilplan.md): Bohrung passiv, Filter
@@ -5866,7 +5887,8 @@ geht), **3 a** (Kits als eigene Einheit, mit Skizze vorher).
   neun Loops) — besonders die Schleifen der gehaltenen Stimmen (Knacken?),
   Cat und die Lautstärke der Loops.
 - ⚪ Kein Männerchor: die drei Männerstimmen halten keinen Ton (gemessen).
-- ⚪ **Versuch „Titanium"** (lokal, `.claude/handover/titanium/`, nicht im
+- ⚪ **Versuch „Titanium"** (lokal, seit S275 unter `…\cmake\hoerproben\LumiViz\titanium\` mit `BLEIBT.md` — bleibt dort,
+  TI1 a; Kopien im Archiv und als `.claude/handover/titanium1.zip`; bis S263 `.claude/handover/titanium/`, nicht im
   Repo): der Song ohne Gesang als Loop über 121 Takte, mit drei eigenen
   Instrumenten. Gemessen gegen die MP3: Akkorde je Takt Kosinus 0,77 im Mittel
   (Drops 0,9), Verlauf der Energie tief 0,55 / hoch 0,59; über 500 Hz 6 bis
@@ -6159,7 +6181,7 @@ Programm — mit einem Test belegt und behoben (S125, `<name>_2`).
 
 **Patrik S123:** angehen, **nachdem die laufenden Arbeiten abgeschlossen
 sind** (Kits, Vorlagen S123) — nicht vorher. Anlass: der Versuch „Titanium"
-(`.claude/handover/titanium/`) — der Loop nennt drei Instrumente als Datei
+(damals `.claude/handover/titanium/`, heute `…\cmake\hoerproben\LumiViz\titanium\`) — der Loop nennt drei Instrumente als Datei
 neben sich; wer ihn allein weitergibt oder verschiebt, verliert sie. Ein Paket
 „als Package speichern / aus Package laden" löst genau das. Export und Import
 aller eigenen Daten (`.lvdata`, S114) gibt es schon und ist der Unterbau.
@@ -6567,6 +6589,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
+| 1.523.0 | 2026-12-14 | Session 275 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — Befund K1 (ff nicht periodisch, Wächter `34m-K1`), Herleitung K1-1 a mit SS1 a und AT1 a–AT4 a (nicht gebaut), Hörliste `blech_34m` mit dem Alphorn gültig, GSB2 a–GSB4 a und GSB4-1 a (Scans geprüft), Wunsch Spuren *Atem* / *Lippe* mit Autoset, Wunsch Trychler (Klasse 6); Chopin-Scans nach `ganze-stuecke` (QA1 a). |
 | 1.522.0 | 2026-12-14 | Session 274 (Opus 5.5). §6: Zeile 34m — das Alphorn gebaut und eingebunden (ZR1 a gerechnet, RT2 a, RT3 e nach RT3 d, LR11-2 a, BS3 a, LA1 a, LA1-1 a), neu 34m-10b ganze Stücke (GSB1 a); 34m-11 und 34l archivieren statt löschen. |
 | 1.521.0 | 2026-12-14 | Session 273 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — 34m-9 und 34m-10 für Posaune und Trompete gebaut (NT1 a, RT1 a, AL1 a, SR2 a, WN1 a); das Alphorn nach LR11-1 a zurückgestellt, Herleitung der Seitensitzung, RT2 a, ZR1 a; offen `--liste-pruefen` für `blech_34m`, Befund Loop `oud` veraltet. |
 | 1.520.0 | 2026-12-14 | Session 272 (Opus 5.5). §6: Zeile 34m — 34m-8: BD1 a bis BD3 a gebaut (Stufe → Stärke am Blech je Taste, am Dauerton, unter der Dynamik der Rest als Pegel — für Blech und Zunge gemeinsam); Modul-Doku nachgezogen, Testing-MSVC gebaut; Rechenzeit mit laufender Expression von 10 % auf 2,6 % (Kurven je Note gelesen, Bit für Bit gleich); der enge Satz unter Testing-MSVC 113 / 113 (497 s). |

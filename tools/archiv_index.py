@@ -14,7 +14,8 @@ vorigen Index stehen (mit dem Datum, an dem er geschrieben wurde). Schreibt
 Samples: je Quelle (ein Ordner mit `HERKUNFT.md`, sonst die Ordner der ersten Ebene) Zahl und Groesse der Dateien,
 Endungen, die erste Ueberschrift und die Zeilen zu Lizenz und Herkunft aus `HERKUNFT.md`/`README.md`. Hoerproben (seit
 S263, HP2 a, eine eigene Ablage; vorher `samples\\Hoerproben`): `<gruppe>\\<liste>` (AU3) je Liste mit Zustand —
-**abgeschlossen**, wenn eine `abgeschlossen.pass` darin liegt (erst dann darf sie ins Archiv). Quellen: je Datei Name
+**abgeschlossen**, wenn eine `abgeschlossen.pass` darin liegt (erst dann darf sie ins Archiv); **bleibt**, wenn eine
+`BLEIBT.md` darin liegt (Arbeitsvorlage mit festen Verweisen, nicht verschieben; S275, TI1 a). Quellen: je Datei Name
 und Groesse, nach Ordner; eine `NOTIZ.md` im Ordner wird mit ihrer ersten Zeile genannt. Liest nur, schreibt nur die
 drei Index-Dateien.
 """
@@ -125,6 +126,7 @@ def abschnitt_hoerproben(wurzel):
             if not wavs and gruppe.name != "_werkzeug":
                 continue
             zustand = ("Werkzeug" if gruppe.name == "_werkzeug"
+                       else "**bleibt** (`BLEIBT.md`)" if (liste / "BLEIBT.md").is_file()
                        else "**abgeschlossen**" if (liste / "abgeschlossen.pass").is_file() else "offen")
             z.append(f"| `{gruppe.name}/{liste.name}` | {len(wavs)} | {groesse(zusammenfassung(liste)[1])} | {zustand} |")
     n_alle, b_alle, _ = zusammenfassung(wurzel)

@@ -3,6 +3,7 @@
     "fassungen": {
         "blasdruck": "dieselbe Datei mit Blasdruck ueber der Zeit (Expression, Vibrato; SK4 a)",
         "daempfer": "die Posaune mit Straight, Cup, Harmon und dem Wah des Harmon",
+        "naturton2": "das Alphorn auf dem 2. Naturton (LR11-2 a), leise und laut",
         "spielweise": "Fall, Doit, Growl an der Note, Legato ueber die Planung",
         "vorgabe": "die mitgelieferte Datei (Kern lipReed, Rechenfassung 2, gestimmt), ungemessen"
     },
@@ -400,6 +401,188 @@
             "datei": "klaenge/trumpet_68_legato.wav",
             "fassung": "spielweise",
             "id": "trumpet_68_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "datei": "klaenge/alphorn_54_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_54_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "datei": "klaenge/alphorn_54_a0.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_54_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_73_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_73_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a0.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_73_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 81,
+                "ton": "A5"
+            },
+            "datei": "klaenge/alphorn_81_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_81_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-9",
+                "taste": 81,
+                "ton": "A5"
+            },
+            "datei": "klaenge/alphorn_81_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_81_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 81,
+                "ton": "A5"
+            },
+            "datei": "klaenge/alphorn_81_a0.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_81_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "crescendo",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a0_crescendo.wav",
+            "fassung": "blasdruck",
+            "id": "alphorn_73_a0_crescendo"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "vibrato",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-9_vibrato.wav",
+            "fassung": "blasdruck",
+            "id": "alphorn_73_a-9_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "fall",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-9_fall.wav",
+            "fassung": "spielweise",
+            "id": "alphorn_73_a-9_fall"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "doit",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-9_doit.wav",
+            "fassung": "spielweise",
+            "id": "alphorn_73_a-9_doit"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "growl",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-9_growl.wav",
+            "fassung": "spielweise",
+            "id": "alphorn_73_a-9_growl"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "legato",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_legato.wav",
+            "fassung": "spielweise",
+            "id": "alphorn_73_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "datei": "klaenge/alphorn_42_a-18.wav",
+            "fassung": "naturton2",
+            "id": "alphorn_42_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "datei": "klaenge/alphorn_42_a0.wav",
+            "fassung": "naturton2",
+            "id": "alphorn_42_a0"
         }
     ],
     "kontrolle": "moderat",
@@ -963,6 +1146,268 @@
                     "wert": -23.51
                 }
             ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -50.03
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.43
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.25
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 81,
+                "ton": "A5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.96
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-9",
+                "taste": 81,
+                "ton": "A5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -16.96
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 81,
+                "ton": "A5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.96
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "crescendo",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "blasdruck",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.07
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "vibrato",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "blasdruck",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.42
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "fall",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.79
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "doit",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.62
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "growl",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "legato",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.78
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-18",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "fassung": "naturton2",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -54.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a0",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "fassung": "naturton2",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.29
+                }
+            ]
         }
     ],
     "pegel": {
@@ -1309,9 +1754,169 @@
                 "nein",
                 "ja"
             ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)?",
+            "id": "p035",
+            "klang": "alphorn_54_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p037",
+            "klang": "alphorn_54_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p038",
+            "klang": "alphorn_73_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p039",
+            "klang": "alphorn_73_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p040",
+            "klang": "alphorn_73_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p041",
+            "klang": "alphorn_81_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p042",
+            "klang": "alphorn_81_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p043",
+            "klang": "alphorn_81_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
+            "id": "p044",
+            "klang": "alphorn_73_a0_crescendo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?",
+            "id": "p045",
+            "klang": "alphorn_73_a-9_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der fall glaubhaft?",
+            "id": "p046",
+            "klang": "alphorn_73_a-9_fall",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der doit glaubhaft?",
+            "id": "p047",
+            "klang": "alphorn_73_a-9_doit",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der growl glaubhaft?",
+            "id": "p048",
+            "klang": "alphorn_73_a-9_growl",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?",
+            "id": "p049",
+            "klang": "alphorn_73_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der tiefe 2. Naturton glaubhaft (spricht an, steht, Farbe)?",
+            "id": "p050",
+            "klang": "alphorn_42_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der tiefe 2. Naturton glaubhaft (spricht an, steht, Farbe)?",
+            "id": "p051",
+            "klang": "alphorn_42_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
         }
     ],
     "schema": 1,
-    "titel": "LumiViz 34m: Klasse 7 Lippe und Rohr — Posaune und Trompete",
-    "ziel": "Erstes Hoeren der Instrumente des Kerns lipReed (ungemessen, Z2 a): Lage und Staerke, der Blasdruck (Crescendo, Vibrato), Fall, Doit, Growl, Legato, an der Posaune Daempfer und Wah. Das Alphorn folgt nach LR11-1 a. Loest IC 07_lippe_rohr ab (LG1 a)"
+    "titel": "LumiViz 34m: Klasse 7 Lippe und Rohr — Posaune, Trompete und Alphorn",
+    "ziel": "Erstes Hoeren der Instrumente des Kerns lipReed (ungemessen, Z2 a): Lage und Staerke, der Blasdruck (Crescendo, Vibrato), Fall, Doit, Growl, Legato, an der Posaune Daempfer und Wah, am Alphorn der 2. Naturton. Loest IC 07_lippe_rohr ab (LG1 a)"
 }

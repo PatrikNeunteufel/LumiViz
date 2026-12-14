@@ -10,24 +10,32 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2026-12-11.*
+*Stand 2026-12-14.*
 
-**Gesamt:** 93 Dateien, 302.9 MB.
+**Gesamt:** 166 Dateien, 990.5 MB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
+| `LumiViz/agogik_spt6b` | 7 | 309.3 MB | offen |
+| `LumiViz/blech_34m` | 50 | 21.6 MB | offen |
+| `LumiViz/ganze_stuecke_etude` | 1 | 19.3 MB | offen |
 | `LumiViz/ganze_stuecke_gs4` | 2 | 88.8 MB | offen |
 | `LumiViz/ganze_stuecke_gs7` | 2 | 143.6 MB | offen |
+| `LumiViz/ganze_stuecke_pesrev` | 1 | 113.0 MB | offen |
+| `LumiViz/ganze_stuecke_preludes` | 2 | 81.6 MB | offen |
+| `LumiViz/ganze_stuecke_preludes_ck2` | 2 | 66.2 MB | offen |
+| `LumiViz/nocturne_v2` | 1 | 36.7 MB | offen |
 | `LumiViz/pesrev_trommel` | 5 | 42.5 MB | offen |
+| `LumiViz/titanium` | 1 | 39.9 MB | **bleibt** (`BLEIBT.md`) |
 | `LumiViz/zupf_34k` | 75 | 28.0 MB | offen |
 <!-- SYSTEM:ENDE -->
 
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2026-12-11.*
+*Stand 2026-12-14.*
 
-**Gesamt:** 2333 Dateien, 3.1 GB.
+**Gesamt:** 2334 Dateien, 3.1 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -88,7 +96,7 @@
 | `LumiViz/salamander_31d6` | 15 | 93.3 MB | offen |
 | `LumiViz/stab_34g` | 94 | 45.6 MB | offen |
 | `LumiViz/stil_tabs` | 26 | 98.2 MB | offen |
-| `LumiViz/titanium` | 1 | 39.9 MB | offen |
+| `LumiViz/titanium` | 1 | 39.9 MB | **bleibt** (`BLEIBT.md`) |
 | `LumiViz/touchia_trommel` | 5 | 20.3 MB | **abgeschlossen** |
 | `LumiViz/zunge_34j` | 53 | 29.5 MB | offen |
 

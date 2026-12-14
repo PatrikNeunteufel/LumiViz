@@ -10,17 +10,30 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\samples`
 
-*Stand 2026-12-11.*
+*Stand 2026-12-14.*
 
-**Gesamt:** 0 Dateien, 0 B.
+**Gesamt:** 6 Dateien, 3.1 GB.
+
+| Quelle | Dateien | Größe | Endungen |
+|---|---|---|---|
+| `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
+
+### Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858
+
+- HERKUNFT.md: Herkunft — TU Berlin, reflexionsarme Einzeltöne mit 32 Mikrofonen: Trompete, Tenorposaune, Naturhorn
+- Quelle:** S. Weinzierl, M. Vorländer, D. Ackermann u. a., „A Database of Anechoic Microphone Array Measurements of
+- Musical Instruments“, DepositOnce (TU Berlin), Version 3 vom 2024-02-12, DOI 10.14279/depositonce-19858; Seite
+- LumiViz S275, Freigabe Patrik zu AT1 a / AT2 a) mit `curl`, nur diese drei Dateien. Die Adressen aller 50 Dateien der
+- Lizenz:** wie bei Gitarre und Harfe aus derselben Datenbank (siehe
+- `…\samples\Klasse 2 - Gezupfte Saite\TU_Berlin_Weinzierl_DepositOnce19858\HERKUNFT.md`, in S203 an der Dokumentation v3
 <!-- SYSTEM:ENDE -->
 
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\samples`
 
-*Stand 2026-12-11.*
+*Stand 2026-12-14.*
 
-**Gesamt:** 44762 Dateien, 27.7 GB.
+**Gesamt:** 44768 Dateien, 30.8 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -40,6 +53,7 @@
 | `Klasse 3 - Bogen-Saite/TinySOL_Strings` | 1197 | 719.1 MB | .wav 1193, .md 1, .tsv 1, (ohne) 1, .csv 1 |
 | `Klasse 3 - Bogen-Saite/TU-Note_Violin` | 2083 | 2.1 GB | .wav 1384, .txt 695, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/VSCO-2-CE_Strings` | 749 | 686.9 MB | .wav 744, .md 2, (ohne) 2, .tsv 1 |
+| `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
 | `loops` | 540 | 89.3 MB | .wav 537, .zip 3 |
 | `OLPC` | 40 | 5.2 MB | .wav 40 |
 | `Salamander` | 647 | 1.8 GB | .wav 641, .py 2, .sfz 2, .md 1, (ohne) 1 |
@@ -177,6 +191,15 @@
 - verlangt; Herkunft trotzdem in `CREDITS.md`, falls etwas daraus ausgeliefert wird.
 - Prüfsummen:** `SHA256SUMS`; `LADELISTE.tsv` nennt je Datei die raw-URL am obigen Commit.
 - Unterordner: `Cello Section` (156), `Solo Contrabass` (152), `Solo Violin` (161), `Viola Section` (144), `Violin Section` (131)
+
+### Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858
+
+- HERKUNFT.md: Herkunft — TU Berlin, reflexionsarme Einzeltöne mit 32 Mikrofonen: Trompete, Tenorposaune, Naturhorn
+- Quelle:** S. Weinzierl, M. Vorländer, D. Ackermann u. a., „A Database of Anechoic Microphone Array Measurements of
+- Musical Instruments“, DepositOnce (TU Berlin), Version 3 vom 2024-02-12, DOI 10.14279/depositonce-19858; Seite
+- LumiViz S275, Freigabe Patrik zu AT1 a / AT2 a) mit `curl`, nur diese drei Dateien. Die Adressen aller 50 Dateien der
+- Lizenz:** wie bei Gitarre und Harfe aus derselben Datenbank (siehe
+- `…\samples\Klasse 2 - Gezupfte Saite\TU_Berlin_Weinzierl_DepositOnce19858\HERKUNFT.md`, in S203 an der Dokumentation v3
 
 ### loops
 

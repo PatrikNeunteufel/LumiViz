@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.158.0  
-> **Datum:** 2026-12-14 (Session 274)  
+> **Version:** 0.159.0  
+> **Datum:** 2026-12-14 (Session 275)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -2413,6 +2413,8 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-9 | die `.lvinst` der Instrumente, die 34m-6 trägt — Posaune, Trompete, Alphorn (Namen gegen den Katalog geprüft): Schreiber `LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1`, `InstrumentTuneTool --all --reference`, Katalog, Register und `CREDITS.md`, Pegel und `loop_werte.txt` nur neue Zeilen, `klangfassung.txt`; die nicht spielbaren Tasten des Alphorns in Creator und Editor ausgewiesen (LR4 a) — **Skizze vor dem Bau** | `Loop Pegel LP3 a` mit der eigenen Grenze der Klasse (22 LU, LR21 a), sonst ohne Ausnahme; `Loop Werte` nur neue Zeilen; Quellen-Wächter grün |
 | 34m-10 | Loops der Nuancen über `make_modelled_loops.py` und eine Demo, das Alphorn zuerst (Naturtonmelodie), Lautstärke nach LV1 a; Hörliste `blech_34m` am Hörort (je Instrument tief / mitte / hoch bei −18 / −9 / 0, Crescendo, Vibrato, Legato, Fall, Growl, Dämpfer, Wah-Wah), sie löst IC `07_lippe_rohr` ab (LG1 a); Creator-Fall mit dem Alphorn (Bild); Fall `*34m Rechenzeit*`. **AL1 a (Patrik S273): zuerst Posaune und Trompete, der Creator-Fall an der Posaune; das Alphorn (Loops, Naturtonmelodie, Hörliste, Creator) kommt in diesen Teilschritt nach, sobald LR11 nach LR11-1 a neu entschieden ist** | `--liste-pruefen` 0 Fehler, 0 Hinweise; Rechenzeit ≤ 4,6 % (RZ1-1 a) mit Taktprobe |
 | 34m-10b | Ganze Stücke des Blechs (GSB1 a, S274): Auftrag an die Werkbank (gemeinfreie Werke und Ausgaben für Posaune, Trompete, Alphorn, solo oder mit Begleitung durch ein Instrument mit Kern), Kandidaten vorlegen, übertragen unter `modelled_instruments/full/`, fehlende Spielweisen bauen | je Instrument mindestens ein Stück oder nach dem Kipppunkt nur die Demo; Leser der ganzen Stücke (`LUMIVIZ_GANZE_STUECKE=1`) grün |
+| 34m-10c | Abhilfe ff (SS1 a, S275): `gemeinsam/Wellenschleife` rechnet die Flächenregel als konkave Hülle, Sprung und Knicke steiler Fronten bandbegrenzt (Weg C der Herleitung `../modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md`); `lipReed` Rechenfassung 3; danach `blech_ic.txt`, Stimmung, `.lvinst`, Pegel, `loop_werte.txt`, Klangfassung, Hörliste `blech_34m`, Demos neu | Wächter `34m-K1`: höchstens Trompete 75 ff über −40 dB (sonst SS1 b), `werte/blech_periodisch.txt` neu; ff − pp, Schwerpunkt, Lautheit, pp wie die Herleitung §4; Rechenzeit am Kern mit Taktprobe (Kipppunkt 4,69 %, RZ7 a) |
+| 34m-10d | Schwankung und Atemgeräusch (AT1 a, AT2 a, S275): an den TU-Aufnahmen (`…\cmake\samples\Klasse 7 - Lippe-Rohr\`) Streuung von Tonhöhe und Pegel, ihr Spektrum und den Rest nach Abzug der Teiltöne je Lage und Stärke messen; dann im Kern zwei langsame Zufallsprozesse (Blasdruck, Lippe) und Turbulenz am Lippenspalt mit gestimmten Werten je Instrument | Messbericht mit Werten je Instrument; ohne Werte (0) Bit für Bit wie vorher; Hörprobe |
 | 34m-11 | Modul-Doku, Journal, Konzept, Bericht der Klasse `../modellierung/lippe-rohr/README.md`, Pakete (nächste Fassung), Steckbrief; `klassen/07_lippe_rohr` und das Stimmwerkzeug unter `harvest/` archiviert, nicht gelöscht (Patrik S274: nichts löschen, alles archivieren) | **voller Lauf** unter beiden Compilern (neuer Kern, Rechenweg der App geändert; UF17-1 a) |
 
 Prüfung je Teilschritt nach MT1 a (eng unter Release-clang, beide gebaut). Modell je Sitzung: 34m-1 bis 34m-3 und 34m-7
@@ -2925,6 +2927,25 @@ Pedal-Spur der Harfe über der Zeit, GS12 a), bevor ein voller Lauf (zweimal run
 selbst gesetzte Demos), c (ganze Stücke nach 34m-11). Kipppunkt: findet die Werkbank für ein Instrument kein gemeinfreies
 Stück mit belegter Ausgabe, bekommt es nur die Demo.
 
+**Befund K1 (S275, Patrik an der Hörliste `blech_34m`: „Trompete hoch klingt synthetisch, zu sauber im Dauerton … drei
+Töne gleichzeitig … fast wie Piano“):** im ff schwingen 25 von 29 Trompeten- und 23 von 35 Posaunentasten nicht periodisch
+(Nebentöne neben jedem Teilton, bis −6 dB), das Alphorn ist sauber; der Stimmer prüft „steht“ nur am Hub des Kessels
+([Proben](../modellierung/lippe-rohr/proben/2026-12-14_S275_k1_ff_periodisch.md)). ✅ **K1 a:** Ursache am Kern klären,
+„zu sauber“ in einer Herleitung mit Fable; ✅ **K1-1 a:** die Abhilfe im Modell herleiten statt einer Druckgrenze (die
+Grenze nähme der Trompete ff − pp 10,2 → 5,7 dB; verworfen: b); bis dahin Wächter `34m-K1` mit den bekannten Abweichungen
+(`werte/blech_periodisch.txt`). Herleitung ([Fable, S275](../modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md)):
+Faltung der Stoßfront und eine Stoßregel gegen die Flächenregel in `Wellenschleife`, nicht die Lippe.
+✅ **SS1 a**, ✅ **AT1 a** bis ✅ **AT4 a** (Patrik S275, Wortlaut in der Herleitung §10): SS1 a → 34m-10c, AT1 a / AT2 a →
+34m-10d; AT3 a (Spuren *Atem* = Blasdruck, *Lippe* = Abweichung in Cent, Bit für Bit ohne Punkte, Lungenvolumen in der
+Planung) und AT4 a (erst Recherche zu Fluss und Atemstellen, dann Vorbelegung aus den Noten mit Skizze) gelten für alle
+Blasinstrumente und bekommen ihren Teilschritt nach einer Vorlage zur Einordnung.
+
+✅ **GSB2 a / GSB3 a / GSB4 a** (Patrik S275, „Alle nach Empfehlung“): Trompete Arban *Fantaisie brillante* (Richault 1861;
+am Scan klingend 55–79), Posaune Guilmant *Morceau symphonique* op. 88 (Durand 1902; Pedal-B♭1 = 34 und 41–72), Alphorn ein
+rein naturtöniger Kuhreihen aus Wyss / Kuhn / Huber 1826, solo. ✅ **GSB4-1 a:** Nr. 9 „Kühreihen der Appenzeller“, einen
+Halbton tiefer, jeder Takt beim Übertragen am Bild bestätigt
+([Befund](../modellierung/lippe-rohr/2026-12-14_S275_kuehreihen_naturtoene.md)). Scans unter `…\cmake\quellen\ganze-stuecke\`.
+
 ✅ **LR11-2 a** (Patrik S274, „Alle nach Empfehlung“; löst LR11 a ab): **Das Mundstück des Alphorns bekommt den Kessel als
 Napf (Schneiders Tiefe 23 mm und Weite 18 mm, Paraboloid, 3,5 cm³; Belegkraft: Form angenommen, Schneider S. 15 nennt sie);
 die Verlängerung auf Fis sitzt in Kegel 1 (Länge 3,422 m ohne Mundstück), die übrigen Kegel und der Becher nach Marcinnò
@@ -3019,6 +3040,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.159.0 | 2026-12-14 | Session 275. §6: Befund K1 (ff an Trompete und Posaune nicht periodisch), K1 a, K1-1 a, Herleitung mit Fable: SS1 a (Flächenregel und bandbegrenzte Stoßfront in `Wellenschleife`, Rechenfassung 3) → neu 34m-10c; AT1 a / AT2 a (Schwankung und Atemgeräusch erst messen) → neu 34m-10d; AT3 a, AT4 a (Spuren *Atem* / *Lippe*, Vorbelegung aus den Noten) ohne Teilschritt; GSB2 a–GSB4 a, GSB4-1 a (Arban, Guilmant, Kühreihen der Appenzeller). |
 | 0.158.0 | 2026-12-14 | Session 274. §6: ZR1 a erledigt (RT3 a, LR11-2 a und RT2 a zusammen durch den Stimmer, RT3 a kippt an der Napf-Bohrung; Lesart mit Polen bis 6 kHz nachgerechnet); RT3 d (Pole der Eingangsimpedanz bis 6 kHz, darüber das Mittel der genauen Re Z) — im Bau nicht passiv, abgelöst von RT3 e (alle Pole unter 6 kHz, Hochpass über dem Band); BS3 a (der Stimmer prüft jede gewählte Stelle über den Weg der App mit dem Tonbeginn); LA1 a (Ursache der Lautheit des Alphorns im Wächter LP3 a vor der Auslieferung); GSB1 a (Teilschritt 34m-10b ganze Stücke des Blechs vor 34m-11); `alphorn.lvinst`, Loops und `alphorn_demo` (34m-9 / 34m-10); 34m-11 und 34l archivieren statt löschen; LR11-2 a (Kessel als Napf, Verlängerung in Kegel 1; löst LR11 a ab). |
 | 0.157.0 | 2026-12-14 | Session 273. §6: AL1 a (34m-10 zuerst Posaune und Trompete, das Alphorn nach LR11-1 a), 34m-10 für beide gebaut (Loops, `brass_demo`, Hörliste `blech_34m`, Creator, Rechenzeit); Herleitung zum Alphorn (Seitensitzung), RT2 a (FIR des Ausgangs fester Dauer, bis 0,47 · Rate; nicht gebaut), ZR1 a (RT3 und LR11-2 erst nach gemeinsamer Rechnung); SR2 a (Schalter-Spuren behalten beim Richten ihren Wert; Befund: bis S273 auf −1 … 1 gerundet); LR11-1 a (Kipppunkt von LR11 a greift nach Bericht 42: Ursache der zweiten Spitze des Alphorns in eigener Herleitung, die `.lvinst` des Alphorns wartet), NT1 a (nicht spielbare Tasten für jedes Instrument, dessen Kern sie nennt; Probe des Bezugs an der mittleren spielbaren Taste), WN1 a (Warnungen unter Release-clang über Schalter), RT1 a (Filter des Blechs je Rate; Befund: bis S273 fest 48 kHz); Zeile 34m: 34m-9 in Arbeit. §6a: Skizze der nicht spielbaren Tasten (gebilligt). |
 | 0.156.0 | 2026-12-14 | Session 272. §6: 34m-8 in Arbeit — BD1 a (Stufe → Stärke am Blech je Taste, gestimmt), BD2 a (am Pegel des Dauertons), BD3 a (unter der Dynamik der Rest als Pegel, für Blech und Zunge gemeinsam; ändert ZV10 a an der letzten Stützstelle). |

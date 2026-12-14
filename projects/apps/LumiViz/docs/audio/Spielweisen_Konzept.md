@@ -5021,7 +5021,7 @@ allein 1 / 1 (196 Prüfungen). Testing-MSVC neu gebaut, der volle Lauf darunter 
 Stücke mit Tempo-Spur sind unter MSVC ungeprüft — voller Lauf unter Testing-MSVC vor dem nächsten Push.
 
 **Teilplan 31d-9 „Nocturne Op. 9 Nr. 2 ganz“ (S157; Nummern fest, PL31 a; CH1 a, HD1 a, HD2 a, HD2-1 a, N1 a–N6 a):**
-- **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
+- **9.1 Quelle:** Scans unter `LumiViz\dld\` (lokal, ignoriert; seit S275 unter `…\cmake\quellen\ganze-stuecke\`, QA1 a): Vorlage IMSLP #113996 (Bargiel, *Friedrich Chopin's
   Werke* Band IV, Breitkopf & Härtel 1880, Plate C. IV. 1–3), Gegenprobe #86550 (Erstausgabe, Kistner 1833, Plate 995).
   Gelesen werden Takt- und Seitenzahl, Tempo- und Metronomangabe, *Ped.*/✱, Dynamik, Verzierungen und die
   unregelmäßigen Gruppen; Befund hierher.
@@ -7227,7 +7227,7 @@ Die Ballade ändert CH4 c.
 ganz.** Verworfen: a (Tempo-Spur gleich nach dem Peşrev, vor Chopin), b (Ballade ganz als Loops je Tempoabschnitt im
 Composer — Pedal hebt an jeder Naht, keine Rampen). Der Ausschnitt der Ballade entfällt.
 
-**Befund Étude Op. 10 Nr. 4 (S263, Gesamtausgabe gelesen):** Vorlage `…\cmake\quellen\noten\imslp\IMSLP113278-…_BH2.pdf`
+**Befund Étude Op. 10 Nr. 4 (S263, Gesamtausgabe gelesen):** Vorlage `…\cmake\quellen\ganze-stuecke\Chopin_1880_Etudes_op10_Gesamtausgabe_BH_Bd2_IMSLP113278.pdf` (bis S275 `noten\imslp\IMSLP113278-…_BH2.pdf`, QA1 a)
 (Breitkopf & Härtel 1880, Band II), PDF-Seiten 12–15, Scan 600 dpi zweifarbig; „Presto. 𝅗𝅥 = 88“ (♩ = 176), kein
 Tempowechsel (kein *rit.*, kein *a tempo*; „con fuoco“, „con più fuoco possibile“ sind Vortrag; Fermate auf dem
 Schlussakkord) — die Bedingung aus CH2 a ist erfüllt, das Stück kommt ganz. Bei 8 Schlägen je Loop-Takt passen rund 82
@@ -7269,7 +7269,8 @@ CMO etwas anderes nennen oder ♩ = 80 beim Hören deutlich zu schwer wirkt. **G
 und `THIRD_PARTY_NOTICES.md` (GS8 a).
 
 **Befund Chopin-Kandidaten (S264, CH3 a):** Ausgaben auf IMSLP gesucht (Werkseiten gelesen, Nummern über
-`Special:ReverseLookup` geprüft), geladen von Patrik, abgelegt unter `…\cmake\quellen\noten\imslp\` (`SHA256SUMS`):
+`Special:ReverseLookup` geprüft), geladen von Patrik, abgelegt unter `…\cmake\quellen\noten\imslp\` (`SHA256SUMS`; seit S275 umbenannt unter
+`…\cmake\quellen\ganze-stuecke\` mit `HERKUNFT.md`, QA1 a):
 Gesamtausgabe B&H Band VI (Bargiel, [1878–80], Plate C. VI. 1-24, #254000), Erstausgabe Breitkopf & Härtel 1839
 (Platte 6088, #85374), Nocturne cis-Moll B.49 in *3 Mazury i adagio*, Leipzig: Benicke 1875 (M. L. 18, Szulc, #1005676 —
 die einzige Ausgabe des 19. Jh. dort). Am Bild gemessen: Prélude Nr. 4 Largo, 25 Takte und Auftakt, nur *stretto*,
@@ -7297,7 +7298,7 @@ Aufnahmen 1926–1933; eigene Gegenmessung an CR 2046-2: 59,2), mit Auftakt bis 
 der Tempo-Spur (SPT-6).** Dauer ohne Fermate 103 s (Cortot mit Fermate 101–107 s). Verworfen: b (♩ = 56, Mittel mit
 Fermate — im Kern 5 % zu langsam), c (♩ = 50). Kippt, wenn eine Ausgabe aus Chopins Umkreis (Mikuli Nr. 4, Scholtz,
 Catelin; nur bei IMSLP, Patrik lädt sie bei Bedarf) eine Zahl druckt. *Geprüft S265 (Patrik lud sie; abgelegt unter
-`quellen\noten\imslp\`, IMSLP #111373, #86359, #628278, #628279):* Mikuli/Schirmer 1895 S. 7 „Largo.“ und S. 23
+`quellen\noten\imslp\`, seit S275 `quellen\ganze-stuecke\`, IMSLP #111373, #86359, #628278, #628279):* Mikuli/Schirmer 1895 S. 7 „Largo.“ und S. 23
 „Sostenuto.“, Scholtz/Peters 1879 „Largo.“ und „Sostenuto.“, Catelin 1839 (Heft I S. 6, Heft II S. 5) „Largo.“ und
 „Sostenuto.“ — keine Zahl, der Kipppunkt ist nicht erreicht (auch nicht für CH6-2 a).
 
