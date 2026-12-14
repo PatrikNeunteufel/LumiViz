@@ -607,11 +607,19 @@ struct ZeitFall
     const BlechSpiel* spiel = nullptr;
     BlechAnschlag anschlag;
     BlechSteuerung steuerung;
+    bool gesteuert = true;  ///< false: ueber den Weg der App (Kurven des Spiels, Expression je Frame, 34m-8)
 };
+
+Werte werteAusBeleg(const Vorlage& v);
 
 std::vector<float> rechneZeitFall(const ZeitFall& f, double dauerS)
 {
     std::vector<float> t;
+    if (!f.gesteuert)
+    {
+        rechneBlechTon(*f.spiel, f.anschlag, t, static_cast<std::int64_t>(std::llround(dauerS * kRate)));
+        return t;
+    }
     rechneBlechTonGesteuert(*f.spiel, f.anschlag, f.steuerung, t, static_cast<std::int64_t>(std::llround(dauerS * kRate)));
     return t;
 }
@@ -660,13 +668,50 @@ std::vector<ZeitFall> zeitFaelle()
         kette.steuerung.lippeJeNote.push_back(1.0);
         kette.steuerung.zusatz.push_back(unten ? z2 : 0.0);
     }
-    return {fall("Posaune, Zug zu", p, ortDerSpitze(p, 4), 0.0, -1, false),
+    // 34m-8 (S272): ueber den Weg der App mit den gestimmten Kurven aus werte/blech_ic.txt an der mittleren spielbaren
+    // Taste — die Expression ruhend 0,5 und laufend (Crescendo 0 → 1 ueber 2 s: Blasdruck und Lippe je Frame)
+    static const std::vector<BlechSpiel> gestimmt = [] {
+        std::vector<BlechSpiel> v;
+        for (const char* n : {"trombone", "trumpet", "alphorn"}) v.push_back(spielAus(werteAusBeleg(vorlage(n))));
+        return v;
+    }();
+    std::vector<ZeitFall> app;
+    const char* namen[] = {"Posaune", "Trompete", "Alphorn (modal)"};
+    for (std::size_t i = 0; i < gestimmt.size(); ++i)
+    {
+        const BlechSpiel& s = gestimmt[i];
+        std::vector<int> tasten;
+        for (int n = s.noteMin; n <= s.noteMax; ++n)
+            if (spielbar(s, n)) tasten.push_back(n);
+        const int note = tasten[tasten.size() / 2];
+        // je Fall die Punkte der Spur Expression: ruhend 0,5 und 1 (ein Punkt), laufend konstant 0,5 (zwei gleiche Punkte:
+        // der Rechenweg ohne Aenderung der Physik), laufend Crescendo 0 → 1
+        const std::vector<std::pair<std::string, std::vector<SpurPunkt>>> arten = {
+            {"ruhend 0,5", {{0, 0.5}}},
+            {"ruhend 1", {{0, 1.0}}},
+            {"laufend konstant 0,5", {{0, 0.5}, {2 * kRate, 0.5}}},
+            {"laufend (Crescendo 0 → 1)", {{0, 0.0}, {2 * kRate, 1.0}}}};
+        for (const auto& [art, punkte] : arten)
+        {
+            Tonauftrag auf = einzelnote(note, zieltonHz(s, note), 0, static_cast<Frames>(10 * kRate), static_cast<Frames>(10 * kRate), kRate);
+            auf.spuren = {Spur{std::string(spur::kExpression), punkte}};
+            ZeitFall f;
+            f.name = std::string(namen[i]) + " Taste " + std::to_string(note) + ", Weg der App, Expression " + art;
+            f.spiel = &s;
+            f.anschlag = anschlagAus(auf, s);
+            f.gesteuert = false;
+            app.push_back(std::move(f));
+        }
+    }
+    std::vector<ZeitFall> alle = {fall("Posaune, Zug zu", p, ortDerSpitze(p, 4), 0.0, -1, false),
             fall("Posaune, Zug zwei Halbtoene (zwei Saetze)", p, oz, z2, -1, false),
             fall("Posaune, Zug zwei Halbtoene, Harmon mit Hand halb (vier Saetze)", p, oz, z2, 2, true),
             bewegt,
             kette,
             fall("Trompete", tr, ortDerSpitze(tr, 4), 0.0, -1, false),
             fall("Alphorn (modal)", al, ortAmTon(al, 8.0 * kFis1), 0.0, -1, false)};
+    for (ZeitFall& f : app) alle.push_back(std::move(f));
+    return alle;
 }
 
 struct WegZurueck
@@ -2014,4 +2059,55 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: die Anschlagstufe setzt die Stae
         CHECK(n0.expression == 1.0);
         CHECK(n0.pegel == 1.0);
     }
+}
+
+TEST_CASE("InstrumentModels 34m-8 Messfall: Pruefsummen der Toene mit laufender Expression (LUMIVIZ_34M8_PRUEFSUMME=<datei>)")
+{
+    // S272: belegt, dass das Lesen der Kurven je Note statt je Frame den Ton nicht aendert â€” die Faelle der Rechenzeit auf
+    // dem Weg der App (Expression ruhend und laufend) je 2 s, eine Zeile je Fall
+    const char* ziel = std::getenv("LUMIVIZ_34M8_PRUEFSUMME");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M8_PRUEFSUMME=<datei> schreibt die Pruefsummen der Toene mit laufender Expression");
+        return;
+    }
+    std::ofstream aus(ziel);
+    for (const ZeitFall& f : zeitFaelle())
+        if (!f.gesteuert)
+        {
+            const std::vector<float> t = rechneZeitFall(f, 2.0);
+            aus << f.name << "\t" << abdruck(t) << "\n";
+        }
+    REQUIRE(aus.good());
+}
+
+TEST_CASE("InstrumentModels 34m-8 Messfall: Anteile je Frame der laufenden Expression (LUMIVIZ_34M8_ANTEILE=1)")
+{
+    const char* an = std::getenv("LUMIVIZ_34M8_ANTEILE");
+    if (!an || std::string(an) != "1")
+    {
+        MESSAGE("LUMIVIZ_34M8_ANTEILE=1 misst spurWert, pow und die Kurven je Frame");
+        return;
+    }
+    constexpr int kN = 96000;
+    const Spur sp{std::string(spur::kExpression), {{0, 0.5}, {2 * kRate, 0.5}}};
+    const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
+    volatile double senke = 0.0;
+    const auto miss = [&](const char* name, auto&& f) {
+        double best = 1e300;
+        for (int r = 0; r < 5; ++r)
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            double x = 0.0;
+            for (int n = 0; n < kN; ++n) x += f(n);
+            const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            senke = senke + x;
+            best = std::min(best, sek);
+        }
+        MESSAGE(name << ": " << 1e9 * best / kN << " ns je Frame, " << 100.0 * best / 2.0 << " % der Echtzeit fuer 2 s");
+    };
+    miss("spurWert", [&](int n) { return spurWert(sp, n, 0.5); });
+    miss("pow", [&](int n) { return std::pow(2.72, 0.5 + 1e-9 * n); });
+    miss("blasdruck (Kurven je Frame)", [&](int n) { return blasdruck(s, 57, 0.5 + 1e-9 * n); });
+    miss("ruhespalt", [&](int n) { return ruhespalt(s, 100.0 + 1e-6 * n); });
 }

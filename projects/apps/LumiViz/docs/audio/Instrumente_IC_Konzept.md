@@ -2763,6 +2763,11 @@ liegen unter der Dynamik der Taste. Verworfen: b (nur Blech — die Zunge beantw
 pp — verfehlt bei −20 dB an Posaune und Alphorn um 6 bis 16 dB). Kipppunkt: an der Zunge war eine Stufe unter der Dynamik
 bewusst als „so leise, wie das Instrument kann“ gemeint.
 
+**Rechenzeit mit laufender Expression (S272, ohne Entscheid):** vorher 9,6–10,1 % der Echtzeit unter AVX (über der
+Grenze 4,6 %) — `blasdruck` und `lippeAn` lasen je Frame fünf Kurven mit `wertAn`; jetzt je Note einmal gelesen, Bit für
+Bit derselbe Ton, laufend 1,0–2,6 % (+0,06 Prozentpunkte gegen ruhend). Messfall
+[`proben/2026-12-14_S272_rechenzeit_34m8.md`](../modellierung/lippe-rohr/proben/2026-12-14_S272_rechenzeit_34m8.md).
+
 Abgeleitet (ohne Entscheid, Patrik S246 vorgelegt): Umzug Bit für Bit zuerst (wie ZV1 a, GZ1 a); das Mundstück als Teil
 der Bohrung; die Kopplung Lippe–Kessel im selben Takt; der Bezug des Pegels an einem klingenden Ton; die stummen Ränder
 erst nach der Rechenfassung 2; die Stabilitätsanalyse als Bezug, der mit dem Zeitschritt nur die Übertragungsmatrix teilt.

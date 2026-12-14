@@ -6,6 +6,7 @@
 #include "InstrumentModels/blech/Blech.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -80,12 +81,33 @@ std::shared_ptr<const BlechVorbereitet> vorbereitetVon(const BlechSpiel& s)
     return t.vorbereitet;
 }
 
+/// Zwischen den Werten bei pp, mf, ff in der Expression linear (e auf 0 … 1).
+double zwischenStaerken(double leise, double mitte, double laut, double expression)
+{
+    const double e = std::clamp(expression, 0.0, 1.0);
+    return e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5;
+}
+
 /// Die Lippe je Note bei der Staerke `expression` aus den drei gestimmten Kurven (in e linear zwischen pp, mf, ff).
 double lippeAn(const BlechSpiel& s, int note, double expression)
 {
-    const double leise = lin(s.lippeJeNoteLeise, note), mitte = lin(s.lippeJeNote, note), laut = lin(s.lippeJeNoteLaut, note);
+    return zwischenStaerken(lin(s.lippeJeNoteLeise, note), lin(s.lippeJeNote, note), lin(s.lippeJeNoteLaut, note), expression);
+}
+
+/// Der Blasdruck nach LR14 a aus der Schwelle und dem Ende der Taste (schon gelesen): Schwelle · pp · (ff/pp)^e, hoechstens
+/// das Ende. 34m-8 (S272): die Kurven liest `wertAn` mit Steigungen ueber alle Punkte — je Frame zu teuer, deshalb liest
+/// die laufende Expression sie je Note einmal und rechnet je Frame nur dies (Bit fuer Bit wie `blasdruck`).
+double druckAusSchwelle(const BlechSpiel& s, double schwelle, bool mitEnde, double ende, double expression)
+{
     const double e = std::clamp(expression, 0.0, 1.0);
-    return e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5;
+    double p = schwelle * s.ppFaktor * std::pow(s.ffFaktor / s.ppFaktor, e);
+    if (mitEnde) p = std::min(p, ende);
+    return p;
+}
+
+double schwelleBei(const BlechSpiel& s, int n)
+{
+    return s.schwelleJeNote.punkte.empty() ? s.schwelleOhneStimmungPa : wertAn(s.schwelleJeNote, n, Skala::Logarithmisch);
 }
 /// Der Ton mit vorgegebener Steuerung.
 void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono, std::int64_t frames,
@@ -162,6 +184,18 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
     // 34m-8: mit festem Blasdruck (Stimmer, Messung) folgt nichts der Expression
     const bool expressionLaeuft = !a.expressionVerlauf.punkte.empty() && st.druckPa <= 0.0;
+    // die Kurven je Note einmal gelesen (siehe `druckAusSchwelle`)
+    const int noteDruck = std::clamp(a.kette.front().note, s.noteMin, s.noteMax);
+    const double schwelleFest = expressionLaeuft ? schwelleBei(s, noteDruck) : 0.0;
+    const bool mitEnde = !s.endeJeNote.punkte.empty();
+    const double endeFest = expressionLaeuft && mitEnde ? wertAn(s.endeJeNote, noteDruck, Skala::Logarithmisch) : 0.0;
+    std::vector<std::array<double, 3>> lippeDrei;
+    if (expressionLaeuft)
+        for (const Glied& g : a.kette)
+        {
+            const int n = std::clamp(g.note, s.noteMin, s.noteMax);
+            lippeDrei.push_back({lin(s.lippeJeNoteLeise, n), lin(s.lippeJeNote, n), lin(s.lippeJeNoteLaut, n)});
+        }
     const bool growlIrgendwo = std::any_of(a.kette.begin(), a.kette.end(), [](const Glied& g) { return g.growl; });
     for (std::int64_t n = 0; n < frames; ++n)
     {
@@ -177,8 +211,9 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         if (expressionLaeuft)
         {
             const double e = std::clamp(spurWert(a.expressionVerlauf, n, a.expression), 0.0, 1.0);
-            druckJetzt = blasdruck(s, a.kette.front().note, e);
-            lippe = lippeAn(s, std::clamp(kn.note, s.noteMin, s.noteMax), e);
+            druckJetzt = druckAusSchwelle(s, schwelleFest, mitEnde, endeFest, e);
+            const std::array<double, 3>& l3 = lippeDrei[aktiv];
+            lippe = zwischenStaerken(l3[0], l3[1], l3[2], e);
         }
         const double druck = druckJetzt * env;
         // die Lippe: Note, Bend, Vibrato, Fall/Doit
@@ -340,11 +375,8 @@ double betaWirksam(const BlechSpiel& s, double zusatzM)
 double blasdruck(const BlechSpiel& s, int note, double expression)
 {
     const int n = std::clamp(note, s.noteMin, s.noteMax);
-    const double schwelle = s.schwelleJeNote.punkte.empty() ? s.schwelleOhneStimmungPa : wertAn(s.schwelleJeNote, n, Skala::Logarithmisch);
-    const double e = std::clamp(expression, 0.0, 1.0);
-    double p = schwelle * s.ppFaktor * std::pow(s.ffFaktor / s.ppFaktor, e);
-    if (!s.endeJeNote.punkte.empty()) p = std::min(p, wertAn(s.endeJeNote, n, Skala::Logarithmisch));
-    return p;
+    const bool mitEnde = !s.endeJeNote.punkte.empty();
+    return druckAusSchwelle(s, schwelleBei(s, n), mitEnde, mitEnde ? wertAn(s.endeJeNote, n, Skala::Logarithmisch) : 0.0, expression);
 }
 
 dynamik::AnStufe stufeBei(const BlechSpiel& s, int note, double stufeDb)
