@@ -289,7 +289,9 @@ void belege(ParameterAngabe& a)
     else if (n == "cylinderRadius" || n == "cylinderLength" || n == "slideMax" || n == kAbschnitte || n == kMundstueck || n == "mouthpieceLength")
         setze(Belegkraft::Quelle, "trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after "
                                   "Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 58.1 mm (LR22 a), alphorn after Marcinno et al. "
-                                  "2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, stretched to 3.457 m (LR19 a); "
+                                  "2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, "
+                                  "rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 "
+                                  "(3.422 m, LR11-2 a); "
                                   "the end without flange after Silva et al. 2009 (LR20 a)");
     else if (n == kVentile)
         setze(Belegkraft::Rechnung, "trumpet: 2 / 1 / 3 semitones as L·(2^(k/12) − 1) with L = c/(2 · 116.54 Hz) = 1.4725 m (computed; "
@@ -297,7 +299,9 @@ void belege(ParameterAngabe& a)
     else if (n == kVerluste)
         setze(Belegkraft::Offen, "wall losses after Keefe 1984 / Chaigne & Kergomard 2016 in first order (from memory in IC, open)");
     else if (n == "modalPoles")
-        setze(Belegkraft::Rechnung, "alphorn: 32 poles up to 1.5 kHz, passive, peaks 1–22 within 2.6 cent and 7.5 % (LR23 a, S269)");
+        setze(Belegkraft::Rechnung, "alphorn: all 117 poles below 6 kHz, above them a high-pass with its corner at half the last pole, "
+                                    "carrying the mean real part of the exact input impedance up to 20 kHz at every rate; passive, peaks "
+                                    "1–22 within 1.1 cent (RT3 e, S274; before 32 poles up to 1.5 kHz, LR23 a)");
     else if (n == "brassiness" || n == "brassinessCutoff")
         setze(Belegkraft::Quelle, "(gamma + 1) / 2 = 1.2 (Burgers), times the ratio of the brassiness potential of the bore behind the "
                                   "mouthpiece to that of the cylinder (Logie 2012 eq. 2.19; LR13 a); the wave without its mean "

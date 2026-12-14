@@ -68,6 +68,22 @@ struct Modensumme
 [[nodiscard]] Modensumme passeResiduen(const std::vector<UebertragungsPol>& pole, const std::function<Komplex(double)>& ziel,
                                        double vonHz, double bisHz, int rate, double schrittHz = 1.0);
 
+/// Das Mittel von Re `ziel` von `vonHz` bis `bisHz` auf dem Raster `schrittHz`.
+[[nodiscard]] double mittlererRealteil(const std::function<Komplex(double)>& ziel, double vonHz, double bisHz, double schrittHz = 5.0);
+
+/// Der Hochpass K·s/(s + ω_c) = K − K·ω_c/(s + ω_c) in der abgetasteten Form: K als Pol 0 (ohne Gedaechtnis) und ein
+/// reeller Pol e^{−ω_c·Δt} mit dem Gewicht −K·ω_c/2 (impulsinvariant). Realteil K·ω²/(ω² + ω_c²) ≥ 0.
+[[nodiscard]] Modensumme hochpassUeberDemBand(double k, double fcHz, int rate);
+
+/// RT3 e (Patrik S274): wie `passeResiduen`, dazu ueber dem Band der Pole ein Hochpass (`hochpassUeberDemBand`) mit der
+/// Ecke `fcHz`, K so, dass der Realteil von Z_d von 200 Hz ueber `bisHz` bis 20 kHz im Mittel bei jeder Rate `restOhm` ist —
+/// sonst bliebe dort der Rest der Abtastung Δt·Σ Re g (bei 48 kHz 0,51 MΩ am Alphorn, bei 96 kHz die Haelfte). Die
+/// Residuen werden an Z − H angepasst (vier Durchgaenge). Ein fester Rest statt des Hochpasses (RT3 a, RT3 d) machte die
+/// Summe nicht passiv: er wirkt auch in den Taelern unter dem Band, wo die genaue Re Z viel kleiner ist (Proben
+/// `docs/modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md` §4). `kOut`: K.
+[[nodiscard]] Modensumme passeResiduenMitHochpass(const std::vector<UebertragungsPol>& pole, const std::function<Komplex(double)>& ziel,
+                                                  double vonHz, double bisHz, int rate, double restOhm, double fcHz, double* kOut = nullptr);
+
 /// Der kleinste Realteil von Z_d auf dem Raster `vonHz` … `bisHz` (Passivitaet: ≥ 0); `wo` die Frequenz.
 [[nodiscard]] double kleinsterRealteil(const Modensumme& m, double vonHz, double bisHz, double schrittHz = 2.0, double* wo = nullptr);
 

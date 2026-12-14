@@ -5,6 +5,7 @@
  */
 #include "InstrumentModels/blech/Bohrungen.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 
@@ -99,16 +100,20 @@ GeteilteBohrung trompeteSmithWatkins()
 
 Bohrung alphorn()
 {
-    const double s = kAlphornStreckung;
     Bohrung b;
-    b.herkunft = "Alphorn: Mundstueck Schneider 1995, Kegel Marcinno u. a. 2026 Tab. 3 Horn 3, Becher Abb. 3b, gestreckt (LR19 a)";
-    b.abschnitte = {{0.023, 0.009, 0.0024}, {0.015, 0.0024, 0.0024}, {0.062, 0.0024, 0.005}};
-    b.abschnitte.push_back({0.53992 * s, 0.0065, 0.016});
-    b.abschnitte.push_back({0.84491 * s, 0.016, 0.0285});
-    b.abschnitte.push_back({0.75484 * s, 0.0285, 0.044});
-    b.abschnitte.push_back({0.44494 * s, 0.044, 0.0515});
+    b.herkunft = "Alphorn: Mundstueck Schneider 1995 mit Kessel als Napf, Kegel Marcinno u. a. 2026 Tab. 3 Horn 3, Becher Abb. 3b, "
+                 "Verlaengerung auf Fis in Kegel 1 (LR11-2 a)";
+    // Kessel als Napf (LR11-2 a): Paraboloid r = 2,4 mm + 6,6 mm · √(1 − x / 23 mm), in Scheiben zu 1 mm
+    const auto napf = [](double x) { return 0.0024 + 0.0066 * std::sqrt(std::max(0.0, 1.0 - x / 0.023)); };
+    for (int i = 0; i < 23; ++i) b.abschnitte.push_back({0.001, napf(0.001 * i), napf(0.001 * (i + 1))});
+    b.abschnitte.push_back({0.015, 0.0024, 0.0024});
+    b.abschnitte.push_back({0.062, 0.0024, 0.005});
+    b.abschnitte.push_back({kAlphornKegel1M, 0.0065, 0.016});
+    b.abschnitte.push_back({0.84491, 0.016, 0.0285});
+    b.abschnitte.push_back({0.75484, 0.0285, 0.044});
+    b.abschnitte.push_back({0.44494, 0.044, 0.0515});
     for (std::size_t i = 0; i + 1 < std::size(kAlphornBecher); ++i)
-        b.abschnitte.push_back({(kAlphornBecher[i + 1][0] - kAlphornBecher[i][0]) * 1e-3 * s, kAlphornBecher[i][1] * 1e-3, kAlphornBecher[i + 1][1] * 1e-3});
+        b.abschnitte.push_back({(kAlphornBecher[i + 1][0] - kAlphornBecher[i][0]) * 1e-3, kAlphornBecher[i][1] * 1e-3, kAlphornBecher[i + 1][1] * 1e-3});
     b.ende = Abschluss::Unbeflanscht;
     b.verluste = true;
     return b;

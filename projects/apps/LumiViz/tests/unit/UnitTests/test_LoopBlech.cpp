@@ -119,7 +119,7 @@ TonAngabe ton(int hoehe, int dauerMs)
 
 const std::vector<std::string>& mitgeliefert()
 {
-    static const std::vector<std::string> n = {"trombone", "trumpet"};
+    static const std::vector<std::string> n = {"trombone", "trumpet", "alphorn"};  // das Alphorn seit S274 (LR11-2 a, RT3 e, BS3 a)
     return n;
 }
 
@@ -222,11 +222,14 @@ Instrument alphornOhneStimmung()
 
 }  // namespace
 
-TEST_CASE("Loop Blech 34m-9: Posaune und Trompete tragen ihre Vorlage und ihre Stimmung (LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN)")
+TEST_CASE("Loop Blech 34m-9: Posaune, Trompete und Alphorn tragen ihre Vorlage und ihre Stimmung (LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN)")
 {
-    if (qEnvironmentVariableIntValue("LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN") == 1)
+    // LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1 schreibt alle, =<name>[,<name>…] nur diese (S274: das Alphorn allein)
+    const QString schreiben = qEnvironmentVariable("LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN");
+    if (!schreiben.isEmpty())
         for (const std::string& n : mitgeliefert())
         {
+            if (schreiben != QStringLiteral("1") && !schreiben.split(QLatin1Char(',')).contains(QString::fromStdString(n))) continue;
             const blech::Vorlage& v = vorlage(n);
             QFile aus(dateiVon(v));
             REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
@@ -570,7 +573,7 @@ std::vector<float> blechWieImProgramm(const Muster& m, double bpm)
 
 }  // namespace
 
-TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTest_Helper: Posaune und Trompete, Lage, Staerke, Spielweisen")
+TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTest_Helper: Posaune, Trompete und Alphorn, Lage, Staerke, Spielweisen")
 {
     // Werkzeug (Teilplan 34m-10, AL1 a, Muster `Loop Zunge 34j-9 Hoerproben`): schreibt die Liste im Format von
     // HoerTest_Helper (Schema 1) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\blech_34m` (AU3), Liste
@@ -578,7 +581,7 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
     // wie im Programm (rendereTon aus der Datei, Legato ueber Planung und Rechenkern), jeder Klang auf einen gemeinsamen Pegel.
     // Je Instrument tief / mitte / hoch auf spielbaren Tasten (NT1 a) bei −18 / −9 / 0 (2 s), Crescendo ueber die Expression
     // (der Blasdruck, 0 → 1 in 2,5 s), Vibrato (20 Cent), Fall, Doit, Growl, Legato; an der Posaune die Daempfer und das Wah.
-    // Das Alphorn folgt nach LR11-1 a. Pruefen: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    // Das Alphorn seit S274 (LR11-2 a), dazu sein 2. Naturton leise und laut. Pruefen: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
     const QString ordner = qEnvironmentVariable("LUMIVIZ_34M_WAV");
     if (ordner.isEmpty())
     {
@@ -635,7 +638,7 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
                                   {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
     };
     int geplant = 0;
-    for (const std::string& name : {std::string("trombone"), std::string("trumpet")})
+    for (const std::string& name : {std::string("trombone"), std::string("trumpet"), std::string("alphorn")})
     {
         const Instrument inst = blechAusDatei(name);
         const std::vector<kern::SpielbareTaste> sp = kernSpielbareTasten(inst);
@@ -705,6 +708,16 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
                    QStringLiteral("Klingt das Wah (Harmon, die Hand zu, auf, halb) glaubhaft?"));
             ++geplant;
         }
+        // am Alphorn der 2. Naturton (LR11-2 a: Kessel als Napf, Verlaengerung in Kegel 1) leise und laut
+        if (name == "alphorn")
+        {
+            for (const Staerke& st : {staerken[0], staerken[2]})
+            {
+                einzel(ablegen(inst, ton(sp.front().note, 3000), st, QStringLiteral("naturton2")),
+                       QStringLiteral("Klingt der tiefe 2. Naturton glaubhaft (spricht an, steht, Farbe)?"));
+                ++geplant;
+            }
+        }
     }
 
     const hoerliste::Bereinigt bereinigt = hoerliste::bereinige(klaenge, messwerte, punkte, gerechnet, kRate);
@@ -713,10 +726,10 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
     const QStringList summen = hoerliste::schreibeKlaenge(dir, gerechnet, kRate);
     const QJsonObject liste{
         {QStringLiteral("schema"), 1},
-        {QStringLiteral("titel"), QStringLiteral("LumiViz 34m: Klasse 7 Lippe und Rohr — Posaune und Trompete")},
+        {QStringLiteral("titel"), QStringLiteral("LumiViz 34m: Klasse 7 Lippe und Rohr — Posaune, Trompete und Alphorn")},
         {QStringLiteral("ziel"), QStringLiteral("Erstes Hoeren der Instrumente des Kerns lipReed (ungemessen, Z2 a): Lage und Staerke, der "
-                                                "Blasdruck (Crescendo, Vibrato), Fall, Doit, Growl, Legato, an der Posaune Daempfer und Wah. Das "
-                                                "Alphorn folgt nach LR11-1 a. Loest IC 07_lippe_rohr ab (LG1 a)")},
+                                                "Blasdruck (Crescendo, Vibrato), Fall, Doit, Growl, Legato, an der Posaune Daempfer und Wah, am "
+                                                "Alphorn der 2. Naturton. Loest IC 07_lippe_rohr ab (LG1 a)")},
         {QStringLiteral("katalog"), QJsonValue::Null},
         {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
         {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), pegel.ziel}, {QStringLiteral("toleranz_lu"), 1}}},
@@ -726,7 +739,8 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
          QJsonObject{{QStringLiteral("vorgabe"), QStringLiteral("die mitgelieferte Datei (Kern lipReed, Rechenfassung 2, gestimmt), ungemessen")},
                      {QStringLiteral("blasdruck"), QStringLiteral("dieselbe Datei mit Blasdruck ueber der Zeit (Expression, Vibrato; SK4 a)")},
                      {QStringLiteral("spielweise"), QStringLiteral("Fall, Doit, Growl an der Note, Legato ueber die Planung")},
-                     {QStringLiteral("daempfer"), QStringLiteral("die Posaune mit Straight, Cup, Harmon und dem Wah des Harmon")}}},
+                     {QStringLiteral("daempfer"), QStringLiteral("die Posaune mit Straight, Cup, Harmon und dem Wah des Harmon")},
+                     {QStringLiteral("naturton2"), QStringLiteral("das Alphorn auf dem 2. Naturton (LR11-2 a), leise und laut")}}},
         {QStringLiteral("klaenge"), klaenge},
         {QStringLiteral("messwerte"), messwerte},
         {QStringLiteral("punkte"), punkte}};
@@ -746,12 +760,12 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
     MESSAGE("Pegel " << pegel.ziel << " LUFS; " << pegel.stille.size() << " still: " << pegel.stille.join(QStringLiteral(", ")).toStdString());
     MESSAGE("ohne Ton (LV6-3 a): " << bereinigt.ohneTon.join(QStringLiteral(", ")).toStdString()
                                    << "; gleich klingend (LV6-1 a): " << bereinigt.gleich.join(QStringLiteral(", ")).toStdString());
-    CHECK(geplant == 2 * (9 + 2 + 3 + 1) + 4);
+    CHECK(geplant == 3 * (9 + 2 + 3 + 1) + 4 + 2);
     CHECK(bereinigt.ohneTon.isEmpty());
     CHECK(pegel.stille.isEmpty());
 }
 
-TEST_CASE("Loop Blech 34m Rechenzeit: Posaune und Trompete ueber den Weg der App, Anteil an der Echtzeit (nur Zahlen)")
+TEST_CASE("Loop Blech 34m Rechenzeit: Posaune, Trompete und Alphorn ueber den Weg der App, Anteil an der Echtzeit (nur Zahlen)")
 {
     // Meldet nur Zahlen (wie `*34j-9 Rechenzeit*`): je Ton 2 s gehalten ueber rendereTon (Planung des Kerns, Ton, Nachklang),
     // bei Stufe 0, mit laufendem Crescendo und an der Posaune mit Harmon und Wah (vier Saetze je Takt, der schwerste Fall);
@@ -777,7 +791,7 @@ TEST_CASE("Loop Blech 34m Rechenzeit: Posaune und Trompete ueber den Weg der App
             welcher = inst.name.toStdString() + " " + was;
         }
     };
-    for (const std::string& name : {std::string("trombone"), std::string("trumpet")})
+    for (const std::string& name : {std::string("trombone"), std::string("trumpet"), std::string("alphorn")})
     {
         const Instrument inst = blechAusDatei(name);
         const std::vector<kern::SpielbareTaste> sp = kernSpielbareTasten(inst);

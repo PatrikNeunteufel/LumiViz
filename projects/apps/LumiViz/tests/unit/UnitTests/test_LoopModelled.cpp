@@ -61,6 +61,7 @@ const QStringList kMitKern = {
     QStringLiteral("harmonica"),           QStringLiteral("harpsichord"),        QStringLiteral("concert_harp"),
     QStringLiteral("classical_guitar"),    QStringLiteral("lute"),               QStringLiteral("oud"),
     QStringLiteral("trombone"),            QStringLiteral("trumpet"),  // 34m-10 (AL1 a)
+    QStringLiteral("alphorn"),  // 34m-10, S274 (LR11-2 a)
 };
 
 /// 34k-10 (ZL1 a): die Zupfinstrumente mit Saitensatz — ihr Muster *Techniques* ist ein Instrument-Muster.
@@ -142,7 +143,8 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
              << QStringLiteral("membrane_demo") << QStringLiteral("keys_demo") << QStringLiteral("free_reeds_demo")
              << QStringLiteral("plucked_strings_demo")             // 34k-10
              << QStringLiteral("classical_guitar_melody_demo")     // S254 von Hand, S260 als Beispiel
-             << QStringLiteral("brass_demo");                      // 34m-10 (AL1 a)
+             << QStringLiteral("brass_demo")                       // 34m-10 (AL1 a)
+             << QStringLiteral("alphorn_demo");                    // 34m-10, S274
     for (const QString& name : erwartet)
         CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -345,7 +347,7 @@ TEST_CASE("Modelled loops 34m-10 Spielweisen des Blechs (AL1 a): jede aendert de
     // *Normal* an derselben Stelle ohne Spuren — wie 34k-10. Grenze wie IL2 a: −40 dB. Dazu: jede Note auf einer spielbaren
     // Taste (NT1 a) und die Schalter `mute` 1 … 3 aus der Datei (SR2 a).
     constexpr int kHalb = 8;
-    const std::map<QString, int> weisenJe = {{QStringLiteral("trombone"), 10}, {QStringLiteral("trumpet"), 6}};
+    const std::map<QString, int> weisenJe = {{QStringLiteral("alphorn"), 6}, {QStringLiteral("trombone"), 10}, {QStringLiteral("trumpet"), 6}};
     int geprueft = 0;
     for (const auto& [name, weisen] : weisenJe)
     {
@@ -394,5 +396,5 @@ TEST_CASE("Modelled loops 34m-10 Spielweisen des Blechs (AL1 a): jede aendert de
             ++geprueft;
         }
     }
-    CHECK(geprueft == 14);
+    CHECK(geprueft == 19);  // S274: dazu das Alphorn mit fuenf gegen Normal (Fall, Doit, Growl, Legato, Vibrato)
 }

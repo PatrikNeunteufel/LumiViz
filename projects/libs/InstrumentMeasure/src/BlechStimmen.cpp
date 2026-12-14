@@ -282,15 +282,39 @@ BlechStaerkeBericht feld(const Taste& t, double flVon, double flBis, const std::
         else
             v = m;
     }
+    // LR16 a (neu): die groesste Oeffnung im Dauerzustand ueber dem Ruhespalt dieser Lippe — dort beginnt sie im Ton
+    const auto oeffnungVon = [&](const Mess& m) {
+        const double h0 = kern::blech::ruhespalt(*t.spiel, m.fl);
+        return h0 > 0.0 ? std::max(0.0, m.lippeMax) / h0 : 0.0;
+    };
+    // BS3 a (Patrik S274): die gewaehlte Stelle so pruefen, wie die App sie spielt — mit dem Tonbeginn nach LR16 a (die Lippe
+    // beginnt auf ihrer Oeffnung), dieselbe Dauer; haelt sie dort nicht auf ±10 Cent, die naechste stehende Stelle nach Naehe
+    // zur Taste. Findet sich keine, bleibt die beste Stelle (der Waechter meldet die Taste; der Fehler liegt dann im Modell).
+    const auto haeltWieDieApp = [&](const Mess& m) {
+        const Mess x = miss(t, m.fl, m.druck, oeffnungVon(m));
+        ++b.laeufe;
+        return gut(x) && std::abs(x.cent) <= 10.0;
+    };
+    if (!haeltWieDieApp(best))
+    {
+        std::vector<std::size_t> reihe;
+        for (std::size_t i = 0; i < punkte.size(); ++i)
+            if (gut(punkte[i]) && punkte[i].fl != best.fl) reihe.push_back(i);
+        std::stable_sort(reihe.begin(), reihe.end(), [&](std::size_t x, std::size_t y) { return std::abs(punkte[x].cent) < std::abs(punkte[y].cent); });
+        for (const std::size_t i : reihe)
+            if (haeltWieDieApp(punkte[i]))
+            {
+                best = punkte[i];
+                break;
+            }
+    }
     b.steht = true;
     b.druckPa = best.druck;
     b.lippe = best.fl / t.ziel;
     b.cent = best.cent;
     b.pegelDbA = best.la;
     b.halbS = best.halb;
-    // LR16 a (neu): die groesste Oeffnung im Dauerzustand ueber dem Ruhespalt dieser Lippe — dort beginnt sie im Ton
-    const double h0 = kern::blech::ruhespalt(*t.spiel, best.fl);
-    b.oeffnung = h0 > 0.0 ? std::max(0.0, best.lippeMax) / h0 : 0.0;
+    b.oeffnung = oeffnungVon(best);
     if (flBest) *flBest = best.fl;
     return b;
 }

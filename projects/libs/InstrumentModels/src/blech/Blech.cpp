@@ -19,9 +19,15 @@ namespace
 constexpr double kPi = std::numbers::pi;
 constexpr double kAusblendenS = 0.005;
 constexpr int kVorbereitetRate = 48000;
-/// LR27 a: der Ausgang des modalen Resonators aus den Polen bis 6 kHz und einem FIR mit 1024 Takten.
+/// LR27 a: der Ausgang des modalen Resonators aus den Polen bis 6 kHz und einem FIR; RT2 a (Patrik S273): das FIR hat
+/// eine feste Dauer, 1024 Takte bei 48 kHz (21,3 ms), und Bank und FIR werden bis 0,47 · Rate angepasst.
 constexpr double kAusgangPoleBisHz = 6000.0;
-constexpr std::size_t kAusgangFirTakte = 1024;
+constexpr double kAusgangFirTakteBei48k = 1024.0;
+constexpr double kAusgangBisAnteilRate = 0.47;
+/// RT3 e (Patrik S274): ueber dem letzten Pol der Eingangsimpedanz ein Hochpass mit der Ecke bei der Haelfte des letzten
+/// Pols, dessen Realteil ueber dem Band im Mittel der genauen Re Z bis 20 kHz entspricht.
+constexpr double kImpedanzRestBisHz = 20000.0;
+constexpr double kImpedanzEckeAnteil = 0.5;
 /// §2.2: Eingangsglied 512, Reflexion 2048, Abstrahlung 512 Takte.
 constexpr std::size_t kGliedTakte = 512, kReflexionTakte = 2048, kAbstrahlungTakte = 512;
 
@@ -464,9 +470,14 @@ std::shared_ptr<BlechVorbereitet> bereiteBei(const BlechSpiel& s, int rate)
         for (const UebertragungsPol& p : pole)
             if (p.hz < kAusgangPoleBisHz) bank.push_back(p);
         if (!unten.empty())
-            vb->impedanz = passeResiduen(unten, [&](double f) { return eingangsImpedanz(b, f, luft); }, 30.0, unten.back().hz, rate);
+        {
+            const auto z = [&](double f) { return eingangsImpedanz(b, f, luft); };
+            const double rest = mittlererRealteil(z, unten.back().hz, kImpedanzRestBisHz);
+            vb->impedanz = passeResiduenMitHochpass(unten, z, 30.0, unten.back().hz, rate, rest, kImpedanzEckeAnteil * unten.back().hz);
+        }
         const AbstrahlungJeFluss ziel(b, rate, luft);
-        vb->ausgang = passeAusgang(bank, std::cref(ziel), kAusgangFirTakte, rate);
+        const auto firTakte = static_cast<std::size_t>(std::lround(kAusgangFirTakteBei48k * rate / 48000.0));
+        vb->ausgang = passeAusgang(bank, std::cref(ziel), firTakte, rate, kAusgangBisAnteilRate * rate);
     }
     else
     {

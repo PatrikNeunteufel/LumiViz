@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -56,20 +57,20 @@ const SchwelleDerSpitze* naechste(const std::vector<SchwelleDerSpitze>& t, doubl
 
 }  // namespace
 
-TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: Analyse und modaler Resonator gegen die Probe S252 am Alphorn")
+TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: Analyse und modaler Resonator am Alphorn (RT3 e)")
 {
-    // die Probe rechnete mit dem Abschluss kleiner ka (Levine–Schwinger) — so auch hier
+    // Bis S273 gegen die Probe S252 (32 Pole, Bohrung nach LR19 a); seit LR11-2 a und RT3 e (S274) gilt die Probe nicht
+    // mehr: geprueft wird, dass die Schwelle des modalen Resonators (B) an jeder Spitze nahe der genauen Analyse (A) liegt.
+    // mit dem Abschluss der Vorgabe (nach Silva, LR20 a); die Probe S252 rechnete mit `Abschluss::Offen`
     BlechSpiel s = baueVorgabeAlphorn();
-    s.bohrung.rest.ende = Abschluss::Offen;
     bereite(s);
     const LippeLinear l = lippeAus(s);
     const std::vector<SchwelleDerSpitze> a = schwelleJeSpitze(rasterDerBohrung(s, 0.0, 1100.0), l);
     const std::vector<SchwelleDerSpitze> b =
         schwelleJeSpitze(rasterAus([&](double hz) { return impedanzImKern(s, 0.0, hz); }, 15.0, 1100.0), l);
-    // „B am eigenen Tal / A am eigenen Tal“ der Probe, Naturtoene 2–21 (auf drei Stellen gedruckt)
-    const double probe[20] = {1.029, 1.042, 1.042, 1.054, 1.072, 1.122, 1.151, 1.154, 1.118, 1.096,
-                              1.078, 1.071, 1.066, 1.065, 1.069, 1.073, 1.077, 1.080, 1.082, 1.080};
-    double groesste = 0.0;
+    // „B am eigenen Tal / A am eigenen Tal“, Naturtoene 2–21; Grenze 1,10 wie „Kern gegen die Analyse“ (34m-7b)
+    double kleinste = 1e9, groesste = 0.0;
+    std::ostringstream zeilen;
     for (int n = 2; n <= 21; ++n)
     {
         const SchwelleDerSpitze *sa = naechste(a, n * kFis1), *sb = naechste(b, n * kFis1);
@@ -77,10 +78,12 @@ TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: Analyse und modaler Resonato
         REQUIRE(sa != nullptr);
         REQUIRE(sb != nullptr);
         const double faktor = sb->schwelle.druckPa / sa->schwelle.druckPa;
-        groesste = std::max(groesste, std::abs(faktor - probe[n - 2]));
-        CHECK(std::abs(faktor - probe[n - 2]) <= 0.006);
+        zeilen << " " << n << ": " << faktor;
+        kleinste = std::min(kleinste, faktor), groesste = std::max(groesste, faktor);
+        CHECK(faktor >= 0.95);
+        CHECK(faktor <= 1.10);
     }
-    MESSAGE("B / A gegen die Probe S252: groesste Abweichung " << groesste);
+    MESSAGE("B / A an den Naturtoenen 2-21: " << kleinste << " … " << groesste << "\n" << zeilen.str());
 }
 
 TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: die Impedanz im Zeitschritt gleich der des Kerns")

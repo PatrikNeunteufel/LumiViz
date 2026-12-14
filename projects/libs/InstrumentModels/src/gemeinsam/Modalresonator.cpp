@@ -237,6 +237,44 @@ Modensumme passeResiduen(const std::vector<UebertragungsPol>& pole, const std::f
     return ms;
 }
 
+double mittlererRealteil(const std::function<Komplex(double)>& ziel, double vonHz, double bisHz, double schrittHz)
+{
+    double summe = 0.0;
+    int n = 0;
+    for (double f = vonHz; f <= bisHz; f += schrittHz, ++n) summe += ziel(f).real();
+    return n > 0 ? summe / n : 0.0;
+}
+
+Modensumme hochpassUeberDemBand(double k, double fcHz, int rate)
+{
+    const double wc = 2.0 * kPi * fcHz;
+    Modensumme h;
+    h.rate = rate;
+    // K − K·ω_c/(s + ω_c): K ohne Gedaechtnis (Pol 0, Δt·2·Re g = K) und ein reeller Pol, impulsinvariant
+    h.pol = {Komplex(0.0, 0.0), Komplex(std::exp(-wc / rate), 0.0)};
+    h.gewicht = {Komplex(0.5 * k * rate, 0.0), Komplex(-0.5 * k * wc, 0.0)};
+    return h;
+}
+
+Modensumme passeResiduenMitHochpass(const std::vector<UebertragungsPol>& pole, const std::function<Komplex(double)>& ziel, double vonHz,
+                                    double bisHz, int rate, double restOhm, double fcHz, double* kOut)
+{
+    double k = restOhm;
+    Modensumme m;
+    for (int i = 0; i < 4; ++i)
+    {
+        const Modensumme h = hochpassUeberDemBand(k, fcHz, rate);
+        m = passeResiduen(pole, [&](double f) { return ziel(f) - h.bei(f); }, vonHz, bisHz, rate);
+        m.pol.insert(m.pol.end(), h.pol.begin(), h.pol.end());
+        m.gewicht.insert(m.gewicht.end(), h.gewicht.begin(), h.gewicht.end());
+        if (i == 3) break;
+        // K so nachfuehren, dass Re Z_d ueber dem Band (200 Hz ueber dem letzten Pol bis 20 kHz) im Mittel `restOhm` ist
+        k += restOhm - mittlererRealteil([&](double f) { return m.bei(f); }, bisHz + 200.0, 20000.0);
+    }
+    if (kOut) *kOut = k;
+    return m;
+}
+
 double kleinsterRealteil(const Modensumme& m, double vonHz, double bisHz, double schrittHz, double* wo)
 {
     double klein = 1e300;

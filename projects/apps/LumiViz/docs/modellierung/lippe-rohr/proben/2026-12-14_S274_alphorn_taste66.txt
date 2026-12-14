@@ -1,0 +1,62 @@
+﻿## alt: Bohrung nach LR19 a, 32 Pole, Rest der Abtastung, Ausgang bis 20 kHz
+
+| Taste | n | S Pa | pp: Cent, Stellen / ±10, Druck Pa, Lippe | mf: Cent, Stellen / ±10, Druck Pa, Lippe |
+|---|---|---|---|---|
+| 61 | 6 | 2381 | +4.4, 27 / 16, 2976, 0.8456 | +5.0, 28 / 16, 4908, 0.8456 |
+| 64 | 7 | 4265 | +3.3, 23 / 18, 5331, 0.8339 | +3.7, 24 / 18, 8793, 0.8339 |
+| 66 | 8 | 4045 | -0.0, 18 / 18, 5057, 0.8732 | -0.0, 23 / 22, 8340, 0.8688 |
+| 68 | 9 | 3728 | -0.0, 13 / 13, 4660, 0.8980 | +0.2, 25 / 22, 7685, 0.8980 |
+
+Weg des Waechters, Cent je Sekunde (0 = stumm):
+
+- Taste 61 pp, Blasdruck 2976 Pa: +5 +4 +4 +4 +4 +4 +4 +4 +4 +4 +4 +4
+- Taste 61 mf, Blasdruck 4908 Pa: +5 +5 +5 +5 +5 +5 +5 +5 +5 +5 +5 +5
+- Taste 64 pp, Blasdruck 5330 Pa: +5 +3 +3 +3 +3 +3 +3 +3 +3 +3 +3 +3
+- Taste 64 mf, Blasdruck 8791 Pa: +5 +4 +4 +4 +4 +4 +4 +4 +4 +4 +4 +4
+- Taste 66 pp, Blasdruck 5058 Pa: +6 +0 +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+- Taste 66 mf, Blasdruck 8342 Pa: +0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0
+- Taste 68 pp, Blasdruck 4660 Pa: +9 +0 +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+- Taste 68 mf, Blasdruck 7686 Pa: +0 +0 +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+
+Taste 66 ueber die Expression (Cent der letzten Sekunde, Blasdruck):
+
+- 0.00: +0 Cent bei 5058 Pa
+- 0.05: +0 Cent bei 5318 Pa
+- 0.10: +0 Cent bei 5590 Pa
+- 0.15: +0 Cent bei 5877 Pa
+- 0.20: +0 Cent bei 6179 Pa
+- 0.30: +0 Cent bei 6829 Pa
+- 0.40: +0 Cent bei 7548 Pa
+- 0.50: -0 Cent bei 8342 Pa
+
+## e: der Kern heute (LR11-2 a, RT3 e, RT2 a)
+
+| Taste | n | S Pa | pp: Cent, Stellen / ±10, Druck Pa, Lippe | mf: Cent, Stellen / ±10, Druck Pa, Lippe |
+|---|---|---|---|---|
+| 61 | 6 | 1909 | +5.8, 28 / 10, 2386, 0.8593 | +6.3, 28 / 10, 3936, 0.8593 |
+| 64 | 7 | 2918 | +6.5, 27 / 9, 3647, 0.8524 | +6.6, 29 / 9, 6015, 0.8524 |
+| 66 | 8 | 3526 | +1.8, 25 / 14, 4407, 0.8619 | +1.4, 24 / 14, 7269, 0.8619 |
+| 68 | 9 | 2613 | -0.1, 19 / 13, 3266, 0.8943 | -0.1, 25 / 17, 5386, 0.9033 |
+
+Weg des Waechters, Cent je Sekunde (0 = stumm):
+
+- Taste 61 pp, Blasdruck 2386 Pa: +6 +6 +6 +6 +6 +6 +6 +6 +6 +6 +6 +6
+- Taste 61 mf, Blasdruck 3936 Pa: +6 +6 +6 +6 +6 +6 +6 +6 +6 +6 +6 +6
+- Taste 64 pp, Blasdruck 3647 Pa: +7 +7 +7 +7 +7 +7 +7 +7 +7 +7 +7 +7
+- Taste 64 mf, Blasdruck 6015 Pa: +7 +7 +7 +7 +7 +7 +7 +7 +7 +7 +7 +7
+- Taste 66 pp, Blasdruck 4407 Pa: +2 +2 -5 -18 -19 -20 -19 -20 -18 -20 -21 -19
+- Taste 66 mf, Blasdruck 7269 Pa: +3 +2 +1 +1 +1 +1 +1 +1 +1 +1 +1 +1
+- Taste 68 pp, Blasdruck 3266 Pa: -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0
+- Taste 68 mf, Blasdruck 5386 Pa: -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0
+
+Taste 66 ueber die Expression (Cent der letzten Sekunde, Blasdruck):
+
+- 0.00: -19 Cent bei 4407 Pa
+- 0.05: -19 Cent bei 4634 Pa
+- 0.10: -18 Cent bei 4871 Pa
+- 0.15: +2 Cent bei 5121 Pa
+- 0.20: +2 Cent bei 5384 Pa
+- 0.30: +2 Cent bei 5951 Pa
+- 0.40: +1 Cent bei 6577 Pa
+- 0.50: +1 Cent bei 7269 Pa
+

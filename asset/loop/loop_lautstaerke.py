@@ -40,6 +40,8 @@ LAUT_MAX = 1.0
 # --- LAUT: geschrieben von --messung; Loop (ohne .lvloop, relativ zu asset/loop): Lautstaerke ---
 LAUT = {
     "modelled_instruments/accordion": 1.0,
+    "modelled_instruments/alphorn": 1.0,  # S274 (34m-10): Spitze -20.884 dBFS bei 0.3
+    "modelled_instruments/alphorn_demo": 1.0,  # S274 (34m-10): Spitze -25.338 dBFS bei 0.3
     "modelled_instruments/bars_demo": 1.0,
     "modelled_instruments/bass_drum": 0.7543,
     "modelled_instruments/brass_demo": 1.0,  # S273 (34m-10): Spitze -18.37 dBFS bei 0.3

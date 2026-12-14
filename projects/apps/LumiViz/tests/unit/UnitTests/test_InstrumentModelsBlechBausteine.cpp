@@ -367,26 +367,36 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
     const auto start = std::chrono::steady_clock::now();
     const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, 6000.0);
     const double sPole = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    std::vector<UebertragungsPol> unten, bank;
+    std::vector<UebertragungsPol> bank;
     for (const UebertragungsPol& p : pole)
-    {
-        if (p.hz < 1500.0) unten.push_back(p);
         if (p.hz < 6000.0) bank.push_back(p);
-    }
-    // mit dem Abschluss nach Silva traegt |H| ueber rund 2 kHz weniger Spitzen: 113 statt 125 (Probe S252 mit `Offen`)
-    MESSAGE("Pole bis 1,5 / 6 kHz: " << unten.size() << " / " << bank.size() << " (Messfall S269: 32 / 113), gesucht in " << sPole << " s");
-    CHECK(unten.size() == 32);
-    CHECK(bank.size() == 113);
+    // mit dem Abschluss nach Silva traegt |H| ueber rund 2 kHz weniger Spitzen (Probe S252 mit `Offen`: 125)
+    MESSAGE("Pole unter 6 kHz: " << bank.size() << " (Bohrung nach LR11-2 a, Probe S274: 117; vorher 113), gesucht in " << sPole << " s");
+    CHECK(bank.size() == 117);
 
-    // --- Eingangsimpedanz: 32 Pole, angepasst bis zum letzten Pol
+    // --- Eingangsimpedanz nach RT3 e: alle Pole unter 6 kHz (`modalPoles` 117 des Alphorns), darueber ein Hochpass mit
+    // der Ecke beim halben letzten Pol, der im Mittel die genaue Re Z bis 20 kHz traegt
+    const std::vector<UebertragungsPol>& unten = bank;
     const auto zGenau = [&](double f) { return eingangsImpedanz(b, f); };
-    const Modensumme z = passeResiduen(unten, zGenau, 30.0, unten.back().hz, kRate);
+    const double rest = mittlererRealteil(zGenau, unten.back().hz, 20000.0);
+    const double ecke = 0.5 * unten.back().hz;
+    double kRest = 0.0;
+    const Modensumme z = passeResiduenMitHochpass(unten, zGenau, 30.0, unten.back().hz, kRate, rest, ecke, &kRest);
     double wo = 0.0;
     const double klein = kleinsterRealteil(z, 10.0, 24000.0, 2.0, &wo);
     MESSAGE("kleinster Realteil 10 Hz-24 kHz " << klein / 1e6 << " MOhm bei " << wo << " Hz; Durchgriff " << z.durchgriff() / 1e6
-                                               << " MOhm (Probe S252: +0,163 / +1,00)");
+                                               << " MOhm; Rest ueber dem Band " << rest / 1e6 << " MOhm, K " << kRest / 1e6
+                                               << " MOhm (Probe S274: +0,029 MOhm, Rest 1,692, K 2,0)");
     CHECK(klein >= 0.0);
     CHECK(z.durchgriff() > 0.0);
+    // RT3 e: ueber dem letzten Pol liegt Re Z_d im Mittel beim Rest, und zwar bei jeder Rate
+    for (const int rate : {44100, 48000, 96000})
+    {
+        const Modensumme zr = rate == kRate ? z : passeResiduenMitHochpass(unten, zGenau, 30.0, unten.back().hz, rate, rest, ecke);
+        const double mittel = mittlererRealteil([&](double f) { return zr.bei(f); }, unten.back().hz + 200.0, 0.45 * rate);
+        MESSAGE("Rate " << rate << ": Re Z_d ueber dem Band im Mittel " << mittel / 1e6 << " MOhm");
+        CHECK(mittel == doctest::Approx(rest).epsilon(0.05));
+    }
     const std::vector<Spitze> genau = spitzenVon([&](double f) { return std::abs(zGenau(f)); }, 30.0, 1060.0);
     const std::vector<Spitze> modal = spitzenVon([&](double f) { return std::abs(z.bei(f)); }, 30.0, 1060.0);
     const Abweichung a = vergleiche(genau, modal, 22);
@@ -422,11 +432,12 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
         CHECK(v.cent <= 5.0);
     }
 
-    // --- Ausgang nach LR27 a: Bank (Pole bis 6 kHz) und FIR 1024, gemeinsam an p(1 m)/U nach LR26 a bis 20 kHz
+    // --- Ausgang nach LR27 a und RT2 a: Bank (Pole bis 6 kHz) und FIR 1024 (bei 48 kHz), gemeinsam an p(1 m)/U nach
+    // LR26 a bis 0,47 · Rate
     {
         const AbstrahlungJeFluss ziel(b, kRate);
         const auto t0 = std::chrono::steady_clock::now();
-        const Ausgangsfilter aus = passeAusgang(bank, std::cref(ziel), 1024, kRate);
+        const Ausgangsfilter aus = passeAusgang(bank, std::cref(ziel), 1024, kRate, 0.47 * kRate);
         const double sAnpassen = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         double bis12 = 0.0, woT = 0.0;
         for (const int nt : {4, 8, 12, 16})
@@ -441,9 +452,9 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
                 }
             }
         double hoch = 0.0;
-        for (double f = 12000.0; f <= 20000.0; f += 7.0) hoch = std::max(hoch, std::abs(20.0 * std::log10(std::abs(aus.bei(f)) / std::abs(ziel(f)))));
-        MESSAGE("Ausgang (LR27 a): Teiltoene der Naturtoene 4, 8, 12, 16 bis 12 kHz groesster Fehler " << bis12 << " dB bei " << woT
-                                                                                                    << " Hz; 12-20 kHz " << hoch << " dB (Messfall S269: 0,18 / 0,02); angepasst in "
+        for (double f = 12000.0; f <= 0.47 * kRate; f += 7.0) hoch = std::max(hoch, std::abs(20.0 * std::log10(std::abs(aus.bei(f)) / std::abs(ziel(f)))));
+        MESSAGE("Ausgang (LR27 a, RT2 a): Teiltoene der Naturtoene 4, 8, 12, 16 bis 12 kHz groesster Fehler " << bis12 << " dB bei " << woT
+                                                                                                    << " Hz; 12-22,56 kHz " << hoch << " dB (Messfall S269 bis 20 kHz: 0,18 / 0,02); angepasst in "
                                                                                                     << sAnpassen << " s");
         CHECK(std::abs(bis12) <= 0.5);
         CHECK(hoch <= 0.5);

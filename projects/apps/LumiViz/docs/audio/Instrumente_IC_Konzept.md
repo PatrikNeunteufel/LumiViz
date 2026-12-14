@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.157.0  
-> **Datum:** 2026-12-14 (Session 273)  
+> **Version:** 0.158.0  
+> **Datum:** 2026-12-14 (Session 274)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -424,7 +424,7 @@ wird. Hörproben sammelt Patrik später (Memory „Proben später“); kein Teil
 | 34j | Klasse 10 | Akkordeon, Harmonium, Melodica, Mundharmonika; Stimmung über `InstrumentTuneTool`; Vorlage `harvest/instruments-calculation/rechnung/klassen/10_zunge/` (S182). **Seit S188 nach ZV1 a–ZV3 a:** erst der Umzug Bit für Bit als Beleg, dann die Vorgaben je Taste mit Quellen hergeleitet, ein Winddruck für alle Tasten, laufender Wind — Teilplan 34j unten | Zielgrößen je Instrument (jede Taste spricht im Windbereich an, Lautheit über den Umfang ≤ 15 LU, ±10 Cent); Wächter der Stimmung; voller Lauf |
 | 34k | Klasse 2 je Note | Cembalo, Harfe, Gitarre, Laute, Oud; Vorlage `harvest/instruments-calculation/rechnung/klassen/02_zupf_saite/` (S182). **Seit S193 nach GZ1 a–GZ4 a, GZ1-1 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 mit Quellen (Zupf als Auslenkung, Saiten je Taste bzw. je Saite), Steg und Abstrahlung aus einem Körper nach KB1 a (statt `korpusImpulsantwort`), Mitschwingen je Note, Spielweisen am Kern mit Saitensatz — Teilplan 34k unten | Zielgrößen je Instrument (Lautheit über den Umfang ≤ 15 LU, kein Sprung über 6 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung und der Stegmoden; Bericht Luftraum und Steg gegen `korpusImpulsantwort`; voller Lauf |
 | 34m | Klasse 7 (LR1 a; nach 34j und 34k, **vor 34l**) | Kern `Blech` mit laufender Anregung (Blasdruck als Spur) für alle spielbaren Instrumente der Klasse: Posaune, Trompete, Alphorn; Vorlage `harvest/instruments-calculation/rechnung/klassen/07_lippe_rohr/`, Doku `../modellierung/lippe-rohr/ic/`; Ursache des NaN am Alphorn A2 (ab rund 53 ms), Geometrie des Alphorns aus einer Quelle (R1, Mundstück, Becher, Länge); Rechenzeit (nach dem Tausch der Kühlung); Loops als Demos, das Alphorn zuerst; Hörliste. Tuba, Horn, Didgeridoo erst mit belegter Bohrung bzw. Lippe. **Seit S246 nach LR2 a–LR6 a:** erst der Umzug Bit für Bit als Beleg, dann Rechenfassung 2 — Mundstück als Teil der Bohrung, Lippe mit Quelle, das Alphorn mit modalem Resonator, nach den Quellen gestreckt und nur an seinen Naturtönen — Teilplan 34m unten; **in Arbeit seit 2026-12-06 (S247), 34m-1 bis 34m-8 erledigt, 34m-9 und 34m-10 in Arbeit seit 2026-12-14 (S273): Posaune und Trompete gebaut, das Alphorn nach LR11-1 a** | Zielgrößen je Instrument (jede Taste des Umfangs spricht bei jeder Stärke an, kein NaN, Schwelle und Ton gegen die Stabilitätsanalyse, Lautheit über den Umfang ≤ 15 LU, ±10 Cent unabhängig gemessen); Wächter der Stimmung; Rechenzeit im Bericht; voller Lauf |
-| 34l | Abschluss | Handbuch, Sichttest-Liste, Hörprobenliste für HörTest, Doku (Modul-Doku der Bibliotheken); ~~Auftrag an IC als Datei~~ entfällt (IC aufgelöst S182, LP2 b); den Teil der übernommenen Klassen in `harvest/instruments-calculation/` löschen | Bereich und voller Lauf unter beiden Compilern |
+| 34l | Abschluss | Handbuch, Sichttest-Liste, Hörprobenliste für HörTest, Doku (Modul-Doku der Bibliotheken); ~~Auftrag an IC als Datei~~ entfällt (IC aufgelöst S182, LP2 b); den Teil der übernommenen Klassen in `harvest/instruments-calculation/` archivieren, nicht löschen (Patrik S274) | Bereich und voller Lauf unter beiden Compilern |
 
 ✅ **LR1 a** (Patrik S186): **Klasse 7 kommt als eigene Stufe 34m in den Plan**, über den ganzen Kern `Blech` mit
 Posaune, Trompete und Alphorn, nach 34j und 34k und vor dem Abschluss 34l (der die Vorlagen unter `harvest/` löscht).
@@ -2412,7 +2412,8 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-8 | Laufende Anregung (wie ZV3 a): der Kern liest `expression` (Blasdruck), `vibrato`, `pitch` und die Öffnung des Wah-Wah über die Zeit (`KernAuskunft::anregungDauernd`); Stärke = Stufe mal Expression (SK4 a) nach dem Weg aus dem Haltepunkt LR6; Fall, Doit, Growl und Dämpfer als Spielweisen der Note — die Zuordnung zu Artikulation oder Spur wird vor dem Bau vorgelegt; `nachklang` aus dem Absetzen | konstante Spur Bit für Bit wie 34m-7; ein Crescendo am gehaltenen Ton ändert Pegel und Teiltöne; `Loop Werte`, `Klangfassung` und Flügel-Bezug unverändert |
 | 34m-9 | die `.lvinst` der Instrumente, die 34m-6 trägt — Posaune, Trompete, Alphorn (Namen gegen den Katalog geprüft): Schreiber `LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1`, `InstrumentTuneTool --all --reference`, Katalog, Register und `CREDITS.md`, Pegel und `loop_werte.txt` nur neue Zeilen, `klangfassung.txt`; die nicht spielbaren Tasten des Alphorns in Creator und Editor ausgewiesen (LR4 a) — **Skizze vor dem Bau** | `Loop Pegel LP3 a` mit der eigenen Grenze der Klasse (22 LU, LR21 a), sonst ohne Ausnahme; `Loop Werte` nur neue Zeilen; Quellen-Wächter grün |
 | 34m-10 | Loops der Nuancen über `make_modelled_loops.py` und eine Demo, das Alphorn zuerst (Naturtonmelodie), Lautstärke nach LV1 a; Hörliste `blech_34m` am Hörort (je Instrument tief / mitte / hoch bei −18 / −9 / 0, Crescendo, Vibrato, Legato, Fall, Growl, Dämpfer, Wah-Wah), sie löst IC `07_lippe_rohr` ab (LG1 a); Creator-Fall mit dem Alphorn (Bild); Fall `*34m Rechenzeit*`. **AL1 a (Patrik S273): zuerst Posaune und Trompete, der Creator-Fall an der Posaune; das Alphorn (Loops, Naturtonmelodie, Hörliste, Creator) kommt in diesen Teilschritt nach, sobald LR11 nach LR11-1 a neu entschieden ist** | `--liste-pruefen` 0 Fehler, 0 Hinweise; Rechenzeit ≤ 4,6 % (RZ1-1 a) mit Taktprobe |
-| 34m-11 | Modul-Doku, Journal, Konzept, Bericht der Klasse `../modellierung/lippe-rohr/README.md`, Pakete (nächste Fassung), Steckbrief; `klassen/07_lippe_rohr` und das Stimmwerkzeug unter `harvest/` gelöscht | **voller Lauf** unter beiden Compilern (neuer Kern, Rechenweg der App geändert; UF17-1 a) |
+| 34m-10b | Ganze Stücke des Blechs (GSB1 a, S274): Auftrag an die Werkbank (gemeinfreie Werke und Ausgaben für Posaune, Trompete, Alphorn, solo oder mit Begleitung durch ein Instrument mit Kern), Kandidaten vorlegen, übertragen unter `modelled_instruments/full/`, fehlende Spielweisen bauen | je Instrument mindestens ein Stück oder nach dem Kipppunkt nur die Demo; Leser der ganzen Stücke (`LUMIVIZ_GANZE_STUECKE=1`) grün |
+| 34m-11 | Modul-Doku, Journal, Konzept, Bericht der Klasse `../modellierung/lippe-rohr/README.md`, Pakete (nächste Fassung), Steckbrief; `klassen/07_lippe_rohr` und das Stimmwerkzeug unter `harvest/` archiviert, nicht gelöscht (Patrik S274: nichts löschen, alles archivieren) | **voller Lauf** unter beiden Compilern (neuer Kern, Rechenweg der App geändert; UF17-1 a) |
 
 Prüfung je Teilschritt nach MT1 a (eng unter Release-clang, beide gebaut). Modell je Sitzung: 34m-1 bis 34m-3 und 34m-7
 bis 34m-11 Opus; 34m-4 Opus, Fable-Kandidat, wenn die Ursache am Alphorn offen bleibt; 34m-5 und 34m-6 Fable (Herleitung
@@ -2847,7 +2848,93 @@ gerechnet sind** (±10 Cent je Stärke, steht, Lautheit der Naturtöne 3–16, S
 Sitzung mit Opus; die `.lvinst` des Alphorns bleibt bis dahin zurückgestellt. Grund: an der Bohrung „Napf, gleichmäßig“ hob
 RT3 a die Lautheit im pp von 20,0 auf 23,7 LU (über 22 LU, LR21 a), und genau diese Zielgröße trägt LR11-2 a gegen b.
 Verworfen: b (jetzt nach der Herleitung entscheiden, im Bau prüfen). Kipppunkt: die Lautheit im pp am Alphorn wäre ohnehin
-eine bekannte Abweichung.
+eine bekannte Abweichung. **Erledigt S274** (Rechnung
+[../modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md](../modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md)):
+RT3 a kippt an der Napf-Bohrung; RT3 d und LR11-2 a entschieden.
+
+✅ **RT3 d** (Patrik S274, „Alle nach Empfehlung“): **Die Eingangsimpedanz des modalen Resonators bekommt die Pole bis
+6 kHz (`modalPoles` 113, wie die Bank des Ausgangs); darüber ist der Realteil bei jeder Rate das Mittel der genauen
+Impedanz vom letzten Pol bis 20 kHz — die Residuen werden an Z − K angepasst, K als reeller Anteil dazugenommen. Danach
+wird das Alphorn neu gestimmt.** Gerechnet (ZR1 a) an der Napf-Bohrung: jede Taste steht bei jeder Stärke und bei
+44,1 / 48 / 96 kHz (≤ 2,6 Cent, ≤ 0,35 dB gegen 48 kHz), ±10 Cent 18 / 19 / 19 von 20, der 2. Naturton −18 / −20 / −21
+Cent, der 21. im pp −25 Cent, Lautheit 3–16 21,2–21,4 LU, Rechenzeit +11 %. Grund: d rechnet die Impedanz so, wie die
+Bohrung sie hat (genau bis 5,6 kHz, darüber das Mittel 1,67 MΩ); die besseren Zahlen von b am 2. und 21. Naturton entstehen
+aus einem Realteil über 1,5 kHz, der um den Faktor 3 zu niedrig ist. Verworfen: a (32 Pole, darüber 1,369 MΩ — Taste 64 im
+pp steht bei keiner Rate), b (32 Pole, fest 0,509 MΩ — ein Zufall der Rate 48 kHz als Zahl), c (der Rest der Abtastung, je
+Rate verschieden). Kipppunkte: lässt sich der 21. im pp beim Stimmen nicht auf ±10 Cent bringen, zuerst einen Verlauf über
+dem Band rechnen (nicht gerechnet), bevor b in Frage kommt; findet der Hörtest den 2. Naturton zu tief, spricht das gegen
+das Modell der Bohrung, nicht für b. **Im Bau widerlegt (S274):** ein fester Rest über dem Band macht die Modensumme nicht
+passiv (Re Z_d −0,65 MΩ bei 5,6 kHz, Spitzen bis 12 Cent verschoben; auch RT3 a) — die Zahlen oben stammen von solchen
+Modellen ([Proben §4](../modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md)). RT3 neu vorgelegt (Lesart e, Hochpass über
+dem Band); RT3 d nicht ausgeliefert, abgelöst von RT3 e.
+
+✅ **RT3 e** (Patrik S274, „Ja, e“; löst RT3 d ab): **Die Eingangsimpedanz des modalen Resonators bekommt alle Pole unter
+6 kHz (`modalPoles` 117 an der Bohrung nach LR11-2 a); über dem Band trägt sie einen Hochpass K·s/(s + ω_c) mit f_c = ½ ·
+letzter Pol (2,9 kHz) — im Kern K als Pol 0 und ein reeller Pol e^{−ω_c·Δt}; K ist bei jeder Rate so, dass der Realteil
+über dem Band im Mittel der der genauen Impedanz bis 20 kHz ist. Die Residuen werden an Z − H angepasst, danach wird das
+Alphorn neu gestimmt.** Gerechnet ([Proben §4](../modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md)): passiv
+(kleinster Realteil +0,03 MΩ), Spitzen 1–22 auf 1,1 Cent (heute 3,4), neu gestimmt 20 / 20 / 20 von 20 auf ±10 Cent, der
+2. Naturton −3 / 0 / +1 Cent, Lautheit 3–16 19,8–21,5 LU, im Dauerton 59 / 60 bei 44,1 / 48 / 96 kHz. Grund: die einzige
+Lesart, die passiv ist und über dem Band den Realteil der Bohrung bei jeder Rate gleich trägt. Verworfen: e mit 32 Polen
+(f_c 3 kHz — glättet die Spitzen bis 2,5 MΩ zwischen 1,5 und 6 kHz weg), c (der Rest der Abtastung — ein Zufall der Rate,
+um Faktor 3 zu klein, bei 96 kHz halbiert), a und d (nicht passiv), b (bei 48 kHz gleich c). Kipppunkte: steht Taste 66 im
+pp im Wächter oder über die App nicht (im Dauerton der Probe streut sie über 5 Cent), wird zuerst die Taste untersucht;
+eine Ecke, die aus der Bohrung folgt statt aus der Passivität, ersetzt ½. **Kipppunkt geprüft (S274):** Taste 66 im pp
+kippte über den Weg der App nach 2–3 s auf −19 Cent; Ursache im Stimmer (BS3 a), nicht in RT3 e
+([Proben §5](../modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md)).
+
+✅ **BS3 a** (Patrik S274, „Ja, a“; in der Vorlage ST1, das Kürzel war vergeben): **Der Stimmer prüft die gewählte Stelle
+jeder Stärke zusätzlich so, wie die App sie spielt — mit dem Tonbeginn nach LR16 a (die Lippe beginnt auf ihrer gestimmten
+Öffnung), dieselbe Dauer; hält sie dort nicht auf ±10 Cent, nimmt er die nächste stehende Stelle des Kennfelds (nach Nähe
+zur Taste) und prüft wieder.** Gerechnet: an Taste 66 des Alphorns im pp sitzt die gestimmte Lippe 0,8619 auf der Kante des
+Registers (0,862 kippt über die App auf −19 Cent, ab 0,866 hält jede Lippe bis 0,910 über 12 s auf +2 … +8 Cent). Grund:
+der Stimmer prüft dann, was ausgeliefert wird; Posaune und Trompete, deren Wächter über die App schon hört, bleiben
+Bit für Bit. Verworfen: b (Abstand zur Kante als Faustregel — verschiebt auch Stellen, die über die App halten), c (Taste 66
+pp als bekannte Abweichung — ein Fehler des Stimmers als Eigenschaft des Instruments). Kipppunkte: findet der Stimmer an
+einer Taste keine Stelle, die über die App hält, liegt der Fehler im Modell; steigt die Stimmzeit über das Doppelte, erst
+messen, welcher Teil kostet.
+
+✅ **LA1 a** (Patrik S274, „Alle nach Empfehlung“): **Der Wächter LP3 a meldet am Alphorn 35,4 LU über den Umfang (Grenze
+22 LU, LR21 a), im Raster des Wächters unruhig (Taste 54 −34, 66 −13, 72 −21 LUFS). Vor der Auslieferung wird die Ursache
+gemessen — Stufe → Stärke je Taste (BD1 a) an den Tasten des Wächters und dieselben Tasten mit 2 s statt 500 ms —, dann
+vorgelegt, ob die Datei neu gestimmt, der Wächter angepasst oder eine Abweichung mit Wert festgehalten wird.** Grund: die
+Werte widersprechen einander (66 21 LU über 54, 72 wieder 8 LU darunter), das deutet auf Datei oder Weg der Stufe, nicht auf
+das Instrument; im Dauerton liegen die Naturtöne 3–16 in 20–21 LU. Verworfen: b (ausliefern mit Wert), c (Grenze ab dem
+3. Naturton — verfehlt auch dann: −34 gegen −11 LUFS). Kipppunkt: ist das Alphorn im Dauerton und bei 2 s gleichmäßig und
+kippt nur der kurze Ton des Wächters, liegt der Fehler im Maß des Wächters für langsam ansprechende Instrumente — eine
+eigene Frage. **Gemessen S274** ([Proben §5](../modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md)): nur der 2.
+Naturton hängt an der Dauer (−46,3 → −37,9 LUFS mit 2 s), die übrigen Sprünge sind der eingeschwungene Pegel des Modells;
+der Kipppunkt greift nicht.
+
+✅ **LA1-1 a** (Patrik S274, „Ja, a“): **Am Alphorn misst der Wächter LP3 a mit 2 s (es spricht langsam an); die Spanne
+27,0 LU wird als bekannte Abweichung mit Wert und Grund festgehalten — rot, wenn sie sich ändert oder unter 22 LU fällt.
+Parallel wird eine Quelle zum Schallpegel über die Naturtöne eines Alphorns oder Naturhorns gesucht; mit ihr eine eigene
+Grenze für das Alphorn oder eine Frage an das Modell.** Grund: festgehalten wird der eingeschwungene Pegel, nicht das
+Einschwingen; der Wächter bleibt scharf. Verworfen: b (Ausnahme mit 35,4 LU bei 500 ms — misst am 2. Naturton das
+Einschwingen), c (erst mit Quelle ausliefern). Kipppunkt: zeigt die Quelle ein flaches Gefälle (etwa unter 15 LU über die
+Naturtöne 4–19), liegt der Fehler in Abstrahlung oder Bohrung des Modells — dann zurück in die Herleitung vor der
+Auslieferung.
+
+✅ **GSB1 a** (Patrik S274, „Alle nach Empfehlung“; nach Patriks Hinweis: „bevor die beiden Volläufe gemacht werden, sollen
+Demos sowie volle Stücke recherchiert und erstellt werden“): **Neuer Teilschritt 34m-10b *Ganze Stücke des Blechs* vor
+34m-11 nach dem Muster GS (`Spielweisen_Konzept.md` §5): Auftrag an die Werkbank (gemeinfreie Werke und Ausgaben je
+Instrument, solo oder mit Begleitung durch ein vorhandenes Instrument mit Kern, mit Merkmalen, die das Instrument zeigen),
+Patrik startet; Kandidaten vorlegen, übertragen, fehlende Spielweisen bauen; erst dann 34m-11 mit beiden vollen Läufen.
+Dieselbe Reihenfolge gilt für jede künftige Klasse und für 34l.** Grund: echte Musik zeigt, was fehlt (am Fauré die
+Pedal-Spur der Harfe über der Zeit, GS12 a), bevor ein voller Lauf (zweimal rund 3 h) es festschreibt. Verworfen: b (nur
+selbst gesetzte Demos), c (ganze Stücke nach 34m-11). Kipppunkt: findet die Werkbank für ein Instrument kein gemeinfreies
+Stück mit belegter Ausgabe, bekommt es nur die Demo.
+
+✅ **LR11-2 a** (Patrik S274, „Alle nach Empfehlung“; löst LR11 a ab): **Das Mundstück des Alphorns bekommt den Kessel als
+Napf (Schneiders Tiefe 23 mm und Weite 18 mm, Paraboloid, 3,5 cm³; Belegkraft: Form angenommen, Schneider S. 15 nennt sie);
+die Verlängerung auf Fis sitzt in Kegel 1 (Länge 3,422 m ohne Mundstück), die übrigen Kegel und der Becher nach Marcinnò
+Tab. 3 und Abb. 3b ungestreckt; der 2. Naturton wird ausgeliefert wie jeder andere, LR11 a entfällt.** Gerechnet mit RT3 d:
+2. Naturton −18 / −20 / −21 Cent (heute −58,6, im mf und ff steht er nicht), Lautheit 3–16 21,2–21,4 LU (heute 24,0–24,3),
+Schwelle am 21. 18,8 kPa (heute 8,8). Grund: in jeder Lesart von RT3 hält a mehr Zielgrößen als b; beide Bohrungen tragen
+gleich viele unbelegte Annahmen; Schneider beschreibt die Folgen eines großen Mundstücks so, wie a sie zeigt. Verworfen:
+b (LR11 a bleibt — 2. Naturton außerhalb aller vier Hörner Schneiders, Lautheit über 22 LU), c (Napf, Verlängerung an Kegel 4
+und Becher — der 5. Naturton +11,8 Cent). Kipppunkte: ein vermessenes Profil eines Alphorn-Mundstücks, kelchförmig und unter
+3 cm³ (dann b); eine gemessene Eingangsimpedanz eines Fis-Alphorns; der Hörtest findet die oberen Töne zu schwer.
 
 Abgeleitet (ohne Entscheid, Patrik S246 vorgelegt): Umzug Bit für Bit zuerst (wie ZV1 a, GZ1 a); das Mundstück als Teil
 der Bohrung; die Kopplung Lippe–Kessel im selben Takt; der Bezug des Pegels an einem klingenden Ton; die stummen Ränder
@@ -2932,6 +3019,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.158.0 | 2026-12-14 | Session 274. §6: ZR1 a erledigt (RT3 a, LR11-2 a und RT2 a zusammen durch den Stimmer, RT3 a kippt an der Napf-Bohrung; Lesart mit Polen bis 6 kHz nachgerechnet); RT3 d (Pole der Eingangsimpedanz bis 6 kHz, darüber das Mittel der genauen Re Z) — im Bau nicht passiv, abgelöst von RT3 e (alle Pole unter 6 kHz, Hochpass über dem Band); BS3 a (der Stimmer prüft jede gewählte Stelle über den Weg der App mit dem Tonbeginn); LA1 a (Ursache der Lautheit des Alphorns im Wächter LP3 a vor der Auslieferung); GSB1 a (Teilschritt 34m-10b ganze Stücke des Blechs vor 34m-11); `alphorn.lvinst`, Loops und `alphorn_demo` (34m-9 / 34m-10); 34m-11 und 34l archivieren statt löschen; LR11-2 a (Kessel als Napf, Verlängerung in Kegel 1; löst LR11 a ab). |
 | 0.157.0 | 2026-12-14 | Session 273. §6: AL1 a (34m-10 zuerst Posaune und Trompete, das Alphorn nach LR11-1 a), 34m-10 für beide gebaut (Loops, `brass_demo`, Hörliste `blech_34m`, Creator, Rechenzeit); Herleitung zum Alphorn (Seitensitzung), RT2 a (FIR des Ausgangs fester Dauer, bis 0,47 · Rate; nicht gebaut), ZR1 a (RT3 und LR11-2 erst nach gemeinsamer Rechnung); SR2 a (Schalter-Spuren behalten beim Richten ihren Wert; Befund: bis S273 auf −1 … 1 gerundet); LR11-1 a (Kipppunkt von LR11 a greift nach Bericht 42: Ursache der zweiten Spitze des Alphorns in eigener Herleitung, die `.lvinst` des Alphorns wartet), NT1 a (nicht spielbare Tasten für jedes Instrument, dessen Kern sie nennt; Probe des Bezugs an der mittleren spielbaren Taste), WN1 a (Warnungen unter Release-clang über Schalter), RT1 a (Filter des Blechs je Rate; Befund: bis S273 fest 48 kHz); Zeile 34m: 34m-9 in Arbeit. §6a: Skizze der nicht spielbaren Tasten (gebilligt). |
 | 0.156.0 | 2026-12-14 | Session 272. §6: 34m-8 in Arbeit — BD1 a (Stufe → Stärke am Blech je Taste, gestimmt), BD2 a (am Pegel des Dauertons), BD3 a (unter der Dynamik der Rest als Pegel, für Blech und Zunge gemeinsam; ändert ZV10 a an der letzten Stützstelle). |
 | 0.155.0 | 2026-12-13 | Session 271. §6: 34m-8 in Arbeit — BW1 a (Fall und Doit als Artikulation der Note), BW2 a (Growl als Artikulation der Note), BW3 a (Dämpfer als Schalter-Spur `mute`), TB1 a (Tonbeginn als eigene Herleitung), LR16 a neu (Drucksprung 1 ms, Lippe auf ihrer größten Öffnung; ersetzt LR16 a aus S252), LR16-1 a (pp bleibt 1,25 · S), BW4 a (Nachklang als gestimmte Kurve), BW5 a (Schalter-Spuren über die Zeit für Kerne mit dauernder Anregung). |

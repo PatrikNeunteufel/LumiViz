@@ -9,6 +9,9 @@ inst:acid_bass:81:120	7938	0.857128918	2313.0484
 inst:alien_choir:36:250	37485	0.390626281	3212.90558
 inst:alien_choir:60:500	48510	0.395187587	4656.36667
 inst:alien_choir:81:120	35324	0.16690661	806.178485
+inst:alphorn:36:250	45028	0	0
+inst:alphorn:60:500	38625	0	0
+inst:alphorn:81:120	12624	0.478959262	3362.49284
 inst:alto_flute:36:250	20727	0.0358859226	281.418549
 inst:alto_flute:60:500	31752	0.277414143	3650.48398
 inst:alto_flute:81:120	14994	0.281964332	1063.22745
@@ -460,6 +463,8 @@ loop:instrument_demo.lvloop	1693440	0.670242131	232649.042
 loop:jazz_guitar_demo.lvloop	641455	0.335136414	50511.5046
 loop:lanes_demo.lvloop	1008000	0.35161826	96775.4773
 loop:modelled_instruments/accordion.lvloop	705600	0.417108625	43635.885
+loop:modelled_instruments/alphorn.lvloop	823200	0.301072985	101008.166
+loop:modelled_instruments/alphorn_demo.lvloop	1282909	0.180297956	80057.3107
 loop:modelled_instruments/bars_demo.lvloop	882000	0.745473266	107703.286
 loop:modelled_instruments/bass_drum.lvloop	588000	0.886035979	29702.9704
 loop:modelled_instruments/bongo.lvloop	470400	0.886107087	7529.87361

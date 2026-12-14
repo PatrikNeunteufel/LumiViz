@@ -28,7 +28,10 @@
  *    Stelle ist der stehende Ton des richtigen Registers (±60 Cent, Hub ueber dem halben Blasdruck, das Fenster der letzten
  *    0,6 s gegen das 1,2 s davor auf 3 %) am naechsten zur Taste, dann zwischen ihr und einem Nachbarn mit Vorzeichenwechsel
  *    zweimal linear in Cent nachgeschaerft. Das Pianissimo wird so eigens gestimmt (§9.5: bei fester Lippe wandert der Ton
- *    nahe der Schwelle).
+ *    nahe der Schwelle). **BS3 a (Patrik S274):** die gewaehlte Stelle wird zusaetzlich so gespielt, wie die App sie spielt
+ *    (Tonbeginn nach LR16 a: die Lippe beginnt auf ihrer Oeffnung); haelt sie dort nicht auf ±10 Cent, gilt die naechste
+ *    stehende Stelle nach Naehe zur Taste, die es tut (am Alphorn lag die pp-Lippe von Taste 66 auf der Kante des Registers,
+ *    Proben `docs/modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md` §5).
  * 4. **Ende der Kennlinie** (neue Kurve `blowingEnd`): ueber dem mf auf dem Raster 2,25 … 10 · S (hoechstens 32 kPa) mit der
  *    Lippe wie im Ton zwischen den gestimmten Staerken der erste Abfall — der Ton haelt nicht oder der A-bewertete Pegel
  *    faellt um mehr als 3 dB (§9.7 Punkt 5: das Ende ist der erste Abfall); gespeichert der letzte Blasdruck davor. Liegt

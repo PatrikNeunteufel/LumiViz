@@ -351,7 +351,7 @@ TEST_SUITE("LoopInstrument")
         // und drei Besen (S124, Stufe 21d)
         // S178 (34g, KS4 a): neun aus dem Kern `bar`; die Nachbildungen marimba, vibraphone, kalimba heissen synth_<name>
         // S179 (34h, TM4 a): sieben aus dem Kern `membrane`; die Nachbildung conga heisst synth_conga
-        REQUIRE(alle.size() == 140);  // S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion, harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (Stufe 23g): acht alte als <name>_old, sechs neue (S-G3 a)
+        REQUIRE(alle.size() == 141);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion, harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (Stufe 23g): acht alte als <name>_old, sechs neue (S-G3 a)
         for (std::size_t i = 1; i < alle.size(); ++i)
             CHECK(alle[i - 1].titel.compare(alle[i].titel, Qt::CaseInsensitive) <= 0);
         CHECK(alle.front().titel == QStringLiteral("808 Bass"));  // Ziffern stehen vor Buchstaben
@@ -415,7 +415,18 @@ TEST_SUITE("LoopInstrument")
             // A4, eine halbe Sekunde gehalten: so lang wie die Note und der laengste Ausklang;
             // Sample-Schichten (S123) bekommen ihre Aufnahme vorher aus der WAV-Datei
             looptest::merkeSamplesOhneEngine(instrument);
-            const Klang ton = rendereTon(instrument, 69, 500.0, kRate);
+            // S274 (NT1 a): klingt A4 auf dem Instrument nicht (das Alphorn spielt nur seine Naturtoene), schweigt die Taste,
+            // und gerechnet wird die naechste spielbare; ihre Tonhoehe (n · Fis1) prueft test_InstrumentModelsBlech
+            const auto spielbar = kernSpielbareTasten(instrument);
+            const bool nurNaturtoene = !tasteKlingt(spielbar, 69);
+            int probe = 69;
+            if (nurNaturtoene)
+            {
+                for (const auto& t : spielbar)
+                    if (std::abs(t.note - 69) < std::abs(probe - 69) || probe == 69) probe = t.note;
+                CHECK(spitze(rendereTon(instrument, 69, 500.0, kRate).daten) == 0.0f);
+            }
+            const Klang ton = rendereTon(instrument, probe, 500.0, kRate);
             const std::int64_t ausklang = std::llround(std::max(5.0, laengsterAusklang) * kRate / 1000.0);
             // die Hammer-Saite (S157, 31d-8: grand_piano) rechnet ihre Laenge selbst — gehalten, dann der
             // Nachklang unter dem Daempfer und die Antwort des Bodens (geprueft in test_LoopHammerTon.cpp)
@@ -495,7 +506,7 @@ TEST_SUITE("LoopInstrument")
             // die Pauke legt ihre (1,1) auf die Note in ihrem Umfang C3–G3; beides prueft test_InstrumentModelsMembran am Kern
             // (A4 und A3 liegen ausserhalb, die Periode passt dort nicht)
             const bool trommel = istKernSchicht(instrument.schichten[0]) && instrument.schichten[0].kernName == QStringLiteral("membrane");
-            if (!schlag && !trommel &&
+            if (!schlag && !trommel && !nurNaturtoene &&
                 !(stabspiel && (instrument.name == QStringLiteral("glockenspiel") || instrument.name == QStringLiteral("celesta") ||
                                 instrument.name == QStringLiteral("tubular_bells"))))
             {
@@ -509,7 +520,7 @@ TEST_SUITE("LoopInstrument")
                 CHECK(pTief <= std::ceil(200.5 * schwankung) + 1);
             }
             // derselbe Aufruf ergibt dieselben Werte
-            CHECK(rendereTon(instrument, 69, 500.0, kRate).daten == ton.daten);
+            CHECK(rendereTon(instrument, probe, 500.0, kRate).daten == ton.daten);
             // die Raender des Umfangs und eine andere Abtastrate rechnen ohne Unsinn
             for (const int hoehe : {kHoeheMin, kHoeheMax})
             {
@@ -703,7 +714,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(jeArt[QStringLiteral("lead")] == 7);
         CHECK(jeArt[QStringLiteral("pads")] == 9);
         CHECK(jeArt[QStringLiteral("plucked")] == 27);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): concert_harp, classical_guitar, lute, oud; S133: fuenf Gitarren *_old, fuenf neue
-        CHECK(jeArt[QStringLiteral("wind")] == 11);  // S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
+        CHECK(jeArt[QStringLiteral("wind")] == 12);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
         CHECK(jeArt[QStringLiteral("percussion")] == 20);  // S179 (34h): timpani, tabla, conga, bongo; S178 (34g): sechs Stabspiele
         CHECK(jeArt[QStringLiteral("drums")] == 23);  // S179 (34h): low_tom, bass_drum, snare_drum; Stufe 11f, S123, drei Besen S124
         CHECK(jeArt[QStringLiteral("unusual")] == 8);
@@ -776,7 +787,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(geholt == *findeInstrument(QStringLiteral("piano")));
         REQUIRE(holeInstrument(QStringLiteral("user:piano"), geholt));
         CHECK(geholt.schichten == findeInstrument(QStringLiteral("organ"))->schichten);
-        CHECK(instrumente().size() == 140);  // S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): fuenf aus Klasse 2; S192 (34j-8): vier aus Klasse 10; S181 (34i): vier aus Klasse 1;  // die mitgelieferten bleiben, wie sie sind
+        CHECK(instrumente().size() == 141);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): fuenf aus Klasse 2; S192 (34j-8): vier aus Klasse 10; S181 (34i): vier aus Klasse 1;  // die mitgelieferten bleiben, wie sie sind
 
         // --- die Liste: nach Titel, jedes Mal neu gelesen; was kein Muster nennen kann, fehlt
         {

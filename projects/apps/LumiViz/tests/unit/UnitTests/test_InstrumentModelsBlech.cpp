@@ -160,19 +160,21 @@ Komplex fenster(const std::vector<double>& x, double hz, double vonS, double bis
 
 /// Der Pegel: an den Teiltoenen des Grundtons der abgestrahlte Druck des Kerns je Fluss der Lippe gegen die genaue
 /// Uebertragung (`AbstrahlungJeFluss` der ganzen Bohrung, LR26 a); groesste Abweichung in dB an den Teiltoenen bis
-/// `bisHz` mit Fluss ueber 1 % des staerksten. Linear (β = 0), damit der Weg vom Fluss zum Druck linear ist.
+/// `bisHz` mit Fluss ueber 1 % des staerksten. Linear (β = 0), damit der Weg vom Fluss zum Druck linear ist. Gemessen im
+/// eingeschwungenen Ton (Fenster 3–4 s; bis S273 1,0–1,6 s — am Alphorn nach LR11-2 a lag das im Einschwingen, 0,68 statt
+/// 0,23 dB bei einem Filter, das den Teilton auf 0,003 dB trifft: Proben `2026-12-14_S274_zr1.md` §5).
 double pegelGegenUebertragung(BlechSpiel s, const Ort& o, double bisHz, std::string& zeilen)
 {
     s.beta = 0.0;
     BlechInnen innen;
-    (void)spiele(s, o.lippeHz, 2.0 * o.druckPa, 1.6, innen);
+    (void)spiele(s, o.lippeHz, 2.0 * o.druckPa, 4.0, innen);
     const std::vector<double>& u = innen.fluss;
     std::vector<double> p = innen.summe;
     // der Grundton: groesster Betrag des Flusses um den Ton der Analyse
     double f0 = o.hz, best = 0.0;
     for (double f = 0.97 * o.hz; f <= 1.03 * o.hz; f += 0.02)
     {
-        const double b = std::abs(fenster(u, f, 1.0, 1.6));
+        const double b = std::abs(fenster(u, f, 3.0, 4.0));
         if (b > best)
         {
             best = b;
@@ -184,8 +186,8 @@ double pegelGegenUebertragung(BlechSpiel s, const Ort& o, double bisHz, std::str
     double groesstU = 0.0;
     for (int k = 1; k * f0 <= bisHz; ++k)
     {
-        uk.push_back(fenster(u, k * f0, 1.0, 1.6));
-        pk.push_back(fenster(p, k * f0, 1.0, 1.6));
+        uk.push_back(fenster(u, k * f0, 3.0, 4.0));
+        pk.push_back(fenster(p, k * f0, 3.0, 4.0));
         groesstU = std::max(groesstU, std::abs(uk.back()));
     }
     double groesste = 0.0;
@@ -261,7 +263,8 @@ TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte 
         REQUIRE(s.vorbereitet != nullptr);
         if (s.resonator == Resonator::Modal)
         {
-            CHECK(s.vorbereitet->impedanz.pol.size() == 32);
+            // RT3 e: die Pole der Bohrung und zwei des Hochpasses ueber dem Band (K und der reelle Pol)
+            CHECK(s.vorbereitet->impedanz.pol.size() == static_cast<std::size_t>(s.modalPole) + 2);
             CHECK(s.vorbereitet->ausgang.fir.size() == 1024);
         }
         else
@@ -1242,10 +1245,6 @@ TEST_CASE("InstrumentModels 34m-7e Waechter: jede Taste des Umfangs spricht an (
     };
     const double ohne = std::numeric_limits<double>::quiet_NaN();
     const std::vector<Bekannt> bekannt = {
-        {"alphorn", 42, 0, -57.5, "2. Naturton (LR11 a: -66 … -75 Cent unter der Reihe)"},
-        {"alphorn", 42, 1, -70.7, "2. Naturton (LR11 a)"},
-        {"alphorn", 42, 2, -70.7, "2. Naturton (LR11 a)"},
-        {"alphorn", 42, 3, ohne, "2. Naturton: der Stimmer findet im mf und ff keinen Ton, der Pegel steigt nicht"},
         {"trumpet", 59, 0, 15.6, "H3 mit Griff 123 (§10.1)"},
         {"trumpet", 59, 1, 12.3, "H3 mit Griff 123 (§10.1)"},
         {"trombone", 74, 3, ohne, "D5: ff am Ende der Kennlinie leiser als mf (§9.7 Punkt 5)"},

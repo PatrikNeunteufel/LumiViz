@@ -1,0 +1,21 @@
+Stimmer bei 48 kHz, 32 Pole:
+- Naturton 2 (Taste 42): -11.90 / -9.619 / -2.249 Cent, S 128 Pa
+- Naturton 21 (Taste 83): -0.345 / 0.3938 / 0.0450 Cent, S 17003 Pa
+steht 20 / 20 / 20, ±10 Cent 19 / 20 / 20 von 20; Lautheit 3–16 21.6 / 21.4 / 21.3 LU
+Rechenzeit Taste 66 mf bei 48 kHz auf einem Thread (Probe, ohne AVX-Schalter): 2.05 % der Echtzeit
+
+# ZR1 a je Rate: Kessel als Napf, nur Kegel 1, Realteil ueber dem Band wie heute (Rest der Abtastung), Ausgang nach RT2 a (gestimmt bei 48 kHz in 95 s)
+
+## 48.0 kHz (FIR 1024, D = 0.7629 MOhm)
+steht 60 / 60, ±10 Cent 59, groesste Abweichung von 48 kHz 0.0 Cent, Pegel +0.00 … +0.00 dB
+- Taste 42, Staerke 0: steht -11.9 Cent / -16.5 dB
+
+## 44.1 kHz (FIR 941, D = 0.8277 MOhm)
+steht 60 / 60, ±10 Cent 59, groesste Abweichung von 48 kHz 0.9 Cent, Pegel -0.10 … +0.00 dB
+- Taste 42, Staerke 0: steht -11.9 Cent / -16.6 dB
+
+## 96.0 kHz (FIR 2048, D = 0.3882 MOhm)
+steht 59 / 60, ±10 Cent 58, groesste Abweichung von 48 kHz 2.4 Cent, Pegel +0.01 … +0.48 dB
+- Taste 42, Staerke 0: steht -12.0 Cent / -16.5 dB
+- Taste 66, Staerke 1: steht nicht +1.6 Cent / 12.0 dB
+

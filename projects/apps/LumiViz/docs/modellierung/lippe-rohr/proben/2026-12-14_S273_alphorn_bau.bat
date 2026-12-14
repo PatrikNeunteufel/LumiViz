@@ -19,14 +19,14 @@ if not exist "%OBJ%\fertig" (
   if exist "%OBJ%" rmdir /s /q "%OBJ%"
   mkdir "%OBJ%"
   set /a N=0
+  rem S274: je Bibliothek ein Unterprogramm — `for /r` nimmt als Wurzel keine Variable einer aeusseren `for`-Schleife
+  rem (mit "%W%\projects\libs\%%L\src" lief die Schleife leer, und eine leere Bibliothek galt als fertig).
   for %%L in (InstrumentCore InstrumentModels InstrumentMeasure AudioCore) do (
-    for /d /r "%W%\projects\libs\%%L\src" %%d in (.) do (
-      if exist "%%d\*.cpp" (
-        set /a N+=1
-        mkdir "%OBJ%\!N!"
-        clang-cl /c %SCHALTER% %INC% "%%d\*.cpp" /Fo"%OBJ%\!N!\\" || exit /b 1
-      )
-    )
+    call :bibliothek "%W%\projects\libs\%%L\src" || exit /b 1
+  )
+  if !N! EQU 0 (
+    echo Keine Quellen unter "%W%\projects\libs" gefunden
+    exit /b 1
   )
   set OBJS=
   for /r "%OBJ%" %%o in (*.obj) do set OBJS=!OBJS! "%%o"
@@ -35,3 +35,14 @@ if not exist "%OBJ%\fertig" (
 )
 clang-cl %SCHALTER% %INC% "%HIER%2026-12-14_S273_%~1.cpp" /Fo"%OBJ%\%~1.obj" /Fe"%HIER%%~1.exe" /link "%OBJ%\bibliotheken.lib" || exit /b 1
 echo GEBAUT %~1
+exit /b 0
+
+:bibliothek
+for /d /r "%~1" %%d in (.) do (
+  if exist "%%d\*.cpp" (
+    set /a N+=1
+    mkdir "%OBJ%\!N!"
+    clang-cl /c %SCHALTER% %INC% "%%d\*.cpp" /Fo"%OBJ%\!N!\\" || exit /b 1
+  )
+)
+exit /b 0

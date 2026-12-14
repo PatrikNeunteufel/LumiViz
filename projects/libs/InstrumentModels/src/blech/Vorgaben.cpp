@@ -68,7 +68,7 @@ BlechSpiel baueVorgabeAlphorn()
     s.bohrung.rest.ende = Abschluss::Unbeflanscht;
     s.bohrung.herkunft = s.bohrung.eingang.herkunft;
     s.mundstueckM = 0.100;  // Schneider 1995
-    s.modalPole = 32;       // LR23 a
+    s.modalPole = 117;      // RT3 e: alle Pole unter 6 kHz der Bohrung nach LR11-2 a (wie die Bank des Ausgangs); vorher 32 (LR23 a)
     // die Lippe D nach LR15 a: Doc u. a. 2023 Tab. II (µ 9, Guete 20, 12 mm, H = 0,242 mm · (f_L / 235 Hz)^(−0,333))
     s.lippeMasseJeFlaeche = 9.0;
     s.lippeGuete = 20.0;

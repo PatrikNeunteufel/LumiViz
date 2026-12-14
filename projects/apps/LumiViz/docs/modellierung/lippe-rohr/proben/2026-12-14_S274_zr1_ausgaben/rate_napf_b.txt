@@ -1,0 +1,17 @@
+# ZR1 a je Rate: Kessel als Napf, nur Kegel 1, Realteil ueber dem Band 0.509000 MOhm, Ausgang nach RT2 a (gestimmt bei 48 kHz in 70 s)
+
+## 48.0 kHz (FIR 1024, D = 0.8859 MOhm)
+steht 60 / 60, ±10 Cent 58, groesste Abweichung von 48 kHz 0.0 Cent, Pegel +0.00 … +0.00 dB
+- Taste 42, Staerke 0: steht -12.3 Cent / -16.5 dB
+- Taste 42, Staerke 1: steht -10.6 Cent / -12.2 dB
+
+## 44.1 kHz (FIR 941, D = 0.9191 MOhm)
+steht 60 / 60, ±10 Cent 58, groesste Abweichung von 48 kHz 0.8 Cent, Pegel -0.06 … +0.02 dB
+- Taste 42, Staerke 0: steht -12.2 Cent / -16.5 dB
+- Taste 42, Staerke 1: steht -10.3 Cent / -12.2 dB
+
+## 96.0 kHz (FIR 2048, D = 0.6977 MOhm)
+steht 60 / 60, ±10 Cent 58, groesste Abweichung von 48 kHz 2.1 Cent, Pegel -0.10 … +0.26 dB
+- Taste 42, Staerke 0: steht -13.0 Cent / -16.5 dB
+- Taste 42, Staerke 1: steht -12.3 Cent / -12.2 dB
+

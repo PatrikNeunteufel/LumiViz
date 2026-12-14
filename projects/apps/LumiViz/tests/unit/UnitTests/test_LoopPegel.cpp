@@ -204,7 +204,13 @@ TEST_SUITE("LoopPegel")
                             "ohne Quelle (CL2 a, S183)")},
             {QStringLiteral("glockenspiel"), QStringLiteral("Einbruch an Taste 103, offen")},
             {QStringLiteral("xylophone"), QStringLiteral("Einbruch an Taste 107, offen")},
+            {QStringLiteral("alphorn"),
+             QStringLiteral("Gefaelle des eingeschwungenen Pegels ueber die Naturtoene 2-21 (3,4 Oktaven) ohne Quelle; gesucht (LA1-1 a, S274)")},
         };
+        // LA1-1 a (S274): bekannte Abweichungen mit Wert — rot, wenn die Spanne sich um mehr als 0,5 LU aendert
+        const std::map<QString, double> spanneMitWert = {{QStringLiteral("alphorn"), 26.99}};
+        // LA1-1 a (S274): langsam ansprechende Instrumente mit laengeren Toenen (das Alphorn: der 2. Naturton in 0,6-0,8 s)
+        const std::map<QString, int> dauerJe = {{QStringLiteral("alphorn"), 2000}};
         // eigene Grenze ab einer Taste (LP4 a, S244, nach KQ34 a): die Harfe ab D2 hoechstens 22 LU — gemessen an der
         // reflexionsarmen TU-Harfe ab D2 22,0 LU ueber 32 Mikrofone, an einem 23,6 LU im Median; darunter faellt sie ab wie das
         // Instrument. Die Spanne ueber den vollen Umfang steht in der Meldung.
@@ -217,8 +223,11 @@ TEST_SUITE("LoopPegel")
         // Fletcher & Tarnopolsky 1999 Abb. 1
         const std::map<QString, Grenze> eigeneGrenze = {{QStringLiteral("concert_harp"), Grenze{38, 22.0}},
                                                        {QStringLiteral("trombone"), Grenze{0, 22.0}},
+                                                       {QStringLiteral("alphorn"), Grenze{0, 22.0}},
                                                        {QStringLiteral("trumpet"), Grenze{0, 22.0}}};
         const bool jeTaste = qEnvironmentVariableIntValue("LUMIVIZ_LP3_JE_TASTE") == 1;  // die Lautheit jeder gemessenen Taste
+        // Messhilfe (LA1 a, S274): die Dauer je Ton in ms (Vorgabe 500), etwa 2000 fuer langsam ansprechende Instrumente
+        const int dauerMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") ? qEnvironmentVariableIntValue("LUMIVIZ_LP3_DAUER_MS") : 500;
         int geprueft = 0;
         std::set<QString> gesehen;
         for (const Instrument& instrument : instrumente())
@@ -259,11 +268,12 @@ TEST_SUITE("LoopPegel")
                 TonAngabe t;
                 t.instrument = instrument.name;
                 t.hoehe = h;
-                t.dauerMs = 500;
+                const auto eigeneDauer = dauerJe.find(instrument.name);
+                t.dauerMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") || eigeneDauer == dauerJe.end() ? dauerMs : eigeneDauer->second;
                 note.hoehe = h;
                 t.anschlagStufe = stufeDerNote(note, true);
                 const double l = messeSchlag(rendereTon(instrument, t, kRate), kRate).momentanMaxLufs;
-                if (jeTaste) MESSAGE(instrument.name.toStdString() << " Taste " << h << ": " << l << " LUFS");
+                if (jeTaste) MESSAGE(instrument.name.toStdString() << " Taste " << h << ": " << l << " LUFS (Stufe " << t.anschlagStufe << ", " << t.dauerMs << " ms)");
                 tiefstVoll = std::min(tiefstVoll, l);
                 hoechstVoll = std::max(hoechstVoll, l);
                 if (h < ab) continue;
@@ -280,6 +290,8 @@ TEST_SUITE("LoopPegel")
             if (const auto a = ausnahmen.find(instrument.name); a != ausnahmen.end())
             {
                 CHECK_MESSAGE(spanne > grenze, "Ausnahme nicht mehr noetig: " << a->second.toStdString());
+                if (const auto w = spanneMitWert.find(instrument.name); w != spanneMitWert.end())
+                    CHECK_MESSAGE(std::abs(spanne - w->second) <= 0.5, "bekannte Abweichung mit Wert geaendert (" << w->second << " LU)");
                 gesehen.insert(instrument.name);
             }
             else

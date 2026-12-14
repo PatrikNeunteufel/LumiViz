@@ -359,3 +359,19 @@ Probe [alphorn_stimmen_hf](proben/2026-12-14_S273_alphorn_stimmen_hf.cpp) ([Ausg
 **RT3 a neu gestimmt hält an der heutigen Bohrung jede Zielgröße** (keine Taste verloren, Lautheit gleich, Schwelle +3 … +9 %).
 Nicht gerechnet: RT3 a zusammen mit der Bohrung aus LR11-2 a (Napf, nur Kegel 1) — das gehört zum Bau, falls beide
 gewählt werden (an „Napf, gleichmäßig“ stieg die Lautheit im pp um 3,7 LU).
+
+## 6. Nachtrag S274: ZR1 a gerechnet
+
+[proben/2026-12-14_S274_zr1.md](proben/2026-12-14_S274_zr1.md): RT3 a, LR11-2 a und RT2 a zusammen durch den Stimmer,
+jede Taste bei 44,1 / 48 / 96 kHz. **RT3 a kippt an der Napf-Bohrung** (Taste 64 im pp steht bei keiner Rate, der 21.
+im pp −26 Cent). Nachgerechnet die Lesart „mehr Pole“ aus dem Kipppunkt: Pole bis 6 kHz (113), darüber das Mittel der
+genauen Re Z (1,67 MΩ) — jede Taste steht bei jeder Rate, der 2. Naturton liegt −18 / −20 / −21 Cent, Lautheit 3–16
+21,2–21,4 LU, Rechenzeit +11 %. Die Lage des 2. Naturtons hängt am Realteil über dem Band; die −12 / −10 / −2 aus §3.1
+gelten nur mit dem Rest der Abtastung bei 48 kHz. RT3 und LR11-2 sind mit diesen Zahlen neu vorgelegt (S274).
+
+**Im Bau widerlegt (S274, Proben §4):** jeder feste Rest über dem Band (RT3 a wie RT3 d) macht die Modensumme nicht passiv —
+er wirkt auch in den Tälern unter dem Band, wo die genaue Re Z viel kleiner ist (an der Napf-Bohrung −0,65 MΩ bei 5,6 kHz,
+Spitzen bis 12 Cent verschoben). Die Zahlen zu RT3 a in §1.5, §3.3 und §5 stammen von solchen Modellen. Gebaut ist **RT3 e**:
+alle 117 Pole unter 6 kHz, darüber ein Hochpass mit der Ecke beim halben letzten Pol — passiv, Spitzen 1–22 auf 1,1 Cent;
+dazu **BS3 a** (der Stimmer prüft jede Stelle über den Weg der App, Proben §5). Neu gestimmt: jede Taste bei jeder Stärke
+auf ±10 Cent, der 2. Naturton −3 / 0 / +1 Cent; der Wächter 34m-7e ohne Befund.
