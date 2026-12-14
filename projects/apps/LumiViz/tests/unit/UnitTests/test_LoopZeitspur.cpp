@@ -95,13 +95,18 @@ TEST_SUITE("LoopZeitspur")
               std::vector<SpurPunkt>{{0.0, -kPitchHalbtoeneMax}, {1.0, kPitchHalbtoeneMax}, {2.0, 0.5}});
         CHECK(s.von(Steuerspur::Sostenuto).empty());
 
-        // Schalter: ohne Namen weg, je Name der erste, nach dem Namen sortiert, ganz von −1 bis 1 (GS-5-3: die Pedale)
+        // Schalter: ohne Namen weg, je Name der erste, nach dem Namen sortiert; der Wert bleibt (SR2 a, S273 — gerundet und
+        // geklemmt wird beim Lesen nach dem Kern), nur ueber kSchalterMin … kSchalterMax nicht
         REQUIRE(s.schalter.size() == 3);
         CHECK(s.schalter[0].art == QStringLiteral("leslie"));
         CHECK(s.schalter[1].art == QStringLiteral("pedalD"));
-        CHECK(s.schalter[1].punkte == std::vector<SpurPunkt>{{0.0, -1.0}, {2.0, -1.0}, {4.0, 0.0}});
+        CHECK(s.schalter[1].punkte == std::vector<SpurPunkt>{{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}});
         CHECK(s.schalter[2].art == QStringLiteral("unaCorda"));
-        CHECK(s.schalter[2].punkte == std::vector<SpurPunkt>{{0.0, 0.0}, {4.0, 1.0}});
+        CHECK(s.schalter[2].punkte == std::vector<SpurPunkt>{{0.0, 0.2}, {4.0, 0.7}});
+        Zeitspuren weit;
+        weit.schalter = {SchalterSpur{QStringLiteral("mute"), {{0.0, 40.0}, {2.0, -40.0}}}};
+        richteZeitspuren(weit, 16.0);
+        CHECK(weit.schalter.front().punkte == std::vector<SpurPunkt>{{0.0, kSchalterMax}, {2.0, kSchalterMin}});
 
         // hoechstens kZeitspurPunkteMax
         std::vector<SpurPunkt> viele;

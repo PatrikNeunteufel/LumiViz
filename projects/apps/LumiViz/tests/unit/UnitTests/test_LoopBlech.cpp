@@ -15,7 +15,11 @@
 
 #include <doctest.h>
 
+#include "AudioCore/Lautheit.hpp"
+#include "HoerlisteAblage.hpp"
+#include "HoerlistePegel.hpp"
 #include "InstrumentModels/Kerne.hpp"
+#include "LoopOhneEngine.hpp"
 #include "InstrumentModels/blech/BlechKern.hpp"
 #include "loop/Auskunft.hpp"
 #include "loop/Instrument.hpp"
@@ -23,10 +27,12 @@
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Pedalplan.hpp"
+#include "loop/Rechenkern.hpp"
 #include "loop/Spielweise.hpp"
 #include "loop/Tastatur.hpp"
 
 #include <QApplication>
+#include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -34,6 +40,7 @@
 #include <QPixmap>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <map>
@@ -427,6 +434,25 @@ TEST_CASE("Loop Blech 34m-8: Auskunft, Name des Tons und Planung der Schalter-Sp
     CHECK(geplant.schalterVerlauf[0] == SchalterVerlauf{QStringLiteral("mute"), {{0, 0.0}, {250, 0.0}, {250, 3.0}}});
     CHECK(geplant.schalterVerlauf[1] == SchalterVerlauf{QStringLiteral("wah"), {{0, 1.0}, {500, 1.0}, {500, 0.0}, {1000, 0.0}, {1000, 1.0}}});
 
+    // SR2 a (S273): durch die Datei (Schreiben, Lesen, Richten) bleiben Harmon (3) und ein halb offenes Wah (0,5) — bis S273
+    // rundete das Richten jeden Schalter auf −1 … 1
+    {
+        Loop mitDatei = loop;
+        Muster d = m;
+        d.name = QStringLiteral("Notes");
+        d.zeitspuren.schalter = {SchalterSpur{QStringLiteral("mute"), {{2.0, 3.0}}}, SchalterSpur{QStringLiteral("wah"), {{4.0, 0.5}}}};
+        mitDatei.muster = {d};
+        mitDatei.kanaele = {{d.name, true, {{d.name, 0, 1}}}};
+        Loop gelesen;
+        REQUIRE(ausJson(alsJson(mitDatei), gelesen));
+        gelesen.richte();
+        const Muster& g = gelesen.muster.front();
+        const TonAngabe ausDatei = tonImClip(gelesen, g, 1, 0, 0, a);
+        REQUIRE(ausDatei.schalterVerlauf.size() == 2);
+        CHECK(ausDatei.schalterVerlauf[0] == SchalterVerlauf{QStringLiteral("mute"), {{0, 0.0}, {250, 0.0}, {250, 3.0}}});
+        CHECK(ausDatei.schalterVerlauf[1] == SchalterVerlauf{QStringLiteral("wah"), {{0, 1.0}, {500, 1.0}, {500, 0.5}}});
+    }
+
     // ohne dauernde Anregung (Harfe, Pedale): weiter der Wert am Anschlag
     InstrumentAuskunft ohne = a;
     ohne.schalterUeberDieZeit = false;
@@ -511,4 +537,267 @@ TEST_CASE("Loop Blech 34m-8: der Editor nach der Skizze — Spuren mute und wah,
         CHECK(raster.grab().save(QString::fromLocal8Bit(bild)));
         MESSAGE("Bild: " << bild);
     }
+}
+
+namespace
+{
+
+/// 34m-10: ein mitgeliefertes Blech-Instrument, wie das Programm es liest.
+Instrument blechAusDatei(const std::string& name)
+{
+    QFile datei(dateiVon(vorlage(name)));
+    Instrument i;
+    REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), name << " nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
+    REQUIRE(ausJson(QJsonDocument::fromJson(datei.readAll()).object(), i));
+    i.name = QString::fromStdString(name);
+    return i;
+}
+
+/// Ein Muster aus Noten, ueber Planung (mit der Auskunft der Instrumente) und Rechenkern gerechnet — wie im Programm.
+std::vector<float> blechWieImProgramm(const Muster& m, double bpm)
+{
+    Loop loop;
+    loop.bpm = bpm;
+    loop.muster.push_back(m);
+    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.richte();
+    const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
+    const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+    std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+    rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+    return aus;
+}
+
+}  // namespace
+
+TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTest_Helper: Posaune und Trompete, Lage, Staerke, Spielweisen")
+{
+    // Werkzeug (Teilplan 34m-10, AL1 a, Muster `Loop Zunge 34j-9 Hoerproben`): schreibt die Liste im Format von
+    // HoerTest_Helper (Schema 1) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\blech_34m` (AU3), Liste
+    // und Abdruecke danach auch unter `hoertest/listen/blech_34m` (AU3-1 a). Sie loest IC `07_lippe_rohr` ab (LG1 a). Gerechnet
+    // wie im Programm (rendereTon aus der Datei, Legato ueber Planung und Rechenkern), jeder Klang auf einen gemeinsamen Pegel.
+    // Je Instrument tief / mitte / hoch auf spielbaren Tasten (NT1 a) bei −18 / −9 / 0 (2 s), Crescendo ueber die Expression
+    // (der Blasdruck, 0 → 1 in 2,5 s), Vibrato (20 Cent), Fall, Doit, Growl, Legato; an der Posaune die Daempfer und das Wah.
+    // Das Alphorn folgt nach LR11-1 a. Pruefen: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    const QString ordner = qEnvironmentVariable("LUMIVIZ_34M_WAV");
+    if (ordner.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_34M_WAV nicht gesetzt — keine Hoerproben");
+        return;
+    }
+    const QDir dir(ordner);
+    REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
+    constexpr int kHaltenMs = 2000;
+    struct Staerke
+    {
+        const char* name;
+        int stufe;
+    };
+    const Staerke staerken[] = {{"a-18", -18}, {"a-9", -9}, {"a0", 0}};
+    QJsonArray klaenge, messwerte, punkte;
+    QStringList ids;
+    std::vector<hoerliste::Klang> gerechnet;
+    const auto eintragen = [&](const QString& id, std::vector<float> daten, const QJsonObject& achsen, const QString& fassung) {
+        REQUIRE_FALSE(ids.contains(id));
+        ids << id;
+        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
+        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
+        klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
+                                   {QStringLiteral("achsen"), achsen}});
+        messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
+                                     {QStringLiteral("fassung"), fassung},
+                                     {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
+                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
+    };
+    const auto achsenVon = [](const Instrument& inst, int hoehe, const QString& staerke, const QString& spielweise) {
+        QJsonObject a{{QStringLiteral("instrument"), inst.titel}, {QStringLiteral("taste"), hoehe}, {QStringLiteral("ton"), tonName(hoehe)},
+                      {QStringLiteral("staerke"), staerke}};
+        if (!spielweise.isEmpty()) a[QStringLiteral("spielweise")] = spielweise;
+        return a;
+    };
+    const auto ablegen = [&](const Instrument& inst, const TonAngabe& t, const Staerke& st, const QString& fassung, const QString& spielweise = {}) {
+        const QString id = inst.name + QStringLiteral("_") + QString::number(t.hoehe) + QStringLiteral("_") + QString::fromLatin1(st.name) +
+                           (spielweise.isEmpty() ? QString() : QStringLiteral("_") + spielweise);
+        TonAngabe a = t;
+        a.instrument = inst.name;
+        a.anschlagStufe = st.stufe;
+        eintragen(id, rendereTon(inst, a, kRate).daten, achsenVon(inst, t.hoehe, QString::fromLatin1(st.name), spielweise), fassung);
+        return id;
+    };
+    const auto punktId = [&] { return QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0')); };
+    const auto einzel = [&](const QString& id, const QString& frage) {
+        punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
+                                  {QStringLiteral("art"), QStringLiteral("einzel")},
+                                  {QStringLiteral("klang"), id},
+                                  {QStringLiteral("frage"), frage},
+                                  {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
+    };
+    int geplant = 0;
+    for (const std::string& name : {std::string("trombone"), std::string("trumpet")})
+    {
+        const Instrument inst = blechAusDatei(name);
+        const std::vector<kern::SpielbareTaste> sp = kernSpielbareTasten(inst);
+        REQUIRE(sp.size() >= 7);
+        const int tief = sp[2].note, mitte = sp[sp.size() / 2].note, hoch = sp[sp.size() - 3].note;
+        // je Instrument drei Lagen und drei Staerken
+        for (const int hoehe : {tief, mitte, hoch})
+            for (const Staerke& st : staerken)
+            {
+                einzel(ablegen(inst, ton(hoehe, kHaltenMs), st, QStringLiteral("vorgabe")),
+                       QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.titel));
+                ++geplant;
+            }
+        // der Blasdruck: Crescendo und Vibrato an der Mitte
+        TonAngabe c = ton(mitte, 3000);
+        c.ausdruckMuster = {{0, 0}, {2500, 1000}};
+        einzel(ablegen(inst, c, staerken[2], QStringLiteral("blasdruck"), QStringLiteral("crescendo")),
+               QStringLiteral("Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?"));
+        TonAngabe v = ton(mitte, kHaltenMs);
+        v.vibrato = {{0, 20}};
+        einzel(ablegen(inst, v, staerken[1], QStringLiteral("blasdruck"), QStringLiteral("vibrato")),
+               QStringLiteral("Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?"));
+        geplant += 2;
+        // Fall, Doit, Growl an der Note (BW1 a, BW2 a)
+        const std::pair<int, const char*> gesten[] = {{kFall, "fall"}, {kDoit, "doit"}, {kGrowl, "growl"}};
+        for (const auto& [art, wort] : gesten)
+        {
+            TonAngabe g = ton(mitte, 1500);
+            g.artikulationen = art;
+            einzel(ablegen(inst, g, staerken[1], QStringLiteral("spielweise"), QString::fromLatin1(wort)),
+                   QStringLiteral("Klingt der %1 glaubhaft?").arg(QString::fromLatin1(wort)));
+            ++geplant;
+        }
+        // Legato ueber Planung und Rechenkern: eine Sekunde, dann die naechste spielbare Taste darueber gebunden
+        {
+            Muster m;
+            m.name = QStringLiteral("Legato");
+            m.art = MusterArt::Instrument;
+            m.takte = 1;
+            m.instrument = inst.name;
+            const auto weiter = std::find_if(sp.begin(), sp.end(), [&](const kern::SpielbareTaste& t) { return t.note >= mitte + 2; });
+            REQUIRE(weiter != sp.end());
+            m.noten = {Note{0, 8, mitte, 0.7}, Note{8, 8, weiter->note, 0.7}};
+            m.noten[1].artikulationen = kLegato;
+            const QString id = inst.name + QStringLiteral("_") + QString::number(mitte) + QStringLiteral("_legato");
+            eintragen(id, blechWieImProgramm(m, 60.0), achsenVon(inst, mitte, QStringLiteral("a-9"), QStringLiteral("legato")),
+                      QStringLiteral("spielweise"));
+            einzel(id, QStringLiteral("Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?"));
+            ++geplant;
+        }
+        // an der Posaune die Daempfer (BW3 a) und das Wah mit dem Harmon
+        if (name == "trombone")
+        {
+            const char* daempfer[] = {"", "straight", "cup", "harmon"};
+            for (int d = 1; d <= 3; ++d)
+            {
+                TonAngabe t = ton(mitte, kHaltenMs);
+                t.schalterVerlauf = {{QStringLiteral("mute"), {{0, static_cast<double>(d)}}}};
+                einzel(ablegen(inst, t, staerken[1], QStringLiteral("daempfer"), QString::fromLatin1(daempfer[d])),
+                       QStringLiteral("Klingt der %1-Daempfer glaubhaft?").arg(QString::fromLatin1(daempfer[d])));
+                ++geplant;
+            }
+            TonAngabe w = ton(mitte, 3000);
+            w.schalterVerlauf = {{QStringLiteral("mute"), {{0, 3.0}}},
+                                 {QStringLiteral("wah"), {{0, 0.0}, {500, 0.0}, {500, 1.0}, {1000, 1.0}, {1000, 0.0}, {1500, 0.0}, {2000, 0.5}}}};
+            einzel(ablegen(inst, w, staerken[1], QStringLiteral("daempfer"), QStringLiteral("wah")),
+                   QStringLiteral("Klingt das Wah (Harmon, die Hand zu, auf, halb) glaubhaft?"));
+            ++geplant;
+        }
+    }
+
+    const hoerliste::Bereinigt bereinigt = hoerliste::bereinige(klaenge, messwerte, punkte, gerechnet, kRate);
+    const hoerliste::Pegel pegel = hoerliste::gleicheAn(gerechnet, kRate, -23.0, 0.89);
+    hoerliste::ohneKlaenge(klaenge, messwerte, punkte, pegel.stille);
+    const QStringList summen = hoerliste::schreibeKlaenge(dir, gerechnet, kRate);
+    const QJsonObject liste{
+        {QStringLiteral("schema"), 1},
+        {QStringLiteral("titel"), QStringLiteral("LumiViz 34m: Klasse 7 Lippe und Rohr — Posaune und Trompete")},
+        {QStringLiteral("ziel"), QStringLiteral("Erstes Hoeren der Instrumente des Kerns lipReed (ungemessen, Z2 a): Lage und Staerke, der "
+                                                "Blasdruck (Crescendo, Vibrato), Fall, Doit, Growl, Legato, an der Posaune Daempfer und Wah. Das "
+                                                "Alphorn folgt nach LR11-1 a. Loest IC 07_lippe_rohr ab (LG1 a)")},
+        {QStringLiteral("katalog"), QJsonValue::Null},
+        {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
+        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), pegel.ziel}, {QStringLiteral("toleranz_lu"), 1}}},
+        {QStringLiteral("dauer_s"), QJsonValue::Null},
+        {QStringLiteral("gruppe_nach"), QJsonArray{QStringLiteral("instrument")}},
+        {QStringLiteral("fassungen"),
+         QJsonObject{{QStringLiteral("vorgabe"), QStringLiteral("die mitgelieferte Datei (Kern lipReed, Rechenfassung 2, gestimmt), ungemessen")},
+                     {QStringLiteral("blasdruck"), QStringLiteral("dieselbe Datei mit Blasdruck ueber der Zeit (Expression, Vibrato; SK4 a)")},
+                     {QStringLiteral("spielweise"), QStringLiteral("Fall, Doit, Growl an der Note, Legato ueber die Planung")},
+                     {QStringLiteral("daempfer"), QStringLiteral("die Posaune mit Straight, Cup, Harmon und dem Wah des Harmon")}}},
+        {QStringLiteral("klaenge"), klaenge},
+        {QStringLiteral("messwerte"), messwerte},
+        {QStringLiteral("punkte"), punkte}};
+    QFile aus(dir.filePath(QStringLiteral("liste.json")));
+    REQUIRE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(aus.write(QJsonDocument(liste).toJson(QJsonDocument::Indented)) > 0);
+    aus.close();
+    QFile summenDatei(dir.filePath(QStringLiteral("klaenge.sha256")));
+    REQUIRE(summenDatei.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_34M_WAV=<dieser Ordner> LumiViz.UnitTests "
+                      "--test-case=\"Loop Blech 34m-10 Hoerproben*\"\n";
+    for (const QString& z : summen) text += z.toUtf8() + '\n';
+    REQUIRE(summenDatei.write(text) > 0);
+    summenDatei.close();
+    hoerliste::legeInsRepo(dir);  // AU3-1 a
+    MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Punkte unter " << ordner.toStdString());
+    MESSAGE("Pegel " << pegel.ziel << " LUFS; " << pegel.stille.size() << " still: " << pegel.stille.join(QStringLiteral(", ")).toStdString());
+    MESSAGE("ohne Ton (LV6-3 a): " << bereinigt.ohneTon.join(QStringLiteral(", ")).toStdString()
+                                   << "; gleich klingend (LV6-1 a): " << bereinigt.gleich.join(QStringLiteral(", ")).toStdString());
+    CHECK(geplant == 2 * (9 + 2 + 3 + 1) + 4);
+    CHECK(bereinigt.ohneTon.isEmpty());
+    CHECK(pegel.stille.isEmpty());
+}
+
+TEST_CASE("Loop Blech 34m Rechenzeit: Posaune und Trompete ueber den Weg der App, Anteil an der Echtzeit (nur Zahlen)")
+{
+    // Meldet nur Zahlen (wie `*34j-9 Rechenzeit*`): je Ton 2 s gehalten ueber rendereTon (Planung des Kerns, Ton, Nachklang),
+    // bei Stufe 0, mit laufendem Crescendo und an der Posaune mit Harmon und Wah (vier Saetze je Takt, der schwerste Fall);
+    // das Beste aus drei Laeufen. Die Grenze von 4,6 % prueft Claude von Hand mit der Taktprobe (RZ1-1 a); den Kern allein
+    // misst `LUMIVIZ_34M7C_ZEIT`.
+    double schwerst = 0.0;
+    std::string welcher;
+    const auto miss = [&](const Instrument& inst, const TonAngabe& t, const std::string& was) {
+        double best = 1e9;
+        std::size_t frames = 0;
+        for (int i = 0; i < 3; ++i)
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            const Klang k = rendereTon(inst, t, kRate);
+            best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+            frames = k.daten.size() / 2;
+        }
+        const double x = best / (static_cast<double>(frames) / kRate);
+        MESSAGE(inst.name.toStdString() << " " << was << " an " << t.hoehe << ": " << 100.0 * x << " % der Echtzeit");
+        if (x > schwerst)
+        {
+            schwerst = x;
+            welcher = inst.name.toStdString() + " " + was;
+        }
+    };
+    for (const std::string& name : {std::string("trombone"), std::string("trumpet")})
+    {
+        const Instrument inst = blechAusDatei(name);
+        const std::vector<kern::SpielbareTaste> sp = kernSpielbareTasten(inst);
+        for (const int hoehe : {sp.front().note, sp[sp.size() / 2].note, sp.back().note})
+        {
+            TonAngabe t = ton(hoehe, 2000);
+            t.instrument = inst.name;
+            miss(inst, t, "ruhig");
+        }
+        TonAngabe c = ton(sp[sp.size() / 2].note, 2000);
+        c.instrument = inst.name;
+        c.ausdruckMuster = {{0, 0}, {2000, 1000}};
+        miss(inst, c, "Crescendo");
+        if (name == "trombone")
+        {
+            TonAngabe w = c;
+            w.schalterVerlauf = {{QStringLiteral("mute"), {{0, 3.0}}}, {QStringLiteral("wah"), {{0, 0.0}, {1000, 1.0}, {2000, 0.5}}}};
+            miss(inst, w, "Harmon und Wah");
+        }
+    }
+    MESSAGE("schwerster Ton: " << welcher << " " << 100.0 * schwerst << " % der Echtzeit");
+    CHECK(schwerst > 0.0);
 }

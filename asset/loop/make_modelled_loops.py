@@ -26,6 +26,10 @@ Schreibt unter `asset/loop/modelled_instruments/`:
     Bend, Vibrato (Spur); der Fall misst jede gegen *Normal* ueber Planung und Rechenkern. Harfe und Cembalo ohne (ihre
     Artikulationen wirken nicht, ohne Saitensatz), ihr *laissez vibrer* ist Sustain in Takt 4; die Zupfinstrumente ohne
     Expression (EX1 a).
+  **An Posaune und Trompete** (34m-10, AL1 a) ist *Techniques* ebenso ein Instrument-Muster (`blech_techniken`): Normal,
+  Fall, Doit, Growl, Legato, Vibrato (Spur), an der Posaune dazu die Daempfer Straight, Cup, Harmon und Wah ueber die
+  Schalter-Spuren `mute` und `wah` (BW3 a, SR2 a). Nennt der Kern seine spielbaren Tasten (`keys`, NT1 a), liegen alle
+  Noten darauf (die Luecke der Posaune 35–40). Das Alphorn folgt nach LR11-1 a.
   Die Loops der Nuancen tragen kein Genre (sie zaehlen im Katalog nicht).
 - **das Ensemble** `modelled_ensemble.lvloop` (IL1 a): acht Takte, 100 bpm, Am – F – C – G zweimal; die Instrumente bis
   34i zusammen (die Zungen aus 34j spielen in `free_reeds_demo`), die Trommeln ueber das Kit `modelled_drums` (Rollen wie `make_membran_loops.py`), Genre *Fusion*.
@@ -58,7 +62,8 @@ TROMMELN = ["bass_drum", "snare_drum", "low_tom", "conga", "bongo", "tabla", "ti
 TASTEN = ["clavinet_modal"]
 ZUNGEN = ["accordion", "harmonium", "melodica", "harmonica"]
 ZUPF = ["harpsichord", "concert_harp", "classical_guitar", "lute", "oud"]
-ALLE = FLUEGEL + STAEBE + TROMMELN + TASTEN + ZUNGEN + ZUPF
+BLECH = ["trombone", "trumpet"]  # 34m-10 (AL1 a): das Alphorn nach LR11-1 a
+ALLE = FLUEGEL + STAEBE + TROMMELN + TASTEN + ZUNGEN + ZUPF + BLECH
 
 # die Rolle im Kit `modelled_drums` je Trommel (die Lautstaerke kommt von dort)
 ROLLE = {"bass_drum": "kick", "snare_drum": "snare", "low_tom": "tom 1", "conga": "perc 1", "bongo": "perc 2",
@@ -161,17 +166,26 @@ def titel(name):
     return datei(name)["title"]
 
 
-def auf_dur(h, lo, hi):
-    """Die naechste Note in C-Dur innerhalb [lo, hi] (bei Gleichstand die tiefere)."""
-    kandidaten = [n for n in range(lo, hi + 1) if n % 12 in DUR]
+def spielbar(name):
+    """NT1 a (34m-9): die Tasten, die der Kern nennt (`keys`), sonst None (jede Taste des Umfangs)."""
+    for schicht in datei(name).get("layers", []):
+        tasten = schicht.get("coreParams", {}).get("keys")
+        if tasten:
+            return {int(t["key"]) for t in tasten}
+    return None
+
+
+def auf_dur(h, lo, hi, erlaubt=None):
+    """Die naechste Note in C-Dur innerhalb [lo, hi] (bei Gleichstand die tiefere), nur auf spielbaren Tasten."""
+    kandidaten = [n for n in range(lo, hi + 1) if n % 12 in DUR and (erlaubt is None or n in erlaubt)]
     return min(kandidaten, key=lambda n: (abs(n - h), n))
 
 
-def akkord(grund, lo, hi):
+def akkord(grund, lo, hi, erlaubt=None):
     """Dreiklang auf C-Dur ueber `grund`; reicht er ueber den Umfang, eine Oktave tiefer."""
     while grund + 7 > hi and grund - 12 >= lo:
         grund -= 12
-    return sorted({auf_dur(grund + d, lo, hi) for d in (0, 4, 7)})
+    return sorted({auf_dur(grund + d, lo, hi, erlaubt) for d in (0, 4, 7)})
 
 
 def muster_frei(name, inst, noten, laut, pan, takte, spuren=None):
@@ -198,11 +212,12 @@ def instrument_spur(name, inst, note, laenge_ms, kern, laut, pan=0.0, rolle=None
 
 def noten_muster(name):
     lo, hi = umfang(name)
-    mitte = auf_dur((lo + hi) // 2, lo, hi)
+    erlaubt = spielbar(name)
+    mitte = auf_dur((lo + hi) // 2, lo, hi, erlaubt)
     noten = []
     # Takt 1: Lage
     for i in range(8):
-        noten.append((2 * i, 2, auf_dur(lo + round(i * (hi - lo) / 7), lo, hi), 0.7))
+        noten.append((2 * i, 2, auf_dur(lo + round(i * (hi - lo) / 7), lo, hi, erlaubt), 0.7))
     # Takt 2: Staerke
     for i in range(8):
         noten.append((TAKT + 2 * i, 2, mitte, round((i + 1) / 8, 2)))
@@ -210,8 +225,9 @@ def noten_muster(name):
     for schritt, laenge in ((0, 1), (2, 2), (4, 4), (8, 8)):
         noten.append((2 * TAKT + schritt, laenge, mitte, 0.7))
     # Takt 4: Arpeggio mit Sustain, dann ein Akkord mit Expression
-    drei = akkord(mitte, lo, hi)
-    arpeggio = (drei + [drei[0] + 12 if drei[0] + 12 <= hi else drei[-1]])[:4]
+    drei = akkord(mitte, lo, hi, erlaubt)
+    oben = drei[0] + 12
+    arpeggio = (drei + [oben if oben <= hi and (erlaubt is None or oben in erlaubt) else drei[-1]])[:4]
     for i, h in enumerate(arpeggio):
         noten.append((3 * TAKT + 2 * i, 1, h, 0.7))
     for h in drei:
@@ -227,7 +243,7 @@ def noten_muster(name):
 
 def note_der_spielweisen(name):
     lo, hi = umfang(name)
-    return lo if lo == hi else auf_dur((lo + hi) // 2, lo, hi)
+    return lo if lo == hi else auf_dur((lo + hi) // 2, lo, hi, spielbar(name))
 
 
 def laut_der_spur(name, kit):
@@ -307,6 +323,59 @@ def saiten_techniken_muster(name):
     return m
 
 
+# 34m-10 (AL1 a): die Spielweisen des Blechs als Notenmuster — Fall, Doit, Growl sind Artikulationen der Note (BW1 a, BW2 a),
+# die Daempfer und das Wah Schalter-Spuren ueber der Zeit (BW3 a, BW5 a; seit SR2 a behalten sie ihre Werte in der Datei)
+FALL, DOIT, GROWL = 64, 128, 256  # `Artikulation` (Spielweise.hpp)
+DAEMPFER_DES_BLECHS = {"trombone": [("Straight mute", 1), ("Cup mute", 2), ("Harmon mute", 3)]}
+
+
+def blech_techniken(name):
+    """Eintraege (Titel, Noten als (Schritt, Laenge, Hoehe, Staerke, Artikulationen)) je halbem Takt, zuerst *Normal*."""
+    b = note_der_spielweisen(name)
+    zwei = auf_dur(b + 2, *umfang(name), spielbar(name))
+    weisen = [
+        ("Normal", [(0, 6, b, 0.8, 0)]),
+        ("Fall", [(0, 6, b, 0.8, FALL)]),
+        ("Doit", [(0, 6, b, 0.8, DOIT)]),
+        ("Growl", [(0, 6, b, 0.8, GROWL)]),
+        ("Legato", [(0, 3, b, 0.8, 0), (3, 4, zwei, 0.8, LEGATO)]),
+        ("Vibrato", [(0, 6, b, 0.8, 0)]),
+    ]
+    weisen += [(titel_, [(0, 6, b, 0.8, 0)]) for titel_, _ in DAEMPFER_DES_BLECHS.get(name, [])]
+    if name in DAEMPFER_DES_BLECHS:
+        weisen.append(("Wah (harmon)", [(0, 6, b, 0.8, 0)]))
+    return weisen
+
+
+def blech_techniken_muster(name):
+    weisen = blech_techniken(name)
+    takte = (len(weisen) * HALB + TAKT - 1) // TAKT
+    noten, vibrato, mute, wah = [], [(0, 0)], [], []
+    for i, (titel_, folge) in enumerate(weisen):
+        anfang = i * HALB
+        for schritt, laenge, hoehe, staerke, art in folge:
+            assert 21 <= hoehe <= 108 and anfang + schritt + laenge <= TAKT * takte, (name, titel_)
+            noten.append([anfang + schritt, laenge, hoehe, staerke, -1, art])
+        if titel_ == "Vibrato":
+            vibrato += [(anfang, 0), (anfang + 1, VIBRATO_CENT), (anfang + 6, VIBRATO_CENT), (anfang + 7, 0)]
+        for d_titel, stufe in DAEMPFER_DES_BLECHS.get(name, []):
+            if titel_ == d_titel:
+                mute.append((anfang, stufe))
+        if titel_ == "Wah (harmon)":
+            # mit dem Harmon die Hand zu, nach einem Viertel auf (der Wert ohne Spur ist offen)
+            wah += [(anfang, 0), (anfang + 3, 1)]
+    m = {"name": "Techniques", "kind": "instrument", "bars": takte, "instrument": name, "volume": LAUT, "pan": 0.0,
+         "mute": False, "notes": sorted(noten)}
+    m["lanes"] = {k: [] for k in ("sustain", "sostenuto", "expression", "vibrato", "pitch")}
+    m["lanes"]["vibrato"] = [list(p) for p in vibrato]
+    m["lanes"]["switches"] = {}
+    if mute:
+        m["lanes"]["switches"]["mute"] = [list(p) for p in mute]
+    if wah:
+        m["lanes"]["switches"]["wah"] = [list(p) for p in wah]
+    return m
+
+
 def nuancen(name, kit):
     lo, hi = umfang(name)
     if lo < hi:
@@ -320,6 +389,9 @@ def nuancen(name, kit):
         kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
     elif name in SAITE_DER_SPIELWEISEN:
         patterns.append(saiten_techniken_muster(name))
+        kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
+    elif name in BLECH:
+        patterns.append(blech_techniken_muster(name))
         kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
     return loop(titel(name) + " nuances", "", BPM, laut("modelled_instruments/" + name, LOOP_LAUT), patterns, kanaele)
 

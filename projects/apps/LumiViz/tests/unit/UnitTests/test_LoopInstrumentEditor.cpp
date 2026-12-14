@@ -2319,6 +2319,103 @@ TEST_SUITE("LoopInstrumentEditor")
         }
     }
 
+    TEST_CASE("Instrument-Creator 34m-10: die Posaune (Kern lipReed) — Core und Level, Tasten und Daempfer als Listen, die gestimmten Kurven, Save as")
+    {
+        // AL1 a (S273): der Creator-Fall der Klasse 7 an der Posaune (das Alphorn folgt nach LR11-1 a). Die spielbaren Tasten
+        // (34 und 41–74, LR17 a) und die drei Daempfer stehen als Listen in der Tafel, der Kopf nennt die Zahl der spielbaren
+        // (NT1 a), die Klaviatur schweigt in der Luecke. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` legt ein Bild mit `_trombone` ab.
+        int argc = 1;
+        char arg0[10] = "UnitTests";
+        char* argv[2] = {arg0, nullptr};
+        QApplication app{argc, argv};
+        QTemporaryDir tmp;
+        REQUIRE(tmp.isValid());
+        setzeEigenenInstrumentOrdnerFuerTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
+        struct Zurueck
+        {
+            ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+        } zurueck;
+
+        const Instrument* gefunden = findeInstrument(QStringLiteral("trombone"));
+        REQUIRE_MESSAGE(gefunden != nullptr, "trombone nicht gefunden — aus dem Projekt-Root starten");
+        const Instrument pos = *gefunden;
+        REQUIRE(istKernSchicht(pos.schichten[0]));
+        CHECK(pos.schichten[0].kernName == QStringLiteral("lipReed"));
+
+        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        creator.oeffne(pos);
+        SignalWeg* weg = creator.signalWeg();
+        REQUIRE(weg != nullptr);
+        weg->resize(1400, 40);
+        QStringList namen;
+        for (const WegKasten& einer : weg->kaesten()) namen << einer.titel;
+        CHECK(namen == QStringList{QStringLiteral("Core"), QStringLiteral("Level")});  // Bohrung und Abstrahlung rechnet der Kern (CK1 a)
+
+        KernAnsicht* ansicht = creator.kernAnsicht();
+        REQUIRE(ansicht != nullptr);
+        CHECK(ansicht->unterzeile() == QStringLiteral("Core lipReed · keys A#1 (34) to D5 (74) · 35 playable keys"));
+        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("lipReed")->tafel;
+        QStringList gruppen;
+        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        CHECK(ansicht->gruppen() == gruppen);
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        const auto zeileVon = [&](const char* name) {
+            for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+                if (a.name == name)
+                {
+                    const QString kopf = QString::fromStdString(a.gruppe) + QStringLiteral(" / ") + QString::fromStdString(a.titel) + QStringLiteral(": ");
+                    for (const QString& z : ansicht->zeilen())
+                        if (z.startsWith(kopf)) return z;
+                }
+            return QString();
+        };
+        CHECK(zeileVon("keys").contains(QStringLiteral("35 entries")));
+        CHECK(zeileVon("mutes").contains(QStringLiteral("3 entries")));
+        CHECK(zeileVon("noteMin").contains(QStringLiteral("A#1 (34)")));
+        CHECK(zeileVon("noteMax").contains(QStringLiteral("D5 (74)")));
+        // die gestimmten Werte (Gruppe Tunable): je Taste des Umfangs ein Wert, keiner fehlt
+        int gestimmt = 0;
+        for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+        {
+            if (!a.gestimmt) continue;
+            CAPTURE(a.name);
+            auto* bild = ansicht->findChild<KernKurvenBild*>(QStringLiteral("creatorCoreCurve_") + QString::fromStdString(a.name));
+            REQUIRE(bild != nullptr);
+            CHECK_FALSE(bild->werte().empty());
+            CHECK_FALSE(zeileVon(a.name.c_str()).contains(QStringLiteral("missing")));
+            ++gestimmt;
+        }
+        MESSAGE(gestimmt << " gestimmte Kurven in der Ansicht");
+        CHECK(gestimmt == 21);  // Lippe pp / mf / ff, Zug, Schwelle, Ende, Oeffnung pp / mf / ff, Nachklang, zehn Stufen, Dynamik
+        CHECK_FALSE(creator.geaendert());
+
+        // Save as: Bit fuer Bit, klingt gleich
+        REQUIRE(creator.speichereAlsEigenes(QStringLiteral("Meine Posaune")));
+        QFile kopie(creator.datei());
+        REQUIRE(kopie.open(QIODevice::ReadOnly));
+        const QJsonObject kopieJson = QJsonDocument::fromJson(kopie.readAll()).object();
+        QFile vorlage(QStringLiteral("asset/loop/instruments/trombone.lvinst"));
+        REQUIRE(vorlage.open(QIODevice::ReadOnly));
+        const QJsonObject vorlageJson = QJsonDocument::fromJson(vorlage.readAll()).object();
+        CHECK(kopieJson.value(QStringLiteral("layers")) == vorlageJson.value(QStringLiteral("layers")));
+        Instrument gelesen;
+        REQUIRE(ladeInstrument(creator.datei(), gelesen));
+        CHECK(gelesen.schichten == pos.schichten);
+        CHECK(rendereTon(gelesen, 58, 300.0, 48000).daten == rendereTon(pos, 58, 300.0, 48000).daten);
+
+        if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !ziel.isEmpty())
+        {
+            InstrumentCreator gezeigt;
+            gezeigt.oeffne(pos);
+            gezeigt.resize(1500, 1100);
+            gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
+            gezeigt.show();
+            QCoreApplication::processEvents();
+            QFileInfo info(ziel);
+            CHECK(gezeigt.grab().save(info.dir().filePath(info.completeBaseName() + QStringLiteral("_trombone.") + info.suffix())));
+        }
+    }
+
     TEST_CASE("Instrument-Creator 34k-10: die Laute (Kern pluckedString) — der Saitensatz als Liste, die gestimmte Tafel, Save as")
     {
         // Der Saitensatz (acht Choere, sieben doppelt: 15 Saiten) steht als Liste `stringSet` in der Tafel, die gestimmte

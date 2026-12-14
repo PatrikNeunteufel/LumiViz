@@ -1,0 +1,1317 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "blasdruck": "dieselbe Datei mit Blasdruck ueber der Zeit (Expression, Vibrato; SK4 a)",
+        "daempfer": "die Posaune mit Straight, Cup, Harmon und dem Wah des Harmon",
+        "spielweise": "Fall, Doit, Growl an der Note, Legato ueber die Planung",
+        "vorgabe": "die mitgelieferte Datei (Kern lipReed, Rechenfassung 2, gestimmt), ungemessen"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-18",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "datei": "klaenge/trombone_42_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_42_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-9",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "datei": "klaenge/trombone_42_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_42_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a0",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "datei": "klaenge/trombone_42_a0.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_42_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-18",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_57_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_57_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a0.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_57_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-18",
+                "taste": 72,
+                "ton": "C5"
+            },
+            "datei": "klaenge/trombone_72_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_72_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-9",
+                "taste": 72,
+                "ton": "C5"
+            },
+            "datei": "klaenge/trombone_72_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_72_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a0",
+                "taste": 72,
+                "ton": "C5"
+            },
+            "datei": "klaenge/trombone_72_a0.wav",
+            "fassung": "vorgabe",
+            "id": "trombone_72_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "crescendo",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a0_crescendo.wav",
+            "fassung": "blasdruck",
+            "id": "trombone_57_a0_crescendo"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "vibrato",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_vibrato.wav",
+            "fassung": "blasdruck",
+            "id": "trombone_57_a-9_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "fall",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_fall.wav",
+            "fassung": "spielweise",
+            "id": "trombone_57_a-9_fall"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "doit",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_doit.wav",
+            "fassung": "spielweise",
+            "id": "trombone_57_a-9_doit"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "growl",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_growl.wav",
+            "fassung": "spielweise",
+            "id": "trombone_57_a-9_growl"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "legato",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_legato.wav",
+            "fassung": "spielweise",
+            "id": "trombone_57_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "straight",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_straight.wav",
+            "fassung": "daempfer",
+            "id": "trombone_57_a-9_straight"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "cup",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_cup.wav",
+            "fassung": "daempfer",
+            "id": "trombone_57_a-9_cup"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "harmon",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_harmon.wav",
+            "fassung": "daempfer",
+            "id": "trombone_57_a-9_harmon"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "wah",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_wah.wav",
+            "fassung": "daempfer",
+            "id": "trombone_57_a-9_wah"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-18",
+                "taste": 56,
+                "ton": "G#3"
+            },
+            "datei": "klaenge/trumpet_56_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_56_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-9",
+                "taste": 56,
+                "ton": "G#3"
+            },
+            "datei": "klaenge/trumpet_56_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_56_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a0",
+                "taste": 56,
+                "ton": "G#3"
+            },
+            "datei": "klaenge/trumpet_56_a0.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_56_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-18",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_68_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_68_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a0.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_68_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-18",
+                "taste": 80,
+                "ton": "G#5"
+            },
+            "datei": "klaenge/trumpet_80_a-18.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_80_a-18"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-9",
+                "taste": 80,
+                "ton": "G#5"
+            },
+            "datei": "klaenge/trumpet_80_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_80_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a0",
+                "taste": 80,
+                "ton": "G#5"
+            },
+            "datei": "klaenge/trumpet_80_a0.wav",
+            "fassung": "vorgabe",
+            "id": "trumpet_80_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "crescendo",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a0_crescendo.wav",
+            "fassung": "blasdruck",
+            "id": "trumpet_68_a0_crescendo"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "vibrato",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-9_vibrato.wav",
+            "fassung": "blasdruck",
+            "id": "trumpet_68_a-9_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "fall",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-9_fall.wav",
+            "fassung": "spielweise",
+            "id": "trumpet_68_a-9_fall"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "doit",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-9_doit.wav",
+            "fassung": "spielweise",
+            "id": "trumpet_68_a-9_doit"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "growl",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-9_growl.wav",
+            "fassung": "spielweise",
+            "id": "trumpet_68_a-9_growl"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "legato",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_legato.wav",
+            "fassung": "spielweise",
+            "id": "trumpet_68_legato"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-18",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.22
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-9",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a0",
+                "taste": 42,
+                "ton": "F#2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.08
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-18",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.14
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-18",
+                "taste": 72,
+                "ton": "C5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.22
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a-9",
+                "taste": 72,
+                "ton": "C5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.16
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "staerke": "a0",
+                "taste": 72,
+                "ton": "C5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -10.65
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "crescendo",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "blasdruck",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.03
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "vibrato",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "blasdruck",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "fall",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "doit",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "growl",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.72
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "legato",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "straight",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "daempfer",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.29
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "cup",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "daempfer",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -43.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "harmon",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "daempfer",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.73
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "wah",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "daempfer",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.66
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-18",
+                "taste": 56,
+                "ton": "G#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.16
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-9",
+                "taste": 56,
+                "ton": "G#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.12
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a0",
+                "taste": 56,
+                "ton": "G#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-18",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.47
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.46
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-18",
+                "taste": 80,
+                "ton": "G#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.46
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a-9",
+                "taste": 80,
+                "ton": "G#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "staerke": "a0",
+                "taste": 80,
+                "ton": "G#5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -10.56
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "crescendo",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "blasdruck",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.3
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "vibrato",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "blasdruck",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.73
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "fall",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.67
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "doit",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.89
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "growl",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.45
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "legato",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "spielweise",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.51
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -23,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p001",
+            "klang": "trombone_42_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p002",
+            "klang": "trombone_42_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p003",
+            "klang": "trombone_42_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p004",
+            "klang": "trombone_57_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p005",
+            "klang": "trombone_57_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p006",
+            "klang": "trombone_57_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p007",
+            "klang": "trombone_72_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p008",
+            "klang": "trombone_72_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trombone (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p009",
+            "klang": "trombone_72_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
+            "id": "p010",
+            "klang": "trombone_57_a0_crescendo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?",
+            "id": "p011",
+            "klang": "trombone_57_a-9_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der fall glaubhaft?",
+            "id": "p012",
+            "klang": "trombone_57_a-9_fall",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der doit glaubhaft?",
+            "id": "p013",
+            "klang": "trombone_57_a-9_doit",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der growl glaubhaft?",
+            "id": "p014",
+            "klang": "trombone_57_a-9_growl",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?",
+            "id": "p015",
+            "klang": "trombone_57_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der straight-Daempfer glaubhaft?",
+            "id": "p016",
+            "klang": "trombone_57_a-9_straight",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der cup-Daempfer glaubhaft?",
+            "id": "p017",
+            "klang": "trombone_57_a-9_cup",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der harmon-Daempfer glaubhaft?",
+            "id": "p018",
+            "klang": "trombone_57_a-9_harmon",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Wah (Harmon, die Hand zu, auf, halb) glaubhaft?",
+            "id": "p019",
+            "klang": "trombone_57_a-9_wah",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p020",
+            "klang": "trumpet_56_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p021",
+            "klang": "trumpet_56_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p022",
+            "klang": "trumpet_56_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p023",
+            "klang": "trumpet_68_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p024",
+            "klang": "trumpet_68_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p025",
+            "klang": "trumpet_68_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p026",
+            "klang": "trumpet_80_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p027",
+            "klang": "trumpet_80_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p028",
+            "klang": "trumpet_80_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
+            "id": "p029",
+            "klang": "trumpet_68_a0_crescendo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?",
+            "id": "p030",
+            "klang": "trumpet_68_a-9_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der fall glaubhaft?",
+            "id": "p031",
+            "klang": "trumpet_68_a-9_fall",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der doit glaubhaft?",
+            "id": "p032",
+            "klang": "trumpet_68_a-9_doit",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der growl glaubhaft?",
+            "id": "p033",
+            "klang": "trumpet_68_a-9_growl",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?",
+            "id": "p034",
+            "klang": "trumpet_68_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz 34m: Klasse 7 Lippe und Rohr — Posaune und Trompete",
+    "ziel": "Erstes Hoeren der Instrumente des Kerns lipReed (ungemessen, Z2 a): Lage und Staerke, der Blasdruck (Crescendo, Vibrato), Fall, Doit, Growl, Legato, an der Posaune Daempfer und Wah. Das Alphorn folgt nach LR11-1 a. Loest IC 07_lippe_rohr ab (LG1 a)"
+}

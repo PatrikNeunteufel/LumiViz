@@ -1,0 +1,29 @@
+﻿Marcinno FEM Tab. 2 (verlustfrei, c 340, Schallwand): R(3–11) = 48.943 Hz, S2 = -68.1 Cent, S3 = +0.0 Cent
+
+| Variante | Laenge m | f2 Hz | R Hz | S2 Cent | S3 Cent | f2 gg. 2·Fis1 | Median 3–12 gg. Fis-Reihe | Spanne 3–16 |
+|---|---|---|---|---|---|---|---|---|
+| heute (Schneider-Kegel, gestreckt, Verluste, Silva) | 3.557 | 87.28 | 45.882 | -86.8 | -14.0 | -100.6 | -13.8 | 41.3 |
+| ohne Verluste | 3.557 | 87.99 | 46.147 | -82.7 | -11.9 | -86.5 | -3.8 | 47.7 |
+| ungestreckt (3,24 m wie Marcinno Tab. 3) | 3.275 | 94.99 | 49.788 | -81.6 | -9.5 | +46.0 | +127.6 | 51.4 |
+| ungestreckt, ohne Verluste, c 340, rho 1,225 (wie Marcinnos FEM) | 3.275 | 94.81 | 49.582 | -77.8 | -6.9 | +42.7 | +120.5 | 57.7 |
+|   gegen FEM je Spitze 2–11 (Cent) | +13 +16 +16 +24 +20 +29 +37 +38 +20 +9 |
+| dasselbe, geflanscht (kleine ka) | 3.275 | 94.59 | 49.227 | -69.2 | +1.0 | +38.8 | +108.0 | 61.8 |
+|   gegen FEM je Spitze 2–11 (Cent) | +9 +11 +11 +17 +10 +14 +22 +22 +7 -4 |
+| dasselbe, ungeflanscht kleine ka | 3.275 | 94.81 | 49.548 | -76.6 | -5.8 | +42.7 | +119.3 | 60.2 |
+|   gegen FEM je Spitze 2–11 (Cent) | +13 +15 +16 +24 +20 +28 +36 +36 +19 +7 |
+| FEM-Fall mit Mundstueck Werkbank b, geflanscht | 3.251 | 94.41 | 49.060 | -66.7 | +1.5 | +35.5 | +102.1 | 26.3 |
+|   gegen FEM je Spitze 2–11 (Cent) | +6 +6 +3 +8 +1 +7 +15 +17 +5 +2 |
+| FEM-Fall mit Schneider-Napf, geflanscht | 3.275 | 94.52 | 49.050 | -64.4 | +5.1 | +37.4 | +101.8 | 70.9 |
+|   gegen FEM je Spitze 2–11 (Cent) | +7 +9 +7 +12 +4 +7 +11 +7 -17 -32 |
+| FEM-Fall mit Schneider-Napf, Silva | 3.275 | 94.78 | 49.320 | -69.2 | +0.1 | +42.1 | +111.3 | 67.4 |
+|   gegen FEM je Spitze 2–11 (Cent) | +12 +13 +13 +19 +14 +20 +26 +20 -5 -20 |
+| Kessel als Napf (Paraboloid, Schneiders Masse) | 3.557 | 87.23 | 45.669 | -79.8 | -7.9 | -101.6 | -21.8 | 52.1 |
+| Kessel als Zylinder r 9 mm (groesstes Volumen) | 3.557 | 87.11 | 45.167 | -63.0 | +6.7 | -104.0 | -41.0 | 68.3 |
+| Mundstueck Werkbank a | 3.527 | 87.28 | 46.159 | -97.2 | -24.6 | -100.5 | -3.4 | 33.5 |
+| Mundstueck Werkbank b | 3.533 | 87.16 | 45.778 | -85.1 | -14.4 | -102.8 | -17.7 | 24.5 |
+| ohne Mundstueck (Messort R1) | 3.457 | 87.67 | 46.837 | -114.7 | -37.3 | -92.9 | +21.8 | 64.1 |
+| Messort an der Seele (ohne Kessel) | 3.534 | 87.44 | 46.501 | -106.7 | -31.7 | -97.3 | +9.4 | 49.9 |
+| Becher nicht gestreckt (nur Kegel) | 3.505 | 88.55 | 46.577 | -87.7 | -17.2 | -75.5 | +12.2 | 43.2 |
+| geflanscht (kleine ka) statt Silva | 3.557 | 87.07 | 45.556 | -78.5 | -6.0 | -104.6 | -26.2 | 44.7 |
+| Mundrohr 100 mm Zylinder (LR3 b), Kegel gestreckt wie heute | 3.657 | 86.42 | 44.517 | -51.6 | +6.9 | -117.7 | -66.1 | 28.3 |
+| Mundrohr 226 mm Zylinder (LR3 b, S202 O2), ungestreckt | 3.501 | 92.35 | 46.293 | -4.5 | +10.5 | -2.8 | +1.6 | 41.1 |

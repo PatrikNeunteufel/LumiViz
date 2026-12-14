@@ -1,0 +1,20 @@
+﻿Band 1500–6000 Hz: Mittel Re Z 0.525 MOhm, Mittel |Z| 2.049 MOhm
+Band 1500–20000 Hz: Mittel Re Z 1.369 MOhm, Mittel |Z| 1.874 MOhm
+Band 6000–20000 Hz: Mittel Re Z 1.640 MOhm, Mittel |Z| 1.818 MOhm
+Band 20000–48000 Hz: Mittel Re Z 1.611 MOhm, Mittel |Z| 1.684 MOhm
+Wellenwiderstand am Rand des Kessels (r 9 mm) 1.624 MOhm, an der Seele (r 2,4 mm) 22.837 MOhm
+
+## 48 kHz, Realteil ueber dem Band 0.509 MOhm (K = 0.003 MOhm), nicht neu gestimmt: steht 60 / 60, ±10 Cent 57, gegen heute 0.0 Cent, Pegel -0.00 … +0.00 dB
+- Taste 42 Staerke 0: steht -57.5 Cent (heute steht -57.5)
+- Taste 42 Staerke 1: steht -70.8 Cent (heute steht -70.8)
+- Taste 42 Staerke 2: steht -70.8 Cent (heute steht -70.8)
+
+## 48 kHz, Realteil ueber dem Band 1.000 MOhm (K = 0.510 MOhm), nicht neu gestimmt: steht 60 / 60, ±10 Cent 57, gegen heute 2.4 Cent, Pegel -0.65 … +0.01 dB
+- Taste 42 Staerke 0: steht -56.4 Cent (heute steht -57.5)
+- Taste 42 Staerke 1: steht -71.1 Cent (heute steht -70.8)
+- Taste 42 Staerke 2: steht -71.1 Cent (heute steht -70.8)
+
+## 48 kHz, Realteil ueber dem Band 1.500 MOhm (K = 1.027 MOhm), nicht neu gestimmt: steht 60 / 60, ±10 Cent 57, gegen heute 4.5 Cent, Pegel -1.63 … -0.05 dB
+- Taste 42 Staerke 0: steht -57.0 Cent (heute steht -57.5)
+- Taste 42 Staerke 1: steht -71.0 Cent (heute steht -70.8)
+- Taste 42 Staerke 2: steht -71.0 Cent (heute steht -70.8)

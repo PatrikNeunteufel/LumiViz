@@ -1,0 +1,35 @@
+﻿# Weg fuer jede Rate am Ausgang (Alphorn, gestimmt bei 48 kHz, nicht neu gestimmt)
+
+## 48 kHz heute (FIR 1024, K = 0.0000 MOhm, D = 1.0131 MOhm; Rechenzeit Taste 66 mf auf einem Thread 1.46 % der Echtzeit)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz heute 0.0 Cent, Pegel +0.00 … +0.00 dB
+
+## 44,1 kHz a (FIR 941, K = 0.0000 MOhm, D = 1.0992 MOhm; Rechenzeit Taste 66 mf auf einem Thread 1.25 % der Echtzeit)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz heute 1.1 Cent, Pegel -0.11 … +0.00 dB
+
+## 48 kHz a (FIR 1024, K = 0.0000 MOhm, D = 1.0131 MOhm; Rechenzeit Taste 66 mf auf einem Thread 1.41 % der Echtzeit)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz heute 1.1 Cent, Pegel -0.00 … +0.01 dB
+
+## 96 kHz a (FIR 2048, K = 0.0000 MOhm, D = 0.5153 MOhm; Rechenzeit Taste 66 mf auf einem Thread 4.93 % der Echtzeit)
+steht 58 / 60, ±10 Cent 55, groesste Abweichung von 48 kHz heute 2.4 Cent, Pegel -0.01 … +0.61 dB
+- Taste 64, Staerke 0: steht nicht +3.2 Cent / 10.4 dB (48 kHz heute: steht +3.4 Cent / 10.4 dB)
+- Taste 64, Staerke 2: steht nicht +3.5 Cent / 19.6 dB (48 kHz heute: steht +3.7 Cent / 19.6 dB)
+
+## 192 kHz a (FIR 4096, K = 0.0000 MOhm, D = 0.2598 MOhm; Rechenzeit Taste 66 mf auf einem Thread 16.66 % der Echtzeit)
+steht 58 / 60, ±10 Cent 55, groesste Abweichung von 48 kHz heute 3.5 Cent, Pegel -0.01 … +0.89 dB
+- Taste 64, Staerke 0: steht nicht +1.4 Cent / 10.0 dB (48 kHz heute: steht +3.4 Cent / 10.4 dB)
+- Taste 64, Staerke 2: steht nicht +3.6 Cent / 19.6 dB (48 kHz heute: steht +3.7 Cent / 19.6 dB)
+
+## 44,1 kHz a+K (FIR 941, K = -0.0421 MOhm, D = 1.0601 MOhm; Rechenzeit Taste 66 mf auf einem Thread 1.28 % der Echtzeit)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz heute 1.0 Cent, Pegel -0.07 … +0.02 dB
+
+## 48 kHz a+K (FIR 1024, K = 0.0025 MOhm, D = 1.0155 MOhm; Rechenzeit Taste 66 mf auf einem Thread 1.44 % der Echtzeit)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz heute 1.1 Cent, Pegel -0.00 … +0.00 dB
+
+## 96 kHz a+K (FIR 2048, K = 0.2555 MOhm, D = 0.7625 MOhm; Rechenzeit Taste 66 mf auf einem Thread 4.89 % der Echtzeit)
+steht 59 / 60, ±10 Cent 56, groesste Abweichung von 48 kHz heute 1.9 Cent, Pegel -0.11 … +0.31 dB
+- Taste 64, Staerke 2: steht nicht +3.9 Cent / 19.6 dB (48 kHz heute: steht +3.7 Cent / 19.6 dB)
+
+## 192 kHz a+K (FIR 4096, K = 0.3822 MOhm, D = 0.6358 MOhm; Rechenzeit Taste 66 mf auf einem Thread 16.72 % der Echtzeit)
+steht 59 / 60, ±10 Cent 56, groesste Abweichung von 48 kHz heute 2.7 Cent, Pegel -0.15 … +0.44 dB
+- Taste 64, Staerke 2: steht nicht +3.8 Cent / 19.6 dB (48 kHz heute: steht +3.7 Cent / 19.6 dB)
+

@@ -1,0 +1,157 @@
+{
+    "format": "lumiviz-loop",
+    "version": 11,
+    "bpm": 96,
+    "beatsPerBar": 4,
+    "stepsPerBeat": 4,
+    "swing": 0.0,
+    "volume": 1.0,
+    "tags": {
+        "title": "Brass demo",
+        "artist": "LumiViz",
+        "genre": "Jazz"
+    },
+    "patterns": [
+        {
+            "name": "Trumpet",
+            "kind": "instrument",
+            "bars": 4,
+            "instrument": "trumpet",
+            "volume": 0.7,
+            "pan": 0.2,
+            "mute": false,
+            "notes": [
+                [0, 4, 70, 0.75, -1, 0],
+                [4, 2, 74, 0.6, -1, 0],
+                [6, 2, 77, 0.7, -1, 0],
+                [8, 8, 74, 0.8, -1, 0],
+                [16, 4, 74, 0.7, -1, 0],
+                [20, 4, 72, 0.6, -1, 0],
+                [24, 4, 70, 0.65, -1, 0],
+                [28, 4, 67, 0.6, -1, 0],
+                [32, 6, 70, 0.75, -1, 0],
+                [38, 2, 72, 0.6, -1, 0],
+                [40, 4, 75, 0.8, -1, 256],
+                [44, 4, 74, 0.65, -1, 0],
+                [48, 4, 72, 0.7, -1, 0],
+                [52, 4, 69, 0.6, -1, 0],
+                [56, 7, 72, 0.8, -1, 64]
+            ],
+            "lanes": {
+                "sustain": [],
+                "sostenuto": [],
+                "expression": [],
+                "vibrato": [],
+                "pitch": [],
+                "switches": {}
+            }
+        },
+        {
+            "name": "Trombone",
+            "kind": "instrument",
+            "bars": 4,
+            "instrument": "trombone",
+            "volume": 0.7,
+            "pan": -0.25,
+            "mute": false,
+            "notes": [
+                [0, 6, 46, 0.75, -1, 0],
+                [8, 4, 53, 0.6, -1, 0],
+                [12, 4, 46, 0.6, -1, 0],
+                [16, 6, 43, 0.75, -1, 0],
+                [24, 4, 50, 0.6, -1, 0],
+                [28, 4, 43, 0.6, -1, 0],
+                [32, 6, 51, 0.75, -1, 0],
+                [40, 4, 58, 0.6, -1, 0],
+                [44, 4, 51, 0.6, -1, 0],
+                [48, 6, 41, 0.75, -1, 0],
+                [56, 4, 48, 0.6, -1, 0],
+                [60, 4, 41, 0.6, -1, 0]
+            ],
+            "lanes": {
+                "sustain": [],
+                "sostenuto": [],
+                "expression": [],
+                "vibrato": [],
+                "pitch": [],
+                "switches": {}
+            }
+        },
+        {
+            "name": "Trombone muted",
+            "kind": "instrument",
+            "bars": 4,
+            "instrument": "trombone",
+            "volume": 0.65,
+            "pan": -0.15,
+            "mute": false,
+            "notes": [
+                [0, 16, 62, 0.65, -1, 0],
+                [16, 16, 58, 0.65, -1, 0],
+                [32, 16, 55, 0.65, -1, 0],
+                [48, 16, 57, 0.65, -1, 0]
+            ],
+            "lanes": {
+                "sustain": [],
+                "sostenuto": [],
+                "expression": [],
+                "vibrato": [],
+                "pitch": [],
+                "switches": {
+                    "mute": [
+                        [0, 2],
+                        [48, 3]
+                    ],
+                    "wah": [
+                        [48, 0],
+                        [52, 1]
+                    ]
+                }
+            }
+        }
+    ],
+    "channels": [
+        {
+            "name": "Trumpet",
+            "enabled": true,
+            "clips": [
+                {
+                    "pattern": "Trumpet",
+                    "start": 0,
+                    "repeat": 2,
+                    "expression": []
+                }
+            ],
+            "gain": 0.0
+        },
+        {
+            "name": "Trombone",
+            "enabled": true,
+            "clips": [
+                {
+                    "pattern": "Trombone",
+                    "start": 0,
+                    "repeat": 1,
+                    "expression": [
+                        [0.0, 0.4],
+                        [4.0, 1.0]
+                    ]
+                }
+            ],
+            "gain": 0.0
+        },
+        {
+            "name": "Trombone muted",
+            "enabled": true,
+            "clips": [
+                {
+                    "pattern": "Trombone muted",
+                    "start": 4,
+                    "repeat": 1,
+                    "expression": []
+                }
+            ],
+            "gain": 0.0
+        }
+    ]
+}

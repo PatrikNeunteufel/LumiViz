@@ -79,6 +79,8 @@ public:
     // --- fuer Tests ----------------------------------------------------------
     /// Der Kopf, wie er dasteht („Core · Grand piano“).
     [[nodiscard]] QString kopf() const;
+    /// Die Zeile darunter (Kern und Tasten; seit 34m-9 mit den spielbaren Tasten, NT1 a).
+    [[nodiscard]] QString unterzeile() const;
     /// Je Zeile „<Gruppe> / <Titel>: <Wert> [<Belegkraft>]“ in der Reihenfolge der Ansicht.
     [[nodiscard]] const QStringList& zeilen() const { return m_zeilen; }
     /// Die Gruppen in ihrer Reihenfolge.

@@ -209,6 +209,11 @@ QString KernAnsicht::kopf() const
     return m_kopf->text();
 }
 
+QString KernAnsicht::unterzeile() const
+{
+    return m_unterzeile->text();
+}
+
 bool KernAnsicht::markeUngemessen() const
 {
     return !m_ungemessen->isHidden();

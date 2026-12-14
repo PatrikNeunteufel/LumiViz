@@ -111,8 +111,8 @@ void richteZeitspuren(Zeitspuren& spuren, double schritte)
         if (s.art.isEmpty()) continue;
         if (std::any_of(gerichtet.begin(), gerichtet.end(), [&s](const SchalterSpur& g) { return g.art == s.art; }))
             continue;  // je Name bleibt der erste
-        // GS-5-3 (GS12 a): ein Schalter steht auf −1, 0 oder 1 — an (1) und aus (0), die Pedale der Harfe auch auf ♭ (−1)
-        for (SpurPunkt& p : s.punkte) p.wert = std::isfinite(p.wert) ? std::round(p.wert) : p.wert;
+        // SR2 a (S273): ein Schalter behaelt seinen Wert (die Stufen von `mute` 0 … 3, `wah` in Hundertsteln); gerundet und
+        // geklemmt wird beim Lesen nach dem Kern (`schalterAmAnschlag`, `stufenImTon`, `harfenDiagrammBei`, Editor)
         richtePunkte(s.punkte, kSchalterMin, kSchalterMax, schritte, SpurArt::Stufe);  // SPT1-1 a: Schalter sind Stufen
         gerichtet.push_back(std::move(s));
     }

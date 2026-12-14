@@ -42,6 +42,7 @@ LAUT = {
     "modelled_instruments/accordion": 1.0,
     "modelled_instruments/bars_demo": 1.0,
     "modelled_instruments/bass_drum": 0.7543,
+    "modelled_instruments/brass_demo": 1.0,  # S273 (34m-10): Spitze -18.37 dBFS bei 0.3
     "modelled_instruments/bongo": 0.6082,
     "modelled_instruments/celesta": 1.0,
     "modelled_instruments/classical_guitar": 1.0,
@@ -72,6 +73,8 @@ LAUT = {
     "modelled_instruments/tabla": 0.7114,
     "modelled_instruments/timpani": 0.8465,
     "modelled_instruments/tine_electric_piano": 1.0,
+    "modelled_instruments/trombone": 1.0,  # S273 (34m-10): Spitze -21.05 dBFS bei 0.3
+    "modelled_instruments/trumpet": 1.0,  # S273 (34m-10): Spitze -14.58 dBFS bei 0.3
     "modelled_instruments/tubular_bells": 1.0,
     "modelled_instruments/upright_piano": 1.0,
     "modelled_instruments/vibraphone": 1.0,

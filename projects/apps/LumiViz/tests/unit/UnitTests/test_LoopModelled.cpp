@@ -60,6 +60,7 @@ const QStringList kMitKern = {
     QStringLiteral("accordion"),           QStringLiteral("harmonium"),          QStringLiteral("melodica"),
     QStringLiteral("harmonica"),           QStringLiteral("harpsichord"),        QStringLiteral("concert_harp"),
     QStringLiteral("classical_guitar"),    QStringLiteral("lute"),               QStringLiteral("oud"),
+    QStringLiteral("trombone"),            QStringLiteral("trumpet"),  // 34m-10 (AL1 a)
 };
 
 /// 34k-10 (ZL1 a): die Zupfinstrumente mit Saitensatz — ihr Muster *Techniques* ist ein Instrument-Muster.
@@ -140,7 +141,8 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
     erwartet << QStringLiteral("modelled_ensemble") << QStringLiteral("grand_piano_demo") << QStringLiteral("bars_demo")
              << QStringLiteral("membrane_demo") << QStringLiteral("keys_demo") << QStringLiteral("free_reeds_demo")
              << QStringLiteral("plucked_strings_demo")             // 34k-10
-             << QStringLiteral("classical_guitar_melody_demo");    // S254 von Hand, S260 als Beispiel
+             << QStringLiteral("classical_guitar_melody_demo")     // S254 von Hand, S260 als Beispiel
+             << QStringLiteral("brass_demo");                      // 34m-10 (AL1 a)
     for (const QString& name : erwartet)
         CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -334,4 +336,63 @@ TEST_CASE("Modelled loops 34k-10 Harfe und Cembalo: Sustain in Takt 4 laesst kli
         MESSAGE(name.toStdString() << " Sustain gegen ohne: Differenz " << db << " dB");
         CHECK(db > -40.0);
     }
+}
+
+TEST_CASE("Modelled loops 34m-10 Spielweisen des Blechs (AL1 a): jede aendert den Ton gegen Normal, ueber Planung und Rechenkern")
+{
+    // Muster *Techniques* von Posaune und Trompete: je Spielweise ein halber Takt (8 Schritte), der erste *Normal*. Gerechnet
+    // wird je Spielweise ein Loop mit nur ihren Noten und den Spuren des Musters (Vibrato, mute, wah) gegen einen mit der Note
+    // *Normal* an derselben Stelle ohne Spuren — wie 34k-10. Grenze wie IL2 a: −40 dB. Dazu: jede Note auf einer spielbaren
+    // Taste (NT1 a) und die Schalter `mute` 1 … 3 aus der Datei (SR2 a).
+    constexpr int kHalb = 8;
+    const std::map<QString, int> weisenJe = {{QStringLiteral("trombone"), 10}, {QStringLiteral("trumpet"), 6}};
+    int geprueft = 0;
+    for (const auto& [name, weisen] : weisenJe)
+    {
+        CAPTURE(name.toStdString());
+        Loop loop;
+        REQUIRE(ladeLoop(kOrdner + name + QStringLiteral(".lvloop"), loop));
+        const std::vector<lumi::kern::SpielbareTaste> spielbar = kernSpielbareTasten(liesInstrument(name));
+        REQUIRE_FALSE(spielbar.empty());
+        for (const Muster& m : loop.muster)
+            for (const Note& n : m.noten) CHECK_MESSAGE(tasteKlingt(spielbar, n.hoehe), m.name.toStdString() << " " << n.hoehe);
+        const auto t = std::find_if(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Techniques"); });
+        REQUIRE(t != loop.muster.end());
+        REQUIRE(t->art == MusterArt::Instrument);
+        CHECK(t->takte * 16 / kHalb >= weisen);
+        if (name == QStringLiteral("trombone"))
+        {
+            const auto mute = std::find_if(t->zeitspuren.schalter.begin(), t->zeitspuren.schalter.end(),
+                                           [](const SchalterSpur& s) { return s.art == QStringLiteral("mute"); });
+            REQUIRE(mute != t->zeitspuren.schalter.end());
+            CHECK(mute->punkte == std::vector<SpurPunkt>{{48.0, 1.0}, {56.0, 2.0}, {64.0, 3.0}});
+        }
+        const auto imFenster = [&](int i) {
+            std::vector<Note> n;
+            for (const Note& x : t->noten)
+                if (x.schritt >= i * kHalb && x.schritt < (i + 1) * kHalb) n.push_back(x);
+            return n;
+        };
+        const std::vector<Note> normal = imFenster(0);
+        REQUIRE(normal.size() == 1);
+        for (int i = 1; i < weisen; ++i)
+        {
+            Muster a = *t;
+            a.noten = imFenster(i);
+            REQUIRE_FALSE(a.noten.empty());
+            Muster b = *t;
+            Note n = normal.front();
+            n.schritt += i * kHalb;
+            b.noten = {n};
+            b.zeitspuren = Zeitspuren{};
+            Klang ka, kb;
+            ka.daten = rechneWieImProgramm(a, loop.bpm);
+            kb.daten = rechneWieImProgramm(b, loop.bpm);
+            const double db = abstandDb(kb, ka);
+            MESSAGE(name.toStdString() << " Weise " << i << " (Schritt " << i * kHalb << ", " << a.noten.size() << " Noten): Differenz " << db << " dB");
+            CHECK_MESSAGE(db > -40.0, name.toStdString() << " Weise " << i);
+            ++geprueft;
+        }
+    }
+    CHECK(geprueft == 14);
 }

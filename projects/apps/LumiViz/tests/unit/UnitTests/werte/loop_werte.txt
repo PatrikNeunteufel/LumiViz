@@ -463,6 +463,7 @@ loop:modelled_instruments/accordion.lvloop	705600	0.417108625	43635.885
 loop:modelled_instruments/bars_demo.lvloop	882000	0.745473266	107703.286
 loop:modelled_instruments/bass_drum.lvloop	588000	0.886035979	29702.9704
 loop:modelled_instruments/bongo.lvloop	470400	0.886107087	7529.87361
+loop:modelled_instruments/brass_demo.lvloop	882000	0.401964098	58291.895
 loop:modelled_instruments/celesta.lvloop	705600	0.798027456	33873.6502
 loop:modelled_instruments/classical_guitar.lvloop	1058400	0.493327141	70811.6578
 loop:modelled_instruments/classical_guitar_melody_demo.lvloop	1058400	0.555233419	92925.3894
@@ -505,6 +506,8 @@ loop:modelled_instruments/snare_drum.lvloop	705600	0.88609606	17406.0628
 loop:modelled_instruments/tabla.lvloop	470400	0.886009037	6749.74938
 loop:modelled_instruments/timpani.lvloop	940800	0.88599503	31024.0622
 loop:modelled_instruments/tine_electric_piano.lvloop	705600	0.429818332	55287.7969
+loop:modelled_instruments/trombone.lvloop	1058400	0.295532107	23168.1112
+loop:modelled_instruments/trumpet.lvloop	823200	0.622124493	45492.1477
 loop:modelled_instruments/tubular_bells.lvloop	705600	0.257846802	40895.3381
 loop:modelled_instruments/upright_piano.lvloop	588000	0.682035565	39530.8904
 loop:modelled_instruments/vibraphone.lvloop	940800	0.378789514	40499.2919

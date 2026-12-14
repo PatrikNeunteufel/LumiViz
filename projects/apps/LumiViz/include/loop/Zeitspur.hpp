@@ -81,9 +81,10 @@ inline constexpr double kVibratoDerSchicht = -1.0;
     return 40.0 * std::log10(e);
 }
 
-/// Die Werte eines Schalters (GS-5-3, GS12 a): ganz, von −1 bis 1.
-inline constexpr double kSchalterMin = -1.0;
-inline constexpr double kSchalterMax = 1.0;
+/// Die Grenzen eines Schalters in der Datei (SR2 a, S273): ein Schutz, kein Bereich — gerundet und geklemmt wird beim Lesen
+/// nach dem Bereich des Kerns (`KernSchalter::von`, `bis`, `ganzzahl`); bis S273 ganz von −1 bis 1 (GS-5-3, GS12 a).
+inline constexpr double kSchalterMin = -16.0;
+inline constexpr double kSchalterMax = 16.0;
 
 /// Ein Schalter einer Klang-Spielweise ueber der Zeit (SF8 a), etwa *Una corda*:
 /// an (1) oder aus (0) ab jeder Stelle; seit GS-5-3 (GS12 a) auch −1 — die Pedale

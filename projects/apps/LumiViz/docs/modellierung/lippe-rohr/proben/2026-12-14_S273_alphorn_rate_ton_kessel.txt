@@ -1,0 +1,38 @@
+﻿# Alphorn je Rate und Variante — gemessen am Druck im Kessel (die Schwingung selbst)
+
+## 48 kHz wie der Kern (K = 0.0000 MOhm, D = 1.0131 MOhm, 1.6 s)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz 0.0 Cent, Pegel +0.00 … +0.00 dB, bis 20 kHz +0.00 … +0.00 dB
+
+## 96 kHz wie der Kern (K = 0.0000 MOhm, D = 0.5153 MOhm, 3.6 s)
+steht 58 / 60, ±10 Cent 55, groesste Abweichung von 48 kHz 2.5 Cent, Pegel +0.02 … +0.36 dB, bis 20 kHz +0.02 … +0.38 dB
+- Taste 64, Staerke 0: steht nicht +4.0 Cent / 74.4 dB / bis 20 kHz 72.6 dB (48 kHz: steht +3.4 Cent / 74.4 dB / 72.7 dB)
+- Taste 64, Staerke 2: steht nicht +8.7 Cent / 83.5 dB / bis 20 kHz 78.9 dB (48 kHz: steht +4.0 Cent / 83.5 dB / 81.7 dB)
+
+## 96 kHz, Ausgang bis 45 kHz angepasst (K = 0.0000 MOhm, D = 0.5153 MOhm, 3.8 s)
+steht 58 / 60, ±10 Cent 55, groesste Abweichung von 48 kHz 2.5 Cent, Pegel +0.02 … +0.36 dB, bis 20 kHz +0.02 … +0.38 dB
+- Taste 64, Staerke 0: steht nicht +4.0 Cent / 74.4 dB / bis 20 kHz 72.6 dB (48 kHz: steht +3.4 Cent / 74.4 dB / 72.7 dB)
+- Taste 64, Staerke 2: steht nicht +8.7 Cent / 83.5 dB / bis 20 kHz 78.9 dB (48 kHz: steht +4.0 Cent / 83.5 dB / 81.7 dB)
+
+## 96 kHz, Realteil ueber dem Band 0,509 MOhm (wie 48 kHz) (K = 0.2555 MOhm, D = 0.7625 MOhm, 3.8 s)
+steht 59 / 60, ±10 Cent 56, groesste Abweichung von 48 kHz 1.9 Cent, Pegel -0.06 … +0.11 dB, bis 20 kHz -0.05 … +0.16 dB
+- Taste 64, Staerke 2: steht nicht +4.3 Cent / 83.5 dB / bis 20 kHz 81.6 dB (48 kHz: steht +4.0 Cent / 83.5 dB / 81.7 dB)
+
+## 96 kHz, beides (K = 0.2555 MOhm, D = 0.7625 MOhm, 3.8 s)
+steht 59 / 60, ±10 Cent 56, groesste Abweichung von 48 kHz 1.9 Cent, Pegel -0.06 … +0.11 dB, bis 20 kHz -0.05 … +0.16 dB
+- Taste 64, Staerke 2: steht nicht +4.3 Cent / 83.5 dB / bis 20 kHz 81.6 dB (48 kHz: steht +4.0 Cent / 83.5 dB / 81.7 dB)
+
+## 44,1 kHz wie der Kern (K = 0.0000 MOhm, D = 1.0992 MOhm, 1.5 s)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz 0.6 Cent, Pegel -0.07 … -0.00 dB, bis 20 kHz -0.10 … +0.02 dB
+
+## 44,1 kHz, Realteil 0,509 MOhm (K = -0.0421 MOhm, D = 1.0601 MOhm, 1.6 s)
+steht 60 / 60, ±10 Cent 57, groesste Abweichung von 48 kHz 0.5 Cent, Pegel -0.03 … +0.01 dB, bis 20 kHz -0.06 … +0.01 dB
+
+## 192 kHz, Realteil 0,509 MOhm, Ausgang bis 90 kHz (K = 0.3822 MOhm, D = 0.6358 MOhm, 9.5 s)
+steht 59 / 60, ±10 Cent 56, groesste Abweichung von 48 kHz 2.6 Cent, Pegel -0.08 … +0.15 dB, bis 20 kHz -0.08 … +0.21 dB
+- Taste 64, Staerke 2: steht nicht +4.7 Cent / 83.5 dB / bis 20 kHz 81.5 dB (48 kHz: steht +4.0 Cent / 83.5 dB / 81.7 dB)
+
+## 192 kHz wie der Kern (K = 0.0000 MOhm, D = 0.2598 MOhm, 9.6 s)
+steht 58 / 60, ±10 Cent 55, groesste Abweichung von 48 kHz 3.5 Cent, Pegel +0.03 … +0.52 dB, bis 20 kHz +0.03 … +0.54 dB
+- Taste 64, Staerke 0: steht nicht +20.0 Cent / 73.6 dB / bis 20 kHz 45.1 dB (48 kHz: steht +3.4 Cent / 74.4 dB / 72.7 dB)
+- Taste 64, Staerke 2: steht nicht +19.6 Cent / 83.5 dB / bis 20 kHz 50.2 dB (48 kHz: steht +4.0 Cent / 83.5 dB / 81.7 dB)
+
