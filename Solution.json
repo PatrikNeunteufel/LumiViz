@@ -186,7 +186,7 @@
         "name": "InstrumentCore",
         "//description": "Die Qt-freie Bibliothek der Rechenkerne (Instrumente_IC_Konzept.md KN1 a, Stufe 34c): Tonkern, Fabrik, Auskunft, Parametertafel, Tonauftrag; Eigenzerlegung, Ausgleich (Gauss, QR, NNLS), Fft mit pocketfft, Kurve, Modal, Pool, SHA-256, Anschlagstufe, Umsetzer der Rate. STATIC mit den Schaltern nach E1 a (IK2-5 a, PRIVATE: gerechnet wird in den .cpp-Dateien; MSVC kontrahiert unter /fp:precise seit VS 2022 17.0 nicht mehr, nur mit /fp:contract — ein /fp:contract- wie in IC kennt cl nicht, D9002). Als Quellpaket nach IC (TP1 a, packages: instrumentcore)",
         "skip": false,
-        "version": "0.15.0",
+        "version": "0.16.0",
         "type": "STATIC",
         "path": "projects/libs/InstrumentCore/src",
         "public_headers": "projects/libs/InstrumentCore/include",
@@ -210,7 +210,7 @@
         "name": "InstrumentModels",
         "//description": "Die Rechenkerne der Instrumentklassen ueber InstrumentCore (Instrumente_IC_Konzept.md BK1 a, Stufe 34d): je Klasse ein Unterordner und Namensraum (hammer/: der Fluegel, lumi::kern::hammer; stab/: Klasse 4, lumi::kern::stab, 34g; trommel/: Klasse 5, lumi::kern::trommel, 34h; saite/: Klasse 1 Rest, angeschlagene Saite, lumi::kern::saite, 34i; zunge/: Klasse 10, durchschlagende Zunge, lumi::kern::zunge, 34j; blech/: Klasse 7, Lippe und Rohr, lumi::kern::blech, 34m), geteilte Bausteine unter gemeinsam/ (Balken, Reibung, Membran, Rohr, Rohrschleife, Wellenschleife, Modalresonator, Dynamik), dazu die Fabrik der eingebauten Kerne. STATIC mit denselben Schaltern nach E1 a (PRIVATE). Als Quellpaket nach IC (TP1 a, packages: instrumentmodels; bezieht instrumentcore)",
         "skip": false,
-        "version": "0.43.0",
+        "version": "0.44.0",
         "type": "STATIC",
         "path": "projects/libs/InstrumentModels/src",
         "public_headers": "projects/libs/InstrumentModels/include",
@@ -239,15 +239,17 @@
         "name": "InstrumentMeasure",
         "//description": "Die Qt-freie Messkette und das Setzen ueber InstrumentCore (Instrumente_IC_Konzept.md KN1 a, IK2-2 a, Stufe 34e): Teiltonmessung, Fluegel- und Strukturmessung, Kurvenabstand, Zielsumme, Hoerschwellen, Probe, Levenberg-Marquardt, Nelder-Mead; dazu ab 34e-3 die Bausteine aus IC, ab 34e-4 setzen, ab 34f das Stimmen, ab 34g der Stimmer der Klasse 4 (er rechnet den Stab unmittelbar: haengt an InstrumentModels, Richtung BK1 a). STATIC mit denselben Schaltern nach E1 a (PRIVATE). Als Quellpaket nach IC (TP1 a, packages: instrumentmeasure; bezieht instrumentcore, instrumentmodels)",
         "skip": false,
-        "version": "0.21.0",
+        "version": "0.22.0",
         "type": "STATIC",
         "path": "projects/libs/InstrumentMeasure/src",
         "public_headers": "projects/libs/InstrumentMeasure/include",
         "dependencies": [ "InstrumentCore", "InstrumentModels", "AudioCore" ],
+        "//compile_options": "WN1 a (S273): _CRT_SECURE_NO_WARNINGS fuer std::getenv in Samples.cpp (Standard-C++, die Microsoft-Laufzeit warnt davor).",
         "compile_options": [
           "$<$<CXX_COMPILER_ID:MSVC>:/fp:precise>",
           "$<$<CXX_COMPILER_ID:Clang,AppleClang,GNU>:-ffp-contract=off>",
-          "$<$<CXX_COMPILER_ID:Clang,AppleClang,GNU>:-fno-fast-math>"
+          "$<$<CXX_COMPILER_ID:Clang,AppleClang,GNU>:-fno-fast-math>",
+          "-D_CRT_SECURE_NO_WARNINGS"
         ]
       }
     ],
@@ -358,8 +360,12 @@
                 "bass": { "BASS_MIX": true },
                 "lua54": { "LUA_EMBEDDED": false }
               },
-              "//compile_options": "Composer-Naht N22 (S105): die Testdateien sprengen unter MSVC die Grenze der Objektdatei (C1128 im Debug-Bau). Braucht CMakeCraft ab v0.11.0.",
-              "compile_options": [ "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>" ]
+              "//compile_options": "Composer-Naht N22 (S105): die Testdateien sprengen unter MSVC die Grenze der Objektdatei (C1128 im Debug-Bau). Braucht CMakeCraft ab v0.11.0. WN1 a (S273): doctest nutzt __COUNTER__ bewusst, Clang ab 22 meldet es unter -Wpedantic je Fall (-Wno-c2y-extensions); std::getenv ist Standard-C++, die Microsoft-Laufzeit warnt davor (_CRT_SECURE_NO_WARNINGS).",
+              "compile_options": [
+                "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>",
+                "$<$<CXX_COMPILER_ID:Clang>:-Wno-c2y-extensions>",
+                "-D_CRT_SECURE_NO_WARNINGS"
+              ]
             },
             {
               "name": "x_integralTest",

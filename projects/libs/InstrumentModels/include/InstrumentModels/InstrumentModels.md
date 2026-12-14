@@ -1,9 +1,9 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.43.0  
+> **Version:** 0.44.0  
 > **Datum:** 2026-12-14  
 > **Typ:** CppModuleDoc  
-> **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 2, Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8)  
+> **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 2, Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
 > **Namespace:** `lumi::kern` (Fabrik, geteilte Bausteine), je Klasse `lumi::kern::<klasse>` (`lumi::kern::hammer`, `lumi::kern::saite`, `lumi::kern::stab`, `lumi::kern::trommel`, `lumi::kern::zunge`, `lumi::kern::zupf`, `lumi::kern::blech`)  
 > **Abhängigkeiten:** InstrumentCore (PUBLIC), Standardbibliothek; kein Qt, kein `windows.h`  
@@ -191,6 +191,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.44.0 | 2026-12-14 | Session 273. 34m-9: der Kern `lipReed` nennt seine spielbaren Tasten mit dem Naturton (`spielbareTastenAus`, NT1 a); RT1 a: `bereite` entwirft bei 48 kHz wie bisher, `vorbereitetBei(s, rate)` jede weitere Rate einmal (gemerkt im Satz von `bereite`), der Ton rechnet mit dem Satz seiner Rate — bis S273 liefen Schleife und Filter bei anderer Rate als 48 kHz auseinander (Trompete bei 44,1 kHz stumm unter A4); bei 48 kHz Bit fuer Bit gleich. Bekannte Abweichung: das Alphorn (modal) bei 96 kHz. |
 | 0.43.0 | 2026-12-14 | Session 272 (Bibliothek 0.43.0, 34m-8, BD1 a–BD3 a). Neu `gemeinsam/Dynamik` (die Abbildung Stufe → Staerke mit dem Rest als Pegel, gemeinsam fuer Zunge und Blech). Kern `lipReed`: gestimmt `strengthAtLevel2` … `strengthAtLevel20` und `dynamicRange`, `BlechAnschlag::pegel`, `stufeBei`; `anschlagAus` liest die Stufe (vorher las der Kern sie nicht — eine Note bei −10 dB klang wie ff). Kern `freeReed`: gestimmt `dynamicRange`, `ZungenAnschlag::pegel`, `stufeBei`; die letzte Stuetzstelle der Kurve ist (−Dynamik, 0). Bei Stufe 0 Bit fuer Bit wie vorher. Rechenzeit: mit laufender Expression liest der Kern Schwelle, Ende und Lippen je Note einmal (`schwelleBei`, `druckAusSchwelle`, `zwischenStaerken`), nicht mehr je Frame ueber `wertAn` — Bit fuer Bit derselbe Ton, 10 % → 2,6 % der Echtzeit unter AVX. |
 | 0.42.0 | 2026-12-13 | Session 271 (Bibliothek 0.42.0, 34m-8, BW1 a–BW5 a, LR16 a neu). Kern `lipReed`: laufende Spuren (`BlechAnschlag::{expression,pitch,vibrato}Verlauf`), Fall / Doit am Ende der Kette, Growl je Glied (`Glied::growl`), Werte `growlInterval`, `endDepth`, `endLength`, `mute`, `wah`, `pressureRelease`; gestimmt neu `lipOpening` / `lipOpeningPp` / `lipOpeningFf` (Tonbeginn mit offener Lippe, Drucksprung 1 ms) und `releaseTime` (Nachklang); `Daempfer::art`, `oeffnungAn`, `BlechSteuerung::lippeAnfang`, `BlechInnen::lippeMax`. Eine Schalter-Spur gilt vor ihrem ersten Punkt mit der Vorgabe (auch der Balg der Zunge). |
 | 0.41.0 | 2026-12-13 | Session 270 (Bibliothek 0.41.0, 34m-7d). `blech::Taste::griff` (Wert `fingering` in der Liste `keys`: Bit k = Ventil k, −1 = keiner vorgegeben); die Trompete traegt ihre 29 Tasten mit den Standardgriffen der B♭-Trompete (LR22 a, wie die Probe `trompete_sw2`). Der Stimmer (`InstrumentMeasure` 0.17.0) liest sie. |

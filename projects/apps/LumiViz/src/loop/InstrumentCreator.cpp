@@ -34,6 +34,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
+#include <QHelpEvent>
+#include <QToolTip>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -422,6 +424,47 @@ QPoint Tastenleiste::ortVon(int hoehe) const
     return schwarz(hoehe) ? r.center() : QPoint(r.center().x(), r.bottom() - 4);
 }
 
+void Tastenleiste::setSpielbar(std::vector<kern::SpielbareTaste> tasten)
+{
+    if (tasten == m_spielbar) return;
+    m_spielbar = std::move(tasten);
+    update();
+}
+
+bool Tastenleiste::klingt(int hoehe) const
+{
+    return tasteKlingt(m_spielbar, hoehe);
+}
+
+int Tastenleiste::naturtonVon(int hoehe) const
+{
+    for (const kern::SpielbareTaste& t : m_spielbar)
+        if (t.note == hoehe) return t.naturton;
+    return 0;
+}
+
+QString Tastenleiste::hinweisVon(int hoehe) const
+{
+    if (hoehe < 0 || klingt(hoehe)) return {};
+    // NT1 a: am Alphorn (der Kern nennt Naturtoene) eigens, sonst allgemein
+    const bool natur = std::any_of(m_spielbar.begin(), m_spielbar.end(), [](const kern::SpielbareTaste& t) { return t.naturton > 0; });
+    return natur ? tr("Not a natural tone of this instrument — this key stays silent")
+                 : tr("The core does not play this key — it stays silent");
+}
+
+bool Tastenleiste::event(QEvent* event)
+{
+    if (event->type() == QEvent::ToolTip)
+    {
+        auto* hilfe = static_cast<QHelpEvent*>(event);
+        const QString text = hinweisVon(hoeheBei(hilfe->pos()));
+        if (text.isEmpty()) QToolTip::hideText();
+        else QToolTip::showText(hilfe->globalPos(), text, this);
+        return true;
+    }
+    return QWidget::event(event);
+}
+
 void Tastenleiste::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
@@ -429,26 +472,43 @@ void Tastenleiste::paintEvent(QPaintEvent*)
     QFont klein = font();
     klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
     p.setFont(klein);
+    // NT1 a (Skizze S273): stumme Tasten schraffiert
+    const QBrush schraffur(QColor(120, 120, 120), Qt::BDiagPattern);
     for (int h = kTief; h <= kHoch; ++h)
     {
         if (schwarz(h)) continue;
         const QRect r = tastenRect(h);
         p.setPen(QColor(120, 120, 120));
         // gedrueckt: die Farbe der Auswahl; hervorgehoben (Repeat note): dieselbe, heller
-        p.setBrush(h == m_gedrueckt ? an : h == m_gewaehlt ? an.lighter(150) : QColor(232, 232, 228));
+        p.setBrush(h == m_gedrueckt ? an : h == m_gewaehlt ? an.lighter(150) : klingt(h) ? QColor(232, 232, 228) : QColor(150, 150, 148));
         p.drawRect(r);
-        if (h % 12 == 0)
+        if (!klingt(h))
         {
-            p.setPen(QColor(40, 40, 44));
-            p.drawText(r.adjusted(2, 0, 0, -2), Qt::AlignLeft | Qt::AlignBottom, tonName(h));
+            p.setBrush(schraffur);
+            p.drawRect(r);
         }
+        p.setPen(QColor(40, 40, 44));
+        if (h % 12 == 0) p.drawText(r.adjusted(2, 0, 0, -2), Qt::AlignLeft | Qt::AlignBottom, tonName(h));
+        if (const int n = naturtonVon(h); n > 0)
+            p.drawText(r.adjusted(0, 0, 0, -2 - p.fontMetrics().height()), Qt::AlignHCenter | Qt::AlignBottom, QString::number(n));
     }
     for (int h = kTief; h <= kHoch; ++h)
     {
         if (!schwarz(h)) continue;
+        const QRect r = tastenRect(h);
         p.setPen(Qt::NoPen);
-        p.setBrush(h == m_gedrueckt ? an : h == m_gewaehlt ? an.lighter(150) : QColor(40, 40, 44));
-        p.drawRect(tastenRect(h));
+        p.setBrush(h == m_gedrueckt ? an : h == m_gewaehlt ? an.lighter(150) : klingt(h) ? QColor(40, 40, 44) : QColor(105, 105, 108));
+        p.drawRect(r);
+        if (!klingt(h))
+        {
+            p.setBrush(QBrush(QColor(60, 60, 64), Qt::BDiagPattern));
+            p.drawRect(r);
+        }
+        if (const int n = naturtonVon(h); n > 0)
+        {
+            p.setPen(QColor(232, 232, 228));
+            p.drawText(r.adjusted(0, 0, 0, -2), Qt::AlignHCenter | Qt::AlignBottom, QString::number(n));
+        }
     }
 }
 
@@ -464,7 +524,7 @@ void Tastenleiste::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton) return;
     const int hoehe = hoeheBei(event->position().toPoint());
-    if (hoehe < 0) return;
+    if (hoehe < 0 || !klingt(hoehe)) return;  // NT1 a: eine stumme Taste gibt keinen Ton
     m_gedrueckt = hoehe;
     update();
     Q_EMIT taste(hoehe);
@@ -2324,6 +2384,7 @@ void InstrumentCreator::zeigeAlles()
     m_herkunftZeile->setText(m_herkunft);
     m_herkunftZeile->setToolTip(m_datei.isEmpty() ? QString() : QDir::toNativeSeparators(m_datei));
     m_zurueck->setEnabled(geaendert());
+    m_tasten->setSpielbar(kernSpielbareTasten(m_instrument));  // NT1 a: stumme Tasten des Kerns schraffiert
     // Save ist waehlbar, sobald etwas geaendert ist (Stufe 14b): bei einem
     // mitgelieferten fragt es nach dem Namen der eigenen Kopie
     m_speichern->setEnabled(geaendert());

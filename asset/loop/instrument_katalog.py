@@ -234,6 +234,13 @@ KATALOG = {
                         "by a finger, through the lute's soundboard and air; unmeasured."),
     "oud": ("plucked", "Six fretless courses tuned CFADGC (D'Addario EJ95A), plucked like a finger (no risha yet), through the oud's soundboard "
                        "and air; unmeasured."),
+    # --- S273 (34m-9, NT1 a): der Kern `lipReed` (Klasse 7), geschrieben vom Programm (test_LoopBlech.cpp,
+    # LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1), gestimmt und normiert von InstrumentTuneTool --all --reference; das
+    # Alphorn folgt nach LR11-1 a
+    "trombone": ("wind", "The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip after "
+                         "Mattéoli et al. 2021, the blowing pressure as the expression; mutes and wah as lanes; unmeasured."),
+    "trumpet": ("wind", "The lips on a Smith-Watkins B-flat trumpet (Harrison-Harsley 2018) with three valves and standard "
+                        "fingerings, the lip after Doc et al. 2023, the blowing pressure as the expression; unmeasured."),
 }
 
 _KOPF = ("format", "version", "title", "category", "genres", "description", "level", "layers")

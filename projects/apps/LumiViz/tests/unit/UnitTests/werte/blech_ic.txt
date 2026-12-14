@@ -7,8 +7,8 @@
 #   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),
 #   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _stufe6 / _stufe30 (Anschlagstufe
 #   ueber den Auftrag, BD1 a, BD3 a), _daempferN, _wahN (Hand zu und auf)
-#   Ohne bezugLv: der Bezug kommt mit 34m-9 (die Probe an der Mitte des Umfangs, Taste 62, ist am Alphorn keine
-#   spielbare Taste und klingt nicht — Befund S270)
+# bezugLv <name> <hex der 64 Bit> <Zahl>: ausgangBezug nach kern::normiereNachTafel an der mittleren spielbaren
+#   Taste (NT1 a, 34m-9: Posaune 54, Trompete 68, Alphorn 61), 1 s, Stufe 0
 # kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a, 34m-8) — lipRatio,
 #   lipRatioPp, lipRatioFf, slideExtension, blowingThreshold, blowingEnd, lipOpening, lipOpeningPp, lipOpeningFf
 #   (LR16 a), releaseTime (BW4 a), strengthAtLevel2 … strengthAtLevel20 (BD1 a), dynamicRange (BD3 a)
@@ -67,6 +67,9 @@ abdruck blech_trumpet_m68_doit 1b897e28f96ed36766fca995f4ae4c67c79eb560249d3fabe
 abdruck blech_trumpet_m68_growl 4ebf15cc444c0c8362d7dd9cc8951c7d2a7a18e29eba4d5fb70336792691192b
 abdruck blech_trumpet_m68_stufe6 8d8ede53296a776e2ce7399379de30eebcf877cc6d7959a9bcceffec96911e06
 abdruck blech_trumpet_m68_stufe30 f4b46cd145cb8dae9f1ca351c8bf32ed4a010441e9ae4ccb1394d69b0e6da965
+bezugLv trombone 402c8f00e0000000 14.279303550720215
+bezugLv alphorn 40336bb600000000 19.420745849609375
+bezugLv trumpet 403acf6580000000 26.810142517089844
 kurve trombone lipRatio 34 3feed9b2f302f1ee 0.96407458747085939
 kurve trombone lipRatio 41 3feeaef74b92c88e 0.95885815391945228
 kurve trombone lipRatio 42 3fee9a5813313822 0.95634082554329702

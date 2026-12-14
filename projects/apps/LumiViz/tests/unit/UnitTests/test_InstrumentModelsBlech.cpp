@@ -1030,6 +1030,7 @@ const std::vector<std::string>& gestimmteNamen()
 struct Beleg
 {
     std::map<std::string, std::string> abdruck;
+    std::map<std::string, std::string> bezugLv;  ///< 34m-9 (NT1 a): je Instrument der Bezug als Hex der 64 Bit
     std::map<std::string, std::map<std::string, std::vector<NotenWert>>> kurven;
 };
 
@@ -1044,11 +1045,11 @@ const Beleg& beleg()
             std::istringstream z(zeile);
             std::string art, name;
             z >> art >> name;
-            if (art == "abdruck")
+            if (art == "abdruck" || art == "bezugLv")
             {
                 std::string wert;
                 z >> wert;
-                r.abdruck[name] = wert;
+                (art == "abdruck" ? r.abdruck : r.bezugLv)[name] = wert;
             }
             else if (art == "kurve")
             {
@@ -1314,17 +1315,26 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (
          "#   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),\n"
          "#   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _stufe6 / _stufe30 (Anschlagstufe\n"
          "#   ueber den Auftrag, BD1 a, BD3 a), _daempferN, _wahN (Hand zu und auf)\n"
-         "#   Ohne bezugLv: der Bezug kommt mit 34m-9 (die Probe an der Mitte des Umfangs, Taste 62, ist am Alphorn keine\n"
-         "#   spielbare Taste und klingt nicht — Befund S270)\n"
+         "# bezugLv <name> <hex der 64 Bit> <Zahl>: ausgangBezug nach kern::normiereNachTafel an der mittleren spielbaren\n"
+         "#   Taste (NT1 a, 34m-9: Posaune 54, Trompete 68, Alphorn 61), 1 s, Stufe 0\n"
          "# kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a, 34m-8) — lipRatio,\n"
          "#   lipRatioPp, lipRatioFf, slideExtension, blowingThreshold, blowingEnd, lipOpening, lipOpeningPp, lipOpeningFf\n"
          "#   (LR16 a), releaseTime (BW4 a), strengthAtLevel2 … strengthAtLevel20 (BD1 a), dynamicRange (BD3 a)\n";
-    std::vector<std::string> kurven, abdruecke;
+    std::vector<std::string> kurven, abdruecke, bezuege;
     for (const Vorlage& v : vorlagen())
     {
         const auto beginn = std::chrono::steady_clock::now();
         Werte w = gestimmt(v);
         w.setze(std::string(kBezug), 1.0);
+        {
+            // 34m-9 (NT1 a): der Bezug an der mittleren spielbaren Taste, wie ihn InstrumentTuneTool --reference setzt
+            std::vector<std::string> fehler;
+            const double bezug = normiereNachTafel(kerne(), kKernName, w, &fehler);
+            REQUIRE_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
+            char z[200];
+            std::snprintf(z, sizeof z, "bezugLv %s %s %.17g", v.name.c_str(), hexVon(bezug).c_str(), bezug);
+            bezuege.emplace_back(z);
+        }
         for (const std::string& n : gestimmteNamen())
             for (const NotenWert& p : std::get<Kurve>(*w.finde(n)).punkte)
             {
@@ -1336,7 +1346,7 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (
         for (const auto& [name, a] : abdruckFaelle(v.name, s)) abdruecke.push_back("abdruck " + name + " " + abdruckVon(s, a));
         MESSAGE(v.name << ": gestimmt in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count() << " s");
     }
-    for (const auto* liste : {&abdruecke, &kurven})
+    for (const auto* liste : {&abdruecke, &bezuege, &kurven})
         for (const std::string& z : *liste) o << z << "\n";
     std::ofstream f(bezugsDatei(), std::ios::binary);
     f << o.str();
@@ -1359,6 +1369,16 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Abdruecke aus werte/blech_i
         }
     }
     CHECK(geprueft == beleg().abdruck.size());
+    // 34m-9 (NT1 a): der Bezug an der mittleren spielbaren Taste Bit fuer Bit wie die Zeilen bezugLv
+    const std::map<std::string, int> mitte = {{"trombone", 54}, {"trumpet", 68}, {"alphorn", 61}};
+    for (const Vorlage& v : vorlagen())
+    {
+        CAPTURE(v.name);
+        const Werte w = werteAusBeleg(v);
+        CHECK(mittlereSpielbareTaste(kernTyp(), w) == mitte.at(v.name));
+        REQUIRE_MESSAGE(beleg().bezugLv.count(v.name) == 1, "bezugLv fehlt — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
+        CHECK(hexVon(normiereNachTafel(kerne(), kKernName, w)) == beleg().bezugLv.at(v.name));
+    }
     // ueber den Kern: dieselbe Mitte bei Stufe 0 wie direkt (Expression ohne Spur 1, SK4 a)
     const Vorlage& p = vorlage("trombone");
     const Werte w = werteAusBeleg(p);
@@ -2110,4 +2130,137 @@ TEST_CASE("InstrumentModels 34m-8 Messfall: Anteile je Frame der laufenden Expre
     miss("pow", [&](int n) { return std::pow(2.72, 0.5 + 1e-9 * n); });
     miss("blasdruck (Kurven je Frame)", [&](int n) { return blasdruck(s, 57, 0.5 + 1e-9 * n); });
     miss("ruhespalt", [&](int n) { return ruhespalt(s, 100.0 + 1e-6 * n); });
+}
+
+namespace
+{
+
+/// S273 (Rate, Option b): der Dauerton einer Taste bei einer Rate — Tonhoehe (Median der stimmhaften Rahmen) und Pegel der
+/// letzten 0,6 s am Ausgang, und ob er steht (stimmhaft in neun von zehn Rahmen, Streuung unter 5 Cent).
+struct RateTon
+{
+    double hz = 0.0;
+    double db = -300.0;
+    bool steht = false;
+};
+
+RateTon rateTon(const BlechSpiel& s, int note, std::size_t staerke, int rate)
+{
+    const double ziel = zieltonHz(s, note);
+    const bool modal = s.resonator == Resonator::Modal;
+    const double dauer = modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
+    BlechAnschlag a;
+    a.kette = {{0.0, note, ziel}};
+    a.expression = 0.5 * static_cast<double>(staerke);
+    a.haltenS = dauer + 1.0;
+    a.rate = rate;
+    std::vector<float> t;
+    rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * rate));
+    const auto von = static_cast<std::size_t>((dauer - 0.6) * rate);
+    std::vector<double> stueck(t.begin() + static_cast<std::ptrdiff_t>(von), t.end());
+    RateTon r;
+    double e = 0.0;
+    for (const double x : stueck) e += x * x;
+    r.db = 10.0 * std::log10(e / static_cast<double>(std::max<std::size_t>(1, stueck.size())) + 1e-30);
+    const lumi::messung::Tonhoehe th = lumi::messung::tonhoehe(stueck, rate, 0.5 * ziel, 2.0 * ziel);
+    std::vector<double> hz;
+    for (const double f : th.hz)
+        if (f > 0.0) hz.push_back(f);
+    if (hz.empty()) return r;
+    std::sort(hz.begin(), hz.end());
+    r.hz = hz[hz.size() / 2];
+    const double streuung = cent(hz[hz.size() * 9 / 10], hz[hz.size() / 10]);
+    r.steht = hz.size() * 10 >= th.hz.size() * 9 && streuung < 5.0 && r.db > -80.0;
+    return r;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-9 Messfall: die Stimmung bei 44,1 und 96 kHz gegen 48 kHz (LUMIVIZ_34M9_RATE=<datei.md>)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M9_RATE");
+    if (ziel == nullptr || *ziel == 0)
+    {
+        MESSAGE("LUMIVIZ_34M9_RATE=<datei.md> misst jede Taste bei pp, mf, ff bei 44,1, 48 und 96 kHz (rund 10 min)");
+        return;
+    }
+    const std::array<int, 3> raten = {44100, 48000, 96000};
+    std::ostringstream o;
+    o << "# Messfall S273: Stimmung des Blechs je Rate (Option b: Filter je Rate)\n\n"
+         "Je spielbare Taste und Staerke der Dauerton am Ausgang, letzte 0,6 s; Ton gegen den Zielton der Taste, steht = stimmhaft "
+         "in 9 von 10 Rahmen und Streuung unter 5 Cent. Gestimmt bei 48 kHz (werte/blech_ic.txt), bei den anderen Raten ohne neu "
+         "zu stimmen.\n\n";
+    for (const Vorlage& v : vorlagen())
+    {
+        const BlechSpiel s = spielAus(werteAusBeleg(v));
+        struct Fall
+        {
+            int note;
+            std::size_t staerke;
+            std::array<RateTon, 3> je;
+        };
+        std::vector<Fall> f;
+        for (int note = s.noteMin; note <= s.noteMax; ++note)
+            if (spielbar(s, note))
+                for (std::size_t k = 0; k < 3; ++k) f.push_back({note, k, {}});
+        // die Saetze der Raten einmal vorab (nicht in jedem Thread)
+        for (const int r : raten) (void)vorbereitetBei(s, r);
+        const auto t0 = std::chrono::steady_clock::now();
+        parallelJe(f.size() * raten.size(), [&](std::size_t i) {
+            Fall& x = f[i / raten.size()];
+            x.je[i % raten.size()] = rateTon(s, x.note, x.staerke, raten[i % raten.size()]);
+        });
+        const double sek = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        o << "## " << v.name << " (" << f.size() << " Faelle, " << sek << " s)\n\n";
+        o << "| Rate | steht | ±10 Cent | groesste Abweichung vom Ziel | groesste Abweichung von 48 kHz | Pegel gegen 48 kHz |\n|---|---|---|---|---|---|\n";
+        for (std::size_t r = 0; r < raten.size(); ++r)
+        {
+            int steht = 0, treffen = 0;
+            double maxZiel = 0.0, maxGegen = 0.0, dbMin = 1e9, dbMax = -1e9;
+            for (const Fall& x : f)
+            {
+                const RateTon& t = x.je[r];
+                const RateTon& b = x.je[1];
+                if (!t.steht) continue;
+                ++steht;
+                const double c = cent(t.hz, zieltonHz(s, x.note));
+                if (std::abs(c) <= 10.0) ++treffen;
+                maxZiel = std::max(maxZiel, std::abs(c));
+                if (b.steht)
+                {
+                    maxGegen = std::max(maxGegen, std::abs(cent(t.hz, b.hz)));
+                    dbMin = std::min(dbMin, t.db - b.db);
+                    dbMax = std::max(dbMax, t.db - b.db);
+                }
+            }
+            char z[300];
+            std::snprintf(z, sizeof z, "| %d | %d / %zu | %d | %.1f Cent | %.1f Cent | %+.2f … %+.2f dB |\n", raten[r], steht, f.size(), treffen,
+                          maxZiel, maxGegen, dbMin, dbMax);
+            o << z;
+        }
+        o << "\nTasten, die bei einer Rate anders stehen oder mehr als 5 Cent von 48 kHz abweichen:\n\n";
+        int gelistet = 0;
+        for (const Fall& x : f)
+        {
+            const RateTon& b = x.je[1];
+            for (const std::size_t r : {std::size_t{0}, std::size_t{2}})
+            {
+                const RateTon& t = x.je[r];
+                const bool anders = t.steht != b.steht || (t.steht && b.steht && std::abs(cent(t.hz, b.hz)) > 5.0);
+                if (!anders || gelistet >= 60) continue;
+                char z[300];
+                std::snprintf(z, sizeof z, "- Taste %d, Staerke %zu, %d Hz: %s %.1f Cent / %.1f dB (48 kHz: %s %.1f Cent / %.1f dB)\n", x.note,
+                              x.staerke, raten[r], t.steht ? "steht" : "steht nicht", t.hz > 0.0 ? cent(t.hz, zieltonHz(s, x.note)) : 0.0, t.db,
+                              b.steht ? "steht" : "steht nicht", b.hz > 0.0 ? cent(b.hz, zieltonHz(s, x.note)) : 0.0, b.db);
+                o << z;
+                ++gelistet;
+            }
+        }
+        o << "\n";
+        MESSAGE(v.name << " gemessen in " << sek << " s");
+    }
+    std::ofstream aus(ziel, std::ios::binary);
+    aus << o.str();
+    REQUIRE(aus.good());
+    MESSAGE("geschrieben: " << ziel);
 }

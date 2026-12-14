@@ -564,6 +564,14 @@ struct Instrument
 /// (`kern::KernAuskunft::saitensatz`) und ihn aus seinen Werten nennt (`saitensatzAus`). Leer = keiner: die Saiten stehen
 /// dann in der Datei (Saiten-Schicht), oder das Instrument hat keine.
 [[nodiscard]] kern::KernSaitensatz kernSaitensatz(const Instrument& instrument);
+/// Seit 34m-9 (NT1 a, Konzept §6a „Nicht spielbare Tasten“): die Tasten, auf denen das Instrument klingt, wenn jede
+/// eingeschaltete Schicht eine Kern-Schicht ist und wenigstens ein Kern seine Tasten nennt (`kern::spielbareTasten`) — die
+/// Vereinigung ueber die Schichten, um den Versatz der Schicht verschoben (die Note, die die Schicht auf der Taste des Kerns
+/// spielt); der Naturton der ersten Schicht, die ihn nennt. Leer = keine Einschraenkung (eine andere Schicht klingt ueberall,
+/// oder kein Kern nennt Tasten).
+[[nodiscard]] std::vector<kern::SpielbareTaste> kernSpielbareTasten(const Instrument& instrument);
+/// Klingt die Note auf dem Instrument (`kernSpielbareTasten` leer oder die Note darin)?
+[[nodiscard]] bool tasteKlingt(const std::vector<kern::SpielbareTaste>& tasten, int note);
 /// Traegt das Instrument einen Saitensatz aus seinem Kern (`kernSaitensatz`)?
 [[nodiscard]] bool saitenVomKern(const Instrument& instrument);
 /// Seit 34k-8e (ZG2 a): uebernimmt leere Saiten, Mensur, bundlos und die Grenze der Buende aus dem Kern, der Hebel ist 0;

@@ -125,7 +125,7 @@ TEST_CASE("Loop Instruments-Fenster: der Baum nach Art — waehlen, anspielen, v
     CHECK(fenster.unter(QStringLiteral("Lead")).size() == 7);
     CHECK(fenster.unter(QStringLiteral("Pads and strings")).size() == 9);
     CHECK(fenster.unter(QStringLiteral("Plucked")).size() == 27);  // S262 (GS-4): classical_guitar_6d; S244 (34k-9): concert_harp, classical_guitar, lute, oud
-    CHECK(fenster.unter(QStringLiteral("Wind")).size() == 9);  // S192 (34j-8): melodica, harmonica
+    CHECK(fenster.unter(QStringLiteral("Wind")).size() == 11);  // S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
     CHECK(fenster.unter(QStringLiteral("Percussion")).size() == 20);  // S179 (34h): vier aus dem Kern membrane; S178 (34g): sechs aus bar
     CHECK(fenster.unter(QStringLiteral("Drums")).size() == 23);  // S179 (34h): drei aus membrane; Stufe 11f, S123, drei Besen S124
     CHECK(fenster.unter(QStringLiteral("Unusual")).size() == 8);
@@ -136,7 +136,8 @@ TEST_CASE("Loop Instruments-Fenster: der Baum nach Art — waehlen, anspielen, v
     CHECK(fenster.unter(QStringLiteral("Wind")) ==
           QStringList{QStringLiteral("alto_flute"), QStringLiteral("alto_sax"), QStringLiteral("brass"),
                       QStringLiteral("shape_flower_flute"), QStringLiteral("flute"), QStringLiteral("harmonica"),
-                      QStringLiteral("melodica"), QStringLiteral("sax"), QStringLiteral("shakuhachi")});
+                      QStringLiteral("melodica"), QStringLiteral("sax"), QStringLiteral("shakuhachi"),
+                      QStringLiteral("trombone"), QStringLiteral("trumpet")});
 
     auto* titel = fenster.findChild<QLabel*>(QStringLiteral("instrumentPaletteTitle"));
     auto* satz = fenster.findChild<QLabel*>(QStringLiteral("instrumentPaletteDescription"));

@@ -118,7 +118,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     const double fs = a.rate;
     const double dt = 1.0 / fs;
     const Luft luft;
-    const std::shared_ptr<const BlechVorbereitet> vb = vorbereitetVon(s);
+    const std::shared_ptr<const BlechVorbereitet> vb = vorbereitetBei(s, a.rate);  // S273: die Filter zur Rate des Tons
     const bool modal = s.resonator == Resonator::Modal;
     const double ganz = vb->zusatzGanzM;
     // --- das Rohr
@@ -447,9 +447,13 @@ Komplex impedanzImKern(const BlechSpiel& s, double zusatzM, double hz, int daemp
                              s.bohrung.zylinderLaengeM + zusatzM, hz, kVorbereitetRate);
 }
 
-void bereite(BlechSpiel& s)
+namespace
+{
+
+std::shared_ptr<BlechVorbereitet> bereiteBei(const BlechSpiel& s, int rate)
 {
     auto vb = std::make_shared<BlechVorbereitet>();
+    vb->rate = rate;
     const Luft luft;
     if (s.resonator == Resonator::Modal)
     {
@@ -460,26 +464,26 @@ void bereite(BlechSpiel& s)
         for (const UebertragungsPol& p : pole)
             if (p.hz < kAusgangPoleBisHz) bank.push_back(p);
         if (!unten.empty())
-            vb->impedanz = passeResiduen(unten, [&](double f) { return eingangsImpedanz(b, f, luft); }, 30.0, unten.back().hz, kVorbereitetRate);
-        const AbstrahlungJeFluss ziel(b, kVorbereitetRate, luft);
-        vb->ausgang = passeAusgang(bank, std::cref(ziel), kAusgangFirTakte, kVorbereitetRate);
+            vb->impedanz = passeResiduen(unten, [&](double f) { return eingangsImpedanz(b, f, luft); }, 30.0, unten.back().hz, rate);
+        const AbstrahlungJeFluss ziel(b, rate, luft);
+        vb->ausgang = passeAusgang(bank, std::cref(ziel), kAusgangFirTakte, rate);
     }
     else
     {
-        vb->glied = eingangsglied(s.bohrung.eingang, s.bohrung.zylinderRadiusM, kVorbereitetRate, kGliedTakte, luft);
+        vb->glied = eingangsglied(s.bohrung.eingang, s.bohrung.zylinderRadiusM, rate, kGliedTakte, luft);
         vb->zusatzGanzM = zusatzGanz(s);
         std::vector<double> laengen{s.bohrung.zylinderLaengeM};
         if (vb->zusatzGanzM > 0.0) laengen.push_back(s.bohrung.zylinderLaengeM + vb->zusatzGanzM);
         for (int i = 0; i <= static_cast<int>(s.daempfer.size()); ++i)
         {
             std::vector<SchleifenFilter> f = schleifenFilterFestJe(restMitDaempfer(s, i, false), s.bohrung.zylinderRadiusM, laengen,
-                                                                   kVorbereitetRate, kReflexionTakte, kAbstrahlungTakte, luft);
+                                                                   rate, kReflexionTakte, kAbstrahlungTakte, luft);
             vb->zu.push_back(f.front());
             vb->ganz.push_back(f.size() > 1 ? f[1] : SchleifenFilter{});
             if (i > 0 && s.daempfer[static_cast<std::size_t>(i - 1)].restZu > 0.0)
             {
                 std::vector<SchleifenFilter> h = schleifenFilterFestJe(restMitDaempfer(s, i, true), s.bohrung.zylinderRadiusM, laengen,
-                                                                       kVorbereitetRate, kReflexionTakte, kAbstrahlungTakte, luft);
+                                                                       rate, kReflexionTakte, kAbstrahlungTakte, luft);
                 vb->handZu.push_back(h.front());
                 vb->handGanz.push_back(h.size() > 1 ? h[1] : SchleifenFilter{});
             }
@@ -490,7 +494,24 @@ void bereite(BlechSpiel& s)
             }
         }
     }
-    s.vorbereitet = vb;
+    return vb;
+}
+
+}  // namespace
+
+void bereite(BlechSpiel& s)
+{
+    s.vorbereitet = bereiteBei(s, kVorbereitetRate);
+}
+
+std::shared_ptr<const BlechVorbereitet> vorbereitetBei(const BlechSpiel& s, int rate)
+{
+    const std::shared_ptr<const BlechVorbereitet> grund = vorbereitetVon(s);
+    if (rate == grund->rate) return grund;
+    const std::lock_guard<std::mutex> sperre(grund->jeRateSperre);
+    std::shared_ptr<const BlechVorbereitet>& satz = grund->jeRate[rate];
+    if (!satz) satz = bereiteBei(s, rate);
+    return satz;
 }
 
 void richteBlechSpiel(BlechSpiel& s)

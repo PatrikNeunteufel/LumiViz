@@ -213,7 +213,12 @@ TEST_SUITE("LoopPegel")
             int ab;
             double lu;
         };
-        const std::map<QString, Grenze> eigeneGrenze = {{QStringLiteral("concert_harp"), Grenze{38, 22.0}}};
+        // LR21 a (S252, Klasse 7): die Blechblaeser hoechstens 22 LU ueber den ganzen Umfang — gemessenes Gefaelle des Pegels,
+        // Fletcher & Tarnopolsky 1999 Abb. 1
+        const std::map<QString, Grenze> eigeneGrenze = {{QStringLiteral("concert_harp"), Grenze{38, 22.0}},
+                                                       {QStringLiteral("trombone"), Grenze{0, 22.0}},
+                                                       {QStringLiteral("trumpet"), Grenze{0, 22.0}}};
+        const bool jeTaste = qEnvironmentVariableIntValue("LUMIVIZ_LP3_JE_TASTE") == 1;  // die Lautheit jeder gemessenen Taste
         int geprueft = 0;
         std::set<QString> gesehen;
         for (const Instrument& instrument : instrumente())
@@ -242,12 +247,15 @@ TEST_SUITE("LoopPegel")
             double tiefst = 1e9, hoechst = -1e9;
             int tiefAn = von, hochAn = von;
             const auto eigen = eigeneGrenze.find(instrument.name);
-            const int ab = eigen != eigeneGrenze.end() ? eigen->second.ab : von;
+            const int ab = eigen != eigeneGrenze.end() ? std::max(von, eigen->second.ab) : von;
+            // NT1 a (34m-9): Tasten, die der Kern nicht spielt (die Luecke der Posaune), misst der Waechter nicht
+            const std::vector<lumi::kern::SpielbareTaste> spielbar = kernSpielbareTasten(instrument);
             const double grenze = eigen != eigeneGrenze.end() ? eigen->second.lu : kGrenzeLu;
             double tiefstVoll = 1e9, hoechstVoll = -1e9;
             const int start = ab - 3 * ((ab - von) / 3);  // das Raster trifft die erste gepruefte Taste
             for (int h = start; h <= bis; h += 3)
             {
+                if (!tasteKlingt(spielbar, h)) continue;
                 TonAngabe t;
                 t.instrument = instrument.name;
                 t.hoehe = h;
@@ -255,6 +263,7 @@ TEST_SUITE("LoopPegel")
                 note.hoehe = h;
                 t.anschlagStufe = stufeDerNote(note, true);
                 const double l = messeSchlag(rendereTon(instrument, t, kRate), kRate).momentanMaxLufs;
+                if (jeTaste) MESSAGE(instrument.name.toStdString() << " Taste " << h << ": " << l << " LUFS");
                 tiefstVoll = std::min(tiefstVoll, l);
                 hoechstVoll = std::max(hoechstVoll, l);
                 if (h < ab) continue;

@@ -518,6 +518,13 @@ const KernTyp& kernTyp()
                 for (const Daempfer& d : eintraegeAus(*liste, daempferFelder())) namen.push_back(d.art);
             return namen;
         };
+        // 34m-9 (NT1 a): die spielbaren Tasten mit dem Naturton (LR4 a, LR17 a, LR19 a, LR22 a); leer = der ganze Umfang
+        t.spielbareTastenAus = [](const Werte& w) {
+            std::vector<SpielbareTaste> tasten;
+            if (const Wert* liste = w.finde(kTasten))
+                for (const Taste& taste : eintraegeAus(*liste, tastenFelder())) tasten.push_back({taste.note, taste.naturton});
+            return tasten;
+        };
         return t;
     }();
     return typ;

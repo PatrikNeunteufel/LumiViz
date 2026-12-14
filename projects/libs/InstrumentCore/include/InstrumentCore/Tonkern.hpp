@@ -92,6 +92,16 @@ struct KernSaitensatz
     [[nodiscard]] bool operator==(const KernSaitensatz&) const = default;
 };
 
+/// Seit 0.16.0 (34m-9, NT1 a): eine Taste, die ein Instrument spielt, wie sein Kern sie nennt. Die App weist die uebrigen
+/// Tasten in Creator und Editor als stumm aus (Skizze S273, Konzept §6a).
+struct SpielbareTaste
+{
+    int note = 0;
+    int naturton = 0;  ///< 0 = keiner genannt; n > 0: die Taste spielt den n-ten Naturton (das Alphorn, LR4 a)
+
+    [[nodiscard]] bool operator==(const SpielbareTaste&) const = default;
+};
+
 /// Eine innere Groesse beim Rechnen (IK2-3 a: „auf Wunsch als Daten, alles Messen am Ausgang in Messung“).
 struct InnereGroesse
 {
@@ -162,7 +172,18 @@ struct KernTyp
     /// Seit 0.15.0 (34m-8, Skizze S271): die Namen der Stufen einer ganzzahligen Schalter-Spur aus den Werten eines Instruments
     /// (Stufe 0, 1, … — etwa `mute`: `open`, dann die Art je Daempfer); leer = ohne Namen (die Zahl wird gezeigt). Freiwillig
     std::function<std::vector<std::string>(const Werte& werte, std::string_view spur)> stufenNamen;
+    /// Seit 0.16.0 (34m-9, NT1 a): die Tasten, die das Instrument mit diesen Werten spielt, aufsteigend; leer (oder keine
+    /// Funktion) = jede Taste des Umfangs (`tastenumfang`). Freiwillig. Gelesen ueber `spielbareTasten`
+    std::function<std::vector<SpielbareTaste>(const Werte& werte)> spielbareTastenAus;
 };
+
+/// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang
+/// (`tastenumfang`) begrenzt und aufsteigend, sonst jede Taste des Umfangs mit Naturton 0.
+[[nodiscard]] std::vector<SpielbareTaste> spielbareTasten(const KernTyp& typ, const Werte& werte);
+
+/// Seit 0.16.0 (NT1 a): die spielbare Taste, die der Mitte des Umfangs am naechsten liegt (bei Gleichstand die tiefere);
+/// bei lueckenlosem Umfang die Mitte selbst (abgerundet) wie `bezugsProbe`. −1, wenn keine Taste spielbar ist.
+[[nodiscard]] int mittlereSpielbareTaste(const KernTyp& typ, const Werte& werte);
 
 /// Die Kerne je Name.
 class Fabrik
@@ -203,8 +224,12 @@ inline constexpr double kNormSpitze = 0.5;
 /// Dasselbe an der Mitte des Umfangs des Instruments (`tastenumfang`, KS1 a; IC normiert an der Mitte des Instruments).
 [[nodiscard]] Tonauftrag bezugsProbe(const Parametertafel& tafel, const Werte& werte);
 
-/// Der Bezug nach der Tafel des Kerns (`bezugWert`, `bezugRunden`, `bezugsProbe` mit den Werten). 0 und `fehler`, wenn der Kern
-/// unbekannt ist oder keinen Bezug traegt.
+/// Seit 0.16.0 (NT1 a): dieselbe Probe an der mittleren spielbaren Taste (`mittlereSpielbareTaste`) — gleich wie
+/// `bezugsProbe(tafel, werte)`, solange der Kern keine Luecken nennt.
+[[nodiscard]] Tonauftrag bezugsProbe(const KernTyp& typ, const Werte& werte);
+
+/// Der Bezug nach der Tafel des Kerns (`bezugWert`, `bezugRunden`, `bezugsProbe` an der mittleren spielbaren Taste). 0 und
+/// `fehler`, wenn der Kern unbekannt ist oder keinen Bezug traegt.
 [[nodiscard]] double normiereNachTafel(const Fabrik& fabrik, std::string_view kern, const Werte& werte, std::vector<std::string>* fehler = nullptr);
 
 }  // namespace lumi::kern

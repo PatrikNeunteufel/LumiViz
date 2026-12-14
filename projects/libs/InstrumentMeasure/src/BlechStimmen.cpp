@@ -476,15 +476,15 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         const std::size_t k = r.staerke[0].steht ? 0 : 1;
         if (r.staerke[k].steht)
         {
-            BlechAnschlag a;
-            a.kette = {{0.0, t.note, t.ziel}};
-            a.expression = 0.5 * static_cast<double>(k);
-            a.haltenS = t.dauerS;
-            a.rate = kRate;
+            BlechAnschlag anschlag;
+            anschlag.kette = {{0.0, t.note, t.ziel}};
+            anschlag.expression = 0.5 * static_cast<double>(k);
+            anschlag.haltenS = t.dauerS;
+            anschlag.rate = kRate;
             const BlechSteuerung st{{fl[k] / t.ziel}, {t.zusatz}, r.staerke[k].druckPa, r.staerke[k].oeffnung};
             BlechInnen innen;
             std::vector<float> ton;
-            kern::blech::rechneBlechTonGesteuert(s, a, st, ton, static_cast<std::int64_t>(std::llround((t.dauerS + kAusklangBisS) * kRate)),
+            kern::blech::rechneBlechTonGesteuert(s, anschlag, st, ton, static_cast<std::int64_t>(std::llround((t.dauerS + kAusklangBisS) * kRate)),
                                                  &innen);
             const auto ende = static_cast<std::size_t>(std::llround(t.dauerS * kRate));
             double bezug = 0.0;
@@ -503,6 +503,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
                            &st.oeffnungLaut, &st.nachklang})
     {
         k->belegkraft = kern::Belegkraft::Rechnung;
+        k->quellen = {"lumiviz"};  // 34m-9 (WZ1 a, wie die Zunge): gestimmt von LumiViz
         k->herkunft = "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance "
                       "the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a "
                       "map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its "
@@ -550,12 +551,14 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     for (kern::Kurve* k : {&st.dynamik})
     {
         k->belegkraft = kern::Belegkraft::Rechnung;
+        k->quellen = {"lumiviz"};
         k->herkunft = "tuned through the model (BD3 a, S272): the steady tone of the key at expression 0 against 1, K-weighted "
                       "level in 1 m of the last 0.6 s; one point per key";
     }
     for (kern::Kurve& k : st.staerkeJeStufe)
     {
         k.belegkraft = kern::Belegkraft::Rechnung;
+        k.quellen = {"lumiviz"};
         k.herkunft = "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this "
                      "many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key";
     }

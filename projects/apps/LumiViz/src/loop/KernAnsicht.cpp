@@ -279,7 +279,22 @@ void KernAnsicht::baue()
     m_kopf->setText(tr("Core · %1").arg(qs(tafel.titel)));
     // KS1 a: der Umfang des Instruments, wo der Kern vielen dient (sonst der der Tafel)
     const auto [noteMin, noteMax] = kern::tastenumfang(tafel, s.kernWerte);
-    m_unterzeile->setText(tr("Core %1 · keys %2 to %3").arg(qs(tafel.kern), tastenText(noteMin), tastenText(noteMax)));
+    // NT1 a (Skizze S273): nennt der Kern seine Tasten, die Zahl der spielbaren, am Alphorn mit den Naturtoenen
+    const std::vector<kern::SpielbareTaste> spielbar = kern::spielbareTasten(*typ, m_schicht.kernWerte);
+    const bool luecken = static_cast<int>(spielbar.size()) != noteMax - noteMin + 1;
+    if (!luecken)
+        m_unterzeile->setText(tr("Core %1 · keys %2 to %3").arg(qs(tafel.kern), tastenText(noteMin), tastenText(noteMax)));
+    else if (!spielbar.empty() && spielbar.front().naturton > 0 && spielbar.back().naturton > 0)
+        m_unterzeile->setText(tr("Core %1 · natural tones %2–%3 on keys %4 to %5 · %6 playable keys")
+                                  .arg(qs(tafel.kern))
+                                  .arg(spielbar.front().naturton)
+                                  .arg(spielbar.back().naturton)
+                                  .arg(tastenText(noteMin), tastenText(noteMax))
+                                  .arg(static_cast<int>(spielbar.size())));
+    else
+        m_unterzeile->setText(tr("Core %1 · keys %2 to %3 · %4 playable keys")
+                                  .arg(qs(tafel.kern), tastenText(noteMin), tastenText(noteMax))
+                                  .arg(static_cast<int>(spielbar.size())));
 
     int zeile = 0;
     for (const std::string& gruppeStd : tafel.gruppen)

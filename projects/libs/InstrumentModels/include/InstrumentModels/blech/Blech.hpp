@@ -48,6 +48,8 @@
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
 #include "InstrumentModels/gemeinsam/Wellenschleife.hpp"
 
+#include <map>
+#include <mutex>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -99,6 +101,10 @@ struct BlechVorbereitet
     double zusatzGanzM = 0.0;  ///< die Zusatzlaenge des zweiten Satzes
     Modensumme impedanz;       ///< modal: die Eingangsimpedanz
     Ausgangsfilter ausgang;    ///< modal: p(1 m) je Fluss der Lippe
+    int rate = 48000;          ///< S273 (Rate, Option b in Rechnung): die Rate, fuer die die Filter entworfen sind
+    /// S273: die Saetze fuer andere Raten, beim ersten Ton bei dieser Rate gerechnet (`vorbereitetBei`)
+    mutable std::mutex jeRateSperre;
+    mutable std::map<int, std::shared_ptr<const BlechVorbereitet>> jeRate;
 };
 
 struct BlechSpiel
@@ -271,6 +277,9 @@ void rechneBlechTonGesteuert(const BlechSpiel& s, const BlechAnschlag& a, const 
 /// Filter, Eingangsglied bzw. Pole, Residuen und Ausgang vorab rechnen (nach jeder Aenderung an Bohrung oder Daempfern;
 /// 48 kHz).
 void bereite(BlechSpiel& s);
+/// S273: der vorbereitete Satz fuer `rate` — bei 48 kHz der von `bereite`, sonst einmal je Rate aus der Bohrung gerechnet
+/// und im Satz von `bereite` gemerkt. Der Ton rechnet mit dem Satz seiner Rate.
+[[nodiscard]] std::shared_ptr<const BlechVorbereitet> vorbereitetBei(const BlechSpiel& s, int rate);
 
 /// Grenzen (danach `bereite`).
 void richteBlechSpiel(BlechSpiel& s);

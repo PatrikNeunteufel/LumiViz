@@ -2152,6 +2152,35 @@ kern::KernSaitensatz kernSaitensatz(const Instrument& instrument)
     return {};
 }
 
+std::vector<kern::SpielbareTaste> kernSpielbareTasten(const Instrument& instrument)
+{
+    std::vector<kern::SpielbareTaste> tasten;
+    bool einerNennt = false;
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!s.an) continue;
+        if (!istKernSchicht(s)) return {};  // eine andere Schicht klingt auf jeder Taste
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        if (typ == nullptr) continue;
+        if (typ->spielbareTastenAus && !typ->spielbareTastenAus(s.kernWerte).empty()) einerNennt = true;
+        for (kern::SpielbareTaste t : kern::spielbareTasten(*typ, s.kernWerte))
+        {
+            t.note -= s.versatzHalbtoene;  // die Schicht spielt Note + Versatz: diese Note klingt
+            const auto da = std::find_if(tasten.begin(), tasten.end(), [&](const kern::SpielbareTaste& x) { return x.note == t.note; });
+            if (da == tasten.end()) tasten.push_back(t);
+        }
+    }
+    if (!einerNennt) return {};
+    std::sort(tasten.begin(), tasten.end(), [](const kern::SpielbareTaste& a, const kern::SpielbareTaste& b) { return a.note < b.note; });
+    return tasten;
+}
+
+bool tasteKlingt(const std::vector<kern::SpielbareTaste>& tasten, int note)
+{
+    return tasten.empty() ||
+           std::any_of(tasten.begin(), tasten.end(), [note](const kern::SpielbareTaste& t) { return t.note == note; });
+}
+
 bool kernSpieltSaiten(const Schicht& schicht)
 {
     if (!istKernSchicht(schicht)) return false;

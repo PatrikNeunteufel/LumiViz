@@ -1,9 +1,9 @@
 # InstrumentCore — die Bibliothek der Rechenkerne
 
-> **Version:** 0.13.0  
+> **Version:** 0.14.0  
 > **Datum:** 2026-12-14  
 > **Typ:** CppModuleDoc  
-> **Status:** gebaut (Stufe 34c; 34g: Umfang je Instrument, gestimmte Werte in Reihenfolge; QM1 a: Quellen am Wert; 34k-7b: Steg im Auftrag, Saite und Bund, Kraft je Stegpunkt; 34k-7d: gestimmte Liste; 34k-7d-4: Ausgleichsrechnung aus `InstrumentMeasure`; 34k-7e: feste Rate, Rechnung am Steg in Stücken, Umsetzer der Rate; 34k-8b: Spielweise der Note, Saitensatz des Kerns; 34k-8c: Weg der Hand, Bindung; 34m-8: Fall, Doit, Growl an der Note, Namen der Stufen einer Schalter-Spur); die Kerne in `InstrumentModels` (34d, BK1 a)  
+> **Status:** gebaut (Stufe 34c; 34g: Umfang je Instrument, gestimmte Werte in Reihenfolge; QM1 a: Quellen am Wert; 34k-7b: Steg im Auftrag, Saite und Bund, Kraft je Stegpunkt; 34k-7d: gestimmte Liste; 34k-7d-4: Ausgleichsrechnung aus `InstrumentMeasure`; 34k-7e: feste Rate, Rechnung am Steg in Stücken, Umsetzer der Rate; 34k-8b: Spielweise der Note, Saitensatz des Kerns; 34k-8c: Weg der Hand, Bindung; 34m-8: Fall, Doit, Growl an der Note, Namen der Stufen einer Schalter-Spur; 34m-9: spielbare Tasten des Kerns); die Kerne in `InstrumentModels` (34d, BK1 a)  
 > **Modul:** InstrumentCore (STATIC, `projects/libs/InstrumentCore`)  
 > **Namespace:** `lumi::kern`  
 > **Abhängigkeiten:** Standardbibliothek, pocketfft (`externals/pocketfft`, PRIVATE); kein Qt, kein `windows.h`  
@@ -73,6 +73,7 @@ näher, meldet die Zerlegung `entartet` (L11) — die Vektoren des Paars sind da
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.14.0 | 2026-12-14 | Session 273 (Bibliothek 0.16.0). 34m-9 (NT1 a): `SpielbareTaste`, `KernTyp::spielbareTastenAus` (freiwillig; leer = jede Taste des Umfangs), `spielbareTasten`, `mittlereSpielbareTaste`, `bezugsProbe(typ, werte)`; `normiereNachTafel` normiert an der mittleren spielbaren Taste (bei lueckenlosem Umfang dieselbe Note wie vorher). |
 | 0.13.0 | 2026-12-14 | Session 271 (Bibliothek 0.15.0, nachgetragen S272). 34m-8 (BW1 a, BW2 a, Skizze des Editors): `Endgeste`, `KettenNote::endgeste` und `growl` (geprüft in `pruefeAuftrag`), `KernAuskunft::geblaseneSpielweise`, `KernTyp::stufenNamen`. Ohne Angabe wie bisher. Die Bibliotheksfassungen 0.13.0 und 0.14.0 (S233–S236) stehen unter 0.11.0 und 0.12.0. |
 | 0.12.0 | 2026-12-04 | Session 236 (Bibliothek 0.14.0). 34k-8d-4: `Handweg::bundlos()` (gleitet ein Slide glatt; der Kern rechnet dann die Schnelle beim Gleiten). Sonst unverändert. |
 | 0.11.0 | 2026-12-03 | Session 233 (Bibliothek 0.13.0). 34k-8c (ZG3 b): neu `Handweg.hpp` (der Weg der Hand aus der App, Bit für Bit), `Bindung` statt `KettenNote::gleitet` (kein Kern las es), `spur::kBend`; `pruefeAuftrag` prüft die Bindung. |

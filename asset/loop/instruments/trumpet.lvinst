@@ -1,0 +1,1371 @@
+{
+    "format": "lumiviz-instrument",
+    "version": 24,
+    "title": "Trumpet",
+    "category": "wind",
+    "genres": [],
+    "description": "The lips on a Smith-Watkins B-flat trumpet (Harrison-Harsley 2018) with three valves and standard fingerings, the lip after Doc et al. 2023, the blowing pressure as the expression; unmeasured.",
+    "level": 1.2887,
+    "layers": [
+        {
+            "attack": 5,
+            "body": "",
+            "core": "lipReed",
+            "coreParams": {
+                "attackTime": 0.001,
+                "blowingEnd": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 3834.181175951696],
+                        [55, 4703.149434195265],
+                        [56, 4982.142208139258],
+                        [57, 7046.531594035056],
+                        [58, 9555.241929132468],
+                        [59, 14210.917184200876],
+                        [60, 11817.198219139009],
+                        [61, 9394.898585380855],
+                        [62, 9260.110737062281],
+                        [63, 7356.984547515158],
+                        [64, 8457.89859867536],
+                        [65, 9540.604187841296],
+                        [66, 8832.076362993464],
+                        [67, 9216.12942874113],
+                        [68, 9424.86175775105],
+                        [69, 11366.471843188734],
+                        [70, 15107.39957361832],
+                        [71, 24876.84000550926],
+                        [72, 12170.128273246273],
+                        [73, 14406.601352080499],
+                        [74, 16278.55116025851],
+                        [75, 16823.249579348558],
+                        [76, 14336.287703048682],
+                        [77, 19060.21870227894],
+                        [78, 14962.36105795432],
+                        [79, 15421.951862288304],
+                        [80, 26797.389968688276],
+                        [81, 27027.5358574548],
+                        [82, 18418.33374026792]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "blowingThreshold": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 766.8362351903392],
+                        [55, 783.8582390325441],
+                        [56, 830.3570346898764],
+                        [57, 880.816449254382],
+                        [58, 955.5241929132468],
+                        [59, 3157.9815964890836],
+                        [60, 2363.439643827802],
+                        [61, 1878.9797170761713],
+                        [62, 1852.0221474124562],
+                        [63, 1839.2461368787895],
+                        [64, 1879.5330219278578],
+                        [65, 1908.1208375682593],
+                        [66, 2597.66951852749],
+                        [67, 2560.035952428091],
+                        [68, 2618.0171549308475],
+                        [69, 2525.882631819719],
+                        [70, 2517.899928936387],
+                        [71, 3109.6050006886576],
+                        [72, 3202.665335064809],
+                        [73, 3201.466967129],
+                        [74, 3255.710232051702],
+                        [75, 3738.4999065219017],
+                        [76, 3772.707290275969],
+                        [77, 3812.043740455788],
+                        [78, 4675.737830610725],
+                        [79, 4535.868194790678],
+                        [80, 4466.231661448046],
+                        [81, 4504.5893095758],
+                        [82, 4604.58343506698]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "boreLosses": true,
+                "boreSections": [
+                    {
+                        "length": 0.09999999999999998,
+                        "radiusIn": 0.005900000000000001,
+                        "radiusOut": 0.006451
+                    },
+                    {
+                        "length": 0.039999999999999925,
+                        "radiusIn": 0.006451,
+                        "radiusOut": 0.006899
+                    },
+                    {
+                        "length": 0.050000000000000155,
+                        "radiusIn": 0.006899,
+                        "radiusOut": 0.007451
+                    },
+                    {
+                        "length": 0.009999999999999787,
+                        "radiusIn": 0.007451,
+                        "radiusOut": 0.007649
+                    },
+                    {
+                        "length": 0.040000000000000036,
+                        "radiusIn": 0.007649,
+                        "radiusOut": 0.008251
+                    },
+                    {
+                        "length": 0.050000000000000044,
+                        "radiusIn": 0.008251,
+                        "radiusOut": 0.009149
+                    },
+                    {
+                        "length": 0.010010000000000074,
+                        "radiusIn": 0.009149,
+                        "radiusOut": 0.009401
+                    },
+                    {
+                        "length": 0.040000000000000036,
+                        "radiusIn": 0.009401,
+                        "radiusOut": 0.010249000000000001
+                    },
+                    {
+                        "length": 0.06099999999999994,
+                        "radiusIn": 0.010249000000000001,
+                        "radiusOut": 0.01225
+                    },
+                    {
+                        "length": 0.04600000000000004,
+                        "radiusIn": 0.01225,
+                        "radiusOut": 0.015002000000000001
+                    },
+                    {
+                        "length": 0.015490000000000004,
+                        "radiusIn": 0.015002000000000001,
+                        "radiusOut": 0.016549
+                    },
+                    {
+                        "length": 0.013499999999999845,
+                        "radiusIn": 0.016549,
+                        "radiusOut": 0.018300999999999998
+                    },
+                    {
+                        "length": 0.010010000000000074,
+                        "radiusIn": 0.018300999999999998,
+                        "radiusOut": 0.020202
+                    },
+                    {
+                        "length": 0.008000000000000007,
+                        "radiusIn": 0.020202,
+                        "radiusOut": 0.022351
+                    },
+                    {
+                        "length": 0.007989999999999942,
+                        "radiusIn": 0.022351,
+                        "radiusOut": 0.024699000000000002
+                    },
+                    {
+                        "length": 0.005009999999999959,
+                        "radiusIn": 0.024699000000000002,
+                        "radiusOut": 0.027299
+                    },
+                    {
+                        "length": 0.006000000000000005,
+                        "radiusIn": 0.027299,
+                        "radiusOut": 0.030152
+                    },
+                    {
+                        "length": 0.0045000000000001705,
+                        "radiusIn": 0.030152,
+                        "radiusOut": 0.033350000000000005
+                    },
+                    {
+                        "length": 0.004999999999999893,
+                        "radiusIn": 0.033350000000000005,
+                        "radiusOut": 0.036902000000000004
+                    },
+                    {
+                        "length": 0.003989999999999938,
+                        "radiusIn": 0.036902000000000004,
+                        "radiusOut": 0.04070000000000001
+                    },
+                    {
+                        "length": 0.0035000000000000586,
+                        "radiusIn": 0.04070000000000001,
+                        "radiusOut": 0.045002
+                    },
+                    {
+                        "length": 0.0044999999999999485,
+                        "radiusIn": 0.045002,
+                        "radiusOut": 0.049751
+                    },
+                    {
+                        "length": 0.0025000000000001688,
+                        "radiusIn": 0.049751,
+                        "radiusOut": 0.054901000000000005
+                    },
+                    {
+                        "length": 0.003009999999999957,
+                        "radiusIn": 0.054901000000000005,
+                        "radiusOut": 0.063502
+                    }
+                ],
+                "brassiness": 1.2,
+                "brassinessCutoff": 2,
+                "cylinderLength": 0.5811000000000001,
+                "cylinderRadius": 0.005888,
+                "dynamicRange": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 11.470071847727297],
+                        [55, 11.593263670680656],
+                        [56, 11.995492717017896],
+                        [57, 11.648744675617436],
+                        [58, 11.399139611046124],
+                        [59, 9.77825791145544],
+                        [60, 10.247064241305367],
+                        [61, 10.79197024478853],
+                        [62, 10.86614696732721],
+                        [63, 11.313394205276111],
+                        [64, 11.302963842198281],
+                        [65, 11.323269023913525],
+                        [66, 10.209557781791332],
+                        [67, 10.486544138298328],
+                        [68, 11.05914162702075],
+                        [69, 10.982482158643919],
+                        [70, 10.8668209632541],
+                        [71, 10.533953779059317],
+                        [72, 11.236959423515472],
+                        [73, 11.114847799842579],
+                        [74, 11.11051577676362],
+                        [75, 10.07401420765315],
+                        [76, 10.407949592354143],
+                        [77, 10.664178861225594],
+                        [78, 8.7531370611499],
+                        [79, 8.818246310448757],
+                        [80, 9.972104461832643],
+                        [81, 10.753874645928704],
+                        [82, 11.063233959290315]
+                    ],
+                    "source": "tuned through the model (BD3 a, S272): the steady tone of the key at expression 0 against 1, K-weighted level in 1 m of the last 0.6 s; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "endDepth": 5,
+                "endLength": 0.25,
+                "growlArea": 2e-05,
+                "growlInterval": -12,
+                "keys": [
+                    {
+                        "fingering": 6,
+                        "harmonic": 0,
+                        "key": 54
+                    },
+                    {
+                        "fingering": 3,
+                        "harmonic": 0,
+                        "key": 55
+                    },
+                    {
+                        "fingering": 1,
+                        "harmonic": 0,
+                        "key": 56
+                    },
+                    {
+                        "fingering": 2,
+                        "harmonic": 0,
+                        "key": 57
+                    },
+                    {
+                        "fingering": 0,
+                        "harmonic": 0,
+                        "key": 58
+                    },
+                    {
+                        "fingering": 7,
+                        "harmonic": 0,
+                        "key": 59
+                    },
+                    {
+                        "fingering": 5,
+                        "harmonic": 0,
+                        "key": 60
+                    },
+                    {
+                        "fingering": 6,
+                        "harmonic": 0,
+                        "key": 61
+                    },
+                    {
+                        "fingering": 3,
+                        "harmonic": 0,
+                        "key": 62
+                    },
+                    {
+                        "fingering": 1,
+                        "harmonic": 0,
+                        "key": 63
+                    },
+                    {
+                        "fingering": 2,
+                        "harmonic": 0,
+                        "key": 64
+                    },
+                    {
+                        "fingering": 0,
+                        "harmonic": 0,
+                        "key": 65
+                    },
+                    {
+                        "fingering": 6,
+                        "harmonic": 0,
+                        "key": 66
+                    },
+                    {
+                        "fingering": 3,
+                        "harmonic": 0,
+                        "key": 67
+                    },
+                    {
+                        "fingering": 1,
+                        "harmonic": 0,
+                        "key": 68
+                    },
+                    {
+                        "fingering": 2,
+                        "harmonic": 0,
+                        "key": 69
+                    },
+                    {
+                        "fingering": 0,
+                        "harmonic": 0,
+                        "key": 70
+                    },
+                    {
+                        "fingering": 3,
+                        "harmonic": 0,
+                        "key": 71
+                    },
+                    {
+                        "fingering": 1,
+                        "harmonic": 0,
+                        "key": 72
+                    },
+                    {
+                        "fingering": 2,
+                        "harmonic": 0,
+                        "key": 73
+                    },
+                    {
+                        "fingering": 0,
+                        "harmonic": 0,
+                        "key": 74
+                    },
+                    {
+                        "fingering": 1,
+                        "harmonic": 0,
+                        "key": 75
+                    },
+                    {
+                        "fingering": 2,
+                        "harmonic": 0,
+                        "key": 76
+                    },
+                    {
+                        "fingering": 0,
+                        "harmonic": 0,
+                        "key": 77
+                    },
+                    {
+                        "fingering": 6,
+                        "harmonic": 0,
+                        "key": 78
+                    },
+                    {
+                        "fingering": 3,
+                        "harmonic": 0,
+                        "key": 79
+                    },
+                    {
+                        "fingering": 1,
+                        "harmonic": 0,
+                        "key": 80
+                    },
+                    {
+                        "fingering": 2,
+                        "harmonic": 0,
+                        "key": 81
+                    },
+                    {
+                        "fingering": 0,
+                        "harmonic": 0,
+                        "key": 82
+                    }
+                ],
+                "lipGap": 0.000448,
+                "lipGapExponent": -0.608,
+                "lipGapFrequency": 246.4,
+                "lipMass": 9,
+                "lipOpening": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 3.7177895367212264],
+                        [55, 3.5623678300934922],
+                        [56, 3.4122923596432786],
+                        [57, 3.4032101057684714],
+                        [58, 3.408339435129282],
+                        [59, 4.073141176866677],
+                        [60, 3.592779574660843],
+                        [61, 3.480829206903783],
+                        [62, 3.4911540806809587],
+                        [63, 3.5279496228022795],
+                        [64, 3.5157720131092676],
+                        [65, 3.5006443101939615],
+                        [66, 3.6725352396753257],
+                        [67, 3.636189889574876],
+                        [68, 3.551880118570424],
+                        [69, 3.398507782683222],
+                        [70, 3.236578474201518],
+                        [71, 3.222201872976408],
+                        [72, 3.061382714996503],
+                        [73, 2.990186018957709],
+                        [74, 2.8990591535618218],
+                        [75, 2.8678072938463997],
+                        [76, 2.7710349729671764],
+                        [77, 2.6737528918957314],
+                        [78, 2.629196094393485],
+                        [79, 2.5129350930366576],
+                        [80, 2.4431671507173087],
+                        [81, 2.3849271719720835],
+                        [82, 2.3543803153804816]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "lipOpeningFf": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 5.696905021584516],
+                        [55, 5.519987147705335],
+                        [56, 5.335905928099834],
+                        [57, 5.3407362933594404],
+                        [58, 5.368987997246625],
+                        [59, 6.665651800574719],
+                        [60, 6.16700183223057],
+                        [61, 5.598978827597408],
+                        [62, 5.52602442974774],
+                        [63, 5.490440363222651],
+                        [64, 5.488613519013152],
+                        [65, 5.48480250336037],
+                        [66, 5.647964654717249],
+                        [67, 5.574505869537259],
+                        [68, 5.443210112539198],
+                        [69, 5.294893296576338],
+                        [70, 5.13387011625956],
+                        [71, 4.905494839665562],
+                        [72, 4.711040154979896],
+                        [73, 4.663235566130301],
+                        [74, 4.587721293907508],
+                        [75, 4.507773118475625],
+                        [76, 4.396892825192787],
+                        [77, 4.2781065523027815],
+                        [78, 3.98904089258676],
+                        [79, 4.025775988978894],
+                        [80, 3.9523917531226003],
+                        [81, 3.852190734102011],
+                        [82, 3.8518882380868003]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "lipOpeningPp": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 2.411342265411313],
+                        [55, 2.2785843902181986],
+                        [56, 2.146321743618313],
+                        [57, 2.127614740658611],
+                        [58, 2.118745117267992],
+                        [59, 2.5077032508080106],
+                        [60, 2.0817827178931925],
+                        [61, 2.1489650251337435],
+                        [62, 2.161903055517779],
+                        [63, 2.215786479079061],
+                        [64, 2.2040277649776883],
+                        [65, 2.1869879628142015],
+                        [66, 2.285108961899138],
+                        [67, 2.264921182173579],
+                        [68, 2.217275361880434],
+                        [69, 2.09761435818907],
+                        [70, 1.9752136712569253],
+                        [71, 1.9990365273732178],
+                        [72, 1.8939773834737272],
+                        [73, 1.8262305652945978],
+                        [74, 1.7525288296507997],
+                        [75, 1.7316052397999313],
+                        [76, 1.6571742815916712],
+                        [77, 1.584804612285215],
+                        [78, 1.559281550204323],
+                        [79, 1.4761248366777717],
+                        [80, 1.4193068304187446],
+                        [81, 1.3680939154839031],
+                        [82, 1.3339390148335442]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "lipQ": 20,
+                "lipRatio": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.9663255424461885],
+                        [55, 0.9644920933155637],
+                        [56, 0.9624857560500073],
+                        [57, 0.9609439835565481],
+                        [58, 0.9590113486780215],
+                        [59, 0.8575490765397865],
+                        [60, 0.8925552318862375],
+                        [61, 0.9266497342119259],
+                        [62, 0.9366437978530797],
+                        [63, 0.9477102116439702],
+                        [64, 0.9518839488404125],
+                        [65, 0.9560460247338674],
+                        [66, 0.943216309790769],
+                        [67, 0.9502049047012002],
+                        [68, 0.9560495987828874],
+                        [69, 0.9578139371822866],
+                        [70, 0.9580626636980508],
+                        [71, 0.953670316157086],
+                        [72, 0.9574683042337842],
+                        [73, 0.959188887101337],
+                        [74, 0.9606676202263916],
+                        [75, 0.9541422414974056],
+                        [76, 0.9569526276370858],
+                        [77, 0.9592022056172268],
+                        [78, 0.9499456078250137],
+                        [79, 0.9555712139927325],
+                        [80, 0.9626087612131637],
+                        [81, 0.9659232710768411],
+                        [82, 0.9692286012246423]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "lipRatioFf": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.9646499017364488],
+                        [55, 0.9632788156264699],
+                        [56, 0.9614475716080396],
+                        [57, 0.9603176685084478],
+                        [58, 0.9587413856590943],
+                        [59, 0.8575490765397865],
+                        [60, 0.9041448186857312],
+                        [61, 0.9288417730516156],
+                        [62, 0.9367083487814626],
+                        [63, 0.9461921600418763],
+                        [64, 0.950541750865709],
+                        [65, 0.9549026310027758],
+                        [66, 0.9400986973723208],
+                        [67, 0.9480945393458462],
+                        [68, 0.9524753764827135],
+                        [69, 0.9563730936228477],
+                        [70, 0.9575971808254401],
+                        [71, 0.9508952951102538],
+                        [72, 0.9540875833647577],
+                        [73, 0.957049170905677],
+                        [74, 0.9590703924264914],
+                        [75, 0.9530524070086352],
+                        [76, 0.9560198214372496],
+                        [77, 0.9584242674752729],
+                        [78, 0.9517449177731724],
+                        [79, 0.9554414198010686],
+                        [80, 0.9617291146419256],
+                        [81, 0.9650421692772683],
+                        [82, 0.968540041736553]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "lipRatioPp": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.966313667408435],
+                        [55, 0.9639189726519952],
+                        [56, 0.9616313986981361],
+                        [57, 0.9594624618182518],
+                        [58, 0.9570800976828064],
+                        [59, 0.8575490765397865],
+                        [60, 0.8792668156863132],
+                        [61, 0.9241057429734719],
+                        [62, 0.9343569025818672],
+                        [63, 0.947115385776873],
+                        [64, 0.9512865225299505],
+                        [65, 0.9553157285525191],
+                        [66, 0.9422916582784914],
+                        [67, 0.9496197269215125],
+                        [68, 0.9566943729197425],
+                        [69, 0.9571509485553988],
+                        [70, 0.9567516948777123],
+                        [71, 0.9538707195265816],
+                        [72, 0.9580675197177175],
+                        [73, 0.9591789963483717],
+                        [74, 0.9603009266215484],
+                        [75, 0.9535441642296127],
+                        [76, 0.956041032262483],
+                        [77, 0.9581386676328739],
+                        [78, 0.9489338640068787],
+                        [79, 0.954882866060941],
+                        [80, 0.9619411358027359],
+                        [81, 0.9649219147652991],
+                        [82, 0.9684302105323737]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "lipWidth": 0.012,
+                "modalPoles": 32,
+                "mouthVolume": 5e-05,
+                "mouthpieceLength": 0.08739,
+                "mouthpieceSections": [
+                    {
+                        "length": 0.001,
+                        "radiusIn": 0.008669000000000001,
+                        "radiusOut": 0.008150000000000001
+                    },
+                    {
+                        "length": 0.00099,
+                        "radiusIn": 0.008150000000000001,
+                        "radiusOut": 0.00764
+                    },
+                    {
+                        "length": 0.001,
+                        "radiusIn": 0.00764,
+                        "radiusOut": 0.006899
+                    },
+                    {
+                        "length": 0.0009999999999999996,
+                        "radiusIn": 0.006899,
+                        "radiusOut": 0.006149
+                    },
+                    {
+                        "length": 0.0010100000000000005,
+                        "radiusIn": 0.006149,
+                        "radiusOut": 0.004794
+                    },
+                    {
+                        "length": 0.001,
+                        "radiusIn": 0.004794,
+                        "radiusOut": 0.003691
+                    },
+                    {
+                        "length": 0.001,
+                        "radiusIn": 0.003691,
+                        "radiusOut": 0.0027660000000000002
+                    },
+                    {
+                        "length": 0.001,
+                        "radiusIn": 0.0027660000000000002,
+                        "radiusOut": 0.002476
+                    },
+                    {
+                        "length": 0.0009899999999999996,
+                        "radiusIn": 0.002476,
+                        "radiusOut": 0.00223
+                    },
+                    {
+                        "length": 0.0010000000000000009,
+                        "radiusIn": 0.00223,
+                        "radiusOut": 0.002081
+                    },
+                    {
+                        "length": 0.0020099999999999996,
+                        "radiusIn": 0.002081,
+                        "radiusOut": 0.00204
+                    },
+                    {
+                        "length": 0.0039900000000000005,
+                        "radiusIn": 0.00204,
+                        "radiusOut": 0.00204
+                    },
+                    {
+                        "length": 0.036309999999999995,
+                        "radiusIn": 0.00204,
+                        "radiusOut": 0.0029
+                    },
+                    {
+                        "length": 0.0049999999999999975,
+                        "radiusIn": 0.0029,
+                        "radiusOut": 0.003101
+                    },
+                    {
+                        "length": 0.0050000000000000044,
+                        "radiusIn": 0.003101,
+                        "radiusOut": 0.003249
+                    },
+                    {
+                        "length": 0.004990000000000001,
+                        "radiusIn": 0.003249,
+                        "radiusOut": 0.003401
+                    },
+                    {
+                        "length": 0.0050100000000000006,
+                        "radiusIn": 0.003401,
+                        "radiusOut": 0.003549
+                    },
+                    {
+                        "length": 0.0049999999999999906,
+                        "radiusIn": 0.003549,
+                        "radiusOut": 0.003751
+                    },
+                    {
+                        "length": 0.0050000000000000044,
+                        "radiusIn": 0.003751,
+                        "radiusOut": 0.003899
+                    },
+                    {
+                        "length": 0.004990000000000008,
+                        "radiusIn": 0.003899,
+                        "radiusOut": 0.00405
+                    },
+                    {
+                        "length": 9.999999999998899e-05,
+                        "radiusIn": 0.00405,
+                        "radiusOut": 0.00485
+                    },
+                    {
+                        "length": 0.000899999999999998,
+                        "radiusIn": 0.00485,
+                        "radiusOut": 0.0048
+                    },
+                    {
+                        "length": 0.00011000000000001287,
+                        "radiusIn": 0.0048,
+                        "radiusOut": 0.0043490000000000004
+                    },
+                    {
+                        "length": 0.0029,
+                        "radiusIn": 0.0043490000000000004,
+                        "radiusOut": 0.0043490000000000004
+                    },
+                    {
+                        "length": 0.0049999999999999906,
+                        "radiusIn": 0.0043490000000000004,
+                        "radiusOut": 0.0044
+                    },
+                    {
+                        "length": 0.0020000000000000018,
+                        "radiusIn": 0.0044,
+                        "radiusOut": 0.0043490000000000004
+                    },
+                    {
+                        "length": 0.06198999999999999,
+                        "radiusIn": 0.0043490000000000004,
+                        "radiusOut": 0.0050490000000000005
+                    },
+                    {
+                        "length": 0.05001,
+                        "radiusIn": 0.0050490000000000005,
+                        "radiusOut": 0.005399
+                    },
+                    {
+                        "length": 0.049990000000000034,
+                        "radiusIn": 0.005399,
+                        "radiusOut": 0.0057009999999999995
+                    },
+                    {
+                        "length": 0.025009999999999977,
+                        "radiusIn": 0.0057009999999999995,
+                        "radiusOut": 0.00585
+                    },
+                    {
+                        "length": 0.03300000000000003,
+                        "radiusIn": 0.00585,
+                        "radiusOut": 0.005876
+                    }
+                ],
+                "mute": 0,
+                "mutes": [],
+                "naturalBase": 46.249302838954,
+                "noteMax": 82,
+                "noteMin": 54,
+                "outputReference": 26.810142517089844,
+                "pressureFf": 3.4,
+                "pressurePp": 1.25,
+                "pressureRelease": 0.05,
+                "releaseTime": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.17891666666666667],
+                        [55, 0.177125],
+                        [56, 0.16833333333333333],
+                        [57, 0.154],
+                        [58, 0.14302083333333335],
+                        [59, 0.14029166666666668],
+                        [60, 0.14429166666666668],
+                        [61, 0.15047916666666666],
+                        [62, 0.14604166666666665],
+                        [63, 0.1404375],
+                        [64, 0.1356875],
+                        [65, 0.1299375],
+                        [66, 0.13264583333333332],
+                        [67, 0.128125],
+                        [68, 0.12495833333333334],
+                        [69, 0.12877083333333333],
+                        [70, 0.13033333333333333],
+                        [71, 0.13154166666666667],
+                        [72, 0.13033333333333333],
+                        [73, 0.12827083333333333],
+                        [74, 0.12295833333333334],
+                        [75, 0.10489583333333333],
+                        [76, 0.10127083333333334],
+                        [77, 0.09725],
+                        [78, 0.08916666666666667],
+                        [79, 0.086125],
+                        [80, 0.08577083333333334],
+                        [81, 0.08316666666666667],
+                        [82, 0.08035416666666667]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "resonator": "loop",
+                "slideExtension": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.36615589434118756],
+                        [55, 0.26787673315551297],
+                        [56, 0.1803199544352875],
+                        [57, 0.08755677872022545],
+                        [58, 0],
+                        [59, 0.5464758487764751],
+                        [60, 0.45891907005624966],
+                        [61, 0.36615589434118756],
+                        [62, 0.26787673315551297],
+                        [63, 0.1803199544352875],
+                        [64, 0.08755677872022545],
+                        [65, 0],
+                        [66, 0.36615589434118756],
+                        [67, 0.26787673315551297],
+                        [68, 0.1803199544352875],
+                        [69, 0.08755677872022545],
+                        [70, 0],
+                        [71, 0.26787673315551297],
+                        [72, 0.1803199544352875],
+                        [73, 0.08755677872022545],
+                        [74, 0],
+                        [75, 0.1803199544352875],
+                        [76, 0.08755677872022545],
+                        [77, 0],
+                        [78, 0.36615589434118756],
+                        [79, 0.26787673315551297],
+                        [80, 0.1803199544352875],
+                        [81, 0.08755677872022545],
+                        [82, 0]
+                    ],
+                    "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "slideMax": 0,
+                "slideTime": 0.05,
+                "strengthAtLevel10": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.125],
+                        [55, 0.13125],
+                        [56, 0.16249999999999998],
+                        [57, 0.1375],
+                        [58, 0.125],
+                        [59, 0],
+                        [60, 0.037500000000000006],
+                        [61, 0.07500000000000001],
+                        [62, 0.08125000000000002],
+                        [63, 0.11875],
+                        [64, 0.11875],
+                        [65, 0.11875],
+                        [66, 0.018750000000000003],
+                        [67, 0.043750000000000004],
+                        [68, 0.08750000000000001],
+                        [69, 0.08750000000000001],
+                        [70, 0.08125000000000002],
+                        [71, 0.046875],
+                        [72, 0.1125],
+                        [73, 0.10312500000000001],
+                        [74, 0.10625000000000001],
+                        [75, 0.00625],
+                        [76, 0.037500000000000006],
+                        [77, 0.05625],
+                        [78, 0],
+                        [79, 0],
+                        [80, 0],
+                        [81, 0.05625],
+                        [82, 0.08125000000000002]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel12": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0],
+                        [55, 0],
+                        [56, 0],
+                        [57, 0],
+                        [58, 0],
+                        [59, 0],
+                        [60, 0],
+                        [61, 0],
+                        [62, 0],
+                        [63, 0],
+                        [64, 0],
+                        [65, 0],
+                        [66, 0],
+                        [67, 0],
+                        [68, 0],
+                        [69, 0],
+                        [70, 0],
+                        [71, 0],
+                        [72, 0],
+                        [73, 0],
+                        [74, 0],
+                        [75, 0],
+                        [76, 0],
+                        [77, 0],
+                        [78, 0],
+                        [79, 0],
+                        [80, 0],
+                        [81, 0],
+                        [82, 0]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel14": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0],
+                        [55, 0],
+                        [56, 0],
+                        [57, 0],
+                        [58, 0],
+                        [59, 0],
+                        [60, 0],
+                        [61, 0],
+                        [62, 0],
+                        [63, 0],
+                        [64, 0],
+                        [65, 0],
+                        [66, 0],
+                        [67, 0],
+                        [68, 0],
+                        [69, 0],
+                        [70, 0],
+                        [71, 0],
+                        [72, 0],
+                        [73, 0],
+                        [74, 0],
+                        [75, 0],
+                        [76, 0],
+                        [77, 0],
+                        [78, 0],
+                        [79, 0],
+                        [80, 0],
+                        [81, 0],
+                        [82, 0]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel16": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0],
+                        [55, 0],
+                        [56, 0],
+                        [57, 0],
+                        [58, 0],
+                        [59, 0],
+                        [60, 0],
+                        [61, 0],
+                        [62, 0],
+                        [63, 0],
+                        [64, 0],
+                        [65, 0],
+                        [66, 0],
+                        [67, 0],
+                        [68, 0],
+                        [69, 0],
+                        [70, 0],
+                        [71, 0],
+                        [72, 0],
+                        [73, 0],
+                        [74, 0],
+                        [75, 0],
+                        [76, 0],
+                        [77, 0],
+                        [78, 0],
+                        [79, 0],
+                        [80, 0],
+                        [81, 0],
+                        [82, 0]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel18": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0],
+                        [55, 0],
+                        [56, 0],
+                        [57, 0],
+                        [58, 0],
+                        [59, 0],
+                        [60, 0],
+                        [61, 0],
+                        [62, 0],
+                        [63, 0],
+                        [64, 0],
+                        [65, 0],
+                        [66, 0],
+                        [67, 0],
+                        [68, 0],
+                        [69, 0],
+                        [70, 0],
+                        [71, 0],
+                        [72, 0],
+                        [73, 0],
+                        [74, 0],
+                        [75, 0],
+                        [76, 0],
+                        [77, 0],
+                        [78, 0],
+                        [79, 0],
+                        [80, 0],
+                        [81, 0],
+                        [82, 0]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel2": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.825],
+                        [55, 0.825],
+                        [56, 0.8374999999999999],
+                        [57, 0.8312499999999999],
+                        [58, 0.825],
+                        [59, 0.80625],
+                        [60, 0.7937500000000001],
+                        [61, 0.7937500000000001],
+                        [62, 0.8031250000000001],
+                        [63, 0.8125],
+                        [64, 0.8125],
+                        [65, 0.8125],
+                        [66, 0.76875],
+                        [67, 0.775],
+                        [68, 0.7875000000000001],
+                        [69, 0.7937500000000001],
+                        [70, 0.8031250000000001],
+                        [71, 0.775],
+                        [72, 0.80625],
+                        [73, 0.80625],
+                        [74, 0.8125],
+                        [75, 0.746875],
+                        [76, 0.7625],
+                        [77, 0.775],
+                        [78, 0.6625000000000001],
+                        [79, 0.61875],
+                        [80, 0.69375],
+                        [81, 0.7625],
+                        [82, 0.78125]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel20": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0],
+                        [55, 0],
+                        [56, 0],
+                        [57, 0],
+                        [58, 0],
+                        [59, 0],
+                        [60, 0],
+                        [61, 0],
+                        [62, 0],
+                        [63, 0],
+                        [64, 0],
+                        [65, 0],
+                        [66, 0],
+                        [67, 0],
+                        [68, 0],
+                        [69, 0],
+                        [70, 0],
+                        [71, 0],
+                        [72, 0],
+                        [73, 0],
+                        [74, 0],
+                        [75, 0],
+                        [76, 0],
+                        [77, 0],
+                        [78, 0],
+                        [79, 0],
+                        [80, 0],
+                        [81, 0],
+                        [82, 0]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel4": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.6468750000000001],
+                        [55, 0.65625],
+                        [56, 0.6687500000000001],
+                        [57, 0.6625000000000001],
+                        [58, 0.65625],
+                        [59, 0.575],
+                        [60, 0.60625],
+                        [61, 0.61875],
+                        [62, 0.625],
+                        [63, 0.6375],
+                        [64, 0.6375],
+                        [65, 0.64375],
+                        [66, 0.5625],
+                        [67, 0.575],
+                        [68, 0.596875],
+                        [69, 0.6125],
+                        [70, 0.625],
+                        [71, 0.5812499999999999],
+                        [72, 0.625],
+                        [73, 0.63125],
+                        [74, 0.6375],
+                        [75, 0.5531250000000001],
+                        [76, 0.575],
+                        [77, 0.59375],
+                        [78, 0.4375],
+                        [79, 0.42500000000000004],
+                        [80, 0.5125],
+                        [81, 0.575],
+                        [82, 0.6031249999999999]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel6": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.475],
+                        [55, 0.4875],
+                        [56, 0.50625],
+                        [57, 0.4875],
+                        [58, 0.475],
+                        [59, 0.375],
+                        [60, 0.42500000000000004],
+                        [61, 0.44375],
+                        [62, 0.44375],
+                        [63, 0.46875],
+                        [64, 0.46875],
+                        [65, 0.475],
+                        [66, 0.38125],
+                        [67, 0.39687500000000003],
+                        [68, 0.43125],
+                        [69, 0.4375],
+                        [70, 0.44375],
+                        [71, 0.40625],
+                        [72, 0.45625000000000004],
+                        [73, 0.4625],
+                        [74, 0.4625],
+                        [75, 0.36875],
+                        [76, 0.39375000000000004],
+                        [77, 0.41250000000000003],
+                        [78, 0.24375],
+                        [79, 0.2375],
+                        [80, 0.33124999999999993],
+                        [81, 0.403125],
+                        [82, 0.42500000000000004]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "strengthAtLevel8": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [54, 0.296875],
+                        [55, 0.30625],
+                        [56, 0.33124999999999993],
+                        [57, 0.3125],
+                        [58, 0.296875],
+                        [59, 0.1875],
+                        [60, 0.24375],
+                        [61, 0.2625],
+                        [62, 0.2625],
+                        [63, 0.29374999999999996],
+                        [64, 0.29374999999999996],
+                        [65, 0.296875],
+                        [66, 0.20625000000000002],
+                        [67, 0.225],
+                        [68, 0.2625],
+                        [69, 0.2625],
+                        [70, 0.2625],
+                        [71, 0.225],
+                        [72, 0.2875],
+                        [73, 0.28125],
+                        [74, 0.2875],
+                        [75, 0.1875],
+                        [76, 0.21250000000000002],
+                        [77, 0.2375],
+                        [78, 0.0625],
+                        [79, 0.0625],
+                        [80, 0.16249999999999998],
+                        [81, 0.225],
+                        [82, 0.253125]
+                    ],
+                    "source": "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "tuned": {
+                    "blowingEnd": "8856e36dc8520a88b96db31a48be4ec87b00376a82ba328f12b715c93b999032",
+                    "blowingThreshold": "8a15f76158c2259a1186ddc3853ffb99c2e3dfbf2647f30dcb9225835e7ff692",
+                    "dynamicRange": "3be9be550888a072f0c987d4bd83ab25fa18cc2d720c4bb965be290d1521eaa3",
+                    "lipOpening": "af0d0c591d665fcfcf0ba921001367667058d9ea2041694539f3aeb01a928ca2",
+                    "lipOpeningFf": "c893247cb8ec20523ff433e0ed79e86cd3814e58b7dd74cf3e6d37037334e662",
+                    "lipOpeningPp": "fdea4706e0586872ae7999b071db82e332cc10e45e1ca8a5b58f830bc4c23c26",
+                    "lipRatio": "18c85b021f08af520ce227746e9c2150f44cf4e46277f3b9abe4b65e5dff9bdc",
+                    "lipRatioFf": "54a2fcb7d6e269e147b7f8934bedb8bd6498b51b06aad7fa12189c12cdf62bff",
+                    "lipRatioPp": "ad81ec61fc4cc826b6a3b79eccdacbe5cde9d8c8737db51cd722d581198a2856",
+                    "releaseTime": "1ea7f4512c97880409b7271b956de8a7965b06cc0a168edf3ba22faa1f44bc96",
+                    "slideExtension": "78b12cc8048617eeca216cddf0836178d769242ff3b80f8c393e358e948ce33a",
+                    "strengthAtLevel10": "736017c02491692a1b3852c591668f4c880e0b1553da2c8de8ea2d7ddf24ac13",
+                    "strengthAtLevel12": "6572e8c58c626183ac6bade03b9cb4ba5a6a8863be8b4eff9462137a9a0dca3e",
+                    "strengthAtLevel14": "e6ef660bc90424a531ead1f20e5ae5b669d70304f168601602efdf401d39d685",
+                    "strengthAtLevel16": "bf86569315620a3bb8c45d6af6a15b7da32e68020a41049cf5fa3a8f5c5e173d",
+                    "strengthAtLevel18": "5f3b67782cbdaa5f57708df69b8baf161254bf21d9c8bde6d370c54abe8dd438",
+                    "strengthAtLevel2": "7221ffb65b2fa8714b90adc7477e7778927b139a56f343e855a50ab33cfde457",
+                    "strengthAtLevel20": "afa3d9b535ef99140f614bc72a3962dc1b26c6fc4ef50409236169f182edbba8",
+                    "strengthAtLevel4": "ce17b2a61a2e1f151cb291827d730762279977eb99bad8aa08da2fd2224ec066",
+                    "strengthAtLevel6": "ca97599927331bb87a10bd8bbf9cb51ce21c24cf28897f3b46e43524ec80756c",
+                    "strengthAtLevel8": "455f2ad549558f90295633390acd4746a7dc16e1dfc5be37f47fe0cb1c9801a2"
+                },
+                "untunedThreshold": 1000,
+                "valves": [
+                    {
+                        "length": 0.1803199544352875
+                    },
+                    {
+                        "length": 0.08755677872022545
+                    },
+                    {
+                        "length": 0.2785991156209621
+                    }
+                ],
+                "vocalFormant1": 1500,
+                "vocalFormant2": 2500,
+                "vocalPeak": 2000000,
+                "vocalQ": 10,
+                "vocalWeight": 0,
+                "wah": 1
+            },
+            "coreSources": {
+                "attackTime": ["lumiviz"],
+                "boreLosses": ["lumiviz"],
+                "boreSections": ["harrisonharsley2018", "silva2009"],
+                "brassiness": ["logie2012"],
+                "brassinessCutoff": ["lumiviz"],
+                "cylinderLength": ["harrisonharsley2018", "silva2009"],
+                "cylinderRadius": ["harrisonharsley2018", "silva2009"],
+                "endDepth": ["lumiviz"],
+                "endLength": ["lumiviz"],
+                "growlArea": ["lumiviz"],
+                "growlInterval": ["lumiviz"],
+                "keys": ["lumiviz"],
+                "lipGap": ["doc2023"],
+                "lipGapExponent": ["doc2023"],
+                "lipGapFrequency": ["doc2023"],
+                "lipMass": ["doc2023"],
+                "lipQ": ["doc2023"],
+                "lipWidth": ["doc2023"],
+                "modalPoles": ["lumiviz"],
+                "mouthVolume": ["lumiviz"],
+                "mouthpieceLength": ["harrisonharsley2018", "silva2009"],
+                "mouthpieceSections": ["harrisonharsley2018", "silva2009"],
+                "mute": ["lumiviz"],
+                "mutes": ["lumiviz"],
+                "naturalBase": ["lumiviz"],
+                "noteMax": ["lumiviz"],
+                "noteMin": ["lumiviz"],
+                "outputReference": ["lumiviz"],
+                "pressureFf": ["lumiviz"],
+                "pressurePp": ["lumiviz"],
+                "pressureRelease": ["lumiviz"],
+                "resonator": ["lumiviz"],
+                "slideMax": ["harrisonharsley2018", "silva2009"],
+                "slideTime": ["lumiviz"],
+                "untunedThreshold": ["lumiviz"],
+                "valves": ["lumiviz"],
+                "vocalFormant1": ["lumiviz"],
+                "vocalFormant2": ["lumiviz"],
+                "vocalPeak": ["lumiviz"],
+                "vocalQ": ["lumiviz"],
+                "vocalWeight": ["lumiviz"],
+                "wah": ["lumiviz"]
+            },
+            "damping": 0.996,
+            "decay": 200,
+            "detune": 0,
+            "harmonics": [],
+            "inALegato": "ownNote",
+            "level": 1,
+            "name": "Trumpet",
+            "on": true,
+            "pan": 0,
+            "path": [
+                {
+                    "type": "envelope"
+                }
+            ],
+            "pitchRange": 2,
+            "pitchStart": 0,
+            "pitchTime": 100,
+            "release": 150,
+            "startOffset": 0,
+            "sustain": 0.7,
+            "transpose": 0,
+            "vibratoDelay": 0,
+            "vibratoDepth": 0,
+            "vibratoRate": 0,
+            "voices": 1,
+            "waveform": "sine"
+        }
+    ],
+    "keyboard": {
+        "bassSustainBelow": 54,
+        "pedals": {
+            "left": "none",
+            "middle": "none",
+            "right": "none"
+        }
+    }
+}
