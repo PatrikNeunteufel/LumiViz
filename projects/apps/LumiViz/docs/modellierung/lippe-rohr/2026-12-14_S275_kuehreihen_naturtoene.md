@@ -32,6 +32,23 @@ D4 → 61 (6.), C5 und Cis5 → 72 (11.).
 Übertragen am Bild in voller Auflösung bestätigt, ein fremder Ton wird mit Ort vorgelegt, bevor etwas geändert wird.**
 Verworfen: b (Nr. 4 mit versetztem C4 — eine Bearbeitung). Kippt, wenn Nr. 9 mehr als zwei, drei fremde Töne zeigt.
 
+✅ **KH1 a** (Patrik S277, ändert GSB4 a / GSB4-1 a nach der Regel „Ganze Stücke mit Begleitung“ aus S276): Die Quelle
+setzt jedes System von Nr. 9 vierzeilig — oben die Gitarre (Violinschlüssel, eine Oktave höher notiert), die Singstimme,
+das Klavier auf zwei Systemen; das Vorwort (PDF-Seite 9): Ferd. Huber „a revu toute la musique … En composant les
+accompagnements pour le piano et la guitare …“. **Nr. 9 wird das Alphorn-Stück, einen Halbton tiefer, mit beiden
+Begleitungen von Huber, wie gedruckt: Gitarre (`classical_guitar`) und Klavier (`grand_piano`), je eigenes Muster und
+eigener Kanal; die Mischung wird gemessen und vorgelegt.** Verworfen: b (nur Klavier — kein Beleg, dass die beiden
+Alternativen sind), c (nur Gitarre). Kippt zu b, wenn eine Quelle die Begleitungen als Alternativen nennt.
+
+✅ **KH2 a** (Patrik S277): drei Agenten lesen je zwei Seiten Gitarre und Klavier, LumiViz die Singstimme und prüft
+danach jede Seite unabhängig (Berichte `proben/2026-12-15_S277_kuehreihen_t1…t3_agent.md`). **Ergebnis:** Nr. 9 hat
+124 Takte; die Singstimme bleibt ganz in den Naturtönen 6 und 8–16 über G (C5 / Cis5 als 11., F5 nur als Vorschlag,
+Fis5 als 15.) — **GSB4-1 a hält, kein fremder Ton**. Daten `asset/loop/kuehreihen_appenzeller.py`, Loop
+`full/kuehreihen_appenzeller_demo`.
+
+✅ **KH3 a** (Mischung, `proben/2026-12-15_S277_kuehreihen_lautheit.md`), **KH4 a** (Tempo hier recherchiert:
+`recherche/2026-12-15_S277_kuehreihen_tempo.md` — keine gedruckte Zahl gefunden, vorläufig ♩ = 76).
+
 ## Nicht geprüft
 
 Nr. 1–3, 5–6, 8, 11, 13–19, 64–68 nicht am Bild (die Vorauswahl zeigt dort fremde Töne, ist aber nicht verlässlich);

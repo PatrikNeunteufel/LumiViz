@@ -42,6 +42,7 @@ import ballade_op23
 import etude_op10_4
 import faure_impromptu_op86
 import guilmant_morceau_op88
+import kuehreihen_appenzeller
 import maple_leaf_rag
 import nihavend_pesrev
 import the_entertainer
@@ -702,6 +703,78 @@ def arban_demo():
     }
 
 
+# 34m-10b (S277, GSB4 a, GSB4-1 a, KH1 a, KH2 a): *Kuehreihen der Appenzeller* Nr. 9 mit Hubers Begleitung fuer
+# Gitarre und Klavier — Daten `kuehreihen_appenzeller.py` (Bern 1826, wie gedruckt in G-Dur). Alles einen Halbton
+# tiefer (GSB4-1 a): Gitarre und Klavier gleichstufig, die Gitarre dazu eine Oktave (sie klingt unter der Schrift); die
+# Singstimme Ton fuer Ton auf den Naturton gleicher Nummer des Alphorns in Fis (LR10 a, LR19 a) — das Fa (C5 / Cis5)
+# ist der 11., E5 der 13. Naturton; ein Ton ausserhalb bricht den Schreiber ab.
+KUEH_NATURTON = {62: 6, 67: 8, 69: 9, 71: 10, 72: 11, 73: 11, 74: 12, 76: 13, 77: 14, 78: 15, 79: 16}
+ALPHORN_TASTE = {6: 61, 7: 64, 8: 66, 9: 68, 10: 70, 11: 72, 12: 73, 13: 74, 14: 76, 15: 77, 16: 78}
+# Tempo: die Ausgabe nennt keine Zahl, die Recherche S277 (KH4 a) fand keine; KH5 a: Auftrag 55 an die Werkbank nach
+# dem 19.12., bis dahin ♩ = 76. Das Achtel bleibt ueber alle Taktarten gleich. Fermate ueber einer Note: Dauer × 1,28
+# (AG4 a).
+KUEH_TEMPO = 76
+KUEH_SCHLAEGE = 16  # Schlaege je Takt des Loops (ein Muster traegt hoechstens 64 Takte; wie Guilmant und Arban)
+# Gedruckt ist keine Dynamik: alles mf. Die Tafeln × 0,5 wie GL1 a / AR4 a; fuer das Alphorn ohne gemessene Tafel das
+# mf der Trompete (AR3-1 a, Median der Tasten −9,6 dB). KH3 a (S277): Alphorn +12 dB, Gitarre und Klavier 0 dB
+# (`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_kuehreihen_lautheit.md`: Alphorn − Begleitung +4,2 / +1,7 /
+# +8,3 dB, die Balance von GL1 a und AR4 a; Gitarre − Klavier −0,8 dB).
+KUEH_DYNAMIK = 0.5
+KUEH_ALPHORN_MF = -9.6
+KUEH_ALPHORN_DB = 12.0
+KUEH_GITARRE_DB = 0.0
+# LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei −2,350 dBFS, bei 0,5708 also bei −1,2 dBFS
+KUEH_LAUTSTAERKE = 0.5708
+KUEH_LIMITER = True
+
+
+def kuehreihen_demo():
+    """Kuehreihen der Appenzeller, 124 Takte, Alphorn, Gitarre und Klavier."""
+    daten = kuehreihen_appenzeller.TAKTE
+    takte = {}
+    for t, v in daten.items():
+        bpm = [(0, KUEH_TEMPO)] if t > 1 and "fermate" in daten[t - 1] else []
+        if "fermate" in v:
+            bpm.append((v["fermate"], round(KUEH_TEMPO / 1.28, 4)))
+        takte[t] = {**v, "bpm": bpm, "dyn": []}
+    f = KUEH_DYNAMIK
+    alphorn = Stueck(takte, Satz(takt=16, auftakt=0, stufen={"mf": KUEH_ALPHORN_MF * f}, vorgabe="mf",
+                                 stimmen={"st": 1}))
+    gitarre = Stueck(takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in STUFEN_GITARRE.items()},
+                                 vorgabe="mf", stimmen={"git": 1, "git2": 2}))
+    klavier = Stueck(takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in NOCTURNE_STUFEN.items()},
+                                 vorgabe="mf", stimmen={"rh": 1, "rh2": 2, "lh": 3, "lh2": 4},
+                                 akzent_db=NOCTURNE_AKZENT_DB * f))
+    noten_a = alphorn.noten()
+    for n in noten_a:
+        if n[2] not in KUEH_NATURTON:
+            raise ValueError(f"Kuehreihen: {n[2]} an Schritt {n[0]} ist kein Naturton des Alphorns")
+        n[2] = ALPHORN_TASTE[KUEH_NATURTON[n[2]]]
+    noten_g = [[*n[:2], n[2] - 13, *n[3:]] for n in gitarre.noten()]
+    noten_k = [[*n[:2], n[2] - 1, *n[3:]] for n in klavier.noten()]
+    takte_loop = math.ceil(max(n[0] + n[1] for n in noten_a + noten_g + noten_k) / (4 * KUEH_SCHLAEGE))
+    muster = [
+        {"name": "Alphorn", "kind": "instrument", "bars": takte_loop, "instrument": "alphorn", "volume": 0.8,
+         "pan": 0.0, "mute": False, "notes": noten_a, "voices": ["Alphorn"], "lanes": spuren()},
+        {"name": "Guitar", "kind": "instrument", "bars": takte_loop, "instrument": "classical_guitar", "volume": 0.8,
+         "pan": -0.25, "mute": False, "notes": noten_g, "voices": ["Guitar", "Guitar 2"], "lanes": spuren()},
+        {"name": "Piano", "kind": "instrument", "bars": takte_loop, "instrument": "grand_piano", "volume": 0.8,
+         "pan": 0.25, "mute": False, "notes": noten_k,
+         "voices": ["Right hand", "Right hand 2", "Left hand", "Left hand 2"], "lanes": spuren()},
+    ]
+    gain = {"Alphorn": KUEH_ALPHORN_DB, "Guitar": KUEH_GITARRE_DB, "Piano": 0.0}
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": KUEH_TEMPO, "beatsPerBar": KUEH_SCHLAEGE,
+        "stepsPerBeat": 4, "swing": 0.0, "volume": KUEH_LAUTSTAERKE, "limiter": KUEH_LIMITER,
+        "tempo": alphorn.tempo(KUEH_TEMPO),
+        "tags": {"title": "Kuehreihen der Appenzeller", "artist": "Swiss traditional, arr. Ferdinand Huber",
+                 "genre": "Folk"},
+        "patterns": muster,
+        "channels": [{"name": n, "enabled": True, "clips": [{"pattern": n, "start": 0, "repeat": 1}], "gain": gain[n]}
+                     for n in ("Alphorn", "Guitar", "Piano")],
+    }
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
@@ -714,7 +787,8 @@ LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/nocturne_cis_moll_demo": nocturne_cis_moll_demo,
          "modelled_instruments/full/ballade_op23_demo": ballade_op23_demo,
          "modelled_instruments/full/guilmant_morceau_op88_demo": guilmant_demo,
-         "modelled_instruments/full/arban_fantaisie_brillante_demo": arban_demo}
+         "modelled_instruments/full/arban_fantaisie_brillante_demo": arban_demo,
+         "modelled_instruments/full/kuehreihen_appenzeller_demo": kuehreihen_demo}
 
 
 def main():
