@@ -40,6 +40,7 @@ import nocturne_cis_moll
 import ballade_op23
 import etude_op10_4
 import faure_impromptu_op86
+import guilmant_morceau_op88
 import maple_leaf_rag
 import nihavend_pesrev
 import the_entertainer
@@ -472,6 +473,129 @@ def ballade_op23_demo():
     }
 
 
+# 34m-10b (S276, GSB3 a, G1 a, G2 a): Guilmant, *Morceau symphonique* op. 88, Posaune und Klavier — Daten
+# `guilmant_morceau_op88.py` (Durand 1902). Die Posaune auf `trombone` mit der Dynamiktafel je Taste nach DT2 a: pp und
+# mf aus der Iowa-Aufnahme 1997 relativ zu ff an derselben Taste, ueber fuenf Nachbartasten gemittelt, p und f in der
+# Mitte (Schreiber und Messung `docs/modellierung/lippe-rohr/proben/2026-12-15_S276_dynamiktafel_posaune.py`,
+# `…_iowa_posaune_pp_mf_ff.md`); am Blech ist die Stufe der Pegel am Dauerton (BD1 a–BD3 a). Das Klavier auf
+# `grand_piano` mit der Tafel des Fluegels (DY2 a), Pedal wie gedruckt (N3 a). Tempo nach `TEMPO` der Daten als
+# Tempo-Spur (♩ = 63 / 104); Fermaten und Kadenz stehen in `anm`. 16 Schlaege je Loop-Takt (vier 4/4-Takte), die
+# 3/4-Takte belegen 0,75 Partiturtakte.
+STUFEN_POSAUNE = {
+    34: {"pp": -20.2, "p": -14.8, "mf": -9.4, "f": -4.7, "ff": 0.0},
+    41: {"pp": -20.6, "p": -14.8, "mf": -9.1, "f": -4.5, "ff": 0.0},
+    42: {"pp": -21.1, "p": -15.1, "mf": -9.2, "f": -4.6, "ff": 0.0},
+    43: {"pp": -21.9, "p": -15.4, "mf": -9.0, "f": -4.5, "ff": 0.0},
+    44: {"pp": -21.9, "p": -15.4, "mf": -8.8, "f": -4.4, "ff": 0.0},
+    45: {"pp": -21.7, "p": -15.2, "mf": -8.8, "f": -4.4, "ff": 0.0},
+    46: {"pp": -21.8, "p": -15.3, "mf": -8.7, "f": -4.4, "ff": 0.0},
+    47: {"pp": -21.3, "p": -15.0, "mf": -8.7, "f": -4.3, "ff": 0.0},
+    48: {"pp": -21.5, "p": -15.1, "mf": -8.7, "f": -4.4, "ff": 0.0},
+    49: {"pp": -22.4, "p": -15.7, "mf": -9.1, "f": -4.6, "ff": 0.0},
+    50: {"pp": -22.9, "p": -16.2, "mf": -9.5, "f": -4.7, "ff": 0.0},
+    51: {"pp": -23.2, "p": -16.5, "mf": -9.8, "f": -4.9, "ff": 0.0},
+    52: {"pp": -23.5, "p": -16.8, "mf": -10.0, "f": -5.0, "ff": 0.0},
+    53: {"pp": -23.6, "p": -16.7, "mf": -9.9, "f": -4.9, "ff": 0.0},
+    54: {"pp": -23.7, "p": -16.8, "mf": -10.0, "f": -5.0, "ff": 0.0},
+    55: {"pp": -24.0, "p": -17.0, "mf": -10.0, "f": -5.0, "ff": 0.0},
+    56: {"pp": -24.2, "p": -17.0, "mf": -9.9, "f": -5.0, "ff": 0.0},
+    57: {"pp": -24.7, "p": -17.1, "mf": -9.5, "f": -4.8, "ff": 0.0},
+    58: {"pp": -24.3, "p": -16.8, "mf": -9.2, "f": -4.6, "ff": 0.0},
+    59: {"pp": -24.3, "p": -16.6, "mf": -8.9, "f": -4.4, "ff": 0.0},
+    60: {"pp": -24.2, "p": -16.5, "mf": -8.8, "f": -4.4, "ff": 0.0},
+    61: {"pp": -23.8, "p": -16.2, "mf": -8.7, "f": -4.3, "ff": 0.0},
+    62: {"pp": -23.9, "p": -16.4, "mf": -8.8, "f": -4.4, "ff": 0.0},
+    63: {"pp": -23.4, "p": -16.2, "mf": -8.9, "f": -4.5, "ff": 0.0},
+    64: {"pp": -22.3, "p": -15.4, "mf": -8.6, "f": -4.3, "ff": 0.0},
+    65: {"pp": -21.1, "p": -14.7, "mf": -8.4, "f": -4.2, "ff": 0.0},
+    66: {"pp": -20.3, "p": -14.2, "mf": -8.2, "f": -4.1, "ff": 0.0},
+    67: {"pp": -19.0, "p": -13.4, "mf": -7.7, "f": -3.9, "ff": 0.0},
+    68: {"pp": -18.5, "p": -13.0, "mf": -7.6, "f": -3.8, "ff": 0.0},
+    69: {"pp": -18.0, "p": -12.7, "mf": -7.4, "f": -3.7, "ff": 0.0},
+    70: {"pp": -17.6, "p": -12.4, "mf": -7.2, "f": -3.6, "ff": 0.0},
+    71: {"pp": -17.4, "p": -12.3, "mf": -7.1, "f": -3.6, "ff": 0.0},
+    72: {"pp": -17.1, "p": -12.1, "mf": -7.2, "f": -3.6, "ff": 0.0},
+    73: {"pp": -17.1, "p": -12.1, "mf": -7.2, "f": -3.6, "ff": 0.0},
+    74: {"pp": -17.1, "p": -12.1, "mf": -7.2, "f": -3.6, "ff": 0.0},
+}
+# Agogik nach AG4 a / AG6 a (Tafel fuer Stuecke ohne Messung), als ♩-Werte, weil der Guilmant zwischen 63 und 104
+# wechselt (`agogik` bezieht sich auf das Feld BPM des Loops): Fermate ueber einer Note Dauer × 1,28, ueber einer Pause
+# keine Dehnung; *Rall.* Rampe auf 0,60 (q = 3). Takt 36 *Rall.* ueber die letzten vier Viertel der Kadenz (Lage im Druck
+# am Ende der Kadenz), danach a tempo; Takt 107–108 *Rall.* (Klavier „Rall.“, Posaune Takt 107) bis zum Ende von 108,
+# Takt 109 im erreichten Tempo. *Con calma* (81/83), *Calmato* (97/104) und *Più mosso* (130) ohne Zahl bleiben im
+# Grundtempo (AG5 a). Eintraege wie `bpm` in `ganzes_stueck.py`: (Schritt, ♩) Sprung, (Schritt, ♩, q) Rampe bis hier.
+GUILMANT_AGOGIK = {
+    36: [(0, 63 / 1.28), (8, 63), (63, 63)],
+    37: [(0, 63 * 0.6, 3), (0, 63)],
+    38: [(0, 63 / 1.28), (12, 63)],
+    107: [(0, 104)],
+    109: [(0, 104 * 0.6, 3), (8, 104 * 0.6 / 1.28)],
+    119: [(0, 63 / 1.28)],
+    159: [(0, 104 / 1.28)],
+}
+GUILMANT_SCHLAEGE = 16
+# GL1 a (S276): im Stueck beide Tafeln (Posaune DT2 a, Klavier DY2 a) und der Akzent des Klaviers mal 0,5, die Posaune
+# +14 dB im Kanal. Gerechnet (`docs/modellierung/lippe-rohr/proben/2026-12-15_S276_guilmant_lautheit.md`): mit den vollen
+# Tafeln LRA 21,8 LU und die Posaune im Median 10,9 dB unter dem Klavier; so LRA 14,9 LU, die Posaune 3,8 dB darueber.
+GUILMANT_DYNAMIK = 0.5
+GUILMANT_POSAUNE_DB = 14.0
+# LV1 a (S276): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +4,109 dBFS, bei 0,2714 also bei -1,2 dBFS
+GUILMANT_LAUTSTAERKE = 0.2714
+GUILMANT_GAIN_DB = 0.0
+GUILMANT_LIMITER = True
+
+
+def klavier_pedal(ped, unten):
+    """„Ped.“ / „*“ eines Takts als Pedal-Punkte (Anfang, 1|0); `unten`: das Pedal ist vom Takt davor getreten. Ein
+    „Ped.“ bei getretenem Pedal ist ein Wechsel: auf am Zeichen, wieder nieder einen Viertel-Schritt spaeter.
+    Zurueck die Punkte und ob das Pedal am Ende unten ist."""
+    punkte = []
+    for schritt, zeichen in sorted(ped, key=lambda p: p[0]):
+        if zeichen == "Ped.":
+            punkte += [(schritt, 0), (schritt + 0.25, 1)] if unten else [(schritt, 1)]
+            unten = True
+        elif zeichen == "*":
+            punkte.append((schritt, 0))
+            unten = False
+    return punkte, unten
+
+
+def guilmant_demo():
+    """Morceau symphonique op. 88, 159 Takte, Posaune und Klavier."""
+    tempo = guilmant_morceau_op88.TEMPO
+    posaune_takte = {t: {**v, "bpm": ([(0, tempo[t])] if t in tempo else []) + GUILMANT_AGOGIK.get(t, [])}
+                     for t, v in guilmant_morceau_op88.TAKTE.items()}
+    # das Pedal eines Takts haengt am Pedal davor (ein „Ped.“ bei getretenem Pedal ist ein Wechsel)
+    klavier_takte, unten = {}, False
+    for t, v in sorted(guilmant_morceau_op88.KLAVIER.items()):
+        punkte, unten = klavier_pedal(v.get("ped", []), unten)
+        klavier_takte[t] = {**v, "takte": guilmant_morceau_op88.TAKTE[t]["takte"], "ped": punkte}
+    f = GUILMANT_DYNAMIK
+    posaune_tafel = {t: {z: db * f for z, db in v.items()} for t, v in STUFEN_POSAUNE.items()}
+    posaune = Stueck(posaune_takte, Satz(takt=16, auftakt=0, stufen=posaune_tafel[60], vorgabe="p", stimmen={"tb": 1},
+                                         stufen_je_taste=posaune_tafel))
+    klavier = Stueck(klavier_takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in NOCTURNE_STUFEN.items()},
+                                         vorgabe="p", stimmen={"rh": 1, "rh2": 2, "lh": 3, "lh2": 4},
+                                         akzent_db=NOCTURNE_AKZENT_DB * f))
+    noten_p, noten_k = posaune.noten(), klavier.noten()
+    takte = math.ceil(max(n[0] + n[1] for n in noten_p + noten_k) / (4 * GUILMANT_SCHLAEGE))
+    muster_p = {"name": "Trombone", "kind": "instrument", "bars": takte, "instrument": "trombone", "volume": 0.8,
+                "pan": -0.15, "mute": False, "notes": noten_p, "voices": ["Trombone"], "lanes": spuren()}
+    muster_k = {"name": "Piano", "kind": "instrument", "bars": takte, "instrument": "grand_piano", "volume": 0.8,
+                "pan": 0.1, "mute": False, "notes": noten_k,
+                "voices": ["Right hand", "Right hand 2", "Left hand", "Left hand 2"], "lanes": spuren(klavier.pedal())}
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": guilmant_morceau_op88.TEMPO[1], "beatsPerBar": GUILMANT_SCHLAEGE,
+        "stepsPerBeat": 4, "swing": 0.0, "volume": GUILMANT_LAUTSTAERKE, "limiter": GUILMANT_LIMITER,
+        "tempo": posaune.tempo(guilmant_morceau_op88.TEMPO[1]),
+        "tags": {"title": "Morceau symphonique, Op. 88", "artist": "Alexandre Guilmant", "genre": "Classical"},
+        "patterns": [muster_p, muster_k],
+        "channels": [{"name": n, "enabled": True, "clips": [{"pattern": n, "start": 0, "repeat": 1}],
+                      "gain": GUILMANT_GAIN_DB + (GUILMANT_POSAUNE_DB if n == "Trombone" else 0.0)}
+                     for n in ("Trombone", "Piano")],
+    }
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
@@ -482,7 +606,8 @@ LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/prelude_op28_4_demo": prelude_op28_4_demo,
          "modelled_instruments/full/prelude_op28_15_demo": prelude_op28_15_demo,
          "modelled_instruments/full/nocturne_cis_moll_demo": nocturne_cis_moll_demo,
-         "modelled_instruments/full/ballade_op23_demo": ballade_op23_demo}
+         "modelled_instruments/full/ballade_op23_demo": ballade_op23_demo,
+         "modelled_instruments/full/guilmant_morceau_op88_demo": guilmant_demo}
 
 
 def main():

@@ -117,6 +117,9 @@ class Satz:
     # CA1 a (S262): ohne Kreis in einem Barré (`barre` = Liste (Schritt, Bund) je Takt, Bund 0 = Ende) die Saite, die den
     # Ton im Bund n … n+4 greift; ohne Barré oder ohne passende Saite waehlt das Programm
     saite_aus_barre: bool = False
+    # DT2 a (S276, Blech): eine Tafel je Taste (MIDI -> Zeichen -> dB); eine Note nimmt die Tafel ihrer Taste, Tasten
+    # ohne Eintrag die feste `stufen`. Leer = wie vorher, Bit fuer Bit.
+    stufen_je_taste: dict = field(default_factory=dict)
 
 
 class Stueck:
@@ -171,9 +174,13 @@ class Stueck:
                 jetzt = wert
         return punkte
 
-    def grundstufe(self, stelle):
+    def tafel(self, hoehe=None):
+        """Die Tafel der Taste `hoehe` (DT2 a), sonst die feste."""
+        return self.satz.stufen_je_taste.get(hoehe, self.satz.stufen)
+
+    def grundstufe(self, stelle, hoehe=None):
         """Stufe aus den Buchstaben bis `stelle`; sfp = f auf dem Schlag samt Vorschlaegen davor, danach p."""
-        stufen = self.satz.stufen
+        stufen = self.tafel(hoehe)
         db = stufen[self.satz.vorgabe]
         for ort, zeichen in self.marken:
             if ort > stelle:
@@ -184,10 +191,13 @@ class Stueck:
                 db = stufen["f"] if stelle - ort < 2 else stufen["p"]
         return db
 
-    def stufe(self, stelle):
+    def stufe(self, stelle, hoehe=None):
         """Mit Gabeln (DY1 a): eine Gabel reicht bis zum naechsten Zeichen, hoechstens bis zum Ende ihres Takts;
-        steht dort ein Buchstabe, fuehrt sie gleichmaessig zu seiner Stufe, sonst um `gabel_db` hin."""
-        db = self.grundstufe(stelle)
+        steht dort ein Buchstabe, fuehrt sie gleichmaessig zu seiner Stufe, sonst um `gabel_db` hin. sfz (S276): eine
+        Note, die am Zeichen beginnt, klingt mindestens f und einen Akzent ueber ihrer Umgebung; danach gilt wieder die
+        Stufe davor."""
+        stufen = self.tafel(hoehe)
+        db = self.grundstufe(stelle, hoehe)
         for i, (ort, zeichen) in enumerate(self.marken):
             if zeichen not in GABELN or ort > stelle:
                 continue
@@ -195,11 +205,13 @@ class Stueck:
             ende = min(naechste[0], self.taktende(ort)) if naechste else self.taktende(ort)
             if not ort <= stelle < ende:
                 continue
-            start = self.grundstufe(ort)
+            start = self.grundstufe(ort, hoehe)
             ziel = start + GABELN[zeichen] * self.satz.gabel_db
-            if naechste and naechste[0] == ende and naechste[1] in self.satz.stufen:
-                ziel = self.satz.stufen[naechste[1]]
+            if naechste and naechste[0] == ende and naechste[1] in stufen:
+                ziel = stufen[naechste[1]]
             db = start + (ziel - start) * (stelle - ort) / (ende - ort)
+        if any(z == "sfz" and abs(stelle - ort) < 0.5 for ort, z in self.marken):
+            db = max(stufen["f"], db + self.satz.akzent_db)
         return db
 
     def noten(self):
@@ -215,13 +227,16 @@ class Stueck:
                     ort = self.stelle(t, anfang)
                     # viertes Feld: Zeichen als Text — ">" Akzent (Nocturne), "o" Flageolett (Faure, GS-5)
                     zeichen = eintrag[3] if len(eintrag) > 3 else ""
-                    db = min(0.0, self.stufe(ort) + (self.satz.akzent_db if ">" in zeichen else 0))
                     # "8" im Zeichen: diese Note steht unter 8va (8va mitten im Takt); "o": geschrieben ist die Saite,
                     # die Note traegt *Harmonic* in klingender Hoehe, eine Oktave hoeher (GS13 a, GS-5-7)
                     flageolett = "o" in zeichen
                     hoch = 12 * (oktaven + (1 if "8" in zeichen else 0) + (1 if flageolett else 0))
                     art = (LET_RING if self.satz.let_ring else 0) | (HARMONIC if flageolett else 0)
-                    noten += [note_mit_versatz(ort, dauer, tonhoehe(ton) + hoch, db, stimme, art=art) for ton in toene]
+                    for ton in toene:
+                        hoehe = tonhoehe(ton) + hoch
+                        # die Stufe je Note an ihrer Taste (DT2 a); ohne Tafel je Taste gleich fuer alle Toene
+                        db = min(0.0, self.stufe(ort, hoehe) + (self.satz.akzent_db if ">" in zeichen else 0))
+                        noten.append(note_mit_versatz(ort, dauer, hoehe, db, stimme, art=art))
         noten.sort(key=lambda n: (n[0], n[8], n[2]))
         return noten
 

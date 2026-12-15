@@ -26,6 +26,15 @@ Spieler* g_spielender = nullptr;
 constexpr double kVorausZuschlag = 1.2;
 constexpr double kNie = std::numeric_limits<double>::infinity();
 
+/// S276: der Frame im Durchlauf zu einer Stelle in Schritten — mit Tempo-Spur ueber die Zeitachse wie der Rechenkern
+/// (SPT-3), ohne `schritt * schrittFrames` wie bisher.
+double frameVonSchritt(const std::vector<TempoPunkt>& tempo, double bpm, int jeSchlag, int rate, double schrittFrames,
+                       double schritt)
+{
+    if (tempo.empty() || rate <= 0 || bpm <= 0.0 || jeSchlag <= 0) return schritt * schrittFrames;
+    return Tempoachse(bpm, jeSchlag, tempo).frameBei(schritt, rate);
+}
+
 /// Dekodieren ueber die Engine (TV3 a) — auf den Threads eines Auftrags.
 Dekodierer dekodiererVon(IAudioEngine& engine)
 {
@@ -81,6 +90,10 @@ Spieler::Einsaetze Spieler::einsaetzeVon(const Satz& satz) const
     const Ablauf ablauf = plane(m_loop, satz.rate, instrumentAuskunft(), satz.eingefroren);
     e.durchlauf = ablauf.durchlaufFrames;
     e.schrittFrames = ablauf.schrittFrames;
+    e.tempo = ablauf.tempo;
+    e.bpm = ablauf.bpm;
+    e.schritteJeSchlag = ablauf.schritteJeSchlag;
+    e.rate = ablauf.rate;
     if (ablauf.klangNamen != satz.namen)
     {
         // nicht dieselben Namen (sollte nicht vorkommen): auf alle warten wie nach H2 a
@@ -151,7 +164,9 @@ void Spieler::pruefeVorab()
         // LS2 a: sicher voraus — von der Startstelle an spielen, was da ist
         m_wartet = false;
         m_teilweise = true;
-        std::int64_t start = std::llround(std::max(0.0, m_startSchritt) * m_auftragEinsatz.schrittFrames);
+        const Einsaetze& e = m_auftragEinsatz;
+        std::int64_t start = std::llround(
+            frameVonSchritt(e.tempo, e.bpm, e.schritteJeSchlag, e.rate, e.schrittFrames, std::max(0.0, m_startSchritt)));
         if (m_auftragEinsatz.durchlauf > 0) start %= m_auftragEinsatz.durchlauf;
         m_startFrame = start;
         spieleVorab(m_auftrag->schaetze());
@@ -424,7 +439,9 @@ bool Spieler::springe(double schritt)
     }
     const std::shared_ptr<const Programm> programm = m_erzeuger.programm();
     if (programm == nullptr || programm->ablauf.schrittFrames <= 0.0) return false;
-    std::int64_t frame = std::llround(std::max(0.0, schritt) * programm->ablauf.schrittFrames);
+    const Ablauf& a = programm->ablauf;
+    std::int64_t frame =
+        std::llround(frameVonSchritt(a.tempo, a.bpm, a.schritteJeSchlag, a.rate, a.schrittFrames, std::max(0.0, schritt)));
     if (programm->ablauf.durchlaufFrames > 0) frame %= programm->ablauf.durchlaufFrames;
     if (m_teilweise && m_auftrag != nullptr)
     {
@@ -441,7 +458,12 @@ double Spieler::stelleSchritte() const
     if (!spielt()) return 0.0;
     const std::shared_ptr<const Programm> programm = m_erzeuger.programm();
     if (programm == nullptr || programm->ablauf.schrittFrames <= 0.0) return 0.0;
-    return static_cast<double>(m_erzeuger.stelleImDurchlauf()) / programm->ablauf.schrittFrames;
+    const Ablauf& a = programm->ablauf;
+    const auto frame = static_cast<double>(m_erzeuger.stelleImDurchlauf());
+    // S276: mit Tempo-Spur ueber die Zeitachse (Rechenkern.hpp, `Ablauf::tempo`) — sonst lief die Marke im
+    // schnelleren Teil des Guilmant zu langsam und sprang bei drei Vierteln der Spuren zum Anfang
+    if (a.tempo.empty() || a.rate <= 0) return frame / a.schrittFrames;
+    return a.zeitachse().schrittBeiMs(frame * 1000.0 / a.rate);
 }
 
 }  // namespace lumi::loop

@@ -149,6 +149,11 @@ private:
         std::vector<double> frames;
         std::int64_t durchlauf = 0;
         double schrittFrames = 0.0;
+        /// Fuer die Startstelle mit Tempo-Spur (S276): wie im Ablauf; leer = `schrittFrames` gilt ueberall.
+        std::vector<TempoPunkt> tempo;
+        double bpm = 0.0;
+        int schritteJeSchlag = 0;
+        int rate = 0;
     };
     [[nodiscard]] Einsaetze einsaetzeVon(const Satz& satz) const;
     /// Ein neuer Auftrag fuer `satz`, in der Folge der Einsaetze (LS2 a); seine Einsaetze nach `einsatz`.

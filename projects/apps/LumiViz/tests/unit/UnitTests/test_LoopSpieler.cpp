@@ -752,6 +752,32 @@ TEST_CASE("Loop Spieler: die Stelle in Schritten, und Play beginnt von vorn")
     CHECK(engine.zahl(QStringLiteral("mixer")) == 1);
 }
 
+TEST_CASE("Loop Spieler S276: die Stelle in Schritten folgt der Tempo-Spur")
+{
+    // Befund S276 (Guilmant): die Stelle teilte die Frames durch einen festen Schritt — bei schnellerem Tempo lief die
+    // Marke zu langsam und sprang vor dem Ende der Spuren zum Anfang
+    LoopPappEngine engine;
+    SpielPlayer player;
+    Spieler spieler;
+    Loop loop = spielLoop({1, 0, 0, 0});
+    REQUIRE(loop.bpm == doctest::Approx(120.0));
+    loop.tempo = {TempoPunkt{4.0, 120.0}, TempoPunkt{4.0, 60.0}};  // ab Schritt 4 halb so schnell
+    spieler.setzeLoop(loop);
+    REQUIRE(spieler.starte(engine, player));
+    spieler.warteAufToene();
+
+    // eine Sekunde: vier Schritte in 0,5 s bei 120 BPM, dann zwei in 0,5 s bei 60 BPM (fest waeren es acht)
+    std::vector<float> block(2 * 11025);
+    for (int i = 0; i < 4; ++i) engine.generator->render(block.data(), 11025);
+    CHECK(spieler.stelleSchritte() == doctest::Approx(6.0));
+
+    // Springen und Stelle sind dieselbe Abbildung
+    REQUIRE(spieler.springe(10.0));
+    CHECK(spieler.stelleSchritte() == doctest::Approx(10.0));
+    engine.generator->render(block.data(), 11025);  // 0,25 s bei 60 BPM: ein Schritt
+    CHECK(spieler.stelleSchritte() == doctest::Approx(11.0));
+}
+
 TEST_CASE("Loop Spieler: ohne Mixer oder ohne die Naht bleibt alles, wie es war")
 {
     SpielPlayer player;

@@ -3,7 +3,7 @@
     "version": 24,
     "title": "Trombone",
     "category": "wind",
-    "genres": ["Jazz"],
+    "genres": ["Classical", "Jazz"],
     "description": "The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip after Mattéoli et al. 2021, the blowing pressure as the expression; mutes and wah as lanes; unmeasured.",
     "level": 0.4386,
     "layers": [
