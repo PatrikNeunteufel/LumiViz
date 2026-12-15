@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.524.0  
-> **Datum:** 2026-12-15 (Sessions 164 bis 276)  
+> **Version:** 1.525.0  
+> **Datum:** 2026-12-15 (Sessions 164 bis 277)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2978,7 +2978,7 @@ Atemstellen, dann die Vorbelegung mit gemessenem Flussgesetz** — Skizze vor de
 brillante* — am Scan klingend 55–79 —, GSB3 a Posaune Guilmant *Morceau symphonique* — Pedal-B♭1 = 34 und 41–72 —, GSB4 a
 Alphorn ein rein naturtöniger Kuhreihen aus Wyss / Kuhn / Huber 1826 solo — GSB4-1 a: Nr. 9 „Kühreihen der Appenzeller“
 (S. 13–18), einen Halbton tiefer, jeder Takt beim Übertragen am Bild bestätigt
-([Befund](modellierung/lippe-rohr/2026-12-14_S275_kuehreihen_naturtoene.md)) — **S276: Guilmant fertig (G1 a, G2 a, KL1 a, Tafel der Posaune DT1 a / DT2 a, Mischung GL1 a), Arban übertragen und als Loop geschrieben (AR1 a Klavier mit Agenten, AR2 a Tempo nach Hunsberger / Marsalis, AR3 a / AR3-1 a Tafel der Trompete aus der TU-Messung, mf bei 0,61), Mischung, Spitze und Hören des Arban offen; Kühreihen offen; Triller am Blech fehlt (Guilmant Takt 154)**; Scans unter
+([Befund](modellierung/lippe-rohr/2026-12-14_S275_kuehreihen_naturtoene.md)) — **S277: Guilmant und Arban fertig (AR4 a Mischung), Kühreihen fertig mit Hubers Gitarre und Klavier (KH1 a–KH3 a, Tempo vorläufig ♩ = 76, KH4 a / KH5 a: Bericht des Auftrags 55 liegt vor, nicht abgeholt); Hören von Arban und Kühreihen offen; Triller am Blech fehlt (Guilmant Takt 154)**; **34m-10c gebaut (S277, SS1 a, Rechenfassung 3, J98): Wächter 34m-K1 grün (über −40 dB nur Alphorn 83 mf), Rechenzeit schwerster Fall 4,70 %; SS1-1 a: der Pegel der Trompete gegen die Übertragung (0,62 / 0,93 dB) bekannte Abweichung bis 1,0 dB; offen Hörliste `blech_34m` neu, Testing-MSVC eng**; Scans unter
 `…\cmake\quellen\ganze-stuecke\`; Wunsch Patrik S275: der **Trychler** (Treichel, genietetes Blech mit Klöppel,
 geschüttelt) kommt als Instrument dazu — physikalisch Klasse 6 Becken und Gong, noch nicht gebaut, in die Fragen zu den
 Klassen 3, 6, 8, 9, 11 aufnehmen; Kandidaten
@@ -6590,6 +6590,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
 | 1.523.0 | 2026-12-14 | Session 275 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — Befund K1 (ff nicht periodisch, Wächter `34m-K1`), Herleitung K1-1 a mit SS1 a und AT1 a–AT4 a (nicht gebaut), Hörliste `blech_34m` mit dem Alphorn gültig, GSB2 a–GSB4 a und GSB4-1 a (Scans geprüft), Wunsch Spuren *Atem* / *Lippe* mit Autoset, Wunsch Trychler (Klasse 6); Chopin-Scans nach `ganze-stuecke` (QA1 a). |
+| 1.525.0 | 2026-12-15 | Session 277 (Opus 5.5). §6: Zeile 34m — Arban abgemischt (AR4 a), Kühreihen der Appenzeller mit Gitarre und Klavier (KH1 a–KH5 a), 34m-10c gebaut (SS1 a, Rechenfassung 3); offen Pegel gegen die Übertragung an der Trompete, Hörliste, Testing-MSVC. |
 | 1.524.0 | 2026-12-15 | Session 276 (Opus 5.5). §6: Zeile 34m — 34m-10b: Guilmant fertig (Daten, Loop, Tafel der Posaune DT1 a / DT2 a, GL1 a), Arban übertragen und als Loop (AR1 a, AR2 a, AR3 a, AR3-1 a); die Abspielmarke folgt der Tempo-Spur; Regel „Ganze Stücke mit Begleitung“. Offen: Mischung des Arban, Kühreihen, Test `Loop Panel 29d` zeitabhängig. |
 | 1.522.0 | 2026-12-14 | Session 274 (Opus 5.5). §6: Zeile 34m — das Alphorn gebaut und eingebunden (ZR1 a gerechnet, RT2 a, RT3 e nach RT3 d, LR11-2 a, BS3 a, LA1 a, LA1-1 a), neu 34m-10b ganze Stücke (GSB1 a); 34m-11 und 34l archivieren statt löschen. |
 | 1.521.0 | 2026-12-14 | Session 273 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — 34m-9 und 34m-10 für Posaune und Trompete gebaut (NT1 a, RT1 a, AL1 a, SR2 a, WN1 a); das Alphorn nach LR11-1 a zurückgestellt, Herleitung der Seitensitzung, RT2 a, ZR1 a; offen `--liste-pruefen` für `blech_34m`, Befund Loop `oud` veraltet. |

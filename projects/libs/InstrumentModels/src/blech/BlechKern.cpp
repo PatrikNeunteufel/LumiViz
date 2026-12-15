@@ -421,7 +421,7 @@ Parametertafel baueTafel(const Vorlage& vorlage)
     Parametertafel t;
     t.kern = std::string(kKernName);
     t.titel = "Lip reed";
-    t.rechenFassung = 2;
+    t.rechenFassung = 3;  // S277 (34m-10c, SS1 a): die Laufstrecke im Zylinder als konkave Huelle, bandbegrenzt
     t.noteMin = kUmfangMin;
     t.noteMax = kUmfangMax;
     for (const std::string_view g : kGruppen) t.gruppen.emplace_back(g);

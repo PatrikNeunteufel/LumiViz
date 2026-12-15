@@ -361,6 +361,31 @@ TEST_CASE("InstrumentModels 34m-7a Wellenschleife im Zeitschritt gleich der Rech
     CHECK(ruhig.vorher() == 0.0);
 }
 
+TEST_CASE("InstrumentModels 34m-10c Wellenschleife: die Laufstrecke als Huelle bildet Stoesse und gibt sie rechtzeitig aus")
+{
+    // SS1 a (S277): ein starker Fluss bei geschmetterter Ausbreitung bildet je Periode einen Stoss; jeder Sprung und jeder
+    // steile Knick kommt mit seinem ganzen bandbegrenzten Beitrag (Vorgriff in der Laufzeit), die Ausgabe bleibt endlich
+    const Schleife s = baue(blech::posauneConn88H(), 0.0, blech::kZugConn88HM);
+    Wellenschleife schleife(s.glied, s.a, s.bohrung.zylinderLaengeM, kRate);
+    schleife.setzeNichtlinear(1.2);
+    double groesste = 0.0;
+    for (int i = 0; i < kRate / 2; ++i)
+    {
+        const double u = 1e-2 * std::max(0.0, std::sin(2.0 * std::numbers::pi * 233.0 * i / kRate));
+        const double p = schleife.nachher(u);
+        REQUIRE(std::isfinite(p));
+        groesste = std::max(groesste, std::abs(p));
+    }
+    MESSAGE("Stoesse " << schleife.stoesse() << ", zu spaet " << schleife.verworfen() << ", groesster Druck " << groesste << " Pa");
+    CHECK(schleife.stoesse() > 0);
+    CHECK(schleife.verworfen() == 0);
+    // linear (β = 0) entsteht kein Stoss
+    Wellenschleife linear(s.glied, s.a, s.bohrung.zylinderLaengeM, kRate);
+    for (int i = 0; i < kRate / 2; ++i)
+        (void)linear.nachher(2e-3 * std::max(0.0, std::sin(2.0 * std::numbers::pi * 233.0 * i / kRate)));
+    CHECK(linear.stoesse() == 0);
+}
+
 TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe Residuen, Ausgangsbank")
 {
     const Bohrung b = blech::alphorn();

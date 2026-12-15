@@ -22,6 +22,22 @@
  * `Rohrschleife`, β = 0 linear); am Ende des Zylinders Reflexion und Abstrahlung als FIR ueber die Geschichte am Ende;
  * die reflektierte Welle kommt nach L/c (gebrochen gelesen) als p⁻ am Eingang an.
  *
+ * **Laufstrecke im Zylinder (Rechenfassung 3, SS1 a, S277; Herleitung
+ * `docs/modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md` §3, Weg C):** die verlustfreie Ausbreitung
+ * mit amplitudenabhaengiger Laufzeit ist die Burgers-Gleichung; ihre Loesung mit Stoessen (Entropieloesung,
+ * Flaechenregel: der Stoss laeuft mit dem Mittel der Geschwindigkeiten vor und hinter ihm, Hamilton & Blackstock
+ * Gl. 4.162) ist die **obere konkave Huelle** der Punkte (j, Φ_j − j²/2), Φ_j = Σ s, s_j = −L_j/c_j·f_s (Bec & Khanin
+ * 2007 §3.1.3): je Takt kommt ein Punkt hinten an, Punkte darunter fallen weg. Eine Kante zwischen Nachbarn ist eine
+ * Welle (Ankunft = −Steigung, Wert = Mittel der beiden), eine Kante ueber eine Luecke ein Stoss (Zeit = −Steigung, Sprung
+ * = Differenz der Enden). Das Mittel an der Kante daempft im linearen Fall je Umlauf bis cos²(πf/f_s) (an der Trompete
+ * 0,93 dB gegen die lineare Analyse, S277); ein Linienzug durch die Charakteristiken der Eckpunkte waere dort genau, setzt
+ * aber auf der diskreten Huelle den Stoss an den Fuss der Front zurueck (Gegenprobe S277: 39 Faelle ueber −40 dB am
+ * Waechter 34m-K1). Der Linienzug am Ende wird **bandbegrenzt** abgetastet: jeder Sprung als BLEP, jeder Knick, an
+ * dem ein Stueck kuerzer als ein halber Takt ist (eine zusammengeschobene Front), als BLAMP (Kaiser-Sinc ±16 Takte,
+ * 70 dB, Durchlass bis 0,365 · Rate; Stilson & Smith 1996, Esqueda u. a. 2016); der Vorgriff von 24 Takten liegt in der
+ * Laufzeit des Zylinders. Bis Rechenfassung 2 setzte eine ueberholende Ankunft den Stoss an den Fuss der Front und wurde
+ * am Takt abgetastet (Faltung und eine zweite Schwingung im ff, Befund K1).
+ *
  * **Abstrahlung** nach LR26 a (Patrik S269): der Druck in 1 m aus der Leistung ueber alle Richtungen (`abstrahlFaktor`).
  *
  * **Mischung** (§2.2 Punkt 3, §9.6): die Verluste des Zylinders folgen dem Zug. Zwei Saetze (Zug zu / ganz, Griff
@@ -35,6 +51,7 @@
 #include "InstrumentModels/gemeinsam/Rohrschleife.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <deque>
 #include <string>
 #include <vector>
@@ -106,8 +123,28 @@ public:
     /// Den Fluss dieses Takts eintragen und einen Takt weiter; liefert den abgestrahlten Druck dieses Takts.
     double nachher(double fluss);
 
+    /// So viele Spruenge bzw. Knicke kamen zu spaet fuer ihren ganzen bandbegrenzten Beitrag (der Vorgriff reichte nicht;
+    /// 0 im Betrieb, fuer Tests).
+    [[nodiscard]] std::size_t verworfen() const { return m_verworfen; }
+    /// So viele Stoesse hat die Laufstrecke bisher ausgegeben (fuer Tests).
+    [[nodiscard]] std::size_t stoesse() const { return m_stoesse; }
+
 private:
     void bereite();
+
+    /// Rechenfassung 3: ein Punkt der konkaven Huelle (Takt, p⁺, Φ bis zum Takt).
+    struct Knoten
+    {
+        std::int64_t j;
+        double p, phi;
+    };
+    [[nodiscard]] static double steigung(const Knoten& a, const Knoten& b);
+    /// Den Wert p⁺ am Ende zum Takt n (die Kanten der Huelle bis zum Vorgriff abgearbeitet, bandbegrenzt).
+    [[nodiscard]] double amEndeZu(std::int64_t n);
+    /// Der Stuetzpunkt (t, v) des Linienzugs am Ende: ganze Takte bis t linear fuellen, steile Knicke bandbegrenzt.
+    void stuetze(double t, double v, std::int64_t n);
+    void blep(double t, double sprung, std::int64_t n);
+    void blamp(double t, double knick, std::int64_t n);
 
     void groesseAmEnde();
     /// 34m-7c: Reflexion und Abstrahlung am Ende aus der Geschichte `h`, nach Zug und Hand gemischt (linear, dasselbe
@@ -146,8 +183,16 @@ private:
     Verlauf m_fluss;
     Verlauf m_zurueckAmEingang;
     Verlauf m_amEnde;
-    std::deque<std::pair<double, double>> m_hin;  // (Ankunft am Ende in Takten, p⁺)
-    double m_letzteAnkunft = -1e300;
+    // Rechenfassung 3: die Laufstrecke als konkave Huelle mit bandbegrenzter Ausgabe
+    std::deque<Knoten> m_huelle;
+    std::vector<double> m_aus;  // Ring: p⁺ am Ende je Takt (Linienzug und bandbegrenzte Beitraege)
+    std::int64_t m_n = 0;       // Takte in der Laufstrecke
+    double m_phiEnde = 0.0, m_sLetzt = 0.0;
+    bool m_hatLetzt = false;
+    double m_tS = 0.0, m_vS = 0.0, m_steigVor = 0.0, m_dauerVor = 1.0;  // letzter Stuetzpunkt, Steigung und Dauer davor
+    bool m_hatStuetze = false;
+    std::int64_t m_fuelle = 0;  // der erste noch nicht gefuellte Takt
+    std::size_t m_verworfen = 0, m_stoesse = 0;
     std::vector<double> m_zurueck;  // Ring: Reflexion am Ende, je Takt
     std::size_t m_pos = 0;
 };

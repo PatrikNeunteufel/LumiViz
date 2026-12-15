@@ -15,6 +15,86 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 constexpr std::size_t kRing = 1 << 15;  // 0,68 s bei 48 kHz: laenger als jede Verzoegerung
+constexpr std::size_t kAus = 1024;      // Ring der Ausgabe der Laufstrecke: laenger als Vorgriff und Halbbreite
+constexpr int kVorgriffKnick = 8;       // Takte ueber die Halbbreite hinaus, bis zu denen Kanten abgearbeitet werden
+
+/// Rechenfassung 3 (SS1 a): r(x) = bandbegrenzte Stufe − Stufe und r2(x) = bandbegrenzte Rampe − Rampe, x in Takten,
+/// |x| ≤ 16; Kaiser-Sinc mit Grenze 0,4325 · Rate (Durchlass bis 0,365 · Rate, 70 dB, β = 6,76), 512 Stellen je Takt —
+/// wie die Probe `proben/2026-12-14_S275_k1_schleife.hpp` (`BlepTafel`).
+class BlepTafel
+{
+public:
+    static constexpr int kJe = 512;
+    static constexpr int kHalb = 16;
+
+    BlepTafel()
+    {
+        constexpr double fc = 0.4325, beta = 6.76;
+        const int n = 2 * kHalb * kJe + 1;
+        std::vector<double> h(static_cast<std::size_t>(n));
+        const auto bessel = [](double x) {
+            double sum = 1.0, term = 1.0;
+            for (int k = 1; k < 40; ++k)
+            {
+                term *= (x / (2.0 * k)) * (x / (2.0 * k));
+                sum += term;
+            }
+            return sum;
+        };
+        double summe = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            const double x = static_cast<double>(i - kHalb * kJe) / kJe;
+            const double a = 2.0 * kPi * fc * x;
+            const double sinc = std::abs(a) < 1e-12 ? 1.0 : std::sin(a) / a;
+            const double u = x / kHalb;
+            h[static_cast<std::size_t>(i)] = sinc * bessel(beta * std::sqrt(std::max(0.0, 1.0 - u * u))) / bessel(beta);
+            summe += h[static_cast<std::size_t>(i)];
+        }
+        m_stufe.resize(static_cast<std::size_t>(n));
+        double lauf = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            lauf += 0.5 * h[static_cast<std::size_t>(i)] / summe;
+            m_stufe[static_cast<std::size_t>(i)] = lauf;
+            lauf += 0.5 * h[static_cast<std::size_t>(i)] / summe;
+        }
+        m_rampe.resize(static_cast<std::size_t>(n));
+        double flaeche = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            if (i > 0) flaeche += 0.5 * (m_stufe[static_cast<std::size_t>(i - 1)] + m_stufe[static_cast<std::size_t>(i)]) / kJe;
+            m_rampe[static_cast<std::size_t>(i)] = flaeche;
+        }
+    }
+    /// r(x) = bandbegrenzte Stufe − Stufe.
+    [[nodiscard]] double stufe(double x) const
+    {
+        const double pos = (x + kHalb) * kJe;
+        if (pos <= 0.0 || pos >= static_cast<double>(m_stufe.size() - 1)) return 0.0;
+        const auto i = static_cast<std::size_t>(pos);
+        const double f = pos - static_cast<double>(i);
+        return m_stufe[i] + (m_stufe[i + 1] - m_stufe[i]) * f - (x >= 0.0 ? 1.0 : 0.0);
+    }
+    /// r2(x) = bandbegrenzte Rampe − max(0, x).
+    [[nodiscard]] double rampe(double x) const
+    {
+        const double pos = (x + kHalb) * kJe;
+        if (pos <= 0.0 || pos >= static_cast<double>(m_rampe.size() - 1)) return 0.0;
+        const auto i = static_cast<std::size_t>(pos);
+        const double f = pos - static_cast<double>(i);
+        return m_rampe[i] + (m_rampe[i + 1] - m_rampe[i]) * f - std::max(0.0, x);
+    }
+
+private:
+    std::vector<double> m_stufe, m_rampe;
+};
+
+const BlepTafel& blepTafel()
+{
+    static const BlepTafel t;
+    return t;
+}
 
 }  // namespace
 
@@ -84,6 +164,7 @@ Wellenschleife::Wellenschleife(Eingangsglied glied, SchleifenFilter satz, double
       m_fluss(std::max(m_glied.zz.size(), m_glied.tu.size())),
       m_zurueckAmEingang(std::max(m_glied.zr.size(), m_glied.rr.size())),
       m_amEnde(std::max(m_a.reflexion.size(), m_a.abstrahlung.size())),
+      m_aus(kAus, 0.0),
       m_zurueck(kRing, 0.0)
 {
     setzeZylinderLaenge(zylinderLaengeM);
@@ -238,23 +319,113 @@ void Wellenschleife::setzeZylinderLaenge(double laengeM)
     m_laenge = std::clamp(laengeM, 0.01, 0.4 * kRing * m_luft.schall / m_rate);
 }
 
+double Wellenschleife::steigung(const Knoten& a, const Knoten& b)
+{
+    return (b.phi - a.phi) / static_cast<double>(b.j - a.j) - 0.5 * static_cast<double>(a.j + b.j);
+}
+
+void Wellenschleife::blep(double t, double sprung, std::int64_t n)
+{
+    const BlepTafel& tafel = blepTafel();
+    const auto von = static_cast<std::int64_t>(std::ceil(t - BlepTafel::kHalb));
+    const auto bis = static_cast<std::int64_t>(std::floor(t + BlepTafel::kHalb));
+    if (von < n) ++m_verworfen;
+    for (std::int64_t k = std::max(von, n); k <= bis; ++k)
+        m_aus[static_cast<std::size_t>(k) % kAus] += sprung * tafel.stufe(static_cast<double>(k) - t);
+}
+
+void Wellenschleife::blamp(double t, double knick, std::int64_t n)
+{
+    const BlepTafel& tafel = blepTafel();
+    const auto von = static_cast<std::int64_t>(std::ceil(t - BlepTafel::kHalb));
+    const auto bis = static_cast<std::int64_t>(std::floor(t + BlepTafel::kHalb));
+    if (von < n) ++m_verworfen;
+    for (std::int64_t k = std::max(von, n); k <= bis; ++k)
+        m_aus[static_cast<std::size_t>(k) % kAus] += knick * tafel.rampe(static_cast<double>(k) - t);
+}
+
+void Wellenschleife::stuetze(double t, double v, std::int64_t n)
+{
+    if (m_hatStuetze)
+    {
+        const double dauer = t - m_tS;
+        if (dauer < 1e-9)
+        {
+            // senkrecht: ein Sprung
+            blep(t, v - m_vS, n);
+            m_vS = v;
+            return;
+        }
+        const double steig = (v - m_vS) / dauer;
+        // Weg C: ein Knick nur dort bandbegrenzt, wo ein Stueck kuerzer als ein halber Takt ist (eine steile Front)
+        if (std::min(dauer, m_dauerVor) < 0.5) blamp(m_tS, steig - m_steigVor, n);
+        m_steigVor = steig;
+        m_dauerVor = dauer;
+        for (; static_cast<double>(m_fuelle) <= t; ++m_fuelle)
+        {
+            const double k = static_cast<double>(m_fuelle);
+            m_aus[static_cast<std::size_t>(m_fuelle) % kAus] += m_vS + (v - m_vS) * (k - m_tS) / dauer;
+        }
+    }
+    else
+        m_fuelle = static_cast<std::int64_t>(std::floor(t)) + 1;
+    m_tS = t;
+    m_vS = v;
+    m_hatStuetze = true;
+}
+
+double Wellenschleife::amEndeZu(std::int64_t n)
+{
+    // Kanten bis zum Vorgriff: ihre Ankunft liegt sicher hinter jeder noch kommenden (kleinste Laufzeit > Vorgriff).
+    // Eine Kante zwischen Nachbarn ist eine Welle (Zeit = −Steigung, Wert = Mittel der beiden), eine Kante ueber eine
+    // Luecke ein Stoss (Zeit = −Steigung, Sprung = Differenz der Enden) — die zur diskreten Huelle passende Darstellung
+    // (S277: der Linienzug durch die Charakteristiken der Eckpunkte setzte den Stoss an den Fuss der Front zurueck, wo eine
+    // Charakteristik ausserhalb ihres Intervalls liegt — 39 Faelle ueber −40 dB am Waechter 34m-K1).
+    const double grenze = static_cast<double>(n + BlepTafel::kHalb + kVorgriffKnick);
+    while (m_huelle.size() >= 2)
+    {
+        const Knoten& a = m_huelle[0];
+        const Knoten& b = m_huelle[1];
+        const double t = -steigung(a, b);
+        if (t > grenze) break;
+        if (b.j == a.j + 1)
+            stuetze(t, 0.5 * (a.p + b.p), n);  // eine Welle
+        else
+        {
+            // ein Stoss: bis zu ihm der Wert davor, dort der Sprung (bandbegrenzt)
+            stuetze(t, a.p, n);
+            ++m_stoesse;
+            blep(t, b.p - a.p, n);
+            m_tS = t;
+            m_vS = b.p;
+        }
+        m_huelle.pop_front();
+    }
+    const std::size_t i = static_cast<std::size_t>(n) % kAus;
+    double wert = m_aus[i];
+    m_aus[i] = 0.0;
+    if (m_hatStuetze && m_fuelle <= n)
+    {
+        // noch nicht gefuellt (die naechste Kante liegt hinter dem Vorgriff): zur naechsten Kante hin linear
+        double v = m_vS;
+        if (m_huelle.size() >= 2)
+        {
+            const Knoten& a = m_huelle[0];
+            const Knoten& b = m_huelle[1];
+            const double t = -steigung(a, b);
+            const double ziel = b.j == a.j + 1 ? 0.5 * (a.p + b.p) : a.p;
+            if (t > m_tS) v = m_vS + (ziel - m_vS) * (static_cast<double>(n) - m_tS) / (t - m_tS);
+        }
+        wert += v;
+        m_fuelle = n + 1;
+    }
+    return wert;
+}
+
 void Wellenschleife::bereite()
 {
-    const double n = m_zeit;
-    // 1. p⁺ am Ende jetzt: zwischen den Ankuenften linear (Ankunftszeiten nicht fallend)
-    double amEnde = 0.0;
-    while (m_hin.size() >= 2 && m_hin[1].first <= n) m_hin.pop_front();
-    if (!m_hin.empty() && m_hin.front().first <= n)
-    {
-        if (m_hin.size() >= 2)
-        {
-            const auto& [t0, w0] = m_hin[0];
-            const auto& [t1, w1] = m_hin[1];
-            amEnde = t1 > t0 ? w0 + (w1 - w0) * (n - t0) / (t1 - t0) : w1;
-        }
-        else
-            amEnde = m_hin.front().second;
-    }
+    // 1. p⁺ am Ende jetzt: die Laufstrecke (Rechenfassung 3)
+    const double amEnde = amEndeZu(static_cast<std::int64_t>(m_zeit));
     // 2. Reflexion und Abstrahlung am Ende
     m_amEnde.schiebe(amEnde);
     const double* h = m_amEnde.daten();
@@ -275,17 +446,23 @@ void Wellenschleife::bereite()
 
 double Wellenschleife::nachher(double fluss)
 {
-    const double n = m_zeit;
     m_fluss.schiebe(fluss);
     const double pPlus = skalarprodukt(m_glied.tu.data(), m_fluss.daten(), m_glied.tu.size()) +
                          skalarprodukt(m_glied.rr.data(), m_zurueckAmEingang.daten(), m_glied.rr.size());
-    // in den Zylinder; die Ankunft am Ende mit der Geschwindigkeit c + β·(p⁺ − p⁺₀)/(ρc) (LR12 a)
+    // in den Zylinder; die Laufzeit mit der Geschwindigkeit c + β·(p⁺ − p⁺₀)/(ρc) (LR12 a)
     const double c = m_luft.schall + m_beta * (pPlus - m_gleich) / (m_luft.dichte * m_luft.schall);
     m_gleich = m_gleichPol * m_gleich + (1.0 - m_gleichPol) * pPlus;
-    double ankunft = n + m_laenge / std::max(0.5 * m_luft.schall, c) * m_rate;
-    if (ankunft < m_letzteAnkunft) ankunft = m_letzteAnkunft;  // ueberholt: Stoss, die Werte verschmelzen
-    m_letzteAnkunft = ankunft;
-    m_hin.emplace_back(ankunft, pPlus);
+    // Rechenfassung 3: der Punkt (j, Φ_j − j²/2) hinten an die konkave Huelle, s_j = −Laufzeit in Takten (Ankunft
+    // j − s_j); Φ als Trapez ueber s, Punkte unter der Huelle fallen weg
+    const double s = -m_laenge / std::max(0.5 * m_luft.schall, c) * m_rate;
+    if (m_hatLetzt) m_phiEnde += 0.5 * (m_sLetzt + s);
+    m_sLetzt = s;
+    m_hatLetzt = true;
+    const Knoten neu{m_n, pPlus, m_phiEnde};
+    while (m_huelle.size() >= 2 && steigung(m_huelle[m_huelle.size() - 2], m_huelle.back()) <= steigung(m_huelle.back(), neu))
+        m_huelle.pop_back();
+    m_huelle.push_back(neu);
+    ++m_n;
     const double rad = m_abgestrahlt;
     m_pos = (m_pos + 1) % kRing;
     m_zeit += 1.0;

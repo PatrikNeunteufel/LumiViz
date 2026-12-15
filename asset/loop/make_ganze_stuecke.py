@@ -541,8 +541,9 @@ GUILMANT_SCHLAEGE = 16
 # Tafeln LRA 21,8 LU und die Posaune im Median 10,9 dB unter dem Klavier; so LRA 14,9 LU, die Posaune 3,8 dB darueber.
 GUILMANT_DYNAMIK = 0.5
 GUILMANT_POSAUNE_DB = 14.0
-# LV1 a (S276): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +4,109 dBFS, bei 0,2714 also bei -1,2 dBFS
-GUILMANT_LAUTSTAERKE = 0.2714
+# LV1 a (S276): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +4,109 dBFS, bei 0,2714 also bei -1,2 dBFS; S277
+# (34m-10c, Rechenfassung 3: die Posaune im ff an den hohen Tasten lauter) bei 0,2714 −0,161 dBFS, bei 0,2408 −1,2 dBFS
+GUILMANT_LAUTSTAERKE = 0.2408
 GUILMANT_GAIN_DB = 0.0
 GUILMANT_LIMITER = True
 

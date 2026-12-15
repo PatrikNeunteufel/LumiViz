@@ -238,7 +238,7 @@ TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte 
     CHECK(std::find(namen.begin(), namen.end(), std::string(kKernName)) != namen.end());
     const KernTyp& t = kernTyp();
     CHECK(pruefeTafel(t.tafel).empty());
-    CHECK(t.tafel.rechenFassung == 2);
+    CHECK(t.tafel.rechenFassung == 3);  // S277 (34m-10c, SS1 a)
     CHECK(t.tafel.umfangVon == "noteMin");
     CHECK(t.tafel.bezugWert == std::string(kBezug));
     CHECK(t.auskunft.rechenweg == Rechenweg::Kette);
@@ -449,7 +449,10 @@ TEST_CASE("InstrumentModels 34m-7b Kern gegen die Analyse an je drei Toenen: Ton
         CHECK(faktor >= 0.97);
         CHECK(faktor <= 1.10);
         CHECK(std::abs(c) <= 4.0);
-        CHECK(r.pegel <= 0.6);
+        // SS1-1 a (S277): an der Trompete bekannte Abweichung bis 1,0 dB — die Huelle der Rechenfassung 3 setzt zwischen
+        // zwei Stoessen das Mittel zweier Nachbarn an die Kante und daempft linear bis cos²(πf/f_s) je Umlauf (gemessen
+        // 0,62 / 0,93 dB; Journal J98); Posaune und Alphorn weiter 0,6 dB
+        CHECK(r.pegel <= (f.name == "Trompete" ? 1.0 : 0.6));
     }
 }
 
@@ -1245,11 +1248,11 @@ TEST_CASE("InstrumentModels 34m-7e Waechter: jede Taste des Umfangs spricht an (
         double cent;
         std::string grund;
     };
-    const double ohne = std::numeric_limits<double>::quiet_NaN();
     const std::vector<Bekannt> bekannt = {
         {"trumpet", 59, 0, 15.6, "H3 mit Griff 123 (§10.1)"},
         {"trumpet", 59, 1, 12.3, "H3 mit Griff 123 (§10.1)"},
-        {"trombone", 74, 3, ohne, "D5: ff am Ende der Kennlinie leiser als mf (§9.7 Punkt 5)"},
+        // S277 (34m-10c, SS1 a): Posaune D5 „ff am Ende der Kennlinie leiser als mf“ (§9.7 Punkt 5) besteht nicht mehr —
+        // mit der Stossregel nach der Flaechenregel waechst das ff dort (dynamicRange 6,2 → 9,1 dB)
     };
     BlechSpiel verstimmt;
     for (const Vorlage& v : vorlagen())
@@ -1307,11 +1310,12 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (
         return;
     }
     std::ostringstream o;
-    o << "# Bezug des Kerns lipReed, Rechenfassung 2 (34m-7f, S270) — gerechnet vom Kern in LumiViz (test_InstrumentModelsBlech,\n"
+    o << "# Bezug des Kerns lipReed, Rechenfassung 3 (34m-10c, S277) — gerechnet vom Kern in LumiViz (test_InstrumentModelsBlech,\n"
          "# LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern\n"
          "# Vermerk: bis S269 trug diese Datei den Beleg der IC-Vorlage (34m-1, Journal J91; Stand in Git bis e5b70cee); mit\n"
          "#   Rechenfassung 2 (LR28 a: Mundstueck als Eingangsglied, Lippe mit Quelle, Alphorn modal, Stimmer 34m-7d) sind alle\n"
-         "#   Zeilen bewusst neu (Journal J95)\n"
+         "#   Zeilen bewusst neu (Journal J95); mit Rechenfassung 3 (SS1 a: die Laufstrecke im Zylinder als konkave Huelle,\n"
+         "#   Spruenge und steile Knicke bandbegrenzt) die Zeilen von Posaune und Trompete bewusst neu (Journal J98)\n"
          "# abdruck <name> <sha256>: 28800 Frames bei 48 kHz ueber rechneBlechTon mit den gestimmten Kurven dieser Datei und dem\n"
          "#   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),\n"
          "#   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _stufe6 / _stufe30 (Anschlagstufe\n"
