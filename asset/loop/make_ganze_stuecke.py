@@ -37,6 +37,7 @@ from pathlib import Path
 import capricho_arabe
 import chopin_preludes
 import nocturne_cis_moll
+import arban_fantaisie_brillante
 import ballade_op23
 import etude_op10_4
 import faure_impromptu_op86
@@ -596,6 +597,107 @@ def guilmant_demo():
     }
 
 
+# 34m-10b (S276, GSB2 a, AR1 a–AR3-1 a): Arban, *Fantaisie brillante*, Cornet und Klavier — Daten
+# `arban_fantaisie_brillante.py` (Richault 1861; die Stimme klingend, `FORM` mit allen Fin / D.C. / al Coda). Das Cornet
+# auf `trumpet` mit der Dynamiktafel je Taste nach AR3-1 a: der Abstand pp–ff je Taste aus der TU-Trompete (Weinzierl
+# u. a.; die Iowa-Trompete taugt nicht, mf = ff), ueber fuenf Nachbartasten gemittelt, mf bei 0,61 des Wegs pp -> ff
+# wie an der Iowa-Posaune, p und f in der Mitte (Schreiber und Messung
+# `docs/modellierung/lippe-rohr/proben/2026-12-15_S276_dynamiktafel_trompete.py`, `…_trompete_dynamik.md`).
+STUFEN_TROMPETE = {
+    54: {"pp": -25.6, "p": -17.8, "mf": -10.0, "f": -5.0, "ff": 0.0},
+    55: {"pp": -24.5, "p": -17.0, "mf": -9.6, "f": -4.8, "ff": 0.0},
+    56: {"pp": -24.0, "p": -16.7, "mf": -9.4, "f": -4.7, "ff": 0.0},
+    57: {"pp": -22.9, "p": -15.9, "mf": -8.9, "f": -4.5, "ff": 0.0},
+    58: {"pp": -22.7, "p": -15.8, "mf": -8.9, "f": -4.4, "ff": 0.0},
+    59: {"pp": -22.2, "p": -15.4, "mf": -8.7, "f": -4.3, "ff": 0.0},
+    60: {"pp": -22.8, "p": -15.9, "mf": -8.9, "f": -4.5, "ff": 0.0},
+    61: {"pp": -24.1, "p": -16.7, "mf": -9.4, "f": -4.7, "ff": 0.0},
+    62: {"pp": -24.6, "p": -17.1, "mf": -9.6, "f": -4.8, "ff": 0.0},
+    63: {"pp": -26.0, "p": -18.1, "mf": -10.1, "f": -5.1, "ff": 0.0},
+    64: {"pp": -26.6, "p": -18.5, "mf": -10.4, "f": -5.2, "ff": 0.0},
+    65: {"pp": -26.8, "p": -18.6, "mf": -10.5, "f": -5.2, "ff": 0.0},
+    66: {"pp": -26.1, "p": -18.1, "mf": -10.2, "f": -5.1, "ff": 0.0},
+    67: {"pp": -25.5, "p": -17.7, "mf": -9.9, "f": -5.0, "ff": 0.0},
+    68: {"pp": -25.2, "p": -17.5, "mf": -9.8, "f": -4.9, "ff": 0.0},
+    69: {"pp": -24.8, "p": -17.2, "mf": -9.7, "f": -4.8, "ff": 0.0},
+    70: {"pp": -24.5, "p": -17.0, "mf": -9.6, "f": -4.8, "ff": 0.0},
+    71: {"pp": -24.3, "p": -16.9, "mf": -9.5, "f": -4.7, "ff": 0.0},
+    72: {"pp": -24.1, "p": -16.8, "mf": -9.4, "f": -4.7, "ff": 0.0},
+    73: {"pp": -23.1, "p": -16.0, "mf": -9.0, "f": -4.5, "ff": 0.0},
+    74: {"pp": -23.0, "p": -16.0, "mf": -9.0, "f": -4.5, "ff": 0.0},
+    75: {"pp": -22.7, "p": -15.8, "mf": -8.8, "f": -4.4, "ff": 0.0},
+    76: {"pp": -22.5, "p": -15.7, "mf": -8.8, "f": -4.4, "ff": 0.0},
+    77: {"pp": -21.6, "p": -15.0, "mf": -8.4, "f": -4.2, "ff": 0.0},
+    78: {"pp": -20.7, "p": -14.4, "mf": -8.1, "f": -4.0, "ff": 0.0},
+    79: {"pp": -18.8, "p": -13.0, "mf": -7.3, "f": -3.7, "ff": 0.0},
+    80: {"pp": -17.2, "p": -11.9, "mf": -6.7, "f": -3.3, "ff": 0.0},
+    81: {"pp": -15.8, "p": -11.0, "mf": -6.2, "f": -3.1, "ff": 0.0},
+    82: {"pp": -15.3, "p": -10.6, "mf": -6.0, "f": -3.0, "ff": 0.0},
+}
+# Tempo je Teil nach AR2 a (`docs/modellierung/lippe-rohr/recherche/2026-12-15_S276_arban_tempo.md`: die Erstausgabe ohne
+# Zahl, die Zahlen nach der Bearbeitung Hunsberger fuer Marsalis, Alfred 2011): notierter Takt, ab dem ♩ gilt
+ARBAN_TEMPO = {1: 120, 9: 96, 59: 104, 77: 108, 104: 112, 114: 156, 131: 112, 141: 96, 158: 120}
+# *rall.* / *ritard.* (AG6 a): Rampe auf 0,60 (q = 3) ueber so viele gespielte Takte ab dem notierten, danach das Tempo
+# des Teils; die Fermate des Schlusstakts als Dauer × 1,28 (AG4 a)
+ARBAN_RALL = {23: 1, 66: 2, 75: 2, 102: 2, 126: 1, 130: 1}
+ARBAN_SCHLAEGE = 16
+# Mischung zuerst wie GL1 a am Guilmant (Tafeln × 0,5); Kanal der Trompete, Lautstaerke und Spitze nach der Messung
+ARBAN_DYNAMIK = 0.5
+ARBAN_TROMPETE_DB = 0.0
+ARBAN_LAUTSTAERKE = 0.5
+ARBAN_LIMITER = True
+
+
+def arban_tempo_takt(t):
+    return ARBAN_TEMPO[max(k for k in ARBAN_TEMPO if k <= t)]
+
+
+def arban_demo():
+    """Fantaisie brillante, 162 notierte Takte, gespielt nach `FORM` (193 Takte), Trompete und Klavier."""
+    daten = arban_fantaisie_brillante
+    form = daten.FORM
+    bpm = {i: [] for i in range(1, len(form) + 1)}
+    for i, t in enumerate(form, start=1):
+        tempo = arban_tempo_takt(t)
+        if i == 1 or arban_tempo_takt(form[i - 2]) != tempo:
+            bpm[i].append((0, tempo))
+        if t in ARBAN_RALL:
+            bpm[i].append((0, tempo))
+            j = i + ARBAN_RALL[t]
+            if j in bpm:
+                bpm[j] = [(0, tempo * 0.6, 3), (0, arban_tempo_takt(form[j - 1]))] + bpm[j]
+    bpm[len(form)].append((0, arban_tempo_takt(form[-1]) / 1.28))
+    trompete_takte, klavier_takte, unten = {}, {}, False
+    for i, t in enumerate(form, start=1):
+        trompete_takte[i] = {**daten.TAKTE[t], "bpm": bpm[i]}
+        punkte, unten = klavier_pedal(daten.KLAVIER[t].get("ped", []), unten)
+        klavier_takte[i] = {**daten.KLAVIER[t], "takte": daten.TAKTE[t]["takte"], "ped": punkte}
+    f = ARBAN_DYNAMIK
+    tafel = {t: {z: db * f for z, db in v.items()} for t, v in STUFEN_TROMPETE.items()}
+    trompete = Stueck(trompete_takte, Satz(takt=16, auftakt=0, stufen=tafel[70], vorgabe="mf", stimmen={"tb": 1},
+                                           stufen_je_taste=tafel))
+    klavier = Stueck(klavier_takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in NOCTURNE_STUFEN.items()},
+                                         vorgabe="mf", stimmen={"rh": 1, "rh2": 2, "lh": 3, "lh2": 4},
+                                         akzent_db=NOCTURNE_AKZENT_DB * f))
+    noten_t, noten_k = trompete.noten(), klavier.noten()
+    takte = math.ceil(max(n[0] + n[1] for n in noten_t + noten_k) / (4 * ARBAN_SCHLAEGE))
+    muster_t = {"name": "Trumpet", "kind": "instrument", "bars": takte, "instrument": "trumpet", "volume": 0.8,
+                "pan": -0.15, "mute": False, "notes": noten_t, "voices": ["Trumpet"], "lanes": spuren()}
+    muster_k = {"name": "Piano", "kind": "instrument", "bars": takte, "instrument": "grand_piano", "volume": 0.8,
+                "pan": 0.1, "mute": False, "notes": noten_k,
+                "voices": ["Right hand", "Right hand 2", "Left hand", "Left hand 2"], "lanes": spuren(klavier.pedal())}
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": ARBAN_TEMPO[1], "beatsPerBar": ARBAN_SCHLAEGE,
+        "stepsPerBeat": 4, "swing": 0.0, "volume": ARBAN_LAUTSTAERKE, "limiter": ARBAN_LIMITER,
+        "tempo": trompete.tempo(ARBAN_TEMPO[1]),
+        "tags": {"title": "Fantaisie brillante", "artist": "Jean-Baptiste Arban", "genre": "Classical"},
+        "patterns": [muster_t, muster_k],
+        "channels": [{"name": n, "enabled": True, "clips": [{"pattern": n, "start": 0, "repeat": 1}],
+                      "gain": ARBAN_TROMPETE_DB if n == "Trumpet" else 0.0}
+                     for n in ("Trumpet", "Piano")],
+    }
+
+
 LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,
@@ -607,7 +709,8 @@ LOOPS = {"modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/prelude_op28_15_demo": prelude_op28_15_demo,
          "modelled_instruments/full/nocturne_cis_moll_demo": nocturne_cis_moll_demo,
          "modelled_instruments/full/ballade_op23_demo": ballade_op23_demo,
-         "modelled_instruments/full/guilmant_morceau_op88_demo": guilmant_demo}
+         "modelled_instruments/full/guilmant_morceau_op88_demo": guilmant_demo,
+         "modelled_instruments/full/arban_fantaisie_brillante_demo": arban_demo}
 
 
 def main():

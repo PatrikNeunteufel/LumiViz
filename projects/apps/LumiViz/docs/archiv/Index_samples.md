@@ -12,12 +12,20 @@
 
 *Stand 2026-12-15.*
 
-**Gesamt:** 21 Dateien, 3.1 GB.
+**Gesamt:** 36 Dateien, 3.2 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
+| `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
+
+### Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003
+
+- HERKUNFT.md: Herkunft — Iowa MIS, Trompete in B (2003), ohne Vibrato, pp / mf / ff, mono 16 bit / 44,1 kHz
+- Quelle:** University of Iowa Electronic Music Studios, Musical Instrument Samples (MIS), „Pre-2012 › Brass › Bb
+- mf, ff) mit `curl`, zwölf Dateien des Abschnitts „Non-Vibrato“: je Stärke die Tonleiterstücke E3–B3, C4–B4, C5–B5
+- Lizenz:** Index MIS (wörtlich): „Since 1997, these recordings have been freely available on this website and may be
 
 ### Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997
 
@@ -41,7 +49,7 @@
 
 *Stand 2026-12-15.*
 
-**Gesamt:** 44783 Dateien, 30.9 GB.
+**Gesamt:** 44798 Dateien, 30.9 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -61,6 +69,7 @@
 | `Klasse 3 - Bogen-Saite/TinySOL_Strings` | 1197 | 719.1 MB | .wav 1193, .md 1, .tsv 1, (ohne) 1, .csv 1 |
 | `Klasse 3 - Bogen-Saite/TU-Note_Violin` | 2083 | 2.1 GB | .wav 1384, .txt 695, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/VSCO-2-CE_Strings` | 749 | 686.9 MB | .wav 744, .md 2, (ohne) 2, .tsv 1 |
+| `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
 | `loops` | 540 | 89.3 MB | .wav 537, .zip 3 |
@@ -200,6 +209,13 @@
 - verlangt; Herkunft trotzdem in `CREDITS.md`, falls etwas daraus ausgeliefert wird.
 - Prüfsummen:** `SHA256SUMS`; `LADELISTE.tsv` nennt je Datei die raw-URL am obigen Commit.
 - Unterordner: `Cello Section` (156), `Solo Contrabass` (152), `Solo Violin` (161), `Viola Section` (144), `Violin Section` (131)
+
+### Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003
+
+- HERKUNFT.md: Herkunft — Iowa MIS, Trompete in B (2003), ohne Vibrato, pp / mf / ff, mono 16 bit / 44,1 kHz
+- Quelle:** University of Iowa Electronic Music Studios, Musical Instrument Samples (MIS), „Pre-2012 › Brass › Bb
+- mf, ff) mit `curl`, zwölf Dateien des Abschnitts „Non-Vibrato“: je Stärke die Tonleiterstücke E3–B3, C4–B4, C5–B5
+- Lizenz:** Index MIS (wörtlich): „Since 1997, these recordings have been freely available on this website and may be
 
 ### Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997
 
