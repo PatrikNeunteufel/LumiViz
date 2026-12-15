@@ -5,7 +5,7 @@
     "beatsPerBar": 16,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.5,
+    "volume": 0.2067,
     "limiter": true,
     "tempo": [
         {
@@ -5677,7 +5677,7 @@
                     "repeat": 1
                 }
             ],
-            "gain": 0.0
+            "gain": 12.0
         },
         {
             "name": "Piano",

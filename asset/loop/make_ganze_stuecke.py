@@ -641,10 +641,14 @@ ARBAN_TEMPO = {1: 120, 9: 96, 59: 104, 77: 108, 104: 112, 114: 156, 131: 112, 14
 # des Teils; die Fermate des Schlusstakts als Dauer × 1,28 (AG4 a)
 ARBAN_RALL = {23: 1, 66: 2, 75: 2, 102: 2, 126: 1, 130: 1}
 ARBAN_SCHLAEGE = 16
-# Mischung zuerst wie GL1 a am Guilmant (Tafeln × 0,5); Kanal der Trompete, Lautstaerke und Spitze nach der Messung
+# AR4 a (S277): im Stueck beide Tafeln (Trompete AR3-1 a, Klavier DY2 a) und der Akzent des Klaviers mal 0,5, die
+# Trompete +12 dB im Kanal. Gerechnet (`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_arban_lautheit.md`): mit
+# Kanal 0 dB lag die Trompete im Median 7,7 dB unter dem Klavier; so 4,3 dB darueber (10 %: -4,4), LRA 10,5 LU — die
+# Balance des Guilmant nach GL1 a (+3,8 / -3,5)
 ARBAN_DYNAMIK = 0.5
-ARBAN_TROMPETE_DB = 0.0
-ARBAN_LAUTSTAERKE = 0.5
+ARBAN_TROMPETE_DB = 12.0
+# LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +6,472 dBFS, bei 0,2067 also bei -1,2 dBFS
+ARBAN_LAUTSTAERKE = 0.2067
 ARBAN_LIMITER = True
 
 
