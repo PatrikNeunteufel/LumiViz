@@ -114,6 +114,54 @@
         {
             "achsen": {
                 "instrument": "Trombone",
+                "spielweise": "atem",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_atem.wav",
+            "fassung": "atem",
+            "id": "trombone_57_a-9_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "ohne_atem",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a-9_ohne_atem.wav",
+            "fassung": "atem",
+            "id": "trombone_57_a-9_ohne_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "atem",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a0_atem.wav",
+            "fassung": "atem",
+            "id": "trombone_57_a0_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "ohne_atem",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "datei": "klaenge/trombone_57_a0_ohne_atem.wav",
+            "fassung": "atem",
+            "id": "trombone_57_a0_ohne_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
                 "spielweise": "crescendo",
                 "staerke": "a0",
                 "taste": 57,
@@ -333,6 +381,54 @@
         {
             "achsen": {
                 "instrument": "Trumpet",
+                "spielweise": "atem",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-9_atem.wav",
+            "fassung": "atem",
+            "id": "trumpet_68_a-9_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "ohne_atem",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a-9_ohne_atem.wav",
+            "fassung": "atem",
+            "id": "trumpet_68_a-9_ohne_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "atem",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a0_atem.wav",
+            "fassung": "atem",
+            "id": "trumpet_68_a0_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "ohne_atem",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "datei": "klaenge/trumpet_68_a0_ohne_atem.wav",
+            "fassung": "atem",
+            "id": "trumpet_68_a0_ohne_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
                 "spielweise": "crescendo",
                 "staerke": "a0",
                 "taste": 68,
@@ -416,6 +512,17 @@
         {
             "achsen": {
                 "instrument": "Alphorn",
+                "staerke": "a-9",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "datei": "klaenge/alphorn_54_a-9.wav",
+            "fassung": "vorgabe",
+            "id": "alphorn_54_a-9"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
                 "staerke": "a0",
                 "taste": 54,
                 "ton": "F#3"
@@ -489,6 +596,54 @@
             "datei": "klaenge/alphorn_81_a0.wav",
             "fassung": "vorgabe",
             "id": "alphorn_81_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "atem",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-9_atem.wav",
+            "fassung": "atem",
+            "id": "alphorn_73_a-9_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "ohne_atem",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a-9_ohne_atem.wav",
+            "fassung": "atem",
+            "id": "alphorn_73_a-9_ohne_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "atem",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a0_atem.wav",
+            "fassung": "atem",
+            "id": "alphorn_73_a0_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "ohne_atem",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "datei": "klaenge/alphorn_73_a0_ohne_atem.wav",
+            "fassung": "atem",
+            "id": "alphorn_73_a0_ohne_atem"
         },
         {
             "achsen": {
@@ -599,7 +754,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -42.36
+                    "wert": -42.26
                 }
             ]
         },
@@ -615,7 +770,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -33.3
+                    "wert": -34
                 }
             ]
         },
@@ -631,7 +786,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -24.24
+                    "wert": -24.3
                 }
             ]
         },
@@ -647,7 +802,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -39.28
+                    "wert": -39.1
                 }
             ]
         },
@@ -663,7 +818,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.17
+                    "wert": -29.76
                 }
             ]
         },
@@ -679,7 +834,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -21.15
+                    "wert": -21.16
                 }
             ]
         },
@@ -695,7 +850,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.54
+                    "wert": -28.9
                 }
             ]
         },
@@ -711,7 +866,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -19.46
+                    "wert": -18.96
                 }
             ]
         },
@@ -727,7 +882,75 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -10.39
+                    "wert": -10.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "atem",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "ohne_atem",
+                "staerke": "a-9",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.14
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "atem",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.18
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trombone",
+                "spielweise": "ohne_atem",
+                "staerke": "a0",
+                "taste": 57,
+                "ton": "A3"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.12
                 }
             ]
         },
@@ -744,7 +967,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -25.04
+                    "wert": -24.75
                 }
             ]
         },
@@ -761,7 +984,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.11
+                    "wert": -30.01
                 }
             ]
         },
@@ -778,7 +1001,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.05
+                    "wert": -29.93
                 }
             ]
         },
@@ -795,7 +1018,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.53
+                    "wert": -30.59
                 }
             ]
         },
@@ -812,7 +1035,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -41.74
+                    "wert": -42.88
                 }
             ]
         },
@@ -829,7 +1052,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -29.21
+                    "wert": -29.23
                 }
             ]
         },
@@ -846,7 +1069,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -35.29
+                    "wert": -35.37
                 }
             ]
         },
@@ -863,7 +1086,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -43.48
+                    "wert": -43.55
                 }
             ]
         },
@@ -880,7 +1103,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -33.72
+                    "wert": -33.77
                 }
             ]
         },
@@ -897,7 +1120,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -37.66
+                    "wert": -37.74
                 }
             ]
         },
@@ -913,7 +1136,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -40.89
+                    "wert": -40.36
                 }
             ]
         },
@@ -929,7 +1152,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -31.85
+                    "wert": -32.05
                 }
             ]
         },
@@ -945,7 +1168,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -22.84
+                    "wert": -22.9
                 }
             ]
         },
@@ -961,7 +1184,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -32.27
+                    "wert": -31.96
                 }
             ]
         },
@@ -977,7 +1200,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.22
+                    "wert": -23.2
                 }
             ]
         },
@@ -993,7 +1216,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -14.22
+                    "wert": -15.26
                 }
             ]
         },
@@ -1009,7 +1232,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.53
+                    "wert": -28.6
                 }
             ]
         },
@@ -1025,7 +1248,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -19.53
+                    "wert": -19.97
                 }
             ]
         },
@@ -1041,7 +1264,75 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -10.42
+                    "wert": -10.45
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "atem",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.86
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "ohne_atem",
+                "staerke": "a-9",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.18
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "atem",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.09
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trumpet",
+                "spielweise": "ohne_atem",
+                "staerke": "a0",
+                "taste": 68,
+                "ton": "G#4"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.14
                 }
             ]
         },
@@ -1058,7 +1349,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -17.14
+                    "wert": -17.49
                 }
             ]
         },
@@ -1075,7 +1366,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.48
+                    "wert": -23.61
                 }
             ]
         },
@@ -1092,7 +1383,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.44
+                    "wert": -23.35
                 }
             ]
         },
@@ -1109,7 +1400,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.65
+                    "wert": -23.07
                 }
             ]
         },
@@ -1126,7 +1417,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -24.25
+                    "wert": -24.92
                 }
             ]
         },
@@ -1143,7 +1434,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.3
+                    "wert": -23.51
                 }
             ]
         },
@@ -1159,7 +1450,23 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -50.03
+                    "wert": -50.52
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "staerke": "a-9",
+                "taste": 54,
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.83
                 }
             ]
         },
@@ -1175,7 +1482,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -31.53
+                    "wert": -31.35
                 }
             ]
         },
@@ -1191,7 +1498,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -37.43
+                    "wert": -36.55
                 }
             ]
         },
@@ -1207,7 +1514,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.25
+                    "wert": -28.71
                 }
             ]
         },
@@ -1223,7 +1530,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -19.39
+                    "wert": -19.12
                 }
             ]
         },
@@ -1239,7 +1546,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -25.96
+                    "wert": -25.83
                 }
             ]
         },
@@ -1255,7 +1562,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -16.96
+                    "wert": -16.53
                 }
             ]
         },
@@ -1271,7 +1578,75 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -7.96
+                    "wert": -8.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "atem",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.6
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "ohne_atem",
+                "staerke": "a-9",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "atem",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.25
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "spielweise": "ohne_atem",
+                "staerke": "a0",
+                "taste": 73,
+                "ton": "C#5"
+            },
+            "fassung": "atem",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.34
                 }
             ]
         },
@@ -1288,7 +1663,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -22.07
+                    "wert": -21.88
                 }
             ]
         },
@@ -1305,7 +1680,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.42
+                    "wert": -28.51
                 }
             ]
         },
@@ -1322,7 +1697,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.79
+                    "wert": -28.95
                 }
             ]
         },
@@ -1339,7 +1714,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.62
+                    "wert": -28.41
                 }
             ]
         },
@@ -1356,7 +1731,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -29.19
+                    "wert": -29.23
                 }
             ]
         },
@@ -1373,7 +1748,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.78
+                    "wert": -28.89
                 }
             ]
         },
@@ -1389,7 +1764,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -54.13
+                    "wert": -55.22
                 }
             ]
         },
@@ -1405,7 +1780,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -36.29
+                    "wert": -36.23
                 }
             ]
         }
@@ -1506,9 +1881,27 @@
             ]
         },
         {
+            "art": "paar",
+            "id": "p010",
+            "klaenge": [
+                "trombone_57_a-9_atem",
+                "trombone_57_a-9_ohne_atem"
+            ],
+            "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
+        },
+        {
+            "art": "paar",
+            "id": "p011",
+            "klaenge": [
+                "trombone_57_a0_atem",
+                "trombone_57_a0_ohne_atem"
+            ],
+            "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
+        },
+        {
             "art": "einzel",
             "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
-            "id": "p010",
+            "id": "p012",
             "klang": "trombone_57_a0_crescendo",
             "pole": [
                 "nein",
@@ -1518,7 +1911,7 @@
         {
             "art": "einzel",
             "frage": "Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?",
-            "id": "p011",
+            "id": "p013",
             "klang": "trombone_57_a-9_vibrato",
             "pole": [
                 "nein",
@@ -1528,7 +1921,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der fall glaubhaft?",
-            "id": "p012",
+            "id": "p014",
             "klang": "trombone_57_a-9_fall",
             "pole": [
                 "nein",
@@ -1538,7 +1931,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der doit glaubhaft?",
-            "id": "p013",
+            "id": "p015",
             "klang": "trombone_57_a-9_doit",
             "pole": [
                 "nein",
@@ -1548,7 +1941,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der growl glaubhaft?",
-            "id": "p014",
+            "id": "p016",
             "klang": "trombone_57_a-9_growl",
             "pole": [
                 "nein",
@@ -1558,7 +1951,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?",
-            "id": "p015",
+            "id": "p017",
             "klang": "trombone_57_legato",
             "pole": [
                 "nein",
@@ -1568,7 +1961,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der straight-Daempfer glaubhaft?",
-            "id": "p016",
+            "id": "p018",
             "klang": "trombone_57_a-9_straight",
             "pole": [
                 "nein",
@@ -1578,7 +1971,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der cup-Daempfer glaubhaft?",
-            "id": "p017",
+            "id": "p019",
             "klang": "trombone_57_a-9_cup",
             "pole": [
                 "nein",
@@ -1588,7 +1981,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der harmon-Daempfer glaubhaft?",
-            "id": "p018",
+            "id": "p020",
             "klang": "trombone_57_a-9_harmon",
             "pole": [
                 "nein",
@@ -1598,7 +1991,7 @@
         {
             "art": "einzel",
             "frage": "Klingt das Wah (Harmon, die Hand zu, auf, halb) glaubhaft?",
-            "id": "p019",
+            "id": "p021",
             "klang": "trombone_57_a-9_wah",
             "pole": [
                 "nein",
@@ -1608,7 +2001,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p020",
+            "id": "p022",
             "klang": "trumpet_56_a-18",
             "pole": [
                 "nein",
@@ -1618,7 +2011,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p021",
+            "id": "p023",
             "klang": "trumpet_56_a-9",
             "pole": [
                 "nein",
@@ -1628,7 +2021,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p022",
+            "id": "p024",
             "klang": "trumpet_56_a0",
             "pole": [
                 "nein",
@@ -1638,7 +2031,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p023",
+            "id": "p025",
             "klang": "trumpet_68_a-18",
             "pole": [
                 "nein",
@@ -1648,7 +2041,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p024",
+            "id": "p026",
             "klang": "trumpet_68_a-9",
             "pole": [
                 "nein",
@@ -1658,7 +2051,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p025",
+            "id": "p027",
             "klang": "trumpet_68_a0",
             "pole": [
                 "nein",
@@ -1668,7 +2061,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p026",
+            "id": "p028",
             "klang": "trumpet_80_a-18",
             "pole": [
                 "nein",
@@ -1678,7 +2071,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p027",
+            "id": "p029",
             "klang": "trumpet_80_a-9",
             "pole": [
                 "nein",
@@ -1688,7 +2081,7 @@
         {
             "art": "einzel",
             "frage": "Klingt es nach Trumpet (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p028",
+            "id": "p030",
             "klang": "trumpet_80_a0",
             "pole": [
                 "nein",
@@ -1696,9 +2089,27 @@
             ]
         },
         {
+            "art": "paar",
+            "id": "p031",
+            "klaenge": [
+                "trumpet_68_a-9_atem",
+                "trumpet_68_a-9_ohne_atem"
+            ],
+            "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
+        },
+        {
+            "art": "paar",
+            "id": "p032",
+            "klaenge": [
+                "trumpet_68_a0_atem",
+                "trumpet_68_a0_ohne_atem"
+            ],
+            "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
+        },
+        {
             "art": "einzel",
             "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
-            "id": "p029",
+            "id": "p033",
             "klang": "trumpet_68_a0_crescendo",
             "pole": [
                 "nein",
@@ -1708,7 +2119,7 @@
         {
             "art": "einzel",
             "frage": "Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?",
-            "id": "p030",
+            "id": "p034",
             "klang": "trumpet_68_a-9_vibrato",
             "pole": [
                 "nein",
@@ -1718,7 +2129,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der fall glaubhaft?",
-            "id": "p031",
+            "id": "p035",
             "klang": "trumpet_68_a-9_fall",
             "pole": [
                 "nein",
@@ -1728,7 +2139,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der doit glaubhaft?",
-            "id": "p032",
+            "id": "p036",
             "klang": "trumpet_68_a-9_doit",
             "pole": [
                 "nein",
@@ -1738,7 +2149,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der growl glaubhaft?",
-            "id": "p033",
+            "id": "p037",
             "klang": "trumpet_68_a-9_growl",
             "pole": [
                 "nein",
@@ -1748,38 +2159,8 @@
         {
             "art": "einzel",
             "frage": "Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?",
-            "id": "p034",
-            "klang": "trumpet_68_legato",
-            "pole": [
-                "nein",
-                "ja"
-            ]
-        },
-        {
-            "art": "einzel",
-            "frage": "Klingt es nach Alphorn (ungemessen)?",
-            "id": "p035",
-            "klang": "alphorn_54_a-18",
-            "pole": [
-                "nein",
-                "ja"
-            ]
-        },
-        {
-            "art": "einzel",
-            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
-            "id": "p037",
-            "klang": "alphorn_54_a0",
-            "pole": [
-                "nein",
-                "ja"
-            ]
-        },
-        {
-            "art": "einzel",
-            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p038",
-            "klang": "alphorn_73_a-18",
+            "klang": "trumpet_68_legato",
             "pole": [
                 "nein",
                 "ja"
@@ -1789,7 +2170,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p039",
-            "klang": "alphorn_73_a-9",
+            "klang": "alphorn_54_a-18",
             "pole": [
                 "nein",
                 "ja"
@@ -1799,7 +2180,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p040",
-            "klang": "alphorn_73_a0",
+            "klang": "alphorn_54_a-9",
             "pole": [
                 "nein",
                 "ja"
@@ -1809,7 +2190,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p041",
-            "klang": "alphorn_81_a-18",
+            "klang": "alphorn_54_a0",
             "pole": [
                 "nein",
                 "ja"
@@ -1819,7 +2200,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p042",
-            "klang": "alphorn_81_a-9",
+            "klang": "alphorn_73_a-18",
             "pole": [
                 "nein",
                 "ja"
@@ -1829,7 +2210,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p043",
-            "klang": "alphorn_81_a0",
+            "klang": "alphorn_73_a-9",
             "pole": [
                 "nein",
                 "ja"
@@ -1837,8 +2218,66 @@
         },
         {
             "art": "einzel",
-            "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p044",
+            "klang": "alphorn_73_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p045",
+            "klang": "alphorn_81_a-18",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p046",
+            "klang": "alphorn_81_a-9",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
+            "id": "p047",
+            "klang": "alphorn_81_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p048",
+            "klaenge": [
+                "alphorn_73_a-9_atem",
+                "alphorn_73_a-9_ohne_atem"
+            ],
+            "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
+        },
+        {
+            "art": "paar",
+            "id": "p049",
+            "klaenge": [
+                "alphorn_73_a0_atem",
+                "alphorn_73_a0_ohne_atem"
+            ],
+            "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
+            "id": "p050",
             "klang": "alphorn_73_a0_crescendo",
             "pole": [
                 "nein",
@@ -1848,7 +2287,7 @@
         {
             "art": "einzel",
             "frage": "Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?",
-            "id": "p045",
+            "id": "p051",
             "klang": "alphorn_73_a-9_vibrato",
             "pole": [
                 "nein",
@@ -1858,7 +2297,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der fall glaubhaft?",
-            "id": "p046",
+            "id": "p052",
             "klang": "alphorn_73_a-9_fall",
             "pole": [
                 "nein",
@@ -1868,7 +2307,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der doit glaubhaft?",
-            "id": "p047",
+            "id": "p053",
             "klang": "alphorn_73_a-9_doit",
             "pole": [
                 "nein",
@@ -1878,7 +2317,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der growl glaubhaft?",
-            "id": "p048",
+            "id": "p054",
             "klang": "alphorn_73_a-9_growl",
             "pole": [
                 "nein",
@@ -1888,7 +2327,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?",
-            "id": "p049",
+            "id": "p055",
             "klang": "alphorn_73_legato",
             "pole": [
                 "nein",
@@ -1898,7 +2337,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der tiefe 2. Naturton glaubhaft (spricht an, steht, Farbe)?",
-            "id": "p050",
+            "id": "p056",
             "klang": "alphorn_42_a-18",
             "pole": [
                 "nein",
@@ -1908,7 +2347,7 @@
         {
             "art": "einzel",
             "frage": "Klingt der tiefe 2. Naturton glaubhaft (spricht an, steht, Farbe)?",
-            "id": "p051",
+            "id": "p057",
             "klang": "alphorn_42_a0",
             "pole": [
                 "nein",

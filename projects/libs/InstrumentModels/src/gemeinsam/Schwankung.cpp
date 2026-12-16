@@ -53,26 +53,43 @@ double Zufallsfolge::normal()
         m_hatZweiten = false;
         return m_zweiter;
     }
-    const double r = std::sqrt(-2.0 * std::log(gleich()));
-    const double w = 2.0 * kPi * gleich();
-    m_zweiter = r * std::sin(w);
+    // RZ8 a: das polare Verfahren nach Marsaglia (ohne sin / cos; im Mittel 1,27 Paare gleichverteilter Werte je Paar)
+    double u = 0.0, v = 0.0, s = 0.0;
+    do
+    {
+        u = 2.0 * gleich() - 1.0;
+        v = 2.0 * gleich() - 1.0;
+        s = u * u + v * v;
+    } while (s >= 1.0 || s == 0.0);
+    const double f = std::sqrt(-2.0 * std::log(s) / s);
+    m_zweiter = v * f;
     m_hatZweiten = true;
-    return r * std::cos(w);
+    return u * f;
 }
 
 Schwankung::Schwankung(Zufallsfolge& folge)
 {
-    m_x1 = folge.normal();
-    m_x2 = folge.normal();
+    m_x1 = m_ziel1 = folge.normal();
+    m_x2 = m_ziel2 = folge.normal();
 }
 
 void Schwankung::schritt(Zufallsfolge& folge, double dt, double eckHz)
 {
-    const double tau = 1.0 / (2.0 * kPi * std::max(1e-3, eckHz));
-    const double a = dt / tau, b = std::sqrt(2.0 * dt / tau);
-    const double n1 = folge.normal(), n2 = folge.normal();
-    m_x1 += -m_x1 * a + b * n1;
-    m_x2 += -m_x2 * a + b * n2;
+    // RZ8 a: alle `kSchwankungAlle` Takte ein exakter Schritt des Prozesses ueber die ganze Spanne, dazwischen linear —
+    // die Ecke liegt unter 20 Hz, die Spanne bei 48 kHz ist 1/3 ms
+    if (m_zaehler == 0)
+    {
+        const double tau = 1.0 / (2.0 * kPi * std::max(1e-3, eckHz));
+        const double e = std::exp(-kSchwankungAlle * dt / tau), b = std::sqrt(std::max(0.0, 1.0 - e * e));
+        m_von1 = m_ziel1;
+        m_von2 = m_ziel2;
+        m_ziel1 = m_ziel1 * e + b * folge.normal();
+        m_ziel2 = m_ziel2 * e + b * folge.normal();
+    }
+    m_zaehler = (m_zaehler + 1) % kSchwankungAlle;
+    const double anteil = (m_zaehler == 0 ? kSchwankungAlle : m_zaehler) / static_cast<double>(kSchwankungAlle);
+    m_x1 = m_von1 + (m_ziel1 - m_von1) * anteil;
+    m_x2 = m_von2 + (m_ziel2 - m_von2) * anteil;
 }
 
 Strahlrauschen::Strahlrauschen(double rate, double q, double jeU)

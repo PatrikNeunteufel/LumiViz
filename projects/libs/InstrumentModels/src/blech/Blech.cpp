@@ -215,7 +215,8 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     {
         folge.emplace(a.saat);
         schwankung.emplace(*folge);
-        if (s.strahlRauschen > 0.0) strahl.emplace(fs, s.strahlRauschenQ, s.strahlRauschenJeU);
+        if (s.strahlRauschenPp > 0.0 || s.strahlRauschenMf > 0.0 || s.strahlRauschenFf > 0.0)
+            strahl.emplace(fs, s.strahlRauschenQ, s.strahlRauschenJeU);
     }
     for (std::int64_t n = 0; n < frames; ++n)
     {
@@ -299,8 +300,15 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         // U = k·sgn(X − D·U)·√|X − D·U|
         const double h = std::max(0.0, ruhespalt(s, fL) + y);
         double kA = s.lippeBreiteM * h * std::sqrt(2.0 / luft.dichte);
-        // 34m-10d-1 (AT2-1 a): Turbulenz am Spalt, der Fluss mal (1 + ε · ξ)
-        if (strahl) kA *= std::max(0.0, 1.0 + s.strahlRauschen * strahl->schritt(*folge));
+        // AT2-3 a: die Turbulenz des Strahls im Kessel als Drucksprung ε · ½ρU² · ξ (U ueber 10 ms geglaettet: die Wirbel
+        // laufen nach dem Schliessen nach), als Fluss Δp / d neben dem Fluss am Spalt in die Bohrung (Messbericht S279 §3f)
+        double uRausch = 0.0;
+        if (strahl && durchRohr > 0.0)
+        {
+            const double ug = strahl->geglaettet();
+            const double eps = zwischenStaerken(s.strahlRauschenPp, s.strahlRauschenMf, s.strahlRauschenFf, eJetzt);
+            uRausch = eps * 0.5 * luft.dichte * ug * ug * strahl->schritt(*folge) / durchRohr;
+        }
         double x = quelle - vorherRohr;
         double d = durchRohr;
         if (mitVokal)
@@ -328,11 +336,11 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         double abgestrahlt = 0.0;
         if (modal)
         {
-            kern->nachher(u);
-            abgestrahlt = ausgang->schritt(u);
+            kern->nachher(u + uRausch);
+            abgestrahlt = ausgang->schritt(u + uRausch);
         }
         else
-            abgestrahlt = schleife->nachher(u);
+            abgestrahlt = schleife->nachher(u + uRausch);
         if (kesselMerken)
         {
             innen->kessel[static_cast<std::size_t>(n)] = pLippe;
@@ -378,7 +386,7 @@ double oeffnungAn(const BlechSpiel& s, int note, double expression)
 bool mitZufall(const BlechSpiel& s)
 {
     return s.lippeStreuPp > 0.0 || s.lippeStreuMf > 0.0 || s.lippeStreuFf > 0.0 || s.druckStreuPp > 0.0 || s.druckStreuMf > 0.0 ||
-           s.druckStreuFf > 0.0 || s.strahlRauschen > 0.0;
+           s.druckStreuFf > 0.0 || s.strahlRauschenPp > 0.0 || s.strahlRauschenMf > 0.0 || s.strahlRauschenFf > 0.0;
 }
 
 bool spielbar(const BlechSpiel& s, int note)

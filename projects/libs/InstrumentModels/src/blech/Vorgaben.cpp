@@ -45,6 +45,16 @@ BlechSpiel baueVorgabePosaune()
     s.beta = 1.2;
     // Daempfer (T3b a, IC): Straight um 77 Hz, Cup −20 dB um 1 kHz, Harmon mit Wah-Wah — Werte offen
     s.daempfer = {{77.0, 5.0, 0.1, 0.0, "straight"}, {1000.0, 2.0, 0.1, 0.0, "cup"}, {1500.0, 3.0, 0.05, 0.01, "harmon"}};
+    // 34m-10d-2 (AT1 a, AT1-1 a, AT1-2 a): Schwankung gegen Iowa pp / ff und TU ff gesetzt (16 Saaten); mf als Mittel
+    // von pp und ff (AT1-2 a). Proben `docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md`
+    s.lippeStreuPp = 0.004, s.lippeStreuMf = 0.003, s.lippeStreuFf = 0.002;
+    s.druckStreuPp = 0.05, s.druckStreuMf = 0.03, s.druckStreuFf = 0.01;
+    s.streuEckPp = 1.0, s.streuEckMf = 1.0, s.streuEckFf = 1.0;
+    // AT2-3 a: Turbulenz im Kessel, gegen Iowa pp / mf / ff und TU pp / ff je Oktave 250 Hz – 2 kHz gesetzt (4 Saaten,
+    // RMS 5,1 dB; Messbericht §3g)
+    s.strahlRauschenPp = 0.005, s.strahlRauschenMf = 0.003, s.strahlRauschenFf = 0.005;
+    s.strahlRauschenQ = 3.0;
+    s.strahlRauschenJeU = 8.0;
     bereite(s);
     return s;
 }
@@ -77,6 +87,16 @@ BlechSpiel baueVorgabeAlphorn()
     s.lippeSpaltBeiHz = 235.0;
     s.lippeSpaltExponent = -0.333;
     s.beta = 0.0;  // ohne Schmettern (B = 0,25, Herleitung §7.3)
+    // 34m-10d-2: gegen das Naturhorn der TU (pp / ff, eingeschwungen, 4 Saaten) — kein Alphorn gemessen, die Werte folgen
+    // dem Naturhorn nur in der Groessenordnung (bekannte Abweichung); mf als Mittel von pp und ff
+    s.lippeStreuPp = 0.006, s.lippeStreuMf = 0.006, s.lippeStreuFf = 0.006;
+    s.druckStreuPp = 0.07, s.druckStreuMf = 0.06, s.druckStreuFf = 0.05;
+    s.streuEckPp = 0.5, s.streuEckMf = 0.5, s.streuEckFf = 0.5;
+    // AT2-3 a: Turbulenz im Kessel, gegen das Naturhorn der TU pp / ff je Oktave 250 Hz – 2 kHz (nur > 10 dB ueber dem
+    // Boden; 4 Saaten, RMS 3,7 dB); mf als Mittel von pp und ff (Messbericht §3g)
+    s.strahlRauschenPp = 0.002, s.strahlRauschenMf = 0.006, s.strahlRauschenFf = 0.010;
+    s.strahlRauschenQ = 1.0;
+    s.strahlRauschenJeU = 16.0;
     bereite(s);
     return s;
 }
@@ -105,6 +125,15 @@ BlechSpiel baueVorgabeTrompete()
     s.lippeSpaltBeiHz = 246.4;
     s.lippeSpaltExponent = -0.608;
     s.beta = 1.2;
+    // 34m-10d-2 (AT1 a, AT1-1 a, AT1-2 a): Schwankung gegen Iowa pp / mf / ff und TU ff gesetzt (16 Saaten)
+    s.lippeStreuPp = 0.003, s.lippeStreuMf = 0.002, s.lippeStreuFf = 0.0025;
+    s.druckStreuPp = 0.06, s.druckStreuMf = 0.05, s.druckStreuFf = 0.04;
+    s.streuEckPp = 0.5, s.streuEckMf = 0.3, s.streuEckFf = 0.5;
+    // AT2-3 a: Turbulenz im Kessel, gegen Iowa pp / mf / ff und TU pp / ff je Oktave 250 Hz – 2 kHz gesetzt (4 Saaten,
+    // RMS 3,8 dB; die Guete 8 … 40 gleich auf 0,1 dB; Messbericht §3g)
+    s.strahlRauschenPp = 0.003, s.strahlRauschenMf = 0.003, s.strahlRauschenFf = 0.008;
+    s.strahlRauschenQ = 20.0;
+    s.strahlRauschenJeU = 32.0;
     bereite(s);
     return s;
 }

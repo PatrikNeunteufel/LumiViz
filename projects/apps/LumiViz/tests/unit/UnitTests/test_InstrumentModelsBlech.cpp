@@ -47,6 +47,7 @@
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentMeasure/BlechMessung.hpp"
 #include "InstrumentMeasure/BlechStimmen.hpp"
+#include "InstrumentMeasure/Dauerton.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/blech/BlechKern.hpp"
 #include "InstrumentModels/blech/Bohrungen.hpp"
@@ -2295,6 +2296,7 @@ double nebenDb(const BlechSpiel& s, int note, std::size_t staerke)
     a.expression = 0.5 * static_cast<double>(staerke);
     a.haltenS = dauer + 1.0;
     a.rate = kRate;
+    a.saat = 0;  // 34m-10d-3: der Waechter misst die Periodizitaet ohne Zufall (ohne Saat wirken Schwankung und Rauschen nicht)
     std::vector<float> t;
     rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate));
     const std::vector<double> stueck(t.end() - kRate, t.end());
@@ -2426,9 +2428,12 @@ BlechSpiel mitSchwankung(BlechSpiel s, double lippe, double druck, double ecke, 
     s.lippeStreuPp = s.lippeStreuMf = s.lippeStreuFf = lippe;
     s.druckStreuPp = s.druckStreuMf = s.druckStreuFf = druck;
     s.streuEckPp = s.streuEckMf = s.streuEckFf = ecke;
-    s.strahlRauschen = strahl;
+    s.strahlRauschenPp = s.strahlRauschenMf = s.strahlRauschenFf = strahl;
     return s;
 }
+
+/// Das Spiel ohne Zufall (seit 34m-10d-2 tragen die Vorgaben Schwankung und Rauschen).
+BlechSpiel ohneZufall(const BlechSpiel& s) { return mitSchwankung(s, 0.0, 0.0, 1.0, 0.0); }
 
 BlechAnschlag dauerton(const BlechSpiel& s, int note, double haltenS, std::uint32_t saat)
 {
@@ -2505,7 +2510,9 @@ TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: ohne Saat Bit fuer Bit wie o
     for (const char* name : {"trombone", "trumpet", "alphorn"})
     {
         CAPTURE(name);
-        const BlechSpiel s0 = spielAus(werteAusBeleg(vorlage(name)));
+        const BlechSpiel vorgabe = spielAus(werteAusBeleg(vorlage(name)));
+        CHECK(mitZufall(vorgabe));  // 34m-10d-2: die Vorgaben tragen Schwankung und Rauschen
+        const BlechSpiel s0 = ohneZufall(vorgabe);
         const BlechSpiel s1 = mitSchwankung(s0, 0.003, 0.03, 1.5, 0.02);
         CHECK_FALSE(mitZufall(s0));
         CHECK(mitZufall(s1));
@@ -2531,7 +2538,8 @@ TEST_CASE("InstrumentModels 34m-10d-1 Tafel: die Werte des Zufalls stehen in der
 {
     const Parametertafel& t = kernTyp().tafel;
     for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf",
-                          "spreadCornerPp", "spreadCornerMf", "spreadCornerFf", "jetNoise", "jetNoiseQ", "jetNoisePerVelocity"})
+                          "spreadCornerPp", "spreadCornerMf", "spreadCornerFf", "jetNoisePp", "jetNoiseMf", "jetNoiseFf", "jetNoiseQ",
+                          "jetNoisePerVelocity"})
     {
         CAPTURE(n);
         const ParameterAngabe* a = findeAngabe(t, n);
@@ -2539,17 +2547,22 @@ TEST_CASE("InstrumentModels 34m-10d-1 Tafel: die Werte des Zufalls stehen in der
         CHECK(a->gruppe == "Breath");
         CHECK_FALSE(a->imAbdruck);
     }
-    const Werte w0 = werteAusBeleg(vorlage("trumpet"));
+    const Werte vorgabe = werteAusBeleg(vorlage("trumpet"));
+    REQUIRE(kernTyp().zufallJeVorkommenAus);
+    CHECK(kernTyp().zufallJeVorkommenAus(vorgabe));  // 34m-10d-2: die Vorgaben tragen Zufall
+    Werte w0 = vorgabe;
+    for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",
+                          "jetNoiseMf", "jetNoiseFf"})
+        w0.setze(n, 0.0);
     Werte w1 = w0;
     w1.setze("lipSpreadMf", 0.002);
-    w1.setze("jetNoise", 0.01);
+    w1.setze("jetNoiseMf", 0.01);
     for (const std::string& g : gestimmteNamen()) CHECK(eingabenAbdruck(t, w1, g) == eingabenAbdruck(t, w0, g));
     // ein Wert, mit dem gestimmt wird, aendert den Abdruck weiter
     Werte w2 = w0;
     w2.setze("lipQ", 13.0);
     CHECK(eingabenAbdruck(t, w2, std::string(kLippe)) != eingabenAbdruck(t, w0, std::string(kLippe)));
     // Zufall je Vorkommen erst mit einer Streuung oder dem Strahlrauschen ueber 0 (SA1 a)
-    REQUIRE(kernTyp().zufallJeVorkommenAus);
     CHECK_FALSE(kernTyp().zufallJeVorkommenAus(w0));
     CHECK(kernTyp().zufallJeVorkommenAus(w1));
     Werte w3 = w0;
@@ -2561,7 +2574,7 @@ TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: Schwankung und Strahlrausche
 {
     // die Trompete mf mit dem besten Satz der Anpassung S279 (Lippe 0,20 %, Blasdruck 4 %, Ecke 1 Hz): die Probe gab an vier
     // Tasten im Median 2,3 Cent und 0,35 dB; ohne Zufall misst die Kette 0,01 Cent
-    const BlechSpiel s0 = spielAus(werteAusBeleg(vorlage("trumpet")));
+    const BlechSpiel s0 = ohneZufall(spielAus(werteAusBeleg(vorlage("trumpet"))));
     const BlechSpiel s = mitSchwankung(s0, 0.002, 0.04, 1.0, 0.0);
     const int note = mittlereTaste(s0);
     const double ziel = zieltonHz(s0, note);
@@ -2597,4 +2610,350 @@ TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: Schwankung und Strahlrausche
     MESSAGE("zwischen den Teiltoenen: ohne " << ohne << " dB, eps 0,01 " << eins << " dB, eps 0,02 " << zwei << " dB");
     CHECK(eins > ohne + 6.0);
     CHECK(zwei - eins == doctest::Approx(6.0).epsilon(0.4));
+}
+
+TEST_CASE("InstrumentModels 34m-10d-2 Messfall: Toene des gebauten Kerns fuer die Messkette S279 (LUMIVIZ_34M10D_TOENE=<ordner>)")
+{
+    // Feinstimmung am gebauten Kern (PL-10d a): je Satz ein Ordner mit rohen float32-Toenen und `verzeichnis.tsv` im Format
+    // der Probe `2026-12-16_S279_at1_messung.cpp`, die Kern und Aufnahmen mit derselben Kette misst.
+    // LUMIVIZ_34M10D_GITTER = schwankung (Lippe × Blasdruck × Ecke, ohne Rauschen) | rauschen (K × Guete × ε bei mittlerer
+    // Schwankung) | alphorn (beides am Alphorn)
+    const char* ziel = std::getenv("LUMIVIZ_34M10D_TOENE");
+    if (!ziel)
+    {
+        MESSAGE("LUMIVIZ_34M10D_TOENE=<ordner> mit LUMIVIZ_34M10D_GITTER=schwankung|rauschen|alphorn schreibt Toene fuer die Messkette");
+        return;
+    }
+    const char* gitterText = std::getenv("LUMIVIZ_34M10D_GITTER");
+    const std::string gitter = gitterText ? gitterText : "schwankung";
+    struct Satz
+    {
+        std::string name;
+        double lippe = 0.0, druck = 0.0, ecke = 1.0, eps = 0.0, q = 1.4, k = 8.0;
+    };
+    std::vector<Satz> saetze;
+    char t[96];
+    // die Listen des Gitters ueberschreibbar (LUMIVIZ_34M10D_ECKE / _LIPPE / _DRUCK, durch Komma getrennt; Lippe und Druck in %)
+    const auto liste = [](const char* name, std::vector<double> vorgabe, double faktor) {
+        const char* text = std::getenv(name);
+        if (!text) return vorgabe;
+        std::vector<double> v;
+        std::stringstream ss(text);
+        std::string teil;
+        while (std::getline(ss, teil, ',')) v.push_back(std::stod(teil) * faktor);
+        return v;
+    };
+    const std::vector<double> ecken = liste("LUMIVIZ_34M10D_ECKE", {0.75, 1.0, 1.5, 2.0}, 1.0);
+    const std::vector<double> lippen = liste("LUMIVIZ_34M10D_LIPPE", {0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004}, 0.01);
+    const std::vector<double> druecke = liste("LUMIVIZ_34M10D_DRUCK", {0.01, 0.02, 0.03, 0.04, 0.05, 0.06}, 0.01);
+    const auto schwankungen = [&](const std::string& vor, double eps, double q, double k) {
+        for (const double ecke : ecken)
+            for (const double l : lippen)
+                for (const double p : druecke)
+                {
+                    std::snprintf(t, sizeof t, "%sl%.3f_p%.1f_e%.2f", vor.c_str(), 100.0 * l, 100.0 * p, ecke);
+                    saetze.push_back({t, l, p, ecke, eps, q, k});
+                }
+    };
+    // die Listen des Rauschens ebenso (LUMIVIZ_34M10D_K / _Q / _EPS; ε als Zahl, nicht in %)
+    const std::vector<double> ks = liste("LUMIVIZ_34M10D_K", {4.0, 6.0, 8.0, 10.0, 12.0}, 1.0);
+    const std::vector<double> qs = liste("LUMIVIZ_34M10D_Q", {1.0, 1.4, 2.0}, 1.0);
+    const std::vector<double> epss = liste("LUMIVIZ_34M10D_EPS", {0.005, 0.0075, 0.01, 0.015, 0.02, 0.03}, 1.0);
+    const auto rauschen = [&](const std::string& vor, double l, double p, double ecke) {
+        for (const double k : ks)
+            for (const double q : qs)
+                for (const double eps : epss)
+                {
+                    std::snprintf(t, sizeof t, "%sk%.1f_q%.1f_e%.4f", vor.c_str(), k, q, eps);
+                    saetze.push_back({t, l, p, ecke, eps, q, k});
+                }
+    };
+    saetze.push_back({"basis"});
+    if (gitter == "rauschen") rauschen("r_", 0.0025, 0.03, 1.5);
+    else if (gitter == "alphorn")
+    {
+        schwankungen("a_", 0.0, 1.4, 8.0);
+        rauschen("ar_", 0.0025, 0.03, 1.5);
+    }
+    else schwankungen("s_", 0.0, 1.4, 8.0);
+    std::vector<std::pair<std::string, std::vector<int>>> tasten;
+    if (gitter == "alphorn")
+    {
+        const BlechSpiel a = spielAus(werteAusBeleg(vorlage("alphorn")));
+        // vier spielbare Tasten ueber den Umfang (Naturtoene)
+        std::vector<int> n;
+        for (const Taste& x : a.tasten) n.push_back(x.note);
+        tasten = {{"alphorn", {n[n.size() / 8], n[3 * n.size() / 8], n[5 * n.size() / 8], n[7 * n.size() / 8]}}};
+    }
+    else
+        tasten = {{"trumpet", {58, 65, 72, 79}}, {"trombone", {46, 53, 60, 67}}};
+    if (const char* nur = std::getenv("LUMIVIZ_34M10D_NUR"))  // nur dieses Instrument
+        std::erase_if(tasten, [&](const auto& x) { return x.first != nur; });
+    const std::vector<std::pair<std::string, double>> staerken = {{"pp", 0.0}, {"mf", 0.5}, {"ff", 1.0}};
+    std::map<std::string, BlechSpiel> spiele;
+    for (const auto& [inst, _] : tasten) spiele.emplace(inst, spielAus(werteAusBeleg(vorlage(inst))));
+    struct Ton
+    {
+        std::size_t satz;
+        std::string inst, st;
+        int note;
+        double e;
+        int wiederholung = 0;  ///< LUMIVIZ_34M10D_SAATEN: derselbe Ton mit einer anderen Saat (der Zufall der Saat mittelt sich aus)
+    };
+    const char* saatenText = std::getenv("LUMIVIZ_34M10D_SAATEN");
+    const int saaten = saatenText ? std::max(1, std::atoi(saatenText)) : 1;
+    std::vector<Ton> toene;
+    for (std::size_t k = 0; k < saetze.size(); ++k)
+        for (const auto& [inst, noten] : tasten)
+            for (const int n : noten)
+                for (const auto& [st, e] : staerken)
+                    for (int w = 0; w < saaten; ++w) toene.push_back({k, inst, st, n, e, w});
+    const auto dateiVon = [](const Ton& x) {
+        return x.inst + "_" + x.st + "_" + std::to_string(x.note) + (x.wiederholung > 0 ? "_s" + std::to_string(x.wiederholung) : "") + ".f32";
+    };
+    const std::filesystem::path wurzel = ziel;
+    for (const Satz& s : saetze) std::filesystem::create_directories(wurzel / s.name);
+    const auto vorlauf = static_cast<std::size_t>(0.3 * kRate);
+    const auto frames = static_cast<std::int64_t>(4.0 * kRate);
+    std::vector<std::size_t> laengen(toene.size());
+    parallelJe(toene.size(), [&](std::size_t i) {
+        const Ton& x = toene[i];
+        const Satz& z = saetze[x.satz];
+        BlechSpiel s = mitSchwankung(spiele.at(x.inst), z.lippe, z.druck, z.ecke, z.eps);
+        s.strahlRauschenQ = z.q;
+        s.strahlRauschenJeU = z.k;
+        BlechAnschlag a = dauerton(s, x.note, 4.0, static_cast<std::uint32_t>(1 + i % 100000));
+        a.expression = x.e;
+        std::vector<float> ton;
+        rechneBlechTon(s, a, ton, frames);
+        std::vector<float> aus(vorlauf, 0.0f);
+        aus.insert(aus.end(), ton.begin(), ton.end());
+        std::ofstream f(wurzel / z.name / dateiVon(x), std::ios::binary);
+        f.write(reinterpret_cast<const char*>(aus.data()), static_cast<std::streamsize>(aus.size() * sizeof(float)));
+        laengen[i] = aus.size();
+    });
+    for (std::size_t k = 0; k < saetze.size(); ++k)
+    {
+        std::ofstream vz(wurzel / saetze[k].name / "verzeichnis.tsv");
+        vz << "datei\tinstrument\tstaerke\tmidi\trate\tkanaele\trahmen\tsteady_a\tsteady_b\n";
+        for (std::size_t i = 0; i < toene.size(); ++i)
+            if (toene[i].satz == k)
+                vz << dateiVon(toene[i]) << "\t" << toene[i].inst << "\t" << toene[i].st << "\t"
+                   << toene[i].note << "\t" << kRate << "\t1\t" << laengen[i] << "\t" << vorlauf + static_cast<std::size_t>(2.3 * kRate) << "\t"
+                   << vorlauf + static_cast<std::size_t>(2.93 * kRate) << "\n";
+    }
+    MESSAGE(saetze.size() << " Saetze, " << toene.size() << " Toene nach " << std::string(ziel));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 34m-10d-3: Waechter fuer Schwankung und Geraeusch je Instrument gegen den Messbericht
+// (docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md) — mit der Messkette des Berichts
+// (`InstrumentMeasure/Dauerton`)
+// ---------------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+/// Die Aufnahmen je Instrument, Staerke und Quelle (Median ueber die Tasten, Messbericht §2 und `…_at1_aufnahmen.tsv`):
+/// Iowa im gehaltenen Fenster, TU im Fenster `SteadyPart` — die Quellen, gegen die 34m-10d-2 gestimmt hat; das Alphorn das
+/// Naturhorn der TU, mf dort als Mittel von pp und ff. Wo die Quellen sich widersprechen (Posaune ff, Messbericht §2),
+/// genuegt eine.
+struct AtemZiel
+{
+    const char* vorlage;
+    const char* staerke;
+    const char* quelle;
+    double sdCent, sdDb, geraeuschDb;  ///< Geraeusch 0,1–2 kHz gegen den ganzen Ton
+};
+constexpr AtemZiel kAtemZiele[] = {
+    {"trumpet", "pp", "Iowa", 2.75, 0.72, -35.8},  {"trumpet", "mf", "Iowa", 2.09, 0.46, -38.0},
+    {"trumpet", "ff", "Iowa", 2.69, 0.47, -35.3},  {"trumpet", "ff", "TU", 3.08, 0.34, -38.0},
+    {"trombone", "pp", "Iowa", 2.69, 0.86, -34.0}, {"trombone", "mf", "Iowa", 1.96, 0.71, -32.8},
+    {"trombone", "ff", "Iowa", 2.60, 0.81, -30.8}, {"trombone", "ff", "TU", 1.34, 0.23, -30.2},
+    {"alphorn", "pp", "TU", 2.31, 0.65, -40.4},    {"alphorn", "mf", "TU", 2.29, 0.54, -38.5},
+    {"alphorn", "ff", "TU", 2.27, 0.43, -36.5},
+};
+/// So weit darf das Modell von der Aufnahme abweichen: Faktor in der Schwankung, dB im Geraeusch.
+constexpr double kAtemFaktor = 2.0;
+constexpr double kAtemGeraeuschDb = 8.0;
+/// Saaten je Taste und Staerke (die Streuung zwischen Saaten ist gross, Messbericht §3d).
+constexpr int kAtemSaaten = 4;
+
+std::filesystem::path atemDatei() { return std::filesystem::path(__FILE__).parent_path() / "werte" / "blech_atem.txt"; }
+
+/// Median je Instrument und Staerke.
+struct AtemFall
+{
+    std::string vorlage, staerke;
+    double sdCent = 0.0, sdDb = 0.0, cent02 = 0.0, cent28 = 0.0, cent820 = 0.0, geraeuschDb = 0.0, geraeuschHochDb = 0.0;
+};
+
+double medianVon(std::vector<double> v)
+{
+    std::sort(v.begin(), v.end());
+    return v.empty() ? 0.0 : 0.5 * (v[(v.size() - 1) / 2] + v[v.size() / 2]);
+}
+
+/// Je Instrument vier Tasten (Trompete und Posaune wie die Probe S279, das Alphorn vier Naturtoene ueber den Umfang wie die
+/// Feinstimmung), je Staerke `kAtemSaaten` Saaten, 4 s mit 0,3 s Stille davor, gemessen wie im Messbericht: Trompete und
+/// Posaune im gehaltenen Fenster, das Alphorn im Fenster 2,3–2,93 s (wie gegen `SteadyPart` der TU gestimmt).
+std::vector<AtemFall> atemUmfang()
+{
+    const std::vector<std::pair<std::string, double>> staerken = {{"pp", 0.0}, {"mf", 0.5}, {"ff", 1.0}};
+    std::vector<std::pair<std::string, std::vector<int>>> tasten = {{"trumpet", {58, 65, 72, 79}}, {"trombone", {46, 53, 60, 67}}};
+    {
+        const BlechSpiel a = spielAus(werteAusBeleg(vorlage("alphorn")));
+        std::vector<int> n;
+        for (const Taste& x : a.tasten) n.push_back(x.note);
+        tasten.push_back({"alphorn", {n[n.size() / 8], n[3 * n.size() / 8], n[5 * n.size() / 8], n[7 * n.size() / 8]}});
+    }
+    std::map<std::string, BlechSpiel> spiele;
+    for (const auto& [inst, _] : tasten) spiele.emplace(inst, spielAus(werteAusBeleg(vorlage(inst))));
+    struct Ton
+    {
+        std::size_t fall;
+        std::string inst;
+        int note;
+        double e;
+        std::uint32_t saat;
+        lumi::messung::Dauerton m;
+    };
+    std::vector<AtemFall> faelle;
+    std::vector<Ton> toene;
+    for (std::size_t i = 0; i < tasten.size(); ++i)
+        for (std::size_t k = 0; k < staerken.size(); ++k)
+        {
+            faelle.push_back({tasten[i].first, staerken[k].first});
+            for (const int n : tasten[i].second)
+                for (int w = 0; w < kAtemSaaten; ++w)
+                    toene.push_back({faelle.size() - 1, tasten[i].first, n, staerken[k].second,
+                                     static_cast<std::uint32_t>(1 + 1000 * i + 100 * k + 4 * (n % 25) + static_cast<std::uint32_t>(w)), {}});
+        }
+    const auto vorlauf = static_cast<std::size_t>(0.3 * kRate);
+    const auto frames = static_cast<std::int64_t>(4.0 * kRate);
+    parallelJe(toene.size(), [&](std::size_t i) {
+        Ton& x = toene[i];
+        const BlechSpiel& s = spiele.at(x.inst);
+        BlechAnschlag a = dauerton(s, x.note, 4.0, x.saat);
+        a.expression = x.e;
+        std::vector<float> ton;
+        rechneBlechTon(s, a, ton, frames);
+        std::vector<double> kanal(vorlauf, 0.0), leistung(vorlauf, 0.0);
+        for (const float v : ton)
+        {
+            kanal.push_back(v);
+            leistung.push_back(static_cast<double>(v) * v);
+        }
+        const double soll = zieltonHz(s, x.note);
+        if (x.inst == "alphorn")
+            x.m = lumi::messung::messeDauerton(kanal, leistung, vorlauf + static_cast<std::size_t>(2.3 * kRate),
+                                               vorlauf + static_cast<std::size_t>(2.93 * kRate), kRate, soll);
+        else if (const auto g = lumi::messung::gehaltenesFenster(leistung, kRate))
+            x.m = lumi::messung::messeDauerton(kanal, leistung, g->von, g->bis, kRate, soll);
+    });
+    for (std::size_t f = 0; f < faelle.size(); ++f)
+    {
+        std::vector<double> c, d, c02, c28, c820, n, nh;
+        for (const Ton& x : toene)
+            if (x.fall == f && x.m.gueltig)
+            {
+                c.push_back(x.m.sdCent);
+                d.push_back(x.m.sdDbKanal);
+                c02.push_back(x.m.centBand[0]);
+                c28.push_back(x.m.centBand[1]);
+                c820.push_back(x.m.centBand[2]);
+                n.push_back(x.m.kamm.gegenTonDb[0]);
+                nh.push_back(x.m.kamm.gegenTonDb[1]);
+            }
+        REQUIRE_MESSAGE(c.size() * 2 > static_cast<std::size_t>(4 * kAtemSaaten), faelle[f].vorlage << " " << faelle[f].staerke << ": zu wenige gueltige Toene");
+        faelle[f].sdCent = medianVon(c);
+        faelle[f].sdDb = medianVon(d);
+        faelle[f].cent02 = medianVon(c02);
+        faelle[f].cent28 = medianVon(c28);
+        faelle[f].cent820 = medianVon(c820);
+        faelle[f].geraeuschDb = medianVon(n);
+        faelle[f].geraeuschHochDb = medianVon(nh);
+    }
+    return faelle;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-10d-3 Waechter: Schwankung und Geraeusch je Instrument gegen den Messbericht (werte/blech_atem.txt)")
+{
+    // Die Vorgaben aus 34m-10d-2 durch die Kette des Messberichts (`InstrumentMeasure/Dauerton`), je Instrument und Staerke
+    // der Median ueber vier Tasten und vier Saaten. Zwei Pruefungen:
+    // (1) gegen die Aufnahmen (`kAtemZiele`): Schwankung von Tonhoehe und Pegel innerhalb Faktor 2, Geraeusch 0,1–2 kHz
+    //     innerhalb 8 dB;
+    // (2) gegen `werte/blech_atem.txt` (der Stand nach der Feinstimmung): jede Zahl auf 5 % bzw. 0,5 dB. Neu schreiben mit
+    //     LUMIVIZ_BLECH_ATEM_SCHREIBEN=1 (nach einer gewollten Aenderung an Kern, Vorgaben oder Messkette; Diff pruefen).
+    const auto t0 = std::chrono::steady_clock::now();
+    const std::vector<AtemFall> f = atemUmfang();
+    MESSAGE(f.size() << " Faelle in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() << " s");
+    for (const AtemFall& x : f)
+        MESSAGE(x.vorlage << " " << x.staerke << ": " << x.sdCent << " Cent (" << x.cent02 << " / " << x.cent28 << " / " << x.cent820
+                          << "), " << x.sdDb << " dB, Geraeusch " << x.geraeuschDb << " / " << x.geraeuschHochDb << " dB");
+    const auto imFaktor = [](double a, double b) { return a / b < kAtemFaktor && b / a < kAtemFaktor; };
+    for (const AtemFall& x : f)
+    {
+        INFO(x.vorlage << " " << x.staerke);
+        bool cent = false, pegel = false, geraeusch = false, ziel = false;
+        std::ostringstream gegen;
+        for (const AtemZiel& z : kAtemZiele)
+            if (x.vorlage == z.vorlage && x.staerke == z.staerke)
+            {
+                ziel = true;
+                cent = cent || imFaktor(x.sdCent, z.sdCent);
+                pegel = pegel || imFaktor(x.sdDb, z.sdDb);
+                geraeusch = geraeusch || std::abs(x.geraeuschDb - z.geraeuschDb) < kAtemGeraeuschDb;
+                gegen << " " << z.quelle << " " << z.sdCent << " Cent / " << z.sdDb << " dB / " << z.geraeuschDb << " dB;";
+            }
+        REQUIRE(ziel);
+        INFO("Aufnahmen:" << gegen.str());
+        CHECK_MESSAGE(cent, "Tonhoehe " << x.sdCent << " Cent nicht im Faktor 2");
+        CHECK_MESSAGE(pegel, "Pegel " << x.sdDb << " dB nicht im Faktor 2");
+        CHECK_MESSAGE(geraeusch, "Geraeusch " << x.geraeuschDb << " dB nicht in 8 dB");
+    }
+    const char* schreiben = std::getenv("LUMIVIZ_BLECH_ATEM_SCHREIBEN");
+    if (schreiben != nullptr && std::string(schreiben) == "1")
+    {
+        std::ofstream aus(atemDatei(), std::ios::binary);
+        aus << "# Blech: Schwankung und Geraeusch der Vorgaben (34m-10d-2) durch die Kette des Messberichts S279, Median ueber\n"
+               "# vier Tasten und vier Saaten. Geschrieben vom Test \"InstrumentModels 34m-10d-3 Waechter\" mit\n"
+               "# LUMIVIZ_BLECH_ATEM_SCHREIBEN=1 — nicht von Hand aendern. Spalten: Instrument, Staerke, SD Cent, Cent 0-2 / 2-8 /\n"
+               "# 8-20 Hz, SD dB, Geraeusch 0,1-2 kHz und 2-8 kHz gegen den ganzen Ton (dB).\n";
+        for (const AtemFall& x : f)
+        {
+            char z[200];
+            std::snprintf(z, sizeof z, "%s %s %.3f %.3f %.3f %.3f %.3f %.2f %.2f\n", x.vorlage.c_str(), x.staerke.c_str(), x.sdCent, x.cent02,
+                          x.cent28, x.cent820, x.sdDb, x.geraeuschDb, x.geraeuschHochDb);
+            aus << z;
+        }
+        REQUIRE(aus.good());
+        MESSAGE("geschrieben: " << atemDatei().string());
+        return;
+    }
+    std::ifstream ein(atemDatei());
+    REQUIRE_MESSAGE(ein.good(), "werte/blech_atem.txt fehlt — LUMIVIZ_BLECH_ATEM_SCHREIBEN=1");
+    std::size_t gelesen = 0;
+    std::string zeile;
+    while (std::getline(ein, zeile))
+    {
+        if (zeile.empty() || zeile[0] == '#') continue;
+        std::istringstream z(zeile);
+        AtemFall b;
+        z >> b.vorlage >> b.staerke >> b.sdCent >> b.cent02 >> b.cent28 >> b.cent820 >> b.sdDb >> b.geraeuschDb >> b.geraeuschHochDb;
+        const auto x = std::find_if(f.begin(), f.end(), [&](const AtemFall& a) { return a.vorlage == b.vorlage && a.staerke == b.staerke; });
+        REQUIRE_MESSAGE(x != f.end(), b.vorlage << " " << b.staerke << " steht in der Datei, nicht im Umfang");
+        ++gelesen;
+        INFO(b.vorlage << " " << b.staerke);
+        CHECK(x->sdCent == doctest::Approx(b.sdCent).epsilon(0.05));
+        CHECK(x->cent02 == doctest::Approx(b.cent02).epsilon(0.05));
+        CHECK(x->cent28 == doctest::Approx(b.cent28).epsilon(0.05));
+        CHECK(x->cent820 == doctest::Approx(b.cent820).epsilon(0.05));
+        CHECK(x->sdDb == doctest::Approx(b.sdDb).epsilon(0.05));
+        CHECK(std::abs(x->geraeuschDb - b.geraeuschDb) < 0.5);
+        CHECK(std::abs(x->geraeuschHochDb - b.geraeuschHochDb) < 0.5);
+    }
+    CHECK(gelesen == f.size());
 }

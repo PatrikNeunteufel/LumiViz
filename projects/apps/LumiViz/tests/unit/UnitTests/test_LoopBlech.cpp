@@ -494,12 +494,18 @@ TEST_CASE("Loop Blech 34m-8: Wah, Daempfer, Fall und Growl erreichen den Kern ue
 
 TEST_CASE("Loop Blech 34m-10d-1: Saat je Vorkommen — Auskunft, Planung, Name, Fassung eines Clips, Ton (SA1 a)")
 {
-    const Instrument& p = diePosaune();
-    CHECK_FALSE(auskunftVon(p).zufallJeVorkommen);  // die Posaune traegt (noch) keine Werte des Zufalls
+    // seit 34m-10d-2 tragen die Vorgaben Schwankung und Rauschen; die Posaune ohne Zufall setzt sie auf 0
+    REQUIRE_FALSE(diePosaune().schichten.empty());
+    CHECK(auskunftVon(diePosaune()).zufallJeVorkommen);
+    Instrument p = diePosaune();
+    for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",
+                          "jetNoiseMf", "jetNoiseFf"})
+        p.schichten.front().kernWerte.setze(n, 0.0);
+    CHECK_FALSE(auskunftVon(p).zufallJeVorkommen);
     Instrument z = p;
     REQUIRE_FALSE(z.schichten.empty());
     z.schichten.front().kernWerte.setze("lipSpreadMf", 0.003);
-    z.schichten.front().kernWerte.setze("jetNoise", 0.02);
+    for (const char* n : {"jetNoisePp", "jetNoiseMf", "jetNoiseFf"}) z.schichten.front().kernWerte.setze(n, 0.02);  // in jeder Staerke
     const InstrumentAuskunft a = auskunftVon(z);
     REQUIRE(a.zufallJeVorkommen);
 
@@ -710,12 +716,25 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
         if (!spielweise.isEmpty()) a[QStringLiteral("spielweise")] = spielweise;
         return a;
     };
-    const auto ablegen = [&](const Instrument& inst, const TonAngabe& t, const Staerke& st, const QString& fassung, const QString& spielweise = {}) {
+    // 34m-10d-4: jeder Ton mit einer festen Saat aus seiner Kennung wie ein Vorkommen im Programm (SA1 a) — ohne sie
+    // klingen Schwankung und Geraeusch nicht; `atem = false` rechnet ohne Saat (der Vergleich im Paar)
+    const auto saatAus = [](const QString& id) {
+        std::uint32_t h = 2166136261u;  // FNV-1a
+        for (const QChar c : id)
+        {
+            h ^= c.unicode();
+            h *= 16777619u;
+        }
+        return h == 0u ? 1u : h;
+    };
+    const auto ablegen = [&](const Instrument& inst, const TonAngabe& t, const Staerke& st, const QString& fassung, const QString& spielweise = {},
+                             bool atem = true) {
         const QString id = inst.name + QStringLiteral("_") + QString::number(t.hoehe) + QStringLiteral("_") + QString::fromLatin1(st.name) +
                            (spielweise.isEmpty() ? QString() : QStringLiteral("_") + spielweise);
         TonAngabe a = t;
         a.instrument = inst.name;
         a.anschlagStufe = st.stufe;
+        a.saat = atem ? saatAus(id) : 0u;
         eintragen(id, rendereTon(inst, a, kRate).daten, achsenVon(inst, t.hoehe, QString::fromLatin1(st.name), spielweise), fassung);
         return id;
     };
@@ -726,6 +745,12 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
                                   {QStringLiteral("klang"), id},
                                   {QStringLiteral("frage"), frage},
                                   {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
+    };
+    const auto paar = [&](const QString& a, const QString& b, const QString& frage) {
+        punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
+                                  {QStringLiteral("art"), QStringLiteral("paar")},
+                                  {QStringLiteral("klaenge"), QJsonArray{a, b}},
+                                  {QStringLiteral("vorzug"), frage}});
     };
     int geplant = 0;
     for (const std::string& name : {std::string("trombone"), std::string("trumpet"), std::string("alphorn")})
@@ -742,6 +767,14 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
                        QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.titel));
                 ++geplant;
             }
+        // 34m-10d-4: Schwankung und Geraeusch (AT1-1 a, AT2-3 a) — derselbe Ton mit und ohne Atem, in mf und ff
+        for (const Staerke& st : {staerken[1], staerken[2]})
+        {
+            const QString mit = ablegen(inst, ton(mitte, 3000), st, QStringLiteral("atem"), QStringLiteral("atem"));
+            const QString ohne = ablegen(inst, ton(mitte, 3000), st, QStringLiteral("atem"), QStringLiteral("ohne_atem"), false);
+            paar(mit, ohne, QStringLiteral("Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"));
+            geplant += 2;
+        }
         // der Blasdruck: Crescendo und Vibrato an der Mitte
         TonAngabe c = ton(mitte, 3000);
         c.ausdruckMuster = {{0, 0}, {2500, 1000}};
@@ -850,7 +883,7 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
     MESSAGE("Pegel " << pegel.ziel << " LUFS; " << pegel.stille.size() << " still: " << pegel.stille.join(QStringLiteral(", ")).toStdString());
     MESSAGE("ohne Ton (LV6-3 a): " << bereinigt.ohneTon.join(QStringLiteral(", ")).toStdString()
                                    << "; gleich klingend (LV6-1 a): " << bereinigt.gleich.join(QStringLiteral(", ")).toStdString());
-    CHECK(geplant == 3 * (9 + 2 + 3 + 1) + 4 + 2);
+    CHECK(geplant == 3 * (9 + 4 + 2 + 3 + 1) + 4 + 2);  // 34m-10d-4: je Instrument zwei Paare mit / ohne Atem
     CHECK(bereinigt.ohneTon.isEmpty());
     CHECK(pegel.stille.isEmpty());
 }
@@ -866,15 +899,24 @@ TEST_CASE("Loop Blech 34m Rechenzeit: Posaune, Trompete und Alphorn ueber den We
     const auto miss = [&](const Instrument& inst, const TonAngabe& t, const std::string& was) {
         double best = 1e9;
         std::size_t frames = 0;
+        // 34m-10d-4: mit Saat wie ein Vorkommen im Programm (Schwankung und Geraeusch, SA1 a); abwechselnd ohne Saat
+        // gemessen, damit der Anteil des Zufalls nicht an der Waerme haengt
+        TonAngabe mitSaat = t;
+        mitSaat.saat = 7u;
+        double ohne = 1e9;
         for (int i = 0; i < 3; ++i)
         {
-            const auto t0 = std::chrono::steady_clock::now();
-            const Klang k = rendereTon(inst, t, kRate);
+            auto t0 = std::chrono::steady_clock::now();
+            const Klang k = rendereTon(inst, mitSaat, kRate);
             best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
             frames = k.daten.size() / 2;
+            t0 = std::chrono::steady_clock::now();
+            (void)rendereTon(inst, t, kRate);
+            ohne = std::min(ohne, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
         }
         const double x = best / (static_cast<double>(frames) / kRate);
-        MESSAGE(inst.name.toStdString() << " " << was << " an " << t.hoehe << ": " << 100.0 * x << " % der Echtzeit");
+        MESSAGE(inst.name.toStdString() << " " << was << " an " << t.hoehe << ": " << 100.0 * x << " % der Echtzeit (ohne Zufall "
+                                        << 100.0 * ohne / (static_cast<double>(frames) / kRate) << " %)");
         if (x > schwerst)
         {
             schwerst = x;

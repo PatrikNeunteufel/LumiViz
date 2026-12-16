@@ -37,6 +37,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Grundton.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Anblasschwelle.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Dynamik.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Dauerton.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Bausteine.hpp"
@@ -61,6 +62,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Grundton.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Anblasschwelle.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Dynamik.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Dauerton.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

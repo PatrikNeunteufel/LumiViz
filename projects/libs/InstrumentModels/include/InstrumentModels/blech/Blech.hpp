@@ -39,7 +39,8 @@
  *
  * **Schwankung und Geraeusch** (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a, SA1 a): mit einer Saat (`BlechAnschlag::saat`) zwei
  * langsame Zufallsprozesse an Blasdruck und Lippenfrequenz, Staerke und Ecke ueber der Expression wie die Lippe, und
- * Rauschen am Spalt durch einen Bandpass mit der Mitte K · U (`gemeinsam/Schwankung`). Ohne Saat oder mit allen Werten 0
+ * das Geraeusch der Turbulenz im Kessel als Drucksprung ε · ½ρU² · ξ neben dem Fluss am Spalt (AT2-3 a; ξ durch einen
+ * Bandpass mit der Mitte K · U, `gemeinsam/Schwankung`; ε ueber der Expression). Ohne Saat oder mit allen Werten 0
  * Bit fuer Bit wie vorher. Gemessen in `docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md`.
  *
  * Reines C++ ohne Qt, deterministisch.
@@ -167,9 +168,10 @@ struct BlechSpiel
     double druckStreuPp = 0.0, druckStreuMf = 0.0, druckStreuFf = 0.0;
     /// die gemeinsame Ecke beider Prozesse bei pp, mf, ff, Hz
     double streuEckPp = 1.0, streuEckMf = 1.0, streuEckFf = 1.0;
-    /// Turbulenz am Spalt: Fluss mal (1 + ε · ξ), ξ Rauschen durch einen Bandpass mit Mitte K · U (U die Strahlgeschwindigkeit,
-    /// `gemeinsam/Schwankung`); 0 = keine
-    double strahlRauschen = 0.0;
+    /// Turbulenz im Kessel (AT2-3 a): ein Drucksprung ε · ½ρU² · ξ mit der geglaetteten Strahlgeschwindigkeit U, ξ Rauschen
+    /// durch einen Bandpass mit Mitte K · U (`gemeinsam/Schwankung`), als Fluss Δp / d neben dem Fluss am Spalt in die
+    /// Bohrung; ε bei pp, mf, ff, dazwischen wie die Lippe; 0 = keines
+    double strahlRauschenPp = 0.0, strahlRauschenMf = 0.0, strahlRauschenFf = 0.0;
     double strahlRauschenQ = 1.4;
     double strahlRauschenJeU = 8.0;  ///< K, Hz je m/s
     // --- Vokaltrakt (T5 a, normal null) ---

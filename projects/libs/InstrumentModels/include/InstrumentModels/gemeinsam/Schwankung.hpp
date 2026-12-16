@@ -8,15 +8,17 @@
  * (`docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md`; AT1 a, AT1-1 a, AT1-2 a, AT2-1 a, SA1 a):
  *
  * - **Schwankung** (`Schwankung`): zwei Ornstein-Uhlenbeck-Prozesse mit Varianz 1 und einer gemeinsamen Ecke f_c
- *   (Lorentz-Spektrum, τ = 1 / (2π f_c)), Euler je Takt: x ← x − x·dt/τ + √(2 dt/τ)·N(0, 1). Der Kern multipliziert damit
+ *   (Lorentz-Spektrum, τ = 1 / (2π f_c)), alle 16 Takte exakt fortgeschrieben, x ← x·e^(−Δ/τ) + √(1 − e^(−2Δ/τ))·N(0, 1),
+ *   dazwischen linear (RZ8 a; bis dahin Euler je Takt). Der Kern multipliziert damit
  *   seine Stellgroessen (etwa Blasdruck · (1 + s_P · x_P), Lippenfrequenz · (1 + s_L · x_L)); Staerke und Ecke kommen je
  *   Takt herein, sie folgen der Expression.
  * - **Strahlrauschen** (`Strahlrauschen`): weisses Rauschen durch einen Bandpass zweiter Ordnung (RBJ, Spitze 0 dB), auf
  *   Varianz 1 im Band normiert (aequivalente Rauschbreite π/2 · f/Q); die Mitte f = K · U folgt der ueber 10 ms
  *   geglaetteten Strahlgeschwindigkeit U (Turbulenz bei fester Laenge: die Spitze waechst mit der Geschwindigkeit). Der
- *   Kern multipliziert den Fluss mit (1 + ε · ξ).
+ *   Kern speist damit einen Drucksprung im Kessel ein (AT2-3 a).
  *
- * Die Zufallsfolge ist xorshift64* nach einer SplitMix64-Mischung der Saat, die Normalverteilung nach Box–Muller — Bit
+ * Die Zufallsfolge ist xorshift64* nach einer SplitMix64-Mischung der Saat, die Normalverteilung nach dem polaren
+ * Verfahren von Marsaglia (RZ8 a; bis dahin Box–Muller) — Bit
  * fuer Bit gleich auf jeder Plattform (ohne `std::normal_distribution`, deren Folge die Bibliothek bestimmt). Eine Saat
  * gibt immer dieselbe Folge; ohne Saat rechnet der Kern keinen dieser Bausteine (TX1 b: spaeter kann eine Textur die
  * Quelle der Schwankung ersetzen, ohne den Kern zu aendern).
@@ -60,7 +62,12 @@ public:
 private:
     double m_x1 = 0.0;
     double m_x2 = 0.0;
+    double m_von1 = 0.0, m_von2 = 0.0, m_ziel1 = 0.0, m_ziel2 = 0.0;
+    int m_zaehler = 0;
 };
+
+/// RZ8 a: so viele Takte liegen zwischen zwei Schritten der Schwankung (dazwischen linear).
+inline constexpr int kSchwankungAlle = 16;
 
 /// Rauschen durch einen Bandpass mit wandernder Mitte K · U, auf Varianz 1 im Band normiert.
 class Strahlrauschen
@@ -73,6 +80,8 @@ public:
     void geschwindigkeit(double u);
     /// Der naechste Wert ξ (Varianz 1 im Band).
     [[nodiscard]] double schritt(Zufallsfolge& folge);
+    /// Die geglaettete Strahlgeschwindigkeit (m/s).
+    [[nodiscard]] double geglaettet() const { return m_u; }
 
 private:
     void setzeMitte(double hz);

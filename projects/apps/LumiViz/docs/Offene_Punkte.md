@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.526.0  
-> **Datum:** 2026-12-16 (Sessions 164 bis 278)  
+> **Version:** 1.527.0  
+> **Datum:** 2026-12-16 (Sessions 164 bis 279)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2965,10 +2965,11 @@ periodisch (Nebentöne ±66 / ±37 Hz neben jedem Teilton, bis −18 dB; „drei
 Ursache nach der Herleitung K1-1 a (Fable, [Herleitung](modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md)):
 Faltung der Stoßfront und eine falsche Stoßregel in `gemeinsam/Wellenschleife`, nicht die Lippe — **SS1 a: Flächenregel
 als konkave Hülle, Sprung und Knicke steiler Fronten bandbegrenzt (Weg C), `lipReed` Rechenfassung 3, danach Abdrücke,
-Stimmung, Instrumente, Loop-Werte, Hörliste neu, Rechenzeit mit Taktprobe — nicht gebaut**; 🟠 der Dauerton ist vollkommen
-gleichmäßig (Tonhöhe 0,00 Cent, Pegel unter 0,06 dB Streuung, kein Atemgeräusch, „zu sauber“) — **AT1 a / AT2 a:
-Schwankung und Atemgeräusch zuerst an den TU-Aufnahmen messen (`…\cmake\samples\Klasse 7 - Lippe-Rohr\`, Trompete,
-Tenorposaune, Naturhorn), dann zwei langsame Zufallsprozesse (Blasdruck, Lippe) und Turbulenz am Lippenspalt im Kern**; dazu Wunsch Patrik S275: eigene Spuren *Atem*
+Stimmung, Instrumente, Loop-Werte, Hörliste neu, Rechenzeit mit Taktprobe — nicht gebaut**; ✅ S279 der Dauerton „zu
+sauber“ — **34m-10d gebaut**: Schwankung (zwei langsame Zufallsprozesse an Blasdruck und Lippe je Stärke) und
+Atemgeräusch (Turbulenz im Kessel, AT2-3 a) an TU und Iowa gemessen und gestimmt, Wächter `34m-10d-3`, Saat je Vorkommen
+(SA1 a), Rechenzeit nach RZ8 a ([Messbericht](modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md)); offen
+die Hörprobe `blech_34m` (Paare mit / ohne Atem) und mit dem Archiv `Hoertest --liste-pruefen`, `blech_34m_s278`, Index; dazu Wunsch Patrik S275: eigene Spuren *Atem*
 (Ein- und Ausatmen, Lungenvolumen, Nachatmen) und *Lippe* (Lippendruck) für alle Blasinstrumente, heute steuert die
 Expression Blasdruck und Lippe gemeinsam; dazu ein Autoset, das Atem und Lippendruck aus den Noten vorbelegt und von Hand
 änderbar bleibt (Patrik S275) — **AT3 a: *Atem* = Blasdruck nach LR14 a, *Lippe* = Abweichung der Lippenfrequenz in Cent,
@@ -6590,6 +6591,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
 | 1.523.0 | 2026-12-14 | Session 275 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — Befund K1 (ff nicht periodisch, Wächter `34m-K1`), Herleitung K1-1 a mit SS1 a und AT1 a–AT4 a (nicht gebaut), Hörliste `blech_34m` mit dem Alphorn gültig, GSB2 a–GSB4 a und GSB4-1 a (Scans geprüft), Wunsch Spuren *Atem* / *Lippe* mit Autoset, Wunsch Trychler (Klasse 6); Chopin-Scans nach `ganze-stuecke` (QA1 a). |
+| 1.527.0 | 2026-12-16 | Session 279 (Opus 5.5). §6: Zeile 34m — 34m-10d gebaut (AT1-1 a, AT1-2 a, AT2-2 a, AT2-3 a, SA1 a, RZ8 a, PL-10d a, TX1 b): Schwankung und Atemgeräusch im Kern `lipReed`, Wächter, Dateien, Hörliste mit Paaren mit / ohne Atem; offen Hörprobe und Archiv. |
 | 1.526.0 | 2026-12-16 | Session 278 (Opus 5.5). §6: Zeile 34m — Tempo des Kühreihens nach KH6 a (♩ = 76 als Annahme, Auftrag 55 ohne Zahl), Hörliste `blech_34m` neu, Testing-MSVC eng 60 / 60. |
 | 1.525.0 | 2026-12-15 | Session 277 (Opus 5.5). §6: Zeile 34m — Arban abgemischt (AR4 a), Kühreihen der Appenzeller mit Gitarre und Klavier (KH1 a–KH5 a), 34m-10c gebaut (SS1 a, Rechenfassung 3); offen Pegel gegen die Übertragung an der Trompete, Hörliste, Testing-MSVC. |
 | 1.524.0 | 2026-12-15 | Session 276 (Opus 5.5). §6: Zeile 34m — 34m-10b: Guilmant fertig (Daten, Loop, Tafel der Posaune DT1 a / DT2 a, GL1 a), Arban übertragen und als Loop (AR1 a, AR2 a, AR3 a, AR3-1 a); die Abspielmarke folgt der Tempo-Spur; Regel „Ganze Stücke mit Begleitung“. Offen: Mischung des Arban, Kühreihen, Test `Loop Panel 29d` zeitabhängig. |

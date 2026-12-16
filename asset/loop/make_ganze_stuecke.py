@@ -726,8 +726,9 @@ KUEH_DYNAMIK = 0.5
 KUEH_ALPHORN_MF = -9.6
 KUEH_ALPHORN_DB = 12.0
 KUEH_GITARRE_DB = 0.0
-# LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei −2,350 dBFS, bei 0,5708 also bei −1,2 dBFS
-KUEH_LAUTSTAERKE = 0.5708
+# LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei −2,350 dBFS, bei 0,5708 also bei −1,2 dBFS; S279
+# (34m-10d, Schwankung und Geraeusch am Alphorn, RZ8 a) bei 0,5708 −0,828 dBFS, bei 0,5468 −1,2 dBFS
+KUEH_LAUTSTAERKE = 0.5468
 KUEH_LIMITER = True
 
 

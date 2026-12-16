@@ -37,10 +37,12 @@ constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "B
 /// gestimmter Werte ein (der Stimmer stimmt ohne Zufall)
 constexpr std::string_view kZufallsWerte[] = {"lipSpreadPp",      "lipSpreadMf",      "lipSpreadFf",      "pressureSpreadPp",
                                               "pressureSpreadMf", "pressureSpreadFf", "spreadCornerPp",   "spreadCornerMf",
-                                              "spreadCornerFf",   "jetNoise",         "jetNoiseQ",        "jetNoisePerVelocity"};
+                                              "spreadCornerFf",   "jetNoisePp",       "jetNoiseMf",       "jetNoiseFf",
+                                              "jetNoiseQ",        "jetNoisePerVelocity"};
 /// … davon die, die Zufall einschalten (ueber 0)
 constexpr std::string_view kZufallAn[] = {"lipSpreadPp",      "lipSpreadMf",      "lipSpreadFf", "pressureSpreadPp",
-                                          "pressureSpreadMf", "pressureSpreadFf", "jetNoise"};
+                                          "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",  "jetNoiseMf",
+                                          "jetNoiseFf"};
 
 bool istZufallsWert(std::string_view name)
 {
@@ -215,7 +217,7 @@ const std::vector<Feld<BlechSpiel>>& felder()
                                      &BlechSpiel::growlIntervall));
         v.push_back(zahl<BlechSpiel>("endDepth", "Fall / doit: depth", "Blowing", "semitones", 0.0, 24.0, &BlechSpiel::endeTiefe));
         v.push_back(zahl<BlechSpiel>("endLength", "Fall / doit: length", "Blowing", "s", 0.01, 2.0, &BlechSpiel::endeLaengeS));
-        // 34m-10d-1 (AT1-1 a, AT1-2 a, AT2-1 a): Schwankung im Dauerton und Turbulenz am Spalt, nur mit einer Saat
+        // 34m-10d-1 (AT1-1 a, AT1-2 a, AT2-3 a): Schwankung im Dauerton und Turbulenz im Kessel, nur mit einer Saat
         v.push_back(zahl<BlechSpiel>("lipSpreadPp", "Lip resonance: natural spread, pp", "Breath", "", 0.0, 0.05, &BlechSpiel::lippeStreuPp));
         v.push_back(zahl<BlechSpiel>("lipSpreadMf", "Lip resonance: natural spread, mf", "Breath", "", 0.0, 0.05, &BlechSpiel::lippeStreuMf));
         v.push_back(zahl<BlechSpiel>("lipSpreadFf", "Lip resonance: natural spread, ff", "Breath", "", 0.0, 0.05, &BlechSpiel::lippeStreuFf));
@@ -228,7 +230,10 @@ const std::vector<Feld<BlechSpiel>>& felder()
         v.push_back(zahl<BlechSpiel>("spreadCornerPp", "Natural spread: corner frequency, pp", "Breath", "Hz", 0.05, 20.0, &BlechSpiel::streuEckPp));
         v.push_back(zahl<BlechSpiel>("spreadCornerMf", "Natural spread: corner frequency, mf", "Breath", "Hz", 0.05, 20.0, &BlechSpiel::streuEckMf));
         v.push_back(zahl<BlechSpiel>("spreadCornerFf", "Natural spread: corner frequency, ff", "Breath", "Hz", 0.05, 20.0, &BlechSpiel::streuEckFf));
-        v.push_back(zahl<BlechSpiel>("jetNoise", "Breath noise: turbulence at the lip opening", "Breath", "", 0.0, 1.0, &BlechSpiel::strahlRauschen));
+        // AT2-3 a: Turbulenz im Kessel als Drucksprung ε · ½ρU² · ξ, ε je Staerke
+        v.push_back(zahl<BlechSpiel>("jetNoisePp", "Breath noise: turbulence in the cup, pp", "Breath", "", 0.0, 1.0, &BlechSpiel::strahlRauschenPp));
+        v.push_back(zahl<BlechSpiel>("jetNoiseMf", "Breath noise: turbulence in the cup, mf", "Breath", "", 0.0, 1.0, &BlechSpiel::strahlRauschenMf));
+        v.push_back(zahl<BlechSpiel>("jetNoiseFf", "Breath noise: turbulence in the cup, ff", "Breath", "", 0.0, 1.0, &BlechSpiel::strahlRauschenFf));
         v.push_back(zahl<BlechSpiel>("jetNoiseQ", "Breath noise: quality factor of the band", "Breath", "", 0.1, 20.0, &BlechSpiel::strahlRauschenQ));
         v.push_back(zahl<BlechSpiel>("jetNoisePerVelocity", "Breath noise: band centre per jet velocity", "Breath", "Hz/(m/s)", 0.0, 1000.0,
                                      &BlechSpiel::strahlRauschenJeU));
