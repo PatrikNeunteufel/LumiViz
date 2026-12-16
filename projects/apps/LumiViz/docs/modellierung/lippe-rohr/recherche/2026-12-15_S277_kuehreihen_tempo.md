@@ -23,3 +23,5 @@ Anhang bei Ammann (nur über den Browser oder eine Bitte an Patrik zu laden).
 ✅ **KH5 a** (Patrik S277): **das Tempo sucht ein Auftrag an die Werkbank nach dem 19.12.2026 (Guthaben) —
 `LumiViz_Research/auftraege/2026-12-15_55_kuehreihen_tempo.md` (gedruckte Zahlen, der Ammann-Anhang, Aufnahmen); bis
 dahin ♩ = 76.** Verworfen: b (den Ammann-Band jetzt laden lassen — ein Anhang vor dem Metronom trägt kaum Zahlen).
+
+✅ **KH6 a** (Patrik S278): Auftrag 55 fand keine Zahl (Bericht `2026-12-15_S278_kuehreihen_tempo_werkbank.md`, belegt nur Wörter: Tarenne „Andante con moto“, Stolberg je Abschnitt). **♩ = 76 bleibt durchgehend als Annahme** — Huber druckt kein Tempo und keinen Wechsel. Verworfen: b (Tempo-Spur nach Stolbergs Wörtern, Faktoren geschätzt), c (erst die Aufnahme Inauen 1903 hören; Kipppunkt, falls sie die Appenzeller Melodie ist).

@@ -711,8 +711,10 @@ def arban_demo():
 # ist der 11., E5 der 13. Naturton; ein Ton ausserhalb bricht den Schreiber ab.
 KUEH_NATURTON = {62: 6, 67: 8, 69: 9, 71: 10, 72: 11, 73: 11, 74: 12, 76: 13, 77: 14, 78: 15, 79: 16}
 ALPHORN_TASTE = {6: 61, 7: 64, 8: 66, 9: 68, 10: 70, 11: 72, 12: 73, 13: 74, 14: 76, 15: 77, 16: 78}
-# Tempo: die Ausgabe nennt keine Zahl, die Recherche S277 (KH4 a) fand keine; KH5 a: Auftrag 55 an die Werkbank nach
-# dem 19.12., bis dahin ♩ = 76. Das Achtel bleibt ueber alle Taktarten gleich. Fermate ueber einer Note: Dauer × 1,28
+# Tempo nach KH6 a (S278): ♩ = 76 durchgehend als Annahme — Huber druckt kein Tempo und keinen Wechsel; Tarenne 1813
+# (Fassung „von 1750“, Tobler 1903 S. 139) „Andante con moto“; keine Zahl belegt (Recherche S277 / KH4 a, Auftrag 55
+# der Werkbank, `docs/modellierung/lippe-rohr/recherche/2026-12-15_S278_kuehreihen_tempo_werkbank.md`). Das Achtel
+# bleibt ueber alle Taktarten gleich. Fermate ueber einer Note: Dauer × 1,28
 # (AG4 a).
 KUEH_TEMPO = 76
 KUEH_SCHLAEGE = 16  # Schlaege je Takt des Loops (ein Muster traegt hoechstens 64 Takte; wie Guilmant und Arban)
