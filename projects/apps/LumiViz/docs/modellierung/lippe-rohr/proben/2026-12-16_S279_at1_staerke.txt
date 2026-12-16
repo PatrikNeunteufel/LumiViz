@@ -1,0 +1,15 @@
+ein Satz:  f_l0.35_p3_e1.5       Fehler TU 4.80
+je Staerke: pp f_l0.35_p4_e1.5      ff f_l0.25_p2_e2.0       Fehler TU 2.01
+Iowa 2–20 Hz, ein Satz: Fehler 2.21
+Iowa 2–20 Hz, je Staerke: Fehler 2.03
+  Iowa pp: cent_2_8 1.44 / cent_8_20 0.60 / db_2_8 0.27 / db_8_20 0.12
+  Iowa mf: cent_2_8 1.16 / cent_8_20 0.43 / db_2_8 0.20 / db_8_20 0.09
+  Iowa ff: cent_2_8 1.18 / cent_8_20 0.47 / db_2_8 0.26 / db_8_20 0.13
+  Modell f_l0.35_p4_e1.5 pp: cent_2_8 1.67 / cent_8_20 0.60 / db_2_8 0.30 / db_8_20 0.08
+  Modell f_l0.25_p2_e2.0 ff: cent_2_8 1.71 / cent_8_20 0.70 / db_2_8 0.14 / db_8_20 0.07
+  Modell f_l0.35_p3_e1.5 pp: cent_2_8 1.97 / cent_8_20 0.56 / db_2_8 0.22 / db_8_20 0.06
+  Modell f_l0.35_p3_e1.5 ff: cent_2_8 1.98 / cent_8_20 0.75 / db_2_8 0.17 / db_8_20 0.08
+ein Satz:  f_l0.20_p4_e1.0       Fehler TU 3.12
+je Staerke: pp f_l0.20_p5_e1.0      ff f_l0.25_p3_e1.0       Fehler TU 2.15
+nur Iowa mf (nicht angepasst), ein Satz: Fehler 0.26
+nur Iowa mf (nicht angepasst), je Staerke: Fehler 0.71

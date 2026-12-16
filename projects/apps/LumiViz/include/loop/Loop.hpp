@@ -31,8 +31,10 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -357,6 +359,10 @@ struct TonAngabe
     /// an derselben Stelle; der erste Punkt ist der erste der Spur im Ton (davor gilt die Vorgabe des Instruments). Eine
     /// Spur steht hier oder in `kernSpuren`, nie in beiden. Leer = keine.
     std::vector<SchalterVerlauf> schalterVerlauf{};
+    // --- seit Stufe 34m-10d-1 (SA1 a): die Saat eines Kerns, der je Vorkommen anders klingt ---
+    /// Aus Kennung des Kanals, Anfang des Clips, Wiederholung und Nummer der Note (`saatImClip`); 0 = keine (jedes Instrument,
+    /// dessen Kern mit seinen Werten keinen Zufall rechnet — `InstrumentAuskunft::zufallJeVorkommen`).
+    std::uint32_t saat = 0;
 
     [[nodiscard]] bool operator==(const TonAngabe&) const = default;
 };
@@ -369,7 +375,7 @@ struct TonAngabe
 /// `:y<ms>=<tausendstel>,…` bei der Kurve am Clip, (seit Stufe 25c) `:p1` nur die
 /// Saite, `:p2` ohne die Saite, (seit Stufe 34h-5, TM2 a) `:k<name>=<wert>,…` bei
 /// festen Werten der Spuren des Kerns, (seit Stufe 34m-8, BW5 a) `:z<name>@<ms>=<wert>,…/<name>@…` bei Schalter-Spuren
-/// ueber die Zeit, (seit Stufe 31a, HK2 a) `:a<stufe>` bei einer
+/// ueber die Zeit, (seit Stufe 34m-10d-1, SA1 a) `:r<saat>` bei einer Saat, (seit Stufe 31a, HK2 a) `:a<stufe>` bei einer
 /// Anschlagstufe unter 0, zuletzt `:e<ms>` bei einem Ende — ohne alles derselbe
 /// Name wie bis Stufe 22.
 [[nodiscard]] QString tonKlang(const TonAngabe& ton);
@@ -652,6 +658,10 @@ struct LoopClip
     /// den Anschlaegen der anderen Clips im Kanal. `toeneImKanal` nimmt sie, statt sie im Clip allein neu zu setzen — so
     /// spielt der Clip allein dieselben Klaenge wie im Loop (Sanduhr, Freeze, Bounce). Leer = neu setzen. Nie in einer Datei.
     std::shared_ptr<const std::vector<std::vector<GeplanterTon>>> saitenImLoop;
+    /// 34m-10d-1 (SA1 a), wie FZ8 a: nur in der Fassung eines Clips — der Grund der Saat seiner Toene aus Kennung des Kanals
+    /// und Anfang im ganzen Loop (`saatGrund`). Die Fassung setzt beides neu (Kennung 1, Takt 0); mit diesem Grund klingt der
+    /// Clip allein wie im Loop (Sanduhr, Freeze, Bounce). Leer = aus Kanal und Clip. Nie in einer Datei.
+    std::optional<std::uint32_t> saatImLoop;
     /// Wirken seine Effekte gerade — Schalter an und ein Baustein an?
     [[nodiscard]] bool effekteWirken() const { return effekteAn && effekte.einerAn(); }
 

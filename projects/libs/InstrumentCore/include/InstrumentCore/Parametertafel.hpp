@@ -151,6 +151,10 @@ struct ParameterAngabe
     /// woraus ein gestimmter Wert gestimmt wird (Namen der Tafel); leer = aus allen nicht gestimmten und den gestimmten,
     /// die vor ihm in der Tafel stehen (KS2 a: gestimmt wird in der Reihenfolge der Tafel)
     std::vector<std::string> abhaengigVon;
+    /// Seit 0.17.0 (34m-10d-1): geht in den Abdruck gestimmter Werte ein (`eingabenAbdruck`). false fuer Werte, mit denen der
+    /// Kern nicht stimmt — die Werte des Zufalls, die nur mit einer Saat wirken (`Tonauftrag::saat`); ihre Aenderung laesst
+    /// nichts Gestimmtes veralten
+    bool imAbdruck = true;
 };
 
 /// Die Tafel eines Kerns.

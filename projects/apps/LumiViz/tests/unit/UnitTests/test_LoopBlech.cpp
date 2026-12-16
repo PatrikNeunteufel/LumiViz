@@ -30,6 +30,7 @@
 #include "loop/Rechenkern.hpp"
 #include "loop/Spielweise.hpp"
 #include "loop/Tastatur.hpp"
+#include "loop/Wellenform.hpp"
 
 #include <QApplication>
 #include <QDir>
@@ -41,9 +42,11 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -487,6 +490,93 @@ TEST_CASE("Loop Blech 34m-8: Wah, Daempfer, Fall und Growl erreichen den Kern ue
         t.artikulationen = bit;
         CHECK(rendereTon(p, t, kRate).daten != k0.daten);
     }
+}
+
+TEST_CASE("Loop Blech 34m-10d-1: Saat je Vorkommen — Auskunft, Planung, Name, Fassung eines Clips, Ton (SA1 a)")
+{
+    const Instrument& p = diePosaune();
+    CHECK_FALSE(auskunftVon(p).zufallJeVorkommen);  // die Posaune traegt (noch) keine Werte des Zufalls
+    Instrument z = p;
+    REQUIRE_FALSE(z.schichten.empty());
+    z.schichten.front().kernWerte.setze("lipSpreadMf", 0.003);
+    z.schichten.front().kernWerte.setze("jetNoise", 0.02);
+    const InstrumentAuskunft a = auskunftVon(z);
+    REQUIRE(a.zufallJeVorkommen);
+
+    // zwei Kanaele mit demselben Muster, je zwei Durchlaeufe zu zwei Noten
+    Loop loop;
+    loop.bpm = 120.0;
+    loop.schritteJeSchlag = 4;
+    Muster m;
+    m.art = MusterArt::Instrument;
+    m.name = QStringLiteral("Notes");
+    m.takte = 1;
+    m.instrument = QStringLiteral("trombone");
+    m.noten = {Note{0, 4, 58}, Note{8, 4, 58}};
+    loop.muster = {m};
+    loop.kanaele = {{QStringLiteral("A"), true, {{m.name, 0, 2}}}, {QStringLiteral("B"), true, {{m.name, 0, 2}}}};
+    loop.richte();
+    REQUIRE(loop.kanaele[0].kennung != loop.kanaele[1].kennung);
+    const Muster& mu = loop.muster.front();
+    CHECK(spieltJeVorkommen(mu, a));
+    std::vector<std::uint32_t> saaten;
+    for (std::size_t k = 0; k < 2; ++k)
+    {
+        const std::uint32_t grund = saatGrundVon(loop.kanaele[k], loop.kanaele[k].clips.front());
+        for (int r = 0; r < 2; ++r)
+            for (std::size_t i = 0; i < 2; ++i)
+            {
+                const TonAngabe t = tonImClip(loop, mu, 2, r, i, a, {}, 0, grund);
+                CHECK(t.saat != 0u);
+                CHECK(tonImClip(loop, mu, 2, r, i, a, {}, 0, grund) == t);  // bei jedem Planen dieselbe
+                const QString name = tonKlang(t);
+                CHECK(name.contains(QStringLiteral(":r%1").arg(t.saat)));
+                TonAngabe zurueck;
+                REQUIRE(zerlegeTon(name, zurueck));
+                CHECK(zurueck == t);
+                saaten.push_back(t.saat);
+            }
+    }
+    std::vector<std::uint32_t> verschieden = saaten;
+    std::sort(verschieden.begin(), verschieden.end());
+    verschieden.erase(std::unique(verschieden.begin(), verschieden.end()), verschieden.end());
+    CHECK(verschieden.size() == saaten.size());  // je Kanal, Durchlauf und Note eine andere
+    // ohne Zufall keine Saat, derselbe Name wie bisher
+    const TonAngabe ohne = tonImClip(loop, mu, 2, 0, 0, auskunftVon(p), {}, 0, saatGrundVon(loop.kanaele[0], loop.kanaele[0].clips.front()));
+    CHECK(ohne.saat == 0u);
+    CHECK_FALSE(tonKlang(ohne).contains(QStringLiteral(":r")));
+
+    // die Fassung eines Clips (Freeze, Sanduhr, Bounce) nennt dieselben Klaenge wie der ganze Loop — sie setzt Kennung und
+    // Anfang neu, der Grund der Saat kommt mit (`LoopClip::saatImLoop`)
+    const InstrumentVon von = [&](const QString&) { return a; };
+    const QStringList alle = loop.klangNamen(von);
+    QStringList jeKanal[2];
+    for (int k = 0; k < 2; ++k)
+    {
+        const std::optional<Loop> fassung = clipFassung(loop, ClipOrt{k, 0}, von);
+        REQUIRE(fassung.has_value());
+        for (const QString& name : fassung->klangNamen(von))
+            if (name.contains(QStringLiteral(":r")))
+            {
+                CHECK_MESSAGE(alle.contains(name), name.toStdString());
+                jeKanal[k] << name;
+            }
+        CHECK(jeKanal[k].size() == 4);
+    }
+    for (const QString& name : jeKanal[0]) CHECK_FALSE(jeKanal[1].contains(name));
+
+    // der Ton: ohne Saat wie ohne Zufall, mit Saat wiederholbar und je Saat anders
+    const TonAngabe t0 = ton(58, 600);
+    const Klang k0 = rendereTon(p, t0, kRate);
+    REQUIRE_FALSE(k0.daten.empty());
+    CHECK(rendereTon(z, t0, kRate).daten == k0.daten);
+    TonAngabe t5 = t0, t6 = t0;
+    t5.saat = 5;
+    t6.saat = 6;
+    const Klang k5 = rendereTon(z, t5, kRate);
+    CHECK(k5.daten != k0.daten);
+    CHECK(rendereTon(z, t5, kRate).daten == k5.daten);
+    CHECK(rendereTon(z, t6, kRate).daten != k5.daten);
 }
 
 TEST_CASE("Loop Blech 34m-8: der Editor nach der Skizze — Spuren mute und wah, Fall, Doit, Growl (LUMIVIZ_EDITOR_BLECH_BILD)")

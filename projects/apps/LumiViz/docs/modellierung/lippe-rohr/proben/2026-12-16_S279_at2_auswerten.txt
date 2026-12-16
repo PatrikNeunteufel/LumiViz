@@ -1,0 +1,82 @@
+
+## trumpet
+
+U/h im Modell (1/s, Median ueber die Tasten, Fall weiss_0.060): pp 7.21e+05, mf 6.23e+05, ff 5.39e+05; U (m/s): pp 48, mf 55, ff 64
+
+Bezug iowa:
+  Ziel pp:  -66.3  -47.0  -36.1  -44.4  -59.0  -72.3
+  Ziel mf:  -66.8  -49.8  -38.1  -41.2  -51.4  -69.1
+  Ziel ff:  -63.0  -47.7  -35.5  -37.7  -46.9  -63.2
+  c weiss              Fehler  12.6 dB  (weiss_0.030)
+      pp:  -54.9  -47.2  -42.5  -40.1  -41.7  -45.2
+      mf:  -56.6  -49.0  -44.0  -41.0  -41.4  -43.6
+      ff:  -59.0  -51.2  -45.3  -42.0  -40.3  -39.9
+  a Mitte nach U       Fehler   9.2 dB  (stromu_k8_q1.4_e0.01)
+      pp:  -53.5  -46.5  -43.3  -43.7  -52.4  -64.0
+      mf:  -56.1  -48.9  -44.6  -42.5  -44.9  -51.8
+      ff:  -59.2  -50.8  -45.5  -42.2  -41.5  -40.5
+  b fest je Staerke    Fehler   9.3 dB  (fest_1000_q1.4_e0.01, fest_2000_q1.4_e0.01, fest_500_q1.4_e0.01)
+      pp:  -54.0  -46.8  -43.1  -43.1  -50.9  -62.9
+      mf:  -57.7  -49.2  -44.4  -42.2  -44.3  -50.8
+      ff:  -60.3  -52.5  -47.5  -44.2  -42.7  -42.2
+  b' fest, eine Mitte  Fehler   9.4 dB  (fest_1000_q1.4_e0.01)
+      pp:  -55.4  -47.0  -43.0  -42.6  -49.1  -61.0
+      mf:  -57.7  -49.2  -44.4  -42.2  -44.3  -50.8
+      ff:  -59.6  -51.1  -45.6  -42.5  -41.5  -40.8
+
+Bezug tu:
+  Ziel ff:  -60.7  -50.2  -37.5  -34.4  -37.0  -42.1
+  c weiss              Fehler   3.8 dB  (weiss_0.045)
+      ff:  -57.5  -49.0  -42.8  -38.9  -37.3  -36.8
+  a Mitte nach U       Fehler   3.5 dB  (stromu_k18_q0.7_e0.02)
+      ff:  -58.2  -49.0  -42.8  -39.4  -38.2  -38.5
+  b fest je Staerke    Fehler   3.7 dB  (fest_1000_q1.4_e0.02)
+      ff:  -57.2  -47.5  -41.0  -37.6  -36.5  -35.9
+  b' fest, eine Mitte  Fehler   3.7 dB  (fest_1000_q1.4_e0.02)
+      ff:  -57.2  -47.5  -41.0  -37.6  -36.5  -35.9
+
+## trombone
+
+U/h im Modell (1/s, Median ueber die Tasten, Fall weiss_0.060): pp 3.8e+05, mf 2.55e+05, ff 2.19e+05; U (m/s): pp 47, mf 54, ff 64
+
+Bezug iowa:
+  Ziel pp:  -43.7  -35.7  -40.2  -51.9  -54.2  -51.7
+  Ziel mf:  -46.1  -36.2  -35.9  -44.2  -57.1  -62.3
+  Ziel ff:  -48.1  -36.0  -32.7  -32.4  -36.8  -46.6
+  c weiss              Fehler  10.1 dB  (weiss_0.030)
+      pp:  -43.8  -37.5  -37.3  -39.1  -36.4  -35.4
+      mf:  -47.6  -40.2  -38.5  -40.6  -40.2  -38.6
+      ff:  -51.9  -42.9  -39.7  -39.2  -39.8  -40.3
+  a Mitte nach U       Fehler   3.7 dB  (stromu_k8_q1.4_e0.01)
+      pp:  -41.0  -35.2  -38.6  -48.5  -53.7  -57.5
+      mf:  -46.0  -38.5  -38.5  -45.0  -52.7  -59.0
+      ff:  -50.4  -41.6  -38.8  -39.3  -42.2  -44.5
+  b fest je Staerke    Fehler   3.7 dB  (fest_500_q1.4_e0.01)
+      pp:  -41.9  -34.5  -37.3  -47.5  -52.8  -56.8
+      mf:  -45.9  -37.8  -37.5  -44.2  -52.7  -58.1
+      ff:  -50.4  -41.3  -38.3  -39.2  -41.2  -43.5
+  b' fest, eine Mitte  Fehler   3.7 dB  (fest_500_q1.4_e0.01)
+      pp:  -41.9  -34.5  -37.3  -47.5  -52.8  -56.8
+      mf:  -45.9  -37.8  -37.5  -44.2  -52.7  -58.1
+      ff:  -50.4  -41.3  -38.3  -39.2  -41.2  -43.5
+
+Bezug tu:
+  Ziel ff:  -48.0  -35.4  -31.8  -29.4  -31.1  -32.5
+  c weiss              Fehler   1.6 dB  (weiss_0.080)
+      ff:  -45.9  -36.4  -32.8  -32.0  -32.0  -32.5
+  a Mitte nach U       Fehler   2.6 dB  (stromu_k12_q0.7_e0.04)
+      ff:  -44.0  -33.8  -30.0  -30.1  -33.1  -36.3
+  b fest je Staerke    Fehler   1.4 dB  (fest_1000_q1.4_e0.04)
+      ff:  -46.1  -34.6  -30.1  -29.9  -31.8  -34.5
+  b' fest, eine Mitte  Fehler   1.4 dB  (fest_1000_q1.4_e0.04)
+      ff:  -46.1  -34.6  -30.1  -29.9  -31.8  -34.5
+
+## trumpet: beste je Option gegen beide Quellen
+  weiss            weiss_0.030              beide 11.2  Iowa 12.6  TU ff  4.8
+  Mitte nach U     stromu_k8_q1.4_e0.01     beide  8.4  Iowa  9.2  TU ff  5.0
+  eine feste Mitte fest_1000_q1.4_e0.01     beide  8.5  Iowa  9.4  TU ff  5.1
+
+## trombone: beste je Option gegen beide Quellen
+  weiss            weiss_0.030              beide  9.6  Iowa 10.1  TU ff  7.8
+  Mitte nach U     stromu_k8_q1.4_e0.02     beide  5.3  Iowa  5.6  TU ff  4.5
+  eine feste Mitte fest_500_q1.4_e0.01      beide  5.2  Iowa  3.7  TU ff  8.2

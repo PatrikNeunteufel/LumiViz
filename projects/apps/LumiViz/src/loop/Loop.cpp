@@ -679,6 +679,7 @@ QString tonKlang(const TonAngabe& ton)
         }
         name += QStringLiteral(":z") + spuren.join(QLatin1Char('/'));
     }
+    if (ton.saat != 0) name += QStringLiteral(":r%1").arg(ton.saat);  // seit Stufe 34m-10d-1 (SA1 a)
     if (ton.anschlagStufe < 0) name += QStringLiteral(":a%1").arg(ton.anschlagStufe);  // seit Stufe 31a (HK2 a)
     if (ton.endeMs > 0) name += QStringLiteral(":e%1").arg(ton.endeMs);
     return name;
@@ -844,6 +845,14 @@ bool zerlegeTonRest(QString rest, TonAngabe& ton)
         {
             // seit Stufe 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit
             if (!zerlegeSchalterVerlauf(stueck.mid(1), zusatz.schalterVerlauf)) return false;
+        }
+        else if (stueck.front() == QLatin1Char('r') && stueck.size() > 1 && stueck[1].isDigit())
+        {
+            // seit Stufe 34m-10d-1 (SA1 a): die Saat eines Kerns mit Zufall, nie 0
+            bool ok = false;
+            const qulonglong saat = stueck.mid(1).toULongLong(&ok);
+            if (!ok || saat == 0 || saat > 0xFFFFFFFFull) return false;
+            zusatz.saat = static_cast<std::uint32_t>(saat);
         }
         else if (stueck.front() == QLatin1Char('a') && stueck.size() > 2 && stueck[1] == QLatin1Char('-'))
         {
@@ -1103,9 +1112,10 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                     if (clip.muster != m.name || istEingefroren(k, clip)) continue;
                     // S259: die Enden von *Let ring* an der Harfe einmal je Clip (sonst quadratisch in den Noten)
                     const std::vector<double> harfenEnden = harfenEndenImClip(*this, m, clip.wiederholungen, auskunft);
+                    const std::uint32_t grund = saatGrundVon(kanaele[k], clip);  // 34m-10d-1 (SA1 a)
                     for (int r = 0; r < clip.wiederholungen; ++r)
                         for (std::size_t i = 0; i < m.noten.size(); ++i)
-                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt)));
+                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt, grund)));
                 }
             continue;
         }

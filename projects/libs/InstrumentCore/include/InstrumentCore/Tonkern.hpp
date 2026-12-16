@@ -175,6 +175,10 @@ struct KernTyp
     /// Seit 0.16.0 (34m-9, NT1 a): die Tasten, die das Instrument mit diesen Werten spielt, aufsteigend; leer (oder keine
     /// Funktion) = jede Taste des Umfangs (`tastenumfang`). Freiwillig. Gelesen ueber `spielbareTasten`
     std::function<std::vector<SpielbareTaste>(const Werte& werte)> spielbareTastenAus;
+    /// Seit 0.17.0 (34m-10d-1, SA1 a): rechnet das Instrument mit diesen Werten Zufall (Schwankung, Geraeusch), sodass jedes
+    /// Vorkommen einer Note anders klingt? Dann plant die App seine Toene je Vorkommen und gibt jedem eine Saat
+    /// (`Tonauftrag::saat`). Leer (keine Funktion) oder false = nein. Freiwillig
+    std::function<bool(const Werte& werte)> zufallJeVorkommenAus;
 };
 
 /// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang

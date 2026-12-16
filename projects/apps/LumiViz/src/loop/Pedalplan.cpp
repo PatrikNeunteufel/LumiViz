@@ -293,7 +293,8 @@ int teiltonDerNote(const Note& note, const InstrumentAuskunft& auskunft)
 bool spieltJeVorkommen(const Muster& muster, const InstrumentAuskunft& auskunft)
 {
     // GS-5-5 (GS14 a): an der Harfe haengt das Ende von *Let ring* an den Noten danach
-    return spieltJeVorkommen(muster) ||
+    // 34m-10d-1 (SA1 a): ein Kern mit Zufall klingt je Vorkommen anders
+    return spieltJeVorkommen(muster) || auskunft.zufallJeVorkommen ||
            (auskunft.harfe && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kLetRing) != 0; }));
 }
 
@@ -424,7 +425,7 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
 }
 
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
-                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt)
+                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund)
 {
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen, startTakt);
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
@@ -463,7 +464,41 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
             ton.dauerMs = std::max(ton.dauerMs, ton.endeMs);
             setzeSpuren(ton, loop, muster, wiederholungen, runde, note, startTakt);  // Pitch und Vibrato ueber die ganze Dauer
         }
+    // 34m-10d-1 (SA1 a): ein Kern mit Zufall klingt je Vorkommen anders — die Saat aus Clip, Wiederholung und Note
+    if (auskunft.zufallJeVorkommen) ton.saat = saatImClip(grund, runde, note);
     return ton;
+}
+
+namespace
+{
+
+/// SplitMix64, auf 32 Bit gefaltet (34m-10d-1)
+std::uint32_t mische(std::uint64_t x)
+{
+    x += 0x9E3779B97F4A7C15ull;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBull;
+    x ^= x >> 31;
+    return static_cast<std::uint32_t>(x ^ (x >> 32));
+}
+
+}  // namespace
+
+std::uint32_t saatGrund(int kennung, int startTakt)
+{
+    return mische((static_cast<std::uint64_t>(static_cast<std::uint32_t>(kennung)) << 32) | static_cast<std::uint32_t>(startTakt));
+}
+
+std::uint32_t saatGrundVon(const Kanal& kanal, const LoopClip& clip)
+{
+    return clip.saatImLoop.value_or(saatGrund(kanal.kennung, clip.startTakt));
+}
+
+std::uint32_t saatImClip(std::uint32_t grund, int runde, std::size_t note)
+{
+    const std::uint32_t s = mische((static_cast<std::uint64_t>(grund) << 32) ^
+                                   (static_cast<std::uint64_t>(static_cast<std::uint32_t>(runde)) << 20) ^ static_cast<std::uint64_t>(note));
+    return s != 0 ? s : 1u;
 }
 
 void setzeSpuren(TonAngabe& ton, const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,

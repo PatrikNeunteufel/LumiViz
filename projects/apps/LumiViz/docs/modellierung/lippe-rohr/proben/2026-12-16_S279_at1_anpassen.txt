@@ -1,0 +1,110 @@
+
+## trumpet
+
+Ziele:
+  iowa eigen  pp: Cent 2.28 / 1.08 / 0.50   dB 0.694 / 0.197 / 0.101
+  iowa eigen  mf: Cent 1.87 / 0.93 / 0.41   dB 0.391 / 0.138 / 0.069
+  iowa eigen  ff: Cent 2.50 / 0.91 / 0.46   dB 0.409 / 0.151 / 0.074
+  tu   steady pp: Cent 1.60 / 1.65 / 0.68   dB 0.230 / 0.258 / 0.106
+  tu   steady ff: Cent 2.00 / 1.80 / 0.89   dB 0.193 / 0.135 / 0.095
+
+Beste Saetze (Fehler gesamt / Cent / dB):
+  f_l0.20_p4_e1.0          3.38    1.61    1.78
+  f_l0.20_p5_e1.0          4.15    2.18    1.97
+  f_l0.25_p4_e1.0          4.42    2.22    2.20
+  f_l0.30_p3_e1.0          4.98    2.06    2.93
+  f_l0.20_p3_e1.5          5.09    1.83    3.26
+  f_l0.30_p4_e1.0          5.21    2.92    2.29
+  f_l0.25_p3_e1.0          5.30    1.51    3.79
+  f_l0.30_p3_e1.5          5.38    2.92    2.46
+
+Je Bezug der beste Satz (Cent-Fehler, dB-Fehler getrennt):
+  iowa eigen pp        Cent: f_l0.20_p3_e1.0        (0.04)   dB: f_l0.20_p5_e1.0        (0.24)
+  iowa eigen mf        Cent: f_l0.20_p4_e1.0        (0.12)   dB: f_l0.30_p4_e1.0        (0.09)
+  iowa eigen ff        Cent: f_l0.20_p2_e1.0        (0.28)   dB: f_l0.25_p3_e1.0        (0.19)
+  tu steady pp         Cent: f_l0.35_p3_e1.0        (0.00)   dB: f_l0.25_p4_e2.0        (0.04)
+  tu steady ff         Cent: f_l0.20_p2_e2.0        (0.04)   dB: f_l0.30_p3_e1.0        (0.01)
+
+Bester Satz f_l0.20_p4_e1.0 gegen die Ziele:
+  iowa eigen  pp: Cent 1.56(2.28) / 1.39(1.08) / 0.54(0.50)   dB 0.341(0.694) / 0.212(0.197) / 0.064(0.101)
+  iowa eigen  mf: Cent 1.85(1.87) / 1.21(0.93) / 0.52(0.41)   dB 0.310(0.391) / 0.178(0.138) / 0.080(0.069)
+  iowa eigen  ff: Cent 2.60(2.50) / 1.83(0.91) / 0.76(0.46)   dB 0.352(0.409) / 0.192(0.151) / 0.105(0.074)
+  tu   steady pp: Cent 1.00(1.60) / 1.29(1.65) / 0.68(0.68)   dB 0.324(0.230) / 0.151(0.258) / 0.110(0.106)
+  tu   steady ff: Cent 1.57(2.00) / 1.59(1.80) / 0.58(0.89)   dB 0.164(0.193) / 0.211(0.135) / 0.128(0.095)
+
+Geraeusch gegen den Ton (Modell f_eps je Staerke; Messung TU ff, TU pp, Iowa):
+  tu   pp: -36.4 / -41.3 / -49.9   ueber Boden 8.4 / 7.8 / 4.0
+  iowa pp: -35.8 / -44.3 / -72.3   ueber Boden nan / nan / nan
+    f_eps0.04  pp: -39.5 / -35.4 / -42.6
+    f_eps0.06  pp: -36.3 / -32.0 / -39.0
+    f_eps0.08  pp: -34.2 / -29.4 / -36.5
+    f_eps0.10  pp: -32.1 / -27.7 / -34.6
+    f_eps0.12  pp: -30.7 / -26.0 / -33.2
+    f_eps0.15  pp: -28.8 / -24.2 / -31.0
+  iowa mf: -38.0 / -40.6 / -69.1   ueber Boden 44.8 / 44.8 / 18.6
+    f_eps0.04  mf: -41.2 / -35.7 / -41.0
+    f_eps0.06  mf: -38.3 / -32.5 / -37.6
+    f_eps0.08  mf: -36.0 / -30.1 / -35.3
+    f_eps0.10  mf: -34.0 / -28.1 / -33.4
+    f_eps0.12  mf: -32.2 / -26.4 / -31.9
+    f_eps0.15  mf: -30.3 / -24.6 / -29.9
+  tu   ff: -37.3 / -32.4 / -42.1   ueber Boden -23.8 / -8.9 / 15.5
+  iowa ff: -35.3 / -37.2 / -63.2   ueber Boden nan / nan / nan
+    f_eps0.04  ff: -41.8 / -35.5 / -37.7
+    f_eps0.06  ff: -39.5 / -32.8 / -34.7
+    f_eps0.08  ff: -37.1 / -30.4 / -32.4
+    f_eps0.10  ff: -35.5 / -28.8 / -30.8
+    f_eps0.12  ff: -34.0 / -26.9 / -28.9
+    f_eps0.15  ff: -32.2 / -25.1 / -27.1
+
+## trombone
+
+Ziele:
+  tu   steady pp: Cent 1.87 / 1.48 / 0.77   dB 0.483 / 0.230 / 0.081
+  tu   steady ff: Cent 0.68 / 0.85 / 0.45   dB 0.070 / 0.054 / 0.037
+  tu   eigen  pp: Cent 2.48 / 1.54 / 0.79   dB 0.762 / 0.265 / 0.096
+
+Beste Saetze (Fehler gesamt / Cent / dB):
+  f_l0.35_p3_e1.5          4.80    1.84    2.96
+  f_l0.20_p3_e2.0          4.90    0.88    4.02
+  f_l0.20_p3_e1.5          5.33    2.01    3.32
+  f_l0.30_p3_e1.5          5.49    1.54    3.94
+  f_l0.25_p5_e2.0          5.52    1.50    4.02
+  f_l0.35_p3_e1.0          5.56    1.22    4.34
+  f_l0.35_p2_e1.5          5.81    1.57    4.24
+  f_l0.25_p5_e1.0          5.98    1.40    4.59
+
+Je Bezug der beste Satz (Cent-Fehler, dB-Fehler getrennt):
+  tu steady pp         Cent: f_l0.35_p4_e1.5        (0.03)   dB: f_l0.20_p4_e2.0        (0.09)
+  tu steady ff         Cent: f_l0.20_p4_e2.0        (0.09)   dB: f_l0.25_p2_e1.5        (1.00)
+  tu eigen pp          Cent: f_l0.35_p5_e2.0        (0.04)   dB: f_l0.25_p5_e2.0        (0.14)
+
+Bester Satz f_l0.35_p3_e1.5 gegen die Ziele:
+  tu   steady pp: Cent 3.57(1.87) / 1.94(1.48) / 1.25(0.77)   dB 0.376(0.483) / 0.214(0.230) / 0.136(0.081)
+  tu   steady ff: Cent 0.80(0.68) / 1.31(0.85) / 1.04(0.45)   dB 0.130(0.070) / 0.127(0.054) / 0.099(0.037)
+  tu   eigen  pp: Cent 2.96(2.48) / 1.97(1.54) / 0.56(0.79)   dB 0.417(0.762) / 0.215(0.265) / 0.064(0.096)
+
+Geraeusch gegen den Ton (Modell f_eps je Staerke; Messung TU ff, TU pp, Iowa):
+  tu   pp: -31.6 / -38.9 / -42.6   ueber Boden 6.3 / 1.4 / 0.4
+  iowa pp: -34.0 / -49.7 / -51.7   ueber Boden 7.0 / 1.8 / 1.2
+    f_eps0.04  pp: -32.0 / -32.2 / -33.0
+    f_eps0.06  pp: -28.1 / -28.5 / -29.1
+    f_eps0.08  pp: -25.9 / -26.1 / -26.6
+    f_eps0.10  pp: -24.4 / -24.2 / -25.0
+    f_eps0.12  pp: -22.2 / -22.4 / -23.4
+    f_eps0.15  pp: -20.8 / -20.8 / -21.5
+  iowa mf: -32.8 / -44.0 / -62.3   ueber Boden 25.3 / 17.5 / 1.7
+    f_eps0.04  mf: -34.5 / -35.0 / -36.3
+    f_eps0.06  mf: -31.2 / -31.6 / -32.8
+    f_eps0.08  mf: -28.8 / -29.1 / -30.4
+    f_eps0.10  mf: -27.0 / -27.1 / -28.4
+    f_eps0.12  mf: -25.1 / -25.4 / -27.0
+    f_eps0.15  mf: -23.6 / -23.5 / -25.3
+  tu   ff: -29.9 / -27.3 / -32.5   ueber Boden 41.5 / 49.6 / 44.8
+  iowa ff: -30.8 / -31.2 / -46.6   ueber Boden 35.2 / 40.0 / 20.3
+    f_eps0.04  ff: -36.1 / -34.5 / -38.4
+    f_eps0.06  ff: -33.1 / -31.4 / -35.1
+    f_eps0.08  ff: -30.9 / -28.9 / -32.7
+    f_eps0.10  ff: -29.4 / -27.1 / -30.8
+    f_eps0.12  ff: -27.4 / -25.3 / -29.4
+    f_eps0.15  ff: -25.6 / -23.4 / -27.4

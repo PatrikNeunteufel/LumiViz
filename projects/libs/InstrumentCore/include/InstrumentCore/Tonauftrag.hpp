@@ -131,6 +131,10 @@ struct Tonauftrag
     /// (`KernAuskunft::stegImAuftrag`); die App laedt ihn je Instrument einmal und teilt ihn ueber alle Auftraege.
     /// `nullptr` = ohne Koerper (starrer Steg). Der Vergleich der Auftraege vergleicht den Zeiger.
     std::shared_ptr<const Steg> steg;
+    /// Seit 0.17.0 (34m-10d-1, SA1 a): die Saat der Zufallsprozesse eines Kerns, der je Vorkommen anders klingt
+    /// (`KernTyp::zufallJeVorkommenAus`). Die App setzt sie je Vorkommen der Note (Kanal, Clip, Wiederholung, Note); 0 = ohne
+    /// Zufall — der Kern rechnet dann Bit fuer Bit wie ohne seine Werte des Zufalls (Stimmer, Bezug, Messung).
+    std::uint32_t saat = 0;
 
     [[nodiscard]] bool operator==(const Tonauftrag&) const = default;
 };

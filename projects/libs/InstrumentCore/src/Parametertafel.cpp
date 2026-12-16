@@ -480,6 +480,7 @@ std::string eingabenAbdruck(const Parametertafel& tafel, const Werte& werte, std
     {
         if (&a == ziel) vorDemZiel = false;
         if (a.gestimmt && !vorDemZiel) continue;
+        if (!a.imAbdruck) continue;  // 34m-10d-1: Werte des Zufalls stimmen nicht mit
         if (ziel->abhaengigVon.empty() && a.name == tafel.bezugWert) continue;  // 34f-3: der Bezug haengt am Gestimmten
         if (!ziel->abhaengigVon.empty() &&
             std::find(ziel->abhaengigVon.begin(), ziel->abhaengigVon.end(), a.name) == ziel->abhaengigVon.end())

@@ -5,10 +5,13 @@
  */
 #include "InstrumentModels/blech/Blech.hpp"
 
+#include "InstrumentModels/gemeinsam/Schwankung.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <optional>
 
 namespace lumi::kern::blech
 {
@@ -203,6 +206,17 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
             lippeDrei.push_back({lin(s.lippeJeNoteLeise, n), lin(s.lippeJeNote, n), lin(s.lippeJeNoteLaut, n)});
         }
     const bool growlIrgendwo = std::any_of(a.kette.begin(), a.kette.end(), [](const Glied& g) { return g.growl; });
+    // 34m-10d-1 (SA1 a): Schwankung und Strahlrauschen nur mit einer Saat — ohne sie kein Schritt anders als vorher
+    const bool zufall = a.saat != 0 && mitZufall(s);
+    std::optional<Zufallsfolge> folge;
+    std::optional<Schwankung> schwankung;
+    std::optional<Strahlrauschen> strahl;
+    if (zufall)
+    {
+        folge.emplace(a.saat);
+        schwankung.emplace(*folge);
+        if (s.strahlRauschen > 0.0) strahl.emplace(fs, s.strahlRauschenQ, s.strahlRauschenJeU);
+    }
     for (std::int64_t n = 0; n < frames; ++n)
     {
         const double t = static_cast<double>(n) * dt;
@@ -214,14 +228,24 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         // 34m-8: laeuft die Expression, folgen Blasdruck (LR14 a) und Lippe (pp / mf / ff) ihr je Frame
         double lippe = st.lippeJeNote[aktiv];
         double druckJetzt = druckMax;
+        double eJetzt = a.expression;
         if (expressionLaeuft)
         {
             const double e = std::clamp(spurWert(a.expressionVerlauf, n, a.expression), 0.0, 1.0);
+            eJetzt = e;
             druckJetzt = druckAusSchwelle(s, schwelleFest, mitEnde, endeFest, e);
             const std::array<double, 3>& l3 = lippeDrei[aktiv];
             lippe = zwischenStaerken(l3[0], l3[1], l3[2], e);
         }
-        const double druck = druckJetzt * env;
+        double druck = druckJetzt * env;
+        // 34m-10d-1 (AT1-1 a): die Schwankung an Blasdruck und Lippe, Staerke und Ecke ueber der Expression wie die Lippe
+        double lippeSchwankung = 1.0;
+        if (zufall)
+        {
+            schwankung->schritt(*folge, dt, zwischenStaerken(s.streuEckPp, s.streuEckMf, s.streuEckFf, eJetzt));
+            druck *= 1.0 + zwischenStaerken(s.druckStreuPp, s.druckStreuMf, s.druckStreuFf, eJetzt) * schwankung->erster();
+            lippeSchwankung = 1.0 + zwischenStaerken(s.lippeStreuPp, s.lippeStreuMf, s.lippeStreuFf, eJetzt) * schwankung->zweiter();
+        }
         // die Lippe: Note, Bend, Vibrato, Fall/Doit
         const double pitchJetzt = a.pitchVerlauf.punkte.empty() ? a.pitchCent : spurWert(a.pitchVerlauf, n, a.pitchCent);
         const double vibratoJetzt = a.vibratoVerlauf.punkte.empty() ? a.vibratoCent : spurWert(a.vibratoVerlauf, n, a.vibratoCent);
@@ -234,7 +258,8 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
             const double anteil = std::min(1.0, (t - rest0) / std::max(1e-3, s.endeLaengeS));
             cent += (a.ende == Endart::Fall ? -1.0 : 1.0) * 100.0 * s.endeTiefe * anteil * anteil;
         }
-        const double fL = kn.hz * lippe * std::exp2(cent / 1200.0);
+        double fL = kn.hz * lippe * std::exp2(cent / 1200.0);
+        if (zufall) fL *= lippeSchwankung;
         const double wL = 2.0 * kPi * fL;
         // der Zug: auf die Laenge der Note in `zugBewegungS`, mit dem Bend (eine Zugbewegung); Ventile sofort
         if (!modal)
@@ -273,7 +298,9 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         // Lippe offen, Fluss nach Bernoulli, im selben Takt mit dem Rohr (und dem Vokaltrakt) geloest:
         // U = k·sgn(X − D·U)·√|X − D·U|
         const double h = std::max(0.0, ruhespalt(s, fL) + y);
-        const double kA = s.lippeBreiteM * h * std::sqrt(2.0 / luft.dichte);
+        double kA = s.lippeBreiteM * h * std::sqrt(2.0 / luft.dichte);
+        // 34m-10d-1 (AT2-1 a): Turbulenz am Spalt, der Fluss mal (1 + ε · ξ)
+        if (strahl) kA *= std::max(0.0, 1.0 + s.strahlRauschen * strahl->schritt(*folge));
         double x = quelle - vorherRohr;
         double d = durchRohr;
         if (mitVokal)
@@ -290,6 +317,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
             else
                 u = -0.5 * (-a2 * d + std::sqrt(a2 * a2 * d * d - 4.0 * a2 * x));
         }
+        if (strahl && h > 1e-7 && u > 0.0) strahl->geschwindigkeit(u / (s.lippeBreiteM * h));  // die Strahlgeschwindigkeit
         const double dp = x - d * u;  // Druck ueber der Lippe
         const double pLippe = vorherRohr + durchRohr * u;
         if (mitVokal) vokal.nachher(u);
@@ -345,6 +373,12 @@ double oeffnungAn(const BlechSpiel& s, int note, double expression)
     const double leise = lin(s.oeffnungJeNoteLeise, note), mitte = lin(s.oeffnungJeNote, note), laut = lin(s.oeffnungJeNoteLaut, note);
     const double e = std::clamp(expression, 0.0, 1.0);
     return std::max(0.0, e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5);
+}
+
+bool mitZufall(const BlechSpiel& s)
+{
+    return s.lippeStreuPp > 0.0 || s.lippeStreuMf > 0.0 || s.lippeStreuFf > 0.0 || s.druckStreuPp > 0.0 || s.druckStreuMf > 0.0 ||
+           s.druckStreuFf > 0.0 || s.strahlRauschen > 0.0;
 }
 
 bool spielbar(const BlechSpiel& s, int note)

@@ -38,6 +38,7 @@
 #include "loop/Loop.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace lumi::loop
@@ -119,10 +120,19 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// `Loop::klangNamen`), rechnet sie vorher und gibt sie mit.
 [[nodiscard]] std::vector<double> harfenEndenImClip(const Loop& loop, const Muster& muster, int wiederholungen,
                                                     const InstrumentAuskunft& auskunft);
-/// Wie `tonImClip` mit Auskunft, mit den Enden aus `harfenEndenImClip` desselben Clips.
+/// Wie `tonImClip` mit Auskunft, mit den Enden aus `harfenEndenImClip` desselben Clips. Seit 34m-10d-1 (SA1 a) traegt der
+/// Ton eines Instruments mit Zufall je Vorkommen (`InstrumentAuskunft::zufallJeVorkommen`) die Saat aus dem Grund `grund` des
+/// Clips (`saatGrundVon`), der Wiederholung und der Note (`saatImClip`).
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden,
-                                  int startTakt = 0);
+                                  int startTakt = 0, std::uint32_t grund = 0);
+/// 34m-10d-1 (SA1 a): der Grund der Saat eines Clips aus der Kennung seines Kanals und seinem Anfang — zwei Kanaele mit
+/// demselben Muster bekommen verschiedene, derselbe Clip bei jedem Abspielen dieselbe.
+[[nodiscard]] std::uint32_t saatGrund(int kennung, int startTakt);
+/// … der Grund eines Clips in seinem Kanal: in der Fassung eines Clips der aus dem ganzen Loop (`LoopClip::saatImLoop`).
+[[nodiscard]] std::uint32_t saatGrundVon(const Kanal& kanal, const LoopClip& clip);
+/// … die Saat einer Note: aus dem Grund, der Wiederholung und der Nummer der Note; nie 0 (0 = ohne Zufall).
+[[nodiscard]] std::uint32_t saatImClip(std::uint32_t grund, int runde, std::size_t note);
 /// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
 /// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
 [[nodiscard]] int stufeDerNote(const Note& note, bool hammer);

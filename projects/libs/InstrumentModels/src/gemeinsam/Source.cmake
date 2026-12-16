@@ -5,7 +5,7 @@
 # Bausteine, die mehrere Kerne teilen (Stufe 34g-1): der Balken aus finiten
 # Elementen (Klassen 4, 10) und die Reibung Bogen–Schwinger (Klassen 4, 3);
 # seit 34h-1 die Moden kreisrunder Felle (Klasse 5); seit 34m-2 Rohr und
-# Rohrschleife (Klasse 7, spaeter 8, 9).
+# Rohrschleife (Klasse 7, spaeter 8, 9); seit 34m-10d-1 Schwankung und Strahlrauschen.
 # Namensraum lumi::kern.
 # ==============================================================================
 
@@ -26,6 +26,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Skalarprodukt.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Polbank.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Dynamik.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Schwankung.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Balken.hpp"
@@ -40,6 +41,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Skalarprodukt.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Polbank.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Dynamik.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/gemeinsam/Schwankung.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

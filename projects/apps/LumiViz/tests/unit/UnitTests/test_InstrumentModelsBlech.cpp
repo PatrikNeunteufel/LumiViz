@@ -71,6 +71,7 @@
 #include <numbers>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 using namespace lumi::kern;
@@ -2409,4 +2410,191 @@ TEST_CASE("InstrumentModels 34m-K1 Waechter: der Dauerton ist periodisch, die be
         }
     }
     CHECK(bekannt.size() == ueber);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 34m-10d-1: Schwankung im Dauerton und Strahlrauschen (AT1-1 a, AT1-2 a, AT2-1 a, SA1 a; Messbericht
+// docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+/// Das Spiel mit Schwankung (Lippe, Blasdruck, Ecke an allen drei Staerken gleich) und Strahlrauschen.
+BlechSpiel mitSchwankung(BlechSpiel s, double lippe, double druck, double ecke, double strahl)
+{
+    s.lippeStreuPp = s.lippeStreuMf = s.lippeStreuFf = lippe;
+    s.druckStreuPp = s.druckStreuMf = s.druckStreuFf = druck;
+    s.streuEckPp = s.streuEckMf = s.streuEckFf = ecke;
+    s.strahlRauschen = strahl;
+    return s;
+}
+
+BlechAnschlag dauerton(const BlechSpiel& s, int note, double haltenS, std::uint32_t saat)
+{
+    BlechAnschlag a;
+    a.kette = {{0.0, note, zieltonHz(s, note)}};
+    a.expression = 0.5;
+    a.haltenS = haltenS;
+    a.saat = saat;
+    return a;
+}
+
+/// Standardabweichung der Tonhoehe (B2, Rahmen 40 ms) in Cent und des Pegels in 50-ms-Rahmen in dB ab `vonS` — wie `miss`
+/// der Proben S275 / S279.
+std::pair<double, double> streuung(const std::vector<float>& ton, double ziel, double vonS)
+{
+    const auto von = static_cast<std::size_t>(vonS * kRate);
+    std::vector<double> x(ton.begin() + static_cast<std::ptrdiff_t>(von), ton.end());
+    const lumi::messung::Tonhoehe th = lumi::messung::tonhoehe(x, kRate, 0.5 * ziel, 2.0 * ziel);
+    std::vector<double> hz;
+    for (const double f : th.hz)
+        if (f > 0.0) hz.push_back(f);
+    if (hz.size() < 10) return {-1.0, -1.0};
+    std::vector<double> sortiert = hz;
+    std::sort(sortiert.begin(), sortiert.end());
+    const double f0 = sortiert[sortiert.size() / 2];
+    double s1 = 0.0, s2 = 0.0;
+    for (const double f : hz)
+    {
+        s1 += cent(f, f0);
+        s2 += cent(f, f0) * cent(f, f0);
+    }
+    const double k = static_cast<double>(hz.size());
+    const double sdCent = std::sqrt(std::max(0.0, s2 / k - (s1 / k) * (s1 / k)));
+    const auto r = static_cast<std::size_t>(0.05 * kRate);
+    double d1 = 0.0, d2 = 0.0, n = 0.0;
+    for (std::size_t a = 0; a + r <= x.size(); a += r)
+    {
+        double p = 0.0;
+        for (std::size_t i = a; i < a + r; ++i) p += x[i] * x[i];
+        const double db = 10.0 * std::log10(p / static_cast<double>(r) + 1e-30);
+        d1 += db;
+        d2 += db * db;
+        n += 1.0;
+    }
+    return {sdCent, std::sqrt(std::max(0.0, d2 / n - (d1 / n) * (d1 / n)))};
+}
+
+/// Leistung zwischen den Teiltoenen (mehr als ein Viertel f0 von jedem) gegen die ganze, dB — ein grobes Mass des Geraeuschs.
+double zwischenDenTeiltoenenDb(const std::vector<float>& ton, double f0, double vonS)
+{
+    const auto von = static_cast<std::size_t>(vonS * kRate);
+    std::size_t n = 1;
+    while (n * 2 <= ton.size() - von) n *= 2;
+    std::vector<double> x(n);
+    for (std::size_t i = 0; i < n; ++i)
+        x[i] = ton[von + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
+    std::vector<std::complex<double>> X(n / 2 + 1);
+    fft().vorwaerts(x, X);
+    double alle = 0.0, zwischen = 0.0;
+    for (std::size_t k = 1; k < X.size(); ++k)
+    {
+        const double f = static_cast<double>(k) * kRate / static_cast<double>(n);
+        const double p = std::norm(X[k]);
+        alle += p;
+        if (std::abs(f - std::round(f / f0) * f0) > 0.25 * f0) zwischen += p;
+    }
+    return 10.0 * std::log10(zwischen / alle);
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: ohne Saat Bit fuer Bit wie ohne Zufall, mit Saat wiederholbar und je Saat anders")
+{
+    for (const char* name : {"trombone", "trumpet", "alphorn"})
+    {
+        CAPTURE(name);
+        const BlechSpiel s0 = spielAus(werteAusBeleg(vorlage(name)));
+        const BlechSpiel s1 = mitSchwankung(s0, 0.003, 0.03, 1.5, 0.02);
+        CHECK_FALSE(mitZufall(s0));
+        CHECK(mitZufall(s1));
+        const int note = mittlereTaste(s0);
+        const std::string ohne = abdruckVon(s0, dauerton(s0, note, 0.4, 0));
+        // ohne Saat: die Werte wirken nicht; ohne Werte: die Saat wirkt nicht
+        CHECK(abdruckVon(s1, dauerton(s1, note, 0.4, 0)) == ohne);
+        CHECK(abdruckVon(s0, dauerton(s0, note, 0.4, 7)) == ohne);
+        // mit beidem: jedes Mal gleich, je Saat anders
+        const std::string sieben = abdruckVon(s1, dauerton(s1, note, 0.4, 7));
+        CHECK(abdruckVon(s1, dauerton(s1, note, 0.4, 7)) == sieben);
+        CHECK(sieben != ohne);
+        CHECK(abdruckVon(s1, dauerton(s1, note, 0.4, 8)) != sieben);
+    }
+    // die Saat kommt ueber den Auftrag in den Anschlag
+    const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trumpet")));
+    Tonauftrag auftrag = auftragMit(s, mittlereTaste(s), 0.4, kAbdruckFrames);
+    auftrag.saat = 12345;
+    CHECK(anschlagAus(auftrag, s).saat == 12345u);
+}
+
+TEST_CASE("InstrumentModels 34m-10d-1 Tafel: die Werte des Zufalls stehen in der Gruppe Breath und lassen nichts Gestimmtes veralten")
+{
+    const Parametertafel& t = kernTyp().tafel;
+    for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf",
+                          "spreadCornerPp", "spreadCornerMf", "spreadCornerFf", "jetNoise", "jetNoiseQ", "jetNoisePerVelocity"})
+    {
+        CAPTURE(n);
+        const ParameterAngabe* a = findeAngabe(t, n);
+        REQUIRE(a != nullptr);
+        CHECK(a->gruppe == "Breath");
+        CHECK_FALSE(a->imAbdruck);
+    }
+    const Werte w0 = werteAusBeleg(vorlage("trumpet"));
+    Werte w1 = w0;
+    w1.setze("lipSpreadMf", 0.002);
+    w1.setze("jetNoise", 0.01);
+    for (const std::string& g : gestimmteNamen()) CHECK(eingabenAbdruck(t, w1, g) == eingabenAbdruck(t, w0, g));
+    // ein Wert, mit dem gestimmt wird, aendert den Abdruck weiter
+    Werte w2 = w0;
+    w2.setze("lipQ", 13.0);
+    CHECK(eingabenAbdruck(t, w2, std::string(kLippe)) != eingabenAbdruck(t, w0, std::string(kLippe)));
+    // Zufall je Vorkommen erst mit einer Streuung oder dem Strahlrauschen ueber 0 (SA1 a)
+    REQUIRE(kernTyp().zufallJeVorkommenAus);
+    CHECK_FALSE(kernTyp().zufallJeVorkommenAus(w0));
+    CHECK(kernTyp().zufallJeVorkommenAus(w1));
+    Werte w3 = w0;
+    w3.setze("spreadCornerMf", 3.0);  // eine Ecke allein ist kein Zufall
+    CHECK_FALSE(kernTyp().zufallJeVorkommenAus(w3));
+}
+
+TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: Schwankung und Strahlrauschen durch die Messkette wie in der Probe S279")
+{
+    // die Trompete mf mit dem besten Satz der Anpassung S279 (Lippe 0,20 %, Blasdruck 4 %, Ecke 1 Hz): die Probe gab an vier
+    // Tasten im Median 2,3 Cent und 0,35 dB; ohne Zufall misst die Kette 0,01 Cent
+    const BlechSpiel s0 = spielAus(werteAusBeleg(vorlage("trumpet")));
+    const BlechSpiel s = mitSchwankung(s0, 0.002, 0.04, 1.0, 0.0);
+    const int note = mittlereTaste(s0);
+    const double ziel = zieltonHz(s0, note);
+    constexpr double kDauerS = 4.0;
+    const auto frames = static_cast<std::int64_t>(kDauerS * kRate);
+    std::vector<double> cents(6), dbs(6);
+    parallelJe(cents.size(), [&](std::size_t i) {
+        std::vector<float> ton;
+        rechneBlechTon(s, dauerton(s, note, kDauerS, static_cast<std::uint32_t>(i + 1)), ton, frames);
+        std::tie(cents[i], dbs[i]) = streuung(ton, ziel, 0.5);
+    });
+    std::sort(cents.begin(), cents.end());
+    std::sort(dbs.begin(), dbs.end());
+    const double sdCent = 0.5 * (cents[2] + cents[3]), sdDb = 0.5 * (dbs[2] + dbs[3]);
+    MESSAGE("Trompete Taste " << note << " mf: Tonhoehe " << sdCent << " Cent, Pegel " << sdDb << " dB (Median ueber sechs Saaten)");
+    CHECK(sdCent > 1.0);
+    CHECK(sdCent < 4.5);
+    CHECK(sdDb > 0.1);
+    CHECK(sdDb < 0.9);
+    {
+        std::vector<float> ton;
+        rechneBlechTon(s0, dauerton(s0, note, kDauerS, 1), ton, frames);
+        CHECK(streuung(ton, ziel, 0.5).first < 0.1);
+    }
+    // das Strahlrauschen: doppeltes ε gibt rund 6 dB mehr Geraeusch zwischen den Teiltoenen (der Fluss ist linear in ε)
+    const auto geraeusch = [&](double eps) {
+        const BlechSpiel r = mitSchwankung(s0, 0.0, 0.0, 1.0, eps);
+        std::vector<float> ton;
+        rechneBlechTon(r, dauerton(r, note, 2.5, 3), ton, static_cast<std::int64_t>(2.5 * kRate));
+        return zwischenDenTeiltoenenDb(ton, ziel, 0.5);
+    };
+    const double ohne = geraeusch(0.0), eins = geraeusch(0.01), zwei = geraeusch(0.02);
+    MESSAGE("zwischen den Teiltoenen: ohne " << ohne << " dB, eps 0,01 " << eins << " dB, eps 0,02 " << zwei << " dB");
+    CHECK(eins > ohne + 6.0);
+    CHECK(zwei - eins == doctest::Approx(6.0).epsilon(0.4));
 }

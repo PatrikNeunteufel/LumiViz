@@ -37,6 +37,11 @@
  * **Kette, Vibrato, Pitch, Fall, Doit, Growl, Daempfer, Wah-Wah** wie in Rechenfassung 1 (IC T2 a, T3a a, T3b a, T3c a);
  * der Daempfer als Helmholtz-Zweig am Schallstueck, nur an der Schleife.
  *
+ * **Schwankung und Geraeusch** (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a, SA1 a): mit einer Saat (`BlechAnschlag::saat`) zwei
+ * langsame Zufallsprozesse an Blasdruck und Lippenfrequenz, Staerke und Ecke ueber der Expression wie die Lippe, und
+ * Rauschen am Spalt durch einen Bandpass mit der Mitte K · U (`gemeinsam/Schwankung`). Ohne Saat oder mit allen Werten 0
+ * Bit fuer Bit wie vorher. Gemessen in `docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md`.
+ *
  * Reines C++ ohne Qt, deterministisch.
  */
 #pragma once
@@ -154,6 +159,19 @@ struct BlechSpiel
     /// BD1 a (S272): die Expression, bei der die Taste am Dauerton 2, 4 … 20 dB leiser klingt als bei 1 (`dynamik::kStufen`)
     std::vector<Kurve> staerkeJeStufe = std::vector<Kurve>(10);
     Kurve dynamikDb;                     ///< BD3 a: wie viel leiser die Taste am Dauerton bei Expression 0 klingt als bei 1, dB
+    // --- Schwankung und Geraeusch (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a; wirken nur mit einer Saat, SA1 a) ---
+    /// Lippenfrequenz mal (1 + s_L · x_L) bei pp, mf, ff (x_L ein Ornstein-Uhlenbeck-Prozess mit Varianz 1); dazwischen wie
+    /// die Lippe (`zwischenStaerken`); 0 = keine
+    double lippeStreuPp = 0.0, lippeStreuMf = 0.0, lippeStreuFf = 0.0;
+    /// Blasdruck mal (1 + s_P · x_P) bei pp, mf, ff; 0 = keine
+    double druckStreuPp = 0.0, druckStreuMf = 0.0, druckStreuFf = 0.0;
+    /// die gemeinsame Ecke beider Prozesse bei pp, mf, ff, Hz
+    double streuEckPp = 1.0, streuEckMf = 1.0, streuEckFf = 1.0;
+    /// Turbulenz am Spalt: Fluss mal (1 + ε · ξ), ξ Rauschen durch einen Bandpass mit Mitte K · U (U die Strahlgeschwindigkeit,
+    /// `gemeinsam/Schwankung`); 0 = keine
+    double strahlRauschen = 0.0;
+    double strahlRauschenQ = 1.4;
+    double strahlRauschenJeU = 8.0;  ///< K, Hz je m/s
     // --- Vokaltrakt (T5 a, normal null) ---
     double vokalGewicht = 0.0;
     double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;
@@ -210,7 +228,13 @@ struct BlechAnschlag
     bool kesselAusgeben = false;    ///< statt des abgestrahlten Drucks den Druck an der Lippe ausgeben (Messung)
     double pegel = 1.0;             ///< BD3 a: der Faktor am Ausgang (der Rest einer Stufe unter der Dynamik der Taste)
     int rate = 48000;
+    /// 34m-10d-1 (SA1 a): die Saat von Schwankung und Strahlrauschen; 0 = ohne (Stimmer, Bezug, Messung: Bit fuer Bit wie
+    /// ohne die Werte des Zufalls)
+    std::uint32_t saat = 0;
 };
+
+/// 34m-10d-1: rechnet das Spiel mit einer Saat Zufall (eine Streuung oder das Strahlrauschen ueber 0)?
+[[nodiscard]] bool mitZufall(const BlechSpiel& s);
 
 /// Die inneren Groessen eines Tons fuer das Messen (IK2-2 a).
 struct BlechInnen

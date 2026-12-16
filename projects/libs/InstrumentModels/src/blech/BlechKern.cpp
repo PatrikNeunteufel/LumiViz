@@ -31,7 +31,21 @@ constexpr std::string_view kDaempfer = "mutes";
 constexpr std::string_view kVerluste = "boreLosses";
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "Blowing", "Mutes", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "Blowing", "Breath", "Mutes", "Tunable", "Output"};
+
+/// 34m-10d-1 (AT1-1 a, AT2-1 a, SA1 a): die Werte des Zufalls — sie wirken nur mit einer Saat und gehen nicht in den Abdruck
+/// gestimmter Werte ein (der Stimmer stimmt ohne Zufall)
+constexpr std::string_view kZufallsWerte[] = {"lipSpreadPp",      "lipSpreadMf",      "lipSpreadFf",      "pressureSpreadPp",
+                                              "pressureSpreadMf", "pressureSpreadFf", "spreadCornerPp",   "spreadCornerMf",
+                                              "spreadCornerFf",   "jetNoise",         "jetNoiseQ",        "jetNoisePerVelocity"};
+/// … davon die, die Zufall einschalten (ueber 0)
+constexpr std::string_view kZufallAn[] = {"lipSpreadPp",      "lipSpreadMf",      "lipSpreadFf", "pressureSpreadPp",
+                                          "pressureSpreadMf", "pressureSpreadFf", "jetNoise"};
+
+bool istZufallsWert(std::string_view name)
+{
+    return std::find(std::begin(kZufallsWerte), std::end(kZufallsWerte), name) != std::end(kZufallsWerte);
+}
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -201,6 +215,23 @@ const std::vector<Feld<BlechSpiel>>& felder()
                                      &BlechSpiel::growlIntervall));
         v.push_back(zahl<BlechSpiel>("endDepth", "Fall / doit: depth", "Blowing", "semitones", 0.0, 24.0, &BlechSpiel::endeTiefe));
         v.push_back(zahl<BlechSpiel>("endLength", "Fall / doit: length", "Blowing", "s", 0.01, 2.0, &BlechSpiel::endeLaengeS));
+        // 34m-10d-1 (AT1-1 a, AT1-2 a, AT2-1 a): Schwankung im Dauerton und Turbulenz am Spalt, nur mit einer Saat
+        v.push_back(zahl<BlechSpiel>("lipSpreadPp", "Lip resonance: natural spread, pp", "Breath", "", 0.0, 0.05, &BlechSpiel::lippeStreuPp));
+        v.push_back(zahl<BlechSpiel>("lipSpreadMf", "Lip resonance: natural spread, mf", "Breath", "", 0.0, 0.05, &BlechSpiel::lippeStreuMf));
+        v.push_back(zahl<BlechSpiel>("lipSpreadFf", "Lip resonance: natural spread, ff", "Breath", "", 0.0, 0.05, &BlechSpiel::lippeStreuFf));
+        v.push_back(zahl<BlechSpiel>("pressureSpreadPp", "Blowing pressure: natural spread, pp", "Breath", "", 0.0, 0.5,
+                                     &BlechSpiel::druckStreuPp));
+        v.push_back(zahl<BlechSpiel>("pressureSpreadMf", "Blowing pressure: natural spread, mf", "Breath", "", 0.0, 0.5,
+                                     &BlechSpiel::druckStreuMf));
+        v.push_back(zahl<BlechSpiel>("pressureSpreadFf", "Blowing pressure: natural spread, ff", "Breath", "", 0.0, 0.5,
+                                     &BlechSpiel::druckStreuFf));
+        v.push_back(zahl<BlechSpiel>("spreadCornerPp", "Natural spread: corner frequency, pp", "Breath", "Hz", 0.05, 20.0, &BlechSpiel::streuEckPp));
+        v.push_back(zahl<BlechSpiel>("spreadCornerMf", "Natural spread: corner frequency, mf", "Breath", "Hz", 0.05, 20.0, &BlechSpiel::streuEckMf));
+        v.push_back(zahl<BlechSpiel>("spreadCornerFf", "Natural spread: corner frequency, ff", "Breath", "Hz", 0.05, 20.0, &BlechSpiel::streuEckFf));
+        v.push_back(zahl<BlechSpiel>("jetNoise", "Breath noise: turbulence at the lip opening", "Breath", "", 0.0, 1.0, &BlechSpiel::strahlRauschen));
+        v.push_back(zahl<BlechSpiel>("jetNoiseQ", "Breath noise: quality factor of the band", "Breath", "", 0.1, 20.0, &BlechSpiel::strahlRauschenQ));
+        v.push_back(zahl<BlechSpiel>("jetNoisePerVelocity", "Breath noise: band centre per jet velocity", "Breath", "Hz/(m/s)", 0.0, 1000.0,
+                                     &BlechSpiel::strahlRauschenJeU));
         v.push_back(ganzzahl<BlechSpiel>(kSpurDaempfer, "Mute (0 = open, k = the k-th of the list)", "Mutes", "", 0, 8, &BlechSpiel::daempferVorgabe));
         v.push_back(zahl<BlechSpiel>(kSpurWah, "Wah-wah: the hand at the mute (1 = open … 0 = closed)", "Mutes", "", 0.0, 1.0,
                                      &BlechSpiel::wahVorgabe));
@@ -325,6 +356,12 @@ void belege(ParameterAngabe& a)
     else if (n == "endDepth" || n == "endLength")
         setze(Belegkraft::Offen, "fall and doit: the lip glides down or up at the end of the chain, a quadratic glide (IC T3a a), an "
                                  "articulation of the note (BW1 a); values open");
+    else if (istZufallsWert(n))
+        setze(Belegkraft::Offen, "34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on "
+                                 "TU Berlin and Iowa MIS recordings with the same measurement chain as the core "
+                                 "(lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; "
+                                 "band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2; act only "
+                                 "with a seed per occurrence (SA1 a)");
     else if (n == kSpurDaempfer || n == kSpurWah)
         setze(Belegkraft::Rechnung, "played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) "
                                     "set them (BW3 a)");
@@ -437,6 +474,7 @@ Parametertafel baueTafel(const Vorlage& vorlage)
                 belege(a);
                 a.quellen = quellenIn(vorlage, a.name);
                 a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax;
+                a.imAbdruck = !istZufallsWert(a.name);  // 34m-10d-1: der Stimmer stimmt ohne Zufall
                 t.werte.push_back(std::move(a));
             }
         listenDerGruppe(gruppe, vorgabe, [&](std::string_view, Wert, ParameterAngabe l) {
@@ -529,6 +567,15 @@ const KernTyp& kernTyp()
                 for (const Taste& taste : eintraegeAus(*liste, tastenFelder())) tasten.push_back({taste.note, taste.naturton});
             return tasten;
         };
+        // 34m-10d-1 (SA1 a): Zufall, sobald eine Streuung oder das Strahlrauschen ueber 0 liegt (ohne `spielAus`: das
+        // bereitet die Bohrung vor)
+        t.zufallJeVorkommenAus = [](const Werte& w) {
+            return std::any_of(std::begin(kZufallAn), std::end(kZufallAn), [&](std::string_view name) {
+                const Wert* x = w.finde(name);
+                const auto* d = x != nullptr ? std::get_if<double>(x) : nullptr;
+                return d != nullptr && *d > 0.0;
+            });
+        };
         return t;
     }();
     return typ;
@@ -577,6 +624,7 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
 {
     BlechAnschlag a;
     a.rate = static_cast<int>(auftrag.rate);
+    a.saat = auftrag.saat;  // 34m-10d-1 (SA1 a): je Vorkommen von der App
     a.expression = 1.0;  // SK4 a: ohne Spur „wie die Note gespielt ist“
     if (auftrag.noten.empty()) return a;
     const KettenNote& erste = auftrag.noten.front();

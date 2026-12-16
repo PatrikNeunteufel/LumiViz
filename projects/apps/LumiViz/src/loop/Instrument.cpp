@@ -2934,6 +2934,7 @@ kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schi
     const auto imKern = [&](std::int64_t frames) { return frames * kernRate / rate; };
     kern::Tonauftrag auftrag = kern::einzelnote(ton, hz, angabe != nullptr ? angabe->anschlagStufe : 0, std::max<std::int64_t>(1, imKern(ende)), 0, kernRate);
     if (angabe == nullptr) return auftrag;
+    auftrag.saat = angabe->saat;  // 34m-10d-1 (SA1 a): je Vorkommen
     for (const KernSpurWert& w : angabe->kernSpuren)
         auftrag.spuren.push_back(kern::Spur{w.name.toStdString(), {kern::SpurPunkt{0, w.wert}}});
     // ZK2 a: Saite und Bund aus der Saitenwahl — nur fuer die Note selbst (eine versetzte Schicht liegt woanders). Seit 34k-8e
@@ -3131,6 +3132,7 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
             // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note (nur ein Kern mit `geblaseneSpielweise` liest sie)
             if (angabe != nullptr)
             {
+                auftrag.saat = angabe->saat;  // 34m-10d-1 (SA1 a): je Vorkommen
                 kern::KettenNote& n = auftrag.noten.front();
                 n.endgeste = (angabe->artikulationen & kFall) != 0   ? kern::Endgeste::Fall
                              : (angabe->artikulationen & kDoit) != 0 ? kern::Endgeste::Doit
@@ -3502,6 +3504,11 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
         return typ != nullptr && typ->auskunft.geblaseneSpielweise;
     });  // 34m-8 (BW1 a, BW2 a)
     auskunft.harfe = harfeVon(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
+    auskunft.zufallJeVorkommen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
+        if (!s.an || !istKernSchicht(s)) return false;
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        return typ != nullptr && typ->zufallJeVorkommenAus && typ->zufallJeVorkommenAus(s.kernWerte);
+    });  // 34m-10d-1 (SA1 a)
     return auskunft;
 }
 

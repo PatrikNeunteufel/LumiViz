@@ -78,6 +78,10 @@ struct InstrumentAuskunft
     /// ohne Saitensatz als Flageolett mit Teilton 2 auf der Saite eine Oktave tiefer, und *Let ring* haelt bis zum
     /// naechsten Zupf derselben Saite oder dem Wechsel ihres Pedals (`tonImClip`).
     std::optional<HarfenAuskunft> harfe;
+    /// Seit 34m-10d-1 (SA1 a): eine eingeschaltete Kern-Schicht rechnet mit ihren Werten Zufall
+    /// (`kern::KernTyp::zufallJeVorkommenAus`) — dann plant die App die Toene je Vorkommen, jeder mit seiner Saat
+    /// (`TonAngabe::saat`).
+    bool zufallJeVorkommen = false;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.

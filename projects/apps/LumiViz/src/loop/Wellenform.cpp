@@ -6,6 +6,7 @@
 #include "loop/Wellenform.hpp"
 
 #include "audio/Begrenzer.hpp"
+#include "loop/Pedalplan.hpp"  // saatGrund (34m-10d-1)
 #include "loop/Saitenplan.hpp"
 
 #include <algorithm>
@@ -144,6 +145,8 @@ std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort, const InstrumentV
         if (static_cast<std::size_t>(nr) < toene.size() && !toene[static_cast<std::size_t>(nr)].empty())
             clip.saitenImLoop = std::make_shared<const ClipToene>(std::move(toene[static_cast<std::size_t>(nr)]));
     }
+    // 34m-10d-1 (SA1 a), wie FZ8 a: der Grund der Saat aus dem ganzen Loop — die Fassung setzt Kennung und Anfang neu
+    if (!clip.saatImLoop) clip.saatImLoop = saatGrund(kanal.kennung, clip.startTakt);
 
     Loop fassung = loop;
     fassung.laut = 1.0;  // nach den Effekten, bleibt live (WX5 a)
