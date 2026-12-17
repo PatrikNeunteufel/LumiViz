@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.529.0  
+> **Version:** 1.530.0  
 > **Datum:** 2026-12-17 (Sessions 164 bis 281)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2974,7 +2974,7 @@ die Hörprobe `blech_34m` (Paare mit / ohne Atem) und mit dem Archiv `Hoertest -
 Expression Blasdruck und Lippe gemeinsam; dazu ein Autoset, das Atem und Lippendruck aus den Noten vorbelegt und von Hand
 änderbar bleibt (Patrik S275) — **AT3 a: *Atem* = Blasdruck nach LR14 a, *Lippe* = Abweichung der Lippenfrequenz in Cent,
 ohne Punkte Bit für Bit wie heute, Lungenvolumen in der Planung; AT4 a: erst Recherche zu Fluss je Ton und Stärke und zu
-Atemstellen, dann die Vorbelegung mit gemessenem Flussgesetz** — ✅ S280 **34m-10e gebaut** (AT3-1 a Kern-Linien `breath` / `lip`, AT3-2 a Stärke = Stufe × Expression × Atem, AT3-S a Editor nach Skizze; `.lvloop` Fassung 21); offen **34m-10f**: Recherche erledigt S281 ([Bericht](modellierung/lippe-rohr/recherche/2026-12-17_S281_blech_fluss_volumen_atemstellen.md): Fluss je Ton und Stärke gemessen nur für Trompete und Posaune, Ladeliste Bouhuys), als Nächstes der Teilplan (Lungenvolumen, Kraft und Vorbelegung, AT3-3 a); 🟠 Befund S281 an der Linie *lip* ([Proben](modellierung/lippe-rohr/proben/2026-12-17_S281_lippe_und_kanaele.md)): die Posaune biegt nach unten nur −74 Cent (gemessen −122 / −132, Boutin u. a. 2020), nach oben +74 (gemessen rund +10), am Wechsel des Naturtons ist der Ton 0,25–0,75 s weg — Ursache nicht untersucht; Hörliste `blech_34m` mit dem Alphorn geschrieben und gültig
+Atemstellen, dann die Vorbelegung mit gemessenem Flussgesetz** — ✅ S280 **34m-10e gebaut** (AT3-1 a Kern-Linien `breath` / `lip`, AT3-2 a Stärke = Stufe × Expression × Atem, AT3-S a Editor nach Skizze; `.lvloop` Fassung 21); offen **34m-10f**: Recherche erledigt S281 ([Bericht](modellierung/lippe-rohr/recherche/2026-12-17_S281_blech_fluss_volumen_atemstellen.md): Fluss je Ton und Stärke gemessen nur für Trompete und Posaune, Ladeliste Bouhuys); Teilplan 34m-10f-1 bis -6 entschieden S281 (Konzept §6: AZ1 a Atemzeichen am Muster, LV1 a Schalter *Lungs* Vorgabe aus, FG1 a Alphorn mit dem Fluss der Posaune, ST1 a Streuung je Vorkommen, KR1 a Kraft nicht in 10f), als Nächstes die Skizze der Bedienung; 🟠 Befund S281 an der Linie *lip* ([Proben](modellierung/lippe-rohr/proben/2026-12-17_S281_lippe_und_kanaele.md)): die Posaune biegt nach unten nur −74 Cent (gemessen −122 / −132, Boutin u. a. 2020), nach oben +74 (gemessen rund +10), am Wechsel des Naturtons ist der Ton 0,25–0,75 s weg — Ursache nicht untersucht, **LB1 a: eigener Schritt 34m-10g nach 10f**; Hörliste `blech_34m` mit dem Alphorn geschrieben und gültig
 (S275), Testing-MSVC eng (nach K1-1), **34m-10b ganze Stücke** (GSB1 a; S275 GSB2 a Trompete Arban *Fantaisie
 brillante* — am Scan klingend 55–79 —, GSB3 a Posaune Guilmant *Morceau symphonique* — Pedal-B♭1 = 34 und 41–72 —, GSB4 a
 Alphorn ein rein naturtöniger Kuhreihen aus Wyss / Kuhn / Huber 1826 solo — GSB4-1 a: Nr. 9 „Kühreihen der Appenzeller“
@@ -3064,8 +3064,9 @@ Schwankung, SD rund 2 Cent; Intonation, Einsatz, Stärke und Klang sind gleich, 
 (Korrelation 0,988, zusammen +6,2 dB) — [Proben S281](modellierung/lippe-rohr/proben/2026-12-17_S281_lippe_und_kanaele.md) §2.
 Für eine „etwas andere Stimme“ bräuchte jedes Vorkommen eine eigene feste Abweichung: Intonation je Note (am Blech in der
 Vorbelegung 34m-10f schon vorgesehen: Versatz mit SD nach Lage nach Bertsch 1998, Herleitung S275 §6.4), Einsatz und
-Stärke. Umfang (nur Blech in 34m-10f oder alle Instrumente als Teil der Planung) und Größen mit Quelle als Umfangsfrage
-in den Teilplan 34m-10f; noch nichts entschieden.
+Stärke. **ST1 a (S281):** am Blech in 34m-10f-5 als Streuung je Vorkommen in der Planung (Lippe je Note, SD nach Lage
+nach Bertsch 1998), schaltbar am Muster; für alle Instrumente ein eigener Schritt außerhalb von 34m — dafür bleibt die Idee
+offen.
 
 ### ⚪ Idee: Instrumente als Plugins, Oberfläche mit RmlUi (Notiz Patrik S232, „dazu später“)
 
@@ -6614,6 +6615,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
 | 1.523.0 | 2026-12-14 | Session 275 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — Befund K1 (ff nicht periodisch, Wächter `34m-K1`), Herleitung K1-1 a mit SS1 a und AT1 a–AT4 a (nicht gebaut), Hörliste `blech_34m` mit dem Alphorn gültig, GSB2 a–GSB4 a und GSB4-1 a (Scans geprüft), Wunsch Spuren *Atem* / *Lippe* mit Autoset, Wunsch Trychler (Klasse 6); Chopin-Scans nach `ganze-stuecke` (QA1 a). |
+| 1.530.0 | 2026-12-17 | Session 281 (Opus 5.5). §6: Zeile 34m — Teilplan 34m-10f entschieden (AZ1 a, LV1 a, FG1 a, ST1 a, KR1 a), Befund *lip* als 34m-10g (LB1 a). §7: Idee zwei Spieler — ST1 a für das Blech. |
 | 1.529.0 | 2026-12-17 | Session 281 (Opus 5.5). §6: Zeile 34m — Recherche 34m-10f erledigt (Bericht Fluss, Volumen, Atemstellen), 🟠 Befund an der Linie *lip* (Proben S281). §7 neu: Idee Demos der Spuren und Techniken mit Anleitung (Auftrag Patrik), Idee zwei Kanäle mit demselben Muster als zwei Spieler. |
 | 1.528.0 | 2026-12-17 | Session 280 (Opus 5.5). §6: Zeile 34m — 34m-10e gebaut (AT3-1 a, AT3-2 a, AT3-S a: Linien *breath* / *lip*, `.lvloop` Fassung 21), AT3-3 a, AT4-1 b (Recherche in S281 in der Sitzung, Auftrag 56 zurückgezogen). Loop: 28g (Ü1 a, Ü2 a) — Befund Kühreihen `demo2`, Kurven am Clip in einer Überlagerung. |
 | 1.527.0 | 2026-12-16 | Session 279 (Opus 5.5). §6: Zeile 34m — 34m-10d gebaut (AT1-1 a, AT1-2 a, AT2-2 a, AT2-3 a, SA1 a, RZ8 a, PL-10d a, TX1 b): Schwankung und Atemgeräusch im Kern `lipReed`, Wächter, Dateien, Hörliste mit Paaren mit / ohne Atem; offen Hörprobe und Archiv. |
