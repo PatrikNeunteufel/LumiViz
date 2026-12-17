@@ -477,6 +477,7 @@ bool setzeMusterTakte(Loop& loop, const QString& muster, int takte, bool wiederh
     for (std::vector<SpurPunkt>& punkte : ziel->zeitspuren.steuer) wiederhole(punkte);
     for (SchalterSpur& schalter : ziel->zeitspuren.schalter) wiederhole(schalter.punkte);
     for (LinienSpur& linie : ziel->zeitspuren.linien) wiederhole(linie.punkte);  // 34m-10e
+    wiederhole(ziel->zeitspuren.atem);                                            // 34m-10f-2
     loop.richte();
     return true;
 }
@@ -611,6 +612,7 @@ bool setzeRaster(Loop& loop, int schlaegeJeTakt, int schritteJeSchlag)
         for (std::vector<SpurPunkt>& punkte : m.zeitspuren.steuer) umrechnen(punkte);
         for (SchalterSpur& schalter : m.zeitspuren.schalter) umrechnen(schalter.punkte);
         for (LinienSpur& linie : m.zeitspuren.linien) umrechnen(linie.punkte);  // 34m-10e
+        umrechnen(m.zeitspuren.atem);                                            // 34m-10f-2
         for (std::vector<double>& zeile : m.zeilen)
         {
             std::vector<double> neu(static_cast<std::size_t>(m.takte * schlaege * schritte), 0.0);

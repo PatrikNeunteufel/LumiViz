@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.135.0  
-> **Datum:** 2026-12-12 (Session 267)  
+> **Version:** 0.136.0  
+> **Datum:** 2026-12-17 (Session 281)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -281,7 +281,7 @@ JSON, Schlüssel englisch wie in `.lvcomp`:
 | `patterns[].rows` | je Spur eine Zeile, je Schritt eine Lautstärke, 0 = aus | 0 bis 1 |
 | `channels[]` | Kanäle mit Name und Schalter; ein Kanal nimmt Clips jeder Art auf; seit Fassung 11 (S139) `gain` = der Fader in dB, immer geschrieben, wirkt nach den Effekten der Clips | `gain` −60 … +24, −60 = still, fehlt = 0 |
 | `channels[].clips[]` | `pattern` = Name des Musters, `start` = Takt (0 = der erste), `repeat` = wie oft hintereinander | `repeat` ab 1 |
-| `patterns[].lanes` | seit Fassung 12 (S140, Stufe 28a): die Spuren über der Zeit eines Instrument-Musters — `sustain`, `sostenuto`, `expression`, `vibrato`, `pitch` je `[[stelle, wert], …]` (Stelle in Schritten mit Bruchteil), `switches` je Klang-Spielweise beim Namen; immer geschrieben, leer = Vorgabe des Instruments (Spielweisen_Konzept §3). **Seit Fassung 19 (S265, SPT-1):** jede Steuer-Spur ist eine Linie — vor dem ersten Punkt die Vorgabe, zwei Punkte an einer Stelle ein Sprung, die Pedale laufen als Linie; Schalter bleiben Stufen (SPT1-1 a); ältere Dateien werden beim Lesen umgestellt und klingen gleich | Pedale und Expression 0 … 1, Vibrato 0 … 100 Cent, Pitch ±24 Halbtöne, Schalter −1/0/1 |
+| `patterns[].lanes` | seit Fassung 12 (S140, Stufe 28a): die Spuren über der Zeit eines Instrument-Musters — `sustain`, `sostenuto`, `expression`, `vibrato`, `pitch` je `[[stelle, wert], …]` (Stelle in Schritten mit Bruchteil), `switches` je Klang-Spielweise beim Namen; immer geschrieben, leer = Vorgabe des Instruments (Spielweisen_Konzept §3). **Seit Fassung 19 (S265, SPT-1):** jede Steuer-Spur ist eine Linie — vor dem ersten Punkt die Vorgabe, zwei Punkte an einer Stelle ein Sprung, die Pedale laufen als Linie; Schalter bleiben Stufen (SPT1-1 a); ältere Dateien werden beim Lesen umgestellt und klingen gleich. **Seit Fassung 21 (S280, 34m-10e, AT3-1 a):** `lines` je Linie des Kerns beim Namen (am Blech `breath`, `lip`), immer geschrieben. **Seit Fassung 22 (S281, 34m-10f-2, AZ1 a):** `breaths` — die Atemzeichen je `[stelle, dauer]` (Stelle in Schritten, Dauer in Sekunden, Vorgabe 0,3 s); jede Note, die vor dem Zeichen anschlägt und bis in den Atem klingt, endet um die Dauer vor ihm (höchstens auf 30 ms gekürzt), die Note selbst bleibt; ein Zeichen am Anfang des Musters gilt am Ende der vorigen Wiederholung; immer geschrieben | Pedale und Expression 0 … 1, Vibrato 0 … 100 Cent, Pitch ±24 Halbtöne, Schalter −1/0/1; Atem 0,05 … 5 s, je Stelle eines |
 | `channels[].clips[].expression` | seit Fassung 12: der Verlauf Expression über den Clip, `[[takt, wert], …]` ab dem Anfang des Clips (SK8 a), mit der Spur des Musters malgenommen; immer geschrieben, leer = 1 | 0 … 1 |
 | `channels[].clips[].frozen` | seit Fassung 13 (S144, Stufe 30f, FV2 a): der Abdruck des Stands, der beim letzten Speichern eingefroren wurde; gespielt wird die Wellenform zum jetzigen Abdruck (Spielweisen_Konzept §4.4); immer geschrieben, leer = nicht eingefroren; ein anderer Wert wird beim Lesen leer, mit einer Zeile im Bericht | 40 Zeichen `0-9a-f` oder leer |
 
@@ -4779,6 +4779,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.136.0** (S281, 2026-12-17): §4 Datei: `lanes` nennt `lines` (Fassung 21, S280 nachgetragen) und `breaths` (Fassung 22, 34m-10f-2, AZ1 a: Atemzeichen am Muster).
 - **0.135.0** (S267, 2026-12-12): §4q — die Tempo-Zeile im Loop-Panel ist gebaut (SPT-5): Kopfzeile der Taktachse, zwei Kanalzeilen hoch (TZ2 a), Wertebereich nach TP1-3 a, Gesten wie die Spuren im Editor, q im Menü *Ramp shape* (TZ1 a).
 - **0.134.0** (S265, 2026-12-11): §4q — die Spuren im Instrument-Editor sind gebaut (SPT-2): Vorgabe gestrichelt mit Beschriftung, Linie mit Sprüngen, letzter Wert gepunktet, Shift+Klick, Griff und Strich, Doppelklick-Wertfeld, Rechtsklick löscht, Zeiger, Hinweiszeile `instrumentGestureHint`; Schalter bleiben Stufen (SPT1-1 a). §4 Datei: Fassung 19 (SPT-1).
 - **0.133.0** (S265, 2026-12-11): §4q neu — Skizze „Spuren und Tempo“ gebilligt (SK-T1 a): Tempo-Zeile unter dem Lineal, Bedienung jeder Spur, Zeiger; Umfangsfragen offen. Kopf nach Markdown-Spezifikation (harte Umbrüche).

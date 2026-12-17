@@ -115,12 +115,27 @@ struct LinienSpur
     [[nodiscard]] bool operator==(const LinienSpur&) const = default;
 };
 
+/// Seit Fassung 22 (34m-10f-2, AZ1 a): ein Atemzeichen dauert so lange, wenn nichts anderes gesetzt ist — die kuerzeste
+/// Einatempause nach Fuks 1998 (Rohrblatt; Bericht lippe-rohr/recherche/2026-12-17_S281 §4).
+inline constexpr double kAtemDauerVorgabeS = 0.3;
+/// Die Grenzen der Dauer eines Atemzeichens (von Claude gesetzt, S281: ein Schnappen bis ein langes Atemholen).
+inline constexpr double kAtemDauerMinS = 0.05;
+inline constexpr double kAtemDauerMaxS = 5.0;
+/// So kurz wird eine Note vor einem Atemzeichen hoechstens (von Claude gesetzt, S281): ist sie kuerzer als der Atem, bleibt
+/// ihr Anschlag hoerbar.
+inline constexpr int kAtemNoteMinMs = 30;
+
 /// Die Spuren eines Instrument-Musters.
 struct Zeitspuren
 {
     std::array<std::vector<SpurPunkt>, kSteuerspuren> steuer{};
     std::vector<SchalterSpur> schalter;
     std::vector<LinienSpur> linien;  ///< seit Fassung 21, nach dem Namen geordnet
+    /// Seit Fassung 22 (34m-10f-2, AZ1 a): die Atemzeichen — `stelle` in Schritten des Musters, `wert` die Dauer des Atems in
+    /// Sekunden. Jede Note, die vor dem Zeichen anschlaegt und bis in den Atem klingt, endet um die Dauer vor ihm (die Note
+    /// selbst bleibt, `atemMs` in Pedalplan.hpp). Ein Zeichen am Anfang des Musters gilt am Ende der vorigen Wiederholung
+    /// (und am Ende des Clips). Je Stelle eines; in der Datei `breaths` in `lanes`, immer geschrieben
+    std::vector<SpurPunkt> atem;
 
     [[nodiscard]] std::vector<SpurPunkt>& von(Steuerspur spur) { return steuer[static_cast<std::size_t>(spur)]; }
     [[nodiscard]] const std::vector<SpurPunkt>& von(Steuerspur spur) const

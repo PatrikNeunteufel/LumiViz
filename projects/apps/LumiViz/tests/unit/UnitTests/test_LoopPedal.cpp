@@ -26,11 +26,15 @@
 
 #include <doctest.h>
 
+#include "loop/Bearbeiten.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Pedalplan.hpp"
 #include "loop/Rechenkern.hpp"
 #include "loop/Saitenplan.hpp"
+
+#include <QJsonArray>
+#include <QJsonObject>
 
 #include <algorithm>
 #include <cmath>
@@ -282,5 +286,111 @@ TEST_SUITE("LoopPedal")
         vorgabe.richte();
         CHECK(bis(vorgabe, 0, 0) == doctest::Approx(1.0));
         CHECK(bis(vorgabe, 0, 1) == doctest::Approx(10.0));
+    }
+
+    TEST_CASE("Loop Atem 34m-10f-2: ein Atemzeichen kuerzt die Note davor um seine Dauer (AZ1 a)")
+    {
+        // 120 BPM, ein Schritt 125 ms. Ohne Atemzeichen genau wie bisher
+        Loop ohne = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 8, 64}}, 2);
+        const Muster& m0 = ohne.muster.front();
+        for (std::size_t i = 0; i < 3; ++i) CHECK(gehaltenMs(ohne, m0, 2, 0, i) == ohne.notenMs(m0.noten[i]));
+        CHECK_FALSE(spieltJeVorkommen(m0));
+
+        // ein Zeichen an Schritt 4 (0,3 s): die Note 0 … 4 endet 300 ms vor ihm, die bei 4 bleibt
+        Loop a = ohne;
+        muster(a).zeitspuren.atem = {{4.0, 0.3}};
+        a.richte();
+        CHECK(spieltJeVorkommen(muster(a)));
+        CHECK(gehaltenMs(a, muster(a), 2, 0, 0) == 200);
+        CHECK(gehaltenMs(a, muster(a), 2, 0, 1) == 500);
+        CHECK(gehaltenMs(a, muster(a), 2, 1, 0) == 200);  // in jeder Wiederholung
+        CHECK(tonImClip(a, muster(a), 2, 0, 0, false, 0).dauerMs == 200);
+        // die Note ueber ein Zeichen hinweg endet vor ihm (8 … 16, Zeichen bei 12 mit 0,25 s)
+        muster(a).zeitspuren.atem = {{12.0, 0.25}};
+        a.richte();
+        CHECK(gehaltenMs(a, muster(a), 2, 0, 2) == 250);
+        CHECK(gehaltenMs(a, muster(a), 2, 0, 0) == 500);  // endet lange vor dem Atem: bleibt
+
+        // ein Zeichen am Anfang des Musters gilt am Ende der vorigen Wiederholung und am Ende des Clips
+        Loop anfang = pedalLoop({Note{12, 4, 60}}, 2);
+        muster(anfang).zeitspuren.atem = {{0.0, 0.3}};
+        anfang.richte();
+        CHECK(gehaltenMs(anfang, muster(anfang), 2, 0, 0) == 200);
+        CHECK(gehaltenMs(anfang, muster(anfang), 2, 1, 0) == 200);
+
+        // die Note klingt nur zum Teil in den Atem: sie endet 300 ms vor dem Zeichen (375 → 200)
+        Loop teil = pedalLoop({Note{0, 3, 60}});
+        muster(teil).zeitspuren.atem = {{4.0, 0.3}};
+        teil.richte();
+        CHECK(gehaltenMs(teil, muster(teil), 1, 0, 0) == 200);
+        // kuerzer als der Atem: der Anschlag bleibt mit kAtemNoteMinMs
+        Loop kurz = pedalLoop({Note{0, 1, 60}});
+        muster(kurz).zeitspuren.atem = {{1.0, 0.3}};
+        kurz.richte();
+        CHECK(gehaltenMs(kurz, muster(kurz), 1, 0, 0) == kAtemNoteMinMs);
+
+        // auch mit Pedal: gehalten, aber vor dem Atem zu Ende
+        Loop pedal = pedalLoop({Note{0, 2, 60}});
+        muster(pedal).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{0.0, 1.0}, {10.0, 0.0}});
+        muster(pedal).zeitspuren.atem = {{8.0, 0.5}};
+        pedal.richte();
+        CHECK(gehaltenMs(pedal, muster(pedal), 1, 0, 0) == 500);
+
+        // Namen und Planung: jeder Klang, den die Planung nennt, steht in den Namen, die Dauer ist gekuerzt
+        Loop plan = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}}, 2);
+        muster(plan).zeitspuren.atem = {{4.0, 0.3}};
+        plan.richte();
+        const Ablauf ablauf = plane(plan, kRate);
+        const QStringList namen = plan.klangNamen();
+        for (const QString& n : ablauf.klangNamen) CHECK(namen.contains(n));
+        for (const Stimme& stimme : ablauf.stimmen)
+        {
+            CHECK(stimme.klang >= 0);
+            CHECK(stimme.klang < ablauf.klangNamen.size());
+        }
+        TonAngabe gekuerzt;
+        bool gefunden = false;
+        for (const QString& n : ablauf.klangNamen)
+            if (zerlegeTon(n, gekuerzt) && gekuerzt.hoehe == 60) gefunden = gekuerzt.dauerMs == 200;
+        CHECK(gefunden);
+    }
+
+    TEST_CASE("Loop Atem 34m-10f-2: Datei, Richten, Wiederholen und Raster nehmen die Atemzeichen mit")
+    {
+        Loop alt = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}});
+        // richten: hinter dem Ende weg, je Stelle eines (das spaetere), die Dauer in ihren Grenzen
+        muster(alt).zeitspuren.atem = {{4.0, 9.0}, {16.0, 0.3}, {2.0, 0.3}, {2.0, 0.01}};
+        alt.richte();
+        REQUIRE(muster(alt).zeitspuren.atem.size() == 2);
+        CHECK(muster(alt).zeitspuren.atem[0].stelle == 2.0);
+        CHECK(muster(alt).zeitspuren.atem[0].wert == kAtemDauerMinS);
+        CHECK(muster(alt).zeitspuren.atem[1].stelle == 4.0);
+        CHECK(muster(alt).zeitspuren.atem[1].wert == kAtemDauerMaxS);
+        CHECK_FALSE(muster(alt).zeitspuren.leer());
+
+        // die Datei: `breaths` in `lanes`, immer geschrieben, hin und zurueck gleich
+        muster(alt).zeitspuren.atem = {{4.0, 0.3}};
+        alt.richte();
+        const QJsonObject json = alsJson(alt);
+        CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFassung);
+        Loop neu;
+        REQUIRE(ausJson(json, neu));
+        CHECK(neu.muster.front().zeitspuren.atem == muster(alt).zeitspuren.atem);
+        const QJsonObject leer = alsJson(pedalLoop({Note{0, 4, 60}}));
+        const QJsonObject spuren = leer.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lanes")).toObject();
+        CHECK(spuren.contains(QStringLiteral("breaths")));
+        CHECK(spuren.value(QStringLiteral("breaths")).toArray().isEmpty());
+
+        // Verlaengern mit Wiederholen: das Zeichen wiederholt sich mit den Noten
+        Loop lang = alt;
+        REQUIRE(setzeMusterTakte(lang, QStringLiteral("P"), 2, true));
+        REQUIRE(muster(lang).zeitspuren.atem.size() == 2);
+        CHECK(muster(lang).zeitspuren.atem[1].stelle == 20.0);
+        // ein anderes Raster: das Zeichen bleibt an derselben Stelle im Schlag (4 Schritte je Schlag → 2)
+        Loop raster = alt;
+        REQUIRE(setzeRaster(raster, 4, 2));
+        REQUIRE(muster(raster).zeitspuren.atem.size() == 1);
+        CHECK(muster(raster).zeitspuren.atem[0].stelle == 2.0);
+        CHECK(muster(raster).zeitspuren.atem[0].wert == 0.3);
     }
 }

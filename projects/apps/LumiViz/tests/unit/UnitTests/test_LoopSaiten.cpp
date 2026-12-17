@@ -21,6 +21,7 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
+#include "loop/Pedalplan.hpp"  // stufeDerNote (TE1 a)
 #include "loop/Rechenkern.hpp"
 #include "loop/Saiten.hpp"
 #include "loop/Saitenplan.hpp"
@@ -620,15 +621,21 @@ TEST_CASE("Loop Saiten 23b: ein mitgelieferter Loop ohne Saiteninstrument plant 
         Loop loop;
         REQUIRE(ladeLoop(pfad, loop));
         bool spieltHammer = false;
+        bool leiser = false;  // S281 (TE1 a): eine Note unter Stufe 0 — nur sie traegt `:a` im Namen
         for (const Muster& m : loop.muster)
-            if (m.art == MusterArt::Instrument && saiten(m.instrument).stufeImNamen) spieltHammer = true;
+            if (m.art == MusterArt::Instrument && saiten(m.instrument).stufeImNamen)
+            {
+                spieltHammer = true;
+                for (const Note& n : m.noten)
+                    if (stufeDerNote(n, true) < 0) leiser = true;
+            }
         if (spieltHammer)
         {
             ++mitHammer;
             bool traegtStufe = false;
             for (const QString& name : loop.klangNamen(saiten))
                 if (name.contains(QStringLiteral(":a"))) traegtStufe = true;
-            CHECK(traegtStufe);
+            CHECK(traegtStufe == leiser);
             continue;
         }
         bool spieltSaiten = false;

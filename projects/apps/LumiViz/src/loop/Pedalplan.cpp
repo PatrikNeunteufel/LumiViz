@@ -139,6 +139,28 @@ int notenMsAn(const ZeitImClip& zeit, const Note& note, double anschlag)
     return std::max(1, static_cast<int>(std::lround(zeit.dauerMs(anschlag, notenDauer(note)))));
 }
 
+int atemMs(const ZeitImClip& zeit, const Muster& muster, double schritte, int runde, const Note& note, int dauerMs)
+{
+    if (muster.zeitspuren.atem.empty() || schritte <= 0.0) return dauerMs;
+    const double anschlag = runde * schritte + notenAnfang(note);
+    double ende = dauerMs;
+    // ein Zeichen am Anfang des Musters liegt am Ende der vorigen Wiederholung: die naechste zaehlt mit
+    for (int r = runde; r <= runde + 1; ++r)
+        for (const SpurPunkt& a : muster.zeitspuren.atem)
+        {
+            const double stelle = r * schritte + a.stelle;
+            if (stelle <= anschlag) continue;
+            const double vorDemAtem = zeit.ms(anschlag, stelle) - a.wert * 1000.0;
+            if (ende > vorDemAtem) ende = std::min(ende, std::max(static_cast<double>(kAtemNoteMinMs), vorDemAtem));
+        }
+    return std::max(1, static_cast<int>(std::lround(ende)));
+}
+
+int notenMsMitAtem(const ZeitImClip& zeit, const Muster& muster, double schritte, int runde, const Note& note)
+{
+    return atemMs(zeit, muster, schritte, runde, note, notenMsAn(zeit, note, runde * schritte + notenAnfang(note)));
+}
+
 int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, int startTakt)
 {
     if (note >= muster.noten.size()) return 1;
@@ -146,16 +168,17 @@ int gehaltenMs(const Loop& loop, const Muster& muster, int wiederholungen, int r
     const ZeitImClip zeit = loop.zeitImClip(startTakt);
     const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
     const double anschlag = runde * schritte + notenAnfang(n);
-    const int ohnePedal = notenMsAn(zeit, n, anschlag);
+    // 34m-10f-2: ein Atemzeichen kuerzt die Note, gehalten oder nicht
+    const int ohnePedal = notenMsMitAtem(zeit, muster, schritte, runde, n);
     if (!hatPedal(muster) || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return ohnePedal;
     const double bis = gehaltenBis(loop, muster, wiederholungen, runde, note);
     if (bis <= anschlag + notenDauer(n)) return ohnePedal;  // nicht gehalten: wie ohne Pedal
-    return std::max(ohnePedal, static_cast<int>(std::lround(zeit.ms(anschlag, bis))));
+    return atemMs(zeit, muster, schritte, runde, n, std::max(ohnePedal, static_cast<int>(std::lround(zeit.ms(anschlag, bis)))));
 }
 
 bool spieltJeVorkommen(const Muster& muster)
 {
-    return hatPedal(muster) || !muster.zeitspuren.von(Steuerspur::Pitch).empty() ||
+    return hatPedal(muster) || !muster.zeitspuren.atem.empty() || !muster.zeitspuren.von(Steuerspur::Pitch).empty() ||
            !muster.zeitspuren.von(Steuerspur::Vibrato).empty() ||
            std::any_of(muster.zeitspuren.schalter.begin(), muster.zeitspuren.schalter.end(),
                        [](const SchalterSpur& s) { return !s.punkte.empty(); }) ||

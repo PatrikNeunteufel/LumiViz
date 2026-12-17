@@ -60,6 +60,14 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// ohne Tempo-Spur genau `Loop::notenMs`.
 [[nodiscard]] int notenMsAn(const ZeitImClip& zeit, const Note& note, double anschlag);
 
+/// 34m-10f-2 (AZ1 a): die Dauer `dauerMs` des Vorkommens `runde` der Note nach den Atemzeichen des Musters
+/// (`Zeitspuren::atem`, `schritte` = Laenge des Musters in Schritten): klingt die Note bis in den Atem vor einem Zeichen, das
+/// nach ihrem Anschlag liegt (in dieser oder der naechsten Wiederholung), endet sie um seine Dauer vor ihm, hoechstens auf
+/// `kAtemNoteMinMs` gekuerzt; nie laenger als `dauerMs`. Ohne Atemzeichen genau `dauerMs`.
+[[nodiscard]] int atemMs(const ZeitImClip& zeit, const Muster& muster, double schritte, int runde, const Note& note, int dauerMs);
+/// … mit der Dauer der Note (`notenMsAn`): die Dauer ohne Pedal, wie sie jede Planung nimmt.
+[[nodiscard]] int notenMsMitAtem(const ZeitImClip& zeit, const Muster& muster, double schritte, int runde, const Note& note);
+
 /// Wie lange der Ton dieses Vorkommens gehalten wird, in Millisekunden: ohne
 /// Pedal die Dauer der Note (`notenMsAn`), sonst die Zeit vom Anschlag bis `gehaltenBis`.
 /// `startTakt` ist der Anfang des Clips im Arrangement — mit der Tempo-Spur haengt die Zeit

@@ -61,7 +61,7 @@ bool Zeitspuren::leer() const
 {
     return std::all_of(steuer.begin(), steuer.end(), [](const std::vector<SpurPunkt>& p) { return p.empty(); }) &&
            std::all_of(schalter.begin(), schalter.end(), [](const SchalterSpur& s) { return s.punkte.empty(); }) &&
-           std::all_of(linien.begin(), linien.end(), [](const LinienSpur& l) { return l.punkte.empty(); });
+           std::all_of(linien.begin(), linien.end(), [](const LinienSpur& l) { return l.punkte.empty(); }) && atem.empty();
 }
 
 void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende, SpurArt art)
@@ -132,6 +132,8 @@ void richteZeitspuren(Zeitspuren& spuren, double schritte)
     }
     std::sort(linien.begin(), linien.end(), [](const LinienSpur& a, const LinienSpur& b) { return a.name < b.name; });
     spuren.linien = std::move(linien);
+    // 34m-10f-2 (AZ1 a): je Stelle ein Atemzeichen (das spaetere gilt), die Dauer in ihren Grenzen
+    richtePunkte(spuren.atem, kAtemDauerMinS, kAtemDauerMaxS, schritte, SpurArt::Stufe);
 }
 
 double stufeBei(const std::vector<SpurPunkt>& punkte, double stelle, double vorher)
@@ -240,6 +242,7 @@ QJsonObject zeitspurenAlsJson(const Zeitspuren& spuren)
     QJsonObject linien;  // 34m-10e: immer geschrieben, auch leer
     for (const LinienSpur& l : spuren.linien) linien[l.name] = punkteAlsJson(l.punkte);
     o[QStringLiteral("lines")] = linien;
+    o[QStringLiteral("breaths")] = punkteAlsJson(spuren.atem);  // 34m-10f-2: immer geschrieben, auch leer
     return o;
 }
 
@@ -253,6 +256,7 @@ Zeitspuren zeitspurenAusJson(const QJsonObject& o)
     const QJsonObject linien = o.value(QStringLiteral("lines")).toObject();  // seit Fassung 21
     for (auto it = linien.begin(); it != linien.end(); ++it)
         spuren.linien.push_back(LinienSpur{it.key(), punkteAusJson(it.value().toArray())});
+    spuren.atem = punkteAusJson(o.value(QStringLiteral("breaths")).toArray());  // seit Fassung 22
     return spuren;
 }
 

@@ -417,7 +417,8 @@ std::vector<ClipToene> toeneImKanal(const Loop& loop, std::size_t kanalNr, const
                 ton.instrument = muster->instrument;
                 ton.hoehe = note.hoehe;
                 // SPT-3: die Dauer an der Stelle der Note; ohne Tempo-Spur `Loop::notenMs`
-                ton.dauerMs = notenMsAn(zeit, note, static_cast<double>(r) * musterSchritte + notenAnfang(note));
+                // 34m-10f-2 (AZ1 a): ein Atemzeichen kuerzt die Note
+                ton.dauerMs = notenMsMitAtem(zeit, *muster, musterSchritte, static_cast<int>(r), note);
                 ton.saite = griff.saite;
                 // Stufe 24b: Richtung und Versatz des Akkords, die Artikulationen, das Flageolett
                 ton.richtung = g.anschlag[i].richtung;
@@ -573,7 +574,9 @@ void setzeKette(TonAngabe& ton, const Loop& loop, const Muster& muster, const Ke
         const double stelle = davor + note.schritt;
         return zeit.ms(davor, stelle) + (versetzt ? swingVon(loop, muster) * 0.5 * zeit.schrittMsBei(stelle) : 0.0);
     };
-    const auto dauerMs = [&](const Note& note) { return notenMsAn(zeit, note, davor + notenAnfang(note)); };
+    // 34m-10f-2 (AZ1 a): mit den Atemzeichen wie jede Note
+    const double musterSchritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+    const auto dauerMs = [&](const Note& note) { return notenMsMitAtem(zeit, muster, musterSchritte, runde, note); };
     const Note& kopf = muster.noten[kette.kopf];
     const double nullMs = startMs(kopf);
 

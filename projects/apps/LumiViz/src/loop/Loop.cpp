@@ -89,6 +89,10 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // 20 (S266, SPT-3, Entscheide TP1 a, TP1-1 a): die Tempo-Spur `tempo` am Loop (Stelle in
 // Schritten, BPM, q der Rampe), immer geschrieben — ein aelteres Programm spielte still im
 // festen Tempo.
+// 21 (S280, 34m-10e, AT3-1 a): die Linien des Kerns `lines` in `lanes` (etwa `breath`, `lip`
+// am Blech), immer geschrieben — ein aelteres Programm liess sie still weg.
+// 22 (S281, 34m-10f-2, AZ1 a): die Atemzeichen `breaths` in `lanes` (Stelle in Schritten,
+// Dauer in Sekunden), immer geschrieben — ein aelteres Programm spielte die Noten ungekuerzt.
 // Geschrieben wird immer die neueste.
 constexpr int kVersion = kLoopFassung;
 constexpr int kVersionAelteste = 2;
@@ -1249,6 +1253,7 @@ void Loop::richte(QStringList* bericht)
                 if (spur != Steuerspur::Expression && spur != Steuerspur::Pitch) m.zeitspuren.von(spur).clear();
             m.zeitspuren.schalter.clear();
             m.zeitspuren.linien.clear();  // 34m-10e: ein Wave-Muster hat keinen Kern
+            m.zeitspuren.atem.clear();    // 34m-10f-2: und keine Noten, die ein Atem kuerzt
             const double schritte = static_cast<double>(m.takte) * schritteJeTakt();
             richteZeitspuren(m.zeitspuren, schritte);
             richteWave(m.wave, schritte);
