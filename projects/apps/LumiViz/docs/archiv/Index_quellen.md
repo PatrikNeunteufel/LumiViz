@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2026-12-16.*
+*Stand 2026-12-17.*
 
-**Gesamt:** 367 Dateien, 1.1 GB.
+**Gesamt:** 371 Dateien, 1.1 GB.
 
 ### .
 
@@ -282,6 +282,7 @@
 - `Evangelista_Acquilino_2025_AttackClarity_DAFx25.pdf` (1.6 MB)
 - `Fletcher_2000_ExigencesPhysiologiquesInstrumentsVent_ANU.pdf` (447.5 KB)
 - `Fletcher_Tarnopolsky_1999_TrumpetBlowingPressure_JASA105.pdf` (164.8 KB)
+- `Freour_2013_AcousticRespiratoryPressureControlBrass_PhD_McGill.pdf` (13.6 MB)
 - `Freour_Causse_Cossette_2010_PressureFlowSoundTrumpet_CFA_hal-00541405.pdf` (673.8 KB)
 - `Freour_etal_2020_JASA148_TrumpetContinuation_hal-03094997.pdf` (1.5 MB)
 - `Freour_etal_2022_ActaAcustica6_ConstrainedContinuation_hal-03837108.pdf` (5.4 MB)
@@ -291,8 +292,10 @@
 - `Hamilton_Blackstock_2024_NonlinearAcoustics_Springer_OA.pdf` (7.1 MB)
 - `HarrisonHarsley_2018_FDTDBrassModelling_PhD_Edinburgh.pdf` (17.5 MB)
 - `Hendrie DA thesis 07.pdf` (9.5 MB)
+- `HERKUNFT.md` (1.5 KB)
 - `Hruska_Svejda_Gustar_2015_TrumpetTransients_ViennaTalk.pdf` (637.5 KB)
 - `Kenny_1985_MouthpieceForceTrumpet_PhD_Strathclyde.pdf` (18.1 MB)
+- `Kruger_McClean_Kruger_2006_AirSupportTrumpetHornTromboneTuba_ICMPC9.pdf` (187.1 KB)
 - `Leven_DubeyPathak_2023_EarlyLurs_Adoranten.pdf` (976.6 KB)
 - `Li_Almeida_Smith_Wolfe_2016_ClarinetArticulation_JASA139.pdf` (1.7 MB)
 - `Li_etal_ClarinetPlayingMachineTransients_UNSW.pdf` (2.1 MB)
@@ -314,13 +317,14 @@
 - `Satou_etal_2017_AbdominalLipMuscleTrumpet_ISMA2017.pdf` (542.8 KB)
 - `Satou_etal_2017_TrumpetMuscleActivities_ISMA2017.pdf` (542.8 KB)
 - `Schneider_1995_DerAlphornblaeser_Eigenverlag.pdf` (1.2 MB)
-- `SHA256SUMS` (9.4 KB)
+- `SHA256SUMS` (9.8 KB)
 - `Silva_etal_2008_RadiationImpedanceCylindricalPipe_arXiv0811.3625.pdf` (358.0 KB)
 - `Soares_et_al_2025_ActaAcustica_9_68_Trompete.pdf` (3.0 MB)
 - `Stevenson_2009_LipMotionBrass_PhD_Edinburgh.pdf` (5.8 MB)
 - `Stilson_Smith_1996_AliasFreeSynthesis_ICMC.pdf` (321.6 KB)
 - `Thompson_Strong_2001_WaveSteepeningTrombone_JASA110.pdf` (101.6 KB)
 - `Trouvain_etal_2020_BreathNoisesSpeechPauses_SpeechProsody.pdf` (9.9 MB)
+- `TuerkEspitalier_Bertsch_Cossette_2024_EMSTTrumpetPlayers_MPPA.pdf` (1.9 MB)
 - `Velut_2016_These_ControleRegimesCuivres_tel-01475123.pdf` (16.0 MB)
 - `Velut_etal_2017_LSA_OutwardValve_hal-01245846.pdf` (1019.4 KB)
 - `Vergez_Rodet_2001_TrumpetPlayerModelSimulation_ICMC.pdf` (3.3 MB)
@@ -429,9 +433,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2026-12-16.*
+*Stand 2026-12-17.*
 
-**Gesamt:** 367 Dateien, 1.1 GB.
+**Gesamt:** 371 Dateien, 1.1 GB.
 
 ### .
 
@@ -701,6 +705,7 @@
 - `Evangelista_Acquilino_2025_AttackClarity_DAFx25.pdf` (1.6 MB)
 - `Fletcher_2000_ExigencesPhysiologiquesInstrumentsVent_ANU.pdf` (447.5 KB)
 - `Fletcher_Tarnopolsky_1999_TrumpetBlowingPressure_JASA105.pdf` (164.8 KB)
+- `Freour_2013_AcousticRespiratoryPressureControlBrass_PhD_McGill.pdf` (13.6 MB)
 - `Freour_Causse_Cossette_2010_PressureFlowSoundTrumpet_CFA_hal-00541405.pdf` (673.8 KB)
 - `Freour_etal_2020_JASA148_TrumpetContinuation_hal-03094997.pdf` (1.5 MB)
 - `Freour_etal_2022_ActaAcustica6_ConstrainedContinuation_hal-03837108.pdf` (5.4 MB)
@@ -710,8 +715,10 @@
 - `Hamilton_Blackstock_2024_NonlinearAcoustics_Springer_OA.pdf` (7.1 MB)
 - `HarrisonHarsley_2018_FDTDBrassModelling_PhD_Edinburgh.pdf` (17.5 MB)
 - `Hendrie DA thesis 07.pdf` (9.5 MB)
+- `HERKUNFT.md` (1.5 KB)
 - `Hruska_Svejda_Gustar_2015_TrumpetTransients_ViennaTalk.pdf` (637.5 KB)
 - `Kenny_1985_MouthpieceForceTrumpet_PhD_Strathclyde.pdf` (18.1 MB)
+- `Kruger_McClean_Kruger_2006_AirSupportTrumpetHornTromboneTuba_ICMPC9.pdf` (187.1 KB)
 - `Leven_DubeyPathak_2023_EarlyLurs_Adoranten.pdf` (976.6 KB)
 - `Li_Almeida_Smith_Wolfe_2016_ClarinetArticulation_JASA139.pdf` (1.7 MB)
 - `Li_etal_ClarinetPlayingMachineTransients_UNSW.pdf` (2.1 MB)
@@ -733,13 +740,14 @@
 - `Satou_etal_2017_AbdominalLipMuscleTrumpet_ISMA2017.pdf` (542.8 KB)
 - `Satou_etal_2017_TrumpetMuscleActivities_ISMA2017.pdf` (542.8 KB)
 - `Schneider_1995_DerAlphornblaeser_Eigenverlag.pdf` (1.2 MB)
-- `SHA256SUMS` (9.4 KB)
+- `SHA256SUMS` (9.8 KB)
 - `Silva_etal_2008_RadiationImpedanceCylindricalPipe_arXiv0811.3625.pdf` (358.0 KB)
 - `Soares_et_al_2025_ActaAcustica_9_68_Trompete.pdf` (3.0 MB)
 - `Stevenson_2009_LipMotionBrass_PhD_Edinburgh.pdf` (5.8 MB)
 - `Stilson_Smith_1996_AliasFreeSynthesis_ICMC.pdf` (321.6 KB)
 - `Thompson_Strong_2001_WaveSteepeningTrombone_JASA110.pdf` (101.6 KB)
 - `Trouvain_etal_2020_BreathNoisesSpeechPauses_SpeechProsody.pdf` (9.9 MB)
+- `TuerkEspitalier_Bertsch_Cossette_2024_EMSTTrumpetPlayers_MPPA.pdf` (1.9 MB)
 - `Velut_2016_These_ControleRegimesCuivres_tel-01475123.pdf` (16.0 MB)
 - `Velut_etal_2017_LSA_OutwardValve_hal-01245846.pdf` (1019.4 KB)
 - `Vergez_Rodet_2001_TrumpetPlayerModelSimulation_ICMC.pdf` (3.3 MB)

@@ -14,7 +14,7 @@
                 }
             ],
             "enabled": true,
-            "gain": 12,
+            "gain": 10.5,
             "id": 1,
             "name": "Alphorn"
         },
@@ -30,7 +30,7 @@
                 }
             ],
             "enabled": true,
-            "gain": -7.5,
+            "gain": -0.5,
             "id": 2,
             "name": "Guitar"
         },
@@ -46,7 +46,7 @@
                 }
             ],
             "enabled": true,
-            "gain": 0,
+            "gain": 5.5,
             "id": 3,
             "name": "Piano"
         },
@@ -54,7 +54,7 @@
             "clips": [
                 {
                     "expression": [
-                        [0, 0]
+                        [0, 1]
                     ],
                     "frozen": "",
                     "pattern": "Alphorn",
@@ -63,7 +63,7 @@
                 }
             ],
             "enabled": true,
-            "gain": 13,
+            "gain": 10.5,
             "id": 4,
             "name": "Channel 1"
         },
@@ -71,7 +71,7 @@
             "clips": [
                 {
                     "expression": [
-                        [0, 0]
+                        [0.0625, 1]
                     ],
                     "frozen": "",
                     "pattern": "trombone",
@@ -80,9 +80,26 @@
                 }
             ],
             "enabled": true,
-            "gain": 12.5,
+            "gain": -8,
             "id": 5,
             "name": "Channel 2"
+        },
+        {
+            "clips": [
+                {
+                    "expression": [
+                        [0.0625, 1]
+                    ],
+                    "frozen": "",
+                    "pattern": "trombone",
+                    "repeat": 1,
+                    "start": 0
+                }
+            ],
+            "enabled": true,
+            "gain": -8.5,
+            "id": 6,
+            "name": "Channel 3"
         }
     ],
     "format": "lumiviz-loop",
@@ -95,6 +112,14 @@
             "lanes": {
                 "expression": [
                 ],
+                "lines": {
+                    "breath": [
+                        [714, 0.5],
+                        [738, 1],
+                        [751, 0],
+                        [779, 1]
+                    ]
+                },
                 "pitch": [
                 ],
                 "sostenuto": [
@@ -9670,6 +9695,8 @@
             "lanes": {
                 "expression": [
                 ],
+                "lines": {
+                },
                 "pitch": [
                 ],
                 "sostenuto": [
@@ -22483,6 +22510,8 @@
             "lanes": {
                 "expression": [
                 ],
+                "lines": {
+                },
                 "pitch": [
                 ],
                 "sostenuto": [
@@ -35350,6 +35379,8 @@
             "lanes": {
                 "expression": [
                 ],
+                "lines": {
+                },
                 "pitch": [
                 ],
                 "sostenuto": [
@@ -45138,6 +45169,6 @@
             "q": 3
         }
     ],
-    "version": 20,
+    "version": 21,
     "volume": 0.5468
 }

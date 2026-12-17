@@ -1,0 +1,110 @@
+{
+    "beatsPerBar": 4,
+    "bpm": 120,
+    "channels": [
+        {
+            "clips": [
+                {
+                    "expression": [
+                    ],
+                    "frozen": "",
+                    "pattern": "Pattern 1",
+                    "repeat": 1,
+                    "start": 0
+                }
+            ],
+            "enabled": true,
+            "gain": 0,
+            "id": 1,
+            "name": "Channel 1"
+        }
+    ],
+    "format": "lumiviz-loop",
+    "limiter": true,
+    "patterns": [
+        {
+            "bars": 2,
+            "instrument": "trumpet",
+            "kind": "instrument",
+            "lanes": {
+                "expression": [
+                ],
+                "lines": {
+                    "breath": [
+                        [0, 1],
+                        [3, 0],
+                        [5, 1],
+                        [7, 0.07],
+                        [8, 1],
+                        [11, 0],
+                        [12, 1],
+                        [15, 0],
+                        [16, 1],
+                        [19, 0],
+                        [21, 1],
+                        [23, 0.07],
+                        [24, 1],
+                        [27, 0],
+                        [28, 1],
+                        [31, 0]
+                    ],
+                    "lip": [
+                        [0, 0],
+                        [3, -1200],
+                        [4, 0],
+                        [7, -1200],
+                        [8, -171],
+                        [11, -1200],
+                        [12, -86],
+                        [15, -1200],
+                        [16, 1200],
+                        [17, -171],
+                        [19, 1114],
+                        [21, -171],
+                        [23, 1200],
+                        [25, 171],
+                        [27, 1200],
+                        [30, -343]
+                    ]
+                },
+                "pitch": [
+                ],
+                "sostenuto": [
+                ],
+                "sustain": [
+                ],
+                "switches": {
+                },
+                "vibrato": [
+                ]
+            },
+            "mute": false,
+            "name": "Pattern 1",
+            "notes": [
+                [0, 4, 66, 1],
+                [4, 4, 67, 1],
+                [8, 4, 66, 1],
+                [12, 4, 67, 1],
+                [16, 4, 66, 1],
+                [20, 4, 65, 1],
+                [24, 4, 64, 1],
+                [28, 4, 63, 1]
+            ],
+            "pan": 0,
+            "strum": {
+                "hand": "halfBeat",
+                "spread": 8
+            },
+            "swingOffset": 0,
+            "voices": [
+            ],
+            "volume": 1
+        }
+    ],
+    "stepsPerBeat": 4,
+    "swing": 0,
+    "tempo": [
+    ],
+    "version": 21,
+    "volume": 0.5
+}

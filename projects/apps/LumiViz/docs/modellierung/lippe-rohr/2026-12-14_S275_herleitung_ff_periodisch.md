@@ -281,7 +281,7 @@ folgt f_L (LR25 a).
 
 | Trompete | pp | mf | ff |
 |---|---|---|---|
-| B♭3 gemessen (Fréour, Caussé & Cossette 2010): Fluss ml/s bei Druck kPa | 135 bei 1,27 | 460 bei 2,63 | 626 bei 2,67 |
+| B♭3 gemessen (Fréour, Caussé & Cossette 2010): Fluss ml/s bei Druck kPa | 135 bei 1,27 | 460 bei 2,63 | 626 bei 3,67 (S281: der Text der Quelle sagt 2,67, Fig. 3 / 5 und Tab. 1 geben 3,67) |
 | B♭3 Modell (Taste 58) | 107 bei 1,19 | 148 bei 1,97 | 223 bei 3,25 |
 | B♭5 gemessen | 28 bei 5,22 | 124 bei 7,75 | 214 bei 9,07 |
 | B♭5 Modell (Taste 82) | 182 bei 5,76 | 245 bei 9,49 | 378 bei 15,66 |
@@ -290,7 +290,7 @@ Gemessen fällt der Fluss mit der Tonhöhe auf ein Fünftel bis ein Drittel; im 
 im mf und ff beim 0,3-Fachen, oben beim 1,8- bis 6,5-Fachen. Die Lippe ist an Schwellen angepasst, nicht am Fluss
 (Breite 12 mm fest, Ruhespalt als Gesetz). **Benannte Lücke; für die Atemplanung taugt der Fluss des Modells nicht.**
 Für Posaune, Horn und Alphorn gibt es keine Flusswerte je Ton (Bericht `…_atem_lippe_autoset_agent.md`); belegt sind
-Höchstwerte (Tuba 2,67 l/s) und aus dem Lehrwerk 7 … 120 l/min an der Tuba (Jacobs).
+Höchstwerte (Tuba 1,68 l/s; bis S281 hier 2,67 — das ist der Dudelsack, Zeile im Textabzug verschoben) und aus dem Lehrwerk 7 … 120 l/min an der Tuba (Jacobs).
 
 ### 6.4 Was eine Vorbelegung aus den Noten bräuchte
 

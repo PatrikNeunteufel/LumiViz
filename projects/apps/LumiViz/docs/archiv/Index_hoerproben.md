@@ -10,14 +10,15 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2026-12-16.*
+*Stand 2026-12-17.*
 
-**Gesamt:** 166 Dateien, 990.5 MB.
+**Gesamt:** 231 Dateien, 1019.5 MB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
 | `LumiViz/agogik_spt6b` | 7 | 309.3 MB | offen |
-| `LumiViz/blech_34m` | 50 | 21.6 MB | offen |
+| `LumiViz/blech_34m` | 63 | 29.0 MB | offen |
+| `LumiViz/blech_34m_s278` | 50 | 21.6 MB | offen |
 | `LumiViz/ganze_stuecke_etude` | 1 | 19.3 MB | offen |
 | `LumiViz/ganze_stuecke_gs4` | 2 | 88.8 MB | offen |
 | `LumiViz/ganze_stuecke_gs7` | 2 | 143.6 MB | offen |
@@ -33,7 +34,7 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2026-12-16.*
+*Stand 2026-12-17.*
 
 **Gesamt:** 2386 Dateien, 3.1 GB.
 
