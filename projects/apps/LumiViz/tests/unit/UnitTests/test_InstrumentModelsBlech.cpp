@@ -1776,6 +1776,31 @@ TEST_CASE("InstrumentModels 34m-10e Kern lipReed: ein laufender Atem klingt wie 
     CHECK(lippe > zug + 50.0);
 }
 
+TEST_CASE("InstrumentModels 34m-10f-7 SB1 Messfall: Varianten des Schubs an pp, mf und f (nur Zahlen)")
+{
+    // a: Produkt (wie gebaut), b: Staerke zwischen heute und ff (e + (Atem − 1)(1 − e)), c: Stufe + 40 lg Atem (wie Expression
+    // 0,5 = −12 dB), gekappt an 0 dB
+    for (const char* name : {"trombone", "trumpet", "alphorn"})
+    {
+        const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
+        const int note = mittlereTaste(s);
+        const Flussgesetz g = kernTyp().flussAus(werteAusBeleg(vorlage(name)));
+        for (const double stufe : {-22.0, -12.0, -6.0})
+            for (const double atem : {1.0, 1.5, 2.0})
+            {
+                const dynamik::AnStufe an = stufeBei(s, note, stufe);
+                const double ea = std::min(1.0, an.staerke * atem);
+                const double eb = an.staerke + (atem - 1.0) * (1.0 - an.staerke);
+                const double stufeC = std::min(0.0, stufe + 40.0 * std::log10(atem));
+                const double ec = stufeBei(s, note, stufeC).staerke;
+                MESSAGE(std::string(name) << " Taste " << note << " Stufe " << stufe << " dB (Staerke " << an.staerke << ", Rest " << an.pegel
+                             << ") Atem " << atem << ": a " << ea << ", b " << eb << ", c " << ec << " (Stufe " << stufeC << " dB, Rest "
+                             << stufeBei(s, note, stufeC).pegel << "); Fluss a " << g(note, stufe, atem, 1.0) << " c "
+                             << g(note, stufeC, 1.0, 1.0) << " l/s");
+            }
+    }
+}
+
 TEST_CASE("InstrumentModels 34m-8 Kern lipReed: Daempfer, Wah, Fall, Doit und Growl ueber den Auftrag wie direkt (BW1 a bis BW3 a)")
 {
     const KernTyp& typ = kernTyp();
