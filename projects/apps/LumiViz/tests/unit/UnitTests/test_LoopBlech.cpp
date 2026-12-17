@@ -1686,3 +1686,92 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
     REQUIRE(dMit.size() >= 6);
     CHECK(sdVon(dMit) > 2.0 * sdVon(dOhne));  // zwei Kanaele mit demselben Muster messbar verschieden
 }
+
+namespace
+{
+// S283 (A1 a, A2 a): die Fassungen „mit Atmung und Lippe“ zweier Blech-Loops — je Muster eines Instruments, das atmet:
+// Vorrat 4 l (der Massstab der Dynamik bleibt der des Stuecks, FS1-1 a), *Breathe from notes* (AZ2 a, AZ3 a), *Lungs* an,
+// *Spread* an (ST1-2 a). Die Linien *breath* und *lip* bleiben leer, die Expression am Clip bleibt.
+struct AtemDemo
+{
+    const char* vorlage;  // relativ zu asset/loop/modelled_instruments, ohne .lvloop
+    const char* ziel;
+    const char* titel;
+    double laut;  // Lautstaerke des Loops (LV1 a); < 0 = die der Vorlage
+};
+// Kuehreihen: wie `make_ganze_stuecke.py` auf −1,2 dBFS — mit 0,5468 der Vorlage lag die Spitze mit Atmung und Lippe bei
+// −0,265 dBFS, also 0,5468 · 10^((−1,2 + 0,265) / 20)
+constexpr AtemDemo kAtemDemos[] = {
+    {"alphorn_demo", "alphorn_breath_demo", "Alphorn demo (breath and lip)", -1.0},
+    {"full/kuehreihen_appenzeller_demo", "full/kuehreihen_appenzeller_breath_demo", "Kuehreihen der Appenzeller (breath and lip)", 0.491},
+};
+
+struct AtemDemoBericht
+{
+    int muster = 0, anLuecken = 0, inPhrasen = 0, ohneAbhilfe = 0, noten = 0, leerEndend = 0, stumm = 0;
+};
+
+Loop atemDemoAus(const AtemDemo& d, AtemDemoBericht& b)
+{
+    Loop loop;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/%1.lvloop").arg(QLatin1String(d.vorlage)), loop));
+    loop.tags.titel = QString::fromUtf8(d.titel);
+    if (d.laut >= 0.0) loop.laut = d.laut;
+    const InstrumentVon von = instrumentAuskunft();
+    for (Muster& m : loop.muster)
+    {
+        if (m.art != MusterArt::Instrument) continue;
+        const InstrumentAuskunft a = von(m.instrument);
+        if (!a.fluss) continue;
+        ++b.muster;
+        m.lunge.vorratL = 4.0;
+        const AtemVorbelegung vb = atemAusNoten(loop, m.name, a);
+        b.anLuecken += vb.anLuecken;
+        b.inPhrasen += vb.inPhrasen;
+        b.ohneAbhilfe += vb.ohneAbhilfe;
+        m.zeitspuren.atem = vb.atem;
+        m.lunge.an = true;
+        m.streuung = true;
+        for (const Kanal& k : loop.kanaele)
+            for (const LoopClip& c : k.clips)
+                if (c.muster == m.name)
+                    for (const int e : lungeImClip(loop, m, c, a))
+                    {
+                        ++b.noten;
+                        if (e == 0) ++b.stumm;
+                        if (e > 0) ++b.leerEndend;
+                    }
+    }
+    return loop;
+}
+}  // namespace
+
+TEST_CASE("Loop Blech S283 Atem-Demos: alphorn_breath_demo und kuehreihen_appenzeller_breath_demo wie ihr Schreiber "
+          "(LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1)")
+{
+    const bool schreiben = qEnvironmentVariableIsSet("LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN");
+    for (const AtemDemo& d : kAtemDemos)
+    {
+        const std::string ziel = d.ziel;
+        CAPTURE(ziel);
+        AtemDemoBericht b;
+        const Loop neu = atemDemoAus(d, b);
+        MESSAGE(ziel << ": " << b.muster << " Muster, Zeichen an Luecken " << b.anLuecken << ", in Phrasen " << b.inPhrasen
+                       << ", ohne Abhilfe " << b.ohneAbhilfe << "; " << b.noten << " Noten, leer endend " << b.leerEndend
+                       << ", stumm " << b.stumm);
+        CHECK(b.muster > 0);
+        CHECK(b.stumm == 0);
+        const QString pfad = QStringLiteral("asset/loop/modelled_instruments/%1.lvloop").arg(QLatin1String(d.ziel));
+        if (schreiben)
+        {
+            REQUIRE(speichereLoop(neu, pfad));
+            continue;
+        }
+        // die Datei ist die Ausgabe des Schreibers (FA1 a): einmal durch den Text, dann gegen die mitgelieferte
+        Loop durchText;
+        REQUIRE(ausJson(QJsonDocument::fromJson(loopDateiText(alsJson(neu))).object(), durchText));
+        Loop geliefert;
+        REQUIRE(ladeLoop(pfad, geliefert));
+        CHECK_MESSAGE(alsJson(durchText) == alsJson(geliefert), "neu schreiben mit LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1");
+    }
+}

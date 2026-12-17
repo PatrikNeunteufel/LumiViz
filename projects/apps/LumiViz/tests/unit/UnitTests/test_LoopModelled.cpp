@@ -144,7 +144,8 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
              << QStringLiteral("plucked_strings_demo")             // 34k-10
              << QStringLiteral("classical_guitar_melody_demo")     // S254 von Hand, S260 als Beispiel
              << QStringLiteral("brass_demo")                       // 34m-10 (AL1 a)
-             << QStringLiteral("alphorn_demo");                    // 34m-10, S274
+             << QStringLiteral("alphorn_demo")                     // 34m-10, S274
+             << QStringLiteral("alphorn_breath_demo");             // S283 (A1 a, A2 a): mit Atmung und Lippe
     for (const QString& name : erwartet)
         CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -177,12 +178,14 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
                   "full/arban_fantaisie_brillante_demo");  // S276 (34m-10b, GSB2 a)
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/kuehreihen_appenzeller_demo.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo");  // S277 (34m-10b, GSB4 a, KH1 a)
+    CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/kuehreihen_appenzeller_breath_demo.lvloop")).absoluteFilePath()),
+                  "full/kuehreihen_appenzeller_breath_demo");  // S283 (A1 a, A2 a): mit Atmung und Lippe
     // S281 (TE2 a): die Loops von Patrik — der Kühreihen mit mehreren Stimmen und ein Versuch mit Atem und Lippe
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/kuehreihen_appenzeller_demo2.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo2");
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("trumpet_experiment.lvloop")).absoluteFilePath()),
                   "trumpet_experiment");
-    CHECK(hier.size() == erwartet.size() + 17);
+    CHECK(hier.size() == erwartet.size() + 18);
 
     std::map<QString, std::pair<int, int>> umfang;
     for (const QString& name : kMitKern) umfang[name] = umfangVon(name);

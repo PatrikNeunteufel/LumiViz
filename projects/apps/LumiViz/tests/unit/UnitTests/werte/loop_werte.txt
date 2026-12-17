@@ -464,6 +464,7 @@ loop:jazz_guitar_demo.lvloop	641455	0.335136414	50511.5046
 loop:lanes_demo.lvloop	1008000	0.35161826	96775.4773
 loop:modelled_instruments/accordion.lvloop	705600	0.417108625	43635.885
 loop:modelled_instruments/alphorn.lvloop	823200	0.346039474	102417.356
+loop:modelled_instruments/alphorn_breath_demo.lvloop	1282909	0.164267421	76122.2467
 loop:modelled_instruments/alphorn_demo.lvloop	1282909	0.22857821	77996.8759
 loop:modelled_instruments/bars_demo.lvloop	882000	0.745473266	107703.286
 loop:modelled_instruments/bass_drum.lvloop	588000	0.886035979	29702.9704
@@ -484,6 +485,7 @@ loop:modelled_instruments/full/entertainer_demo.lvloop	7588528	0.865733325	39612
 loop:modelled_instruments/full/etude_op10_4_demo.lvloop	5110920	0.885738254	283852.212
 loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	17565581	0.873683214	1153586.11
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22755905	0.874428451	1614132.79
+loop:modelled_instruments/full/kuehreihen_appenzeller_breath_demo.lvloop	10241413	0.870947778	2107844.01
 loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	10241413	0.870889783	2408402.71
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6240824	0.866087198	461569.026
 loop:modelled_instruments/full/nihavend_pesrev_demo.lvloop	29635200	0.886016548	1995429.73

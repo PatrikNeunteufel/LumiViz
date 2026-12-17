@@ -1,0 +1,179 @@
+{
+    "beatsPerBar": 4,
+    "bpm": 66,
+    "channels": [
+        {
+            "clips": [
+                {
+                    "expression": [
+                        [0, 0.55],
+                        [1, 1],
+                        [3.5, 0.6],
+                        [4, 0.55],
+                        [5, 1],
+                        [7.5, 0.5]
+                    ],
+                    "frozen": "",
+                    "pattern": "Alphorn 1",
+                    "repeat": 1,
+                    "start": 0
+                }
+            ],
+            "enabled": true,
+            "gain": 0,
+            "id": 1,
+            "name": "Alphorn 1"
+        },
+        {
+            "clips": [
+                {
+                    "expression": [
+                    ],
+                    "frozen": "",
+                    "pattern": "Alphorn 2",
+                    "repeat": 1,
+                    "start": 0
+                }
+            ],
+            "enabled": true,
+            "gain": 0,
+            "id": 2,
+            "name": "Alphorn 2"
+        }
+    ],
+    "format": "lumiviz-loop",
+    "limiter": true,
+    "patterns": [
+        {
+            "bars": 8,
+            "instrument": "alphorn",
+            "kind": "instrument",
+            "lanes": {
+                "breaths": [
+                    [28, 0.3],
+                    [64, 0.3],
+                    [96, 0.3]
+                ],
+                "expression": [
+                ],
+                "lines": {
+                },
+                "pitch": [
+                ],
+                "sostenuto": [
+                ],
+                "sustain": [
+                ],
+                "switches": {
+                },
+                "vibrato": [
+                ]
+            },
+            "lungs": {
+                "capacity": 4,
+                "dynamicScale": 1,
+                "on": true
+            },
+            "mute": false,
+            "name": "Alphorn 1",
+            "notes": [
+                [0, 8, 66, 0.6],
+                [8, 4, 70, 0.65, -1, 16],
+                [12, 4, 73, 0.7, -1, 16],
+                [16, 12, 78, 0.85],
+                [28, 4, 76, 0.65, -1, 16],
+                [32, 4, 73, 0.7],
+                [36, 4, 72, 0.65, -1, 16],
+                [40, 4, 70, 0.6, -1, 16],
+                [44, 4, 68, 0.6, -1, 16],
+                [48, 16, 66, 0.6],
+                [64, 4, 73, 0.7],
+                [68, 4, 76, 0.75, -1, 16],
+                [72, 8, 78, 0.85, -1, 16],
+                [80, 4, 77, 0.7],
+                [84, 4, 76, 0.65, -1, 16],
+                [88, 8, 73, 0.7, -1, 16],
+                [96, 4, 72, 0.65],
+                [100, 4, 70, 0.6, -1, 16],
+                [104, 4, 68, 0.6, -1, 16],
+                [108, 4, 66, 0.55, -1, 16],
+                [112, 4, 61, 0.5],
+                [116, 12, 66, 0.5, -1, 16]
+            ],
+            "pan": 0.25,
+            "spread": true,
+            "strum": {
+                "hand": "halfBeat",
+                "spread": 8
+            },
+            "swingOffset": 0,
+            "voices": [
+            ],
+            "volume": 0.7
+        },
+        {
+            "bars": 8,
+            "instrument": "alphorn",
+            "kind": "instrument",
+            "lanes": {
+                "breaths": [
+                    [32, 0.3],
+                    [64, 0.3],
+                    [96, 0.3]
+                ],
+                "expression": [
+                ],
+                "lines": {
+                },
+                "pitch": [
+                ],
+                "sostenuto": [
+                ],
+                "sustain": [
+                ],
+                "switches": {
+                },
+                "vibrato": [
+                ]
+            },
+            "lungs": {
+                "capacity": 4,
+                "dynamicScale": 1,
+                "on": true
+            },
+            "mute": false,
+            "name": "Alphorn 2",
+            "notes": [
+                [0, 16, 54, 0.5],
+                [16, 16, 61, 0.55],
+                [32, 16, 58, 0.5],
+                [48, 16, 54, 0.45],
+                [64, 16, 61, 0.55],
+                [80, 16, 61, 0.5],
+                [96, 16, 58, 0.45],
+                [112, 16, 42, 0.4]
+            ],
+            "pan": -0.25,
+            "spread": true,
+            "strum": {
+                "hand": "halfBeat",
+                "spread": 8
+            },
+            "swingOffset": 0,
+            "voices": [
+            ],
+            "volume": 0.65
+        }
+    ],
+    "stepsPerBeat": 4,
+    "swing": 0,
+    "tags": {
+        "artist": "LumiViz",
+        "genre": "Folk",
+        "title": "Alphorn demo (breath and lip)"
+    },
+    "tempo": [
+    ],
+    "version": 22,
+    "volume": 1
+}
