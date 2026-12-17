@@ -980,6 +980,30 @@ bool NotenRaster::event(QEvent* event)
                                this);
             return true;
         }
+        // 34m-10f-6c: in der Spur Lungs der Vorrat am Zeiger und der Fluss der Note dort
+        if (m_atmet && hilfe->pos().y() >= lungeOben() && hilfe->pos().x() >= kTastenBreite)
+        {
+            if (!m_lunge.an)
+            {
+                QToolTip::showText(hilfe->globalPos(), tr("Lungs off: every note sounds as long as it is written"), this);
+                return true;
+            }
+            const double stelle = stelleBei(hilfe->pos().x(), true);
+            const double vorrat = vorratBei(stelle);
+            if (vorrat < 0.0) return true;
+            QString text = tr("%1 l left here").arg(QString::number(vorrat, 'f', 2));
+            for (std::size_t k = 0; k < m_muster.noten.size() && k < m_lunge.staende.size(); ++k)
+            {
+                const Note& n = m_muster.noten[k];
+                const LungenStand& s = m_lunge.staende[k];
+                if (stelle < notenAnfang(n) || stelle > notenAnfang(n) + notenDauer(n) || s.endeMs <= 0.0) continue;
+                text += tr(" · %1 uses %2 l/s").arg(tonName(n.hoehe), QString::number((s.vorher - s.nachher) / (s.endeMs / 1000.0), 'f', 2));
+                if (lungeLeerAn(static_cast<int>(k))) text += tr(" — the lungs run empty here, the rest stays silent");
+                break;
+            }
+            QToolTip::showText(hilfe->globalPos(), text, this);
+            return true;
+        }
     }
     // 34m-9 (NT1 a): eine Note oder eine Taste, die der Kern nicht spielt
     if (event->type() == QEvent::ToolTip && !m_spielbar.empty())
@@ -1470,13 +1494,15 @@ void NotenRaster::paintEvent(QPaintEvent*)
                       note.laenge * schrittBreite() - 1, zeilenHoehe() - 2);
         const Griff& griff = alleGriffe[static_cast<std::size_t>(i)];
         const bool nichtGreifbar = mitSaiten && !griff.greifbar;
-        QColor farbe = nichtGreifbar ? QColor(226, 75, 74) : m_muster.stumm ? text : an;
+        // 34m-10f-6c: an dieser Note wird der Vorrat leer — rot (AZ1-S a)
+        QColor farbe = nichtGreifbar || lungeLeerAn(i) ? QColor(226, 75, 74) : m_muster.stumm ? text : an;
         farbe.setAlphaF((m_muster.stumm ? 0.2 : 0.4) + (m_muster.stumm ? 0.25 : 0.6) * note.laut);
         // markierte Noten tragen einen Rand (die gewaehlte gehoert dazu)
         p.setPen(i == gewaehlt || istMarkiert(note) ? QPen(text, m_marken.size() > 1 ? 1.6 : 1.0) : Qt::NoPen);
         p.setBrush(farbe);
         // 34m-10f-6b (AZ1-S a): kuerzt ein Atemzeichen die Note, steht der gekuerzte Teil gestrichelt — die Note bleibt
-        if (const double atemEnde = m_atmet ? atemEndeVon(i) : notenAnfang(note) + notenDauer(note);
+        // 34m-10f-6c: ebenso der stumme Rest nach leerem Vorrat
+        if (const double atemEnde = m_atmet ? std::min(atemEndeVon(i), lungeEndeVon(i)) : notenAnfang(note) + notenDauer(note);
             atemEnde < notenAnfang(note) + notenDauer(note) - 1e-9)
         {
             const int schnitt = kTastenBreite + static_cast<int>(std::lround(atemEnde * m_schrittBreite)) - m_rollX + versatz;
@@ -1819,8 +1845,9 @@ void NotenRaster::paintEvent(QPaintEvent*)
     p.setFont(font());
     // --- A, B (Stufe 26c, S-T5 a): die Tab-Linien zwischen den Spuren und den Noten
     if (mitSaiten && tabHoehe() > 0) zeichneTab(p, alleGriffe, alleAnschlaege);
-    // --- 34m-10f-6b (AZ1-S a): die Spur Breath marks direkt ueber den Noten
+    // --- 34m-10f-6b (AZ1-S a): die Spur Breath marks direkt ueber den Noten; 6c: die Spur Lungs ganz unten
     zeichneAtem(p);
+    zeichneLunge(p);
 
     // --- W8 a (S130): die Stellen der leiseren Clips desselben Loops im Composer, blasser
     p.setPen(QPen(QColor(255, 90, 70, 120), 2.0));
@@ -2156,6 +2183,7 @@ void NotenRaster::mousePressEvent(QMouseEvent* event)
     if (ort.y() >= lautOben())
     {
         if (ort.x() < kTastenBreite) return;
+        if (m_atmet && ort.y() >= lungeOben()) return;  // 34m-10f-6c: die Spur Lungs zeigt nur
         m_zug = Zug::Laut;
         m_neu = false;
         m_vorZug = m_muster;
@@ -3579,6 +3607,7 @@ void InstrumentEditor::setMarkierterClip(std::optional<ClipOrt> ort)
 {
     m_markiert = ort;
     if (m_fx != nullptr) zeigeFx();
+    if (m_atemFertig != nullptr && !m_muster.isEmpty()) starteSumme();  // 34m-10f-6c: die Spur Lungs zeigt den Bezugsclip
 }
 
 std::optional<ClipOrt> InstrumentEditor::bezugsclip() const
@@ -3637,6 +3666,8 @@ struct InstrumentEditor::SummenAuftrag
     Loop basis;     ///< so stand der Loop beim Start
     QString muster;
     AtemSumme ergebnis;
+    std::vector<LungenStand> staende;  ///< 34m-10f-6c: der erste Durchlauf des Bezugsclips, je Note
+    std::vector<int> enden;
     std::thread faden;
     std::atomic<bool> fertig{false};
     ~SummenAuftrag()
@@ -3664,8 +3695,23 @@ void InstrumentEditor::starteSumme()
     SummenAuftrag* auftrag = m_summenAuftrag.get();
     auftrag->basis = m_loop;
     auftrag->muster = m_muster;
-    auftrag->faden = std::thread([auftrag, loop = m_loop, muster = *ziel, auskunft = std::move(auskunft)] {
+    // 34m-10f-6c: die Spur Lungs zeigt den Bezugsclip (der im Loop markierte, sonst der erste der Basis)
+    LoopClip clip(m_muster, 0, 1);
+    if (const std::optional<ClipOrt> ort = bezugsclip())
+        if (const int nr = findeClip(m_loop, *ort); nr >= 0)
+            clip = m_loop.kanaele[static_cast<std::size_t>(ort->kanal)].clips[static_cast<std::size_t>(nr)];
+    auftrag->faden = std::thread([auftrag, loop = m_loop, muster = *ziel, clip, auskunft = std::move(auskunft)] {
         auftrag->ergebnis = atemSummeVon(loop, muster, auskunft);
+        std::vector<LungenStand> st = lungenStaendeImClip(loop, muster, clip, auskunft);
+        std::vector<int> enden = lungeImClip(loop, muster, clip, auskunft);
+        const std::size_t n = muster.noten.size();
+        if (st.size() >= n && enden.size() >= n)
+        {
+            st.resize(n);  // der erste Durchlauf
+            enden.resize(n);
+            auftrag->staende = std::move(st);
+            auftrag->enden = std::move(enden);
+        }
         auftrag->fertig.store(true);
     });
     m_atemFertig->start();
@@ -3689,6 +3735,9 @@ void InstrumentEditor::zeigeAtemZeile(const Muster& muster, const InstrumentAusk
     m_atemKnopf->setText(m_atemAuftrag == nullptr ? tr("Breathe from notes...") : tr("Breathing..."));
     if (!muster.lunge.an)
     {
+        NotenRaster::LungenAnzeige aus;
+        aus.voll = muster.lunge.vorratL;
+        m_raster->setzeLungenAnzeige(std::move(aus));  // 34m-10f-6c: die Spur Lungs ausgegraut
         m_atemSumme->setText(tr("off – sounds as before"));
         m_atemSumme->setToolTip(tr("Lungs off: every note sounds as long as it is written; breath marks still shorten "
                                    "the note before them"));
@@ -3765,12 +3814,18 @@ void InstrumentEditor::sieheNachAtem()
         if (m_summenAuftrag->faden.joinable()) m_summenAuftrag->faden.join();
         const bool nochSo = m_summenAuftrag->basis == m_loop && m_summenAuftrag->muster == m_muster && !m_summeVeraltet;
         const AtemSumme s = m_summenAuftrag->ergebnis;
+        NotenRaster::LungenAnzeige anzeige;
+        anzeige.staende = std::move(m_summenAuftrag->staende);
+        anzeige.enden = std::move(m_summenAuftrag->enden);
         m_summenAuftrag.reset();
         const Muster* ziel = basis();
         if (!nochSo)
             starteSumme();  // inzwischen geaendert
         else if (ziel != nullptr && ziel->lunge.an)
         {
+            anzeige.an = true;
+            anzeige.voll = ziel->lunge.vorratL;
+            m_raster->setzeLungenAnzeige(std::move(anzeige));  // 34m-10f-6c
             m_atemSumme->setText(tr("Lungs %1 l · used %2 l · %3 empty")
                                      .arg(QString::number(ziel->lunge.vorratL, 'f', 1), QString::number(s.genutzt, 'f', 1))
                                      .arg(s.leer));

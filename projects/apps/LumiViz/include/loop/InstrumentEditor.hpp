@@ -28,6 +28,7 @@
 #include "loop/Auswahl.hpp"
 #include "loop/Bearbeiten.hpp"  // ClipOrt
 #include "loop/Loop.hpp"
+#include "loop/Pedalplan.hpp"  // LungenStand (34m-10f-6c)
 #include "loop/Saitenplan.hpp"  // Griff (Stufe 23f)
 #include "UI/widgets/Achse.hpp"  // Mitlaufen
 #include "InstrumentCore/Tonkern.hpp"  // SpielbareTaste (34m-9, NT1 a)
@@ -419,7 +420,7 @@ public:
     [[nodiscard]] int rollYMax() const;
     /// Breite und Hoehe des Ausschnitts, in dem die Noten liegen.
     [[nodiscard]] int sichtBreite() const { return width() - kTastenBreite; }
-    [[nodiscard]] int sichtHoehe() const { return height() - rasterOben() - kLautHoehe; }
+    [[nodiscard]] int sichtHoehe() const { return lautOben() - rasterOben(); }
     /// So rollen, dass diese Tonhoehe in der Mitte liegt.
     void zeigeHoehe(int hoehe);
 
@@ -482,10 +483,36 @@ public:
     /// (`atemMs` ohne Tempo-Spur); ohne Zeichen ihr Ende.
     [[nodiscard]] double atemEndeVon(int platz) const;
     static constexpr int kAtemHoehe = 18;
+
+    // --- 34m-10f-6c (Skizze AZ1-S a): die Spur *Lungs* ----------------------------------------------------------
+    // Der Vorrat im ersten Durchlauf des Bezugsclips als Linie von 0 bis zum Vorrat (Skala links, der Vorrat
+    // gestrichelt als Obergrenze): er sinkt waehrend jeder Note, steigt an Atemzeichen und Luecken, rot, wo er leer
+    // ist. Die Note, an der er leer wird, ist rot, ihr stummer Rest gestrichelt. *Lungs* aus: ausgegraut. Die Staende
+    // rechnet der Editor auf einem eigenen Faden (`lungenStaendeImClip`) und gibt sie hierher.
+    struct LungenAnzeige
+    {
+        bool an = false;
+        double voll = kLungeVorgabeL;
+        std::vector<LungenStand> staende;  ///< je Note des Musters (erster Durchlauf), in der Reihenfolge der Noten
+        std::vector<int> enden;            ///< dazu `lungeImClip`: −1 klingt ganz, 0 stumm, sonst Millisekunden
+    };
+    void setzeLungenAnzeige(LungenAnzeige anzeige);
+    [[nodiscard]] const LungenAnzeige& lungenAnzeige() const { return m_lunge; }
+    /// Wo die Note endet, weil der Vorrat leer ist, in Schritten; ohne Ende durch die Lunge ihr Ende.
+    [[nodiscard]] double lungeEndeVon(int platz) const;
+    /// Wird an dieser Note der Vorrat leer?
+    [[nodiscard]] bool lungeLeerAn(int platz) const;
+    /// Der Vorrat in Litern an der Stelle (in Schritten), wie die Spur ihn zeigt; ohne Anzeige −1.
+    [[nodiscard]] double vorratBei(double stelle) const;
+    [[nodiscard]] int yVonLiter(double liter) const;
+    static constexpr int kLungeHoehe = 56;
     /// Die Tonhoehe unter `y`; -1 = keine (der Kopf, die Zeile der Lautstaerken).
     [[nodiscard]] int hoeheBei(int y) const;
     /// Oberkante der Zeile mit der Lautstaerke je Note.
-    [[nodiscard]] int lautOben() const { return height() - kLautHoehe; }
+    [[nodiscard]] int lautOben() const { return height() - kLautHoehe - lungeHoehe(); }
+    /// 34m-10f-6c: die Spur *Lungs* ganz unten, unter der Lautstaerke je Note.
+    [[nodiscard]] int lungeOben() const { return height() - lungeHoehe(); }
+    [[nodiscard]] int lungeHoehe() const { return m_atmet ? kLungeHoehe : 0; }
     /// Die Note unter dem Punkt (Platz in `muster().noten`); -1 = keine.
     [[nodiscard]] int noteBei(QPoint ort) const;
     [[nodiscard]] QSize sizeHint() const override { return {kTastenBreite + 64 * kSchrittBreite, 420}; }
@@ -557,6 +584,9 @@ private:
         Atem,         ///< 34m-10f-6b: ein Atemzeichen
     };
     bool m_atmet = false;   ///< 34m-10f-6b: die Spur Breath marks steht da
+    LungenAnzeige m_lunge;  ///< 34m-10f-6c
+    void zeichneLunge(QPainter& p);
+    [[nodiscard]] double schritteJeMs() const;
     int m_atemIndex = -1;   ///< das gezogene Zeichen
     void zeichneAtem(QPainter& p);
     void frageAtemDauer(int index);

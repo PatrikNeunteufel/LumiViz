@@ -1965,6 +1965,94 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
     }
 }
 
+TEST_CASE("Loop Blech 34m-10f-6c: die Spur Lungs im Instrument-Editor nach der Skizze AZ1-S a — ueber den Editor "
+          "(LUMIVIZ_EDITOR_LUNGS_BILD)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    // die Alphorn-Demo mit Lunge an, aber ohne Atemzeichen: zwei Stellen mit leerem Vorrat (6a)
+    Loop loop;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_demo.lvloop"), loop));
+    const QString name = QStringLiteral("Alphorn 1");
+    InstrumentEditor editor;
+    QStringList gemeldet;
+    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        gemeldet << was;
+        loop = neu;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.zeige(loop, name));
+    NotenRaster* raster = editor.raster();
+    raster->resize(NotenRaster::kTastenBreite + 130 * NotenRaster::kSchrittBreite, 760);
+
+    // Lungs aus: die Spur steht da, ausgegraut, ohne Staende
+    CHECK(raster->lungeHoehe() == NotenRaster::kLungeHoehe);
+    CHECK(raster->lautOben() == raster->lungeOben() - NotenRaster::kLautHoehe);
+    CHECK_FALSE(raster->lungenAnzeige().an);
+    CHECK(raster->vorratBei(10.0) < 0.0);
+
+    // Lungs an: nach dem Faden je Note ein Stand; der Vorrat beginnt voll und sinkt
+    editor.lungeHaken()->click();
+    editor.warteAufAtem();
+    const Muster& m = *loop.findeMuster(name);
+    const NotenRaster::LungenAnzeige& a = raster->lungenAnzeige();
+    REQUIRE(a.an);
+    REQUIRE(a.staende.size() == m.noten.size());
+    REQUIRE(a.enden.size() == m.noten.size());
+    CHECK(raster->vorratBei(0.0) == doctest::Approx(4.0));
+    CHECK(raster->vorratBei(4.0) < 4.0);
+    // zwei Noten werden leer (wie die Summe sagt), sie sind rot und enden frueher
+    int leer = 0;
+    for (int i = 0; i < static_cast<int>(m.noten.size()); ++i)
+    {
+        const Note& n = m.noten[static_cast<std::size_t>(i)];
+        if (!raster->lungeLeerAn(i))
+        {
+            CHECK(raster->lungeEndeVon(i) == doctest::Approx(notenAnfang(n) + notenDauer(n)));
+            continue;
+        }
+        ++leer;
+        CHECK(raster->lungeEndeVon(i) < notenAnfang(n) + notenDauer(n));
+        CHECK(raster->vorratBei(raster->lungeEndeVon(i)) == doctest::Approx(0.0).epsilon(0.02));
+    }
+    CHECK(leer == 2);
+    CHECK(editor.atemSumme()->text().endsWith(QStringLiteral("· 2 empty")));
+
+    // Breathe from notes…: danach wird nichts mehr leer, und an jedem Atemzeichen fuellt sich der Vorrat wieder
+    REQUIRE(editor.atmeAusNoten());
+    editor.warteAufAtem();
+    REQUIRE(raster->lungenAnzeige().staende.size() == m.noten.size());
+    for (int i = 0; i < static_cast<int>(loop.findeMuster(name)->noten.size()); ++i) CHECK_FALSE(raster->lungeLeerAn(i));
+    for (const SpurPunkt& z : loop.findeMuster(name)->zeitspuren.atem)
+        CHECK(raster->vorratBei(z.stelle + 0.01) > raster->vorratBei(z.stelle - 0.5));
+
+    // Lungs aus: wieder ausgegraut
+    editor.lungeHaken()->click();
+    CHECK_FALSE(raster->lungenAnzeige().an);
+    CHECK_FALSE(raster->lungeLeerAn(0));
+
+    if (const char* bild = std::getenv("LUMIVIZ_EDITOR_LUNGS_BILD"))
+    {
+        Loop ohne;
+        REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_demo.lvloop"), ohne));
+        const_cast<Muster*>(ohne.findeMuster(name))->lunge.an = true;
+        InstrumentEditor gezeigt;
+        REQUIRE(gezeigt.zeige(ohne, name));
+        gezeigt.resize(1300, 820);
+        gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
+        gezeigt.show();
+        QCoreApplication::processEvents();
+        gezeigt.warteAufAtem();
+        QCoreApplication::processEvents();  // die Summe hat neuen Text: das Layout zieht nach
+        gezeigt.raster()->zeigeHoehe(66);
+        gezeigt.raster()->setRollen(16 * NotenRaster::kSchrittBreite, gezeigt.raster()->rollY());
+        CHECK(gezeigt.grab().save(QString::fromLocal8Bit(bild)));
+        MESSAGE("Bild: " << bild);
+    }
+}
+
 namespace
 {
 // S283 (A1 a, A2 a): die Fassungen „mit Atmung und Lippe“ zweier Blech-Loops — je Muster eines Instruments, das atmet:

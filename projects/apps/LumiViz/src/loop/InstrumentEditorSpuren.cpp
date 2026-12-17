@@ -1212,4 +1212,136 @@ void NotenRaster::zeichneAtem(QPainter& p)
     p.setFont(font());
 }
 
+// --- 34m-10f-6c (Skizze AZ1-S a): die Spur Lungs ----------------------------------------------------------------------
+
+void NotenRaster::setzeLungenAnzeige(LungenAnzeige anzeige)
+{
+    m_lunge = std::move(anzeige);
+    update();
+}
+
+double NotenRaster::schritteJeMs() const
+{
+    return m_bpm > 0.0 && m_jeSchlag > 0 ? m_bpm / 60000.0 * m_jeSchlag : 0.0;
+}
+
+bool NotenRaster::lungeLeerAn(int platz) const
+{
+    return m_atmet && m_lunge.an && m_lunge.staende.size() == m_muster.noten.size() && platz >= 0 &&
+           platz < static_cast<int>(m_lunge.enden.size()) && m_lunge.enden[static_cast<std::size_t>(platz)] >= 0;
+}
+
+double NotenRaster::lungeEndeVon(int platz) const
+{
+    if (platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return 0.0;
+    const Note& note = m_muster.noten[static_cast<std::size_t>(platz)];
+    const double ende = notenAnfang(note) + notenDauer(note);
+    if (!lungeLeerAn(platz)) return ende;
+    return std::min(ende, notenAnfang(note) + m_lunge.enden[static_cast<std::size_t>(platz)] * schritteJeMs());
+}
+
+int NotenRaster::yVonLiter(double liter) const
+{
+    const double voll = std::max(0.1, m_lunge.voll);
+    const double anteil = std::clamp(liter / voll, 0.0, 1.0);
+    // oben Platz fuer den Namen der Spur in der linken Spalte
+    return lungeOben() + 24 + static_cast<int>(std::lround((1.0 - anteil) * (kLungeHoehe - 30)));
+}
+
+double NotenRaster::vorratBei(double stelle) const
+{
+    if (!m_atmet || !m_lunge.an || m_lunge.staende.empty() || m_lunge.staende.size() != m_muster.noten.size()) return -1.0;
+    const double jeMs = schritteJeMs();
+    double wert = m_lunge.staende.front().vorher;
+    for (std::size_t k = 0; k < m_muster.noten.size(); ++k)
+    {
+        const LungenStand& s = m_lunge.staende[k];
+        const double a = notenAnfang(m_muster.noten[k]);
+        if (a > stelle) break;
+        const double e = a + s.endeMs * jeMs;
+        if (stelle <= e && e > a)
+            wert = s.vorher + (s.nachher - s.vorher) * (stelle - a) / (e - a);
+        else
+            wert = s.nachher;
+    }
+    return wert;
+}
+
+void NotenRaster::zeichneLunge(QPainter& p)
+{
+    if (!m_atmet) return;
+    const QPalette pal = palette();
+    QColor leise = pal.color(QPalette::Text);
+    leise.setAlpha(130);
+    const int oben = lungeOben();
+    const QRect spur(kTastenBreite, oben, sichtBreite(), kLungeHoehe);
+    p.setPen(leise);
+    p.drawLine(0, oben, width(), oben);
+    QFont klein = font();
+    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
+    p.setFont(klein);
+    p.drawText(QRect(2, oben + 1, kTastenBreite - 4, 15), Qt::AlignLeft | Qt::AlignVCenter, tr("Lungs"));
+    if (!m_lunge.an)
+    {
+        // aus: ausgegraut, wie es klingt
+        QColor grau = pal.color(QPalette::Text);
+        grau.setAlpha(18);
+        p.fillRect(spur, grau);
+        p.drawText(spur.adjusted(8, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, tr("off – sounds as before"));
+        p.setFont(font());
+        return;
+    }
+    const int yVoll = yVonLiter(m_lunge.voll);
+    const int yLeer = yVonLiter(0.0);
+    // die Skala in der linken Spalte, rechtsbuendig auf der Hoehe ihrer Linie: der Vorrat oben, 0 unten
+    p.setPen(leise);
+    p.drawText(QRect(2, yVoll - 7, kTastenBreite - 6, 14), Qt::AlignRight | Qt::AlignVCenter,
+               tr("%1 l").arg(QString::number(m_lunge.voll, 'f', 1)));
+    p.drawText(QRect(2, yLeer - 7, kTastenBreite - 6, 14), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("0"));
+    p.setClipRect(spur);
+    p.setPen(QPen(leise, 1.0, Qt::DashLine));
+    p.drawLine(spur.left(), yVoll, spur.right(), yVoll);
+    QColor nullLinie = leise;
+    nullLinie.setAlpha(60);
+    p.setPen(nullLinie);
+    p.drawLine(spur.left(), yLeer, spur.right(), yLeer);
+    if (m_lunge.staende.size() != m_muster.noten.size() || m_muster.noten.empty())
+    {
+        p.setClipping(false);
+        p.setFont(font());
+        return;  // die Staende passen noch nicht zu den Noten (der Faden rechnet noch)
+    }
+    const double jeMs = schritteJeMs();
+    const QColor an = pal.color(QPalette::Highlight).lighter(130);
+    const QColor rot(226, 75, 74);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    QPolygonF linie;
+    const auto x = [&](double stelle) { return static_cast<double>(kTastenBreite) + stelle * m_schrittBreite - m_rollX; };
+    double letzter = m_lunge.staende.front().vorher;
+    linie << QPointF(spur.left(), yVonLiter(letzter));
+    for (std::size_t k = 0; k < m_muster.noten.size(); ++k)
+    {
+        const LungenStand& s = m_lunge.staende[k];
+        const double a = notenAnfang(m_muster.noten[k]);
+        const double e = a + s.endeMs * jeMs;
+        linie << QPointF(x(a), yVonLiter(letzter)) << QPointF(x(a), yVonLiter(s.vorher)) << QPointF(x(e), yVonLiter(s.nachher));
+        letzter = s.nachher;
+    }
+    linie << QPointF(spur.right(), yVonLiter(letzter));
+    p.setPen(QPen(an, 1.6));
+    p.setBrush(Qt::NoBrush);
+    p.drawPolyline(linie);
+    // rot, wo der Vorrat leer ist: von der Note, an der er leer wird, bis zu ihrem geschriebenen Ende auf der Null
+    p.setPen(QPen(rot, 2.4));
+    for (int k = 0; k < static_cast<int>(m_muster.noten.size()); ++k)
+    {
+        if (!lungeLeerAn(k)) continue;
+        const Note& n = m_muster.noten[static_cast<std::size_t>(k)];
+        p.drawLine(QPointF(x(lungeEndeVon(k)), yLeer), QPointF(x(notenAnfang(n) + notenDauer(n)), yLeer));
+    }
+    p.setRenderHint(QPainter::Antialiasing, false);
+    p.setClipping(false);
+    p.setFont(font());
+}
+
 }  // namespace lumi::loop
