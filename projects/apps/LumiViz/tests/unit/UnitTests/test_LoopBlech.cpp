@@ -1279,6 +1279,40 @@ TEST_CASE("Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen
             aus << "| " << datei << " | " << vorrat << " | " << luft << " | " << noten << " | " << einatmen << " | " << leerEnde
                 << " | " << stumm << " |\n";
         }
+    // 34m-10f-4 (AZ2 a, AZ3 a): Breathe from notes an jedem Stueck mit 4 l, danach die Lunge noch einmal
+    aus << "\n| Stueck | Zeichen an Luecken | Zeichen in Phrasen | ohne Abhilfe | danach leer endend | danach stumm | Zeit s |\n"
+           "|---|---|---|---|---|---|---|\n";
+    for (const char* datei : {"arban_fantaisie_brillante_demo", "guilmant_morceau_op88_demo", "kuehreihen_appenzeller_demo"})
+    {
+        Loop loop;
+        REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/%1.lvloop").arg(QLatin1String(datei)), loop));
+        int luecken = 0, phrasen = 0, ohne = 0, leerEnde = 0, stumm = 0;
+        const auto beginn = std::chrono::steady_clock::now();
+        for (Muster& m : loop.muster)
+        {
+            if (m.art != MusterArt::Instrument) continue;
+            const InstrumentAuskunft a = von(m.instrument);
+            if (!a.fluss) continue;
+            m.lunge.vorratL = 4.0;
+            const AtemVorbelegung vb = atemAusNoten(loop, m.name, a);
+            luecken += vb.anLuecken;
+            phrasen += vb.inPhrasen;
+            ohne += vb.ohneAbhilfe;
+            m.zeitspuren.atem = vb.atem;
+            m.lunge.an = true;
+            for (const Kanal& k : loop.kanaele)
+                for (const LoopClip& c : k.clips)
+                    if (c.muster == m.name)
+                        for (const int e : lungeImClip(loop, m, c, a))
+                        {
+                            if (e == 0) ++stumm;
+                            if (e > 0) ++leerEnde;
+                        }
+        }
+        const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count();
+        aus << "| " << datei << " | " << luecken << " | " << phrasen << " | " << ohne << " | " << leerEnde << " | " << stumm << " | " << s
+            << " |\n";
+    }
     // die Staerke e des Kerns an der Stufe der Tafel (Iowa / TU, `make_ganze_stuecke.py` STUFEN_*) und der Fluss dort gegen
     // den Fluss bei pp / mf / ff des Gesetzes
     aus << "\n| Instrument | Taste | Dynamik | Stufe dB | e des Kerns | Fluss ueber e l/s | Fluss ueber den Pegel (FS1 a) l/s | Fluss der "

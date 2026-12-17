@@ -549,14 +549,21 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
             const double anschlag = zeit.ms(0.0, stelle) + (versetzt ? swingVon(loop, muster) * 0.5 * zeit.schrittMsBei(stelle) : 0.0);
             const int dauer = gehaltenMs(loop, muster, mal, r, i, clip.startTakt);
             // einatmen: nach einer Luecke oder an einem Atemzeichen seit dem vorigen Anschlag
+            bool frisch = !hatGespielt;
             if (hatGespielt)
             {
                 const bool luecke = anschlag - letztesEnde >= kLueckeAtemS * 1000.0;
                 const auto z = std::upper_bound(zeichenMs.begin(), zeichenMs.end(), letzterAnschlag);
-                if (luecke || (z != zeichenMs.end() && *z <= anschlag)) vorrat = voll;
+                if (luecke || (z != zeichenMs.end() && *z <= anschlag))
+                {
+                    vorrat = voll;
+                    frisch = true;
+                }
             }
             LungenStand& s = staende[static_cast<std::size_t>(r) * n + i];
             s.anschlagMs = anschlag;
+            s.dauerMs = dauer;
+            s.eingeatmet = frisch;
             s.vorher = vorrat;
             if (vorrat <= 0.0)
             {
@@ -601,6 +608,110 @@ std::vector<int> lungeImClip(const Loop& loop, const Muster& muster, const LoopC
 std::vector<LungenStand> lungenStaendeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip, const InstrumentAuskunft& auskunft)
 {
     return rechneLunge(loop, muster, clip, auskunft, nullptr);
+}
+
+AtemVorbelegung atemAusNoten(const Loop& loop, const QString& name, const InstrumentAuskunft& auskunft)
+{
+    AtemVorbelegung aus;
+    const auto ort = std::find_if(loop.muster.begin(), loop.muster.end(), [&](const Muster& m) { return m.name == name; });
+    if (ort == loop.muster.end()) return aus;
+    Muster m = *ort;
+    aus.atem = m.zeitspuren.atem;
+    if (!auskunft.fluss || m.noten.empty() || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return aus;
+    m.lunge.an = true;
+    const std::size_t n = m.noten.size();
+    const double schritte = static_cast<double>(m.takte) * loop.schritteJeTakt();
+    // die Vorkommen: jeder Clip des Musters; ohne Clip einer am Anfang
+    std::vector<LoopClip> clips;
+    for (const Kanal& k : loop.kanaele)
+        for (const LoopClip& c : k.clips)
+            if (c.muster == name) clips.push_back(c);
+    if (clips.empty()) clips.push_back(LoopClip(name, 0, 1));
+    const auto richte = [&]() {
+        m.zeitspuren.atem = aus.atem;
+        richtePunkte(m.zeitspuren.atem, kAtemDauerMinS, kAtemDauerMaxS, schritte, SpurArt::Stufe);
+        aus.atem = m.zeitspuren.atem;
+    };
+    const auto hat = [&](double stelle) {
+        return std::any_of(aus.atem.begin(), aus.atem.end(), [&](const SpurPunkt& p) { return std::abs(p.stelle - stelle) < 1e-9; });
+    };
+
+    // (1) an Luecken, die in jedem Vorkommen wenigstens so lang sind wie der Atem — kein Ton aendert sich
+    std::vector<bool> luecke(n, true);
+    for (const LoopClip& c : clips)
+    {
+        const std::vector<LungenStand> st = rechneLunge(loop, m, c, auskunft, nullptr);
+        if (st.empty()) return aus;
+        const int mal = std::max(1, c.wiederholungen);
+        const double clipEnde = loop.zeitImClip(c.startTakt).ms(0.0, mal * schritte);
+        for (std::size_t k = 0; k < st.size(); ++k)
+        {
+            const double danach = k + 1 < st.size() ? st[k + 1].anschlagMs : clipEnde;
+            const std::size_t naechste = (k + 1) % n;
+            if (danach - (st[k].anschlagMs + st[k].dauerMs) < kAtemDauerVorgabeS * 1000.0) luecke[naechste] = false;
+        }
+    }
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const double stelle = notenAnfang(m.noten[i]);
+        if (!luecke[i] || hat(stelle)) continue;
+        aus.atem.push_back({stelle, kAtemDauerVorgabeS});
+        ++aus.anLuecken;
+    }
+    richte();
+
+    // (2) in Phrasen, so lange ein Vorkommen leer wird (AZ3 a), nach der Regel AZ2 a
+    std::vector<std::pair<std::size_t, std::size_t>> ohne;  // (Clip, Vorkommen), die kein Zeichen heilt
+    const double voll = std::clamp(m.lunge.vorratL, kLungeMinL, kLungeMaxL);
+    for (int runden = 0; runden < 4 * static_cast<int>(n) + 16; ++runden)
+    {
+        bool gesetzt = false;
+        for (std::size_t c = 0; c < clips.size() && !gesetzt; ++c)
+        {
+            std::vector<int> enden;
+            const std::vector<LungenStand> st = rechneLunge(loop, m, clips[c], auskunft, &enden);
+            for (std::size_t k = 0; k < enden.size() && !gesetzt; ++k)
+            {
+                if (enden[k] < 0) continue;
+                if (std::find(ohne.begin(), ohne.end(), std::make_pair(c, k)) != ohne.end()) continue;
+                // die Gruppe seit dem letzten Einatmen
+                std::size_t g0 = k;
+                while (g0 > 0 && !st[g0].eingeatmet) --g0;
+                if (g0 == k)
+                {
+                    ohne.emplace_back(c, k);  // die Note allein braucht mehr als den vollen Vorrat
+                    ++aus.ohneAbhilfe;
+                    continue;
+                }
+                std::size_t wahl = k - 1;
+                double laengste = -1.0;
+                for (std::size_t j = g0; j < k; ++j)
+                {
+                    if (enden[j] == 0) continue;
+                    if (voll - st[j].nachher < 0.5 * voll) continue;  // erst, wenn die Haelfte verbraucht ist
+                    const double laenge = enden[j] > 0 ? enden[j] : st[j].dauerMs;
+                    if (laenge >= laengste)
+                    {
+                        laengste = laenge;
+                        wahl = j;
+                    }
+                }
+                const double stelle = notenAnfang(m.noten[(wahl + 1) % n]);
+                if (hat(stelle))
+                {
+                    ohne.emplace_back(c, k);  // dort steht schon eines: ein weiteres heilt nichts
+                    ++aus.ohneAbhilfe;
+                    continue;
+                }
+                aus.atem.push_back({stelle, kAtemDauerVorgabeS});
+                ++aus.inPhrasen;
+                richte();
+                gesetzt = true;
+            }
+        }
+        if (!gesetzt) break;
+    }
+    return aus;
 }
 
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,

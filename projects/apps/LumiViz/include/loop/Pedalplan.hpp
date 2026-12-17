@@ -152,9 +152,28 @@ struct LungenStand
     double endeMs = 0.0;      ///< so lange klingt der Ton (0 = stumm)
     double vorher = 0.0;      ///< Liter am Anschlag (nach dem Einatmen)
     double nachher = 0.0;     ///< Liter am Ende des Tons
+    double dauerMs = 0.0;     ///< 34m-10f-4: so lange waere der Ton ohne Lunge (gehalten, mit Atemzeichen)
+    bool eingeatmet = false;  ///< 34m-10f-4: vor dieser Note fuellte sich der Vorrat (die erste Note: ja)
 };
 [[nodiscard]] std::vector<LungenStand> lungenStaendeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip,
                                                           const InstrumentAuskunft& auskunft);
+
+/// 34m-10f-4 (AZ2 a, AZ3 a): was „Breathe from notes“ an einem Muster ergibt.
+struct AtemVorbelegung
+{
+    std::vector<SpurPunkt> atem;  ///< alle Atemzeichen danach (die vorhandenen bleiben), gerichtet
+    int anLuecken = 0;            ///< dazu an Luecken von wenigstens der Atemdauer (sie aendern keinen Ton)
+    int inPhrasen = 0;            ///< dazu in Phrasen, wo der Vorrat nicht reicht
+    int ohneAbhilfe = 0;          ///< Noten, die allein mehr Luft brauchen, als der volle Vorrat hat
+};
+/// 34m-10f-4: setzt Atemzeichen aus den Noten des Musters `muster` (beim Namen) im Loop, ohne Wirkung, wenn das Instrument nicht
+/// atmet. (1) An jeder Luecke vor einer Note, die in **jedem** Vorkommen (alle Clips, alle Wiederholungen; vor der ersten Note
+/// auch bis zum Ende des Clips) wenigstens `kAtemDauerVorgabeS` lang ist — so aendert das Zeichen keinen Ton. (2) Dann so lange
+/// das erste Vorkommen, in dem der Vorrat leer wird, ein Zeichen braucht (AZ3 a): nach der laengsten Note, nachdem die Haelfte
+/// des Vorrats verbraucht ist, bei Gleichstand der spaeteren; gibt es keine, vor der Note, die nicht mehr reicht (AZ2 a). Das
+/// Zeichen steht am Anfang der folgenden Note und dauert `kAtemDauerVorgabeS`. Gerechnet mit *Lungs* an und dem Vorrat und
+/// Massstab des Musters.
+[[nodiscard]] AtemVorbelegung atemAusNoten(const Loop& loop, const QString& muster, const InstrumentAuskunft& auskunft);
 /// 34m-10d-1 (SA1 a): der Grund der Saat eines Clips aus der Kennung seines Kanals und seinem Anfang — zwei Kanaele mit
 /// demselben Muster bekommen verschiedene, derselbe Clip bei jedem Abspielen dieselbe.
 [[nodiscard]] std::uint32_t saatGrund(int kennung, int startTakt);

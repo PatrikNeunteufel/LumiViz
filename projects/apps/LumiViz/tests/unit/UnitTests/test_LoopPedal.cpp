@@ -421,6 +421,72 @@ TEST_SUITE("LoopPedal")
         CHECK(lungeImClip(leise, muster(leise), leise.kanaele[0].clips[0], a) == std::vector<int>{-1, -1, -1, 167});
     }
 
+    TEST_CASE("Loop Atem 34m-10f-4: Breathe from notes — an Luecken ohne Wirkung, in Phrasen nach der laengsten Note (AZ2 a, AZ3 a)")
+    {
+        InstrumentAuskunft a;
+        a.fluss = FlussAuskunft{std::make_shared<const lumi::kern::Flussgesetz>([](int, double, double f, double) { return 0.5 * f; }), {}};
+        const auto setze = [](Loop& loop, std::vector<Note> noten, int mal, double vorrat) {
+            loop = pedalLoop(std::move(noten), mal);
+            muster(loop).lunge = Lunge{false, vorrat};  // aus: der Befehl rechnet trotzdem mit Lunge
+            loop.richte();
+        };
+
+        // Luecken von 500 ms vor der zweiten Note und bis zum Ende des Clips: zwei Zeichen, kein Ton aendert sich
+        Loop luecken;
+        setze(luecken, {Note{0, 4, 60}, Note{8, 4, 62}}, 2, 4.0);
+        const AtemVorbelegung l = atemAusNoten(luecken, QStringLiteral("P"), a);
+        CHECK(l.anLuecken == 2);
+        CHECK(l.inPhrasen == 0);
+        REQUIRE(l.atem.size() == 2);
+        CHECK(l.atem[0].stelle == 0.0);
+        CHECK(l.atem[1].stelle == 8.0);
+        Loop mit = luecken;
+        muster(mit).zeitspuren.atem = l.atem;
+        mit.richte();
+        for (int r = 0; r < 2; ++r)
+            for (std::size_t i = 0; i < 2; ++i) CHECK(gehaltenMs(mit, muster(mit), 2, r, i) == gehaltenMs(luecken, muster(luecken), 2, r, i));
+
+        // eine Phrase von 2 s (1,0 l) bei 0,9 l: nach der laengsten Note in der zweiten Haelfte — der ersten, 1 s lang (AZ2 a);
+        // so spaet wie moeglich waere vor der letzten (Schritt 12)
+        Loop phrase;
+        setze(phrase, {Note{0, 8, 60}, Note{8, 2, 62}, Note{10, 2, 64}, Note{12, 4, 65}}, 1, 0.9);
+        const AtemVorbelegung p = atemAusNoten(phrase, QStringLiteral("P"), a);
+        CHECK(p.anLuecken == 0);
+        CHECK(p.inPhrasen == 1);
+        REQUIRE(p.atem.size() == 1);
+        CHECK(p.atem[0].stelle == 8.0);
+        CHECK(p.atem[0].wert == kAtemDauerVorgabeS);
+        // danach reicht der Vorrat: kein Ton endet leer
+        Loop geheilt = phrase;
+        muster(geheilt).zeitspuren.atem = p.atem;
+        muster(geheilt).lunge.an = true;
+        geheilt.richte();
+        for (const int e : lungeImClip(geheilt, muster(geheilt), geheilt.kanaele[0].clips[0], a)) CHECK(e < 0);
+
+        // nur wenn die Haelfte verbraucht ist: bei kurzen Noten am Anfang die laengste danach
+        Loop spaet;
+        setze(spaet, {Note{0, 4, 60}, Note{4, 2, 62}, Note{6, 6, 64}, Note{12, 4, 65}}, 1, 0.9);
+        const AtemVorbelegung s = atemAusNoten(spaet, QStringLiteral("P"), a);
+        REQUIRE(s.atem.size() == 1);
+        CHECK(s.atem[0].stelle == 12.0);
+
+        // eine Note, die allein mehr braucht als der volle Vorrat: kein Zeichen hilft
+        Loop lang;
+        setze(lang, {Note{0, 16, 60}}, 1, 0.9);
+        const AtemVorbelegung o = atemAusNoten(lang, QStringLiteral("P"), a);
+        CHECK(o.ohneAbhilfe == 1);
+        CHECK(o.inPhrasen == 0);
+
+        // ein Instrument, das nicht atmet: nichts; vorhandene Zeichen bleiben
+        Loop fremd;
+        setze(fremd, {Note{0, 4, 60}, Note{8, 4, 62}}, 1, 4.0);
+        muster(fremd).zeitspuren.atem = {{4.0, 0.2}};
+        fremd.richte();
+        const AtemVorbelegung f = atemAusNoten(fremd, QStringLiteral("P"), InstrumentAuskunft{});
+        CHECK(f.anLuecken + f.inPhrasen == 0);
+        CHECK(f.atem == muster(fremd).zeitspuren.atem);
+    }
+
     TEST_CASE("Loop Atem 34m-10f-2: Datei, Richten, Wiederholen und Raster nehmen die Atemzeichen mit")
     {
         Loop alt = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}});

@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.164.0  
+> **Version:** 0.165.0  
 > **Datum:** 2026-12-17 (Session 281)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -2429,7 +2429,7 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-10f-1 | Flussgesetz als Kern-Wert je Instrument: Q bei pp / mf / ff über der Tonhöhe mit Quelle und Belegkraft (Trompete Fréour u. a. 2010, Posaune Fréour 2013, Alphorn nach FG1 a als Annahme); die Auskunft des Kerns nennt den Fluss je Note und Stärke; erledigt S281: Liste `airFlow` (Gruppe *Breath*, nicht im Abdruck), `flussBeiHz` / `flussLs`, `KernTyp::flussAus` (`InstrumentCore` 0.19.0, `InstrumentModels` 0.48.0), Quellen `freour2010` / `freour2013`, die drei `.lvinst` neu geschrieben und gestimmt (gegen vorher nur `airFlow` und seine Quelle anders) | Werte gegen den Bericht; Kern-Dateien gelesen — S281: zwei Fälle `34m-10f-1`, Release-clang eng 60 / 60 (`*34m-*`, `*Loop Blech*`, Quellen, Stimmen, Kernlisten, Klangfassung) |
 | 34m-10f-2 | Atemzeichen am Muster (AZ1 a): Stelle und Dauer (Vorgabe 0,3 s), kürzt die klingende Note davor; `.lvloop` neue Fassung; Planung; erledigt S281: `Zeitspuren::atem` (Stelle in Schritten, Wert die Dauer in s; wandert mit beim Wiederholen, Raster, Austausch), `.lvloop` Fassung 22 mit `breaths` in `lanes`, `atemMs` / `notenMsMitAtem` in `gehaltenMs` und im Saitenplan (alle Wege der Planung), Mindestlänge 30 ms und Grenzen 0,05 … 5 s von Claude gesetzt | ohne Atemzeichen Bit für Bit — S281: zwei Fälle `Loop Atem 34m-10f-2`; Release-clang eng 231 / 232 (Leser von Planung, Spuren, Datei, `Loop Werte` ohne ganze Stücke, Klangfassung); `Loop Saiten 23b` war rot an `trumpet_experiment` (alle Noten Stufe 0, kein `:a` im Namen — schon vor 10f-2); TE1 a: der Test verlangt `:a` nur, wo eine Note unter Stufe 0 spielt, danach grün |
 | 34m-10f-3 | Lunge in der Planung je Vorkommen (Kanal × Clip, über die Wiederholungen): Vorrat sinkt mit Fluss × Dauer, füllt sich an Atemzeichen und Lücken; Schalter *Lungs* am Muster, Vorgabe aus (LV1 a); an: der Ton endet bei leerem Vorrat. Einatemfluss als markierte Annahme, Kipppunkt Bouhuys; erledigt S281: `Muster::lunge` (`lungs` mit `on`, `capacity`, `dynamicScale` in Fassung 22), `lungeImClip` / `lungenStaendeImClip`, `InstrumentAuskunft::fluss`, `KernAuskunft::atemLinie` (`InstrumentCore` 0.20.0); ein Atem füllt ganz (Annahme); FS1 a / FS1-1 a: Tafel `dynamicLevels`, Pegel durch den Maßstab des Musters (`InstrumentModels` 0.49.0); die drei Stücke tragen Maßstab 0,5 | Vorrat über Arban, Guilmant, Kühreihen gegen den Bericht S281 — S281 ([Probe](../modellierung/lippe-rohr/proben/2026-12-17_S281_lunge_messung.md)): über e 54 / 126 / 47 l, nach FS1 a / FS1-1 a 56 / 109 / 47 l (Bericht mit notierter Dynamik nachgerechnet 57 / 112 / 49 l; ohne Maßstab 86 / 139 / 72 l); eine mf-Note der Tafel bläst den gemessenen mf-Fluss; Release-clang eng 279 / 279 nach TE2 a (der Aufbau-Test zählt `kuehreihen_appenzeller_demo2` und `trumpet_experiment`, in `demo2` die 15 Posaunennoten über 74 eine Oktave tiefer, Wort Patrik) |
-| 34m-10f-4 | Vorbelegung aus den Noten: Atemzeichen an Lücken ≥ 0,3 s, in der Phrase, wo der Vorrat nicht reicht; danach von Hand änderbar | Zahl der Atemzeichen je Stück wie im Bericht |
+| 34m-10f-4 | Vorbelegung aus den Noten: Atemzeichen an Lücken ≥ 0,3 s, in der Phrase, wo der Vorrat nicht reicht; danach von Hand änderbar; erledigt S281: `atemAusNoten` in `Pedalplan` (AZ2 a, AZ3 a) — Zeichen an Lücken, die in jedem Vorkommen wenigstens die Atemdauer lang sind (ändern keinen Ton), dann in Phrasen über alle Vorkommen; vorhandene Zeichen bleiben; der Befehl im Editor kommt mit 10f-6 | Zahl der Atemzeichen je Stück wie im Bericht — S281 ([Probe](../modellierung/lippe-rohr/proben/2026-12-17_S281_lunge_messung.md)): in Phrasen Arban 4, Guilmant 17, Kühreihen 14 (wie die Rechnung vorab), an Lücken 24 / 32 / 1, danach kein Ton leer und keiner stumm; 1,6–5,3 s je Stück; Release-clang die Fälle `Loop Atem`, `Loop Lunge` und der Messfall 5 / 5 |
 | 34m-10f-5 | Streuung je Vorkommen (ST1 a): je Note ein fester Versatz der Lippe aus der Saat, SD nach Lage nach Bertsch 1998 (tief ≈ 15, Mitte und hoch ≈ 7 Cent), schaltbar am Muster | zwei Kanäle mit demselben Muster messbar verschieden |
 | 34m-10f-6 | Instrument-Editor (Atemzeichen, Anzeige des Vorrats, Befehl der Vorbelegung) nach gebilligter Skizze; Handbuch; ganze Stücke mit Atemzeichen | Fall durch den Editor, Bild angesehen |
 | 34m-10g | Befund an der Linie *lip* (LB1 a): Biegung −74 / +74 Cent gegen gemessen −122 / −132 und ≈ +10, Ton am Wechsel des Naturtons 0,25–0,75 s weg; Herleitung (Fable-Kandidat, nur mit Freigabe) | nach 34m-10f |
@@ -3024,6 +3024,22 @@ Fluss am Spalt aus dem Kern selbst), dann b. Gebaut S281 (34m-10f-3).
 schreiben ihre Stufen als Tafel × 0,5 (AR4 a, GL1 a, KH3 a) und tragen Maßstab 0,5 (`make_ganze_stuecke.py`, `lungen`).
 Gerechnet: ohne Maßstab bliesen sie 86 / 139 / 72 l statt 57 / 112 / 49 l (eine notierte mf-Note läse sich halb mf, halb ff).
 Verworfen: b (FS1 a wörtlich, ohne Maßstab). Kipppunkt: verschwindet die Stauchung aus den Stücken, braucht es keinen Maßstab.
+✅ **AZ2 a** (Patrik S281): „Breathe from notes“ setzt ein Atemzeichen in einer Phrase **nach der längsten Note, nachdem die
+Hälfte des Vorrats verbraucht ist** (bei Gleichstand die spätere; gibt es keine, vor der Note, die nicht mehr reicht). Gerechnet
+an den drei Stücken (4 l): auf unter die Hälfte gekürzte Noten 1 / 2 / 5 gegen 2 / 10 / 9 bei „so spät wie möglich“, bis auf
+30 ms 0 / 2 / 0 gegen 2 / 8 / 4, bei 0 / 1 / 2 Zeichen mehr. Verworfen: b (so spät wie möglich). Kipppunkt: sollen möglichst
+wenige Zeichen gesetzt werden, dann b.
+✅ **AZ3 a** (Patrik S281): Der Befehl rechnet **über alle Vorkommen** (alle Clips, alle Wiederholungen) und setzt Zeichen, bis
+keines mehr leer wird; ein Zeichen kommt an die Stelle, die das erste leere Vorkommen braucht. Verworfen: b (nur das erste
+Vorkommen). Kipppunkt: sollen die Zeichen nur zum ersten Durchgang passen, dann b.
+✅ **ST1-1 a** (Patrik S281; präzisiert ST1 a): Die Lippe streut je Note **nach ihrem Teilton** — Bertsch 1998 Tab. 1 (S. 5,
+35 Trompeter, klingend F3–F5) gibt die Streuung je Ton, je Teilton gemittelt 2 → 14,0 · 3 → 9,9 · 4 → 7,4 · 5 → 6,7 · 6 →
+8,3 Cent (über 6 wie 6, Teilton 1 wie 2). Den Teilton nennt der Kern je Taste: Alphorn der Naturton; Trompete und Posaune
+aus Zielton, Grundton des offenen Rohrs (Trompete 116,54 Hz, Posaune 58,27 Hz, Vorgabe neu) und gestimmter Zusatzlänge
+`slideExtension` (Teilton = gerundet Zielton / (c / (2 · (L₀ + Zusatz)))). Posaune und Alphorn mit den Werten der Trompete
+als Annahme. Verworfen: b (nach der Taste — die Posaune spielte fast überall mit dem Wert des lockersten Trompetentons).
+Kipppunkt: ist der Teilton der Posaune aus dem Zug nicht eindeutig, die gestimmte Zuglage; fehlt sie, b für die Posaune.
+**Noch nicht gebaut** (34m-10f-5, S282).
 ✅ **AZ1-S a** (Patrik S281, Skizze gebilligt): **Instrument-Editor eines Kerns mit Fluss** (heute das Blech):
 - **Zeile *Breath*** unter der Zeile *Lanes*: Schalter **Lungs** (LV1 a, Vorgabe aus), Schalter **Spread** (ST1 a), Befehl
   **Breathe from notes…** (34m-10f-4) und eine Summe „Lungs 4.0 l · used 3.1 l · 2 empty“ (Vorrat, verbrauchte Luft der
@@ -3139,6 +3155,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.165.0 | 2026-12-17 | Session 281. §6: 34m-10f-4 erledigt; AZ2 a (Zeichen nach der längsten Note in der zweiten Hälfte des Vorrats), AZ3 a (über alle Vorkommen); ST1-1 a (Streuung der Lippe je Note nach dem Teilton, Bertsch 1998 Tab. 1), nicht gebaut. |
 | 0.164.0 | 2026-12-17 | Session 281. §6: 34m-10f-1 bis 34m-10f-3 erledigt; FS1 a (Fluss über den Pegel gegen die gespielte Dynamik), FS1-1 a (Maßstab der Dynamik am Muster); TE1 a in der Zeile 10f-2. |
 | 0.163.0 | 2026-12-17 | Session 281. §6: Teilplan 34m-10f (10f-1 bis 10f-6) und 34m-10g nach dem Bericht der Recherche; AZ1 a (Atemzeichen am Muster), LV1 a (Schalter *Lungs*, Vorgabe aus), FG1 a (Alphorn mit dem Fluss der Posaune), ST1 a (Streuung je Vorkommen), KR1 a (Kraft des Mundstücks nicht in 10f, ändert AT3-3 a), LB1 a (Befund *lip* als 34m-10g); AZ1-S a (Skizze der Bedienung gebilligt). |
 | 0.162.0 | 2026-12-17 | Session 280. §6: AT3-1 a (Kern-Linien), AT3-2 a (Stärke = Stufe × Expression × Atem), AT3-3 a (Lungenvolumen mit AT4), AT4-1 a (Auftrag 56 nach dem 19.12.), danach AT4-1 b (Recherche in S281 in der Sitzung, Auftrag 56 zurückgezogen); AT3-S a (Skizze des Editors); 34m-10e gebaut; Teilschritte 34m-10e-a bis -e und 34m-10f. |

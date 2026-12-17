@@ -86,3 +86,14 @@ Je Stueck und Vorrat: Luft gesamt, Einatmen (Noten nach einem Atem), Noten, die 
 | trombone | 65 | pp | -21 | 0 | 0.137953 | 0.13865 | 0.137953 |
 | trombone | 65 | mf | -8 | 0.4375 | 0.241424 | 0.269216 | 0.261518 |
 | trombone | 65 | ff | 0 | 1 | 0.480947 | 0.480947 | 0.480947 |
+
+## 34m-10f-4: Breathe from notes (AZ2 a, AZ3 a), Vorrat 4 l
+
+Rechnung vorab im Scratchpad (Regel lang gegen spät, 4 l, Maßstab 0,5): in Phrasen Arban 4 / 4, Guilmant 17 / 16, Kühreihen 14 / 12 Zeichen; auf unter die Hälfte gekürzte Noten 1 / 2, 2 / 10, 5 / 9; bis auf 30 ms 0 / 2, 2 / 8, 0 / 4. Der gebaute Befehl (Ausgabe des Messfalls, unverändert):
+
+| Stueck | Zeichen an Luecken | Zeichen in Phrasen | ohne Abhilfe | danach leer endend | danach stumm | Zeit s |
+|---|---|---|---|---|---|---|
+| arban_fantaisie_brillante_demo | 24 | 4 | 0 | 0 | 0 | 1.60997 |
+| guilmant_morceau_op88_demo | 32 | 17 | 0 | 0 | 0 | 5.31569 |
+| kuehreihen_appenzeller_demo | 1 | 14 | 0 | 0 | 0 | 2.29006 |
+
