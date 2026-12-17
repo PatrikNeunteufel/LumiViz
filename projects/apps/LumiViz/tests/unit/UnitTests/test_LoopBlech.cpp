@@ -37,12 +37,15 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QPixmap>
+#include <QPushButton>
 
 #include <algorithm>
 #include <chrono>
@@ -847,6 +850,139 @@ TEST_CASE("Loop Blech 34m-10e: Atem und Lippe im Instrument-Editor nach der Skiz
         InstrumentEditor gezeigt;
         REQUIRE(gezeigt.zeige(mitBogen, m.name));
         gezeigt.resize(900, 700);
+        CHECK(gezeigt.grab().save(QString::fromLocal8Bit(bild)));
+        MESSAGE("Bild: " << bild);
+    }
+}
+
+TEST_CASE("Loop Blech 34m-10f-6a: die Zeile Breath im Instrument-Editor nach der Skizze AZ1-S a — ueber den Editor "
+          "(LUMIVIZ_EDITOR_BREATH_BILD)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    // die mitgelieferte Alphorn-Demo ohne Atmung: dieselben Noten wie alphorn_breath_demo (S283)
+    Loop loop;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_demo.lvloop"), loop));
+    const QString name = QStringLiteral("Alphorn 1");
+    REQUIRE(loop.findeMuster(name) != nullptr);
+    InstrumentEditor editor;
+    QStringList gemeldet;
+    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        gemeldet << was;
+        loop = neu;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.zeige(loop, name));
+    const auto alphorn = [&]() -> const Muster& { return *loop.findeMuster(name); };
+
+    // die Zeile steht da, Lungs aus, Spread aus, Vorrat 4 l
+    REQUIRE(editor.atemZeile() != nullptr);
+    CHECK_FALSE(editor.atemZeile()->isHidden());
+    CHECK_FALSE(editor.lungeHaken()->isChecked());
+    CHECK_FALSE(editor.streuHaken()->isHidden());
+    CHECK_FALSE(editor.streuHaken()->isChecked());
+    CHECK(editor.vorratFeld()->value() == doctest::Approx(4.0));
+    CHECK(editor.atemSumme()->text() == QStringLiteral("off – sounds as before"));
+    CHECK(editor.atemKnopf()->isEnabled());
+
+    // Lungs an: ein Schritt; ohne Atemzeichen wird der Vorrat leer (S283: die Demo braucht drei Zeichen je Alphorn)
+    editor.lungeHaken()->click();
+    REQUIRE(gemeldet == QStringList{QStringLiteral("Lungs on")});
+    CHECK(alphorn().lunge.an);
+    CHECK(editor.atemSumme()->text().startsWith(QStringLiteral("Lungs 4.0 l · ")));  // die Summe rechnet noch
+    editor.warteAufAtem();
+    const QString ohne = editor.atemSumme()->text();
+    MESSAGE("ohne Atemzeichen: " << ohne.toStdString());
+    CHECK(ohne.startsWith(QStringLiteral("Lungs 4.0 l · used ")));
+    CHECK_FALSE(ohne.endsWith(QStringLiteral("· 0 empty")));
+    CHECK(editor.atemSumme()->styleSheet().contains(QStringLiteral("color")));
+
+    // Breathe from notes…: im Hintergrund, dann ein Schritt; dieselben Zeichen wie in der mitgelieferten Fassung
+    REQUIRE(editor.atmeAusNoten());
+    CHECK_FALSE(editor.atemKnopf()->isEnabled());
+    CHECK_FALSE(editor.atmeAusNoten());  // laeuft schon
+    editor.warteAufAtem();
+    CHECK_FALSE(editor.atmetNoch());
+    CHECK(editor.atemKnopf()->isEnabled());
+    REQUIRE(gemeldet.size() == 2);
+    CHECK(gemeldet.back() == QStringLiteral("Breathe from notes"));
+    Loop geliefert;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_breath_demo.lvloop"), geliefert));
+    CHECK(alphorn().zeitspuren.atem == geliefert.findeMuster(name)->zeitspuren.atem);
+    const QString mit = editor.atemSumme()->text();
+    MESSAGE("mit Atemzeichen: " << mit.toStdString() << " — " << editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().toStdString());
+    CHECK(mit.endsWith(QStringLiteral("· 0 empty")));
+    CHECK(editor.atemSumme()->styleSheet().isEmpty());
+    CHECK(editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().startsWith(QStringLiteral("3 breath marks set")));
+    // noch einmal: die Zeichen stehen schon, nichts aendert sich, kein Schritt
+    REQUIRE(editor.atmeAusNoten());
+    editor.warteAufAtem();
+    CHECK(gemeldet.size() == 2);
+
+    // Vorrat und Spread
+    editor.vorratFeld()->setValue(3.0);
+    REQUIRE(gemeldet.size() == 3);
+    CHECK(gemeldet.back() == QStringLiteral("Lung capacity 3.0 l"));
+    CHECK(alphorn().lunge.vorratL == doctest::Approx(3.0));
+    editor.warteAufAtem();
+    CHECK(editor.atemSumme()->text().startsWith(QStringLiteral("Lungs 3.0 l")));
+    editor.streuHaken()->click();
+    REQUIRE(gemeldet.size() == 4);
+    CHECK(gemeldet.back() == QStringLiteral("Spread on"));
+    CHECK(alphorn().streuung);
+    editor.lungeHaken()->click();
+    CHECK(gemeldet.back() == QStringLiteral("Lungs off"));
+    CHECK(editor.atemSumme()->text() == QStringLiteral("off – sounds as before"));
+
+    // die Summe rechnet ein eigener Faden: am laengsten Stueck mit Lunge (Kuehreihen, 734 Noten) haelt eine Aenderung
+    // den Editor nicht auf (S283: synchron 124 ms je Aenderung)
+    Loop kueh;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/kuehreihen_appenzeller_breath_demo.lvloop"), kueh));
+    InstrumentEditor langer;
+    REQUIRE(langer.zeige(kueh, QStringLiteral("Alphorn")));
+    const auto t0 = std::chrono::steady_clock::now();
+    langer.warteAufAtem();
+    const double summeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    CHECK(langer.atemSumme()->text().endsWith(QStringLiteral("· 0 empty")));
+    double setLoopMs = 1e9;
+    for (int i = 0; i < 3; ++i)
+    {
+        Loop l = kueh;
+        l.muster.front().laut = 0.5 + 0.1 * i;  // eine Aenderung, die die Summe neu rechnen laesst
+        const auto t1 = std::chrono::steady_clock::now();
+        langer.setLoop(l);
+        setLoopMs = std::min(setLoopMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count());
+    }
+    langer.warteAufAtem();
+    MESSAGE("Kuehreihen: Summe auf dem Faden " << summeMs << " ms, setLoop " << setLoopMs << " ms — "
+                                               << langer.atemSumme()->text().toStdString());
+    CHECK(setLoopMs < 60.0);
+    CHECK(langer.atemSumme()->text().endsWith(QStringLiteral("· 0 empty")));
+
+    // ein Instrument, das nicht atmet: keine Zeile
+    Loop klavier;
+    Muster k;
+    k.art = MusterArt::Instrument;
+    k.name = QStringLiteral("Piano");
+    k.takte = 1;
+    k.instrument = QStringLiteral("grand_piano");
+    k.noten = {Note{0, 4, 60}};
+    klavier.muster = {k};
+    klavier.kanaele = {{k.name, true, {{k.name, 0, 1}}}};
+    klavier.richte();
+    InstrumentEditor ohneAtem;
+    REQUIRE(ohneAtem.zeige(klavier, k.name));
+    CHECK(ohneAtem.atemZeile()->isHidden());
+    CHECK_FALSE(ohneAtem.atmeAusNoten());
+
+    if (const char* bild = std::getenv("LUMIVIZ_EDITOR_BREATH_BILD"))
+    {
+        InstrumentEditor gezeigt;
+        REQUIRE(gezeigt.zeige(geliefert, name));
+        gezeigt.warteAufAtem();
+        gezeigt.resize(1100, 700);
         CHECK(gezeigt.grab().save(QString::fromLocal8Bit(bild)));
         MESSAGE("Bild: " << bild);
     }

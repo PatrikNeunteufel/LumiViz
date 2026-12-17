@@ -42,6 +42,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -57,6 +58,8 @@ class QPushButton;
 class QScrollBar;
 class QSlider;
 class QSpinBox;
+class QDoubleSpinBox;
+class QTimer;
 class QToolButton;
 
 namespace lumi::loop
@@ -720,6 +723,30 @@ public:
     /// Stufe 28d: die Haken der Zeile *Lanes* (fuer Tests), in der Reihenfolge der Spuren.
     [[nodiscard]] const std::vector<QCheckBox*>& spurHaken() const { return m_spurHaken; }
 
+    // --- 34m-10f-6a (Skizze AZ1-S a): die Zeile *Breath* eines Kerns mit Fluss ------
+    /// *Lungs* (LV1 a): an = der Ton endet bei leerem Vorrat. Ein Schritt fuer Undo.
+    void setzeLunge(bool an);
+    /// *Spread* (ST1 a): je Vorkommen ein fester Versatz der Intonation. Ein Schritt fuer Undo.
+    void setzeStreuung(bool an);
+    /// Der Vorrat der Lunge in Litern (`kLungeMinL` … `kLungeMaxL`). Ein Schritt fuer Undo.
+    void setzeVorrat(double liter);
+    /// *Breathe from notes…* (34m-10f-4, AZ2 a, AZ3 a): setzt die Atemzeichen im Hintergrund; ist es fertig und der
+    /// Loop noch derselbe, kommt das Ergebnis als ein Schritt fuer Undo (`bearbeitet`). false = das Instrument atmet nicht
+    /// oder es laeuft schon.
+    bool atmeAusNoten();
+    /// Laeuft *Breathe from notes…* noch? (fuer Tests)
+    [[nodiscard]] bool atmetNoch() const { return m_atemAuftrag != nullptr; }
+    /// Wartet, bis *Breathe from notes…* und die Summe fertig sind, und uebernimmt die Ergebnisse (fuer Tests).
+    void warteAufAtem();
+    /// Die Zeile *Breath* und ihre Teile (fuer Tests).
+    [[nodiscard]] QWidget* atemZeile() const { return m_atemZeile; }
+    [[nodiscard]] QCheckBox* lungeHaken() const { return m_lungeHaken; }
+    [[nodiscard]] QCheckBox* streuHaken() const { return m_streuHaken; }
+    [[nodiscard]] QDoubleSpinBox* vorratFeld() const { return m_vorrat; }
+    [[nodiscard]] QPushButton* atemKnopf() const { return m_atemKnopf; }
+    [[nodiscard]] QLabel* atemSumme() const { return m_atemSumme; }
+    ~InstrumentEditor() override;
+
     // --- der Instrument-Creator (Stufe 10b) -----------------------------------
     /// „Edit instrument...": den Creator mit dem Instrument dieser Basis
     /// oeffnen (er entsteht beim ersten Mal). Speichert er, nennt die Basis
@@ -862,6 +889,24 @@ private:
     std::vector<QCheckBox*> m_spurHaken;  ///< je angebotener Spur einer, in ihrer Reihenfolge
     /// Die Haken der Zeile Lanes nach dem Raster richten (Namen, Punkt bei Werten, Stellung).
     void zeigeSpurZeile();
+    // --- 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath
+    QWidget* m_atemZeile = nullptr;
+    QCheckBox* m_lungeHaken = nullptr;
+    QCheckBox* m_streuHaken = nullptr;
+    QDoubleSpinBox* m_vorrat = nullptr;
+    QPushButton* m_atemKnopf = nullptr;   ///< „Breathe from notes…"
+    QLabel* m_atemSumme = nullptr;        ///< „Lungs 4.0 l · used … · … empty" oder „off – sounds as before"
+    QLabel* m_atemMeldung = nullptr;      ///< was *Breathe from notes…* zuletzt gesetzt hat
+    struct AtemAuftrag;                   ///< *Breathe from notes…* auf einem eigenen Faden
+    std::unique_ptr<AtemAuftrag> m_atemAuftrag;
+    struct SummenAuftrag;                 ///< die Summe auf einem eigenen Faden (im Kuehreihen ~120 ms)
+    std::unique_ptr<SummenAuftrag> m_summenAuftrag;
+    bool m_summeVeraltet = false;         ///< waehrend des Rechnens geaendert: danach noch einmal
+    void starteSumme();
+    QTimer* m_atemFertig = nullptr;       ///< sieht nach, ob der Faden fertig ist
+    void sieheNachAtem();
+    /// Die Zeile Breath nach dem Muster richten; nur sichtbar, wenn das Instrument atmet.
+    void zeigeAtemZeile(const Muster& muster, const InstrumentAuskunft* auskunft);
 };
 
 }  // namespace lumi::loop

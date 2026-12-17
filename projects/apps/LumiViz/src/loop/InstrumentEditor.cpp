@@ -14,6 +14,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentPalette.hpp"
+#include "loop/Pedalplan.hpp"  // atemAusNoten, lungenStaendeImClip (34m-10f-6a)
 #include "loop/StrumZeile.hpp"
 #include "loop/RasterZeile.hpp"
 
@@ -50,20 +51,55 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <numeric>
+#include <thread>
 
 namespace lumi::loop
 {
 
 namespace
 {
+
+/// 34m-10f-6a (AZ1-S a): was die Summe der Zeile Breath nennt — die Luft der groessten Phrase (vom Einatmen bis zum
+/// naechsten) und die Stellen, an denen der Vorrat leer wird (die Note endet frueher oder bleibt stumm), ueber alle
+/// Vorkommen des Musters; ohne Clip eines am Anfang (wie `atemAusNoten`).
+struct AtemSumme
+{
+    double genutzt = 0.0;
+    int leer = 0;
+};
+
+AtemSumme atemSummeVon(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft)
+{
+    AtemSumme summe;
+    std::vector<LoopClip> clips;
+    for (const Kanal& k : loop.kanaele)
+        for (const LoopClip& c : k.clips)
+            if (c.muster == muster.name) clips.push_back(c);
+    if (clips.empty()) clips.push_back(LoopClip(muster.name, 0, 1));
+    const double voll = std::clamp(muster.lunge.vorratL, kLungeMinL, kLungeMaxL);
+    for (const LoopClip& c : clips)
+    {
+        const std::vector<LungenStand> st = lungenStaendeImClip(loop, muster, c, auskunft);
+        const std::vector<int> enden = lungeImClip(loop, muster, c, auskunft);
+        for (std::size_t k = 0; k < st.size(); ++k)
+        {
+            const bool stumm = k < enden.size() && enden[k] == 0;
+            if (!stumm) summe.genutzt = std::max(summe.genutzt, voll - st[k].nachher);  // die Phrase beginnt voll
+        }
+        summe.leer += static_cast<int>(std::count_if(enden.begin(), enden.end(), [](int e) { return e >= 0; }));
+    }
+    return summe;
+}
 
 const char* const kInstrumentOrdner = "loop/lastInstrumentDir";
 const char* const kRechtsLoescht = "loop/notesRightClickDeletes";
@@ -2747,6 +2783,64 @@ void InstrumentEditor::setupUI()
         reihe->addWidget(m_tabHaken);
         aussen->addWidget(m_spurZeile);
     }
+    {
+        // 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath unter Lanes — nur fuer ein Instrument, das atmet
+        m_atemZeile = new QWidget(this);
+        m_atemZeile->setObjectName(QStringLiteral("editorBreath"));
+        auto* reihe = new QHBoxLayout(m_atemZeile);
+        reihe->setContentsMargins(0, 0, 0, 0);
+        auto* titel = new QLabel(tr("Breath"), m_atemZeile);
+        titel->setToolTip(tr("How the player breathes in this pattern"));
+        reihe->addWidget(titel);
+        m_lungeHaken = new QCheckBox(tr("Lungs"), m_atemZeile);
+        m_lungeHaken->setObjectName(QStringLiteral("editorLungs"));
+        m_lungeHaken->setToolTip(tr("On: the player has only the air in the lungs — a note ends when they are empty.\n"
+                                    "They fill at a breath mark and at a rest long enough to breathe.\n"
+                                    "Off: every note sounds as long as it is written"));
+        reihe->addWidget(m_lungeHaken);
+        m_vorrat = new QDoubleSpinBox(m_atemZeile);
+        m_vorrat->setObjectName(QStringLiteral("editorLungCapacity"));
+        m_vorrat->setRange(kLungeMinL, kLungeMaxL);
+        m_vorrat->setDecimals(1);
+        m_vorrat->setSingleStep(0.1);
+        m_vorrat->setSuffix(QStringLiteral(" l"));
+        m_vorrat->setKeyboardTracking(false);
+        m_vorrat->setToolTip(tr("Air the player can use per breath, in litres (default 4.0 l; trumpeters measured 5.3 to 5.7 l "
+                                "vital capacity)"));
+        reihe->addWidget(m_vorrat);
+        m_streuHaken = new QCheckBox(tr("Spread"), m_atemZeile);
+        m_streuHaken->setObjectName(QStringLiteral("editorSpread"));
+        m_streuHaken->setToolTip(tr("On: every occurrence of a note gets its own small, fixed intonation offset on the lip,\n"
+                                    "as players measured by Bertsch (1998) — heard when it plays, not drawn as a lane.\n"
+                                    "Two channels with the same pattern then differ"));
+        reihe->addWidget(m_streuHaken);
+        m_atemKnopf = new QPushButton(tr("Breathe from notes..."), m_atemZeile);
+        m_atemKnopf->setObjectName(QStringLiteral("editorBreatheFromNotes"));
+        m_atemKnopf->setToolTip(tr("Set breath marks from the notes: at every rest long enough to breathe, then inside phrases\n"
+                                   "where the lungs would run empty — after the longest note once half the air is used.\n"
+                                   "Marks already there stay; one step to undo"));
+        reihe->addWidget(m_atemKnopf);
+        m_atemSumme = new QLabel(m_atemZeile);
+        m_atemSumme->setObjectName(QStringLiteral("editorBreathSum"));
+        m_atemSumme->setEnabled(false);  // grau: eine Auskunft
+        reihe->addSpacing(8);
+        reihe->addWidget(m_atemSumme);
+        m_atemMeldung = new QLabel(m_atemZeile);
+        m_atemMeldung->setObjectName(QStringLiteral("editorBreathMessage"));
+        m_atemMeldung->setEnabled(false);
+        reihe->addSpacing(8);
+        reihe->addWidget(m_atemMeldung);
+        reihe->addStretch(1);
+        aussen->addWidget(m_atemZeile);
+        m_atemZeile->setVisible(false);
+        connect(m_lungeHaken, &QCheckBox::toggled, this, [this](bool an) { setzeLunge(an); });
+        connect(m_streuHaken, &QCheckBox::toggled, this, [this](bool an) { setzeStreuung(an); });
+        connect(m_vorrat, &QDoubleSpinBox::valueChanged, this, [this](double liter) { setzeVorrat(liter); });
+        connect(m_atemKnopf, &QPushButton::clicked, this, [this] { (void)atmeAusNoten(); });
+        m_atemFertig = new QTimer(this);
+        m_atemFertig->setInterval(50);
+        connect(m_atemFertig, &QTimer::timeout, this, &InstrumentEditor::sieheNachAtem);
+    }
 
     // --- das Raster mit seinen Rollbalken
     auto* koerper = new QGridLayout;
@@ -3091,11 +3185,13 @@ void InstrumentEditor::zeigeAlles()
             const InstrumentAuskunft a = auskunftVon(instrument);
             m_raster->setzeKernSchalter(a.schalter, a.geblasen);
             m_raster->setzeKernLinien(a.linien);  // 34m-10e (Skizze S280): Atem und Lippe am Blech
+            zeigeAtemZeile(*ziel, &a);            // 34m-10f-6a
         }
         else
         {
             m_raster->setzeKernSchalter({}, false);
             m_raster->setzeKernLinien({});
+            zeigeAtemZeile(*ziel, nullptr);
         }
         // 34m-9 (NT1 a, Skizze S273): die Tasten, die der Kern nicht spielt, schraffiert; Noten dort rot mit „!"
         m_raster->setzeSpielbar(gefunden ? kernSpielbareTasten(instrument) : std::vector<kern::SpielbareTaste>{});
@@ -3429,6 +3525,207 @@ void InstrumentEditor::zeigeFx()
         m_fx->setToolTip(tr("Effects of the clip %1: %2 — Play pattern plays them; the same switch as in the loop. "
                             "Select another clip of this pattern in the loop to use its effects")
                              .arg(clipText(m_loop, *ort), bezug->effekteAn ? tr("on") : tr("off")));
+}
+
+// --- 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath ------------------------------------------------------------------
+
+struct InstrumentEditor::AtemAuftrag
+{
+    Loop basis;  ///< so stand der Loop beim Start: ist er beim Ende anders, gilt das Ergebnis nicht
+    AtemVorbelegung ergebnis;
+    std::thread faden;
+    std::atomic<bool> fertig{false};
+    ~AtemAuftrag()
+    {
+        if (faden.joinable()) faden.join();
+    }
+};
+
+struct InstrumentEditor::SummenAuftrag
+{
+    Loop basis;     ///< so stand der Loop beim Start
+    QString muster;
+    AtemSumme ergebnis;
+    std::thread faden;
+    std::atomic<bool> fertig{false};
+    ~SummenAuftrag()
+    {
+        if (faden.joinable()) faden.join();
+    }
+};
+
+InstrumentEditor::~InstrumentEditor() = default;
+
+void InstrumentEditor::starteSumme()
+{
+    if (m_summenAuftrag != nullptr)
+    {
+        m_summeVeraltet = true;  // danach noch einmal, mit dem Loop, wie er dann ist
+        return;
+    }
+    m_summeVeraltet = false;
+    const Muster* ziel = basis();
+    Instrument instrument;
+    if (ziel == nullptr || !ziel->lunge.an || !holeInstrument(ziel->instrument, instrument)) return;
+    InstrumentAuskunft auskunft = auskunftVon(instrument);
+    if (!auskunft.fluss) return;
+    m_summenAuftrag = std::make_unique<SummenAuftrag>();
+    SummenAuftrag* auftrag = m_summenAuftrag.get();
+    auftrag->basis = m_loop;
+    auftrag->muster = m_muster;
+    auftrag->faden = std::thread([auftrag, loop = m_loop, muster = *ziel, auskunft = std::move(auskunft)] {
+        auftrag->ergebnis = atemSummeVon(loop, muster, auskunft);
+        auftrag->fertig.store(true);
+    });
+    m_atemFertig->start();
+}
+
+void InstrumentEditor::zeigeAtemZeile(const Muster& muster, const InstrumentAuskunft* auskunft)
+{
+    const bool atmet = auskunft != nullptr && auskunft->fluss.has_value();
+    m_atemZeile->setVisible(atmet);
+    if (!atmet) return;
+    {
+        const QSignalBlocker a(m_lungeHaken);
+        const QSignalBlocker b(m_streuHaken);
+        const QSignalBlocker c(m_vorrat);
+        m_lungeHaken->setChecked(muster.lunge.an);
+        m_streuHaken->setChecked(muster.streuung);
+        m_vorrat->setValue(muster.lunge.vorratL);
+    }
+    m_streuHaken->setVisible(auskunft->streuung.has_value());
+    m_atemKnopf->setEnabled(m_atemAuftrag == nullptr);
+    m_atemKnopf->setText(m_atemAuftrag == nullptr ? tr("Breathe from notes...") : tr("Breathing..."));
+    if (!muster.lunge.an)
+    {
+        m_atemSumme->setText(tr("off – sounds as before"));
+        m_atemSumme->setToolTip(tr("Lungs off: every note sounds as long as it is written; breath marks still shorten "
+                                   "the note before them"));
+        m_atemSumme->setStyleSheet(QString());
+        return;
+    }
+    // die Summe rechnet ein eigener Faden (im Kuehreihen ~120 ms je Aenderung); bis dahin bleibt die letzte stehen
+    if (!m_atemSumme->text().startsWith(QStringLiteral("Lungs ")))
+        m_atemSumme->setText(tr("Lungs %1 l · …").arg(QString::number(muster.lunge.vorratL, 'f', 1)));
+    m_atemSumme->setToolTip(tr("used: the air of the largest phrase, from one breath to the next\n"
+                               "empty: places where the lungs run out — the note ends early or stays silent.\n"
+                               "Add breath marks (Breathe from notes...) or more air to fill them"));
+    starteSumme();
+}
+
+void InstrumentEditor::setzeLunge(bool an)
+{
+    Loop neu = m_loop;
+    Muster* ziel = musterIn(neu, m_muster);
+    if (ziel == nullptr) return;
+    ziel->lunge.an = an;
+    if (neu == m_loop) return;
+    Q_EMIT bearbeitet(neu, an ? tr("Lungs on") : tr("Lungs off"));
+}
+
+void InstrumentEditor::setzeStreuung(bool an)
+{
+    Loop neu = m_loop;
+    Muster* ziel = musterIn(neu, m_muster);
+    if (ziel == nullptr) return;
+    ziel->streuung = an;
+    if (neu == m_loop) return;
+    Q_EMIT bearbeitet(neu, an ? tr("Spread on") : tr("Spread off"));
+}
+
+void InstrumentEditor::setzeVorrat(double liter)
+{
+    Loop neu = m_loop;
+    Muster* ziel = musterIn(neu, m_muster);
+    if (ziel == nullptr) return;
+    ziel->lunge.vorratL = std::clamp(liter, kLungeMinL, kLungeMaxL);
+    if (neu == m_loop) return;
+    Q_EMIT bearbeitet(neu, tr("Lung capacity %1 l").arg(QString::number(ziel->lunge.vorratL, 'f', 1)));
+}
+
+bool InstrumentEditor::atmeAusNoten()
+{
+    if (m_atemAuftrag != nullptr) return false;
+    const Muster* ziel = basis();
+    if (ziel == nullptr) return false;
+    Instrument instrument;
+    if (!holeInstrument(ziel->instrument, instrument)) return false;
+    InstrumentAuskunft auskunft = auskunftVon(instrument);
+    if (!auskunft.fluss) return false;
+    m_atemAuftrag = std::make_unique<AtemAuftrag>();
+    AtemAuftrag* auftrag = m_atemAuftrag.get();
+    auftrag->basis = m_loop;
+    // der Faden rechnet auf seiner eigenen Kopie: `basis` bleibt fuer den Vergleich am Ende
+    auftrag->faden = std::thread([auftrag, loop = m_loop, name = m_muster, auskunft = std::move(auskunft)] {
+        auftrag->ergebnis = atemAusNoten(loop, name, auskunft);
+        auftrag->fertig.store(true);
+    });
+    m_atemKnopf->setEnabled(false);
+    m_atemKnopf->setText(tr("Breathing..."));
+    m_atemMeldung->clear();
+    m_atemFertig->start();
+    return true;
+}
+
+void InstrumentEditor::sieheNachAtem()
+{
+    if (m_summenAuftrag != nullptr && m_summenAuftrag->fertig.load())
+    {
+        if (m_summenAuftrag->faden.joinable()) m_summenAuftrag->faden.join();
+        const bool nochSo = m_summenAuftrag->basis == m_loop && m_summenAuftrag->muster == m_muster && !m_summeVeraltet;
+        const AtemSumme s = m_summenAuftrag->ergebnis;
+        m_summenAuftrag.reset();
+        const Muster* ziel = basis();
+        if (!nochSo)
+            starteSumme();  // inzwischen geaendert
+        else if (ziel != nullptr && ziel->lunge.an)
+        {
+            m_atemSumme->setText(tr("Lungs %1 l · used %2 l · %3 empty")
+                                     .arg(QString::number(ziel->lunge.vorratL, 'f', 1), QString::number(s.genutzt, 'f', 1))
+                                     .arg(s.leer));
+            // ein leerer Vorrat ist ein Befund: rot wie in der Spur Lungs (AZ1-S a)
+            m_atemSumme->setStyleSheet(s.leer > 0 ? QStringLiteral("color: #c0392b;") : QString());
+        }
+    }
+    if (m_summenAuftrag == nullptr && m_atemAuftrag == nullptr) m_atemFertig->stop();
+    if (m_atemAuftrag == nullptr || !m_atemAuftrag->fertig.load()) return;
+    if (m_atemAuftrag->faden.joinable()) m_atemAuftrag->faden.join();
+    if (m_summenAuftrag == nullptr) m_atemFertig->stop();
+    const bool nochSo = m_atemAuftrag->basis == m_loop;
+    const AtemVorbelegung ergebnis = m_atemAuftrag->ergebnis;
+    m_atemAuftrag.reset();
+    m_atemKnopf->setEnabled(true);
+    m_atemKnopf->setText(tr("Breathe from notes..."));
+    if (!nochSo)
+    {
+        (void)atmeAusNoten();  // inzwischen geaendert: an den Noten, wie sie jetzt sind
+        return;
+    }
+    const int gesetzt = ergebnis.anLuecken + ergebnis.inPhrasen;
+    QString meldung = gesetzt == 0 ? tr("No breath marks needed")
+                                   : tr("%1 breath marks set: %2 at rests, %3 in phrases")
+                                         .arg(gesetzt)
+                                         .arg(ergebnis.anLuecken)
+                                         .arg(ergebnis.inPhrasen);
+    if (ergebnis.ohneAbhilfe > 0)
+        meldung += tr(" · %1 notes need more air than the lungs hold").arg(ergebnis.ohneAbhilfe);
+    m_atemMeldung->setText(meldung);
+    Loop neu = m_loop;
+    Muster* ziel = musterIn(neu, m_muster);
+    if (ziel == nullptr) return;
+    ziel->zeitspuren.atem = ergebnis.atem;
+    if (neu == m_loop) return;
+    Q_EMIT bearbeitet(neu, tr("Breathe from notes"));
+}
+
+void InstrumentEditor::warteAufAtem()
+{
+    while (m_atemAuftrag != nullptr || m_summenAuftrag != nullptr)
+    {
+        if (m_atemAuftrag != nullptr && m_atemAuftrag->faden.joinable()) m_atemAuftrag->faden.join();
+        if (m_summenAuftrag != nullptr && m_summenAuftrag->faden.joinable()) m_summenAuftrag->faden.join();
+        sieheNachAtem();
+    }
 }
 
 }  // namespace lumi::loop
