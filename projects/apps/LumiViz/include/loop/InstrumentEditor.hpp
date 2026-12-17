@@ -461,8 +461,27 @@ public:
     [[nodiscard]] int schrittBei(int x) const;
     [[nodiscard]] int yVonHoehe(int hoehe) const { return rasterOben() + (kHoeheMax - hoehe) * zeilenHoehe() - m_rollY; }
     /// Oberkante der Noten: unter der Zeile der Takte, (mit Saiten) der Spur Strum, den
-    /// eingeblendeten Spuren (Stufe 28d) und den Tab-Linien.
-    [[nodiscard]] int rasterOben() const { return tabOben() + tabHoehe(); }
+    /// eingeblendeten Spuren (Stufe 28d), den Tab-Linien und (34m-10f-6b) der Spur *Breath marks*.
+    [[nodiscard]] int rasterOben() const { return atemOben() + atemHoehe(); }
+
+    // --- 34m-10f-6b (Skizze AZ1-S a): die Spur *Breath marks* schmal ueber den Noten -----------------
+    // Nur fuer ein Instrument, das atmet. Ein Atemzeichen als Komma „," an seiner Stelle, daneben seine Dauer.
+    // Ein Klick legt eines an (auf den Schritt, mit Alt frei) und zieht es weiter, ein Zeichen laesst sich
+    // ziehen, ein Doppelklick setzt die Dauer, ein Rechtsklick loescht. Je Zug ein Schritt fuer Undo. Der Teil
+    // einer Note, den ein Zeichen kuerzt, steht gestrichelt (die Note selbst bleibt, AZ1 a).
+    void setzeAtmet(bool an);
+    [[nodiscard]] bool atmet() const { return m_atmet; }
+    [[nodiscard]] int atemOben() const { return tabOben() + tabHoehe(); }
+    [[nodiscard]] int atemHoehe() const { return m_atmet ? kAtemHoehe : 0; }
+    /// Das Zeichen unter dem Ort (Platz in `zeitspuren.atem`, bis `kPunktFang` daneben); -1 = keines.
+    [[nodiscard]] int atemZeichenBei(QPoint ort) const;
+    /// Die Dauer eines Zeichens in Sekunden (`kAtemDauerMinS` … `kAtemDauerMaxS`). false = es aendert nichts.
+    bool setzeAtemDauer(int index, double sekunden);
+    bool loescheAtemZeichen(int index);
+    /// Wo die Note (Platz in `muster().noten`) im ersten Durchlauf endet, in Schritten, nach den Atemzeichen
+    /// (`atemMs` ohne Tempo-Spur); ohne Zeichen ihr Ende.
+    [[nodiscard]] double atemEndeVon(int platz) const;
+    static constexpr int kAtemHoehe = 18;
     /// Die Tonhoehe unter `y`; -1 = keine (der Kopf, die Zeile der Lautstaerken).
     [[nodiscard]] int hoeheBei(int y) const;
     /// Oberkante der Zeile mit der Lautstaerke je Note.
@@ -535,7 +554,13 @@ private:
         SpurPunkt,    ///< Stufe 28d: ein Punkt einer Spur ueber der Zeit
         SpurGriff,    ///< SPT-2: ein Griff eines Sprungs, nur senkrecht
         SpurSprung,   ///< SPT-2: der Strich eines Sprungs, beide Punkte waagrecht
+        Atem,         ///< 34m-10f-6b: ein Atemzeichen
     };
+    bool m_atmet = false;   ///< 34m-10f-6b: die Spur Breath marks steht da
+    int m_atemIndex = -1;   ///< das gezogene Zeichen
+    void zeichneAtem(QPainter& p);
+    void frageAtemDauer(int index);
+    [[nodiscard]] QString atemGeste(QPoint ort) const;
     [[nodiscard]] bool istSpurZug() const
     {
         return m_zug == Zug::SpurPunkt || m_zug == Zug::SpurGriff || m_zug == Zug::SpurSprung;

@@ -460,6 +460,7 @@ void NotenRaster::frageSpurWert(const LeistenSpur& spur, int index)
 
 QString NotenRaster::spurGeste(QPoint ort) const
 {
+    if (QString atem = atemGeste(ort); !atem.isEmpty()) return atem;  // 34m-10f-6b
     const int nr = spurBei(ort.y());
     if (nr < 0 || ort.y() >= tabOben() || ort.x() < kTastenBreite) return {};
     const LeistenSpur spur = sichtbareSpuren()[static_cast<std::size_t>(nr)];
@@ -1075,6 +1076,140 @@ bool NotenRaster::spurMenue(const QContextMenuEvent& event)
     menu.addAction(tr("Clear lane"), this, [this, spur] { (void)leereSpur(spur); })->setEnabled(hatWerte(spur));
     lumi::ui::zeigeMenue(menu, event.globalPos());
     return true;
+}
+
+// --- 34m-10f-6b (Skizze AZ1-S a): die Spur Breath marks ---------------------------------------------------------------
+
+void NotenRaster::setzeAtmet(bool an)
+{
+    if (m_atmet == an) return;
+    m_atmet = an;
+    update();
+}
+
+int NotenRaster::atemZeichenBei(QPoint ort) const
+{
+    if (!m_atmet || ort.y() < atemOben() || ort.y() >= rasterOben() || ort.x() < kTastenBreite) return -1;
+    int bester = -1;
+    int abstand = kPunktFang + 1;
+    const std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+    for (int i = 0; i < static_cast<int>(atem.size()); ++i)
+    {
+        const int d = std::abs(ort.x() - xVonStelle(atem[static_cast<std::size_t>(i)].stelle));
+        if (d < abstand)
+        {
+            abstand = d;
+            bester = i;
+        }
+    }
+    return bester;
+}
+
+bool NotenRaster::setzeAtemDauer(int index, double sekunden)
+{
+    std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+    if (index < 0 || index >= static_cast<int>(atem.size())) return false;
+    const double wert = std::clamp(sekunden, kAtemDauerMinS, kAtemDauerMaxS);
+    if (atem[static_cast<std::size_t>(index)].wert == wert) return false;
+    atem[static_cast<std::size_t>(index)].wert = wert;
+    meldeSpuren(tr("Breath mark %1 s").arg(QString::number(wert, 'g', 3)));
+    return true;
+}
+
+bool NotenRaster::loescheAtemZeichen(int index)
+{
+    std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+    if (index < 0 || index >= static_cast<int>(atem.size())) return false;
+    atem.erase(atem.begin() + index);
+    meldeSpuren(tr("Delete breath mark"));
+    return true;
+}
+
+double NotenRaster::atemEndeVon(int platz) const
+{
+    if (platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return 0.0;
+    const Note& note = m_muster.noten[static_cast<std::size_t>(platz)];
+    const double anschlag = notenAnfang(note);
+    double ende = anschlag + notenDauer(note);
+    const double schritteGesamt = schritte();
+    if (m_muster.zeitspuren.atem.empty() || schritteGesamt <= 0.0 || m_bpm <= 0.0 || m_jeSchlag <= 0) return ende;
+    // wie `atemMs` im ersten Durchlauf, ohne Tempo-Spur: ein Zeichen am Anfang des Musters gilt am Ende des Durchlaufs
+    const double schritteJeS = m_bpm / 60.0 * m_jeSchlag;
+    const double minSchritte = kAtemNoteMinMs / 1000.0 * schritteJeS;
+    for (int r = 0; r <= 1; ++r)
+        for (const lumi::loop::SpurPunkt& a : m_muster.zeitspuren.atem)
+        {
+            const double stelle = r * schritteGesamt + a.stelle;
+            if (stelle <= anschlag) continue;
+            const double vorDemAtem = stelle - a.wert * schritteJeS;
+            if (ende > vorDemAtem) ende = std::min(ende, std::max(anschlag + minSchritte, vorDemAtem));
+        }
+    return ende;
+}
+
+QString NotenRaster::atemGeste(QPoint ort) const
+{
+    if (!m_atmet || ort.y() < atemOben() || ort.y() >= rasterOben() || ort.x() < kTastenBreite) return {};
+    if (atemZeichenBei(ort) >= 0)
+        return tr("Drag: move the breath mark · Double-click: how long the breath takes · Right-click: delete");
+    return tr("Click: add a breath mark here (Alt: off the grid) — the note before it ends that much earlier");
+}
+
+void NotenRaster::frageAtemDauer(int index)
+{
+    if (index < 0 || index >= static_cast<int>(m_muster.zeitspuren.atem.size())) return;
+    QInputDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("instrumentBreathDialog"));
+    dialog.setWindowTitle(tr("Breath mark"));
+    dialog.setLabelText(tr("Breath in seconds (the note before ends that much earlier)"));
+    dialog.setInputMode(QInputDialog::DoubleInput);
+    dialog.setDoubleRange(kAtemDauerMinS, kAtemDauerMaxS);
+    dialog.setDoubleDecimals(2);
+    dialog.setDoubleStep(0.05);
+    dialog.setDoubleValue(m_muster.zeitspuren.atem[static_cast<std::size_t>(index)].wert);
+    if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
+    (void)setzeAtemDauer(index, dialog.doubleValue());
+}
+
+void NotenRaster::zeichneAtem(QPainter& p)
+{
+    if (!m_atmet) return;
+    const QPalette pal = palette();
+    QColor leise = pal.color(QPalette::Text);
+    leise.setAlpha(130);
+    const int oben = atemOben();
+    p.setPen(leise);
+    p.drawLine(0, oben, width(), oben);
+    p.drawLine(0, oben + kAtemHoehe - 1, width(), oben + kAtemHoehe - 1);
+    QFont klein = font();
+    klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.0));
+    p.setFont(klein);
+    p.drawText(QRect(2, oben, kTastenBreite - 4, kAtemHoehe), Qt::AlignLeft | Qt::AlignVCenter, tr("Breath"));
+    p.setClipRect(QRect(kTastenBreite, oben, sichtBreite(), kAtemHoehe));
+    const QColor an = pal.color(QPalette::Highlight).lighter(130);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    for (const lumi::loop::SpurPunkt& a : m_muster.zeitspuren.atem)
+    {
+        const int x = xVonStelle(a.stelle);
+        if (x < kTastenBreite - 20 || x > width()) continue;
+        // das Atemzeichen als Komma an der Stelle (wie in den Noten ueber dem System): ein Kopf und ein Schwanz nach links unten
+        const QPointF kopf(x, oben + 6.5);
+        p.setPen(Qt::NoPen);
+        p.setBrush(an);
+        p.drawEllipse(kopf, 3.2, 3.2);
+        QPainterPath schwanz(kopf + QPointF(3.0, 0.5));
+        schwanz.cubicTo(kopf + QPointF(3.2, 5.0), kopf + QPointF(0.5, 8.0), kopf + QPointF(-2.5, 9.5));
+        p.setPen(QPen(an, 1.8, Qt::SolidLine, Qt::RoundCap));
+        p.setBrush(Qt::NoBrush);
+        p.drawPath(schwanz);
+        p.setFont(klein);
+        p.setPen(leise);
+        p.drawText(QRect(x + 6, oben, 60, kAtemHoehe), Qt::AlignLeft | Qt::AlignVCenter,
+                   tr("%1 s").arg(QString::number(a.wert, 'g', 3)));
+    }
+    p.setRenderHint(QPainter::Antialiasing, false);
+    p.setClipping(false);
+    p.setFont(font());
 }
 
 }  // namespace lumi::loop

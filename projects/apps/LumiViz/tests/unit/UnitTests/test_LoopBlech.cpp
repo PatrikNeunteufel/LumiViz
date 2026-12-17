@@ -20,6 +20,7 @@
 #include "HoerlistePegel.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "LoopOhneEngine.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"  // setzeDialogBeobachterFuerTests (34m-10f-6b)
 #include "InstrumentModels/blech/BlechKern.hpp"
 #include "InstrumentMeasure/BlechMessung.hpp"  // tonhoeheNahe (34m-10f-5 Messfall)
 #include "loop/Auskunft.hpp"
@@ -36,9 +37,11 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1821,6 +1824,145 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
     MESSAGE(md.str());
     REQUIRE(dMit.size() >= 6);
     CHECK(sdVon(dMit) > 2.0 * sdVon(dOhne));  // zwei Kanaele mit demselben Muster messbar verschieden
+}
+
+TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nach der Skizze AZ1-S a — ueber den Editor "
+          "(LUMIVIZ_EDITOR_BREATH_MARKS_BILD)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    Loop loop;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_breath_demo.lvloop"), loop));
+    const QString name = QStringLiteral("Alphorn 1");
+    InstrumentEditor editor;
+    QStringList gemeldet;
+    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        gemeldet << was;
+        loop = neu;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.zeige(loop, name));
+    NotenRaster* raster = editor.raster();
+    raster->resize(NotenRaster::kTastenBreite + 130 * NotenRaster::kSchrittBreite, 700);
+    const auto atem = [&]() -> const std::vector<SpurPunkt>& { return loop.findeMuster(name)->zeitspuren.atem; };
+    const auto maus = [&](QEvent::Type art, QPoint ort, Qt::MouseButtons gedrueckt) {
+        const Qt::MouseButton knopf = art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent e(art, QPointF(ort), QPointF(raster->mapToGlobal(ort)), knopf, gedrueckt, Qt::NoModifier);
+        QCoreApplication::sendEvent(raster, &e);
+    };
+
+    // die Spur steht zwischen Tab und Noten, nur weil das Alphorn atmet
+    REQUIRE(raster->atmet());
+    CHECK(raster->atemHoehe() == NotenRaster::kAtemHoehe);
+    CHECK(raster->rasterOben() == raster->atemOben() + NotenRaster::kAtemHoehe);
+    REQUIRE(atem() == std::vector<SpurPunkt>{{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
+    const int y = raster->atemOben() + NotenRaster::kAtemHoehe / 2;
+    CHECK(raster->atemZeichenBei(QPoint(raster->xVonStelle(28.0) + 2, y)) == 0);
+    CHECK(raster->atemZeichenBei(QPoint(raster->xVonStelle(28.0) + 2, raster->rasterOben() + 3)) == -1);
+    CHECK(raster->spurGeste(QPoint(raster->xVonStelle(28.0), y)).startsWith(QStringLiteral("Drag: move the breath mark")));
+
+    // der gekuerzte Teil: eine Note, die bis in den Atem vor 28 klingt, endet um 0,3 s davor (66 bpm, 4 Schritte je Schlag)
+    const Muster& m = *loop.findeMuster(name);
+    const double atemSchritte = 0.3 * 66.0 / 60.0 * 4.0;
+    int gekuerzt = 0;
+    for (int i = 0; i < static_cast<int>(m.noten.size()); ++i)
+    {
+        const Note& n = m.noten[static_cast<std::size_t>(i)];
+        const double ende = notenAnfang(n) + notenDauer(n);
+        const double mitAtem = raster->atemEndeVon(i);
+        CHECK(mitAtem <= ende);
+        if (mitAtem < ende - 1e-9)
+        {
+            ++gekuerzt;
+            // es endet vor einem der Zeichen um die Dauer des Atems (oder am Ende des Durchlaufs vor dem Zeichen bei 0)
+            const bool passt = std::any_of(atem().begin(), atem().end(), [&](const SpurPunkt& a) {
+                return std::abs(mitAtem - (a.stelle - atemSchritte)) < 1e-6;
+            });
+            CHECK(passt);
+        }
+    }
+    MESSAGE("gekuerzte Noten in Alphorn 1: " << gekuerzt);
+    CHECK(gekuerzt >= 1);
+
+    // Klick an einer freien Stelle: ein Zeichen mit 0,3 s; Ziehen verschiebt es; je ein Schritt
+    const QPoint frei(raster->xVonStelle(40.0) + 1, y);
+    maus(QEvent::MouseButtonPress, frei, Qt::LeftButton);
+    maus(QEvent::MouseButtonRelease, frei, Qt::NoButton);
+    REQUIRE(gemeldet == QStringList{QStringLiteral("Add breath mark")});
+    CHECK(atem() == std::vector<SpurPunkt>{{28.0, 0.3}, {40.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
+    maus(QEvent::MouseButtonPress, frei, Qt::LeftButton);
+    maus(QEvent::MouseMove, QPoint(raster->xVonStelle(44.0) + 1, y), Qt::LeftButton);
+    maus(QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(44.0) + 1, y), Qt::NoButton);
+    REQUIRE(gemeldet.size() == 2);
+    CHECK(gemeldet.back() == QStringLiteral("Move breath mark"));
+    CHECK(atem()[1].stelle == 44.0);
+    // greifen ohne ziehen aendert nichts; auf ein anderes Zeichen zieht man nicht
+    maus(QEvent::MouseButtonPress, QPoint(raster->xVonStelle(44.0), y), Qt::LeftButton);
+    maus(QEvent::MouseMove, QPoint(raster->xVonStelle(64.0), y), Qt::LeftButton);
+    maus(QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(64.0), y), Qt::NoButton);
+    CHECK(gemeldet.size() == 2);
+
+    // Doppelklick: die Dauer
+    QString titel;
+    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
+        auto* feld = qobject_cast<QInputDialog*>(&d);
+        REQUIRE(feld != nullptr);
+        titel = d.windowTitle();
+        CHECK(feld->doubleValue() == doctest::Approx(0.3));
+        feld->setDoubleValue(0.5);
+        return static_cast<int>(QDialog::Accepted);
+    });
+    maus(QEvent::MouseButtonDblClick, QPoint(raster->xVonStelle(44.0), y), Qt::LeftButton);
+    lumi::ui::setzeDialogBeobachterFuerTests({});
+    CHECK(titel == QStringLiteral("Breath mark"));
+    REQUIRE(gemeldet.size() == 3);
+    CHECK(gemeldet.back() == QStringLiteral("Breath mark 0.5 s"));
+    CHECK(atem()[1].wert == doctest::Approx(0.5));
+
+    // Rechtsklick loescht; an einer freien Stelle der Spur geschieht nichts
+    const QPoint aufZeichen(raster->xVonStelle(44.0), y);
+    QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufZeichen, raster->mapToGlobal(aufZeichen));
+    QCoreApplication::sendEvent(raster, &rechts);
+    REQUIRE(gemeldet.size() == 4);
+    CHECK(gemeldet.back() == QStringLiteral("Delete breath mark"));
+    CHECK(atem() == std::vector<SpurPunkt>{{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
+    const QPoint leer(raster->xVonStelle(50.0), y);
+    QContextMenuEvent rechtsLeer(QContextMenuEvent::Mouse, leer, raster->mapToGlobal(leer));
+    QCoreApplication::sendEvent(raster, &rechtsLeer);
+    CHECK(gemeldet.size() == 4);
+
+    // ein Instrument, das nicht atmet: keine Spur, die Noten beginnen direkt unter den Tab-Linien
+    Loop klavier;
+    Muster k;
+    k.art = MusterArt::Instrument;
+    k.name = QStringLiteral("Piano");
+    k.takte = 1;
+    k.instrument = QStringLiteral("grand_piano");
+    k.noten = {Note{0, 4, 60}};
+    klavier.muster = {k};
+    klavier.kanaele = {{k.name, true, {{k.name, 0, 1}}}};
+    klavier.richte();
+    InstrumentEditor ohneAtem;
+    REQUIRE(ohneAtem.zeige(klavier, k.name));
+    CHECK_FALSE(ohneAtem.raster()->atmet());
+    CHECK(ohneAtem.raster()->rasterOben() == ohneAtem.raster()->atemOben());
+
+    if (const char* bild = std::getenv("LUMIVIZ_EDITOR_BREATH_MARKS_BILD"))
+    {
+        InstrumentEditor gezeigt;
+        REQUIRE(gezeigt.zeige(loop, name));
+        gezeigt.warteAufAtem();
+        gezeigt.resize(1300, 760);
+        gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
+        gezeigt.show();  // erst gezeigt hat das Raster seine Groesse, dann sitzt der Ausschnitt
+        QCoreApplication::processEvents();
+        gezeigt.raster()->zeigeHoehe(64);
+        gezeigt.raster()->setRollen(16 * NotenRaster::kSchrittBreite, gezeigt.raster()->rollY());
+        CHECK(gezeigt.grab().save(QString::fromLocal8Bit(bild)));
+        MESSAGE("Bild: " << bild);
+    }
 }
 
 namespace

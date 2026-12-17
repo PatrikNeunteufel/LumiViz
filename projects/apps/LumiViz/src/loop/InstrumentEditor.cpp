@@ -32,6 +32,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -162,6 +163,8 @@ void NotenRaster::zeigeZeiger(QPoint ort)
         form = Qt::PointingHandCursor;
     else if (strumBei(ort) >= 0)
         form = Qt::PointingHandCursor;  // J: ein Anschlag in der Spur Strum laesst sich schalten
+    else if (m_atmet && ort.y() >= atemOben() && ort.y() < rasterOben() && ort.x() >= kTastenBreite)
+        form = atemZeichenBei(ort) >= 0 ? Qt::OpenHandCursor : Qt::CrossCursor;  // 34m-10f-6b
     else if (const int nr = spurBei(ort.y()); nr >= 0 && ort.y() < tabOben() && ort.x() >= kTastenBreite)
         // §4q (SPT-2): ueber einem Punkt die offene Hand, ueber dem Strich eines Sprungs der Doppelpfeil, sonst das
         // Fadenkreuz (ein Klick setzt einen Punkt); GS-5-3: die Pedale oeffnen ein Fenster
@@ -965,6 +968,19 @@ bool NotenRaster::event(QEvent* event)
 {
     // Stufe 28d: in den Spuren ueber der Zeit — bei jedem Instrument
     if (event->type() == QEvent::ToolTip && spurTooltip(*static_cast<QHelpEvent*>(event))) return true;
+    // 34m-10f-6b: ein Atemzeichen nennt seine Dauer
+    if (event->type() == QEvent::ToolTip)
+    {
+        const auto* hilfe = static_cast<QHelpEvent*>(event);
+        if (const int zeichen = atemZeichenBei(hilfe->pos()); zeichen >= 0)
+        {
+            const double dauer = m_muster.zeitspuren.atem[static_cast<std::size_t>(zeichen)].wert;
+            QToolTip::showText(hilfe->globalPos(),
+                               tr("Breath mark: %1 s — the note sounding into it ends %1 s before it").arg(QString::number(dauer, 'g', 3)),
+                               this);
+            return true;
+        }
+    }
     // 34m-9 (NT1 a): eine Note oder eine Taste, die der Kern nicht spielt
     if (event->type() == QEvent::ToolTip && !m_spielbar.empty())
     {
@@ -1459,7 +1475,22 @@ void NotenRaster::paintEvent(QPaintEvent*)
         // markierte Noten tragen einen Rand (die gewaehlte gehoert dazu)
         p.setPen(i == gewaehlt || istMarkiert(note) ? QPen(text, m_marken.size() > 1 ? 1.6 : 1.0) : Qt::NoPen);
         p.setBrush(farbe);
-        p.drawRoundedRect(r, 2, 2);
+        // 34m-10f-6b (AZ1-S a): kuerzt ein Atemzeichen die Note, steht der gekuerzte Teil gestrichelt — die Note bleibt
+        if (const double atemEnde = m_atmet ? atemEndeVon(i) : notenAnfang(note) + notenDauer(note);
+            atemEnde < notenAnfang(note) + notenDauer(note) - 1e-9)
+        {
+            const int schnitt = kTastenBreite + static_cast<int>(std::lround(atemEnde * m_schrittBreite)) - m_rollX + versatz;
+            QRect klingt = r;
+            klingt.setRight(std::max(r.left(), schnitt));
+            p.drawRoundedRect(klingt, 2, 2);
+            QColor strich = farbe;
+            strich.setAlpha(200);
+            p.setPen(QPen(strich, 1.0, Qt::DashLine));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(QRect(QPoint(schnitt, r.top()), r.bottomRight()), 2, 2);
+        }
+        else
+            p.drawRoundedRect(r, 2, 2);
         // GS-5-3 (GS15 a): unter dem Diagramm an ihrem Anfang nicht spielbar — rot umrandet mit „!"; ebenso (34m-9, NT1 a)
         // eine Note auf einer Taste, die der Kern nicht spielt
         if (!pedalSpielbar(i) || !tasteKlingtHier(note.hoehe))
@@ -1788,6 +1819,8 @@ void NotenRaster::paintEvent(QPaintEvent*)
     p.setFont(font());
     // --- A, B (Stufe 26c, S-T5 a): die Tab-Linien zwischen den Spuren und den Noten
     if (mitSaiten && tabHoehe() > 0) zeichneTab(p, alleGriffe, alleAnschlaege);
+    // --- 34m-10f-6b (AZ1-S a): die Spur Breath marks direkt ueber den Noten
+    zeichneAtem(p);
 
     // --- W8 a (S130): die Stellen der leiseren Clips desselben Loops im Composer, blasser
     p.setPen(QPen(QColor(255, 90, 70, 120), 2.0));
@@ -1813,6 +1846,19 @@ void NotenRaster::zieheBei(QPoint ort)
 {
     const int zahl = schritte();
     if (zahl <= 0) return;
+    if (m_zug == Zug::Atem)
+    {
+        // 34m-10f-6b: das Zeichen folgt der Maus (auf den Schritt, mit Alt frei); nie auf ein anderes
+        std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+        if (m_atemIndex < 0 || m_atemIndex >= static_cast<int>(atem.size())) return;
+        const double stelle = std::clamp(stelleBei(ort.x(), (QGuiApplication::keyboardModifiers() & Qt::AltModifier) != 0), 0.0,
+                                         static_cast<double>(zahl) - 1e-6);
+        for (int i = 0; i < static_cast<int>(atem.size()); ++i)
+            if (i != m_atemIndex && atem[static_cast<std::size_t>(i)].stelle == stelle) return;
+        atem[static_cast<std::size_t>(m_atemIndex)].stelle = stelle;
+        update();
+        return;
+    }
     if (m_zug == Zug::TabSaite)
     {
         // Stufe 26c: die Saite unter der Maus — gesetzt wird erst beim Loslassen
@@ -2036,6 +2082,27 @@ void NotenRaster::mousePressEvent(QMouseEvent* event)
         update();
         return;
     }
+    // 34m-10f-6b (AZ1-S a): in der Spur Breath marks ein Zeichen greifen — oder eines anlegen und weiterziehen
+    if (m_atmet && ort.y() >= atemOben() && ort.y() < rasterOben())
+    {
+        if (ort.x() < kTastenBreite) return;
+        m_vorZug = m_muster;
+        m_atemIndex = atemZeichenBei(ort);
+        m_neu = m_atemIndex < 0;
+        if (m_neu)
+        {
+            const double stelle = stelleBei(ort.x(), (event->modifiers() & Qt::AltModifier) != 0);
+            if (stelle < 0.0 || stelle >= schritte()) return;
+            std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+            if (std::any_of(atem.begin(), atem.end(), [&](const lumi::loop::SpurPunkt& a) { return a.stelle == stelle; })) return;
+            atem.push_back({stelle, kAtemDauerVorgabeS});
+            m_atemIndex = static_cast<int>(atem.size()) - 1;
+        }
+        m_zug = Zug::Atem;
+        setCursor(Qt::ClosedHandCursor);
+        update();
+        return;
+    }
     // B (Stufe 26c, S-T5 a): die Tab-Linien — eine Zahl greifen (auf eine andere Linie ziehen),
     // sonst die Tab-Marke setzen; links der Name der Saite spielt die leere an
     if (ort.y() < rasterOben())
@@ -2189,6 +2256,16 @@ void NotenRaster::mouseReleaseEvent(QMouseEvent* event)
         update();
         return;
     }
+    if (zug == Zug::Atem)
+    {
+        // 34m-10f-6b: ein gesetztes oder gezogenes Atemzeichen — ein Schritt fuer Undo, gerichtet
+        m_atemIndex = -1;
+        richteZeitspuren(m_muster.zeitspuren, schritte());
+        zeigeZeiger(event->position().toPoint());
+        update();
+        if (m_muster != m_vorZug) meldeSpuren(m_neu ? tr("Add breath mark") : tr("Move breath mark"));
+        return;
+    }
     if (zug == Zug::SpurPunkt || zug == Zug::SpurGriff || zug == Zug::SpurSprung)
     {
         // Stufe 28d: ein gesetzter oder gezogener Punkt — ein Schritt fuer Undo; gerichtet (ein Sprung mit gleichen
@@ -2224,6 +2301,12 @@ void NotenRaster::mouseDoubleClickEvent(QMouseEvent* event)
 {
     // §4q (SPT-2): ein Doppelklick auf einen Punkt einer Spur oeffnet das Feld fuer seinen Wert
     const QPoint ort = event->position().toPoint();
+    // 34m-10f-6b: ein Doppelklick auf ein Atemzeichen fragt seine Dauer
+    if (event->button() == Qt::LeftButton && m_atmet && ort.y() >= atemOben() && ort.y() < rasterOben())
+    {
+        if (const int zeichen = atemZeichenBei(ort); zeichen >= 0) frageAtemDauer(zeichen);
+        return;
+    }
     if (event->button() == Qt::LeftButton && ort.y() >= spurenOben() && ort.y() < tabOben())
     {
         if (const int nr = spurBei(ort.y()); nr >= 0)
@@ -2334,6 +2417,12 @@ void NotenRaster::contextMenuEvent(QContextMenuEvent* event)
     }
     if (spurMenue(*event)) return;  // Stufe 28d: Delete point, Clear lane
     const QPoint ort = event->pos();
+    // 34m-10f-6b: in der Spur Breath marks loescht der Rechtsklick das Zeichen darunter; sonst nichts
+    if (m_atmet && ort.y() >= atemOben() && ort.y() < rasterOben())
+    {
+        if (const int zeichen = atemZeichenBei(ort); zeichen >= 0) (void)loescheAtemZeichen(zeichen);
+        return;
+    }
     // Stufe 26d (S-T5 a C): auch in den Tab-Linien — eine Zahl wird dafuer markiert wie eine Note
     const bool inTab = tabSaiteBei(ort.y()) >= 0;
     if (inTab)
@@ -3186,12 +3275,14 @@ void InstrumentEditor::zeigeAlles()
             m_raster->setzeKernSchalter(a.schalter, a.geblasen);
             m_raster->setzeKernLinien(a.linien);  // 34m-10e (Skizze S280): Atem und Lippe am Blech
             zeigeAtemZeile(*ziel, &a);            // 34m-10f-6a
+            m_raster->setzeAtmet(a.fluss.has_value());  // 34m-10f-6b: die Spur Breath marks
         }
         else
         {
             m_raster->setzeKernSchalter({}, false);
             m_raster->setzeKernLinien({});
             zeigeAtemZeile(*ziel, nullptr);
+            m_raster->setzeAtmet(false);
         }
         // 34m-9 (NT1 a, Skizze S273): die Tasten, die der Kern nicht spielt, schraffiert; Noten dort rot mit „!"
         m_raster->setzeSpielbar(gefunden ? kernSpielbareTasten(instrument) : std::vector<kern::SpielbareTaste>{});
