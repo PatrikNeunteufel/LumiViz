@@ -1,7 +1,7 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.46.0  
-> **Datum:** 2026-12-16  
+> **Version:** 0.47.0  
+> **Datum:** 2026-12-17  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 2, Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
@@ -191,6 +191,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.47.0 | 2026-12-17 | Session 280 (34m-10e-a / -d, AT3-1 a, AT3-2 a). Kern `lipReed`: die Linien *Atem* (`kSpurAtem` `breath`, 0 … 1, Vorgabe 1) und *Lippe* (`kSpurLippe` `lip`, Cent, ±`kLippeCentMax` 1200, Vorgabe 0) in `spuren` und `linien` der Auskunft. Der Atem geht in die Stärke ein (Stufe × Expression × Atem): fest nimmt er die Expression mal, laufend gibt `anschlagAus` das Produkt je Millisekunde als `expressionVerlauf` (wie Muster × Clip in der App) — die innere Schleife bleibt. Die Lippe: `BlechAnschlag::lippeCent` / `lippeVerlauf`, in Cent zur Lippenfrequenz, der Zug folgt ihr nicht. Ohne Punkte Bit für Bit wie 0.46.0 (`blech_ic.txt`, `34m-K1`, `34m-10d-3`, Loop-Werte). |
 | 0.46.0 | 2026-12-16 | Session 279 (34m-10d-2 / -3, AT2-3 a). Kern `lipReed`: das Geraeusch der Turbulenz im Kessel als Drucksprung ε · ½ρU² · ξ (U ueber 10 ms geglaettet, `Strahlrauschen::geglaettet`), als Fluss Δp / d neben dem Fluss am Spalt in die Bohrung (vorher Fluss mal (1 + ε ξ) am Spalt, AT2-1 a); ε je Staerke (`jetNoisePp` / `Mf` / `Ff` statt `jetNoise`). Vorgaben von Posaune, Trompete, Alphorn mit Schwankung und Geraeusch aus der Feinstimmung (Messbericht S279 §3d, §3g). RZ8 a: `Schwankung` schreibt die beiden Prozesse alle `kSchwankungAlle` = 16 Takte exakt fort (dazwischen linear), `Zufallsfolge::normal` nach dem polaren Verfahren statt Box–Muller (der Zufall kostet am schwersten Ton 0,15 statt 0,35 Prozentpunkte). |
 | 0.45.0 | 2026-12-16 | Session 279 (34m-10d-1; nachgetragen). Neu `gemeinsam/Schwankung` (Zufallsfolge aus einer Saat, zwei Ornstein-Uhlenbeck-Prozesse, Strahlrauschen durch einen Bandpass mit Mitte K · U). Kern `lipReed`: Gruppe *Breath* (Streuung von Lippe und Blasdruck, Ecke je Staerke; Geraeusch), wirkt nur mit `BlechAnschlag::saat`; ohne Saat Bit fuer Bit wie vorher; `KernTyp::zufallJeVorkommenAus`. |
 | 0.44.0 | 2026-12-14 | Session 273. 34m-9: der Kern `lipReed` nennt seine spielbaren Tasten mit dem Naturton (`spielbareTastenAus`, NT1 a); RT1 a: `bereite` entwirft bei 48 kHz wie bisher, `vorbereitetBei(s, rate)` jede weitere Rate einmal (gemerkt im Satz von `bereite`), der Ton rechnet mit dem Satz seiner Rate — bis S273 liefen Schleife und Filter bei anderer Rate als 48 kHz auseinander (Trompete bei 44,1 kHz stumm unter A4); bei 48 kHz Bit fuer Bit gleich. Bekannte Abweichung: das Alphorn (modal) bei 96 kHz. |

@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.527.0  
-> **Datum:** 2026-12-16 (Sessions 164 bis 279)  
+> **Version:** 1.528.0  
+> **Datum:** 2026-12-17 (Sessions 164 bis 280)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2974,7 +2974,7 @@ die Hörprobe `blech_34m` (Paare mit / ohne Atem) und mit dem Archiv `Hoertest -
 Expression Blasdruck und Lippe gemeinsam; dazu ein Autoset, das Atem und Lippendruck aus den Noten vorbelegt und von Hand
 änderbar bleibt (Patrik S275) — **AT3 a: *Atem* = Blasdruck nach LR14 a, *Lippe* = Abweichung der Lippenfrequenz in Cent,
 ohne Punkte Bit für Bit wie heute, Lungenvolumen in der Planung; AT4 a: erst Recherche zu Fluss je Ton und Stärke und zu
-Atemstellen, dann die Vorbelegung mit gemessenem Flussgesetz** — Skizze vor dem Bau; Hörliste `blech_34m` mit dem Alphorn geschrieben und gültig
+Atemstellen, dann die Vorbelegung mit gemessenem Flussgesetz** — ✅ S280 **34m-10e gebaut** (AT3-1 a Kern-Linien `breath` / `lip`, AT3-2 a Stärke = Stufe × Expression × Atem, AT3-S a Editor nach Skizze; `.lvloop` Fassung 21); offen **34m-10f**: zuerst die Recherche zu Fluss je Ton und Stärke, Lungenvolumen und Atemstellen in S281 in der Sitzung (AT4-1 b; Auftrag 56 zurückgezogen, Vorlage unter `LumiViz_Research/_alt/zurueckgezogen_2026-12-17/`), dann Lungenvolumen, Kraft und Vorbelegung (AT3-3 a); Hörliste `blech_34m` mit dem Alphorn geschrieben und gültig
 (S275), Testing-MSVC eng (nach K1-1), **34m-10b ganze Stücke** (GSB1 a; S275 GSB2 a Trompete Arban *Fantaisie
 brillante* — am Scan klingend 55–79 —, GSB3 a Posaune Guilmant *Morceau symphonique* — Pedal-B♭1 = 34 und 41–72 —, GSB4 a
 Alphorn ein rein naturtöniger Kuhreihen aus Wyss / Kuhn / Huber 1826 solo — GSB4-1 a: Nr. 9 „Kühreihen der Appenzeller“
@@ -6591,6 +6591,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
 | 1.523.0 | 2026-12-14 | Session 275 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — Befund K1 (ff nicht periodisch, Wächter `34m-K1`), Herleitung K1-1 a mit SS1 a und AT1 a–AT4 a (nicht gebaut), Hörliste `blech_34m` mit dem Alphorn gültig, GSB2 a–GSB4 a und GSB4-1 a (Scans geprüft), Wunsch Spuren *Atem* / *Lippe* mit Autoset, Wunsch Trychler (Klasse 6); Chopin-Scans nach `ganze-stuecke` (QA1 a). |
+| 1.528.0 | 2026-12-17 | Session 280 (Opus 5.5). §6: Zeile 34m — 34m-10e gebaut (AT3-1 a, AT3-2 a, AT3-S a: Linien *breath* / *lip*, `.lvloop` Fassung 21), AT3-3 a, AT4-1 b (Recherche in S281 in der Sitzung, Auftrag 56 zurückgezogen). Loop: 28g (Ü1 a, Ü2 a) — Befund Kühreihen `demo2`, Kurven am Clip in einer Überlagerung. |
 | 1.527.0 | 2026-12-16 | Session 279 (Opus 5.5). §6: Zeile 34m — 34m-10d gebaut (AT1-1 a, AT1-2 a, AT2-2 a, AT2-3 a, SA1 a, RZ8 a, PL-10d a, TX1 b): Schwankung und Atemgeräusch im Kern `lipReed`, Wächter, Dateien, Hörliste mit Paaren mit / ohne Atem; offen Hörprobe und Archiv. |
 | 1.526.0 | 2026-12-16 | Session 278 (Opus 5.5). §6: Zeile 34m — Tempo des Kühreihens nach KH6 a (♩ = 76 als Annahme, Auftrag 55 ohne Zahl), Hörliste `blech_34m` neu, Testing-MSVC eng 60 / 60. |
 | 1.525.0 | 2026-12-15 | Session 277 (Opus 5.5). §6: Zeile 34m — Arban abgemischt (AR4 a), Kühreihen der Appenzeller mit Gitarre und Klavier (KH1 a–KH5 a), 34m-10c gebaut (SS1 a, Rechenfassung 3); offen Pegel gegen die Übertragung an der Trompete, Hörliste, Testing-MSVC. |

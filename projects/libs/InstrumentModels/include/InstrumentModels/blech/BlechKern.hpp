@@ -66,6 +66,15 @@ inline constexpr std::string_view kInnererKessel = "mouthpiecePressure";
 /// Daempfer (1 = offen … 0 = zu, ueber die Zeit). Gleichnamig in der Tafel: die Werte ohne Spur und der Bereich der Spur.
 inline constexpr std::string_view kSpurDaempfer = "mute";
 inline constexpr std::string_view kSpurWah = "wah";
+/// 34m-10e (AT3 a, AT3-1 a): die Linie *Atem*, 0 … 1, Vorgabe 1 — malgenommen mit Stufe und Expression waehlt sie Blasdruck
+/// und gestimmte Lippe (AT3-2 a)
+inline constexpr std::string_view kSpurAtem = "breath";
+/// 34m-10e (AT3 a): die Linie *Lippe*, die Abweichung der Lippenfrequenz von der gestimmten in Cent, Vorgabe 0; der Zug folgt
+/// ihr nicht
+inline constexpr std::string_view kSpurLippe = "lip";
+/// Die Grenze der Linie *Lippe* in Cent (von Claude gesetzt, S280: eine Oktave je Richtung — weiter springt die Lippe ohnehin
+/// auf einen anderen Naturton)
+inline constexpr double kLippeCentMax = 1200.0;
 /// 34m-8 (Skizze S271): die Arten eines Daempfers (Feld `kind` der Liste `mutes`).
 inline constexpr std::array<std::string_view, 6> kDaempferArten = {"straight", "cup", "harmon", "plunger", "bucket", "practice"};
 

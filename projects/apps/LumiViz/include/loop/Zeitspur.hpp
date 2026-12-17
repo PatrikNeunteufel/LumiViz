@@ -99,11 +99,28 @@ struct SchalterSpur
     [[nodiscard]] bool operator==(const SchalterSpur&) const = default;
 };
 
+/// Die Grenzen einer Linie des Kerns in der Datei (34m-10e, AT3-1 a): ein Schutz wie bei den Schaltern — geklemmt wird
+/// beim Lesen nach dem Bereich des Kerns (`KernLinieAngabe::von`, `bis`).
+inline constexpr double kLinieMin = -100000.0;
+inline constexpr double kLinieMax = 100000.0;
+
+/// Seit Fassung 21 (34m-10e, AT3-1 a): eine Linie, die der Kern eines Instruments liest, etwa *Atem* (`breath`) und *Lippe*
+/// (`lip`) am Blech — beim Namen wie ein Schalter, aber linear zwischen den Punkten wie die Steuer-Spuren (SV1 a, SV2 a);
+/// was sie bedeutet und welchen Bereich sie hat, sagt der Kern (`KernLinieAngabe`).
+struct LinienSpur
+{
+    QString name;  ///< der Name in der Datei, etwa `breath`
+    std::vector<SpurPunkt> punkte;
+
+    [[nodiscard]] bool operator==(const LinienSpur&) const = default;
+};
+
 /// Die Spuren eines Instrument-Musters.
 struct Zeitspuren
 {
     std::array<std::vector<SpurPunkt>, kSteuerspuren> steuer{};
     std::vector<SchalterSpur> schalter;
+    std::vector<LinienSpur> linien;  ///< seit Fassung 21, nach dem Namen geordnet
 
     [[nodiscard]] std::vector<SpurPunkt>& von(Steuerspur spur) { return steuer[static_cast<std::size_t>(spur)]; }
     [[nodiscard]] const std::vector<SpurPunkt>& von(Steuerspur spur) const
@@ -131,9 +148,9 @@ enum class SpurArt
 /// Punkte vor dem Anfang und hinter dem Ende stehen (SK8 a) — sie sind nur nicht
 /// zu hoeren.
 void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende = 0.0, SpurArt art = SpurArt::Linie);
-/// Alle Spuren eines Musters von `schritte` Schritten richten (Steuer-Spuren als Linie,
-/// Schalter als Stufe); Schalter ohne Namen gehen, je Name bleibt der erste, sortiert
-/// nach dem Namen (wie in der Datei).
+/// Alle Spuren eines Musters von `schritte` Schritten richten (Steuer-Spuren und Linien
+/// des Kerns als Linie, Schalter als Stufe); Schalter und Linien ohne Namen gehen, je Name
+/// bleibt der erste, sortiert nach dem Namen (wie in der Datei).
 void richteZeitspuren(Zeitspuren& spuren, double schritte);
 
 /// Der Wert einer Stufenspur (Schalter) an `stelle`: der des letzten Punkts davor
@@ -161,7 +178,8 @@ void zeitspurenVorFassung19(Zeitspuren& spuren);
 [[nodiscard]] QJsonArray punkteAlsJson(const std::vector<SpurPunkt>& punkte);
 [[nodiscard]] std::vector<SpurPunkt> punkteAusJson(const QJsonArray& werte);
 /// Die Spuren eines Musters in der `.lvloop` (seit Fassung 12, immer geschrieben):
-/// je Steuer-Spur ihr Name, dazu `switches` mit je Schalter seinem Namen.
+/// je Steuer-Spur ihr Name, dazu `switches` mit je Schalter seinem Namen, seit Fassung 21
+/// `lines` mit je Linie des Kerns ihrem Namen.
 [[nodiscard]] QJsonObject zeitspurenAlsJson(const Zeitspuren& spuren);
 [[nodiscard]] Zeitspuren zeitspurenAusJson(const QJsonObject& o);
 

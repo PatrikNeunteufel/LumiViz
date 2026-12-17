@@ -60,7 +60,8 @@ QLatin1String steuerspurName(Steuerspur spur)
 bool Zeitspuren::leer() const
 {
     return std::all_of(steuer.begin(), steuer.end(), [](const std::vector<SpurPunkt>& p) { return p.empty(); }) &&
-           std::all_of(schalter.begin(), schalter.end(), [](const SchalterSpur& s) { return s.punkte.empty(); });
+           std::all_of(schalter.begin(), schalter.end(), [](const SchalterSpur& s) { return s.punkte.empty(); }) &&
+           std::all_of(linien.begin(), linien.end(), [](const LinienSpur& l) { return l.punkte.empty(); });
 }
 
 void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende, SpurArt art)
@@ -119,6 +120,18 @@ void richteZeitspuren(Zeitspuren& spuren, double schritte)
     // nach dem Namen — so steht es auch in der Datei (ein JSON-Objekt sortiert seine Schluessel)
     std::sort(gerichtet.begin(), gerichtet.end(), [](const SchalterSpur& a, const SchalterSpur& b) { return a.art < b.art; });
     spuren.schalter = std::move(gerichtet);
+    // 34m-10e (AT3-1 a): die Linien des Kerns wie die Schalter beim Namen, aber als Linie; geklemmt nach dem Kern beim Lesen
+    std::vector<LinienSpur> linien;
+    for (LinienSpur& l : spuren.linien)
+    {
+        l.name = l.name.trimmed();
+        if (l.name.isEmpty()) continue;
+        if (std::any_of(linien.begin(), linien.end(), [&l](const LinienSpur& g) { return g.name == l.name; })) continue;
+        richtePunkte(l.punkte, kLinieMin, kLinieMax, schritte, SpurArt::Linie);
+        linien.push_back(std::move(l));
+    }
+    std::sort(linien.begin(), linien.end(), [](const LinienSpur& a, const LinienSpur& b) { return a.name < b.name; });
+    spuren.linien = std::move(linien);
 }
 
 double stufeBei(const std::vector<SpurPunkt>& punkte, double stelle, double vorher)
@@ -224,6 +237,9 @@ QJsonObject zeitspurenAlsJson(const Zeitspuren& spuren)
     QJsonObject schalter;
     for (const SchalterSpur& s : spuren.schalter) schalter[s.art] = punkteAlsJson(s.punkte);
     o[QStringLiteral("switches")] = schalter;
+    QJsonObject linien;  // 34m-10e: immer geschrieben, auch leer
+    for (const LinienSpur& l : spuren.linien) linien[l.name] = punkteAlsJson(l.punkte);
+    o[QStringLiteral("lines")] = linien;
     return o;
 }
 
@@ -234,6 +250,9 @@ Zeitspuren zeitspurenAusJson(const QJsonObject& o)
     const QJsonObject schalter = o.value(QStringLiteral("switches")).toObject();
     for (auto it = schalter.begin(); it != schalter.end(); ++it)
         spuren.schalter.push_back(SchalterSpur{it.key(), punkteAusJson(it.value().toArray())});
+    const QJsonObject linien = o.value(QStringLiteral("lines")).toObject();  // seit Fassung 21
+    for (auto it = linien.begin(); it != linien.end(); ++it)
+        spuren.linien.push_back(LinienSpur{it.key(), punkteAusJson(it.value().toArray())});
     return spuren;
 }
 

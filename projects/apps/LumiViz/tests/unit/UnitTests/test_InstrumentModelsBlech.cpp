@@ -1702,6 +1702,77 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: ein Crescendo am gehaltenen Ton 
     }
 }
 
+TEST_CASE("InstrumentModels 34m-10e Kern lipReed: die Linien Atem und Lippe — Auskunft, ohne Punkte Bit fuer Bit, Atem mal Expression (AT3-1 a, AT3-2 a)")
+{
+    const KernTyp& typ = kernTyp();
+    for (const std::string_view n : {kSpurAtem, kSpurLippe})
+        CHECK(std::find(typ.auskunft.spuren.begin(), typ.auskunft.spuren.end(), std::string(n)) != typ.auskunft.spuren.end());
+    CHECK(typ.auskunft.linien == std::vector<KernLinie>{KernLinie{std::string(kSpurAtem), 0.0, 1.0, 1.0, ""},
+                                                       KernLinie{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}});
+    for (const char* name : {"trombone", "trumpet", "alphorn"})
+    {
+        CAPTURE(name);
+        const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
+        const int mitte = mittlereTaste(s);
+        const auto ton = [&](std::vector<Spur> spuren) {
+            std::vector<float> t;
+            rechneBlechTon(s, anschlagAus(auftragMit(s, mitte, 0.4, kAbdruckFrames, std::move(spuren)), s), t, kAbdruckFrames);
+            return abdruck(t);
+        };
+        const Spur ex07{std::string(spur::kExpression), {{0, 0.7}}};
+        // ohne Punkte: nichts anders als ohne die Linien
+        CHECK(ton({ex07, Spur{std::string(kSpurAtem), {}}, Spur{std::string(kSpurLippe), {}}}) == ton({ex07}));
+        // AT3-2 a: Atem 0,5 ohne Expression ist Expression 0,5; Expression 0,8 mal Atem 0,5 ist Expression 0,4 — Bit fuer Bit
+        CHECK(ton({Spur{std::string(kSpurAtem), {{0, 0.5}}}}) == ton({Spur{std::string(spur::kExpression), {{0, 0.5}}}}));
+        CHECK(ton({Spur{std::string(spur::kExpression), {{0, 0.8}}}, Spur{std::string(kSpurAtem), {{0, 0.5}}}}) ==
+              ton({Spur{std::string(spur::kExpression), {{0, 0.4}}}}));
+        // die Lippe fest und als Linie gleichen Werts: derselbe Ton
+        CHECK(ton({ex07, Spur{std::string(kSpurLippe), {{0, 30.0}}}}) ==
+              ton({ex07, Spur{std::string(kSpurLippe), {{0, 30.0}, {kAbdruckFrames, 30.0}}}}));
+        CHECK(ton({ex07, Spur{std::string(kSpurLippe), {{0, 30.0}}}}) != ton({ex07}));
+    }
+}
+
+TEST_CASE("InstrumentModels 34m-10e Kern lipReed: ein laufender Atem klingt wie die laufende Expression, die Lippe zieht den Ton, nicht den Zug")
+{
+    // Crescendo 0,5 → 1 wie im Fall 34m-8, einmal ueber die Expression, einmal ueber den Atem (das Produkt je Millisekunde)
+    const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trumpet")));
+    const int note = mittlereTaste(s);
+    const auto frames = static_cast<std::int64_t>(3.0 * kRate);
+    const std::vector<SpurPunkt> rampe = {{0, 0.5}, {static_cast<Frames>(1.5 * kRate), 0.5}, {static_cast<Frames>(2.5 * kRate), 1.0}};
+    const double hz = zieltonHz(s, note);
+    const auto schall = [&](const std::string& spurName, double von, double bis) {
+        const Tonauftrag auf = auftragMit(s, note, 3.0, frames, {{spurName, rampe}});
+        return lumi::messung::blechSchall(summeVon(s, anschlagAus(auf, s), frames), hz, von, bis);
+    };
+    const lumi::messung::BlechSchall mfE = schall(std::string(spur::kExpression), 1.1, 1.45);
+    const lumi::messung::BlechSchall ffE = schall(std::string(spur::kExpression), 2.6, 2.95);
+    const lumi::messung::BlechSchall mfA = schall(std::string(kSpurAtem), 1.1, 1.45);
+    const lumi::messung::BlechSchall ffA = schall(std::string(kSpurAtem), 2.6, 2.95);
+    MESSAGE("Trompete Taste " << note << ": mf " << mfE.lk << " / " << mfA.lk << " dB(K), ff " << ffE.lk << " / " << ffA.lk
+                              << " dB(K) (Expression / Atem)");
+    CHECK(std::abs(mfA.lk - mfE.lk) < 0.05);
+    CHECK(std::abs(ffA.lk - ffE.lk) < 0.05);
+    CHECK(std::abs(ffA.schwerpunktHz - ffE.schwerpunktHz) < 0.01 * ffE.schwerpunktHz);
+
+    // die Lippe an der Posaune: −200 Cent senken den Ton (die Lippe zieht das Rohr mit), aber weit weniger als Pitch −200, der
+    // auch den Zug bewegt (nach unten: der Zug wird laenger, nach oben stuende er schon an seinem Ende)
+    const BlechSpiel p = spielAus(werteAusBeleg(vorlage("trombone")));
+    const int taste = mittlereTaste(p);
+    const auto lang = static_cast<std::int64_t>(2.0 * kRate);
+    const auto grundton = [&](std::vector<Spur> spuren) {
+        std::vector<double> x = summeVon(p, anschlagAus(auftragMit(p, taste, 2.0, lang, std::move(spuren)), p), lang);
+        x.resize(static_cast<std::size_t>(1.95 * kRate));
+        return cent(lumi::messung::grundtonAmEnde(x), zieltonHz(p, taste));
+    };
+    const double ohne = grundton({});
+    const double lippe = grundton({{std::string(kSpurLippe), {{0, -200.0}}}});
+    const double zug = grundton({{std::string(spur::kPitch), {{0, -200.0}}}});
+    MESSAGE("Posaune Taste " << taste << ": ohne " << ohne << " Cent, Lippe -200 " << lippe << " Cent, Pitch -200 " << zug << " Cent");
+    CHECK(lippe < ohne - 1.0);
+    CHECK(lippe > zug + 50.0);
+}
+
 TEST_CASE("InstrumentModels 34m-8 Kern lipReed: Daempfer, Wah, Fall, Doit und Growl ueber den Auftrag wie direkt (BW1 a bis BW3 a)")
 {
     const KernTyp& typ = kernTyp();

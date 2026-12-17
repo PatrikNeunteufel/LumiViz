@@ -39,6 +39,19 @@ enum class Rechenweg : int
 };
 
 /// Was die Planung ueber einen Kern wissen muss, ohne ihn zu erzeugen (ersetzt in 34d `InstrumentAuskunft::hammer`).
+/// Seit 0.18.0 (34m-10e, AT3-1 a): eine Linie, die ein Kern liest — eine Spur beim Namen mit Werten zwischen `von` und `bis`,
+/// linear zwischen den Punkten; ohne Punkte gilt `vorgabe` (der Kern rechnet dann Bit fuer Bit wie ohne die Spur).
+struct KernLinie
+{
+    std::string name;     ///< wie die Spur im Auftrag heisst, etwa `breath`
+    double von = 0.0;
+    double bis = 1.0;
+    double vorgabe = 0.0;
+    std::string einheit;  ///< fuer die Anzeige, etwa `cent`; leer = ohne
+
+    [[nodiscard]] bool operator==(const KernLinie&) const = default;
+};
+
 struct KernAuskunft
 {
     Rechenweg rechenweg = Rechenweg::Note;
@@ -72,6 +85,9 @@ struct KernAuskunft
     /// Seit 0.15.0 (34m-8, BW1 a, BW2 a): der Kern liest die Spielweise einer geblasenen Note (`KettenNote::endgeste`,
     /// `KettenNote::growl`) — die App bietet sie dann an der Note an und gibt sie in den Auftrag
     bool geblaseneSpielweise = false;
+    /// Seit 0.18.0 (34m-10e, AT3-1 a): die Linien unter `spuren` — Spuren, die der Kern linear zwischen ihren Punkten liest
+    /// (etwa *Atem* und *Lippe* am Blech); alle uebrigen Spuren ausser Expression, Pitch, Vibrato und Bend sind Schalter
+    std::vector<KernLinie> linien;
 
     [[nodiscard]] bool operator==(const KernAuskunft&) const = default;
 };

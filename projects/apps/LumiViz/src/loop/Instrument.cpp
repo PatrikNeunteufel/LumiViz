@@ -3433,6 +3433,9 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
         for (const std::string& name : typ->auskunft.spuren)
         {
             if (std::find(steuer.begin(), steuer.end(), name) != steuer.end()) continue;
+            // 34m-10e (AT3-1 a): eine Linie ist kein Schalter
+            if (std::any_of(typ->auskunft.linien.begin(), typ->auskunft.linien.end(), [&](const kern::KernLinie& l) { return l.name == name; }))
+                continue;
             KernSchalter k{QString::fromStdString(name)};
             if (const kern::ParameterAngabe* a = kern::findeAngabe(typ->tafel, name);
                 a != nullptr && (a->art == kern::WertArt::Ganzzahl || a->art == kern::WertArt::Zahl))
@@ -3459,6 +3462,26 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
     }
     std::sort(schalter.begin(), schalter.end(), [](const KernSchalter& a, const KernSchalter& b) { return a.name < b.name; });
     return schalter;
+}
+
+std::vector<KernLinieAngabe> kernLinien(const Instrument& instrument)
+{
+    // 34m-10e (AT3-1 a): die Linien der eingeschalteten Kern-Schichten, je Name die erste
+    std::vector<KernLinieAngabe> linien;
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!s.an || !istKernSchicht(s)) continue;
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        if (typ == nullptr) continue;
+        for (const kern::KernLinie& l : typ->auskunft.linien)
+        {
+            KernLinieAngabe k{QString::fromStdString(l.name), l.von, l.bis, l.vorgabe, QString::fromStdString(l.einheit)};
+            if (std::none_of(linien.begin(), linien.end(), [&](const KernLinieAngabe& x) { return x.name == k.name; }))
+                linien.push_back(std::move(k));
+        }
+    }
+    std::sort(linien.begin(), linien.end(), [](const KernLinieAngabe& a, const KernLinieAngabe& b) { return a.name < b.name; });
+    return linien;
 }
 
 std::optional<HarfenAuskunft> harfeVon(const Instrument& instrument)
@@ -3496,6 +3519,7 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
 {
     InstrumentAuskunft auskunft(instrument.saiten, stufeImNamen(instrument));
     auskunft.schalter = kernSchalter(instrument);
+    auskunft.linien = kernLinien(instrument);  // 34m-10e (AT3-1 a)
     auskunft.schalterUeberDieZeit = std::any_of(instrument.schichten.begin(), instrument.schichten.end(),
                                                 [](const Schicht& s) { return s.an && anregungDauernd(s); });  // 34m-8 (BW5 a)
     auskunft.geblasen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {

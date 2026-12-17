@@ -22,6 +22,7 @@
 #include "LoopOhneEngine.hpp"
 #include "InstrumentModels/blech/BlechKern.hpp"
 #include "loop/Auskunft.hpp"
+#include "loop/Bearbeiten.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
@@ -33,8 +34,10 @@
 #include "loop/Wellenform.hpp"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMouseEvent>
@@ -492,6 +495,96 @@ TEST_CASE("Loop Blech 34m-8: Wah, Daempfer, Fall und Growl erreichen den Kern ue
     }
 }
 
+TEST_CASE("Loop Blech 34m-10e: die Linien Atem und Lippe — Auskunft, Datei, Planung ueber den Ton, Name, Kern (AT3-1 a)")
+{
+    const InstrumentAuskunft a = auskunftVon(diePosaune());
+    REQUIRE(a.linien.size() == 2);
+    CHECK(a.linien[0] == KernLinieAngabe{QStringLiteral("breath"), 0.0, 1.0, 1.0, QString()});
+    CHECK(a.linien[1] == KernLinieAngabe{QStringLiteral("lip"), -blech::kLippeCentMax, blech::kLippeCentMax, 0.0, QStringLiteral("cent")});
+    // die Linien sind keine Schalter
+    for (const KernSchalter& s : a.schalter) CHECK((s.name != QLatin1String("breath") && s.name != QLatin1String("lip")));
+
+    // ein Takt bei 120 bpm (125 ms je Schritt), eine Note ueber den Takt; Atem ab Schritt 4 von 1 auf 0,6 bis Schritt 12,
+    // Lippe −30 Cent ab dem Anfang
+    Loop loop;
+    loop.bpm = 120.0;
+    loop.schritteJeSchlag = 4;
+    Muster m;
+    m.art = MusterArt::Instrument;
+    m.name = QStringLiteral("Notes");
+    m.takte = 1;
+    m.instrument = QStringLiteral("trombone");
+    m.noten = {Note{0, 16, 58}};
+    m.zeitspuren.linien = {LinienSpur{QStringLiteral("breath"), {{4.0, 1.0}, {12.0, 0.6}}},
+                           LinienSpur{QStringLiteral("lip"), {{0.0, -30.0}}}};
+    loop.muster = {m};
+    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+
+    // die Datei: `lines` steht immer da (auch leer), Fassung 21, und kommt unverändert zurueck
+    {
+        const QJsonObject json = alsJson(loop);
+        CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFassung);
+        Loop gelesen;
+        REQUIRE(ausJson(json, gelesen));
+        gelesen.richte();
+        CHECK(gelesen.muster.front().zeitspuren.linien == m.zeitspuren.linien);
+        Loop ohne = loop;
+        ohne.muster.front().zeitspuren.linien.clear();
+        const QJsonObject leer = alsJson(ohne);
+        const QJsonObject spuren =
+            leer.value(QStringLiteral("patterns")).toArray().first().toObject().value(QStringLiteral("lanes")).toObject();
+        CHECK(spuren.contains(QStringLiteral("lines")));
+        // Wiederholen beim Verlaengern nimmt die Linien mit
+        Loop laenger = loop;
+        REQUIRE(setzeMusterTakte(laenger, QStringLiteral("Notes"), 2, true));
+        REQUIRE(laenger.muster.front().zeitspuren.linien.size() == 2);
+        CHECK(laenger.muster.front().zeitspuren.linien[0].punkte.size() == 4);
+    }
+
+    // die Planung: ueber die ganze Dauer (dauernde Anregung), auf der Bahn der Schalter — die Vorgabe 1 bis Schritt 4
+    const TonAngabe geplant = tonImClip(loop, m, 1, 0, 0, a);
+    CHECK(geplant.kernSpuren.empty());
+    REQUIRE(geplant.schalterVerlauf.size() == 2);
+    CHECK(geplant.schalterVerlauf[0].name == QLatin1String("breath"));
+    CHECK(geplant.schalterVerlauf[0].punkte.front() == SchalterPunkt{0, 1.0});
+    CHECK(std::find(geplant.schalterVerlauf[0].punkte.begin(), geplant.schalterVerlauf[0].punkte.end(), SchalterPunkt{1500, 0.6}) !=
+          geplant.schalterVerlauf[0].punkte.end());
+    CHECK(geplant.schalterVerlauf[1].name == QLatin1String("lip"));
+    CHECK(geplant.schalterVerlauf[1].punkte.front() == SchalterPunkt{0, -30.0});
+    // der Name traegt beide und zerlegt sich wieder
+    const QString name = tonKlang(geplant);
+    CHECK(name.contains(QStringLiteral(":zbreath@0=1")));
+    CHECK(name.contains(QStringLiteral("/lip@0=-30")));
+    TonAngabe zurueck;
+    REQUIRE(zerlegeTon(name, zurueck));
+    CHECK(zurueck.schalterVerlauf == geplant.schalterVerlauf);
+    // geklemmt nach dem Kern: Lippe −5000 Cent wird −1200
+    Muster weit = m;
+    weit.zeitspuren.linien = {LinienSpur{QStringLiteral("lip"), {{0.0, -5000.0}}}};
+    CHECK(tonImClip(loop, weit, 1, 0, 0, a).schalterVerlauf.front().punkte.front().wert == -blech::kLippeCentMax);
+    // ohne dauernde Anregung: der Wert am Anschlag
+    InstrumentAuskunft amAnschlag = a;
+    amAnschlag.schalterUeberDieZeit = false;
+    const TonAngabe fest = tonImClip(loop, m, 1, 0, 0, amAnschlag);
+    CHECK(fest.schalterVerlauf.empty());
+    CHECK(fest.kernSpuren == std::vector<KernSpurWert>{{QStringLiteral("breath"), 1.0}, {QStringLiteral("lip"), -30.0}});
+
+    // der Ton der App: Atem und Lippe erreichen den Kern
+    const Instrument& p = diePosaune();
+    TonAngabe offen = ton(58, 800);
+    const Klang k0 = rendereTon(p, offen, kRate);
+    TonAngabe atem = offen;
+    atem.schalterVerlauf = {{QStringLiteral("breath"), {{0, 1.0}, {300, 1.0}, {600, 0.6}}}};
+    TonAngabe lippe = offen;
+    lippe.schalterVerlauf = {{QStringLiteral("lip"), {{0, -30.0}}}};
+    CHECK(rendereTon(p, atem, kRate).daten != k0.daten);
+    CHECK(rendereTon(p, lippe, kRate).daten != k0.daten);
+    // eine Linie, die ueberall die Vorgabe traegt, aendert nichts
+    TonAngabe vorgabe = offen;
+    vorgabe.schalterVerlauf = {{QStringLiteral("breath"), {{0, 1.0}}}, {QStringLiteral("lip"), {{0, 0.0}}}};
+    CHECK(rendereTon(p, vorgabe, kRate).daten == k0.daten);
+}
+
 TEST_CASE("Loop Blech 34m-10d-1: Saat je Vorkommen — Auskunft, Planung, Name, Fassung eines Clips, Ton (SA1 a)")
 {
     // seit 34m-10d-2 tragen die Vorgaben Schwankung und Rauschen; die Posaune ohne Zufall setzt sie auf 0
@@ -634,6 +727,125 @@ TEST_CASE("Loop Blech 34m-8: der Editor nach der Skizze — Spuren mute und wah,
     {
         raster.zeigeSpurenMitWerten();
         CHECK(raster.grab().save(QString::fromLocal8Bit(bild)));
+        MESSAGE("Bild: " << bild);
+    }
+}
+
+TEST_CASE("Loop Blech 34m-10e: Atem und Lippe im Instrument-Editor nach der Skizze — ueber den Editor (LUMIVIZ_EDITOR_ATEM_BILD)")
+{
+    // wie im Programm: das Raster meldet, der Editor baut die neue Fassung des Loops, sie kommt mit setLoop zurueck; die
+    // Posaune ist die mitgelieferte (`trombone.lvinst`)
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    Loop loop;
+    loop.bpm = 120.0;
+    loop.schritteJeSchlag = 4;
+    Muster m;
+    m.art = MusterArt::Instrument;
+    m.name = QStringLiteral("Notes");
+    m.takte = 1;
+    m.instrument = QStringLiteral("trombone");
+    m.noten = {Note{0, 6, 58}, Note{8, 6, 53}};
+    loop.muster = {m};
+    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.richte();
+    InstrumentEditor editor;
+    QStringList gemeldet;
+    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        gemeldet << was;
+        loop = neu;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.zeige(loop, m.name));
+    NotenRaster* raster = editor.raster();
+    raster->resize(NotenRaster::kTastenBreite + 20 * NotenRaster::kSchrittBreite, 700);
+    const auto notes = [&]() -> const Muster& { return *loop.findeMuster(m.name); };
+    const auto klick = [](QWidget& ziel, QPoint ort) {
+        QMouseEvent druck(QEvent::MouseButtonPress, QPointF(ort), QPointF(ziel.mapToGlobal(ort)), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&ziel, &druck);
+        QMouseEvent los(QEvent::MouseButtonRelease, QPointF(ort), QPointF(ziel.mapToGlobal(ort)), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&ziel, &los);
+    };
+
+    // die Zeile Lanes: breath und lip nach den Steuer-Spuren, vor den Schaltern des Kerns
+    const NotenRaster::LeistenSpur atem{Steuerspur::Sustain, {}, false, QStringLiteral("breath")};
+    const NotenRaster::LeistenSpur lippe{Steuerspur::Sustain, {}, false, QStringLiteral("lip")};
+    const NotenRaster::LeistenSpur mute{Steuerspur::Sustain, QStringLiteral("mute")};
+    const std::vector<NotenRaster::LeistenSpur> angeboten = raster->angeboteneSpuren();
+    const auto platz = [&](const NotenRaster::LeistenSpur& s) { return std::find(angeboten.begin(), angeboten.end(), s) - angeboten.begin(); };
+    REQUIRE(platz(atem) < static_cast<std::ptrdiff_t>(angeboten.size()));
+    REQUIRE(platz(lippe) == platz(atem) + 1);
+    CHECK(platz(lippe) < platz(mute));
+    const std::vector<QCheckBox*>& haken = editor.spurHaken();
+    REQUIRE(haken.size() == angeboten.size());
+    CHECK(haken[static_cast<std::size_t>(platz(atem))]->text() == QStringLiteral("breath"));
+    CHECK(haken[static_cast<std::size_t>(platz(lippe))]->text() == QStringLiteral("lip"));
+    CHECK(haken[static_cast<std::size_t>(platz(atem))]->toolTip().isEmpty());  // die Posaune traegt sie
+    // Bereich, Vorgabe, Wert als Text
+    CHECK(raster->spurBereich(atem) == std::pair<double, double>{0.0, 1.0});
+    CHECK(raster->spurBereich(lippe) == std::pair<double, double>{-blech::kLippeCentMax, blech::kLippeCentMax});
+    CHECK(raster->vorgabeDerSpur(atem) == 1.0);
+    CHECK(raster->vorgabeDerSpur(lippe) == 0.0);
+    CHECK(raster->spurWertText(lippe, -35.0) == QStringLiteral("-35 cents"));
+    CHECK(raster->spurWertText(atem, 0.6) == QStringLiteral("0.60"));
+
+    // breath und lip einblenden; ein Klick in die leere Spur breath legt sie im Muster an
+    haken[static_cast<std::size_t>(platz(atem))]->setChecked(true);
+    haken[static_cast<std::size_t>(platz(lippe))]->setChecked(true);
+    REQUIRE(raster->sichtbareSpuren().size() == 2);
+    CHECK(gemeldet.isEmpty());
+    CHECK(raster->spurGeste(QPoint(raster->xVonStelle(4.0) + 3, raster->yVonWert(0, 0.6))).contains(QStringLiteral("velocity × Expression × breath")));
+    klick(*raster, QPoint(raster->xVonStelle(4.0) + 3, raster->yVonWert(0, 0.6)));
+    REQUIRE(gemeldet.size() == 1);
+    CHECK(gemeldet.back() == QStringLiteral("Add lane point"));
+    REQUIRE(notes().zeitspuren.linien.size() == 1);
+    CHECK(notes().zeitspuren.linien[0].name == QStringLiteral("breath"));
+    REQUIRE(notes().zeitspuren.linien[0].punkte.size() == 1);
+    CHECK(notes().zeitspuren.linien[0].punkte[0].stelle == 4.0);
+    CHECK(notes().zeitspuren.linien[0].punkte[0].wert == doctest::Approx(0.6).epsilon(0.05));
+    // lip: in ganzen Cent, um die Mittellinie
+    klick(*raster, QPoint(raster->xVonStelle(8.0), raster->yVonWert(1, -300.0)));
+    REQUIRE(notes().zeitspuren.linien.size() == 2);
+    const LinienSpur& l = notes().zeitspuren.linien[1];
+    CHECK(l.name == QStringLiteral("lip"));
+    REQUIRE(l.punkte.size() == 1);
+    CHECK(l.punkte[0].wert == std::round(l.punkte[0].wert));
+    CHECK(l.punkte[0].wert < -200.0);
+    CHECK(l.punkte[0].wert > -400.0);
+    // der Loop klingt mit beiden: die Planung gibt sie in den Ton
+    const TonAngabe geplant = tonImClip(loop, notes(), 1, 0, 0, auskunftVon(diePosaune()));
+    REQUIRE(geplant.schalterVerlauf.size() == 2);
+    CHECK(geplant.schalterVerlauf[0].name == QStringLiteral("breath"));
+
+    // 34m-8 nachgezogen (S280): auch ein Schalter des Kerns, den das Muster noch nicht traegt, entsteht beim ersten Punkt
+    haken[static_cast<std::size_t>(platz(mute))]->setChecked(true);
+    const int nr = static_cast<int>(raster->sichtbareSpuren().size()) - 1;
+    REQUIRE(raster->sichtbareSpuren()[static_cast<std::size_t>(nr)] == mute);
+    klick(*raster, QPoint(raster->xVonStelle(2.0) + 3, raster->yVonWert(nr, 3.0)));
+    REQUIRE(notes().zeitspuren.schalter.size() == 1);
+    CHECK(notes().zeitspuren.schalter[0].art == QStringLiteral("mute"));
+    CHECK(notes().zeitspuren.schalter[0].punkte == std::vector<SpurPunkt>{{2.0, 3.0}});
+
+    // nach dem Schliessen und Oeffnen: die Linien mit Werten sind eingeblendet (SK1 a)
+    InstrumentEditor wieder;
+    REQUIRE(wieder.zeige(loop, m.name));
+    const std::vector<NotenRaster::LeistenSpur> sichtbar = wieder.raster()->sichtbareSpuren();
+    CHECK(std::find(sichtbar.begin(), sichtbar.end(), atem) != sichtbar.end());
+    CHECK(std::find(sichtbar.begin(), sichtbar.end(), lippe) != sichtbar.end());
+
+    if (const char* bild = std::getenv("LUMIVIZ_EDITOR_ATEM_BILD"))
+    {
+        Loop mitBogen = loop;
+        Muster& n = mitBogen.muster.front();
+        n.zeitspuren.von(Steuerspur::Expression) = {{0.0, 0.5}, {8.0, 0.5}, {12.0, 0.9}};
+        n.zeitspuren.linien = {LinienSpur{QStringLiteral("breath"), {{6.0, 1.0}, {9.0, 0.6}, {12.0, 0.6}, {14.0, 1.0}}},
+                               LinienSpur{QStringLiteral("lip"), {{11.0, 0.0}, {13.0, -60.0}}}};
+        InstrumentEditor gezeigt;
+        REQUIRE(gezeigt.zeige(mitBogen, m.name));
+        gezeigt.resize(900, 700);
+        CHECK(gezeigt.grab().save(QString::fromLocal8Bit(bild)));
         MESSAGE("Bild: " << bild);
     }
 }

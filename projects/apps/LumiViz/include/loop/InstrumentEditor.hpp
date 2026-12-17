@@ -286,6 +286,8 @@ public:
         QString schalter;  ///< leer = die Steuer-Spur
         /// GS-5-3 (GS15 a): die Zeile *Pedals* der Harfe — die sieben Schalter `pedalC` … `pedalB` als ein Diagramm
         bool pedale = false;
+        /// 34m-10e (AT3-1 a, Skizze S280): eine Linie des Kerns beim Namen (`breath`, `lip`); leer = keine
+        QString linie;
 
         [[nodiscard]] bool operator==(const LeistenSpur&) const = default;
     };
@@ -363,6 +365,13 @@ public:
     // (`mute`) zeigt sie als Text, eine ganzzahlige ohne Namen die Zahl, eine andere Hundertstel. Mit
     // `geblasen` bietet das Kontextmenue *Fall*, *Doit*, *Growl* an der Note.
     void setzeKernSchalter(std::vector<KernSchalter> schalter, bool geblasen);
+    // --- 34m-10e (AT3-1 a, Skizze gebilligt, Patrik S280): Linien des Kerns ---------------------------------
+    // Die Zeile *Lanes* bietet jede Linie des Kerns an (am Blech `breath` und `lip`), auch ohne Punkte, nach den
+    // Steuer-Spuren und vor den Schaltern; gezeichnet als Linie wie die Expression, im Bereich des Kerns, vor dem
+    // ersten Punkt gestrichelt die Vorgabe; eine Linie in Cent mit Mittellinie bei 0. Der erste Punkt legt die Spur
+    // im Muster an (wie bei einem Schalter des Kerns).
+    void setzeKernLinien(std::vector<KernLinieAngabe> linien);
+    [[nodiscard]] const KernLinieAngabe* kernLinieVon(const QString& name) const;
     [[nodiscard]] bool spieltGeblasen() const { return m_geblasen; }
     /// Ein Wert der Spur als Text, mit den Schaltern des Kerns (Namen der Stufen, Bereich); sonst wie `wertText`.
     [[nodiscard]] QString spurWertText(const LeistenSpur& spur, double wert) const;
@@ -615,9 +624,11 @@ private:
     QString m_geste;                ///< SPT-2: die zuletzt gemeldete Geste unter der Maus
     std::array<bool, kSteuerspuren> m_steuerSichtbar{};
     std::vector<QString> m_schalterSichtbar;  ///< die eingeblendeten Schalter, beim Namen
+    std::vector<QString> m_linienSichtbar;    ///< 34m-10e: die eingeblendeten Linien des Kerns, beim Namen
+    std::vector<KernLinieAngabe> m_kernLinien;  ///< 34m-10e: die Linien des Kerns
     LeistenSpur m_spurZug;                    ///< beim Ziehen eines Punkts: seine Spur
     int m_spurIndex = -1;                     ///< und sein Platz darin
-    /// Die Punkte einer Spur im Muster; nullptr = ein Schalter, den das Muster nicht traegt.
+    /// Die Punkte einer Spur im Muster; nullptr = ein Schalter oder eine Linie, die das Muster nicht traegt.
     [[nodiscard]] static std::vector<lumi::loop::SpurPunkt>* punkteVon(Muster& muster, const LeistenSpur& spur);
     [[nodiscard]] static const std::vector<lumi::loop::SpurPunkt>* punkteVon(const Muster& muster, const LeistenSpur& spur);
     /// Einen Punkt ins Muster legen, ohne zu melden (an derselben Stelle ersetzt er den

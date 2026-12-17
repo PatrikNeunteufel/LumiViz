@@ -158,7 +158,9 @@ bool spieltJeVorkommen(const Muster& muster)
     return hatPedal(muster) || !muster.zeitspuren.von(Steuerspur::Pitch).empty() ||
            !muster.zeitspuren.von(Steuerspur::Vibrato).empty() ||
            std::any_of(muster.zeitspuren.schalter.begin(), muster.zeitspuren.schalter.end(),
-                       [](const SchalterSpur& s) { return !s.punkte.empty(); });
+                       [](const SchalterSpur& s) { return !s.punkte.empty(); }) ||
+           std::any_of(muster.zeitspuren.linien.begin(), muster.zeitspuren.linien.end(),
+                       [](const LinienSpur& l) { return !l.punkte.empty(); });  // 34m-10e
 }
 
 std::vector<KernSpurWert> schalterAmAnschlag(const Muster& muster, std::size_t note, const std::vector<KernSchalter>& schalter)
@@ -227,6 +229,47 @@ std::vector<TonPunkt> kurveImTon(const std::vector<SpurPunkt>& spur, double vorg
             // der erste Punkt nach dem Anfang: bis zu ihm die Vorgabe, dort ein Sprung (SV1 a) — nicht dorthin gleiten
             if (i == 0 && p.stelle > 0.0) setze(x, vorgabe);
             setze(x, p.wert);
+        }
+    }
+    setze(bis, wert(bis, durchlaufVon(std::min(bis, clipEnde) - 1e-9)));
+    return punkte;
+}
+
+/// 34m-10e (AT3-1 a): eine Linie des Kerns ueber den Ton, von `anschlag` bis `bis` (Schritte ab dem Anfang des Clips), wie
+/// `kurveImTon` — vor dem ersten Punkt eines Durchlaufs die Vorgabe des Kerns, dort ein Sprung (SV1 a), an der Naht der letzte
+/// Wert des vorigen Durchlaufs und der erste dieses —, aber mit Werten als Zahl, geklemmt auf den Bereich des Kerns.
+std::vector<SchalterPunkt> linieImTon(const std::vector<SpurPunkt>& spur, const KernLinieAngabe& k, double schritte, int mal,
+                                      double anschlag, double bis, const ZeitImClip& zeit)
+{
+    std::vector<SchalterPunkt> punkte;
+    if (spur.empty()) return punkte;
+    const double clipEnde = mal * schritte;
+    const auto gerichtet = [&](double w) { return std::clamp(w, k.von, k.bis); };
+    const auto wert = [&](double x, int durchlauf) { return gerichtet(kurveBei(spur, std::min(x, clipEnde) - durchlauf * schritte, k.vorgabe)); };
+    const auto setze = [&](double x, double w) {
+        const SchalterPunkt p{static_cast<int>(std::lround(zeit.ms(anschlag, x))), w};
+        if (!punkte.empty() && punkte.back() == p) return;
+        punkte.push_back(p);
+    };
+    const auto durchlaufVon = [&](double x) { return std::clamp(static_cast<int>(std::floor(x / schritte)), 0, mal - 1); };
+    const int erster = durchlaufVon(anschlag);
+    setze(anschlag, wert(anschlag, erster));
+    for (int r = erster; r < mal; ++r)
+    {
+        const double davor = r * schritte;
+        if (davor >= bis) break;
+        if (r > erster)
+        {
+            setze(davor, wert(davor - 1e-9, r - 1));
+            setze(davor, gerichtet(kurveBei(spur, 0.0, k.vorgabe)));
+        }
+        for (std::size_t i = 0; i < spur.size(); ++i)
+        {
+            const SpurPunkt& p = spur[i];
+            const double x = davor + p.stelle;
+            if (x <= anschlag || x >= bis) continue;
+            if (i == 0 && p.stelle > 0.0) setze(x, gerichtet(k.vorgabe));
+            setze(x, gerichtet(p.wert));
         }
     }
     setze(bis, wert(bis, durchlaufVon(std::min(bis, clipEnde) - 1e-9)));
@@ -429,6 +472,18 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
 {
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen, startTakt);
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
+    // 34m-10e (AT3-1 a): die Linien des Kerns mit ihrem Wert am Anschlag (ein Kern mit dauernder Anregung bekommt sie unten
+    // ueber die Zeit); ohne Punkte keine Angabe — der Kern nimmt seine Vorgabe
+    if (note < muster.noten.size() && !auskunft.linien.empty())
+    {
+        for (const LinienSpur& spur : muster.zeitspuren.linien)
+        {
+            const auto k = std::find_if(auskunft.linien.begin(), auskunft.linien.end(), [&](const KernLinieAngabe& l) { return l.name == spur.name; });
+            if (spur.punkte.empty() || k == auskunft.linien.end()) continue;
+            ton.kernSpuren.push_back({spur.name, std::clamp(kurveBei(spur.punkte, notenAnfang(muster.noten[note]), k->vorgabe), k->von, k->bis)});
+        }
+        ton.kernSpuren = richteKernSpuren(std::move(ton.kernSpuren));
+    }
     // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note, nur an einem Kern, der sie liest
     if (auskunft.geblasen && note < muster.noten.size()) ton.artikulationen |= muster.noten[note].artikulationen & kGeblasen;
     // 34m-8 (BW5 a): ein Kern mit dauernder Anregung bekommt die Schalter-Spuren ueber die ganze Dauer des Tons
@@ -445,6 +500,16 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
             SchalterVerlauf v{spur.art, stufenImTon(spur.punkte, *k, schritte, std::max(1, wiederholungen), anschlag, bis, zeit)};
             if (v.punkte.empty()) continue;
             std::erase_if(ton.kernSpuren, [&](const KernSpurWert& w) { return w.name == spur.art; });
+            ton.schalterVerlauf.push_back(std::move(v));
+        }
+        // 34m-10e (AT3-1 a): die Linien des Kerns ueber die ganze Dauer, auf derselben Bahn wie die Schalter
+        for (const LinienSpur& spur : muster.zeitspuren.linien)
+        {
+            const auto k = std::find_if(auskunft.linien.begin(), auskunft.linien.end(), [&](const KernLinieAngabe& l) { return l.name == spur.name; });
+            if (spur.punkte.empty() || k == auskunft.linien.end()) continue;
+            SchalterVerlauf v{spur.name, linieImTon(spur.punkte, *k, schritte, std::max(1, wiederholungen), anschlag, bis, zeit)};
+            if (v.punkte.empty()) continue;
+            std::erase_if(ton.kernSpuren, [&](const KernSpurWert& w) { return w.name == spur.name; });
             ton.schalterVerlauf.push_back(std::move(v));
         }
         std::sort(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(),

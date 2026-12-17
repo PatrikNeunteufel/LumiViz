@@ -3007,7 +3007,8 @@ void InstrumentEditor::zeigeSpurZeile()
         QCheckBox* haken = m_spurHaken[i];
         const bool sichtbar = m_raster->spurSichtbar(spur);
         const bool versteckt = !sichtbar && m_raster->hatWerte(spur);
-        const bool getragen = !spur.schalter.isEmpty() || m_raster->traegt(spur.steuer);
+        const bool getragen = !spur.linie.isEmpty() ? m_raster->kernLinieVon(spur.linie) != nullptr
+                                                    : !spur.schalter.isEmpty() || m_raster->traegt(spur.steuer);
         // SK1 a: traegt eine ausgeblendete Spur Werte, steht ein Punkt hinter ihrem Namen
         haken->setText(NotenRaster::spurName(spur) + (versteckt ? QString::fromUtf8(" •") : QString()));
         QString hilfe = versteckt ? tr("hidden, still playing") : QString();
@@ -3089,9 +3090,13 @@ void InstrumentEditor::zeigeAlles()
         {
             const InstrumentAuskunft a = auskunftVon(instrument);
             m_raster->setzeKernSchalter(a.schalter, a.geblasen);
+            m_raster->setzeKernLinien(a.linien);  // 34m-10e (Skizze S280): Atem und Lippe am Blech
         }
         else
+        {
             m_raster->setzeKernSchalter({}, false);
+            m_raster->setzeKernLinien({});
+        }
         // 34m-9 (NT1 a, Skizze S273): die Tasten, die der Kern nicht spielt, schraffiert; Noten dort rot mit „!"
         m_raster->setzeSpielbar(gefunden ? kernSpielbareTasten(instrument) : std::vector<kern::SpielbareTaste>{});
         m_saitenWahlName->setVisible(mitSaiten);

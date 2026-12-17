@@ -1248,6 +1248,7 @@ void Loop::richte(QStringList* bericht)
             for (const Steuerspur spur : kAlleSteuerspuren)
                 if (spur != Steuerspur::Expression && spur != Steuerspur::Pitch) m.zeitspuren.von(spur).clear();
             m.zeitspuren.schalter.clear();
+            m.zeitspuren.linien.clear();  // 34m-10e: ein Wave-Muster hat keinen Kern
             const double schritte = static_cast<double>(m.takte) * schritteJeTakt();
             richteZeitspuren(m.zeitspuren, schritte);
             richteWave(m.wave, schritte);

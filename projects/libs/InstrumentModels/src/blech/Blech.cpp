@@ -174,7 +174,11 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     const double mundC = s.mundM3 / (luft.dichte * luft.schall * luft.schall);
     double pMund = 0.0;
     // LR16 a (neu): beim Loesen der Zunge steht die Lippe auf ihrer groessten Oeffnung im Dauerzustand, Geschwindigkeit null
-    double y = st.lippeAnfang > 0.0 ? st.lippeAnfang * ruhespalt(s, a.kette.front().hz * st.lippeJeNote.front()) : 0.0;
+    // 34m-10e (AT3 a): ohne Linie *Lippe* kein Schritt anders als vorher
+    const bool mitLippe = a.lippeCent != 0.0 || !a.lippeVerlauf.punkte.empty();
+    const double lippeAnfangFaktor =
+        mitLippe ? std::exp2((a.lippeVerlauf.punkte.empty() ? a.lippeCent : spurWert(a.lippeVerlauf, 0, a.lippeCent)) / 1200.0) : 1.0;
+    double y = st.lippeAnfang > 0.0 ? st.lippeAnfang * ruhespalt(s, a.kette.front().hz * st.lippeJeNote.front() * lippeAnfangFaktor) : 0.0;
     double v = 0.0;
     double lpMax = -1e300;
     double phaseVib = 0.0, phaseGrowl = 0.0;
@@ -259,6 +263,8 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
             const double anteil = std::min(1.0, (t - rest0) / std::max(1e-3, s.endeLaengeS));
             cent += (a.ende == Endart::Fall ? -1.0 : 1.0) * 100.0 * s.endeTiefe * anteil * anteil;
         }
+        // 34m-10e (AT3 a): die Linie *Lippe* stellt nur die Lippe, nicht den Zug (oben)
+        if (mitLippe) cent += a.lippeVerlauf.punkte.empty() ? a.lippeCent : spurWert(a.lippeVerlauf, n, a.lippeCent);
         double fL = kn.hz * lippe * std::exp2(cent / 1200.0);
         if (zufall) fL *= lippeSchwankung;
         const double wL = 2.0 * kPi * fL;

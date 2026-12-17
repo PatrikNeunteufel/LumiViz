@@ -549,7 +549,10 @@ const KernTyp& kernTyp()
         t.auskunft.rechenweg = Rechenweg::Kette;  // T2 a: eine Kette verbundener Noten ist ein Ton
         t.auskunft.stufeImNamen = true;
         t.auskunft.spuren = {std::string(spur::kExpression), std::string(spur::kPitch), std::string(spur::kVibrato),
-                             std::string(kSpurDaempfer), std::string(kSpurWah)};
+                             std::string(kSpurDaempfer), std::string(kSpurWah), std::string(kSpurAtem), std::string(kSpurLippe)};
+        // 34m-10e (AT3-1 a): *Atem* und *Lippe* sind Linien, keine Schalter
+        t.auskunft.linien = {KernLinie{std::string(kSpurAtem), 0.0, 1.0, 1.0, ""},
+                             KernLinie{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}};
         t.auskunft.anregungDauernd = true;  // 34m-8 (SK4 a, wie ZV3 a): die Expression ist der Blasdruck, kein Pegel
         t.auskunft.geblaseneSpielweise = true;  // 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl an der Note
         t.auskunft.innere = {std::string(kInnererKessel)};
@@ -662,7 +665,8 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
     const dynamik::AnStufe stufe = stufeBei(spiel, erste.note, auftrag.stufe);
     a.expression = stufe.staerke;
     a.pegel = stufe.pegel;
-    if (const Spur* e = findeSpur(auftrag, spur::kExpression))
+    const Spur* e = findeSpur(auftrag, spur::kExpression);
+    if (e != nullptr)
     {
         a.expression = stufe.staerke * std::clamp(spurWert(*e, erste.beginn, 1.0), 0.0, 1.0);
         if (lauf(e))
@@ -670,6 +674,48 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
             a.expressionVerlauf = abBeginn(*e, 0.0, 1.0);
             for (SpurPunkt& p : a.expressionVerlauf.punkte) p.wert *= stufe.staerke;
         }
+    }
+    // 34m-10e (AT3-2 a): die Linie *Atem* — die Staerke ist Stufe × Expression × Atem; ohne Punkte gilt nichts davon (Bit fuer
+    // Bit wie vorher). Laeuft eine der beiden, nimmt der Verlauf ihr Produkt, je Millisekunde abgetastet wie Muster × Clip in
+    // der App (`Instrument.cpp`)
+    if (const Spur* atem = findeSpur(auftrag, kSpurAtem); atem != nullptr && !atem->punkte.empty())
+    {
+        const double atemAnfang = std::clamp(spurWert(*atem, erste.beginn, 1.0), 0.0, 1.0);
+        a.expression *= atemAnfang;
+        // ein fester Atem nimmt die laufende Expression mal (ein Atem von 1 aendert kein Bit)
+        if (!lauf(atem))
+            for (SpurPunkt& p : a.expressionVerlauf.punkte) p.wert *= atemAnfang;
+        else
+        {
+            const Spur ea = e != nullptr ? abBeginn(*e, 0.0, 1.0) : Spur{};
+            const Spur aa = abBeginn(*atem, 0.0, 1.0);
+            std::vector<Frames> stellen;
+            for (const SpurPunkt& p : ea.punkte) stellen.push_back(p.frame);
+            for (const SpurPunkt& p : aa.punkte) stellen.push_back(p.frame);
+            std::sort(stellen.begin(), stellen.end());
+            stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
+            const auto bei = [&](Frames f) { return stufe.staerke * spurWert(ea, f, 1.0) * spurWert(aa, f, 1.0); };
+            const Frames ms = std::max<Frames>(1, static_cast<Frames>(auftrag.rate / 1000.0));
+            Spur produkt{std::string(spur::kExpression), {}};
+            for (std::size_t i = 0; i < stellen.size(); ++i)
+            {
+                const Frames f = stellen[i];
+                // dazwischen je Millisekunde — vor dem Beginn der Kette genuegt der Wert an den Punkten
+                if (i > 0 && f > 0)
+                    for (Frames g = std::max<Frames>(stellen[i - 1], 0) + ms; g < f; g += ms) produkt.punkte.push_back({g, bei(g)});
+                // an einem Sprung (zwei Punkte an derselben Stelle) der Wert davor und danach
+                if (i > 0 && bei(f - 1) != bei(f) && (produkt.punkte.empty() || f - 1 > produkt.punkte.back().frame))
+                    produkt.punkte.push_back({f - 1, bei(f - 1)});
+                produkt.punkte.push_back({f, bei(f)});
+            }
+            a.expressionVerlauf = std::move(produkt);
+        }
+    }
+    // 34m-10e (AT3 a): die Linie *Lippe* in Cent
+    if (const Spur* l = findeSpur(auftrag, kSpurLippe); l != nullptr && !l->punkte.empty())
+    {
+        a.lippeCent = std::clamp(spurWert(*l, erste.beginn, 0.0), -kLippeCentMax, kLippeCentMax);
+        if (lauf(l)) a.lippeVerlauf = abBeginn(*l, -kLippeCentMax, kLippeCentMax);
     }
     if (const Spur* p = findeSpur(auftrag, spur::kPitch))
     {

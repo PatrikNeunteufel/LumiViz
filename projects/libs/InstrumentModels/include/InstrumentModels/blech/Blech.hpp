@@ -222,6 +222,10 @@ struct BlechAnschlag
     /// oben (Bit fuer Bit wie 34m-7). `expressionVerlauf` 0 … 1 waehlt Blasdruck und Lippe je Frame (LR14 a),
     /// `pitchVerlauf` und `vibratoVerlauf` in Cent
     Spur expressionVerlauf, pitchVerlauf, vibratoVerlauf;
+    /// 34m-10e (AT3 a): die Linie *Lippe* — die Abweichung der Lippenfrequenz von der gestimmten in Cent, fest und als Verlauf
+    /// wie oben; der Zug folgt ihr nicht. Der *Atem* steckt in `expression` und `expressionVerlauf` (AT3-2 a).
+    double lippeCent = 0.0;
+    Spur lippeVerlauf;
     Endart ende = Endart::Normal;   ///< am Ende der Kette (BW1 a); Tiefe und Laenge aus dem Spiel
     double vokal = 0.0;             ///< Spur „Vokal“ 0 … 1 (nur mit Vokaltrakt)
     int daempfer = -1;              ///< Index in `BlechSpiel::daempfer`, −1 = offen

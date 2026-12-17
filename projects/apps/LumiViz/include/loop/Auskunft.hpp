@@ -44,6 +44,19 @@ struct KernSchalter
     [[nodiscard]] bool operator==(const KernSchalter&) const = default;
 };
 
+/// Seit 34m-10e (AT3-1 a): eine Linie, die der Kern eines Instruments liest (`kern::KernLinie`) — eine Linien-Spur des
+/// Musters mit diesem Namen gibt ihm ihre Werte ueber den Ton, geklemmt auf `von` … `bis`; ohne Punkte gilt `vorgabe`.
+struct KernLinieAngabe
+{
+    QString name;
+    double von = 0.0;
+    double bis = 1.0;
+    double vorgabe = 0.0;
+    QString einheit;  ///< etwa `cent`; leer = ohne
+
+    [[nodiscard]] bool operator==(const KernLinieAngabe&) const = default;
+};
+
 /// Seit GS-5-4 / GS-5-5 (GS13 a, GS14 a): eine Harfe mit Pedalmechanik — das Diagramm der Tafel (C D E F G A H, −1 … 1)
 /// und der Umfang ihrer Saiten. Damit findet die Planung die Saite einer Note unter dem Diagramm (`gespielterStamm`, wie der
 /// Kern), das Flageolett (Teilton 2) und das Ende von *Let ring*.
@@ -68,6 +81,9 @@ struct InstrumentAuskunft
     /// Pitch, Vibrato und Bend (`kern::KernAuskunft::spuren`), nach Namen geordnet. Leer = keine (jede Schalter-Spur
     /// bleibt ohne Wirkung).
     std::vector<KernSchalter> schalter;
+    /// Seit 34m-10e (AT3-1 a): die Linien der eingeschalteten Kern-Schichten (`kern::KernAuskunft::linien`), nach Namen
+    /// geordnet; sie stehen nicht unter `schalter`. Leer = keine (jede Linien-Spur bleibt ohne Wirkung).
+    std::vector<KernLinieAngabe> linien;
     /// Seit 34m-8 (BW5 a): eine eingeschaltete Kern-Schicht regt dauernd an (`kern::KernAuskunft::anregungDauernd`) — dann
     /// bekommen ihre Toene die Schalter-Spuren ueber die ganze Dauer (`TonAngabe::schalterVerlauf`), sonst den Wert am Anschlag.
     bool schalterUeberDieZeit = false;

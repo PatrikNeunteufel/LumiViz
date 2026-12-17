@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.161.0  
-> **Datum:** 2026-12-16 (Session 279)  
+> **Version:** 0.162.0  
+> **Datum:** 2026-12-17 (Session 280)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -2419,6 +2419,13 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-10d-2 | Feinstimmung am gebauten Kern mit derselben Messkette gegen Iowa und TU (Kipppunkt AT2-1 a gegen b); Werte mit Quelle in `Vorgaben.cpp`; das Alphorn aus dem TU-Naturhorn, gemessen wie Trompete und Posaune | Messbericht je Instrument; Ladezeit des Arban (Kipppunkt SA1: über 1 s mehr) |
 | 34m-10d-3 | Wächter: `34m-K1` misst die Periodizität mit abgeschaltetem Zufall; neu ein Wächter für Schwankung und Geräusch je Instrument gegen den Messbericht, mit der Messkette des Berichts als Baustein `InstrumentMeasure/Dauerton`; Befund am Geräusch → AT2-2 a, AT2-3 a | beide grün |
 | 34m-10d-4 | alle Blech-`.lvinst` neu schreiben und stimmen, `blech_ic.txt`, Pegel, `loop_werte.txt`, Klangfassung, Hörliste `blech_34m`, Rechenzeit mit Taktprobe | Testing-MSVC eng (M1 a); Hörprobe durch Patrik |
+| 34m-10e | Spuren *Atem* und *Lippe* (AT3 a, S280: AT3-1 a bis AT3-3 a); erledigt S280: | ohne Punkte Bit für Bit wie vorher (`blech_ic.txt`, Loop-Werte, Klangfassung) |
+| 34m-10e-a | `InstrumentCore`: der Kern kündigt Linien an (`KernLinie`: Name, Bereich, Einheit, Vorgabe); `lipReed` meldet `breath` (0 … 1, Vorgabe 1) und `lip` (Cent, Vorgabe 0) | Fälle zur Auskunft |
+| 34m-10e-b | Modell und Datei: benannte Linien am Muster (`Zeitspuren::linien`, `.lvloop` Fassung 21, `lines` neben `switches`), Richten nach dem Bereich des Kerns, Lesen, Schreiben | Leser der Fassung grün |
+| 34m-10e-c | Planung: die Linien in Frames in den Auftrag wie die Expression | Linien kommen im Auftrag an |
+| 34m-10e-d | Kern `lipReed`: Stärke = Stufe × Expression × Atem (AT3-2 a), Lippenfrequenz × 2^(Lippe / 1200), je Frame | Atem und Lippe am Ton gemessen; ohne Punkte Bit für Bit — S280: laufender Atem wie laufende Expression (Trompete 58 mf / ff je 0,00 dB), Lippe −200 Cent senkt die Posaune 58 um 65 Cent, Pitch −200 um 193 Cent; Release-clang 103 / 103, Testing-MSVC 107 / 107 über die Leser |
+| 34m-10e-e | Instrument-Editor: die Linien in der Zeile *Lanes* nach gebilligter Skizze (S280, AT3-S a); Handbuch | Fall durch den Editor, Bild angesehen — S280: `Loop Blech 34m-10e … Editor`, Bild `LUMIVIZ_EDITOR_ATEM_BILD` angesehen; ein Klick legt auch eine leere Spur des Kerns an (behebt dasselbe an `mute` / `wah` aus 34m-8) |
+| 34m-10f | Lungenvolumen, Kraft des Mundstücks und Vorbelegung aus den Noten (AT4 a, AT3-3 a): nach der Recherche in S281 (AT4-1 b) ein gemessenes Flussgesetz je Instrument, Regeln der Atemstellen mit Belegkraft, Skizze | Teilplan nach dem Bericht |
 | 34m-11 | Modul-Doku, Journal, Konzept, Bericht der Klasse `../modellierung/lippe-rohr/README.md`, Pakete (nächste Fassung), Steckbrief; `klassen/07_lippe_rohr` und das Stimmwerkzeug unter `harvest/` archiviert, nicht gelöscht (Patrik S274: nichts löschen, alles archivieren) | **voller Lauf** unter beiden Compilern (neuer Kern, Rechenweg der App geändert; UF17-1 a) |
 
 Prüfung je Teilschritt nach MT1 a (eng unter Release-clang, beide gebaut). Modell je Sitzung: 34m-1 bis 34m-3 und 34m-7
@@ -2944,6 +2951,30 @@ Faltung der Stoßfront und eine Stoßregel gegen die Flächenregel in `Wellensch
 Planung) und AT4 a (erst Recherche zu Fluss und Atemstellen, dann Vorbelegung aus den Noten mit Skizze) gelten für alle
 Blasinstrumente und bekommen ihren Teilschritt nach einer Vorlage zur Einordnung.
 
+✅ **AT3-1 a** (Patrik S280, „Alle nach Empfehlung“): **Atem und Lippe sind Kern-Linien** — der Kern kündigt sie an
+(Name, Bereich, Einheit, Vorgabe), das Muster führt sie beim Namen wie die Schalter, aber als Linie, in der Datei unter
+`lines`. Verworfen: b (feste Steuer-Spuren 6 und 7 für alle Instrumente — Wissen einer Klasse im Modell der App).
+Kipppunkt: sollen Atem und Lippe als Überlagerung an Clips kommen, bevor es eine zweite Klasse mit Linien gibt.
+✅ **AT3-2 a:** **Stärke für Blasdruck und Lippe = Stufe × Expression × Atem**, Vorgabe Atem = 1 (ohne Punkte genau
+heute); Atem trägt die Führung des Spielers (später die Vorbelegung aus AT4), die Expression die Dynamik des Stücks.
+Verworfen: b (Expression wird Pegel, sobald Atem Punkte hat), c (Expression gilt dann nicht). Kipppunkt: muss die
+Vorbelegung den Atem absolut setzen (leer = kein Druck), dann c.
+✅ **AT3-3 a:** In 34m-10e nur die zwei Spuren; **Lungenvolumen und Kraft des Mundstücks kommen mit AT4** nach der Recherche
+und mit gemessenem Fluss (der Fluss des Modells liegt um das 0,3- bis 6,5-Fache daneben). Verworfen: b (Anzeige aus dem
+Fluss des Modells als Annahme). Kipppunkt: findet die Recherche keinen belastbaren Fluss, kommt AT4 c vor die Anzeige.
+✅ **AT4-1 a:** Die Recherche zu Fluss und Atemstellen wird **Auftrag 56 der Werkbank**, geschrieben in S280, gestartet nach
+dem 19.12.2026 (Kostengrenze bis dahin); 34m-10e wird inzwischen gebaut. Verworfen: b (eigene Sitzung jetzt). Kipppunkt:
+ist 34m-10e früher fertig oder soll AT4 vor dem 19.12. kommen, dann b.
+✅ **AT4-1 b** (Patrik S280, nach dem Bau von 34m-10e; löst AT4-1 a ab): **Die Recherche läuft in LumiViz S281 in der Sitzung
+selbst**; Auftrag 56 ist zurückgezogen (Guthaben der Werkbank bis zum 19.12. bei 4,55 $, der Auftrag rechnet mit 8 $) und
+liegt als Vorlage unter `LumiViz_Research/_alt/zurueckgezogen_2026-12-17/`. Bericht nach
+`docs/modellierung/lippe-rohr/recherche/`, gegengelesen am Seitenbild.
+✅ **AT3-S a** (Patrik S280, Skizze gebilligt): **Im Instrument-Editor stehen *breath* und *lip* als Haken in der Zeile
+*Lanes* nach den Steuer-Spuren und vor den Schaltern des Kerns, im Raster als Linien wie die Expression** (eigene grüne
+Farbe), vor dem ersten Punkt gestrichelt die Vorgabe (breath 1, lip 0 Cent); *lip* über den ganzen Bereich ±1200 Cent um
+eine Mittellinie bei 0, feine Werte per Doppelklick; Tooltip und Hinweiszeile nennen die Bedeutung (breath: „strength =
+velocity × Expression × breath“, lip: „the slide does not follow“).
+
 ✅ **GSB2 a / GSB3 a / GSB4 a** (Patrik S275, „Alle nach Empfehlung“): Trompete Arban *Fantaisie brillante* (Richault 1861;
 am Scan klingend 55–79), Posaune Guilmant *Morceau symphonique* op. 88 (Durand 1902; Pedal-B♭1 = 34 und 41–72), Alphorn ein
 rein naturtöniger Kuhreihen aus Wyss / Kuhn / Huber 1826, solo. ✅ **GSB4-1 a:** Nr. 9 „Kühreihen der Appenzeller“, einen
@@ -3044,6 +3075,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.162.0 | 2026-12-17 | Session 280. §6: AT3-1 a (Kern-Linien), AT3-2 a (Stärke = Stufe × Expression × Atem), AT3-3 a (Lungenvolumen mit AT4), AT4-1 a (Auftrag 56 nach dem 19.12.), danach AT4-1 b (Recherche in S281 in der Sitzung, Auftrag 56 zurückgezogen); AT3-S a (Skizze des Editors); 34m-10e gebaut; Teilschritte 34m-10e-a bis -e und 34m-10f. |
 | 0.161.0 | 2026-12-16 | Session 279 (Fortsetzung). §6: 34m-10d-2 und 10d-3 gebaut; AT2-2 a (Ursache des Geräuschs hergeleitet), AT2-3 a (Turbulenz im Kessel als Drucksprung neben dem Fluss am Spalt, ε je Stärke, Feinstimmung bis 2 kHz; ändert AT2-1 a); Messkette als `InstrumentMeasure/Dauerton`; 34m-10d-4 gebaut (Dateien, Loop-Werte, Hörliste mit Saat und Paaren mit / ohne Atem; Kipppunkt SA1 a hält); RZ8 a (Zufall günstiger: langsame Prozesse alle 16 Takte, polares Verfahren). |
 | 0.160.0 | 2026-12-16 | Session 279. §6: 34m-10d gemessen (TU und Iowa, Messbericht `../modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md`); AT1-1 a (Schwankung je Stärke), AT1-2 a (Trompete mit Stützpunkt mf), AT2-1 a (Rauschen am Spalt durch einen Bandpass mit Mitte K · U, ändert AT2 a), SA1 a (Saat je Vorkommen); PL-10d a: Teilschritte 34m-10d-1 bis -4. |
 | 0.159.0 | 2026-12-14 | Session 275. §6: Befund K1 (ff an Trompete und Posaune nicht periodisch), K1 a, K1-1 a, Herleitung mit Fable: SS1 a (Flächenregel und bandbegrenzte Stoßfront in `Wellenschleife`, Rechenfassung 3) → neu 34m-10c; AT1 a / AT2 a (Schwankung und Atemgeräusch erst messen) → neu 34m-10d; AT3 a, AT4 a (Spuren *Atem* / *Lippe*, Vorbelegung aus den Noten) ohne Teilschritt; GSB2 a–GSB4 a, GSB4-1 a (Arban, Guilmant, Kühreihen der Appenzeller). |
