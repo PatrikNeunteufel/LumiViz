@@ -12,6 +12,26 @@
             "body": "",
             "core": "lipReed",
             "coreParams": {
+                "airFlow": [
+                    {
+                        "flowFf": 0.477,
+                        "flowMf": 0.347,
+                        "flowPp": 0.134,
+                        "frequency": 233.08188075904496
+                    },
+                    {
+                        "flowFf": 0.297,
+                        "flowMf": 0.197,
+                        "flowPp": 0.063,
+                        "frequency": 587.3295358348151
+                    },
+                    {
+                        "flowFf": 0.187,
+                        "flowMf": 0.103,
+                        "flowPp": 0.028,
+                        "frequency": 932.3275230361799
+                    }
+                ],
                 "attackTime": 0.001,
                 "blowingEnd": {
                     "evidence": "computed",
@@ -1303,6 +1323,7 @@
                 "wah": 1
             },
             "coreSources": {
+                "airFlow": ["freour2010"],
                 "attackTime": ["lumiviz"],
                 "boreLosses": ["lumiviz"],
                 "boreSections": ["harrisonharsley2018", "silva2009"],

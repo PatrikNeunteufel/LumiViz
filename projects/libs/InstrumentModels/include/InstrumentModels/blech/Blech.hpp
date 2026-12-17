@@ -113,6 +113,16 @@ struct BlechVorbereitet
     mutable std::map<int, std::shared_ptr<const BlechVorbereitet>> jeRate;
 };
 
+/// 34m-10f-1: ein Messpunkt des Luftflusses — der Fluss in l/s bei einer Frequenz des Tons, je Staerke pp / mf / ff;
+/// 0 = bei dieser Staerke dort nicht gemessen (jede Staerke ist ein eigenes Gesetz ueber ihren Punkten).
+struct FlussPunkt
+{
+    double hz = 0.0;
+    double pp = 0.0;
+    double mf = 0.0;
+    double ff = 0.0;
+};
+
 struct BlechSpiel
 {
     std::string name;
@@ -174,6 +184,9 @@ struct BlechSpiel
     double strahlRauschenPp = 0.0, strahlRauschenMf = 0.0, strahlRauschenFf = 0.0;
     double strahlRauschenQ = 1.4;
     double strahlRauschenJeU = 8.0;  ///< K, Hz je m/s
+    /// 34m-10f-1 (AT4 a, FG1 a): der gemessene Luftfluss je Ton und Staerke (`flussBeiHz`); er geht nicht in den Ton ein, die
+    /// Planung fuehrt mit ihm die Lunge. Leer = ohne Lunge
+    std::vector<FlussPunkt> fluss;
     // --- Vokaltrakt (T5 a, normal null) ---
     double vokalGewicht = 0.0;
     double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;
@@ -282,6 +295,15 @@ struct BlechSteuerung
 /// Staerke und Pegel einer Taste bei einer Anschlagstufe in dB (BD1 a, BD3 a; `dynamik::anStufe`): ohne gestimmte Kurven
 /// 1 und 1.
 [[nodiscard]] dynamik::AnStufe stufeBei(const BlechSpiel& s, int note, double stufeDb);
+
+/// 34m-10f-1: hat das Spiel ein Flussgesetz (jede Staerke pp, mf, ff mit wenigstens einem Punkt)?
+[[nodiscard]] bool mitFluss(const BlechSpiel& s);
+/// 34m-10f-1: der Luftfluss in l/s bei Frequenz `hz` und Staerke `staerke` (0 = pp, 0,5 = mf, 1 = ff wie `zwischenStaerken`).
+/// Je Staerke log Q linear ueber log f zwischen den gemessenen Punkten; ausserhalb mit der Neigung der Ausgleichsgeraden
+/// ueber alle Punkte dieser Staerke (ein Punkt: fest). Zwischen den Staerken log Q linear (pp → mf → ff). Ohne Gesetz 0.
+[[nodiscard]] double flussBeiHz(const BlechSpiel& s, double hz, double staerke);
+/// … an einer Taste (Zielton `zieltonHz`); eine nicht spielbare Taste 0.
+[[nodiscard]] double flussLs(const BlechSpiel& s, int note, double staerke);
 
 /// Die Steuerung eines Anschlags aus den gestimmten Kurven (je Note der Kette).
 [[nodiscard]] BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a);

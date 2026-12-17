@@ -3028,3 +3028,143 @@ TEST_CASE("InstrumentModels 34m-10d-3 Waechter: Schwankung und Geraeusch je Inst
     }
     CHECK(gelesen == f.size());
 }
+
+namespace
+{
+
+/// 34m-10f-1: die Neigung der Ausgleichsgeraden ln Q ueber ln f (fuer die Probe ausserhalb der Punkte).
+double neigungLnLn(const std::vector<std::pair<double, double>>& p)
+{
+    double mx = 0.0, my = 0.0;
+    for (const auto& [f, q] : p) mx += std::log(f), my += std::log(q);
+    mx /= static_cast<double>(p.size());
+    my /= static_cast<double>(p.size());
+    double sxy = 0.0, sxx = 0.0;
+    for (const auto& [f, q] : p) sxy += (std::log(f) - mx) * (std::log(q) - my), sxx += (std::log(f) - mx) * (std::log(f) - mx);
+    return sxy / sxx;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 34m-10f-1 Flussgesetz: die Messpunkte des Berichts S281, dazwischen log-linear, Alphorn wie Posaune")
+{
+    const BlechSpiel& tr = vorlage("trumpet").spiel;
+    const BlechSpiel& po = vorlage("trombone").spiel;
+    const BlechSpiel& al = vorlage("alphorn").spiel;
+    REQUIRE(mitFluss(tr));
+    REQUIRE(mitFluss(po));
+    REQUIRE(mitFluss(al));
+    const auto genau = [](double x) { return doctest::Approx(x).epsilon(1e-12); };
+
+    // Trompete, Fréour u. a. 2010 (Bericht §1.1, Mittel Q1): B♭3, D5, B♭5 je pp / mf / ff
+    const struct
+    {
+        int note;
+        double pp, mf, ff;
+    } trompete[] = {{58, 0.134, 0.347, 0.477}, {74, 0.063, 0.197, 0.297}, {82, 0.028, 0.103, 0.187}};
+    for (const auto& m : trompete)
+    {
+        CAPTURE(m.note);
+        CHECK(flussLs(tr, m.note, 0.0) == genau(m.pp));
+        CHECK(flussLs(tr, m.note, 0.5) == genau(m.mf));
+        CHECK(flussLs(tr, m.note, 1.0) == genau(m.ff));
+    }
+    // zwischen den Staerken log Q linear, zwischen den Toenen log Q linear ueber log f (66 liegt genau zwischen 58 und 74)
+    CHECK(flussLs(tr, 58, 0.25) == genau(std::sqrt(0.134 * 0.347)));
+    CHECK(flussLs(tr, 58, 0.75) == genau(std::sqrt(0.347 * 0.477)));
+    CHECK(flussLs(tr, 66, 0.5) == genau(std::sqrt(0.347 * 0.197)));
+    // ausserhalb mit der Neigung der Ausgleichsgeraden der Staerke (die Trompete spielt ab F♯3 = 54)
+    const auto hz = [](int n) { return 440.0 * std::exp2((n - 69) / 12.0); };
+    const double a = neigungLnLn({{hz(58), 0.347}, {hz(74), 0.197}, {hz(82), 0.103}});
+    // Bericht §2: mf a = 0,88 aus den beiden Endpunkten; die Ausgleichsgerade ueber alle drei Punkte gibt 0,84
+    CHECK(a == doctest::Approx(-0.84).epsilon(0.01));
+    CHECK(flussLs(tr, 54, 0.5) == doctest::Approx(0.347 * std::pow(hz(54) / hz(58), a)).epsilon(1e-12));
+    CHECK(flussLs(tr, 54, 0.5) > flussLs(tr, 58, 0.5));  // der Fluss faellt mit der Tonhoehe (Kruger u. a. 2006)
+    CHECK(flussLs(tr, 50, 0.5) == 0.0);                   // nicht spielbar
+    CHECK(flussLs(tr, 58, -1.0) == genau(0.134));          // die Staerke auf 0 … 1
+    CHECK(flussLs(tr, 58, 2.0) == genau(0.477));
+
+    // Posaune, Fréour 2013 Fig. 6.12 (mf) und Fig. 6.13 (pp, ff) — je Staerke eigene Punkte
+    CHECK(flussBeiHz(po, 114.0, 0.0) == genau(0.12));
+    CHECK(flussBeiHz(po, 114.0, 0.5) == genau(0.320));
+    CHECK(flussBeiHz(po, 114.0, 1.0) == genau(0.78));
+    CHECK(flussBeiHz(po, 168.0, 0.0) == genau(0.19));
+    CHECK(flussBeiHz(po, 170.0, 0.5) == genau(0.345));
+    CHECK(flussBeiHz(po, 450.0, 1.0) == genau(0.49));
+    CHECK(flussBeiHz(po, 570.0, 0.5) == genau(0.197));
+    // ff bei 570 Hz liegt ausserhalb der Punkte von ff (bis 450) — Neigung der Ausgleichsgeraden
+    const double aFf = neigungLnLn({{114.0, 0.78}, {168.0, 0.78}, {228.0, 0.62}, {283.0, 0.61}, {340.0, 0.48}, {450.0, 0.49}});
+    CHECK(flussBeiHz(po, 570.0, 1.0) == doctest::Approx(0.49 * std::pow(570.0 / 450.0, aFf)).epsilon(1e-12));
+    // im Spiel: Taste 46 (B♭2, 116,5 Hz) zwischen 114 und 168 / 170 Hz
+    CHECK(flussLs(po, 46, 0.5) > 0.320);
+    CHECK(flussLs(po, 46, 0.5) < 0.345);
+    CHECK(flussLs(po, 37, 0.5) == 0.0);  // die Luecke 35–40
+
+    // FG1 a: das Alphorn mit dem Gesetz der Posaune, auf seinen Naturtoenen (Taste 42 = 2 · Fis1)
+    for (const double f : {92.5, 185.0, 300.0, 740.0, 971.0})
+        for (const double e : {0.0, 0.3, 0.5, 1.0}) CHECK(flussBeiHz(al, f, e) == flussBeiHz(po, f, e));
+    CHECK(flussLs(al, 42, 0.5) == flussBeiHz(po, 2.0 * 440.0 * std::exp2((30 - 69) / 12.0), 0.5));
+    CHECK(flussLs(al, 43, 0.5) == 0.0);  // kein Naturton
+
+    // ohne Gesetz (oder mit einer Staerke ohne Punkt): 0
+    BlechSpiel ohne = tr;
+    ohne.fluss.clear();
+    CHECK_FALSE(mitFluss(ohne));
+    CHECK(flussLs(ohne, 58, 0.5) == 0.0);
+    BlechSpiel ohneFf = tr;
+    for (FlussPunkt& p : ohneFf.fluss) p.ff = 0.0;
+    CHECK_FALSE(mitFluss(ohneFf));
+}
+
+TEST_CASE("InstrumentModels 34m-10f-1 Tafel und Auskunft: airFlow in Breath mit Quelle, ausserhalb des Abdrucks, Fluss je Taste und Stufe")
+{
+    const Parametertafel& t = kernTyp().tafel;
+    const ParameterAngabe* a = findeAngabe(t, "airFlow");
+    REQUIRE(a != nullptr);
+    CHECK(a->gruppe == "Breath");
+    CHECK(a->art == WertArt::Liste);
+    CHECK(a->belegkraft == Belegkraft::Quelle);
+    CHECK_FALSE(a->klangbestimmend);
+    CHECK_FALSE(a->imAbdruck);
+    CHECK(a->felder.size() == 4);
+
+    // die Quellen je Vorlage (QM1 a)
+    for (const auto& [name, quelle] : {std::pair<const char*, const char*>{"trumpet", "freour2010"}, {"trombone", "freour2013"},
+                                       {"alphorn", "freour2013"}})
+    {
+        CAPTURE(name);
+        const Werte w = werteVon(vorlage(name));
+        const std::vector<std::string>* q = w.quellenVon("airFlow");
+        REQUIRE(q != nullptr);
+        CHECK(*q == std::vector<std::string>{quelle});
+    }
+
+    // ein anderes Gesetz laesst nichts Gestimmtes veralten
+    const Werte vorgabe = werteAusBeleg(vorlage("trumpet"));
+    Werte anders = vorgabe;
+    anders.setze("airFlow", Liste{});
+    for (const std::string& g : gestimmteNamen()) CHECK(eingabenAbdruck(t, anders, g) == eingabenAbdruck(t, vorgabe, g));
+
+    // Werte ↔ Spiel: das Gesetz kommt durch
+    const BlechSpiel spiel = spielAus(vorgabe);
+    REQUIRE(spiel.fluss.size() == vorlage("trumpet").spiel.fluss.size());
+    CHECK(flussLs(spiel, 74, 0.5) == flussLs(vorlage("trumpet").spiel, 74, 0.5));
+
+    // die Auskunft: Staerke wie im Ton — Stufe an der Taste (gestimmt) mal Faktor der Spuren
+    REQUIRE(kernTyp().flussAus);
+    const Flussgesetz gesetz = kernTyp().flussAus(vorgabe);
+    REQUIRE(gesetz);
+    for (const int n : {54, 58, 66, 74, 82})
+        for (const double stufe : {0.0, -6.0, -14.0})
+            for (const double faktor : {1.0, 0.6, 0.0})
+            {
+                CAPTURE(n);
+                CAPTURE(stufe);
+                CAPTURE(faktor);
+                CHECK(gesetz(n, stufe, faktor) == flussLs(spiel, n, stufeBei(spiel, n, stufe).staerke * faktor));
+            }
+    CHECK(gesetz(50, 0.0, 1.0) == 0.0);
+    CHECK(gesetz(58, -14.0, 1.0) < gesetz(58, 0.0, 1.0));  // leiser blaest weniger Luft
+    // ohne Gesetz atmet das Instrument nicht
+    CHECK_FALSE(kernTyp().flussAus(anders));
+}

@@ -29,6 +29,8 @@ constexpr std::string_view kVentile = "valves";
 constexpr std::string_view kAbschnitte = "boreSections";
 constexpr std::string_view kDaempfer = "mutes";
 constexpr std::string_view kVerluste = "boreLosses";
+/// 34m-10f-1: das Flussgesetz (Liste von `FlussPunkt`)
+constexpr std::string_view kFluss = "airFlow";
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
 constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "Blowing", "Breath", "Mutes", "Tunable", "Output"};
@@ -43,6 +45,9 @@ constexpr std::string_view kZufallsWerte[] = {"lipSpreadPp",      "lipSpreadMf",
 constexpr std::string_view kZufallAn[] = {"lipSpreadPp",      "lipSpreadMf",      "lipSpreadFf", "pressureSpreadPp",
                                           "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",  "jetNoiseMf",
                                           "jetNoiseFf"};
+
+/// Das Spiel aus gerichteten Werten ohne `bereite` (billig: keine Filter, keine Pole) — `spielAus` und die Auskunft.
+BlechSpiel spielUnvorbereitet(const Werte& werte);
 
 bool istZufallsWert(std::string_view name)
 {
@@ -125,6 +130,17 @@ const std::vector<Feld<Taste>>& tastenFelder()
         ganzzahl<Taste>("key", "Key", "", "MIDI", kUmfangMin, kUmfangMax, &Taste::note),
         ganzzahl<Taste>("harmonic", "Natural tone (0 = equal temperament)", "", "", 0, 64, &Taste::naturton),
         ganzzahl<Taste>("fingering", "Valves pressed (bit k = valve k; -1 = none given)", "", "", -1, 255, &Taste::griff),
+    };
+    return f;
+}
+
+const std::vector<Feld<FlussPunkt>>& flussFelder()
+{
+    static const std::vector<Feld<FlussPunkt>> f = {
+        zahl<FlussPunkt>("frequency", "Frequency of the note", "", "Hz", 0.0, 20000.0, &FlussPunkt::hz),
+        zahl<FlussPunkt>("flowPp", "Air flow at pp (0 = not measured here)", "", "l/s", 0.0, 10.0, &FlussPunkt::pp),
+        zahl<FlussPunkt>("flowMf", "Air flow at mf (0 = not measured here)", "", "l/s", 0.0, 10.0, &FlussPunkt::mf),
+        zahl<FlussPunkt>("flowFf", "Air flow at ff (0 = not measured here)", "", "l/s", 0.0, 10.0, &FlussPunkt::ff),
     };
     return f;
 }
@@ -367,6 +383,14 @@ void belege(ParameterAngabe& a)
                                  "(lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; "
                                  "band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2; act only "
                                  "with a seed per occurrence (SA1 a)");
+    else if (n == kFluss)
+        setze(Belegkraft::Quelle, "34m-10f-1: the air flow per note and strength for the lungs (not used for the sound): trumpet after "
+                                  "Freour, Causse & Cossette 2010 (Q1 in the tuning slide, mean over three players, B-flat3 / D5 / "
+                                  "B-flat5 at pp / mf / ff), trombone after Freour 2013 Fig. 6.12 (comfortable strength taken as mf) "
+                                  "and Fig. 6.13 (smallest and largest flow of pp -> ff -> pp taken as pp and ff), alphorn the law of the "
+                                  "trombone as an assumption (FG1 a; no flow measured); report lippe-rohr/recherche/"
+                                  "2026-12-17_S281_blech_fluss_volumen_atemstellen.md. Between points log Q is linear over log f, outside "
+                                  "along the least-squares slope of that strength, between strengths log Q is linear");
     else if (n == kSpurDaempfer || n == kSpurWah)
         setze(Belegkraft::Rechnung, "played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) "
                                     "set them (BW3 a)");
@@ -452,6 +476,10 @@ void listenDerGruppe(std::string_view gruppe, const BlechSpiel& s, const std::fu
         tue(kMundstueck, listeAus(s.bohrung.eingang.abschnitte, abschnittFelder()),
             liste<Abschnitt>(kMundstueck, "Mouthpiece and mouthpipe (modal: the whole bore)", "Mouthpiece", abschnittFelder(), 1, 512,
                              listeAus(s.bohrung.eingang.abschnitte, abschnittFelder())));
+    if (gruppe == "Breath")
+        tue(kFluss, listeAus(s.fluss, flussFelder()),
+            liste<FlussPunkt>(kFluss, "Air flow per note and strength (empty = no lungs)", "Breath", flussFelder(), 0, 64,
+                              listeAus(s.fluss, flussFelder())));
     if (gruppe == "Mutes")
         tue(kDaempfer, listeAus(s.daempfer, daempferFelder()),
             liste<Daempfer>(kDaempfer, "Mutes", "Mutes", daempferFelder(), 0, 8, listeAus(s.daempfer, daempferFelder())));
@@ -485,6 +513,12 @@ Parametertafel baueTafel(const Vorlage& vorlage)
         listenDerGruppe(gruppe, vorgabe, [&](std::string_view, Wert, ParameterAngabe l) {
             belege(l);
             l.quellen = quellenIn(vorlage, l.name);
+            if (l.name == kFluss)
+            {
+                // 34m-10f-1: der Fluss geht nicht in den Ton ein — er laesst nichts Gestimmtes veralten
+                l.klangbestimmend = false;
+                l.imAbdruck = false;
+            }
             t.werte.push_back(std::move(l));
         });
         if (gruppe == "Tunable")
@@ -525,10 +559,16 @@ QuellenJeWert quellenDerBohrung(std::vector<std::string> bohrung, std::vector<st
 
 const std::vector<Vorlage>& vorlagen()
 {
+    // 34m-10f-1: die Quellen des Flussgesetzes (das Alphorn mit dem der Posaune, FG1 a)
+    const auto samtFluss = [](QuellenJeWert q, std::string quelle) {
+        q.emplace_back(std::string(kFluss), std::vector<std::string>{std::move(quelle)});
+        return q;
+    };
     static const std::vector<Vorlage> v = {
-        {"trombone", "Trombone", baueVorgabePosaune(), quellenDerBohrung({"braden2006", "silva2009"}, {"matteoli2021"})},
-        {"alphorn", "Alphorn", baueVorgabeAlphorn(), quellenDerBohrung({"marcinno2026", "schneider1995", "silva2009"}, {"doc2023"})},
-        {"trumpet", "Trumpet", baueVorgabeTrompete(), quellenDerBohrung({"harrisonharsley2018", "silva2009"}, {"doc2023"})},
+        {"trombone", "Trombone", baueVorgabePosaune(), samtFluss(quellenDerBohrung({"braden2006", "silva2009"}, {"matteoli2021"}), "freour2013")},
+        {"alphorn", "Alphorn", baueVorgabeAlphorn(),
+         samtFluss(quellenDerBohrung({"marcinno2026", "schneider1995", "silva2009"}, {"doc2023"}), "freour2013")},
+        {"trumpet", "Trumpet", baueVorgabeTrompete(), samtFluss(quellenDerBohrung({"harrisonharsley2018", "silva2009"}, {"doc2023"}), "freour2010")},
     };
     return v;
 }
@@ -584,6 +624,16 @@ const KernTyp& kernTyp()
                 return d != nullptr && *d > 0.0;
             });
         };
+        // 34m-10f-1: das Flussgesetz — Staerke wie im Ton (Stufe an der Taste × Faktor der Spuren, AT3-2 a); ohne `bereite`
+        t.flussAus = [](const Werte& w) -> Flussgesetz {
+            auto s = std::make_shared<const BlechSpiel>(spielUnvorbereitet(w));
+            if (!mitFluss(*s)) return {};
+            return [s](int note, double stufeDb, double faktor) {
+                if (!spielbar(*s, note)) return 0.0;
+                const double staerke = stufeBei(*s, note, stufeDb).staerke * std::clamp(faktor, 0.0, 1.0);
+                return flussLs(*s, note, staerke);
+            };
+        };
         return t;
     }();
     return typ;
@@ -606,6 +656,16 @@ Werte werteAus(const BlechSpiel& spiel)
 
 BlechSpiel spielAus(const Werte& werte)
 {
+    BlechSpiel s = spielUnvorbereitet(werte);
+    bereite(s);
+    return s;
+}
+
+namespace
+{
+
+BlechSpiel spielUnvorbereitet(const Werte& werte)
+{
     BlechSpiel s;
     s.bohrung.rest.ende = Abschluss::Unbeflanscht;  // LR20 a
     for (const Feld<BlechSpiel>& f : felder())
@@ -619,14 +679,16 @@ BlechSpiel spielAus(const Werte& werte)
     if (const Wert* w = werte.finde(kMundstueck)) s.bohrung.eingang.abschnitte = eintraegeAus(*w, abschnittFelder());
     if (const Wert* w = werte.finde(kAbschnitte)) s.bohrung.rest.abschnitte = eintraegeAus(*w, abschnittFelder());
     if (const Wert* w = werte.finde(kDaempfer)) s.daempfer = eintraegeAus(*w, daempferFelder());
+    if (const Wert* w = werte.finde(kFluss)) s.fluss = eintraegeAus(*w, flussFelder());
     for (const GestimmtFeld& g : gestimmtFelder())
         if (const Wert* w = werte.finde(g.name))
             if (const Kurve* k = std::get_if<Kurve>(w)) g.zu(s) = *k;
     if (const Wert* w = werte.finde(kBezug))
         if (const auto* d = std::get_if<double>(w)) s.ausgangBezug = *d;
-    bereite(s);
     return s;
 }
+
+}  // namespace
 
 BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
 {

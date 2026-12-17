@@ -20,6 +20,33 @@ namespace
 /// Fis1, der Grundton der Naturtoene des Alphorns (LR10 a, Taste 30).
 const double kFis1Hz = 440.0 * std::exp2((30 - 69) / 12.0);
 
+double hzVon(int note) { return 440.0 * std::exp2((note - 69) / 12.0); }
+
+/// 34m-10f-1: der Luftfluss der Posaune nach Fréour 2013 (Dissertation McGill, ein Spieler, Tenorposaune), abgelesen am
+/// Seitenbild (Bericht `lippe-rohr/recherche/2026-12-17_S281_blech_fluss_volumen_atemstellen.md` §1.3): Fig. 6.12 die
+/// bequeme Staerke als mf (±0,005 l/s, f₀ ±5 Hz), Fig. 6.13 die Spanne pp → ff → pp, ihr Kleinstes als pp, ihr Groesstes
+/// als ff (±0,02 l/s). Die Zuordnung „bequem = mf“ und „Spanne = pp … ff“ ist von Claude (S281).
+std::vector<FlussPunkt> flussPosaune()
+{
+    return {
+        // Fig. 6.12, bequeme Staerke (mf)
+        {114.0, 0.0, 0.320, 0.0},
+        {170.0, 0.0, 0.345, 0.0},
+        {228.0, 0.0, 0.323, 0.0},
+        {283.0, 0.0, 0.308, 0.0},
+        {340.0, 0.0, 0.262, 0.0},
+        {450.0, 0.0, 0.257, 0.0},
+        {570.0, 0.0, 0.197, 0.0},
+        // Fig. 6.13, kleinster und groesster Fluss je Ton (pp, ff)
+        {114.0, 0.12, 0.0, 0.78},
+        {168.0, 0.19, 0.0, 0.78},
+        {228.0, 0.15, 0.0, 0.62},
+        {283.0, 0.17, 0.0, 0.61},
+        {340.0, 0.14, 0.0, 0.48},
+        {450.0, 0.12, 0.0, 0.49},
+    };
+}
+
 }  // namespace
 
 BlechSpiel baueVorgabePosaune()
@@ -55,6 +82,7 @@ BlechSpiel baueVorgabePosaune()
     s.strahlRauschenPp = 0.005, s.strahlRauschenMf = 0.003, s.strahlRauschenFf = 0.005;
     s.strahlRauschenQ = 3.0;
     s.strahlRauschenJeU = 8.0;
+    s.fluss = flussPosaune();
     bereite(s);
     return s;
 }
@@ -97,6 +125,8 @@ BlechSpiel baueVorgabeAlphorn()
     s.strahlRauschenPp = 0.002, s.strahlRauschenMf = 0.006, s.strahlRauschenFf = 0.010;
     s.strahlRauschenQ = 1.0;
     s.strahlRauschenJeU = 16.0;
+    // FG1 a (S281): am Alphorn ist kein Fluss gemessen — das Gesetz der Posaune (Mundstueck und Lage am naechsten), Annahme
+    s.fluss = flussPosaune();
     bereite(s);
     return s;
 }
@@ -134,6 +164,13 @@ BlechSpiel baueVorgabeTrompete()
     s.strahlRauschenPp = 0.003, s.strahlRauschenMf = 0.003, s.strahlRauschenFf = 0.008;
     s.strahlRauschenQ = 20.0;
     s.strahlRauschenJeU = 32.0;
+    // 34m-10f-1: der Luftfluss nach Fréour, Caussé & Cossette 2010 (hal-00541405), Q1 im Stimmzug, Mittel ueber die
+    // Spieler mit Messwert (Bericht S281 §1.1; „unter Erfassung“ zaehlt nicht mit)
+    s.fluss = {
+        {hzVon(58), 0.134, 0.347, 0.477},  // B♭3
+        {hzVon(74), 0.063, 0.197, 0.297},  // D5
+        {hzVon(82), 0.028, 0.103, 0.187},  // B♭5
+    };
     bereite(s);
     return s;
 }

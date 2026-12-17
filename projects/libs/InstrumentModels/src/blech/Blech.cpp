@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <optional>
+#include <utility>
 
 namespace lumi::kern::blech
 {
@@ -393,6 +395,67 @@ bool mitZufall(const BlechSpiel& s)
 {
     return s.lippeStreuPp > 0.0 || s.lippeStreuMf > 0.0 || s.lippeStreuFf > 0.0 || s.druckStreuPp > 0.0 || s.druckStreuMf > 0.0 ||
            s.druckStreuFf > 0.0 || s.strahlRauschenPp > 0.0 || s.strahlRauschenMf > 0.0 || s.strahlRauschenFf > 0.0;
+}
+
+namespace
+{
+
+/// 34m-10f-1: ln Q bei ln f aus den Punkten einer Staerke (siehe `flussBeiHz`); NaN ohne Punkt.
+double lnFlussJeStaerke(const std::vector<FlussPunkt>& punkte, double FlussPunkt::* q, double lnF)
+{
+    std::vector<std::pair<double, double>> p;  // (ln f, ln Q), aufsteigend
+    for (const FlussPunkt& x : punkte)
+        if (x.hz > 0.0 && x.*q > 0.0) p.emplace_back(std::log(x.hz), std::log(x.*q));
+    if (p.empty()) return std::numeric_limits<double>::quiet_NaN();
+    std::sort(p.begin(), p.end());
+    if (p.size() == 1) return p.front().second;
+    if (lnF >= p.front().first && lnF <= p.back().first)
+    {
+        for (std::size_t i = 1; i < p.size(); ++i)
+            if (lnF <= p[i].first)
+            {
+                const double dx = p[i].first - p[i - 1].first;
+                if (dx <= 0.0) return p[i].second;
+                return p[i - 1].second + (p[i].second - p[i - 1].second) * (lnF - p[i - 1].first) / dx;
+            }
+        return p.back().second;
+    }
+    // ausserhalb: vom naechsten Punkt aus mit der Neigung der Ausgleichsgeraden ueber alle Punkte
+    double mx = 0.0, my = 0.0;
+    for (const auto& [x, y] : p) mx += x, my += y;
+    mx /= static_cast<double>(p.size());
+    my /= static_cast<double>(p.size());
+    double sxy = 0.0, sxx = 0.0;
+    for (const auto& [x, y] : p) sxy += (x - mx) * (y - my), sxx += (x - mx) * (x - mx);
+    const double neigung = sxx > 0.0 ? sxy / sxx : 0.0;
+    const auto& rand = lnF < p.front().first ? p.front() : p.back();
+    return rand.second + neigung * (lnF - rand.first);
+}
+
+}  // namespace
+
+bool mitFluss(const BlechSpiel& s)
+{
+    const auto hat = [&](double FlussPunkt::* q) {
+        return std::any_of(s.fluss.begin(), s.fluss.end(), [&](const FlussPunkt& x) { return x.hz > 0.0 && x.*q > 0.0; });
+    };
+    return hat(&FlussPunkt::pp) && hat(&FlussPunkt::mf) && hat(&FlussPunkt::ff);
+}
+
+double flussBeiHz(const BlechSpiel& s, double hz, double staerke)
+{
+    if (!mitFluss(s) || hz <= 0.0) return 0.0;
+    const double lnF = std::log(hz);
+    const double pp = lnFlussJeStaerke(s.fluss, &FlussPunkt::pp, lnF);
+    const double mf = lnFlussJeStaerke(s.fluss, &FlussPunkt::mf, lnF);
+    const double ff = lnFlussJeStaerke(s.fluss, &FlussPunkt::ff, lnF);
+    return std::exp(zwischenStaerken(pp, mf, ff, staerke));
+}
+
+double flussLs(const BlechSpiel& s, int note, double staerke)
+{
+    if (!spielbar(s, note)) return 0.0;
+    return flussBeiHz(s, zieltonHz(s, note), staerke);
 }
 
 bool spielbar(const BlechSpiel& s, int note)

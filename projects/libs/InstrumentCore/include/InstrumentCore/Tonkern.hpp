@@ -176,6 +176,11 @@ public:
     [[nodiscard]] virtual std::unique_ptr<Stegrechnung> beginneAmSteg(const Tonauftrag& auftrag) const;
 };
 
+/// Seit 0.19.0 (34m-10f-1): der Luftfluss eines geblasenen Tons in l/s — Taste, Anschlagstufe in dB (≤ 0, wie
+/// `Tonauftrag::stufe`) und der Faktor der Spuren zu dieser Zeit (Expression × Atem, 0 … 1). Eine Taste, die das Instrument
+/// nicht spielt, gibt 0. Die Planung fuehrt damit die Lunge (AZ1 a, LV1 a).
+using Flussgesetz = std::function<double(int note, double stufeDb, double faktor)>;
+
 /// Die Art eines Kerns.
 struct KernTyp
 {
@@ -195,6 +200,9 @@ struct KernTyp
     /// Vorkommen einer Note anders klingt? Dann plant die App seine Toene je Vorkommen und gibt jedem eine Saat
     /// (`Tonauftrag::saat`). Leer (keine Funktion) oder false = nein. Freiwillig
     std::function<bool(const Werte& werte)> zufallJeVorkommenAus;
+    /// Seit 0.19.0 (34m-10f-1): das Flussgesetz des Instruments mit diesen (gerichteten) Werten; ein leeres Gesetz (oder keine
+    /// Funktion) = das Instrument atmet nicht (keine Lunge). Freiwillig; billig — ohne `erzeuge`
+    std::function<Flussgesetz(const Werte& werte)> flussAus;
 };
 
 /// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang
