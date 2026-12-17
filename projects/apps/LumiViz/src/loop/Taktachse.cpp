@@ -24,6 +24,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QKeyEvent>
+#include <QKeySequence>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
@@ -340,23 +341,70 @@ int Taktachse::xVonClipStelle(const LoopClip& clip, double stelle) const
     return xVon(std::llround((clip.startTakt + stelle) * static_cast<double>(kTicksJeTakt)));
 }
 
+const ClipKurve* Taktachse::aktiveKurve() const
+{
+    return m_ueberlagerung.isEmpty() ? nullptr : clipKurve(m_ueberlagerung);
+}
+
+const ClipKurve& Taktachse::kurveZumBearbeiten() const
+{
+    if (const ClipKurve* aktiv = aktiveKurve()) return *aktiv;
+    return *clipKurve(kennungExpression());
+}
+
+void Taktachse::setzeUeberlagerung(const QString& kennung)
+{
+    if (!kennung.isEmpty() && clipKurve(kennung) == nullptr) return;
+    if (kennung == m_ueberlagerung) return;
+    brichZugAb();  // ein laufender Zug endet, wie er begann
+    m_ueberlagerung = kennung;
+    if (const ClipKurve* kurve = aktiveKurve())
+    {
+        Q_EMIT hinweis(tr("%1 overlay — click in a clip to set or drag a point; %2 or Esc: back to the clips")
+                           .arg(kurve->name, QKeySequence(kurve->taste).toString()));
+        m_hinweisAusdruck = true;
+    }
+    else
+    {
+        m_hinweisAusdruck = false;
+        Q_EMIT hinweis(QString());
+    }
+    unsetCursor();
+    update();
+    Q_EMIT ueberlagerungGeaendert(m_ueberlagerung);
+}
+
+QRect Taktachse::ueberlagerungKnopf(int nr) const
+{
+    const auto& kurven = clipKurven();
+    if (nr < 0 || nr >= static_cast<int>(kurven.size())) return {};
+    const QFontMetrics masse = fontMetrics();
+    int x = 8 + masse.horizontalAdvance(tr("Overlay")) + 6;
+    for (int i = 0; i < nr; ++i) x += masse.horizontalAdvance(kurven[static_cast<std::size_t>(i)].name) + 12 + 4;
+    const QRect knopf(x, 3, masse.horizontalAdvance(kurven[static_cast<std::size_t>(nr)].name) + 12, kLinealHoehe - 6);
+    return knopf.right() <= kopfBreite() - 4 ? knopf : QRect();
+}
+
 bool Taktachse::kurveGreifbar(int kanal, int clip) const
 {
-    // der angeklickte Clip, wenn er allein markiert ist (SK13 a)
-    return kanal >= 0 && kanal == m_kanal && clip == m_clip && auswahl() != nullptr && m_gruppe.size() <= 1;
+    // Stufe 28g (Ü1 a): in der Ueberlagerung jeder Clip, sonst keiner
+    return aktiveKurve() != nullptr && !clipRechteck(kanal, clip).isEmpty();
 }
 
 int Taktachse::ausdruckPunktBei(int kanal, int clip, QPoint ort) const
 {
     if (!kurveGreifbar(kanal, clip)) return -1;
+    const ClipKurve& kurve = kurveZumBearbeiten();
     const LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
+    const std::vector<SpurPunkt>& punkte = kurve.lies(c);
     const QRect r = clipRechteck(kanal, clip);
     int bester = -1;
     int abstand = 6;
-    for (int i = 0; i < static_cast<int>(c.expression.size()); ++i)
+    for (int i = 0; i < static_cast<int>(punkte.size()); ++i)
     {
-        const SpurPunkt& p = c.expression[static_cast<std::size_t>(i)];
-        const int d = std::max(std::abs(ort.x() - xVonClipStelle(c, p.stelle)), std::abs(ort.y() - yVonAusdruck(r, p.wert)));
+        const SpurPunkt& p = punkte[static_cast<std::size_t>(i)];
+        const int d = std::max(std::abs(ort.x() - xVonClipStelle(c, p.stelle)),
+                               std::abs(ort.y() - yVonAusdruck(r, kurve.anteil(p.wert))));
         if (d < abstand)
         {
             abstand = d;
@@ -368,17 +416,13 @@ int Taktachse::ausdruckPunktBei(int kanal, int clip, QPoint ort) const
 
 bool Taktachse::aufAusdruck(int kanal, int clip, QPoint ort) const
 {
-    if (!kurveGreifbar(kanal, clip)) return false;
-    const LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-    const QRect r = clipRechteck(kanal, clip);
-    if (!r.contains(ort)) return false;
-    const double stelle = static_cast<double>(stelleVon(ort.x())) / kTicksJeTakt - c.startTakt;
-    return std::abs(ort.y() - yVonAusdruck(r, kurveBei(c.expression, stelle, 1.0))) <= 4;
+    // Stufe 28g (Ü1 a): in der Ueberlagerung setzt ein Klick irgendwo im Clip einen Punkt
+    return kurveGreifbar(kanal, clip) && clipRechteck(kanal, clip).contains(ort);
 }
 
-int Taktachse::legeAusdruckPunkt(LoopClip& clip, SpurPunkt punkt)
+int Taktachse::legeAusdruckPunkt(LoopClip& clip, SpurPunkt punkt) const
 {
-    std::vector<SpurPunkt>& punkte = clip.expression;
+    std::vector<SpurPunkt>& punkte = kurveZumBearbeiten().aendere(clip);
     const auto gleich = std::find_if(punkte.begin(), punkte.end(), [&](const SpurPunkt& p) { return p.stelle == punkt.stelle; });
     if (gleich != punkte.end())
     {
@@ -397,9 +441,10 @@ bool Taktachse::setzeAusdruckPunkt(int kanal, int clip, SpurPunkt punkt)
     if (clipRechteck(kanal, clip).isEmpty()) return false;
     Loop neu = m_loop;
     LoopClip& c = neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-    punkt.wert = std::clamp(punkt.wert, 0.0, 1.0);
+    const ClipKurve& kurve = kurveZumBearbeiten();
+    punkt.wert = std::clamp(punkt.wert, kurve.minimum, kurve.maximum);
     if (legeAusdruckPunkt(c, punkt) < 0 || neu == m_loop) return false;
-    uebernimm(neu, kanal, clip, tr("Add expression point"));
+    uebernimm(neu, kanal, clip, tr("Add %1 point").arg(kurve.name.toLower()));
     return true;
 }
 
@@ -407,10 +452,11 @@ bool Taktachse::loescheAusdruckPunkt(int kanal, int clip, int index)
 {
     if (clipRechteck(kanal, clip).isEmpty()) return false;
     Loop neu = m_loop;
-    std::vector<SpurPunkt>& punkte = neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)].expression;
+    const ClipKurve& kurve = kurveZumBearbeiten();
+    std::vector<SpurPunkt>& punkte = kurve.aendere(neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)]);
     if (index < 0 || index >= static_cast<int>(punkte.size())) return false;
     punkte.erase(punkte.begin() + index);
-    uebernimm(neu, kanal, clip, tr("Delete expression point"));
+    uebernimm(neu, kanal, clip, tr("Delete %1 point").arg(kurve.name.toLower()));
     return true;
 }
 
@@ -418,18 +464,20 @@ bool Taktachse::leereAusdruck(int kanal, int clip)
 {
     if (clipRechteck(kanal, clip).isEmpty()) return false;
     Loop neu = m_loop;
-    std::vector<SpurPunkt>& punkte = neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)].expression;
+    const ClipKurve& kurve = kurveZumBearbeiten();
+    std::vector<SpurPunkt>& punkte = kurve.aendere(neu.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)]);
     if (punkte.empty()) return false;
     punkte.clear();
-    uebernimm(neu, kanal, clip, tr("Clear expression"));
+    uebernimm(neu, kanal, clip, tr("Clear %1").arg(kurve.name.toLower()));
     return true;
 }
 
 void Taktachse::zieheAusdruck(QPoint ort, bool frei)
 {
     if (m_zugKanal < 0 || m_zugClip < 0) return;
+    const ClipKurve& kurve = kurveZumBearbeiten();
     LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(m_zugKanal)].clips[static_cast<std::size_t>(m_zugClip)];
-    std::vector<SpurPunkt>& punkte = c.expression;
+    std::vector<SpurPunkt>& punkte = kurve.aendere(c);
     if (m_ausdruckIndex < 0 || m_ausdruckIndex >= static_cast<int>(punkte.size())) return;
     // zwischen den Nachbarn (je Stelle ein Punkt, die Reihenfolge bleibt) und im Clip
     const double davor = m_ausdruckIndex > 0 ? punkte[static_cast<std::size_t>(m_ausdruckIndex - 1)].stelle : -1e9;
@@ -439,61 +487,67 @@ void Taktachse::zieheAusdruck(QPoint ort, bool frei)
     const double stelle = std::clamp(clipStelleBei(c, ort.x(), frei), 0.0, static_cast<double>(m_loop.clipTakte(c)));
     SpurPunkt& p = punkte[static_cast<std::size_t>(m_ausdruckIndex)];
     if (stelle > davor && stelle < danach) p.stelle = stelle;
-    p.wert = ausdruckBei(clipRechteck(m_zugKanal, m_zugClip), ort.y());
-    Q_EMIT hinweis(tr("Expression: %1").arg(p.wert <= 0.0 ? tr("%1 (silent)").arg(p.wert, 0, 'f', 2)
-                                                            : tr("%1 (%2 dB)").arg(p.wert, 0, 'f', 2).arg(expressionDb(p.wert), 0, 'f', 1)));
+    p.wert = kurve.wertVonAnteil(ausdruckBei(clipRechteck(m_zugKanal, m_zugClip), ort.y()));
+    Q_EMIT hinweis(tr("%1 %2").arg(kurve.name, kurve.wertText(p.wert)));
     update();
 }
 
 void Taktachse::zeichneAusdruck(QPainter& p, int kanal, int clip, const QRect& r)
 {
     const LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
+    const ClipKurve& kurve = kurveZumBearbeiten();
+    const std::vector<SpurPunkt>& punkte = kurve.lies(c);
     const bool greifbar = kurveGreifbar(kanal, clip);
-    if (c.expression.empty() && !greifbar) return;  // ohne Kurve zeichnet der Clip nichts (Wert 1)
+    if (punkte.empty() && !greifbar) return;  // ohne Kurve zeichnet der Clip nichts (die Vorgabe)
+    // Stufe 28g (Skizze S280): in der Ueberlagerung kraeftig und hellblau auf den grauen Clips, sonst blass weiss
+    const QColor stift = greifbar ? QColor(130, 200, 255) : QColor(255, 255, 255, 150);
     const double laenge = m_loop.clipTakte(c);
+    const auto yVon = [&](double wert) { return yVonAusdruck(r, kurve.anteil(wert)); };
     const QRect innen = r.adjusted(1, 1, -1, -1);
     p.save();
     p.setClipRect(innen, Qt::IntersectClip);
-    if (c.expression.empty())
+    if (punkte.empty())
     {
-        // der angeklickte Clip ohne Kurve: die Linie bei 1, an der man ansetzt
-        p.setPen(QPen(QColor(255, 255, 255, 170), 1.0, Qt::DashLine));
-        const int y = yVonAusdruck(r, 1.0);
+        // ohne Kurve: die Linie bei der Vorgabe, an der man ansetzt
+        p.setPen(QPen(stift, 1.0, Qt::DashLine));
+        const int y = yVon(kurve.vorgabe);
         p.drawLine(r.left() + 2, y, r.right() - 2, y);
         if (r.height() >= 28)
         {
             QFont klein = font();
             klein.setPointSizeF(std::max(6.5, klein.pointSizeF() - 1.5));
             p.setFont(klein);
-            p.drawText(QRect(r.left(), y + 1, r.width() - 6, 14), Qt::AlignRight | Qt::AlignTop, tr("Expression 1"));
+            p.drawText(QRect(r.left(), y + 1, r.width() - 6, 14), Qt::AlignRight | Qt::AlignTop,
+                       tr("%1 %2").arg(kurve.name).arg(kurve.vorgabe));
             p.setFont(font());
         }
         p.restore();
         return;
     }
-    // die Kurve: vor dem ersten Punkt die Vorgabe 1 (SV1 a), hinter dem letzten dessen Wert — bis zum Ende des Clips;
+    // die Kurve: vor dem ersten Punkt die Vorgabe (SV1 a), hinter dem letzten dessen Wert — bis zum Ende des Clips;
     // zwei Punkte an einer Stelle sind ein Sprung (SV2 a)
     QPolygon linie;
-    linie << QPoint(r.left(), yVonAusdruck(r, kurveBei(c.expression, 0.0, 1.0)));
-    if (!c.expression.empty() && c.expression.front().stelle > 0.0 && c.expression.front().stelle < laenge)
-        linie << QPoint(xVonClipStelle(c, c.expression.front().stelle), yVonAusdruck(r, 1.0));
-    for (const SpurPunkt& punkt : c.expression)
-        if (punkt.stelle > 0.0 && punkt.stelle < laenge) linie << QPoint(xVonClipStelle(c, punkt.stelle), yVonAusdruck(r, punkt.wert));
-    linie << QPoint(r.right(), yVonAusdruck(r, kurveBei(c.expression, laenge, 1.0)));
-    p.setPen(QPen(QColor(255, 255, 255, greifbar ? 230 : 150), greifbar ? 1.6 : 1.2));
+    linie << QPoint(r.left(), yVon(kurveBei(punkte, 0.0, kurve.vorgabe)));
+    if (punkte.front().stelle > 0.0 && punkte.front().stelle < laenge)
+        linie << QPoint(xVonClipStelle(c, punkte.front().stelle), yVon(kurve.vorgabe));
+    for (const SpurPunkt& punkt : punkte)
+        if (punkt.stelle > 0.0 && punkt.stelle < laenge) linie << QPoint(xVonClipStelle(c, punkt.stelle), yVon(punkt.wert));
+    linie << QPoint(r.right(), yVon(kurveBei(punkte, laenge, kurve.vorgabe)));
+    p.setPen(QPen(stift, greifbar ? 1.8 : 1.2));
     p.drawPolyline(linie);
     p.restore();
     if (!greifbar) return;
     // die Punkte; hinter dem Ende (oder vor dem Anfang) blass — nicht zu hoeren (SK8 a)
-    for (int i = 0; i < static_cast<int>(c.expression.size()); ++i)
+    for (int i = 0; i < static_cast<int>(punkte.size()); ++i)
     {
-        const SpurPunkt& punkt = c.expression[static_cast<std::size_t>(i)];
+        const SpurPunkt& punkt = punkte[static_cast<std::size_t>(i)];
         const bool hoerbar = punkt.stelle >= 0.0 && punkt.stelle <= laenge;
         const bool gezogen = m_griff == Griff::Ausdruck && m_ausdruckIndex == i;
-        QColor farbe(255, 255, 255, hoerbar ? 255 : 90);
+        QColor farbe = stift;
+        farbe.setAlpha(hoerbar ? 255 : 90);
         p.setPen(QPen(farbe, 1.0));
-        p.setBrush(gezogen ? QBrush(palette().color(QPalette::Highlight)) : QBrush(farbe));
-        p.drawEllipse(QPoint(xVonClipStelle(c, punkt.stelle), yVonAusdruck(r, punkt.wert)), 3, 3);
+        p.setBrush(gezogen ? QBrush(Qt::white) : QBrush(farbe));
+        p.drawEllipse(QPoint(xVonClipStelle(c, punkt.stelle), yVon(punkt.wert)), 4, 4);
     }
     p.setBrush(Qt::NoBrush);
 }
@@ -625,8 +679,12 @@ void Taktachse::paintEvent(QPaintEvent*)
             const LoopClip& clip = kanal.clips[static_cast<std::size_t>(c)];
             const QRect r = clipRechteck(k, c);
             if (r.right() < kopfBreite() || r.left() > width()) continue;  // aus dem Fenster gerollt
-            const bool gewaehlt = istMarkiert(k, c);
-            const QColor farbe = basisFarbe(clip.muster, kanal.an);
+            // Stufe 28g (Skizze S280): in der Ueberlagerung sind die Clips grau und nicht markiert
+            const bool ueberlagert = aktiveKurve() != nullptr;
+            const bool gewaehlt = !ueberlagert && istMarkiert(k, c);
+            QColor farbe = basisFarbe(clip.muster, kanal.an);
+            if (ueberlagert)
+                farbe = QColor::fromHsv(std::max(0, farbe.hue()), std::min(farbe.saturation(), 25), kanal.an ? 115 : 85);
             p.setPen(gewaehlt ? QPen(pal.color(QPalette::Highlight), 2.0) : QPen(farbe.darker(150), 1.0));
             p.setBrush(farbe);
             // hineingezoomt kann ein Clip viele tausend Pixel breit sein: gezeichnet
@@ -774,9 +832,11 @@ void Taktachse::paintEvent(QPaintEvent*)
                     p.setPen(Qt::white);
                 }
             }
-            const QString beschriftung = clip.wiederholungen > 1
-                                             ? tr("%1 × %2").arg(clip.muster).arg(clip.wiederholungen)
-                                             : clip.muster;
+            QString beschriftung = clip.wiederholungen > 1
+                                       ? tr("%1 × %2").arg(clip.muster).arg(clip.wiederholungen)
+                                       : clip.muster;
+            // Stufe 28g (Befund S280): ein Clip, der auf ganzer Laenge still ist, sagt es
+            if (stillAufGanzerLaenge(clip, m_loop.clipTakte(clip))) beschriftung = tr("%1 · silent").arg(beschriftung);
             if (namePasst(r.height()))
             {
                 const QString aufschrift =
@@ -836,6 +896,25 @@ void Taktachse::paintEvent(QPaintEvent*)
     p.setClipRect(ausschnitte.lineal);
     p.setPen(linie);
     p.drawLine(kopfBreite() - 1, 0, kopfBreite() - 1, unten);
+    // Stufe 28g (Ü1 a, Skizze S280): links im Kopf die Knoepfe der Ueberlagerungen
+    if (ueberlagerungKnopf(0).isValid())
+    {
+        p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
+        p.drawText(QRect(8, 0, kopfBreite() - 8, kLinealHoehe), Qt::AlignLeft | Qt::AlignVCenter, tr("Overlay"));
+        const auto& kurven = clipKurven();
+        for (int nr = 0; nr < static_cast<int>(kurven.size()); ++nr)
+        {
+            const QRect knopf = ueberlagerungKnopf(nr);
+            if (!knopf.isValid()) break;
+            const bool an = kurven[static_cast<std::size_t>(nr)].kennung == m_ueberlagerung;
+            p.setPen(QPen(an ? pal.color(QPalette::Highlight) : linie, 1.0));
+            p.setBrush(an ? pal.color(QPalette::Highlight) : QBrush(Qt::NoBrush));
+            p.drawRoundedRect(QRectF(knopf).adjusted(0.5, 0.5, -0.5, -0.5), 4, 4);
+            p.setBrush(Qt::NoBrush);
+            p.setPen(an ? pal.color(QPalette::HighlightedText) : text);
+            p.drawText(knopf, Qt::AlignCenter, kurven[static_cast<std::size_t>(nr)].name);
+        }
+    }
     p.setClipRect(ausschnitte.linealZeit);
     auflage();
 }
@@ -875,6 +954,18 @@ void Taktachse::mousePressEvent(QMouseEvent* event)
     }
     if (!m_geladen || event->button() != Qt::LeftButton) return;
     const QPoint ort = event->position().toPoint();
+    if (ort.y() < kLinealHoehe && ort.x() < kopfBreite())
+    {
+        // Stufe 28g (Ü1 a): ein Knopf einer Ueberlagerung schaltet sie ein oder aus
+        const auto& kurven = clipKurven();
+        for (int nr = 0; nr < static_cast<int>(kurven.size()); ++nr)
+            if (ueberlagerungKnopf(nr).contains(ort))
+            {
+                const QString& kennung = kurven[static_cast<std::size_t>(nr)].kennung;
+                setzeUeberlagerung(kennung == m_ueberlagerung ? QString() : kennung);
+                return;
+            }
+    }
     if (ort.y() < kLinealHoehe)
     {
         // B4 (S124): ein Klick ins Lineal waehlt die Stelle — dorthin springen oder dort beginnen
@@ -916,22 +1007,22 @@ void Taktachse::mousePressEvent(QMouseEvent* event)
     const Griff griff = griffBei(ort, &kanal, &clip);
     const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
     m_klickSammelt = false;
-    // Stufe 28e (SK13 a): am angeklickten Clip einen Punkt der Expression greifen — oder auf
-    // Linie oder Kurve einen setzen und weiterziehen; die Kanten gehen vor
-    if (!ctrl && griff == Griff::Verschieben && kurveGreifbar(kanal, clip))
+    // Stufe 28g (Ü1 a): in der Ueberlagerung einen Punkt greifen — oder irgendwo im Clip einen
+    // setzen und weiterziehen; Clips werden dabei weder verschoben noch markiert
+    if (const ClipKurve* kurve = aktiveKurve())
     {
+        if (griff == Griff::Keiner) return;
         int punkt = ausdruckPunktBei(kanal, clip, ort);
         const bool neu = punkt < 0;
+        m_vorZug = m_loop;
         if (neu && aufAusdruck(kanal, clip, ort))
         {
-            m_vorZug = m_loop;
             LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
             const bool frei = (event->modifiers() & Qt::AltModifier) != 0;
-            punkt = legeAusdruckPunkt(c, {clipStelleBei(c, ort.x(), frei), ausdruckBei(clipRechteck(kanal, clip), ort.y())});
+            punkt = legeAusdruckPunkt(
+                c, {clipStelleBei(c, ort.x(), frei), kurve->wertVonAnteil(ausdruckBei(clipRechteck(kanal, clip), ort.y()))});
             if (punkt < 0) m_loop = m_vorZug;
         }
-        else if (!neu)
-            m_vorZug = m_loop;
         if (punkt >= 0)
         {
             m_griff = Griff::Ausdruck;
@@ -941,8 +1032,8 @@ void Taktachse::mousePressEvent(QMouseEvent* event)
             m_zugClip = clip;
             m_zugLaeuft = false;
             update();
-            return;
         }
+        return;
     }
     if (griff == Griff::Keiner)
     {
@@ -1189,18 +1280,33 @@ void Taktachse::mouseMoveEvent(QMouseEvent* event)
     const Griff griff = griffBei(ort, &kanal, &clip);
     const int fader = faderBei(ort);
     setzeFaderUnterMaus(fader);
-    // Stufe 28e (SK13 a): an der Kurve des angeklickten Clips sagen Zeiger und Hinweis, was geht
-    const int punkt = griff == Griff::Verschieben ? ausdruckPunktBei(kanal, clip, ort) : -1;
-    const bool linie = punkt < 0 && griff == Griff::Verschieben && aufAusdruck(kanal, clip, ort);
-    if (punkt >= 0 || linie)
+    // Stufe 28g (Ü1 a): in der Ueberlagerung sagen Zeiger und Hinweis ueber jedem Clip, was geht
+    if (const ClipKurve* kurve = aktiveKurve(); kurve != nullptr && griff != Griff::Keiner)
     {
+        const int punkt = ausdruckPunktBei(kanal, clip, ort);
         const LoopClip& c = m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)];
-        const double wert = punkt >= 0 ? c.expression[static_cast<std::size_t>(punkt)].wert : 1.0;
-        Q_EMIT hinweis(punkt >= 0 ? tr("Expression %1 dB — drag to move, double-click to delete")
-                                        .arg(wert <= 0.0 ? tr("silent") : QString::number(expressionDb(wert), 'f', 1))
-                                  : tr("Click to add an expression point (Alt: off the grid); right-click: Clear expression"));
+        const QString taste = QKeySequence(kurve->taste).toString();
+        Q_EMIT hinweis(punkt >= 0
+                           ? tr("%1 %2 — drag to move, double-click to delete")
+                                 .arg(kurve->name, kurve->wertText(kurve->lies(c)[static_cast<std::size_t>(punkt)].wert))
+                           : tr("%1: click to set a point and drag it (Alt: off the grid); right-click: Clear; %2 or Esc: back to the clips")
+                                 .arg(kurve->name, taste));
         m_hinweisAusdruck = true;
         setCursor(punkt >= 0 ? Qt::SizeAllCursor : Qt::CrossCursor);
+        return;
+    }
+    if (aktiveKurve() != nullptr && fader < 0)
+    {
+        // in der Ueberlagerung neben den Clips: kein Zeiger zum Ziehen von Kanten
+        if (m_hinweisAusdruck)
+        {
+            m_hinweisAusdruck = false;
+            Q_EMIT hinweis(QString());
+        }
+        if (ort.x() < kopfBreite() && kanalBei(ort.y()) >= 0)
+            setCursor(Qt::OpenHandCursor);
+        else
+            unsetCursor();
         return;
     }
     if (m_hinweisAusdruck && fader < 0)
@@ -1266,7 +1372,10 @@ void Taktachse::mouseReleaseEvent(QMouseEvent* event)
         m_griff = Griff::Keiner;
         m_ausdruckIndex = -1;
         if (gezogen != m_vorZug)
-            uebernimm(gezogen, m_zugKanal, m_zugClip, m_ausdruckNeu ? tr("Add expression point") : tr("Move expression point"));
+        {
+            const QString name = kurveZumBearbeiten().name.toLower();
+            uebernimm(gezogen, m_zugKanal, m_zugClip, m_ausdruckNeu ? tr("Add %1 point").arg(name) : tr("Move %1 point").arg(name));
+        }
         else
             update();
         return;
@@ -1340,6 +1449,27 @@ void Taktachse::keyPressEvent(QKeyEvent* event)
     if (event->key() == Qt::Key_Escape && m_griff != Griff::Keiner)
     {
         brichZugAb();
+        return;
+    }
+    // Stufe 28g (Ü2 a): je Ueberlagerung eine Taste ohne Modifier — ein, um, aus; Esc aus
+    if (m_griff == Griff::Keiner && m_geladen && event->modifiers() == Qt::NoModifier)
+    {
+        for (const ClipKurve& kurve : clipKurven())
+            if (event->key() == kurve.taste)
+            {
+                setzeUeberlagerung(kurve.kennung == m_ueberlagerung ? QString() : kurve.kennung);
+                return;
+            }
+        if (event->key() == Qt::Key_Escape && !m_ueberlagerung.isEmpty())
+        {
+            setzeUeberlagerung(QString());
+            return;
+        }
+    }
+    // in der Ueberlagerung wird nicht markiert: Ctrl+A, Entf und Ctrl+D gelten dann nicht
+    if (!m_ueberlagerung.isEmpty())
+    {
+        QWidget::keyPressEvent(event);
         return;
     }
     if (m_griff == Griff::Keiner && m_geladen && event->key() == Qt::Key_A &&
@@ -1542,6 +1672,18 @@ bool Taktachse::event(QEvent* event)
     if (event->type() == QEvent::ToolTip)
     {
         const auto* hilfe = static_cast<QHelpEvent*>(event);
+        // Stufe 28g (Ü2 a): der Knopf einer Ueberlagerung nennt ihre Taste
+        const auto& kurven = clipKurven();
+        for (int nr = 0; nr < static_cast<int>(kurven.size()); ++nr)
+            if (ueberlagerungKnopf(nr).contains(hilfe->pos()))
+            {
+                const ClipKurve& kurve = kurven[static_cast<std::size_t>(nr)];
+                QToolTip::showText(hilfe->globalPos(),
+                                   tr("%1 overlay (%2): edit the %3 curve of every clip — %2 or Esc: back to the clips")
+                                       .arg(kurve.name, QKeySequence(kurve.taste).toString(), kurve.name.toLower()),
+                                   this);
+                return true;
+            }
         for (const ClipOrt& ort : clipsIm(QRect(hilfe->pos(), QSize(1, 1))))
         {
             const QString text = freezeTooltip(freezeMarke(ort.kanal, ort.startTakt));
@@ -1598,11 +1740,13 @@ void Taktachse::mouseDoubleClickEvent(QMouseEvent* event)
     int kanal = -1;
     int clip = -1;
     if (griffBei(event->position().toPoint(), &kanal, &clip) == Griff::Keiner) return;
-    // Stufe 28e (SK13 a): auf einem Punkt der Expression nimmt der Doppelklick ihn weg
-    if (const int punkt = ausdruckPunktBei(kanal, clip, event->position().toPoint()); punkt >= 0)
+    // Stufe 28g (Ü1 a): in der Ueberlagerung nimmt der Doppelklick einen Punkt weg — und oeffnet
+    // nie den Editor
+    if (aktiveKurve() != nullptr)
     {
         brichZugAb();
-        (void)loescheAusdruckPunkt(kanal, clip, punkt);
+        if (const int punkt = ausdruckPunktBei(kanal, clip, event->position().toPoint()); punkt >= 0)
+            (void)loescheAusdruckPunkt(kanal, clip, punkt);
         return;
     }
     brichZugAb();  // der zweite Druck hat einen Zug vorbereitet
@@ -2000,6 +2144,34 @@ bool Taktachse::importiere(AustauschArt art, int kanal, int takt)
     return true;
 }
 
+bool Taktachse::ueberlagerungMenue(const QContextMenuEvent& event)
+{
+    const ClipKurve* kurve = aktiveKurve();
+    if (kurve == nullptr) return false;
+    int kanal = -1;
+    int clip = -1;
+    if (griffBei(event.pos(), &kanal, &clip) == Griff::Keiner) return false;
+    QMenu menu(this);
+    const int punkt = ausdruckPunktBei(kanal, clip, event.pos());
+    QAction* loeschen = menu.addAction(tr("Delete point"), this, [this, kanal, clip, punkt] {
+        (void)loescheAusdruckPunkt(kanal, clip, punkt);
+    });
+    loeschen->setObjectName(QStringLiteral("loopOverlayDeletePoint"));
+    loeschen->setEnabled(punkt >= 0);
+    const bool hatKurve =
+        !kurve->lies(m_loop.kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(clip)]).empty();
+    QAction* leeren = menu.addAction(tr("Clear %1").arg(kurve->name.toLower()), this,
+                                     [this, kanal, clip] { (void)leereAusdruck(kanal, clip); });
+    leeren->setObjectName(QStringLiteral("loopOverlayClear"));
+    leeren->setEnabled(hatKurve);
+    menu.addSeparator();
+    menu.addAction(tr("Back to the clips (%1)").arg(QKeySequence(kurve->taste).toString()), this,
+                   [this] { setzeUeberlagerung(QString()); })
+        ->setObjectName(QStringLiteral("loopOverlayLeave"));
+    lumi::ui::zeigeMenue(menu, event.globalPos());
+    return true;
+}
+
 void Taktachse::contextMenuEvent(QContextMenuEvent* event)
 {
     if (!m_geladen) return;
@@ -2012,6 +2184,7 @@ void Taktachse::contextMenuEvent(QContextMenuEvent* event)
         return;
     }
     if (tempoMenue(*event)) return;  // SPT-5: Delete point, Ramp shape, Clear tempo
+    if (ueberlagerungMenue(*event)) return;  // Stufe 28g: Delete point, Clear …, zurueck zu den Clips
     const int kanal = kanalBei(ort.y());
     if (kanal >= 0 && ort.x() < kopfBreite())
     {
@@ -2134,12 +2307,16 @@ void Taktachse::contextMenuEvent(QContextMenuEvent* event)
         umbenennen->setEnabled(!gruppe);
         menu.addAction(gruppe ? tr("Delete %1 clips").arg(zahl) : tr("Delete"), this,
                        [this] { (void)loescheAuswahl(); });
-        // Stufe 28e (SK13 a): die Kurve dieses Clips weg
+        // Stufe 28e: die Kurve dieses Clips weg; Stufe 28g (Ü1 a): bearbeitet wird sie in der Ueberlagerung
         menu.addSeparator();
         const bool kurve =
             !m_loop.kanaele[static_cast<std::size_t>(clipKanal)].clips[static_cast<std::size_t>(clip)].expression.empty();
         menu.addAction(tr("Clear expression"), this, [this, clipKanal, clip] { (void)leereAusdruck(clipKanal, clip); })
             ->setEnabled(!gruppe && kurve);
+        for (const ClipKurve& k : clipKurven())
+            menu.addAction(tr("Edit %1 (%2)").arg(k.name.toLower(), QKeySequence(k.taste).toString()), this,
+                           [this, kennung = k.kennung] { setzeUeberlagerung(kennung); })
+                ->setObjectName(QStringLiteral("loopOverlay_%1").arg(k.kennung));
     }
     else
     {

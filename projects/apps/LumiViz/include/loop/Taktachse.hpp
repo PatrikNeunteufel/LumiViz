@@ -12,6 +12,7 @@
  * Bearbeitet wird immer (kein Schalter Edit): ein Clip laesst sich
  * verschieben — auch in einen anderen Kanal — und an beiden Kanten in ganzen
  * Mustern verlaengern und kuerzen; der Rechtsklick legt Clips und Kanaele an.
+ * Nur die Kurven am Clip haben einen eigenen Zustand, die Ueberlagerung (Stufe 28g).
  * Die Achse aendert den Loop nicht selbst: sie meldet die neue Fassung mit
  * `bearbeitet`, das Panel fuehrt sie ueber Undo aus und zeigt sie zurueck.
  */
@@ -20,6 +21,7 @@
 #include "UI/widgets/Achse.hpp"
 #include "loop/Austausch.hpp"
 #include "loop/Bearbeiten.hpp"
+#include "loop/ClipKurve.hpp"  // Stufe 28g: die Kurven der Ueberlagerungen
 #include "loop/Freeze.hpp"
 #include "loop/Loop.hpp"
 #include "loop/TempoZeile.hpp"  // TempoBereich (SPT-5)
@@ -235,27 +237,41 @@ public:
     /// verbundene Kopien erkennt (S109). `an` false = Kanal aus, grau.
     [[nodiscard]] QColor basisFarbe(const QString& muster, bool an) const;
 
-    // --- Die Expression am Clip (Stufe 28e; Skizze §1a, SK8 a, SK13 a) ---------
-    // Jeder Clip mit Kurve zeichnet sie ueber seine ganze Laenge. Der angeklickte
-    // (allein markierte) zeigt dazu die Punkte, ohne Kurve eine gestrichelte Linie bei
-    // 1 („Expression 1"): ein Klick auf Linie oder Kurve setzt einen Punkt und zieht ihn
-    // (in Sechzehnteln eines Takts, mit Alt frei), ein Punkt laesst sich ziehen, ein
-    // Doppelklick nimmt ihn weg; im Menue *Clear expression*. Punkte hinter dem Ende des
-    // Clips sind blass (SK8 a).
-    /// Die Hoehe eines Werts 0 … 1 im Rechteck eines Clips (1 oben, 0 unten).
+    // --- Kurven am Clip in Ueberlagerungen (Stufe 28e, 28g; Ü1 a, Ü2 a — loest SK13 a ab) ---
+    // Jeder Clip mit Kurve zeichnet sie blass ueber seine ganze Laenge; bearbeitet wird sie
+    // nur in einer **Ueberlagerung** (Befund S280: der Griff an der Linie lag dort, wo man
+    // den Clip zum Verschieben greift). Eine Taste ohne Modifier (Expression: E) oder ihr
+    // Knopf im Kopf schaltet sie ein; dieselbe Taste, der Knopf oder Esc wieder aus. In der
+    // Ueberlagerung zeigen alle Clips ihre Kurve kraeftig mit Punkten, ohne Kurve eine
+    // gestrichelte Linie bei der Vorgabe („Expression 1"); ein Klick in einen Clip setzt einen
+    // Punkt und zieht ihn (in Sechzehnteln eines Takts, mit Alt frei), ein Punkt laesst sich
+    // ziehen, ein Doppelklick nimmt ihn weg, im Menue *Delete point* und *Clear …*. Clips
+    // lassen sich dann nicht verschieben, in der Laenge aendern oder markieren. Punkte hinter
+    // dem Ende des Clips sind blass (SK8 a). Ein Clip, dessen Expression ueberall 0 ist,
+    // traegt „silent“ am Namen.
+    /// Die Ueberlagerung einschalten (Kennung aus `clipKurven()`) oder ausschalten (leer).
+    void setzeUeberlagerung(const QString& kennung);
+    /// Die Kennung der Ueberlagerung; leer = keine.
+    [[nodiscard]] const QString& ueberlagerung() const { return m_ueberlagerung; }
+    /// Die Kurve der Ueberlagerung; nullptr = keine.
+    [[nodiscard]] const ClipKurve* aktiveKurve() const;
+    /// Der Knopf der Kurve `nr` (aus `clipKurven()`) im Kopf; leer = kein Platz.
+    [[nodiscard]] QRect ueberlagerungKnopf(int nr) const;
+    /// Die Hoehe eines Anteils 0 … 1 im Rechteck eines Clips (1 oben, 0 unten).
     [[nodiscard]] static int yVonAusdruck(const QRect& clip, double wert);
-    /// Der Wert unter `y` im Rechteck eines Clips, auf Hundertstel.
+    /// Der Anteil unter `y` im Rechteck eines Clips, auf Hundertstel.
     [[nodiscard]] static double ausdruckBei(const QRect& clip, int y);
     /// Die Stelle unter `x` in Takten ab dem Anfang des Clips: auf Sechzehntel eines
     /// Takts, `frei` auf Hundertstel.
     [[nodiscard]] double clipStelleBei(const LoopClip& clip, int x, bool frei) const;
     [[nodiscard]] int xVonClipStelle(const LoopClip& clip, double stelle) const;
-    /// Bearbeitet die Maus gerade die Kurve dieses Clips (er ist allein markiert)?
+    /// Bearbeitet die Maus die Kurve dieses Clips — eine Ueberlagerung ist an, es gibt ihn?
     [[nodiscard]] bool kurveGreifbar(int kanal, int clip) const;
     /// Der Punkt der Kurve unter dem Ort (bis 5 Pixel daneben); -1 = keiner.
     [[nodiscard]] int ausdruckPunktBei(int kanal, int clip, QPoint ort) const;
-    /// Liegt der Ort auf der Linie oder der Kurve (bis 4 Pixel daneben)?
+    /// Setzt ein Klick am Ort einen Punkt — die Ueberlagerung ist an, der Ort im Clip?
     [[nodiscard]] bool aufAusdruck(int kanal, int clip, QPoint ort) const;
+    // Die drei Aenderungen gelten der Kurve der Ueberlagerung, ohne sie der Expression.
     /// Einen Punkt setzen (an derselben Stelle ersetzt er den alten) — ein Undo-Schritt.
     bool setzeAusdruckPunkt(int kanal, int clip, SpurPunkt punkt);
     bool loescheAusdruckPunkt(int kanal, int clip, int index);
@@ -323,6 +339,8 @@ Q_SIGNALS:
     /// Ein Hinweis zur Bedienung unter der Maus (Stufe 27e-2: am Fader, auch sein
     /// Wert waehrend des Ziehens); leer = keiner mehr.
     void hinweis(const QString& text);
+    /// Stufe 28g: die Ueberlagerung ist eine andere (leer = keine).
+    void ueberlagerungGeaendert(const QString& kennung);
 
 protected:
     bool event(QEvent* event) override;  ///< der Tooltip der Marke Freeze
@@ -374,8 +392,13 @@ private:
     bool m_tempoNeu = false;      ///< der Zug begann mit einem neuen Punkt
     bool m_tempoSprungNeu = false;  ///< der Zug begann mit Shift+Klick (ein neuer Sprung)
     bool m_hinweisTempo = false;  ///< der Hinweis spricht gerade von der Tempo-Zeile
+    /// Die Kurve, die die Aenderungen treffen: die der Ueberlagerung, ohne sie die Expression.
+    [[nodiscard]] const ClipKurve& kurveZumBearbeiten() const;
     /// Einen Punkt in die Kurve legen, ohne zu melden; sein Platz, -1 = nicht moeglich.
-    static int legeAusdruckPunkt(LoopClip& clip, SpurPunkt punkt);
+    int legeAusdruckPunkt(LoopClip& clip, SpurPunkt punkt) const;
+    /// Stufe 28g: das Menue in der Ueberlagerung; false = der Ort trifft keinen Clip.
+    bool ueberlagerungMenue(const QContextMenuEvent& event);
+    QString m_ueberlagerung;  ///< Stufe 28g: die Kennung der Ueberlagerung, leer = keine
     /// Den gegriffenen Punkt an diese Stelle ziehen: zwischen seinen Nachbarn, im Clip.
     void zieheAusdruck(QPoint ort, bool frei);
     /// Die Kurve eines Clips zeichnen (aus `paintEvent`).

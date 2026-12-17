@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.139.0  
+> **Version:** 0.140.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -290,6 +290,33 @@ Klick darauf markiert und verschiebt ihn wie bisher. Verworfen: b (ein Schalter
 (Alt+Klick — nur auffindbar, wer die Taste kennt; der Fall aus S110). Kippt, wenn das Band um
 die Linie beim Verschieben des markierten Clips im Sichttest stört (dann c dazu), oder wenn
 die Kurve auch auf nicht markierten Clips greifbar sein soll (dann b).
+*Abgelöst durch Ü1 a / Ü2 a (S280): der Kipppunkt hat gegriffen.*
+
+✅ **Ü1 a** (Patrik S280): **Die Kurven am Clip bearbeitet man in einer Überlagerung.** Befund
+S280: in `kuehreihen_appenzeller_demo2.lvloop` waren zwei Clips still — beim Greifen am oberen
+Rand (die Linie „Expression 1“ liegt 4 px unter der Oberkante) entstand statt einer Verschiebung
+ein Punkt, nach links unten gezogen `[0, 0]`, also Expression 0 auf ganzer Länge. Eine Taste
+schaltet die Taktachse in eine **Überlagerung**; es ist höchstens eine aktiv. In ihr zeigen alle
+Clips ihre Kurve kräftig, ein Klick setzt oder zieht einen Punkt (auf Sechzehntel, mit Alt frei),
+ein Doppelklick auf einen Punkt löscht ihn, das Kontextmenü bietet *Clear expression*; Clips
+lassen sich nicht verschieben, in der Länge ändern oder markieren. Außerhalb ist die Kurve nur
+gezeichnet. Den Zustand zeigen eine Knopfreihe der Überlagerungen im Kopf der Taktachse, der
+Mauszeiger und der Hinweis. Ein Clip, dessen Kurve auf ganzer Länge 0 ist, trägt immer „silent“
+am Namen. Gebaut wird der **allgemeine Rahmen** (eine Schnittstelle je Kurve am Clip: Kennung,
+Wertebereich, Vorgabe, Beschriftung, Lesen und Schreiben; Zeichnen, Greifen, Undo und *Clear* nur
+einmal), heute mit der Expression als einziger Überlagerung. Weitere Kurven (Parameter von Filter,
+Verzerrung, Echo, Hall, Pan, Gain — später die Parameter der Effekte und Plugins im Knoteneditor)
+kommen als eigene, vollständig geplante Stufe; die Kennung einer Kurve muss deshalb später auch
+„Knoten / Parameter“ tragen können. Verworfen: b (gleich weitere Kurven — ohne Umfangsfragen), c
+(nur der Modus, ohne Rahmen — derselbe Ort würde zweimal umgebaut). Der Einwand aus SK13 b („ein
+Modus wird vergessen“) wird durch die sichtbare Knopfreihe und den Zeiger aufgefangen. Kippt zu b,
+wenn Automation die nächste Stufe wird.
+
+✅ **Ü2 a** (Patrik S280): **Je Überlagerung eine Buchstabentaste ohne Modifier** — heute E für
+Expression; dieselbe Taste oder Esc schaltet zurück, ein anderer Buchstabe wechselt direkt; der
+Tooltip jedes Knopfs nennt die Taste. Verworfen: b (Ctrl+Buchstabe — Ctrl+E heißt im Composer
+„Clip ein/aus“, D1 c; mit mehreren Überlagerungen kollidiert Ctrl schnell mit A, C, D, V, X, Y, Z,
+K). Kippt, wenn die Taktachse Texteingabe direkt im Bild bekommt.
 
 ✅ **SK1 a** (Patrik S140): **Ausblenden ist nur Ansicht.** Der Haken in der Zeile *Lanes*
 blendet eine Spur ein oder aus; ihre Werte bleiben in der `.lvloop` und klingen weiter.
@@ -385,6 +412,7 @@ die Schwelle als Vorgabe.
 | 28c-2 | Klang an der Saite: Vibrato über die Spannung, Expression über die Tonabnehmer, Pitch über *Tremolo arm* (neues Feld am Saitensatz); Hörproben. *28c-2a ✅, 28c-2b ✅ (SK12 a), Hörproben offen.* |
 | 28d ✅ | Instrument-Editor: Zeile *Lanes*, Spuren zeichnen und bearbeiten (§1a, SK1 a, SK2 a), ein Fall durch den Editor. |
 | 28e ✅ | Loop-Panel: die Expression-Kurve auf dem Clip (SK13 a). |
+| 28g ✅ | Loop-Panel: Überlagerungen statt Bearbeitung am markierten Clip (Ü1 a, Ü2 a; Skizze S280 gebilligt), „silent“ am Namen. |
 | 28f | Abschluss: Beispiel-Loops, Handbuch, Sichttest-Liste, voller Lauf (wenn Patrik ihn freigibt). *Gebaut S141 bis auf den vollen Lauf: `lanes_demo`, Handbuch 1.197.0, Sichttest-Liste `Sichttest_Spuren.md` (lokal).* |
 
 Der Mechanismus der Klang-Spuren kommt mit 28a und 28d; er klingt erst mit der
@@ -594,6 +622,23 @@ Esc während des Ziehens nimmt den Punkt zurück. *Clear expression* steht grau 
 der Clip keine Kurve hat. *Geprüft* (`test_LoopClipExpression`, beide Compiler): über das
 Panel mit CommandBus und Undo; ein nicht markierter Clip verschiebt sich wie bisher; Bild mit
 `LUMIVIZ_LOOP_EXPRESSION_BILD`.
+
+**Loop-Panel 28g** (`Taktachse`, `loop/ClipKurve`; Ü1 a, Ü2 a, Skizze S280 gebilligt): die
+Gesten von SK13 a entfallen. `ClipKurve` beschreibt eine Kurve am Clip (Kennung, Name, Taste,
+Bereich, Vorgabe, Lesen und Schreiben, Text des Werts); `clipKurven()` nennt heute nur die
+Expression. Die Ueberlagerung schaltet die Taste ohne Modifier, der Knopf links im Kopf (neben
+„Overlay“, gefüllt solange an) und *Edit expression (E)* im Menü eines Clips ein; dieselbe
+Taste, der Knopf, Esc oder *Back to the clips (E)* aus. In ihr: Clips grau und ohne Markierung,
+alle Kurven hellblau mit Punkten (ohne Kurve die gestrichelte Linie bei der Vorgabe), ein Druck
+irgendwo im Clip setzt einen Punkt mit dem Wert unter der Maus und zieht ihn, ein Doppelklick
+löscht einen Punkt und öffnet nie den Editor, im Menü *Delete point*, *Clear expression*;
+kein Verschieben, keine Kanten, kein Rahmen, kein Ctrl+A, Entf, Ctrl+D. Fader, Kanalnamen und
+Tempo-Zeile bleiben bedienbar. Ohne Ueberlagerung ist keine Kurve greifbar; *Clear expression*
+bleibt im Menü des Clips. „· silent“ am Namen, wenn die Expression über die ganze Länge 0 ist
+(`stillAufGanzerLaenge`). Undo-Texte aus dem Namen der Kurve („Add expression point“ …).
+*Geprüft* in `test_LoopClipExpression` (vier Fälle, darunter der Zug aus dem Befund S280) und
+über alle 15 Testdateien, die die Taktachse benutzen: 101 / 101 unter Release-clang und
+Testing-MSVC; Bilder mit `LUMIVIZ_LOOP_EXPRESSION_BILD` (dazu `_overlay`) angesehen.
 
 **Abschluss 28f** (bis auf den vollen Lauf): das Beispiel **`lanes_demo`** aus
 `asset/loop/make_spuren_loops.py` — „Slow Swell“, je Spur ein Kanal, der sie hörbar macht:
@@ -7403,6 +7448,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.140.0 | 2026-12-17 | Session 280 (Opus 5.5). Befund stille Clips im Kühreihen (Punkt `[0, 0]` beim Greifen am oberen Rand); Ü1 a (Überlagerungen mit allgemeinem Rahmen, heute nur Expression), Ü2 a (Buchstabentaste je Überlagerung); löst SK13 a ab; Schritt 28g. |
 | 0.139.0 | 2026-12-13 | Session 268 (Opus 5.5). §5: BA1 a (Ballade Nr. 1 und Nocturne cis-Moll vor SPT-6c und 34m-7a), BA2 a (sechs Agenten nach dem MSVC-Lauf, das Nocturne liest Claude), BA3 a (die Agenten gleich nach der Erkennung), BA4 a (Tempo über Auftrag 54 nach dem 19.12., bis dahin vorläufig), FA1 a (im Repo die Fassung des Schreibers); die Chopin-Entscheide aus S264 / S265 heißen CH5 a, CH6 a, CH6-1 a, CH6-2 a (bis dahin CK1 a, CK2 a, CK2-1 a, CK2-2 a — doppelt mit `Instrumente_IC_Konzept.md` §6a). |
 | 0.138.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-7 (Handbuch 1.207.0, Sichttest-Liste, VL1 a); Release-clang voll 2056 / 2057, RK2 a nimmt den Körper der Vorlage (Gitarre in D); Testing-MSVC ohne vollen Lauf. |
 | 0.137.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: Bericht 53 abgeholt und gegengelesen, AG3 a bis AG6 a, SPT-6b gebaut (Feld `agogik`, Kadenz der Nocturne statt N8 a), SPT-6c (Abschnitte ohne Messung). |

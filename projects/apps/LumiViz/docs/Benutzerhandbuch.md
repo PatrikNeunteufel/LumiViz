@@ -1,10 +1,10 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.207.0
-> **Datum:** 2026-12-12
-> **Typ:** Benutzerhandbuch
-> **Status:** Aktiv
-> **Zielgruppe:** Anwender
+> **Version:** 1.208.0  
+> **Datum:** 2026-12-17  
+> **Typ:** Benutzerhandbuch  
+> **Status:** Aktiv  
+> **Zielgruppe:** Anwender  
 > **Sprache:** Deutsch
 
 LumiViz ist ein Audio-Player mit Echtzeit-Visualisierung: Musik abspielen,
@@ -2789,10 +2789,12 @@ Die Achse wird bedient wie die Zeitachse des Composers — nur in Takten.
 | → **Edit base** (auch Doppelklick) | Öffnet den Editor für die Basis: den Drum-Editor oder, bei einem Instrument-Clip, den Instrument-Editor, bei einem Wave-Clip (NEU in 1.206.0) den Wave editor |
 | → **Bounce to wave clip** / **Bounce again** / **Revert to source** | NEU in 1.206.0. Einen Drum- oder Instrument-Clip in eine Tondatei rechnen und durch einen Wave-Clip ersetzen — und zurück; siehe „Bounce“ unter „Tondateien im Loop“ |
 | → **Make new base and edit** | Löst den Clip von seinen Kopien: er bekommt eine eigene Basis „<Name> 2" und der Editor öffnet sich dafür |
-| **Expression am Clip** | NEU in 1.197.0. Ein Verlauf der Stärke über den ganzen Clip mit allen Wiederholungen — etwa ein Crescendo über acht Takte —, malgenommen mit der Spur Expression des Musters. Ein Clip mit Kurve zeigt sie als Linie über sich; ohne Kurve zeichnet er nichts (volle Stärke) |
-| Am markierten Clip: Klick auf die gestrichelte Linie „Expression 1" oder auf die Kurve | Setzt einen Punkt, in Sechzehnteln eines Takts; mit **Alt** frei. Der markierte Clip zeigt dafür seine Punkte, ohne Kurve die gestrichelte Linie oben. An einem Clip, der nicht markiert ist, verschiebt ein Klick wie immer; die Kanten gehen vor |
-| Einen Punkt ziehen, Doppelklick auf einen Punkt | Verschieben zwischen den Nachbarn; löschen (der Doppelklick öffnet hier nicht den Editor). Die Zeile unter der Achse nennt den Wert in dB |
-| → **Clear expression** | Nimmt die Kurve des Clips weg; grau, wenn er keine hat |
+| **Expression am Clip** | NEU in 1.197.0. Ein Verlauf der Stärke über den ganzen Clip mit allen Wiederholungen — etwa ein Crescendo über acht Takte —, malgenommen mit der Spur Expression des Musters. Ein Clip mit Kurve zeigt sie als blasse Linie über sich; ohne Kurve zeichnet er nichts (volle Stärke). Ist die Kurve über die ganze Länge 0, steht **„· silent“** hinter dem Namen (NEU in 1.208.0) — der Clip ist nicht zu hören |
+| Taste **E**, der Knopf **Expression** links oben im Kopf oder Rechtsklick auf einen Clip → **Edit expression (E)** | NEU in 1.208.0. Schaltet die **Überlagerung Expression** ein: die Clips werden grau, jede Kurve kräftig mit ihren Punkten, ein Clip ohne Kurve zeigt die gestrichelte Linie „Expression 1“. Clips lassen sich darin weder verschieben noch in der Länge ändern noch markieren. Wieder **E**, der Knopf oder **Esc** führt zurück zu den Clips. Bearbeitet wird die Kurve nur hier — ohne die Überlagerung verschiebt ein Zug am Clip immer den Clip |
+| In der Überlagerung: Klick in einen Clip | Setzt einen Punkt mit dem Wert unter der Maus und zieht ihn weiter, in Sechzehnteln eines Takts; mit **Alt** frei |
+| In der Überlagerung: einen Punkt ziehen, Doppelklick auf einen Punkt | Verschieben zwischen den Nachbarn; löschen (der Doppelklick öffnet hier nie den Editor). Die Zeile unter der Achse nennt den Wert in dB |
+| In der Überlagerung: Rechtsklick auf einen Clip | **Delete point** (auf einem Punkt), **Clear expression**, **Back to the clips (E)** |
+| Rechtsklick auf einen Clip → **Clear expression** | Nimmt die Kurve des Clips weg, auch ohne Überlagerung; grau, wenn er keine hat |
 | Kurve und Länge | Die Punkte stehen in Takten ab dem Anfang des Clips: wird er länger, bleibt die Kurve, wo sie ist, und dahinter gilt der letzte Wert; wird er kürzer, bleiben die Punkte dahinter erhalten (blass, nicht zu hören) und kommen zurück, wenn er wieder länger wird. Wer den Clip verschiebt, nimmt die Kurve mit |
 | Rechtsklick auf eine freie Stelle → **Add channel** | Ein neuer Kanal „Channel N" |
 | Rechtsklick auf eine freie Stelle im Kanal → **Import pattern...** / **Import clip...** | NEU in 1.204.0. Setzt eine `.lvpattern` (als Clip mit einer Wiederholung) oder eine `.lvclip` ab diesem Takt ein; ist bis zum nächsten Clip kein Platz, in einem neuen Kanal |
@@ -3974,6 +3976,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.208.0 | 2026-12-17 | Session 280 (Stufe 28g). §16 „Expression am Clip“: bearbeitet wird die Kurve in der **Überlagerung Expression** (Taste **E**, Knopf im Kopf, Rechtsklick → *Edit expression (E)*; zurück mit E, Knopf oder Esc), ein Klick irgendwo im Clip setzt einen Punkt, Menü mit *Delete point*; ohne Überlagerung verschiebt ein Zug am Clip immer den Clip (bisher setzte ein Druck nahe der Oberkante des markierten Clips einen Punkt); „· silent“ am Namen eines Clips, dessen Kurve überall 0 ist. |
 | 1.207.0 | 2026-12-12 | Sessions 265–267 (Spuren und Tempo, SPT-1 bis SPT-7). §16 NEU „Das Tempo über die Zeit: die Zeile Tempo“ — Punkte, Rampen mit *Ramp shape*, Sprünge und Fermaten, Bedienung, was dem Tempo folgt (Noten, Wiederholungen, Echo, Wave-Clips mit Follow tempo, Composer, Freeze), die ganzen Stücke mit Tempoverlauf; BPM als Tempo bis zum ersten Punkt. Instrument-Editor: die Spuren als Linien mit Vorgabe und Sprüngen (auch die Pedale), **Shift+Klick** für einen Sprung, **Doppelklick** öffnet das Feld für den Wert (bisher: löschen), Rechtsklick löscht einen Punkt, Hinweiszeile; Schalter bleiben Stufen. „Eine Loop-Datei von Hand“: `tempo`. |
 | 1.206.0 | 2026-11-02 | Session 171 (Stufe 15, Sessions 169–171). §16 neu „Tondateien im Loop: Wave-Clips“ — *New wave clip...*, *Record wave clip...* mit *Measure latency*, der Wave editor (Ausschnitt, Gain, Blenden, *Follow tempo*, *Pitch method*, Spuren Expression, Pitch und Autotune mit *Detect notes*), *Bounce to wave clip*, *Bounce again*, *Revert to source*; „Effekte am Clip“ mit dem Baustein **Sidechain**; „Eine Loop-Datei von Hand“ mit `wave`, `id`, `sidechain`. §17: `.wav` auch als Tondatei eines Wave-Clips. |
 | 1.205.0 | 2026-10-31 | Session 168. §16 Raster und Swing im Kopf des Panels Loop neben BPM (bisher im Drum-Editor); in Drum- und Instrument-Editor die Zeile „Grid of the loop“ mit **Swing offset** je Muster. |
