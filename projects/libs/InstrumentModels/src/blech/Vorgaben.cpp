@@ -65,6 +65,11 @@ std::vector<DynamikPunkt> dynamikPosaune()
     };
 }
 
+/// 34m-10f-5 (ST1-1 a): die Streuung der Intonation je Teilton nach Bertsch 1998 Tab. 1 (35 Trompeter, klingend F3–F5, SD je
+/// Ton gegen gleichstufig), je Teilton gemittelt (S281); ueber 6 wie 6, Teilton 1 wie 2 (`streuungCent`). An Posaune und
+/// Alphorn als Annahme.
+std::vector<StreuPunkt> streuungNachBertsch() { return {{2, 14.0}, {3, 9.9}, {4, 7.4}, {5, 6.7}, {6, 8.3}}; }
+
 }  // namespace
 
 BlechSpiel baueVorgabePosaune()
@@ -102,6 +107,8 @@ BlechSpiel baueVorgabePosaune()
     s.strahlRauschenJeU = 8.0;
     s.fluss = flussPosaune();
     s.dynamikTafel = dynamikPosaune();
+    s.rohrGrundHz = 440.0 * std::exp2((34 - 69) / 12.0);  // ST1-1 a: B♭1, die Tenorposaune in B♭ ohne Zug
+    s.streuung = streuungNachBertsch();
     bereite(s);
     return s;
 }
@@ -148,6 +155,7 @@ BlechSpiel baueVorgabeAlphorn()
     s.fluss = flussPosaune();
     // FS1 a (S281): keine Aufnahme des Alphorns gemessen — je Naturton −21,5 / −9 / 0 dB, das Mittel der Posaune (Annahme)
     for (const Taste& t : s.tasten) s.dynamikTafel.push_back({t.note, -21.5, -9.0, 0.0});
+    s.streuung = streuungNachBertsch();  // ST1-1 a: der Teilton ist der Naturton der Taste
     bereite(s);
     return s;
 }
@@ -205,6 +213,8 @@ BlechSpiel baueVorgabeTrompete()
         {78, -20.7, -8.1, 0.0}, {79, -18.8, -7.3, 0.0}, {80, -17.2, -6.7, 0.0}, {81, -15.8, -6.2, 0.0},
         {82, -15.3, -6.0, 0.0},
     };
+    s.rohrGrundHz = 116.54;  // ST1-1 a: B♭2, wie die Ventile (Herleitung §10.1)
+    s.streuung = streuungNachBertsch();
     bereite(s);
     return s;
 }

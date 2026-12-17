@@ -327,6 +327,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     BlechSpiel s = spiel;
     s.lippeJeNote = s.lippeJeNoteLeise = s.lippeJeNoteLaut = s.zugJeNote = s.schwelleJeNote = s.endeJeNote = kern::Kurve{};
     s.oeffnungJeNote = s.oeffnungJeNoteLeise = s.oeffnungJeNoteLaut = s.nachklangJeNote = s.dynamikDb = kern::Kurve{};
+    s.lippenAnteilJeNote = kern::Kurve{};
     s.staerkeJeStufe.assign(kern::dynamik::kStufen, kern::Kurve{});
     if (!s.vorbereitet) kern::blech::bereite(s);
     const bool modal = s.resonator == kern::blech::Resonator::Modal;
@@ -592,8 +593,50 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         for (std::size_t k = 0; k < st.staerkeJeStufe.size(); ++k)
             st.staerkeJeStufe[k].punkte.push_back({gestimmt[i], dyn[i].staerkeJeStufe[k]});
     }
+    // ST1-2 a (S282): die dritte Runde — der Anteil der Lippe am gespielten Ton, mit allen gestimmten Kurven
+    mit.dynamikDb = st.dynamik;
+    mit.staerkeJeStufe = st.staerkeJeStufe;
+    st.lippenAnteil = lippenAnteilKurve(mit, noten);
     if (bericht) *bericht = std::move(je);
     return st;
+}
+
+kern::Kurve lippenAnteilKurve(const kern::blech::BlechSpiel& s, const std::vector<int>& nurTasten)
+{
+    std::vector<int> noten = nurTasten;
+    if (noten.empty())
+        for (int note = s.noteMin; note <= s.noteMax; ++note)
+            if (kern::blech::spielbar(s, note)) noten.push_back(note);
+    std::vector<double> anteil(noten.size(), 1.0);
+    kern::parallelJe(noten.size(), [&](std::size_t i) { anteil[i] = lippenAnteil(s, noten[i]); });
+    kern::Kurve k;
+    k.belegkraft = kern::Belegkraft::Rechnung;
+    k.quellen = {"lumiviz"};
+    k.herkunft = "tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 cent, "
+                 "the change of the played pitch over 20 cent (tonhoeheNahe); one point per key";
+    for (std::size_t i = 0; i < noten.size(); ++i) k.punkte.push_back({noten[i], anteil[i]});
+    return k;
+}
+
+double lippenAnteil(const kern::blech::BlechSpiel& s, int note)
+{
+    const double ziel = kern::blech::zieltonHz(s, note);
+    const double dauer = s.resonator == kern::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
+    const auto ton = [&](double lippe) {
+        BlechAnschlag a;
+        a.kette = {{0.0, note, ziel}};
+        a.expression = 0.5;
+        a.haltenS = dauer + 1.0;
+        a.rate = kRate;
+        a.lippeCent = lippe;
+        BlechInnen innen;
+        std::vector<float> t;
+        kern::blech::rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+        return tonhoeheNahe(innen.summe, ziel, 1.0);
+    };
+    const double hoch = ton(kLippenAnteilMessCent), tief = ton(-kLippenAnteilMessCent);
+    if (hoch <= 0.0 || tief <= 0.0) return 1.0;  // kein Ton: wie ohne Stimmung
+    return cent(hoch, tief) / (2.0 * kLippenAnteilMessCent);
 }
 
 double dauertonPegel(const kern::blech::BlechSpiel& s, int note, double expression)
@@ -623,7 +666,11 @@ Stimmer blechStimmer()
                        bool stufe = false;
                        for (int k = 0; k < kern::dynamik::kStufen; ++k) stufe = stufe || enthaelt(namen, kern::dynamik::stufenName(k));
                        if (!stufe && std::none_of(std::begin(alle), std::end(alle), [&](std::string_view n) { return enthaelt(namen, n); }))
+                       {
+                           // ST1-2 a: allein der Anteil der Lippe — er steht zuletzt und misst mit den gestimmten Kurven der Werte
+                           if (enthaelt(namen, kLippenAnteil)) aus.emplace_back(std::string(kLippenAnteil), lippenAnteilKurve(spielAus(werte)));
                            return aus;
+                       }
                        // alle sechs entstehen zusammen (die Lippe an Zuglage bzw. Griff, Schwelle und Ende der Taste)
                        const BlechStimmung st = blechStimmung(spielAus(werte));
                        const auto gib = [&](std::string_view name, const kern::Kurve& k) {
@@ -642,6 +689,7 @@ Stimmer blechStimmer()
                        for (int k = 0; k < kern::dynamik::kStufen; ++k)
                            gib(kern::dynamik::stufenName(k), st.staerkeJeStufe[static_cast<std::size_t>(k)]);
                        gib(kern::dynamik::kDynamik, st.dynamik);
+                       gib(kLippenAnteil, st.lippenAnteil);
                        return aus;
                    }};
 }

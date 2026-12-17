@@ -309,6 +309,28 @@
                 "endLength": 0.25,
                 "growlArea": 2e-05,
                 "growlInterval": -12,
+                "intonationSpread": [
+                    {
+                        "harmonic": 2,
+                        "sd": 14
+                    },
+                    {
+                        "harmonic": 3,
+                        "sd": 9.9
+                    },
+                    {
+                        "harmonic": 4,
+                        "sd": 7.4
+                    },
+                    {
+                        "harmonic": 5,
+                        "sd": 6.7
+                    },
+                    {
+                        "harmonic": 6,
+                        "sd": 8.3
+                    }
+                ],
                 "jetNoiseFf": 0.01,
                 "jetNoiseMf": 0.006,
                 "jetNoisePerVelocity": 16,
@@ -502,6 +524,34 @@
                         [83, 2.5495582410052475]
                     ],
                     "source": "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key",
+                    "sources": ["lumiviz"]
+                },
+                "lipPitchShare": {
+                    "evidence": "computed",
+                    "overrides": [],
+                    "points": [
+                        [42, 2.0591759949950736],
+                        [49, 0.9551459933084908],
+                        [54, 0.18554474265970194],
+                        [58, 0.03357743167302454],
+                        [61, 0.037841155878963154],
+                        [64, -0.4281093953645681],
+                        [66, -0.427828994259838],
+                        [68, 0.09165748750365034],
+                        [70, 0.20789921014216142],
+                        [72, 0.3093327113786854],
+                        [73, 0.4245806568145921],
+                        [74, 0.5378709619112414],
+                        [76, 0.6186750805599519],
+                        [77, 0.663245719066501],
+                        [78, 0.6939876654554811],
+                        [79, 0.7157976725148572],
+                        [80, 0.7412186550222795],
+                        [81, 0.7625099152604445],
+                        [82, 0.7780037012084207],
+                        [83, 0.7866707949457632]
+                    ],
+                    "source": "tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 cent, the change of the played pitch over 20 cent (tonhoeheNahe); one point per key",
                     "sources": ["lumiviz"]
                 },
                 "lipQ": 20,
@@ -808,6 +858,7 @@
                 "naturalBase": 46.2493028389543,
                 "noteMax": 83,
                 "noteMin": 42,
+                "openPipeFundamental": 0,
                 "outputReference": 14.824624061584473,
                 "pressureFf": 3.4,
                 "pressurePp": 1.25,
@@ -1164,6 +1215,7 @@
                     "lipOpening": "77471eb28e79b92c5431eb9407d03e55c6929317b935040bac6032f683868f7d",
                     "lipOpeningFf": "f4d5ba6d7ad49874957ed94f2ee9a4671eb827439e3201b23e4eef8f76506ce0",
                     "lipOpeningPp": "5cdb3406eb3b3973c76d9da4989b265f7cf94eb7f5d6b1d69aa187c8368f7a0f",
+                    "lipPitchShare": "2ab2b1242aebd79438546ba2b2f9301ab51b9964dc4677091f6c8dad7e03059d",
                     "lipRatio": "b1c39fc47c724d77d081d9afa923e6031f153bc75d2e2da624a96a7b71cdcfa8",
                     "lipRatioFf": "5ded2a1705ce0d9ac6722c9d8a743595ccea86414fbb7b7b785bda008eb18993",
                     "lipRatioPp": "37c6a6c9106572088211e089fc6d3d657c6db4c5dcf8032e620debde2a7d08b9",
@@ -1203,6 +1255,7 @@
                 "endLength": ["lumiviz"],
                 "growlArea": ["lumiviz"],
                 "growlInterval": ["lumiviz"],
+                "intonationSpread": ["bertsch1998"],
                 "jetNoiseFf": ["lumiviz"],
                 "jetNoiseMf": ["lumiviz"],
                 "jetNoisePerVelocity": ["lumiviz"],
@@ -1227,6 +1280,7 @@
                 "naturalBase": ["lumiviz"],
                 "noteMax": ["lumiviz"],
                 "noteMin": ["lumiviz"],
+                "openPipeFundamental": ["lumiviz"],
                 "outputReference": ["lumiviz"],
                 "pressureFf": ["lumiviz"],
                 "pressurePp": ["lumiviz"],

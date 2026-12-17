@@ -132,6 +132,13 @@ struct DynamikPunkt
     double ff = 0.0;
 };
 
+/// 34m-10f-5 (ST1-1 a): die Streuung der Intonation an einem Teilton — Standardabweichung in Cent.
+struct StreuPunkt
+{
+    int teilton = 2;
+    double cent = 0.0;
+};
+
 struct BlechSpiel
 {
     std::string name;
@@ -179,6 +186,8 @@ struct BlechSpiel
     /// BD1 a (S272): die Expression, bei der die Taste am Dauerton 2, 4 … 20 dB leiser klingt als bei 1 (`dynamik::kStufen`)
     std::vector<Kurve> staerkeJeStufe = std::vector<Kurve>(10);
     Kurve dynamikDb;                     ///< BD3 a: wie viel leiser die Taste am Dauerton bei Expression 0 klingt als bei 1, dB
+    /// ST1-2 a (S282): gespielte Cent je Cent Versatz der Lippe bei mf (linear); leer = 1. Geht nicht in den Ton ein
+    Kurve lippenAnteilJeNote;
     // --- Schwankung und Geraeusch (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a; wirken nur mit einer Saat, SA1 a) ---
     /// Lippenfrequenz mal (1 + s_L · x_L) bei pp, mf, ff (x_L ein Ornstein-Uhlenbeck-Prozess mit Varianz 1); dazwischen wie
     /// die Lippe (`zwischenStaerken`); 0 = keine
@@ -199,6 +208,13 @@ struct BlechSpiel
     /// 34m-10f-3 (FS1 a): die gespielte Dynamik je Taste, an der der Fluss seine Staerke liest (`flussBeiPegel`); leer = die
     /// Staerke des Kerns (wie 34m-10f-1)
     std::vector<DynamikPunkt> dynamikTafel;
+    /// 34m-10f-5 (ST1-1 a): der Grundton des offenen Rohrs ohne Zug und Ventile, Hz — mit der gestimmten Zusatzlaenge
+    /// (`zugJeNote`) nennt er den Teilton einer Taste (`teiltonAn`). 0 = keiner (dann nur der Naturton der Taste). Geht nicht
+    /// in den Ton ein
+    double rohrGrundHz = 0.0;
+    /// 34m-10f-5 (ST1 a, ST1-1 a): die Streuung der Intonation je Teilton (`streuungCent`); geht nicht in den Ton ein, die
+    /// Planung legt je Vorkommen einen festen Versatz auf die Linie *lip*. Leer = keine Streuung
+    std::vector<StreuPunkt> streuung;
     // --- Vokaltrakt (T5 a, normal null) ---
     double vokalGewicht = 0.0;
     double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;
@@ -325,6 +341,22 @@ struct BlechSteuerung
 /// Taste: gegen die Tafel `dynamikTafel` (zwischen den Tasten linear, ausserhalb die naechste) — bis pp 0, dazwischen linear
 /// in dB, ab ff 1. Ohne Tafel −1.
 [[nodiscard]] double flussStaerkeBeiPegel(const BlechSpiel& s, int note, double pegelDb);
+
+/// 34m-10f-5 (ST1-1 a): der Teilton, auf dem eine Taste klingt — der Naturton der Taste, sonst gerundet Zielton / f mit dem
+/// Grundton des Rohrs samt Zusatzlaenge f = 1 / (1 / `rohrGrundHz` + 2 · Zusatz / c) (Zusatz aus `zugJeNote`, ohne Stimmung
+/// 0; c der Luft). Wenigstens 1. 0 = unbekannt (keine spielbare Taste, kein Naturton und kein Grundton).
+[[nodiscard]] int teiltonAn(const BlechSpiel& s, int note);
+/// 34m-10f-5 (ST1-1 a): die Streuung der Intonation an einer Taste in Cent — der Wert ihres Teiltons (`teiltonAn`) in
+/// `streuung`; unter dem kleinsten Teilton der Tafel dessen Wert, ueber dem groessten dessen, dazwischen ohne Eintrag linear.
+/// 0 ohne Tafel, an einer nicht spielbaren Taste und bei unbekanntem Teilton.
+[[nodiscard]] double streuungCent(const BlechSpiel& s, int note);
+/// ST1-2 a (S282): so weit darf ein Versatz der Lippe fuer die Streuung hoechstens streuen (SD in Cent, von Claude gesetzt:
+/// ab rund ±100 Cent springt der Ton auf einen anderen Naturton, Probe S281 `lippe_und_kanaele` §1).
+inline constexpr double kStreuungLippeMaxCent = 50.0;
+/// ST1-2 a (S282): die Standardabweichung des Versatzes auf der Linie *lip*, damit der gespielte Ton mit `streuungCent`
+/// streut — `streuungCent` durch den Betrag des gestimmten Anteils (`lippenAnteilJeNote`; ohne Stimmung 1), hoechstens
+/// `kStreuungLippeMaxCent`. 0 ohne Streuung.
+[[nodiscard]] double streuungAufLippe(const BlechSpiel& s, int note);
 
 /// Die Steuerung eines Anschlags aus den gestimmten Kurven (je Note der Kette).
 [[nodiscard]] BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a);

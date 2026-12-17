@@ -58,6 +58,9 @@ inline constexpr std::string_view kOeffnungLeise = "lipOpeningPp";
 inline constexpr std::string_view kOeffnungLaut = "lipOpeningFf";
 /// BW4 a (S271): der Ausklang nach dem Ende des Haltens, im pp bis −60 dB gemessen (wie `releaseTime` der Zunge, ZV11 a).
 inline constexpr std::string_view kNachklang = "releaseTime";
+/// ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton je Taste bei mf (gespielte Cent je Cent auf *lip*) —
+/// die Streuung je Vorkommen teilt ihre Standardabweichung durch ihn (`streuungAufLippe`); geht nicht in den Ton ein.
+inline constexpr std::string_view kLippenAnteil = "lipPitchShare";
 /// Der Bezug des Ausgangs.
 inline constexpr std::string_view kBezug = "outputReference";
 /// Die innere Groesse: der Druck an der Lippe (im Mundstueck) je Frame, Pa.

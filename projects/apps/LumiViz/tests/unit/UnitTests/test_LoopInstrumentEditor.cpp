@@ -2386,7 +2386,8 @@ TEST_SUITE("LoopInstrumentEditor")
             ++gestimmt;
         }
         MESSAGE(gestimmt << " gestimmte Kurven in der Ansicht");
-        CHECK(gestimmt == 21);  // Lippe pp / mf / ff, Zug, Schwelle, Ende, Oeffnung pp / mf / ff, Nachklang, zehn Stufen, Dynamik
+        // Lippe pp / mf / ff, Zug, Schwelle, Ende, Oeffnung pp / mf / ff, Nachklang, zehn Stufen, Dynamik, Anteil der Lippe (ST1-2 a)
+        CHECK(gestimmt == 22);
         CHECK_FALSE(creator.geaendert());
 
         // Save as: Bit fuer Bit, klingt gleich

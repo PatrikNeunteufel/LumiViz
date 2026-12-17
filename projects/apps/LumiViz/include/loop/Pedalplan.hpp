@@ -133,6 +133,9 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// Clips (`saatGrundVon`), der Wiederholung und der Note (`saatImClip`).
 /// Seit 34m-10f-3 (LV1 a) mit `lunge` aus `lungeImClip` desselben Clips: ein Vorkommen mit 0 bleibt stumm (`dauerMs` 0 — wer
 /// plant, laesst den Ton weg), eines mit > 0 endet nach so vielen ms; `nullptr` oder leer = ohne Lunge.
+/// Seit 34m-10f-5 (ST1 a) mit *Spread* am Muster und Streuung am Instrument (`InstrumentAuskunft::streuung`) der Versatz
+/// `intonationImClip` dieses Vorkommens auf der Linie des Kerns: zu ihren Punkten bzw. ihrem Wert am Anschlag dazu, ohne
+/// Punkte als Wert am Anschlag (Vorgabe plus Versatz), in den Grenzen der Linie.
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden,
                                   int startTakt = 0, std::uint32_t grund = 0, const std::vector<int>* lunge = nullptr);
@@ -181,6 +184,10 @@ struct AtemVorbelegung
 [[nodiscard]] std::uint32_t saatGrundVon(const Kanal& kanal, const LoopClip& clip);
 /// … die Saat einer Note: aus dem Grund, der Wiederholung und der Nummer der Note; nie 0 (0 = ohne Zufall).
 [[nodiscard]] std::uint32_t saatImClip(std::uint32_t grund, int runde, std::size_t note);
+/// 34m-10f-5 (ST1 a, ST1-1 a): der feste Versatz der Intonation eines Vorkommens in Cent — normalverteilt mit
+/// Standardabweichung `sdCent` aus einer eigenen Folge an derselben Stelle wie `saatImClip` (Box–Muller), auf 0,1 Cent
+/// gerundet; 0 ohne Streuung. Zwei Kanaele mit demselben Muster ziehen so verschieden, derselbe Clip bei jedem Abspielen gleich.
+[[nodiscard]] double intonationImClip(double sdCent, std::uint32_t grund, int runde, std::size_t note);
 /// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
 /// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
 [[nodiscard]] int stufeDerNote(const Note& note, bool hammer);

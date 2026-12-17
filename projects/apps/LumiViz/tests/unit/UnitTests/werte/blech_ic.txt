@@ -12,7 +12,8 @@
 #   Taste (NT1 a, 34m-9: Posaune 54, Trompete 68, Alphorn 61), 1 s, Stufe 0
 # kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a, 34m-8) — lipRatio,
 #   lipRatioPp, lipRatioFf, slideExtension, blowingThreshold, blowingEnd, lipOpening, lipOpeningPp, lipOpeningFf
-#   (LR16 a), releaseTime (BW4 a), strengthAtLevel2 … strengthAtLevel20 (BD1 a), dynamicRange (BD3 a)
+#   (LR16 a), releaseTime (BW4 a), strengthAtLevel2 … strengthAtLevel20 (BD1 a), dynamicRange (BD3 a), lipPitchShare
+#   (ST1-2 a, S282: gespielte Cent je Cent auf lip bei mf, ±10 Cent, tonhoeheNahe)
 abdruck blech_trombone_m34_e0 c1cada1a1fda232d7205db701900c006c02c1a0d2fa9b2128bb042c4a4ca072f
 abdruck blech_trombone_m34_e05 185dd86c8dc52aad783bfca4dbf5710b06cd10625a4bb9fc7ceb44634bb41078
 abdruck blech_trombone_m34_e1 fa1cbd4feb792e79fd8e9d59314459f9760f5d9ebda5e53d7be6e9dcfcd89714
@@ -806,6 +807,41 @@ kurve trombone dynamicRange 71 402c0f2b61fe4e98 14.029627859395347
 kurve trombone dynamicRange 72 402b9139dabe8400 13.7836445195735
 kurve trombone dynamicRange 73 402703eac3f69aa8 11.507650493481677
 kurve trombone dynamicRange 74 402240393e6a3b28 9.1254367355991945
+kurve trombone lipPitchShare 34 3ff1364e4088d9a6 1.0757582207566911
+kurve trombone lipPitchShare 41 3ff2d935dbcf126c 1.1780298792156385
+kurve trombone lipPitchShare 42 3ff028c666d598fc 1.009954835602513
+kurve trombone lipPitchShare 43 3ff013db32d48d9b 1.0048477159078633
+kurve trombone lipPitchShare 44 3ff0443983adeb90 1.0166564124799358
+kurve trombone lipPitchShare 45 3ff02c51219a984b 1.0108195603038606
+kurve trombone lipPitchShare 46 3feeb689b0a6db36 0.95978245260525941
+kurve trombone lipPitchShare 47 3fed7bc96b6b643e 0.92136069279070631
+kurve trombone lipPitchShare 48 3fe90c7f2eade610 0.7827754890160481
+kurve trombone lipPitchShare 49 3fe9f28dbcb8c9c3 0.81085860118610531
+kurve trombone lipPitchShare 50 3fe9822be2eb925a 0.79714006729461606
+kurve trombone lipPitchShare 51 3fe874d3e1765da2 0.76426118884676364
+kurve trombone lipPitchShare 52 3fe78c089402390e 0.73584393413492122
+kurve trombone lipPitchShare 53 3fe7073d6d9a4851 0.71963378340502449
+kurve trombone lipPitchShare 54 3fe6bd02d8289c00 0.71057264536364073
+kurve trombone lipPitchShare 55 3fe3c7140aac8624 0.61805154881239277
+kurve trombone lipPitchShare 56 3fe32ecf6fb84a08 0.59946414776123991
+kurve trombone lipPitchShare 57 3fe28c300f934f6a 0.57961276094509384
+kurve trombone lipPitchShare 58 3fe212f99b6e7b84 0.56481628759125657
+kurve trombone lipPitchShare 59 3fe03b778c57546e 0.50725915346505501
+kurve trombone lipPitchShare 60 3fe076df9d1dcf62 0.51451092421346467
+kurve trombone lipPitchShare 61 3fe0e0a2810badcb 0.52742123798582818
+kurve trombone lipPitchShare 62 3fe0ea4f3944e8e8 0.52860222993265626
+kurve trombone lipPitchShare 63 3fddcfc19c9be610 0.46580543798299434
+kurve trombone lipPitchShare 64 3fdd3003336ddc3b 0.45605545065285796
+kurve trombone lipPitchShare 65 3fdcda97fa3099d0 0.45084189827539678
+kurve trombone lipPitchShare 66 3fd95a2d7f192db5 0.39612901126812555
+kurve trombone lipPitchShare 67 3fd8fe942c25e060 0.39053825675319409
+kurve trombone lipPitchShare 68 3fd9002ad24ff67f 0.39063520944896618
+kurve trombone lipPitchShare 69 3fd6b1dbc323f6b3 0.35460561806381036
+kurve trombone lipPitchShare 70 3fd60a0cef1e6d5e 0.34436343528223812
+kurve trombone lipPitchShare 71 3fd5a2770130ef6f 0.3380410682327612
+kurve trombone lipPitchShare 72 3fd4d9757b6cbee5 0.32577263882829605
+kurve trombone lipPitchShare 73 3fd4d79e66b06011 0.32566032436580011
+kurve trombone lipPitchShare 74 3fd5543319bfa71a 0.33326413645282715
 kurve alphorn lipRatio 42 3fef43cfb787721b 0.97702775807880771
 kurve alphorn lipRatio 49 3fef68f88eba07be 0.98156383396439373
 kurve alphorn lipRatio 54 3feea70463d1d57c 0.95788783546474532
@@ -1226,6 +1262,26 @@ kurve alphorn dynamicRange 80 40291012abe7ae60 12.531392452269927
 kurve alphorn dynamicRange 81 402b64f666237750 13.697192375020364
 kurve alphorn dynamicRange 82 4027b5a8001a7710 11.854797366362192
 kurve alphorn dynamicRange 83 401fa31142e8c0e0 7.9092455343781864
+kurve alphorn lipPitchShare 42 400079314399b262 2.0591759949950736
+kurve alphorn lipPitchShare 49 3fee908e54854afb 0.95514599330849081
+kurve alphorn lipPitchShare 54 3fc7bfee1cd58622 0.18554474265970194
+kurve alphorn lipPitchShare 58 3fa1310fa5d6b073 0.033577431673024537
+kurve alphorn lipPitchShare 61 3fa35fea7de2ceea 0.037841155878963154
+kurve alphorn lipPitchShare 64 bfdb6624f30cdfb5 -0.4281093953645681
+kurve alphorn lipPitchShare 66 bfdb618cdca819d2 -0.427828994259838
+kurve alphorn lipPitchShare 68 3fb776dd7742ff39 0.091657487503650339
+kurve alphorn lipPitchShare 70 3fca9c70fa366055 0.20789921014216142
+kurve alphorn lipPitchShare 72 3fd3cc1b6dbd15e3 0.3093327113786854
+kurve alphorn lipPitchShare 73 3fdb2c5458e21a96 0.42458065681459212
+kurve alphorn lipPitchShare 74 3fe1363d29dc0f1a 0.5378709619112414
+kurve alphorn lipPitchShare 76 3fe3cc2faebb5d76 0.61867508055995191
+kurve alphorn lipPitchShare 77 3fe5394f161348b5 0.66324571906650098
+kurve alphorn lipPitchShare 78 3fe635259edead82 0.69398766545548107
+kurve alphorn lipPitchShare 79 3fe6e7d0854022a6 0.71579767251485715
+kurve alphorn lipPitchShare 80 3fe7b8102f502f7c 0.74121865502227946
+kurve alphorn lipPitchShare 81 3fe8667b319d6b3d 0.76250991526044454
+kurve alphorn lipPitchShare 82 3fe8e568049b6d8c 0.77800370120842066
+kurve alphorn lipPitchShare 83 3fe92c683b2054fe 0.7866707949457632
 kurve trumpet lipRatio 54 3feeec2a5059a84d 0.96632877057460009
 kurve trumpet lipRatio 55 3feedd11432d03f0 0.96448577041894445
 kurve trumpet lipRatio 56 3feecc9d7bc0c7ec 0.96247743769185723
@@ -1835,3 +1891,32 @@ kurve trumpet dynamicRange 79 4023c5f9db2de530 9.886671876289796
 kurve trumpet dynamicRange 80 4025429a4cc674f0 10.630083464837725
 kurve trumpet dynamicRange 81 4025b58274b37d28 10.854510924253717
 kurve trumpet dynamicRange 82 402637a9623a7ef0 11.108714170113188
+kurve trumpet lipPitchShare 54 3ff7680a1d355d84 1.46290027055315
+kurve trumpet lipPitchShare 55 3ff35eb4b2d10891 1.2106215462704635
+kurve trumpet lipPitchShare 56 3ff13a70ad863716 1.076767614201747
+kurve trumpet lipPitchShare 57 3fedab55a3cd4b62 0.92716485970082041
+kurve trumpet lipPitchShare 58 3fe9767aff04abe8 0.79571294601680354
+kurve trumpet lipPitchShare 59 3faf5a9374a43690 0.061237915028056311
+kurve trumpet lipPitchShare 60 3fba81f9da74ecbb 0.10354577620903431
+kurve trumpet lipPitchShare 61 3fcfb5578fdda78d 0.24772161984156718
+kurve trumpet lipPitchShare 62 3fd5a641b85d042e 0.33827250484688676
+kurve trumpet lipPitchShare 63 3fe209c0cd4e2bf6 0.56369056795790473
+kurve trumpet lipPitchShare 64 3fe3a7e9f972c577 0.61424730987907494
+kurve trumpet lipPitchShare 65 3fe515b6f7f4c1ff 0.65890072277949219
+kurve trumpet lipPitchShare 66 3fdc4a307ab6a1bd 0.44202815994006156
+kurve trumpet lipPitchShare 67 3fe1e73912ca85e0 0.55947545690667866
+kurve trumpet lipPitchShare 68 3fe8d5559ceeaa6e 0.77604180003011236
+kurve trumpet lipPitchShare 69 3fe56fa278e9392d 0.66987727752146997
+kurve trumpet lipPitchShare 70 3fe37a466c78bf46 0.60867615877030157
+kurve trumpet lipPitchShare 71 3fe5083b3b9ee745 0.65725480694457217
+kurve trumpet lipPitchShare 72 3fe9b8f729114b73 0.80382879277236297
+kurve trumpet lipPitchShare 73 3fe69d532d30bf70 0.70670470072034952
+kurve trumpet lipPitchShare 74 3fe597d90a5f6e78 0.67478611017163725
+kurve trumpet lipPitchShare 75 3fe0f57d253f8eaa 0.529966900587586
+kurve trumpet lipPitchShare 76 3fe1c58fc998928c 0.55536641477790871
+kurve trumpet lipPitchShare 77 3fe25de35737c844 0.57396094355340965
+kurve trumpet lipPitchShare 78 3fdc48356234bea5 0.44190725889618881
+kurve trumpet lipPitchShare 79 3fe0724c97de33f5 0.51395253812518027
+kurve trumpet lipPitchShare 80 3fe3bcfa94949132 0.61681870479200129
+kurve trumpet lipPitchShare 81 3fe4ae3705708f71 0.64626647055091102
+kurve trumpet lipPitchShare 82 3fe5d65aefb92ad6 0.68241640873869858

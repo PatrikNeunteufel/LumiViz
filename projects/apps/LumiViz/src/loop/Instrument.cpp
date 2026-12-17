@@ -3545,6 +3545,18 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
                                        QString::fromStdString(typ->auskunft.atemLinie)};
         break;
     }
+    // 34m-10f-5 (ST1 a): die Streuung der Intonation der ersten eingeschalteten Kern-Schicht, die eine hat — nur mit einer Linie
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!s.an || !istKernSchicht(s)) continue;
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        if (typ == nullptr || !typ->streuungAus || typ->auskunft.streuLinie.empty()) continue;
+        kern::Streuungsgesetz gesetz = typ->streuungAus(s.kernWerte);
+        if (!gesetz) continue;
+        auskunft.streuung = StreuAuskunft{std::make_shared<const kern::Streuungsgesetz>(std::move(gesetz)),
+                                          QString::fromStdString(typ->auskunft.streuLinie)};
+        break;
+    }
     return auskunft;
 }
 

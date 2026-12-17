@@ -13,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <numbers>
 #include <vector>
 
 namespace lumi::loop
@@ -361,7 +362,9 @@ bool spieltJeVorkommen(const Muster& muster, const InstrumentAuskunft& auskunft)
     // GS-5-5 (GS14 a): an der Harfe haengt das Ende von *Let ring* an den Noten danach
     // 34m-10d-1 (SA1 a): ein Kern mit Zufall klingt je Vorkommen anders
     // 34m-10f-3 (LV1 a): mit Lunge haengt jeder Ton an den Noten davor
+    // 34m-10f-5 (ST1 a): mit *Spread* intoniert jedes Vorkommen anders
     return spieltJeVorkommen(muster) || auskunft.zufallJeVorkommen || (muster.lunge.an && auskunft.fluss) ||
+           (muster.streuung && auskunft.streuung) ||
            (auskunft.harfe && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kLetRing) != 0; }));
 }
 
@@ -780,6 +783,32 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
         std::sort(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(),
                   [](const SchalterVerlauf& a, const SchalterVerlauf& b) { return a.name < b.name; });
     }
+    // 34m-10f-5 (ST1 a, ST1-1 a): *Spread* — ein fester Versatz dieses Vorkommens auf der Linie des Kerns (am Blech *lip*), zu
+    // ihren Punkten dazu; ohne Punkte die Vorgabe der Linie plus Versatz als Wert am Anschlag
+    if (muster.streuung && auskunft.streuung && auskunft.streuung->gesetz && *auskunft.streuung->gesetz && note < muster.noten.size())
+    {
+        const QString& name = auskunft.streuung->linie;
+        const auto k = std::find_if(auskunft.linien.begin(), auskunft.linien.end(), [&](const KernLinieAngabe& l) { return l.name == name; });
+        const double cent = k == auskunft.linien.end()
+                                ? 0.0
+                                : intonationImClip((*auskunft.streuung->gesetz)(muster.noten[note].hoehe), grund, runde, note);
+        if (cent != 0.0)
+        {
+            const auto rein = [&](double wert) { return std::clamp(wert + cent, k->von, k->bis); };
+            const auto verlauf = std::find_if(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(),
+                                              [&](const SchalterVerlauf& v) { return v.name == name; });
+            const auto fest = std::find_if(ton.kernSpuren.begin(), ton.kernSpuren.end(), [&](const KernSpurWert& w) { return w.name == name; });
+            if (verlauf != ton.schalterVerlauf.end())
+                for (SchalterPunkt& p : verlauf->punkte) p.wert = rein(p.wert);
+            else if (fest != ton.kernSpuren.end())
+                fest->wert = rein(fest->wert);
+            else
+            {
+                ton.kernSpuren.push_back({name, rein(k->vorgabe)});
+                ton.kernSpuren = richteKernSpuren(std::move(ton.kernSpuren));
+            }
+        }
+    }
     if (note < muster.noten.size()) ton.teilton = teiltonDerNote(muster.noten[note], auskunft);  // GS-5-4 (GS13 a)
     // GS-5-5 (GS14 a): *Let ring* an der Harfe — gehalten bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres
     // Pedals, dort abgedaempft (wie der Saitenplan, S-W6 a); die Enden einmal je Clip (`harfenEndenImClip`)
@@ -829,6 +858,21 @@ std::uint32_t saatImClip(std::uint32_t grund, int runde, std::size_t note)
     const std::uint32_t s = mische((static_cast<std::uint64_t>(grund) << 32) ^
                                    (static_cast<std::uint64_t>(static_cast<std::uint32_t>(runde)) << 20) ^ static_cast<std::uint64_t>(note));
     return s != 0 ? s : 1u;
+}
+
+double intonationImClip(double sdCent, std::uint32_t grund, int runde, std::size_t note)
+{
+    if (!(sdCent > 0.0) || !std::isfinite(sdCent)) return 0.0;
+    // eigene Folge neben der Saat des Kerns (Schwankung, Rauschen): derselbe Ort, ein anderes Salz
+    const std::uint32_t s = saatImClip(grund, runde, note);
+    const std::uint32_t a = mische((static_cast<std::uint64_t>(s) << 32) | 0x53505244u);  // "SPRD"
+    const std::uint32_t b = mische((static_cast<std::uint64_t>(a) << 32) | 0x53505244u);
+    // Box–Muller: u1 in (0, 1], u2 in [0, 1)
+    const double u1 = (static_cast<double>(a) + 1.0) / 4294967296.0;
+    const double u2 = static_cast<double>(b) / 4294967296.0;
+    const double z = std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * std::numbers::pi * u2);
+    // auf ein Zehntel Cent: der Name des Tons bleibt kurz, Rechnung und Name stimmen ueberein
+    return std::round(sdCent * z * 10.0) / 10.0;
 }
 
 void setzeSpuren(TonAngabe& ton, const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,

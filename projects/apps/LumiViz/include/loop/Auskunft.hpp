@@ -83,6 +83,17 @@ struct FlussAuskunft
     [[nodiscard]] bool operator==(const FlussAuskunft& o) const { return gesetz == o.gesetz && atemLinie == o.atemLinie; }
 };
 
+/// Seit 34m-10f-5 (ST1 a, ST1-1 a): wie die Intonation eines Instruments streut — je Taste die Standardabweichung in Cent
+/// (`kern::KernTyp::streuungAus` aus den Werten der ersten eingeschalteten Kern-Schicht mit Gesetz) und die Linie des Kerns,
+/// auf die der Versatz je Vorkommen geht. Gleich heisst: dasselbe Gesetz (derselbe Zeiger) und dieselbe Linie.
+struct StreuAuskunft
+{
+    std::shared_ptr<const kern::Streuungsgesetz> gesetz;
+    QString linie;
+
+    [[nodiscard]] bool operator==(const StreuAuskunft& o) const { return gesetz == o.gesetz && linie == o.linie; }
+};
+
 /// Was die Planung ueber ein Instrument wissen muss.
 struct InstrumentAuskunft
 {
@@ -114,6 +125,8 @@ struct InstrumentAuskunft
     bool zufallJeVorkommen = false;
     /// Seit 34m-10f-3: das Instrument atmet (`FlussAuskunft`); leer = nicht — ein Muster mit *Lungs* bleibt dann ohne Wirkung.
     std::optional<FlussAuskunft> fluss;
+    /// Seit 34m-10f-5: die Intonation streut (`StreuAuskunft`); leer = nicht — ein Muster mit *Spread* bleibt dann ohne Wirkung.
+    std::optional<StreuAuskunft> streuung;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.

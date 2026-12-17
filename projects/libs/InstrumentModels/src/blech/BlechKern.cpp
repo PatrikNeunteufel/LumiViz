@@ -33,6 +33,9 @@ constexpr std::string_view kVerluste = "boreLosses";
 constexpr std::string_view kFluss = "airFlow";
 /// 34m-10f-3 (FS1 a): die gespielte Dynamik je Taste (Liste von `DynamikPunkt`)
 constexpr std::string_view kDynamikTafel = "dynamicLevels";
+/// 34m-10f-5 (ST1-1 a): der Grundton des offenen Rohrs und die Streuung der Intonation je Teilton (Liste von `StreuPunkt`)
+constexpr std::string_view kRohrGrund = "openPipeFundamental";
+constexpr std::string_view kStreuung = "intonationSpread";
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
 constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "Blowing", "Breath", "Mutes", "Tunable", "Output"};
@@ -147,6 +150,15 @@ const std::vector<Feld<DynamikPunkt>>& dynamikFelder()
     return f;
 }
 
+const std::vector<Feld<StreuPunkt>>& streuFelder()
+{
+    static const std::vector<Feld<StreuPunkt>> f = {
+        ganzzahl<StreuPunkt>("harmonic", "Harmonic of the bore the key sounds on", "", "", 1, 64, &StreuPunkt::teilton),
+        zahl<StreuPunkt>("sd", "Standard deviation of the intonation", "", "cent", 0.0, 100.0, &StreuPunkt::cent),
+    };
+    return f;
+}
+
 const std::vector<Feld<FlussPunkt>>& flussFelder()
 {
     static const std::vector<Feld<FlussPunkt>> f = {
@@ -211,6 +223,9 @@ const std::vector<Feld<BlechSpiel>>& felder()
             "cylinderLength", "Cylinder length", "Bore", "m", 0.0, 20.0, [](const BlechSpiel& s) { return s.bohrung.zylinderLaengeM; },
             [](BlechSpiel& s, double x) { s.bohrung.zylinderLaengeM = x; }));
         v.push_back(zahl<BlechSpiel>("slideMax", "Slide extension at most", "Bore", "m", 0.0, 2.0, &BlechSpiel::zugMaxM));
+        // 34m-10f-5 (ST1-1 a): der Grundton des offenen Rohrs — mit der gestimmten Zusatzlaenge der Teilton je Taste
+        v.push_back(zahl<BlechSpiel>(kRohrGrund, "Fundamental of the open pipe (0 = natural tones only)", "Bore", "Hz", 0.0, 1000.0,
+                                     &BlechSpiel::rohrGrundHz));
         v.push_back(Feld<BlechSpiel>{angabe(kVerluste, "Wall losses", "Bore", WertArt::Schalter),
                                      [](const BlechSpiel& s) { return Wert{s.bohrung.rest.verluste}; },
                                      [](BlechSpiel& s, const Wert& w) {
@@ -330,6 +345,14 @@ const std::vector<GestimmtFeld>& gestimmtFelder()
                      "tuned through the model (BD3 a): how much quieter the steady tone of the key sounds at expression 0 than at "
                      "1; below it a level plays expression 0 and lowers the output by the rest",
                      0.0, 120.0, Skala::Linear, [](BlechSpiel& s) -> Kurve& { return s.dynamikDb; }});
+        // ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton — fuer die Streuung je Vorkommen; geht nicht in
+        // den Ton ein
+        v.push_back({std::string(kLippenAnteil), "Played pitch per cent of lip offset, mf", "",
+                     "tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 "
+                     "cent, the change of the played pitch over 20 cent (tonhoeheNahe); the spread of the intonation divides "
+                     "its standard deviation by this share so that the played pitch spreads as measured (Bertsch 1998), at most "
+                     "50 cent on the lip; not used for the sound",
+                     -10.0, 10.0, Skala::Linear, [](BlechSpiel& s) -> Kurve& { return s.lippenAnteilJeNote; }});
         return v;
     }();
     return f;
@@ -411,6 +434,18 @@ void belege(ParameterAngabe& a)
                                   "pp - ff from the TU Berlin trumpet (Weinzierl et al.), mf at 0.61 of the way as on the Iowa trombone "
                                   "(AR3-1 a), measured by LumiViz (lippe-rohr/proben/2026-12-15_S276_dynamiktafel_*); alphorn "
                                   "-21.5 / -9 / 0 dB on every natural tone, the mean of the trombone (assumption, no recording)");
+    else if (n == kRohrGrund)
+        setze(Belegkraft::Rechnung, "34m-10f-5 (ST1-1 a): the nominal fundamental of the open instrument without slide or valves (trumpet "
+                                    "in B-flat B-flat2 = 116.54 Hz as for the valves, tenor trombone B-flat1 = 58.27 Hz); with the tuned "
+                                    "extra length it names the harmonic of a key, f = 1 / (1 / f0 + 2 * extra / c); not used for the "
+                                    "sound; alphorn 0 (the natural tone of the key)");
+    else if (n == kStreuung)
+        setze(Belegkraft::Quelle, "34m-10f-5 (ST1 a, ST1-1 a): the spread of the intonation per harmonic — Bertsch 1998 Tab. 1 (35 "
+                                  "trumpeters on their own instruments, sounding F3 - F5, standard deviation per note against equal "
+                                  "temperament), averaged per harmonic: 2 -> 14.0, 3 -> 9.9, 4 -> 7.4, 5 -> 6.7, 6 -> 8.3 cent (above 6 as "
+                                  "6, harmonic 1 as 2); trombone and alphorn with the values of the trumpet as an assumption. Not used "
+                                  "for the sound: with Spread on, the planning puts a fixed offset per occurrence of a note on the lane "
+                                  "lip, drawn from its seed");
     else if (n == kSpurDaempfer || n == kSpurWah)
         setze(Belegkraft::Rechnung, "played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) "
                                     "set them (BW3 a)");
@@ -504,6 +539,10 @@ void listenDerGruppe(std::string_view gruppe, const BlechSpiel& s, const std::fu
         tue(kDynamikTafel, listeAus(s.dynamikTafel, dynamikFelder()),
             liste<DynamikPunkt>(kDynamikTafel, "Played dynamics per key for the air flow (empty = the strength of the core)", "Breath",
                                 dynamikFelder(), 0, 88, listeAus(s.dynamikTafel, dynamikFelder())));
+    if (gruppe == "Breath")
+        tue(kStreuung, listeAus(s.streuung, streuFelder()),
+            liste<StreuPunkt>(kStreuung, "Spread of the intonation per harmonic (empty = no spread)", "Breath", streuFelder(), 0, 64,
+                              listeAus(s.streuung, streuFelder())));
     if (gruppe == "Mutes")
         tue(kDaempfer, listeAus(s.daempfer, daempferFelder()),
             liste<Daempfer>(kDaempfer, "Mutes", "Mutes", daempferFelder(), 0, 8, listeAus(s.daempfer, daempferFelder())));
@@ -530,14 +569,15 @@ Parametertafel baueTafel(const Vorlage& vorlage)
                 a.vorgabe = f.lies(vorgabe);
                 belege(a);
                 a.quellen = quellenIn(vorlage, a.name);
-                a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax;
-                a.imAbdruck = !istZufallsWert(a.name);  // 34m-10d-1: der Stimmer stimmt ohne Zufall
+                // 34m-10f-5: der Grundton des offenen Rohrs nennt nur den Teilton fuer die Streuung — er geht nicht in den Ton ein
+                a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax && a.name != kRohrGrund;
+                a.imAbdruck = !istZufallsWert(a.name) && a.name != kRohrGrund;  // 34m-10d-1: der Stimmer stimmt ohne Zufall
                 t.werte.push_back(std::move(a));
             }
         listenDerGruppe(gruppe, vorgabe, [&](std::string_view, Wert, ParameterAngabe l) {
             belege(l);
             l.quellen = quellenIn(vorlage, l.name);
-            if (l.name == kFluss || l.name == kDynamikTafel)
+            if (l.name == kFluss || l.name == kDynamikTafel || l.name == kStreuung)
             {
                 // 34m-10f-1: der Fluss geht nicht in den Ton ein — er laesst nichts Gestimmtes veralten
                 l.klangbestimmend = false;
@@ -584,8 +624,10 @@ QuellenJeWert quellenDerBohrung(std::vector<std::string> bohrung, std::vector<st
 const std::vector<Vorlage>& vorlagen()
 {
     // 34m-10f-1: die Quellen des Flussgesetzes (das Alphorn mit dem der Posaune, FG1 a)
+    // 34m-10f-5 (ST1-1 a): dazu die Streuung der Intonation nach Bertsch 1998 (an allen dreien, an Posaune und Alphorn als Annahme)
     const auto samtFluss = [](QuellenJeWert q, std::string quelle) {
         q.emplace_back(std::string(kFluss), std::vector<std::string>{std::move(quelle)});
+        q.emplace_back(std::string(kStreuung), std::vector<std::string>{"bertsch1998"});
         return q;
     };
     static const std::vector<Vorlage> v = {
@@ -618,6 +660,7 @@ const KernTyp& kernTyp()
         t.auskunft.linien = {KernLinie{std::string(kSpurAtem), 0.0, 1.0, 1.0, ""},
                              KernLinie{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}};
         t.auskunft.atemLinie = std::string(kSpurAtem);  // 34m-10f-3: der Faktor des Flussgesetzes ist Expression × Atem
+        t.auskunft.streuLinie = std::string(kSpurLippe);  // 34m-10f-5 (ST1 a): der Versatz je Vorkommen liegt auf der Lippe
         t.auskunft.anregungDauernd = true;  // 34m-8 (SK4 a, wie ZV3 a): die Expression ist der Blasdruck, kein Pegel
         t.auskunft.geblaseneSpielweise = true;  // 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl an der Note
         t.auskunft.innere = {std::string(kInnererKessel)};
@@ -662,6 +705,12 @@ const KernTyp& kernTyp()
                 const double pegel = pegelDbBei(*s, note, stufeDb, f) / (massstab > 0.0 ? massstab : 1.0);
                 return flussLs(*s, note, flussStaerkeBeiPegel(*s, note, pegel));
             };
+        };
+        // 34m-10f-5 (ST1 a, ST1-1 a): die Streuung der Intonation nach dem Teilton der Taste; ohne Tafel keine. Ohne `bereite`
+        t.streuungAus = [](const Werte& w) -> Streuungsgesetz {
+            auto s = std::make_shared<const BlechSpiel>(spielUnvorbereitet(w));
+            if (s->streuung.empty()) return {};
+            return [s](int note) { return streuungAufLippe(*s, note); };  // ST1-2 a: die SD auf der Linie lip
         };
         return t;
     }();
@@ -710,6 +759,7 @@ BlechSpiel spielUnvorbereitet(const Werte& werte)
     if (const Wert* w = werte.finde(kDaempfer)) s.daempfer = eintraegeAus(*w, daempferFelder());
     if (const Wert* w = werte.finde(kFluss)) s.fluss = eintraegeAus(*w, flussFelder());
     if (const Wert* w = werte.finde(kDynamikTafel)) s.dynamikTafel = eintraegeAus(*w, dynamikFelder());
+    if (const Wert* w = werte.finde(kStreuung)) s.streuung = eintraegeAus(*w, streuFelder());
     for (const GestimmtFeld& g : gestimmtFelder())
         if (const Wert* w = werte.finde(g.name))
             if (const Kurve* k = std::get_if<Kurve>(w)) g.zu(s) = *k;

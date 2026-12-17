@@ -1262,6 +1262,7 @@ void Loop::richte(QStringList* bericht)
             m.zeitspuren.linien.clear();  // 34m-10e: ein Wave-Muster hat keinen Kern
             m.zeitspuren.atem.clear();    // 34m-10f-2: und keine Noten, die ein Atem kuerzt
             m.lunge = Lunge{};            // 34m-10f-3
+            m.streuung = false;           // 34m-10f-5
             const double schritte = static_cast<double>(m.takte) * schritteJeTakt();
             richteZeitspuren(m.zeitspuren, schritte);
             richteWave(m.wave, schritte);
@@ -1328,6 +1329,7 @@ void Loop::richte(QStringList* bericht)
         m.anschlaege.clear();
         m.zeitspuren = Zeitspuren{};  // ein Drumkit traegt keine Spuren ueber der Zeit
         m.lunge = Lunge{};            // 34m-10f-3: und atmet nicht
+        m.streuung = false;           // 34m-10f-5: und streut nicht
         m.laut = 1.0;
         m.pan = 0.0;
         m.stumm = false;
@@ -1576,6 +1578,7 @@ QJsonObject alsJson(const Loop& loop, const QString& basisOrdner)
             o[QStringLiteral("lungs")] = QJsonObject{{QStringLiteral("on"), m.lunge.an},
                                                      {QStringLiteral("capacity"), m.lunge.vorratL},
                                                      {QStringLiteral("dynamicScale"), m.lunge.massstab}};
+            o[QStringLiteral("spread")] = m.streuung;  // 34m-10f-5 (ST1 a): seit Fassung 22 immer
             muster.append(o);
             continue;
         }
@@ -1752,6 +1755,7 @@ bool ausJson(const QJsonObject& wurzel, Loop& loop, const QString& basisOrdner, 
             m.lunge.an = lunge.value(QStringLiteral("on")).toBool(false);
             m.lunge.vorratL = lunge.value(QStringLiteral("capacity")).toDouble(kLungeVorgabeL);
             m.lunge.massstab = lunge.value(QStringLiteral("dynamicScale")).toDouble(1.0);
+            m.streuung = o.value(QStringLiteral("spread")).toBool(false);  // 34m-10f-5: fehlt es, ohne Streuung
             neu.muster.push_back(std::move(m));
             continue;
         }

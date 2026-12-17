@@ -33,6 +33,11 @@ namespace lumi::messung
 
 /// Der Grundton am Ende von `x` (48 kHz, siehe Kopf); 0 = keiner.
 [[nodiscard]] double grundtonAmEnde(const std::vector<double>& x);
+/// ST1-2 a (S282): die Tonhoehe nahe an einem bekannten Ziel — die staerkste Linie in ±150 Cent um `ziel` (Hann ueber die
+/// letzten `dauerS` von `x`, 48 kHz), erst in 2 Cent, dann in 0,05 Cent um das Groesste, parabolisch. Ein Sprung der Messung
+/// auf eine Oktave oder einen Oberton (wie `grundtonAmEnde` an tiefen Toenen, Probe S282) faellt so nicht ins Gewicht; fuer
+/// kleine Verschiebungen eines Tons, dessen Lage man kennt. 0 = keine Linie.
+[[nodiscard]] double tonhoeheNahe(const std::vector<double>& x, double ziel, double dauerS);
 
 /// Der Pegel des abgestrahlten Schalls in 1 m, dB re 20 µPa.
 struct BlechSchall

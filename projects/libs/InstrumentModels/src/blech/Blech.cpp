@@ -515,6 +515,44 @@ double flussStaerkeBeiPegel(const BlechSpiel& s, int note, double pegelDb)
     return d.ff > d.mf ? 0.5 + 0.5 * (pegelDb - d.mf) / (d.ff - d.mf) : 1.0;
 }
 
+int teiltonAn(const BlechSpiel& s, int note)
+{
+    if (!spielbar(s, note)) return 0;
+    for (const Taste& t : s.tasten)
+        if (t.note == note && t.naturton > 0) return t.naturton;
+    if (s.rohrGrundHz <= 0.0) return 0;
+    const double zusatz = s.zugJeNote.punkte.empty() ? 0.0 : std::max(0.0, lin(s.zugJeNote, note));
+    const double f = 1.0 / (1.0 / s.rohrGrundHz + 2.0 * zusatz / Luft{}.schall);
+    return std::max(1, static_cast<int>(std::lround(zieltonHz(s, note) / f)));
+}
+
+double streuungCent(const BlechSpiel& s, int note)
+{
+    if (s.streuung.empty()) return 0.0;
+    const int n = teiltonAn(s, note);
+    if (n <= 0) return 0.0;
+    std::vector<StreuPunkt> t = s.streuung;
+    std::sort(t.begin(), t.end(), [](const StreuPunkt& a, const StreuPunkt& b) { return a.teilton < b.teilton; });
+    if (n <= t.front().teilton) return t.front().cent;
+    if (n >= t.back().teilton) return t.back().cent;
+    for (std::size_t i = 1; i < t.size(); ++i)
+        if (n <= t[i].teilton)
+        {
+            if (t[i].teilton == t[i - 1].teilton) return t[i].cent;
+            const double w = static_cast<double>(n - t[i - 1].teilton) / (t[i].teilton - t[i - 1].teilton);
+            return t[i - 1].cent + w * (t[i].cent - t[i - 1].cent);
+        }
+    return t.back().cent;
+}
+
+double streuungAufLippe(const BlechSpiel& s, int note)
+{
+    const double sd = streuungCent(s, note);
+    if (sd <= 0.0) return 0.0;
+    const double anteil = s.lippenAnteilJeNote.punkte.empty() ? 1.0 : std::abs(lin(s.lippenAnteilJeNote, note));
+    return anteil * kStreuungLippeMaxCent > sd ? sd / anteil : kStreuungLippeMaxCent;
+}
+
 bool spielbar(const BlechSpiel& s, int note)
 {
     if (s.tasten.empty()) return note >= s.noteMin && note <= s.noteMax;

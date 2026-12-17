@@ -90,7 +90,18 @@ struct BlechStimmung
     kern::Kurve nachklang;      ///< `releaseTime` (BW4 a)
     std::vector<kern::Kurve> staerkeJeStufe;  ///< `strengthAtLevel2` … `strengthAtLevel20` (BD1 a, S272)
     kern::Kurve dynamik;                      ///< `dynamicRange` (BD3 a)
+    kern::Kurve lippenAnteil;                 ///< `lipPitchShare` (ST1-2 a, S282)
 };
+
+/// ST1-2 a (S282): so weit wird die Lippe zum Messen des Anteils versetzt (± Cent) — fest, damit der Anteil nicht an der Tafel
+/// der Streuung haengt; nahe an ihren Werten (6,7 … 14 Cent).
+inline constexpr double kLippenAnteilMessCent = 10.0;
+/// ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton an einer Taste — der Dauerton bei mf (Expression
+/// 0,5, gehalten wie `dauertonPegel`) mit *lip* auf ±`kLippenAnteilMessCent`, die Tonhoehe nahe am Ziel (`tonhoeheNahe`) der
+/// letzten 1 s; gespielte Cent je Cent. Steht kein Ton: 1 (wie ohne Stimmung).
+[[nodiscard]] double lippenAnteil(const kern::blech::BlechSpiel& spiel, int note);
+/// … als Kurve `lipPitchShare` ueber die Tasten `nurTasten` (leer: jede spielbare), auf dem Pool.
+[[nodiscard]] kern::Kurve lippenAnteilKurve(const kern::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {});
 
 /// Was der Stimmer an einer Staerke einer Taste findet.
 struct BlechStaerkeBericht

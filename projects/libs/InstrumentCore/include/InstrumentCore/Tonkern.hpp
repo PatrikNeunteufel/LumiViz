@@ -91,6 +91,9 @@ struct KernAuskunft
     /// Seit 0.20.0 (34m-10f-3): die Linie unter `linien`, die mit Stufe und Expression die Staerke bildet (am Blech `breath`,
     /// AT3-2 a) — die Planung nimmt sie fuer den Faktor des Flussgesetzes (`KernTyp::flussAus`); leer = keine
     std::string atemLinie;
+    /// Seit 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): die Linie unter `linien`, auf die die Planung den festen Versatz der Intonation
+    /// je Vorkommen legt (`KernTyp::streuungAus`; am Blech `lip`); leer = keine
+    std::string streuLinie;
 
     [[nodiscard]] bool operator==(const KernAuskunft&) const = default;
 };
@@ -186,6 +189,11 @@ public:
 /// gestaucht): das Gesetz liest den Pegel des Tons durch ihn geteilt gegen die gemessene Dynamik des Instruments.
 using Flussgesetz = std::function<double(int note, double stufeDb, double faktor, double massstab)>;
 
+/// Seit 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): die Streuung der Intonation eines Instruments — je Taste die Standardabweichung
+/// in Cent des festen Versatzes, den die Planung je Vorkommen einer Note aus ihrer Saat zieht und auf die Linie
+/// `KernAuskunft::streuLinie` legt. Eine Taste, die das Instrument nicht spielt, gibt 0.
+using Streuungsgesetz = std::function<double(int note)>;
+
 /// Die Art eines Kerns.
 struct KernTyp
 {
@@ -208,6 +216,10 @@ struct KernTyp
     /// Seit 0.19.0 (34m-10f-1): das Flussgesetz des Instruments mit diesen (gerichteten) Werten; ein leeres Gesetz (oder keine
     /// Funktion) = das Instrument atmet nicht (keine Lunge). Freiwillig; billig — ohne `erzeuge`
     std::function<Flussgesetz(const Werte& werte)> flussAus;
+    /// Seit 0.21.0 (34m-10f-5, ST1 a): die Streuung der Intonation des Instruments mit diesen (gerichteten) Werten; ein leeres
+    /// Gesetz (oder keine Funktion) = keine Streuung. Wirkt nur mit `KernAuskunft::streuLinie`. Freiwillig; billig — ohne
+    /// `erzeuge`
+    std::function<Streuungsgesetz(const Werte& werte)> streuungAus;
 };
 
 /// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang

@@ -476,6 +476,11 @@ struct Muster
     Zeitspuren zeitspuren;
     /// Seit Fassung 22 (34m-10f-3, LV1 a): die Lunge (`Lunge`, oben).
     Lunge lunge;
+    /// Seit Fassung 22 (34m-10f-5, ST1 a, ST1-1 a): *Spread* — zwei Spieler desselben Musters intonieren verschieden. An und das
+    /// Instrument streut (`InstrumentAuskunft::streuung`): je Vorkommen einer Note ein fester Versatz aus ihrer Saat auf der
+    /// Linie des Kerns (am Blech *lip*), Standardabweichung nach dem Teilton der Taste (`tonImClip`). Aus (Vorgabe): wie
+    /// bisher, Bit fuer Bit. In der Datei `spread`, immer geschrieben.
+    bool streuung = false;
 
     // --- Wave (Stufe 15b) ---
     /// Datei, Ausschnitt, Lage, Gain, Blenden, Tempo, Verfahren, Autotune und Herkunft

@@ -253,9 +253,9 @@ TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte 
         CAPTURE(v.name);
         Werte w = werteVon(v);
         // ungestimmt: richteWerte meldet genau die leeren gestimmten Kurven (seit 34m-8 zehn: dazu Oeffnung pp / mf / ff, Nachklang;
-        // seit S272 21: dazu zehn Stufen und die Dynamik, BD1 a, BD3 a)
+        // seit S272 21: dazu zehn Stufen und die Dynamik, BD1 a, BD3 a; seit S282 22: dazu der Anteil der Lippe, ST1-2 a)
         const std::vector<std::string> f = richteWerte(t.tafel, w);
-        CHECK(f.size() == 21);
+        CHECK(f.size() == 22);
         for (const std::string& e : f) CHECK_MESSAGE(e.find("tuned value empty") != std::string::npos, e);
         const BlechSpiel s = spielAus(w);
         CHECK(werteAus(s) == werteAus(v.spiel));
@@ -582,6 +582,7 @@ TEST_CASE("InstrumentModels 34m-7b Determinismus ueber Threads, innere Groesse m
     // BD1 a, BD3 a (S272): Staerke je Stufe linear, Dynamik 20 dB — der Fall spielt Stufe 0
     for (int s = 0; s < dynamik::kStufen; ++s) w.setze(dynamik::stufenName(s), einPunkt(1.0 + dynamik::stufeDb(s) / 20.0));
     w.setze(std::string(dynamik::kDynamik), einPunkt(20.0));
+    w.setze(std::string(kLippenAnteil), einPunkt(1.0));  // ST1-2 a (S282): geht nicht in den Ton ein
     const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
     REQUIRE_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
     std::vector<std::string> fehler;
@@ -1031,6 +1032,7 @@ const std::vector<std::string>& gestimmteNamen()
         std::vector<std::string> v = n;
         for (int k = 0; k < dynamik::kStufen; ++k) v.push_back(dynamik::stufenName(k));  // BD1 a (S272)
         v.emplace_back(dynamik::kDynamik);                                                  // BD3 a
+        v.emplace_back(kLippenAnteil);                                                      // ST1-2 a (S282)
         return v;
     }();
     return mitStufen;
@@ -1326,7 +1328,8 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (
          "#   Taste (NT1 a, 34m-9: Posaune 54, Trompete 68, Alphorn 61), 1 s, Stufe 0\n"
          "# kurve <name> <gestimmter Wert> <note> <hex> <Zahl>: die Stimmung (blechStimmer, 34m-7d, BS2 a, 34m-8) — lipRatio,\n"
          "#   lipRatioPp, lipRatioFf, slideExtension, blowingThreshold, blowingEnd, lipOpening, lipOpeningPp, lipOpeningFf\n"
-         "#   (LR16 a), releaseTime (BW4 a), strengthAtLevel2 … strengthAtLevel20 (BD1 a), dynamicRange (BD3 a)\n";
+         "#   (LR16 a), releaseTime (BW4 a), strengthAtLevel2 … strengthAtLevel20 (BD1 a), dynamicRange (BD3 a), lipPitchShare\n"
+         "#   (ST1-2 a, S282: gespielte Cent je Cent auf lip bei mf, ±10 Cent, tonhoeheNahe)\n";
     std::vector<std::string> kurven, abdruecke, bezuege;
     for (const Vorlage& v : vorlagen())
     {
@@ -3229,4 +3232,110 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: der Pegel eines Tons und die Staerk
         CHECK(d.mf == -9.0);
         CHECK(d.ff == 0.0);
     }
+}
+
+TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: Teilton je Taste aus Grundton und gestimmtem Zug, Streuung nach Bertsch 1998")
+{
+    const Parametertafel& t = kernTyp().tafel;
+    // die Tafel: der Grundton in Bore, die Streuung als Liste in Breath — beide gehen nicht in den Ton ein
+    const ParameterAngabe* grund = findeAngabe(t, "openPipeFundamental");
+    REQUIRE(grund != nullptr);
+    CHECK(grund->gruppe == "Bore");
+    CHECK_FALSE(grund->klangbestimmend);
+    CHECK_FALSE(grund->imAbdruck);
+    const ParameterAngabe* a = findeAngabe(t, "intonationSpread");
+    REQUIRE(a != nullptr);
+    CHECK(a->gruppe == "Breath");
+    CHECK(a->art == WertArt::Liste);
+    CHECK(a->belegkraft == Belegkraft::Quelle);
+    CHECK_FALSE(a->klangbestimmend);
+    CHECK_FALSE(a->imAbdruck);
+    CHECK(a->felder.size() == 2);
+    CHECK(kernTyp().auskunft.streuLinie == std::string(kSpurLippe));
+    for (const std::string name : {"trumpet", "trombone", "alphorn"})
+    {
+        CAPTURE(name);
+        const Werte w = werteVon(vorlage(name));  // q zeigt in w: w muss leben (S282, ein Zeiger in ein temporaeres Werte war rot)
+        const std::vector<std::string>* q = w.quellenVon("intonationSpread");
+        REQUIRE(q != nullptr);
+        CHECK(*q == std::vector<std::string>{"bertsch1998"});
+        const std::vector<StreuPunkt>& s = vorlage(name).spiel.streuung;
+        REQUIRE(s.size() == 5);
+        CHECK(s.front().teilton == 2);
+        CHECK(s.front().cent == 14.0);
+        CHECK(s.back().teilton == 6);
+        CHECK(s.back().cent == 8.3);
+    }
+    // ein anderer Grundton oder eine andere Streuung laesst nichts Gestimmtes veralten
+    const Werte trompeteW = werteAusBeleg(vorlage("trumpet"));
+    Werte anders = trompeteW;
+    anders.setze("intonationSpread", Liste{});
+    anders.setze("openPipeFundamental", 100.0);
+    for (const std::string& g : gestimmteNamen()) CHECK(eingabenAbdruck(t, anders, g) == eingabenAbdruck(t, trompeteW, g));
+
+    // der Teilton je Taste mit der gestimmten Zusatzlaenge (Kipppunkt ST1-1 a: eindeutig, die Posaune bleibt ueberall unter
+    // einem halben Teilton Rest)
+    const BlechSpiel trompete = spielAus(trompeteW);
+    const std::map<int, int> trompeteSoll = {{54, 2}, {58, 2}, {59, 3}, {65, 3}, {66, 4}, {70, 4}, {71, 5}, {74, 5}, {75, 6}, {77, 6}, {78, 8}, {82, 8}};
+    for (const auto& [n, soll] : trompeteSoll)
+    {
+        CAPTURE(n);
+        CHECK(teiltonAn(trompete, n) == soll);
+    }
+    const BlechSpiel posaune = spielAus(werteAusBeleg(vorlage("trombone")));
+    const std::map<int, int> posauneSoll = {{34, 1}, {41, 2}, {48, 2}, {49, 3}, {54, 3}, {55, 4}, {58, 4}, {59, 5}, {62, 5},
+                                            {63, 6}, {65, 6}, {66, 7}, {68, 7}, {69, 8}, {70, 8}, {71, 9}, {72, 9}, {73, 10}, {74, 10}};
+    for (const auto& [n, soll] : posauneSoll)
+    {
+        CAPTURE(n);
+        CHECK(teiltonAn(posaune, n) == soll);
+    }
+    // das Alphorn: der Naturton der Taste
+    const BlechSpiel& alphorn = vorlage("alphorn").spiel;
+    for (const Taste& taste : alphorn.tasten) CHECK(teiltonAn(alphorn, taste.note) == taste.naturton);
+    // nicht spielbar oder ohne Grundton: unbekannt
+    CHECK(teiltonAn(posaune, 38) == 0);
+    BlechSpiel ohneGrund = trompete;
+    ohneGrund.rohrGrundHz = 0.0;
+    CHECK(teiltonAn(ohneGrund, 66) == 0);
+    CHECK(streuungCent(ohneGrund, 66) == 0.0);
+
+    // die Streuung nach dem Teilton: 2 → 14,0 · 3 → 9,9 · 4 → 7,4 · 5 → 6,7 · 6 → 8,3 Cent; ueber 6 wie 6, Teilton 1 wie 2
+    CHECK(streuungCent(trompete, 56) == 14.0);
+    CHECK(streuungCent(trompete, 62) == 9.9);
+    CHECK(streuungCent(trompete, 68) == 7.4);
+    CHECK(streuungCent(trompete, 72) == 6.7);
+    CHECK(streuungCent(trompete, 76) == 8.3);
+    CHECK(streuungCent(trompete, 80) == 8.3);
+    CHECK(streuungCent(posaune, 34) == 14.0);
+    CHECK(streuungCent(posaune, 74) == 8.3);
+    CHECK(streuungCent(posaune, 38) == 0.0);
+    CHECK(streuungCent(alphorn, 42) == 14.0);  // Naturton 2
+    CHECK(streuungCent(alphorn, 54) == 7.4);   // Naturton 4
+    CHECK(streuungCent(alphorn, 83) == 8.3);   // Naturton 21
+    // Luecke in der Tafel: linear zwischen den Nachbarn
+    BlechSpiel luecke = trompete;
+    luecke.streuung = {{2, 14.0}, {6, 6.0}};
+    CHECK(streuungCent(luecke, 66) == doctest::Approx(10.0));  // Teilton 4
+
+    // ST1-2 a: die SD auf der Lippe ist die Streuung durch den Betrag des gestimmten Anteils, hoechstens 50 Cent; ohne Stimmung
+    // gleich der Streuung
+    BlechSpiel anteil = trompete;
+    anteil.lippenAnteilJeNote = Kurve{};
+    CHECK(streuungAufLippe(anteil, 66) == streuungCent(anteil, 66));
+    anteil.lippenAnteilJeNote.punkte = {{54, 0.5}, {66, 0.5}, {72, -0.25}, {80, 0.05}};
+    CHECK(streuungAufLippe(anteil, 66) == doctest::Approx(2.0 * 7.4));
+    CHECK(streuungAufLippe(anteil, 72) == doctest::Approx(4.0 * 6.7));
+    CHECK(streuungAufLippe(anteil, 80) == kStreuungLippeMaxCent);
+    CHECK(streuungAufLippe(anteil, 38) == 0.0);
+    // der gestimmte Anteil liegt im Beleg fuer jede spielbare Taste
+    REQUIRE_FALSE(trompete.lippenAnteilJeNote.punkte.empty());
+    CHECK(trompete.lippenAnteilJeNote.punkte.size() == trompete.tasten.size());
+
+    // die Auskunft des Kerns: dasselbe Gesetz aus den Werten (die SD auf der Lippe); ohne Tafel keines
+    REQUIRE(kernTyp().streuungAus);
+    const Streuungsgesetz g = kernTyp().streuungAus(trompeteW);
+    REQUIRE(g);
+    for (int n = 50; n <= 85; ++n) CHECK(g(n) == streuungAufLippe(trompete, n));
+    CHECK_FALSE(kernTyp().streuungAus(anders));
 }

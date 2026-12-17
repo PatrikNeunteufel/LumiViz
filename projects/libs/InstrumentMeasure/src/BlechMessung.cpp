@@ -64,6 +64,42 @@ double kDb(double f)
 
 }  // namespace
 
+double tonhoeheNahe(const std::vector<double>& x, double ziel, double dauerS)
+{
+    const auto n = std::min<std::size_t>(x.size(), static_cast<std::size_t>(std::max(0.0, dauerS) * kRate));
+    if (n < 16 || ziel <= 0.0) return 0.0;
+    const std::size_t ab = x.size() - n;
+    std::vector<double> h(n);
+    for (std::size_t i = 0; i < n; ++i)
+        h[i] = x[ab + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n - 1)));
+    const auto betrag = [&](double f) {
+        const Komplex schritt = std::exp(Komplex(0.0, -2.0 * kPi * f / kRate));
+        Komplex z(1.0, 0.0), s(0.0, 0.0);
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            s += h[i] * z;
+            z *= schritt;
+            if ((i & 1023u) == 1023u) z /= std::abs(z);  // die Drehung bleibt auf dem Einheitskreis
+        }
+        return std::abs(s);
+    };
+    double besteC = 0.0, besteB = -1.0;
+    for (double c = -150.0; c <= 150.0; c += 2.0)
+        if (const double b = betrag(ziel * std::exp2(c / 1200.0)); b > besteB) besteB = b, besteC = c;
+    if (besteB <= 0.0) return 0.0;
+    std::vector<double> bs;
+    for (int k = 0; k <= 80; ++k) bs.push_back(betrag(ziel * std::exp2((besteC - 2.0 + 0.05 * k) / 1200.0)));
+    const auto k = static_cast<std::size_t>(std::max_element(bs.begin(), bs.end()) - bs.begin());
+    double fein = besteC - 2.0 + 0.05 * static_cast<double>(k);
+    if (k > 0 && k + 1 < bs.size())
+    {
+        const double a = bs[k - 1], b = bs[k], c = bs[k + 1];
+        const double d = a - 2.0 * b + c;
+        if (d < 0.0) fein += 0.05 * 0.5 * (a - c) / d;
+    }
+    return ziel * std::exp2(fein / 1200.0);
+}
+
 double grundtonAmEnde(const std::vector<double>& x)
 {
     constexpr std::size_t n = std::size_t{1} << 14;

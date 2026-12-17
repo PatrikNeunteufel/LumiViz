@@ -21,6 +21,7 @@
 #include "InstrumentModels/Kerne.hpp"
 #include "LoopOhneEngine.hpp"
 #include "InstrumentModels/blech/BlechKern.hpp"
+#include "InstrumentMeasure/BlechMessung.hpp"  // tonhoeheNahe (34m-10f-5 Messfall)
 #include "loop/Auskunft.hpp"
 #include "loop/Bearbeiten.hpp"
 #include "loop/Instrument.hpp"
@@ -49,6 +50,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <numbers>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -85,7 +87,7 @@ Instrument posaune()
         z >> name >> note >> hex >> wert;
         kurven[name].punkte.push_back({note, wert});
     }
-    REQUIRE(kurven.size() == 21);  // seit S272 dazu zehn Stufen und die Dynamik (BD1 a, BD3 a)
+    REQUIRE(kurven.size() == 22);  // seit S272 dazu zehn Stufen und die Dynamik (BD1 a, BD3 a), seit S282 der Anteil der Lippe (ST1-2 a)
     for (auto& [name, k] : kurven)
     {
         k.belegkraft = kern::Belegkraft::Rechnung;
@@ -294,7 +296,7 @@ TEST_CASE("Loop Blech 34m-9: Posaune, Trompete und Alphorn tragen ihre Vorlage u
             CHECK_MESSAGE(s.kernWerte.kurve(a.name).punkte == belegBlech().kurven.at(v.name).at(a.name), "veraltet — InstrumentTuneTool <datei> --all --reference");
             ++gestimmt;
         }
-        CHECK(gestimmt == 21);
+        CHECK(gestimmt == 22);  // seit S282 mit dem Anteil der Lippe (ST1-2 a)
         REQUIRE_MESSAGE(belegBlech().bezug.count(v.name) == 1, "bezugLv fehlt — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
         CHECK(s.kernWerte.zahl(tafel.bezugWert) == belegBlech().bezug.at(v.name));
     }
@@ -1343,4 +1345,344 @@ TEST_CASE("Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen
     REQUIRE(f.good());
     f << aus.str();
     MESSAGE(aus.str());
+}
+
+TEST_CASE("Loop Blech 34m-10f-5: Spread — je Vorkommen ein fester Versatz auf lip, zwei Kanaele verschieden, aus Bit fuer Bit (ST1 a)")
+{
+    // die Auskunft traegt das Gesetz des Kerns aus den Werten der Datei und die Linie `lip`
+    for (const std::string& name : mitgeliefert())
+    {
+        CAPTURE(name);
+        const Instrument i = blechAusDatei(name);
+        const InstrumentAuskunft a = auskunftVon(i);
+        REQUIRE(a.streuung.has_value());
+        CHECK(a.streuung->linie == QStringLiteral("lip"));
+        const kern::Streuungsgesetz soll = blech::kernTyp().streuungAus(i.schichten.front().kernWerte);
+        REQUIRE(soll);
+        for (const kern::SpielbareTaste& t : kernSpielbareTasten(i)) CHECK((*a.streuung->gesetz)(t.note) == soll(t.note));
+    }
+    CHECK_FALSE(auskunftVon(Instrument{}).streuung.has_value());
+
+    // der Versatz: normalverteilt mit der Standardabweichung, auf 0,1 Cent; ohne Streuung 0; dieselbe Stelle, derselbe Wert
+    {
+        double summe = 0.0, quadrate = 0.0;
+        constexpr int kZiehungen = 20000;
+        for (int k = 0; k < kZiehungen; ++k)
+        {
+            const double c = intonationImClip(10.0, saatGrund(1 + k % 50, k / 50), k % 7, static_cast<std::size_t>(k % 13));
+            CHECK(std::abs(c * 10.0 - std::round(c * 10.0)) < 1e-9);
+            summe += c;
+            quadrate += c * c;
+        }
+        const double mittel = summe / kZiehungen;
+        const double sd = std::sqrt(quadrate / kZiehungen - mittel * mittel);
+        MESSAGE("intonationImClip bei SD 10: Mittel " << mittel << " Cent, SD " << sd << " Cent");
+        CHECK(std::abs(mittel) < 0.3);
+        CHECK(sd == doctest::Approx(10.0).epsilon(0.03));
+        CHECK(intonationImClip(0.0, saatGrund(3, 0), 0, 0) == 0.0);
+        CHECK(intonationImClip(8.0, saatGrund(3, 0), 1, 2) == intonationImClip(8.0, saatGrund(3, 0), 1, 2));
+    }
+
+    // zwei Kanaele mit demselben Muster der Trompete
+    const Instrument trompete = blechAusDatei("trumpet");
+    const InstrumentAuskunft a = auskunftVon(trompete);
+    Loop loop;
+    loop.bpm = 120.0;
+    loop.schritteJeSchlag = 4;
+    Muster m;
+    m.art = MusterArt::Instrument;
+    m.name = QStringLiteral("Zwei");
+    m.takte = 1;
+    m.instrument = QStringLiteral("trumpet");
+    m.noten = {Note{0, 4, 58}, Note{4, 4, 66}, Note{8, 4, 72}, Note{12, 4, 78}};
+    loop.muster = {m};
+    loop.kanaele = {{QStringLiteral("A"), true, {{m.name, 0, 2}}}, {QStringLiteral("B"), true, {{m.name, 0, 2}}}};
+    loop.kanaele[0].kennung = 1;
+    loop.kanaele[1].kennung = 2;
+    loop.richte();
+    const auto toene = [&](const Loop& l, std::size_t k) {
+        const LoopClip& clip = l.kanaele[k].clips[0];
+        const Muster& mu = l.muster[0];
+        const std::uint32_t grund = saatGrundVon(l.kanaele[k], clip);
+        std::vector<TonAngabe> aus;
+        for (int r = 0; r < clip.wiederholungen; ++r)
+            for (std::size_t i = 0; i < mu.noten.size(); ++i)
+                aus.push_back(tonImClip(l, mu, clip.wiederholungen, r, i, a, {}, clip.startTakt, grund));
+        return aus;
+    };
+    const auto lippe = [](const TonAngabe& t) -> std::optional<double> {
+        for (const KernSpurWert& w : t.kernSpuren)
+            if (w.name == QStringLiteral("lip")) return w.wert;
+        return std::nullopt;
+    };
+    // aus: kein Versatz — die Toene wie ohne das Feld
+    const std::vector<TonAngabe> ausA = toene(loop, 0);
+    for (const TonAngabe& t : ausA) CHECK_FALSE(lippe(t).has_value());
+
+    Loop an = loop;
+    an.muster[0].streuung = true;
+    an.richte();
+    // *Spread* meldet „je Vorkommen“ selbst (das Blech plant ohnehin je Vorkommen wegen seines Zufalls, SA1 a)
+    InstrumentAuskunft ohneZufall = a;
+    ohneZufall.zufallJeVorkommen = false;
+    CHECK_FALSE(spieltJeVorkommen(loop.muster[0], ohneZufall));
+    CHECK(spieltJeVorkommen(an.muster[0], ohneZufall));
+    const std::vector<TonAngabe> anA = toene(an, 0);
+    const std::vector<TonAngabe> anB = toene(an, 1);
+    REQUIRE(anA.size() == 8);
+    REQUIRE(anB.size() == 8);
+    int verschieden = 0;
+    for (std::size_t i = 0; i < anA.size(); ++i)
+    {
+        CAPTURE(i);
+        const std::size_t note = i % 4;
+        const double sd = (*a.streuung->gesetz)(an.muster[0].noten[note].hoehe);
+        const int runde = static_cast<int>(i / 4);
+        const double sollA = intonationImClip(sd, saatGrundVon(an.kanaele[0], an.kanaele[0].clips[0]), runde, note);
+        const double sollB = intonationImClip(sd, saatGrundVon(an.kanaele[1], an.kanaele[1].clips[0]), runde, note);
+        CHECK(lippe(anA[i]).value_or(0.0) == sollA);
+        CHECK(lippe(anB[i]).value_or(0.0) == sollB);
+        if (sollA != sollB) ++verschieden;
+        // nur die Lippe aendert sich: ohne Versatz waeren die Toene gleich
+        TonAngabe ohne = anA[i];
+        std::erase_if(ohne.kernSpuren, [](const KernSpurWert& w) { return w.name == QStringLiteral("lip"); });
+        CHECK(ohne == ausA[i]);
+        // im Namen: der Versatz ist Teil des Klangs
+        if (sollA != 0.0) CHECK(tonKlang(anA[i]).contains(QStringLiteral(":klip=")));
+    }
+    CHECK(verschieden >= 7);
+    // die zweite Wiederholung zieht anders als die erste
+    CHECK(lippe(anA[0]) != lippe(anA[4]));
+
+    // mit Punkten auf lip: der Versatz kommt dazu, ueber die ganze Dauer
+    Loop mitLinie = an;
+    mitLinie.muster[0].zeitspuren.linien = {LinienSpur{QStringLiteral("lip"), {{0.0, -30.0}, {16.0, 20.0}}}};
+    mitLinie.richte();
+    Loop mitLinieAus = mitLinie;
+    mitLinieAus.muster[0].streuung = false;
+    const std::vector<TonAngabe> linieAn = toene(mitLinie, 0);
+    const std::vector<TonAngabe> linieAus = toene(mitLinieAus, 0);
+    for (std::size_t i = 0; i < linieAn.size(); ++i)
+    {
+        CAPTURE(i);
+        const double versatz = lippe(anA[i]).value_or(0.0);
+        const auto verlauf = [](const TonAngabe& t) {
+            for (const SchalterVerlauf& v : t.schalterVerlauf)
+                if (v.name == QStringLiteral("lip")) return v.punkte;
+            return std::vector<SchalterPunkt>{};
+        };
+        const std::vector<SchalterPunkt> pa = verlauf(linieAn[i]);
+        const std::vector<SchalterPunkt> po = verlauf(linieAus[i]);
+        REQUIRE(pa.size() == po.size());
+        REQUIRE_FALSE(pa.empty());
+        for (std::size_t p = 0; p < pa.size(); ++p)
+        {
+            CHECK(pa[p].ms == po[p].ms);
+            CHECK(pa[p].wert == doctest::Approx(po[p].wert + versatz).epsilon(1e-12).scale(1.0));
+        }
+    }
+
+    // die Datei: `spread` steht immer da und kommt zurueck
+    {
+        const QJsonObject json = alsJson(an);
+        const QJsonObject muster = json.value(QStringLiteral("patterns")).toArray().first().toObject();
+        CHECK(muster.value(QStringLiteral("spread")).toBool());
+        Loop gelesen;
+        REQUIRE(ausJson(json, gelesen));
+        CHECK(gelesen.muster.front().streuung);
+        const QJsonObject ohne = alsJson(loop).value(QStringLiteral("patterns")).toArray().first().toObject();
+        CHECK(ohne.contains(QStringLiteral("spread")));
+        CHECK_FALSE(ohne.value(QStringLiteral("spread")).toBool());
+        QJsonObject alt = json;
+        QJsonArray muster2 = alt.value(QStringLiteral("patterns")).toArray();
+        QJsonObject m0 = muster2.first().toObject();
+        m0.remove(QStringLiteral("spread"));
+        muster2[0] = m0;
+        alt[QStringLiteral("patterns")] = muster2;
+        Loop ohneFeld;
+        REQUIRE(ausJson(alt, ohneFeld));
+        CHECK_FALSE(ohneFeld.muster.front().streuung);
+    }
+
+    // die Planung ueber die Auskunft: beide Kanaele spielen, ihre Klaenge unterscheiden sich
+    const InstrumentVon von = [&](const QString&) { return a; };
+    const QStringList namen = an.klangNamen(von);
+    std::size_t mitLippe = 0;
+    for (const QString& n : namen) mitLippe += n.contains(QStringLiteral(":klip=")) ? 1 : 0;
+    CHECK(mitLippe >= 14);
+}
+
+TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte Tonhoehe, zwei Kanaele (LUMIVIZ_STREUUNG_MESSUNG=<datei.md>)")
+{
+    // Messfall, ohne Variable nur eine Meldung. Teil A: je Instrument und Taste der Kern allein (ohne Saat, 3 s gehalten, mf
+    // = Stufe −9 dB und ff = 0), die Linie lip fest auf 0, +SD, −SD (SD nach dem Teilton, `streuungCent`); gemessen der
+    // Grundton am Ende (`grundtonAmEnde`). Teil B: zwei Kanaele mit demselben Muster der Trompete (acht Noten zu 1 s, mf) ueber
+    // Planung und Rechenkern, jeder allein gerechnet, mit und ohne *Spread*; je Note der Grundton in 0,56–0,9 s.
+    const QString ziel = qEnvironmentVariable("LUMIVIZ_STREUUNG_MESSUNG");
+    if (ziel.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_STREUUNG_MESSUNG nicht gesetzt — keine Messung");
+        return;
+    }
+    const auto cent = [](double a, double b) { return 1200.0 * std::log2(a / b); };
+    // die Tonhoehe nahe am Ziel (`tonhoeheNahe`, ST1-2 a): `grundtonAmEnde` sprang im ersten Lauf S282 an tiefen Toenen auf
+    // Oktaven und Obertoene
+    const auto tonNahe = [](const std::vector<double>& x, double ziel, double dauerS) { return lumi::messung::tonhoeheNahe(x, ziel, dauerS); };
+    std::ostringstream md;
+    md.setf(std::ios::fixed);
+    md.precision(1);
+    md << "# Messfall 34m-10f-5: Streuung der Intonation (ST1 a, ST1-1 a, ST1-2 a)\n\n"
+          "> **Sitzung:** LumiViz S282, 2026-12-17 (Anlass: der Teilplan 34m-10f-5, dann der Entscheid ST1-2)  \n"
+          "> **Rechenweg:** `LumiViz.UnitTests` (Release-clang), Fall „Loop Blech 34m-10f-5 Messfall“ mit\n"
+          "> `LUMIVIZ_STREUUNG_MESSUNG=<datei.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n"
+          "> (`InstrumentMeasure/BlechMessung`). Die Datei schreibt der Fall bei jedem Lauf neu.\n\n";
+    md << "## A. Versatz auf *lip* gegen die gespielte Tonhoehe (Kern allein, ohne Saat)\n\n";
+    md << "| Instrument | Taste | Teilton | SD (Cent) | Staerke | Ton bei 0 (Cent zum Ziel) | +SD | −SD | Anteil (+SD − −SD) / 2 SD "
+          "| gespielte SD wie gebaut | noetige SD auf lip | Anteil auf pitch | gespielte SD auf pitch | SD auf lip nach ST1-2 a "
+          "| gespielte SD nach ST1-2 a |\n";
+    md << "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+    for (const std::string& name : mitgeliefert())
+    {
+        const Instrument inst = blechAusDatei(name);
+        const blech::BlechSpiel s = blech::spielAus(inst.schichten.front().kernWerte);
+        const auto lang = static_cast<std::int64_t>(3.0 * kRate);
+        std::vector<double> anteile, gespielt, noetig, pitchAnteile, gespieltPitch, gespieltA, verhaeltnisA;
+        int k = 0;
+        for (const kern::SpielbareTaste& t : kernSpielbareTasten(inst))
+        {
+            if (k++ % 3 != 0 && t.note != s.noteMax) continue;
+            const double sd = blech::streuungCent(s, t.note);
+            for (const auto& [staerke, stufe] : {std::pair<const char*, int>{"mf", -9}, {"ff", 0}})
+            {
+                const auto grundton = [&](double lippe, std::string_view spurName = blech::kSpurLippe) {
+                    kern::Tonauftrag a = kern::einzelnote(t.note, blech::zieltonHz(s, t.note), stufe, lang, lang, kRate);
+                    if (lippe != 0.0) a.spuren = {kern::Spur{std::string(spurName), {{0, lippe}}}};
+                    blech::BlechInnen innen;
+                    std::vector<float> ton;
+                    blech::rechneBlechTon(s, blech::anschlagAus(a, s), ton, lang, &innen);
+                    return tonNahe(innen.summe, blech::zieltonHz(s, t.note), 1.0);
+                };
+                const double f0 = grundton(0.0), fp = grundton(sd), fm = grundton(-sd);
+                md << "| " << name << " | " << t.note << " | " << blech::teiltonAn(s, t.note) << " | " << sd << " | " << staerke << " | ";
+                if (f0 <= 0.0 || fp <= 0.0 || fm <= 0.0)
+                {
+                    md << "kein Ton | | | | | | | | | |\n";
+                    continue;
+                }
+                const double z = blech::zieltonHz(s, t.note);
+                const double anteil = (cent(fp, z) - cent(fm, z)) / (2.0 * sd);
+                anteile.push_back(anteil);
+                gespielt.push_back(anteil * sd);
+                noetig.push_back(anteil > 1e-3 ? sd / anteil : 1e9);
+                // Option b: derselbe Versatz auf pitch (Lippe und Zug)
+                const double gp = grundton(sd, kern::spur::kPitch), gm = grundton(-sd, kern::spur::kPitch);
+                const double anteilPitch = gp > 0.0 && gm > 0.0 ? (cent(gp, z) - cent(gm, z)) / (2.0 * sd) : 0.0;
+                pitchAnteile.push_back(anteilPitch);
+                gespieltPitch.push_back(anteilPitch * sd);
+                // ST1-2 a: mit dem gestimmten Anteil — die SD auf lip ist streuungAufLippe; gemessen, was bei ±dieser SD gespielt
+                // ankommt (nicht hochgerechnet: der Kern ist an manchen Tasten nicht linear)
+                const double aufLippe = blech::streuungAufLippe(s, t.note);
+                const double ap = grundton(aufLippe), am = grundton(-aufLippe);
+                const double mitAnteil = ap > 0.0 && am > 0.0 ? 0.5 * (cent(ap, z) - cent(am, z)) : 0.0;
+                gespieltA.push_back(mitAnteil);
+                verhaeltnisA.push_back(mitAnteil / sd);
+                md << cent(f0, z) << " | " << cent(fp, f0) << " | " << cent(fm, f0) << " | ";
+                md.precision(2);
+                md << anteil << " | " << anteil * sd << " | " << (anteil > 1e-3 ? sd / anteil : 1e9) << " | " << anteilPitch << " | "
+                   << anteilPitch * sd << " | " << blech::streuungAufLippe(s, t.note) << " | " << mitAnteil << " |\n";
+                md.precision(1);
+            }
+        }
+        std::sort(anteile.begin(), anteile.end());
+        std::sort(noetig.begin(), noetig.end());
+        if (!anteile.empty())
+        {
+            const auto ueber = static_cast<long>(std::count_if(noetig.begin(), noetig.end(), [](double v) { return v > 50.0; }));
+            double q = 0.0, qp = 0.0;
+            for (const double g : gespielt) q += g * g;
+            for (const double g : gespieltPitch) qp += g * g;
+            std::sort(pitchAnteile.begin(), pitchAnteile.end());
+            md.precision(2);
+            md << "| **" << name << "** | | | | | | | | Median " << anteile[anteile.size() / 2] << ", kleinster " << anteile.front()
+               << ", groesster " << anteile.back() << " | RMS " << std::sqrt(q / static_cast<double>(gespielt.size())) << " | groesste "
+               << noetig.back() << ", ueber 50 Cent: " << ueber << " von " << noetig.size() << " | Median "
+               << pitchAnteile[pitchAnteile.size() / 2] << ", kleinster " << pitchAnteile.front() << ", groesster " << pitchAnteile.back()
+               << " | RMS " << std::sqrt(qp / static_cast<double>(gespieltPitch.size())) << " | | ";
+            std::sort(verhaeltnisA.begin(), verhaeltnisA.end());
+            const auto treffer = std::count_if(verhaeltnisA.begin(), verhaeltnisA.end(), [](double v) { return v > 0.8 && v < 1.25; });
+            md << "gespielt / Ziel: Median " << verhaeltnisA[verhaeltnisA.size() / 2] << ", kleinster " << verhaeltnisA.front()
+               << ", groesster " << verhaeltnisA.back() << ", in 0,8 … 1,25: " << treffer << " von " << verhaeltnisA.size() << " |\n";
+            md.precision(1);
+        }
+    }
+    md << "\nGespielte SD (Option „Lippe wie gebaut“) = Anteil × SD; noetige SD auf *lip* (Option „auf den gespielten Ton "
+          "gestimmt“) = SD / Anteil; Option „auf *pitch*“ (Lippe und Zug): derselbe Versatz auf die Spur Pitch, gespielte SD = "
+          "Anteil auf pitch × SD.\n";
+
+    md << "\n## B. Zwei Kanaele mit demselben Muster der Trompete (Planung und Rechenkern)\n\n";
+    Muster m;
+    m.art = MusterArt::Instrument;
+    m.name = QStringLiteral("Zwei");
+    m.takte = 2;
+    m.instrument = QStringLiteral("trumpet");
+    const int tasten[8] = {58, 62, 66, 70, 74, 78, 65, 72};
+    for (int i = 0; i < 8; ++i) m.noten.push_back(Note{i * 4, 4, tasten[i], 0.5754});
+    const auto kanal = [&](bool spread, int kennung) {
+        Loop loop;
+        loop.bpm = 60.0;
+        loop.schritteJeSchlag = 4;
+        loop.muster = {m};
+        loop.muster[0].streuung = spread;
+        loop.kanaele = {{QStringLiteral("K"), true, {{m.name, 0, 1}}}};
+        loop.kanaele[0].kennung = kennung;
+        loop.richte();
+        const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
+        const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+        std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+        rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+        std::vector<double> hz;
+        for (int i = 0; i < 8; ++i)
+        {
+            const auto von = static_cast<std::size_t>((i + 0.2) * kRate), bis = static_cast<std::size_t>((i + 0.9) * kRate);
+            std::vector<double> x;
+            for (std::size_t f = von; f < bis && 2 * f < aus.size(); ++f) x.push_back(aus[2 * f]);
+            hz.push_back(tonNahe(x, 440.0 * std::exp2((tasten[i] - 69) / 12.0), 0.5));
+        }
+        return hz;
+    };
+    const auto sdVon = [](const std::vector<double>& d) {
+        double s = 0.0, q = 0.0;
+        for (const double x : d) s += x, q += x * x;
+        const double n = static_cast<double>(d.size());
+        return std::sqrt(std::max(0.0, q / n - (s / n) * (s / n)));
+    };
+    md << "| Note | Taste | ohne *Spread* K2 − K1 (Cent) | mit *Spread* K2 − K1 (Cent) | geplant lip K2 − K1 (Cent) |\n|---|---|---|---|---|\n";
+    const std::vector<double> ohne1 = kanal(false, 1), ohne2 = kanal(false, 2), mit1 = kanal(true, 1), mit2 = kanal(true, 2);
+    const InstrumentAuskunft a = auskunftVon(blechAusDatei("trumpet"));
+    std::vector<double> dOhne, dMit;
+    for (int i = 0; i < 8; ++i)
+    {
+        const double sd = (*a.streuung->gesetz)(tasten[i]);
+        const double geplant = intonationImClip(sd, saatGrund(2, 0), 0, static_cast<std::size_t>(i)) -
+                               intonationImClip(sd, saatGrund(1, 0), 0, static_cast<std::size_t>(i));
+        const bool alle = ohne1[i] > 0 && ohne2[i] > 0 && mit1[i] > 0 && mit2[i] > 0;
+        md << "| " << i + 1 << " | " << tasten[i] << " | ";
+        if (!alle)
+        {
+            md << "kein Ton | | " << geplant << " |\n";
+            continue;
+        }
+        dOhne.push_back(cent(ohne2[i], ohne1[i]));
+        dMit.push_back(cent(mit2[i], mit1[i]));
+        md << dOhne.back() << " | " << dMit.back() << " | " << geplant << " |\n";
+    }
+    md.precision(2);
+    md << "\nSD des Abstands K2 − K1 ueber die Noten: ohne *Spread* " << sdVon(dOhne) << " Cent, mit *Spread* " << sdVon(dMit)
+       << " Cent.\n";
+    std::ofstream f(ziel.toStdString());
+    REQUIRE(f.good());
+    f << md.str();
+    MESSAGE(md.str());
+    REQUIRE(dMit.size() >= 6);
+    CHECK(sdVon(dMit) > 2.0 * sdVon(dOhne));  // zwei Kanaele mit demselben Muster messbar verschieden
 }
