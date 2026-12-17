@@ -3533,6 +3533,18 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
         const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
         return typ != nullptr && typ->zufallJeVorkommenAus && typ->zufallJeVorkommenAus(s.kernWerte);
     });  // 34m-10d-1 (SA1 a)
+    // 34m-10f-3: das Flussgesetz der ersten eingeschalteten Kern-Schicht, die eines hat
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!s.an || !istKernSchicht(s)) continue;
+        const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
+        if (typ == nullptr || !typ->flussAus) continue;
+        kern::Flussgesetz gesetz = typ->flussAus(s.kernWerte);
+        if (!gesetz) continue;
+        auskunft.fluss = FlussAuskunft{std::make_shared<const kern::Flussgesetz>(std::move(gesetz)),
+                                       QString::fromStdString(typ->auskunft.atemLinie)};
+        break;
+    }
     return auskunft;
 }
 

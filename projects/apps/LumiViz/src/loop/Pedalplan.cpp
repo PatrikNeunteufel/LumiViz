@@ -360,7 +360,8 @@ bool spieltJeVorkommen(const Muster& muster, const InstrumentAuskunft& auskunft)
 {
     // GS-5-5 (GS14 a): an der Harfe haengt das Ende von *Let ring* an den Noten danach
     // 34m-10d-1 (SA1 a): ein Kern mit Zufall klingt je Vorkommen anders
-    return spieltJeVorkommen(muster) || auskunft.zufallJeVorkommen ||
+    // 34m-10f-3 (LV1 a): mit Lunge haengt jeder Ton an den Noten davor
+    return spieltJeVorkommen(muster) || auskunft.zufallJeVorkommen || (muster.lunge.an && auskunft.fluss) ||
            (auskunft.harfe && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kLetRing) != 0; }));
 }
 
@@ -490,10 +491,140 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
                      startTakt);
 }
 
-TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
-                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund)
+namespace
 {
+
+/// 34m-10f-3: die Lunge eines Clips (siehe `lungeImClip`); `enden` je Vorkommen −1, 0 oder ms.
+std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, const LoopClip& clip, const InstrumentAuskunft& auskunft,
+                                     std::vector<int>* enden)
+{
+    if (!muster.lunge.an || !auskunft.fluss || !auskunft.fluss->gesetz || !*auskunft.fluss->gesetz || muster.noten.empty() ||
+        loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0)
+        return {};
+    const kern::Flussgesetz& gesetz = *auskunft.fluss->gesetz;
+    const std::size_t n = muster.noten.size();
+    const int mal = std::max(1, clip.wiederholungen);
+    const int jeTakt = loop.schritteJeTakt();
+    const double schritte = static_cast<double>(muster.takte) * jeTakt;
+    const double clipEnde = mal * schritte;
+    const ZeitImClip zeit = loop.zeitImClip(clip.startTakt);
+    const double voll = std::clamp(muster.lunge.vorratL, kLungeMinL, kLungeMaxL);
+    const auto imMuster = [&](double stelle) { return stelle - std::floor(stelle / schritte) * schritte; };
+
+    // die Atem-Linie des Kerns (AT3-2 a) mit ihrer Vorgabe; ohne sie zaehlt die Expression allein
+    const std::vector<SpurPunkt>* atemLinie = nullptr;
+    double atemVorgabe = 1.0;
+    if (!auskunft.fluss->atemLinie.isEmpty())
+    {
+        for (const LinienSpur& l : muster.zeitspuren.linien)
+            if (l.name == auskunft.fluss->atemLinie && !l.punkte.empty()) atemLinie = &l.punkte;
+        for (const KernLinieAngabe& k : auskunft.linien)
+            if (k.name == auskunft.fluss->atemLinie) atemVorgabe = k.vorgabe;
+    }
+    const std::vector<SpurPunkt>& expression = muster.zeitspuren.von(Steuerspur::Expression);
+    const auto faktorBei = [&](double stelle) {
+        const double e = std::clamp(kurveBei(expression, imMuster(stelle), spurVorgabe(Steuerspur::Expression)), 0.0, 1.0);
+        const double c = clip.expression.empty() ? 1.0 : std::clamp(kurveBei(clip.expression, std::min(stelle, clipEnde) / jeTakt, 1.0), 0.0, 1.0);
+        const double a = atemLinie == nullptr ? std::clamp(atemVorgabe, 0.0, 1.0) : std::clamp(kurveBei(*atemLinie, imMuster(stelle), atemVorgabe), 0.0, 1.0);
+        return e * c * a;
+    };
+    // die Atemzeichen im Clip in ms, aufsteigend
+    std::vector<double> zeichenMs;
+    for (int r = 0; r <= mal; ++r)
+        for (const SpurPunkt& a : muster.zeitspuren.atem) zeichenMs.push_back(zeit.ms(0.0, r * schritte + a.stelle));
+    std::sort(zeichenMs.begin(), zeichenMs.end());
+
+    std::vector<LungenStand> staende(static_cast<std::size_t>(mal) * n);
+    if (enden != nullptr) enden->assign(staende.size(), -1);
+    constexpr double kTaktMs = 10.0;  // so fein zehrt der Fluss (von Claude gesetzt)
+    double vorrat = voll;
+    bool hatGespielt = false;
+    double letztesEnde = 0.0, letzterAnschlag = 0.0;
+    for (int r = 0; r < mal; ++r)
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const Note& note = muster.noten[i];
+            const double stelle = r * schritte + notenAnfang(note);
+            const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
+            const double anschlag = zeit.ms(0.0, stelle) + (versetzt ? swingVon(loop, muster) * 0.5 * zeit.schrittMsBei(stelle) : 0.0);
+            const int dauer = gehaltenMs(loop, muster, mal, r, i, clip.startTakt);
+            // einatmen: nach einer Luecke oder an einem Atemzeichen seit dem vorigen Anschlag
+            if (hatGespielt)
+            {
+                const bool luecke = anschlag - letztesEnde >= kLueckeAtemS * 1000.0;
+                const auto z = std::upper_bound(zeichenMs.begin(), zeichenMs.end(), letzterAnschlag);
+                if (luecke || (z != zeichenMs.end() && *z <= anschlag)) vorrat = voll;
+            }
+            LungenStand& s = staende[static_cast<std::size_t>(r) * n + i];
+            s.anschlagMs = anschlag;
+            s.vorher = vorrat;
+            if (vorrat <= 0.0)
+            {
+                if (enden != nullptr) (*enden)[static_cast<std::size_t>(r) * n + i] = 0;
+                continue;  // stumm: der Spieler blaest nicht, die Luecke laeuft weiter
+            }
+            const int stufe = stufeDerNote(note, true);
+            double ende = dauer;
+            for (double t = 0.0; t < dauer; t += kTaktMs)
+            {
+                const double dt = std::min(kTaktMs, dauer - t);
+                const double q = gesetz(note.hoehe, static_cast<double>(stufe), faktorBei(zeit.schrittNach(stelle, t + 0.5 * dt)),
+                                        muster.lunge.massstab);  // l/s; FS1-1 a: der Pegel durch den Massstab des Musters
+                const double verbraucht = q * dt / 1000.0;
+                if (verbraucht >= vorrat && q > 0.0)
+                {
+                    ende = t + vorrat / q * 1000.0;
+                    vorrat = 0.0;
+                    break;
+                }
+                vorrat -= verbraucht;
+            }
+            if (ende < dauer && enden != nullptr) (*enden)[static_cast<std::size_t>(r) * n + i] = std::max(1, static_cast<int>(std::lround(ende)));
+            s.endeMs = ende;
+            s.nachher = vorrat;
+            hatGespielt = true;
+            letzterAnschlag = anschlag;
+            letztesEnde = anschlag + ende;
+        }
+    return staende;
+}
+
+}  // namespace
+
+std::vector<int> lungeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip, const InstrumentAuskunft& auskunft)
+{
+    std::vector<int> enden;
+    (void)rechneLunge(loop, muster, clip, auskunft, &enden);
+    return enden;
+}
+
+std::vector<LungenStand> lungenStaendeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip, const InstrumentAuskunft& auskunft)
+{
+    return rechneLunge(loop, muster, clip, auskunft, nullptr);
+}
+
+TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund,
+                    const std::vector<int>* lunge)
+{
+    // 34m-10f-3 (LV1 a): ohne Vorrat stumm — der Ton entfaellt
+    const std::size_t vorkommen = static_cast<std::size_t>(std::max(0, runde)) * muster.noten.size() + note;
+    const int lungeMs = lunge != nullptr && vorkommen < lunge->size() ? (*lunge)[vorkommen] : -1;
+    if (lungeMs == 0)
+    {
+        TonAngabe stumm;
+        stumm.instrument = muster.instrument;
+        stumm.hoehe = note < muster.noten.size() ? muster.noten[note].hoehe : 60;
+        stumm.dauerMs = 0;
+        return stumm;
+    }
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen, startTakt);
+    if (lungeMs > 0 && lungeMs < ton.dauerMs)
+    {
+        // der Vorrat ist leer: der Spieler setzt ab — die Spuren ueber die kuerzere Dauer
+        ton.dauerMs = lungeMs;
+        setzeSpuren(ton, loop, muster, wiederholungen, runde, note, startTakt);
+    }
     ton.kernSpuren = schalterAmAnschlag(muster, note, auskunft.schalter);  // GS-5-1 (GS12 a)
     // 34m-10e (AT3-1 a): die Linien des Kerns mit ihrem Wert am Anschlag (ein Kern mit dauernder Anregung bekommt sie unten
     // ueber die Zeit); ohne Punkte keine Angabe — der Kern nimmt seine Vorgabe

@@ -131,9 +131,30 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// Wie `tonImClip` mit Auskunft, mit den Enden aus `harfenEndenImClip` desselben Clips. Seit 34m-10d-1 (SA1 a) traegt der
 /// Ton eines Instruments mit Zufall je Vorkommen (`InstrumentAuskunft::zufallJeVorkommen`) die Saat aus dem Grund `grund` des
 /// Clips (`saatGrundVon`), der Wiederholung und der Note (`saatImClip`).
+/// Seit 34m-10f-3 (LV1 a) mit `lunge` aus `lungeImClip` desselben Clips: ein Vorkommen mit 0 bleibt stumm (`dauerMs` 0 — wer
+/// plant, laesst den Ton weg), eines mit > 0 endet nach so vielen ms; `nullptr` oder leer = ohne Lunge.
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden,
-                                  int startTakt = 0, std::uint32_t grund = 0);
+                                  int startTakt = 0, std::uint32_t grund = 0, const std::vector<int>* lunge = nullptr);
+/// 34m-10f-3 (LV1 a): die Lunge eines Clips — je Vorkommen (Index `runde · Noten + note`) −1 (klingt, wie geplant), 0
+/// (stumm: kein Vorrat) oder die Zeit in ms, nach der der Vorrat leer ist und der Ton endet. Leer, wenn das Muster keine
+/// Lunge an hat oder das Instrument nicht atmet (`InstrumentAuskunft::fluss`). Der Vorrat beginnt voll mit dem Clip, sinkt
+/// je Note mit dem Fluss (Taste, Stufe der Note, Faktor Expression von Muster und Clip × Atem-Linie, alle 10 ms) und fuellt
+/// sich ganz vor einer Note, vor der der Spieler einatmet: nach einer Luecke von wenigstens `kLueckeAtemS` oder an einem
+/// Atemzeichen seit dem Anschlag der vorigen. Noten, die sich ueberlappen, zehren je fuer sich (das Blech spielt einstimmig).
+[[nodiscard]] std::vector<int> lungeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip,
+                                           const InstrumentAuskunft& auskunft);
+/// … der Vorrat in Litern ueber die Zeit fuer die Anzeige (34m-10f-6): je Vorkommen der Vorrat am Anschlag und am Ende des
+/// Tons; leer wie `lungeImClip`.
+struct LungenStand
+{
+    double anschlagMs = 0.0;  ///< ab dem Anfang des Clips
+    double endeMs = 0.0;      ///< so lange klingt der Ton (0 = stumm)
+    double vorher = 0.0;      ///< Liter am Anschlag (nach dem Einatmen)
+    double nachher = 0.0;     ///< Liter am Ende des Tons
+};
+[[nodiscard]] std::vector<LungenStand> lungenStaendeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip,
+                                                          const InstrumentAuskunft& auskunft);
 /// 34m-10d-1 (SA1 a): der Grund der Saat eines Clips aus der Kennung seines Kanals und seinem Anfang — zwei Kanaele mit
 /// demselben Muster bekommen verschiedene, derselbe Clip bei jedem Abspielen dieselbe.
 [[nodiscard]] std::uint32_t saatGrund(int kennung, int startTakt);

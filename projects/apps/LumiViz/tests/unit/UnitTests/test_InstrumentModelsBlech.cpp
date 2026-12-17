@@ -3161,10 +3161,72 @@ TEST_CASE("InstrumentModels 34m-10f-1 Tafel und Auskunft: airFlow in Breath mit 
                 CAPTURE(n);
                 CAPTURE(stufe);
                 CAPTURE(faktor);
-                CHECK(gesetz(n, stufe, faktor) == flussLs(spiel, n, stufeBei(spiel, n, stufe).staerke * faktor));
+                // FS1 a: der Pegel (Stufe und Faktor ueber die gestimmten Kurven) gegen die gespielte Dynamik der Taste
+                CHECK(gesetz(n, stufe, faktor, 1.0) ==
+                      flussLs(spiel, n, flussStaerkeBeiPegel(spiel, n, pegelDbBei(spiel, n, stufe, faktor))));
+                // FS1-1 a: der Massstab des Musters teilt den Pegel
+                CHECK(gesetz(n, stufe, faktor, 0.5) ==
+                      flussLs(spiel, n, flussStaerkeBeiPegel(spiel, n, pegelDbBei(spiel, n, stufe, faktor) / 0.5)));
             }
-    CHECK(gesetz(50, 0.0, 1.0) == 0.0);
-    CHECK(gesetz(58, -14.0, 1.0) < gesetz(58, 0.0, 1.0));  // leiser blaest weniger Luft
+    CHECK(gesetz(50, 0.0, 1.0, 1.0) == 0.0);
+    CHECK(gesetz(58, -14.0, 1.0, 1.0) < gesetz(58, 0.0, 1.0, 1.0));  // leiser blaest weniger Luft
+    // ohne Tafel die Staerke des Kerns (wie 34m-10f-1)
+    Werte ohneTafel = vorgabe;
+    ohneTafel.setze("dynamicLevels", Liste{});
+    const Flussgesetz ohne = kernTyp().flussAus(ohneTafel);
+    REQUIRE(ohne);
+    CHECK(ohne(66, -10.0, 0.8, 1.0) == flussLs(spiel, 66, stufeBei(spiel, 66, -10.0).staerke * 0.8));
     // ohne Gesetz atmet das Instrument nicht
     CHECK_FALSE(kernTyp().flussAus(anders));
+}
+
+TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: der Pegel eines Tons und die Staerke des Flusses aus der gespielten Dynamik")
+{
+    const Parametertafel& t = kernTyp().tafel;
+    const ParameterAngabe* a = findeAngabe(t, "dynamicLevels");
+    REQUIRE(a != nullptr);
+    CHECK(a->gruppe == "Breath");
+    CHECK(a->art == WertArt::Liste);
+    CHECK_FALSE(a->klangbestimmend);
+    CHECK_FALSE(a->imAbdruck);
+
+    const BlechSpiel spiel = spielAus(werteAusBeleg(vorlage("trumpet")));
+    REQUIRE(spiel.dynamikTafel.size() == 29);
+    // bei Faktor 1 ist der Pegel genau die Stufe — ueber und unter der Dynamik der Taste
+    for (const int n : {54, 58, 66, 74, 82})
+        for (const double stufe : {0.0, -3.0, -9.0, -17.5, -30.0})
+        {
+            CAPTURE(n);
+            CAPTURE(stufe);
+            CHECK(pegelDbBei(spiel, n, stufe, 1.0) == doctest::Approx(stufe).epsilon(1e-9).scale(1.0));
+        }
+    // ein kleinerer Faktor ist leiser, Faktor 0 hoechstens die Dynamik der Taste unter der Stufe
+    CHECK(pegelDbBei(spiel, 66, -6.0, 0.5) < -6.0);
+    CHECK(pegelDbBei(spiel, 66, -6.0, 0.0) < pegelDbBei(spiel, 66, -6.0, 0.5));
+
+    // die Staerke des Flusses an der Tafel der Taste 58 (pp −22,7, mf −8,9, ff 0)
+    CHECK(flussStaerkeBeiPegel(spiel, 58, -30.0) == 0.0);
+    CHECK(flussStaerkeBeiPegel(spiel, 58, -22.7) == 0.0);
+    CHECK(flussStaerkeBeiPegel(spiel, 58, -8.9) == doctest::Approx(0.5));
+    CHECK(flussStaerkeBeiPegel(spiel, 58, -15.8) == doctest::Approx(0.25));
+    CHECK(flussStaerkeBeiPegel(spiel, 58, -4.45) == doctest::Approx(0.75));
+    CHECK(flussStaerkeBeiPegel(spiel, 58, 0.0) == 1.0);
+    // zwischen zwei Tasten linear, ausserhalb die naechste
+    CHECK(flussStaerkeBeiPegel(spiel, 50, -10.0) == flussStaerkeBeiPegel(spiel, 54, -10.0));
+    // eine mf-Note der Tafel blaest den gemessenen mf-Fluss (die Luecke, die FS1 a schliesst: ueber e nur 27–84 %)
+    const Flussgesetz g = kernTyp().flussAus(werteAusBeleg(vorlage("trumpet")));
+    REQUIRE(g);
+    CHECK(g(58, -8.9, 1.0, 1.0) == doctest::Approx(0.347).epsilon(1e-9));
+    CHECK(g(74, -9.0, 1.0, 1.0) == doctest::Approx(0.197).epsilon(1e-9));
+    // FS1-1 a: dieselbe Note in einem Stueck mit gestauchter Dynamik (×0,5, −4,45 dB) blaest denselben Fluss
+    CHECK(g(58, -4.45, 1.0, 0.5) == doctest::Approx(0.347).epsilon(1e-9));
+    // das Alphorn: −21,5 / −9 / 0 dB an jedem Naturton (Annahme)
+    const BlechSpiel alphorn = spielAus(werteAusBeleg(vorlage("alphorn")));
+    REQUIRE(alphorn.dynamikTafel.size() == 20);
+    for (const DynamikPunkt& d : alphorn.dynamikTafel)
+    {
+        CHECK(d.pp == -21.5);
+        CHECK(d.mf == -9.0);
+        CHECK(d.ff == 0.0);
+    }
 }

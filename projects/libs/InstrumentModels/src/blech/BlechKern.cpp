@@ -31,6 +31,8 @@ constexpr std::string_view kDaempfer = "mutes";
 constexpr std::string_view kVerluste = "boreLosses";
 /// 34m-10f-1: das Flussgesetz (Liste von `FlussPunkt`)
 constexpr std::string_view kFluss = "airFlow";
+/// 34m-10f-3 (FS1 a): die gespielte Dynamik je Taste (Liste von `DynamikPunkt`)
+constexpr std::string_view kDynamikTafel = "dynamicLevels";
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
 constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "Blowing", "Breath", "Mutes", "Tunable", "Output"};
@@ -130,6 +132,17 @@ const std::vector<Feld<Taste>>& tastenFelder()
         ganzzahl<Taste>("key", "Key", "", "MIDI", kUmfangMin, kUmfangMax, &Taste::note),
         ganzzahl<Taste>("harmonic", "Natural tone (0 = equal temperament)", "", "", 0, 64, &Taste::naturton),
         ganzzahl<Taste>("fingering", "Valves pressed (bit k = valve k; -1 = none given)", "", "", -1, 255, &Taste::griff),
+    };
+    return f;
+}
+
+const std::vector<Feld<DynamikPunkt>>& dynamikFelder()
+{
+    static const std::vector<Feld<DynamikPunkt>> f = {
+        ganzzahl<DynamikPunkt>("key", "Key", "", "MIDI", kUmfangMin, kUmfangMax, &DynamikPunkt::note),
+        zahl<DynamikPunkt>("pp", "Level of pp under ff", "", "dB", -60.0, 0.0, &DynamikPunkt::pp),
+        zahl<DynamikPunkt>("mf", "Level of mf under ff", "", "dB", -60.0, 0.0, &DynamikPunkt::mf),
+        zahl<DynamikPunkt>("ff", "Level of ff", "", "dB", -60.0, 0.0, &DynamikPunkt::ff),
     };
     return f;
 }
@@ -391,6 +404,13 @@ void belege(ParameterAngabe& a)
                                   "trombone as an assumption (FG1 a; no flow measured); report lippe-rohr/recherche/"
                                   "2026-12-17_S281_blech_fluss_volumen_atemstellen.md. Between points log Q is linear over log f, outside "
                                   "along the least-squares slope of that strength, between strengths log Q is linear");
+    else if (n == kDynamikTafel)
+        setze(Belegkraft::Quelle, "34m-10f-3 (FS1 a): the played dynamics per key for the lungs (not used for the sound) — the air "
+                                  "flow reads the level of a note against it: trombone pp and mf from the Iowa MIS recordings 1997 "
+                                  "against ff on the same key, averaged over five neighbouring keys (DT2 a), trumpet the distance "
+                                  "pp - ff from the TU Berlin trumpet (Weinzierl et al.), mf at 0.61 of the way as on the Iowa trombone "
+                                  "(AR3-1 a), measured by LumiViz (lippe-rohr/proben/2026-12-15_S276_dynamiktafel_*); alphorn "
+                                  "-21.5 / -9 / 0 dB on every natural tone, the mean of the trombone (assumption, no recording)");
     else if (n == kSpurDaempfer || n == kSpurWah)
         setze(Belegkraft::Rechnung, "played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) "
                                     "set them (BW3 a)");
@@ -480,6 +500,10 @@ void listenDerGruppe(std::string_view gruppe, const BlechSpiel& s, const std::fu
         tue(kFluss, listeAus(s.fluss, flussFelder()),
             liste<FlussPunkt>(kFluss, "Air flow per note and strength (empty = no lungs)", "Breath", flussFelder(), 0, 64,
                               listeAus(s.fluss, flussFelder())));
+    if (gruppe == "Breath")
+        tue(kDynamikTafel, listeAus(s.dynamikTafel, dynamikFelder()),
+            liste<DynamikPunkt>(kDynamikTafel, "Played dynamics per key for the air flow (empty = the strength of the core)", "Breath",
+                                dynamikFelder(), 0, 88, listeAus(s.dynamikTafel, dynamikFelder())));
     if (gruppe == "Mutes")
         tue(kDaempfer, listeAus(s.daempfer, daempferFelder()),
             liste<Daempfer>(kDaempfer, "Mutes", "Mutes", daempferFelder(), 0, 8, listeAus(s.daempfer, daempferFelder())));
@@ -513,7 +537,7 @@ Parametertafel baueTafel(const Vorlage& vorlage)
         listenDerGruppe(gruppe, vorgabe, [&](std::string_view, Wert, ParameterAngabe l) {
             belege(l);
             l.quellen = quellenIn(vorlage, l.name);
-            if (l.name == kFluss)
+            if (l.name == kFluss || l.name == kDynamikTafel)
             {
                 // 34m-10f-1: der Fluss geht nicht in den Ton ein — er laesst nichts Gestimmtes veralten
                 l.klangbestimmend = false;
@@ -593,6 +617,7 @@ const KernTyp& kernTyp()
         // 34m-10e (AT3-1 a): *Atem* und *Lippe* sind Linien, keine Schalter
         t.auskunft.linien = {KernLinie{std::string(kSpurAtem), 0.0, 1.0, 1.0, ""},
                              KernLinie{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}};
+        t.auskunft.atemLinie = std::string(kSpurAtem);  // 34m-10f-3: der Faktor des Flussgesetzes ist Expression × Atem
         t.auskunft.anregungDauernd = true;  // 34m-8 (SK4 a, wie ZV3 a): die Expression ist der Blasdruck, kein Pegel
         t.auskunft.geblaseneSpielweise = true;  // 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl an der Note
         t.auskunft.innere = {std::string(kInnererKessel)};
@@ -624,14 +649,18 @@ const KernTyp& kernTyp()
                 return d != nullptr && *d > 0.0;
             });
         };
-        // 34m-10f-1: das Flussgesetz — Staerke wie im Ton (Stufe an der Taste × Faktor der Spuren, AT3-2 a); ohne `bereite`
+        // 34m-10f-1, 34m-10f-3 (FS1 a, FS1-1 a): das Flussgesetz — der Pegel des Tons (Stufe und Faktor der Spuren ueber die
+        // gestimmten Kurven) durch den Massstab des Musters gegen die gespielte Dynamik der Taste; ohne Tafel die Staerke des
+        // Kerns (Stufe × Faktor, AT3-2 a). Ohne `bereite`
         t.flussAus = [](const Werte& w) -> Flussgesetz {
             auto s = std::make_shared<const BlechSpiel>(spielUnvorbereitet(w));
             if (!mitFluss(*s)) return {};
-            return [s](int note, double stufeDb, double faktor) {
+            return [s](int note, double stufeDb, double faktor, double massstab) {
                 if (!spielbar(*s, note)) return 0.0;
-                const double staerke = stufeBei(*s, note, stufeDb).staerke * std::clamp(faktor, 0.0, 1.0);
-                return flussLs(*s, note, staerke);
+                const double f = std::clamp(faktor, 0.0, 1.0);
+                if (s->dynamikTafel.empty()) return flussLs(*s, note, stufeBei(*s, note, stufeDb).staerke * f);
+                const double pegel = pegelDbBei(*s, note, stufeDb, f) / (massstab > 0.0 ? massstab : 1.0);
+                return flussLs(*s, note, flussStaerkeBeiPegel(*s, note, pegel));
             };
         };
         return t;
@@ -680,6 +709,7 @@ BlechSpiel spielUnvorbereitet(const Werte& werte)
     if (const Wert* w = werte.finde(kAbschnitte)) s.bohrung.rest.abschnitte = eintraegeAus(*w, abschnittFelder());
     if (const Wert* w = werte.finde(kDaempfer)) s.daempfer = eintraegeAus(*w, daempferFelder());
     if (const Wert* w = werte.finde(kFluss)) s.fluss = eintraegeAus(*w, flussFelder());
+    if (const Wert* w = werte.finde(kDynamikTafel)) s.dynamikTafel = eintraegeAus(*w, dynamikFelder());
     for (const GestimmtFeld& g : gestimmtFelder())
         if (const Wert* w = werte.finde(g.name))
             if (const Kurve* k = std::get_if<Kurve>(w)) g.zu(s) = *k;

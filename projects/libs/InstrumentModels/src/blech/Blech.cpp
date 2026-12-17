@@ -458,6 +458,63 @@ double flussLs(const BlechSpiel& s, int note, double staerke)
     return flussBeiHz(s, zieltonHz(s, note), staerke);
 }
 
+double pegelDbBei(const BlechSpiel& s, int note, double stufeDb, double faktor)
+{
+    const int n = std::clamp(note, s.noteMin, s.noteMax);
+    const double f = std::clamp(faktor, 0.0, 1.0);
+    const bool gestimmt = static_cast<int>(s.staerkeJeStufe.size()) == dynamik::kStufen &&
+                          std::none_of(s.staerkeJeStufe.begin(), s.staerkeJeStufe.end(), [](const Kurve& k) { return k.punkte.empty(); });
+    if (!gestimmt) return stufeDb + 40.0 * std::log10(std::max(f, 1e-6));
+    const dynamik::AnStufe an = stufeBei(s, n, stufeDb);
+    const double e = an.staerke * f;
+    // die Stuetzstellen (Staerke, dB) wie `dynamik::anStufe`: (1, 0), je Stufe ueber der Dynamik, zuletzt (0, −Dynamik)
+    const bool mitDynamik = !s.dynamikDb.punkte.empty();
+    const double dyn = mitDynamik ? std::max(0.0, wertAn(s.dynamikDb, n, Skala::Linear)) : 0.0;
+    std::vector<std::pair<double, double>> punkte{{1.0, 0.0}};
+    for (int k = 0; k < dynamik::kStufen; ++k)
+    {
+        const double db = dynamik::stufeDb(k);
+        if (mitDynamik && db <= -dyn) break;
+        punkte.emplace_back(std::clamp(wertAn(s.staerkeJeStufe[static_cast<std::size_t>(k)], n, Skala::Linear), 0.0, 1.0), db);
+    }
+    if (mitDynamik && -dyn < punkte.back().second) punkte.emplace_back(0.0, -dyn);
+    double db = punkte.back().second;
+    for (std::size_t i = 1; i < punkte.size(); ++i)
+        if (e >= punkte[i].first)
+        {
+            const auto& [eA, dbA] = punkte[i - 1];
+            const auto& [eB, dbB] = punkte[i];
+            db = eA > eB ? dbB + (e - eB) / (eA - eB) * (dbA - dbB) : dbB;
+            break;
+        }
+    // unter der Dynamik der Rest als Pegel (BD3 a)
+    return db + 20.0 * std::log10(std::max(an.pegel, 1e-12));
+}
+
+double flussStaerkeBeiPegel(const BlechSpiel& s, int note, double pegelDb)
+{
+    if (s.dynamikTafel.empty()) return -1.0;
+    // die Tafel an der Taste: linear zwischen zwei Tasten, ausserhalb die naechste
+    std::vector<DynamikPunkt> t = s.dynamikTafel;
+    std::sort(t.begin(), t.end(), [](const DynamikPunkt& a, const DynamikPunkt& b) { return a.note < b.note; });
+    DynamikPunkt d = t.front();
+    if (note >= t.back().note)
+        d = t.back();
+    else if (note > t.front().note)
+        for (std::size_t i = 1; i < t.size(); ++i)
+            if (note <= t[i].note)
+            {
+                const double w = static_cast<double>(note - t[i - 1].note) / (t[i].note - t[i - 1].note);
+                d = DynamikPunkt{note, t[i - 1].pp + w * (t[i].pp - t[i - 1].pp), t[i - 1].mf + w * (t[i].mf - t[i - 1].mf),
+                                 t[i - 1].ff + w * (t[i].ff - t[i - 1].ff)};
+                break;
+            }
+    if (pegelDb <= d.pp) return 0.0;
+    if (pegelDb <= d.mf) return d.mf > d.pp ? 0.5 * (pegelDb - d.pp) / (d.mf - d.pp) : 0.5;
+    if (pegelDb >= d.ff) return 1.0;
+    return d.ff > d.mf ? 0.5 + 0.5 * (pegelDb - d.mf) / (d.ff - d.mf) : 1.0;
+}
+
 bool spielbar(const BlechSpiel& s, int note)
 {
     if (s.tasten.empty()) return note >= s.noteMin && note <= s.noteMax;

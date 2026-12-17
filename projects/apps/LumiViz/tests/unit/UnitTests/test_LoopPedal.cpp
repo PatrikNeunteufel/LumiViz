@@ -355,6 +355,72 @@ TEST_SUITE("LoopPedal")
         CHECK(gefunden);
     }
 
+    TEST_CASE("Loop Lunge 34m-10f-3: der Vorrat sinkt mit dem Fluss, fuellt sich an Luecke und Atemzeichen, leer endet der Ton (LV1 a)")
+    {
+        // ein Instrument, das 0,5 l/s mal dem Faktor der Spuren blaest
+        InstrumentAuskunft a;
+        a.fluss = FlussAuskunft{std::make_shared<const lumi::kern::Flussgesetz>([](int, double, double f, double) { return 0.5 * f; }), {}};
+        const std::vector<Note> vier = {Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 4, 64}, Note{12, 4, 65}};  // je 500 ms, 0,25 l
+
+        // aus: nichts; an ohne Fluss: nichts — Bit fuer Bit wie vorher
+        Loop aus = pedalLoop(vier, 2);
+        CHECK(lungeImClip(aus, muster(aus), aus.kanaele[0].clips[0], a).empty());
+        CHECK_FALSE(spieltJeVorkommen(muster(aus), a));
+        Loop an = aus;
+        muster(an).lunge = Lunge{true, 0.9};
+        an.richte();
+        CHECK(lungeImClip(an, muster(an), an.kanaele[0].clips[0], InstrumentAuskunft{}).empty());
+        CHECK(spieltJeVorkommen(muster(an), a));
+
+        // 0,9 l: die vierte Note bekommt noch 0,15 l (300 ms); in der zweiten Wiederholung nach 200 ms Luecke kein Atem —
+        // die erste Note stumm, vor der zweiten (700 ms Luecke) voll, dann reicht es
+        const LoopClip& clip = an.kanaele[0].clips[0];
+        CHECK(lungeImClip(an, muster(an), clip, a) == std::vector<int>{-1, -1, -1, 300, 0, -1, -1, -1});
+        const std::vector<LungenStand> st = lungenStaendeImClip(an, muster(an), clip, a);
+        REQUIRE(st.size() == 8);
+        CHECK(st[0].vorher == doctest::Approx(0.9));
+        CHECK(st[0].nachher == doctest::Approx(0.65));
+        CHECK(st[3].endeMs == doctest::Approx(300.0));
+        CHECK(st[3].nachher == doctest::Approx(0.0));
+        CHECK(st[4].endeMs == 0.0);
+        CHECK(st[5].vorher == doctest::Approx(0.9));
+        // der Ton: gekuerzt, stumm
+        const std::vector<int> lunge = lungeImClip(an, muster(an), clip, a);
+        CHECK(tonImClip(an, muster(an), 2, 0, 3, a, {}, 0, 0, &lunge).dauerMs == 300);
+        CHECK(tonImClip(an, muster(an), 2, 1, 0, a, {}, 0, 0, &lunge).dauerMs == 0);
+        CHECK(tonImClip(an, muster(an), 2, 0, 0, a, {}, 0, 0, &lunge).dauerMs == 500);
+        // die Planung laesst den stummen Ton weg, Namen und Planung stimmen ueberein
+        const InstrumentVon von = [&](const QString&) { return a; };
+        const Ablauf ablauf = plane(an, kRate, von);
+        std::size_t schlaege = 0;
+        for (const Stimme& s : ablauf.stimmen)
+        {
+            CHECK(s.klang >= 0);
+            schlaege += s.schlaege.size();
+        }
+        CHECK(schlaege == 7);
+        const QStringList namen = an.klangNamen(von);
+        for (const QString& n : ablauf.klangNamen) CHECK(namen.contains(n));
+
+        // ein Atemzeichen fuellt auch ohne lange Luecke (0,6 l, Zeichen bei 8 mit 0,1 s)
+        Loop zeichen = pedalLoop(vier, 1);
+        muster(zeichen).lunge = Lunge{true, 0.6};
+        muster(zeichen).zeitspuren.atem = {{8.0, 0.1}};
+        zeichen.richte();
+        CHECK(lungeImClip(zeichen, muster(zeichen), zeichen.kanaele[0].clips[0], a) == std::vector<int>{-1, -1, -1, -1});
+        // ohne das Zeichen: die dritte Note nach 200 ms leer, vor der vierten 300 ms Luecke — voll
+        muster(zeichen).zeitspuren.atem.clear();
+        zeichen.richte();
+        CHECK(lungeImClip(zeichen, muster(zeichen), zeichen.kanaele[0].clips[0], a) == std::vector<int>{-1, -1, 200, -1});
+
+        // der Faktor: Expression 0,6 blaest 0,3 l/s — mit 0,5 l haelt der Vorrat bis 167 ms in die vierte Note
+        Loop leise = pedalLoop(vier, 1);
+        muster(leise).lunge = Lunge{true, 0.5};
+        muster(leise).zeitspuren.von(Steuerspur::Expression) = {{0.0, 0.6}};
+        leise.richte();
+        CHECK(lungeImClip(leise, muster(leise), leise.kanaele[0].clips[0], a) == std::vector<int>{-1, -1, -1, 167});
+    }
+
     TEST_CASE("Loop Atem 34m-10f-2: Datei, Richten, Wiederholen und Raster nehmen die Atemzeichen mit")
     {
         Loop alt = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}});
@@ -380,6 +446,19 @@ TEST_SUITE("LoopPedal")
         const QJsonObject spuren = leer.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lanes")).toObject();
         CHECK(spuren.contains(QStringLiteral("breaths")));
         CHECK(spuren.value(QStringLiteral("breaths")).toArray().isEmpty());
+        // 34m-10f-3: die Lunge, immer geschrieben, hin und zurueck gleich, in ihren Grenzen
+        const QJsonObject lungeLeer = leer.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lungs")).toObject();
+        CHECK(lungeLeer.value(QStringLiteral("on")).toBool(true) == false);
+        CHECK(lungeLeer.value(QStringLiteral("capacity")).toDouble() == kLungeVorgabeL);
+        Loop mitLunge = alt;
+        muster(mitLunge).lunge = Lunge{true, 3.2};
+        mitLunge.richte();
+        Loop gelesen;
+        REQUIRE(ausJson(alsJson(mitLunge), gelesen));
+        CHECK(gelesen.muster.front().lunge == Lunge{true, 3.2});
+        muster(mitLunge).lunge.vorratL = 99.0;
+        mitLunge.richte();
+        CHECK(muster(mitLunge).lunge.vorratL == kLungeMaxL);
 
         // Verlaengern mit Wiederholen: das Zeichen wiederholt sich mit den Noten
         Loop lang = alt;

@@ -155,6 +155,128 @@
                 "brassinessCutoff": 2,
                 "cylinderLength": 0,
                 "cylinderRadius": 0.0895,
+                "dynamicLevels": [
+                    {
+                        "ff": 0,
+                        "key": 42,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 49,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 54,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 58,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 61,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 64,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 66,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 68,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 70,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 72,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 73,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 74,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 76,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 77,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 78,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 79,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 80,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 81,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 82,
+                        "mf": -9,
+                        "pp": -21.5
+                    },
+                    {
+                        "ff": 0,
+                        "key": 83,
+                        "mf": -9,
+                        "pp": -21.5
+                    }
+                ],
                 "dynamicRange": {
                     "evidence": "computed",
                     "overrides": [],
@@ -1076,6 +1198,7 @@
                 "brassinessCutoff": ["lumiviz"],
                 "cylinderLength": ["marcinno2026", "schneider1995", "silva2009"],
                 "cylinderRadius": ["marcinno2026", "schneider1995", "silva2009"],
+                "dynamicLevels": ["lumiviz"],
                 "endDepth": ["lumiviz"],
                 "endLength": ["lumiviz"],
                 "growlArea": ["lumiviz"],

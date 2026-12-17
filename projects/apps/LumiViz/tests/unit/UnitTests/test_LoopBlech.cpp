@@ -1159,3 +1159,154 @@ TEST_CASE("Loop Blech 34m Rechenzeit: Posaune, Trompete und Alphorn ueber den We
     MESSAGE("schwerster Ton: " << welcher << " " << 100.0 * schwerst << " % der Echtzeit");
     CHECK(schwerst > 0.0);
 }
+
+TEST_CASE("Loop Blech 34m-10f-3: die Lunge ueber die Auskunft der Blech-Instrumente — Gesetz, Atem-Linie, Planung")
+{
+    // die Auskunft traegt das Gesetz des Kerns aus den Werten der Datei und die Atem-Linie `breath`
+    for (const std::string& name : mitgeliefert())
+    {
+        CAPTURE(name);
+        const Instrument i = blechAusDatei(name);
+        const InstrumentAuskunft a = auskunftVon(i);
+        REQUIRE(a.fluss.has_value());
+        CHECK(a.fluss->atemLinie == QStringLiteral("breath"));
+        const kern::Flussgesetz soll = blech::kernTyp().flussAus(i.schichten.front().kernWerte);
+        REQUIRE(soll);
+        for (const kern::SpielbareTaste& t : kernSpielbareTasten(i))
+            CHECK((*a.fluss->gesetz)(t.note, -9.0, 0.7, 1.0) == soll(t.note, -9.0, 0.7, 1.0));
+    }
+    // ein anderes Instrument atmet nicht
+    CHECK_FALSE(auskunftVon(Instrument{}).fluss.has_value());
+
+    // die Trompete haelt einen langen ff-Ton mit 0,5 l nicht ganz: Atem und Stufe gehen in den Fluss ein
+    const Instrument trompete = blechAusDatei("trumpet");
+    const InstrumentAuskunft a = auskunftVon(trompete);
+    Loop loop;
+    loop.bpm = 60.0;
+    loop.schritteJeSchlag = 4;
+    Muster m;
+    m.art = MusterArt::Instrument;
+    m.name = QStringLiteral("Lang");
+    m.takte = 2;
+    m.instrument = QStringLiteral("trumpet");
+    m.noten = {Note{0, 16, 58}, Note{16, 16, 58}};  // je 4 s, ohne Luecke
+    m.lunge = Lunge{true, 0.5};
+    loop.muster = {m};
+    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.richte();
+    const LoopClip& clip = loop.kanaele[0].clips[0];
+    const std::vector<int> ende = lungeImClip(loop, loop.muster[0], clip, a);
+    REQUIRE(ende.size() == 2);
+    CHECK(ende[0] > 0);
+    CHECK(ende[0] < 4000);
+    // leer setzt der Spieler ab — die Luecke bis zur naechsten Note reicht zum Atmen: sie klingt gleich lang
+    CHECK(ende[1] == ende[0]);
+    // ein Atem von 0 auf der Linie blaest pp: weniger Luft, der Ton haelt laenger
+    Loop leise = loop;
+    leise.muster[0].zeitspuren.linien = {LinienSpur{QStringLiteral("breath"), {{0.0, 0.0}}}};
+    leise.richte();
+    const std::vector<int> endeLeise = lungeImClip(leise, leise.muster[0], leise.kanaele[0].clips[0], a);
+    REQUIRE(endeLeise.size() == 2);
+    CHECK((endeLeise[0] < 0 || endeLeise[0] > ende[0]));
+    // ohne Luecke (zwei Noten zu 3 s hintereinander): die zweite bekommt keinen Atem und endet, sobald der Rest verbraucht ist;
+    // die Planung ueber die Auskunft spielt beide
+    Loop dicht = loop;
+    dicht.muster[0].noten = {Note{0, 12, 58}, Note{12, 12, 58}};
+    dicht.muster[0].lunge = Lunge{true, 1.5};
+    dicht.richte();
+    const std::vector<int> endeDicht = lungeImClip(dicht, dicht.muster[0], dicht.kanaele[0].clips[0], a);
+    REQUIRE(endeDicht.size() == 2);
+    CAPTURE(endeDicht[0]);
+    CAPTURE(endeDicht[1]);
+    CHECK(endeDicht[0] == -1);  // 3 s ff kosten rund 1,4 l
+    CHECK(endeDicht[1] > 0);    // die zweite wird leer
+    const InstrumentVon von = [&](const QString&) { return a; };
+    std::size_t schlaege = 0;
+    for (const Stimme& s : plane(dicht, kRate, von).stimmen) schlaege += s.schlaege.size();
+    CHECK(schlaege == 2);
+}
+
+TEST_CASE("Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen den Bericht S281 (LUMIVIZ_LUNGE_MESSUNG=<datei.md>)")
+{
+    const QString ziel = qEnvironmentVariable("LUMIVIZ_LUNGE_MESSUNG");
+    if (ziel.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_LUNGE_MESSUNG nicht gesetzt — nichts gemessen");
+        return;
+    }
+    const InstrumentVon von = instrumentAuskunft();
+    std::ostringstream aus;
+    aus << "# 34m-10f-3: Lunge in den ganzen Stuecken (Messfall)\n\n"
+        << "Je Stueck und Vorrat: Luft gesamt, Einatmen (Noten nach einem Atem), Noten, die leer enden, stumme Noten; "
+           "ohne Atemzeichen, *Lungs* an.\n\n"
+        << "| Stueck | Vorrat l | Luft l | Noten | Einatmen | leer endend | stumm |\n|---|---|---|---|---|---|---|\n";
+    for (const char* datei : {"arban_fantaisie_brillante_demo", "guilmant_morceau_op88_demo", "kuehreihen_appenzeller_demo"})
+        for (const double vorrat : {3.6, 4.0, 5.5})
+        {
+            Loop loop;
+            REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/%1.lvloop").arg(QLatin1String(datei)), loop));
+            double luft = 0.0;
+            int noten = 0, einatmen = 0, leerEnde = 0, stumm = 0;
+            for (Muster& m : loop.muster)
+            {
+                if (m.art != MusterArt::Instrument) continue;
+                const InstrumentAuskunft a = von(m.instrument);
+                if (!a.fluss) continue;
+                m.lunge.an = true;  // der Massstab der Dynamik bleibt der des Stuecks (FS1-1 a)
+                m.lunge.vorratL = vorrat;
+                for (const Kanal& k : loop.kanaele)
+                    for (const LoopClip& c : k.clips)
+                    {
+                        if (c.muster != m.name) continue;
+                        const std::vector<LungenStand> st = lungenStaendeImClip(loop, m, c, a);
+                        const std::vector<int> e = lungeImClip(loop, m, c, a);
+                        double davor = -1.0;
+                        for (std::size_t i = 0; i < st.size(); ++i)
+                        {
+                            ++noten;
+                            if (e[i] == 0)
+                            {
+                                ++stumm;
+                                continue;
+                            }
+                            if (e[i] > 0) ++leerEnde;
+                            if (davor >= 0.0 && st[i].vorher > davor + 1e-9) ++einatmen;
+                            luft += st[i].vorher - st[i].nachher;
+                            davor = st[i].nachher;
+                        }
+                    }
+            }
+            aus << "| " << datei << " | " << vorrat << " | " << luft << " | " << noten << " | " << einatmen << " | " << leerEnde
+                << " | " << stumm << " |\n";
+        }
+    // die Staerke e des Kerns an der Stufe der Tafel (Iowa / TU, `make_ganze_stuecke.py` STUFEN_*) und der Fluss dort gegen
+    // den Fluss bei pp / mf / ff des Gesetzes
+    aus << "\n| Instrument | Taste | Dynamik | Stufe dB | e des Kerns | Fluss ueber e l/s | Fluss ueber den Pegel (FS1 a) l/s | Fluss der "
+           "Dynamik l/s |\n|---|---|---|---|---|---|---|---|\n";
+    const struct
+    {
+        const char* name;
+        int taste;
+        double pp, mf;
+    } tafel[] = {{"trumpet", 58, -22.7, -8.9}, {"trumpet", 66, -26.1, -10.2}, {"trumpet", 74, -23.0, -9.0}, {"trumpet", 82, -15.3, -6.0},
+                 {"trombone", 46, -21.8, -8.7}, {"trombone", 58, -24.3, -9.2}, {"trombone", 65, -21.1, -8.4}};
+    for (const auto& z : tafel)
+    {
+        const Instrument i = blechAusDatei(z.name);
+        const blech::BlechSpiel s = blech::spielAus(i.schichten.front().kernWerte);
+        const kern::Flussgesetz g = blech::kernTyp().flussAus(i.schichten.front().kernWerte);
+        const std::pair<const char*, double> dyn[] = {{"pp", z.pp}, {"mf", z.mf}, {"ff", 0.0}};
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            const int stufe = static_cast<int>(std::lround(dyn[k].second));
+            const double e = blech::stufeBei(s, z.taste, stufe).staerke;
+            aus << "| " << z.name << " | " << z.taste << " | " << dyn[k].first << " | " << stufe << " | " << e << " | "
+                << blech::flussLs(s, z.taste, e) << " | " << g(z.taste, stufe, 1.0, 1.0) << " | "
+                << blech::flussLs(s, z.taste, 0.5 * static_cast<double>(k)) << " |\n";
+        }
+    }
+    std::ofstream f(ziel.toStdString());
+    REQUIRE(f.good());
+    f << aus.str();
+    MESSAGE(aus.str());
+}

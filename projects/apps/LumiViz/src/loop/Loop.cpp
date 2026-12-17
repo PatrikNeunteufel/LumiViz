@@ -92,7 +92,10 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // 21 (S280, 34m-10e, AT3-1 a): die Linien des Kerns `lines` in `lanes` (etwa `breath`, `lip`
 // am Blech), immer geschrieben — ein aelteres Programm liess sie still weg.
 // 22 (S281, 34m-10f-2, AZ1 a): die Atemzeichen `breaths` in `lanes` (Stelle in Schritten,
-// Dauer in Sekunden), immer geschrieben — ein aelteres Programm spielte die Noten ungekuerzt.
+// Dauer in Sekunden), immer geschrieben — ein aelteres Programm spielte die Noten ungekuerzt;
+// dazu (34m-10f-3, LV1 a, FS1-1 a) am Instrument-Muster die Lunge `lungs` (`on`, `capacity` in Litern,
+// `dynamicScale`),
+// immer geschrieben — ein aelteres Programm spielte ohne Lunge.
 // Geschrieben wird immer die neueste.
 constexpr int kVersion = kLoopFassung;
 constexpr int kVersionAelteste = 2;
@@ -1117,9 +1120,13 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                     // S259: die Enden von *Let ring* an der Harfe einmal je Clip (sonst quadratisch in den Noten)
                     const std::vector<double> harfenEnden = harfenEndenImClip(*this, m, clip.wiederholungen, auskunft);
                     const std::uint32_t grund = saatGrundVon(kanaele[k], clip);  // 34m-10d-1 (SA1 a)
+                    const std::vector<int> lunge = lungeImClip(*this, m, clip, auskunft);  // 34m-10f-3 (LV1 a)
                     for (int r = 0; r < clip.wiederholungen; ++r)
                         for (std::size_t i = 0; i < m.noten.size(); ++i)
-                            nimm(tonKlang(tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt, grund)));
+                        {
+                            const TonAngabe ton = tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt, grund, &lunge);
+                            if (ton.dauerMs > 0) nimm(tonKlang(ton));  // ohne Vorrat stumm
+                        }
                 }
             continue;
         }
@@ -1254,6 +1261,7 @@ void Loop::richte(QStringList* bericht)
             m.zeitspuren.schalter.clear();
             m.zeitspuren.linien.clear();  // 34m-10e: ein Wave-Muster hat keinen Kern
             m.zeitspuren.atem.clear();    // 34m-10f-2: und keine Noten, die ein Atem kuerzt
+            m.lunge = Lunge{};            // 34m-10f-3
             const double schritte = static_cast<double>(m.takte) * schritteJeTakt();
             richteZeitspuren(m.zeitspuren, schritte);
             richteWave(m.wave, schritte);
@@ -1308,6 +1316,9 @@ void Loop::richte(QStringList* bericht)
                           m.noten.end());
             richteAnschlaege(m);
             richteZeitspuren(m.zeitspuren, schritte);
+            // 34m-10f-3 (LV1 a): der Vorrat in seinen Grenzen
+            m.lunge.vorratL = std::isfinite(m.lunge.vorratL) ? std::clamp(m.lunge.vorratL, kLungeMinL, kLungeMaxL) : kLungeVorgabeL;
+            m.lunge.massstab = std::isfinite(m.lunge.massstab) ? std::clamp(m.lunge.massstab, kDynamikMassstabMin, kDynamikMassstabMax) : 1.0;
             continue;
         }
         m.instrument.clear();
@@ -1316,6 +1327,7 @@ void Loop::richte(QStringList* bericht)
         m.strum = Strum{};
         m.anschlaege.clear();
         m.zeitspuren = Zeitspuren{};  // ein Drumkit traegt keine Spuren ueber der Zeit
+        m.lunge = Lunge{};            // 34m-10f-3: und atmet nicht
         m.laut = 1.0;
         m.pan = 0.0;
         m.stumm = false;
@@ -1560,6 +1572,10 @@ QJsonObject alsJson(const Loop& loop, const QString& basisOrdner)
                 o[QStringLiteral("strokes")] = anschlaege;
             }
             o[QStringLiteral("lanes")] = zeitspurenAlsJson(m.zeitspuren);  // seit Fassung 12, immer
+            // 34m-10f-3 (LV1 a): die Lunge, seit Fassung 22 immer
+            o[QStringLiteral("lungs")] = QJsonObject{{QStringLiteral("on"), m.lunge.an},
+                                                     {QStringLiteral("capacity"), m.lunge.vorratL},
+                                                     {QStringLiteral("dynamicScale"), m.lunge.massstab}};
             muster.append(o);
             continue;
         }
@@ -1731,6 +1747,11 @@ bool ausJson(const QJsonObject& wurzel, Loop& loop, const QString& basisOrdner, 
             }
             // seit Fassung 12; fehlt es, gelten die Vorgaben des Instruments
             m.zeitspuren = zeitspurenAusJson(o.value(QStringLiteral("lanes")).toObject());
+            // 34m-10f-3: seit Fassung 22; davor ohne Lunge
+            const QJsonObject lunge = o.value(QStringLiteral("lungs")).toObject();
+            m.lunge.an = lunge.value(QStringLiteral("on")).toBool(false);
+            m.lunge.vorratL = lunge.value(QStringLiteral("capacity")).toDouble(kLungeVorgabeL);
+            m.lunge.massstab = lunge.value(QStringLiteral("dynamicScale")).toDouble(1.0);
             neu.muster.push_back(std::move(m));
             continue;
         }

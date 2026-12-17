@@ -88,6 +88,9 @@ struct KernAuskunft
     /// Seit 0.18.0 (34m-10e, AT3-1 a): die Linien unter `spuren` — Spuren, die der Kern linear zwischen ihren Punkten liest
     /// (etwa *Atem* und *Lippe* am Blech); alle uebrigen Spuren ausser Expression, Pitch, Vibrato und Bend sind Schalter
     std::vector<KernLinie> linien;
+    /// Seit 0.20.0 (34m-10f-3): die Linie unter `linien`, die mit Stufe und Expression die Staerke bildet (am Blech `breath`,
+    /// AT3-2 a) — die Planung nimmt sie fuer den Faktor des Flussgesetzes (`KernTyp::flussAus`); leer = keine
+    std::string atemLinie;
 
     [[nodiscard]] bool operator==(const KernAuskunft&) const = default;
 };
@@ -178,8 +181,10 @@ public:
 
 /// Seit 0.19.0 (34m-10f-1): der Luftfluss eines geblasenen Tons in l/s — Taste, Anschlagstufe in dB (≤ 0, wie
 /// `Tonauftrag::stufe`) und der Faktor der Spuren zu dieser Zeit (Expression × Atem, 0 … 1). Eine Taste, die das Instrument
-/// nicht spielt, gibt 0. Die Planung fuehrt damit die Lunge (AZ1 a, LV1 a).
-using Flussgesetz = std::function<double(int note, double stufeDb, double faktor)>;
+/// nicht spielt, gibt 0. Die Planung fuehrt damit die Lunge (AZ1 a, LV1 a). Seit 0.20.0 (34m-10f-3, FS1 a, FS1-1 a) dazu der
+/// Massstab der Dynamik des Musters (> 0, 1 = die Stufen sind die gespielte Dynamik; 0,5 = sie sind auf die Haelfte
+/// gestaucht): das Gesetz liest den Pegel des Tons durch ihn geteilt gegen die gemessene Dynamik des Instruments.
+using Flussgesetz = std::function<double(int note, double stufeDb, double faktor, double massstab)>;
 
 /// Die Art eines Kerns.
 struct KernTyp

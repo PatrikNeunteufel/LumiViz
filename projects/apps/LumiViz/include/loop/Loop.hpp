@@ -383,6 +383,37 @@ struct TonAngabe
 /// Den Namen wieder zerlegen. false = kein Ton.
 bool zerlegeTon(const QString& klang, TonAngabe& ton);
 
+/// Seit Fassung 22 (34m-10f-3, LV1 a): der Vorrat eines Spielers in Litern, wenn nichts anderes gesetzt ist (von Claude
+/// gesetzt, S281, Skizze AZ1-S a: Vitalkapazitaet der Trompeter 5,3–5,7 l, eine Posaunistin blaest je Ton 3,5–3,8 l aus —
+/// Bericht lippe-rohr/recherche/2026-12-17_S281 §3), und seine Grenzen.
+inline constexpr double kLungeVorgabeL = 4.0;
+inline constexpr double kLungeMinL = 0.5;
+inline constexpr double kLungeMaxL = 10.0;
+/// Seit 34m-10f-3: so lange muss eine Luecke zwischen zwei Noten wenigstens dauern, damit der Spieler einatmet — die
+/// kuerzeste Einatempause nach Fuks 1998 (wie `kAtemDauerVorgabeS`). Kuerzer atmet er nur an einem Atemzeichen.
+inline constexpr double kLueckeAtemS = 0.3;
+
+/// Seit Fassung 22 (34m-10f-3, LV1 a): die Lunge eines Instrument-Musters. Aus (Vorgabe): wie bisher, Bit fuer Bit. An und
+/// das Instrument atmet (`InstrumentAuskunft::fluss`): der Vorrat sinkt mit dem Fluss je Note, ein Atemzeichen oder eine
+/// Luecke von wenigstens `kLueckeAtemS` fuellt ihn ganz (Annahme von Claude, S281: gemessen ist kein Einatemfluss am Blech;
+/// Kipppunkt die Texte von Bouhuys), leer endet der Ton — die Noten bis zum naechsten Einatmen bleiben stumm
+/// (`lungeImClip`). In der Datei `lungs` (`on`, `capacity`), immer geschrieben.
+/// FS1-1 a (S281): die Grenzen des Massstabs der Dynamik eines Musters (von Claude gesetzt).
+inline constexpr double kDynamikMassstabMin = 0.1;
+inline constexpr double kDynamikMassstabMax = 2.0;
+
+struct Lunge
+{
+    bool an = false;
+    double vorratL = kLungeVorgabeL;
+    /// FS1-1 a (S281): wie die Stufen des Musters zur gespielten Dynamik stehen — 1 = sie sind sie, 0,5 = sie sind auf die
+    /// Haelfte gestaucht (die ganzen Stuecke des Blechs, AR4 a, GL1 a); der Fluss liest den Pegel durch ihn geteilt
+    /// (`kern::Flussgesetz`). In der Datei `dynamicScale` in `lungs`.
+    double massstab = 1.0;
+
+    [[nodiscard]] bool operator==(const Lunge&) const = default;
+};
+
 /// Ein Muster, die „Basis" eines oder mehrerer Clips. Ein **Drumkit** traegt
 /// das Kit und je Spur eine Zeile, je Schritt eine Lautstaerke (0 = aus). Ein
 /// **Instrument** traegt den Namen seines Instruments, Lautstaerke und
@@ -443,6 +474,8 @@ struct Muster
     /// Instruments. In der Datei `lanes` (seit Fassung 12, immer geschrieben).
     /// Ein Wave-Muster traegt hier nur Expression und Pitch (Stufe 15b).
     Zeitspuren zeitspuren;
+    /// Seit Fassung 22 (34m-10f-3, LV1 a): die Lunge (`Lunge`, oben).
+    Lunge lunge;
 
     // --- Wave (Stufe 15b) ---
     /// Datei, Ausschnitt, Lage, Gain, Blenden, Tempo, Verfahren, Autotune und Herkunft

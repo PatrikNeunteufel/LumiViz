@@ -709,6 +709,11 @@
                 "vibrato": [],
                 "pitch": [],
                 "switches": {}
+            },
+            "lungs": {
+                "on": false,
+                "capacity": 4.0,
+                "dynamicScale": 0.5
             }
         },
         {

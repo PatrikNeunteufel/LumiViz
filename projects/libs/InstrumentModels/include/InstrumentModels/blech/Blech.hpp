@@ -123,6 +123,15 @@ struct FlussPunkt
     double ff = 0.0;
 };
 
+/// 34m-10f-3 (FS1 a): die gemessene Dynamik einer Taste — der Pegel von pp, mf, ff in dB gegen ff (ff = 0).
+struct DynamikPunkt
+{
+    int note = 60;
+    double pp = -20.0;
+    double mf = -9.0;
+    double ff = 0.0;
+};
+
 struct BlechSpiel
 {
     std::string name;
@@ -187,6 +196,9 @@ struct BlechSpiel
     /// 34m-10f-1 (AT4 a, FG1 a): der gemessene Luftfluss je Ton und Staerke (`flussBeiHz`); er geht nicht in den Ton ein, die
     /// Planung fuehrt mit ihm die Lunge. Leer = ohne Lunge
     std::vector<FlussPunkt> fluss;
+    /// 34m-10f-3 (FS1 a): die gespielte Dynamik je Taste, an der der Fluss seine Staerke liest (`flussBeiPegel`); leer = die
+    /// Staerke des Kerns (wie 34m-10f-1)
+    std::vector<DynamikPunkt> dynamikTafel;
     // --- Vokaltrakt (T5 a, normal null) ---
     double vokalGewicht = 0.0;
     double vokalHz1 = 1500.0, vokalHz2 = 2500.0, vokalQ = 10.0, vokalSpitzePa = 2e6;
@@ -304,6 +316,15 @@ struct BlechSteuerung
 [[nodiscard]] double flussBeiHz(const BlechSpiel& s, double hz, double staerke);
 /// … an einer Taste (Zielton `zieltonHz`); eine nicht spielbare Taste 0.
 [[nodiscard]] double flussLs(const BlechSpiel& s, int note, double staerke);
+/// 34m-10f-3 (FS1 a): der Pegel eines Tons in dB gegen ff an der Taste — Stufe `stufeDb` und Faktor der Spuren `faktor`
+/// (Expression × Atem) ergeben die Staerke des Kerns (AT3-2 a); die gestimmten Kurven Stufe → Staerke rueckwaerts gelesen
+/// geben ihren Pegel, dazu der Rest unter der Dynamik (BD3 a). Bei Faktor 1 genau die Stufe. Ohne gestimmte Kurven Stufe +
+/// 40 · lg Faktor (SK9 a).
+[[nodiscard]] double pegelDbBei(const BlechSpiel& s, int note, double stufeDb, double faktor);
+/// 34m-10f-3 (FS1 a): die Staerke des Flussgesetzes (0 = pp, 0,5 = mf, 1 = ff) eines Tons mit dem Pegel `pegelDb` an der
+/// Taste: gegen die Tafel `dynamikTafel` (zwischen den Tasten linear, ausserhalb die naechste) — bis pp 0, dazwischen linear
+/// in dB, ab ff 1. Ohne Tafel −1.
+[[nodiscard]] double flussStaerkeBeiPegel(const BlechSpiel& s, int note, double pegelDb);
 
 /// Die Steuerung eines Anschlags aus den gestimmten Kurven (je Note der Kette).
 [[nodiscard]] BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a);

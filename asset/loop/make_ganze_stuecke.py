@@ -51,6 +51,12 @@ from ganzes_stueck import Satz, Stueck, spuren
 from make_examples import als_text
 from make_fluegel_loops import NOCTURNE_AKZENT_DB, NOCTURNE_STUFEN
 
+
+def lungen(massstab):
+    """34m-10f-3 (LV1 a, FS1-1 a): die Lunge eines Blech-Musters — aus (Vorgabe 4 l), der Massstab der Dynamik des Stuecks:
+    die Stufen sind die Tafel mal `massstab` (AR4 a, GL1 a, KH3 a), der Fluss liest den Pegel durch ihn geteilt."""
+    return {"on": False, "capacity": 4.0, "dynamicScale": massstab}
+
 HIER = Path(__file__).resolve().parent
 
 # GS18-1 a, GS18-2 a / GS18-2-1 a (S259): die Tafel des Fluegels (DY2 a), zwischen mf und f um die an der
@@ -583,7 +589,7 @@ def guilmant_demo():
     noten_p, noten_k = posaune.noten(), klavier.noten()
     takte = math.ceil(max(n[0] + n[1] for n in noten_p + noten_k) / (4 * GUILMANT_SCHLAEGE))
     muster_p = {"name": "Trombone", "kind": "instrument", "bars": takte, "instrument": "trombone", "volume": 0.8,
-                "pan": -0.15, "mute": False, "notes": noten_p, "voices": ["Trombone"], "lanes": spuren()}
+                "pan": -0.15, "mute": False, "notes": noten_p, "voices": ["Trombone"], "lanes": spuren(), "lungs": lungen(f)}
     muster_k = {"name": "Piano", "kind": "instrument", "bars": takte, "instrument": "grand_piano", "volume": 0.8,
                 "pan": 0.1, "mute": False, "notes": noten_k,
                 "voices": ["Right hand", "Right hand 2", "Left hand", "Left hand 2"], "lanes": spuren(klavier.pedal())}
@@ -688,7 +694,7 @@ def arban_demo():
     noten_t, noten_k = trompete.noten(), klavier.noten()
     takte = math.ceil(max(n[0] + n[1] for n in noten_t + noten_k) / (4 * ARBAN_SCHLAEGE))
     muster_t = {"name": "Trumpet", "kind": "instrument", "bars": takte, "instrument": "trumpet", "volume": 0.8,
-                "pan": -0.15, "mute": False, "notes": noten_t, "voices": ["Trumpet"], "lanes": spuren()}
+                "pan": -0.15, "mute": False, "notes": noten_t, "voices": ["Trumpet"], "lanes": spuren(), "lungs": lungen(f)}
     muster_k = {"name": "Piano", "kind": "instrument", "bars": takte, "instrument": "grand_piano", "volume": 0.8,
                 "pan": 0.1, "mute": False, "notes": noten_k,
                 "voices": ["Right hand", "Right hand 2", "Left hand", "Left hand 2"], "lanes": spuren(klavier.pedal())}
@@ -759,7 +765,7 @@ def kuehreihen_demo():
     takte_loop = math.ceil(max(n[0] + n[1] for n in noten_a + noten_g + noten_k) / (4 * KUEH_SCHLAEGE))
     muster = [
         {"name": "Alphorn", "kind": "instrument", "bars": takte_loop, "instrument": "alphorn", "volume": 0.8,
-         "pan": 0.0, "mute": False, "notes": noten_a, "voices": ["Alphorn"], "lanes": spuren()},
+         "pan": 0.0, "mute": False, "notes": noten_a, "voices": ["Alphorn"], "lanes": spuren(), "lungs": lungen(f)},
         {"name": "Guitar", "kind": "instrument", "bars": takte_loop, "instrument": "classical_guitar", "volume": 0.8,
          "pan": -0.25, "mute": False, "notes": noten_g, "voices": ["Guitar", "Guitar 2"], "lanes": spuren()},
         {"name": "Piano", "kind": "instrument", "bars": takte_loop, "instrument": "grand_piano", "volume": 0.8,

@@ -47,6 +47,24 @@ std::vector<FlussPunkt> flussPosaune()
     };
 }
 
+/// 34m-10f-3 (FS1 a): die gespielte Dynamik der Posaune je Taste — pp und mf aus der Iowa-Aufnahme 1997 gegen ff an derselben
+/// Taste, ueber fuenf Nachbartasten gemittelt (DT2 a, S276: `lippe-rohr/proben/2026-12-15_S276_dynamiktafel_posaune.py`;
+/// dieselben Zahlen wie `STUFEN_POSAUNE` in `asset/loop/make_ganze_stuecke.py`).
+std::vector<DynamikPunkt> dynamikPosaune()
+{
+    return {
+        {34, -20.2, -9.4, 0.0}, {41, -20.6, -9.1, 0.0}, {42, -21.1, -9.2, 0.0}, {43, -21.9, -9.0, 0.0},
+        {44, -21.9, -8.8, 0.0}, {45, -21.7, -8.8, 0.0}, {46, -21.8, -8.7, 0.0}, {47, -21.3, -8.7, 0.0},
+        {48, -21.5, -8.7, 0.0}, {49, -22.4, -9.1, 0.0}, {50, -22.9, -9.5, 0.0}, {51, -23.2, -9.8, 0.0},
+        {52, -23.5, -10.0, 0.0}, {53, -23.6, -9.9, 0.0}, {54, -23.7, -10.0, 0.0}, {55, -24.0, -10.0, 0.0},
+        {56, -24.2, -9.9, 0.0}, {57, -24.7, -9.5, 0.0}, {58, -24.3, -9.2, 0.0}, {59, -24.3, -8.9, 0.0},
+        {60, -24.2, -8.8, 0.0}, {61, -23.8, -8.7, 0.0}, {62, -23.9, -8.8, 0.0}, {63, -23.4, -8.9, 0.0},
+        {64, -22.3, -8.6, 0.0}, {65, -21.1, -8.4, 0.0}, {66, -20.3, -8.2, 0.0}, {67, -19.0, -7.7, 0.0},
+        {68, -18.5, -7.6, 0.0}, {69, -18.0, -7.4, 0.0}, {70, -17.6, -7.2, 0.0}, {71, -17.4, -7.1, 0.0},
+        {72, -17.1, -7.2, 0.0}, {73, -17.1, -7.2, 0.0}, {74, -17.1, -7.2, 0.0},
+    };
+}
+
 }  // namespace
 
 BlechSpiel baueVorgabePosaune()
@@ -83,6 +101,7 @@ BlechSpiel baueVorgabePosaune()
     s.strahlRauschenQ = 3.0;
     s.strahlRauschenJeU = 8.0;
     s.fluss = flussPosaune();
+    s.dynamikTafel = dynamikPosaune();
     bereite(s);
     return s;
 }
@@ -127,6 +146,8 @@ BlechSpiel baueVorgabeAlphorn()
     s.strahlRauschenJeU = 16.0;
     // FG1 a (S281): am Alphorn ist kein Fluss gemessen — das Gesetz der Posaune (Mundstueck und Lage am naechsten), Annahme
     s.fluss = flussPosaune();
+    // FS1 a (S281): keine Aufnahme des Alphorns gemessen — je Naturton −21,5 / −9 / 0 dB, das Mittel der Posaune (Annahme)
+    for (const Taste& t : s.tasten) s.dynamikTafel.push_back({t.note, -21.5, -9.0, 0.0});
     bereite(s);
     return s;
 }
@@ -170,6 +191,19 @@ BlechSpiel baueVorgabeTrompete()
         {hzVon(58), 0.134, 0.347, 0.477},  // B♭3
         {hzVon(74), 0.063, 0.197, 0.297},  // D5
         {hzVon(82), 0.028, 0.103, 0.187},  // B♭5
+    };
+    // FS1 a (S281): die gespielte Dynamik je Taste — der Abstand pp–ff aus der TU-Trompete (Weinzierl u. a.), ueber fuenf
+    // Nachbartasten gemittelt, mf bei 0,61 des Wegs wie an der Iowa-Posaune (AR3-1 a, S276:
+    // `lippe-rohr/proben/2026-12-15_S276_dynamiktafel_trompete.py`; dieselben Zahlen wie `STUFEN_TROMPETE`)
+    s.dynamikTafel = {
+        {54, -25.6, -10.0, 0.0}, {55, -24.5, -9.6, 0.0}, {56, -24.0, -9.4, 0.0}, {57, -22.9, -8.9, 0.0},
+        {58, -22.7, -8.9, 0.0}, {59, -22.2, -8.7, 0.0}, {60, -22.8, -8.9, 0.0}, {61, -24.1, -9.4, 0.0},
+        {62, -24.6, -9.6, 0.0}, {63, -26.0, -10.1, 0.0}, {64, -26.6, -10.4, 0.0}, {65, -26.8, -10.5, 0.0},
+        {66, -26.1, -10.2, 0.0}, {67, -25.5, -9.9, 0.0}, {68, -25.2, -9.8, 0.0}, {69, -24.8, -9.7, 0.0},
+        {70, -24.5, -9.6, 0.0}, {71, -24.3, -9.5, 0.0}, {72, -24.1, -9.4, 0.0}, {73, -23.1, -9.0, 0.0},
+        {74, -23.0, -9.0, 0.0}, {75, -22.7, -8.8, 0.0}, {76, -22.5, -8.8, 0.0}, {77, -21.6, -8.4, 0.0},
+        {78, -20.7, -8.1, 0.0}, {79, -18.8, -7.3, 0.0}, {80, -17.2, -6.7, 0.0}, {81, -15.8, -6.2, 0.0},
+        {82, -15.3, -6.0, 0.0},
     };
     bereite(s);
     return s;

@@ -17,8 +17,11 @@
 
 #include <QString>
 
+#include "InstrumentCore/Tonkern.hpp"  // kern::Flussgesetz (34m-10f-3)
+
 #include <array>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -69,6 +72,17 @@ struct HarfenAuskunft
     [[nodiscard]] bool operator==(const HarfenAuskunft&) const = default;
 };
 
+/// Seit 34m-10f-3 (AZ1 a, LV1 a): wie ein Instrument atmet — sein Flussgesetz (`kern::KernTyp::flussAus` aus den Werten der
+/// ersten eingeschalteten Kern-Schicht mit Gesetz) und die Linie, die mit der Expression den Faktor bildet. Gleich heisst:
+/// dasselbe Gesetz (derselbe Zeiger) und dieselbe Linie.
+struct FlussAuskunft
+{
+    std::shared_ptr<const kern::Flussgesetz> gesetz;
+    QString atemLinie;  ///< leer = keine (der Faktor ist dann die Expression allein)
+
+    [[nodiscard]] bool operator==(const FlussAuskunft& o) const { return gesetz == o.gesetz && atemLinie == o.atemLinie; }
+};
+
 /// Was die Planung ueber ein Instrument wissen muss.
 struct InstrumentAuskunft
 {
@@ -98,6 +112,8 @@ struct InstrumentAuskunft
     /// (`kern::KernTyp::zufallJeVorkommenAus`) — dann plant die App die Toene je Vorkommen, jeder mit seiner Saat
     /// (`TonAngabe::saat`).
     bool zufallJeVorkommen = false;
+    /// Seit 34m-10f-3: das Instrument atmet (`FlussAuskunft`); leer = nicht — ein Muster mit *Lungs* bleibt dann ohne Wirkung.
+    std::optional<FlussAuskunft> fluss;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.
