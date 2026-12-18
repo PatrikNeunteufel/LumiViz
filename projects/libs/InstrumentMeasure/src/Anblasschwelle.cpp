@@ -133,6 +133,9 @@ LippeLinear lippeAus(const BlechSpiel& s)
     l.querStaerke = s.lippeQuerStaerke;
     l.querVerhaeltnis = s.lippeQuerVerhaeltnis;
     l.querGuete = s.lippeQuerGuete;
+    l.querBeiHz = s.lippeQuerBeiHz;
+    l.querExponent = s.lippeQuerExponent;
+    l.querHoechstens = s.lippeQuerHoechstens;
     l.luft = s.luft;
     return l;
 }
@@ -183,10 +186,13 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
                                                   : l.spaltMalHz * std::pow(lippeHz, -l.spaltExponent);
     // 34m-10g: die zweite Schwingung schliesst mit dem Druck ueber der Lippe (statisch −a2 · Δp / (µ w2²))
     const bool quer = l.querStaerke > 0.0;
+    // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert)
+    const double a2 = l.querBeiHz > 0.0 ? std::min(l.querHoechstens, l.querStaerke * std::pow(lippeHz / l.querBeiHz, l.querExponent))
+                                        : l.querStaerke;
     const double w2 = wl * l.querVerhaeltnis;
     const auto ruhe = [&](double pm) {
         const double h = hRuhe + pm / (mu * wl * wl);
-        return quer ? h - l.querStaerke * pm / (mu * w2 * w2) : h;
+        return quer ? h - a2 * pm / (mu * w2 * w2) : h;
     };
     const auto gleichgewicht = [&](double pm, double& h0, double& druck) {
         h0 = ruhe(pm);
@@ -207,8 +213,8 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
         if (quer)
         {
             const double d2 = (w2 * w2 - om * om) * (w2 * w2 - om * om) + (om * w2 / l.querGuete) * (om * w2 / l.querGuete);
-            imG -= l.querStaerke * (-(om * w2 / l.querGuete) / d2 / mu);
-            reG -= l.querStaerke * ((w2 * w2 - om * om) / d2 / mu);
+            imG -= a2 * (-(om * w2 / l.querGuete) / d2 / mu);
+            reG -= a2 * ((w2 * w2 - om * om) / d2 / mu);
         }
         // A = −Im(Y) / Im(K) muss positiv sein: mit einer Schwingung nur bei nachgiebiger Last (Im Y > 0)
         if (quer ? (imG == 0.0 || -y.imag() / imG <= 0.0) : y.imag() <= 0.0)

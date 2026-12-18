@@ -3609,6 +3609,12 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
         if (const std::vector<double> spalt = liste(std::getenv("LUMIVIZ_34M10G_SPALT")); spalt.size() == 3)
             s.lippeSpaltM = spalt[0], s.lippeSpaltBeiHz = spalt[1], s.lippeSpaltExponent = spalt[2];
         s.lippeQuerGuete = quer[2] * s.lippeGuete;
+        // Probe 34m-10g-2e (S291): a2 als Gesetz ueber der Lippenfrequenz (LUMIVIZ_34M10G_QUERGESETZ=<bei Hz>,<Exponent>,<hoechstens>)
+        if (const std::vector<double> gesetz = liste(std::getenv("LUMIVIZ_34M10G_QUERGESETZ")); gesetz.size() == 3)
+        {
+            s.lippeQuerBeiHz = gesetz[0], s.lippeQuerExponent = gesetz[1], s.lippeQuerHoechstens = gesetz[2];
+            md << "\na2 als Gesetz: a2 · (f_L / " << gesetz[0] << " Hz)^" << gesetz[1] << ", hoechstens " << gesetz[2] << "\n";
+        }
         md << "\nLippe: µ " << s.lippeMasseJeFlaeche << " kg/m² (bei " << s.lippeMasseBeiHz << " Hz, Exponent " << s.lippeMasseExponent << "), Q "
            << s.lippeGuete << ", Q2 " << s.lippeQuerGuete << ", Ruhespalt " << s.lippeSpaltM * 1e3 << " mm bei " << s.lippeSpaltBeiHz
            << " Hz, Exponent " << s.lippeSpaltExponent << "\n";
@@ -4052,7 +4058,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
     {
         MESSAGE("LUMIVIZ_34M10G2C_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G2C_NUR=trombone,trumpet,alphorn; "
                 "…_FAKTOREN=<pp>,<ff>; …_LIPPE=<µ>,<Q>,<bei Hz>,<Exponent>; …_SPALT=<H m>,<bei Hz>,<Exponent>; …_DECKEL=<Pa>; …_QUER=<a2>; "
-                "…_BREITE=<m>; …_TASTEN=46,58,…)");
+                "…_BREITE=<m>; …_VERH=<f2/f1>; …_GUETE2=<Q2/Q1>; …_QUERGESETZ=<bei Hz>,<Exponent>,<hoechstens>; …_TASTEN=46,58,…)");
         return;
     }
     const auto liste = [](const char* text) {
@@ -4080,6 +4086,14 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
     const double quer = querListe.size() == 1 ? querListe[0] : 1.1;
     const std::vector<double> breiteListe = liste(std::getenv("LUMIVIZ_34M10G2C_BREITE"));
     const double breite = breiteListe.size() == 1 ? breiteListe[0] : 0.012;
+    // 34m-10g-2e (S291): f2/f1, Q2/Q1, a2 als Gesetz ueber der Lippenfrequenz (LQ1 a)
+    const auto einer = [&](const char* name, double vorgabe) {
+        const std::vector<double> l = liste(std::getenv(name));
+        return l.size() == 1 ? l[0] : vorgabe;
+    };
+    const double verh = einer("LUMIVIZ_34M10G2C_VERH", 1.18);
+    const double guete2 = einer("LUMIVIZ_34M10G2C_GUETE2", 1.2);
+    const std::vector<double> querGesetz = liste(std::getenv("LUMIVIZ_34M10G2C_QUERGESETZ"));  // <bei Hz>,<Exponent>,<hoechstens>
     constexpr double kHoechstPa = 40000.0;                                      // darueber kein Punkt der Kennlinie
     // die Kennlinie in Vielfachen der Schwelle S der Taste (unter 1: haelt der Ton unter der Schwelle, wenn die Lippe offen beginnt?)
     const std::vector<double> mal = {0.6, 0.7, 0.8, 0.9, 0.96, 1.02, 1.05, 1.1, 1.15, 1.25, 1.5, 2.06, 2.75, 3.4, 4.5, 6.0, 8.0};
@@ -4088,7 +4102,9 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
     md << "# 34m-10g-2c Messfall: Blasdruck pp und ff mit zwei Schwingungen (LUMIVIZ_34M10G2C_MESSUNG)\n\n"
        << "Lippe nach LW1 a: µ " << lippe[0] << " kg/m² bei " << lippe[2] << " Hz, Exponent " << lippe[3] << ", Q " << lippe[1]
        << ", Ruhespalt " << spalt[0] * 1e3 << " mm bei " << spalt[1] << " Hz, Exponent " << spalt[2]
-       << ", Breite " << breite * 1e3 << " mm, a2 " << quer << ", f2/f1 1.18, Q2 = 1.2 · Q; Luft 26.85 °C (LF1 a), Trompete Stimmzug 21 mm (LF2 a). Blasdruck pp " << faktoren[0]
+       << ", Breite " << breite * 1e3 << " mm, a2 " << quer << ", f2/f1 " << verh << ", Q2 = " << guete2 << " · Q"
+       << (querGesetz.size() == 3 ? ", a2 ∝ (f_L / " + std::to_string(querGesetz[0]) + ")^" + std::to_string(querGesetz[1]) + " bis " + std::to_string(querGesetz[2]) : std::string())
+       << "; Luft 26.85 °C (LF1 a), Trompete Stimmzug 21 mm (LF2 a). Blasdruck pp " << faktoren[0]
        << " · S, ff " << faktoren[1] << " · S (LR14 a: 1.25 / 3.4), mf geometrisch dazwischen. Deckel fuer die Auswertung " << deckel
        << " Pa.\n\nGestimmt mit `blechStimmung`. Je Taste: der Stimmer (Druck, Cent, dB(A) am gestimmten Ton), der Dauerton K-bewertet "
           "(`dauertonPegel`, BD2 a) bei Expression 0 / 0,5 / 1, die Lautheit eines Einzeltons bei Stufe −3 dB wie im Waechter LP3 a "
@@ -4099,13 +4115,19 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
         if (!nur.empty() && nur.find(name) == std::string::npos) continue;
         BlechSpiel s = vorlage(name).spiel;
         s.lippeQuerStaerke = quer;
-        s.lippeQuerVerhaeltnis = 1.18;
+        s.lippeQuerVerhaeltnis = verh;
         s.lippeMasseJeFlaeche = lippe[0];
         s.lippeGuete = lippe[1];
         s.lippeMasseBeiHz = lippe[2];
         s.lippeMasseExponent = lippe[3];
-        s.lippeQuerGuete = 1.2 * s.lippeGuete;
+        s.lippeQuerGuete = guete2 * s.lippeGuete;
         s.lippeBreiteM = breite;
+        if (querGesetz.size() == 3)
+        {
+            s.lippeQuerBeiHz = querGesetz[0];
+            s.lippeQuerExponent = querGesetz[1];
+            s.lippeQuerHoechstens = querGesetz[2];
+        }
         s.lippeSpaltM = spalt[0];
         s.lippeSpaltBeiHz = spalt[1];
         s.lippeSpaltExponent = spalt[2];
@@ -4169,6 +4191,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
             double druckPa = 0.0;
             bool gerechnet = false, steht = false;
             double cent = 0.0, la = -200.0, lk = -200.0, einschwingS = -1.0, hubRel = 0.0, kesselMin = 0.0, flussLs = 0.0, schwerpunktHz = 0.0;
+            double offen = 0.0, spaltMaxMm = 0.0, spaltMittelMm = 0.0, kesselMaxRel = 0.0, phaseGrad = 0.0, zMOhm = 0.0, flussSpitzeLs = 0.0;
         };
         const std::size_t spalten = mal.size() + 1;  // die letzte: der Deckel
         std::vector<std::vector<Punkt>> kenn(n, std::vector<Punkt>(spalten));
@@ -4218,6 +4241,36 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
             double summe = 0.0;
             for (std::size_t x = von; x < bis; ++x) summe += innen.fluss[x];
             p.flussLs = bis > von ? 1000.0 * summe / static_cast<double>(bis - von) : 0.0;
+            // 34m-10g-2e: Spalt, Anteil offen, Kessel gegen den Blasdruck, Phase und Betrag von p1 / u1 am Grundton
+            if (bis > von && l.hz > 0.0 && innen.spalt.size() >= bis)
+            {
+                double hMax = 0.0, hSum = 0.0, pMax = -1e300, uMax = 0.0, pc = 0.0, ps = 0.0, uc = 0.0, us = 0.0;
+                std::size_t offenZahl = 0;
+                const double perioden = std::floor(static_cast<double>(bis - von) / kRate * l.hz);
+                const std::size_t ende = std::min(bis, von + static_cast<std::size_t>(perioden / l.hz * kRate));
+                for (std::size_t x = von; x < ende; ++x)
+                {
+                    const double hh = innen.spalt[x];
+                    hMax = std::max(hMax, hh);
+                    hSum += hh;
+                    if (hh > 0.0) ++offenZahl;
+                    pMax = std::max(pMax, innen.kessel[x]);
+                    uMax = std::max(uMax, innen.fluss[x]);
+                    const double w = 2.0 * 3.14159265358979323846 * l.hz * static_cast<double>(x) / kRate;
+                    pc += innen.kessel[x] * std::cos(w), ps += innen.kessel[x] * std::sin(w);
+                    uc += innen.fluss[x] * std::cos(w), us += innen.fluss[x] * std::sin(w);
+                }
+                const double zahl = static_cast<double>(std::max<std::size_t>(1, ende - von));
+                p.offen = static_cast<double>(offenZahl) / zahl;
+                p.spaltMaxMm = 1000.0 * hMax;
+                p.spaltMittelMm = 1000.0 * hSum / zahl;
+                p.kesselMaxRel = pMax / druck;
+                p.flussSpitzeLs = 1000.0 * uMax;
+                p.phaseGrad = (std::atan2(ps, pc) - std::atan2(us, uc)) * 180.0 / 3.14159265358979323846;
+                while (p.phaseGrad > 180.0) p.phaseGrad -= 360.0;
+                while (p.phaseGrad < -180.0) p.phaseGrad += 360.0;
+                p.zMOhm = std::hypot(pc, ps) / std::max(1e-30, std::hypot(uc, us)) / 1e6;
+            }
         });
         const double sekundenAlles = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         // --- der Bericht
@@ -4281,6 +4334,13 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
         tabelle("Kennlinie kleinster Kesseldruck kPa:", [&](const Punkt& p) { return p.steht ? zahl("%.1f", p.kesselMin / 1000.0) : std::string("–"); });
         tabelle("Kennlinie Fluss l/s (Mittel der letzten 0,6 s):", [&](const Punkt& p) { return p.steht ? zahl("%.3f", p.flussLs) : std::string("–"); });
         tabelle("Kennlinie Schwerpunkt Hz (des abgestrahlten Schalls):", [&](const Punkt& p) { return p.steht ? zahl("%.0f", p.schwerpunktHz) : std::string("–"); });
+        tabelle("Kennlinie Anteil der Periode mit offenem Spalt:", [&](const Punkt& p) { return p.steht ? zahl("%.2f", p.offen) : std::string("–"); });
+        tabelle("Kennlinie groesster Spalt mm:", [&](const Punkt& p) { return p.steht ? zahl("%.2f", p.spaltMaxMm) : std::string("–"); });
+        tabelle("Kennlinie mittlerer Spalt mm:", [&](const Punkt& p) { return p.steht ? zahl("%.2f", p.spaltMittelMm) : std::string("–"); });
+        tabelle("Kennlinie groesster Kesseldruck durch Blasdruck:", [&](const Punkt& p) { return p.steht ? zahl("%.2f", p.kesselMaxRel) : std::string("–"); });
+        tabelle("Kennlinie Spitze des Flusses l/s:", [&](const Punkt& p) { return p.steht ? zahl("%.2f", p.flussSpitzeLs) : std::string("–"); });
+        tabelle("Kennlinie Phase p1 gegen u1 am Grundton Grad (positiv: der Druck eilt vor):", [&](const Punkt& p) { return p.steht ? zahl("%+.0f", p.phaseGrad) : std::string("–"); });
+        tabelle("Kennlinie Betrag p1 durch u1 am Grundton MOhm:", [&](const Punkt& p) { return p.steht ? zahl("%.1f", p.zMOhm) : std::string("–"); });
         // die Summen
         std::vector<double> dyn, dynA;
         std::array<double, 2> lo = {1e9, 1e9}, hi = {-1e9, -1e9}, lo3 = {1e9, 1e9}, hi3 = {-1e9, -1e9};

@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.27.0  
+> **Version:** 0.28.0  
 > **Datum:** 2026-12-18  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
@@ -93,6 +93,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.28.0 | 2026-12-18 | Session 291 (34m-10g-2e, LQ1 a). `Anblasschwelle`: `LippeLinear::querBeiHz`, `querExponent`, `querHoechstens` — `schwelleBei` rechnet mit a₂(f_L) wie der Kern; `lippeAus` übernimmt die Werte des Spiels; 0 Hz = fest wie bisher. |
 | 0.27.0 | 2026-12-18 | Session 288 (34m-10g-2b, als Probe vor der Vorlage). `Anblasschwelle`: `LippeLinear::masseBeiHz`, `masseExponent` — `schwelleBei` rechnet mit µ(f_L); 0 Hz = fest wie bisher (Bit für Bit). |
 | 0.26.0 | 2026-12-18 | Session 287 (34m-10g-2a, LF1 a). `Anblasschwelle`: `LippeLinear::luft` (die Dichte am Spalt; `lippeAus` nimmt die des Spiels), `rasterDerBohrung` und `schleifenImpedanz` rechnen mit `BlechSpiel::luft`; `BlechStimmen`: das Nachstellen des Zugs mit der Schallgeschwindigkeit des Instruments. Mit der Vorgabe (20 °C) Bit für Bit wie vorher. |
 | 0.25.0 | 2026-12-18 | Session 286 (34m-10g Stufe 1, LB1-1 a). `Anblasschwelle`: die Analyse mit der zweiten Schwingung der Lippe — `LippeLinear::querStaerke` (0 = ohne), `querVerhaeltnis`, `querGuete`; `schwelleBei` rechnet K = K₁ − a₂·K₂ (A = −Im Y / Im K muss positiv sein: mit zwei Schwingungen auch bei träger Last), das Gleichgewicht mit dem statischen Schließen der zweiten; `lippeAus` reicht die Werte des Spiels durch, der Stimmer nimmt sie darüber mit. Mit Stärke 0 rechnet alles wie 0.24.0. |

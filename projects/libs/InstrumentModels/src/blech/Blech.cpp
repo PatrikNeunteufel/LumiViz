@@ -200,6 +200,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     {
         innen->kessel.assign(static_cast<std::size_t>(frames), 0.0);
         innen->fluss.assign(static_cast<std::size_t>(frames), 0.0);
+        innen->spalt.assign(static_cast<std::size_t>(frames), 0.0);
     }
     const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
     // 34m-8: mit festem Blasdruck (Stimmer, Messung) folgt nichts der Expression
@@ -350,7 +351,11 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         if (mitQuer)
         {
             const double w2 = wL * s.lippeQuerVerhaeltnis;
-            v2 += dt * (-s.lippeQuerStaerke * dp / mu - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
+            // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz; ohne Gesetz kein Schritt anders
+            const double a2 = s.lippeQuerBeiHz > 0.0
+                                  ? std::min(s.lippeQuerHoechstens, s.lippeQuerStaerke * std::pow(fL / s.lippeQuerBeiHz, s.lippeQuerExponent))
+                                  : s.lippeQuerStaerke;
+            v2 += dt * (-a2 * dp / mu - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
             y2 += dt * v2;
         }
         double abgestrahlt = 0.0;
@@ -365,6 +370,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         {
             innen->kessel[static_cast<std::size_t>(n)] = pLippe;
             innen->fluss[static_cast<std::size_t>(n)] = u;
+            innen->spalt[static_cast<std::size_t>(n)] = h;
         }
         if (n >= schwankungAb && n < halten)
         {

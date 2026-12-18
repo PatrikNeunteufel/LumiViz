@@ -174,6 +174,12 @@ struct BlechSpiel
     double lippeQuerStaerke = 0.0;
     double lippeQuerVerhaeltnis = 1.18;  ///< f_L2 / f_L1
     double lippeQuerGuete = 24.0;        ///< Q_L2
+    /// 34m-10g-2e (LQ1 a, S291): die Staerke der zweiten Schwingung als Gesetz ueber der Lippenfrequenz,
+    /// a2(f_L) = a2 · (f_L / `lippeQuerBeiHz`)^Exponent, hoechstens `lippeQuerHoechstens`; 0 Hz = fest (kein Schritt anders).
+    /// Entschieden: 185 Hz, Exponent 2, hoechstens 1,1 — die Werte kommen mit Rechenfassung 4 in 34m-10g-3 in die Tafel.
+    double lippeQuerBeiHz = 0.0;
+    double lippeQuerExponent = 0.0;
+    double lippeQuerHoechstens = 5.0;
     // --- Druck ---
     double ppFaktor = 1.25;              ///< P bei e = 0 in Vielfachen der Schwelle (LR14 a)
     double ffFaktor = 3.4;               ///< … bei e = 1
@@ -307,6 +313,7 @@ struct BlechInnen
     std::vector<double> summe;     ///< der Ausgang je Frame vor Bezug und Ausblende
     std::vector<double> kessel;    ///< der Druck an der Lippe (im Mundstueck) je Frame, Pa (nur mit `kesselMerken`)
     std::vector<double> fluss;     ///< der Fluss der Lippe je Frame, m³/s (nur mit `kesselMerken`)
+    std::vector<double> spalt;     ///< der Spalt der Lippe je Frame, m (nur mit `kesselMerken`; 34m-10g-2e)
     double kesselMin = 1e300;      ///< im letzten Fuenftel des gehaltenen Teils
     double kesselMax = -1e300;
     double lippeMax = -1e300;      ///< groesste Auslenkung der Lippe im letzten Fuenftel des gehaltenen Teils, m (LR16 a)
