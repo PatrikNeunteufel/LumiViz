@@ -1,0 +1,66 @@
+diff --git a/projects/libs/InstrumentMeasure/include/InstrumentMeasure/Anblasschwelle.hpp b/projects/libs/InstrumentMeasure/include/InstrumentMeasure/Anblasschwelle.hpp
+index 01a1bd47..7e4d71f8 100644
+--- a/projects/libs/InstrumentMeasure/include/InstrumentMeasure/Anblasschwelle.hpp
++++ b/projects/libs/InstrumentMeasure/include/InstrumentMeasure/Anblasschwelle.hpp
+@@ -59,6 +59,9 @@ struct LippeLinear
+     double querStaerke = 0.0;
+     double querVerhaeltnis = 1.18;
+     double querGuete = 24.0;
++    /// 34m-10g-2c (S290, Probe): die zweite Schwingung vom Druck im Kessel getrieben — der Blasdruck schliesst die Lippe
++    /// nicht statisch (die Ruhelage wie mit einer Schwingung), der Wechselanteil K bleibt
++    bool querVomKessel = false;
+     /// 34m-10g-2a (LF1 a, S287): die Luft am Spalt (Dichte in der Stroemung nach Bernoulli); `lippeAus` nimmt die des Spiels
+     kern::Luft luft;
+ };
+diff --git a/projects/libs/InstrumentMeasure/src/Anblasschwelle.cpp b/projects/libs/InstrumentMeasure/src/Anblasschwelle.cpp
+index 316d926f..8dfdadd8 100644
+--- a/projects/libs/InstrumentMeasure/src/Anblasschwelle.cpp
++++ b/projects/libs/InstrumentMeasure/src/Anblasschwelle.cpp
+@@ -133,6 +133,7 @@ LippeLinear lippeAus(const BlechSpiel& s)
+     l.querStaerke = s.lippeQuerStaerke;
+     l.querVerhaeltnis = s.lippeQuerVerhaeltnis;
+     l.querGuete = s.lippeQuerGuete;
++    l.querVomKessel = s.lippeQuerVomKessel;
+     l.luft = s.luft;
+     return l;
+ }
+@@ -186,7 +187,7 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
+     const double w2 = wl * l.querVerhaeltnis;
+     const auto ruhe = [&](double pm) {
+         const double h = hRuhe + pm / (mu * wl * wl);
+-        return quer ? h - l.querStaerke * pm / (mu * w2 * w2) : h;
++        return quer && !l.querVomKessel ? h - l.querStaerke * pm / (mu * w2 * w2) : h;
+     };
+     const auto gleichgewicht = [&](double pm, double& h0, double& druck) {
+         h0 = ruhe(pm);
+diff --git a/projects/libs/InstrumentModels/include/InstrumentModels/blech/Blech.hpp b/projects/libs/InstrumentModels/include/InstrumentModels/blech/Blech.hpp
+index fe7f9932..7239cf30 100644
+--- a/projects/libs/InstrumentModels/include/InstrumentModels/blech/Blech.hpp
++++ b/projects/libs/InstrumentModels/include/InstrumentModels/blech/Blech.hpp
+@@ -174,6 +174,11 @@ struct BlechSpiel
+     double lippeQuerStaerke = 0.0;
+     double lippeQuerVerhaeltnis = 1.18;  ///< f_L2 / f_L1
+     double lippeQuerGuete = 24.0;        ///< Q_L2
++    /// 34m-10g-2c (S290, Probe; abgeschaltet): die zweite Schwingung vom Druck im Kessel getrieben statt vom Druck ueber
++    /// der Lippe — rechts −a2 · (Δp − P)/µ mit dem Blasdruck P. Derselbe Wechselanteil (dieselben Toene, Herleitung S286
++    /// §5.3 „querart“), aber der Blasdruck schliesst die Lippe nicht mehr statisch um a2 · P / (µ w2²). false = vom Druck
++    /// ueber der Lippe wie seit Stufe 1 (kein Schritt anders)
++    bool lippeQuerVomKessel = false;
+     // --- Druck ---
+     double ppFaktor = 1.25;              ///< P bei e = 0 in Vielfachen der Schwelle (LR14 a)
+     double ffFaktor = 3.4;               ///< … bei e = 1
+diff --git a/projects/libs/InstrumentModels/src/blech/Blech.cpp b/projects/libs/InstrumentModels/src/blech/Blech.cpp
+index 45f4b373..4ab57453 100644
+--- a/projects/libs/InstrumentModels/src/blech/Blech.cpp
++++ b/projects/libs/InstrumentModels/src/blech/Blech.cpp
+@@ -350,7 +350,9 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
+         if (mitQuer)
+         {
+             const double w2 = wL * s.lippeQuerVerhaeltnis;
+-            v2 += dt * (-s.lippeQuerStaerke * dp / mu - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
++            // S290 (Probe): vom Druck im Kessel getrieben faellt der Blasdruck aus dem Antrieb (dp − quelle = −Druck im Kessel)
++            const double antrieb = s.lippeQuerVomKessel ? dp - quelle : dp;
++            v2 += dt * (-s.lippeQuerStaerke * antrieb / mu - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
+             y2 += dt * v2;
+         }
+         double abgestrahlt = 0.0;

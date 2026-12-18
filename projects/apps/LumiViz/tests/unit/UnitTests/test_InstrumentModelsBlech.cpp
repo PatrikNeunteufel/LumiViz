@@ -40,6 +40,7 @@
 
 #include <doctest.h>
 
+#include "AudioCore/Lautheit.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentCore/Pruefsumme.hpp"
@@ -4035,6 +4036,283 @@ TEST_CASE("InstrumentModels 34m-10g-2b Messfall: Lippensaetze an der Schwelle de
                           std::exp(std::sqrt(std::max(0.0, logQuadrat / gezaehlt - mittel * mittel))), gezaehlt);
             md << t;
             MESSAGE(satz << " " << name << ":" << t);
+        }
+        md.flush();
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
+}
+
+// --- 34m-10g-2c (S290): Blasdruck fuer pp und ff mit der Lippe mit zwei Schwingungen (LR14 a an LW1 a) -------------------
+
+TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lippe nach LW1 a — Kennlinie, Dynamik, Lautheit ueber den Umfang "
+          "(LUMIVIZ_34M10G2C_MESSUNG=<datei.md>)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M10G2C_MESSUNG");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M10G2C_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G2C_NUR=trombone,trumpet,alphorn; "
+                "…_FAKTOREN=<pp>,<ff>; …_LIPPE=<µ>,<Q>,<bei Hz>,<Exponent>; …_SPALT=<H m>,<bei Hz>,<Exponent>; …_DECKEL=<Pa>; …_QUER=<a2>; "
+                "…_BREITE=<m>; …_TASTEN=46,58,…)");
+        return;
+    }
+    const auto liste = [](const char* text) {
+        std::vector<double> r;
+        if (!text) return r;
+        std::istringstream z(text);
+        std::string t;
+        while (std::getline(z, t, ',')) r.push_back(std::atof(t.c_str()));
+        return r;
+    };
+    const char* nurText = std::getenv("LUMIVIZ_34M10G2C_NUR");
+    const std::string nur = nurText ? nurText : "";
+    std::vector<int> tasten;
+    for (const double x : liste(std::getenv("LUMIVIZ_34M10G2C_TASTEN"))) tasten.push_back(static_cast<int>(x));
+    std::vector<double> faktoren = liste(std::getenv("LUMIVIZ_34M10G2C_FAKTOREN"));
+    if (faktoren.size() != 2) faktoren = {1.25, 3.4};  // LR14 a
+    std::vector<double> lippe = liste(std::getenv("LUMIVIZ_34M10G2C_LIPPE"));
+    if (lippe.size() != 4) lippe = {16.7, 9.5, 210.0, -0.6};  // LW1 a
+    std::vector<double> spalt = liste(std::getenv("LUMIVIZ_34M10G2C_SPALT"));
+    if (spalt.size() != 3) spalt = {0.49e-3, 210.0, -0.6};  // LW1 a
+    const std::vector<double> deckelListe = liste(std::getenv("LUMIVIZ_34M10G2C_DECKEL"));
+    const double deckel = deckelListe.size() == 1 ? deckelListe[0] : 25000.0;  // LW2 a: hoechster gemessener Blasdruck
+    // Proben: die Staerke der zweiten Schwingung (0 = eine Schwingung) und die Breite der Lippe
+    const std::vector<double> querListe = liste(std::getenv("LUMIVIZ_34M10G2C_QUER"));
+    const double quer = querListe.size() == 1 ? querListe[0] : 1.1;
+    const std::vector<double> breiteListe = liste(std::getenv("LUMIVIZ_34M10G2C_BREITE"));
+    const double breite = breiteListe.size() == 1 ? breiteListe[0] : 0.012;
+    constexpr double kHoechstPa = 40000.0;                                      // darueber kein Punkt der Kennlinie
+    // die Kennlinie in Vielfachen der Schwelle S der Taste (unter 1: haelt der Ton unter der Schwelle, wenn die Lippe offen beginnt?)
+    const std::vector<double> mal = {0.6, 0.7, 0.8, 0.9, 0.96, 1.02, 1.05, 1.1, 1.15, 1.25, 1.5, 2.06, 2.75, 3.4, 4.5, 6.0, 8.0};
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-10g-2c Messfall: Blasdruck pp und ff mit zwei Schwingungen (LUMIVIZ_34M10G2C_MESSUNG)\n\n"
+       << "Lippe nach LW1 a: µ " << lippe[0] << " kg/m² bei " << lippe[2] << " Hz, Exponent " << lippe[3] << ", Q " << lippe[1]
+       << ", Ruhespalt " << spalt[0] * 1e3 << " mm bei " << spalt[1] << " Hz, Exponent " << spalt[2]
+       << ", Breite " << breite * 1e3 << " mm, a2 " << quer << ", f2/f1 1.18, Q2 = 1.2 · Q; Luft 26.85 °C (LF1 a), Trompete Stimmzug 21 mm (LF2 a). Blasdruck pp " << faktoren[0]
+       << " · S, ff " << faktoren[1] << " · S (LR14 a: 1.25 / 3.4), mf geometrisch dazwischen. Deckel fuer die Auswertung " << deckel
+       << " Pa.\n\nGestimmt mit `blechStimmung`. Je Taste: der Stimmer (Druck, Cent, dB(A) am gestimmten Ton), der Dauerton K-bewertet "
+          "(`dauertonPegel`, BD2 a) bei Expression 0 / 0,5 / 1, die Lautheit eines Einzeltons bei Stufe −3 dB wie im Waechter LP3 a "
+          "(Momentary-Maximum, 0,5 s und 2 s gehalten; ohne Bezug, nur die Spanne zaehlt), und die Kennlinie ueber dem Blasdruck "
+          "(Lippe und Oeffnung wie im Ton zwischen den gestimmten Staerken, ausserhalb die naechste; `messeLauf`).\n";
+    for (const std::string name : {"trombone", "trumpet", "alphorn"})
+    {
+        if (!nur.empty() && nur.find(name) == std::string::npos) continue;
+        BlechSpiel s = vorlage(name).spiel;
+        s.lippeQuerStaerke = quer;
+        s.lippeQuerVerhaeltnis = 1.18;
+        s.lippeMasseJeFlaeche = lippe[0];
+        s.lippeGuete = lippe[1];
+        s.lippeMasseBeiHz = lippe[2];
+        s.lippeMasseExponent = lippe[3];
+        s.lippeQuerGuete = 1.2 * s.lippeGuete;
+        s.lippeBreiteM = breite;
+        s.lippeSpaltM = spalt[0];
+        s.lippeSpaltBeiHz = spalt[1];
+        s.lippeSpaltExponent = spalt[2];
+        s.ppFaktor = faktoren[0];
+        s.ffFaktor = faktoren[1];
+        if (name == "trumpet") s.bohrung.zylinderLaengeM += 0.021 - kTrompeteStimmzugM;
+        {
+            const double vorher = s.luft.schall;
+            s.luft = luftBei(26.85);
+            for (double& v : s.ventilM) v *= s.luft.schall / vorher;
+        }
+        bereite(s);
+        const bool modal = s.resonator == Resonator::Modal;
+        const auto t0 = std::chrono::steady_clock::now();
+        std::vector<lumi::messung::BlechTastenBericht> bericht;
+        const lumi::messung::BlechStimmung g = lumi::messung::blechStimmung(s, tasten, &bericht);
+        const double sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        s.lippeJeNote = g.lippe;
+        s.lippeJeNoteLeise = g.lippeLeise;
+        s.lippeJeNoteLaut = g.lippeLaut;
+        s.zugJeNote = g.zug;
+        s.schwelleJeNote = g.schwelle;
+        s.endeJeNote = g.ende;
+        s.oeffnungJeNote = g.oeffnung;
+        s.oeffnungJeNoteLeise = g.oeffnungLeise;
+        s.oeffnungJeNoteLaut = g.oeffnungLaut;
+        s.nachklangJeNote = g.nachklang;
+        s.staerkeJeStufe = g.staerkeJeStufe;
+        s.dynamikDb = g.dynamik;
+        const std::size_t n = bericht.size();
+        const auto dauerVon = [&](double hz) { return modal ? 12.0 : (hz < 300.0 ? 6.0 : 4.0); };
+        // --- 1. der Dauerton K-bewertet bei Expression 0 / 0,5 / 1 (BD2 a)
+        std::vector<std::array<double, 3>> lk(n, {-200.0, -200.0, -200.0});
+        parallelJe(n * 3, [&](std::size_t k) {
+            const std::size_t i = k / 3, j = k % 3;
+            if (bericht[i].schwellePa > 0.0) lk[i][j] = lumi::messung::dauertonPegel(s, bericht[i].note, 0.5 * static_cast<double>(j));
+        });
+        // --- 2. die Lautheit des Einzeltons bei Stufe −3 dB (Kette des Waechters LP3 a am Kern), 0,5 s und 2 s gehalten
+        std::vector<std::array<double, 2>> lufs(n, {-200.0, -200.0});
+        parallelJe(n * 2, [&](std::size_t k) {
+            const std::size_t i = k / 2, j = k % 2;
+            if (bericht[i].schwellePa <= 0.0) return;
+            const int note = bericht[i].note;
+            const lumi::kern::dynamik::AnStufe an = stufeBei(s, note, -3.0);
+            const double halten = j == 0 ? 0.5 : 2.0;
+            BlechAnschlag a;
+            a.kette = {{0.0, note, zieltonHz(s, note)}};
+            a.expression = an.staerke;
+            a.pegel = an.pegel;
+            a.haltenS = halten;
+            a.rate = kRate;
+            std::vector<float> t;
+            rechneBlechTon(s, a, t, static_cast<std::int64_t>((halten + 1.0) * kRate));
+            std::vector<float> stereo(2 * t.size());
+            for (std::size_t x = 0; x < t.size(); ++x) stereo[2 * x] = stereo[2 * x + 1] = t[x];
+            lufs[i][j] = lumi::audio::messeLautheit(stereo, kRate).momentanMaxLufs;
+        });
+        // --- 3. die Kennlinie: je Taste ueber dem Blasdruck, dazu ein Punkt am Deckel, wo ff darueber laege
+        struct Punkt
+        {
+            double druckPa = 0.0;
+            bool gerechnet = false, steht = false;
+            double cent = 0.0, la = -200.0, lk = -200.0, einschwingS = -1.0, hubRel = 0.0, kesselMin = 0.0, flussLs = 0.0, schwerpunktHz = 0.0;
+        };
+        const std::size_t spalten = mal.size() + 1;  // die letzte: der Deckel
+        std::vector<std::vector<Punkt>> kenn(n, std::vector<Punkt>(spalten));
+        parallelJe(n * spalten, [&](std::size_t k) {
+            const std::size_t i = k / spalten, j = k % spalten;
+            const lumi::messung::BlechTastenBericht& r = bericht[i];
+            if (r.schwellePa <= 0.0 || !r.staerke[1].steht) return;
+            const double druck = j < mal.size() ? mal[j] * r.schwellePa : deckel;
+            if (druck > kHoechstPa) return;
+            if (j == mal.size() && (deckel <= 0.6 * r.schwellePa || deckel >= faktoren[1] * r.schwellePa)) return;
+            const double m = druck / r.schwellePa;
+            const double e = std::clamp(std::log(m / faktoren[0]) / std::log(faktoren[1] / faktoren[0]), 0.0, 1.0);
+            const auto zwischen = [&](auto wert) {
+                const auto x = [&](std::size_t q) { return r.staerke[q].steht ? wert(r.staerke[q]) : wert(r.staerke[1]); };
+                return e < 0.5 ? x(0) + (x(1) - x(0)) * e / 0.5 : x(1) + (x(2) - x(1)) * (e - 0.5) / 0.5;
+            };
+            const double hz = r.zielHz;
+            const double dauer = dauerVon(hz);
+            BlechAnschlag a;
+            a.kette = {{0.0, r.note, hz}};
+            a.expression = e;
+            a.haltenS = dauer + 1.0;
+            a.rate = kRate;
+            const BlechSteuerung st{{zwischen([](const lumi::messung::BlechStaerkeBericht& b) { return b.lippe; })},
+                                    {r.zusatzM},
+                                    druck,
+                                    std::max(0.0, zwischen([](const lumi::messung::BlechStaerkeBericht& b) { return b.oeffnung; }))};
+            BlechInnen innen;
+            innen.kesselMerken = true;
+            std::vector<float> t;
+            rechneBlechTonGesteuert(s, a, st, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+            const lumi::messung::BlechLauf l = lumi::messung::messeLauf(innen, dauer, druck);
+            Punkt& p = kenn[i][j];
+            p.druckPa = druck;
+            p.gerechnet = true;
+            p.steht = l.endlich && l.hz > 0.0 && l.hubRel > 0.3 && std::abs(cent(l.hz, hz)) < 60.0;
+            p.cent = l.hz > 0.0 ? cent(l.hz, hz) : 0.0;
+            p.la = l.schall.la;
+            p.lk = l.schall.lk;
+            p.einschwingS = l.einschwingS;
+            p.hubRel = l.hubRel;
+            p.kesselMin = l.kesselMinPa;
+            p.schwerpunktHz = l.schall.schwerpunktHz;
+            // der mittlere Fluss der Lippe in den letzten 0,6 s (gegen Fréour 2010 / 2013, Recherche S281 §1)
+            const std::size_t bis = std::min(innen.fluss.size(), static_cast<std::size_t>(dauer * kRate));
+            const std::size_t von = bis > static_cast<std::size_t>(0.6 * kRate) ? bis - static_cast<std::size_t>(0.6 * kRate) : 0;
+            double summe = 0.0;
+            for (std::size_t x = von; x < bis; ++x) summe += innen.fluss[x];
+            p.flussLs = bis > von ? 1000.0 * summe / static_cast<double>(bis - von) : 0.0;
+        });
+        const double sekundenAlles = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        // --- der Bericht
+        char z[600];
+        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s, alles in " << sekundenAlles << " s auf " << kPoolHoechstens << " Threads.\n\n"
+           << "| Taste | Hz | Reg. | S Pa | Ende Pa | Ende · S | Grund | Druck pp / mf / ff kPa | Cent pp / mf / ff | dB(A) pp / mf / ff | "
+              "dB(K) e 0 / 0,5 / 1 | Dynamik dB(K) | dynamicRange dB | LUFS −3 dB 0,5 s | 2 s |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const lumi::messung::BlechTastenBericht& r = bericht[i];
+            const auto c3 = [&](const char* format, auto wert) {
+                std::string t;
+                for (std::size_t k = 0; k < 3; ++k)
+                {
+                    char w[32];
+                    if (r.staerke[k].steht)
+                        std::snprintf(w, sizeof w, format, wert(r.staerke[k]));
+                    else
+                        std::snprintf(w, sizeof w, "–");
+                    t += (k ? " / " : "") + std::string(w);
+                }
+                return t;
+            };
+            std::snprintf(z, sizeof z, "| %d | %.1f | %d | %.0f%s | %.0f | %.2f | %s | ", r.note, r.zielHz, r.spitze, r.schwellePa, r.ortAufTon ? "" : "*",
+                          r.endePa, r.endeMal, r.endeGrund.c_str());
+            md << z << c3("%.2f", [](const lumi::messung::BlechStaerkeBericht& b) { return b.druckPa / 1000.0; }) << " | "
+               << c3("%+.1f", [](const lumi::messung::BlechStaerkeBericht& b) { return b.cent; }) << " | "
+               << c3("%.1f", [](const lumi::messung::BlechStaerkeBericht& b) { return b.pegelDbA; }) << " | ";
+            double dynamikKurve = 0.0;
+            for (const auto& p : g.dynamik.punkte)
+                if (static_cast<int>(std::lround(p.note)) == r.note) dynamikKurve = p.wert;
+            std::snprintf(z, sizeof z, "%.1f / %.1f / %.1f | %.1f | %.1f | %.1f | %.1f |\n", lk[i][0], lk[i][1], lk[i][2], lk[i][2] - lk[i][0], dynamikKurve,
+                          lufs[i][0], lufs[i][1]);
+            md << z;
+        }
+        const auto tabelle = [&](const char* titel, auto zelle) {
+            md << "\n" << titel << "\n\n| Taste | S Pa |";
+            for (const double m : mal) md << " " << m << " |";
+            md << " Deckel |\n|---|---|";
+            for (std::size_t j = 0; j < spalten; ++j) md << "---|";
+            md << "\n";
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                md << "| " << bericht[i].note << " | " << static_cast<long long>(std::llround(bericht[i].schwellePa)) << " |";
+                for (std::size_t j = 0; j < spalten; ++j) md << " " << (kenn[i][j].gerechnet ? zelle(kenn[i][j]) : std::string("·")) << " |";
+                md << "\n";
+            }
+        };
+        const auto zahl = [](const char* format, double x) {
+            char w[32];
+            std::snprintf(w, sizeof w, format, x);
+            return std::string(w);
+        };
+        tabelle("Kennlinie dB(A) in 1 m je Blasdruck in Vielfachen von S (– = kein stehender Ton des Registers, · = nicht gerechnet):",
+                [&](const Punkt& p) { return p.steht ? zahl("%.1f", p.la) : std::string("–"); });
+        tabelle("Kennlinie dB(K):", [&](const Punkt& p) { return p.steht ? zahl("%.1f", p.lk) : std::string("–"); });
+        tabelle("Kennlinie Cent zum Ziel (Lippe zwischen den gestimmten Staerken, unter pp und ueber ff die naechste):",
+                [&](const Punkt& p) { return p.steht ? zahl("%+.0f", p.cent) : std::string("–"); });
+        tabelle("Kennlinie Einschwingen s (Hub dauerhaft ueber dem halben Endwert; die Lippe beginnt auf ihrer Oeffnung):",
+                [&](const Punkt& p) { return p.steht ? zahl("%.2f", p.einschwingS) : std::string("–"); });
+        tabelle("Kennlinie kleinster Kesseldruck kPa:", [&](const Punkt& p) { return p.steht ? zahl("%.1f", p.kesselMin / 1000.0) : std::string("–"); });
+        tabelle("Kennlinie Fluss l/s (Mittel der letzten 0,6 s):", [&](const Punkt& p) { return p.steht ? zahl("%.3f", p.flussLs) : std::string("–"); });
+        tabelle("Kennlinie Schwerpunkt Hz (des abgestrahlten Schalls):", [&](const Punkt& p) { return p.steht ? zahl("%.0f", p.schwerpunktHz) : std::string("–"); });
+        // die Summen
+        std::vector<double> dyn, dynA;
+        std::array<double, 2> lo = {1e9, 1e9}, hi = {-1e9, -1e9}, lo3 = {1e9, 1e9}, hi3 = {-1e9, -1e9};
+        int ueberDeckelPp = 0, ueberDeckelFf = 0;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const lumi::messung::BlechTastenBericht& r = bericht[i];
+            if (r.schwellePa <= 0.0) continue;
+            if (lk[i][0] > -199.0 && lk[i][2] > -199.0) dyn.push_back(lk[i][2] - lk[i][0]);
+            if (r.staerke[0].steht && r.staerke[2].steht) dynA.push_back(r.staerke[2].pegelDbA - r.staerke[0].pegelDbA);
+            if (faktoren[0] * r.schwellePa > deckel) ++ueberDeckelPp;
+            if (r.staerke[2].steht && r.staerke[2].druckPa > deckel) ++ueberDeckelFf;
+            for (std::size_t j = 0; j < 2; ++j)
+            {
+                if (lufs[i][j] < -150.0) continue;
+                lo[j] = std::min(lo[j], lufs[i][j]);
+                hi[j] = std::max(hi[j], lufs[i][j]);
+                if ((r.note - s.noteMin) % 3 == 0) lo3[j] = std::min(lo3[j], lufs[i][j]), hi3[j] = std::max(hi3[j], lufs[i][j]);
+            }
+        }
+        std::sort(dyn.begin(), dyn.end());
+        std::sort(dynA.begin(), dynA.end());
+        if (!dyn.empty() && !dynA.empty())
+        {
+            std::snprintf(z, sizeof z,
+                          "\n- Dynamik am Dauerton pp → ff: dB(K) %.1f … %.1f … %.1f (kleinste, Median, groesste; %zu Tasten); dB(A) am gestimmten Ton "
+                          "%.1f … %.1f … %.1f\n- Lautheit ueber den Umfang bei Stufe −3 dB: 0,5 s alle Tasten %.1f LU, jede dritte %.1f LU; 2 s alle "
+                          "%.1f LU, jede dritte %.1f LU\n- Blasdruck ueber dem Deckel: pp an %d Tasten, ff an %d Tasten\n",
+                          dyn.front(), dyn[dyn.size() / 2], dyn.back(), dyn.size(), dynA.front(), dynA[dynA.size() / 2], dynA.back(), hi[0] - lo[0],
+                          hi3[0] - lo3[0], hi[1] - lo[1], hi3[1] - lo3[1], ueberDeckelPp, ueberDeckelFf);
+            md << z;
+            MESSAGE(name << ":" << z);
         }
         md.flush();
     }
