@@ -160,6 +160,12 @@ struct BlechSpiel
     double lippeSpaltM = 2.42e-4;        ///< H_ref
     double lippeSpaltBeiHz = 235.0;      ///< f_ref
     double lippeSpaltExponent = -0.333;  ///< k
+    /// 34m-10g (LB1-1 a, S286): die zweite Schwingung der Lippe, nach innen schlagend (Cullen, Gilbert & Campbell 2000
+    /// Tab. B): y2'' + (w2/Q2) y2' + w2² y2 = −a2 · Δp/µ mit w2 = Verhaeltnis · w_L; der Spalt ist H0 + y + y2. Staerke
+    /// a2 = |1/µ_L2| / (1/µ_L1); 0 = ohne (kein Schritt anders als mit einer Schwingung)
+    double lippeQuerStaerke = 0.0;
+    double lippeQuerVerhaeltnis = 1.18;  ///< f_L2 / f_L1
+    double lippeQuerGuete = 24.0;        ///< Q_L2
     // --- Druck ---
     double ppFaktor = 1.25;              ///< P bei e = 0 in Vielfachen der Schwelle (LR14 a)
     double ffFaktor = 3.4;               ///< … bei e = 1

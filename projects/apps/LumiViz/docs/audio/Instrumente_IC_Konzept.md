@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.171.0  
-> **Datum:** 2026-12-18 (Session 284)  
+> **Version:** 0.172.0  
+> **Datum:** 2026-12-18 (Session 286)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -2440,7 +2440,12 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-10f-6f | Testing-MSVC eng über die Leser von 34m-10f; Modul-Doku und Konzept nachführen — ✅ S284 (56 / 56 unter Testing-MSVC: alle Fälle 34m-10e / 34m-10f ohne Messfälle, Atem-Demos, TE1 a / TE2 a, Creator, Bearbeiten, Austausch; Modul-Doku `InstrumentModels` 0.51.0, `InstrumentCore` / `InstrumentMeasure` unverändert seit S282) | eng unter Testing-MSVC grün |
 | 34m-10f-7 | Schub (SB1 a): *breath* über 1, höchstens ff; über 1 auf der Stufe in dB nach SB1-1 a — ✅ gebaut S284; nach RF1 a vor 6e | bis 1 Bit für Bit (`blech_ic.txt`, `*34m-*`); Schub wirkt an pp, mf, f aller drei Instrumente; Fluss der Lunge folgt |
 | 34m-10f-8 | Einatmen (EA1 a): Atemzeichen mit Menge (Prozent des Vorrats, Vorgabe 100 %), Füllung als Rampe über die Dauer; `breaths` als Tripel; Spur *Lungs* zeigt die Rampe, Doppelklick fragt Dauer und Menge; Lücken füllen weiter ganz; Handbuch; nach RF1 a vor 6e — ✅ gebaut S284 (`.lvloop` Fassung 23) | mit 100 % klingt jeder Loop wie vorher; Fall durch den Editor, Bild |
-| 34m-10g | Befund an der Linie *lip* (LB1 a): Biegung −74 / +74 Cent gegen gemessen −122 / −132 und ≈ +10, Ton am Wechsel des Naturtons 0,25–0,75 s weg; Herleitung (Fable-Kandidat, nur mit Freigabe) | nach 34m-10f |
+| 34m-10g | Befund an der Linie *lip* (LB1 a): Biegung −74 / +74 Cent gegen gemessen −122 / −132 und rund +50, Ton am Wechsel des Naturtons 0,25–0,75 s weg — 🔵 in Arbeit seit S286: Ursache belegt (Lippe mit einem Freiheitsgrad nach außen spielt nur über der Resonanz; Herleitung [2026-12-18_S286_herleitung_lippe_biegung.md](../modellierung/lippe-rohr/2026-12-18_S286_herleitung_lippe_biegung.md)), LB1-1 a (zweite Schwingung der Lippe nach Cullen u. a. 2000), Stufe 1 gebaut (Kern und Analyse, Stärke 0 = Bit für Bit), Stufe 2 gemessen, LB1-2 a | Stufe 1: enger Satz `*34m-*`, Abdrücke Bit für Bit |
+| 34m-10g-2a | Luft in der gespielten Bohrung (Temperatur mit Quelle) und Lage der Resonanzen zu den Zielen (Trompete, tiefe Naturtöne des Alphorns); Vorlage (Fable-Kandidat, nur mit Freigabe) | Messfall `LUMIVIZ_34M10G_MESSUNG`: Tasten auf ±10 Cent |
+| 34m-10g-2b | Lippenwerte beider Schwingungen je Instrument (µ über der Lippenfrequenz, Q₁, a₂, f₂/f₁, Q₂) an den gemessenen Schwellen (Gilbert u. a. 2018, Doc u. a. 2023); Vorlage | Schwelle der Posaune im 0,8- bis 1,6-Fachen der Messung |
+| 34m-10g-2c | Blasdruck für pp und ff (LR14 a) mit zwei Schwingungen gegen Dynamik (BD1 a – BD3 a) und Lautheit über den Umfang (LP3 a); Vorlage | Messfall: pp → ff, Pegel über den Umfang |
+| 34m-10g-2d | Stimmer mit zwei Schwingungen: Wahl des Registers (Alphorn 66 / 68 / 70), Kanten (Posaune 43 / 45), Pedalton 34 | jede Taste pp / mf / ff auf ±10 Cent |
+| 34m-10g-3 | Werte der zweiten Schwingung in die Tafel (Quellen), Rechenfassung 4, Instrumente schreiben und stimmen, `blech_ic.txt`, `blech_periodisch.txt`, `blech_atem.txt`, `lipPitchShare`, Loop-Werte mit ganzen Stücken, Klangfassung, Hörliste; Bedeutung der Linie *lip* vorlegen | enger Satz `*34m-*` unter beiden Compilern, Wächter 34m-K1 / 34m-10d-3 |
 | 34m-11 | Modul-Doku, Journal, Konzept, Bericht der Klasse `../modellierung/lippe-rohr/README.md`, Pakete (nächste Fassung), Steckbrief; `klassen/07_lippe_rohr` und das Stimmwerkzeug unter `harvest/` archiviert, nicht gelöscht (Patrik S274: nichts löschen, alles archivieren) | **voller Lauf** unter beiden Compilern (neuer Kern, Rechenweg der App geändert; UF17-1 a) |
 
 Prüfung je Teilschritt nach MT1 a (eng unter Release-clang, beide gebaut). Modell je Sitzung: 34m-1 bis 34m-3 und 34m-7
@@ -3116,6 +3121,29 @@ gebraucht werden (Hörliste).
 ✅ **6E-2 a** (Patrik S284): **In den ganzen Stücken ist *Spread* an** (wie A1 a). Verworfen: b (aus). Kippt, wenn die
 bekannten Abweichungen der Streuung (34m-10g) in einem Stück hörbar falsch liegen.
 
+**34m-10g (S286).** Befund und Herleitung: [2026-12-18_S286_herleitung_lippe_biegung.md](../modellierung/lippe-rohr/2026-12-18_S286_herleitung_lippe_biegung.md). Die Lippe des Kerns (ein Freiheitsgrad, nach außen) kann nur über
+der Resonanz der Bohrung spielen: unten ist die Resonanz eine Wand (Reichweite = Abstand Ton–Spitze: Posaune 18–237,
+Trompete 17–126, Alphorn 0–80 Cent), oben stirbt der Ton, wo die Schwelle den Blasdruck übersteigt. Die bekannten
+Abweichungen der Streuung (ST1-2 a) sind dieselbe Ursache. Gemessen geht das Lippen durch die Resonanz nach unten
+(Boutin, Smith & Wolfe 2020: rund ein Ganzton ab, ein halber Halbton auf).
+✅ **LB1-1 a** (Patrik S286): **Die Lippe bekommt eine zweite Schwingung, die nach innen schlägt** (Cullen, Gilbert &
+Campbell 2000 Tab. B: f₂/f₁ 1,17–1,24, Stärke 0,81–2,0, Q₂/Q₁ 0,76–1,68), als neue Rechenfassung, gestuft: Stufe 1 Kern
+und Analyse mit Stärke 0 (Bit für Bit), Stufe 2 Stimmen mit Messfall gegen alle Zielgrößen und Haltepunkt, Stufe 3
+Instrumente und Bezüge. Verworfen: b (die Lippe bleibt, die Linie bekommt je Taste gestimmte Wände; Reichweite als
+bekannte Abweichung), c (Lippe nach Adachi & Sato 1995: an der Trompetenbohrung −530 Cent unter der Spitze bei
+unverändertem Pegel, Lücke zwischen den Naturtönen, keine Werte für Posaune und Alphorn).
+**Stufe 2 gemessen** (Mediane der Tabelle, Herleitung §7a): Posaune in ihren echten Zuglagen (B♭2, F3, B♭3, D4, F4 in
+erster Lage; heute B♭2 mit 0,249 m), *lip* an B♭3 −141 / +80 (gemessen −132 / rund +50), kein Abriss, 0 Fälle über
+−40 dB; aber Schwelle halbiert (B♭2 357 statt 793 Pa, gemessen 944), pp → ff 9,3 statt 20,6 dB, Pegel im mf über den
+Umfang 31,5 statt 25,9 dB(A), Pedalton 34 spricht nicht an; Trompete nur 7 von 29 Tasten im mf auf ±10 Cent (Resonanzen
+der Bohrung 17–126 Cent unter den Zielen); Alphorn 14 von 20.
+✅ **LB1-2 a** (Patrik S286, am Haltepunkt): **Die Lippe mit zwei Schwingungen wird zu Ende hergeleitet, bevor
+Instrumente geschrieben werden** — Teilschritte 34m-10g-2a bis -2d (Tafel oben), jeder mit eigener Vorlage, dann
+34m-10g-3; bis dahin bleibt die Stärke 0, 34m-11 wartet. Verworfen: b (mit einer Schwingung abschließen, Stufe 1 als
+Vorarbeit, die zweite Schwingung als späterer Schritt). Kippt nach 2a / 2b, wenn die Ziele der Trompete auch mit
+wärmerer Luft und Werten in Cullens Bereich nicht auf ±10 Cent kommen oder die Schwellen der Posaune nicht im 0,8-
+bis 1,6-Fachen der Messung liegen — dann b.
+
 ✅ **GSB2 a / GSB3 a / GSB4 a** (Patrik S275, „Alle nach Empfehlung“): Trompete Arban *Fantaisie brillante* (Richault 1861;
 am Scan klingend 55–79), Posaune Guilmant *Morceau symphonique* op. 88 (Durand 1902; Pedal-B♭1 = 34 und 41–72), Alphorn ein
 rein naturtöniger Kuhreihen aus Wyss / Kuhn / Huber 1826, solo. ✅ **GSB4-1 a:** Nr. 9 „Kühreihen der Appenzeller“, einen
@@ -3216,6 +3244,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.172.0 | 2026-12-18 | Session 286 (Fable 5.2). §6: 34m-10g in Arbeit — Ursache an der Linie *lip* belegt, LB1-1 a (zweite Schwingung der Lippe nach Cullen u. a. 2000), Stufe 1 gebaut, Stufe 2 gemessen, LB1-2 a (Teilschritte 34m-10g-2a bis -2d, 34m-10g-3). |
 | 0.171.0 | 2026-12-18 | Session 284. §6: 34m-10f-6f erledigt, damit 34m-10f-6 und 34m-10f; nächster Schritt 34m-10g. |
 | 0.170.0 | 2026-12-18 | Session 284. §6: 34m-10f-6e gebaut; Entscheide 6E-1 a (die ganzen Stücke des Blechs atmen selbst, eine Datei je Stück, `full/kuehreihen_appenzeller_breath_demo` entfällt), 6E-2 a (*Spread* an). |
 | 0.169.0 | 2026-12-18 | Session 284. §6: 34m-10f-8 gebaut (EA1 a: Atemzeichen mit Menge, die Menge kommt zum Vorrat dazu, Rampe über die Dauer; `.lvloop` Fassung 23). |

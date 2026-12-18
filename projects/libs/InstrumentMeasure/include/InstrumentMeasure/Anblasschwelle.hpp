@@ -51,6 +51,11 @@ struct LippeLinear
     /// Mit `spaltMalHz`: H = spaltMalHz · f_L^(−spaltExponent) (Trompete und Alphorn nach Doc u. a. 2023 Tab. II,
     /// Herleitung S250 §3.2, §3.3: 0,333 bzw. 0,608); 1 = wie oben.
     double spaltExponent = 1.0;
+    /// 34m-10g (LB1-1 a): die zweite Schwingung nach innen (Cullen u. a. 2000) — K = K1 − a2 · K2 mit w2 = Verhaeltnis · w_L;
+    /// Staerke 0 = ohne (die Analyse rechnet wie mit einer Schwingung)
+    double querStaerke = 0.0;
+    double querVerhaeltnis = 1.18;
+    double querGuete = 24.0;
 };
 
 /// Die Lippe eines Spiels.

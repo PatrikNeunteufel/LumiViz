@@ -1,7 +1,7 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.24.0  
-> **Datum:** 2026-12-17  
+> **Version:** 0.25.0  
+> **Datum:** 2026-12-18  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
 > **Modul:** InstrumentMeasure (STATIC, `projects/libs/InstrumentMeasure`)  
@@ -93,6 +93,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.25.0 | 2026-12-18 | Session 286 (34m-10g Stufe 1, LB1-1 a). `Anblasschwelle`: die Analyse mit der zweiten Schwingung der Lippe — `LippeLinear::querStaerke` (0 = ohne), `querVerhaeltnis`, `querGuete`; `schwelleBei` rechnet K = K₁ − a₂·K₂ (A = −Im Y / Im K muss positiv sein: mit zwei Schwingungen auch bei träger Last), das Gleichgewicht mit dem statischen Schließen der zweiten; `lippeAus` reicht die Werte des Spiels durch, der Stimmer nimmt sie darüber mit. Mit Stärke 0 rechnet alles wie 0.24.0. |
 | 0.24.0 | 2026-12-17 | Session 282 (34m-10f-5, ST1-2 a). `BlechMessung`: `tonhoeheNahe` (die staerkste Linie ±150 Cent um ein bekanntes Ziel, nachgeschaerft auf 0,05 Cent; `grundtonAmEnde` sprang an tiefen Toenen auf Oktaven und Obertoene). `BlechStimmen`: die dritte Runde `lippenAnteil` / `lippenAnteilKurve` — der Anteil eines Versatzes der Lippe (±10 Cent, `kLippenAnteilMessCent`) am gespielten Ton je Taste bei mf, gestimmte Kurve `lipPitchShare`; allein veraltet misst der Stimmer nur sie, mit den gestimmten Kurven der Werte. |
 | 0.23.0 | 2026-12-16 | Session 279 (34m-10d-3). Neu `Dauerton`: die Messkette des Messberichts S279 (Schwankung und Geraeusch im gehaltenen Ton) aus der Probe uebernommen; der Waechter 34m-10d-3 misst damit. |
 | 0.22.0 | 2026-12-14 | Session 273. 34m-9: `blechStimmer` gibt den gestimmten Kurven die Quelle `lumiviz` (WZ1 a, wie `ZungeStimmen`; ohne sie brach `make_instrument_credits.py` ab); C4456 in `BlechStimmen.cpp` behoben (`anschlag` statt `a`); `_CRT_SECURE_NO_WARNINGS` fuer `Samples.cpp` (WN1 a). |

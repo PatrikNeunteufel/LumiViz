@@ -3448,3 +3448,300 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: Teilton je Taste aus Grundton und
     for (int n = 50; n <= 85; ++n) CHECK(g(n) == streuungAufLippe(trompete, n));
     CHECK_FALSE(kernTyp().streuungAus(anders));
 }
+
+// --- 34m-10g (LB1-1 a, S286): die zweite Schwingung der Lippe (Cullen u. a. 2000) ---------------------------------------
+
+TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lippe — ohne Staerke Bit fuer Bit, mit ihr spielt die Lippe unter die Resonanz")
+{
+    // Herleitung docs/modellierung/lippe-rohr/2026-12-18_S286_herleitung_lippe_biegung.md: mit einer Schwingung nach aussen
+    // bleibt der Ton ueber der Spitze der Impedanz; mit der zweiten (nach innen, 18 % hoeher) geht er stetig hindurch.
+    const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
+    const int note = 58;
+    const double ziel = zieltonHz(s, note);
+    const auto ton = [&](const BlechSpiel& spiel, double lippeCent) {
+        BlechAnschlag a;
+        a.kette = {{0.0, note, ziel}};
+        a.expression = 0.5;
+        a.haltenS = 4.0;
+        a.rate = kRate;
+        a.lippeCent = lippeCent;
+        BlechInnen innen;
+        innen.kesselMerken = true;
+        std::vector<float> t;
+        rechneBlechTon(spiel, a, t, static_cast<std::int64_t>(3.0 * kRate), &innen);
+        return std::pair{t, lumi::messung::messeLauf(innen, 3.0, blasdruck(spiel, note, 0.5))};
+    };
+    // die Staerke 0 aendert nichts, was immer Verhaeltnis und Guete sagen
+    BlechSpiel ohne = s;
+    ohne.lippeQuerVerhaeltnis = 1.3;
+    ohne.lippeQuerGuete = 5.0;
+    CHECK(ton(s, 0.0).first == ton(ohne, 0.0).first);
+    CHECK(ton(s, -150.0).first == ton(ohne, -150.0).first);
+    // die Spitze der Bohrung unter dem Ton
+    const lumi::messung::AdmittanzRaster raster =
+        lumi::messung::rasterAus([&](double f) { return impedanzImKern(s, wertAn(s.zugJeNote, note, Skala::Linear), f); }, 15.0, 600.0, 0.1);
+    double spitze = 0.0;
+    for (const lumi::messung::ImpedanzSpitze& sp : lumi::messung::spitzenAus(raster))
+        if (sp.hz < ziel) spitze = sp.hz;
+    REQUIRE(spitze > 0.0);
+    // mit einer Schwingung: 200 Cent tiefer gestellt bleibt der Ton ueber der Spitze (bei −300 spricht er nicht mehr an)
+    const lumi::messung::BlechLauf eine = ton(s, -200.0).second;
+    REQUIRE(eine.hz > 0.0);
+    CHECK(eine.hz > spitze);
+    // mit der zweiten (Mediane aus Cullen Tab. B): derselbe Versatz traegt den Ton unter die Spitze, und er steht
+    BlechSpiel zwei = s;
+    zwei.lippeQuerStaerke = 1.1;
+    zwei.lippeQuerVerhaeltnis = 1.18;
+    zwei.lippeQuerGuete = 1.2 * s.lippeGuete;
+    const lumi::messung::BlechLauf unten = ton(zwei, -300.0).second;
+    REQUIRE(unten.hz > 0.0);
+    CHECK(unten.steht);
+    CHECK(cent(unten.hz, spitze) < -40.0);
+    // die Analyse kennt die zweite Schwingung: an einer Lippe 300 Cent unter der gestimmten liegt der Ton an der Schwelle
+    // unter der Spitze (mit einer Schwingung darueber)
+    const double fl = ziel * wertAn(s.lippeJeNote, note, Skala::Linear) * std::exp2(-300.0 / 1200.0);
+    const lumi::messung::Schwelle a1 = lumi::messung::schwelleBei(raster, lumi::messung::lippeAus(s), fl);
+    const lumi::messung::Schwelle a2 = lumi::messung::schwelleBei(raster, lumi::messung::lippeAus(zwei), fl);
+    REQUIRE(a1.druckPa > 0.0);
+    REQUIRE(a2.druckPa > 0.0);
+    CHECK(a1.hz > spitze);
+    CHECK(a2.hz < spitze);
+}
+
+TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt gegen die Zielgroessen (LUMIVIZ_34M10G_MESSUNG=<datei.md>)")
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M10G_MESSUNG");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M10G_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G_QUER=<a2>,<f2/f1>,<Q2/Q1>; "
+                "LUMIVIZ_34M10G_NUR=trombone,trumpet,alphorn; LUMIVIZ_34M10G_TASTEN=46,58,…)");
+        return;
+    }
+    const auto liste = [](const char* text) {
+        std::vector<double> r;
+        if (!text) return r;
+        std::istringstream z(text);
+        std::string t;
+        while (std::getline(z, t, ',')) r.push_back(std::atof(t.c_str()));
+        return r;
+    };
+    std::vector<double> quer = liste(std::getenv("LUMIVIZ_34M10G_QUER"));
+    if (quer.size() != 3) quer = {1.1, 1.18, 1.2};
+    const char* nurText = std::getenv("LUMIVIZ_34M10G_NUR");
+    const std::string nur = nurText ? nurText : "";
+    std::vector<int> tasten;
+    for (const double x : liste(std::getenv("LUMIVIZ_34M10G_TASTEN"))) tasten.push_back(static_cast<int>(x));
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-10g Messfall: die zweite Schwingung der Lippe gestimmt (LUMIVIZ_34M10G_MESSUNG)\n\n"
+       << "Staerke a2 = " << quer[0] << ", f2/f1 = " << quer[1] << ", Q2 = " << quer[2] << " · Q (0 = eine Schwingung wie bisher). "
+       << "Gestimmt mit `blechStimmung` aus der Vorlage; danach je Taste ueber `rechneBlechTon`: die Reichweite der Linie *lip* im mf "
+          "(statisch je 25 Cent von −400 bis +250, Ton steht; Ende am Abriss oder an einem Sprung ueber 60 Cent), die Steigung um 0 "
+          "(±10 Cent), die Energie neben den Teiltoenen (34m-K1) bei pp / mf / ff.\n";
+    const char* st[3] = {"pp", "mf", "ff"};
+    for (const std::string name : {"trombone", "trumpet", "alphorn"})
+    {
+        if (!nur.empty() && nur.find(name) == std::string::npos) continue;
+        BlechSpiel s = vorlage(name).spiel;
+        s.lippeQuerStaerke = quer[0];
+        s.lippeQuerVerhaeltnis = quer[1];
+        // Probe: Masse und Guete der ersten Schwingung (LUMIVIZ_34M10G_LIPPE=<µ kg/m²>,<Q>; 0 = die der Vorlage)
+        if (const std::vector<double> lippe = liste(std::getenv("LUMIVIZ_34M10G_LIPPE")); lippe.size() == 2)
+        {
+            if (lippe[0] > 0.0) s.lippeMasseJeFlaeche = lippe[0];
+            if (lippe[1] > 0.0) s.lippeGuete = lippe[1];
+        }
+        s.lippeQuerGuete = quer[2] * s.lippeGuete;
+        md << "\nLippe: µ " << s.lippeMasseJeFlaeche << " kg/m², Q " << s.lippeGuete << ", Q2 " << s.lippeQuerGuete << "\n";
+        const bool modal = s.resonator == Resonator::Modal;
+        const auto t0 = std::chrono::steady_clock::now();
+        std::vector<lumi::messung::BlechTastenBericht> bericht;
+        const lumi::messung::BlechStimmung g = lumi::messung::blechStimmung(s, tasten, &bericht);
+        const double sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        s.lippeJeNote = g.lippe;
+        s.lippeJeNoteLeise = g.lippeLeise;
+        s.lippeJeNoteLaut = g.lippeLaut;
+        s.zugJeNote = g.zug;
+        s.schwelleJeNote = g.schwelle;
+        s.endeJeNote = g.ende;
+        s.oeffnungJeNote = g.oeffnung;
+        s.oeffnungJeNoteLeise = g.oeffnungLeise;
+        s.oeffnungJeNoteLaut = g.oeffnungLaut;
+        s.nachklangJeNote = g.nachklang;
+        // --- die Reichweite der Linie lip, die Steigung, die Periodizitaet
+        struct Lage
+        {
+            int note = 0;
+            double spitzeCent = 0.0, ton0 = 0.0, ab = 0.0, auf = 0.0, abBei = 0.0, aufBei = 0.0, steigAb = 0.0, steigAuf = 0.0;
+            bool ton = false;
+            std::array<double, 3> neben = {100.0, 100.0, 100.0};
+        };
+        std::vector<Lage> lagen(bericht.size());
+        std::vector<double> versatz;
+        for (double c = -400.0; c <= 250.0 + 1e-9; c += 25.0) versatz.push_back(c);
+        const auto spiele = [&](int note, double e, double lippeCent) {
+            const double hz = zieltonHz(s, note);
+            const double dauer = modal ? 12.0 : (hz < 300.0 ? 6.0 : 4.0);
+            BlechAnschlag a;
+            a.kette = {{0.0, note, hz}};
+            a.expression = e;
+            a.haltenS = dauer + 1.0;
+            a.rate = kRate;
+            a.lippeCent = lippeCent;
+            BlechInnen innen;
+            innen.kesselMerken = true;
+            std::vector<float> t;
+            rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+            const lumi::messung::BlechLauf l = lumi::messung::messeLauf(innen, dauer, blasdruck(s, note, e));
+            return l.hz > 0.0 && l.hubRel > 0.3 ? cent(l.hz, hz) : 1e9;
+        };
+        for (std::size_t i = 0; i < bericht.size(); ++i) lagen[i].note = bericht[i].note;
+        std::vector<std::vector<double>> toene(bericht.size(), std::vector<double>(versatz.size(), 1e9));
+        parallelJe(bericht.size() * versatz.size(), [&](std::size_t k) {
+            const std::size_t i = k / versatz.size(), j = k % versatz.size();
+            if (bericht[i].staerke[1].steht) toene[i][j] = spiele(bericht[i].note, 0.5, versatz[j]);
+        });
+        parallelJe(bericht.size(), [&](std::size_t i) {
+            Lage& l = lagen[i];
+            const lumi::messung::BlechTastenBericht& r = bericht[i];
+            if (!r.staerke[1].steht) return;
+            const double hz = r.zielHz;
+            const lumi::messung::AdmittanzRaster raster =
+                lumi::messung::rasterAus([&](double f) { return impedanzImKern(s, r.zusatzM, f); }, 15.0, 1.3 * hz, 0.1);
+            double spitze = 0.0;
+            for (const lumi::messung::ImpedanzSpitze& sp : lumi::messung::spitzenAus(raster))
+                if (sp.hz < hz * std::exp2(100.0 / 1200.0) && (spitze == 0.0 || std::abs(cent(sp.hz, hz)) < std::abs(cent(spitze, hz)))) spitze = sp.hz;
+            l.spitzeCent = spitze > 0.0 ? cent(spitze, hz) : 0.0;
+            const std::size_t null = static_cast<std::size_t>(std::find(versatz.begin(), versatz.end(), 0.0) - versatz.begin());
+            l.ton = toene[i][null] < 1e8;
+            if (!l.ton) return;
+            l.ton0 = toene[i][null];
+            double letzter = l.ton0;
+            l.ab = l.auf = l.ton0;
+            for (std::size_t j = null; j-- > 0;)
+            {
+                if (toene[i][j] > 1e8 || std::abs(toene[i][j] - letzter) > 60.0) break;
+                letzter = l.ab = toene[i][j];
+                l.abBei = versatz[j];
+            }
+            letzter = l.ton0;
+            for (std::size_t j = null + 1; j < versatz.size(); ++j)
+            {
+                if (toene[i][j] > 1e8 || std::abs(toene[i][j] - letzter) > 60.0) break;
+                letzter = l.auf = toene[i][j];
+                l.aufBei = versatz[j];
+            }
+            const double u = spiele(r.note, 0.5, -10.0), o = spiele(r.note, 0.5, 10.0);
+            l.steigAb = u < 1e8 ? (l.ton0 - u) / 10.0 : 0.0;
+            l.steigAuf = o < 1e8 ? (o - l.ton0) / 10.0 : 0.0;
+            for (std::size_t k = 0; k < 3; ++k)
+                if (r.staerke[k].steht) l.neben[k] = nebenDb(s, r.note, k);
+        });
+        // --- der Bericht
+        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s auf " << kPoolHoechstens << " Threads.\n\n"
+           << "| Taste | Reg. | Zusatz m | Spitze Cent | S Pa | pp / mf / ff Cent | pp / mf / ff dB(A) | halb s pp / mf / ff | lip ab (bei) | lip auf (bei) | "
+              "Steigung ab / auf | neben dB pp / mf / ff |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+        std::array<int, 3> traegt = {0, 0, 0};
+        std::array<double, 3> lo = {1e9, 1e9, 1e9}, hi = {-1e9, -1e9, -1e9};
+        std::array<std::string, 3> nicht;
+        std::vector<double> abAlle, aufAlle;
+        int nebenUeber = 0;
+        std::string nebenWo;
+        char z[400];
+        for (std::size_t i = 0; i < bericht.size(); ++i)
+        {
+            const lumi::messung::BlechTastenBericht& r = bericht[i];
+            const Lage& l = lagen[i];
+            const auto c3 = [&](auto wert) {
+                std::string t;
+                for (std::size_t k = 0; k < 3; ++k)
+                {
+                    char w[32];
+                    if (r.staerke[k].steht)
+                        std::snprintf(w, sizeof w, "%+.1f", wert(r.staerke[k]));
+                    else
+                        std::snprintf(w, sizeof w, "–");
+                    t += (k ? " / " : "") + std::string(w);
+                }
+                return t;
+            };
+            std::snprintf(z, sizeof z, "| %d | %d | %.4f | %+.0f | %.0f%s | ", r.note, r.spitze, r.zusatzM, l.spitzeCent, r.schwellePa, r.ortAufTon ? "" : "*");
+            md << z << c3([](const lumi::messung::BlechStaerkeBericht& b) { return b.cent; }) << " | "
+               << c3([](const lumi::messung::BlechStaerkeBericht& b) { return b.pegelDbA; }) << " | "
+               << c3([](const lumi::messung::BlechStaerkeBericht& b) { return b.halbS; }) << " | ";
+            if (l.ton)
+            {
+                std::snprintf(z, sizeof z, "%+.0f (%+.0f) | %+.0f (%+.0f) | %.2f / %.2f | %.0f / %.0f / %.0f |\n", l.ab - l.ton0, l.abBei, l.auf - l.ton0,
+                              l.aufBei, l.steigAb, l.steigAuf, l.neben[0], l.neben[1], l.neben[2]);
+                abAlle.push_back(l.ab - l.ton0);
+                aufAlle.push_back(l.auf - l.ton0);
+            }
+            else
+                std::snprintf(z, sizeof z, "– | – | – | – |\n");
+            md << z;
+            for (std::size_t k = 0; k < 3; ++k)
+            {
+                if (r.staerke[k].steht && std::abs(r.staerke[k].cent) <= 10.0)
+                {
+                    ++traegt[k];
+                    lo[k] = std::min(lo[k], r.staerke[k].pegelDbA);
+                    hi[k] = std::max(hi[k], r.staerke[k].pegelDbA);
+                }
+                else
+                    nicht[k] += " " + std::to_string(r.note);
+                if (l.neben[k] < 99.0 && l.neben[k] > kPeriodischDb)
+                {
+                    ++nebenUeber;
+                    nebenWo += " " + std::to_string(r.note) + st[k];
+                }
+            }
+            md.flush();
+        }
+        md << "\n";
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            md << "- " << st[k] << ": " << traegt[k] << " von " << bericht.size() << " Tasten auf ±10 Cent; nicht:" << (nicht[k].empty() ? " –" : nicht[k])
+               << "; Pegel ueber die tragenden " << hi[k] - lo[k] << " dB(A)\n";
+            MESSAGE(name << " " << st[k] << ": " << traegt[k] << " / " << bericht.size() << " auf ±10 Cent, nicht:" << nicht[k] << ", Pegel " << hi[k] - lo[k]
+                         << " dB(A)");
+        }
+        const auto median = [](std::vector<double> v) {
+            if (v.empty()) return 0.0;
+            std::sort(v.begin(), v.end());
+            return v[v.size() / 2];
+        };
+        std::sort(abAlle.begin(), abAlle.end());
+        std::sort(aufAlle.begin(), aufAlle.end());
+        if (!abAlle.empty())
+        {
+            std::snprintf(z, sizeof z, "- lip im mf: ab Median %.0f (%.0f … %.0f), auf Median %.0f (%.0f … %.0f) Cent\n", median(abAlle), abAlle.front(),
+                          abAlle.back(), median(aufAlle), aufAlle.front(), aufAlle.back());
+            md << z;
+            MESSAGE(name << " " << z);
+        }
+        md << "- neben den Teiltoenen ueber −40 dB: " << nebenUeber << " Faelle:" << (nebenWo.empty() ? " –" : nebenWo) << "\n";
+        md << "\nDer Ton im mf je Versatz der Linie *lip* (Cent zum Ziel; – = kein Ton):\n\n| Taste |";
+        for (const double c : versatz) md << " " << c << " |";
+        md << "\n|---|";
+        for (std::size_t j = 0; j < versatz.size(); ++j) md << "---|";
+        md << "\n";
+        for (std::size_t i = 0; i < bericht.size(); ++i)
+        {
+            md << "| " << bericht[i].note << " |";
+            for (std::size_t j = 0; j < versatz.size(); ++j)
+            {
+                if (toene[i][j] > 1e8)
+                    md << " – |";
+                else
+                {
+                    std::snprintf(z, sizeof z, " %+.0f |", toene[i][j]);
+                    md << z;
+                }
+            }
+            md << "\n";
+        }
+        MESSAGE(name << ": gestimmt in " << sekunden << " s, neben ueber -40 dB: " << nebenUeber << nebenWo);
+        md.flush();
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
+}

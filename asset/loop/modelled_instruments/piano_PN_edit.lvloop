@@ -1,0 +1,84 @@
+{
+    "beatsPerBar": 4,
+    "bpm": 120,
+    "channels": [
+        {
+            "clips": [
+                {
+                    "expression": [
+                    ],
+                    "frozen": "",
+                    "pattern": "Pattern 1",
+                    "repeat": 1,
+                    "start": 0
+                }
+            ],
+            "enabled": true,
+            "gain": 0,
+            "id": 1,
+            "name": "Channel 1"
+        }
+    ],
+    "format": "lumiviz-loop",
+    "limiter": true,
+    "patterns": [
+        {
+            "bars": 4,
+            "instrument": "grand_piano",
+            "kind": "instrument",
+            "lanes": {
+                "breaths": [
+                    [0, 0.3, 1],
+                    [32, 0.3, 1],
+                    [48, 0.3, 1]
+                ],
+                "expression": [
+                ],
+                "lines": {
+                },
+                "pitch": [
+                ],
+                "sostenuto": [
+                ],
+                "sustain": [
+                ],
+                "switches": {
+                },
+                "vibrato": [
+                ]
+            },
+            "lungs": {
+                "capacity": 4,
+                "dynamicScale": 1,
+                "on": true
+            },
+            "mute": false,
+            "name": "Pattern 1",
+            "notes": [
+                [0, 4, 66, 1],
+                [4, 4, 61, 1],
+                [8, 8, 70, 1],
+                [16, 2, 66, 1],
+                [18, 2, 65, 1],
+                [20, 4, 61, 1],
+                [24, 8, 68, 1]
+            ],
+            "pan": 0,
+            "spread": false,
+            "strum": {
+                "hand": "halfBeat",
+                "spread": 8
+            },
+            "swingOffset": 0,
+            "voices": [
+            ],
+            "volume": 1
+        }
+    ],
+    "stepsPerBeat": 4,
+    "swing": 0,
+    "tempo": [
+    ],
+    "version": 23,
+    "volume": 0.5
+}

@@ -182,6 +182,9 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         mitLippe ? std::exp2((a.lippeVerlauf.punkte.empty() ? a.lippeCent : spurWert(a.lippeVerlauf, 0, a.lippeCent)) / 1200.0) : 1.0;
     double y = st.lippeAnfang > 0.0 ? st.lippeAnfang * ruhespalt(s, a.kette.front().hz * st.lippeJeNote.front() * lippeAnfangFaktor) : 0.0;
     double v = 0.0;
+    // 34m-10g (LB1-1 a): die zweite Schwingung der Lippe (nach innen); ohne Staerke kein Schritt anders als vorher
+    const bool mitQuer = s.lippeQuerStaerke > 0.0;
+    double y2 = 0.0, v2 = 0.0;
     double lpMax = -1e300;
     double phaseVib = 0.0, phaseGrowl = 0.0;
     const auto halten = static_cast<std::int64_t>(std::llround(a.haltenS * fs));
@@ -306,7 +309,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
             pMund = druck;  // BW2 a: setzt der Growl an einer spaeteren Note ein, beginnt der Mundraum beim Blasdruck
         // Lippe offen, Fluss nach Bernoulli, im selben Takt mit dem Rohr (und dem Vokaltrakt) geloest:
         // U = k·sgn(X − D·U)·√|X − D·U|
-        const double h = std::max(0.0, ruhespalt(s, fL) + y);
+        const double h = std::max(0.0, mitQuer ? ruhespalt(s, fL) + y + y2 : ruhespalt(s, fL) + y);
         double kA = s.lippeBreiteM * h * std::sqrt(2.0 / luft.dichte);
         // AT2-3 a: die Turbulenz des Strahls im Kessel als Drucksprung ε · ½ρU² · ξ (U ueber 10 ms geglaettet: die Wirbel
         // laufen nach dem Schliessen nach), als Fluss Δp / d neben dem Fluss am Spalt in die Bohrung (Messbericht S279 §3f)
@@ -341,6 +344,12 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         // die Lippe nach aussen schlagend
         v += dt * (dp / s.lippeMasseJeFlaeche - wL / s.lippeGuete * v - wL * wL * y);
         y += dt * v;
+        if (mitQuer)
+        {
+            const double w2 = wL * s.lippeQuerVerhaeltnis;
+            v2 += dt * (-s.lippeQuerStaerke * dp / s.lippeMasseJeFlaeche - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
+            y2 += dt * v2;
+        }
         double abgestrahlt = 0.0;
         if (modal)
         {
@@ -358,7 +367,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         {
             pkMin = std::min(pkMin, pLippe);
             pkMax = std::max(pkMax, pLippe);
-            lpMax = std::max(lpMax, y);
+            lpMax = std::max(lpMax, mitQuer ? y + y2 : y);
         }
         summe[static_cast<std::size_t>(n)] = a.kesselAusgeben ? pLippe : abgestrahlt;
     }
@@ -761,6 +770,9 @@ void richteBlechSpiel(BlechSpiel& s)
     s.lippeSpaltM = std::clamp(s.lippeSpaltM, 0.0, 1e-2);
     s.lippeSpaltBeiHz = std::clamp(s.lippeSpaltBeiHz, 0.0, 5000.0);
     s.lippeSpaltExponent = std::clamp(s.lippeSpaltExponent, -3.0, 3.0);
+    s.lippeQuerStaerke = std::clamp(s.lippeQuerStaerke, 0.0, 5.0);
+    s.lippeQuerVerhaeltnis = std::clamp(s.lippeQuerVerhaeltnis, 1.01, 3.0);
+    s.lippeQuerGuete = std::clamp(s.lippeQuerGuete, 0.3, 100.0);
     s.ppFaktor = std::clamp(s.ppFaktor, 1.0, 20.0);
     s.ffFaktor = std::clamp(s.ffFaktor, s.ppFaktor, 50.0);
     s.beta = std::clamp(s.beta, 0.0, 2.0);
