@@ -1,0 +1,24 @@
+# name instrument mu muExp Q a2 a2Exp r q2 H Hbei Hexp b
+# Posaune: heute (LR8 a) mit einer und mit zwei Schwingungen (Mediane Cullen)
+P_eine     trombone 9.0909 0 12 0    0 1.18 1.2 1.41e-3 100 -1 0.012
+P_median   trombone 9.0909 0 12 1.1  0 1.18 1.2 1.41e-3 100 -1 0.012
+P_a081     trombone 9.0909 0 12 0.81 0 1.18 1.2 1.41e-3 100 -1 0.012
+P_a20      trombone 9.0909 0 12 2.0  0 1.18 1.2 1.41e-3 100 -1 0.012
+P_mu179    trombone 17.9   0 10 1.1  0 1.18 1.2 1.41e-3 100 -1 0.012
+P_H2       trombone 9.0909 0 12 1.1  0 1.18 1.2 2.82e-3 100 -1 0.012
+P_r122     trombone 9.0909 0 12 1.1  0 1.22 1.2 1.41e-3 100 -1 0.012
+P_r117     trombone 9.0909 0 12 1.1  0 1.17 1.2 1.41e-3 100 -1 0.012
+P_q2_076   trombone 9.0909 0 12 1.1  0 1.18 0.76 1.41e-3 100 -1 0.012
+P_q2_168   trombone 9.0909 0 12 1.1  0 1.18 1.68 1.41e-3 100 -1 0.012
+P_Q7       trombone 9.0909 0 7  1.1  0 1.18 1.2 1.41e-3 100 -1 0.012
+P_Q20      trombone 9.0909 0 20 1.1  0 1.18 1.2 1.41e-3 100 -1 0.012
+# Trompete: heute (HP5 a / LR22 a) mit einer und mit zwei Schwingungen
+T_eine     trumpet 9 0 20 0    0 1.18 1.2 0.448e-3 246.4 -0.608 0.012
+T_median   trumpet 9 0 20 1.1  0 1.18 1.2 0.448e-3 246.4 -0.608 0.012
+T_a081     trumpet 9 0 20 0.81 0 1.18 1.2 0.448e-3 246.4 -0.608 0.012
+T_H2       trumpet 9 0 20 1.1  0 1.18 1.2 0.896e-3 246.4 -0.608 0.012
+T_mu18     trumpet 18 0 20 1.1 0 1.18 1.2 0.448e-3 246.4 -0.608 0.012
+T_Q10      trumpet 9 0 10 1.1  0 1.18 1.2 0.448e-3 246.4 -0.608 0.012
+# Alphorn: heute (LR15 a)
+A_eine     alphorn 9 0 20 0    0 1.18 1.2 0.242e-3 235 -0.333 0.012
+A_median   alphorn 9 0 20 1.1  0 1.18 1.2 0.242e-3 235 -0.333 0.012

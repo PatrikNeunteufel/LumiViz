@@ -1,0 +1,24 @@
+# name instrument mu muExp Q a2 a2Exp r q2 H Hbei Hexp b
+# E: Anker Cullen bei f_L 210 Hz (Einstellungen 8–10: mu 16.7, H 0.49 mm, b 12 mm), H ~ 1/f, mu ~ f^m
+E_m0_Q95     trombone 16.7  0    9.5  1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m03_Q95    trombone 16.7 -0.3  9.5  1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m05_Q95    trombone 16.7 -0.5  9.5  1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m07_Q95    trombone 16.7 -0.7  9.5  1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m05_Q105   trombone 16.7 -0.5  10.5 1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m05_Q12    trombone 16.7 -0.5  12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m03_Q12    trombone 16.7 -0.3  12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m0_Q12     trombone 16.7  0    12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+# C: Mediane Cullen (mu 17.7, Q 10.5) mit dem Ruhespalt nach LR8 a
+C_med_k141   trombone 17.7  0    10.5 1.1 0 1.18 1.2 1.41e-3 100 -1 0.012
+C_med_Q12    trombone 17.7  0    12   1.1 0 1.18 1.2 1.41e-3 100 -1 0.012
+# dieselben Gesetze an der Trompete (b 12 und 10 mm)
+E_m05_Q95    trumpet  16.7 -0.5  9.5  1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m05_Q12    trumpet  16.7 -0.5  12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m03_Q12    trumpet  16.7 -0.3  12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m0_Q12     trumpet  16.7  0    12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m05_Q12_b10 trumpet 16.7 -0.5  12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.010
+E_m05_Q20    trumpet  16.7 -0.5  20   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+# und am Alphorn
+E_m05_Q95    alphorn  16.7 -0.5  9.5  1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m05_Q12    alphorn  16.7 -0.5  12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012
+E_m0_Q12     alphorn  16.7  0    12   1.1 0 1.18 1.2 0.49e-3 210 -1 0.012

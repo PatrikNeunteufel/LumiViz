@@ -119,6 +119,8 @@ LippeLinear lippeAus(const BlechSpiel& s)
 {
     LippeLinear l;
     l.masseJeFlaeche = s.lippeMasseJeFlaeche;
+    l.masseBeiHz = s.lippeMasseBeiHz;
+    l.masseExponent = s.lippeMasseExponent;
     l.guete = s.lippeGuete;
     l.breiteM = s.lippeBreiteM;
     l.spaltM = s.lippeSpaltM;
@@ -173,6 +175,9 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
 {
     const kern::Luft& luft = l.luft;
     const double wl = 2.0 * kPi * lippeHz;
+    // 34m-10g-2b: die Masse als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert, Bit fuer Bit)
+    const double mu = l.masseBeiHz > 0.0 && l.masseExponent != 0.0 ? l.masseJeFlaeche * std::pow(lippeHz / l.masseBeiHz, l.masseExponent)
+                                                                  : l.masseJeFlaeche;
     const double hRuhe = l.spaltMalHz <= 0.0         ? l.spaltM
                          : l.spaltExponent == 1.0 ? l.spaltMalHz / lippeHz
                                                   : l.spaltMalHz * std::pow(lippeHz, -l.spaltExponent);
@@ -180,8 +185,8 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
     const bool quer = l.querStaerke > 0.0;
     const double w2 = wl * l.querVerhaeltnis;
     const auto ruhe = [&](double pm) {
-        const double h = hRuhe + pm / (l.masseJeFlaeche * wl * wl);
-        return quer ? h - l.querStaerke * pm / (l.masseJeFlaeche * w2 * w2) : h;
+        const double h = hRuhe + pm / (mu * wl * wl);
+        return quer ? h - l.querStaerke * pm / (mu * w2 * w2) : h;
     };
     const auto gleichgewicht = [&](double pm, double& h0, double& druck) {
         h0 = ruhe(pm);
@@ -198,12 +203,12 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
         const Komplex y = r.y[i];
         const double om = 2.0 * kPi * hz;
         const double d = (wl * wl - om * om) * (wl * wl - om * om) + (om * wl / l.guete) * (om * wl / l.guete);
-        double imG = -(om * wl / l.guete) / d / l.masseJeFlaeche, reG = (wl * wl - om * om) / d / l.masseJeFlaeche;
+        double imG = -(om * wl / l.guete) / d / mu, reG = (wl * wl - om * om) / d / mu;
         if (quer)
         {
             const double d2 = (w2 * w2 - om * om) * (w2 * w2 - om * om) + (om * w2 / l.querGuete) * (om * w2 / l.querGuete);
-            imG -= l.querStaerke * (-(om * w2 / l.querGuete) / d2 / l.masseJeFlaeche);
-            reG -= l.querStaerke * ((w2 * w2 - om * om) / d2 / l.masseJeFlaeche);
+            imG -= l.querStaerke * (-(om * w2 / l.querGuete) / d2 / mu);
+            reG -= l.querStaerke * ((w2 * w2 - om * om) / d2 / mu);
         }
         // A = −Im(Y) / Im(K) muss positiv sein: mit einer Schwingung nur bei nachgiebiger Last (Im Y > 0)
         if (quer ? (imG == 0.0 || -y.imag() / imG <= 0.0) : y.imag() <= 0.0)

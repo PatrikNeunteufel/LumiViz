@@ -185,6 +185,8 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     // 34m-10g (LB1-1 a): die zweite Schwingung der Lippe (nach innen); ohne Staerke kein Schritt anders als vorher
     const bool mitQuer = s.lippeQuerStaerke > 0.0;
     double y2 = 0.0, v2 = 0.0;
+    // 34m-10g-2b: die Masse als Gesetz ueber der Lippenfrequenz; ohne Gesetz kein Schritt anders als vorher
+    const bool mitMasseGesetz = s.lippeMasseBeiHz > 0.0 && s.lippeMasseExponent != 0.0;
     double lpMax = -1e300;
     double phaseVib = 0.0, phaseGrowl = 0.0;
     const auto halten = static_cast<std::int64_t>(std::llround(a.haltenS * fs));
@@ -342,12 +344,13 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         if (mitVokal) vokal.nachher(u);
         if (kn.growl) pMund -= dt * u / mundC;
         // die Lippe nach aussen schlagend
-        v += dt * (dp / s.lippeMasseJeFlaeche - wL / s.lippeGuete * v - wL * wL * y);
+        const double mu = mitMasseGesetz ? lippenMasse(s, fL) : s.lippeMasseJeFlaeche;
+        v += dt * (dp / mu - wL / s.lippeGuete * v - wL * wL * y);
         y += dt * v;
         if (mitQuer)
         {
             const double w2 = wL * s.lippeQuerVerhaeltnis;
-            v2 += dt * (-s.lippeQuerStaerke * dp / s.lippeMasseJeFlaeche - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
+            v2 += dt * (-s.lippeQuerStaerke * dp / mu - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
             y2 += dt * v2;
         }
         double abgestrahlt = 0.0;
@@ -595,6 +598,12 @@ double ruhespalt(const BlechSpiel& s, double lippeHz)
     return s.lippeSpaltM * std::pow(lippeHz / s.lippeSpaltBeiHz, s.lippeSpaltExponent);
 }
 
+double lippenMasse(const BlechSpiel& s, double lippeHz)
+{
+    if (s.lippeMasseBeiHz <= 0.0 || s.lippeMasseExponent == 0.0 || lippeHz <= 0.0) return s.lippeMasseJeFlaeche;
+    return s.lippeMasseJeFlaeche * std::pow(lippeHz / s.lippeMasseBeiHz, s.lippeMasseExponent);
+}
+
 double betaWirksam(const BlechSpiel& s, double zusatzM)
 {
     if (s.resonator == Resonator::Modal || s.beta <= 0.0) return 0.0;
@@ -766,6 +775,8 @@ void richteBlechSpiel(BlechSpiel& s)
 {
     s.lippeMasseJeFlaeche = std::clamp(s.lippeMasseJeFlaeche, 0.05, 50.0);
     s.lippeGuete = std::clamp(s.lippeGuete, 0.3, 100.0);
+    s.lippeMasseBeiHz = std::clamp(s.lippeMasseBeiHz, 0.0, 5000.0);
+    s.lippeMasseExponent = std::clamp(s.lippeMasseExponent, -3.0, 3.0);
     s.lippeBreiteM = std::clamp(s.lippeBreiteM, 1e-3, 0.05);
     s.lippeSpaltM = std::clamp(s.lippeSpaltM, 0.0, 1e-2);
     s.lippeSpaltBeiHz = std::clamp(s.lippeSpaltBeiHz, 0.0, 5000.0);

@@ -1,0 +1,29 @@
+# name instrument mu muExp Q a2 a2Exp r q2 H Hbei Hexp b
+# Cullen Tab. B unveraendert, je eine Einstellung (H fest bei ihrer Lippenfrequenz): 0, 4, 8, 10, 14, 19
+C_emb0   trombone 22.73 0 9.5  1.477 0 1.225 0.968 0.70e-3 182   0 0.018
+C_emb4   trombone 25.64 0 11.5 1.769 0 1.217 0.887 0.61e-3 192.5 0 0.014
+C_emb8   trombone 15.63 0 7.5  1.141 0 1.179 1.44  0.51e-3 209.5 0 0.012
+C_emb10  trombone 17.86 0 9.5  1.054 0 1.170 1.389 0.46e-3 216   0 0.011
+C_emb14  trombone 17.86 0 12   0.929 0 1.177 1.233 0.37e-3 225   0 0.010
+C_emb19  trombone 13.89 0 12   0.958 0 1.173 1.042 0.25e-3 237   0 0.009
+# M1: der Ruhespalt als Hebel (H = k / f_L), sonst Mediane
+P_k020   trombone 9.0909 0 12 1.1 0 1.18 1.2 2.00e-3 100 -1 0.012
+P_k025   trombone 9.0909 0 12 1.1 0 1.18 1.2 2.50e-3 100 -1 0.012
+P_k028   trombone 9.0909 0 12 1.1 0 1.18 1.2 2.82e-3 100 -1 0.012
+P_k032   trombone 9.0909 0 12 1.1 0 1.18 1.2 3.20e-3 100 -1 0.012
+# M2: die Masse als Hebel, mu faellt mit f_L
+P_mu18_m04 trombone 18 -0.4 12 1.1 0 1.18 1.2 1.41e-3 100 -1 0.012
+P_mu20_m05 trombone 20 -0.5 12 1.1 0 1.18 1.2 1.41e-3 100 -1 0.012
+P_mu16_m03 trombone 16 -0.3 12 1.1 0 1.18 1.2 1.41e-3 100 -1 0.012
+# M4: Guete nach Cullen (Median 10,5) und a2 fallend wie in Tab. B, Ruhespalt als Hebel
+P_Q105_k025 trombone 9.0909 0 10.5 1.1 0 1.18 1.2 2.50e-3 100 -1 0.012
+P_Q105_k022 trombone 9.0909 0 10.5 1.1 0 1.18 1.2 2.20e-3 100 -1 0.012
+# Trompete: Ruhespalt als Hebel
+T_H15    trumpet 9 0 20 1.1 0 1.18 1.2 0.672e-3 246.4 -0.608 0.012
+T_H175   trumpet 9 0 20 1.1 0 1.18 1.2 0.784e-3 246.4 -0.608 0.012
+T_H175_Q12 trumpet 9 0 12 1.1 0 1.18 1.2 0.784e-3 246.4 -0.608 0.012
+T_k_wie_Posaune trumpet 9.0909 0 12 1.1 0 1.18 1.2 2.82e-3 100 -1 0.012
+# Alphorn: die Lippe der Trompete und die der Posaune mit dem Hebel
+A_median  alphorn 9 0 20 1.1 0 1.18 1.2 0.242e-3 235 -0.333 0.012
+A_T_H175  alphorn 9 0 20 1.1 0 1.18 1.2 0.784e-3 246.4 -0.608 0.012
+A_k_wie_Posaune alphorn 9.0909 0 12 1.1 0 1.18 1.2 2.82e-3 100 -1 0.012

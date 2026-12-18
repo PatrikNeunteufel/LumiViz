@@ -3596,14 +3596,21 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
         BlechSpiel s = vorlage(name).spiel;
         s.lippeQuerStaerke = quer[0];
         s.lippeQuerVerhaeltnis = quer[1];
-        // Probe: Masse und Guete der ersten Schwingung (LUMIVIZ_34M10G_LIPPE=<µ kg/m²>,<Q>; 0 = die der Vorlage)
-        if (const std::vector<double> lippe = liste(std::getenv("LUMIVIZ_34M10G_LIPPE")); lippe.size() == 2)
+        // Probe: Masse und Guete der ersten Schwingung (LUMIVIZ_34M10G_LIPPE=<µ kg/m²>,<Q>[,<bei Hz>,<Exponent>]; 0 = die der
+        // Vorlage; mit vier Werten die Masse als Gesetz µ · (f_L / bei)^Exponent, 34m-10g-2b)
+        if (const std::vector<double> lippe = liste(std::getenv("LUMIVIZ_34M10G_LIPPE")); lippe.size() == 2 || lippe.size() == 4)
         {
             if (lippe[0] > 0.0) s.lippeMasseJeFlaeche = lippe[0];
             if (lippe[1] > 0.0) s.lippeGuete = lippe[1];
+            if (lippe.size() == 4) s.lippeMasseBeiHz = lippe[2], s.lippeMasseExponent = lippe[3];
         }
+        // Probe: der Ruhespalt als Gesetz (LUMIVIZ_34M10G_SPALT=<H m>,<bei Hz>,<Exponent>; 34m-10g-2b)
+        if (const std::vector<double> spalt = liste(std::getenv("LUMIVIZ_34M10G_SPALT")); spalt.size() == 3)
+            s.lippeSpaltM = spalt[0], s.lippeSpaltBeiHz = spalt[1], s.lippeSpaltExponent = spalt[2];
         s.lippeQuerGuete = quer[2] * s.lippeGuete;
-        md << "\nLippe: µ " << s.lippeMasseJeFlaeche << " kg/m², Q " << s.lippeGuete << ", Q2 " << s.lippeQuerGuete << "\n";
+        md << "\nLippe: µ " << s.lippeMasseJeFlaeche << " kg/m² (bei " << s.lippeMasseBeiHz << " Hz, Exponent " << s.lippeMasseExponent << "), Q "
+           << s.lippeGuete << ", Q2 " << s.lippeQuerGuete << ", Ruhespalt " << s.lippeSpaltM * 1e3 << " mm bei " << s.lippeSpaltBeiHz
+           << " Hz, Exponent " << s.lippeSpaltExponent << "\n";
         // Probe 34m-10g-2a (S287): der Stimmzug und die Luft in der gespielten Bohrung; ohne die Variablen rechnet nichts anders.
         // LUMIVIZ_34M10G_STIMMZUG=<m>: an der Trompete die Laenge des Stimmzugs (Vorgabe 0,0581 m, LR22 a), am Alphorn die
         // Laenge von Kegel 1 (Vorgabe kAlphornKegel1M, LR11-2 a); die Posaune stimmt der Zug.
@@ -3858,6 +3865,177 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
             md << "\n";
         }
         MESSAGE(name << ": gestimmt in " << sekunden << " s, neben ueber -40 dB: " << nebenUeber << nebenWo);
+        md.flush();
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
+}
+
+// --- 34m-10g-2b (S288): Lippenwerte beider Schwingungen gegen die gemessenen Schwellen -----------------------------------
+
+TEST_CASE("InstrumentModels 34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse gegen die Messung (LUMIVIZ_34M10G2B_SAETZE=<datei>)")
+{
+    // Je Zeile der Datei ein Satz: name instrument mu muExp Q a2 a2Exp r q2 H Hbei Hexp b
+    //   mu(f) = mu · (f/Hbei)^muExp kg/m², a2(f) = a2 · (f/Hbei)^a2Exp, H(f) = H · (f/Hbei)^Hexp m, Q2 = q2 · Q, b in m
+    // An der Bohrung der Entscheide LF1 a / LF2 a (Luft 26,85 °C, Trompete Stimmzug 21 mm); Posaune in erster Lage mit
+    // LUMIVIZ_34M10G2B_ZUSATZ=<m> (Vorgabe 0,036: der Stimmzug 18 mm ausgezogen wie bei Boutin u. a. 2020).
+    // Je Naturton der Messung: die Lippenfrequenz, bei der der Ton an der Schwelle auf dem gespielten Ton liegt, dort die
+    // Schwelle S gegen die Messung, der Ruhespalt, der Abstand des Tons zur Resonanz, und der Bereich des Tons, in dem die
+    // Schwelle unter 2,06 · S bleibt (der Blasdruck im mf nach LR14 a) — die Reichweite der Lippe nach der linearen Analyse.
+    const char* datei = std::getenv("LUMIVIZ_34M10G2B_SAETZE");
+    const char* ziel = std::getenv("LUMIVIZ_34M10G2B_MESSUNG");
+    if (!datei || !*datei || !ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M10G2B_SAETZE=<datei> und LUMIVIZ_34M10G2B_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen");
+        return;
+    }
+    struct Messpunkt
+    {
+        int naturton;
+        double hz, pa;
+    };
+    // Gilbert, Leblanc & Vergez 2018 Abb. 4, Tenorposaune (Recherche S249 §10): gespielt Hz, mittlerer Munddruck im piano
+    const std::vector<Messpunkt> posaune = {{2, 116.5, 944}, {3, 173.8, 1372}, {4, 232.7, 1779}, {5, 293.9, 2333},
+                                            {6, 347.8, 2888}, {7, 414.7, 3916}, {8, 465.2, 5109}};
+    // Doc, Vergez & Hannebicq 2023 Tab. I, Trompete, Register 2–6 (Herleitung S250 §3.2)
+    const std::vector<Messpunkt> trompete = {{2, 233.08, 1047}, {3, 349.23, 1788}, {4, 466.16, 2477}, {5, 587.33, 3158}, {6, 698.46, 4109}};
+    // Alphorn: nichts gemessen — die Naturtoene 2, 4, 6, 8, 12, 16 ohne Ziel
+    const std::vector<Messpunkt> alphornTon = {{2, 92.50, 0}, {4, 185.0, 0}, {6, 277.5, 0}, {8, 370.0, 0}, {12, 555.0, 0}, {16, 740.0, 0}};
+    const char* zusatzText = std::getenv("LUMIVIZ_34M10G2B_ZUSATZ");
+    const double zusatzPosaune = zusatzText && *zusatzText ? std::atof(zusatzText) : 0.036;
+    std::map<std::string, BlechSpiel> spiele;
+    std::map<std::string, lumi::messung::AdmittanzRaster> raster;
+    for (const std::string name : {"trombone", "trumpet", "alphorn"})
+    {
+        BlechSpiel s = vorlage(name).spiel;
+        if (name == "trumpet") s.bohrung = trompeteSmithWatkins(0.021);
+        s.luft = luftBei(26.85);
+        bereite(s);
+        const double z = name == "trombone" ? zusatzPosaune : 0.0;
+        raster[name] = lumi::messung::rasterAus([&](double f) { return impedanzImKern(s, z, f); }, 15.0, 1100.0, 0.05, impedanzImKern(s, z, 0.0).real());
+        spiele[name] = s;
+    }
+    std::ifstream ein(datei);
+    REQUIRE(ein.good());
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse (LUMIVIZ_34M10G2B_SAETZE)\n\n"
+       << "Bohrung nach LF1 a / LF2 a (26,85 °C; Trompete Stimmzug 21 mm; Posaune erste Lage mit Zusatz " << zusatzPosaune
+       << " m). Je Naturton: Lippenfrequenz, bei der der Ton an der Schwelle auf dem gespielten Ton liegt; S dort; S zur Messung; "
+          "Ruhespalt; Ton zur naechsten Resonanz; Bereich des Tons mit Schwelle ≤ 2,06 · S (Cent zum Ton).\n";
+    std::string zeile;
+    while (std::getline(ein, zeile))
+    {
+        if (zeile.empty() || zeile[0] == '#') continue;
+        std::istringstream z(zeile);
+        std::string satz, name;
+        double mu = 0, muExp = 0, q = 0, a2 = 0, a2Exp = 0, r = 0, q2 = 0, h = 0, hBei = 0, hExp = 0, b = 0;
+        z >> satz >> name >> mu >> muExp >> q >> a2 >> a2Exp >> r >> q2 >> h >> hBei >> hExp >> b;
+        if (!z || spiele.find(name) == spiele.end()) continue;
+        const lumi::messung::AdmittanzRaster& ra = raster[name];
+        const std::vector<lumi::messung::ImpedanzSpitze> spitzen = lumi::messung::spitzenAus(ra);
+        const auto lippeBei = [&](double fl) {
+            lumi::messung::LippeLinear l;
+            l.masseJeFlaeche = mu * std::pow(fl / hBei, muExp);
+            l.guete = q;
+            l.breiteM = b;
+            l.spaltM = h * std::pow(fl / hBei, hExp);
+            l.spaltMalHz = 0.0;
+            l.querStaerke = a2 * std::pow(fl / hBei, a2Exp);
+            l.querVerhaeltnis = r;
+            l.querGuete = q2 * q;
+            l.luft = spiele[name].luft;
+            return l;
+        };
+        md << "\n## " << satz << " — " << name << "\n\nµ " << mu << " · (f/" << hBei << ")^" << muExp << " kg/m², Q " << q << ", a2 " << a2 << " · (f/" << hBei
+           << ")^" << a2Exp << ", f2/f1 " << r << ", Q2 " << q2 * q << ", H " << h * 1e3 << " mm · (f/" << hBei << ")^" << hExp << ", b " << b * 1e3
+           << " mm\n\n| Naturton | Ton Hz | f_L Hz | f_L / Ton | µ | a2 | H mm | S Pa | Messung Pa | S / Messung | Ton zur Resonanz Cent | Tal Pa (Cent) | Bereich ≤ 2,06·S Cent |\n"
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+        const std::vector<Messpunkt>& punkte = name == "trombone" ? posaune : (name == "trumpet" ? trompete : alphornTon);
+        double logSumme = 0.0, logQuadrat = 0.0;
+        int gezaehlt = 0;
+        for (const Messpunkt& m : punkte)
+        {
+            // das Kennfeld der Lippenfrequenz um den Ton
+            struct P
+            {
+                double fl, pm, hz;
+            };
+            std::vector<P> feld;
+            for (double fl = 0.45 * m.hz; fl < 1.15 * m.hz; fl *= 1.001)
+            {
+                const lumi::messung::Schwelle w = lumi::messung::schwelleBei(ra, lippeBei(fl), fl);
+                feld.push_back({fl, w.druckPa, w.hz});
+            }
+            // der Ort mit der kleinsten Schwelle, an dem der Ton auf dem gespielten Ton liegt
+            std::ptrdiff_t ort = -1;
+            double sBest = 0.0, flBest = 0.0;
+            for (std::size_t i = 0; i + 1 < feld.size(); ++i)
+            {
+                const P &u = feld[i], &v = feld[i + 1];
+                if (u.pm <= 0.0 || v.pm <= 0.0 || std::abs(cent(v.hz, u.hz)) > 8.0 || (u.hz - m.hz) * (v.hz - m.hz) > 0.0) continue;
+                const double t = (m.hz - u.hz) / (v.hz - u.hz);
+                const double pm = u.pm + t * (v.pm - u.pm);
+                if (ort < 0 || pm < sBest)
+                {
+                    ort = static_cast<std::ptrdiff_t>(i);
+                    sBest = pm;
+                    flBest = u.fl + t * (v.fl - u.fl);
+                }
+            }
+            double spitze = 0.0;
+            for (const lumi::messung::ImpedanzSpitze& sp : spitzen)
+                if (spitze == 0.0 || std::abs(cent(sp.hz, m.hz)) < std::abs(cent(spitze, m.hz))) spitze = sp.hz;
+            char t[400];
+            if (ort < 0)
+            {
+                std::snprintf(t, sizeof t, "| %d | %.1f | – | – | – | – | – | kein Ort | %.0f | – | Resonanz %+.0f | – | – |\n", m.naturton, m.hz, m.pa,
+                              spitze > 0.0 ? cent(spitze, m.hz) : 0.0);
+                md << t;
+                continue;
+            }
+            // stetig vom Ort aus: das Tal und der Bereich mit Schwelle ≤ 2,06 · S
+            double lo = 0.0, hi = 0.0, talPm = sBest, talCent = 0.0;
+            for (const int schritt : {-1, 1})
+            {
+                double letzter = m.hz;
+                bool imBereich = true;
+                for (std::ptrdiff_t i = ort + (schritt > 0 ? 1 : 0); i >= 0 && i < static_cast<std::ptrdiff_t>(feld.size()); i += schritt)
+                {
+                    const P& p = feld[static_cast<std::size_t>(i)];
+                    if (p.pm <= 0.0 || std::abs(cent(p.hz, letzter)) > 8.0) break;
+                    letzter = p.hz;
+                    if (p.pm < talPm) talPm = p.pm, talCent = cent(p.hz, m.hz);
+                    if (p.pm > 2.06 * sBest) imBereich = false;
+                    if (imBereich) (schritt < 0 ? lo : hi) = cent(p.hz, m.hz);
+                }
+            }
+            if (lo > hi) std::swap(lo, hi);
+            const lumi::messung::LippeLinear l = lippeBei(flBest);
+            if (m.pa > 0.0)
+            {
+                const double x = std::log(sBest / m.pa);
+                logSumme += x;
+                logQuadrat += x * x;
+                ++gezaehlt;
+            }
+            char mess[40], verh[40];
+            if (m.pa > 0.0)
+                std::snprintf(mess, sizeof mess, "%.0f", m.pa), std::snprintf(verh, sizeof verh, "%.2f", sBest / m.pa);
+            else
+                std::snprintf(mess, sizeof mess, "–"), std::snprintf(verh, sizeof verh, "–");
+            std::snprintf(t, sizeof t, "| %d | %.1f | %.1f | %.3f | %.1f | %.2f | %.3f | %.0f | %s | %s | %+.0f | %.0f (%+.0f) | %+.0f … %+.0f |\n", m.naturton, m.hz,
+                          flBest, flBest / m.hz, l.masseJeFlaeche, l.querStaerke, l.spaltM * 1e3, sBest, mess, verh, cent(m.hz, spitze), talPm, talCent, lo, hi);
+            md << t;
+        }
+        if (gezaehlt > 0)
+        {
+            char t[200];
+            const double mittel = logSumme / gezaehlt;
+            std::snprintf(t, sizeof t, "\nS / Messung: geometrisches Mittel %.2f, Streuung Faktor %.2f ueber %d Naturtoene\n", std::exp(mittel),
+                          std::exp(std::sqrt(std::max(0.0, logQuadrat / gezaehlt - mittel * mittel))), gezaehlt);
+            md << t;
+            MESSAGE(satz << " " << name << ":" << t);
+        }
         md.flush();
     }
     MESSAGE("geschrieben: " << std::string(ziel));

@@ -296,7 +296,7 @@ Q 10 aus derselben Tabelle):
 | Abriss beim Lippen | keiner (lip glissando) | jenseits der Wände bis Taste 69 | keiner bis auf drei Tasten ganz oben (72–74) | ebenso |
 | Steigung um 0 (`lipPitchShare`) | — | 0,30 … 1,20 | 0,21 … 0,89, beidseits gleich | 0,18 … 0,70 |
 | neben den Teiltönen über −40 dB | 0 | 0 | 0 | 0 |
-| Schwelle S, B♭2 / B♭3 / B♭4 (70) | 944 / 1528 / rund 2890 Pa (Gilbert Tenor, aus §3.1 der Herleitung S250) | 793 / 1773 / 4622 | 357 / 774 / 2369 | 783 / 1798 / 7198 |
+| Schwelle S, B♭2 / B♭3 / B♭4 (70) | 944 / 1779 / 5109 Pa (Gilbert Tenor, Naturtöne 2 / 4 / 8, Recherche S249 §10; **berichtigt S289** — hier stand 1528 / rund 2890) | 793 / 1773 / 4622 | 357 / 774 / 2369 | 783 / 1798 / 7198 |
 | Pegel im mf über den Umfang | LP3 a misst in LU; hier dB(A) als Vergleich | 25,9 dB(A) | 31,5 dB(A) | 32,0 dB(A) |
 | pp → ff an B♭2 / B♭3 | Tafel der Dynamik (BD1 a – BD3 a) | 20,6 / 16,9 dB | 9,3 / 8,3 dB | 14,0 / 12,2 dB |
 

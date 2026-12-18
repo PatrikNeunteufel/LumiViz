@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.174.0  
-> **Datum:** 2026-12-18 (Session 285)  
+> **Version:** 0.176.0  
+> **Datum:** 2026-12-18 (Session 289)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -2442,7 +2442,7 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-10f-8 | Einatmen (EA1 a): Atemzeichen mit Menge (Prozent des Vorrats, Vorgabe 100 %), Füllung als Rampe über die Dauer; `breaths` als Tripel; Spur *Lungs* zeigt die Rampe, Doppelklick fragt Dauer und Menge; Lücken füllen weiter ganz; Handbuch; nach RF1 a vor 6e — ✅ gebaut S284 (`.lvloop` Fassung 23) | mit 100 % klingt jeder Loop wie vorher; Fall durch den Editor, Bild |
 | 34m-10g | Befund an der Linie *lip* (LB1 a): Biegung −74 / +74 Cent gegen gemessen −122 / −132 und rund +50, Ton am Wechsel des Naturtons 0,25–0,75 s weg — 🔵 in Arbeit seit S286: Ursache belegt (Lippe mit einem Freiheitsgrad nach außen spielt nur über der Resonanz; Herleitung [2026-12-18_S286_herleitung_lippe_biegung.md](../modellierung/lippe-rohr/2026-12-18_S286_herleitung_lippe_biegung.md)), LB1-1 a (zweite Schwingung der Lippe nach Cullen u. a. 2000), Stufe 1 gebaut (Kern und Analyse, Stärke 0 = Bit für Bit), Stufe 2 gemessen, LB1-2 a | Stufe 1: enger Satz `*34m-*`, Abdrücke Bit für Bit |
 | 34m-10g-2a | Luft in der gespielten Bohrung (Temperatur mit Quelle) und Lage der Resonanzen zu den Zielen (Trompete, tiefe Naturtöne des Alphorns); Vorlage — ✅ erledigt S287: LF1 a (trockene Luft 26,85 °C je Instrument), LF2 a (Stimmzug der Trompete an der gemessenen Impedanz, 21 mm; Länge des Alphorns in 34m-10g-3 neu); gebaut das Durchreichen `BlechSpiel::luft` mit 20 °C Bit für Bit, die Werte kommen mit Rechenfassung 4 | Messfall `LUMIVIZ_34M10G_MESSUNG`: Trompete 25 / 25 / 25 von 29 gestimmt, 29 erreichbar; enger Satz `*34m-*` |
-| 34m-10g-2b | Lippenwerte beider Schwingungen je Instrument (µ über der Lippenfrequenz, Q₁, a₂, f₂/f₁, Q₂) an den gemessenen Schwellen (Gilbert u. a. 2018, Doc u. a. 2023); Vorlage | Schwelle der Posaune im 0,8- bis 1,6-Fachen der Messung |
+| 34m-10g-2b | Lippenwerte beider Schwingungen je Instrument (µ über der Lippenfrequenz, Q₁, a₂, f₂/f₁, Q₂) an den gemessenen Schwellen (Gilbert u. a. 2018, Doc u. a. 2023); Vorlage — ✅ erledigt S289 (gerechnet S288): LW1 a (ein Lippengesetz für alle drei Instrumente: Anker Cullen Tab. B bei 210 Hz µ 16,7 kg/m², Ruhespalt 0,49 mm, beide ∝ f_L^(−0,6), Güte 9,5, a₂ 1,1, f₂/f₁ 1,18, Q₂ = 1,2 · Q₁; ändert LR8 a, HP5 a, LR15 a), LW2 a (Alphorn: Gesetz unverändert, Umfang oben in 2c am Blasdruck, Grenze 25 kPa), LW3 a (gegen die Messung der Posaune zählt der Blasdruck im pp; der Kipppunkt von LB1-2 a greift nicht); die Masse als Gesetz im Kern als Probe (abgeschaltet), die Werte kommen mit Rechenfassung 4 | Messfälle `LUMIVIZ_34M10G2B_SAETZE` und `LUMIVIZ_34M10G_MESSUNG`: Posaune 34 / 34 / 34 von 35, Trompete 29 / 29 / 29, Alphorn 18 / 19 / 19; Blasdruck der Posaune im pp 0,84–1,01 der Messung |
 | 34m-10g-2c | Blasdruck für pp und ff (LR14 a) mit zwei Schwingungen gegen Dynamik (BD1 a – BD3 a) und Lautheit über den Umfang (LP3 a); Vorlage | Messfall: pp → ff, Pegel über den Umfang |
 | 34m-10g-2d | Stimmer mit zwei Schwingungen: Wahl des Registers (Alphorn 66 / 68 / 70), Kanten (Posaune 43 / 45), Pedalton 34 | jede Taste pp / mf / ff auf ±10 Cent |
 | 34m-10g-3 | Werte der zweiten Schwingung und die Luft der gespielten Bohrung (LF1 a: 26,85 °C als Tafelwert mit Quelle) in die Tafel (Quellen), Stimmzug der Trompete 21 mm und Länge des Alphorns neu (LF2 a), Rechenfassung 4, Instrumente schreiben und stimmen, `blech_ic.txt`, `blech_periodisch.txt`, `blech_atem.txt`, `lipPitchShare`, Loop-Werte mit ganzen Stücken, Klangfassung, Hörliste; Bedeutung der Linie *lip* vorlegen | enger Satz `*34m-*` unter beiden Compilern, Wächter 34m-K1 / 34m-10d-3 |
@@ -3179,6 +3179,56 @@ liegt am Rand des Fensters; Register an Trompete 71–78 je nach Stimmzug falsch
 Trompete 59–62). Für 2b / 2c: Pegel im mf über den Umfang 21–23 statt 14 dB(A) an der Trompete, Schwellen des Alphorns
 an 82 / 83 bei 13–18 kPa.
 
+**34m-10g-2b (S288 gerechnet, S289 Herleitung und Entscheid).** Herleitung: [2026-12-18_S288_herleitung_lippenwerte.md](../modellierung/lippe-rohr/2026-12-18_S288_herleitung_lippenwerte.md).
+Zielgrößen: Posaune Gilbert, Leblanc & Vergez 2018 Abb. 4 (Tenor, mittlerer Munddruck im piano, Naturtöne 2–8: 944 /
+1372 / 1779 / 2333 / 2888 / 3916 / 5109 Pa — **berichtigt** die Herleitung S286 §7a, die für B♭3 / B♭4 1528 / 2890
+nannte), Trompete Doc, Vergez & Hannebicq 2023 Tab. I (Schwelle, Register 2–6: 1047 / 1788 / 2477 / 3158 / 4109 Pa);
+Streuung zwischen Spielern Faktor 2 (Fletcher & Tarnopolsky 1999: 4 / 7 / 8 Pa/Hz). Cullen, Gilbert & Campbell 2000
+Tab. B (am Seitenbild gelesen) unverändert: die Einstellungen 8 / 10 (f_L 209,5 / 216 Hz) geben am vierten Naturton der
+Posaune S / Messung 0,71 / 0,69; jede feste Einstellung läuft über die Naturtöne um den Faktor 5–10 auseinander.
+Im Zeitschritt an der Bohrung nach LF1 a / LF2 a (gestimmt pp / mf / ff auf ±10 Cent; S / Messung; Pegel im mf über
+den Umfang in dB(A); Dynamik pp → ff):
+
+| Fassung | Posaune (35) | Trompete (29) | Alphorn (20) |
+|---|---|---|---|
+| eine Schwingung (heute) | 35 / 35 / 35; 0,84–1,00; 25,9; 16,6 | 28 / 28 / 29; 0,91–1,07; 14,1; 10,7 | 20 / 20 / 20; –; 35,3; 9,8 |
+| **a: ein Gesetz (U)** | 34 / 34 / 34; 0,67–0,81; 35,4; 11,2 | 29 / 29 / 29; 0,67–1,01; 16,5; 7,2 | 18 / 19 / 19; –; 36,5; 9,8 |
+| b: Gesetze je Instrument | 34 / 34 / 34; 0,65–0,88; 28,8; 10,9 | 29 / 29 / 29; 0,78–0,92; 18,4; 8,5 | 16 / 16 / 18 oder 15 / 15 / 18; –; 30–34; 9,7 |
+| c: Ruhespalt als Hebel | 30 / 32 / 32; 0,76–0,84; 31,3; 9,9 | 27 / 25 / 25; 0,73–0,94; 22,8; 6,4 | 19 / 19 / 19; –; 43,9; 9,7 |
+| d: Mediane Cullen fest | 34 / 32 / 33; 0,77–1,34; 32,9; 11,6 | 29 / 29 / 29; 1,05–1,38; 22,8; 8,6 | 15 / 16 / 19; –; 45,8; 9,7 |
+
+*lip* an B♭3 bei allen Fassungen mit zwei Schwingungen −132 … −144 / +67 … +74 Cent (gemessen −132 / rund +50); neben
+den Teiltönen über −40 dB an Posaune und Trompete kein Fall, am Alphorn mit U vier im ff.
+✅ **LW1 a** (Patrik S289, „Alle nach Empfehlung“; **ändert LR8 a, HP5 a, LR15 a**): **Die Lippe mit zwei Schwingungen
+folgt an Posaune, Trompete und Alphorn einem Gesetz über der Lippenfrequenz** — Anker Cullen Tab. B, Einstellungen 8–10,
+bei f_L = 210 Hz: µ 16,7 kg/m², Ruhespalt 0,49 mm, Breite 12 mm; **µ und Ruhespalt ∝ f_L^(−0,6)**; Güte 9,5; a₂ 1,1,
+f₂/f₁ 1,18, Q₂ = 1,2 · Q₁ (Mediane der Tabelle). Belegkraft: Anker und Mediane „gemessen an künstlichen Lippen,
+übertragen“, Exponenten „Rechnung an der Messung“ (kleinste gemeinsame Streuung von S / Messung über Posaune und
+Trompete unter 16 Paaren bei Güte 9,5: Mittel 0,73, Faktor 1,09). Die Werte kommen mit Rechenfassung 4 in 34m-10g-3 in
+die Tafel; bis dahin bleiben `lippeMasseBeiHz` 0 und die Stärke 0. Verworfen: b (am Alphorn 81–83 nicht erreichbar, die
+Trompete mit fester Masse 16,7 weit über Doc), c (Ruhespalt das Zwei- bis Fünffache von Cullens Spalt, Tasten an Posaune
+und Trompete fallen), d (Schwelle oben über der Messung, Alphorn oben 60–230 kPa); Güte 10,5 / 12 (S / Messung der
+Posaune 0,64–0,68 / 0,57–0,64, Tasten gleich). Kippt: der Exponent des Ruhespalts auf −1, wenn 2c den Pegel über den
+Umfang der Posaune mit dem Blasdruck nicht unter die Grenze von LP3 a bringt (−6,6 dB(A) an der Posaune); µ ∝ f^(−0,2)
+an der Trompete, wenn Docs Schwelle auf 1,0 getroffen werden soll (0,95–1,10, kostet 5 dB(A) Gefälle); die Güte auf 12,
+wenn das Alphorn nach LW2 oben spielbar bleiben soll.
+✅ **LW2 a** (Patrik S289, „Alle nach Empfehlung“): **Das Gesetz gilt am Alphorn unverändert; der Umfang nach oben wird
+in 34m-10g-2c mit dem Blasdruck entschieden.** Grenze: ein Naturton wird ausgeliefert, wenn sein Blasdruck unter dem
+höchsten gemessenen von 25 kPa bleibt (Fletcher & Tarnopolsky 1999 S. 875, stärkster von drei Trompetern); bis dahin
+gilt LR19 a. Gerechnet mit U: Schwelle an den Naturtönen 16 / 17 / 18 / 19 / 20 / 21 5,4 / 8,2 / 14,4 / 25,4 / 34,8 /
+48,5 kPa (7,2 … 50 Pa/Hz; am Menschen gemessen 4–11 Pa/Hz); Ursache die Bohrung (heute mit einer Schwingung 8,0 / 11,6 /
+16,8 kPa an 19–21). Verworfen: b (der Umfang endet jetzt am 16. Naturton — mit Faktoren des Blasdrucks, die 2c noch
+ändert), c (eigene Güte 20 am Alphorn: 4,2–10,7 kPa, aber 18 / 18 / 18, Taste 54 fällt, eine Sonderlippe ohne Messung).
+Erwartung: 19–21 fallen bei jeder Güte 9,5–12 und jedem Faktor, offen sind 17 und 18.
+✅ **LW3 a** (Patrik S289, „Alle nach Empfehlung“; **präzisiert den Kipppunkt von LB1-2 a**): **Gegen die Messung der
+Posaune wird der Blasdruck des Kerns im pp verglichen (1,25 · S), nicht die Schwelle S** — Gilbert misst den Druck beim
+Spiel im piano. Mit U: S 0,67–0,81, Blasdruck im pp 0,84–1,01 der Messung; **der Kipppunkt greift nicht**, weiter mit
+2c. Verworfen: b (S selbst ab 0,8 — Ruhespalt als Hebel oder a₂ 0,81), c (mit einer Schwingung abschließen). Kippt, wenn
+2c den Blasdruck im pp nicht in der Nähe von 1,25 · S lässt.
+Für 2c vorgemerkt: Dynamik pp → ff 7–12 dB(A) mit jeder Fassung mit zwei Schwingungen; Pegel über den Umfang der Posaune
+35,4 dB(A); Alphorn oben nach LW2 a. Für 2d: Pedalton 34 der Posaune, Alphorn 42. Für 34m-10g-3: die Bedeutung von *lip*
+(Reichweite an B♭2 nach unten −300 gegen gemessen höchstens −239).
+
 ✅ **BG1 a** (Patrik S285): **Bindung und Glissando am Blech werden ein eigener Teilschritt 34m-10h nach 34m-10g und vor
 34m-11.** Befund: der Kern `lipReed` liest `KettenNote::bindung` nicht, jede Note setzt mit Zungenstoß neu an; nur *pitch*
 bewegt innerhalb einer Note den Zug der Posaune. Die Bindung über die Naturtöne braucht die Lippe aus 34m-10g (heute
@@ -3286,6 +3336,8 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.176.0 | 2026-12-18 | Session 289 (Fable 5.2). §6: 34m-10g-2b erledigt — LW1 a (ein Lippengesetz für Posaune, Trompete, Alphorn: Anker Cullen Tab. B bei 210 Hz, µ und Ruhespalt ∝ f_L^(−0,6), Güte 9,5; ändert LR8 a, HP5 a, LR15 a), LW2 a (Umfang des Alphorns oben in 2c am Blasdruck), LW3 a (Lesart des Kipppunkts von LB1-2 a: Blasdruck im pp gegen die Messung); Berichtigung der gemessenen Schwellen in S286 §7a. |
+| 0.175.0 | 2026-12-18 | Session 288 (Fable 5.2). §6: Zeile 34m-10g-2b — in Arbeit (gerechnet, Kandidat U; Herleitung und Vorlage offen). |
 | 0.174.0 | 2026-12-18 | Session 287 (Fable 5.2). §6: 34m-10g-2a erledigt — LF1 a (Luft der gespielten Bohrung: trocken 26,85 °C, je Instrument), LF2 a (Stimmzug der Trompete an der gemessenen Impedanz, 21 mm, ändert LR22 a; Länge des Alphorns in 34m-10g-3 neu); Zeile 34m-10g-3 ergänzt; Vormerkungen für 2b – 2d. |
 | 0.173.0 | 2026-12-18 | Session 285. §6: BG1 a — neuer Teilschritt 34m-10h (Bindung am Blech: Legato, Lippenbindung, Glissando der Posaune) nach 34m-10g, vor 34m-11. |
 | 0.172.0 | 2026-12-18 | Session 286 (Fable 5.2). §6: 34m-10g in Arbeit — Ursache an der Linie *lip* belegt, LB1-1 a (zweite Schwingung der Lippe nach Cullen u. a. 2000), Stufe 1 gebaut, Stufe 2 gemessen, LB1-2 a (Teilschritte 34m-10g-2a bis -2d, 34m-10g-3). |

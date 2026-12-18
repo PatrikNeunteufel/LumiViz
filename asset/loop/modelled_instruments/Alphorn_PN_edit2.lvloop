@@ -1,0 +1,104 @@
+{
+    "beatsPerBar": 4,
+    "bpm": 120,
+    "channels": [
+        {
+            "clips": [
+                {
+                    "expression": [
+                    ],
+                    "frozen": "",
+                    "pattern": "Pattern 1",
+                    "repeat": 1,
+                    "start": 0
+                }
+            ],
+            "enabled": true,
+            "gain": 2.5,
+            "id": 1,
+            "name": "Channel 1"
+        },
+        {
+            "clips": [
+                {
+                    "expression": [
+                    ],
+                    "frozen": "",
+                    "pattern": "Pattern 1",
+                    "repeat": 1,
+                    "start": 0
+                }
+            ],
+            "enabled": false,
+            "gain": 1.5,
+            "id": 2,
+            "name": "Channel 2"
+        }
+    ],
+    "format": "lumiviz-loop",
+    "limiter": true,
+    "patterns": [
+        {
+            "bars": 8,
+            "instrument": "alphorn",
+            "kind": "instrument",
+            "lanes": {
+                "breaths": [
+                    [0, 0.3, 1],
+                    [32, 0.3, 1],
+                    [64, 0.3, 1],
+                    [96, 0.3, 1]
+                ],
+                "expression": [
+                ],
+                "lines": {
+                    "breath": [
+                    ]
+                },
+                "pitch": [
+                ],
+                "sostenuto": [
+                ],
+                "sustain": [
+                ],
+                "switches": {
+                    "wah": [
+                    ]
+                },
+                "vibrato": [
+                ]
+            },
+            "lungs": {
+                "capacity": 4,
+                "dynamicScale": 1,
+                "on": true
+            },
+            "mute": false,
+            "name": "Pattern 1",
+            "notes": [
+                [0, 16, 66, 0.66],
+                [16, 16, 61, 1],
+                [32, 32, 70, 0.72],
+                [64, 16, 66, 0.58],
+                [80, 16, 61, 1],
+                [96, 32, 68, 0.7]
+            ],
+            "pan": 0,
+            "spread": false,
+            "strum": {
+                "hand": "halfBeat",
+                "spread": 8
+            },
+            "swingOffset": 0,
+            "voices": [
+            ],
+            "volume": 1
+        }
+    ],
+    "stepsPerBeat": 4,
+    "swing": 0,
+    "tempo": [
+    ],
+    "version": 23,
+    "volume": 0.5
+}

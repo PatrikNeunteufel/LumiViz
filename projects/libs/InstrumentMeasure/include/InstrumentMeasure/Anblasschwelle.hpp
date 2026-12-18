@@ -44,6 +44,9 @@ namespace lumi::messung
 struct LippeLinear
 {
     double masseJeFlaeche = 1.3;  ///< µ, kg/m²
+    /// 34m-10g-2b (S288): µ(f_L) = µ · (f_L / masseBeiHz)^masseExponent; 0 Hz = fest
+    double masseBeiHz = 0.0;
+    double masseExponent = 0.0;
     double guete = 5.0;
     double breiteM = 0.01;
     double spaltM = 2.9e-4;       ///< Ruhespalt H (fest, wenn `spaltMalHz` 0)

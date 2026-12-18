@@ -114,6 +114,14 @@ def main():
                     c = " / ".join("–" if x is None else f"{x:+.1f}" for x in t["cent"])
                     r = "kein Ton" if lo is None else f"{lo:+.0f} … {hi:+.0f}"
                     print(f"    {note:3d}  Spitze {t['spitze']:+5.0f}  S {t['schwelle'] or 0:6.0f} Pa  pp/mf/ff {c:28s}  Reichweite zum Ziel {r}")
+            # S288: die Dynamik pp → ff je Taste (dB(A), nur Tasten mit allen drei Staerken auf ±10 Cent)
+            dyn = sorted(
+                t["pegel"][2] - t["pegel"][0]
+                for t in ins["tasten"].values()
+                if all(c is not None and abs(c) <= 10.0 for c in t["cent"]) and None not in t["pegel"]
+            )
+            if dyn:
+                print(f"    Dynamik pp → ff: Median {dyn[len(dyn) // 2]:.1f} ({dyn[0]:.1f} … {dyn[-1]:.1f}) dB(A) ueber {len(dyn)} Tasten")
             spanne = [f"{max(p) - min(p):.1f}" if p else "–" for p in pegel]
             print(f"  {ins['name']}: ±10 Cent pp / mf / ff {traegt[0]} / {traegt[1]} / {traegt[2]} von {n}; "
                   f"Ziel in der Reichweite von lip (mf) {reich} von {n}")

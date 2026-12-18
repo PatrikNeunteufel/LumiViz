@@ -159,6 +159,10 @@ struct BlechSpiel
     Luft luft;
     // --- Lippe ---
     double lippeMasseJeFlaeche = 9.0;    ///< µ, kg/m²
+    /// 34m-10g-2b (S288): die Masse als Gesetz ueber der Lippenfrequenz, µ(f_L) = µ · (f_L / `lippeMasseBeiHz`)^Exponent
+    /// (`lippenMasse`); 0 Hz = fest wie bisher (kein Schritt anders)
+    double lippeMasseBeiHz = 0.0;
+    double lippeMasseExponent = 0.0;
     double lippeGuete = 20.0;
     double lippeBreiteM = 0.012;
     double lippeSpaltM = 2.42e-4;        ///< H_ref
@@ -329,6 +333,8 @@ struct BlechSteuerung
 [[nodiscard]] double zieltonHz(const BlechSpiel& s, int note);
 /// Der Ruhespalt bei Lippenfrequenz f_L (LR25 a).
 [[nodiscard]] double ruhespalt(const BlechSpiel& s, double lippeHz);
+/// Die Masse der Lippe je Flaeche bei der Lippenfrequenz `lippeHz` (34m-10g-2b; ohne Gesetz `lippeMasseJeFlaeche`).
+[[nodiscard]] double lippenMasse(const BlechSpiel& s, double lippeHz);
 /// β_eff bei Zusatzlaenge `zusatzM` (LR13 a; 0 am modalen Resonator).
 [[nodiscard]] double betaWirksam(const BlechSpiel& s, double zusatzM);
 /// Der Blasdruck einer Taste bei Expression e aus Schwelle, Faktoren und Ende (LR14 a).
