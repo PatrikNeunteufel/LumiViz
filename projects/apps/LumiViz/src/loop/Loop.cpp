@@ -96,6 +96,9 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // dazu (34m-10f-3, LV1 a, FS1-1 a) am Instrument-Muster die Lunge `lungs` (`on`, `capacity` in Litern,
 // `dynamicScale`),
 // immer geschrieben — ein aelteres Programm spielte ohne Lunge.
+// 23 (S284, 34m-10f-8, EA1 a): ein Atemzeichen in `breaths` als Tripel [Schritt, Dauer, Menge] (Menge
+// 0,05 … 1 des Vorrats), immer geschrieben; ein Paar aus Fassung 22 atmet ganz — ein aelteres Programm
+// liest die Menge nicht und atmet an jedem Zeichen ganz.
 // Geschrieben wird immer die neueste.
 constexpr int kVersion = kLoopFassung;
 constexpr int kVersionAelteste = 2;

@@ -64,6 +64,33 @@ bool Zeitspuren::leer() const
            std::all_of(linien.begin(), linien.end(), [](const LinienSpur& l) { return l.punkte.empty(); }) && atem.empty();
 }
 
+void richteAtem(std::vector<Atemzeichen>& atem, double schritte)
+{
+    std::vector<Atemzeichen> gerichtet;
+    gerichtet.reserve(atem.size());
+    for (Atemzeichen a : atem)
+    {
+        if (!std::isfinite(a.stelle)) continue;
+        if (schritte > 0.0)
+        {
+            a.stelle = std::max(0.0, a.stelle);
+            if (a.stelle >= schritte) continue;
+        }
+        a.dauer = std::isfinite(a.dauer) ? std::clamp(a.dauer, kAtemDauerMinS, kAtemDauerMaxS) : kAtemDauerVorgabeS;
+        a.menge = std::isfinite(a.menge) ? std::clamp(a.menge, kAtemMengeMin, 1.0) : 1.0;
+        gerichtet.push_back(a);
+    }
+    std::stable_sort(gerichtet.begin(), gerichtet.end(), [](const Atemzeichen& x, const Atemzeichen& y) { return x.stelle < y.stelle; });
+    std::vector<Atemzeichen> einzeln;
+    for (const Atemzeichen& a : gerichtet)
+        if (!einzeln.empty() && einzeln.back().stelle == a.stelle)
+            einzeln.back() = a;  // je Stelle eines: das spaetere gilt
+        else
+            einzeln.push_back(a);
+    if (einzeln.size() > static_cast<std::size_t>(kZeitspurPunkteMax)) einzeln.resize(static_cast<std::size_t>(kZeitspurPunkteMax));
+    atem = std::move(einzeln);
+}
+
 void richtePunkte(std::vector<SpurPunkt>& punkte, double min, double max, double ende, SpurArt art)
 {
     std::vector<SpurPunkt> gerichtet;
@@ -133,7 +160,7 @@ void richteZeitspuren(Zeitspuren& spuren, double schritte)
     std::sort(linien.begin(), linien.end(), [](const LinienSpur& a, const LinienSpur& b) { return a.name < b.name; });
     spuren.linien = std::move(linien);
     // 34m-10f-2 (AZ1 a): je Stelle ein Atemzeichen (das spaetere gilt), die Dauer in ihren Grenzen
-    richtePunkte(spuren.atem, kAtemDauerMinS, kAtemDauerMaxS, schritte, SpurArt::Stufe);
+    richteAtem(spuren.atem, schritte);
 }
 
 double stufeBei(const std::vector<SpurPunkt>& punkte, double stelle, double vorher)
@@ -242,7 +269,10 @@ QJsonObject zeitspurenAlsJson(const Zeitspuren& spuren)
     QJsonObject linien;  // 34m-10e: immer geschrieben, auch leer
     for (const LinienSpur& l : spuren.linien) linien[l.name] = punkteAlsJson(l.punkte);
     o[QStringLiteral("lines")] = linien;
-    o[QStringLiteral("breaths")] = punkteAlsJson(spuren.atem);  // 34m-10f-2: immer geschrieben, auch leer
+    // 34m-10f-2: immer geschrieben, auch leer; seit Fassung 23 (34m-10f-8, EA1 a) als Tripel [Schritt, Dauer, Menge]
+    QJsonArray atem;
+    for (const Atemzeichen& a : spuren.atem) atem.append(QJsonArray{a.stelle, a.dauer, a.menge});
+    o[QStringLiteral("breaths")] = atem;
     return o;
 }
 
@@ -256,7 +286,13 @@ Zeitspuren zeitspurenAusJson(const QJsonObject& o)
     const QJsonObject linien = o.value(QStringLiteral("lines")).toObject();  // seit Fassung 21
     for (auto it = linien.begin(); it != linien.end(); ++it)
         spuren.linien.push_back(LinienSpur{it.key(), punkteAusJson(it.value().toArray())});
-    spuren.atem = punkteAusJson(o.value(QStringLiteral("breaths")).toArray());  // seit Fassung 22
+    // seit Fassung 22; ein Paar (Fassung 22) atmet ganz, ein Tripel traegt die Menge (Fassung 23)
+    for (const QJsonValue& v : o.value(QStringLiteral("breaths")).toArray())
+    {
+        const QJsonArray t = v.toArray();
+        if (t.size() < 2) continue;
+        spuren.atem.push_back(Atemzeichen{t[0].toDouble(0.0), t[1].toDouble(kAtemDauerVorgabeS), t.size() >= 3 ? t[2].toDouble(1.0) : 1.0});
+    }
     return spuren;
 }
 

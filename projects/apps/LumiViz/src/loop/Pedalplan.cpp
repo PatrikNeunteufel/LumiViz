@@ -147,11 +147,11 @@ int atemMs(const ZeitImClip& zeit, const Muster& muster, double schritte, int ru
     double ende = dauerMs;
     // ein Zeichen am Anfang des Musters liegt am Ende der vorigen Wiederholung: die naechste zaehlt mit
     for (int r = runde; r <= runde + 1; ++r)
-        for (const SpurPunkt& a : muster.zeitspuren.atem)
+        for (const Atemzeichen& a : muster.zeitspuren.atem)
         {
             const double stelle = r * schritte + a.stelle;
             if (stelle <= anschlag) continue;
-            const double vorDemAtem = zeit.ms(anschlag, stelle) - a.wert * 1000.0;
+            const double vorDemAtem = zeit.ms(anschlag, stelle) - a.dauer * 1000.0;
             if (ende > vorDemAtem) ende = std::min(ende, std::max(static_cast<double>(kAtemNoteMinMs), vorDemAtem));
         }
     return std::max(1, static_cast<int>(std::lround(ende)));
@@ -537,11 +537,16 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
                                               : std::clamp(kurveBei(*atemLinie, imMuster(stelle), atemVorgabe), 0.0, atemBis);
         return e * c * a;
     };
-    // die Atemzeichen im Clip in ms, aufsteigend
-    std::vector<double> zeichenMs;
+    // die Atemzeichen im Clip in ms, aufsteigend, mit Dauer und Menge (34m-10f-8)
+    struct Zug
+    {
+        double ms, dauerMs, menge;
+    };
+    std::vector<Zug> zuege;
     for (int r = 0; r <= mal; ++r)
-        for (const SpurPunkt& a : muster.zeitspuren.atem) zeichenMs.push_back(zeit.ms(0.0, r * schritte + a.stelle));
-    std::sort(zeichenMs.begin(), zeichenMs.end());
+        for (const Atemzeichen& a : muster.zeitspuren.atem)
+            zuege.push_back(Zug{zeit.ms(0.0, r * schritte + a.stelle), a.dauer * 1000.0, std::clamp(a.menge, kAtemMengeMin, 1.0)});
+    std::stable_sort(zuege.begin(), zuege.end(), [](const Zug& x, const Zug& y) { return x.ms < y.ms; });
 
     std::vector<LungenStand> staende(static_cast<std::size_t>(mal) * n);
     if (enden != nullptr) enden->assign(staende.size(), -1);
@@ -557,13 +562,27 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
             const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
             const double anschlag = zeit.ms(0.0, stelle) + (versetzt ? swingVon(loop, muster) * 0.5 * zeit.schrittMsBei(stelle) : 0.0);
             const int dauer = gehaltenMs(loop, muster, mal, r, i, clip.startTakt);
-            // einatmen: nach einer Luecke oder an einem Atemzeichen seit dem vorigen Anschlag
+            // einatmen: an den Atemzeichen seit dem vorigen Anschlag um ihre Menge (EA1 a), ohne Zeichen nach einer Luecke ganz
             bool frisch = !hatGespielt;
+            double einVon = anschlag, einBis = anschlag;
             if (hatGespielt)
             {
-                const bool luecke = anschlag - letztesEnde >= kLueckeAtemS * 1000.0;
-                const auto z = std::upper_bound(zeichenMs.begin(), zeichenMs.end(), letzterAnschlag);
-                if (luecke || (z != zeichenMs.end() && *z <= anschlag))
+                const auto z = std::upper_bound(zuege.begin(), zuege.end(), letzterAnschlag,
+                                                [](double ms, const Zug& x) { return ms < x.ms; });
+                double menge = 0.0;
+                for (auto w = z; w != zuege.end() && w->ms <= anschlag; ++w)
+                {
+                    if (menge == 0.0) einVon = std::max(letztesEnde, w->ms - w->dauerMs);
+                    einBis = w->ms;
+                    menge += w->menge;
+                }
+                if (menge > 0.0)
+                {
+                    vorrat = std::min(voll, vorrat + menge * voll);
+                    frisch = true;
+                    einVon = std::min(einVon, einBis);
+                }
+                else if (anschlag - letztesEnde >= kLueckeAtemS * 1000.0)
                 {
                     vorrat = voll;
                     frisch = true;
@@ -571,6 +590,8 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
             }
             LungenStand& s = staende[static_cast<std::size_t>(r) * n + i];
             s.anschlagMs = anschlag;
+            s.einVonMs = einVon;
+            s.einBisMs = einBis;
             s.dauerMs = dauer;
             s.eingeatmet = frisch;
             s.vorher = vorrat;
@@ -638,11 +659,11 @@ AtemVorbelegung atemAusNoten(const Loop& loop, const QString& name, const Instru
     if (clips.empty()) clips.push_back(LoopClip(name, 0, 1));
     const auto richte = [&]() {
         m.zeitspuren.atem = aus.atem;
-        richtePunkte(m.zeitspuren.atem, kAtemDauerMinS, kAtemDauerMaxS, schritte, SpurArt::Stufe);
+        richteAtem(m.zeitspuren.atem, schritte);
         aus.atem = m.zeitspuren.atem;
     };
     const auto hat = [&](double stelle) {
-        return std::any_of(aus.atem.begin(), aus.atem.end(), [&](const SpurPunkt& p) { return std::abs(p.stelle - stelle) < 1e-9; });
+        return std::any_of(aus.atem.begin(), aus.atem.end(), [&](const Atemzeichen& p) { return std::abs(p.stelle - stelle) < 1e-9; });
     };
 
     // (1) an Luecken, die in jedem Vorkommen wenigstens so lang sind wie der Atem — kein Ton aendert sich

@@ -242,7 +242,7 @@ Umrechnung rechneUm(Loop& teil, int schlaegeJeTakt, int schritteJeSchlag)
             for (SpurPunkt& p : spur.punkte) p.stelle *= schritt;
         for (LinienSpur& spur : m.zeitspuren.linien)  // 34m-10e
             for (SpurPunkt& p : spur.punkte) p.stelle *= schritt;
-        for (SpurPunkt& p : m.zeitspuren.atem) p.stelle *= schritt;  // 34m-10f-2
+        for (Atemzeichen& p : m.zeitspuren.atem) p.stelle *= schritt;  // 34m-10f-2
 
         for (std::vector<double>& zeile : m.zeilen)
         {

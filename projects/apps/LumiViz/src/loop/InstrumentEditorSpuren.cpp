@@ -14,6 +14,7 @@
 #include <QContextMenuEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHelpEvent>
@@ -25,6 +26,7 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QSpinBox>
 #include <QStringList>
 #include <QToolTip>
 #include <QVBoxLayout>
@@ -1093,7 +1095,7 @@ int NotenRaster::atemZeichenBei(QPoint ort) const
     if (!m_atmet || ort.y() < atemOben() || ort.y() >= rasterOben() || ort.x() < kTastenBreite) return -1;
     int bester = -1;
     int abstand = kPunktFang + 1;
-    const std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+    const std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
     for (int i = 0; i < static_cast<int>(atem.size()); ++i)
     {
         const int d = std::abs(ort.x() - xVonStelle(atem[static_cast<std::size_t>(i)].stelle));
@@ -1108,18 +1110,27 @@ int NotenRaster::atemZeichenBei(QPoint ort) const
 
 bool NotenRaster::setzeAtemDauer(int index, double sekunden)
 {
-    std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+    if (index < 0 || index >= static_cast<int>(m_muster.zeitspuren.atem.size())) return false;
+    return setzeAtemZeichen(index, sekunden, m_muster.zeitspuren.atem[static_cast<std::size_t>(index)].menge);
+}
+
+bool NotenRaster::setzeAtemZeichen(int index, double sekunden, double menge)
+{
+    std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
     if (index < 0 || index >= static_cast<int>(atem.size())) return false;
-    const double wert = std::clamp(sekunden, kAtemDauerMinS, kAtemDauerMaxS);
-    if (atem[static_cast<std::size_t>(index)].wert == wert) return false;
-    atem[static_cast<std::size_t>(index)].wert = wert;
-    meldeSpuren(tr("Breath mark %1 s").arg(QString::number(wert, 'g', 3)));
+    lumi::loop::Atemzeichen& a = atem[static_cast<std::size_t>(index)];
+    const double dauer = std::clamp(sekunden, kAtemDauerMinS, kAtemDauerMaxS);
+    const double anteil = std::clamp(menge, lumi::loop::kAtemMengeMin, 1.0);
+    if (a.dauer == dauer && a.menge == anteil) return false;
+    a.dauer = dauer;
+    a.menge = anteil;
+    meldeSpuren(tr("Breath mark %1 s, %2 %").arg(QString::number(dauer, 'g', 3), QString::number(std::lround(anteil * 100.0))));
     return true;
 }
 
 bool NotenRaster::loescheAtemZeichen(int index)
 {
-    std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+    std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
     if (index < 0 || index >= static_cast<int>(atem.size())) return false;
     atem.erase(atem.begin() + index);
     meldeSpuren(tr("Delete breath mark"));
@@ -1138,11 +1149,11 @@ double NotenRaster::atemEndeVon(int platz) const
     const double schritteJeS = m_bpm / 60.0 * m_jeSchlag;
     const double minSchritte = kAtemNoteMinMs / 1000.0 * schritteJeS;
     for (int r = 0; r <= 1; ++r)
-        for (const lumi::loop::SpurPunkt& a : m_muster.zeitspuren.atem)
+        for (const lumi::loop::Atemzeichen& a : m_muster.zeitspuren.atem)
         {
             const double stelle = r * schritteGesamt + a.stelle;
             if (stelle <= anschlag) continue;
-            const double vorDemAtem = stelle - a.wert * schritteJeS;
+            const double vorDemAtem = stelle - a.dauer * schritteJeS;
             if (ende > vorDemAtem) ende = std::min(ende, std::max(anschlag + minSchritte, vorDemAtem));
         }
     return ende;
@@ -1152,24 +1163,44 @@ QString NotenRaster::atemGeste(QPoint ort) const
 {
     if (!m_atmet || ort.y() < atemOben() || ort.y() >= rasterOben() || ort.x() < kTastenBreite) return {};
     if (atemZeichenBei(ort) >= 0)
-        return tr("Drag: move the breath mark · Double-click: how long the breath takes · Right-click: delete");
+        return tr("Drag: move the breath mark · Double-click: how long the breath takes and how much · Right-click: delete");
     return tr("Click: add a breath mark here (Alt: off the grid) — the note before it ends that much earlier");
 }
 
 void NotenRaster::frageAtemDauer(int index)
 {
     if (index < 0 || index >= static_cast<int>(m_muster.zeitspuren.atem.size())) return;
-    QInputDialog dialog(this);
+    const lumi::loop::Atemzeichen& a = m_muster.zeitspuren.atem[static_cast<std::size_t>(index)];
+    // 34m-10f-8 (EA1 a): Dauer und Menge in einem Dialog
+    QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("instrumentBreathDialog"));
     dialog.setWindowTitle(tr("Breath mark"));
-    dialog.setLabelText(tr("Breath in seconds (the note before ends that much earlier)"));
-    dialog.setInputMode(QInputDialog::DoubleInput);
-    dialog.setDoubleRange(kAtemDauerMinS, kAtemDauerMaxS);
-    dialog.setDoubleDecimals(2);
-    dialog.setDoubleStep(0.05);
-    dialog.setDoubleValue(m_muster.zeitspuren.atem[static_cast<std::size_t>(index)].wert);
+    auto* gitter = new QGridLayout(&dialog);
+    auto* dauer = new QDoubleSpinBox(&dialog);
+    dauer->setObjectName(QStringLiteral("breathDuration"));
+    dauer->setRange(kAtemDauerMinS, kAtemDauerMaxS);
+    dauer->setDecimals(2);
+    dauer->setSingleStep(0.05);
+    dauer->setSuffix(tr(" s"));
+    dauer->setValue(a.dauer);
+    auto* menge = new QSpinBox(&dialog);
+    menge->setObjectName(QStringLiteral("breathAmount"));
+    menge->setRange(static_cast<int>(std::lround(lumi::loop::kAtemMengeMin * 100.0)), 100);
+    menge->setSingleStep(5);
+    menge->setSuffix(tr(" %"));
+    menge->setValue(static_cast<int>(std::lround(a.menge * 100.0)));
+    gitter->addWidget(new QLabel(tr("Breath"), &dialog), 0, 0);
+    gitter->addWidget(dauer, 0, 1);
+    gitter->addWidget(new QLabel(tr("the note before ends that much earlier; the lungs fill over this time"), &dialog), 0, 2);
+    gitter->addWidget(new QLabel(tr("Amount"), &dialog), 1, 0);
+    gitter->addWidget(menge, 1, 1);
+    gitter->addWidget(new QLabel(tr("of the lungs, breathed in (100 % fills them)"), &dialog), 1, 2);
+    auto* knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    gitter->addWidget(knoepfe, 2, 0, 1, 3);
     if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
-    (void)setzeAtemDauer(index, dialog.doubleValue());
+    (void)setzeAtemZeichen(index, dauer->value(), menge->value() / 100.0);
 }
 
 void NotenRaster::zeichneAtem(QPainter& p)
@@ -1189,7 +1220,7 @@ void NotenRaster::zeichneAtem(QPainter& p)
     p.setClipRect(QRect(kTastenBreite, oben, sichtBreite(), kAtemHoehe));
     const QColor an = pal.color(QPalette::Highlight).lighter(130);
     p.setRenderHint(QPainter::Antialiasing, true);
-    for (const lumi::loop::SpurPunkt& a : m_muster.zeitspuren.atem)
+    for (const lumi::loop::Atemzeichen& a : m_muster.zeitspuren.atem)
     {
         const int x = xVonStelle(a.stelle);
         if (x < kTastenBreite - 20 || x > width()) continue;
@@ -1205,8 +1236,10 @@ void NotenRaster::zeichneAtem(QPainter& p)
         p.drawPath(schwanz);
         p.setFont(klein);
         p.setPen(leise);
-        p.drawText(QRect(x + 6, oben, 60, kAtemHoehe), Qt::AlignLeft | Qt::AlignVCenter,
-                   tr("%1 s").arg(QString::number(a.wert, 'g', 3)));
+        // 34m-10f-8: die Menge nur, wenn er nicht ganz atmet
+        p.drawText(QRect(x + 6, oben, 90, kAtemHoehe), Qt::AlignLeft | Qt::AlignVCenter,
+                   a.menge < 1.0 ? tr("%1 s · %2 %").arg(QString::number(a.dauer, 'g', 3), QString::number(std::lround(a.menge * 100.0)))
+                                 : tr("%1 s").arg(QString::number(a.dauer, 'g', 3)));
     }
     p.setRenderHint(QPainter::Antialiasing, false);
     p.setClipping(false);
@@ -1258,6 +1291,14 @@ double NotenRaster::vorratBei(double stelle) const
     {
         const LungenStand& s = m_lunge.staende[k];
         const double a = notenAnfang(m_muster.noten[k]);
+        // 34m-10f-8 (EA1 a): das Einatmen als Rampe vor dem Anschlag
+        const double einVon = a + (s.einVonMs - s.anschlagMs) * jeMs;
+        const double einBis = a + (s.einBisMs - s.anschlagMs) * jeMs;
+        if (k > 0 && stelle >= einVon && stelle < a)
+        {
+            const double vorher = m_lunge.staende[k - 1].nachher;
+            return stelle >= einBis || einBis <= einVon ? s.vorher : vorher + (s.vorher - vorher) * (stelle - einVon) / (einBis - einVon);
+        }
         if (a > stelle) break;
         const double e = a + s.endeMs * jeMs;
         if (stelle <= e && e > a)
@@ -1325,7 +1366,11 @@ void NotenRaster::zeichneLunge(QPainter& p)
         const LungenStand& s = m_lunge.staende[k];
         const double a = notenAnfang(m_muster.noten[k]);
         const double e = a + s.endeMs * jeMs;
-        linie << QPointF(x(a), yVonLiter(letzter)) << QPointF(x(a), yVonLiter(s.vorher)) << QPointF(x(e), yVonLiter(s.nachher));
+        // 34m-10f-8 (EA1 a): das Einatmen an Atemzeichen als Rampe ueber ihre Dauer, an einer Luecke ein Sprung am Anschlag
+        const double einVon = a + (s.einVonMs - s.anschlagMs) * jeMs;
+        const double einBis = a + (s.einBisMs - s.anschlagMs) * jeMs;
+        linie << QPointF(x(einVon), yVonLiter(letzter)) << QPointF(x(einBis), yVonLiter(s.vorher)) << QPointF(x(a), yVonLiter(s.vorher))
+              << QPointF(x(e), yVonLiter(s.nachher));
         letzter = s.nachher;
     }
     linie << QPointF(spur.right(), yVonLiter(letzter));

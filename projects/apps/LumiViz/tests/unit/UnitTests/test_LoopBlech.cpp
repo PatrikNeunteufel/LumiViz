@@ -41,7 +41,9 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QDoubleSpinBox>
 #include <QInputDialog>
+#include <QSpinBox>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1852,6 +1854,84 @@ TEST_CASE("Loop Blech 34m-10f-7 SB1-1 a: ein Schub auf der Linie breath ueber 1 
     CHECK(verbraucht(3.0) == doctest::Approx(verbraucht(2.0)));
 }
 
+TEST_CASE("Loop Blech 34m-10f-8 EA1 a: Atemzeichen mit Menge, die Fuellung als Rampe ueber die Dauer, Datei als Tripel")
+{
+    Loop loop;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_breath_demo.lvloop"), loop));
+    const QString name = QStringLiteral("Alphorn 1");
+    const Muster* m = loop.findeMuster(name);
+    REQUIRE(m != nullptr);
+    REQUIRE(m->lunge.an);
+    REQUIRE(m->zeitspuren.atem.size() >= 2);
+    for (const Atemzeichen& a : m->zeitspuren.atem) CHECK(a.menge == 1.0);  // die Datei atmet ganz
+    const InstrumentAuskunft a = instrumentAuskunft()(m->instrument);
+    REQUIRE(a.fluss);
+    const LoopClip clip(name, 0, 1);
+    const double voll = m->lunge.vorratL;
+    const std::vector<LungenStand> ganz = lungenStaendeImClip(loop, *m, clip, a);
+    REQUIRE(ganz.size() == m->noten.size());
+
+    // mit 100 % fuellt jedes Zeichen ganz (wie Fassung 22); die Rampe liegt vor dem Anschlag, hoechstens so lang wie der Atem,
+    // nicht vor dem Ende der Note davor; eine Luecke ohne Zeichen springt am Anschlag
+    int rampen = 0;
+    for (std::size_t k = 1; k < ganz.size(); ++k)
+    {
+        const LungenStand& s = ganz[k];
+        CAPTURE(k);
+        CHECK(s.einVonMs <= s.einBisMs);
+        CHECK(s.einBisMs <= s.anschlagMs + 1e-9);
+        if (!s.eingeatmet) continue;
+        CHECK(s.vorher == voll);
+        if (s.einBisMs > s.einVonMs)
+        {
+            ++rampen;
+            CHECK(s.einBisMs - s.einVonMs <= 1000.0 * kAtemDauerMaxS);
+            CHECK(s.einVonMs >= ganz[k - 1].anschlagMs + ganz[k - 1].endeMs - 1e-6);
+        }
+        else
+            CHECK((s.einBisMs == s.anschlagMs || s.einBisMs < s.anschlagMs));
+    }
+    MESSAGE("Rampen an Atemzeichen in Alphorn 1: " << rampen);
+    CHECK(rampen >= 1);
+
+    // mit 40 %: an jedem Zeichen der Vorrat davor plus 40 % des vollen, hoechstens voll
+    Muster halb = *m;
+    for (Atemzeichen& z : halb.zeitspuren.atem) z.menge = 0.4;
+    const std::vector<LungenStand> teil = lungenStaendeImClip(loop, halb, clip, a);
+    REQUIRE(teil.size() == ganz.size());
+    int geprueft = 0;
+    for (std::size_t k = 1; k < teil.size(); ++k)
+    {
+        if (!teil[k].eingeatmet || teil[k].einBisMs <= teil[k].einVonMs || teil[k - 1].nachher <= 0.0) continue;
+        CAPTURE(k);
+        CHECK(teil[k].vorher == doctest::Approx(std::min(voll, teil[k - 1].nachher + 0.4 * voll)).epsilon(1e-12));
+        ++geprueft;
+    }
+    CHECK(geprueft >= 1);
+    double weniger = 0.0;
+    for (std::size_t k = 0; k < teil.size(); ++k) weniger += ganz[k].vorher - teil[k].vorher;
+    CHECK(weniger > 0.0);
+
+    // die Datei: ein Tripel [Schritt, Dauer, Menge]; ein Paar (Fassung 22) atmet ganz; Grenzen beim Richten
+    Zeitspuren z;
+    z.atem = {{4.0, 0.3, 0.4}};
+    const QJsonObject o = zeitspurenAlsJson(z);
+    REQUIRE(o.value(QStringLiteral("breaths")).toArray().size() == 1);
+    CHECK(o.value(QStringLiteral("breaths")).toArray()[0].toArray().size() == 3);
+    CHECK(zeitspurenAusJson(o).atem == z.atem);
+    QJsonObject paar;
+    QJsonArray paare;  // verschachtelt mit append: QJsonArray{QJsonArray{…}} liest MSVC als Kopie
+    paare.append(QJsonArray{8.0, 0.5});
+    paar[QStringLiteral("breaths")] = paare;
+    REQUIRE(zeitspurenAusJson(paar).atem.size() == 1);
+    CHECK(zeitspurenAusJson(paar).atem[0].menge == 1.0);
+    std::vector<Atemzeichen> roh = {{2.0, 0.3, 0.0}, {6.0, 0.3, 3.0}};
+    richteAtem(roh, 16.0);
+    REQUIRE(roh.size() == 2);
+    CHECK(roh[0].menge == kAtemMengeMin);
+    CHECK(roh[1].menge == 1.0);
+}
+
 TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nach der Skizze AZ1-S a — ueber den Editor "
           "(LUMIVIZ_EDITOR_BREATH_MARKS_BILD)")
 {
@@ -1872,7 +1952,7 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
     REQUIRE(editor.zeige(loop, name));
     NotenRaster* raster = editor.raster();
     raster->resize(NotenRaster::kTastenBreite + 130 * NotenRaster::kSchrittBreite, 700);
-    const auto atem = [&]() -> const std::vector<SpurPunkt>& { return loop.findeMuster(name)->zeitspuren.atem; };
+    const auto atem = [&]() -> const std::vector<Atemzeichen>& { return loop.findeMuster(name)->zeitspuren.atem; };
     const auto maus = [&](QEvent::Type art, QPoint ort, Qt::MouseButtons gedrueckt) {
         const Qt::MouseButton knopf = art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
         QMouseEvent e(art, QPointF(ort), QPointF(raster->mapToGlobal(ort)), knopf, gedrueckt, Qt::NoModifier);
@@ -1883,7 +1963,7 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
     REQUIRE(raster->atmet());
     CHECK(raster->atemHoehe() == NotenRaster::kAtemHoehe);
     CHECK(raster->rasterOben() == raster->atemOben() + NotenRaster::kAtemHoehe);
-    REQUIRE(atem() == std::vector<SpurPunkt>{{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
+    REQUIRE(atem() == std::vector<Atemzeichen>{{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
     const int y = raster->atemOben() + NotenRaster::kAtemHoehe / 2;
     CHECK(raster->atemZeichenBei(QPoint(raster->xVonStelle(28.0) + 2, y)) == 0);
     CHECK(raster->atemZeichenBei(QPoint(raster->xVonStelle(28.0) + 2, raster->rasterOben() + 3)) == -1);
@@ -1903,7 +1983,7 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
         {
             ++gekuerzt;
             // es endet vor einem der Zeichen um die Dauer des Atems (oder am Ende des Durchlaufs vor dem Zeichen bei 0)
-            const bool passt = std::any_of(atem().begin(), atem().end(), [&](const SpurPunkt& a) {
+            const bool passt = std::any_of(atem().begin(), atem().end(), [&](const Atemzeichen& a) {
                 return std::abs(mitAtem - (a.stelle - atemSchritte)) < 1e-6;
             });
             CHECK(passt);
@@ -1917,7 +1997,7 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
     maus(QEvent::MouseButtonPress, frei, Qt::LeftButton);
     maus(QEvent::MouseButtonRelease, frei, Qt::NoButton);
     REQUIRE(gemeldet == QStringList{QStringLiteral("Add breath mark")});
-    CHECK(atem() == std::vector<SpurPunkt>{{28.0, 0.3}, {40.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
+    CHECK(atem() == std::vector<Atemzeichen>{{28.0, 0.3}, {40.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
     maus(QEvent::MouseButtonPress, frei, Qt::LeftButton);
     maus(QEvent::MouseMove, QPoint(raster->xVonStelle(44.0) + 1, y), Qt::LeftButton);
     maus(QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(44.0) + 1, y), Qt::NoButton);
@@ -1930,34 +2010,46 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
     maus(QEvent::MouseButtonRelease, QPoint(raster->xVonStelle(64.0), y), Qt::NoButton);
     CHECK(gemeldet.size() == 2);
 
-    // Doppelklick: die Dauer
+    // Doppelklick: Dauer und Menge (34m-10f-8, EA1 a) in einem Dialog, ein Schritt
     QString titel;
     lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& d) {
-        auto* feld = qobject_cast<QInputDialog*>(&d);
-        REQUIRE(feld != nullptr);
+        auto* dauer = d.findChild<QDoubleSpinBox*>(QStringLiteral("breathDuration"));
+        auto* menge = d.findChild<QSpinBox*>(QStringLiteral("breathAmount"));
+        REQUIRE(dauer != nullptr);
+        REQUIRE(menge != nullptr);
         titel = d.windowTitle();
-        CHECK(feld->doubleValue() == doctest::Approx(0.3));
-        feld->setDoubleValue(0.5);
+        CHECK(dauer->value() == doctest::Approx(0.3));
+        CHECK(menge->value() == 100);
+        CHECK(menge->minimum() == 5);
+        dauer->setValue(0.5);
+        menge->setValue(40);
         return static_cast<int>(QDialog::Accepted);
     });
     maus(QEvent::MouseButtonDblClick, QPoint(raster->xVonStelle(44.0), y), Qt::LeftButton);
     lumi::ui::setzeDialogBeobachterFuerTests({});
     CHECK(titel == QStringLiteral("Breath mark"));
     REQUIRE(gemeldet.size() == 3);
-    CHECK(gemeldet.back() == QStringLiteral("Breath mark 0.5 s"));
-    CHECK(atem()[1].wert == doctest::Approx(0.5));
+    CHECK(gemeldet.back() == QStringLiteral("Breath mark 0.5 s, 40 %"));
+    CHECK(atem()[1].dauer == doctest::Approx(0.5));
+    CHECK(atem()[1].menge == doctest::Approx(0.4));
+    // nur die Dauer: die Menge bleibt
+    CHECK(raster->setzeAtemDauer(1, 0.6));
+    CHECK(atem()[1].menge == doctest::Approx(0.4));
+    CHECK(gemeldet.back() == QStringLiteral("Breath mark 0.6 s, 40 %"));
+    CHECK_FALSE(raster->setzeAtemZeichen(1, 0.6, 0.4));
+    REQUIRE(gemeldet.size() == 4);
 
     // Rechtsklick loescht; an einer freien Stelle der Spur geschieht nichts
     const QPoint aufZeichen(raster->xVonStelle(44.0), y);
     QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufZeichen, raster->mapToGlobal(aufZeichen));
     QCoreApplication::sendEvent(raster, &rechts);
-    REQUIRE(gemeldet.size() == 4);
+    REQUIRE(gemeldet.size() == 5);
     CHECK(gemeldet.back() == QStringLiteral("Delete breath mark"));
-    CHECK(atem() == std::vector<SpurPunkt>{{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
+    CHECK(atem() == std::vector<Atemzeichen>{{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}});
     const QPoint leer(raster->xVonStelle(50.0), y);
     QContextMenuEvent rechtsLeer(QContextMenuEvent::Mouse, leer, raster->mapToGlobal(leer));
     QCoreApplication::sendEvent(raster, &rechtsLeer);
-    CHECK(gemeldet.size() == 4);
+    CHECK(gemeldet.size() == 5);
 
     // ein Instrument, das nicht atmet: keine Spur, die Noten beginnen direkt unter den Tab-Linien
     Loop klavier;
@@ -2051,7 +2143,7 @@ TEST_CASE("Loop Blech 34m-10f-6c: die Spur Lungs im Instrument-Editor nach der S
     editor.warteAufAtem();
     REQUIRE(raster->lungenAnzeige().staende.size() == m.noten.size());
     for (int i = 0; i < static_cast<int>(loop.findeMuster(name)->noten.size()); ++i) CHECK_FALSE(raster->lungeLeerAn(i));
-    for (const SpurPunkt& z : loop.findeMuster(name)->zeitspuren.atem)
+    for (const Atemzeichen& z : loop.findeMuster(name)->zeitspuren.atem)
         CHECK(raster->vorratBei(z.stelle + 0.01) > raster->vorratBei(z.stelle - 0.5));
 
     // Lungs aus: wieder ausgegraut

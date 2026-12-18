@@ -974,9 +974,10 @@ bool NotenRaster::event(QEvent* event)
         const auto* hilfe = static_cast<QHelpEvent*>(event);
         if (const int zeichen = atemZeichenBei(hilfe->pos()); zeichen >= 0)
         {
-            const double dauer = m_muster.zeitspuren.atem[static_cast<std::size_t>(zeichen)].wert;
+            const lumi::loop::Atemzeichen& a = m_muster.zeitspuren.atem[static_cast<std::size_t>(zeichen)];
             QToolTip::showText(hilfe->globalPos(),
-                               tr("Breath mark: %1 s — the note sounding into it ends %1 s before it").arg(QString::number(dauer, 'g', 3)),
+                               tr("Breath mark: %1 s — the note sounding into it ends %1 s before it; breathes in %2 % of the lungs")
+                                   .arg(QString::number(a.dauer, 'g', 3), QString::number(std::lround(a.menge * 100.0))),
                                this);
             return true;
         }
@@ -1876,7 +1877,7 @@ void NotenRaster::zieheBei(QPoint ort)
     if (m_zug == Zug::Atem)
     {
         // 34m-10f-6b: das Zeichen folgt der Maus (auf den Schritt, mit Alt frei); nie auf ein anderes
-        std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
+        std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
         if (m_atemIndex < 0 || m_atemIndex >= static_cast<int>(atem.size())) return;
         const double stelle = std::clamp(stelleBei(ort.x(), (QGuiApplication::keyboardModifiers() & Qt::AltModifier) != 0), 0.0,
                                          static_cast<double>(zahl) - 1e-6);
@@ -2120,9 +2121,9 @@ void NotenRaster::mousePressEvent(QMouseEvent* event)
         {
             const double stelle = stelleBei(ort.x(), (event->modifiers() & Qt::AltModifier) != 0);
             if (stelle < 0.0 || stelle >= schritte()) return;
-            std::vector<lumi::loop::SpurPunkt>& atem = m_muster.zeitspuren.atem;
-            if (std::any_of(atem.begin(), atem.end(), [&](const lumi::loop::SpurPunkt& a) { return a.stelle == stelle; })) return;
-            atem.push_back({stelle, kAtemDauerVorgabeS});
+            std::vector<lumi::loop::Atemzeichen>& atem = m_muster.zeitspuren.atem;
+            if (std::any_of(atem.begin(), atem.end(), [&](const lumi::loop::Atemzeichen& a) { return a.stelle == stelle; })) return;
+            atem.push_back({stelle, kAtemDauerVorgabeS, 1.0});
             m_atemIndex = static_cast<int>(atem.size()) - 1;
         }
         m_zug = Zug::Atem;

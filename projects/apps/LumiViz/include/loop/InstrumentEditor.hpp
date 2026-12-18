@@ -478,6 +478,9 @@ public:
     [[nodiscard]] int atemZeichenBei(QPoint ort) const;
     /// Die Dauer eines Zeichens in Sekunden (`kAtemDauerMinS` … `kAtemDauerMaxS`). false = es aendert nichts.
     bool setzeAtemDauer(int index, double sekunden);
+    /// 34m-10f-8 (EA1 a): Dauer und Menge (Anteil des Vorrats, `kAtemMengeMin` … 1) eines Zeichens in einem Schritt fuer Undo.
+    /// false = es aendert nichts.
+    bool setzeAtemZeichen(int index, double sekunden, double menge);
     bool loescheAtemZeichen(int index);
     /// Wo die Note (Platz in `muster().noten`) im ersten Durchlauf endet, in Schritten, nach den Atemzeichen
     /// (`atemMs` ohne Tempo-Spur); ohne Zeichen ihr Ende.

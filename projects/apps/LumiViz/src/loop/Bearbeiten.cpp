@@ -467,11 +467,16 @@ bool setzeMusterTakte(Loop& loop, const QString& muster, int takte, bool wiederh
     }
     ziel->anschlaege.insert(ziel->anschlaege.end(), mit.begin(), mit.end());
     // die Spuren ueber der Zeit wiederholen sich mit den Noten (Stufe 28a)
-    const auto wiederhole = [altSchritte, neuSchritte](std::vector<SpurPunkt>& punkte) {
-        std::vector<SpurPunkt> dazu;
-        for (const SpurPunkt& p : punkte)
+    // Punkte und Atemzeichen (34m-10f-8: mit Dauer und Menge) gleich
+    const auto wiederhole = [altSchritte, neuSchritte](auto& punkte) {
+        std::remove_reference_t<decltype(punkte)> dazu;
+        for (const auto& p : punkte)
             for (double beginn = p.stelle + altSchritte; beginn < neuSchritte; beginn += altSchritte)
-                dazu.push_back(SpurPunkt{beginn, p.wert});
+            {
+                auto kopie = p;
+                kopie.stelle = beginn;
+                dazu.push_back(kopie);
+            }
         punkte.insert(punkte.end(), dazu.begin(), dazu.end());
     };
     for (std::vector<SpurPunkt>& punkte : ziel->zeitspuren.steuer) wiederhole(punkte);
@@ -597,15 +602,17 @@ bool setzeRaster(Loop& loop, int schlaegeJeTakt, int schritteJeSchlag)
         m.anschlaege = std::move(anschlaege);
         // die Spuren ueber der Zeit (Stufe 28a): jeder Punkt bleibt an derselben Stelle
         // im Schlag; einer in einem Schlag, den es nicht mehr gibt, geht
-        const auto umrechnen = [=](std::vector<SpurPunkt>& punkte) {
-            std::vector<SpurPunkt> neu;
-            for (const SpurPunkt& p : punkte)
+        const auto umrechnen = [=](auto& punkte) {  // Punkte und Atemzeichen (34m-10f-8) gleich
+            std::remove_reference_t<decltype(punkte)> neu;
+            for (const auto& p : punkte)
             {
                 const double schlagAlt = p.stelle / alteSchritte;  // Schlaege ab dem Anfang des Musters
                 const double takt = std::floor(schlagAlt / alteSchlaege);
                 const double imTakt = schlagAlt - takt * alteSchlaege;
                 if (imTakt >= schlaege) continue;
-                neu.push_back(SpurPunkt{(takt * schlaege + imTakt) * schritte, p.wert});
+                auto kopie = p;
+                kopie.stelle = (takt * schlaege + imTakt) * schritte;
+                neu.push_back(kopie);
             }
             punkte = std::move(neu);
         };

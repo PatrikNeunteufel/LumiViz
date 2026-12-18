@@ -124,6 +124,23 @@ inline constexpr double kAtemDauerMaxS = 5.0;
 /// So kurz wird eine Note vor einem Atemzeichen hoechstens (von Claude gesetzt, S281): ist sie kuerzer als der Atem, bleibt
 /// ihr Anschlag hoerbar.
 inline constexpr int kAtemNoteMinMs = 30;
+/// 34m-10f-8 (EA1 a): so wenig atmet ein Zeichen hoechstens ein (von Claude gesetzt, S284: 5 % des Vorrats — darunter ist es
+/// kein Atemzug mehr).
+inline constexpr double kAtemMengeMin = 0.05;
+
+/// Seit Fassung 22 (34m-10f-2, AZ1 a), mit Menge seit Fassung 23 (34m-10f-8, EA1 a): ein Atemzeichen. In der Datei ein Tripel
+/// `[Schritt, Dauer, Menge]`, immer geschrieben; ein Paar (Fassung 22) atmet ganz.
+struct Atemzeichen
+{
+    double stelle = 0.0;                ///< in Schritten des Musters
+    double dauer = kAtemDauerVorgabeS;  ///< Sekunden: so lange vor dem Zeichen endet die Note davor, so lange fuellt er
+    double menge = 1.0;                 ///< der Anteil des Vorrats (*Lungs*), den er einatmet (`kAtemMengeMin` … 1)
+
+    [[nodiscard]] bool operator==(const Atemzeichen&) const = default;
+};
+/// 34m-10f-8: die Atemzeichen gerichtet — im Muster von 0 bis vor das Ende `schritte` (ohne Ende: jede Stelle), Dauer und Menge
+/// in ihren Grenzen, nach der Stelle geordnet, je Stelle eines (das spaetere gilt).
+void richteAtem(std::vector<Atemzeichen>& atem, double schritte);
 
 /// Die Spuren eines Instrument-Musters.
 struct Zeitspuren
@@ -131,11 +148,11 @@ struct Zeitspuren
     std::array<std::vector<SpurPunkt>, kSteuerspuren> steuer{};
     std::vector<SchalterSpur> schalter;
     std::vector<LinienSpur> linien;  ///< seit Fassung 21, nach dem Namen geordnet
-    /// Seit Fassung 22 (34m-10f-2, AZ1 a): die Atemzeichen — `stelle` in Schritten des Musters, `wert` die Dauer des Atems in
-    /// Sekunden. Jede Note, die vor dem Zeichen anschlaegt und bis in den Atem klingt, endet um die Dauer vor ihm (die Note
-    /// selbst bleibt, `atemMs` in Pedalplan.hpp). Ein Zeichen am Anfang des Musters gilt am Ende der vorigen Wiederholung
-    /// (und am Ende des Clips). Je Stelle eines; in der Datei `breaths` in `lanes`, immer geschrieben
-    std::vector<SpurPunkt> atem;
+    /// Seit Fassung 22 (34m-10f-2, AZ1 a): die Atemzeichen (`Atemzeichen`). Jede Note, die vor dem Zeichen anschlaegt und bis in
+    /// den Atem klingt, endet um die Dauer vor ihm (die Note selbst bleibt, `atemMs` in Pedalplan.hpp). Ein Zeichen am Anfang
+    /// des Musters gilt am Ende der vorigen Wiederholung (und am Ende des Clips). Je Stelle eines; in der Datei `breaths` in
+    /// `lanes`, immer geschrieben
+    std::vector<Atemzeichen> atem;
 
     [[nodiscard]] std::vector<SpurPunkt>& von(Steuerspur spur) { return steuer[static_cast<std::size_t>(spur)]; }
     [[nodiscard]] const std::vector<SpurPunkt>& von(Steuerspur spur) const

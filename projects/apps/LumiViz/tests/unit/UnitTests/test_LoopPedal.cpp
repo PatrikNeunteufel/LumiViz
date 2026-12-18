@@ -455,7 +455,7 @@ TEST_SUITE("LoopPedal")
         CHECK(p.inPhrasen == 1);
         REQUIRE(p.atem.size() == 1);
         CHECK(p.atem[0].stelle == 8.0);
-        CHECK(p.atem[0].wert == kAtemDauerVorgabeS);
+        CHECK(p.atem[0].dauer == kAtemDauerVorgabeS);
         // danach reicht der Vorrat: kein Ton endet leer
         Loop geheilt = phrase;
         muster(geheilt).zeitspuren.atem = p.atem;
@@ -495,9 +495,9 @@ TEST_SUITE("LoopPedal")
         alt.richte();
         REQUIRE(muster(alt).zeitspuren.atem.size() == 2);
         CHECK(muster(alt).zeitspuren.atem[0].stelle == 2.0);
-        CHECK(muster(alt).zeitspuren.atem[0].wert == kAtemDauerMinS);
+        CHECK(muster(alt).zeitspuren.atem[0].dauer == kAtemDauerMinS);
         CHECK(muster(alt).zeitspuren.atem[1].stelle == 4.0);
-        CHECK(muster(alt).zeitspuren.atem[1].wert == kAtemDauerMaxS);
+        CHECK(muster(alt).zeitspuren.atem[1].dauer == kAtemDauerMaxS);
         CHECK_FALSE(muster(alt).zeitspuren.leer());
 
         // die Datei: `breaths` in `lanes`, immer geschrieben, hin und zurueck gleich
@@ -536,6 +536,6 @@ TEST_SUITE("LoopPedal")
         REQUIRE(setzeRaster(raster, 4, 2));
         REQUIRE(muster(raster).zeitspuren.atem.size() == 1);
         CHECK(muster(raster).zeitspuren.atem[0].stelle == 2.0);
-        CHECK(muster(raster).zeitspuren.atem[0].wert == 0.3);
+        CHECK(muster(raster).zeitspuren.atem[0].dauer == 0.3);
     }
 }

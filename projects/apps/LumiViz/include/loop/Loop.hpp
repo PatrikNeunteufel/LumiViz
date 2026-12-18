@@ -43,9 +43,10 @@ namespace lumi::loop
 {
 
 /// Die Fassung der Datei `.lvloop`, die das Programm schreibt (Verlauf in `Loop.cpp`); Tests pruefen gegen sie, nie
-/// gegen eine Zahl. 22 seit S281 (34m-10f-2: die Atemzeichen `breaths` am Muster, AZ1 a); 21 seit S280 (34m-10e: die
-/// Linien des Kerns `lines` am Muster, AT3-1 a); 20 seit S266 (SPT-3: die Tempo-Spur `tempo`, TP1 a, TP1-1 a).
-inline constexpr int kLoopFassung = 22;
+/// gegen eine Zahl. 23 seit S284 (34m-10f-8: Atemzeichen mit Menge, EA1 a); 22 seit S281 (34m-10f-2: die Atemzeichen
+/// `breaths` am Muster, AZ1 a); 21 seit S280 (34m-10e: die Linien des Kerns `lines` am Muster, AT3-1 a); 20 seit S266
+/// (SPT-3: die Tempo-Spur `tempo`, TP1 a, TP1-1 a).
+inline constexpr int kLoopFassung = 23;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
 inline constexpr int kRasterMax = 16;  ///< hoechstens so viele Schlaege je Takt und Schritte je Schlag

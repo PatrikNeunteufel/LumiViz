@@ -143,8 +143,9 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// (stumm: kein Vorrat) oder die Zeit in ms, nach der der Vorrat leer ist und der Ton endet. Leer, wenn das Muster keine
 /// Lunge an hat oder das Instrument nicht atmet (`InstrumentAuskunft::fluss`). Der Vorrat beginnt voll mit dem Clip, sinkt
 /// je Note mit dem Fluss (Taste, Stufe der Note, Faktor Expression von Muster und Clip × Atem-Linie, alle 10 ms) und fuellt
-/// sich ganz vor einer Note, vor der der Spieler einatmet: nach einer Luecke von wenigstens `kLueckeAtemS` oder an einem
-/// Atemzeichen seit dem Anschlag der vorigen. Noten, die sich ueberlappen, zehren je fuer sich (das Blech spielt einstimmig).
+/// sich vor einer Note, vor der der Spieler einatmet: an den Atemzeichen seit dem Anschlag der vorigen um ihre Menge
+/// (34m-10f-8, EA1 a: Summe der Mengen × Vorrat, hoechstens voll), ohne Zeichen nach einer Luecke von wenigstens
+/// `kLueckeAtemS` ganz. Noten, die sich ueberlappen, zehren je fuer sich (das Blech spielt einstimmig).
 [[nodiscard]] std::vector<int> lungeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip,
                                            const InstrumentAuskunft& auskunft);
 /// … der Vorrat in Litern ueber die Zeit fuer die Anzeige (34m-10f-6): je Vorkommen der Vorrat am Anschlag und am Ende des
@@ -157,6 +158,11 @@ struct LungenStand
     double nachher = 0.0;     ///< Liter am Ende des Tons
     double dauerMs = 0.0;     ///< 34m-10f-4: so lange waere der Ton ohne Lunge (gehalten, mit Atemzeichen)
     bool eingeatmet = false;  ///< 34m-10f-4: vor dieser Note fuellte sich der Vorrat (die erste Note: ja)
+    /// 34m-10f-8 (EA1 a): das Einatmen vor dieser Note als Rampe von `einVonMs` bis `einBisMs` (ab dem Anfang des Clips) — an
+    /// Atemzeichen ueber ihre Dauer (nicht vor dem Ende der Note davor) bis zum letzten Zeichen; an einer Luecke ohne Zeichen
+    /// und ohne Einatmen beide am Anschlag (ein Sprung)
+    double einVonMs = 0.0;
+    double einBisMs = 0.0;
 };
 [[nodiscard]] std::vector<LungenStand> lungenStaendeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip,
                                                           const InstrumentAuskunft& auskunft);
@@ -164,7 +170,7 @@ struct LungenStand
 /// 34m-10f-4 (AZ2 a, AZ3 a): was „Breathe from notes“ an einem Muster ergibt.
 struct AtemVorbelegung
 {
-    std::vector<SpurPunkt> atem;  ///< alle Atemzeichen danach (die vorhandenen bleiben), gerichtet
+    std::vector<Atemzeichen> atem;  ///< alle Atemzeichen danach (die vorhandenen bleiben, mit ihrer Menge), gerichtet
     int anLuecken = 0;            ///< dazu an Luecken von wenigstens der Atemdauer (sie aendern keinen Ton)
     int inPhrasen = 0;            ///< dazu in Phrasen, wo der Vorrat nicht reicht
     int ohneAbhilfe = 0;          ///< Noten, die allein mehr Luft brauchen, als der volle Vorrat hat
