@@ -77,7 +77,8 @@ constexpr std::array<const char*, 7> kPedalBuchstaben = {"C", "D", "E", "F", "G"
 QString linienBedeutung(const QString& linie)
 {
     if (linie == QLatin1String("breath"))
-        return NotenRaster::tr(" — the breath: strength = velocity × Expression × breath");
+        return NotenRaster::tr(" — the breath: strength = velocity × Expression × breath; above 1 a push of 40 · lg (Expression × "
+                               "breath) dB on the velocity, at most ff");
     if (linie == QLatin1String("lip")) return NotenRaster::tr(" — the lip against its tuned frequency; the slide does not follow");
     return {};
 }

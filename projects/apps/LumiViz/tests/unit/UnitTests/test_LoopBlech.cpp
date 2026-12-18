@@ -507,7 +507,7 @@ TEST_CASE("Loop Blech 34m-10e: die Linien Atem und Lippe — Auskunft, Datei, Pl
 {
     const InstrumentAuskunft a = auskunftVon(diePosaune());
     REQUIRE(a.linien.size() == 2);
-    CHECK(a.linien[0] == KernLinieAngabe{QStringLiteral("breath"), 0.0, 1.0, 1.0, QString()});
+    CHECK(a.linien[0] == KernLinieAngabe{QStringLiteral("breath"), 0.0, 2.0, 1.0, QString()});  // SB1 a: bis 2
     CHECK(a.linien[1] == KernLinieAngabe{QStringLiteral("lip"), -blech::kLippeCentMax, blech::kLippeCentMax, 0.0, QStringLiteral("cent")});
     // die Linien sind keine Schalter
     for (const KernSchalter& s : a.schalter) CHECK((s.name != QLatin1String("breath") && s.name != QLatin1String("lip")));
@@ -792,7 +792,7 @@ TEST_CASE("Loop Blech 34m-10e: Atem und Lippe im Instrument-Editor nach der Skiz
     CHECK(haken[static_cast<std::size_t>(platz(lippe))]->text() == QStringLiteral("lip"));
     CHECK(haken[static_cast<std::size_t>(platz(atem))]->toolTip().isEmpty());  // die Posaune traegt sie
     // Bereich, Vorgabe, Wert als Text
-    CHECK(raster->spurBereich(atem) == std::pair<double, double>{0.0, 1.0});
+    CHECK(raster->spurBereich(atem) == std::pair<double, double>{0.0, 2.0});  // SB1 a: bis 2
     CHECK(raster->spurBereich(lippe) == std::pair<double, double>{-blech::kLippeCentMax, blech::kLippeCentMax});
     CHECK(raster->vorgabeDerSpur(atem) == 1.0);
     CHECK(raster->vorgabeDerSpur(lippe) == 0.0);
@@ -1824,6 +1824,32 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
     MESSAGE(md.str());
     REQUIRE(dMit.size() >= 6);
     CHECK(sdVon(dMit) > 2.0 * sdVon(dOhne));  // zwei Kanaele mit demselben Muster messbar verschieden
+}
+
+TEST_CASE("Loop Blech 34m-10f-7 SB1-1 a: ein Schub auf der Linie breath ueber 1 zehrt die Lunge schneller")
+{
+    Loop loop;
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_breath_demo.lvloop"), loop));
+    const QString name = QStringLiteral("Alphorn 1");
+    const Muster* m = loop.findeMuster(name);
+    REQUIRE(m != nullptr);
+    REQUIRE(m->lunge.an);
+    const InstrumentAuskunft a = instrumentAuskunft()(m->instrument);
+    REQUIRE(a.fluss);
+    const LoopClip clip(name, 0, 1);
+    const auto verbraucht = [&](double atem) {
+        Muster x = *m;
+        x.zeitspuren.linien = {LinienSpur{QStringLiteral("breath"), {{0.0, atem}}}};
+        const std::vector<LungenStand> st = lungenStaendeImClip(loop, x, clip, a);
+        REQUIRE_FALSE(st.empty());
+        return st.front().vorher - st.front().nachher;  // die erste Note
+    };
+    const double eins = verbraucht(1.0);
+    const double schub = verbraucht(1.5);
+    MESSAGE("erste Note: " << eins << " l mit breath 1, " << schub << " l mit breath 1,5");
+    CHECK(schub > eins);
+    // die App klemmt die Linie nach dem Bereich des Kerns (0 … 2): 3 zehrt wie 2
+    CHECK(verbraucht(3.0) == doctest::Approx(verbraucht(2.0)));
 }
 
 TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nach der Skizze AZ1-S a — ueber den Editor "

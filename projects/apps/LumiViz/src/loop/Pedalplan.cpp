@@ -517,18 +517,24 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
     // die Atem-Linie des Kerns (AT3-2 a) mit ihrer Vorgabe; ohne sie zaehlt die Expression allein
     const std::vector<SpurPunkt>* atemLinie = nullptr;
     double atemVorgabe = 1.0;
+    double atemBis = 1.0;  // SB1 a (S284): der Bereich, den der Kern ankuendigt (am Blech bis 2, ueber 1 ein Schub)
     if (!auskunft.fluss->atemLinie.isEmpty())
     {
         for (const LinienSpur& l : muster.zeitspuren.linien)
             if (l.name == auskunft.fluss->atemLinie && !l.punkte.empty()) atemLinie = &l.punkte;
         for (const KernLinieAngabe& k : auskunft.linien)
-            if (k.name == auskunft.fluss->atemLinie) atemVorgabe = k.vorgabe;
+            if (k.name == auskunft.fluss->atemLinie)
+            {
+                atemVorgabe = k.vorgabe;
+                atemBis = std::max(0.0, k.bis);
+            }
     }
     const std::vector<SpurPunkt>& expression = muster.zeitspuren.von(Steuerspur::Expression);
     const auto faktorBei = [&](double stelle) {
         const double e = std::clamp(kurveBei(expression, imMuster(stelle), spurVorgabe(Steuerspur::Expression)), 0.0, 1.0);
         const double c = clip.expression.empty() ? 1.0 : std::clamp(kurveBei(clip.expression, std::min(stelle, clipEnde) / jeTakt, 1.0), 0.0, 1.0);
-        const double a = atemLinie == nullptr ? std::clamp(atemVorgabe, 0.0, 1.0) : std::clamp(kurveBei(*atemLinie, imMuster(stelle), atemVorgabe), 0.0, 1.0);
+        const double a = atemLinie == nullptr ? std::clamp(atemVorgabe, 0.0, atemBis)
+                                              : std::clamp(kurveBei(*atemLinie, imMuster(stelle), atemVorgabe), 0.0, atemBis);
         return e * c * a;
     };
     // die Atemzeichen im Clip in ms, aufsteigend

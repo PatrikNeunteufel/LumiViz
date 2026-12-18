@@ -274,6 +274,9 @@ struct BlechAnschlag
     std::vector<std::pair<double, double>> wah;
     bool kesselAusgeben = false;    ///< statt des abgestrahlten Drucks den Druck an der Lippe ausgeben (Messung)
     double pegel = 1.0;             ///< BD3 a: der Faktor am Ausgang (der Rest einer Stufe unter der Dynamik der Taste)
+    /// SB1-1 a (S284): der Rest ueber die Zeit, wenn ein laufender Schub (Faktor ueber 1) ihn aendert, in Frames ab dem Beginn
+    /// der ersten Note; leer = `pegel` fest (Bit fuer Bit wie vorher)
+    Spur pegelVerlauf;
     int rate = 48000;
     /// 34m-10d-1 (SA1 a): die Saat von Schwankung und Strahlrauschen; 0 = ohne (Stimmer, Bezug, Messung: Bit fuer Bit wie
     /// ohne die Werte des Zufalls)
@@ -335,8 +338,15 @@ struct BlechSteuerung
 /// 34m-10f-3 (FS1 a): der Pegel eines Tons in dB gegen ff an der Taste — Stufe `stufeDb` und Faktor der Spuren `faktor`
 /// (Expression × Atem) ergeben die Staerke des Kerns (AT3-2 a); die gestimmten Kurven Stufe → Staerke rueckwaerts gelesen
 /// geben ihren Pegel, dazu der Rest unter der Dynamik (BD3 a). Bei Faktor 1 genau die Stufe. Ohne gestimmte Kurven Stufe +
-/// 40 · lg Faktor (SK9 a).
+/// 40 · lg Faktor (SK9 a). SB1-1 a (S284): ein Faktor ueber 1 ist ein Schub auf der Stufe (`stufeMitFaktor`), hoechstens ff.
 [[nodiscard]] double pegelDbBei(const BlechSpiel& s, int note, double stufeDb, double faktor);
+/// SB1 a, SB1-1 a (S284): so gross darf der Faktor der Spuren (Expression × Atem) werden — die Linie *Atem* reicht bis 2.
+inline constexpr double kAtemFaktorMax = 2.0;
+/// SB1-1 a (S284): Staerke und Rest einer Taste bei Stufe `stufeDb` und Faktor der Spuren `faktor` (Expression × Atem, auf
+/// 0 … `kAtemFaktorMax` geklemmt). Bis 1 die Staerke der Stufe mal dem Faktor und ihr Rest (AT3-2 a). Ueber 1 ein Schub auf der
+/// Stufe in dB — Stufe + 40 · lg Faktor (das Spiegelbild von Expression 0,5 = −12 dB), hoechstens 0 dB (ff) — Staerke und Rest
+/// aus den gestimmten Kurven dort.
+[[nodiscard]] dynamik::AnStufe stufeMitFaktor(const BlechSpiel& s, int note, double stufeDb, double faktor);
 /// 34m-10f-3 (FS1 a): die Staerke des Flussgesetzes (0 = pp, 0,5 = mf, 1 = ff) eines Tons mit dem Pegel `pegelDb` an der
 /// Taste: gegen die Tafel `dynamikTafel` (zwischen den Tasten linear, ausserhalb die naechste) — bis pp 0, dazwischen linear
 /// in dB, ab ff 1. Ohne Tafel −1.

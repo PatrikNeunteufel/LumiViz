@@ -373,7 +373,9 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kAusblendenS * fs)));
     for (std::int64_t k = 0; k < frames; ++k)
     {
-        double wert = summe[static_cast<std::size_t>(k)] / s.ausgangBezug * a.pegel;  // BD3 a: 1 ausser unter der Dynamik
+        // BD3 a: 1 ausser unter der Dynamik; SB1-1 a: ueber die Zeit, wenn ein laufender Schub den Rest aendert
+        const double pegel = a.pegelVerlauf.punkte.empty() ? a.pegel : spurWert(a.pegelVerlauf, k, a.pegel);
+        double wert = summe[static_cast<std::size_t>(k)] / s.ausgangBezug * pegel;
         const std::int64_t rest1 = frames - 1 - k;
         if (rest1 < blende) wert *= static_cast<double>(rest1) / static_cast<double>(blende);
         mono[static_cast<std::size_t>(k)] = static_cast<float>(wert);
@@ -458,9 +460,20 @@ double flussLs(const BlechSpiel& s, int note, double staerke)
     return flussBeiHz(s, zieltonHz(s, note), staerke);
 }
 
+namespace
+{
+/// SB1-1 a (S284): die Stufe eines Schubs — Stufe + 40 · lg Faktor (Faktor > 1), hoechstens 0 dB (ff)
+double schubStufe(double stufeDb, double faktor)
+{
+    return std::min(0.0, stufeDb + 40.0 * std::log10(std::min(faktor, kAtemFaktorMax)));
+}
+}  // namespace
+
 double pegelDbBei(const BlechSpiel& s, int note, double stufeDb, double faktor)
 {
     const int n = std::clamp(note, s.noteMin, s.noteMax);
+    // SB1-1 a (S284): ueber 1 ein Schub auf der Stufe, dort mit Faktor 1 (bis 1 Bit fuer Bit wie vorher)
+    if (faktor > 1.0) return pegelDbBei(s, n, schubStufe(stufeDb, faktor), 1.0);
     const double f = std::clamp(faktor, 0.0, 1.0);
     const bool gestimmt = static_cast<int>(s.staerkeJeStufe.size()) == dynamik::kStufen &&
                           std::none_of(s.staerkeJeStufe.begin(), s.staerkeJeStufe.end(), [](const Kurve& k) { return k.punkte.empty(); });
@@ -594,6 +607,15 @@ double blasdruck(const BlechSpiel& s, int note, double expression)
 dynamik::AnStufe stufeBei(const BlechSpiel& s, int note, double stufeDb)
 {
     return dynamik::anStufe(s.staerkeJeStufe, s.dynamikDb, std::clamp(note, s.noteMin, s.noteMax), stufeDb);
+}
+
+dynamik::AnStufe stufeMitFaktor(const BlechSpiel& s, int note, double stufeDb, double faktor)
+{
+    const double f = std::clamp(faktor, 0.0, kAtemFaktorMax);
+    if (f > 1.0) return stufeBei(s, note, schubStufe(stufeDb, f));
+    dynamik::AnStufe an = stufeBei(s, note, stufeDb);
+    an.staerke *= f;
+    return an;
 }
 
 Bohrung ganzeBohrung(const BlechSpiel& s, double zusatzM) { return kern::ganzeBohrung(s.bohrung, zusatzM); }

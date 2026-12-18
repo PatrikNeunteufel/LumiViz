@@ -1710,7 +1710,7 @@ TEST_CASE("InstrumentModels 34m-10e Kern lipReed: die Linien Atem und Lippe — 
     const KernTyp& typ = kernTyp();
     for (const std::string_view n : {kSpurAtem, kSpurLippe})
         CHECK(std::find(typ.auskunft.spuren.begin(), typ.auskunft.spuren.end(), std::string(n)) != typ.auskunft.spuren.end());
-    CHECK(typ.auskunft.linien == std::vector<KernLinie>{KernLinie{std::string(kSpurAtem), 0.0, 1.0, 1.0, ""},
+    CHECK(typ.auskunft.linien == std::vector<KernLinie>{KernLinie{std::string(kSpurAtem), 0.0, kAtemMax, 1.0, ""},  // SB1 a
                                                        KernLinie{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}});
     for (const char* name : {"trombone", "trumpet", "alphorn"})
     {
@@ -1799,6 +1799,90 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1 Messfall: Varianten des Schubs an pp, 
                              << g(note, stufeC, 1.0, 1.0) << " l/s");
             }
     }
+}
+
+TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: der Atem ueber 1 als Schub auf der Stufe in dB, hoechstens ff")
+{
+    CHECK(kAtemMax == 2.0);
+    const auto schubStufe = [](double stufe, double f) { return std::min(0.0, stufe + 40.0 * std::log10(f)); };
+    int mitRest = 0;
+    for (const char* name : {"trombone", "trumpet", "alphorn"})
+    {
+        CAPTURE(name);
+        const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
+        const int note = mittlereTaste(s);
+        // stufeMitFaktor: bis 1 die Staerke mal dem Faktor, darueber die Stufe + 40 lg Faktor
+        for (const double stufe : {-22.0, -12.0, -6.0, 0.0})
+        {
+            const dynamik::AnStufe an = stufeBei(s, note, stufe);
+            CHECK(stufeMitFaktor(s, note, stufe, 0.8).staerke == an.staerke * 0.8);
+            CHECK(stufeMitFaktor(s, note, stufe, 0.8).pegel == an.pegel);
+            CHECK(stufeMitFaktor(s, note, stufe, 1.0).staerke == an.staerke);
+            for (const double f : {1.5, 2.0})
+            {
+                const dynamik::AnStufe soll = stufeBei(s, note, schubStufe(stufe, f));
+                CHECK(stufeMitFaktor(s, note, stufe, f).staerke == soll.staerke);
+                CHECK(stufeMitFaktor(s, note, stufe, f).pegel == soll.pegel);
+                CHECK(stufeMitFaktor(s, note, stufe, f).staerke >= an.staerke);
+                CHECK(pegelDbBei(s, note, stufe, f) == doctest::Approx(pegelDbBei(s, note, schubStufe(stufe, f), 1.0)).epsilon(1e-12));
+            }
+            CHECK(stufeMitFaktor(s, note, stufe, 9.0).staerke == stufeMitFaktor(s, note, stufe, 2.0).staerke);
+            if (stufeBei(s, note, -22.0).pegel < 1.0) ++mitRest;
+        }
+        CHECK(stufeMitFaktor(s, note, -12.0, 2.0).staerke == 1.0);  // −12 + 12,04 dB: an ff gekappt
+        CHECK(stufeMitFaktor(s, note, -12.0, 2.0).pegel == 1.0);
+        // der Anschlag: ein fester Atem ueber 1
+        const auto anschlag = [&](double stufeDb, std::vector<Spur> spuren) {
+            Tonauftrag a = auftragMit(s, note, 0.4, kAbdruckFrames, std::move(spuren));
+            a.stufe = stufeDb;
+            return anschlagAus(a, s);
+        };
+        const BlechAnschlag ohne = anschlag(-12.0, {});
+        const BlechAnschlag schub = anschlag(-12.0, {{std::string(kSpurAtem), {{0, 1.5}}}});
+        CHECK(schub.expression == stufeBei(s, note, schubStufe(-12.0, 1.5)).staerke);
+        CHECK(schub.pegel == stufeBei(s, note, schubStufe(-12.0, 1.5)).pegel);
+        CHECK(schub.expression > ohne.expression);  // auch an Trompete und Alphorn, wo −12 dB die Staerke 0 hat (S283)
+        CHECK(schub.pegelVerlauf.punkte.empty());
+        MESSAGE(std::string(name) << " Taste " << note << " −12 dB: Staerke " << ohne.expression << ", Rest " << ohne.pegel
+                                  << " → mit Atem 1,5 " << schub.expression << ", Rest " << schub.pegel);
+        // Expression und Atem zusammen: der Faktor ist ihr Produkt (0,5 × 2 = 1: wie ohne beide)
+        const BlechAnschlag halb = anschlag(-12.0, {{std::string(spur::kExpression), {{0, 0.5}}}, {std::string(kSpurAtem), {{0, 2.0}}}});
+        CHECK(halb.expression == doctest::Approx(ohne.expression).epsilon(1e-12));
+        CHECK(halb.pegel == ohne.pegel);
+        // ein Atem bis 1 Bit fuer Bit wie in 34m-10e (Staerke × Atem, kein Verlauf des Rests)
+        const BlechAnschlag unter = anschlag(-6.0, {{std::string(kSpurAtem), {{0, 0.8}}}});
+        CHECK(unter.expression == stufeBei(s, note, -6.0).staerke * 0.8);
+        CHECK(unter.pegelVerlauf.punkte.empty());
+        // ein laufender Schub 1 → 2 aus der Stufe −22 dB: Staerke und Rest folgen, am Ende ff
+        const BlechAnschlag rampe =
+            anschlag(-22.0, {{std::string(kSpurAtem), {{0, 1.0}, {kAbdruckFrames / 2, 2.0}, {kAbdruckFrames, 2.0}}}});
+        REQUIRE_FALSE(rampe.expressionVerlauf.punkte.empty());
+        CHECK(rampe.expression == stufeBei(s, note, -22.0).staerke);
+        CHECK(rampe.pegel == stufeBei(s, note, -22.0).pegel);
+        CHECK(rampe.expressionVerlauf.punkte.back().wert == stufeBei(s, note, schubStufe(-22.0, 2.0)).staerke);
+        for (const SpurPunkt& p : rampe.expressionVerlauf.punkte) CHECK(p.wert <= 1.0);
+        if (stufeBei(s, note, -22.0).pegel < 1.0)
+        {
+            REQUIRE_FALSE(rampe.pegelVerlauf.punkte.empty());
+            CHECK(rampe.pegelVerlauf.punkte.back().wert == stufeBei(s, note, schubStufe(-22.0, 2.0)).pegel);
+        }
+        // der Ton: ff mit Atem 2 Bit fuer Bit wie ff; der Schub klingt
+        const auto ton = [&](double stufeDb, std::vector<Spur> spuren) {
+            std::vector<float> t;
+            rechneBlechTon(s, anschlag(stufeDb, std::move(spuren)), t, kAbdruckFrames);
+            return abdruck(t);
+        };
+        CHECK(ton(0.0, {{std::string(kSpurAtem), {{0, 2.0}}}}) == ton(0.0, {}));
+        CHECK(ton(-12.0, {{std::string(kSpurAtem), {{0, 1.5}}}}) != ton(-12.0, {}));
+        // das Flussgesetz: der Schub auf der Stufe, an ff gekappt
+        const Flussgesetz g = kernTyp().flussAus(werteAusBeleg(vorlage(name)));
+        REQUIRE(g);
+        CHECK(g(note, -12.0, 1.5, 1.0) == doctest::Approx(g(note, schubStufe(-12.0, 1.5), 1.0, 1.0)).epsilon(1e-12));
+        CHECK(g(note, -12.0, 1.5, 1.0) > g(note, -12.0, 1.0, 1.0));
+        CHECK(g(note, 0.0, 2.0, 1.0) == doctest::Approx(g(note, 0.0, 1.0, 1.0)).epsilon(1e-12));
+        CHECK(g(note, -12.0, 9.0, 1.0) == doctest::Approx(g(note, -12.0, 2.0, 1.0)).epsilon(1e-12));
+    }
+    MESSAGE("Stufen mit Rest unter der Dynamik bei −22 dB (je Instrument und Stufe gezaehlt): " << mitRest);
 }
 
 TEST_CASE("InstrumentModels 34m-8 Kern lipReed: Daempfer, Wah, Fall, Doit und Growl ueber den Auftrag wie direkt (BW1 a bis BW3 a)")

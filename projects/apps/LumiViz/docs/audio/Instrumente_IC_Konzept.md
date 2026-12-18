@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.167.0  
-> **Datum:** 2026-12-17 (Session 283)  
+> **Version:** 0.168.0  
+> **Datum:** 2026-12-18 (Session 284)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -2438,7 +2438,7 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-10f-6d | Handbuch (Zeile *Breath*, beide Spuren, Atemzeichen, Streuung); erledigt S283: Benutzerhandbuch 1.209.0 („Spuren über der Zeit“: Zeile *Breath*, Spur *Breath*, Spur *Lungs*; „Eine Loop-Datei von Hand“: `breaths`, `lungs`, `spread`) | Handbuch-Beispiele grün — S283: `*Handbuch*` 2 / 2 |
 | 34m-10f-6e | Ganze Stücke mit Atemzeichen und *Lungs* an (Arban, Guilmant, Kühreihen); dabei entscheiden, ob `…_breath_demo` (S283) bleibt | Spitze LV1 a, Aufbau, Loop-Werte mit `LUMIVIZ_GANZE_STUECKE=1`, Klangfassung |
 | 34m-10f-6f | Testing-MSVC eng über die Leser von 34m-10f; Modul-Doku und Konzept nachführen | eng unter Testing-MSVC grün |
-| 34m-10f-7 | Schub (SB1 a): *breath* über 1, höchstens ff; die Wirkung über 1 nach SB1-1 (offen); nach RF1 a vor 6e | bis 1 Bit für Bit (`blech_ic.txt`, `*34m-*`); Schub wirkt an pp, mf, f aller drei Instrumente; Fluss der Lunge folgt |
+| 34m-10f-7 | Schub (SB1 a): *breath* über 1, höchstens ff; über 1 auf der Stufe in dB nach SB1-1 a — ✅ gebaut S284; nach RF1 a vor 6e | bis 1 Bit für Bit (`blech_ic.txt`, `*34m-*`); Schub wirkt an pp, mf, f aller drei Instrumente; Fluss der Lunge folgt |
 | 34m-10f-8 | Einatmen (EA1 a): Atemzeichen mit Menge (Prozent des Vorrats, Vorgabe 100 %), Füllung als Rampe über die Dauer; `breaths` als Tripel; Spur *Lungs* zeigt die Rampe, Doppelklick fragt Dauer und Menge; Lücken füllen weiter ganz; Handbuch; nach RF1 a vor 6e | mit 100 % klingt jeder Loop wie vorher; Fall durch den Editor, Bild |
 | 34m-10g | Befund an der Linie *lip* (LB1 a): Biegung −74 / +74 Cent gegen gemessen −122 / −132 und ≈ +10, Ton am Wechsel des Naturtons 0,25–0,75 s weg; Herleitung (Fable-Kandidat, nur mit Freigabe) | nach 34m-10f |
 | 34m-11 | Modul-Doku, Journal, Konzept, Bericht der Klasse `../modellierung/lippe-rohr/README.md`, Pakete (nächste Fassung), Steckbrief; `klassen/07_lippe_rohr` und das Stimmwerkzeug unter `harvest/` archiviert, nicht gelöscht (Patrik S274: nichts löschen, alles archivieren) | **voller Lauf** unter beiden Compilern (neuer Kern, Rechenweg der App geändert; UF17-1 a) |
@@ -3082,13 +3082,15 @@ weniger, als Rampe bis fast senkrecht):
 ✅ **SB1 a:** **Die Linie *breath* reicht über 1 — ein Schub über die geschriebene Dynamik, höchstens ff**; der Fluss der Lunge
 folgt; bis 1 Bit für Bit wie heute. Verworfen: b (Umweg über lautere Noten und *breath* < 1 — vermischt Notation und
 Spielweise). Kipppunkt: ein hörbar luftigerer Ton bei gleicher Lautstärke ist eine eigene Linie (Atemgeräusch, 34m-10d).
-**SB1-1 offen** (Befund S283 beim Bau): das Produkt Stärke × *breath*, gekappt an 1, wirkt ab pp nicht — an Taste 58 hat die
-Trompete und das Alphorn bei −12 dB die Stärke 0 (die pp-Grenze, der Rest als Pegel), Atem 1,5 ändert nichts; das Alphorn
-erreicht bei −6 dB mit Atem 2 nur 0,49. Vorgelegt: a (Empfehlung) über 1 wirkt *breath* auf die Stufe in dB, Stufe + 40 · lg
-Atem bis 0 dB (Atem 2 = +12 dB, das Spiegelbild von Expression 0,5 = −12 dB), Stärke und Rest neu über die gestimmten Kurven,
-laufend je Millisekunde mit laufendem Rest; b Stärke linear zur ff-Stärke, Rest bleibt; c wie gebaut (Produkt). Zahlen im
-Messfall `InstrumentModels 34m-10f-7 SB1 Messfall`; der gebaute Teilstand (Produkt) als Patch `.claude/handover/s283_sb1_produkt.patch`
-(lokal), im Code zurückgenommen.
+✅ **SB1-1 a** (Patrik S284; Befund S283 beim Bau: das Produkt Stärke × *breath*, gekappt an 1, wirkt ab pp nicht — an Taste 58
+hat die Trompete und das Alphorn bei −12 dB die Stärke 0, die pp-Grenze, der Rest als Pegel): **über 1 wirkt der Faktor auf die
+Stufe in dB — Stufe + 40 · lg Faktor, höchstens 0 dB (ff); Stärke und Rest neu über die gestimmten Kurven, laufend je
+Millisekunde mit laufendem Rest** (Atem 2 = +12 dB, das Spiegelbild von Expression 0,5 = −12 dB). Verworfen: b (Stärke linear zur
+ff-Stärke, Rest bleibt — eine pp-Note der Posaune hätte mit Atem 2 ff-Stärke bei −7,4 dB), c (das Produkt, wie in S283 gebaut).
+Gebaut S284 (34m-10f-7): `blech::stufeMitFaktor`; von Claude gesetzt: **der Faktor ist Expression × Atem** wie bisher (die
+Planung und das Flussgesetz kennen nur ihn) — Expression 0,5 mit Atem 2 klingt wie ohne beide. Mit Atem 1,5 bei −12 dB Stärke
+Posaune 0,68, Trompete 0,57, Alphorn 0,38 (vorher 0,18 / 0 / 0); der Teilstand S283 `.claude/handover/s283_sb1_produkt.patch`
+bleibt nur zum Nachlesen.
 ✅ **EA1 a:** **Ein Atemzeichen trägt eine Menge (Prozent des Vorrats, Vorgabe 100 %), die Füllung läuft als Rampe über seine
 Dauer** (kurz = fast senkrecht); Lücken ohne Zeichen füllen weiter ganz; in der Datei ein Tripel `[Schritt, Dauer, Menge]`,
 immer geschrieben. Verworfen: b (dazu eine Höchstgrenze des Einatemflusses — heute unbelegt; ein angenommener Wert um
@@ -3197,6 +3199,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.168.0 | 2026-12-18 | Session 284. §6: SB1-1 a entschieden (über 1 ein Schub auf der Stufe in dB, Faktor = Expression × Atem), 34m-10f-7 gebaut. |
 | 0.167.0 | 2026-12-17 | Session 283. §6: 34m-10f-6 in Etappen 6a–6f mit Haltepunkten; 6a (Zeile *Breath*), 6b (Spur *Breath marks*), 6c (Spur *Lungs*), 6d (Handbuch 1.209.0) gebaut; Entscheide SB1 a (Schub über *breath* > 1, höchstens ff), EA1 a (Atemzeichen mit Menge, Einatmen als Rampe), RF1 a (34m-10f-7 und -8 vor 6e); SB1-1 offen (Befund: das Produkt wirkt ab pp nicht). |
 | 0.166.0 | 2026-12-17 | Session 282. §6: 34m-10f-5 gebaut (ST1-1 a: Teilton je Taste, Streuung nach Bertsch 1998, *Spread* am Muster); Kipppunkt von ST1-1 a gemessen (hält nicht an); ST1-2 a (der Versatz auf der Lippe durch den gestimmten Anteil am gespielten Ton, `lipPitchShare`, höchstens 50 Cent) gebaut. |
 | 0.165.0 | 2026-12-17 | Session 281. §6: 34m-10f-4 erledigt; AZ2 a (Zeichen nach der längsten Note in der zweiten Hälfte des Vorrats), AZ3 a (über alle Vorkommen); ST1-1 a (Streuung der Lippe je Note nach dem Teilton, Bertsch 1998 Tab. 1), nicht gebaut. |

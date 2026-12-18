@@ -657,7 +657,7 @@ const KernTyp& kernTyp()
         t.auskunft.spuren = {std::string(spur::kExpression), std::string(spur::kPitch), std::string(spur::kVibrato),
                              std::string(kSpurDaempfer), std::string(kSpurWah), std::string(kSpurAtem), std::string(kSpurLippe)};
         // 34m-10e (AT3-1 a): *Atem* und *Lippe* sind Linien, keine Schalter
-        t.auskunft.linien = {KernLinie{std::string(kSpurAtem), 0.0, 1.0, 1.0, ""},
+        t.auskunft.linien = {KernLinie{std::string(kSpurAtem), 0.0, kAtemMax, 1.0, ""},  // SB1 a: bis 2
                              KernLinie{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}};
         t.auskunft.atemLinie = std::string(kSpurAtem);  // 34m-10f-3: der Faktor des Flussgesetzes ist Expression × Atem
         t.auskunft.streuLinie = std::string(kSpurLippe);  // 34m-10f-5 (ST1 a): der Versatz je Vorkommen liegt auf der Lippe
@@ -700,8 +700,9 @@ const KernTyp& kernTyp()
             if (!mitFluss(*s)) return {};
             return [s](int note, double stufeDb, double faktor, double massstab) {
                 if (!spielbar(*s, note)) return 0.0;
-                const double f = std::clamp(faktor, 0.0, 1.0);
-                if (s->dynamikTafel.empty()) return flussLs(*s, note, stufeBei(*s, note, stufeDb).staerke * f);
+                const double f = std::clamp(faktor, 0.0, kAtemMax);  // SB1-1 a: ueber 1 ein Schub auf der Stufe
+                if (s->dynamikTafel.empty())
+                    return flussLs(*s, note, f > 1.0 ? stufeMitFaktor(*s, note, stufeDb, f).staerke : stufeBei(*s, note, stufeDb).staerke * f);
                 const double pegel = pegelDbBei(*s, note, stufeDb, f) / (massstab > 0.0 ? massstab : 1.0);
                 return flussLs(*s, note, flussStaerkeBeiPegel(*s, note, pegel));
             };
@@ -820,7 +821,53 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
     // 34m-10e (AT3-2 a): die Linie *Atem* — die Staerke ist Stufe × Expression × Atem; ohne Punkte gilt nichts davon (Bit fuer
     // Bit wie vorher). Laeuft eine der beiden, nimmt der Verlauf ihr Produkt, je Millisekunde abgetastet wie Muster × Clip in
     // der App (`Instrument.cpp`)
-    if (const Spur* atem = findeSpur(auftrag, kSpurAtem); atem != nullptr && !atem->punkte.empty())
+    // SB1 a, SB1-1 a (S284): ueber 1 ein Schub auf der Stufe — erreicht Expression × Atem irgendwo mehr als 1, rechnet der
+    // Anschlag Staerke und Rest ueber `stufeMitFaktor`, laufend je Millisekunde mit dem Rest als Verlauf; sonst Bit fuer Bit
+    // wie 34m-10e
+    const Spur* atemSpur = findeSpur(auftrag, kSpurAtem);
+    const bool mitSchub = atemSpur != nullptr && std::any_of(atemSpur->punkte.begin(), atemSpur->punkte.end(),
+                                                             [](const SpurPunkt& p) { return p.wert > 1.0; });
+    if (mitSchub)
+    {
+        const Spur ea = e != nullptr ? abBeginn(*e, 0.0, 1.0) : Spur{};
+        const Spur aa = abBeginn(*atemSpur, 0.0, kAtemMax);
+        const auto anBei = [&](Frames f) {
+            return stufeMitFaktor(spiel, erste.note, auftrag.stufe, spurWert(ea, f, 1.0) * spurWert(aa, f, 1.0));
+        };
+        const dynamik::AnStufe anfang = anBei(0);
+        a.expression = anfang.staerke;
+        a.pegel = anfang.pegel;
+        a.expressionVerlauf = Spur{};
+        if (lauf(e) || lauf(atemSpur))
+        {
+            std::vector<Frames> stellen;
+            for (const SpurPunkt& p : ea.punkte) stellen.push_back(p.frame);
+            for (const SpurPunkt& p : aa.punkte) stellen.push_back(p.frame);
+            std::sort(stellen.begin(), stellen.end());
+            stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
+            const Frames ms = std::max<Frames>(1, static_cast<Frames>(auftrag.rate / 1000.0));
+            Spur staerke{std::string(spur::kExpression), {}}, rest{"level", {}};  // der Rest: nur im Kern, ohne Spur der App
+            const auto dazu = [&](Frames f) {
+                const dynamik::AnStufe an = anBei(f);
+                staerke.punkte.push_back({f, an.staerke});
+                rest.punkte.push_back({f, an.pegel});
+            };
+            for (std::size_t i = 0; i < stellen.size(); ++i)
+            {
+                const Frames f = stellen[i];
+                if (i > 0 && f > 0)
+                    for (Frames g = std::max<Frames>(stellen[i - 1], 0) + ms; g < f; g += ms) dazu(g);
+                if (i > 0 && (anBei(f - 1).staerke != anBei(f).staerke || anBei(f - 1).pegel != anBei(f).pegel) &&
+                    (staerke.punkte.empty() || f - 1 > staerke.punkte.back().frame))
+                    dazu(f - 1);
+                dazu(f);
+            }
+            a.expressionVerlauf = std::move(staerke);
+            if (std::any_of(rest.punkte.begin(), rest.punkte.end(), [&](const SpurPunkt& p) { return p.wert != a.pegel; }))
+                a.pegelVerlauf = std::move(rest);
+        }
+    }
+    else if (const Spur* atem = atemSpur; atem != nullptr && !atem->punkte.empty())
     {
         const double atemAnfang = std::clamp(spurWert(*atem, erste.beginn, 1.0), 0.0, 1.0);
         a.expression *= atemAnfang;
