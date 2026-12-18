@@ -3508,6 +3508,57 @@ TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lipp
     CHECK(a2.hz < spitze);
 }
 
+// --- 34m-10g-2a (LF1 a, LF2 a, S287): die Luft je Instrument ----------------------------------------------------------
+
+TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: die Luft des Instruments — Vorgabe 20 Grad wie bisher, waermere Luft hebt jede Resonanz um das Verhaeltnis von c")
+{
+    // die Werte nach Benade / Keefe bei 26,85 °C (Harrison-Harsley 2018 Tab. 2.4) und nahe 20 °C an den Lehrbuchwerten
+    const Luft warm = luftBei(26.85);
+    CHECK(warm.schall == doctest::Approx(347.23));
+    CHECK(warm.dichte == doctest::Approx(1.1769));
+    CHECK(warm.zaehigkeit == doctest::Approx(1.846e-5));
+    CHECK(warm.gamma == doctest::Approx(1.4017));
+    CHECK(warm.prandtl == doctest::Approx(0.8410 * 0.8410));
+    const Luft kalt = luftBei(20.0);
+    CHECK(kalt.schall == doctest::Approx(Luft{}.schall).epsilon(0.001));
+    CHECK(kalt.dichte == doctest::Approx(Luft{}.dichte).epsilon(0.001));
+    // die Vorlagen tragen die Luft der Struktur (bis Rechenfassung 4, 34m-10g-3)
+    for (const char* name : {"trombone", "trumpet", "alphorn"})
+    {
+        const BlechSpiel& s = vorlage(name).spiel;
+        CHECK(s.luft.schall == Luft{}.schall);
+        CHECK(s.luft.dichte == Luft{}.dichte);
+        CHECK(s.luft.zaehigkeit == Luft{}.zaehigkeit);
+    }
+    // waermere Luft: die Resonanzen der Bohrung und die Impedanz, die die Lippe im Kern sieht, steigen um c(T) / c
+    const double erwartet = cent(warm.schall, Luft{}.schall);
+    CHECK(erwartet == doctest::Approx(20.2).epsilon(0.01));
+    for (const char* name : {"trumpet", "alphorn"})
+    {
+        const BlechSpiel& s = vorlage(name).spiel;
+        BlechSpiel w = s;
+        w.luft = warm;
+        bereite(w);
+        const std::vector<double> a = registerSpitzen(s, 0.0, 800.0), b = registerSpitzen(w, 0.0, 800.0);
+        REQUIRE(a.size() >= 6);
+        REQUIRE(b.size() >= 6);
+        for (std::size_t i = 1; i < 6; ++i) CHECK(cent(b[i], a[i]) == doctest::Approx(erwartet).epsilon(0.05));
+        const auto spitzeImKern = [](const BlechSpiel& x, double umHz) {
+            double best = 0.0, bestHz = 0.0;
+            for (double f = umHz * 0.94; f <= umHz * 1.06; f += 0.05)
+                if (const double z = std::abs(impedanzImKern(x, 0.0, f)); z > best) best = z, bestHz = f;
+            return bestHz;
+        };
+        const double kalteSpitze = spitzeImKern(s, a[3]);
+        const double warmeSpitze = spitzeImKern(w, b[3]);
+        CHECK(cent(warmeSpitze, kalteSpitze) == doctest::Approx(erwartet).epsilon(0.1));
+    }
+    // LF2 a: Stimmzug und Kegel 1 als Argument; die Vorgaben geben die Bohrung wie bisher
+    CHECK(trompeteSmithWatkins().zylinderLaengeM == trompeteSmithWatkins(kTrompeteStimmzugM).zylinderLaengeM);
+    CHECK(trompeteSmithWatkins(0.021).zylinderLaengeM == doctest::Approx(trompeteSmithWatkins().zylinderLaengeM - 0.0371));
+    CHECK(laenge(alphorn(0.772)) == doctest::Approx(laenge(alphorn()) - (kAlphornKegel1M - 0.772)));
+}
+
 TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt gegen die Zielgroessen (LUMIVIZ_34M10G_MESSUNG=<datei.md>)")
 {
     const char* ziel = std::getenv("LUMIVIZ_34M10G_MESSUNG");
@@ -3553,6 +3604,64 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
         }
         s.lippeQuerGuete = quer[2] * s.lippeGuete;
         md << "\nLippe: µ " << s.lippeMasseJeFlaeche << " kg/m², Q " << s.lippeGuete << ", Q2 " << s.lippeQuerGuete << "\n";
+        // Probe 34m-10g-2a (S287): der Stimmzug und die Luft in der gespielten Bohrung; ohne die Variablen rechnet nichts anders.
+        // LUMIVIZ_34M10G_STIMMZUG=<m>: an der Trompete die Laenge des Stimmzugs (Vorgabe 0,0581 m, LR22 a), am Alphorn die
+        // Laenge von Kegel 1 (Vorgabe kAlphornKegel1M, LR11-2 a); die Posaune stimmt der Zug.
+        // LUMIVIZ_34M10G_LUFT=<°C>: die Luft des Instruments (LF1 a: `BlechSpiel::luft` = `luftBei`), die Ventile mit ihr.
+        // Mit LUMIVIZ_34M10G_LUFT_ALS_LAENGE=1 wie in der Herleitung S287 vor dem Bau: waermere Luft als gleichwertig
+        // kuerzere Bohrung — alle Laengen mal √(293,15 K / T), die Radien bleiben (ohne ρ·c −1,2 %, Wandverluste +2 %).
+        const std::vector<double> stimmzug = liste(std::getenv("LUMIVIZ_34M10G_STIMMZUG"));
+        const std::vector<double> luftC = liste(std::getenv("LUMIVIZ_34M10G_LUFT"));
+        if (stimmzug.size() == 1 || luftC.size() == 1)
+        {
+            if (stimmzug.size() == 1 && name == "trumpet") s.bohrung.zylinderLaengeM += stimmzug[0] - kTrompeteStimmzugM;
+            if (stimmzug.size() == 1 && name == "alphorn") s.bohrung.eingang = alphorn(stimmzug[0]);
+            const char* alsLaengeText = std::getenv("LUMIVIZ_34M10G_LUFT_ALS_LAENGE");
+            const bool alsLaenge = alsLaengeText && *alsLaengeText == '1';
+            double k = 1.0;
+            if (luftC.size() == 1 && alsLaenge)
+            {
+                k = std::sqrt(293.15 / (273.15 + luftC[0]));
+                for (Abschnitt& x : s.bohrung.eingang.abschnitte) x.laengeM *= k;
+                for (Abschnitt& x : s.bohrung.rest.abschnitte) x.laengeM *= k;
+                s.bohrung.zylinderLaengeM *= k;
+                s.mundstueckM *= k;
+                s.zugMaxM *= k;
+                for (double& v : s.ventilM) v *= k;
+            }
+            else if (luftC.size() == 1)
+            {
+                const double vorher = s.luft.schall;
+                s.luft = luftBei(luftC[0]);
+                for (double& v : s.ventilM) v *= s.luft.schall / vorher;
+            }
+            bereite(s);
+            md << "Probe: Stimmzug " << (stimmzug.size() == 1 ? stimmzug[0] : -1.0) << " m (−1 = Vorgabe), Luft "
+               << (luftC.size() == 1 ? luftC[0] : 20.0) << " °C " << (alsLaenge ? "als Laengen mal " : "als Luft des Instruments, c = ")
+               << (alsLaenge ? k : s.luft.schall) << "\n";
+        }
+        // Probe: nur die Lage der Resonanzen der Bohrung zum Zielton je Taste (LUMIVIZ_34M10G_NURSPITZEN=1; ohne Stimmen)
+        if (const char* nurSpitzen = std::getenv("LUMIVIZ_34M10G_NURSPITZEN"); nurSpitzen && *nurSpitzen == '1')
+        {
+            md << "\n## " << name << " — Resonanzen der Bohrung zum Zielton\n\n| Taste | Ziel Hz | Griff / Naturton | Nr. | Spitze Hz | Cent zum Ziel |\n|---|---|---|---|---|---|\n";
+            for (const Taste& t : s.tasten)
+            {
+                double zusatz = 0.0;
+                for (std::size_t k = 0; k < s.ventilM.size(); ++k)
+                    if (t.griff >= 0 && (t.griff & (1 << k))) zusatz += s.ventilM[k];
+                const double hz = zieltonHz(s, t.note);
+                const std::vector<double> spitzen = registerSpitzen(s, zusatz, 1.5 * hz);
+                std::size_t nah = 0;
+                for (std::size_t i = 1; i < spitzen.size(); ++i)
+                    if (std::abs(cent(spitzen[i], hz)) < std::abs(cent(spitzen[nah], hz))) nah = i;
+                char z[200];
+                std::snprintf(z, sizeof z, "| %d | %.2f | %d | %zu | %.2f | %+.1f |\n", t.note, hz, t.naturton > 0 ? t.naturton : t.griff, nah + 1,
+                              spitzen.empty() ? 0.0 : spitzen[nah], spitzen.empty() ? 0.0 : cent(spitzen[nah], hz));
+                md << z;
+            }
+            md.flush();
+            continue;
+        }
         const bool modal = s.resonator == Resonator::Modal;
         const auto t0 = std::chrono::steady_clock::now();
         std::vector<lumi::messung::BlechTastenBericht> bericht;
@@ -3720,6 +3829,14 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
             MESSAGE(name << " " << z);
         }
         md << "- neben den Teiltoenen ueber −40 dB: " << nebenUeber << " Faelle:" << (nebenWo.empty() ? " –" : nebenWo) << "\n";
+        // 34m-10g-2a (S287): der Ton im Tal der Schwelle je Taste (Cent zum Ziel) — daran wird der Stimmzug gestellt (wie LR22 a)
+        md << "- Ton im Tal der Schwelle (Taste: Cent zum Ziel):";
+        for (const lumi::messung::BlechTastenBericht& r : bericht)
+        {
+            std::snprintf(z, sizeof z, " %d: %+.1f;", r.note, r.talCent);
+            md << z;
+        }
+        md << "\n";
         md << "\nDer Ton im mf je Versatz der Linie *lip* (Cent zum Ziel; – = kein Ton):\n\n| Taste |";
         for (const double c : versatz) md << " " << c << " |";
         md << "\n|---|";

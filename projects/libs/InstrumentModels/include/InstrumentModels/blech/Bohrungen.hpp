@@ -28,13 +28,19 @@ namespace lumi::kern::blech
 [[nodiscard]] GeteilteBohrung posauneConn88H();
 inline constexpr double kZugConn88HM = 1.06;
 
-/// Die Trompete Smith-Watkins mit dem Stimmzug 58,1 mm, Ventile offen.
-[[nodiscard]] GeteilteBohrung trompeteSmithWatkins();
+/// Der Stimmzug der Trompete nach LR22 a (am Ton der Lippe mit einer Schwingung gestellt). 34m-10g-2a (LF2 a, S287): mit
+/// Rechenfassung 4 (34m-10g-3) wird er an der gemessenen Impedanz gestellt (Harrison-Harsley 2018 Abb. 4.16, Spitzen
+/// 2–6 der offenen Bohrung bei 20 °C auf −7 … +9 Cent): 21 mm.
+inline constexpr double kTrompeteStimmzugM = 0.0581;
+/// Die Trompete Smith-Watkins mit Stimmzug (Vorgabe 58,1 mm), Ventile offen.
+[[nodiscard]] GeteilteBohrung trompeteSmithWatkins(double stimmzugM = kTrompeteStimmzugM);
 /// Der Zusatz aller drei Ventile (Griff 123 als Summe, Herleitung §10.1: L = c/(2·116,54 Hz) mal
 /// (2^(2/12) − 1) + (2^(1/12) − 1) + (2^(3/12) − 1)) — fuer die Mischung der Saetze; die Ventile selbst in 34m-7b.
 inline constexpr double kAlleVentileM = 0.1803 + 0.0876 + 0.2786;
 
-/// Das Alphorn (ganze Bohrung, fuer den modalen Resonator).
+/// Das Alphorn (ganze Bohrung, fuer den modalen Resonator) mit der Laenge von Kegel 1 (Vorgabe `kAlphornKegel1M`; LF2 a:
+/// in 34m-10g-3 mit der Lippe mit zwei Schwingungen neu gestellt, in der Herstellerspanne 3,40–3,47 m).
+[[nodiscard]] Bohrung alphorn(double kegel1M);
 [[nodiscard]] Bohrung alphorn();
 /// Die Laenge von Kegel 1 des Alphorns mit der Verlaengerung auf Fis (LR11-2 a): so gesucht, dass der Median f_n/n der
 /// Spitzen 3–12 der Eingangsimpedanz 45,882 Hz ist wie mit der Streckung nach LR19 a (Probe

@@ -174,7 +174,8 @@ BlechSpiel baueVorgabeTrompete()
     s.bohrung = trompeteSmithWatkins();
     s.mundstueckM = 0.08739;  // Harrison-Harsley Abb. 4.15: das Mundrohr beginnt hinter dem Sprung bei 87,4 mm
     // die Ventile: 2 / 1 / 3 Halbtoene aus der wirksamen Laenge L = c/(2 · 116,54 Hz) = 1,4725 m (Herleitung §10.1)
-    const double l = 343.2 / (2.0 * 116.54);
+    // LF1 a (S287): mit der Luft des Instruments — sonst stuenden die Ventile gegen die offene Bohrung verstimmt
+    const double l = s.luft.schall / (2.0 * 116.54);
     s.ventilM = {l * (std::exp2(2.0 / 12.0) - 1.0), l * (std::exp2(1.0 / 12.0) - 1.0), l * (std::exp2(3.0 / 12.0) - 1.0)};
     // die Lippe nach HP5 a / LR22 a: Doc u. a. 2023 Tab. II (µ 9, Guete 20, 12 mm), H = 0,448 mm · (f_L / 246,4 Hz)^(−0,608)
     s.lippeMasseJeFlaeche = 9.0;

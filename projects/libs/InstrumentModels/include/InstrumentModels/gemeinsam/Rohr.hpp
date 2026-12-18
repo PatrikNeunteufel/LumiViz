@@ -55,6 +55,12 @@ struct Luft
     double prandtl = 0.71;
 };
 
+/// Trockene Luft bei `celsius` nach Benade / Keefe (Harrison-Harsley 2018 Tab. 2.4; mit ΔT = T − 26,85 °C:
+/// c = 347,23·(1 + 0,00166·ΔT) m/s, ρ = 1,1769·(1 − 0,00335·ΔT) kg/m³, η = 1,846·10⁻⁵·(1 + 0,0025·ΔT) Pa·s,
+/// √Pr = 0,8410·(1 − 0,0002·ΔT), γ = 1,4017·(1 − 0,00002·ΔT); gueltig um ±10 K). 34m-10g-2a (LF1 a, S287): die Luft in
+/// der gespielten Bohrung ist `luftBei(26.85)`; die Vorgabe `Luft{}` (20 °C, Lehrbuchwerte) bleibt, wie sie ist.
+[[nodiscard]] Luft luftBei(double celsius);
+
 /// Ein Abschnitt der Bohrung: Laenge und Radius am Anfang und am Ende (Kegelstumpf; gleich = Zylinder).
 struct Abschnitt
 {

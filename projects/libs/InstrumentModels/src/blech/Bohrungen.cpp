@@ -49,7 +49,6 @@ constexpr double kSmithWatkins[][2] = {
     {1.36780, 40.700}, {1.37130, 45.002}, {1.37580, 49.751}, {1.37830, 54.901}, {1.38131, 63.502}};
 constexpr std::size_t kSwZylVon = 31, kSwZylBis = 34;  // der Zylinder 0,31830–0,84130 m (r 5,876–5,900 mm)
 constexpr double kSwZylRadiusM = 0.005888;
-constexpr double kSwStimmzugM = 0.0581;
 
 // Marcinnò u. a. 2026 Abb. 3b (S249 §4): Bogenlaenge mm, Radius mm
 constexpr double kAlphornBecher[][2] = {{0, 51.5},   {100, 51.5}, {200, 51.7}, {276, 51.6}, {303, 52.1}, {330, 53.8}, {358, 56.5},
@@ -79,10 +78,11 @@ GeteilteBohrung posauneConn88H()
     return p;
 }
 
-GeteilteBohrung trompeteSmithWatkins()
+GeteilteBohrung trompeteSmithWatkins(double stimmzugM)
 {
     GeteilteBohrung t;
     t.herkunft = "Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15, Stimmzug 58,1 mm (LR22 a)";
+    if (stimmzugM != kTrompeteStimmzugM) t.herkunft = "Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15, Stimmzug als Probe";
     const auto fuege = [](Bohrung& b, std::size_t von, std::size_t bis) {
         for (std::size_t i = von; i < bis; ++i)
         {
@@ -92,13 +92,15 @@ GeteilteBohrung trompeteSmithWatkins()
     };
     fuege(t.eingang, 0, kSwZylVon);
     t.zylinderRadiusM = kSwZylRadiusM;
-    t.zylinderLaengeM = kSmithWatkins[kSwZylBis][0] - kSmithWatkins[kSwZylVon][0] + kSwStimmzugM;
+    t.zylinderLaengeM = kSmithWatkins[kSwZylBis][0] - kSmithWatkins[kSwZylVon][0] + stimmzugM;
     fuege(t.rest, kSwZylBis, std::size(kSmithWatkins) - 1);
     t.rest.ende = Abschluss::Unbeflanscht;
     return t;
 }
 
-Bohrung alphorn()
+Bohrung alphorn() { return alphorn(kAlphornKegel1M); }
+
+Bohrung alphorn(double kegel1M)
 {
     Bohrung b;
     b.herkunft = "Alphorn: Mundstueck Schneider 1995 mit Kessel als Napf, Kegel Marcinno u. a. 2026 Tab. 3 Horn 3, Becher Abb. 3b, "
@@ -108,7 +110,7 @@ Bohrung alphorn()
     for (int i = 0; i < 23; ++i) b.abschnitte.push_back({0.001, napf(0.001 * i), napf(0.001 * (i + 1))});
     b.abschnitte.push_back({0.015, 0.0024, 0.0024});
     b.abschnitte.push_back({0.062, 0.0024, 0.005});
-    b.abschnitte.push_back({kAlphornKegel1M, 0.0065, 0.016});
+    b.abschnitte.push_back({kegel1M, 0.0065, 0.016});
     b.abschnitte.push_back({0.84491, 0.016, 0.0285});
     b.abschnitte.push_back({0.75484, 0.0285, 0.044});
     b.abschnitte.push_back({0.44494, 0.044, 0.0515});

@@ -153,6 +153,10 @@ struct BlechSpiel
     double zugMaxM = 0.0;                ///< so viel laenger hoechstens (Posaune: zweimal der Aussenzug)
     std::vector<double> ventilM;         ///< Zusatzlaengen je Ventil (im Zylinder)
     int modalPole = 32;                  ///< modal: Pole der Eingangsimpedanz (LR23 a)
+    /// 34m-10g-2a (LF1 a, S287): die Luft in der Bohrung dieses Instruments — Kern, Analyse und Stimmer rechnen mit ihr.
+    /// Vorgabe 20 °C wie bisher (Bit fuer Bit); die gespielte Bohrung (`luftBei(26.85)`) kommt mit Rechenfassung 4 in
+    /// 34m-10g-3. Wer sie aendert, ruft danach `bereite`.
+    Luft luft;
     // --- Lippe ---
     double lippeMasseJeFlaeche = 9.0;    ///< µ, kg/m²
     double lippeGuete = 20.0;

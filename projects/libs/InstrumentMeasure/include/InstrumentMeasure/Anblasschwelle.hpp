@@ -56,6 +56,8 @@ struct LippeLinear
     double querStaerke = 0.0;
     double querVerhaeltnis = 1.18;
     double querGuete = 24.0;
+    /// 34m-10g-2a (LF1 a, S287): die Luft am Spalt (Dichte in der Stroemung nach Bernoulli); `lippeAus` nimmt die des Spiels
+    kern::Luft luft;
 };
 
 /// Die Lippe eines Spiels.

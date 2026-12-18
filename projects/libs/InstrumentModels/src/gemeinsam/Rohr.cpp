@@ -66,6 +66,19 @@ double laenge(const Bohrung& b)
     return l;
 }
 
+Luft luftBei(double celsius)
+{
+    const double dt = celsius - 26.85;
+    Luft l;
+    l.schall = 347.23 * (1.0 + 0.00166 * dt);
+    l.dichte = 1.1769 * (1.0 - 0.00335 * dt);
+    l.zaehigkeit = 1.846e-5 * (1.0 + 0.0025 * dt);
+    const double wurzelPr = 0.8410 * (1.0 - 0.0002 * dt);
+    l.prandtl = wurzelPr * wurzelPr;
+    l.gamma = 1.4017 * (1.0 - 0.00002 * dt);
+    return l;
+}
+
 double wellenImpedanz(const Bohrung& b, const Luft& luft)
 {
     if (b.abschnitte.empty()) return 0.0;
