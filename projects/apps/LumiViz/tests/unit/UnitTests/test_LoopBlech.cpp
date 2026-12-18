@@ -944,7 +944,8 @@ TEST_CASE("Loop Blech 34m-10f-6a: die Zeile Breath im Instrument-Editor nach der
     // die Summe rechnet ein eigener Faden: am laengsten Stueck mit Lunge (Kuehreihen, 734 Noten) haelt eine Aenderung
     // den Editor nicht auf (S283: synchron 124 ms je Aenderung)
     Loop kueh;
-    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/kuehreihen_appenzeller_breath_demo.lvloop"), kueh));
+    // seit 6E-1 a (S284) atmet das Stueck selbst
+    REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop"), kueh));
     InstrumentEditor langer;
     REQUIRE(langer.zeige(kueh, QStringLiteral("Alphorn")));
     const auto t0 = std::chrono::steady_clock::now();
@@ -1396,6 +1397,7 @@ TEST_CASE("Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen
                 const InstrumentAuskunft a = von(m.instrument);
                 if (!a.fluss) continue;
                 m.lunge.an = true;  // der Massstab der Dynamik bleibt der des Stuecks (FS1-1 a)
+                m.zeitspuren.atem.clear();  // seit 6e (S284) tragen die Stuecke Atemzeichen; gemessen wird ohne sie
                 m.lunge.vorratL = vorrat;
                 for (const Kanal& k : loop.kanaele)
                     for (const LoopClip& c : k.clips)
@@ -2183,11 +2185,9 @@ struct AtemDemo
     const char* titel;
     double laut;  // Lautstaerke des Loops (LV1 a); < 0 = die der Vorlage
 };
-// Kuehreihen: wie `make_ganze_stuecke.py` auf −1,2 dBFS — mit 0,5468 der Vorlage lag die Spitze mit Atmung und Lippe bei
-// −0,265 dBFS, also 0,5468 · 10^((−1,2 + 0,265) / 20)
+// Seit 6E-1 a (S284) atmet der Kuehreihen selbst (Fall 34m-10f-6e); die eigene Fassung mit Atmung entfaellt.
 constexpr AtemDemo kAtemDemos[] = {
     {"alphorn_demo", "alphorn_breath_demo", "Alphorn demo (breath and lip)", -1.0},
-    {"full/kuehreihen_appenzeller_demo", "full/kuehreihen_appenzeller_breath_demo", "Kuehreihen der Appenzeller (breath and lip)", 0.491},
 };
 
 struct AtemDemoBericht
@@ -2199,7 +2199,7 @@ Loop atemDemoAus(const AtemDemo& d, AtemDemoBericht& b)
 {
     Loop loop;
     REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/%1.lvloop").arg(QLatin1String(d.vorlage)), loop));
-    loop.tags.titel = QString::fromUtf8(d.titel);
+    if (d.titel != nullptr) loop.tags.titel = QString::fromUtf8(d.titel);  // ohne Titel der des Stuecks (6e)
     if (d.laut >= 0.0) loop.laut = d.laut;
     const InstrumentVon von = instrumentAuskunft();
     for (Muster& m : loop.muster)
@@ -2230,7 +2230,80 @@ Loop atemDemoAus(const AtemDemo& d, AtemDemoBericht& b)
 }
 }  // namespace
 
-TEST_CASE("Loop Blech S283 Atem-Demos: alphorn_breath_demo und kuehreihen_appenzeller_breath_demo wie ihr Schreiber "
+TEST_CASE("Loop Blech 34m-10f-6e: die ganzen Stuecke des Blechs atmen — jede Datei wie ihr Schreiber "
+          "(LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1)")
+{
+    // S284 (6E-1 a, 6E-2 a): nach `make_ganze_stuecke.py` setzt dieser Schritt an jedem Muster eines Instruments, das atmet,
+    // *Breathe from notes* mit 4 l, *Lungs* an und *Spread* an (wie A1 a); Titel und Lautstaerke bleiben die des
+    // Python-Schreibers. Er ist ein Fixpunkt: auf die mitgelieferte Datei angewandt aendert er nichts — laeuft der
+    // Python-Schreiber neu, fehlen die Zeichen, und dieser Fall wird rot, bis der Schritt wieder gelaufen ist.
+    const bool schreiben = qEnvironmentVariableIsSet("LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN");
+    constexpr AtemDemo kStuecke[] = {
+        {"full/arban_fantaisie_brillante_demo", "full/arban_fantaisie_brillante_demo", nullptr, -1.0},
+        {"full/guilmant_morceau_op88_demo", "full/guilmant_morceau_op88_demo", nullptr, -1.0},
+        {"full/kuehreihen_appenzeller_demo", "full/kuehreihen_appenzeller_demo", nullptr, -1.0},
+    };
+    for (const AtemDemo& d : kStuecke)
+    {
+        const std::string ziel = d.ziel;
+        CAPTURE(ziel);
+        AtemDemoBericht b;
+        const Loop neu = atemDemoAus(d, b);
+        CHECK(b.stumm == 0);
+        CHECK(b.ohneAbhilfe == 0);
+        const QString pfad = QStringLiteral("asset/loop/modelled_instruments/%1.lvloop").arg(QLatin1String(d.ziel));
+        if (schreiben)
+            REQUIRE(speichereLoop(neu, pfad));
+        else
+        {
+            Loop durchText;
+            REQUIRE(ausJson(QJsonDocument::fromJson(loopDateiText(alsJson(neu))).object(), durchText));
+            Loop geliefert;
+            REQUIRE(ladeLoop(pfad, geliefert));
+            CHECK_MESSAGE(alsJson(durchText) == alsJson(geliefert),
+                          "nach make_ganze_stuecke.py neu schreiben mit LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1");
+            for (const Muster& m : geliefert.muster)
+                if (m.art == MusterArt::Instrument && instrumentAuskunft()(m.instrument).fluss)
+                {
+                    CHECK(m.lunge.an);
+                    CHECK(m.streuung);
+                    CHECK_FALSE(m.zeitspuren.atem.empty());
+                }
+        }
+        double groessteL = 0.0;
+        int phrasen = 0;
+        const InstrumentVon von = instrumentAuskunft();
+        for (const Muster& m : neu.muster)
+        {
+            const InstrumentAuskunft a = von(m.instrument);
+            if (m.art != MusterArt::Instrument || !a.fluss) continue;
+            for (const Kanal& k : neu.kanaele)
+                for (const LoopClip& c : k.clips)
+                    if (c.muster == m.name)
+                    {
+                        double seit = 0.0;
+                        for (const LungenStand& s : lungenStaendeImClip(neu, m, c, a))
+                        {
+                            if (s.eingeatmet)
+                            {
+                                ++phrasen;
+                                seit = 0.0;
+                            }
+                            seit += s.vorher - s.nachher;
+                            groessteL = std::max(groessteL, seit);
+                        }
+                    }
+        }
+        MESSAGE(std::string(d.vorlage) << ": " << b.muster << " Muster, Zeichen an Luecken " << b.anLuecken << ", in Phrasen " << b.inPhrasen
+                          << ", ohne Abhilfe " << b.ohneAbhilfe << "; " << b.noten << " Noten, leer endend " << b.leerEndend << ", stumm "
+                          << b.stumm << "; " << phrasen << " Mal Einatmen, groesste Phrase " << groessteL << " l");
+        CHECK(b.muster > 0);
+    }
+}
+
+// Der Kuehreihen mit Atmung als eigene Datei entfaellt mit 6E-1 a (S284): das Stueck selbst atmet.
+
+TEST_CASE("Loop Blech S283 Atem-Demos: alphorn_breath_demo wie ihr Schreiber "
           "(LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1)")
 {
     const bool schreiben = qEnvironmentVariableIsSet("LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN");

@@ -29,6 +29,11 @@ auf `grand_piano` — Daten `chopin_preludes.py` (B&H 1878–80, gegen die Ersta
 Fluegels (DY2 a), Pedal nach GS10 a, Tempo fest nach GS9-2 a.
 
 Aufruf: python make_ganze_stuecke.py (schreibt ins Repo).
+
+**Danach fuer die Stuecke des Blechs** (Arban, Guilmant, Kuehreihen; 6E-1 a, S284): die Atemzeichen setzt der C++-Teil,
+der das Flussgesetz des Kerns kennt — aus dem Projekt-Root
+``LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1 LumiViz.UnitTests --test-case="*34m-10f-6e*"`` (*Breathe from notes* mit 4 l,
+*Lungs* an, *Spread* an). Ohne diesen Schritt wird der Fall rot.
 """
 
 import math
@@ -733,8 +738,9 @@ KUEH_ALPHORN_MF = -9.6
 KUEH_ALPHORN_DB = 12.0
 KUEH_GITARRE_DB = 0.0
 # LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei −2,350 dBFS, bei 0,5708 also bei −1,2 dBFS; S279
-# (34m-10d, Schwankung und Geraeusch am Alphorn, RZ8 a) bei 0,5708 −0,828 dBFS, bei 0,5468 −1,2 dBFS
-KUEH_LAUTSTAERKE = 0.5468
+# (34m-10d, Schwankung und Geraeusch am Alphorn, RZ8 a) bei 0,5708 −0,828 dBFS, bei 0,5468 −1,2 dBFS; S284 (6E-1 a, mit
+# Atmung, Lippe und Streuung) bei 0,5468 −0,265 dBFS, bei 0,491 also −1,2 dBFS (wie die Fassung mit Atmung aus S283)
+KUEH_LAUTSTAERKE = 0.491
 KUEH_LIMITER = True
 
 

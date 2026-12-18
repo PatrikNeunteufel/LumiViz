@@ -178,8 +178,7 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
                   "full/arban_fantaisie_brillante_demo");  // S276 (34m-10b, GSB2 a)
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/kuehreihen_appenzeller_demo.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo");  // S277 (34m-10b, GSB4 a, KH1 a)
-    CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/kuehreihen_appenzeller_breath_demo.lvloop")).absoluteFilePath()),
-                  "full/kuehreihen_appenzeller_breath_demo");  // S283 (A1 a, A2 a): mit Atmung und Lippe
+    // S283 kam `full/kuehreihen_appenzeller_breath_demo` dazu; seit 6E-1 a (S284) atmet das Stueck selbst, die Datei entfaellt
     // S281 (TE2 a): die Loops von Patrik — der Kühreihen mit mehreren Stimmen und ein Versuch mit Atem und Lippe
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/kuehreihen_appenzeller_demo2.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo2");
@@ -188,7 +187,7 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
     // S284: Patriks Fassung des Kühreihen mit Atmung (seit 17.12.)
     CHECK_MESSAGE(hier.contains(QFileInfo(kOrdner + QStringLiteral("full/kuehreihen_appenzeller_breath_demo2.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_breath_demo2");
-    CHECK(hier.size() == erwartet.size() + 19);
+    CHECK(hier.size() == erwartet.size() + 18);
 
     std::map<QString, std::pair<int, int>> umfang;
     for (const QString& name : kMitKern) umfang[name] = umfangVon(name);

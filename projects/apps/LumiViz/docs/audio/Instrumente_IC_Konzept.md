@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.169.0  
+> **Version:** 0.170.0  
 > **Datum:** 2026-12-18 (Session 284)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -2436,7 +2436,7 @@ Nicht geklärt: warum der Zeitschritt am Alphorn an den Spitzen 6–9 nicht ansp
 | 34m-10f-6b | Spur *Breath marks* über den Noten (Komma, Klick legt an, Ziehen verschiebt, Doppelklick Dauer, Rechtsklick löscht); der gekürzte Teil der Note davor gestrichelt; erledigt S283: `NotenRaster` (`setzeAtmet`, `atemOben` / `atemHoehe` zwischen Tab-Linien und Noten, `atemZeichenBei`, `setzeAtemDauer`, `loescheAtemZeichen`, `atemEndeVon` wie `atemMs` ohne Tempo-Spur, Zug `Atem`), Komma als Kopf mit Schwanz und Dauer daneben, Zeiger, Hinweiszeile und Tooltip | Fall durch den Editor, Bild — S283: `Loop Blech 34m-10f-6b …` an `alphorn_breath_demo` (drei gekürzte Noten genau 0,3 s vor ihrem Zeichen; Anlegen, Ziehen, Dauer per Doppelklick, Löschen je ein Schritt), Bild `LUMIVIZ_EDITOR_BREATH_MARKS_BILD` angesehen |
 | 34m-10f-6c | Spur *Lungs* unter den Noten (Vorrat je Vorkommen, Skala, rot wo leer, Tooltip Fluss und Vorrat); Note mit leerem Vorrat rot, stummer Rest gestrichelt; *Lungs* aus: ausgegraut, „off – sounds as before“; erledigt S283: die Spur ganz unten unter *Note vol.* (`lungeOben`, `kLungeHoehe` 56), zeigt den ersten Durchlauf des Bezugsclips (markiert, sonst der erste), die Stände rechnet der Faden der Summe aus 6a mit (`lungenStaendeImClip`, `lungeImClip`) und gibt sie mit `setzeLungenAnzeige`; `vorratBei`, `lungeEndeVon`, `lungeLeerAn`; Zeiten über `bpm` ohne Tempo-Spur | Fall durch den Editor, Bild — S283: `Loop Blech 34m-10f-6c …` an der Alphorn-Demo (ohne Zeichen zwei Noten leer und rot, nach *Breathe from notes…* keine, der Vorrat steigt an jedem Zeichen), Bild `LUMIVIZ_EDITOR_LUNGS_BILD` angesehen |
 | 34m-10f-6d | Handbuch (Zeile *Breath*, beide Spuren, Atemzeichen, Streuung); erledigt S283: Benutzerhandbuch 1.209.0 („Spuren über der Zeit“: Zeile *Breath*, Spur *Breath*, Spur *Lungs*; „Eine Loop-Datei von Hand“: `breaths`, `lungs`, `spread`) | Handbuch-Beispiele grün — S283: `*Handbuch*` 2 / 2 |
-| 34m-10f-6e | Ganze Stücke mit Atemzeichen und *Lungs* an (Arban, Guilmant, Kühreihen); dabei entscheiden, ob `…_breath_demo` (S283) bleibt | Spitze LV1 a, Aufbau, Loop-Werte mit `LUMIVIZ_GANZE_STUECKE=1`, Klangfassung |
+| 34m-10f-6e | Ganze Stücke mit Atemzeichen und *Lungs* an (Arban, Guilmant, Kühreihen); dabei entscheiden, ob `…_breath_demo` (S283) bleibt — ✅ gebaut S284 nach 6E-1 a / 6E-2 a | Spitze LV1 a, Aufbau, Loop-Werte mit `LUMIVIZ_GANZE_STUECKE=1`, Klangfassung |
 | 34m-10f-6f | Testing-MSVC eng über die Leser von 34m-10f; Modul-Doku und Konzept nachführen | eng unter Testing-MSVC grün |
 | 34m-10f-7 | Schub (SB1 a): *breath* über 1, höchstens ff; über 1 auf der Stufe in dB nach SB1-1 a — ✅ gebaut S284; nach RF1 a vor 6e | bis 1 Bit für Bit (`blech_ic.txt`, `*34m-*`); Schub wirkt an pp, mf, f aller drei Instrumente; Fluss der Lunge folgt |
 | 34m-10f-8 | Einatmen (EA1 a): Atemzeichen mit Menge (Prozent des Vorrats, Vorgabe 100 %), Füllung als Rampe über die Dauer; `breaths` als Tripel; Spur *Lungs* zeigt die Rampe, Doppelklick fragt Dauer und Menge; Lücken füllen weiter ganz; Handbuch; nach RF1 a vor 6e — ✅ gebaut S284 (`.lvloop` Fassung 23) | mit 100 % klingt jeder Loop wie vorher; Fall durch den Editor, Bild |
@@ -3102,6 +3102,19 @@ wie Fassung 22), die kleinste Menge 5 %; die Rampe beginnt nicht vor dem Ende de
 in der Spur *Lungs* weiter am Anschlag.
 ✅ **RF1 a:** SB1 als 34m-10f-7 und EA1 als 34m-10f-8 vor 6e und 6f (die ganzen Stücke werden einmal mit dem fertigen
 Modell gerechnet). Verworfen: b (erst 6e / 6f — ein zweiter langer Lauf mit den ganzen Stücken).
+✅ **6E-1 a** (Patrik S284, „Alle nach Empfehlung“): **Jedes ganze Stück des Blechs gibt es einmal, und es atmet.** Nach
+`make_ganze_stuecke.py` setzt der Fall „Loop Blech 34m-10f-6e“ (Schreiber `LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1`) an jedem
+Muster eines Instruments, das atmet, *Breathe from notes* mit 4 l und *Lungs* an; Titel und Lautstärke bleiben die des
+Python-Schreibers. Der Schritt ist ein Fixpunkt — auf die mitgelieferte Datei angewandt ändert er nichts, läuft der
+Python-Schreiber allein, wird der Fall rot. `full/kuehreihen_appenzeller_breath_demo` entfällt (archiviert unter
+`E:\archive\LumiViz\entfernt\S284_6e\`), `alphorn_breath_demo` bleibt als kleines Beispiel, Patriks
+`…_breath_demo2` bleibt. Gesetzt: Arban 28-mal Einatmen (24 Zeichen an Lücken, 4 in Phrasen), Guilmant 49 (32 / 17),
+Kühreihen 15 (1 / 14); keine Note endet leer, keine ist stumm, die größte Phrase 3,83–3,90 l. Spitze Arban −1,200,
+Guilmant −1,173 dBFS unverändert, Kühreihen mit 0,5468 −0,265 dBFS, Lautstärke 0,491. Verworfen: b (zwei Dateien je Stück,
+ohne und mit Atmung — der Vergleich bleibt über *Lungs* aus im Editor). Kippt, wenn beide Fassungen als feste Dateien
+gebraucht werden (Hörliste).
+✅ **6E-2 a** (Patrik S284): **In den ganzen Stücken ist *Spread* an** (wie A1 a). Verworfen: b (aus). Kippt, wenn die
+bekannten Abweichungen der Streuung (34m-10g) in einem Stück hörbar falsch liegen.
 
 ✅ **GSB2 a / GSB3 a / GSB4 a** (Patrik S275, „Alle nach Empfehlung“): Trompete Arban *Fantaisie brillante* (Richault 1861;
 am Scan klingend 55–79), Posaune Guilmant *Morceau symphonique* op. 88 (Durand 1902; Pedal-B♭1 = 34 und 41–72), Alphorn ein
@@ -3203,6 +3216,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.170.0 | 2026-12-18 | Session 284. §6: 34m-10f-6e gebaut; Entscheide 6E-1 a (die ganzen Stücke des Blechs atmen selbst, eine Datei je Stück, `full/kuehreihen_appenzeller_breath_demo` entfällt), 6E-2 a (*Spread* an). |
 | 0.169.0 | 2026-12-18 | Session 284. §6: 34m-10f-8 gebaut (EA1 a: Atemzeichen mit Menge, die Menge kommt zum Vorrat dazu, Rampe über die Dauer; `.lvloop` Fassung 23). |
 | 0.168.0 | 2026-12-18 | Session 284. §6: SB1-1 a entschieden (über 1 ein Schub auf der Stufe in dB, Faktor = Expression × Atem), 34m-10f-7 gebaut. |
 | 0.167.0 | 2026-12-17 | Session 283. §6: 34m-10f-6 in Etappen 6a–6f mit Haltepunkten; 6a (Zeile *Breath*), 6b (Spur *Breath marks*), 6c (Spur *Lungs*), 6d (Handbuch 1.209.0) gebaut; Entscheide SB1 a (Schub über *breath* > 1, höchstens ff), EA1 a (Atemzeichen mit Menge, Einatmen als Rampe), RF1 a (34m-10f-7 und -8 vor 6e); SB1-1 offen (Befund: das Produkt wirkt ab pp nicht). |
