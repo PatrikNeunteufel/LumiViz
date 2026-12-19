@@ -1,7 +1,7 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.55.0  
-> **Datum:** 2026-12-18  
+> **Version:** 0.56.0  
+> **Datum:** 2026-12-19  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 2, Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
@@ -191,6 +191,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.56.0 | 2026-12-19 | Session 292 (34m-10g-2d). Kern `lipReed`: `BlechSpiel::lippeQuerRundung` — das Gesetz für a₂ läuft rund in seinen Höchstwert (p > 0: a₂ = (x^−p + Höchstwert^−p)^(−1/p)), 0 = harter Knick wie bisher; `querGesetz` und `querStaerke(s, f_L)` teilen sich Kern und Analyse. Für den Stimmer `druckHoechstPa` (BF2 a), `zugZugabe`, `zugLageCent`, alle 0 bzw. ohne Wirkung: jeder Ton Bit für Bit wie vorher. Entschieden (NG1 a, NG2 a): 155 Hz, Exponent 2, höchstens 1,1, Rundung 3; 25 kPa; 2 % und 30 Cent — mit Rechenfassung 4 (34m-10g-3). |
 | 0.55.0 | 2026-12-18 | Session 291 (34m-10g-2e, LQ1 a). Kern `lipReed`: die Stärke der zweiten Schwingung als Gesetz über der Lippenfrequenz — `BlechSpiel::lippeQuerBeiHz`, `lippeQuerExponent`, `lippeQuerHoechstens`: a₂(f_L) = a₂ · (f_L / bei)^Exponent, höchstens ein Wert; 0 Hz = fest wie bisher, jeder Ton Bit für Bit. `BlechInnen::spalt` (der Spalt der Lippe je Frame, nur mit `kesselMerken`). Entschieden sind 185 Hz, Exponent 2, höchstens 1,1; die Werte stehen in keiner Tafel und keiner Vorgabe (Rechenfassung 4, 34m-10g-3). |
 | 0.54.0 | 2026-12-18 | Session 288 (34m-10g-2b, als Probe vor der Vorlage). Kern `lipReed`: die Masse der Lippe als Gesetz über der Lippenfrequenz — `BlechSpiel::lippeMasseBeiHz`, `lippeMasseExponent`, `lippenMasse(s, f_L)` = µ · (f_L / bei)^Exponent; 0 Hz = fest wie bisher, jeder Ton Bit für Bit. Die Werte stehen in keiner Tafel und keiner Vorgabe (Entscheid 34m-10g-2b offen). |
 | 0.53.0 | 2026-12-18 | Session 287 (34m-10g-2a, LF1 a, LF2 a). Die Luft je Instrument: `gemeinsam/Rohr` neu `luftBei(celsius)` (trockene Luft nach Benade / Keefe, Harrison-Harsley 2018 Tab. 2.4; die Vorgabe `Luft{}` bleibt 20 °C). `BlechSpiel::luft` — `simuliere`, `bereite`, `registerSpitzen`, `impedanzImKern`, `teiltonAn` und die Ventillängen der Trompete rechnen mit der Luft des Instruments statt mit der Vorgabe der Struktur; Vorgabe unverändert 20 °C, jeder Ton Bit für Bit wie vorher. `blech/Bohrungen`: `trompeteSmithWatkins(stimmzugM = kTrompeteStimmzugM)`, `alphorn(kegel1M)`. Die Werte der gespielten Bohrung (26,85 °C, Stimmzug 21 mm an der gemessenen Impedanz, Länge des Alphorns neu) kommen mit Rechenfassung 4 in 34m-10g-3. Herleitung `docs/modellierung/lippe-rohr/2026-12-18_S287_herleitung_luft_resonanzen.md`. |

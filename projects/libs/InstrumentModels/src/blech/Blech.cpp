@@ -352,9 +352,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         {
             const double w2 = wL * s.lippeQuerVerhaeltnis;
             // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz; ohne Gesetz kein Schritt anders
-            const double a2 = s.lippeQuerBeiHz > 0.0
-                                  ? std::min(s.lippeQuerHoechstens, s.lippeQuerStaerke * std::pow(fL / s.lippeQuerBeiHz, s.lippeQuerExponent))
-                                  : s.lippeQuerStaerke;
+            const double a2 = s.lippeQuerBeiHz > 0.0 ? querStaerke(s, fL) : s.lippeQuerStaerke;
             v2 += dt * (-a2 * dp / mu - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
             y2 += dt * v2;
         }
@@ -610,6 +608,20 @@ double lippenMasse(const BlechSpiel& s, double lippeHz)
     return s.lippeMasseJeFlaeche * std::pow(lippeHz / s.lippeMasseBeiHz, s.lippeMasseExponent);
 }
 
+double querGesetz(double staerke, double beiHz, double exponent, double hoechstens, double rundung, double lippeHz)
+{
+    const double x = staerke * std::pow(lippeHz / beiHz, exponent);
+    if (rundung <= 0.0) return std::min(hoechstens, x);
+    if (x <= 0.0 || hoechstens <= 0.0) return 0.0;
+    return hoechstens * std::pow(1.0 + std::pow(hoechstens / x, rundung), -1.0 / rundung);
+}
+
+double querStaerke(const BlechSpiel& s, double lippeHz)
+{
+    if (s.lippeQuerBeiHz <= 0.0 || lippeHz <= 0.0) return s.lippeQuerStaerke;
+    return querGesetz(s.lippeQuerStaerke, s.lippeQuerBeiHz, s.lippeQuerExponent, s.lippeQuerHoechstens, s.lippeQuerRundung, lippeHz);
+}
+
 double betaWirksam(const BlechSpiel& s, double zusatzM)
 {
     if (s.resonator == Resonator::Modal || s.beta <= 0.0) return 0.0;
@@ -790,6 +802,10 @@ void richteBlechSpiel(BlechSpiel& s)
     s.lippeQuerStaerke = std::clamp(s.lippeQuerStaerke, 0.0, 5.0);
     s.lippeQuerVerhaeltnis = std::clamp(s.lippeQuerVerhaeltnis, 1.01, 3.0);
     s.lippeQuerGuete = std::clamp(s.lippeQuerGuete, 0.3, 100.0);
+    s.lippeQuerRundung = std::clamp(s.lippeQuerRundung, 0.0, 20.0);
+    s.druckHoechstPa = std::clamp(s.druckHoechstPa, 0.0, 1e5);
+    s.zugZugabe = std::clamp(s.zugZugabe, 0.0, 1.0);
+    s.zugLageCent = std::clamp(s.zugLageCent, 0.0, 200.0);
     s.ppFaktor = std::clamp(s.ppFaktor, 1.0, 20.0);
     s.ffFaktor = std::clamp(s.ffFaktor, s.ppFaktor, 50.0);
     s.beta = std::clamp(s.beta, 0.0, 2.0);

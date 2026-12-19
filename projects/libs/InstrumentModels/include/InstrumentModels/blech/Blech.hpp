@@ -176,14 +176,26 @@ struct BlechSpiel
     double lippeQuerGuete = 24.0;        ///< Q_L2
     /// 34m-10g-2e (LQ1 a, S291): die Staerke der zweiten Schwingung als Gesetz ueber der Lippenfrequenz,
     /// a2(f_L) = a2 · (f_L / `lippeQuerBeiHz`)^Exponent, hoechstens `lippeQuerHoechstens`; 0 Hz = fest (kein Schritt anders).
-    /// Entschieden: 185 Hz, Exponent 2, hoechstens 1,1 — die Werte kommen mit Rechenfassung 4 in 34m-10g-3 in die Tafel.
+    /// Entschieden (NG1 a, S292, aendert LQ1 a): 155 Hz, Exponent 2, hoechstens 1,1, Rundung 3 — die Werte kommen mit
+    /// Rechenfassung 4 in 34m-10g-3 in die Tafel.
     double lippeQuerBeiHz = 0.0;
     double lippeQuerExponent = 0.0;
     double lippeQuerHoechstens = 5.0;
+    /// 34m-10g-2d (S292): wie rund das Gesetz in seinen Hoechstwert laeuft — p > 0: a2 = (x^(−p) + Hoechstwert^(−p))^(−1/p) mit
+    /// x = a2 · (f_L / bei)^Exponent; 0 = der harte Knick min(x, Hoechstwert) (kein Schritt anders)
+    double lippeQuerRundung = 0.0;
     // --- Druck ---
     double ppFaktor = 1.25;              ///< P bei e = 0 in Vielfachen der Schwelle (LR14 a)
     double ffFaktor = 3.4;               ///< … bei e = 1
     double schwelleOhneStimmungPa = 1000.0;
+    /// 34m-10g-2d (BF2 a): der hoechste Blasdruck, Pa — der Stimmer laesst das Ende der Kennlinie hoechstens dort liegen und stimmt
+    /// ff dort; 0 = ohne (das Ende der Kennlinie prueft er dann wie bisher bis 32 kPa). 25 kPa kommen mit Rechenfassung 4
+    double druckHoechstPa = 0.0;
+    /// 34m-10g-2d (S292): der Zug beim Stimmen (nur mit Zug und mit der zweiten Schwingung): vom Tal der Schwelle aus laenger,
+    /// solange die Schwelle auf der Taste hoechstens um diesen Anteil steigt und der Ton hoechstens `zugLageCent` ueber der
+    /// Spitze liegt; 0 = im Tal wie bisher. Entschieden (NG2 a): 0,02 und 30 Cent, mit Rechenfassung 4
+    double zugZugabe = 0.0;
+    double zugLageCent = 30.0;
     double anblasS = 0.001;              ///< LR16 a (neu): der Druck springt beim Loesen der Zunge in 1 ms
     double absetzenS = 0.05;
     double zugBewegungS = 0.05;
@@ -342,6 +354,10 @@ struct BlechSteuerung
 [[nodiscard]] double ruhespalt(const BlechSpiel& s, double lippeHz);
 /// Die Masse der Lippe je Flaeche bei der Lippenfrequenz `lippeHz` (34m-10g-2b; ohne Gesetz `lippeMasseJeFlaeche`).
 [[nodiscard]] double lippenMasse(const BlechSpiel& s, double lippeHz);
+/// Die Staerke a2 der zweiten Schwingung bei der Lippenfrequenz `lippeHz` (LQ1 a; ohne Gesetz `lippeQuerStaerke`).
+[[nodiscard]] double querStaerke(const BlechSpiel& s, double lippeHz);
+/// Das Gesetz allein (Kern und Analyse teilen es): `staerke` · (lippeHz / beiHz)^exponent, in `hoechstens` laufend (`rundung`).
+[[nodiscard]] double querGesetz(double staerke, double beiHz, double exponent, double hoechstens, double rundung, double lippeHz);
 /// β_eff bei Zusatzlaenge `zusatzM` (LR13 a; 0 am modalen Resonator).
 [[nodiscard]] double betaWirksam(const BlechSpiel& s, double zusatzM);
 /// Der Blasdruck einer Taste bei Expression e aus Schwelle, Faktoren und Ende (LR14 a).

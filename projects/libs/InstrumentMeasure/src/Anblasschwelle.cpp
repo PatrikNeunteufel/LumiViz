@@ -136,6 +136,7 @@ LippeLinear lippeAus(const BlechSpiel& s)
     l.querBeiHz = s.lippeQuerBeiHz;
     l.querExponent = s.lippeQuerExponent;
     l.querHoechstens = s.lippeQuerHoechstens;
+    l.querRundung = s.lippeQuerRundung;
     l.luft = s.luft;
     return l;
 }
@@ -187,8 +188,9 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
     // 34m-10g: die zweite Schwingung schliesst mit dem Druck ueber der Lippe (statisch −a2 · Δp / (µ w2²))
     const bool quer = l.querStaerke > 0.0;
     // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert)
-    const double a2 = l.querBeiHz > 0.0 ? std::min(l.querHoechstens, l.querStaerke * std::pow(lippeHz / l.querBeiHz, l.querExponent))
-                                        : l.querStaerke;
+    const double a2 = l.querBeiHz > 0.0
+                          ? kern::blech::querGesetz(l.querStaerke, l.querBeiHz, l.querExponent, l.querHoechstens, l.querRundung, lippeHz)
+                          : l.querStaerke;
     const double w2 = wl * l.querVerhaeltnis;
     const auto ruhe = [&](double pm) {
         const double h = hRuhe + pm / (mu * wl * wl);

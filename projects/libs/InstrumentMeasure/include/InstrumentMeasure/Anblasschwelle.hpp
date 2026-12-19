@@ -64,6 +64,7 @@ struct LippeLinear
     double querBeiHz = 0.0;
     double querExponent = 0.0;
     double querHoechstens = 5.0;
+    double querRundung = 0.0;  ///< 34m-10g-2d (S292): `BlechSpiel::lippeQuerRundung`; 0 = harter Knick
     /// 34m-10g-2a (LF1 a, S287): die Luft am Spalt (Dichte in der Stroemung nach Bernoulli); `lippeAus` nimmt die des Spiels
     kern::Luft luft;
 };

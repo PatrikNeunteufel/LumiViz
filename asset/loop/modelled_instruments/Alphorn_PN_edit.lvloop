@@ -17,19 +17,28 @@
             "gain": 0,
             "id": 1,
             "name": "Channel 1"
+        },
+        {
+            "clips": [
+            ],
+            "enabled": true,
+            "gain": 0,
+            "id": 2,
+            "name": "Channel 2"
         }
     ],
     "format": "lumiviz-loop",
     "limiter": true,
     "patterns": [
         {
-            "bars": 4,
+            "bars": 8,
             "instrument": "alphorn",
             "kind": "instrument",
             "lanes": {
                 "breaths": [
                     [0, 0.3, 1],
-                    [32, 0.3, 1]
+                    [32, 0.3, 1],
+                    [64, 0.3, 1]
                 ],
                 "expression": [
                 ],
@@ -60,7 +69,15 @@
                 [32, 8, 66, 1],
                 [40, 8, 61, 1],
                 [40, 8, 65, 1],
-                [48, 16, 68, 1]
+                [48, 16, 68, 1],
+                [64, 8, 68, 1],
+                [72, 8, 73, 1],
+                [80, 8, 77, 1],
+                [88, 8, 74, 1],
+                [96, 8, 66, 1],
+                [104, 8, 70, 1],
+                [112, 8, 68, 1],
+                [120, 8, 66, 1]
             ],
             "pan": 0,
             "spread": false,

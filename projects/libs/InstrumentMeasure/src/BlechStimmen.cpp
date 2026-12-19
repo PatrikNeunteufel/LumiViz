@@ -102,7 +102,8 @@ double cent(double a, double b) { return 1200.0 * std::log2(a / b); }
 
 // --- Analyse an der Impedanz, die die Lippe im Kern sieht -----------------------------------------------------------
 
-/// Ein Ort der Analyse: bei Lippenfrequenz `fl` spricht die Spitze `n` (Index in den Spitzen, ab 0) zuerst an.
+/// Ein Ort der Analyse: bei Lippenfrequenz `fl` spricht die Spitze `n` (Index in den Spitzen, ab 0) zuerst an — mit einer
+/// Schwingung oder mit Zug die unter dem Ton, mit zwei an fester Bohrung die naechste.
 struct Ort
 {
     double fl = 0.0, pm = 0.0, hz = 0.0;
@@ -129,7 +130,14 @@ Analyse analyse(const BlechSpiel& s, double zusatz, double flVon, double flBis, 
         if (w.druckPa <= 0.0 || a.spitzen.empty()) continue;
         std::size_t n = 0;
         while (n + 1 < a.spitzen.size() && a.spitzen[n + 1].hz < w.hz) ++n;
-        if (a.spitzen[n].hz > w.hz) continue;
+        if (s.lippeQuerStaerke > 0.0 && s.zugMaxM <= 0.0)
+        {
+            // 34m-10g-2d (S292): mit zwei Schwingungen liegt der Ton an der festen Bohrung auch unter seiner Spitze — das Register
+            // ist die naechste. Mit Zug nicht: dort waehlt der Stimmer die Lage, und das Tal unter der Spitze ist leise
+            if (n + 1 < a.spitzen.size() && cent(a.spitzen[n + 1].hz, w.hz) < cent(w.hz, a.spitzen[n].hz)) ++n;
+        }
+        else if (a.spitzen[n].hz > w.hz)
+            continue;
         a.orte.push_back({fl, w.druckPa, w.hz, n});
     }
     return a;
@@ -427,13 +435,40 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
                 zusatz = std::clamp(zusatz + ganz * (t.hz / ziel - 1.0), 0.0, s.zugMaxM);
                 a = analyse(s, zusatz, flVon, flBis, bisHz);
             }
+            // 34m-10g-2d (S292): um das Tal ist die Schwelle mit zwei Schwingungen fast flach, der Pegel nicht — der Zug laenger,
+            // solange die Schwelle auf der Taste hoechstens um `zugZugabe` steigt, hoechstens bis `zugLageCent` ueber die Spitze
+            // (die Analyse dabei nur bis zum 3-fachen Ton: `schwelleBei` sucht bis 2,5 · f_L, f_L bis 1,2 · Ton)
+            // Liegt der Ton im Tal knapp neben der Taste (kein Ort), zaehlt die Schwelle des Tals
+            const bool mitRegel = s.zugZugabe > 0.0 && s.lippeQuerStaerke > 0.0;
+            const Ort anfang = mitRegel ? aufTon(a, spitze, ziel) : Ort{};
+            const double s0 = !mitRegel ? 0.0 : (anfang.pm > 0.0 ? anfang.pm : talVon(a, spitze).pm);
+            while (s0 > 0.0 && spitze < a.spitzen.size() && cent(ziel, a.spitzen[spitze].hz) < s.zugLageCent - 1.0)
+            {
+                const double schritt = std::min(4.0, s.zugLageCent - cent(ziel, a.spitzen[spitze].hz));
+                const double ganz = static_cast<double>(spitze + 1) * s.luft.schall / (2.0 * a.spitzen[spitze].hz);
+                const double z = zusatz + ganz * (std::exp2(schritt / 1200.0) - 1.0);
+                if (z > s.zugMaxM) break;
+                Analyse b = analyse(s, z, flVon, flBis, std::min(bisHz, 3.0 * ziel));
+                const double s1 = aufTon(b, spitze, ziel).pm;
+                if (spitze >= b.spitzen.size() || s1 <= 0.0 || s1 > (1.0 + s.zugZugabe) * s0) break;
+                zusatz = z;
+                a = std::move(b);
+            }
         }
         r.zusatzM = zusatz;
         r.spitze = static_cast<int>(spitze) + 1;
         const Ort tal = talVon(a, spitze);
         Ort ort = aufTon(a, spitze, ziel);
         r.ortAufTon = ort.pm > 0.0;
-        if (!r.ortAufTon) ort = tal;
+        if (!r.ortAufTon)
+        {
+            ort = tal;
+            // 34m-10g-2d: mit zwei Schwingungen springt der Ton an der Schwelle ueber die Taste hinweg (vom Ast unter der Spitze auf
+            // den darueber) — dann die Stelle des Registers, deren Ton der Taste am naechsten liegt; das Feld reicht von ihr bis zum Tal
+            if (s.lippeQuerStaerke > 0.0)
+                for (const Ort& o : a.orte)
+                    if (o.n == spitze && std::abs(cent(o.hz, ziel)) < std::abs(cent(ort.hz, ziel))) ort = o;
+        }
         r.talCent = tal.pm > 0.0 ? cent(tal.hz, ziel) : 0.0;
         r.schwellePa = ort.pm;
         if (ort.pm <= 0.0)
@@ -448,13 +483,14 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         const double feldBis = std::max(ort.fl, talFl) * std::exp(0.04);
         Taste t{&s, r.note, ziel, zusatz, modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0)};
         std::array<double, 3> fl = {ort.fl, ort.fl, ort.fl};
-        const auto fest = [](double p) { return [p](double) { return p; }; };
+        const double deckel = s.druckHoechstPa > 0.0 ? s.druckHoechstPa : 1e300;  // BF2 a
+        const auto fest = [deckel](double p) { return [p = std::min(p, deckel)](double) { return p; }; };
         // BS2 a: das mf mit der Schwelle an jeder Lippe (wie die Probe trompete_sw2); S der Taste ist die Schwelle an der
         // gestimmten mf-Lippe, pp und ff mit diesem S fest (der Kern kennt eine Schwelle je Taste)
         double sTaste = ort.pm;
         const LippeLinear lippe = lippeAus(s);
-        r.staerke[1] = feld(t, feldVon, feldBis, [&](double x) { return mal[1] * schwelleBei(a.raster, lippe, x).druckPa; }, &fl[1]);
-        if (r.staerke[1].steht) sTaste = r.staerke[1].druckPa / mal[1];
+        r.staerke[1] = feld(t, feldVon, feldBis, [&](double x) { return std::min(deckel, mal[1] * schwelleBei(a.raster, lippe, x).druckPa); }, &fl[1]);
+        if (r.staerke[1].steht) sTaste = r.staerke[1].druckPa < deckel ? r.staerke[1].druckPa / mal[1] : schwelleBei(a.raster, lippe, fl[1]).druckPa;
         r.schwellePa = sTaste;
         for (const std::size_t k : {std::size_t{0}, std::size_t{2}}) r.staerke[k] = feld(t, feldVon, feldBis, fest(mal[k] * sTaste), &fl[k]);
         // 3. das Ende der Kennlinie: der erste Abfall ueber dem mf (Ton haelt nicht oder der Pegel faellt um mehr als 3 dB),
@@ -475,10 +511,16 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         double letzteGut = mal[1] * sTaste;
         r.endeGrund = "kein Ende";
         bool gefallen = false;
-        for (const double m : {2.25, 2.5, 2.75, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0, 4.5, 5.0, 6.0, 8.0, 10.0})
+        const double hoechst = s.druckHoechstPa > 0.0 ? s.druckHoechstPa : kHoechstPa;
+        bool amDeckel = s.druckHoechstPa > 0.0 && mal[1] * sTaste >= hoechst;
+        if (amDeckel) letzteGut = hoechst;
+        for (const double gitter : {2.25, 2.5, 2.75, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0, 4.5, 5.0, 6.0, 8.0, 10.0})
         {
-            if (m <= mal[1]) continue;
-            if (m * sTaste > kHoechstPa) break;
+            if (gitter <= mal[1]) continue;
+            if (amDeckel || (gitter * sTaste > hoechst && s.druckHoechstPa <= 0.0)) break;
+            // BF2 a: der letzte Punkt liegt am Deckel
+            amDeckel = gitter * sTaste >= hoechst;
+            const double m = amDeckel ? hoechst / sTaste : gitter;
             const Mess x = miss(t, lippeBei(m), m * sTaste, oeffnungBei(m));
             const bool haelt = x.endlich && x.hz > 0.0 && x.richtig && x.hubRel > 0.5;
             if (!haelt || (laVor > -199.0 && x.la < laVor - 3.0))
@@ -494,7 +536,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         r.endePa = letzteGut;
         if (!gefallen) r.endeMal = letzteGut / sTaste;
         // liegt das Ende unter ff, wird ff dort gestimmt (LR14 a, LR17 a: ff endet am ersten Abfall)
-        if (gefallen && r.endePa < mal[2] * sTaste) r.staerke[2] = feld(t, feldVon, feldBis, fest(r.endePa), &fl[2]);
+        if (gefallen && r.endePa < std::min(deckel, mal[2] * sTaste)) r.staerke[2] = feld(t, feldVon, feldBis, fest(r.endePa), &fl[2]);
         // 4. BW4 a: der Ausklang im pp (dort klingt die Taste am laengsten; ohne pp im mf) — gehalten wie im Kennfeld, nach
         //    dem Ende bis 6 s gerechnet; Bezug die Spitze des Drucks in 1 m in den letzten 0,2 s des Haltens, das Ende dort, wo
         //    der Betrag dauerhaft 60 dB darunter bleibt (das Absetzen eingeschlossen)

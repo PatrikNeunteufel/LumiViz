@@ -3560,6 +3560,26 @@ TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: die Luft des Instruments — Vorga
     CHECK(laenge(alphorn(0.772)) == doctest::Approx(laenge(alphorn()) - (kAlphornKegel1M - 0.772)));
 }
 
+/// Proben 34m-10g-2d (S292) fuer beide Messfaelle: LUMIVIZ_34M10G_RUNDUNG=<p>, LUMIVIZ_34M10G_ZUGREGEL=<Anteil>,<Cent>,
+/// LUMIVIZ_34M10G_STIMMDECKEL=<Pa>; ohne sie bleibt das Spiel, wie es ist. Gibt den Text fuer den Kopf der Messung.
+static std::string stimmProbe(BlechSpiel& s)
+{
+    const auto text = [](const char* name) {
+        const char* t = std::getenv(name);
+        return std::string(t ? t : "");
+    };
+    std::string aus;
+    if (const std::string t = text("LUMIVIZ_34M10G_RUNDUNG"); !t.empty()) s.lippeQuerRundung = std::atof(t.c_str()), aus += ", Rundung p " + t;
+    if (const std::string t = text("LUMIVIZ_34M10G_ZUGREGEL"); t.find(',') != std::string::npos)
+    {
+        s.zugZugabe = std::atof(t.c_str());
+        s.zugLageCent = std::atof(t.substr(t.find(',') + 1).c_str());
+        aus += ", Zugregel " + t;
+    }
+    if (const std::string t = text("LUMIVIZ_34M10G_STIMMDECKEL"); !t.empty()) s.druckHoechstPa = std::atof(t.c_str()), aus += ", Stimmer mit Deckel " + t + " Pa";
+    return aus;
+}
+
 TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt gegen die Zielgroessen (LUMIVIZ_34M10G_MESSUNG=<datei.md>)")
 {
     const char* ziel = std::getenv("LUMIVIZ_34M10G_MESSUNG");
@@ -3615,6 +3635,7 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
             s.lippeQuerBeiHz = gesetz[0], s.lippeQuerExponent = gesetz[1], s.lippeQuerHoechstens = gesetz[2];
             md << "\na2 als Gesetz: a2 · (f_L / " << gesetz[0] << " Hz)^" << gesetz[1] << ", hoechstens " << gesetz[2] << "\n";
         }
+        if (const std::string probe = stimmProbe(s); !probe.empty()) md << "\nStimmer 34m-10g-2d" << probe << "\n";
         md << "\nLippe: µ " << s.lippeMasseJeFlaeche << " kg/m² (bei " << s.lippeMasseBeiHz << " Hz, Exponent " << s.lippeMasseExponent << "), Q "
            << s.lippeGuete << ", Q2 " << s.lippeQuerGuete << ", Ruhespalt " << s.lippeSpaltM * 1e3 << " mm bei " << s.lippeSpaltBeiHz
            << " Hz, Exponent " << s.lippeSpaltExponent << "\n";
@@ -4128,6 +4149,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
             s.lippeQuerExponent = querGesetz[1];
             s.lippeQuerHoechstens = querGesetz[2];
         }
+        if (const std::string probe = stimmProbe(s); !probe.empty()) md << "\nStimmer 34m-10g-2d (" << name << ")" << probe << "\n";
         s.lippeSpaltM = spalt[0];
         s.lippeSpaltBeiHz = spalt[1];
         s.lippeSpaltExponent = spalt[2];
@@ -4375,6 +4397,498 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
             MESSAGE(name << ":" << z);
         }
         md.flush();
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
+}
+
+// --- 34m-10g-2d (S292): das gerundete Gesetz, die Zugregel und der Deckel im Stimmer --------------------------------------
+
+TEST_CASE("InstrumentModels 34m-10g-2d Stimmer: a2 laeuft rund in den Hoechstwert, der Zug folgt der Regel, der Blasdruck endet am Deckel (BF2 a)")
+{
+    // das Gesetz: ohne Rundung der harte Knick, mit ihr darunter und stetig; weit weg vom Knick wie das harte
+    CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 0.0, 200.0) == 1.1);
+    CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 0.0, 77.5) == doctest::Approx(0.275));
+    CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 3.0, 155.0) == doctest::Approx(1.1 * std::pow(2.0, -1.0 / 3.0)));
+    CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 3.0, 60.0) == doctest::Approx(querGesetz(1.1, 155.0, 2.0, 1.1, 0.0, 60.0)).epsilon(0.01));
+    CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 3.0, 400.0) == doctest::Approx(1.1).epsilon(0.01));
+    BlechSpiel s = vorlage("trombone").spiel;
+    CHECK(querStaerke(s, 100.0) == s.lippeQuerStaerke);
+    s.lippeQuerStaerke = 1.1;
+    s.lippeQuerVerhaeltnis = 1.18;
+    s.lippeQuerBeiHz = 155.0;
+    s.lippeQuerExponent = 2.0;
+    s.lippeQuerHoechstens = 1.1;
+    s.lippeQuerRundung = 3.0;
+    s.lippeMasseJeFlaeche = 16.7;  // LW1 a
+    s.lippeGuete = 9.5;
+    s.lippeMasseBeiHz = 210.0;
+    s.lippeMasseExponent = -0.6;
+    s.lippeQuerGuete = 1.2 * s.lippeGuete;
+    s.lippeSpaltM = 0.49e-3;
+    s.lippeSpaltBeiHz = 210.0;
+    s.lippeSpaltExponent = -0.6;
+    s.luft = luftBei(26.85);
+    s.druckHoechstPa = 25000.0;
+    bereite(s);
+    std::vector<lumi::messung::BlechTastenBericht> ohne, mit;
+    const std::vector<int> tasten = {55, 74};
+    (void)lumi::messung::blechStimmung(s, tasten, &ohne);
+    s.zugZugabe = 0.02;
+    s.zugLageCent = 30.0;
+    (void)lumi::messung::blechStimmung(s, tasten, &mit);
+    REQUIRE(ohne.size() == 2);
+    REQUIRE(mit.size() == 2);
+    for (std::size_t i = 0; i < 2; ++i)
+    {
+        CAPTURE(mit[i].note);
+        CHECK(mit[i].zusatzM > ohne[i].zusatzM);  // laenger, im selben Register
+        CHECK(mit[i].spitze == ohne[i].spitze);
+        for (const auto& k : mit[i].staerke)
+        {
+            CHECK(k.steht);
+            CHECK(std::abs(k.cent) <= 10.0);
+            CHECK(k.druckPa <= 25000.0);
+        }
+    }
+    // Taste 55 liegt nicht mehr im Knick: ihr Ton spricht im vierten Register an (mit dem harten Gesetz bei 185 Hz im dritten)
+    CHECK(mit[0].spitze == 4);
+    // an Taste 74 laege ff ueber dem Deckel: dort gestimmt, das Ende der Kennlinie ebenso
+    CHECK(3.4 * mit[1].schwellePa > 25000.0);
+    CHECK(mit[1].staerke[2].druckPa == 25000.0);
+    CHECK(mit[1].endePa == doctest::Approx(25000.0));
+}
+
+// --- 34m-10g-2d (S292): Landkarte Staerke der zweiten Schwingung × Zuglage (LQ1 a nachstellen) ------------------------------
+
+TEST_CASE("InstrumentModels 34m-10g-2d Messfall: Landkarte a2 × Zuglage an der Posaune — Schwelle und ff (LUMIVIZ_34M10G2D_KARTE=<datei.md>)")
+{
+    // Je Taste und fester Staerke a2 der Zug so, dass die Spitze des Registers d Cent neben der Taste liegt (d < 0: der Ton
+    // ueber der Spitze); dort die Lippe mit der kleinsten Schwelle S, deren Ton auf der Taste liegt (Analyse), dann der Kern
+    // bei 3,4 · S mit der Lippe auf ±2 Cent nachgestellt: S und der Pegel dB(K) in 1 m. Zeigt, ob eine Schwelle und eine
+    // Lautheit zusammen erreichbar sind, gleich welche Zuglage der Stimmer waehlt.
+    const char* ziel = std::getenv("LUMIVIZ_34M10G2D_KARTE");
+    if (!ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M10G2D_KARTE=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G2D_TASTEN=46,55,… mit Register "
+                "<taste>:<register>; LUMIVIZ_34M10G2D_A2=<liste>; LUMIVIZ_34M10G2D_MAL=<Vielfaches von S>)");
+        return;
+    }
+    const auto teile = [](const char* text, const char* vorgabe) {
+        std::vector<std::string> r;
+        std::istringstream z(text && *text ? text : vorgabe);
+        std::string t;
+        while (std::getline(z, t, ',')) r.push_back(t);
+        return r;
+    };
+    struct Ort
+    {
+        int note = 0, register1 = 0;
+    };
+    std::vector<Ort> orte;
+    for (const std::string& t : teile(std::getenv("LUMIVIZ_34M10G2D_TASTEN"), "34:1,41:2,46:2,50:3,53:3,54:3,55:3,56:3,56:4,58:4"))
+        orte.push_back({std::atoi(t.c_str()), std::atoi(t.substr(t.find(':') + 1).c_str())});
+    std::vector<double> a2;
+    for (const std::string& t : teile(std::getenv("LUMIVIZ_34M10G2D_A2"), "0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.6,0.7,0.85,1.1")) a2.push_back(std::atof(t.c_str()));
+    const std::vector<double> abstand = {-250, -200, -160, -130, -100, -75, -50, -30, -15, 0, 20, 45, 80};
+    const double mal = std::atof(teile(std::getenv("LUMIVIZ_34M10G2D_MAL"), "3.4").front().c_str());
+    BlechSpiel basis = vorlage("trombone").spiel;
+    basis.lippeQuerStaerke = 1.1;
+    basis.lippeQuerVerhaeltnis = 1.18;
+    basis.lippeMasseJeFlaeche = 16.7;  // LW1 a
+    basis.lippeGuete = 9.5;
+    basis.lippeMasseBeiHz = 210.0;
+    basis.lippeMasseExponent = -0.6;
+    basis.lippeQuerGuete = 1.2 * basis.lippeGuete;
+    basis.lippeSpaltM = 0.49e-3;
+    basis.lippeSpaltBeiHz = 210.0;
+    basis.lippeSpaltExponent = -0.6;
+    basis.luft = luftBei(26.85);
+    bereite(basis);
+    const std::size_t nd = abstand.size(), na = a2.size();
+    // der Zug je Taste und Abstand, und das Raster der Admittanz dort
+    std::vector<double> zug(orte.size() * nd, -1.0);
+    std::vector<lumi::messung::AdmittanzRaster> raster(orte.size() * nd);
+    parallelJe(orte.size() * nd, [&](std::size_t k) {
+        const Ort& o = orte[k / nd];
+        const double hz = zieltonHz(basis, o.note), soll = hz * std::exp2(abstand[k % nd] / 1200.0);
+        const auto rasterBei = [&](double z, double von, double bis, double schritt) {
+            return lumi::messung::rasterAus([&](double f) { return impedanzImKern(basis, z, f); }, von, bis, schritt, impedanzImKern(basis, z, 0.0).real());
+        };
+        const auto spitze = [&](double z) {
+            const std::vector<lumi::messung::ImpedanzSpitze> sp = lumi::messung::spitzenAus(rasterBei(z, 15.0, 1.3 * hz + 60.0, 0.25));
+            return sp.size() >= static_cast<std::size_t>(o.register1) ? sp[static_cast<std::size_t>(o.register1 - 1)].hz : 0.0;
+        };
+        double lo = 0.0, hi = basis.zugMaxM;
+        if (spitze(lo) < soll || spitze(hi) > soll) return;
+        for (int i = 0; i < 18; ++i)
+        {
+            const double m = 0.5 * (lo + hi);
+            (spitze(m) > soll ? lo : hi) = m;
+        }
+        zug[k] = 0.5 * (lo + hi);
+        raster[k] = rasterBei(zug[k], 15.0, 1.5 * hz + 60.0, 0.1);
+    });
+    struct Punkt
+    {
+        double s = 0.0, fl = 0.0, lk = -200.0, cent = 0.0, fluss = 0.0;
+        bool steht = false;
+    };
+    std::vector<Punkt> karte(orte.size() * na * nd);
+    parallelJe(karte.size(), [&](std::size_t k) {
+        const std::size_t io = k / (na * nd), ia = (k / nd) % na, id = k % nd;
+        const double z = zug[io * nd + id];
+        if (z < 0.0) return;
+        const double hz = zieltonHz(basis, orte[io].note);
+        BlechSpiel s = basis;
+        s.lippeQuerStaerke = a2[ia];
+        const lumi::messung::LippeLinear l = lumi::messung::lippeAus(s);
+        Punkt& p = karte[k];
+        double flVor = 0.0, pmVor = 0.0, hzVor = 0.0;
+        for (double fl = 0.45 * hz; fl < 1.2 * hz; fl *= 1.001)
+        {
+            const lumi::messung::Schwelle w = lumi::messung::schwelleBei(raster[io * nd + id], l, fl);
+            if (w.druckPa > 0.0 && pmVor > 0.0 && std::abs(cent(w.hz, hzVor)) < 8.0 && (w.hz - hz) * (hzVor - hz) <= 0.0 && w.hz != hzVor)
+            {
+                const double t = (hz - hzVor) / (w.hz - hzVor), pm = pmVor + t * (w.druckPa - pmVor);
+                if (p.s == 0.0 || pm < p.s) p.s = pm, p.fl = flVor + t * (fl - flVor);
+            }
+            flVor = fl, pmVor = w.druckPa, hzVor = w.hz;
+        }
+        if (p.s <= 0.0) return;
+        const double dauer = hz < 300.0 ? 6.0 : 4.0, druck = mal * p.s;
+        const auto lauf = [&](double fl, Punkt& aus) {
+            BlechAnschlag a;
+            a.kette = {{0.0, orte[io].note, hz}};
+            a.expression = 1.0;
+            a.haltenS = dauer + 1.0;
+            a.rate = kRate;
+            const BlechSteuerung st{{fl / hz}, {z}, druck, 3.0};
+            BlechInnen innen;
+            innen.kesselMerken = true;
+            std::vector<float> t;
+            rechneBlechTonGesteuert(s, a, st, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+            const lumi::messung::BlechLauf m = lumi::messung::messeLauf(innen, dauer, druck);
+            aus.steht = m.endlich && m.steht && m.hz > 0.0 && std::abs(cent(m.hz, hz)) < 60.0;
+            aus.cent = m.hz > 0.0 ? cent(m.hz, hz) : 999.0;
+            aus.lk = m.schall.lk;
+            aus.fl = fl;
+            const std::size_t bis = std::min(innen.fluss.size(), static_cast<std::size_t>(dauer * kRate)), von = bis - static_cast<std::size_t>(0.6 * kRate);
+            double summe = 0.0;
+            for (std::size_t x = von; x < bis; ++x) summe += innen.fluss[x];
+            aus.fluss = 1000.0 * summe / static_cast<double>(bis - von);
+        };
+        // die Lippe nachgestellt: Sekante in ln f_L, hoechstens acht Laeufe
+        const double s0 = p.s;
+        Punkt u, v;
+        lauf(p.fl, u);
+        double x0 = std::log(p.fl), x1 = x0 - std::clamp(u.cent, -60.0, 60.0) / 1200.0 * 1.5;
+        Punkt best = u;
+        for (int i = 0; i < 7 && !(best.steht && std::abs(best.cent) < 2.0); ++i)
+        {
+            lauf(std::exp(x1), v);
+            if (v.steht && (!best.steht || std::abs(v.cent) < std::abs(best.cent))) best = v;
+            const double steigung = std::abs(x1 - x0) > 1e-9 ? (v.cent - u.cent) / (x1 - x0) : 0.0;
+            const double schritt = steigung > 50.0 ? -v.cent / steigung : -v.cent / 1200.0 * 1.5;
+            x0 = x1, u = v;
+            x1 += std::clamp(schritt, -0.05, 0.05);
+        }
+        p = best;
+        p.s = s0;
+    });
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-10g-2d Messfall: Landkarte a2 × Zuglage, Posaune (LUMIVIZ_34M10G2D_KARTE)\n\nLippe nach LW1 a (µ, Ruhespalt ∝ f_L^−0,6, Q 9,5, f2/f1 "
+          "1,18, Q2 = 1,2 · Q), a2 fest je Zeile; Luft 26,85 °C. Je Zelle: S Pa / dB(K) in 1 m bei "
+       << mal << " · S / f_L Hz / Fluss l/s (Cent, wenn ueber ±10; – = kein Ort oder kein stehender Ton). Spalten: die Spitze des Registers gegen die Taste in Cent.\n";
+    for (std::size_t io = 0; io < orte.size(); ++io)
+    {
+        md << "\n## Taste " << orte[io].note << ", Register " << orte[io].register1 << "\n\n| a2 |";
+        for (const double d : abstand) md << " " << d << " |";
+        md << "\n|---|";
+        for (std::size_t i = 0; i < nd; ++i) md << "---|";
+        md << "\n";
+        for (std::size_t ia = 0; ia < na; ++ia)
+        {
+            md << "| " << a2[ia] << " |";
+            for (std::size_t id = 0; id < nd; ++id)
+            {
+                const Punkt& p = karte[(io * na + ia) * nd + id];
+                char t[120];
+                if (p.s <= 0.0)
+                    std::snprintf(t, sizeof t, " – |");
+                else if (!p.steht)
+                    std::snprintf(t, sizeof t, " %.0f / – |", p.s);
+                else if (std::abs(p.cent) > 10.0)
+                    std::snprintf(t, sizeof t, " %.0f / %.1f / %.0f / %.2f (%+.0f) |", p.s, p.lk, p.fl, p.fluss, p.cent);
+                else
+                    std::snprintf(t, sizeof t, " %.0f / %.1f / %.0f / %.2f |", p.s, p.lk, p.fl, p.fluss);
+                md << t;
+            }
+            md << "\n";
+        }
+    }
+    MESSAGE("geschrieben: " << std::string(ziel));
+}
+
+TEST_CASE("InstrumentModels 34m-10g-2d Schnellprobe: Gesetze fuer a2 an der Posaune — Zugwahl der Analyse, ff am Kern (LUMIVIZ_34M10G2D_GESETZE=<liste>)")
+{
+    // Gesetze "<bei Hz>:<Exponent>:<Rundung>,…": a2 = 1,1 · (1 + (bei / f_L)^(n·p))^(−1/p) mit p = Rundung; p = 0 der harte Knick
+    // min(1,1; 1,1 · (f_L / bei)^n). Je Taste Zug und Register wie `blechStimmung` (das Tal der Schwelle auf der Taste, der
+    // kuerzeste Zug, einmal nachgestellt), die Lippe mit der kleinsten Schwelle S auf der Taste, dann der Kern bei 3,4 · S.
+    const char* text = std::getenv("LUMIVIZ_34M10G2D_GESETZE");
+    const char* ziel = std::getenv("LUMIVIZ_34M10G2D_AUS");
+    if (!text || !*text || !ziel || !*ziel)
+    {
+        MESSAGE("LUMIVIZ_34M10G2D_GESETZE=<bei>:<n>:<p>,… und LUMIVIZ_34M10G2D_AUS=<datei.md> nicht gesetzt — nichts gemessen "
+                "(LUMIVIZ_34M10G2D_TASTEN=46,55,…)");
+        return;
+    }
+    struct Gesetz
+    {
+        double bei = 0.0, n = 0.0, p = 0.0;
+        double a2(double fl) const
+        {
+            if (bei <= 0.0) return 1.1;
+            return p > 0.0 ? 1.1 * std::pow(1.0 + std::pow(bei / fl, n * p), -1.0 / p) : 1.1 * std::min(1.0, std::pow(fl / bei, n));
+        }
+    };
+    std::vector<Gesetz> gesetze;
+    {
+        std::istringstream z(text);
+        std::string t;
+        while (std::getline(z, t, ','))
+        {
+            Gesetz g;
+            REQUIRE(std::sscanf(t.c_str(), "%lf:%lf:%lf", &g.bei, &g.n, &g.p) == 3);
+            gesetze.push_back(g);
+        }
+    }
+    std::vector<int> tasten;
+    {
+        const char* t = std::getenv("LUMIVIZ_34M10G2D_TASTEN");
+        std::istringstream z(t && *t ? t : "41,43,45,46,47,48,50,52,53,54,55,56,57,58");
+        std::string x;
+        while (std::getline(z, x, ',')) tasten.push_back(std::atoi(x.c_str()));
+    }
+    BlechSpiel basis = vorlage("trombone").spiel;
+    basis.lippeQuerStaerke = 1.1;
+    basis.lippeQuerVerhaeltnis = 1.18;
+    basis.lippeMasseJeFlaeche = 16.7;  // LW1 a
+    basis.lippeGuete = 9.5;
+    basis.lippeMasseBeiHz = 210.0;
+    basis.lippeMasseExponent = -0.6;
+    basis.lippeQuerGuete = 1.2 * basis.lippeGuete;
+    basis.lippeSpaltM = 0.49e-3;
+    basis.lippeSpaltBeiHz = 210.0;
+    basis.lippeSpaltExponent = -0.6;
+    basis.luft = luftBei(26.85);
+    bereite(basis);
+    const char* lageText = std::getenv("LUMIVIZ_34M10G2D_LAGE");
+    const double lage = lageText && *lageText ? std::atof(lageText) : 0.0;
+    const char* zugabeText = std::getenv("LUMIVIZ_34M10G2D_ZUGABE");
+    const double zugabe = zugabeText && *zugabeText ? std::atof(zugabeText) : 0.0;
+    constexpr std::size_t kGitter = 22;
+    const double bisHz = 1.4 * zieltonHz(basis, tasten.back()) + 60.0;
+    const auto rasterBei = [&](double z) {
+        return lumi::messung::rasterAus([&](double f) { return impedanzImKern(basis, z, f); }, 15.0, bisHz, 0.1, impedanzImKern(basis, z, 0.0).real());
+    };
+    std::vector<lumi::messung::AdmittanzRaster> gitter(kGitter);
+    parallelJe(kGitter, [&](std::size_t i) { gitter[i] = rasterBei(basis.zugMaxM * static_cast<double>(i) / (kGitter - 1)); });
+    struct Stelle
+    {
+        double fl = 0.0, pm = 0.0, hz = 0.0;
+        std::size_t n = 0;
+    };
+    // die Schwelle ueber der Lippenfrequenz mit a2 nach dem Gesetz, je Stelle die Spitze darunter
+    const auto orte = [&](const lumi::messung::AdmittanzRaster& r, const std::vector<lumi::messung::ImpedanzSpitze>& sp, const Gesetz& g, double von,
+                          double bis, double schritt) {
+        std::vector<Stelle> aus;
+        lumi::messung::LippeLinear l = lumi::messung::lippeAus(basis);
+        for (double fl = von; fl < bis; fl *= schritt)
+        {
+            l.querStaerke = g.a2(fl);
+            const lumi::messung::Schwelle w = lumi::messung::schwelleBei(r, l, fl);
+            if (w.druckPa <= 0.0 || sp.empty()) continue;
+            std::size_t n = 0;
+            while (n + 1 < sp.size() && sp[n + 1].hz < w.hz) ++n;
+            if (sp[n].hz <= w.hz) aus.push_back({fl, w.druckPa, w.hz, n});
+        }
+        return aus;
+    };
+    const auto talVon = [](const std::vector<Stelle>& o, std::size_t n) {
+        Stelle t;
+        for (const Stelle& s : o)
+            if (s.n == n && (t.pm == 0.0 || s.pm < t.pm)) t = s;
+        return t;
+    };
+    const std::size_t ng = gesetze.size(), nt = tasten.size();
+    std::vector<std::vector<double>> tal(ng * kGitter);
+    parallelJe(ng * kGitter, [&](std::size_t k) {
+        const auto& r = gitter[k % kGitter];
+        const auto sp = lumi::messung::spitzenAus(r);
+        const auto o = orte(r, sp, gesetze[k / kGitter], 25.0, 1.2 * zieltonHz(basis, tasten.back()), 1.002);
+        for (std::size_t n = 0; n < sp.size(); ++n) tal[k].push_back(talVon(o, n).hz);
+    });
+    struct Punkt
+    {
+        double s = 0.0, fl = 0.0, spitzeCent = 0.0, lk = -200.0, cent = 999.0;
+        int reg = 0;
+        bool aufTon = false, steht = false;
+    };
+    std::vector<Punkt> punkte(ng * nt);
+    parallelJe(ng * nt, [&](std::size_t k) {
+        const Gesetz& g = gesetze[k / nt];
+        const int note = tasten[k % nt];
+        const double hz = zieltonHz(basis, note);
+        Punkt& p = punkte[k];
+        const auto talHz = [&](std::size_t i) -> const std::vector<double>& { return tal[(k / nt) * kGitter + i]; };
+        double zug = 1e300;
+        std::size_t spitze = 0;
+        for (std::size_t n = 0; n < talHz(0).size(); ++n)
+            for (std::size_t i = 0; i + 1 < kGitter; ++i)
+            {
+                if (n >= talHz(i).size() || n >= talHz(i + 1).size()) break;
+                const double a = talHz(i)[n], b = talHz(i + 1)[n];
+                if (a <= 0.0 || b <= 0.0 || (a - hz) * (b - hz) > 0.0) continue;
+                const double z = basis.zugMaxM * (static_cast<double>(i) + std::log(a / hz) / std::log(a / b)) / (kGitter - 1);
+                if (z < zug) zug = z, spitze = n;
+                break;
+            }
+        const bool imTal = zug < 1e299;
+        if (!imTal)
+        {
+            double nah = 1e300;
+            for (const std::size_t i : {std::size_t{0}, kGitter - 1})
+                for (std::size_t n = 0; n < talHz(i).size(); ++n)
+                    if (const double a = talHz(i)[n]; a > 0.0 && std::abs(cent(a, hz)) < nah)
+                        nah = std::abs(cent(a, hz)), spitze = n, zug = i == 0 ? 0.0 : basis.zugMaxM;
+        }
+        std::vector<Stelle> o;
+        std::vector<lumi::messung::ImpedanzSpitze> sp;
+        for (int runde = 0; runde < 2; ++runde)
+        {
+            const auto r = rasterBei(zug);
+            sp = lumi::messung::spitzenAus(r);
+            o = orte(r, sp, g, hz / 3.0, 1.2 * hz, 1.002);
+            const Stelle t = talVon(o, spitze);
+            if (runde == 1 || !imTal || t.pm <= 0.0) break;
+            zug = std::clamp(zug + static_cast<double>(spitze + 1) * basis.luft.schall / (2.0 * t.hz) * (t.hz / hz - 1.0), 0.0, basis.zugMaxM);
+        }
+        // die Lage (Probe S292): vom Tal aus den Zug laenger, solange die Schwelle auf der Taste hoechstens um `zugabe` steigt
+        // und der Ton hoechstens `lage` Cent ueber der Spitze liegt (zugabe 0: fest bis `lage`)
+        const auto aufTaste = [&](const std::vector<Stelle>& x) {
+            double pm = 0.0;
+            for (std::size_t i = 0; i + 1 < x.size(); ++i)
+            {
+                const Stelle &u = x[i], &v = x[i + 1];
+                if (u.n != spitze || v.n != spitze || v.fl > u.fl * 1.003 || std::abs(cent(v.hz, u.hz)) > 5.0 || (u.hz - hz) * (v.hz - hz) > 0.0 || u.hz == v.hz)
+                    continue;
+                const double w = u.pm + (hz - u.hz) / (v.hz - u.hz) * (v.pm - u.pm);
+                if (pm == 0.0 || w < pm) pm = w;
+            }
+            return pm;
+        };
+        if (lage > 0.0 && imTal && spitze < sp.size())
+        {
+            const double s0 = aufTaste(o);
+            while (s0 > 0.0 && cent(sp[spitze].hz, hz) > -lage + 1.0)
+            {
+                const double jetzt = cent(sp[spitze].hz, hz), schritt = zugabe > 0.0 ? std::min(4.0, lage + jetzt) : lage + jetzt;
+                const double z = zug + static_cast<double>(spitze + 1) * basis.luft.schall / (2.0 * sp[spitze].hz) * (std::exp2(schritt / 1200.0) - 1.0);
+                if (z > basis.zugMaxM) break;
+                const auto r = rasterBei(z);
+                const auto sp1 = lumi::messung::spitzenAus(r);
+                const auto o1 = orte(r, sp1, g, hz / 3.0, 1.2 * hz, 1.002);
+                const double s1 = aufTaste(o1);
+                if (spitze >= sp1.size() || s1 <= 0.0 || (zugabe > 0.0 && s1 > (1.0 + zugabe) * s0)) break;
+                zug = z, sp = sp1, o = o1;
+            }
+        }
+        if (spitze >= sp.size()) return;
+        p.reg = static_cast<int>(spitze) + 1;
+        p.spitzeCent = cent(sp[spitze].hz, hz);
+        for (std::size_t i = 0; i + 1 < o.size(); ++i)
+        {
+            const Stelle &u = o[i], &v = o[i + 1];
+            if (u.n != spitze || v.n != spitze || v.fl > u.fl * 1.003 || std::abs(cent(v.hz, u.hz)) > 5.0 || (u.hz - hz) * (v.hz - hz) > 0.0 || u.hz == v.hz)
+                continue;
+            const double t = (hz - u.hz) / (v.hz - u.hz), pm = u.pm + t * (v.pm - u.pm);
+            if (p.s == 0.0 || pm < p.s) p.s = pm, p.fl = u.fl + t * (v.fl - u.fl);
+        }
+        p.aufTon = p.s > 0.0;
+        if (!p.aufTon)
+        {
+            const Stelle t = talVon(o, spitze);
+            if (t.pm <= 0.0) return;
+            p.s = t.pm, p.fl = t.fl;
+        }
+        const double dauer = hz < 300.0 ? 6.0 : 4.0, druck = 3.4 * p.s;
+        const auto lauf = [&](double fl) {
+            Punkt q = p;
+            BlechSpiel s = basis;
+            s.lippeQuerStaerke = g.a2(fl);
+            BlechAnschlag a;
+            a.kette = {{0.0, note, hz}};
+            a.expression = 1.0;
+            a.haltenS = dauer + 1.0;
+            a.rate = kRate;
+            const BlechSteuerung st{{fl / hz}, {zug}, druck, 3.0};
+            BlechInnen innen;
+            innen.kesselMerken = true;
+            std::vector<float> t;
+            rechneBlechTonGesteuert(s, a, st, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+            const lumi::messung::BlechLauf m = lumi::messung::messeLauf(innen, dauer, druck);
+            q.steht = m.endlich && m.steht && m.hz > 0.0 && std::abs(cent(m.hz, hz)) < 60.0;
+            q.cent = m.hz > 0.0 ? cent(m.hz, hz) : 999.0;
+            q.lk = m.schall.lk;
+            q.fl = fl;
+            return q;
+        };
+        Punkt u = lauf(p.fl), best = u;
+        double x0 = std::log(p.fl), x1 = x0 - std::clamp(u.cent, -60.0, 60.0) / 1200.0 * 1.5;
+        for (int i = 0; i < 6 && !(best.steht && std::abs(best.cent) < 3.0); ++i)
+        {
+            const Punkt v = lauf(std::exp(x1));
+            if (v.steht && (!best.steht || std::abs(v.cent) < std::abs(best.cent))) best = v;
+            const double steigung = std::abs(x1 - x0) > 1e-9 ? (v.cent - u.cent) / (x1 - x0) : 0.0;
+            const double schritt = steigung > 50.0 ? -v.cent / steigung : -v.cent / 1200.0 * 1.5;
+            x0 = x1, u = v;
+            x1 += std::clamp(schritt, -0.05, 0.05);
+        }
+        p = best;
+    });
+    // Lautheit bei Stufe −3 dB ≈ dB(K) im ff − 94,6 (an den 35 Tasten von S291 G1 auf 0,2 LU); Taste 74 liegt bei 17,5
+    std::ofstream md(ziel);
+    REQUIRE(md.good());
+    md << "# 34m-10g-2d Schnellprobe: Gesetze fuer a2, Posaune (LUMIVIZ_34M10G2D_GESETZE)\n\nLippe nach LW1 a; a2 = 1,1 · (1 + (bei / f_L)^(n·p))^(−1/p), p = 0: "
+          "harter Knick. Je Zelle: S Pa (* Ton an der Schwelle nicht auf der Taste), Register, Spitze gegen Taste Cent, Lautheit bei Stufe −3 dB geschaetzt aus "
+          "dB(K) im ff (LU; Taste 74 liegt bei 17,5; – = kein stehender Ton; in Klammern Cent, wenn ueber ±10).\n\n| bei : n : p | S / Gilbert B♭2 | leiseste | Spanne bis 74 |";
+    for (const int t : tasten) md << " " << t << " |";
+    md << "\n|---|---|---|---|";
+    for (std::size_t i = 0; i < nt; ++i) md << "---|";
+    md << "\n";
+    for (std::size_t ig = 0; ig < ng; ++ig)
+    {
+        double lo = 1e9, s46 = 0.0;
+        int loTaste = 0;
+        std::string zellen;
+        for (std::size_t i = 0; i < nt; ++i)
+        {
+            const Punkt& p = punkte[ig * nt + i];
+            if (tasten[i] == 46) s46 = p.s;
+            char t[120], c[24] = "";
+            const double lu = p.lk - 94.6;
+            if (p.steht && std::abs(p.cent) > 10.0) std::snprintf(c, sizeof c, " (%+.0f)", p.cent);
+            if (p.steht)
+                std::snprintf(t, sizeof t, " %.0f%s / %d / %+.0f / %.1f%s |", p.s, p.aufTon ? "" : "*", p.reg, p.spitzeCent, lu, c);
+            else
+                std::snprintf(t, sizeof t, " %.0f%s / %d / %+.0f / – |", p.s, p.aufTon ? "" : "*", p.reg, p.spitzeCent);
+            if (p.steht ? lu < lo : true) lo = p.steht ? lu : -99.0, loTaste = tasten[i];
+            zellen += t;
+        }
+        char t[160];
+        std::snprintf(t, sizeof t, "| %g : %g : %g | %.2f | %d (%.1f) | %.1f |", gesetze[ig].bei, gesetze[ig].n, gesetze[ig].p, s46 / 944.0, loTaste, lo, 17.5 - lo);
+        md << t << zellen << "\n";
     }
     MESSAGE("geschrieben: " << std::string(ziel));
 }

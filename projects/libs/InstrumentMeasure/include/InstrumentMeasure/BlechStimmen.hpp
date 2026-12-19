@@ -37,6 +37,18 @@
  *    faellt um mehr als 3 dB (§9.7 Punkt 5: das Ende ist der erste Abfall); gespeichert der letzte Blasdruck davor. Liegt
  *    er unter 3,4 · S, wird ff dort gestimmt (LR17 a).
  *
+ * **Register mit zwei Schwingungen (34m-10g-2d, S292):** an der festen Bohrung (Trompete, Alphorn) liegt der Ton auch unter
+ * seiner Spitze; ist die zweite Schwingung an, zaehlt er dort zur naechsten Spitze statt zu der darunter (sonst nahm der Stimmer
+ * am Alphorn fuer den dritten Naturton das zweite Register). Mit Zug bleibt es bei der Spitze darunter: das Tal unter der Spitze
+ * ist dort 2–7 LU leiser, und der Zug waehlt die Lage. Springt der Ton an der Schwelle ueber die Taste hinweg, spannt die Stelle
+ * des Registers das Feld auf, deren Ton der Taste am naechsten liegt.
+ *
+ * **34m-10g-2d (S292), beides ohne Wirkung, solange die Felder des Spiels 0 sind:** mit `BlechSpiel::druckHoechstPa`
+ * (BF2 a, 25 kPa) liegt kein Blasdruck darueber — mf und ff werden hoechstens dort gestimmt, das Ende der Kennlinie liegt
+ * hoechstens dort, ihr letzter Punkt am Deckel. Mit `zugZugabe` / `zugLageCent` wird der Zug vom Tal der Schwelle aus
+ * laenger gestellt, solange S auf der Taste hoechstens um diesen Anteil steigt und der Ton hoechstens so weit ueber der
+ * Spitze liegt: mit zwei Schwingungen ist S um das Tal fast flach, der Pegel aendert sich dort um 2–3 LU je 5–10 Cent.
+ *
  * Der Bericht je Taste (`BlechTastenBericht`) traegt, was der Messfall 34m-7d gegen §9 und §10 haelt.
  *
  * Ohne Qt.
