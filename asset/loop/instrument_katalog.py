@@ -237,13 +237,14 @@ KATALOG = {
     # --- S273 (34m-9, NT1 a): der Kern `lipReed` (Klasse 7), geschrieben vom Programm (test_LoopBlech.cpp,
     # LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1), gestimmt und normiert von InstrumentTuneTool --all --reference; das
     # Alphorn seit S274 (LR11-2 a, RT3 e, BS3 a)
-    "trombone": ("wind", "The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip after "
-                         "Mattéoli et al. 2021, the blowing pressure as the expression; mutes and wah as lanes; unmeasured."),
+    "trombone": ("wind", "The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip with two "
+                         "modes after Cullen et al. 2000, the blowing pressure as the expression; mutes and wah as lanes; unmeasured."),
     "trumpet": ("wind", "The lips on a Smith-Watkins B-flat trumpet (Harrison-Harsley 2018) with three valves and standard "
-                        "fingerings, the lip after Doc et al. 2023, the blowing pressure as the expression; unmeasured."),
-    "alphorn": ("wind", "The lips on an alphorn in F-sharp (Marcinnò et al. 2026, 3.42 m) with a bowl-shaped mouthpiece after "
-                        "Schneider 1995; it plays the natural tones 2 to 21 only, the other keys are silent; the lip after "
-                        "Doc et al. 2023, the blowing pressure as the expression; unmeasured."),
+                        "fingerings, the lip with two modes after Cullen et al. 2000, the blowing pressure as the expression; "
+                        "unmeasured."),
+    "alphorn": ("wind", "The lips on an alphorn in F-sharp (Marcinnò et al. 2026, 3.40 m) with a bowl-shaped mouthpiece after "
+                        "Schneider 1995; it plays the natural tones 2 to 18 only, the other keys are silent; the lip with "
+                        "two modes after Cullen et al. 2000, the blowing pressure as the expression; unmeasured."),
 }
 
 _KOPF = ("format", "version", "title", "category", "genres", "description", "level", "layers")

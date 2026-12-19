@@ -1,0 +1,905 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "alt": "Rechenfassung 3 (bis S292): eine Schwingung der Lippe, Luft 20 °C",
+        "neu": "Rechenfassung 4 (S293): zwei Schwingungen nach LW1 a / NG1 a, Luft 26,85 °C"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_42_a-9"
+            },
+            "datei": "klaenge/ton_42_a-9_alt.wav",
+            "fassung": "alt",
+            "id": "ton_42_a-9_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_42_a-9"
+            },
+            "datei": "klaenge/ton_42_a-9_neu.wav",
+            "fassung": "neu",
+            "id": "ton_42_a-9_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_54_a-9"
+            },
+            "datei": "klaenge/ton_54_a-9_alt.wav",
+            "fassung": "alt",
+            "id": "ton_54_a-9_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_54_a-9"
+            },
+            "datei": "klaenge/ton_54_a-9_neu.wav",
+            "fassung": "neu",
+            "id": "ton_54_a-9_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-18"
+            },
+            "datei": "klaenge/ton_61_a-18_alt.wav",
+            "fassung": "alt",
+            "id": "ton_61_a-18_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-18"
+            },
+            "datei": "klaenge/ton_61_a-18_neu.wav",
+            "fassung": "neu",
+            "id": "ton_61_a-18_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-9"
+            },
+            "datei": "klaenge/ton_61_a-9_alt.wav",
+            "fassung": "alt",
+            "id": "ton_61_a-9_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-9"
+            },
+            "datei": "klaenge/ton_61_a-9_neu.wav",
+            "fassung": "neu",
+            "id": "ton_61_a-9_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a0"
+            },
+            "datei": "klaenge/ton_61_a0_alt.wav",
+            "fassung": "alt",
+            "id": "ton_61_a0_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a0"
+            },
+            "datei": "klaenge/ton_61_a0_neu.wav",
+            "fassung": "neu",
+            "id": "ton_61_a0_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-18"
+            },
+            "datei": "klaenge/ton_66_a-18_alt.wav",
+            "fassung": "alt",
+            "id": "ton_66_a-18_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-18"
+            },
+            "datei": "klaenge/ton_66_a-18_neu.wav",
+            "fassung": "neu",
+            "id": "ton_66_a-18_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-9"
+            },
+            "datei": "klaenge/ton_66_a-9_alt.wav",
+            "fassung": "alt",
+            "id": "ton_66_a-9_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-9"
+            },
+            "datei": "klaenge/ton_66_a-9_neu.wav",
+            "fassung": "neu",
+            "id": "ton_66_a-9_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0"
+            },
+            "datei": "klaenge/ton_66_a0_alt.wav",
+            "fassung": "alt",
+            "id": "ton_66_a0_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0"
+            },
+            "datei": "klaenge/ton_66_a0_neu.wav",
+            "fassung": "neu",
+            "id": "ton_66_a0_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-18"
+            },
+            "datei": "klaenge/ton_73_a-18_alt.wav",
+            "fassung": "alt",
+            "id": "ton_73_a-18_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-18"
+            },
+            "datei": "klaenge/ton_73_a-18_neu.wav",
+            "fassung": "neu",
+            "id": "ton_73_a-18_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-9"
+            },
+            "datei": "klaenge/ton_73_a-9_alt.wav",
+            "fassung": "alt",
+            "id": "ton_73_a-9_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-9"
+            },
+            "datei": "klaenge/ton_73_a-9_neu.wav",
+            "fassung": "neu",
+            "id": "ton_73_a-9_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a0"
+            },
+            "datei": "klaenge/ton_73_a0_alt.wav",
+            "fassung": "alt",
+            "id": "ton_73_a0_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a0"
+            },
+            "datei": "klaenge/ton_73_a0_neu.wav",
+            "fassung": "neu",
+            "id": "ton_73_a0_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_78_a-9"
+            },
+            "datei": "klaenge/ton_78_a-9_alt.wav",
+            "fassung": "alt",
+            "id": "ton_78_a-9_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_78_a-9"
+            },
+            "datei": "klaenge/ton_78_a-9_neu.wav",
+            "fassung": "neu",
+            "id": "ton_78_a-9_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0_crescendo"
+            },
+            "datei": "klaenge/ton_66_a0_crescendo_alt.wav",
+            "fassung": "alt",
+            "id": "ton_66_a0_crescendo_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0_crescendo"
+            },
+            "datei": "klaenge/ton_66_a0_crescendo_neu.wav",
+            "fassung": "neu",
+            "id": "ton_66_a0_crescendo_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_Alphorn_PN_edit"
+            },
+            "datei": "klaenge/loop_Alphorn_PN_edit_alt.wav",
+            "fassung": "alt",
+            "id": "loop_Alphorn_PN_edit_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_Alphorn_PN_edit"
+            },
+            "datei": "klaenge/loop_Alphorn_PN_edit_neu.wav",
+            "fassung": "neu",
+            "id": "loop_Alphorn_PN_edit_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_demo"
+            },
+            "datei": "klaenge/loop_alphorn_demo_alt.wav",
+            "fassung": "alt",
+            "id": "loop_alphorn_demo_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_demo"
+            },
+            "datei": "klaenge/loop_alphorn_demo_neu.wav",
+            "fassung": "neu",
+            "id": "loop_alphorn_demo_neu"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_breath_demo"
+            },
+            "datei": "klaenge/loop_alphorn_breath_demo_alt.wav",
+            "fassung": "alt",
+            "id": "loop_alphorn_breath_demo_alt"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_breath_demo"
+            },
+            "datei": "klaenge/loop_alphorn_breath_demo_neu.wav",
+            "fassung": "neu",
+            "id": "loop_alphorn_breath_demo_neu"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_42_a-9"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -11.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_42_a-9"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -12.88
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_54_a-9"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_54_a-9"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.25
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-18"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-18"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.78
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-9"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a-9"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a0"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.52
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_61_a0"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-18"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.59
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-18"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-9"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.28
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a-9"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.24
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.91
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.21
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-18"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.98
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-18"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.52
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-9"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a-9"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a0"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_73_a0"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -4.65
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_78_a-9"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_78_a-9"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -4.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0_crescendo"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "ton_66_a0_crescendo"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.02
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_Alphorn_PN_edit"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -11.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_Alphorn_PN_edit"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -11.69
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_demo"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -15.09
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_demo"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -13.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_breath_demo"
+            },
+            "fassung": "alt",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.02
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "loop_alphorn_breath_demo"
+            },
+            "fassung": "neu",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -13.71
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -23,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "paar",
+            "id": "p001",
+            "klaenge": [
+                "ton_42_a-9_alt",
+                "ton_42_a-9_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p002",
+            "klaenge": [
+                "ton_54_a-9_alt",
+                "ton_54_a-9_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p003",
+            "klaenge": [
+                "ton_61_a-18_alt",
+                "ton_61_a-18_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p004",
+            "klaenge": [
+                "ton_61_a-9_alt",
+                "ton_61_a-9_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p005",
+            "klaenge": [
+                "ton_61_a0_alt",
+                "ton_61_a0_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p006",
+            "klaenge": [
+                "ton_66_a-18_alt",
+                "ton_66_a-18_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p007",
+            "klaenge": [
+                "ton_66_a-9_alt",
+                "ton_66_a-9_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p008",
+            "klaenge": [
+                "ton_66_a0_alt",
+                "ton_66_a0_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p009",
+            "klaenge": [
+                "ton_73_a-18_alt",
+                "ton_73_a-18_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p010",
+            "klaenge": [
+                "ton_73_a-9_alt",
+                "ton_73_a-9_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p011",
+            "klaenge": [
+                "ton_73_a0_alt",
+                "ton_73_a0_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p012",
+            "klaenge": [
+                "ton_78_a-9_alt",
+                "ton_78_a-9_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p013",
+            "klaenge": [
+                "ton_66_a0_crescendo_alt",
+                "ton_66_a0_crescendo_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p014",
+            "klaenge": [
+                "loop_Alphorn_PN_edit_alt",
+                "loop_Alphorn_PN_edit_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p015",
+            "klaenge": [
+                "loop_alphorn_demo_alt",
+                "loop_alphorn_demo_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        },
+        {
+            "art": "paar",
+            "id": "p016",
+            "klaenge": [
+                "loop_alphorn_breath_demo_alt",
+                "loop_alphorn_breath_demo_neu"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?"
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz 34m-10g-3: Alphorn — Lippe mit einer gegen zwei Schwingungen",
+    "ziel": "Dieselben Toene und Loops vor und nach Rechenfassung 4 (S293), je Paar blind. Anlass: das Urteil eines Alphornspielers ueber Alphorn_PN_edit in Rechenfassung 3 (S285)"
+}

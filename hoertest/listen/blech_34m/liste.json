@@ -1,11 +1,12 @@
 {
     "dauer_s": null,
     "fassungen": {
+        "atem": "derselbe Ton mit und ohne Schwankung und Atemgeraeusch (34m-10d)",
         "blasdruck": "dieselbe Datei mit Blasdruck ueber der Zeit (Expression, Vibrato; SK4 a)",
         "daempfer": "die Posaune mit Straight, Cup, Harmon und dem Wah des Harmon",
         "naturton2": "das Alphorn auf dem 2. Naturton (LR11-2 a), leise und laut",
         "spielweise": "Fall, Doit, Growl an der Note, Legato ueber die Planung",
-        "vorgabe": "die mitgelieferte Datei (Kern lipReed, Rechenfassung 2, gestimmt), ungemessen"
+        "vorgabe": "die mitgelieferte Datei (Kern lipReed, Rechenfassung 4, gestimmt), ungemessen"
     },
     "gruppe_nach": [
         "instrument"
@@ -535,187 +536,187 @@
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-18",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-18.wav",
+            "datei": "klaenge/alphorn_70_a-18.wav",
             "fassung": "vorgabe",
-            "id": "alphorn_73_a-18"
+            "id": "alphorn_70_a-18"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-9.wav",
+            "datei": "klaenge/alphorn_70_a-9.wav",
             "fassung": "vorgabe",
-            "id": "alphorn_73_a-9"
+            "id": "alphorn_70_a-9"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a0.wav",
+            "datei": "klaenge/alphorn_70_a0.wav",
             "fassung": "vorgabe",
-            "id": "alphorn_73_a0"
+            "id": "alphorn_70_a0"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-18",
-                "taste": 81,
-                "ton": "A5"
+                "taste": 78,
+                "ton": "F#5"
             },
-            "datei": "klaenge/alphorn_81_a-18.wav",
+            "datei": "klaenge/alphorn_78_a-18.wav",
             "fassung": "vorgabe",
-            "id": "alphorn_81_a-18"
+            "id": "alphorn_78_a-18"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-9",
-                "taste": 81,
-                "ton": "A5"
+                "taste": 78,
+                "ton": "F#5"
             },
-            "datei": "klaenge/alphorn_81_a-9.wav",
+            "datei": "klaenge/alphorn_78_a-9.wav",
             "fassung": "vorgabe",
-            "id": "alphorn_81_a-9"
+            "id": "alphorn_78_a-9"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a0",
-                "taste": 81,
-                "ton": "A5"
+                "taste": 78,
+                "ton": "F#5"
             },
-            "datei": "klaenge/alphorn_81_a0.wav",
+            "datei": "klaenge/alphorn_78_a0.wav",
             "fassung": "vorgabe",
-            "id": "alphorn_81_a0"
+            "id": "alphorn_78_a0"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "atem",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-9_atem.wav",
+            "datei": "klaenge/alphorn_70_a-9_atem.wav",
             "fassung": "atem",
-            "id": "alphorn_73_a-9_atem"
+            "id": "alphorn_70_a-9_atem"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "ohne_atem",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-9_ohne_atem.wav",
+            "datei": "klaenge/alphorn_70_a-9_ohne_atem.wav",
             "fassung": "atem",
-            "id": "alphorn_73_a-9_ohne_atem"
+            "id": "alphorn_70_a-9_ohne_atem"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "atem",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a0_atem.wav",
+            "datei": "klaenge/alphorn_70_a0_atem.wav",
             "fassung": "atem",
-            "id": "alphorn_73_a0_atem"
+            "id": "alphorn_70_a0_atem"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "ohne_atem",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a0_ohne_atem.wav",
+            "datei": "klaenge/alphorn_70_a0_ohne_atem.wav",
             "fassung": "atem",
-            "id": "alphorn_73_a0_ohne_atem"
+            "id": "alphorn_70_a0_ohne_atem"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "crescendo",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a0_crescendo.wav",
+            "datei": "klaenge/alphorn_70_a0_crescendo.wav",
             "fassung": "blasdruck",
-            "id": "alphorn_73_a0_crescendo"
+            "id": "alphorn_70_a0_crescendo"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "vibrato",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-9_vibrato.wav",
+            "datei": "klaenge/alphorn_70_a-9_vibrato.wav",
             "fassung": "blasdruck",
-            "id": "alphorn_73_a-9_vibrato"
+            "id": "alphorn_70_a-9_vibrato"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "fall",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-9_fall.wav",
+            "datei": "klaenge/alphorn_70_a-9_fall.wav",
             "fassung": "spielweise",
-            "id": "alphorn_73_a-9_fall"
+            "id": "alphorn_70_a-9_fall"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "doit",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-9_doit.wav",
+            "datei": "klaenge/alphorn_70_a-9_doit.wav",
             "fassung": "spielweise",
-            "id": "alphorn_73_a-9_doit"
+            "id": "alphorn_70_a-9_doit"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "growl",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_a-9_growl.wav",
+            "datei": "klaenge/alphorn_70_a-9_growl.wav",
             "fassung": "spielweise",
-            "id": "alphorn_73_a-9_growl"
+            "id": "alphorn_70_a-9_growl"
         },
         {
             "achsen": {
                 "instrument": "Alphorn",
                 "spielweise": "legato",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
-            "datei": "klaenge/alphorn_73_legato.wav",
+            "datei": "klaenge/alphorn_70_legato.wav",
             "fassung": "spielweise",
-            "id": "alphorn_73_legato"
+            "id": "alphorn_70_legato"
         },
         {
             "achsen": {
@@ -754,7 +755,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -42.26
+                    "wert": -44.69
                 }
             ]
         },
@@ -770,7 +771,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -34
+                    "wert": -36.29
                 }
             ]
         },
@@ -786,7 +787,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -24.3
+                    "wert": -26.82
                 }
             ]
         },
@@ -802,7 +803,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -39.1
+                    "wert": -40.57
                 }
             ]
         },
@@ -818,7 +819,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -29.76
+                    "wert": -31.65
                 }
             ]
         },
@@ -834,7 +835,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -21.16
+                    "wert": -22.68
                 }
             ]
         },
@@ -850,7 +851,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.9
+                    "wert": -29.35
                 }
             ]
         },
@@ -866,7 +867,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -18.96
+                    "wert": -18.65
                 }
             ]
         },
@@ -882,7 +883,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -10.38
+                    "wert": -10.39
                 }
             ]
         },
@@ -899,7 +900,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.15
+                    "wert": -31.64
                 }
             ]
         },
@@ -916,7 +917,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.14
+                    "wert": -31.69
                 }
             ]
         },
@@ -933,7 +934,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -21.18
+                    "wert": -22.74
                 }
             ]
         },
@@ -950,7 +951,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -21.12
+                    "wert": -22.7
                 }
             ]
         },
@@ -967,7 +968,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -24.75
+                    "wert": -26.08
                 }
             ]
         },
@@ -984,7 +985,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.01
+                    "wert": -31.73
                 }
             ]
         },
@@ -1001,7 +1002,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -29.93
+                    "wert": -31.7
                 }
             ]
         },
@@ -1018,7 +1019,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -30.59
+                    "wert": -32.26
                 }
             ]
         },
@@ -1035,7 +1036,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -42.88
+                    "wert": -34.31
                 }
             ]
         },
@@ -1052,7 +1053,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -29.23
+                    "wert": -30.91
                 }
             ]
         },
@@ -1069,7 +1070,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -35.37
+                    "wert": -39.27
                 }
             ]
         },
@@ -1086,7 +1087,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -43.55
+                    "wert": -48.83
                 }
             ]
         },
@@ -1103,7 +1104,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -33.77
+                    "wert": -35.21
                 }
             ]
         },
@@ -1120,7 +1121,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -37.74
+                    "wert": -39.36
                 }
             ]
         },
@@ -1136,7 +1137,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -40.36
+                    "wert": -33.8
                 }
             ]
         },
@@ -1152,7 +1153,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -32.05
+                    "wert": -25.61
                 }
             ]
         },
@@ -1168,7 +1169,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -22.9
+                    "wert": -16.35
                 }
             ]
         },
@@ -1184,7 +1185,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -31.96
+                    "wert": -35.82
                 }
             ]
         },
@@ -1200,7 +1201,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.2
+                    "wert": -26.89
                 }
             ]
         },
@@ -1216,7 +1217,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -15.26
+                    "wert": -18.27
                 }
             ]
         },
@@ -1232,7 +1233,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.6
+                    "wert": -27.32
                 }
             ]
         },
@@ -1248,7 +1249,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -19.97
+                    "wert": -19.6
                 }
             ]
         },
@@ -1264,7 +1265,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -10.45
+                    "wert": -9.21
                 }
             ]
         },
@@ -1281,7 +1282,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -22.86
+                    "wert": -26.8
                 }
             ]
         },
@@ -1298,7 +1299,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.18
+                    "wert": -26.93
                 }
             ]
         },
@@ -1315,7 +1316,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -14.09
+                    "wert": -17.78
                 }
             ]
         },
@@ -1332,7 +1333,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -14.14
+                    "wert": -17.91
                 }
             ]
         },
@@ -1349,7 +1350,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -17.49
+                    "wert": -20.33
                 }
             ]
         },
@@ -1366,7 +1367,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.61
+                    "wert": -26.94
                 }
             ]
         },
@@ -1383,7 +1384,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.35
+                    "wert": -26.92
                 }
             ]
         },
@@ -1400,7 +1401,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.07
+                    "wert": -26.97
                 }
             ]
         },
@@ -1417,7 +1418,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -24.92
+                    "wert": -53
                 }
             ]
         },
@@ -1434,7 +1435,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -23.51
+                    "wert": -26.68
                 }
             ]
         },
@@ -1450,7 +1451,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -50.52
+                    "wert": -38.31
                 }
             ]
         },
@@ -1466,7 +1467,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -41.83
+                    "wert": -29.24
                 }
             ]
         },
@@ -1482,7 +1483,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -31.35
+                    "wert": -19.99
                 }
             ]
         },
@@ -1490,15 +1491,15 @@
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-18",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "vorgabe",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -36.55
+                    "wert": -32.7
                 }
             ]
         },
@@ -1506,15 +1507,15 @@
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "vorgabe",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.71
+                    "wert": -23.34
                 }
             ]
         },
@@ -1522,15 +1523,15 @@
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "vorgabe",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -19.12
+                    "wert": -14.5
                 }
             ]
         },
@@ -1538,15 +1539,15 @@
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-18",
-                "taste": 81,
-                "ton": "A5"
+                "taste": 78,
+                "ton": "F#5"
             },
             "fassung": "vorgabe",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -25.83
+                    "wert": -23.46
                 }
             ]
         },
@@ -1554,15 +1555,15 @@
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a-9",
-                "taste": 81,
-                "ton": "A5"
+                "taste": 78,
+                "ton": "F#5"
             },
             "fassung": "vorgabe",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -16.53
+                    "wert": -13.15
                 }
             ]
         },
@@ -1570,15 +1571,15 @@
             "achsen": {
                 "instrument": "Alphorn",
                 "staerke": "a0",
-                "taste": 81,
-                "ton": "A5"
+                "taste": 78,
+                "ton": "F#5"
             },
             "fassung": "vorgabe",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -8.99
+                    "wert": -3.67
                 }
             ]
         },
@@ -1587,15 +1588,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "atem",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "atem",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.6
+                    "wert": -23.53
                 }
             ]
         },
@@ -1604,15 +1605,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "ohne_atem",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "atem",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.19
+                    "wert": -23.26
                 }
             ]
         },
@@ -1621,15 +1622,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "atem",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "atem",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -19.25
+                    "wert": -13.94
                 }
             ]
         },
@@ -1638,15 +1639,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "ohne_atem",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "atem",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -19.34
+                    "wert": -14.25
                 }
             ]
         },
@@ -1655,15 +1656,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "crescendo",
                 "staerke": "a0",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "blasdruck",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -21.88
+                    "wert": -17.09
                 }
             ]
         },
@@ -1672,15 +1673,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "vibrato",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "blasdruck",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.51
+                    "wert": -23.75
                 }
             ]
         },
@@ -1689,15 +1690,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "fall",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "spielweise",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.95
+                    "wert": -24.08
                 }
             ]
         },
@@ -1706,15 +1707,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "doit",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "spielweise",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.41
+                    "wert": -23.94
                 }
             ]
         },
@@ -1723,15 +1724,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "growl",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "spielweise",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -29.23
+                    "wert": -25.67
                 }
             ]
         },
@@ -1740,15 +1741,15 @@
                 "instrument": "Alphorn",
                 "spielweise": "legato",
                 "staerke": "a-9",
-                "taste": 73,
-                "ton": "C#5"
+                "taste": 70,
+                "ton": "A#4"
             },
             "fassung": "spielweise",
             "werte": [
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -28.89
+                    "wert": -23.63
                 }
             ]
         },
@@ -1764,7 +1765,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -55.22
+                    "wert": -33.27
                 }
             ]
         },
@@ -1780,13 +1781,13 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -36.23
+                    "wert": -15.76
                 }
             ]
         }
     ],
     "pegel": {
-        "lufs": -23,
+        "lufs": -23.1,
         "toleranz_lu": 1
     },
     "punkte": [
@@ -2200,7 +2201,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p042",
-            "klang": "alphorn_73_a-18",
+            "klang": "alphorn_70_a-18",
             "pole": [
                 "nein",
                 "ja"
@@ -2210,7 +2211,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p043",
-            "klang": "alphorn_73_a-9",
+            "klang": "alphorn_70_a-9",
             "pole": [
                 "nein",
                 "ja"
@@ -2220,7 +2221,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p044",
-            "klang": "alphorn_73_a0",
+            "klang": "alphorn_70_a0",
             "pole": [
                 "nein",
                 "ja"
@@ -2230,7 +2231,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p045",
-            "klang": "alphorn_81_a-18",
+            "klang": "alphorn_78_a-18",
             "pole": [
                 "nein",
                 "ja"
@@ -2240,7 +2241,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p046",
-            "klang": "alphorn_81_a-9",
+            "klang": "alphorn_78_a-9",
             "pole": [
                 "nein",
                 "ja"
@@ -2250,7 +2251,7 @@
             "art": "einzel",
             "frage": "Klingt es nach Alphorn (ungemessen)? Farbe ueber die Staerke glaubhaft?",
             "id": "p047",
-            "klang": "alphorn_81_a0",
+            "klang": "alphorn_78_a0",
             "pole": [
                 "nein",
                 "ja"
@@ -2260,8 +2261,8 @@
             "art": "paar",
             "id": "p048",
             "klaenge": [
-                "alphorn_73_a-9_atem",
-                "alphorn_73_a-9_ohne_atem"
+                "alphorn_70_a-9_atem",
+                "alphorn_70_a-9_ohne_atem"
             ],
             "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
         },
@@ -2269,8 +2270,8 @@
             "art": "paar",
             "id": "p049",
             "klaenge": [
-                "alphorn_73_a0_atem",
-                "alphorn_73_a0_ohne_atem"
+                "alphorn_70_a0_atem",
+                "alphorn_70_a0_ohne_atem"
             ],
             "vorzug": "Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"
         },
@@ -2278,7 +2279,7 @@
             "art": "einzel",
             "frage": "Waechst der Ton glaubhaft mit dem Blasdruck (lauter, heller, schmetternd im ff)?",
             "id": "p050",
-            "klang": "alphorn_73_a0_crescendo",
+            "klang": "alphorn_70_a0_crescendo",
             "pole": [
                 "nein",
                 "ja"
@@ -2288,7 +2289,7 @@
             "art": "einzel",
             "frage": "Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?",
             "id": "p051",
-            "klang": "alphorn_73_a-9_vibrato",
+            "klang": "alphorn_70_a-9_vibrato",
             "pole": [
                 "nein",
                 "ja"
@@ -2298,7 +2299,7 @@
             "art": "einzel",
             "frage": "Klingt der fall glaubhaft?",
             "id": "p052",
-            "klang": "alphorn_73_a-9_fall",
+            "klang": "alphorn_70_a-9_fall",
             "pole": [
                 "nein",
                 "ja"
@@ -2308,7 +2309,7 @@
             "art": "einzel",
             "frage": "Klingt der doit glaubhaft?",
             "id": "p053",
-            "klang": "alphorn_73_a-9_doit",
+            "klang": "alphorn_70_a-9_doit",
             "pole": [
                 "nein",
                 "ja"
@@ -2318,7 +2319,7 @@
             "art": "einzel",
             "frage": "Klingt der growl glaubhaft?",
             "id": "p054",
-            "klang": "alphorn_73_a-9_growl",
+            "klang": "alphorn_70_a-9_growl",
             "pole": [
                 "nein",
                 "ja"
@@ -2328,7 +2329,7 @@
             "art": "einzel",
             "frage": "Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?",
             "id": "p055",
-            "klang": "alphorn_73_legato",
+            "klang": "alphorn_70_legato",
             "pole": [
                 "nein",
                 "ja"

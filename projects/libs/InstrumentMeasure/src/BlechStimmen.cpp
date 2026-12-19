@@ -431,7 +431,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
             const Ort t = talVon(a, spitze);
             if (t.pm > 0.0)
             {
-                const double ganz = static_cast<double>(spitze + 1) * s.luft.schall / (2.0 * t.hz);
+                const double ganz = static_cast<double>(spitze + 1) * s.luft().schall / (2.0 * t.hz);
                 zusatz = std::clamp(zusatz + ganz * (t.hz / ziel - 1.0), 0.0, s.zugMaxM);
                 a = analyse(s, zusatz, flVon, flBis, bisHz);
             }
@@ -445,7 +445,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
             while (s0 > 0.0 && spitze < a.spitzen.size() && cent(ziel, a.spitzen[spitze].hz) < s.zugLageCent - 1.0)
             {
                 const double schritt = std::min(4.0, s.zugLageCent - cent(ziel, a.spitzen[spitze].hz));
-                const double ganz = static_cast<double>(spitze + 1) * s.luft.schall / (2.0 * a.spitzen[spitze].hz);
+                const double ganz = static_cast<double>(spitze + 1) * s.luft().schall / (2.0 * a.spitzen[spitze].hz);
                 const double z = zusatz + ganz * (std::exp2(schritt / 1200.0) - 1.0);
                 if (z > s.zugMaxM) break;
                 Analyse b = analyse(s, z, flVon, flBis, std::min(bisHz, 3.0 * ziel));

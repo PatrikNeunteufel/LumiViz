@@ -81,7 +81,7 @@ GeteilteBohrung posauneConn88H()
 GeteilteBohrung trompeteSmithWatkins(double stimmzugM)
 {
     GeteilteBohrung t;
-    t.herkunft = "Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15, Stimmzug 58,1 mm (LR22 a)";
+    t.herkunft = "Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15, Stimmzug 21 mm (LR22 a, LF2 a)";
     if (stimmzugM != kTrompeteStimmzugM) t.herkunft = "Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15, Stimmzug als Probe";
     const auto fuege = [](Bohrung& b, std::size_t von, std::size_t bis) {
         for (std::size_t i = von; i < bis; ++i)
@@ -104,7 +104,7 @@ Bohrung alphorn(double kegel1M)
 {
     Bohrung b;
     b.herkunft = "Alphorn: Mundstueck Schneider 1995 mit Kessel als Napf, Kegel Marcinno u. a. 2026 Tab. 3 Horn 3, Becher Abb. 3b, "
-                 "Verlaengerung auf Fis in Kegel 1 (LR11-2 a)";
+                 "Verlaengerung auf Fis in Kegel 1 (LR11-2 a, 3,400 m nach LF2 a)";
     // Kessel als Napf (LR11-2 a): Paraboloid r = 2,4 mm + 6,6 mm · √(1 − x / 23 mm), in Scheiben zu 1 mm
     const auto napf = [](double x) { return 0.0024 + 0.0066 * std::sqrt(std::max(0.0, 1.0 - x / 0.023)); };
     for (int i = 0; i < 23; ++i) b.abschnitte.push_back({0.001, napf(0.001 * i), napf(0.001 * (i + 1))});

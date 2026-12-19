@@ -137,7 +137,7 @@ LippeLinear lippeAus(const BlechSpiel& s)
     l.querExponent = s.lippeQuerExponent;
     l.querHoechstens = s.lippeQuerHoechstens;
     l.querRundung = s.lippeQuerRundung;
-    l.luft = s.luft;
+    l.luft = s.luft();
     return l;
 }
 
@@ -155,7 +155,7 @@ AdmittanzRaster rasterAus(const std::function<Komplex(double)>& z, double vonHz,
 
 AdmittanzRaster rasterDerBohrung(const BlechSpiel& s, double zusatzM, double bisHz, double schrittHz)
 {
-    const kern::Luft& luft = s.luft;
+    const kern::Luft luft = s.luft();
     const kern::Bohrung b = kern::blech::ganzeBohrung(s, zusatzM);
     return rasterAus([&](double hz) { return kern::eingangsImpedanz(b, hz, luft); }, 15.0, bisHz, schrittHz, 0.0);
 }
@@ -282,7 +282,7 @@ SchleifenImpedanz schleifenImpedanz(const BlechSpiel& s, double zusatzM, int rat
     // die Filter bzw. Pole sind fuer 48 kHz vorbereitet (`bereite`)
     (void)rate;
     BlechSpiel t = s;
-    const kern::Luft& luft = t.luft;
+    const kern::Luft luft = t.luft();
     if (!t.vorbereitet) kern::blech::bereite(t);
     const kern::blech::BlechVorbereitet& vb = *t.vorbereitet;
     const bool modal = t.resonator == kern::blech::Resonator::Modal;

@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.29.0  
+> **Version:** 0.30.0  
 > **Datum:** 2026-12-19  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
@@ -93,6 +93,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.30.0 | 2026-12-19 | Session 293 (34m-10g-3). `Anblasschwelle` und `BlechStimmen` lesen die Luft über `BlechSpiel::luft()`; mit den Werten der Vorlagen (Rechenfassung 4 des Kerns `lipReed`) wirken Deckel, Zugregel und Register aus 0.29.0. |
 | 0.29.0 | 2026-12-19 | Session 292 (34m-10g-2d). `Anblasschwelle`: `LippeLinear::querRundung` (das Gesetz aus `kern::blech::querGesetz`). `BlechStimmen`: Deckel des Blasdrucks (`BlechSpiel::druckHoechstPa`, BF2 a) für mf, ff und das Ende der Kennlinie; Zugregel (`zugZugabe`, `zugLageCent`): der Zug vom Tal der Schwelle aus länger, solange S höchstens um den Anteil steigt. Register mit zwei Schwingungen an der festen Bohrung: die nächste Spitze statt der unter dem Ton. Ohne die Felder und mit einer Schwingung stimmt alles wie vorher. |
 | 0.28.0 | 2026-12-18 | Session 291 (34m-10g-2e, LQ1 a). `Anblasschwelle`: `LippeLinear::querBeiHz`, `querExponent`, `querHoechstens` — `schwelleBei` rechnet mit a₂(f_L) wie der Kern; `lippeAus` übernimmt die Werte des Spiels; 0 Hz = fest wie bisher. |
 | 0.27.0 | 2026-12-18 | Session 288 (34m-10g-2b, als Probe vor der Vorlage). `Anblasschwelle`: `LippeLinear::masseBeiHz`, `masseExponent` — `schwelleBei` rechnet mit µ(f_L); 0 Hz = fest wie bisher (Bit für Bit). |

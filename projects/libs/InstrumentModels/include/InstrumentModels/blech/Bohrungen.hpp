@@ -28,23 +28,23 @@ namespace lumi::kern::blech
 [[nodiscard]] GeteilteBohrung posauneConn88H();
 inline constexpr double kZugConn88HM = 1.06;
 
-/// Der Stimmzug der Trompete nach LR22 a (am Ton der Lippe mit einer Schwingung gestellt). 34m-10g-2a (LF2 a, S287): mit
-/// Rechenfassung 4 (34m-10g-3) wird er an der gemessenen Impedanz gestellt (Harrison-Harsley 2018 Abb. 4.16, Spitzen
-/// 2–6 der offenen Bohrung bei 20 °C auf −7 … +9 Cent): 21 mm.
-inline constexpr double kTrompeteStimmzugM = 0.0581;
-/// Die Trompete Smith-Watkins mit Stimmzug (Vorgabe 58,1 mm), Ventile offen.
+/// Der Stimmzug der Trompete nach LF2 a (S287, aendert LR22 a: 58,1 mm waren am Ton der Lippe mit einer Schwingung
+/// gestellt): an der gemessenen Impedanz (Harrison-Harsley 2018 Abb. 4.16, Spitzen 2–6 der offenen Bohrung bei 20 °C auf
+/// −7 … +9 Cent).
+inline constexpr double kTrompeteStimmzugM = 0.021;
+/// Die Trompete Smith-Watkins mit Stimmzug (Vorgabe 21 mm), Ventile offen.
 [[nodiscard]] GeteilteBohrung trompeteSmithWatkins(double stimmzugM = kTrompeteStimmzugM);
-/// Der Zusatz aller drei Ventile (Griff 123 als Summe, Herleitung §10.1: L = c/(2·116,54 Hz) mal
+/// Der Zusatz aller drei Ventile (Griff 123 als Summe, Herleitung §10.1: L = c/(2·116,54 Hz) bei 26,85 °C mal
 /// (2^(2/12) − 1) + (2^(1/12) − 1) + (2^(3/12) − 1)) — fuer die Mischung der Saetze; die Ventile selbst in 34m-7b.
-inline constexpr double kAlleVentileM = 0.1803 + 0.0876 + 0.2786;
+inline constexpr double kAlleVentileM = 0.1824 + 0.0886 + 0.2819;
 
-/// Das Alphorn (ganze Bohrung, fuer den modalen Resonator) mit der Laenge von Kegel 1 (Vorgabe `kAlphornKegel1M`; LF2 a:
-/// in 34m-10g-3 mit der Lippe mit zwei Schwingungen neu gestellt, in der Herstellerspanne 3,40–3,47 m).
+/// Das Alphorn (ganze Bohrung, fuer den modalen Resonator) mit der Laenge von Kegel 1 (Vorgabe `kAlphornKegel1M`).
 [[nodiscard]] Bohrung alphorn(double kegel1M);
 [[nodiscard]] Bohrung alphorn();
-/// Die Laenge von Kegel 1 des Alphorns mit der Verlaengerung auf Fis (LR11-2 a): so gesucht, dass der Median f_n/n der
-/// Spitzen 3–12 der Eingangsimpedanz 45,882 Hz ist wie mit der Streckung nach LR19 a (Probe
-/// `proben/2026-12-14_S273_alphorn_geometrie.cpp`, Fall „Kessel als Napf, nur Kegel 1“, Faktor 1,4578).
-inline constexpr double kAlphornKegel1M = 0.787114;
+/// Die Laenge von Kegel 1 des Alphorns mit der Verlaengerung auf Fis (LR11-2 a), gestellt nach LF2 a (S287, S293) mit der
+/// Lippe mit zwei Schwingungen und der Luft nach LF1 a: im mf liegt der Ton auf der Mitte des klingenden Bereichs der
+/// Lippe (Naturtoene 4–12 im Median 0 Cent; mit 0,787 m, 3,422 m, −16,5), in der Herstellerspanne 3,40–3,47 m: 3,400 m
+/// ohne Mundstueck, der zweite Naturton erreichbar (Proben `2026-12-19_S293_alphorn_laenge_*`).
+inline constexpr double kAlphornKegel1M = 0.76531;
 
 }  // namespace lumi::kern::blech

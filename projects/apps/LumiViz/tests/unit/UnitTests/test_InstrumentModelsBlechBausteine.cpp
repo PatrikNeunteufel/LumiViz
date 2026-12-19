@@ -32,6 +32,7 @@
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Anblasschwelle.hpp"
+#include "InstrumentModels/blech/Blech.hpp"
 #include "InstrumentModels/blech/Bohrungen.hpp"
 #include "InstrumentModels/gemeinsam/Modalresonator.hpp"
 #include "InstrumentModels/gemeinsam/Rohr.hpp"
@@ -388,21 +389,24 @@ TEST_CASE("InstrumentModels 34m-10c Wellenschleife: die Laufstrecke als Huelle b
 
 TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe Residuen, Ausgangsbank")
 {
+    // seit 34m-10g-3 an der gespielten Bohrung: Luft der Vorlage (LF1 a), Laenge nach LF2 a
+    const blech::BlechSpiel vorgabe = blech::baueVorgabeAlphorn();
     const Bohrung b = blech::alphorn();
+    const Luft luft = vorgabe.luft();
     const auto start = std::chrono::steady_clock::now();
-    const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, 6000.0);
+    const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, 6000.0, 0.25, luft);
     const double sPole = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     std::vector<UebertragungsPol> bank;
     for (const UebertragungsPol& p : pole)
         if (p.hz < 6000.0) bank.push_back(p);
     // mit dem Abschluss nach Silva traegt |H| ueber rund 2 kHz weniger Spitzen (Probe S252 mit `Offen`: 125)
-    MESSAGE("Pole unter 6 kHz: " << bank.size() << " (Bohrung nach LR11-2 a, Probe S274: 117; vorher 113), gesucht in " << sPole << " s");
-    CHECK(bank.size() == 117);
+    MESSAGE("Pole unter 6 kHz: " << bank.size() << " (bis S292 117 bei 3,422 m und 20 Grad), gesucht in " << sPole << " s");
+    CHECK(bank.size() == static_cast<std::size_t>(vorgabe.modalPole));
 
     // --- Eingangsimpedanz nach RT3 e: alle Pole unter 6 kHz (`modalPoles` 117 des Alphorns), darueber ein Hochpass mit
     // der Ecke beim halben letzten Pol, der im Mittel die genaue Re Z bis 20 kHz traegt
     const std::vector<UebertragungsPol>& unten = bank;
-    const auto zGenau = [&](double f) { return eingangsImpedanz(b, f); };
+    const auto zGenau = [&](double f) { return eingangsImpedanz(b, f, luft); };
     const double rest = mittlererRealteil(zGenau, unten.back().hz, 20000.0);
     const double ecke = 0.5 * unten.back().hz;
     double kRest = 0.0;
@@ -460,7 +464,7 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
     // --- Ausgang nach LR27 a und RT2 a: Bank (Pole bis 6 kHz) und FIR 1024 (bei 48 kHz), gemeinsam an p(1 m)/U nach
     // LR26 a bis 0,47 · Rate
     {
-        const AbstrahlungJeFluss ziel(b, kRate);
+        const AbstrahlungJeFluss ziel(b, kRate, luft);
         const auto t0 = std::chrono::steady_clock::now();
         const Ausgangsfilter aus = passeAusgang(bank, std::cref(ziel), 1024, kRate, 0.47 * kRate);
         const double sAnpassen = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

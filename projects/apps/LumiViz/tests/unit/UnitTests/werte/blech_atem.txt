@@ -2,12 +2,12 @@
 # vier Tasten und vier Saaten. Geschrieben vom Test "InstrumentModels 34m-10d-3 Waechter" mit
 # LUMIVIZ_BLECH_ATEM_SCHREIBEN=1 — nicht von Hand aendern. Spalten: Instrument, Staerke, SD Cent, Cent 0-2 / 2-8 /
 # 8-20 Hz, SD dB, Geraeusch 0,1-2 kHz und 2-8 kHz gegen den ganzen Ton (dB).
-trumpet pp 3.327 2.888 1.296 0.628 0.543 -37.43 -40.25
-trumpet mf 2.159 1.878 0.946 0.391 0.415 -40.74 -42.67
-trumpet ff 3.204 2.810 1.467 0.583 0.393 -37.78 -36.20
-trombone pp 3.338 2.620 2.000 0.668 0.687 -26.61 -46.40
-trombone mf 2.826 2.293 1.608 0.535 0.408 -33.92 -47.42
-trombone ff 2.091 1.629 1.145 0.329 0.212 -32.61 -34.79
-alphorn pp 2.689 1.830 1.305 0.860 0.420 -39.61 -49.33
-alphorn mf 2.917 1.769 1.469 0.818 0.380 -36.32 -44.29
-alphorn ff 2.408 1.322 1.557 0.958 0.454 -37.51 -41.10
+trumpet pp 2.775 2.397 1.209 0.450 0.570 -36.48 -45.75
+trumpet mf 2.058 1.892 0.751 0.299 0.441 -40.26 -47.49
+trumpet ff 2.781 2.362 1.298 0.472 0.479 -34.42 -38.42
+trombone pp 2.602 2.087 1.431 0.491 0.852 -31.33 -51.95
+trombone mf 2.159 1.750 1.180 0.406 0.674 -36.40 -54.20
+trombone ff 2.128 1.783 1.055 0.327 0.279 -34.97 -41.99
+alphorn pp 2.162 1.513 1.242 0.697 0.644 -42.48 -50.34
+alphorn mf 2.114 1.545 1.237 0.823 0.402 -38.30 -46.71
+alphorn ff 2.160 1.497 1.052 0.651 0.400 -37.89 -44.49

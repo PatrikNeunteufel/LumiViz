@@ -1,9 +1,10 @@
 /**
  * @file Vorgaben.cpp
- * @brief InstrumentModels, Klasse 7, Rechenfassung 2 (34m-7b): Vorgaben — Posaune, Alphorn, Trompete
+ * @brief InstrumentModels, Klasse 7, Rechenfassung 4 (34m-10g-3): Vorgaben — Posaune, Alphorn, Trompete
  *
  * Herleitung und Entscheide: `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md`, Konzept §6 (Teilplan 34m-7).
- * Bohrungen in `blech/Bohrungen` (LR7 a, LR22 a, LR19 a). Die Daempfer der Posaune und der Vokaltrakt wie in Rechenfassung
+ * Lippe und Luft fuer alle drei gleich (LW1 a, NG1 a, LF1 a; Herleitungen S287 – S292 ebenda).
+ * Bohrungen in `blech/Bohrungen` (LR7 a, LR22 a, LF2 a). Die Daempfer der Posaune und der Vokaltrakt wie in Rechenfassung
  * 1 (IC, Werte offen).
  */
 #include "InstrumentModels/blech/Blech.hpp"
@@ -70,6 +71,32 @@ std::vector<DynamikPunkt> dynamikPosaune()
 /// Alphorn als Annahme.
 std::vector<StreuPunkt> streuungNachBertsch() { return {{2, 14.0}, {3, 9.9}, {4, 7.4}, {5, 6.7}, {6, 8.3}}; }
 
+/// 34m-10g-3 (S293): Lippe, Luft und Blasdruck der Klasse 7 — ein Satz fuer Posaune, Trompete und Alphorn.
+void lippeUndLuft(BlechSpiel& s)
+{
+    s.luftC = 26.85;  // LF1 a: trockene Luft (Harrison-Harsley 2018 Tab. 2.4; gemessen gleichwertig 25,0–28,8 °C, Boutin u. a. 2013)
+    // LW1 a (S289): Cullen, Gilbert & Campbell 2000 Tab. B, Einstellungen 8–10 bei f_L = 210 Hz; die Exponenten −0,6 an den
+    // gemessenen Schwellen von Posaune (Gilbert u. a. 2018) und Trompete (Doc u. a. 2023) gerechnet
+    s.lippeMasseJeFlaeche = 16.7;
+    s.lippeMasseBeiHz = 210.0;
+    s.lippeMasseExponent = -0.6;
+    s.lippeSpaltM = 0.49e-3;
+    s.lippeSpaltBeiHz = 210.0;
+    s.lippeSpaltExponent = -0.6;
+    s.lippeGuete = 9.5;
+    s.lippeBreiteM = 0.012;
+    // die zweite Schwingung: Mediane der Tabelle (a2 1,1, f2/f1 1,18, Q2 = 1,2 · Q1)
+    s.lippeQuerStaerke = 1.1;
+    s.lippeQuerVerhaeltnis = 1.18;
+    s.lippeQuerGuete = 11.4;
+    // NG1 a (S292): a2 = 1,1 · (1 + (155 Hz / f_L)⁶)^(−1/3), angepasst
+    s.lippeQuerBeiHz = 155.0;
+    s.lippeQuerExponent = 2.0;
+    s.lippeQuerHoechstens = 1.1;
+    s.lippeQuerRundung = 3.0;
+    s.druckHoechstPa = 25000.0;  // BF2 a (S290): der hoechste gemessene Blasdruck (Fletcher & Tarnopolsky 1999 S. 875)
+}
+
 }  // namespace
 
 BlechSpiel baueVorgabePosaune()
@@ -85,20 +112,19 @@ BlechSpiel baueVorgabePosaune()
     s.bohrung = posauneConn88H();
     s.mundstueckM = 0.07897;  // Braden Abb. 5.3: das Mundrohr ab x = 7,897 cm (Herleitung §7.3)
     s.zugMaxM = kZugConn88HM;
-    // die Lippe nach LR8 a: Mattéoli u. a. 2021 Tab. 1 (µ = 1/0,11 kg/m², 12 mm) mit Guete 12 und H = 0,141 m·Hz / f_L
-    s.lippeMasseJeFlaeche = 1.0 / 0.11;
-    s.lippeGuete = 12.0;
-    s.lippeBreiteM = 0.012;
-    s.lippeSpaltM = 1.41e-3;
-    s.lippeSpaltBeiHz = 100.0;
-    s.lippeSpaltExponent = -1.0;
+    lippeUndLuft(s);
+    // NG2 a (S292): vom Tal der Schwelle aus laenger, solange die Schwelle hoechstens 2 % steigt, hoechstens 30 Cent ueber die
+    // Spitze
+    s.zugZugabe = 0.02;
+    s.zugLageCent = 30.0;
     s.beta = 1.2;
     // Daempfer (T3b a, IC): Straight um 77 Hz, Cup −20 dB um 1 kHz, Harmon mit Wah-Wah — Werte offen
     s.daempfer = {{77.0, 5.0, 0.1, 0.0, "straight"}, {1000.0, 2.0, 0.1, 0.0, "cup"}, {1500.0, 3.0, 0.05, 0.01, "harmon"}};
     // 34m-10d-2 (AT1 a, AT1-1 a, AT1-2 a): Schwankung gegen Iowa pp / ff und TU ff gesetzt (16 Saaten); mf als Mittel
     // von pp und ff (AT1-2 a). Proben `docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md`
-    s.lippeStreuPp = 0.004, s.lippeStreuMf = 0.003, s.lippeStreuFf = 0.002;
-    s.druckStreuPp = 0.05, s.druckStreuMf = 0.03, s.druckStreuFf = 0.01;
+    // S293 (Rechenfassung 4): neu gestellt — die Lippe mit zwei Schwingungen gibt nur einen Teil ihres Versatzes an den Ton weiter
+    s.lippeStreuPp = 0.0055, s.lippeStreuMf = 0.0045, s.lippeStreuFf = 0.0035;
+    s.druckStreuPp = 0.09, s.druckStreuMf = 0.06, s.druckStreuFf = 0.02;
     s.streuEckPp = 1.0, s.streuEckMf = 1.0, s.streuEckFf = 1.0;
     // AT2-3 a: Turbulenz im Kessel, gegen Iowa pp / mf / ff und TU pp / ff je Oktave 250 Hz – 2 kHz gesetzt (4 Saaten,
     // RMS 5,1 dB; Messbericht §3g)
@@ -117,11 +143,12 @@ BlechSpiel baueVorgabeAlphorn()
 {
     BlechSpiel s;
     s.name = "Alphorn";
-    // LR19 a: die Naturtoene 2 … 21 auf ihren Tasten (Herleitung §6.1); sie klingen auf n · Fis1 (LR10 a)
-    constexpr int tasten[20] = {42, 49, 54, 58, 61, 64, 66, 68, 70, 72, 73, 74, 76, 77, 78, 79, 80, 81, 82, 83};
+    // BF2 a (S290, aendert LR19 a): die Naturtoene 2 … 18 auf ihren Tasten (Herleitung §6.1) — was im pp unter 25 kPa spielt;
+    // sie klingen auf n · Fis1 (LR10 a)
+    constexpr int tasten[17] = {42, 49, 54, 58, 61, 64, 66, 68, 70, 72, 73, 74, 76, 77, 78, 79, 80};
     s.noteMin = 42;
-    s.noteMax = 83;
-    for (int n = 2; n <= 21; ++n) s.tasten.push_back({tasten[n - 2], n});
+    s.noteMax = 80;
+    for (int n = 2; n <= 18; ++n) s.tasten.push_back({tasten[n - 2], n});
     s.naturGrundHz = kFis1Hz;
     s.resonator = Resonator::Modal;
     // die ganze Bohrung als Eingang (der modale Resonator teilt sie nicht)
@@ -132,19 +159,15 @@ BlechSpiel baueVorgabeAlphorn()
     s.bohrung.rest.ende = Abschluss::Unbeflanscht;
     s.bohrung.herkunft = s.bohrung.eingang.herkunft;
     s.mundstueckM = 0.100;  // Schneider 1995
-    s.modalPole = 117;      // RT3 e: alle Pole unter 6 kHz der Bohrung nach LR11-2 a (wie die Bank des Ausgangs); vorher 32 (LR23 a)
-    // die Lippe D nach LR15 a: Doc u. a. 2023 Tab. II (µ 9, Guete 20, 12 mm, H = 0,242 mm · (f_L / 235 Hz)^(−0,333))
-    s.lippeMasseJeFlaeche = 9.0;
-    s.lippeGuete = 20.0;
-    s.lippeBreiteM = 0.012;
-    s.lippeSpaltM = 0.242e-3;
-    s.lippeSpaltBeiHz = 235.0;
-    s.lippeSpaltExponent = -0.333;
+    s.modalPole = 115;      // RT3 e: alle Pole unter 6 kHz der Bohrung nach LF2 a mit der Luft nach LF1 a (wie die Bank des
+                            // Ausgangs); bis S292 117 (3,422 m, 20 °C)
+    lippeUndLuft(s);
     s.beta = 0.0;  // ohne Schmettern (B = 0,25, Herleitung §7.3)
     // 34m-10d-2: gegen das Naturhorn der TU (pp / ff, eingeschwungen, 4 Saaten) — kein Alphorn gemessen, die Werte folgen
     // dem Naturhorn nur in der Groessenordnung (bekannte Abweichung); mf als Mittel von pp und ff
-    s.lippeStreuPp = 0.006, s.lippeStreuMf = 0.006, s.lippeStreuFf = 0.006;
-    s.druckStreuPp = 0.07, s.druckStreuMf = 0.06, s.druckStreuFf = 0.05;
+    // S293 (Rechenfassung 4): neu gestellt — die Lippe mit zwei Schwingungen gibt nur einen Teil ihres Versatzes an den Ton weiter
+    s.lippeStreuPp = 0.007, s.lippeStreuMf = 0.006, s.lippeStreuFf = 0.005;
+    s.druckStreuPp = 0.07, s.druckStreuMf = 0.09, s.druckStreuFf = 0.07;
     s.streuEckPp = 0.5, s.streuEckMf = 0.5, s.streuEckFf = 0.5;
     // AT2-3 a: Turbulenz im Kessel, gegen das Naturhorn der TU pp / ff je Oktave 250 Hz – 2 kHz (nur > 10 dB ueber dem
     // Boden; 4 Saaten, RMS 3,7 dB); mf als Mittel von pp und ff (Messbericht §3g)
@@ -173,21 +196,16 @@ BlechSpiel baueVorgabeTrompete()
     s.resonator = Resonator::Schleife;
     s.bohrung = trompeteSmithWatkins();
     s.mundstueckM = 0.08739;  // Harrison-Harsley Abb. 4.15: das Mundrohr beginnt hinter dem Sprung bei 87,4 mm
-    // die Ventile: 2 / 1 / 3 Halbtoene aus der wirksamen Laenge L = c/(2 · 116,54 Hz) = 1,4725 m (Herleitung §10.1)
+    lippeUndLuft(s);
+    // die Ventile: 2 / 1 / 3 Halbtoene aus der wirksamen Laenge L = c/(2 · 116,54 Hz) = 1,4898 m (Herleitung §10.1)
     // LF1 a (S287): mit der Luft des Instruments — sonst stuenden die Ventile gegen die offene Bohrung verstimmt
-    const double l = s.luft.schall / (2.0 * 116.54);
+    const double l = s.luft().schall / (2.0 * 116.54);
     s.ventilM = {l * (std::exp2(2.0 / 12.0) - 1.0), l * (std::exp2(1.0 / 12.0) - 1.0), l * (std::exp2(3.0 / 12.0) - 1.0)};
-    // die Lippe nach HP5 a / LR22 a: Doc u. a. 2023 Tab. II (µ 9, Guete 20, 12 mm), H = 0,448 mm · (f_L / 246,4 Hz)^(−0,608)
-    s.lippeMasseJeFlaeche = 9.0;
-    s.lippeGuete = 20.0;
-    s.lippeBreiteM = 0.012;
-    s.lippeSpaltM = 0.448e-3;
-    s.lippeSpaltBeiHz = 246.4;
-    s.lippeSpaltExponent = -0.608;
     s.beta = 1.2;
     // 34m-10d-2 (AT1 a, AT1-1 a, AT1-2 a): Schwankung gegen Iowa pp / mf / ff und TU ff gesetzt (16 Saaten)
-    s.lippeStreuPp = 0.003, s.lippeStreuMf = 0.002, s.lippeStreuFf = 0.0025;
-    s.druckStreuPp = 0.06, s.druckStreuMf = 0.05, s.druckStreuFf = 0.04;
+    // S293 (Rechenfassung 4): neu gestellt — die Lippe mit zwei Schwingungen gibt nur einen Teil ihres Versatzes an den Ton weiter
+    s.lippeStreuPp = 0.0045, s.lippeStreuMf = 0.0045, s.lippeStreuFf = 0.006;
+    s.druckStreuPp = 0.09, s.druckStreuMf = 0.075, s.druckStreuFf = 0.05;
     s.streuEckPp = 0.5, s.streuEckMf = 0.3, s.streuEckFf = 0.5;
     // AT2-3 a: Turbulenz im Kessel, gegen Iowa pp / mf / ff und TU pp / ff je Oktave 250 Hz – 2 kHz gesetzt (4 Saaten,
     // RMS 3,8 dB; die Guete 8 … 40 gleich auf 0,1 dB; Messbericht §3g)

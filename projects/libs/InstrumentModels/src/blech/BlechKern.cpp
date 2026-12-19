@@ -1,6 +1,6 @@
 /**
  * @file BlechKern.cpp
- * @brief InstrumentModels, Kern `lipReed`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (Rechenfassung 2, 34m-7b; Herleitung im
+ * @brief InstrumentModels, Kern `lipReed`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (Rechenfassung 4, 34m-10g-3; Herleitung im
  *        Kopf von `BlechKern.hpp` und `Blech.hpp`)
  */
 #include "InstrumentModels/blech/BlechKern.hpp"
@@ -36,6 +36,9 @@ constexpr std::string_view kDynamikTafel = "dynamicLevels";
 /// 34m-10f-5 (ST1-1 a): der Grundton des offenen Rohrs und die Streuung der Intonation je Teilton (Liste von `StreuPunkt`)
 constexpr std::string_view kRohrGrund = "openPipeFundamental";
 constexpr std::string_view kStreuung = "intonationSpread";
+/// 34m-10g-3 (S293): Werte, mit denen nur der Stimmer rechnet (BF2 a, NG2 a) — sie klingen nicht selbst, lassen aber Gestimmtes
+/// veralten
+constexpr std::string_view kNurStimmer[] = {"pressureMost", "slideAllowance", "slideAboveResonance"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
 constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "Blowing", "Breath", "Mutes", "Tunable", "Output"};
@@ -223,6 +226,12 @@ const std::vector<Feld<BlechSpiel>>& felder()
             "cylinderLength", "Cylinder length", "Bore", "m", 0.0, 20.0, [](const BlechSpiel& s) { return s.bohrung.zylinderLaengeM; },
             [](BlechSpiel& s, double x) { s.bohrung.zylinderLaengeM = x; }));
         v.push_back(zahl<BlechSpiel>("slideMax", "Slide extension at most", "Bore", "m", 0.0, 2.0, &BlechSpiel::zugMaxM));
+        v.push_back(zahl<BlechSpiel>("slideAllowance", "Tuning: longer slide while the threshold rises at most by this share", "Bore", "", 0.0,
+                                     1.0, &BlechSpiel::zugZugabe));
+        v.push_back(zahl<BlechSpiel>("slideAboveResonance", "Tuning: longer slide, the note at most this far above the resonance", "Bore",
+                                     "cent", 0.0, 200.0, &BlechSpiel::zugLageCent));
+        v.push_back(zahl<BlechSpiel>("airTemperature", "Temperature of the (dry) air in the played bore", "Bore", "°C", 0.0, 45.0,
+                                     &BlechSpiel::luftC));
         // 34m-10f-5 (ST1-1 a): der Grundton des offenen Rohrs — mit der gestimmten Zusatzlaenge der Teilton je Taste
         v.push_back(zahl<BlechSpiel>(kRohrGrund, "Fundamental of the open pipe (0 = natural tones only)", "Bore", "Hz", 0.0, 1000.0,
                                      &BlechSpiel::rohrGrundHz));
@@ -236,7 +245,12 @@ const std::vector<Feld<BlechSpiel>>& felder()
         v.push_back(zahl<BlechSpiel>("brassinessCutoff", "Brassiness: cutoff of the mean pressure", "Bore", "Hz", 0.0, 100.0,
                                      &BlechSpiel::schmetternEckHz));
         v.push_back(zahl<BlechSpiel>("mouthpieceLength", "Length of the mouthpiece", "Mouthpiece", "m", 0.0, 1.0, &BlechSpiel::mundstueckM));
-        v.push_back(zahl<BlechSpiel>("lipMass", "Lip mass per area", "Lip", "kg/m²", 0.05, 50.0, &BlechSpiel::lippeMasseJeFlaeche));
+        v.push_back(zahl<BlechSpiel>("lipMass", "Lip mass per area at the reference frequency", "Lip", "kg/m²", 0.05, 50.0,
+                                     &BlechSpiel::lippeMasseJeFlaeche));
+        v.push_back(zahl<BlechSpiel>("lipMassFrequency", "Reference frequency of the lip mass (0 = constant)", "Lip", "Hz", 0.0, 5000.0,
+                                     &BlechSpiel::lippeMasseBeiHz));
+        v.push_back(zahl<BlechSpiel>("lipMassExponent", "Exponent of the lip mass over the lip frequency", "Lip", "", -3.0, 3.0,
+                                     &BlechSpiel::lippeMasseExponent));
         v.push_back(zahl<BlechSpiel>("lipQ", "Lip quality factor", "Lip", "", 0.3, 100.0, &BlechSpiel::lippeGuete));
         v.push_back(zahl<BlechSpiel>("lipWidth", "Lip width", "Lip", "m", 1e-3, 0.05, &BlechSpiel::lippeBreiteM));
         v.push_back(zahl<BlechSpiel>("lipGap", "Lip rest opening at the reference frequency", "Lip", "m", 0.0, 1e-2, &BlechSpiel::lippeSpaltM));
@@ -244,8 +258,24 @@ const std::vector<Feld<BlechSpiel>>& felder()
                                      &BlechSpiel::lippeSpaltBeiHz));
         v.push_back(zahl<BlechSpiel>("lipGapExponent", "Exponent of the rest opening over the lip frequency", "Lip", "", -3.0, 3.0,
                                      &BlechSpiel::lippeSpaltExponent));
+        // LB1-1 a, LW1 a, NG1 a: die zweite Schwingung, nach innen schlagend
+        v.push_back(zahl<BlechSpiel>("lipSecondStrength", "Second lip mode (inward): strength against the first (0 = none)", "Lip", "", 0.0,
+                                     5.0, &BlechSpiel::lippeQuerStaerke));
+        v.push_back(zahl<BlechSpiel>("lipSecondRatio", "Second lip mode: frequency over the first", "Lip", "", 1.01, 3.0,
+                                     &BlechSpiel::lippeQuerVerhaeltnis));
+        v.push_back(zahl<BlechSpiel>("lipSecondQ", "Second lip mode: quality factor", "Lip", "", 0.3, 100.0, &BlechSpiel::lippeQuerGuete));
+        v.push_back(zahl<BlechSpiel>("lipSecondFrequency", "Second lip mode: reference frequency of the strength (0 = constant)", "Lip", "Hz",
+                                     0.0, 5000.0, &BlechSpiel::lippeQuerBeiHz));
+        v.push_back(zahl<BlechSpiel>("lipSecondExponent", "Second lip mode: exponent of the strength over the lip frequency", "Lip", "", -5.0,
+                                     5.0, &BlechSpiel::lippeQuerExponent));
+        v.push_back(zahl<BlechSpiel>("lipSecondMost", "Second lip mode: strength at most", "Lip", "", 0.0, 5.0,
+                                     &BlechSpiel::lippeQuerHoechstens));
+        v.push_back(zahl<BlechSpiel>("lipSecondRounding", "Second lip mode: rounding into the most (0 = hard corner)", "Lip", "", 0.0, 20.0,
+                                     &BlechSpiel::lippeQuerRundung));
         v.push_back(zahl<BlechSpiel>("pressurePp", "Blowing pressure at pp (times the threshold)", "Blowing", "", 1.0, 20.0, &BlechSpiel::ppFaktor));
         v.push_back(zahl<BlechSpiel>("pressureFf", "Blowing pressure at ff (times the threshold)", "Blowing", "", 1.0, 50.0, &BlechSpiel::ffFaktor));
+        v.push_back(zahl<BlechSpiel>("pressureMost", "Tuning: blowing pressure at most (0 = no limit)", "Blowing", "Pa", 0.0, 1e5,
+                                     &BlechSpiel::druckHoechstPa));
         v.push_back(zahl<BlechSpiel>("untunedThreshold", "Threshold without tuning", "Blowing", "Pa", 1.0, 1e5, &BlechSpiel::schwelleOhneStimmungPa));
         v.push_back(zahl<BlechSpiel>("attackTime", "Rise of the pressure", "Blowing", "s", 1e-4, 1.0, &BlechSpiel::anblasS));
         v.push_back(zahl<BlechSpiel>("pressureRelease", "Release of the pressure", "Blowing", "s", 1e-4, 2.0, &BlechSpiel::absetzenS));
@@ -368,7 +398,8 @@ void belege(ParameterAngabe& a)
     const std::string& n = a.name;
     if (n == kNameNoteMin || n == kNameNoteMax || n == kTasten)
         setze(Belegkraft::Rechnung, "the playable keys computed in S252: trombone B-flat1 and E2 … D5 without E2 (LR17 a), trumpet F#3 … A#5 with "
-                                    "standard fingerings (LR22 a), alphorn natural tones 2 … 21 on their keys (LR19 a, LR10 a)");
+                                    "standard fingerings (LR22 a), alphorn natural tones 2 … 18 on their keys: those whose pp blows below "
+                                    "25 kPa (BF2 a, S290; LR10 a)");
     else if (n == "naturalBase")
         setze(Belegkraft::Rechnung, "alphorn in F#: the natural tones sound on n · F#1 = n · 46.249 Hz (LR10 a)");
     else if (n == kResonator)
@@ -376,31 +407,58 @@ void belege(ParameterAngabe& a)
                                     "with poles of the transfer and complex residues (LR2 a, LR23 a, LR24 a, LR27 a)");
     else if (n == "cylinderRadius" || n == "cylinderLength" || n == "slideMax" || n == kAbschnitte || n == kMundstueck || n == "mouthpieceLength")
         setze(Belegkraft::Quelle, "trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after "
-                                  "Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 58.1 mm (LR22 a), alphorn after Marcinno et al. "
+                                  "Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 "
+                                  "(LR22 a, LF2 a), alphorn after Marcinno et al. "
                                   "2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, "
                                   "rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 "
-                                  "(3.422 m, LR11-2 a); "
+                                  "(LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); "
                                   "the end without flange after Silva et al. 2009 (LR20 a)");
     else if (n == kVentile)
-        setze(Belegkraft::Rechnung, "trumpet: 2 / 1 / 3 semitones as L·(2^(k/12) − 1) with L = c/(2 · 116.54 Hz) = 1.4725 m (computed; "
+        setze(Belegkraft::Rechnung, "trumpet: 2 / 1 / 3 semitones as L·(2^(k/12) − 1) with L = c/(2 · 116.54 Hz) = 1.4898 m at 26.85 °C (computed; "
                                     "measured valve slides open)");
     else if (n == kVerluste)
         setze(Belegkraft::Offen, "wall losses after Keefe 1984 / Chaigne & Kergomard 2016 in first order (from memory in IC, open)");
     else if (n == "modalPoles")
-        setze(Belegkraft::Rechnung, "alphorn: all 117 poles below 6 kHz, above them a high-pass with its corner at half the last pole, "
+        setze(Belegkraft::Rechnung, "alphorn: all 115 poles below 6 kHz (3.400 m, 26.85 °C), above them a high-pass with its corner at half the last pole, "
                                     "carrying the mean real part of the exact input impedance up to 20 kHz at every rate; passive, peaks "
                                     "1–22 within 1.1 cent (RT3 e, S274; before 32 poles up to 1.5 kHz, LR23 a)");
     else if (n == "brassiness" || n == "brassinessCutoff")
         setze(Belegkraft::Quelle, "(gamma + 1) / 2 = 1.2 (Burgers), times the ratio of the brassiness potential of the bore behind the "
                                   "mouthpiece to that of the cylinder (Logie 2012 eq. 2.19; LR13 a); the wave without its mean "
                                   "(low pass 2 Hz, LR12 a); alphorn without (B = 0.25)");
-    else if (n == "lipMass" || n == "lipQ" || n == "lipWidth" || n == "lipGap" || n == "lipGapFrequency" || n == "lipGapExponent")
-        setze(Belegkraft::Quelle, "trombone after Matteoli et al. 2021 Tab. 1 with Q 12 and H = 0.141 m·Hz / f_L (LR8 a: the measured "
-                                  "thresholds of Gilbert et al. 2018 within 0.86–1.00), trumpet after Doc et al. 2023 Tab. II with "
-                                  "H = 0.448 mm (f_L / 246.4 Hz)^-0.608 (LR22 a), alphorn Doc et al. 2023 Tab. II unchanged (LR15 a)");
+    else if (n == "airTemperature")
+        setze(Belegkraft::Quelle, "dry air at 26.85 °C (300 K) after Benade / Keefe, Harrison-Harsley 2018 Tab. 2.4 (LF1 a, S287): the played "
+                                  "trombone measured equivalent to 25.0–28.8 °C dry, carbon dioxide against warmth and humidity (Boutin et al. "
+                                  "2013); transferred to trumpet and alphorn");
+    else if (n == "lipMassExponent" || n == "lipGapExponent")
+        setze(Belegkraft::Rechnung, "one law for trombone, trumpet and alphorn (LW1 a, S289): the exponent with the smallest common spread of the "
+                                    "computed over the measured threshold on trombone (Gilbert et al. 2018 Fig. 4) and trumpet (Doc et al. "
+                                    "2023 Tab. I) out of 16 pairs: mean 0.73, factor 1.09");
+    else if (n == "lipMass" || n == "lipMassFrequency" || n == "lipGap" || n == "lipGapFrequency" || n == "lipQ" || n == "lipWidth")
+        setze(Belegkraft::Quelle, "one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert & "
+                                  "Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; "
+                                  "width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2)");
+    else if (n == "lipSecondStrength" || n == "lipSecondRatio" || n == "lipSecondQ")
+        setze(Belegkraft::Quelle, "the second lip mode, striking inwards (LB1-1 a, S286): medians of Cullen, Gilbert & Campbell 2000 Tab. B — "
+                                  "strength 1.1 (0.81–2.0), ratio 1.18 (1.17–1.24), Q2 = 1.2 · Q1 (0.76–1.68); with it the note passes the "
+                                  "resonance downwards as measured (Boutin, Smith & Wolfe 2020)");
+    else if (n == "lipSecondFrequency" || n == "lipSecondExponent" || n == "lipSecondMost" || n == "lipSecondRounding")
+        setze(Belegkraft::Rechnung, "fitted (NG1 a, S292; changes LQ1 a): strength = 1.1 · (1 + (155 Hz / f_L)^6)^(-1/3), set on the loudness "
+                                    "over the range (trombone 19.6 LU), the threshold of B-flat2 (0.99 of Gilbert et al. 2018) and the "
+                                    "tuning; the direction, a weaker second mode at low lips, after Newton 2009 (two players, pp. 111–115); "
+                                    "known deviation: trumpet B-flat3 at 1.32 times the threshold of Doc et al. 2023");
+    else if (n == "slideAllowance" || n == "slideAboveResonance")
+        setze(Belegkraft::Rechnung, "fitted, for the tuning only (NG2 a, S292): from the lowest threshold the slide of the trombone goes longer "
+                                    "while the threshold rises at most 2 %, at most 30 cent above the resonance (players measured 14–27 cent "
+                                    "above it on B-flat2, Boutin et al. 2013, 2020); 0 = off (no slide)");
+    else if (n == "pressureMost")
+        setze(Belegkraft::Quelle, "for the tuning only (BF2 a, S290): the largest blowing pressure measured on a player, 25 kPa (Fletcher & "
+                                  "Tarnopolsky 1999 p. 875, trumpet); the end of the characteristic and ff lie there at most; transferred to "
+                                  "trombone and alphorn");
     else if (n == "pressurePp" || n == "pressureFf")
-        setze(Belegkraft::Quelle, "1.25 and 3.4 times the threshold of the model at the tuned note (LR14 a; 3.4 the median of the largest "
-                                  "over the smallest pressure in Velut 2016 and Fletcher & Tarnopolsky 1999; 1.25 open)");
+        setze(Belegkraft::Quelle, "1.25 and 3.4 times the threshold of the model at the tuned note (LR14 a, BF1 a; 3.4 the median of the largest "
+                                  "over the smallest pressure in Velut 2016 and Fletcher & Tarnopolsky 1999; 1.25: the piano of Gilbert et al. "
+                                  "2018 at 1.24–1.49 times)");
     else if (n == "untunedThreshold")
         setze(Belegkraft::Offen, "used only without a tuned threshold (open)");
     else if (n == kDaempfer)
@@ -417,7 +475,8 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Offen, "34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on "
                                  "TU Berlin and Iowa MIS recordings with the same measurement chain as the core "
                                  "(lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; "
-                                 "band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2; act only "
+                                 "band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again "
+                                 "in S293 for the lip with two modes against the same recordings; act only "
                                  "with a seed per occurrence (SA1 a)");
     else if (n == kFluss)
         setze(Belegkraft::Quelle, "34m-10f-1: the air flow per note and strength for the lungs (not used for the sound): trumpet after "
@@ -554,7 +613,9 @@ Parametertafel baueTafel(const Vorlage& vorlage)
     Parametertafel t;
     t.kern = std::string(kKernName);
     t.titel = "Lip reed";
-    t.rechenFassung = 3;  // S277 (34m-10c, SS1 a): die Laufstrecke im Zylinder als konkave Huelle, bandbegrenzt
+    // 3 (S277, 34m-10c, SS1 a): die Laufstrecke im Zylinder als konkave Huelle, bandbegrenzt
+    // 4 (S293, 34m-10g-3): die Lippe mit zwei Schwingungen, die Luft der gespielten Bohrung
+    t.rechenFassung = 4;
     t.noteMin = kUmfangMin;
     t.noteMax = kUmfangMax;
     for (const std::string_view g : kGruppen) t.gruppen.emplace_back(g);
@@ -570,7 +631,8 @@ Parametertafel baueTafel(const Vorlage& vorlage)
                 belege(a);
                 a.quellen = quellenIn(vorlage, a.name);
                 // 34m-10f-5: der Grundton des offenen Rohrs nennt nur den Teilton fuer die Streuung — er geht nicht in den Ton ein
-                a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax && a.name != kRohrGrund;
+                a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax && a.name != kRohrGrund &&
+                                    std::find(std::begin(kNurStimmer), std::end(kNurStimmer), a.name) == std::end(kNurStimmer);
                 a.imAbdruck = !istZufallsWert(a.name) && a.name != kRohrGrund;  // 34m-10d-1: der Stimmer stimmt ohne Zufall
                 t.werte.push_back(std::move(a));
             }
@@ -608,13 +670,24 @@ Parametertafel baueTafel(const Vorlage& vorlage)
 }
 
 /// QM1 a: die Quellen der Werte ohne Kurve je Vorlage (34m-7b).
-QuellenJeWert quellenDerBohrung(std::vector<std::string> bohrung, std::vector<std::string> lippe)
+/// Die Lippe, die Luft und die Werte des Stimmers sind seit 34m-10g-3 fuer alle drei gleich (LW1 a, NG1 a, LF1 a).
+QuellenJeWert quellenDerBohrung(std::vector<std::string> bohrung)
 {
     QuellenJeWert q;
     for (const std::string_view n : {kMundstueck, kAbschnitte, std::string_view("cylinderRadius"), std::string_view("cylinderLength"),
                                      std::string_view("slideMax"), std::string_view("mouthpieceLength")})
         q.emplace_back(std::string(n), bohrung);
-    for (const std::string_view n : {"lipMass", "lipQ", "lipWidth", "lipGap", "lipGapFrequency", "lipGapExponent"}) q.emplace_back(std::string(n), lippe);
+    for (const std::string_view n : {"lipMass", "lipMassFrequency", "lipQ", "lipWidth", "lipGap", "lipGapFrequency", "lipSecondStrength",
+                                     "lipSecondRatio", "lipSecondQ"})
+        q.emplace_back(std::string(n), std::vector<std::string>{"cullen2000"});
+    for (const std::string_view n : {"lipMassExponent", "lipGapExponent"})
+        q.emplace_back(std::string(n), std::vector<std::string>{"lumiviz", "gilbert2018", "doc2023"});
+    for (const std::string_view n : {"lipSecondFrequency", "lipSecondExponent", "lipSecondMost", "lipSecondRounding"})
+        q.emplace_back(std::string(n), std::vector<std::string>{"lumiviz", "gilbert2018", "newton2009"});
+    q.emplace_back("airTemperature", std::vector<std::string>{"harrisonharsley2018", "boutin2013"});
+    q.emplace_back("pressureMost", std::vector<std::string>{"fletcher1999"});
+    for (const std::string_view n : {"slideAllowance", "slideAboveResonance"})
+        q.emplace_back(std::string(n), std::vector<std::string>{"lumiviz", "boutin2013", "boutin2020"});
     q.emplace_back("brassiness", std::vector<std::string>{"logie2012"});
     return q;
 }
@@ -631,10 +704,10 @@ const std::vector<Vorlage>& vorlagen()
         return q;
     };
     static const std::vector<Vorlage> v = {
-        {"trombone", "Trombone", baueVorgabePosaune(), samtFluss(quellenDerBohrung({"braden2006", "silva2009"}, {"matteoli2021"}), "freour2013")},
+        {"trombone", "Trombone", baueVorgabePosaune(), samtFluss(quellenDerBohrung({"braden2006", "silva2009"}), "freour2013")},
         {"alphorn", "Alphorn", baueVorgabeAlphorn(),
-         samtFluss(quellenDerBohrung({"marcinno2026", "schneider1995", "silva2009"}, {"doc2023"}), "freour2013")},
-        {"trumpet", "Trumpet", baueVorgabeTrompete(), samtFluss(quellenDerBohrung({"harrisonharsley2018", "silva2009"}, {"doc2023"}), "freour2010")},
+         samtFluss(quellenDerBohrung({"marcinno2026", "schneider1995", "silva2009"}), "freour2013")},
+        {"trumpet", "Trumpet", baueVorgabeTrompete(), samtFluss(quellenDerBohrung({"harrisonharsley2018", "silva2009"}), "freour2010")},
     };
     return v;
 }

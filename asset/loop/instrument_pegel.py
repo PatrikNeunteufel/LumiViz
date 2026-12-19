@@ -154,9 +154,9 @@ PEGEL = {
     "tine_piano": (0.75, 0.4932),
     "trance_lead": (0.5, 0.4769),
     "trance_pluck": (0.75, 1.8557),
-    "trombone": (0.4386, 0.4386),  # S273 (RT1 a, Filter je Rate): -8.511 LUFS bei 0.77 -> 0.4386; S273 (34m-9): neu, bei 44,1 kHz noch mit dem Fehler der Rate gemessen, -11.130 LUFS bei 1.0 -> 0.77 (alt = neu)
-    "alphorn": (0.5391, 0.5391),  # S274 (34m-9 nach LR11-2 a, RT3 e): neu, -8.034 LUFS bei 1.0 -> 0.5391 (alt = neu)
-    "trumpet": (1.2887, 1.2887),  # S273 (RT1 a, Filter je Rate): -10.375 LUFS bei 1.8256 -> 1.2887; S273 (34m-9): neu, bei 44,1 kHz noch mit dem Fehler der Rate gemessen, -18.628 LUFS bei 1.0 -> 1.8256 (alt = neu)
+    "trombone": (0.4261, 0.4261),  # S293 (34m-10g-3, Rechenfassung 4): -13.150 LUFS bei 0.4386 -> 0.4261 (alt = neu); S273 (RT1 a, Filter je Rate): -8.511 LUFS bei 0.77 -> 0.4386; S273 (34m-9): neu, bei 44,1 kHz noch mit dem Fehler der Rate gemessen, -11.130 LUFS bei 1.0 -> 0.77 (alt = neu)
+    "alphorn": (0.5851, 0.5851),  # S293 (34m-10g-3, Rechenfassung 4): -14.112 LUFS bei 0.5391 -> 0.5851 (alt = neu); S274 (34m-9 nach LR11-2 a, RT3 e): neu, -8.034 LUFS bei 1.0 -> 0.5391 (alt = neu)
+    "trumpet": (0.7070, 0.7070),  # S293 (34m-10g-3, Rechenfassung 4): -8.188 LUFS bei 1.2887 -> 0.7070 (alt = neu); S273 (RT1 a, Filter je Rate): -10.375 LUFS bei 1.8256 -> 1.2887; S273 (34m-9): neu, bei 44,1 kHz noch mit dem Fehler der Rate gemessen, -18.628 LUFS bei 1.0 -> 1.8256 (alt = neu)
     "tubular_bells": (0.7476, 0.7476),  # S178 (34g): neu, die Loops fuer den Bezug geschrieben (alt = neu)
     "ukulele": (0.878, 2.8112),
     "upright_bass": (0.954, 0.9867),

@@ -18,6 +18,7 @@
 #include "AudioCore/Lautheit.hpp"
 #include "HoerlisteAblage.hpp"
 #include "HoerlistePegel.hpp"
+#include "InstrumentCore/Pool.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "LoopOhneEngine.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"  // setzeDialogBeobachterFuerTests (34m-10f-6b)
@@ -324,14 +325,14 @@ TEST_CASE("Loop Blech 34m-9: nicht spielbare Tasten in Auskunft, Creator und Edi
     CHECK_FALSE(tasteKlingt(p, 75));
     CHECK(tasteKlingt({}, 37));  // ohne Angabe klingt jede Taste
 
-    // das Alphorn: 20 Naturtoene 2–21 (LR19 a), die Taste mit ihrer Nummer
+    // das Alphorn: 17 Naturtoene 2–18 (BF2 a), die Taste mit ihrer Nummer
     const Instrument alphorn = alphornOhneStimmung();
     const std::vector<kern::SpielbareTaste> a = kernSpielbareTasten(alphorn);
-    REQUIRE(a.size() == 20);
+    REQUIRE(a.size() == 17);
     CHECK(a.front().note == 42);
     CHECK(a.front().naturton == 2);
-    CHECK(a.back().note == 83);
-    CHECK(a.back().naturton == 21);
+    CHECK(a.back().note == 80);
+    CHECK(a.back().naturton == 18);
     CHECK(kern::mittlereSpielbareTaste(blech::kernTyp(), alphorn.schichten[0].kernWerte) == 61);
 
     // eine ausgeschaltete Schicht zaehlt nicht; eine andere eingeschaltete hebt die Einschraenkung auf; der Versatz verschiebt
@@ -1215,7 +1216,8 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
         {QStringLiteral("dauer_s"), QJsonValue::Null},
         {QStringLiteral("gruppe_nach"), QJsonArray{QStringLiteral("instrument")}},
         {QStringLiteral("fassungen"),
-         QJsonObject{{QStringLiteral("vorgabe"), QStringLiteral("die mitgelieferte Datei (Kern lipReed, Rechenfassung 2, gestimmt), ungemessen")},
+         QJsonObject{{QStringLiteral("vorgabe"), QStringLiteral("die mitgelieferte Datei (Kern lipReed, Rechenfassung 4, gestimmt), ungemessen")},
+                     {QStringLiteral("atem"), QStringLiteral("derselbe Ton mit und ohne Schwankung und Atemgeraeusch (34m-10d)")},
                      {QStringLiteral("blasdruck"), QStringLiteral("dieselbe Datei mit Blasdruck ueber der Zeit (Expression, Vibrato; SK4 a)")},
                      {QStringLiteral("spielweise"), QStringLiteral("Fall, Doit, Growl an der Note, Legato ueber die Planung")},
                      {QStringLiteral("daempfer"), QStringLiteral("die Posaune mit Straight, Cup, Harmon und dem Wah des Harmon")},
@@ -1242,6 +1244,141 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
     CHECK(geplant == 3 * (9 + 4 + 2 + 3 + 1) + 4 + 2);  // 34m-10d-4: je Instrument zwei Paare mit / ohne Atem
     CHECK(bereinigt.ohneTon.isEmpty());
     CHECK(pegel.stille.isEmpty());
+}
+
+namespace
+{
+
+/// 34m-10g-3 (S293): die Klaenge des Vergleichs alte gegen neue Lippe am Alphorn — in jeder Fassung dieselben Toene mit
+/// derselben Saat, dazu drei Loops ganz.
+struct VergleichsTon
+{
+    int hoehe;
+    int stufe;
+    const char* art;  ///< "" = gehalten, "crescendo"
+};
+constexpr VergleichsTon kVergleichsToene[] = {{42, -9, ""}, {54, -9, ""}, {61, -18, ""}, {61, -9, ""}, {61, 0, ""}, {66, -18, ""},
+                                              {66, -9, ""}, {66, 0, ""}, {73, -18, ""}, {73, -9, ""}, {73, 0, ""}, {78, -9, ""},
+                                              {66, 0, "crescendo"}};
+constexpr const char* kVergleichsLoops[] = {"Alphorn_PN_edit", "alphorn_demo", "alphorn_breath_demo"};
+
+QString vergleichsId(const VergleichsTon& v)
+{
+    return QStringLiteral("ton_%1_a%2").arg(v.hoehe).arg(v.stufe) + (*v.art ? QStringLiteral("_") + QLatin1String(v.art) : QString());
+}
+
+}  // namespace
+
+TEST_CASE("Loop Blech 34m-10g-3 Vergleich: alte gegen neue Lippe am Alphorn (LUMIVIZ_LIPPE_VERGLEICH_KLAENGE, …_LISTE)")
+{
+    // Werkzeug (S293; Anlass: ein Alphornspieler nannte Rechenfassung 3 „noch ziemlich synthetisch“, Offene_Punkte §7).
+    // LUMIVIZ_LIPPE_VERGLEICH_KLAENGE=<ordner> rechnet Toene und Loops mit dem gebauten Kern und der Datei im Repo.
+    // LUMIVIZ_LIPPE_VERGLEICH_LISTE=<hoerort> stellt aus zwei solchen Ordnern (…_ALT, …_NEU) die Liste aus Paaren zusammen.
+    const QString ordner = qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_KLAENGE");
+    const QString liste = qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_LISTE");
+    if (ordner.isEmpty() && liste.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_LIPPE_VERGLEICH_KLAENGE / …_LISTE nicht gesetzt — kein Vergleich");
+        return;
+    }
+    QStringList ids;
+    for (const VergleichsTon& v : kVergleichsToene) ids << vergleichsId(v);
+    for (const char* l : kVergleichsLoops) ids << QStringLiteral("loop_") + QLatin1String(l);
+    if (!ordner.isEmpty())
+    {
+        const QDir dir(ordner);
+        REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
+        const Instrument inst = blechAusDatei("alphorn");
+        std::vector<hoerliste::Klang> gerechnet;
+        const auto dazu = [&](const QString& id, std::vector<float> daten) {
+            const float spitze = hoerliste::spitzeVon(daten);
+            REQUIRE_MESSAGE(spitze > 0.0f, id.toStdString() << " ist still");
+            for (float& x : daten) x *= 0.8f / spitze;  // 16 Bit; der Pegel der Liste kommt beim Zusammenstellen
+            gerechnet.push_back({id, QStringLiteral("klaenge/") + id + QStringLiteral(".wav"), std::move(daten)});
+        };
+        std::uint32_t saat = 293u;
+        for (const VergleichsTon& v : kVergleichsToene)
+        {
+            TonAngabe t = ton(v.hoehe, *v.art ? 3500 : 3000);
+            t.instrument = inst.name;
+            t.anschlagStufe = v.stufe;
+            t.saat = saat++;
+            if (*v.art) t.ausdruckMuster = {{0, 0}, {3000, 1000}};
+            dazu(vergleichsId(v), rendereTon(inst, t, kRate).daten);
+        }
+        for (const char* l : kVergleichsLoops)
+        {
+            Loop loop;
+            REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/%1.lvloop").arg(QLatin1String(l)), loop));
+            const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
+            const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+            std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+            rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
+            dazu(QStringLiteral("loop_") + QLatin1String(l), std::move(aus));
+        }
+        (void)hoerliste::schreibeKlaenge(dir, gerechnet, kRate);
+        MESSAGE(gerechnet.size() << " Klaenge unter " << ordner.toStdString());
+        return;
+    }
+    const QDir alt(qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_ALT")), neu(qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_NEU"));
+    const QDir dir(liste);
+    REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
+    std::vector<hoerliste::Klang> alle;
+    QJsonArray klaenge, messwerte, punkte;
+    for (const QString& id : ids)
+    {
+        for (const bool istNeu : {false, true})
+        {
+            const QString kid = id + (istNeu ? QStringLiteral("_neu") : QStringLiteral("_alt"));
+            std::vector<float> daten = looptest::liesWav((istNeu ? neu : alt).filePath(QStringLiteral("klaenge/") + id + QStringLiteral(".wav"))).daten;
+            REQUIRE_MESSAGE(!daten.empty(), kid.toStdString() << " fehlt");
+            const QString datei = QStringLiteral("klaenge/") + kid + QStringLiteral(".wav");
+            const QString fassung = istNeu ? QStringLiteral("neu") : QStringLiteral("alt");
+            const QJsonObject achsen{{QStringLiteral("instrument"), QStringLiteral("Alphorn")}, {QStringLiteral("klang"), id}};
+            klaenge.append(QJsonObject{{QStringLiteral("id"), kid}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
+                                       {QStringLiteral("achsen"), achsen}});
+            messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen}, {QStringLiteral("fassung"), fassung}, {QStringLiteral("werte"), QJsonArray{QJsonObject{
+                                             {QStringLiteral("name"), QStringLiteral("lufs_vorher")},
+                                             {QStringLiteral("wert"), std::round(lumi::audio::messeLautheit(daten, kRate).lufs * 100.0) / 100.0},
+                                             {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
+            alle.push_back({kid, datei, std::move(daten)});
+        }
+        punkte.append(QJsonObject{{QStringLiteral("id"), QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0'))},
+                                  {QStringLiteral("art"), QStringLiteral("paar")},
+                                  {QStringLiteral("klaenge"), QJsonArray{id + QStringLiteral("_alt"), id + QStringLiteral("_neu")}},
+                                  {QStringLiteral("vorzug"), QStringLiteral("Welcher klingt mehr nach einem gespielten Alphorn, weniger synthetisch?")}});
+    }
+    const hoerliste::Pegel pegel = hoerliste::gleicheAn(alle, kRate, -23.0, 0.89);
+    CHECK(pegel.stille.isEmpty());
+    const QStringList summen = hoerliste::schreibeKlaenge(dir, alle, kRate);
+    const QJsonObject j{
+        {QStringLiteral("schema"), 1},
+        {QStringLiteral("titel"), QStringLiteral("LumiViz 34m-10g-3: Alphorn — Lippe mit einer gegen zwei Schwingungen")},
+        {QStringLiteral("ziel"), QStringLiteral("Dieselben Toene und Loops vor und nach Rechenfassung 4 (S293), je Paar blind. Anlass: das Urteil "
+                                                "eines Alphornspielers ueber Alphorn_PN_edit in Rechenfassung 3 (S285)")},
+        {QStringLiteral("katalog"), QJsonValue::Null},
+        {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
+        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), pegel.ziel}, {QStringLiteral("toleranz_lu"), 1}}},
+        {QStringLiteral("dauer_s"), QJsonValue::Null},
+        {QStringLiteral("gruppe_nach"), QJsonArray{QStringLiteral("instrument")}},
+        {QStringLiteral("fassungen"),
+         QJsonObject{{QStringLiteral("alt"), QStringLiteral("Rechenfassung 3 (bis S292): eine Schwingung der Lippe, Luft 20 °C")},
+                     {QStringLiteral("neu"), QStringLiteral("Rechenfassung 4 (S293): zwei Schwingungen nach LW1 a / NG1 a, Luft 26,85 °C")}}},
+        {QStringLiteral("klaenge"), klaenge},
+        {QStringLiteral("messwerte"), messwerte},
+        {QStringLiteral("punkte"), punkte}};
+    QFile aus(dir.filePath(QStringLiteral("liste.json")));
+    REQUIRE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(aus.write(QJsonDocument(j).toJson(QJsonDocument::Indented)) > 0);
+    aus.close();
+    QFile summenDatei(dir.filePath(QStringLiteral("klaenge.sha256")));
+    REQUIRE(summenDatei.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_LIPPE_VERGLEICH_LISTE (S293)\n";
+    for (const QString& z : summen) text += z.toUtf8() + '\n';
+    REQUIRE(summenDatei.write(text) > 0);
+    summenDatei.close();
+    hoerliste::legeInsRepo(dir);
+    MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Paare, " << pegel.ziel << " LUFS unter " << liste.toStdString());
 }
 
 TEST_CASE("Loop Blech 34m Rechenzeit: Posaune, Trompete und Alphorn ueber den Weg der App, Anteil an der Echtzeit (nur Zahlen)")
@@ -1828,6 +1965,75 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
     MESSAGE(md.str());
     REQUIRE(dMit.size() >= 6);
     CHECK(sdVon(dMit) > 2.0 * sdVon(dOhne));  // zwei Kanaele mit demselben Muster messbar verschieden
+}
+
+TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste kippen (LUMIVIZ_KIPPER_MESSUNG=<datei.md>)")
+{
+    // Werkzeug (S293): je Stueck des Blechs jeder geplante Ton (mit Streuung, Schwankung, Spuren) allein gerechnet; gekippt ist er,
+    // wenn sein Grundton ueber 40–100 % der Dauer mehr als 60 Cent neben der Taste liegt. Ketten, Spur Pitch und Toene unter
+    // 120 ms zaehlen nicht. LUMIVIZ_KIPPER_NUR=<teil des Namens>.
+    const QString ziel = qEnvironmentVariable("LUMIVIZ_KIPPER_MESSUNG");
+    if (ziel.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_KIPPER_MESSUNG nicht gesetzt — keine Messung");
+        return;
+    }
+    const QString nur = qEnvironmentVariable("LUMIVIZ_KIPPER_NUR");
+    std::ostringstream md;
+    md << "# Messfall 34m-10g-3: Toene, die von ihrer Taste kippen\n\n| Stueck | Instrument | Toene | gemessen | gekippt | welche (Taste: Cent, lip) |\n|---|---|---|---|---|---|\n";
+    for (const char* stueck : {"alphorn_breath_demo", "brass_demo", "full/kuehreihen_appenzeller_demo", "full/guilmant_morceau_op88_demo",
+                               "full/arban_fantaisie_brillante_demo"})
+    {
+        if (!nur.isEmpty() && !QLatin1String(stueck).contains(nur)) continue;
+        Loop loop;
+        REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/%1.lvloop").arg(QLatin1String(stueck)), loop));
+        const Ablauf ablauf = plane(loop, 48000, instrumentAuskunft());
+        for (const std::string& n : mitgeliefert())
+        {
+            const Instrument inst = blechAusDatei(n);
+            const blech::BlechSpiel spiel = blech::spielAus(inst.schichten[0].kernWerte);
+            std::vector<TonAngabe> toene;
+            for (const QString& name : ablauf.klangNamen)
+            {
+                TonAngabe t;
+                if (zerlegeTon(name, t) && t.instrument == inst.name) toene.push_back(t);
+            }
+            if (toene.empty()) continue;
+            std::vector<double> c(toene.size(), 1e9);
+            lumi::kern::parallelJe(toene.size(), [&](std::size_t i) {
+                const TonAngabe& t = toene[i];
+                if (!t.verlauf.empty() || !t.biegung.empty() || !t.tonhoehe.empty() || t.dauerMs < 120) return;
+                const std::vector<float> d = rendereTon(inst, t, 48000).daten;
+                const auto bis = std::min(d.size() / 2, static_cast<std::size_t>(t.dauerMs) * 48);
+                std::vector<double> x;
+                for (std::size_t f = 2 * bis / 5; f < bis; ++f) x.push_back(d[2 * f]);
+                const double soll = blech::zieltonHz(spiel, t.hoehe);
+                const double hz = lumi::messung::tonhoeheNahe(x, soll, static_cast<double>(x.size()) / 48000.0);
+                if (hz > 0.0) c[i] = 1200.0 * std::log2(hz / soll);
+            });
+            std::size_t gemessen = 0, gekippt = 0;
+            std::ostringstream wer;
+            for (std::size_t i = 0; i < toene.size(); ++i)
+            {
+                if (c[i] > 1e8) continue;
+                ++gemessen;
+                if (std::abs(c[i]) <= 60.0) continue;
+                ++gekippt;
+                double lip = 0.0;
+                for (const SchalterVerlauf& s : toene[i].schalterVerlauf)
+                    if (s.name == QString::fromUtf8(blech::kSpurLippe.data(), static_cast<qsizetype>(blech::kSpurLippe.size())) && !s.punkte.empty())
+                        lip = s.punkte.front().wert;
+                for (const KernSpurWert& s : toene[i].kernSpuren)
+                    if (s.name == QString::fromUtf8(blech::kSpurLippe.data(), static_cast<qsizetype>(blech::kSpurLippe.size()))) lip = s.wert;
+                wer << " " << toene[i].hoehe << ": " << std::lround(c[i]) << ", " << std::lround(lip) << ";";
+            }
+            md << "| " << stueck << " | " << n << " | " << toene.size() << " | " << gemessen << " | " << gekippt << " |" << wer.str() << " |\n";
+            MESSAGE(std::string(stueck) << " " << n << ": " << gekippt << " von " << gemessen << " gekippt:" << wer.str());
+        }
+    }
+    std::ofstream f(ziel.toStdString());
+    REQUIRE(f.good());
+    f << md.str();
 }
 
 TEST_CASE("Loop Blech 34m-10f-7 SB1-1 a: ein Schub auf der Linie breath ueber 1 zehrt die Lunge schneller")

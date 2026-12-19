@@ -1,10 +1,12 @@
 /**
  * @file Blech.hpp
- * @brief InstrumentModels, Klasse 7 Lippe und Rohr, Rechenfassung 2 (34m-7b, LR28 a): ein Ton eines Blechblasinstruments —
- *        Lippe als nach aussen schlagendes Ventil mit einem Freiheitsgrad, das Rohr als Schleife mit Eingangsglied
+ * @brief InstrumentModels, Klasse 7 Lippe und Rohr, Rechenfassung 4 (34m-10g-3): ein Ton eines Blechblasinstruments —
+ *        Lippe mit zwei Schwingungen, eine nach aussen, eine nach innen schlagend, das Rohr als Schleife mit Eingangsglied
  *        (Posaune, Trompete) oder als modaler Resonator (Alphorn), Vokaltrakt in Reihe, Growl als zweites Ventil
  *
  * Herleitung und Entscheide: `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md`, Konzept §6 (Teilplan 34m-7).
+ *
+ * **Luft** (LF1 a): die gespielte Bohrung, trocken 26,85 °C (`BlechSpiel::luftC`), je Instrument.
  *
  * **Rohr** (`Resonator`): *Schleife* (LR2 a fuer Posaune und Trompete) — Mundstueck und Mundrohr als Eingangsglied, der
  * Zylinder als Verzoegerung (Zug, Ventile, Schmettern), der Rest als Reflexion und Abstrahlung fester Laenge, zwei Saetze
@@ -13,9 +15,12 @@
  * (`gemeinsam/Modalresonator`), beim Vorbereiten aus der Bohrung gerechnet. Der Abschluss ohne Flansch ueber den ganzen
  * Bereich (LR20 a). Die Lippe loest ihre Gleichung im selben Takt: p_Lippe = vorher + D·U.
  *
- * **Lippe** (§3): ÿ + (ω_L/Q)·ẏ + ω_L²·y = Δp/µ, Δp = p_Mund − p_Lippe, nach aussen schlagend; Spalt h = max(0, H0 + y);
- * U = w·h·√(2|Δp|/ρ)·sgn Δp. Der Ruhespalt als Gesetz H0 = H_ref·(f_L/f_ref)^k (LR25 a): Posaune 0,141 m·Hz/f_L (LR8 a),
- * Trompete 0,448 mm bei 246,4 Hz, k = −0,608 (LR22 a), Alphorn 0,242 mm bei 235 Hz, k = −0,333 (Lippe D, LR15 a).
+ * **Lippe** (§3; seit Rechenfassung 4 mit zwei Schwingungen, LB1-1 a nach Cullen, Gilbert & Campbell 2000):
+ * ÿ + (ω_L/Q)·ẏ + ω_L²·y = Δp/µ nach aussen, ÿ₂ + (ω₂/Q₂)·ẏ₂ + ω₂²·y₂ = −a₂·Δp/µ nach innen, Δp = p_Mund − p_Lippe;
+ * Spalt h = max(0, H0 + y + y₂); U = w·h·√(2|Δp|/ρ)·sgn Δp. Ein Gesetz fuer alle drei Instrumente (LW1 a, NG1 a):
+ * µ = 16,7 kg/m² und H0 = 0,49 mm bei 210 Hz, beide ∝ f_L^(−0,6) (LR25 a), Breite 12 mm, Q 9,5, ω₂ = 1,18·ω_L, Q₂ 11,4,
+ * a₂ = 1,1·(1 + (155 Hz/f_L)⁶)^(−1/3). Mit ihr spielt die Lippe durch die Resonanz der Bohrung nach unten; a₂ = 0 ist
+ * die Lippe mit einer Schwingung (Rechenfassung 2 und 3).
  *
  * **Schmettern** (§7, LR12 a, LR13 a): im Zylinder der Schleife mit c + β_eff·(p⁺ − p⁺₀)/(ρc), p⁺₀ der Gleichanteil
  * (Tiefpass 2 Hz); β_eff = β·V, V das Verhaeltnis des Brassiness-Potentials der ganzen Bohrung hinter dem Mundstueck zu dem
@@ -153,10 +158,10 @@ struct BlechSpiel
     double zugMaxM = 0.0;                ///< so viel laenger hoechstens (Posaune: zweimal der Aussenzug)
     std::vector<double> ventilM;         ///< Zusatzlaengen je Ventil (im Zylinder)
     int modalPole = 32;                  ///< modal: Pole der Eingangsimpedanz (LR23 a)
-    /// 34m-10g-2a (LF1 a, S287): die Luft in der Bohrung dieses Instruments — Kern, Analyse und Stimmer rechnen mit ihr.
-    /// Vorgabe 20 °C wie bisher (Bit fuer Bit); die gespielte Bohrung (`luftBei(26.85)`) kommt mit Rechenfassung 4 in
-    /// 34m-10g-3. Wer sie aendert, ruft danach `bereite`.
-    Luft luft;
+    /// LF1 a (S287, S293): die Temperatur der trockenen Luft in der gespielten Bohrung, °C — Kern, Analyse und Stimmer
+    /// rechnen mit `luft()`. Wer sie aendert, ruft danach `bereite`; die Ventillaengen gelten fuer die Luft der Vorlage.
+    double luftC = 26.85;
+    [[nodiscard]] Luft luft() const { return luftBei(luftC); }
     // --- Lippe ---
     double lippeMasseJeFlaeche = 9.0;    ///< µ, kg/m²
     /// 34m-10g-2b (S288): die Masse als Gesetz ueber der Lippenfrequenz, µ(f_L) = µ · (f_L / `lippeMasseBeiHz`)^Exponent
@@ -176,8 +181,7 @@ struct BlechSpiel
     double lippeQuerGuete = 24.0;        ///< Q_L2
     /// 34m-10g-2e (LQ1 a, S291): die Staerke der zweiten Schwingung als Gesetz ueber der Lippenfrequenz,
     /// a2(f_L) = a2 · (f_L / `lippeQuerBeiHz`)^Exponent, hoechstens `lippeQuerHoechstens`; 0 Hz = fest (kein Schritt anders).
-    /// Entschieden (NG1 a, S292, aendert LQ1 a): 155 Hz, Exponent 2, hoechstens 1,1, Rundung 3 — die Werte kommen mit
-    /// Rechenfassung 4 in 34m-10g-3 in die Tafel.
+    /// Die Vorlagen tragen NG1 a (S292): 155 Hz, Exponent 2, hoechstens 1,1, Rundung 3.
     double lippeQuerBeiHz = 0.0;
     double lippeQuerExponent = 0.0;
     double lippeQuerHoechstens = 5.0;
@@ -189,11 +193,11 @@ struct BlechSpiel
     double ffFaktor = 3.4;               ///< … bei e = 1
     double schwelleOhneStimmungPa = 1000.0;
     /// 34m-10g-2d (BF2 a): der hoechste Blasdruck, Pa — der Stimmer laesst das Ende der Kennlinie hoechstens dort liegen und stimmt
-    /// ff dort; 0 = ohne (das Ende der Kennlinie prueft er dann wie bisher bis 32 kPa). 25 kPa kommen mit Rechenfassung 4
+    /// ff dort; 0 = ohne (das Ende der Kennlinie prueft er dann bis 32 kPa). Die Vorlagen tragen 25 kPa
     double druckHoechstPa = 0.0;
     /// 34m-10g-2d (S292): der Zug beim Stimmen (nur mit Zug und mit der zweiten Schwingung): vom Tal der Schwelle aus laenger,
     /// solange die Schwelle auf der Taste hoechstens um diesen Anteil steigt und der Ton hoechstens `zugLageCent` ueber der
-    /// Spitze liegt; 0 = im Tal wie bisher. Entschieden (NG2 a): 0,02 und 30 Cent, mit Rechenfassung 4
+    /// Spitze liegt; 0 = im Tal. Die Posaune traegt NG2 a: 0,02 und 30 Cent
     double zugZugabe = 0.0;
     double zugLageCent = 30.0;
     double anblasS = 0.001;              ///< LR16 a (neu): der Druck springt beim Loesen der Zunge in 1 ms

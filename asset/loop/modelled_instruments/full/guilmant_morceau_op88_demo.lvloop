@@ -14,7 +14,7 @@
                 }
             ],
             "enabled": true,
-            "gain": 14,
+            "gain": 16,
             "id": 1,
             "name": "Trombone"
         },
@@ -37674,5 +37674,5 @@
         }
     ],
     "version": 23,
-    "volume": 0.2408
+    "volume": 0.1959
 }

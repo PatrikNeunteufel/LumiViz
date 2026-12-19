@@ -29,7 +29,7 @@ Schreibt unter `asset/loop/modelled_instruments/`:
   **An Posaune und Trompete** (34m-10, AL1 a) ist *Techniques* ebenso ein Instrument-Muster (`blech_techniken`): Normal,
   Fall, Doit, Growl, Legato, Vibrato (Spur), an der Posaune dazu die Daempfer Straight, Cup, Harmon und Wah ueber die
   Schalter-Spuren `mute` und `wah` (BW3 a, SR2 a). Nennt der Kern seine spielbaren Tasten (`keys`, NT1 a), liegen alle
-  Noten darauf (die Luecke der Posaune 35–40, am Alphorn die Naturtoene 2–21; seit S274 nach LR11-2 a).
+  Noten darauf (die Luecke der Posaune 35–40, am Alphorn die Naturtoene 2–18, BF2 a).
   Die Loops der Nuancen tragen kein Genre (sie zaehlen im Katalog nicht).
 - **das Ensemble** `modelled_ensemble.lvloop` (IL1 a): acht Takte, 100 bpm, Am – F – C – G zweimal; die Instrumente bis
   34i zusammen (die Zungen aus 34j spielen in `free_reeds_demo`), die Trommeln ueber das Kit `modelled_drums` (Rollen wie `make_membran_loops.py`), Genre *Fusion*.

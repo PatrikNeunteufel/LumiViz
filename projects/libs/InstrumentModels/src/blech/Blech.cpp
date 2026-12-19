@@ -128,7 +128,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     if (frames <= 0 || a.rate <= 0 || a.kette.empty() || !spielbar(s, a.kette.front().note)) return;
     const double fs = a.rate;
     const double dt = 1.0 / fs;
-    const Luft& luft = s.luft;  // LF1 a: die Luft des Instruments
+    const Luft luft = s.luft();  // LF1 a: die Luft des Instruments
     const std::shared_ptr<const BlechVorbereitet> vb = vorbereitetBei(s, a.rate);  // S273: die Filter zur Rate des Tons
     const bool modal = s.resonator == Resonator::Modal;
     const double ganz = vb->zusatzGanzM;
@@ -551,7 +551,7 @@ int teiltonAn(const BlechSpiel& s, int note)
         if (t.note == note && t.naturton > 0) return t.naturton;
     if (s.rohrGrundHz <= 0.0) return 0;
     const double zusatz = s.zugJeNote.punkte.empty() ? 0.0 : std::max(0.0, lin(s.zugJeNote, note));
-    const double f = 1.0 / (1.0 / s.rohrGrundHz + 2.0 * zusatz / s.luft.schall);
+    const double f = 1.0 / (1.0 / s.rohrGrundHz + 2.0 * zusatz / s.luft().schall);
     return std::max(1, static_cast<int>(std::lround(zieltonHz(s, note) / f)));
 }
 
@@ -687,7 +687,7 @@ void rechneBlechTonGesteuert(const BlechSpiel& s, const BlechAnschlag& a, const 
 
 std::vector<double> registerSpitzen(const BlechSpiel& s, double zusatzM, double bisHz)
 {
-    const Luft& luft = s.luft;
+    const Luft luft = s.luft();
     const Bohrung b = ganzeBohrung(s, zusatzM);
     const auto betrag = [&](double hz) { return std::abs(eingangsImpedanz(b, hz, luft)); };
     std::vector<double> spitzen;
@@ -714,7 +714,7 @@ Komplex impedanzImKern(const BlechSpiel& s, double zusatzM, double hz, int daemp
     const auto i = static_cast<std::size_t>(daempfer >= 0 && daempfer < static_cast<int>(s.daempfer.size()) ? daempfer + 1 : 0);
     const double w = vb->zusatzGanzM > 0.0 ? std::clamp(zusatzM / vb->zusatzGanzM, 0.0, 1.0) : 0.0;
     return schleifenImpedanz(vb->glied, vb->zu[i], vb->zusatzGanzM > 0.0 ? vb->ganz[i] : SchleifenFilter{}, w,
-                             s.bohrung.zylinderLaengeM + zusatzM, hz, kVorbereitetRate, s.luft);
+                             s.bohrung.zylinderLaengeM + zusatzM, hz, kVorbereitetRate, s.luft());
 }
 
 namespace
@@ -724,7 +724,7 @@ std::shared_ptr<BlechVorbereitet> bereiteBei(const BlechSpiel& s, int rate)
 {
     auto vb = std::make_shared<BlechVorbereitet>();
     vb->rate = rate;
-    const Luft& luft = s.luft;
+    const Luft luft = s.luft();
     if (s.resonator == Resonator::Modal)
     {
         const Bohrung b = ganzeBohrung(s, 0.0);

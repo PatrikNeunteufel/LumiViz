@@ -551,10 +551,12 @@ GUILMANT_SCHLAEGE = 16
 # +14 dB im Kanal. Gerechnet (`docs/modellierung/lippe-rohr/proben/2026-12-15_S276_guilmant_lautheit.md`): mit den vollen
 # Tafeln LRA 21,8 LU und die Posaune im Median 10,9 dB unter dem Klavier; so LRA 14,9 LU, die Posaune 3,8 dB darueber.
 GUILMANT_DYNAMIK = 0.5
-GUILMANT_POSAUNE_DB = 14.0
+# S293 (34m-10g-3): mit Rechenfassung 4 und +14 dB lag die Posaune im Median nur +1,7 dB ueber dem Klavier; +16 dB haelt GL1 a (+3,7)
+GUILMANT_POSAUNE_DB = 16.0
 # LV1 a (S276): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +4,109 dBFS, bei 0,2714 also bei -1,2 dBFS; S277
-# (34m-10c, Rechenfassung 3: die Posaune im ff an den hohen Tasten lauter) bei 0,2714 −0,161 dBFS, bei 0,2408 −1,2 dBFS
-GUILMANT_LAUTSTAERKE = 0.2408
+# (34m-10c, Rechenfassung 3: die Posaune im ff an den hohen Tasten lauter) bei 0,2714 −0,161 dBFS, bei 0,2408 −1,2 dBFS; S293
+# (34m-10g-3, Rechenfassung 4, Posaune +16 dB) bei 0,2408 +0,592 dBFS, bei 0,1959 −1,2 dBFS
+GUILMANT_LAUTSTAERKE = 0.1959
 GUILMANT_GAIN_DB = 0.0
 GUILMANT_LIMITER = True
 
@@ -735,12 +737,14 @@ KUEH_SCHLAEGE = 16  # Schlaege je Takt des Loops (ein Muster traegt hoechstens 6
 # +8,3 dB, die Balance von GL1 a und AR4 a; Gitarre − Klavier −0,8 dB).
 KUEH_DYNAMIK = 0.5
 KUEH_ALPHORN_MF = -9.6
-KUEH_ALPHORN_DB = 12.0
+# S293 (34m-10g-3): mit Rechenfassung 4 und +12 dB lag das Alphorn im Median +5,8 dB ueber der Begleitung; +10 dB haelt KH3 a (+3,8)
+KUEH_ALPHORN_DB = 10.0
 KUEH_GITARRE_DB = 0.0
 # LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei −2,350 dBFS, bei 0,5708 also bei −1,2 dBFS; S279
 # (34m-10d, Schwankung und Geraeusch am Alphorn, RZ8 a) bei 0,5708 −0,828 dBFS, bei 0,5468 −1,2 dBFS; S284 (6E-1 a, mit
 # Atmung, Lippe und Streuung) bei 0,5468 −0,265 dBFS, bei 0,491 also −1,2 dBFS (wie die Fassung mit Atmung aus S283)
-KUEH_LAUTSTAERKE = 0.491
+# S293 (34m-10g-3, Rechenfassung 4, Alphorn +10 dB) bei 0,491 −1,863 dBFS, bei 0,5299 −1,2 dBFS
+KUEH_LAUTSTAERKE = 0.5299
 KUEH_LIMITER = True
 
 

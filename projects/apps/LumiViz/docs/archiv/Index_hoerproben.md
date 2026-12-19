@@ -10,15 +10,17 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2026-12-17.*
+*Stand 2026-12-20.*
 
-**Gesamt:** 231 Dateien, 1019.5 MB.
+**Gesamt:** 330 Dateien, 1.1 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
 | `LumiViz/agogik_spt6b` | 7 | 309.3 MB | offen |
-| `LumiViz/blech_34m` | 63 | 29.0 MB | offen |
+| `LumiViz/alphorn_lippe_34m10g` | 32 | 43.2 MB | offen |
+| `LumiViz/blech_34m` | 63 | 28.9 MB | offen |
 | `LumiViz/blech_34m_s278` | 50 | 21.6 MB | offen |
+| `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/ganze_stuecke_etude` | 1 | 19.3 MB | offen |
 | `LumiViz/ganze_stuecke_gs4` | 2 | 88.8 MB | offen |
 | `LumiViz/ganze_stuecke_gs7` | 2 | 143.6 MB | offen |
@@ -34,9 +36,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2026-12-17.*
+*Stand 2026-12-20.*
 
-**Gesamt:** 2386 Dateien, 3.1 GB.
+**Gesamt:** 2550 Dateien, 3.2 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -59,7 +61,10 @@
 | `IC_vor_S186/07_lippe_rohr` | 39 | 10.8 MB | offen |
 | `IC_vor_S186/08_rohrblatt_rohr` | 56 | 15.4 MB | offen |
 | `IC_vor_S186/09_luftstrahl_rohr` | 33 | 8.8 MB | offen |
+| `LumiViz/alphorn_lippe_34m10g` | 32 | 43.2 MB | offen |
+| `LumiViz/blech_34m` | 63 | 28.9 MB | offen |
 | `LumiViz/blech_34m_s275` | 50 | 21.6 MB | offen |
+| `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/hoerproben_11d` | 5 | 2.2 MB | offen |
 | `LumiViz/hoerproben_11e` | 6 | 2.4 MB | offen |
 | `LumiViz/hoerproben_11f` | 12 | 2.7 MB | offen |

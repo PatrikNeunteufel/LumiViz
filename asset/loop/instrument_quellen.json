@@ -760,7 +760,7 @@
       "license": "arXiv distribution license (not checked) - numbers used, no text",
       "creditRequired": true,
       "shippable": true,
-      "note": "34m-7b (S269): Lippe der Posaune (Masse, Breite; Guete und Ruhespalt nach LR8 a); Herleitung lippe-rohr S250 §3.1"
+      "note": "34m-7b (S269) bis Rechenfassung 3: Lippe der Posaune (Masse, Breite; Guete und Ruhespalt nach LR8 a); seit 34m-10g-3 durch cullen2000 ersetzt (LW1 a); Herleitung lippe-rohr S250 §3.1"
     },
     {
       "key": "doc2023",
@@ -768,7 +768,7 @@
       "license": "HAL (not checked) - numbers used, no text",
       "creditRequired": true,
       "shippable": true,
-      "note": "34m-7b (S269): Lippe der Trompete (HP5 a, LR22 a) und des Alphorns (Lippe D, LR15 a); Herleitung lippe-rohr S250 §3.2, §3.3"
+      "note": "gemessene Schwellen der Trompete — Exponenten der Lippe aller drei Blechinstrumente (LW1 a, 34m-10g-3); bis Rechenfassung 3 die Lippe von Trompete und Alphorn (34m-7b, HP5 a, LR15 a)"
     },
     {
       "key": "freour2010",
@@ -809,6 +809,54 @@
       "creditRequired": true,
       "shippable": true,
       "note": "34m-7b (S269): beta_eff aus dem Brassiness-Potential (LR13 a); Herleitung lippe-rohr S250 §7.3"
+    },
+    {
+      "key": "cullen2000",
+      "credit": "J. Cullen, J. Gilbert, M. Campbell, Brass instruments: linear stability analysis and experiments with an artificial mouth, Acta Acustica united with Acustica 86 (2000), hal-00474993, Tab. B",
+      "license": "HAL (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10g-3 (S293): die Lippe aller drei Blechinstrumente mit zwei Schwingungen (LB1-1 a, LW1 a); am Seitenbild gelesen (S288, S289)"
+    },
+    {
+      "key": "gilbert2018",
+      "credit": "J. Gilbert, L. Leblanc, C. Vergez, linear stability analysis of tenor and bass trombones, CFA Le Havre (2018), Fig. 4",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10g-3 (S293): gemessener Munddruck im piano an der Tenorposaune; Exponenten der Lippe (LW1 a) und Gesetz der zweiten Schwingung (NG1 a) an ihm gerechnet"
+    },
+    {
+      "key": "newton2009",
+      "credit": "M. J. Newton, Experimental mechanical and fluid mechanical investigations of the brass instrument lip-reed and the human vocal folds, PhD thesis, University of Edinburgh (2009), pp. 109-119, Tab. 4.2",
+      "license": "not checked (thesis) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10g-3 (S293): Resonanzen und Guete menschlicher Lippen — nur die Richtung des Gesetzes der zweiten Schwingung (NG1 a); am Seitenbild gelesen (S293)"
+    },
+    {
+      "key": "boutin2013",
+      "credit": "H. Boutin, N. Fletcher, J. Smith, J. Wolfe, Lip motion, the playing frequency of the trombone and the upstream and downstream impedances, SMAC Stockholm (2013)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10g-3 (S293): die Luft der gespielten Bohrung (LF1 a), die Lage des Tons ueber der Resonanz (NG2 a)"
+    },
+    {
+      "key": "boutin2020",
+      "credit": "H. Boutin, J. Smith, J. Wolfe, Trombone lip mechanics with inertive and compliant loads, J. Acoust. Soc. Am. 147 (2020) 4133-4144, Fig. 3",
+      "license": "(c) 2020 Acoustical Society of America - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10g-3 (S293): der gespielte Ton gegen die Resonanz (NG2 a)"
+    },
+    {
+      "key": "fletcher1999",
+      "credit": "N. H. Fletcher, A. Tarnopolsky, Blowing pressure, power, and spectrum in trumpet playing, J. Acoust. Soc. Am. 105 (1999), p. 875",
+      "license": "(c) 1999 Acoustical Society of America - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10g-3 (S293): der hoechste gemessene Blasdruck, 25 kPa (BF2 a)"
     }
   ]
 }

@@ -2,4 +2,6 @@
 # Geschrieben vom Test "InstrumentModels 34m-K1 Waechter" mit LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1 aus der
 # Stimmung in werte/blech_ic.txt — nicht von Hand aendern. Spalten: Instrument, Taste, Staerke (0 pp, 1 mf, 2 ff),
 # dB neben den Teiltoenen (100 = kein Ton).
-alphorn 83 1 -36.7
+alphorn 61 0 -39.1
+alphorn 74 2 -37.5
+alphorn 76 2 -37.5

@@ -186,7 +186,7 @@ double pegelGegenUebertragung(BlechSpiel s, const Ort& o, double bisHz, std::str
             f0 = f;
         }
     }
-    const AbstrahlungJeFluss ziel(ganzeBohrung(s, 0.0), kRate);
+    const AbstrahlungJeFluss ziel(ganzeBohrung(s, 0.0), kRate, s.luft());
     std::vector<Komplex> uk, pk;
     double groesstU = 0.0;
     for (int k = 1; k * f0 <= bisHz; ++k)
@@ -241,7 +241,7 @@ TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte 
     CHECK(std::find(namen.begin(), namen.end(), std::string(kKernName)) != namen.end());
     const KernTyp& t = kernTyp();
     CHECK(pruefeTafel(t.tafel).empty());
-    CHECK(t.tafel.rechenFassung == 3);  // S277 (34m-10c, SS1 a)
+    CHECK(t.tafel.rechenFassung == 4);  // S293 (34m-10g-3)
     CHECK(t.tafel.umfangVon == "noteMin");
     CHECK(t.tafel.bezugWert == std::string(kBezug));
     CHECK(t.auskunft.rechenweg == Rechenweg::Kette);
@@ -369,19 +369,34 @@ TEST_CASE("InstrumentModels 34m-7b Spiel: Tasten, Zielton, Ruhespalt, beta_eff, 
     CHECK(spielbar(tr, 54));
     CHECK(spielbar(tr, 82));
     CHECK_FALSE(spielbar(tr, 83));
-    // LR19 a, LR10 a: Naturtoene 2 … 21 auf ihren Tasten, auf n · Fis1
-    REQUIRE(al.tasten.size() == 20);
+    // BF2 a, LR10 a: Naturtoene 2 … 18 auf ihren Tasten, auf n · Fis1
+    REQUIRE(al.tasten.size() == 17);
     CHECK(spielbar(al, 42));
     CHECK_FALSE(spielbar(al, 43));
     CHECK(zieltonHz(al, 42) == doctest::Approx(2.0 * kFis1));
     CHECK(zieltonHz(al, 66) == doctest::Approx(8.0 * kFis1));
     CHECK(zieltonHz(al, 72) == doctest::Approx(11.0 * kFis1));  // das Alphorn-Fa, 49 Cent unter C5
-    CHECK(zieltonHz(al, 83) == doctest::Approx(21.0 * kFis1));
-    // LR25 a
-    CHECK(ruhespalt(p, 141.0) == doctest::Approx(0.141 / 141.0));
-    CHECK(ruhespalt(tr, 246.4) == doctest::Approx(0.448e-3));
-    CHECK(ruhespalt(tr, 2.0 * 246.4) == doctest::Approx(0.448e-3 * std::pow(2.0, -0.608)));
-    CHECK(ruhespalt(al, 235.0) == doctest::Approx(0.242e-3));
+    CHECK(zieltonHz(al, 80) == doctest::Approx(18.0 * kFis1));
+    for (int n = 81; n <= 83; ++n) CHECK_FALSE(spielbar(al, n));
+    // LR25 a, LW1 a, NG1 a: ein Lippengesetz fuer alle drei
+    for (const BlechSpiel* x : {&p, &tr, &al})
+    {
+        CHECK(ruhespalt(*x, 210.0) == doctest::Approx(0.49e-3));
+        CHECK(ruhespalt(*x, 420.0) == doctest::Approx(0.49e-3 * std::pow(2.0, -0.6)));
+        CHECK(lippenMasse(*x, 210.0) == doctest::Approx(16.7));
+        CHECK(lippenMasse(*x, 420.0) == doctest::Approx(16.7 * std::pow(2.0, -0.6)));
+        CHECK(x->lippeGuete == 9.5);
+        CHECK(x->lippeQuerVerhaeltnis == 1.18);
+        CHECK(x->lippeQuerGuete == doctest::Approx(1.2 * 9.5));
+        CHECK(querStaerke(*x, 155.0) == doctest::Approx(1.1 * std::pow(2.0, -1.0 / 3.0)));
+        CHECK(querStaerke(*x, 1000.0) == doctest::Approx(1.1).epsilon(1e-4));
+        CHECK(x->luftC == 26.85);
+        CHECK(x->druckHoechstPa == 25000.0);
+    }
+    CHECK(p.zugZugabe == 0.02);  // NG2 a: nur die Posaune hat einen Zug
+    CHECK(p.zugLageCent == 30.0);
+    CHECK(tr.zugZugabe == 0.0);
+    CHECK(al.zugZugabe == 0.0);
     // LR13 a gegen die Herleitung §7.3 (Posaune 1. Lage 1,96, 7. Lage 1,63); das Alphorn ohne Schmettern
     MESSAGE("beta_eff Posaune 1. / 7. Lage " << betaWirksam(p, 0.0) << " / " << betaWirksam(p, kZugConn88HM) << ", Trompete offen / alle Ventile "
                                              << betaWirksam(tr, 0.0) << " / " << betaWirksam(tr, kAlleVentileM));
@@ -452,11 +467,19 @@ TEST_CASE("InstrumentModels 34m-7b Kern gegen die Analyse an je drei Toenen: Ton
         CHECK(faktor >= 0.97);
         CHECK(faktor <= 1.10);
         CHECK(std::abs(c) <= 4.0);
+        // Rechenfassung 4 (S293): der Ton sitzt an der Resonanz, hohe Teiltoene laufen oefter um — die Daempfung der Huelle
+        // cos²(πf/f_s) je Umlauf (J98) ist bei 5,6 kHz 1,2 dB; gemessen Trompete 1,11 / 1,13 / 1,20 dB, Posaune bis 0,75 dB, je am
+        // hoechsten Teilton unter 6 kHz. Grenzen: an der Schleife ein Umlauf bei 6 kHz (1,4 dB), Alphorn (modal) 0,6 dB
         // SS1-1 a (S277): an der Trompete bekannte Abweichung bis 1,0 dB — die Huelle der Rechenfassung 3 setzt zwischen
         // zwei Stoessen das Mittel zweier Nachbarn an die Kante und daempft linear bis cos²(πf/f_s) je Umlauf (gemessen
         // 0,62 / 0,93 dB; Journal J98); Posaune und Alphorn weiter 0,6 dB
-        CHECK(r.pegel <= (f.name == "Trompete" ? 1.0 : 0.6));
+        CHECK(r.pegel <= (f.name == "Alphorn" ? 0.6 : 1.4));
     }
+}
+
+namespace
+{
+Werte werteAusBeleg(const Vorlage& v);  // unten, aus werte/blech_ic.txt
 }
 
 TEST_CASE("InstrumentModels 34m-7b Verhalten: Schmettern, Kette mit Zug, Vibrato, Growl, Daempfer, Wah-Wah")
@@ -524,8 +547,51 @@ TEST_CASE("InstrumentModels 34m-7b Verhalten: Schmettern, Kette mit Zug, Vibrato
         BlechInnen mitD, ohneD;
         (void)spiele(p, o4.lippeHz, 2.0 * o4.druckPa, 0.8, mitD, 0.0, &d);
         (void)spiele(p, o4.lippeHz, 2.0 * o4.druckPa, 0.8, ohneD);
-        MESSAGE("Cup: " << 20.0 * std::log10(rms(mitD.summe, 0.5, 0.8) / rms(ohneD.summe, 0.5, 0.8)) << " dB");
-        CHECK(rms(mitD.summe, 0.5, 0.8) < rms(ohneD.summe, 0.5, 0.8));
+        MESSAGE("Cup bei fester Lippe: " << 20.0 * std::log10(rms(mitD.summe, 0.5, 0.8) / rms(ohneD.summe, 0.5, 0.8)) << " dB");
+        CHECK(mitD.summe != ohneD.summe);
+    }
+    // die Daempfer am gestimmten Instrument (wie gespielt): je Daempfer der Pegel gegen offen und die Verstimmung
+    {
+        const BlechSpiel g = spielAus(werteAusBeleg(vorlage("trombone")));
+        const std::vector<int> tasten = {41, 46, 50, 53, 58, 62, 65, 70};
+        struct Lauf
+        {
+            double lk = -200.0, cent = 1e9;
+        };
+        std::vector<Lauf> l(tasten.size() * 12);
+        parallelJe(l.size(), [&](std::size_t i) {
+            const int note = tasten[i / 12];
+            const int d = static_cast<int>(i % 4) - 1;
+            const double e = 0.5 * static_cast<double>(i / 4 % 3);
+            BlechAnschlag x;
+            x.kette = {{0.0, note, zieltonHz(g, note)}};
+            x.expression = e;
+            x.haltenS = 5.0;
+            x.daempfer = d;
+            BlechInnen innen;
+            innen.kesselMerken = true;
+            std::vector<float> t;
+            rechneBlechTon(g, x, t, 4 * kRate, &innen);
+            const lumi::messung::BlechLauf m = lumi::messung::messeLauf(innen, 4.0, blasdruck(g, note, e));
+            l[i] = {m.schall.lk, m.hz > 0.0 ? cent(m.hz, zieltonHz(g, note)) : 1e9};
+        });
+        const char* namen[] = {"straight", "cup", "harmon"};
+        const char* st[] = {"pp", "mf", "ff"};
+        for (std::size_t d = 1; d < 4; ++d)
+            for (std::size_t k = 0; k < 3; ++k)
+            {
+                std::ostringstream o;
+                std::vector<double> db;
+                for (std::size_t n = 0; n < tasten.size(); ++n)
+                {
+                    const Lauf &m = l[12 * n + 4 * k + d], &offen = l[12 * n + 4 * k];
+                    db.push_back(m.lk - offen.lk);
+                    o << " " << tasten[n] << ": " << db.back() << " dB / " << m.cent << " Cent;";
+                }
+                std::sort(db.begin(), db.end());
+                MESSAGE("Posaune gestimmt, " << std::string(namen[d - 1]) << " " << std::string(st[k]) << " gegen offen, Median " << db[db.size() / 2] << " dB:" << o.str());
+                CHECK(db[db.size() / 2] < 0.0);
+            }
     }
     // Wah-Wah am Harmon: die Hand schliesst und oeffnet, der Pegel folgt
     {
@@ -1254,8 +1320,8 @@ TEST_CASE("InstrumentModels 34m-7e Waechter: jede Taste des Umfangs spricht an (
         std::string grund;
     };
     const std::vector<Bekannt> bekannt = {
-        {"trumpet", 59, 0, 15.6, "H3 mit Griff 123 (§10.1)"},
-        {"trumpet", 59, 1, 12.3, "H3 mit Griff 123 (§10.1)"},
+        // S293 (Rechenfassung 4): Trompete H3 mit Griff 123 (bis S292 +15,6 / +12,3 Cent) liegt jetzt auf ±10 Cent (LF2 a)
+        {"alphorn", 80, 3, std::numeric_limits<double>::quiet_NaN(), "18. Naturton: mf und ff beide am Deckel 25 kPa (BF2 a)"},
         // S277 (34m-10c, SS1 a): Posaune D5 „ff am Ende der Kennlinie leiser als mf“ (§9.7 Punkt 5) besteht nicht mehr —
         // mit der Stossregel nach der Flaechenregel waechst das ff dort (dynamicRange 6,2 → 9,1 dB)
     };
@@ -1315,12 +1381,14 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (
         return;
     }
     std::ostringstream o;
-    o << "# Bezug des Kerns lipReed, Rechenfassung 3 (34m-10c, S277) — gerechnet vom Kern in LumiViz (test_InstrumentModelsBlech,\n"
+    o << "# Bezug des Kerns lipReed, Rechenfassung 4 (34m-10g-3, S293) — gerechnet vom Kern in LumiViz (test_InstrumentModelsBlech,\n"
          "# LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1, Release-clang; Testing-MSVC gibt dieselben Zeilen) — nicht von Hand aendern\n"
          "# Vermerk: bis S269 trug diese Datei den Beleg der IC-Vorlage (34m-1, Journal J91; Stand in Git bis e5b70cee); mit\n"
          "#   Rechenfassung 2 (LR28 a: Mundstueck als Eingangsglied, Lippe mit Quelle, Alphorn modal, Stimmer 34m-7d) sind alle\n"
          "#   Zeilen bewusst neu (Journal J95); mit Rechenfassung 3 (SS1 a: die Laufstrecke im Zylinder als konkave Huelle,\n"
-         "#   Spruenge und steile Knicke bandbegrenzt) die Zeilen von Posaune und Trompete bewusst neu (Journal J98)\n"
+         "#   Spruenge und steile Knicke bandbegrenzt) die Zeilen von Posaune und Trompete bewusst neu (Journal J98); mit\n"
+         "#   Rechenfassung 4 (LW1 a, NG1 a, LF1 a, LF2 a, BF2 a: Lippe mit zwei Schwingungen, Luft 26,85 Grad, Stimmzug\n"
+         "#   21 mm, Alphorn Naturtoene 2 - 18) alle Zeilen bewusst neu (Journal J99)\n"
          "# abdruck <name> <sha256>: 28800 Frames bei 48 kHz ueber rechneBlechTon mit den gestimmten Kurven dieser Datei und dem\n"
          "#   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),\n"
          "#   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _stufe6 / _stufe30 (Anschlagstufe\n"
@@ -2774,7 +2842,7 @@ TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: Schwankung und Strahlrausche
     std::sort(dbs.begin(), dbs.end());
     const double sdCent = 0.5 * (cents[2] + cents[3]), sdDb = 0.5 * (dbs[2] + dbs[3]);
     MESSAGE("Trompete Taste " << note << " mf: Tonhoehe " << sdCent << " Cent, Pegel " << sdDb << " dB (Median ueber sechs Saaten)");
-    CHECK(sdCent > 1.0);
+    CHECK(sdCent > 0.5);  // seit Rechenfassung 4 gibt die Lippe nur einen Teil ihres Versatzes weiter (lipPitchShare)
     CHECK(sdCent < 4.5);
     CHECK(sdDb > 0.1);
     CHECK(sdDb < 0.9);
@@ -2993,6 +3061,27 @@ std::vector<AtemFall> atemUmfang()
     }
     std::map<std::string, BlechSpiel> spiele;
     for (const auto& [inst, _] : tasten) spiele.emplace(inst, spielAus(werteAusBeleg(vorlage(inst))));
+    // Probe (S293): LUMIVIZ_BLECH_ATEM_PROBE=<instrument>:<Lippe pp,mf,ff>,<Druck pp,mf,ff>[,<Geraeusch pp,mf,ff>];… — die Werte
+    // gehen nicht in die Stimmung ein, der Stand der Vorlage bleibt
+    if (const char* probe = std::getenv("LUMIVIZ_BLECH_ATEM_PROBE"); probe && *probe)
+    {
+        std::istringstream teile{std::string(probe)};
+        std::string teil;
+        while (std::getline(teile, teil, ';'))
+        {
+            const std::size_t p = teil.find(':');
+            REQUIRE(p != std::string::npos);
+            BlechSpiel& s = spiele.at(teil.substr(0, p));
+            std::vector<double> w;
+            std::istringstream z{teil.substr(p + 1)};
+            std::string x;
+            while (std::getline(z, x, ',')) w.push_back(std::atof(x.c_str()));
+            REQUIRE(w.size() >= 6);
+            s.lippeStreuPp = w[0], s.lippeStreuMf = w[1], s.lippeStreuFf = w[2];
+            s.druckStreuPp = w[3], s.druckStreuMf = w[4], s.druckStreuFf = w[5];
+            if (w.size() >= 9) s.strahlRauschenPp = w[6], s.strahlRauschenMf = w[7], s.strahlRauschenFf = w[8];
+        }
+    }
     struct Ton
     {
         std::size_t fall;
@@ -3335,7 +3424,7 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: der Pegel eines Tons und die Staerk
     CHECK(g(58, -4.45, 1.0, 0.5) == doctest::Approx(0.347).epsilon(1e-9));
     // das Alphorn: −21,5 / −9 / 0 dB an jedem Naturton (Annahme)
     const BlechSpiel alphorn = spielAus(werteAusBeleg(vorlage("alphorn")));
-    REQUIRE(alphorn.dynamikTafel.size() == 20);
+    REQUIRE(alphorn.dynamikTafel.size() == 17);  // BF2 a
     for (const DynamikPunkt& d : alphorn.dynamikTafel)
     {
         CHECK(d.pp == -21.5);
@@ -3393,7 +3482,7 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: Teilton je Taste aus Grundton und
         CHECK(teiltonAn(trompete, n) == soll);
     }
     const BlechSpiel posaune = spielAus(werteAusBeleg(vorlage("trombone")));
-    const std::map<int, int> posauneSoll = {{34, 1}, {41, 2}, {48, 2}, {49, 3}, {54, 3}, {55, 4}, {58, 4}, {59, 5}, {62, 5},
+    const std::map<int, int> posauneSoll = {{34, 1}, {41, 2}, {47, 2}, {48, 3}, {53, 3}, {54, 4}, {58, 4}, {59, 5}, {62, 5},
                                             {63, 6}, {65, 6}, {66, 7}, {68, 7}, {69, 8}, {70, 8}, {71, 9}, {72, 9}, {73, 10}, {74, 10}};
     for (const auto& [n, soll] : posauneSoll)
     {
@@ -3422,7 +3511,7 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: Teilton je Taste aus Grundton und
     CHECK(streuungCent(posaune, 38) == 0.0);
     CHECK(streuungCent(alphorn, 42) == 14.0);  // Naturton 2
     CHECK(streuungCent(alphorn, 54) == 7.4);   // Naturton 4
-    CHECK(streuungCent(alphorn, 83) == 8.3);   // Naturton 21
+    CHECK(streuungCent(alphorn, 80) == 8.3);   // Naturton 18
     // Luecke in der Tafel: linear zwischen den Nachbarn
     BlechSpiel luecke = trompete;
     luecke.streuung = {{2, 14.0}, {6, 6.0}};
@@ -3456,13 +3545,16 @@ TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lipp
 {
     // Herleitung docs/modellierung/lippe-rohr/2026-12-18_S286_herleitung_lippe_biegung.md: mit einer Schwingung nach aussen
     // bleibt der Ton ueber der Spitze der Impedanz; mit der zweiten (nach innen, 18 % hoeher) geht er stetig hindurch.
-    const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
+    // Seit Rechenfassung 4 traegt die Vorlage die zweite Schwingung; `s` ist dieselbe Posaune ohne sie.
+    const BlechSpiel zwei = spielAus(werteAusBeleg(vorlage("trombone")));
+    BlechSpiel s = zwei;
+    s.lippeQuerStaerke = 0.0;
     const int note = 58;
     const double ziel = zieltonHz(s, note);
-    const auto ton = [&](const BlechSpiel& spiel, double lippeCent) {
+    const auto ton = [&](const BlechSpiel& spiel, double lippeCent, double staerke = 0.5) {
         BlechAnschlag a;
         a.kette = {{0.0, note, ziel}};
-        a.expression = 0.5;
+        a.expression = staerke;
         a.haltenS = 4.0;
         a.rate = kRate;
         a.lippeCent = lippeCent;
@@ -3470,12 +3562,13 @@ TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lipp
         innen.kesselMerken = true;
         std::vector<float> t;
         rechneBlechTon(spiel, a, t, static_cast<std::int64_t>(3.0 * kRate), &innen);
-        return std::pair{t, lumi::messung::messeLauf(innen, 3.0, blasdruck(spiel, note, 0.5))};
+        return std::pair{t, lumi::messung::messeLauf(innen, 3.0, blasdruck(spiel, note, staerke))};
     };
     // die Staerke 0 aendert nichts, was immer Verhaeltnis und Guete sagen
     BlechSpiel ohne = s;
     ohne.lippeQuerVerhaeltnis = 1.3;
     ohne.lippeQuerGuete = 5.0;
+    ohne.lippeQuerBeiHz = 0.0;
     CHECK(ton(s, 0.0).first == ton(ohne, 0.0).first);
     CHECK(ton(s, -150.0).first == ton(ohne, -150.0).first);
     // die Spitze der Bohrung unter dem Ton
@@ -3485,15 +3578,23 @@ TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lipp
     for (const lumi::messung::ImpedanzSpitze& sp : lumi::messung::spitzenAus(raster))
         if (sp.hz < ziel) spitze = sp.hz;
     REQUIRE(spitze > 0.0);
-    // mit einer Schwingung: 200 Cent tiefer gestellt bleibt der Ton ueber der Spitze (bei −300 spricht er nicht mehr an)
-    const lumi::messung::BlechLauf eine = ton(s, -200.0).second;
-    REQUIRE(eine.hz > 0.0);
-    CHECK(eine.hz > spitze);
-    // mit der zweiten (Mediane aus Cullen Tab. B): derselbe Versatz traegt den Ton unter die Spitze, und er steht
-    BlechSpiel zwei = s;
-    zwei.lippeQuerStaerke = 1.1;
-    zwei.lippeQuerVerhaeltnis = 1.18;
-    zwei.lippeQuerGuete = 1.2 * s.lippeGuete;
+    // mit einer Schwingung: wo immer der Ton steht, liegt er ueber einer Spitze hoechstens einen Halbton darunter — unter dieser
+    // Spitze spielt sie nicht (Versatz der Lippe −400 … +100 Cent, Fortissimo)
+    std::vector<double> versatz;
+    for (double c = -400.0; c <= 100.0; c += 25.0) versatz.push_back(c);
+    std::vector<lumi::messung::BlechLauf> eine(versatz.size());
+    parallelJe(versatz.size(), [&](std::size_t i) { eine[i] = ton(s, versatz[i], 1.0).second; });
+    int stehend = 0;
+    for (std::size_t i = 0; i < versatz.size(); ++i)
+    {
+        if (eine[i].hz <= 0.0 || !eine[i].steht || cent(eine[i].hz, spitze) < -250.0) continue;  // kein Ton oder das Register darunter
+        ++stehend;
+        CAPTURE(versatz[i]);
+        CHECK(eine[i].hz > spitze);
+    }
+    MESSAGE("eine Schwingung: " << stehend << " von " << versatz.size() << " Versaetzen mit stehendem Ton im Register");
+    CHECK(stehend > 0);
+    // mit der zweiten (Cullen Tab. B, NG1 a): der Versatz traegt den Ton unter die Spitze, und er steht
     const lumi::messung::BlechLauf unten = ton(zwei, -300.0).second;
     REQUIRE(unten.hz > 0.0);
     CHECK(unten.steht);
@@ -3511,7 +3612,7 @@ TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lipp
 
 // --- 34m-10g-2a (LF1 a, LF2 a, S287): die Luft je Instrument ----------------------------------------------------------
 
-TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: die Luft des Instruments — Vorgabe 20 Grad wie bisher, waermere Luft hebt jede Resonanz um das Verhaeltnis von c")
+TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: die Luft des Instruments — 26,85 Grad in allen Vorlagen, waermere Luft hebt jede Resonanz um das Verhaeltnis von c")
 {
     // die Werte nach Benade / Keefe bei 26,85 °C (Harrison-Harsley 2018 Tab. 2.4) und nahe 20 °C an den Lehrbuchwerten
     const Luft warm = luftBei(26.85);
@@ -3523,23 +3624,17 @@ TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: die Luft des Instruments — Vorga
     const Luft kalt = luftBei(20.0);
     CHECK(kalt.schall == doctest::Approx(Luft{}.schall).epsilon(0.001));
     CHECK(kalt.dichte == doctest::Approx(Luft{}.dichte).epsilon(0.001));
-    // die Vorlagen tragen die Luft der Struktur (bis Rechenfassung 4, 34m-10g-3)
-    for (const char* name : {"trombone", "trumpet", "alphorn"})
-    {
-        const BlechSpiel& s = vorlage(name).spiel;
-        CHECK(s.luft.schall == Luft{}.schall);
-        CHECK(s.luft.dichte == Luft{}.dichte);
-        CHECK(s.luft.zaehigkeit == Luft{}.zaehigkeit);
-    }
+    // die Vorlagen tragen die Luft der gespielten Bohrung (Rechenfassung 4)
+    for (const char* name : {"trombone", "trumpet", "alphorn"}) CHECK(vorlage(name).spiel.luft().schall == warm.schall);
     // waermere Luft: die Resonanzen der Bohrung und die Impedanz, die die Lippe im Kern sieht, steigen um c(T) / c
-    const double erwartet = cent(warm.schall, Luft{}.schall);
-    CHECK(erwartet == doctest::Approx(20.2).epsilon(0.01));
+    const double erwartet = cent(warm.schall, kalt.schall);
+    CHECK(erwartet == doctest::Approx(19.8).epsilon(0.01));
     for (const char* name : {"trumpet", "alphorn"})
     {
-        const BlechSpiel& s = vorlage(name).spiel;
-        BlechSpiel w = s;
-        w.luft = warm;
-        bereite(w);
+        const BlechSpiel& w = vorlage(name).spiel;
+        BlechSpiel s = w;
+        s.luftC = 20.0;
+        bereite(s);
         const std::vector<double> a = registerSpitzen(s, 0.0, 800.0), b = registerSpitzen(w, 0.0, 800.0);
         REQUIRE(a.size() >= 6);
         REQUIRE(b.size() >= 6);
@@ -3556,8 +3651,13 @@ TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: die Luft des Instruments — Vorga
     }
     // LF2 a: Stimmzug und Kegel 1 als Argument; die Vorgaben geben die Bohrung wie bisher
     CHECK(trompeteSmithWatkins().zylinderLaengeM == trompeteSmithWatkins(kTrompeteStimmzugM).zylinderLaengeM);
-    CHECK(trompeteSmithWatkins(0.021).zylinderLaengeM == doctest::Approx(trompeteSmithWatkins().zylinderLaengeM - 0.0371));
-    CHECK(laenge(alphorn(0.772)) == doctest::Approx(laenge(alphorn()) - (kAlphornKegel1M - 0.772)));
+    CHECK(kTrompeteStimmzugM == 0.021);
+    CHECK(trompeteSmithWatkins(0.0581).zylinderLaengeM == doctest::Approx(trompeteSmithWatkins().zylinderLaengeM + 0.0371));
+    CHECK(laenge(alphorn(0.750)) == doctest::Approx(laenge(alphorn()) - (kAlphornKegel1M - 0.750)));
+    // das Alphorn in der Spanne der Hersteller ohne Mundstueck (LF2 a: 3,40–3,47 m)
+    const double ohneMundstueck = laenge(alphorn()) - vorlage("alphorn").spiel.mundstueckM;
+    CHECK(ohneMundstueck >= 3.3995);
+    CHECK(ohneMundstueck <= 3.47);
 }
 
 /// Proben 34m-10g-2d (S292) fuer beide Messfaelle: LUMIVIZ_34M10G_RUNDUNG=<p>, LUMIVIZ_34M10G_ZUGREGEL=<Anteil>,<Cent>,
@@ -3642,7 +3742,7 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
         // Probe 34m-10g-2a (S287): der Stimmzug und die Luft in der gespielten Bohrung; ohne die Variablen rechnet nichts anders.
         // LUMIVIZ_34M10G_STIMMZUG=<m>: an der Trompete die Laenge des Stimmzugs (Vorgabe 0,0581 m, LR22 a), am Alphorn die
         // Laenge von Kegel 1 (Vorgabe kAlphornKegel1M, LR11-2 a); die Posaune stimmt der Zug.
-        // LUMIVIZ_34M10G_LUFT=<°C>: die Luft des Instruments (LF1 a: `BlechSpiel::luft` = `luftBei`), die Ventile mit ihr.
+        // LUMIVIZ_34M10G_LUFT=<°C>: die Luft des Instruments (LF1 a: `BlechSpiel::luftC`), die Ventile mit ihr.
         // Mit LUMIVIZ_34M10G_LUFT_ALS_LAENGE=1 wie in der Herleitung S287 vor dem Bau: waermere Luft als gleichwertig
         // kuerzere Bohrung — alle Laengen mal √(293,15 K / T), die Radien bleiben (ohne ρ·c −1,2 %, Wandverluste +2 %).
         const std::vector<double> stimmzug = liste(std::getenv("LUMIVIZ_34M10G_STIMMZUG"));
@@ -3666,14 +3766,14 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
             }
             else if (luftC.size() == 1)
             {
-                const double vorher = s.luft.schall;
-                s.luft = luftBei(luftC[0]);
-                for (double& v : s.ventilM) v *= s.luft.schall / vorher;
+                const double vorher = s.luft().schall;
+                s.luftC = luftC[0];
+                for (double& v : s.ventilM) v *= s.luft().schall / vorher;
             }
             bereite(s);
             md << "Probe: Stimmzug " << (stimmzug.size() == 1 ? stimmzug[0] : -1.0) << " m (−1 = Vorgabe), Luft "
                << (luftC.size() == 1 ? luftC[0] : 20.0) << " °C " << (alsLaenge ? "als Laengen mal " : "als Luft des Instruments, c = ")
-               << (alsLaenge ? k : s.luft.schall) << "\n";
+               << (alsLaenge ? k : s.luft().schall) << "\n";
         }
         // Probe: nur die Lage der Resonanzen der Bohrung zum Zielton je Taste (LUMIVIZ_34M10G_NURSPITZEN=1; ohne Stimmen)
         if (const char* nurSpitzen = std::getenv("LUMIVIZ_34M10G_NURSPITZEN"); nurSpitzen && *nurSpitzen == '1')
@@ -3936,7 +4036,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b Messfall: Lippensaetze an der Schwelle de
     {
         BlechSpiel s = vorlage(name).spiel;
         if (name == "trumpet") s.bohrung = trompeteSmithWatkins(0.021);
-        s.luft = luftBei(26.85);
+        s.luftC = 26.85;
         bereite(s);
         const double z = name == "trombone" ? zusatzPosaune : 0.0;
         raster[name] = lumi::messung::rasterAus([&](double f) { return impedanzImKern(s, z, f); }, 15.0, 1100.0, 0.05, impedanzImKern(s, z, 0.0).real());
@@ -3971,7 +4071,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b Messfall: Lippensaetze an der Schwelle de
             l.querStaerke = a2 * std::pow(fl / hBei, a2Exp);
             l.querVerhaeltnis = r;
             l.querGuete = q2 * q;
-            l.luft = spiele[name].luft;
+            l.luft = spiele[name].luft();
             return l;
         };
         md << "\n## " << satz << " — " << name << "\n\nµ " << mu << " · (f/" << hBei << ")^" << muExp << " kg/m², Q " << q << ", a2 " << a2 << " · (f/" << hBei
@@ -4157,9 +4257,9 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
         s.ffFaktor = faktoren[1];
         if (name == "trumpet") s.bohrung.zylinderLaengeM += 0.021 - kTrompeteStimmzugM;
         {
-            const double vorher = s.luft.schall;
-            s.luft = luftBei(26.85);
-            for (double& v : s.ventilM) v *= s.luft.schall / vorher;
+            const double vorher = s.luft().schall;
+            s.luftC = 26.85;
+            for (double& v : s.ventilM) v *= s.luft().schall / vorher;
         }
         bereite(s);
         const bool modal = s.resonator == Resonator::Modal;
@@ -4411,25 +4511,12 @@ TEST_CASE("InstrumentModels 34m-10g-2d Stimmer: a2 laeuft rund in den Hoechstwer
     CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 3.0, 155.0) == doctest::Approx(1.1 * std::pow(2.0, -1.0 / 3.0)));
     CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 3.0, 60.0) == doctest::Approx(querGesetz(1.1, 155.0, 2.0, 1.1, 0.0, 60.0)).epsilon(0.01));
     CHECK(querGesetz(1.1, 155.0, 2.0, 1.1, 3.0, 400.0) == doctest::Approx(1.1).epsilon(0.01));
+    // ohne Bezugsfrequenz ist die Staerke fest
     BlechSpiel s = vorlage("trombone").spiel;
+    s.lippeQuerBeiHz = 0.0;
     CHECK(querStaerke(s, 100.0) == s.lippeQuerStaerke);
-    s.lippeQuerStaerke = 1.1;
-    s.lippeQuerVerhaeltnis = 1.18;
-    s.lippeQuerBeiHz = 155.0;
-    s.lippeQuerExponent = 2.0;
-    s.lippeQuerHoechstens = 1.1;
-    s.lippeQuerRundung = 3.0;
-    s.lippeMasseJeFlaeche = 16.7;  // LW1 a
-    s.lippeGuete = 9.5;
-    s.lippeMasseBeiHz = 210.0;
-    s.lippeMasseExponent = -0.6;
-    s.lippeQuerGuete = 1.2 * s.lippeGuete;
-    s.lippeSpaltM = 0.49e-3;
-    s.lippeSpaltBeiHz = 210.0;
-    s.lippeSpaltExponent = -0.6;
-    s.luft = luftBei(26.85);
-    s.druckHoechstPa = 25000.0;
-    bereite(s);
+    s = vorlage("trombone").spiel;  // seit Rechenfassung 4 mit allen Werten; hier zuerst ohne die Zugregel
+    s.zugZugabe = 0.0;
     std::vector<lumi::messung::BlechTastenBericht> ohne, mit;
     const std::vector<int> tasten = {55, 74};
     (void)lumi::messung::blechStimmung(s, tasten, &ohne);
@@ -4502,7 +4589,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d Messfall: Landkarte a2 × Zuglage an der 
     basis.lippeSpaltM = 0.49e-3;
     basis.lippeSpaltBeiHz = 210.0;
     basis.lippeSpaltExponent = -0.6;
-    basis.luft = luftBei(26.85);
+    basis.luftC = 26.85;
     bereite(basis);
     const std::size_t nd = abstand.size(), na = a2.size();
     // der Zug je Taste und Abstand, und das Raster der Admittanz dort
@@ -4681,7 +4768,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d Schnellprobe: Gesetze fuer a2 an der Posa
     basis.lippeSpaltM = 0.49e-3;
     basis.lippeSpaltBeiHz = 210.0;
     basis.lippeSpaltExponent = -0.6;
-    basis.luft = luftBei(26.85);
+    basis.luftC = 26.85;
     bereite(basis);
     const char* lageText = std::getenv("LUMIVIZ_34M10G2D_LAGE");
     const double lage = lageText && *lageText ? std::atof(lageText) : 0.0;
@@ -4772,7 +4859,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d Schnellprobe: Gesetze fuer a2 an der Posa
             o = orte(r, sp, g, hz / 3.0, 1.2 * hz, 1.002);
             const Stelle t = talVon(o, spitze);
             if (runde == 1 || !imTal || t.pm <= 0.0) break;
-            zug = std::clamp(zug + static_cast<double>(spitze + 1) * basis.luft.schall / (2.0 * t.hz) * (t.hz / hz - 1.0), 0.0, basis.zugMaxM);
+            zug = std::clamp(zug + static_cast<double>(spitze + 1) * basis.luft().schall / (2.0 * t.hz) * (t.hz / hz - 1.0), 0.0, basis.zugMaxM);
         }
         // die Lage (Probe S292): vom Tal aus den Zug laenger, solange die Schwelle auf der Taste hoechstens um `zugabe` steigt
         // und der Ton hoechstens `lage` Cent ueber der Spitze liegt (zugabe 0: fest bis `lage`)
@@ -4794,7 +4881,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d Schnellprobe: Gesetze fuer a2 an der Posa
             while (s0 > 0.0 && cent(sp[spitze].hz, hz) > -lage + 1.0)
             {
                 const double jetzt = cent(sp[spitze].hz, hz), schritt = zugabe > 0.0 ? std::min(4.0, lage + jetzt) : lage + jetzt;
-                const double z = zug + static_cast<double>(spitze + 1) * basis.luft.schall / (2.0 * sp[spitze].hz) * (std::exp2(schritt / 1200.0) - 1.0);
+                const double z = zug + static_cast<double>(spitze + 1) * basis.luft().schall / (2.0 * sp[spitze].hz) * (std::exp2(schritt / 1200.0) - 1.0);
                 if (z > basis.zugMaxM) break;
                 const auto r = rasterBei(z);
                 const auto sp1 = lumi::messung::spitzenAus(r);

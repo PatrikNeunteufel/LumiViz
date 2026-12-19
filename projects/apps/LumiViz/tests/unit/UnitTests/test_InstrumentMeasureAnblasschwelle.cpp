@@ -68,10 +68,10 @@ TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: Analyse und modaler Resonato
     const std::vector<SchwelleDerSpitze> a = schwelleJeSpitze(rasterDerBohrung(s, 0.0, 1100.0), l);
     const std::vector<SchwelleDerSpitze> b =
         schwelleJeSpitze(rasterAus([&](double hz) { return impedanzImKern(s, 0.0, hz); }, 15.0, 1100.0), l);
-    // „B am eigenen Tal / A am eigenen Tal“, Naturtoene 2–21; Grenze 1,10 wie „Kern gegen die Analyse“ (34m-7b)
+    // „B am eigenen Tal / A am eigenen Tal“, Naturtoene 2–18 (BF2 a); Grenze 1,10 wie „Kern gegen die Analyse“ (34m-7b)
     double kleinste = 1e9, groesste = 0.0;
     std::ostringstream zeilen;
-    for (int n = 2; n <= 21; ++n)
+    for (int n = 2; n <= 18; ++n)
     {
         const SchwelleDerSpitze *sa = naechste(a, n * kFis1), *sb = naechste(b, n * kFis1);
         CAPTURE(n);
@@ -83,7 +83,7 @@ TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: Analyse und modaler Resonato
         CHECK(faktor >= 0.95);
         CHECK(faktor <= 1.10);
     }
-    MESSAGE("B / A an den Naturtoenen 2-21: " << kleinste << " … " << groesste << "\n" << zeilen.str());
+    MESSAGE("B / A an den Naturtoenen 2-18: " << kleinste << " … " << groesste << "\n" << zeilen.str());
 }
 
 TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: die Impedanz im Zeitschritt gleich der des Kerns")

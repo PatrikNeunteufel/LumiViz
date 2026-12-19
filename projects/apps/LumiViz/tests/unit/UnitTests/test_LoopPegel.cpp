@@ -204,11 +204,10 @@ TEST_SUITE("LoopPegel")
                             "ohne Quelle (CL2 a, S183)")},
             {QStringLiteral("glockenspiel"), QStringLiteral("Einbruch an Taste 103, offen")},
             {QStringLiteral("xylophone"), QStringLiteral("Einbruch an Taste 107, offen")},
-            {QStringLiteral("alphorn"),
-             QStringLiteral("Gefaelle des eingeschwungenen Pegels ueber die Naturtoene 2-21 (3,4 Oktaven) ohne Quelle; gesucht (LA1-1 a, S274)")},
+            // bis S292 das Alphorn (27,0 LU, LA1-1 a); seit Rechenfassung 4 (S293, 34m-10g-3) 15,9 LU, unter der Grenze 22
         };
         // LA1-1 a (S274): bekannte Abweichungen mit Wert — rot, wenn die Spanne sich um mehr als 0,5 LU aendert
-        const std::map<QString, double> spanneMitWert = {{QStringLiteral("alphorn"), 26.99}};
+        const std::map<QString, double> spanneMitWert = {};
         // LA1-1 a (S274): langsam ansprechende Instrumente mit laengeren Toenen (das Alphorn: der 2. Naturton in 0,6-0,8 s)
         const std::map<QString, int> dauerJe = {{QStringLiteral("alphorn"), 2000}};
         // eigene Grenze ab einer Taste (LP4 a, S244, nach KQ34 a): die Harfe ab D2 hoechstens 22 LU — gemessen an der
