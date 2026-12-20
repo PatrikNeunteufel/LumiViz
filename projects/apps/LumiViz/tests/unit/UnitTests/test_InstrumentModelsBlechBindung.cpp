@@ -12,7 +12,10 @@
  *
  * - **34m-10h-1:** Staerke und Rest je Glied (`KettenNote::stufe`), ein Schub und eine laufende Expression ueber die Kette, ein
  *   Triller; und die Schwellen der Herleitung an ihren 87 Paaren bei drei Staerken (Messkette `InstrumentMeasure/Bindung`),
- *   jede zweite Note gegen dieselbe Note allein. `LUMIVIZ_34M10H_MESSUNG=<datei.md>` schreibt jeden Lauf.
+ *   jede zweite Note gegen dieselbe Note allein. `LUMIVIZ_34M10H_MESSUNG=<datei.md>` haengt jeden Lauf an die Datei.
+ * - **34m-10h-2:** die Bindung je Note (BH1 a, BH3 a) — *Soft tongue* gegen die Mulden der Herleitung, der leichte Stoss der
+ *   Posaune im *Legato*, *Slide* ueber den Zug und ueber die Lippe; der Abriss des Lippenglissandos in der Tiefe als bekannte
+ *   Abweichung mit Wert.
  ****************************************************************************************
  */
 
@@ -23,6 +26,7 @@
 #include "InstrumentModels/blech/BlechKern.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -151,10 +155,10 @@ const std::map<std::string, std::string>& paareText()
     return p;
 }
 
-std::vector<std::pair<int, int>> paareVon(const std::string& name)
+std::vector<std::pair<int, int>> paareAus(const std::string& text)
 {
     std::vector<std::pair<int, int>> r;
-    std::istringstream z(paareText().at(name));
+    std::istringstream z(text);
     std::string t;
     while (std::getline(z, t, ',')) r.emplace_back(std::atoi(t.c_str()), std::atoi(t.c_str() + t.find('>') + 1));
     return r;
@@ -164,6 +168,108 @@ double medianVon(std::vector<double> v)
 {
     std::sort(v.begin(), v.end());
     return v.empty() ? 0.0 : v[v.size() / 2];
+}
+
+/// Ein Lauf ueber den Wechsel und die zweite Note allein.
+struct Lauf
+{
+    int n1 = 0, n2 = 0;
+    double e = 0.0;
+    lumi::messung::BindungMass m;
+    lumi::messung::Endton allein;
+    [[nodiscard]] double ton() const { return cent(m.hz2, allein.hz); }
+    [[nodiscard]] double pegel() const { return m.pegel2Db - allein.pegelDb; }
+};
+
+constexpr double kStaerken[] = {0.2, 0.5, 0.9};
+
+/// Jedes Paar mal drei Staerken mit dieser Bindung; die zweite Note gegen dieselbe Note allein (gleich lang).
+std::vector<Lauf> rechnePaare(const BlechSpiel& s, const std::vector<std::pair<int, int>>& paare, Bindung bindung)
+{
+    const bool modal = s.resonator == Resonator::Modal;
+    const double ab = modal ? 2.5 : 1.5, dauer = modal ? 5.0 : 3.0;
+    std::vector<Lauf> laeufe;
+    std::map<std::pair<int, double>, Ton> allein;
+    for (const auto& [n1, n2] : paare)
+        for (const double e : kStaerken)
+        {
+            laeufe.push_back({n1, n2, e, {}, {}});
+            allein[{n2, e}];
+        }
+    std::vector<std::map<std::pair<int, double>, Ton>::iterator> offen;
+    for (auto it = allein.begin(); it != allein.end(); ++it) offen.push_back(it);
+    const auto anschlag = [&](std::vector<Glied> kette, double e) {
+        BlechAnschlag a;
+        a.kette = std::move(kette);
+        a.expression = e;
+        a.haltenS = dauer + 1.0;
+        a.rate = kRate;
+        return a;
+    };
+    parallelJe(offen.size(), [&](std::size_t i) {
+        const auto& [note, e] = offen[i]->first;
+        offen[i]->second = rechne(s, anschlag({{0.0, note, zieltonHz(s, note)}}, e), dauer);
+    });
+    parallelJe(laeufe.size(), [&](std::size_t i) {
+        Lauf& l = laeufe[i];
+        const double f1 = zieltonHz(s, l.n1), f2 = zieltonHz(s, l.n2);
+        const Ton t = rechne(s, anschlag({{0.0, l.n1, f1}, {ab, l.n2, f2, false, bindung}}, l.e), dauer);
+        l.m = lumi::messung::messeBindung(t.schall, t.kessel, kRate, ab, f1, f2);
+        const Ton& a = allein.at({l.n2, l.e});
+        l.allein = lumi::messung::messeEnde(a.schall, a.kessel, kRate, f1, f2);
+    });
+    return laeufe;
+}
+
+/// Alle Laeufe als Tabelle in die Datei aus `LUMIVIZ_34M10H_MESSUNG` (angehaengt, eine Ueberschrift je Satz).
+void schreibe(const std::string& satz, const std::string& instrument, const std::vector<Lauf>& laeufe)
+{
+    const char* ziel = std::getenv("LUMIVIZ_34M10H_MESSUNG");
+    if (!ziel || !*ziel) return;
+    std::ofstream f(ziel, std::ios::binary | std::ios::app);
+    f << "\n### " << satz << ", " << instrument << "\n\n"
+      << "| Paar | e | Mulde dB | u-10 ms | u-20 ms | an ms | steht ms | Spitze dB | Sprung dB | Ton gegen allein, Cent | Pegel gegen allein, dB |\n"
+         "|---|---|---|---|---|---|---|---|---|---|---|\n";
+    for (const Lauf& l : laeufe)
+    {
+        char z[300];
+        std::snprintf(z, sizeof z, "| %d→%d | %.1f | %.1f | %.0f | %.0f | %.0f | %.0f | %+.1f | %+.1f | %+.1f | %+.2f |\n", l.n1, l.n2, l.e, l.m.muldeDb,
+                      l.m.unter10Ms, l.m.unter20Ms, l.m.anMs, l.m.stehtMs, l.m.spitzeDb, l.m.sprungDb, l.ton(), l.pegel());
+        f << z;
+    }
+    REQUIRE(f.good());
+}
+
+/// Mulde (Median, tiefste) und Abrisse einer Auswahl.
+struct Uebersicht
+{
+    std::size_t laeufe = 0, abriss = 0;
+    double median = 0.0, tiefste = 0.0;
+};
+template <typename F>
+Uebersicht uebersicht(const std::vector<Lauf>& laeufe, const F& nimm)
+{
+    Uebersicht u;
+    std::vector<double> m;
+    for (const Lauf& l : laeufe)
+        if (nimm(l))
+        {
+            m.push_back(l.m.muldeDb);
+            u.abriss += l.m.abriss() ? 1 : 0;
+        }
+    u.laeufe = m.size();
+    u.tiefste = m.empty() ? 0.0 : *std::min_element(m.begin(), m.end());
+    u.median = medianVon(std::move(m));
+    return u;
+}
+bool aufwaerts(const Lauf& l) { return l.n2 > l.n1; }
+bool abwaerts(const Lauf& l) { return l.n2 < l.n1; }
+
+std::string text(const Uebersicht& u)
+{
+    char z[160];
+    std::snprintf(z, sizeof z, "%zu Laeufe, Mulde Median %.1f / tiefste %.1f dB, Abriss %zu", u.laeufe, u.median, u.tiefste, u.abriss);
+    return z;
 }
 
 }  // namespace
@@ -301,73 +407,28 @@ TEST_CASE("InstrumentModels 34m-10h-1 Kern lipReed: ein Triller aus kurzen gebun
 
 TEST_CASE("InstrumentModels 34m-10h-1 Waechter: die 87 Paare der Herleitung S294 binden ohne falschen Ton und ohne Abriss (LUMIVIZ_34M10H_MESSUNG=<datei.md>)")
 {
-    const char* ziel = std::getenv("LUMIVIZ_34M10H_MESSUNG");
-    std::ostringstream md;
-    md << "| Instrument | Paar | e | Mulde dB | u-10 ms | u-20 ms | an ms | steht ms | Spitze dB | Sprung dB | Ton gegen allein, Cent | Pegel gegen allein, dB |\n"
-          "|---|---|---|---|---|---|---|---|---|---|---|---|\n";
-    const double staerken[] = {0.2, 0.5, 0.9};
     for (const std::string name : {"trombone", "trumpet", "alphorn"})
     {
         CAPTURE(name);
-        const BlechSpiel& s = gestimmt(name);
+        BlechSpiel s = gestimmt(name);
+        s.legatoStossTiefe = 0.0;  // die Schwellen der Herleitung §9 gelten dem Wechsel ohne Zunge; den Stoss der Posaune prueft 34m-10h-2
         const bool modal = s.resonator == Resonator::Modal;
-        const double ab = modal ? 2.5 : 1.5, dauer = modal ? 5.0 : 3.0;
-        struct Lauf
-        {
-            int n1 = 0, n2 = 0;
-            double e = 0.0;
-            lumi::messung::BindungMass m;
-            lumi::messung::Endton allein;
-        };
-        std::vector<Lauf> laeufe;
-        for (const auto& [n1, n2] : paareVon(name))
-            for (const double e : staerken) laeufe.push_back({n1, n2, e, {}, {}});
-        // die Noten allein je Taste und Staerke einmal (gleich lang wie in der Kette bis zum Ende)
-        std::map<std::pair<int, double>, Ton> allein;
-        for (const Lauf& l : laeufe) allein[{l.n2, l.e}];
-        std::vector<std::map<std::pair<int, double>, Ton>::iterator> offen;
-        for (auto it = allein.begin(); it != allein.end(); ++it) offen.push_back(it);
-        const auto anschlag = [&](std::vector<Glied> kette, double e) {
-            BlechAnschlag a;
-            a.kette = std::move(kette);
-            a.expression = e;
-            a.haltenS = dauer + 1.0;
-            a.rate = kRate;
-            return a;
-        };
-        parallelJe(offen.size(), [&](std::size_t i) {
-            const auto& [note, e] = offen[i]->first;
-            offen[i]->second = rechne(s, anschlag({{0.0, note, zieltonHz(s, note)}}, e), dauer);
-        });
-        parallelJe(laeufe.size(), [&](std::size_t i) {
-            Lauf& l = laeufe[i];
-            const double f1 = zieltonHz(s, l.n1), f2 = zieltonHz(s, l.n2);
-            const Ton t = rechne(s, anschlag({{0.0, l.n1, f1}, {ab, l.n2, f2}}, l.e), dauer);
-            l.m = lumi::messung::messeBindung(t.schall, t.kessel, kRate, ab, f1, f2);
-            const Ton& a = allein.at({l.n2, l.e});
-            l.allein = lumi::messung::messeEnde(a.schall, a.kessel, kRate, f1, f2);
-        });
-        std::vector<double> mulden, anAuf, anAb;
-        double tiefste = 0.0, anMax = 0.0, sprungMax = -1e9, tonMax = 0.0, pegelMax = 0.0;
+        const std::vector<Lauf> laeufe = rechnePaare(s, paareAus(paareText().at(name)), Bindung::Legato);
+        schreibe("Legato ohne Stoss", name, laeufe);
+        std::vector<double> anAuf, anAb;
+        double anMax = 0.0, sprungMax = -1e9, tonMax = 0.0, pegelMax = 0.0;
         for (const Lauf& l : laeufe)
         {
             CAPTURE(l.n1);
             CAPTURE(l.n2);
             CAPTURE(l.e);
-            const double ton = cent(l.m.hz2, l.allein.hz), pegel = l.m.pegel2Db - l.allein.pegelDb;
-            char z[300];
-            std::snprintf(z, sizeof z, "| %s | %d→%d | %.1f | %.1f | %.0f | %.0f | %.0f | %.0f | %+.1f | %+.1f | %+.1f | %+.2f |\n", name.c_str(), l.n1, l.n2,
-                          l.e, l.m.muldeDb, l.m.unter10Ms, l.m.unter20Ms, l.m.anMs, l.m.stehtMs, l.m.spitzeDb, l.m.sprungDb, ton, pegel);
-            md << z;
-            CHECK(std::abs(ton) <= 15.0);
+            CHECK(std::abs(l.ton()) <= 15.0);
             CHECK_FALSE(l.m.abriss());
             CHECK(l.m.muldeDb >= -23.0);
-            CHECK(std::abs(pegel) <= 1.0);
-            mulden.push_back(l.m.muldeDb);
-            tiefste = std::min(tiefste, l.m.muldeDb);
+            CHECK(std::abs(l.pegel()) <= 1.0);
             sprungMax = std::max(sprungMax, l.m.sprungDb);
-            tonMax = std::max(tonMax, std::abs(ton));
-            pegelMax = std::max(pegelMax, std::abs(pegel));
+            tonMax = std::max(tonMax, std::abs(l.ton()));
+            pegelMax = std::max(pegelMax, std::abs(l.pegel()));
             // bekannte Abweichung: der 2. Naturton des Alphorns (Taste 42) schwingt langsam ein — gemessen S294 bis 1,2 s auf ihn,
             // 0,19 s von ihm
             const bool zweiter = modal && (l.n1 == 42 || l.n2 == 42);
@@ -378,21 +439,191 @@ TEST_CASE("InstrumentModels 34m-10h-1 Waechter: die 87 Paare der Herleitung S294
             {
                 CHECK(l.m.anMs <= (name == "trumpet" ? 40.0 : 150.0));
                 anMax = std::max(anMax, l.m.anMs);
-                (l.n2 > l.n1 ? anAuf : anAb).push_back(l.m.anMs);
+                (aufwaerts(l) ? anAuf : anAb).push_back(l.m.anMs);
             }
             CHECK(l.m.sprungDb <= 20.0);
         }
-        const double median = medianVon(mulden);
-        CHECK(median >= -10.0);
-        MESSAGE(name << ": " << laeufe.size() << " Laeufe, Mulde Median " << median << " / tiefste " << tiefste << " dB, an Median auf " << medianVon(anAuf)
-                     << " / ab " << medianVon(anAb) << " / groesste " << anMax << " ms, Sprung groesster " << sprungMax << " dB, Ton hoechstens " << tonMax
-                     << " Cent, Pegel hoechstens " << pegelMax << " dB neben der Note allein");
+        const Uebersicht u = uebersicht(laeufe, [](const Lauf&) { return true; });
+        CHECK(u.median >= -10.0);
+        MESSAGE(name << ": " << text(u) << ", an Median auf " << medianVon(anAuf) << " / ab " << medianVon(anAb) << " / groesste " << anMax
+                     << " ms, Sprung groesster " << sprungMax << " dB, Ton hoechstens " << tonMax << " Cent, Pegel hoechstens " << pegelMax
+                     << " dB neben der Note allein");
     }
-    if (ziel && *ziel)
+}
+
+TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Soft tongue senkt den Pegel am Wechsel wie hergeleitet, die Posaune stoesst im Legato, wo der Zug laeuft (BH1 a)")
+{
+    // Herleitung S294 §7: Mulde Median auf / ab bei 50 % ueber 60 ms
+    const struct
     {
-        std::ofstream f(ziel, std::ios::binary);
-        f << md.str();
-        REQUIRE(f.good());
-        MESSAGE("geschrieben: " << std::string(ziel));
+        const char* name;
+        double auf, ab;
+    } faelle[] = {{"trombone", -12.4, -15.2}, {"trumpet", -12.4, -10.6}, {"alphorn", -10.3, -9.3}};
+    for (const auto& f : faelle)
+    {
+        CAPTURE(f.name);
+        const std::vector<Lauf> laeufe = rechnePaare(gestimmt(f.name), paareAus(paareText().at(f.name)), Bindung::Weich);
+        schreibe("Soft tongue", f.name, laeufe);
+        for (const Lauf& l : laeufe)
+        {
+            CAPTURE(l.n1);
+            CAPTURE(l.n2);
+            CAPTURE(l.e);
+            CHECK(std::abs(l.ton()) <= 15.0);
+            CHECK(std::abs(l.pegel()) <= 1.0);
+        }
+        const Uebersicht auf = uebersicht(laeufe, aufwaerts), ab = uebersicht(laeufe, abwaerts);
+        MESSAGE(std::string(f.name) << " Soft tongue auf: " << text(auf) << "; ab: " << text(ab));
+        CHECK(std::abs(auf.median - f.auf) <= 1.5);
+        CHECK(std::abs(ab.median - f.ab) <= 1.5);
+    }
+    // die Posaune im Legato: der Stoss nur, wo der Zug laeuft
+    const BlechSpiel& s = gestimmt("trombone");
+    const auto stossVon = [&](int n1, int n2, Bindung b) {
+        BlechAnschlag a;
+        a.kette = {{0.0, n1, zieltonHz(s, n1)}, {1.0, n2, zieltonHz(s, n2), false, b}};
+        return steuerungAus(s, a).wechsel.at(1).stoss;
+    };
+    CHECK(stossVon(58, 54, Bindung::Legato) == 0.3);
+    CHECK(stossVon(58, 54, Bindung::Weich) == 0.5);
+    CHECK(stossVon(58, 62, Bindung::Legato) == 0.0);  // 1 cm Zug
+    CHECK(stossVon(58, 62, Bindung::Weich) == 0.5);
+    const std::vector<Lauf> legato = rechnePaare(s, paareAus(paareText().at("trombone")), Bindung::Legato);
+    schreibe("Legato der Posaune mit Stoss", "trombone", legato);
+    for (const Lauf& l : legato)
+    {
+        CAPTURE(l.n1);
+        CAPTURE(l.n2);
+        CAPTURE(l.e);
+        CHECK(std::abs(l.ton()) <= 15.0);
+        CHECK(std::abs(l.pegel()) <= 1.0);
+        CHECK_FALSE(l.m.abriss());
+        CHECK(l.m.muldeDb >= -26.0);  // Herleitung §7: −25,5 dB
+    }
+    MESSAGE("trombone Legato auf: " << text(uebersicht(legato, aufwaerts)) << "; ab: " << text(uebersicht(legato, abwaerts)));
+}
+
+TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide der Posaune gleitet ueber den Zug ohne Mulde, gestimmte Lage, Ausweichlage, sonst Legato (BH3 a)")
+{
+    const BlechSpiel& s = gestimmt("trombone");
+    const auto steuerung = [&](int n1, int n2) {
+        BlechAnschlag a;
+        a.kette = {{0.0, n1, zieltonHz(s, n1)}, {1.5, n2, zieltonHz(s, n2), false, Bindung::Slide}};
+        return steuerungAus(s, a);
+    };
+    const auto paare = paareAus("58>54,54>58,53>48,48>53,58>56,56>58,62>59,59>62,65>62,62>65,46>41,41>46");
+    const std::vector<Lauf> laeufe = rechnePaare(s, paare, Bindung::Slide);
+    schreibe("Slide ueber den Zug", "trombone", laeufe);
+    double tief = 0.0, tonGestimmt = 0.0, tonAus = 0.0;
+    int ausweichlagen = 0, legato = 0;
+    for (const Lauf& l : laeufe)
+    {
+        CAPTURE(l.n1);
+        CAPTURE(l.n2);
+        CAPTURE(l.e);
+        const BlechSteuerung st = steuerung(l.n1, l.n2);
+        const Gliedwechsel& w = st.wechsel.at(1);
+        CHECK(std::abs(l.pegel()) <= 2.0);
+        CHECK_FALSE(l.m.abriss());
+        if (w.gleitenS <= 0.0)
+        {
+            ++legato;  // der Zug reicht nicht
+            CHECK(std::abs(l.ton()) <= 15.0);
+            continue;
+        }
+        CHECK(l.m.muldeDb >= -3.0);
+        tief = std::min(tief, l.m.muldeDb);
+        CHECK(w.gleitenS >= handZeitS(s, st.zusatz[1] - st.zusatz[0]) - 1e-12);  // nie schneller als die Hand
+        const bool aus = w.lippeNote != l.n2;
+        ausweichlagen += aus ? 1 : 0;
+        CHECK(std::abs(l.ton()) <= (aus ? 20.0 : 5.0));
+        (aus ? tonAus : tonGestimmt) = std::max(aus ? tonAus : tonGestimmt, std::abs(l.ton()));
+    }
+    MESSAGE("Slide der Posaune: " << laeufe.size() << " Laeufe, davon Ausweichlage " << ausweichlagen << ", Zug reicht nicht " << legato
+                                  << "; Mulde tiefste " << tief << " dB, Ton gestimmt " << tonGestimmt << " / Ausweichlage " << tonAus << " Cent");
+    CHECK(steuerung(65, 62).wechsel[1].lippeNote == 65);  // 5. Teilton gestimmt, gespielt auf dem 6.
+    CHECK(steuerung(62, 65).wechsel[1].gleitenS == 0.0);   // kuerzer als geschlossen
+    // die Dauer: 50 ms je Halbton, am Zug wenigstens die Zeit der Hand, hoechstens die Note davor
+    CHECK(steuerung(58, 54).wechsel[1].gleitenS > 0.2);
+    BlechAnschlag kurz;
+    kurz.kette = {{0.0, 58, zieltonHz(s, 58)}, {0.1, 54, zieltonHz(s, 54), false, Bindung::Slide}};
+    CHECK(steuerungAus(s, kurz).wechsel[1].gleitenS == doctest::Approx(0.1));
+}
+
+TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide an fester Bohrung ist das Lippenglissando, der Abriss in der Tiefe mit Wert (BH3 a)")
+{
+    const BlechSpiel& tr = gestimmt("trumpet");
+    const std::vector<Lauf> t = rechnePaare(tr, paareAus("58>70,70>58,65>74,74>65,58>62,62>58,60>62,62>60,62>67,67>62,65>69,69>65,72>74,74>72"), Bindung::Slide);
+    schreibe("Slide ueber die Lippe", "trumpet", t);
+    for (const Lauf& l : t)
+    {
+        CAPTURE(l.n1);
+        CAPTURE(l.n2);
+        CAPTURE(l.e);
+        CHECK(std::abs(l.ton()) <= 15.0);
+        CHECK(std::abs(l.pegel()) <= 1.0);
+        CHECK_FALSE(l.m.abriss());
+        CHECK(l.m.muldeDb >= -27.0);  // gemessen −26,0 dB (74 → 65 im pp), im mf und ff −16 dB
+        if (l.e > 0.3) CHECK(l.m.muldeDb >= -16.0);
+        CHECK(l.m.sprungDb <= 20.0);
+    }
+    MESSAGE("trumpet Slide auf: " << text(uebersicht(t, aufwaerts)) << "; ab: " << text(uebersicht(t, abwaerts)));
+    const BlechSpiel& al = gestimmt("alphorn");
+    const std::vector<Lauf> a = rechnePaare(al, paareAus("54>66,66>54,61>70,70>61,49>58,58>49,42>54,54>42,66>68,68>66,70>72,72>70"), Bindung::Slide);
+    schreibe("Slide ueber die Lippe", "alphorn", a);
+    for (const Lauf& l : a)
+    {
+        CAPTURE(l.n1);
+        CAPTURE(l.n2);
+        CAPTURE(l.e);
+        // bekannte Abweichung: hinab auf den 2. Naturton (54 → 42) steht die Note nach 2,5 s noch nicht (im pp 45 dB zu leise)
+        if (l.n2 != 42)
+        {
+            CHECK(std::abs(l.ton()) <= 15.0);  // sonst kommt sie ueberall an, auch nach einem Abriss
+            CHECK(std::abs(l.pegel()) <= 1.0);
+        }
+        // aufwaerts und abwaerts bis zum 6. Naturton (Taste 61) ohne Abriss
+        if (aufwaerts(l) || l.n2 >= 61) CHECK_FALSE(l.m.abriss());
+    }
+    // bekannte Abweichung: hinab unter den 6. Naturton (Herleitung §8: bei 600 ms 5 von 12, tiefste −42 dB)
+    const Uebersicht tiefe = uebersicht(a, [](const Lauf& l) { return abwaerts(l) && l.n2 < 61; });
+    MESSAGE("alphorn Slide auf: " << text(uebersicht(a, aufwaerts)) << "; ab: " << text(uebersicht(a, abwaerts)) << "; davon unter den 6. Naturton: " << text(tiefe));
+    CHECK(tiefe.abriss <= 5);
+    CHECK(tiefe.tiefste >= -50.0);
+}
+
+TEST_CASE("InstrumentModels 34m-10h-2 Rechenzeit: eine Kette gegen den gehaltenen Ton, Anteil an der Echtzeit (nur Zahlen)")
+{
+    const double dauer = 4.0;
+    for (const std::string name : {"trombone", "trumpet", "alphorn"})
+    {
+        const BlechSpiel& s = gestimmt(name);
+        const int n1 = name == "alphorn" ? 66 : 58, n2 = name == "alphorn" ? 68 : name == "trombone" ? 54 : 60;
+        // die Expression laeuft wie ueber die App; vier Noten je Sekunde
+        const auto auftrag = [&](bool kette, Bindung b) {
+            std::vector<AuftragNote> noten;
+            for (int k = 0; k < (kette ? 16 : 1); ++k) noten.push_back({0.25 * k, k % 2 == 0 ? n1 : n2, {}});
+            Tonauftrag a = ketteAus(s, noten, dauer, -3, dauer);
+            for (std::size_t i = 1; i < a.noten.size(); ++i) a.noten[i].bindung = b;
+            a.spuren.push_back(Spur{std::string(spur::kExpression), {{0, 0.6}, {frames(dauer), 1.0}}});
+            return a;
+        };
+        // zum Vergleich ein einzelner Ton mit laufendem Pitch: am bewegten Zug rechnet die Schleife zwei Filtersaetze je Takt
+        Tonauftrag pitch = auftrag(false, Bindung::Neu);
+        pitch.spuren.push_back(Spur{std::string(spur::kPitch), {}});
+        for (int k = 0; k <= 16; ++k) pitch.spuren.back().punkte.push_back({frames(0.25 * k), k % 2 == 0 ? 0.0 : -200.0});
+        const Tonauftrag faelle[] = {auftrag(false, Bindung::Neu), auftrag(true, Bindung::Legato), auftrag(true, Bindung::Slide), pitch};
+        double beste[4] = {1e9, 1e9, 1e9, 1e9};
+        for (int runde = 0; runde < 3; ++runde)
+            for (std::size_t i = 0; i < 4; ++i)
+            {
+                std::vector<float> t;
+                const auto beginn = std::chrono::steady_clock::now();
+                rechneBlechTon(s, anschlagAus(faelle[i], s), t, faelle[i].frames);
+                beste[i] = std::min(beste[i], std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count());
+            }
+        MESSAGE(name << ": gehalten " << 100.0 * beste[0] / dauer << " %, Legato " << 100.0 * beste[1] / dauer << " %, Slide " << 100.0 * beste[2] / dauer
+                     << " %, ein Ton mit laufendem Pitch " << 100.0 * beste[3] / dauer << " % der Echtzeit");
+        CHECK(beste[1] > 0.0);
     }
 }

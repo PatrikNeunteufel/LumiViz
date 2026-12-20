@@ -56,6 +56,25 @@ double integralEinsDurchD(const std::vector<Abschnitt>& abschnitte, double abM)
     return summe;
 }
 
+/// Das Brassiness-Potential der festen Teile der Bohrung (vor und hinter dem Zylinder) — ueber alle Abschnitte, deshalb einmal je
+/// Ton gerechnet: an einer laufenden Zusatzlaenge aendert sich nur der Zylinder (34m-10h-2, vorher je Takt).
+struct FestesPotential
+{
+    double eingang = 0.0, rest = 0.0;
+};
+FestesPotential festesPotential(const BlechSpiel& s)
+{
+    return {integralEinsDurchD(s.bohrung.eingang.abschnitte, s.mundstueckM), integralEinsDurchD(s.bohrung.rest.abschnitte, 0.0)};
+}
+double betaMit(const BlechSpiel& s, const FestesPotential& fest, double zusatzM)
+{
+    if (s.resonator == Resonator::Modal || s.beta <= 0.0) return 0.0;
+    const double zylinder = (s.bohrung.zylinderLaengeM + zusatzM) / (2.0 * s.bohrung.zylinderRadiusM);
+    if (zylinder <= 0.0) return s.beta;
+    const double ganz = fest.eingang + zylinder + fest.rest;
+    return s.beta * ganz / zylinder;
+}
+
 Bohrung restMitDaempfer(const BlechSpiel& s, int index, bool handZu)
 {
     Bohrung rest = s.bohrung.rest;
@@ -147,6 +166,7 @@ public:
         const bool druckFest = st.druckPa > 0.0;
         const bool je = a.jeGlied.size() == a.kette.size();
         const bool modal = s.resonator == Resonator::Modal;
+        const bool mitWechsel = st.wechsel.size() == a.kette.size();
         m_mitEnde = !s.endeJeNote.punkte.empty();
         for (std::size_t k = 0; k < a.kette.size(); ++k)
         {
@@ -163,9 +183,11 @@ public:
             {
                 g.schwelle = schwelleBei(s, n);
                 g.ende = m_mitEnde ? wertAn(s.endeJeNote, n, Skala::Logarithmisch) : 0.0;
-                g.lippeDrei = {lin(s.lippeJeNoteLeise, n), lin(s.lippeJeNote, n), lin(s.lippeJeNoteLaut, n)};
+                const int nl = mitWechsel ? std::clamp(st.wechsel[k].lippeNote, s.noteMin, s.noteMax) : n;
+                g.lippeDrei = {lin(s.lippeJeNoteLeise, nl), lin(s.lippeJeNote, nl), lin(s.lippeJeNoteLaut, nl)};
             }
             g.zusatz = st.zusatz[k];
+            g.hz = a.kette[k].hz;
             if (k > 0)
             {
                 const double ab = a.kette[k].abS;
@@ -182,8 +204,27 @@ public:
                     g.zugVon = ab;
                     g.zugBis = ab + (modal ? 0.0 : s.ventilZeitS);
                 }
+                g.ab = ab;
+                if (mitWechsel && st.wechsel[k].gleitenS > 0.0)
+                {
+                    // 34m-10h-2 (BH3 a): alles gleitet gemeinsam und kommt am Beginn des Glieds an; die Ventile in der Mitte — am Ende
+                    // reisst der Ton aufwaerts ab (58 → 62 pp), am Anfang wird die Mulde abwaerts tiefer (Protokoll S295)
+                    g.gleiten = st.wechsel[k].gleitenS;
+                    g.druckVon = ab - g.gleiten;
+                    g.druckBis = ab;
+                    const bool zug = s.zugMaxM > 0.0;
+                    const double mitteV = ab - 0.5 * g.gleiten;
+                    g.zugVon = zug ? g.druckVon : mitteV - 0.5 * s.ventilZeitS;
+                    g.zugBis = zug ? ab : mitteV + 0.5 * s.ventilZeitS;
+                }
                 g.beginn = std::min(g.druckVon, g.zugVon);
                 g.fertig = std::max({g.druckBis, g.zugBis, m_stuecke.back().fertig});
+                if (mitWechsel && st.wechsel[k].stoss > 0.0)
+                {
+                    g.stoss = std::min(1.0, st.wechsel[k].stoss);
+                    g.beginn = std::min(g.beginn, ab - 0.5 * s.stossBreiteS);
+                    g.fertig = std::max(g.fertig, ab + 0.5 * s.stossBreiteS);
+                }
             }
             m_stuecke.push_back(g);
         }
@@ -207,10 +248,24 @@ public:
     }
     [[nodiscard]] double druck(double t, std::int64_t n) const
     {
-        return ueberWechsel(t, [&](std::size_t k) {
+        double p = ueberWechsel(t, [&](std::size_t k) {
             const Stueck& g = m_stuecke[k];
             return g.laeuft ? druckAusSchwelle(m_spiel, g.schwelle, m_mitEnde, g.ende, expression(k, n)) : g.druckPa;
         });
+        // 34m-10h-2 (BH1 a): der Stoss der Zunge, eine Mulde im Blasdruck mit der Mitte am Wechsel
+        for (std::size_t k = m_grund + 1; k < m_stuecke.size() && m_stuecke[k].beginn <= t; ++k)
+            if (const Stueck& g = m_stuecke[k]; g.stoss > 0.0)
+                if (const double x = (t - g.ab) / std::max(1e-4, m_spiel.stossBreiteS) + 0.5; x > 0.0 && x < 1.0)
+                    p *= 1.0 - g.stoss * (0.5 - 0.5 * std::cos(2.0 * kPi * x));
+        return p;
+    }
+    /// 34m-10h-2 (BH3 a): die Lippenfrequenz — die des Glieds `k` (`hz`), im Glissando auf das naechste geometrisch zu dessen
+    [[nodiscard]] double lippenHz(std::size_t k, double t, std::int64_t n, double hz) const
+    {
+        if (k + 1 >= m_stuecke.size()) return hz;
+        const Stueck& g = m_stuecke[k + 1];
+        if (g.gleiten <= 0.0 || t <= g.ab - g.gleiten) return hz;
+        return mischeLog(hz, g.hz * lippe(k + 1, expression(k + 1, n)), uebergang(t, g.ab - g.gleiten, g.ab));
     }
     [[nodiscard]] double pegel(double t, std::int64_t n) const
     {
@@ -241,6 +296,7 @@ private:
         std::array<double, 3> lippeDrei{};
         /// der Wechsel auf dieses Glied (ab dem zweiten)
         double druckVon = 0.0, druckBis = 0.0, zugVon = 0.0, zugBis = 0.0;
+        double ab = 0.0, hz = 0.0, gleiten = 0.0, stoss = 0.0;
         double beginn = 0.0;                                       ///< frueheste Wirkung dieses oder eines spaeteren Wechsels
         double fertig = -std::numeric_limits<double>::infinity();  ///< ab hier sind dieser und alle frueheren vorbei
     };
@@ -279,10 +335,11 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     std::unique_ptr<ModalKern> kern;
     std::unique_ptr<Rohrausgang> ausgang;
     double zusatzJetzt = st.zusatz.front();
+    const FestesPotential potential = festesPotential(s);
     const auto setzeZusatz = [&](double z) {
         schleife->setzeZylinderLaenge(s.bohrung.zylinderLaengeM + z);
         if (ganz > 0.0) schleife->setzeMischung(std::clamp(z / ganz, 0.0, 1.0));
-        schleife->setzeNichtlinear(betaWirksam(s, z), s.schmetternEckHz);
+        schleife->setzeNichtlinear(betaMit(s, potential, z), s.schmetternEckHz);
     };
     const bool mitWah = !modal && index > 0 && !a.wah.empty() && s.daempfer[i - 1].restZu > 0.0 && i < vb->handZu.size() &&
                         !vb->handZu[i].reflexion.empty();
@@ -420,7 +477,7 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         }
         // 34m-10e (AT3 a): die Linie *Lippe* stellt nur die Lippe, nicht den Zug (oben)
         if (mitLippe) cent += a.lippeVerlauf.punkte.empty() ? a.lippeCent : spurWert(a.lippeVerlauf, n, a.lippeCent);
-        double fL = kn.hz * lippe * std::exp2(cent / 1200.0);
+        double fL = (kettenlauf ? kettenlauf->lippenHz(aktiv, t, n, kn.hz * lippe) : kn.hz * lippe) * std::exp2(cent / 1200.0);
         if (zufall) fL *= lippeSchwankung;
         const double wL = 2.0 * kPi * fL;
         // der Zug: auf der Laenge der Note (in einer Kette mit der Zeit der Hand), mit dem Bend (eine Zugbewegung, hoechstens
@@ -776,13 +833,7 @@ double querStaerke(const BlechSpiel& s, double lippeHz)
 
 double betaWirksam(const BlechSpiel& s, double zusatzM)
 {
-    if (s.resonator == Resonator::Modal || s.beta <= 0.0) return 0.0;
-    const double r = s.bohrung.zylinderRadiusM;
-    const double zylinder = (s.bohrung.zylinderLaengeM + zusatzM) / (2.0 * r);
-    if (zylinder <= 0.0) return s.beta;
-    const double ganz = integralEinsDurchD(s.bohrung.eingang.abschnitte, s.mundstueckM) + zylinder +
-                        integralEinsDurchD(s.bohrung.rest.abschnitte, 0.0);
-    return s.beta * ganz / zylinder;
+    return betaMit(s, festesPotential(s), zusatzM);
 }
 
 double blasdruck(const BlechSpiel& s, int note, double expression)
@@ -813,6 +864,53 @@ double handZeitS(const BlechSpiel& s, double aenderungM)
     return 2.0 * std::sqrt(0.5 * std::abs(aenderungM) / std::max(1e-3, s.handBeschleunigung));
 }
 
+namespace
+{
+
+/// 34m-10h-2: aus der Bindung je Glied Stoss und Glissando; ein *Slide* am Zug setzt Lage und Lippe des Glieds (Kopf von
+/// `Blech.hpp`).
+void bindeGlieder(const BlechSpiel& s, const BlechAnschlag& a, BlechSteuerung& st)
+{
+    const bool zug = s.resonator == Resonator::Schleife && s.zugMaxM > 0.0;
+    const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
+    const bool je = a.jeGlied.size() == a.kette.size();
+    st.wechsel.assign(a.kette.size(), Gliedwechsel{});
+    st.wechsel.front().lippeNote = a.kette.front().note;
+    int teilton = teiltonAn(s, a.kette.front().note);  // auf dem das laufende Glied klingt
+    for (std::size_t k = 1; k < a.kette.size(); ++k)
+    {
+        const Glied &g = a.kette[k], &vor = a.kette[k - 1];
+        Gliedwechsel& w = st.wechsel[k];
+        w.lippeNote = g.note;
+        const int gestimmt = teiltonAn(s, g.note);
+        const double halbtoene = std::abs(12.0 * std::log2(g.hz / vor.hz));
+        bool gleitet = g.bindung == Bindung::Slide && halbtoene > 0.0;
+        bool ausweichlage = false;
+        if (gleitet && zug && gestimmt != teilton)
+        {
+            const double z = st.zusatz[k - 1] + (laengeGanz + st.zusatz[k - 1]) * (vor.hz / g.hz - 1.0);
+            ausweichlage = gleitet = z >= 0.0 && z <= s.zugMaxM;
+            if (ausweichlage)
+            {
+                st.zusatz[k] = z;
+                w.lippeNote = st.wechsel[k - 1].lippeNote;
+                st.lippeJeNote[k] = lippeAn(s, std::clamp(w.lippeNote, s.noteMin, s.noteMax), je ? a.jeGlied[k].expression : a.expression);
+            }
+        }
+        if (!ausweichlage) teilton = gestimmt;
+        const double weg = st.zusatz[k] - st.zusatz[k - 1];
+        if (gleitet)
+            w.gleitenS = std::min(g.abS - vor.abS, std::max(s.glissandoS * halbtoene, zug ? handZeitS(s, weg) : 0.0));
+        else
+        {
+            const bool laeuft = zug && std::abs(1200.0 * std::log2((laengeGanz + st.zusatz[k]) / (laengeGanz + st.zusatz[k - 1]))) > kZugLaeuftCent;
+            w.stoss = std::max(g.bindung == Bindung::Weich ? s.stossTiefe : 0.0, laeuft ? s.legatoStossTiefe : 0.0);
+        }
+    }
+}
+
+}  // namespace
+
 BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a)
 {
     BlechSteuerung st;
@@ -823,6 +921,7 @@ BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a)
         st.lippeJeNote.push_back(lippeAn(s, n, je ? a.jeGlied[i].expression : a.expression));
         st.zusatz.push_back(std::clamp(lin(s.zugJeNote, n), 0.0, std::max(s.zugMaxM, 10.0)));
     }
+    if (a.kette.size() > 1) bindeGlieder(s, a, st);
     if (!a.kette.empty()) st.lippeAnfang = oeffnungAn(s, std::clamp(a.kette.front().note, s.noteMin, s.noteMax), a.expression);
     return st;
 }
@@ -971,6 +1070,10 @@ void richteBlechSpiel(BlechSpiel& s)
     s.zugMaxM = std::clamp(s.zugMaxM, 0.0, 2.0);
     s.ventilZeitS = std::clamp(s.ventilZeitS, 0.0, 0.5);
     s.handBeschleunigung = std::clamp(s.handBeschleunigung, 0.5, 1000.0);
+    s.stossTiefe = std::clamp(s.stossTiefe, 0.0, 1.0);
+    s.stossBreiteS = std::clamp(s.stossBreiteS, 0.005, 0.3);
+    s.legatoStossTiefe = std::clamp(s.legatoStossTiefe, 0.0, 1.0);
+    s.glissandoS = std::clamp(s.glissandoS, 0.025, 1.0);
     s.modalPole = std::clamp(s.modalPole, 1, 256);
 }
 

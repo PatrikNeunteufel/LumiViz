@@ -39,7 +39,8 @@ constexpr std::string_view kRohrGrund = "openPipeFundamental";
 constexpr std::string_view kStreuung = "intonationSpread";
 /// 34m-10g-3 (S293): Werte, mit denen nur der Stimmer rechnet (BF2 a, NG2 a) — sie klingen nicht selbst, lassen aber Gestimmtes
 /// veralten
-constexpr std::string_view kNurKette[] = {"valveTime", "slideAcceleration"};  ///< 34m-10h-1: wirken nur am Wechsel einer Kette
+constexpr std::string_view kNurKette[] = {"valveTime",       "slideAcceleration", "softTongueDepth",
+                                         "softTongueWidth", "slideLegatoTongue", "glissandoTime"};  ///< 34m-10h: wirken nur am Wechsel einer Kette
 constexpr std::string_view kNurStimmer[] = {"pressureMost", "slideAllowance", "slideAboveResonance"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
@@ -286,6 +287,12 @@ const std::vector<Feld<BlechSpiel>>& felder()
         v.push_back(zahl<BlechSpiel>("valveTime", "Bound notes: movement of the valves", "Blowing", "s", 0.0, 0.5, &BlechSpiel::ventilZeitS));
         v.push_back(zahl<BlechSpiel>("slideAcceleration", "Bound notes: acceleration of the hand at the slide", "Blowing", "m/s²", 0.5, 1000.0,
                                      &BlechSpiel::handBeschleunigung));
+        // 34m-10h-2 (BH1 a, BH3 a): weicher Stoss und Glissando
+        v.push_back(zahl<BlechSpiel>("softTongueDepth", "Soft tongue: drop of the blowing pressure", "Blowing", "", 0.0, 1.0, &BlechSpiel::stossTiefe));
+        v.push_back(zahl<BlechSpiel>("softTongueWidth", "Soft tongue: width of the drop", "Blowing", "s", 0.005, 0.3, &BlechSpiel::stossBreiteS));
+        v.push_back(zahl<BlechSpiel>("slideLegatoTongue", "Legato with a moving slide: drop of the blowing pressure (0 = none)", "Blowing", "", 0.0,
+                                     1.0, &BlechSpiel::legatoStossTiefe));
+        v.push_back(zahl<BlechSpiel>("glissandoTime", "Slide (glissando): time per semitone", "Blowing", "s", 0.025, 1.0, &BlechSpiel::glissandoS));
         v.push_back(zahl<BlechSpiel>("vocalWeight", "Vocal tract", "Blowing", "", 0.0, 1.0, &BlechSpiel::vokalGewicht));
         v.push_back(zahl<BlechSpiel>("vocalFormant1", "Vocal tract resonance 1", "Blowing", "Hz", 50.0, 10000.0, &BlechSpiel::vokalHz1));
         v.push_back(zahl<BlechSpiel>("vocalFormant2", "Vocal tract resonance 2", "Blowing", "Hz", 50.0, 10000.0, &BlechSpiel::vokalHz2));
@@ -475,6 +482,13 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Quelle, "34m-10h-1 (S294): T = 2 * sqrt(travel of the hand / a), half a cosine centred on the change of two bound "
                                   "notes; 13 m/s² read from Ekdahl 2001 Fig. 5.4 (0.43 m at a peak of 2.3-2.5 m/s) and Kemp et al. 2015 "
                                   "Fig. 2 (0.3 m in 0.3 s): the fast limit, neighbouring positions are slower in quiet playing");
+    else if (n == "softTongueDepth" || n == "softTongueWidth" || n == "slideLegatoTongue")
+        setze(Belegkraft::Offen, "34m-10h-2 (BH1 a): the tongue narrows the way to the lip at the change of two bound notes, the blowing pressure drops "
+                                 "by this share in a cosine dip; 50 % for soft tongue, 30 % for a legato in which the slide of the trombone moves "
+                                 "(it hides the smear), 60 ms wide; assumption, no measurement on a brass instrument found (S294)");
+    else if (n == "glissandoTime")
+        setze(Belegkraft::Offen, "34m-10h-2 (BH3 a): the glide of lip, pressure and slide into the next note, at least the time of the hand at the "
+                                 "slide; 50 ms per semitone, from 25 ms the trumpet dips 18 dB downwards; assumption (S294)");
     else if (n == kDaempfer)
         setze(Belegkraft::Offen, "trombone straight ~77 Hz, cup −20 dB around 1 kHz (report only), harmon with wah-wah (the hand closes "
                                  "to a fifth, open) — Helmholtz resonators at the bell; values open");
@@ -872,7 +886,7 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
     const KettenNote& erste = auftrag.noten.front();
     a.kette.clear();
     for (const KettenNote& n : auftrag.noten)
-        a.kette.push_back(Glied{static_cast<double>(n.beginn - erste.beginn) / auftrag.rate, n.note, zieltonHz(spiel, n.note), n.growl});
+        a.kette.push_back(Glied{static_cast<double>(n.beginn - erste.beginn) / auftrag.rate, n.note, zieltonHz(spiel, n.note), n.growl, n.bindung});
     a.haltenS = static_cast<double>(auftrag.noten.back().ende - erste.beginn) / auftrag.rate;
     // BW1 a: Fall und Doit an der Note, die die Kette beendet
     switch (auftrag.noten.back().endgeste)

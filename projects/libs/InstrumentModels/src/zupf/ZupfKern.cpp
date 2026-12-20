@@ -769,7 +769,7 @@ std::vector<Zupfung> linkeHand(const ZupfSpiel& spiel, const Tonauftrag& auftrag
     for (std::size_t j = 1; j < glieder; ++j)
     {
         const KettenNote& k = auftrag.noten[j];
-        if (k.bindung != Bindung::Legato) continue;
+        if (k.bindung != Bindung::Legato && k.bindung != Bindung::Weich) continue;
         const int lageVor = auftrag.noten[j - 1].note - leer, lage = k.note - leer;
         if (lage == lageVor) continue;
         Zupfangabe z;

@@ -12,7 +12,7 @@
 > `proben/2026-12-20_S294_bindung_laeufe_<runde>.md` (je Lauf), Rechnung `proben/2026-12-20_S294_bindung_probe.cpp`  
 > **Recherche:** [recherche/2026-12-20_S294_bindung_zug_zunge_ventil_agent.md](recherche/2026-12-20_S294_bindung_zug_zunge_ventil_agent.md)
 > (Agent; die hier verwendeten Zahlen am Text bzw. am Seitenbild gegengelesen, §3)  
-> **Stand:** entschieden (BH1 a, BH2 a, BH3 a; §11, §12); 34m-10h-1 gebaut (S295, [proben/2026-12-20_S295_bindung_kern.md](proben/2026-12-20_S295_bindung_kern.md)), offen 34m-10h-2 bis -6 (§9)
+> **Stand:** entschieden (BH1 a, BH2 a, BH3 a; §11, §12); 34m-10h-1 und -2 gebaut (S295, [proben/2026-12-20_S295_bindung_kern.md](proben/2026-12-20_S295_bindung_kern.md)), offen 34m-10h-3 bis -6 (§9)
 
 ## 1. Ergebnis in Kürze
 

@@ -45,6 +45,9 @@ enum class Bindung : int
     Neu = 0,     ///< neu angeschlagen
     Legato = 1,  ///< aus der vorigen gebunden, die Hand springt (Hammer-on, Pull-off)
     Slide = 2,   ///< aus der vorigen gebunden, die Hand gleitet
+    /// Seit 0.23.0 (34m-10h-2, BH1 a): gebunden mit weichem Stoss der Zunge (*Soft tongue* am Blech). Kerne ohne Blech lesen sie
+    /// wie Legato
+    Weich = 3,
 };
 
 /// Seit 0.15.0 (34m-8, BW1 a): eine Geste am Ende einer geblasenen Note — die Lippe gleitet ab (*Fall*) oder hinauf (*Doit*).

@@ -1,6 +1,6 @@
 # InstrumentCore — die Bibliothek der Rechenkerne
 
-> **Version:** 0.19.0  
+> **Version:** 0.20.0  
 > **Datum:** 2026-12-20  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34c; 34g: Umfang je Instrument, gestimmte Werte in Reihenfolge; QM1 a: Quellen am Wert; 34k-7b: Steg im Auftrag, Saite und Bund, Kraft je Stegpunkt; 34k-7d: gestimmte Liste; 34k-7d-4: Ausgleichsrechnung aus `InstrumentMeasure`; 34k-7e: feste Rate, Rechnung am Steg in Stücken, Umsetzer der Rate; 34k-8b: Spielweise der Note, Saitensatz des Kerns; 34k-8c: Weg der Hand, Bindung; 34m-8: Fall, Doit, Growl an der Note, Namen der Stufen einer Schalter-Spur; 34m-9: spielbare Tasten des Kerns; 34m-10d-1: Saat je Vorkommen; 34m-10e: Linien des Kerns; 34m-10f-1: Flussgesetz des Kerns; 34m-10f-3: Atem-Linie, Massstab der Dynamik; 34m-10f-5: Streuung der Intonation); die Kerne in `InstrumentModels` (34d, BK1 a)  
@@ -73,6 +73,7 @@ näher, meldet die Zerlegung `entartet` (L11) — die Vektoren des Paars sind da
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.20.0 | 2026-12-20 | Session 295 (Bibliothek 0.23.0). 34m-10h-2 (BH1 a): `Bindung::Weich` — gebunden mit weichem Stoß der Zunge (*Soft tongue*), geprüft in `pruefeAuftrag`; Kerne ohne Blech lesen sie wie `Legato`. |
 | 0.19.0 | 2026-12-20 | Session 295 (Bibliothek 0.22.0). 34m-10h-1: `KettenNote::stufe` (`std::optional<int>`, dB; ohne Angabe die Stufe des Auftrags), geprüft in `pruefeAuftrag`. Es liest sie der Kern `lipReed`; ohne Angabe wie bisher. |
 | 0.18.0 | 2026-12-17 | Session 282 (Bibliothek 0.21.0). 34m-10f-5 (ST1 a, ST1-1 a): `Streuungsgesetz`, `KernTyp::streuungAus`, `KernAuskunft::streuLinie`; ohne Funktion oder Linie wie bisher. |
 | 0.17.0 | 2026-12-17 | Session 281 (Bibliothek 0.20.0). 34m-10f-3: `Flussgesetz` mit dem Maßstab der Dynamik (FS1-1 a), `KernAuskunft::atemLinie`. |

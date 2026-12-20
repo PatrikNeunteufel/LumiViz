@@ -854,7 +854,10 @@ TEST_CASE("InstrumentCore 34k-8c Bindung der Note und Weg der Hand (ZG3 b)")
     CHECK(pruefeAuftrag(a).empty());
     a.noten[0].bindung = Bindung::Legato;  // die erste kann nicht gebunden sein
     CHECK(pruefeAuftrag(a).size() == 1);
-    a.noten[0].bindung = static_cast<Bindung>(3);  // unbekannt
+    a.noten[0].bindung = Bindung::Neu;
+    a.noten[1].bindung = Bindung::Weich;  // seit 0.23.0 (34m-10h-2, BH1 a)
+    CHECK(pruefeAuftrag(a).empty());
+    a.noten[0].bindung = static_cast<Bindung>(4);  // unbekannt
     CHECK(pruefeAuftrag(a).size() == 1);
     CHECK(std::string(spur::kBend) == "bend");
     // seit 0.22.0 (34m-10h-1) die eigene Stufe der Note: ohne Angabe die des Auftrags, sonst im Bereich der Anschlagstufe

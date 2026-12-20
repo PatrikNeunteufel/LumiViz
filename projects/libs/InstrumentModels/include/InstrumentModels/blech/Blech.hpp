@@ -50,6 +50,16 @@
  * Zusatzlaenge und a = `handBeschleunigung`, halber Kosinus, Mitte am Wechsel, fruehestens ab dem vorigen. Folgen Wechsel
  * dichter als ihre Uebergaenge, blendet jeder vom laufenden Stand aus. Ein Ton mit einem Glied rechnet nichts davon.
  *
+ * **Bindung je Glied** (34m-10h-2; BH1 a, BH3 a): *Legato* bindet ohne Zunge — am Zug mit einem leichten Stoss
+ * (`legatoStossTiefe`), wo der Zug laeuft (seine Bewegung verstimmte den Ton um mehr als `kZugLaeuftCent`); *Weich* mit einem
+ * weichen Stoss (`stossTiefe`): der Blasdruck sinkt am Wechsel um den Anteil ab, eine Kosinus-Mulde der Breite `stossBreiteS`.
+ * *Slide* gleitet: Lippe (geometrisch), Blasdruck und Zug gehen im halben Kosinus gemeinsam und kommen am Beginn der Note an,
+ * `glissandoS` je Halbton (am Zug wenigstens die Zeit der Hand), fruehestens ab dem vorigen Wechsel. Der Zug bleibt auf dem
+ * Teilton der vorigen Note: liegt die neue gestimmt auf ihm, in ihrer gestimmten Lage, sonst in der Ausweichlage (wirksame
+ * Laenge mal f1 / f2, die Lippe behaelt ihr Verhaeltnis zum Ton); reicht er nicht, bindet die Note wie Legato. An fester
+ * Bohrung gleitet die Lippe ueber die Naturtoene; die Ventile wechseln in der Mitte des Wegs. `Neu` in einer Kette liest der
+ * Kern wie Legato.
+ *
  * **Schwankung und Geraeusch** (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a, SA1 a): mit einer Saat (`BlechAnschlag::saat`) zwei
  * langsame Zufallsprozesse an Blasdruck und Lippenfrequenz, Staerke und Ecke ueber der Expression wie die Lippe, und
  * das Geraeusch der Turbulenz im Kessel als Drucksprung ε · ½ρU² · ξ neben dem Fluss am Spalt (AT2-3 a; ξ durch einen
@@ -214,6 +224,11 @@ struct BlechSpiel
     /// 34m-10h-1: in einer Kette — Zeit der Ventile und Beschleunigung der Hand am Zug (siehe Kopf)
     double ventilZeitS = 0.02;
     double handBeschleunigung = 13.0;    ///< m/s²
+    /// 34m-10h-2 (BH1 a, BH3 a): Stoss und Glissando gebundener Noten (siehe Kopf)
+    double stossTiefe = 0.5;
+    double stossBreiteS = 0.06;
+    double legatoStossTiefe = 0.3;       ///< nur am Zug; 0 = ohne
+    double glissandoS = 0.05;            ///< s je Halbton
     // --- Schmettern ---
     double beta = 1.2;                   ///< (γ + 1)/2; β_eff = β · V (LR13 a); 0 = linear
     double schmetternEckHz = 2.0;        ///< Tiefpass des Gleichanteils (LR12 a)
@@ -288,6 +303,7 @@ struct Glied
     int note = 60;
     double hz = 261.63;
     bool growl = false;  ///< 34m-8 (BW2 a): Growl an dieser Note
+    Bindung bindung = Bindung::Legato;  ///< 34m-10h-2: an die vorige; am ersten Glied ohne Wirkung
 };
 
 /// Die Art einer Note am Ende (T3c a).
@@ -308,6 +324,9 @@ struct Gliedstaerke
 
 /// 34m-10h-1: so lange geht der Blasdruck ueber einen Wechsel der Kette, Mitte am Wechsel (Logie 2012 Abb. 4.3, Horn).
 inline constexpr double kDruckUebergangS = 0.2;
+/// 34m-10h-2: ab dieser Verstimmung durch die Bewegung des Zugs „laeuft“ er (so weit zaehlt die Messkette `Bindung` noch
+/// denselben Ton).
+inline constexpr double kZugLaeuftCent = 25.0;
 
 struct BlechAnschlag
 {
@@ -360,6 +379,14 @@ struct BlechInnen
     double druckMax = 0.0;         ///< der Blasdruck im gehaltenen Teil, Pa
 };
 
+/// 34m-10h-2: wie ein Glied der Kette an das vorige bindet.
+struct Gliedwechsel
+{
+    double gleitenS = 0.0;  ///< so lange gleiten Lippe, Blasdruck und Zug bis zum Beginn des Glieds; 0 = die Lippe springt
+    double stoss = 0.0;     ///< um diesen Anteil sinkt der Blasdruck am Wechsel
+    int lippeNote = 60;     ///< die Taste, deren Lippe gilt (in der Ausweichlage die der vorigen Note)
+};
+
 /// Was der Ton je Note der Kette braucht (aus den Kurven oder beim Stimmen und Messen vorgegeben).
 struct BlechSteuerung
 {
@@ -368,6 +395,8 @@ struct BlechSteuerung
     double druckPa = 0.0;             ///< > 0: der Blasdruck fest (sonst aus Schwelle und Expression)
     /// LR16 a (neu): die Lippe beim Loesen der Zunge auf y_max / H0 (am Beginn der Kette, Geschwindigkeit null); 0 = in Ruhe
     double lippeAnfang = 0.0;
+    /// 34m-10h-2: je Glied der Wechsel auf es (das erste ohne Wirkung); leer = jede Lippe springt, kein Stoss
+    std::vector<Gliedwechsel> wechsel = {};
 };
 
 /// Die groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt bei `expression` (LR16 a; aus den drei gestimmten
