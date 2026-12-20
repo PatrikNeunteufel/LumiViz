@@ -120,6 +120,146 @@ double schwelleBei(const BlechSpiel& s, int n)
 {
     return s.schwelleJeNote.punkte.empty() ? s.schwelleOhneStimmungPa : wertAn(s.schwelleJeNote, n, Skala::Logarithmisch);
 }
+
+/// Halber Kosinus von 0 (bis `von`) nach 1 (ab `bis`); `bis` ≤ `von`: Sprung.
+double uebergang(double t, double von, double bis)
+{
+    if (t >= bis) return 1.0;
+    if (t <= von) return 0.0;
+    return 0.5 - 0.5 * std::cos(kPi * (t - von) / (bis - von));
+}
+
+/// Von `a` nach `b` mit dem Gewicht w, logarithmisch (an einem Wert ≤ 0 linear).
+double mischeLog(double a, double b, double w)
+{
+    if (w <= 0.0) return a;
+    if (w >= 1.0) return b;
+    return a > 0.0 && b > 0.0 ? a * std::pow(b / a, w) : a + (b - a) * w;
+}
+
+/// 34m-10h-1: was eine Kette aus mehr als einem Glied ueber die Zeit fuehrt — Staerke, Blasdruck und Rest je Glied, Zug und
+/// Ventile ueber die Wechsel (Kopf von `Blech.hpp`). Aufrufe mit wachsender Zeit (`rueckeAuf`).
+class Kettenlauf
+{
+public:
+    Kettenlauf(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st) : m_spiel(s)
+    {
+        const bool druckFest = st.druckPa > 0.0;
+        const bool je = a.jeGlied.size() == a.kette.size();
+        const bool modal = s.resonator == Resonator::Modal;
+        m_mitEnde = !s.endeJeNote.punkte.empty();
+        for (std::size_t k = 0; k < a.kette.size(); ++k)
+        {
+            const int n = std::clamp(a.kette[k].note, s.noteMin, s.noteMax);
+            Stueck g;
+            g.expression = je ? a.jeGlied[k].expression : a.expression;
+            g.pegel = je ? a.jeGlied[k].pegel : a.pegel;
+            g.verlauf = je ? &a.jeGlied[k].expressionVerlauf : &a.expressionVerlauf;
+            g.pegelVerlauf = je ? &a.jeGlied[k].pegelVerlauf : &a.pegelVerlauf;
+            g.laeuft = !druckFest && !g.verlauf->punkte.empty();
+            g.druckPa = druckFest ? st.druckPa : blasdruck(s, n, g.expression);
+            g.lippe = st.lippeJeNote[k];
+            if (g.laeuft)
+            {
+                g.schwelle = schwelleBei(s, n);
+                g.ende = m_mitEnde ? wertAn(s.endeJeNote, n, Skala::Logarithmisch) : 0.0;
+                g.lippeDrei = {lin(s.lippeJeNoteLeise, n), lin(s.lippeJeNote, n), lin(s.lippeJeNoteLaut, n)};
+            }
+            g.zusatz = st.zusatz[k];
+            if (k > 0)
+            {
+                const double ab = a.kette[k].abS;
+                g.druckVon = ab - 0.5 * kDruckUebergangS;
+                g.druckBis = ab + 0.5 * kDruckUebergangS;
+                if (!modal && s.zugMaxM > 0.0)
+                {
+                    const double dauer = handZeitS(s, g.zusatz - m_stuecke.back().zusatz);
+                    g.zugVon = std::max(a.kette[k - 1].abS, ab - 0.5 * dauer);
+                    g.zugBis = g.zugVon + dauer;
+                }
+                else
+                {
+                    g.zugVon = ab;
+                    g.zugBis = ab + (modal ? 0.0 : s.ventilZeitS);
+                }
+                g.beginn = std::min(g.druckVon, g.zugVon);
+                g.fertig = std::max({g.druckBis, g.zugBis, m_stuecke.back().fertig});
+            }
+            m_stuecke.push_back(g);
+        }
+        for (std::size_t k = m_stuecke.size() - 1; k > 1; --k) m_stuecke[k - 1].beginn = std::min(m_stuecke[k - 1].beginn, m_stuecke[k].beginn);
+    }
+
+    /// Auf die Zeit t (s ab dem Beginn der Kette) vorruecken.
+    void rueckeAuf(double t)
+    {
+        while (m_grund + 1 < m_stuecke.size() && m_stuecke[m_grund + 1].fertig <= t) ++m_grund;
+    }
+    [[nodiscard]] double expression(std::size_t k, std::int64_t n) const
+    {
+        const Stueck& g = m_stuecke[k];
+        return g.laeuft ? std::clamp(spurWert(*g.verlauf, n, g.expression), 0.0, 1.0) : g.expression;
+    }
+    [[nodiscard]] double lippe(std::size_t k, double e) const
+    {
+        const Stueck& g = m_stuecke[k];
+        return g.laeuft ? zwischenStaerken(g.lippeDrei[0], g.lippeDrei[1], g.lippeDrei[2], e) : g.lippe;
+    }
+    [[nodiscard]] double druck(double t, std::int64_t n) const
+    {
+        return ueberWechsel(t, [&](std::size_t k) {
+            const Stueck& g = m_stuecke[k];
+            return g.laeuft ? druckAusSchwelle(m_spiel, g.schwelle, m_mitEnde, g.ende, expression(k, n)) : g.druckPa;
+        });
+    }
+    [[nodiscard]] double pegel(double t, std::int64_t n) const
+    {
+        return ueberWechsel(t, [&](std::size_t k) {
+            const Stueck& g = m_stuecke[k];
+            return g.pegelVerlauf->punkte.empty() ? g.pegel : spurWert(*g.pegelVerlauf, n, g.pegel);
+        });
+    }
+    [[nodiscard]] double zusatz(double t) const
+    {
+        double z = m_stuecke[m_grund].zusatz;
+        for (std::size_t k = m_grund + 1; k < m_stuecke.size() && m_stuecke[k].beginn <= t; ++k)
+        {
+            const double w = uebergang(t, m_stuecke[k].zugVon, m_stuecke[k].zugBis);
+            z = w >= 1.0 ? m_stuecke[k].zusatz : z + (m_stuecke[k].zusatz - z) * w;
+        }
+        return z;
+    }
+
+private:
+    struct Stueck
+    {
+        double expression = 0.5, pegel = 1.0;
+        const Spur* verlauf = nullptr;
+        const Spur* pegelVerlauf = nullptr;
+        bool laeuft = false;
+        double druckPa = 0.0, schwelle = 0.0, ende = 0.0, lippe = 1.0, zusatz = 0.0;
+        std::array<double, 3> lippeDrei{};
+        /// der Wechsel auf dieses Glied (ab dem zweiten)
+        double druckVon = 0.0, druckBis = 0.0, zugVon = 0.0, zugBis = 0.0;
+        double beginn = 0.0;                                       ///< frueheste Wirkung dieses oder eines spaeteren Wechsels
+        double fertig = -std::numeric_limits<double>::infinity();  ///< ab hier sind dieser und alle frueheren vorbei
+    };
+
+    template <typename F>
+    double ueberWechsel(double t, const F& wert) const
+    {
+        double x = wert(m_grund);
+        for (std::size_t k = m_grund + 1; k < m_stuecke.size() && m_stuecke[k].beginn <= t; ++k)
+            if (const double w = uebergang(t, m_stuecke[k].druckVon, m_stuecke[k].druckBis); w > 0.0) x = mischeLog(x, wert(k), w);
+        return x;
+    }
+
+    const BlechSpiel& m_spiel;
+    bool m_mitEnde = false;
+    std::vector<Stueck> m_stuecke;
+    std::size_t m_grund = 0;
+};
+
 /// Der Ton mit vorgegebener Steuerung.
 void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono, std::int64_t frames,
                BlechInnen* innen)
@@ -204,19 +344,19 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     }
     const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
     // 34m-8: mit festem Blasdruck (Stimmer, Messung) folgt nichts der Expression
-    const bool expressionLaeuft = !a.expressionVerlauf.punkte.empty() && st.druckPa <= 0.0;
+    // 34m-10h-1: eine Kette fuehrt Staerke, Druck, Zug und Ventile je Glied; ein einzelnes Glied rechnet wie vorher
+    std::optional<Kettenlauf> kettenlauf;
+    if (a.kette.size() > 1) kettenlauf.emplace(s, a, st);
+    std::vector<double> kettenPegel(kettenlauf ? static_cast<std::size_t>(frames) : 0, 1.0);
+    const bool expressionLaeuft = !kettenlauf && !a.expressionVerlauf.punkte.empty() && st.druckPa <= 0.0;
     // die Kurven je Note einmal gelesen (siehe `druckAusSchwelle`)
     const int noteDruck = std::clamp(a.kette.front().note, s.noteMin, s.noteMax);
     const double schwelleFest = expressionLaeuft ? schwelleBei(s, noteDruck) : 0.0;
     const bool mitEnde = !s.endeJeNote.punkte.empty();
     const double endeFest = expressionLaeuft && mitEnde ? wertAn(s.endeJeNote, noteDruck, Skala::Logarithmisch) : 0.0;
-    std::vector<std::array<double, 3>> lippeDrei;
+    std::array<double, 3> lippeDrei{};
     if (expressionLaeuft)
-        for (const Glied& g : a.kette)
-        {
-            const int n = std::clamp(g.note, s.noteMin, s.noteMax);
-            lippeDrei.push_back({lin(s.lippeJeNoteLeise, n), lin(s.lippeJeNote, n), lin(s.lippeJeNoteLaut, n)});
-        }
+        lippeDrei = {lin(s.lippeJeNoteLeise, noteDruck), lin(s.lippeJeNote, noteDruck), lin(s.lippeJeNoteLaut, noteDruck)};
     const bool growlIrgendwo = std::any_of(a.kette.begin(), a.kette.end(), [](const Glied& g) { return g.growl; });
     // 34m-10d-1 (SA1 a): Schwankung und Strahlrauschen nur mit einer Saat — ohne sie kein Schritt anders als vorher
     const bool zufall = a.saat != 0 && mitZufall(s);
@@ -242,13 +382,20 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         double lippe = st.lippeJeNote[aktiv];
         double druckJetzt = druckMax;
         double eJetzt = a.expression;
-        if (expressionLaeuft)
+        if (kettenlauf)
+        {
+            kettenlauf->rueckeAuf(t);
+            eJetzt = kettenlauf->expression(aktiv, n);
+            druckJetzt = kettenlauf->druck(t, n);
+            lippe = kettenlauf->lippe(aktiv, eJetzt);
+            kettenPegel[static_cast<std::size_t>(n)] = kettenlauf->pegel(t, n);
+        }
+        else if (expressionLaeuft)
         {
             const double e = std::clamp(spurWert(a.expressionVerlauf, n, a.expression), 0.0, 1.0);
             eJetzt = e;
             druckJetzt = druckAusSchwelle(s, schwelleFest, mitEnde, endeFest, e);
-            const std::array<double, 3>& l3 = lippeDrei[aktiv];
-            lippe = zwischenStaerken(l3[0], l3[1], l3[2], e);
+            lippe = zwischenStaerken(lippeDrei[0], lippeDrei[1], lippeDrei[2], e);
         }
         double druck = druckJetzt * env;
         // 34m-10d-1 (AT1-1 a): die Schwankung an Blasdruck und Lippe, Staerke und Ecke ueber der Expression wie die Lippe
@@ -276,21 +423,23 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         double fL = kn.hz * lippe * std::exp2(cent / 1200.0);
         if (zufall) fL *= lippeSchwankung;
         const double wL = 2.0 * kPi * fL;
-        // der Zug: auf die Laenge der Note in `zugBewegungS`, mit dem Bend (eine Zugbewegung); Ventile sofort
+        // der Zug: auf der Laenge der Note (in einer Kette mit der Zeit der Hand), mit dem Bend (eine Zugbewegung, hoechstens
+        // mit `zugBewegungS`); Ventile in einer Kette mit `ventilZeitS`
         if (!modal)
         {
+            const double zusatzNote = kettenlauf ? kettenlauf->zusatz(t) : st.zusatz[aktiv];
             if (s.zugMaxM > 0.0)
             {
-                const double l = laengeGanz + st.zusatz[aktiv];
-                const double ziel = st.zusatz[aktiv] + l * (std::exp2(-pitchJetzt / 1200.0) - 1.0);
+                const double l = laengeGanz + zusatzNote;
+                const double ziel = zusatzNote + l * (std::exp2(-pitchJetzt / 1200.0) - 1.0);
                 const double schritt = s.zugMaxM / std::max(1e-3, s.zugBewegungS) * dt;
                 const double vorher = zusatzJetzt;
                 zusatzJetzt = std::clamp(zusatzJetzt + std::clamp(ziel - zusatzJetzt, -schritt, schritt), 0.0, s.zugMaxM);
                 if (zusatzJetzt != vorher) setzeZusatz(zusatzJetzt);
             }
-            else if (st.zusatz[aktiv] != zusatzJetzt)
+            else if (zusatzNote != zusatzJetzt)
             {
-                zusatzJetzt = st.zusatz[aktiv];
+                zusatzJetzt = zusatzNote;
                 setzeZusatz(zusatzJetzt);
             }
             if (mitWah) schleife->setzeHand(1.0 - std::clamp(oeffnung(t), 0.0, 1.0));
@@ -390,7 +539,10 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
     for (std::int64_t k = 0; k < frames; ++k)
     {
         // BD3 a: 1 ausser unter der Dynamik; SB1-1 a: ueber die Zeit, wenn ein laufender Schub den Rest aendert
-        const double pegel = a.pegelVerlauf.punkte.empty() ? a.pegel : spurWert(a.pegelVerlauf, k, a.pegel);
+        // 34m-10h-1: in einer Kette je Glied, ueber den Wechsel wie der Blasdruck
+        const double pegel = kettenlauf                           ? kettenPegel[static_cast<std::size_t>(k)]
+                             : a.pegelVerlauf.punkte.empty() ? a.pegel
+                                                             : spurWert(a.pegelVerlauf, k, a.pegel);
         double wert = summe[static_cast<std::size_t>(k)] / s.ausgangBezug * pegel;
         const std::int64_t rest1 = frames - 1 - k;
         if (rest1 < blende) wert *= static_cast<double>(rest1) / static_cast<double>(blende);
@@ -656,13 +808,19 @@ dynamik::AnStufe stufeMitFaktor(const BlechSpiel& s, int note, double stufeDb, d
 
 Bohrung ganzeBohrung(const BlechSpiel& s, double zusatzM) { return kern::ganzeBohrung(s.bohrung, zusatzM); }
 
+double handZeitS(const BlechSpiel& s, double aenderungM)
+{
+    return 2.0 * std::sqrt(0.5 * std::abs(aenderungM) / std::max(1e-3, s.handBeschleunigung));
+}
+
 BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a)
 {
     BlechSteuerung st;
-    for (const Glied& k : a.kette)
+    const bool je = a.jeGlied.size() == a.kette.size();  // 34m-10h-1: jedes Glied mit seiner Staerke
+    for (std::size_t i = 0; i < a.kette.size(); ++i)
     {
-        const int n = std::clamp(k.note, s.noteMin, s.noteMax);
-        st.lippeJeNote.push_back(lippeAn(s, n, a.expression));
+        const int n = std::clamp(a.kette[i].note, s.noteMin, s.noteMax);
+        st.lippeJeNote.push_back(lippeAn(s, n, je ? a.jeGlied[i].expression : a.expression));
         st.zusatz.push_back(std::clamp(lin(s.zugJeNote, n), 0.0, std::max(s.zugMaxM, 10.0)));
     }
     if (!a.kette.empty()) st.lippeAnfang = oeffnungAn(s, std::clamp(a.kette.front().note, s.noteMin, s.noteMax), a.expression);
@@ -811,6 +969,8 @@ void richteBlechSpiel(BlechSpiel& s)
     s.beta = std::clamp(s.beta, 0.0, 2.0);
     s.vokalGewicht = std::clamp(s.vokalGewicht, 0.0, 1.0);
     s.zugMaxM = std::clamp(s.zugMaxM, 0.0, 2.0);
+    s.ventilZeitS = std::clamp(s.ventilZeitS, 0.0, 0.5);
+    s.handBeschleunigung = std::clamp(s.handBeschleunigung, 0.5, 1000.0);
     s.modalPole = std::clamp(s.modalPole, 1, 256);
 }
 

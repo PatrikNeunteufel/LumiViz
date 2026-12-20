@@ -39,8 +39,16 @@
  * je Note bei pp, mf, ff, die Zusatzlaenge (Zuglage bzw. Griff; mit Ventilen der Griff der Taste), die Schwelle (an der
  * gestimmten mf-Lippe, BS2 a) und das Ende der Kennlinie.
  *
- * **Kette, Vibrato, Pitch, Fall, Doit, Growl, Daempfer, Wah-Wah** wie in Rechenfassung 1 (IC T2 a, T3a a, T3b a, T3c a);
+ * **Vibrato, Pitch, Fall, Doit, Growl, Daempfer, Wah-Wah** wie in Rechenfassung 1 (IC T3a a, T3b a, T3c a);
  * der Daempfer als Helmholtz-Zweig am Schallstueck, nur an der Schleife.
+ *
+ * **Kette** (IC T2 a: eine Kette verbundener Noten ist ein Ton; 34m-10h-1, Herleitung
+ * `docs/modellierung/lippe-rohr/2026-12-20_S294_herleitung_bindung.md`): am Wechsel springt die Lippe auf die gestimmte der
+ * neuen Note (BH2 a). Schwelle, Ende der Kennlinie, Staerke und Rest gelten je Glied (`BlechAnschlag::jeGlied`); Blasdruck
+ * und Rest gehen in 200 ms ueber (`kDruckUebergangS`, Mitte am Wechsel, halber Kosinus, logarithmisch). Ventile gleiten in
+ * `ventilZeitS` ab dem Wechsel; der Zug braucht die Zeit der Hand, T = 2 · √(Weg / a) mit Weg = halbe Aenderung der
+ * Zusatzlaenge und a = `handBeschleunigung`, halber Kosinus, Mitte am Wechsel, fruehestens ab dem vorigen. Folgen Wechsel
+ * dichter als ihre Uebergaenge, blendet jeder vom laufenden Stand aus. Ein Ton mit einem Glied rechnet nichts davon.
  *
  * **Schwankung und Geraeusch** (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a, SA1 a): mit einer Saat (`BlechAnschlag::saat`) zwei
  * langsame Zufallsprozesse an Blasdruck und Lippenfrequenz, Staerke und Ecke ueber der Expression wie die Lippe, und
@@ -202,7 +210,10 @@ struct BlechSpiel
     double zugLageCent = 30.0;
     double anblasS = 0.001;              ///< LR16 a (neu): der Druck springt beim Loesen der Zunge in 1 ms
     double absetzenS = 0.05;
-    double zugBewegungS = 0.05;
+    double zugBewegungS = 0.05;          ///< der Zug innerhalb einer Note (*pitch*): die ganze Zusatzlaenge in dieser Zeit
+    /// 34m-10h-1: in einer Kette — Zeit der Ventile und Beschleunigung der Hand am Zug (siehe Kopf)
+    double ventilZeitS = 0.02;
+    double handBeschleunigung = 13.0;    ///< m/s²
     // --- Schmettern ---
     double beta = 1.2;                   ///< (γ + 1)/2; β_eff = β · V (LR13 a); 0 = linear
     double schmetternEckHz = 2.0;        ///< Tiefpass des Gleichanteils (LR12 a)
@@ -287,9 +298,22 @@ enum class Endart
     Doit,
 };
 
+/// 34m-10h-1: Staerke und Rest eines Glieds der Kette (wie die Felder gleichen Namens am Anschlag).
+struct Gliedstaerke
+{
+    double expression = 0.5;
+    double pegel = 1.0;
+    Spur expressionVerlauf, pegelVerlauf;  ///< Frames ab dem Beginn der Kette; leer = der feste Wert
+};
+
+/// 34m-10h-1: so lange geht der Blasdruck ueber einen Wechsel der Kette, Mitte am Wechsel (Logie 2012 Abb. 4.3, Horn).
+inline constexpr double kDruckUebergangS = 0.2;
+
 struct BlechAnschlag
 {
     std::vector<Glied> kette;  ///< mindestens eine Note
+    /// 34m-10h-1: je Glied Staerke und Rest; leer = jedes Glied mit `expression`, `pegel` und ihren Verlaeufen unten
+    std::vector<Gliedstaerke> jeGlied;
     double expression = 0.5;        ///< 0 … 1
     double haltenS = 1.0;           ///< bis zum Absetzen
     double vibratoCent = 0.0;
@@ -410,6 +434,10 @@ inline constexpr double kStreuungLippeMaxCent = 50.0;
 /// streut — `streuungCent` durch den Betrag des gestimmten Anteils (`lippenAnteilJeNote`; ohne Stimmung 1), hoechstens
 /// `kStreuungLippeMaxCent`. 0 ohne Streuung.
 [[nodiscard]] double streuungAufLippe(const BlechSpiel& s, int note);
+
+/// 34m-10h-1: die Zeit der Hand fuer eine Aenderung der Zusatzlaenge um `aenderungM` (der Aussenzug bewegt sich um die
+/// Haelfte), erst beschleunigen, dann bremsen.
+[[nodiscard]] double handZeitS(const BlechSpiel& s, double aenderungM);
 
 /// Die Steuerung eines Anschlags aus den gestimmten Kurven (je Note der Kette).
 [[nodiscard]] BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a);

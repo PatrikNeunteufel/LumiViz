@@ -857,6 +857,18 @@ TEST_CASE("InstrumentCore 34k-8c Bindung der Note und Weg der Hand (ZG3 b)")
     a.noten[0].bindung = static_cast<Bindung>(3);  // unbekannt
     CHECK(pruefeAuftrag(a).size() == 1);
     CHECK(std::string(spur::kBend) == "bend");
+    // seit 0.22.0 (34m-10h-1) die eigene Stufe der Note: ohne Angabe die des Auftrags, sonst im Bereich der Anschlagstufe
+    a = einzelnote(64, 329.6, -6, 4800, 9600, 48000.0);
+    CHECK_FALSE(a.noten[0].stufe.has_value());
+    KettenNote lauter = a.noten[0];
+    lauter.stufe = 0;
+    CHECK_FALSE(lauter == a.noten[0]);
+    a.noten[0].stufe = -40;
+    CHECK(pruefeAuftrag(a).empty());
+    a.noten[0].stufe = 1;
+    CHECK(pruefeAuftrag(a).size() == 1);
+    a.noten[0].stufe = -41;
+    CHECK(pruefeAuftrag(a).size() == 1);
 
     // der Weg der Hand (aus der App, Stufe 25c): Legato springt am Frame, Slide gleitet 20 ms je Halbton, mit Buenden stufig
     const double rate = 48000.0;

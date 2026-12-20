@@ -5,7 +5,8 @@
 #   Zeilen bewusst neu (Journal J95); mit Rechenfassung 3 (SS1 a: die Laufstrecke im Zylinder als konkave Huelle,
 #   Spruenge und steile Knicke bandbegrenzt) die Zeilen von Posaune und Trompete bewusst neu (Journal J98); mit
 #   Rechenfassung 4 (LW1 a, NG1 a, LF1 a, LF2 a, BF2 a: Lippe mit zwei Schwingungen, Luft 26,85 Grad, Stimmzug
-#   21 mm, Alphorn Naturtoene 2 - 18) alle Zeilen bewusst neu (Journal J99)
+#   21 mm, Alphorn Naturtoene 2 - 18) alle Zeilen bewusst neu (Journal J99); mit 34m-10h-1 (S295: Blasdruck, Ventile und
+#   Zug am Wechsel gebundener Noten) nur die drei Zeilen _kette bewusst neu (Journal J100)
 # abdruck <name> <sha256>: 28800 Frames bei 48 kHz ueber rechneBlechTon mit den gestimmten Kurven dieser Datei und dem
 #   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),
 #   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _stufe6 / _stufe30 (Anschlagstufe
@@ -27,7 +28,7 @@ abdruck blech_trombone_m74_e05 489c7522e9e75701d3309d094d5cd6be1e78dd4d54c04499e
 abdruck blech_trombone_m74_e1 1176a6bb52b98ab368342a53e4621a23f0f87ed308988b5456c4b5446dd56437
 abdruck blech_trombone_m57_vibrato eca837ffdcc3d1106eff82d4f82741b94634a22f51ede0ec4820fb86141ff5cf
 abdruck blech_trombone_m57_bend 55a90f3482e90491a47cea7d65c5d625b76b9e6cb26c1c7cf59848b267dd7c83
-abdruck blech_trombone_m57_kette c8513e2d0c3901cbc09241b37e9e6bae883f21a658c964e31397010f3de79b2e
+abdruck blech_trombone_m57_kette d84274db01bb7c739dc9d71736ece2f9dff04fda7e4db755a3b8ec5a6047e83c
 abdruck blech_trombone_m57_fall 2f3fa9148dce42da2a6e82b7e36ba5ca39d0da65d56cc831d5dfb7d2c8fb4a03
 abdruck blech_trombone_m57_doit 2ebef6d22ede6aa2a6a9f3aac02c058529e0f3650226e36c367241b81a86f88d
 abdruck blech_trombone_m57_growl d811901164a94d3ecf3ff687232e3eeb982ded1e5c4773ade05b5dbb0ad544f6
@@ -48,7 +49,7 @@ abdruck blech_alphorn_m80_e05 19382582d2c866dee84c42898d934b5cf24222903d0453fe61
 abdruck blech_alphorn_m80_e1 19382582d2c866dee84c42898d934b5cf24222903d0453fe61169f63859a73bd
 abdruck blech_alphorn_m70_vibrato 1a2f28343e11a428150fb39a423057135c9f745420f2c3ea3b15557ef4952178
 abdruck blech_alphorn_m70_bend c11e50ed1a2c3a805b7b4094b652b13a3ea4452f39e5822dd15294b091d3d1cb
-abdruck blech_alphorn_m70_kette 2f6a72ff32a7db7e41b1201bfbec7eb7882a6102ef22e0f95e3b06c6c79799cf
+abdruck blech_alphorn_m70_kette 22111f8351405a8d1f8102ec3a544fa84aeb2ae12d2d0fbed6636e57dc3c0526
 abdruck blech_alphorn_m70_fall 9449009fe749086fea8b1f50d93424ecc9c2ca9c3e520cb9dddbffb1a862057e
 abdruck blech_alphorn_m70_doit bd18ec5b785395e372440cba5ab656bbaa35ae3aa48a5cab7d2ef9bb2ca6a02f
 abdruck blech_alphorn_m70_growl 65f28ac17fa54a868346e0ab3db06753fca479be5ab00b8dce1d8d3d93578e63
@@ -65,7 +66,7 @@ abdruck blech_trumpet_m82_e05 8b9b4930ad23015c01c7a8ee43c01331ca00f5e93a7a8b1e80
 abdruck blech_trumpet_m82_e1 ab30bcce279e864a2d9c69a37dd5d5eadf3b42319b07d299c26831fd14308545
 abdruck blech_trumpet_m68_vibrato 2dd468f62aa6e6a5aec912509ca66a536c5204bd887a923758c7ad08f2efbce0
 abdruck blech_trumpet_m68_bend 8531972cd5ce8c89137eda4c5e0d5aa4f45507454b06eca83fb5c96b810e81e1
-abdruck blech_trumpet_m68_kette 6bfd9c7ee9955f6f23e4ef50c6c7ed379eb914b016e1dcec9fa6ca8a0f0a6e2e
+abdruck blech_trumpet_m68_kette cb232a3795bcdc8a4266c9efd304a5af919544ec4e8c278f95e8307a8365f59c
 abdruck blech_trumpet_m68_fall 8f65409e8e789f727aedb26fb5db02f52ad970cfa3481341017299dce737345f
 abdruck blech_trumpet_m68_doit 884e5fa79c42f3591693624864c36eb20c1978b785d15b34f54b4045a615392d
 abdruck blech_trumpet_m68_growl 07c2e8bf2d6daaae3830d4b9df132d3e0ff01a7d060a5f852030720e29233f89

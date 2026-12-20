@@ -21,7 +21,8 @@
  * **Adapter** (in 34m-2 wie IC: feste Werte am Beginn der ersten Note): die Noten des Auftrags sind die Kette (T2 a: eine
  * Kette verbundener Noten ist ein Ton; Rechenweg Kette — die App bindet gebundene Noten zu einem Auftrag), je Note ab
  * ihrem Beginn, der Zielton aus der Taste (gleichstufig oder Naturton, LR10 a), nicht aus `hz`; eine Taste ausserhalb
- * der Liste klingt nicht; gehalten bis zum Ende der letzten Note, danach setzt der
+ * der Liste klingt nicht; seit 34m-10h-1 Staerke und Rest je Note der Kette an ihrer Taste und ihrer Stufe
+ * (`KettenNote::stufe`, ohne Angabe die des Auftrags; `BlechAnschlag::jeGlied`); gehalten bis zum Ende der letzten Note, danach setzt der
  * Druck in `releaseTime` ab. Die Expression (Spur `expression` am Beginn, ohne Spur 1 — SK4 a) waehlt den Druck nach
  * LR14 a (1,25 … 3,4 mal die Schwelle, hoechstens das Ende der Kennlinie), `pitch` (Cent) verstimmt Lippe und Zug,
  * `vibrato` (Cent) moduliert die Lippe mit 5 Hz. Die Stufe wirkt bis 34m-8 nicht; Daempfer, Wah-Wah, Fall, Doit und Growl erreicht nur der direkte Aufruf — der Weg der

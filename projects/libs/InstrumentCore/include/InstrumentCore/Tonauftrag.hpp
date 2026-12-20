@@ -20,6 +20,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -84,6 +85,10 @@ struct KettenNote
     /// bisher; ein Kern mit Ketten liest die Endgeste an der Note, die die Kette beendet
     Endgeste endgeste = Endgeste::Keine;
     bool growl = false;
+    /// Seit 0.22.0 (34m-10h-1): die eigene Anschlagstufe der Note in dB, `kAnschlagStufeMin` … 0; ohne Angabe die des
+    /// Auftrags. Gebundene Noten einer Kette tragen verschiedene Staerken; der Kern `lipReed` liest sie je Glied. Kerne, deren
+    /// Kette nur einmal angeschlagen wird (`pluckedString`), lesen sie nicht
+    std::optional<int> stufe = std::nullopt;
 
     [[nodiscard]] bool operator==(const KettenNote&) const = default;
 };
@@ -153,7 +158,8 @@ struct Tonauftrag
 /// `ende` ≤ `beginn` oder ausserhalb 0 … 127, Noten nicht nach `beginn` geordnet, Spurpunkte nicht nach Frame
 /// geordnet, ein Spurname doppelt; seit 0.7.0 Saite oder Bund unter −1, ein Bund ohne Saite, und was `pruefeSteg` am
 /// Steg findet (mit „steg: “ davor); seit 0.12.0 ein Teilton ausserhalb 1 … `kFlageolettTeiltonMax` und eine
-/// Richtung ausserhalb von Down und Up; seit 0.13.0 eine unbekannte Bindung und eine gebundene erste Note.
+/// Richtung ausserhalb von Down und Up; seit 0.13.0 eine unbekannte Bindung und eine gebundene erste Note; seit 0.22.0 eine
+/// Stufe der Note ausserhalb `kAnschlagStufeMin` … 0.
 [[nodiscard]] std::vector<std::string> pruefeAuftrag(const Tonauftrag& auftrag);
 
 }  // namespace lumi::kern

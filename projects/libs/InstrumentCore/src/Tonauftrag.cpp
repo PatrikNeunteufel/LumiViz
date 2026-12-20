@@ -67,6 +67,7 @@ std::vector<std::string> pruefeAuftrag(const Tonauftrag& auftrag)
         else if (i == 0 && n.bindung != Bindung::Neu) fehler.push_back(wo + ": the first note cannot be bound");
         if (n.endgeste != Endgeste::Keine && n.endgeste != Endgeste::Fall && n.endgeste != Endgeste::Doit)
             fehler.push_back(wo + ": unknown end gesture");
+        if (n.stufe && (*n.stufe < kAnschlagStufeMin || *n.stufe > 0)) fehler.push_back(wo + ": stufe outside -40 ... 0");
     }
     if (auftrag.steg)
         for (const std::string& f : pruefeSteg(*auftrag.steg)) fehler.push_back("steg: " + f);

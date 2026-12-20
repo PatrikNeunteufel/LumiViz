@@ -857,6 +857,30 @@
       "creditRequired": true,
       "shippable": true,
       "note": "34m-10g-3 (S293): der hoechste gemessene Blasdruck, 25 kPa (BF2 a)"
+    },
+    {
+      "key": "ekdahl2001",
+      "credit": "G. Ekdahl, A simple model of the mechanics of trombone playing, licentiate thesis, KTH Stockholm (2001), Fig. 5.4",
+      "license": "not checked (thesis) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10h-1 (S295): die Zeit der Hand am Zug zwischen gebundenen Noten; am Seitenbild gelesen (S294)"
+    },
+    {
+      "key": "kemp2015",
+      "credit": "J. Kemp, A. Lopez-Carromero, A. Woolley, M. Campbell, Experimental investigation of Doppler shift and infrasound generation during wave propagation within the bore of the trombone during slide movement, Third Vienna Talk on Music Acoustics (2015), pp. 9-14, Fig. 2",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10h-1 (S295): die Zeit der Hand am Zug zwischen gebundenen Noten; am Seitenbild gelesen (S294)"
+    },
+    {
+      "key": "iwkvienna",
+      "credit": "Institut fuer Wiener Klangstil, web page The Viennese Horn (valve slur 20-30 ms)",
+      "license": "web page - number used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "34m-10h-1 (S295): die Zeit der Ventile zwischen gebundenen Noten; schwache Quelle, die Arbeit dahinter nicht gelesen (S294)"
     }
   ]
 }

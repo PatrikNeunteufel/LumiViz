@@ -161,6 +161,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsZunge.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBlech.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBlechBausteine.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBlechBindung.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentMeasureAnblasschwelle.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsZupf.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentMeasureUmlauf.cpp"

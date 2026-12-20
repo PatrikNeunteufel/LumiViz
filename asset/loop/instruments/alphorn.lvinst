@@ -841,6 +841,7 @@
                 },
                 "resonator": "modal",
                 "slideAboveResonance": 30,
+                "slideAcceleration": 13,
                 "slideAllowance": 0,
                 "slideExtension": {
                     "evidence": "computed",
@@ -1147,6 +1148,7 @@
                     "strengthAtLevel8": "1f8959b5384fed2164041eebd05f87a7e5635479cb348f332b702a5541ac27c4"
                 },
                 "untunedThreshold": 1000,
+                "valveTime": 0.02,
                 "valves": [],
                 "vocalFormant1": 1500,
                 "vocalFormant2": 2500,
@@ -1215,6 +1217,7 @@
                 "pressureSpreadPp": ["lumiviz"],
                 "resonator": ["lumiviz"],
                 "slideAboveResonance": ["lumiviz", "boutin2013", "boutin2020"],
+                "slideAcceleration": ["ekdahl2001", "kemp2015"],
                 "slideAllowance": ["lumiviz", "boutin2013", "boutin2020"],
                 "slideMax": ["marcinno2026", "schneider1995", "silva2009"],
                 "slideTime": ["lumiviz"],
@@ -1222,6 +1225,7 @@
                 "spreadCornerMf": ["lumiviz"],
                 "spreadCornerPp": ["lumiviz"],
                 "untunedThreshold": ["lumiviz"],
+                "valveTime": ["iwkvienna"],
                 "valves": ["lumiviz"],
                 "vocalFormant1": ["lumiviz"],
                 "vocalFormant2": ["lumiviz"],
