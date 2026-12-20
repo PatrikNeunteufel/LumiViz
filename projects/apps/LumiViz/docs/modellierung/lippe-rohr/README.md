@@ -4,7 +4,7 @@
 > **Zweck:** was LumiViz von der Klasse 7 rechnet, woher die Werte kommen, wie es geprüft ist, was es kostet und was offen ist.  
 > **Entscheide:** [`audio/Instrumente_IC_Konzept.md`](../../audio/Instrumente_IC_Konzept.md) §6 (Teilplan 34m, LR1 a bis RZ9 a); die
 > Übernahme je Baustein im [Übernahme-Journal](../anbindung-ic/Uebernahme_Journal.md) §6g (J91–J93, J95–J104).  
-> **Stand:** 2026-12-20 (S298) — Rechenfassung 4; 34m-1 bis 34m-10h erledigt, vom Abschluss 34m-11 fehlt der volle Lauf
+> **Stand:** 2026-12-20 (S298) — Rechenfassung 4; Stufe 34m erledigt, voller Lauf mit `LUMIVIZ_GANZE_STUECKE=1` 2145 / 2145 unter Release-clang und Testing-MSVC (MSVC: „Loop Panel 29d“ im Lauf rot, zeitabhängig seit S276, allein grün)
 
 ## Was LumiViz rechnet
 
