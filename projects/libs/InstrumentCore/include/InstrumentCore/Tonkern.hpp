@@ -220,6 +220,9 @@ struct KernTyp
     /// Gesetz (oder keine Funktion) = keine Streuung. Wirkt nur mit `KernAuskunft::streuLinie`. Freiwillig; billig — ohne
     /// `erzeuge`
     std::function<Streuungsgesetz(const Werte& werte)> streuungAus;
+    /// Seit 0.24.0 (34m-10h-4, XB2 a): warum ein einstellbarer Wert an diesem Instrument nichts bewirkt (Englisch, kurz — etwa
+    /// `no valves`); leer (oder keine Funktion) = er wirkt. Freiwillig
+    std::function<std::string(const Werte& werte, std::string_view wert)> ohneWirkung;
 };
 
 /// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang

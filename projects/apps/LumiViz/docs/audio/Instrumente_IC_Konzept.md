@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.184.0  
-> **Datum:** 2026-12-20 (Session 295)  
+> **Version:** 0.185.0  
+> **Datum:** 2026-12-20 (Session 296)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -2977,7 +2977,7 @@ Blasinstrumente und bekommen ihren Teilschritt nach einer Vorlage zur Einordnung
 (Name, Bereich, Einheit, Vorgabe), das Muster führt sie beim Namen wie die Schalter, aber als Linie, in der Datei unter
 `lines`. Verworfen: b (feste Steuer-Spuren 6 und 7 für alle Instrumente — Wissen einer Klasse im Modell der App).
 Kipppunkt: sollen Atem und Lippe als Überlagerung an Clips kommen, bevor es eine zweite Klasse mit Linien gibt.
-✅ **AT3-2 a:** **Stärke für Blasdruck und Lippe = Stufe × Expression × Atem**, Vorgabe Atem = 1 (ohne Punkte genau
+✅ **AT3-2 a** (geändert durch XB1 a, S296: auf der Stufe in dB)**:** **Stärke für Blasdruck und Lippe = Stufe × Expression × Atem**, Vorgabe Atem = 1 (ohne Punkte genau
 heute); Atem trägt die Führung des Spielers (später die Vorbelegung aus AT4), die Expression die Dynamik des Stücks.
 Verworfen: b (Expression wird Pegel, sobald Atem Punkte hat), c (Expression gilt dann nicht). Kipppunkt: muss die
 Vorbelegung den Atem absolut setzen (leer = kein Druck), dann c.
@@ -3354,6 +3354,22 @@ dumpf findet. Beide mit Zahlen im Bericht §8; am Code ändert keiner etwas.
 ✅ **BH2 a** (Patrik S294): **Die Lippe springt in beiden Richtungen auf die gestimmte Lippe der neuen Note; die Dauer des Übergangs ergibt die Rechnung.** Abwärts schneller als gemessen (Logie 2012 Abb. 4.4: rund 80 ms in Stufen), bekannte Abweichung. Verworfen: b (abwärts 10 ms je Teilton: Posaune B♭3 → B♭2 −17,2 statt −5,5 dB), c (20 ms je Teilton: vier Abrisse an der Posaune); beide zeigen die gemessenen Stufen nicht. Kippt zu b, wenn der Hörtest die Bindung abwärts zu hart findet; zu c, wenn die Lippe zwischen den Resonanzen trägt.
 ✅ **BH3 a** (Patrik S294): **An Trompete und Alphorn ist *Slide* das Lippenglissando über die Naturtöne (*Slide time* je Halbton, Vorgabe 50 ms, wenigstens 25), an der Posaune das Glissando über den Zug (gestimmte Lage, sonst Ausweichlage; reicht er nicht, wie *Legato*); der Abriss abwärts auf Naturtöne unter dem 6. ist bekannte Abweichung mit Wert im Test.** Verworfen: b (nur an der Posaune), c (unter dem 6. Naturton still wie Legato). Kippt zu c, wenn der Abriss im Hörtest als Fehler gehört wird; zu b, wenn *Slide* an Trompete und Alphorn nicht gewünscht ist.
 
+✅ **XB2 a** (Patrik S296, Skizze `skizze_34m-10h-4`, 34m-10h-4): **Im Instrument-Editor steht *Legato* als Bogen je Notenpaar, *Soft tongue*
+als Bogen mit Strich und „ST“, *Slide* als Linie mit Pfeil und „SL“; eine Note, die trotz ihrer Artikulation nicht bindet, trägt ein rotes
+„!“, der Tooltip nennt den Grund. Das Menü bietet *Bind to the previous note* (*Tongued*, *Legato*, *Soft tongue*, *Slide* — genau eines),
+die Tasten L, T, S schalten sie. Im Creator sind die sechs Werte als *Bound notes* stellbar, die ersten stellbaren Werte eines Kerns.**
+Gebaut S296: `bindungenMitGrund`, `NotenRaster::setzeBindungsart`, `ParameterAngabe::einstellbar`, `KernTyp::ohneWirkung`, `KernAnsicht`. Dabei
+behoben: die Kürzel Gr, ↘, ↗ (Skizze S271) zeichnete der Editor an Blech-Noten nie. Verworfen: b (Creator nur zum Ansehen bis 31g),
+c (ein Bogen über die Gruppe).
+
+✅ **XB1 a** (Patrik S296; Befund S295, [Messung](../modellierung/lippe-rohr/proben/2026-12-20_S296_expression_messung.md)): ***Expression* an
+Kernen mit dauernder Anregung (Blech, Zunge) wirkt auf der Anschlagstufe in dB — Stufe + 40 · lg Expression, unter der Dynamik der Taste der
+Rest als Pegel (BD3 a); *breath* unter 1 ebenso (über 1 schon seit SB1-1 a). Ändert AT3-2 a (Produkt der Stärken).** Grund: nur so folgt die
+Lautheit der gezeichneten Kurve und zugleich die Klangfarbe dem Blasdruck; das Produkt wirkt bei mittlerem Anschlag kaum und blendet nie aus.
+Gebaut S296: `dynamik::anStufeMitFaktor`, `dynamik::stufenVerlauf` (beide Kerne), die App legt die Expression in den Ton (`toeneImClip` mit dem
+Clip, `expressionImTon`), `plane` legt dort keinen Pegel mehr dahinter. Elf mitgelieferte Loops klingen dunkler im Leisen (Lautheit gegen vorher
+höchstens 0,4 LU, gemessen vor dem Bau). Verworfen: b (Produkt wie AT3-2 a), c (Pegel wie bisher).
+
 ✅ **BG1 a** (Patrik S285): **Bindung und Glissando am Blech werden ein eigener Teilschritt 34m-10h nach 34m-10g und vor
 34m-11.** Befund: der Kern `lipReed` liest `KettenNote::bindung` nicht, jede Note setzt mit Zungenstoß neu an; nur *pitch*
 bewegt innerhalb einer Note den Zug der Posaune. Die Bindung über die Naturtöne braucht die Lippe aus 34m-10g (heute
@@ -3461,6 +3477,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.185.0 | 2026-12-20 | Session 296 (Opus 5.5). §6: XB2 a, 34m-10h-4 gebaut (gebundene Noten im Instrument-Editor, *Bound notes* im Creator); XB1 a gebaut (*Expression* an Blech und Zunge im Ton, auf der Stufe in dB; *breath* unter 1 ebenso, ändert AT3-2 a). Klangfassung 8. Nächster Schritt 34m-10h-5. |
 | 0.184.0 | 2026-12-20 | Session 295 (Opus 5.5). §6: 34m-10h-3 gebaut — die App plant Ketten geblasener Noten (`bindungenImMuster`, `toeneImClip`), Lunge, Atemzeichen und Streuung darüber, Artikulation *Soft tongue* (512), `.lvloop` Fassung 24, Klangfassung 7. Befund: die Spur *Expression* erreicht geblasene Kerne nur als Pegel. Nächster Schritt 34m-10h-4 (Skizze). |
 | 0.183.0 | 2026-12-20 | Session 295 (Opus 5.5). §6: 34m-10h-2 gebaut — der Kern liest *Legato*, *Soft tongue* (`Bindung::Weich`) und *Slide* nach BH1 a bis BH3 a. Nächster Schritt 34m-10h-3 (App). |
 | 0.182.0 | 2026-12-20 | Session 295 (Opus 5.5). §6: 34m-10h-1 gebaut — Blasdruck, Stufe und Schub je Glied der Kette, Ventile 20 ms, Zug mit der Zeit der Hand; die 87 Paare der Herleitung halten jede Schwelle. Nächster Schritt 34m-10h-2. |

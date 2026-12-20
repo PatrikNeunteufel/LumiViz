@@ -488,6 +488,13 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
 
 std::vector<int> bindungenImMuster(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft)
 {
+    std::vector<int> vorige = bindungenMitGrund(loop, muster, auskunft).vorige;
+    if (std::all_of(vorige.begin(), vorige.end(), [](int v) { return v < 0; })) return {};
+    return vorige;
+}
+
+Bindungen bindungenMitGrund(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft)
+{
     const std::vector<Note>& noten = muster.noten;
     const auto gebunden = [](const Note& n) { return (n.artikulationen & kGebunden) != 0; };
     if (!auskunft.bindet || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0 || std::none_of(noten.begin(), noten.end(), gebunden)) return {};
@@ -498,12 +505,18 @@ std::vector<int> bindungenImMuster(const Loop& loop, const Muster& muster, const
     std::vector<std::size_t> folge(noten.size());
     for (std::size_t i = 0; i < folge.size(); ++i) folge[i] = i;
     std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) { return notenAnfang(noten[a]) < notenAnfang(noten[b]); });
-    std::vector<int> vorige(noten.size(), -1);
+    Bindungen ergebnis;
+    ergebnis.vorige.assign(noten.size(), -1);
+    ergebnis.hindernis.assign(noten.size(), Bindungshindernis::Keines);
+    std::vector<int>& vorige = ergebnis.vorige;
     std::vector<bool> vergeben(noten.size(), false);
     for (std::size_t p = 0; p < folge.size(); ++p)
     {
         const Note& n = noten[folge[p]];
-        if (!gebunden(n) || !klingt(n)) continue;
+        if (!gebunden(n)) continue;
+        Bindungshindernis& grund = ergebnis.hindernis[folge[p]];
+        grund = Bindungshindernis::Stumm;
+        if (!klingt(n)) continue;
         const double anfang = notenAnfang(n);
         int wahl = -1;
         for (std::size_t q = p; q-- > 0;)
@@ -513,18 +526,24 @@ std::vector<int> bindungenImMuster(const Loop& loop, const Muster& muster, const
             if (wahl >= 0 && notenAnfang(v) < notenAnfang(noten[static_cast<std::size_t>(wahl)])) break;
             if (wahl < 0 || std::abs(v.hoehe - n.hoehe) < std::abs(noten[static_cast<std::size_t>(wahl)].hoehe - n.hoehe)) wahl = static_cast<int>(folge[q]);
         }
+        grund = Bindungshindernis::KeineVorige;
         if (wahl < 0) continue;
         const Note& v = noten[static_cast<std::size_t>(wahl)];
-        if (!klingt(v) || (v.artikulationen & (kFall | kDoit)) != 0) continue;
+        grund = Bindungshindernis::VorigeStumm;
+        if (!klingt(v)) continue;
+        grund = Bindungshindernis::Endgeste;
+        if ((v.artikulationen & (kFall | kDoit)) != 0) continue;
+        grund = Bindungshindernis::Pause;
         if (anfang - (notenAnfang(v) + notenDauer(v)) >= 1.0 - 1e-9) continue;  // eine Pause
         const bool atmet = std::any_of(muster.zeitspuren.atem.begin(), muster.zeitspuren.atem.end(),
                                        [&](const Atemzeichen& a) { return a.stelle > notenAnfang(v) && a.stelle <= anfang + 1e-9; });
+        grund = Bindungshindernis::Atem;
         if (atmet) continue;
+        grund = Bindungshindernis::Keines;
         vorige[folge[p]] = wahl;
         vergeben[static_cast<std::size_t>(wahl)] = true;
     }
-    if (std::all_of(vorige.begin(), vorige.end(), [](int v) { return v < 0; })) return {};
-    return vorige;
+    return ergebnis;
 }
 
 namespace
@@ -548,6 +567,21 @@ double anschlagMsIn(const Loop& loop, const Muster& muster, const ZeitImClip& ze
 }
 
 }  // namespace
+
+bool expressionImTon(const InstrumentAuskunft& auskunft)
+{
+    return auskunft.schalterUeberDieZeit && !auskunft.saiten.istSaiteninstrument();
+}
+
+bool spieltExpressionImTon(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft)
+{
+    if (!expressionImTon(auskunft)) return false;
+    if (!muster.zeitspuren.von(Steuerspur::Expression).empty()) return true;
+    for (const Kanal& k : loop.kanaele)
+        for (const LoopClip& c : k.clips)
+            if (c.muster == muster.name && !c.expression.empty()) return true;
+    return false;
+}
 
 std::vector<double> harfenEndenImClip(const Loop& loop, const Muster& muster, int wiederholungen, const InstrumentAuskunft& auskunft)
 {
@@ -851,8 +885,28 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
 
 std::vector<TonAngabe> toeneImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                    const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund,
-                                   const std::vector<int>& lunge, const std::vector<int>& bindungen)
+                                   const std::vector<int>& lunge, const std::vector<int>& bindungen, const LoopClip* clip)
 {
+    // XB1 a (S296): die Expression ueber jeden Ton, so lange er gehalten wird; im Ausklang gilt der letzte Wert (wie Pitch und
+    // Vibrato). Der Anschlag liegt um den Swing hinter dem Schritt
+    if (clip != nullptr && expressionImTon(auskunft) && note < muster.noten.size() && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
+    {
+        std::vector<TonAngabe> toene =
+            toeneImClip(loop, muster, wiederholungen, runde, note, auskunft, harfenEnden, startTakt, grund, lunge, bindungen, nullptr);
+        if (muster.zeitspuren.von(Steuerspur::Expression).empty() && clip->expression.empty()) return toene;
+        const ZeitImClip zeit = loop.zeitImClip(startTakt);
+        const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+        const Note& n = muster.noten[note];
+        const double versatzMs = anschlagMsIn(loop, muster, zeit, schritte, runde, n) - zeit.ms(0.0, runde * schritte + notenAnfang(n));
+        for (TonAngabe& ton : toene)
+        {
+            const int ende = ton.endeMs;
+            ton.endeMs = ton.dauerMs;
+            setzeAusdruck(ton, loop, muster, *clip, runde, note, versatzMs);
+            ton.endeMs = ende;
+        }
+        return toene;
+    }
     const auto allein = [&] { return tonImClip(loop, muster, wiederholungen, runde, note, auskunft, harfenEnden, startTakt, grund, &lunge); };
     const auto wenn = [](TonAngabe ton) { return ton.dauerMs > 0 ? std::vector<TonAngabe>{std::move(ton)} : std::vector<TonAngabe>{}; };
     if (note >= bindungen.size()) return wenn(allein());

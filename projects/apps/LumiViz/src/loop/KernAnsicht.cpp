@@ -8,12 +8,16 @@
 #include "InstrumentModels/Kerne.hpp"
 #include "loop/Boden.hpp"
 
+#include <QEvent>
 #include <QFont>
 #include <QGridLayout>
 #include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPushButton>
 #include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSlider>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -74,6 +78,56 @@ void leere(QLayout* layout)
         delete teil->widget();
         delete teil;
     }
+}
+
+/// Der Wert eines Reglers als Text (34m-10h-4): ein Anteil 0 … 1 in Prozent, Zeiten in ms, sonst mit der Einheit der Tafel.
+QString stellText(double wert, const kern::ParameterAngabe& a)
+{
+    if (a.einheit.empty() && a.von == 0.0 && a.bis == 1.0) return QStringLiteral("%1 %").arg(std::lround(100.0 * wert));
+    if (a.einheit == "s") return QStringLiteral("%1 ms").arg(std::lround(1000.0 * wert));
+    return mitEinheit(zahlText(wert), a.einheit);
+}
+
+/// Die Stelle eines Werts auf seinem Regler und zurueck, auf der Skala der Tafel.
+int stelleVon(double wert, const kern::ParameterAngabe& a)
+{
+    const double w = std::clamp(wert, a.von, a.bis);
+    const double u = a.skala == kern::Skala::Logarithmisch && a.von > 0.0 ? std::log(w / a.von) / std::log(a.bis / a.von) : (w - a.von) / (a.bis - a.von);
+    return static_cast<int>(std::lround(u * KernAnsicht::kReglerSchritte));
+}
+
+double wertAnStelle(int stelle, const kern::ParameterAngabe& a)
+{
+    const double u = static_cast<double>(stelle) / KernAnsicht::kReglerSchritte;
+    const double w = a.skala == kern::Skala::Logarithmisch && a.von > 0.0 ? a.von * std::pow(a.bis / a.von, u) : a.von + u * (a.bis - a.von);
+    // auf drei gueltige Stellen, wie er dasteht
+    return std::clamp(QString::number(w, 'g', 3).toDouble(), a.von, a.bis);
+}
+
+double zahlVon(const kern::Wert* w, double sonst)
+{
+    const auto* d = w != nullptr ? std::get_if<double>(w) : nullptr;
+    return d != nullptr ? *d : sonst;
+}
+
+bool hatEinstellbare(const kern::Parametertafel& tafel, const std::string& gruppe)
+{
+    return std::any_of(tafel.werte.begin(), tafel.werte.end(), [&](const kern::ParameterAngabe& a) { return a.einstellbar && a.gruppe == gruppe; });
+}
+
+/// Sind zwei Schichten bis auf einstellbare Werte dieselben? Dann genuegt es, die Regler nachzufuehren.
+bool gleichBisAufRegler(const Schicht& a, const Schicht& b, const kern::Parametertafel& tafel)
+{
+    if (a.kernName != b.kernName || a.koerper != b.koerper || a.kernWerte.felder.size() != b.kernWerte.felder.size()) return false;
+    for (std::size_t i = 0; i < a.kernWerte.felder.size(); ++i)
+    {
+        if (a.kernWerte.felder[i] == b.kernWerte.felder[i]) continue;
+        const std::string& name = a.kernWerte.felder[i].first;
+        if (name != b.kernWerte.felder[i].first ||
+            std::none_of(tafel.werte.begin(), tafel.werte.end(), [&](const kern::ParameterAngabe& w) { return w.name == name && w.einstellbar; }))
+            return false;
+    }
+    return true;
 }
 
 QString tastenText(int note)
@@ -234,8 +288,71 @@ void KernAnsicht::setzeGruppeZu(const QString& gruppe, bool zu)
     baue();
 }
 
+QSlider* KernAnsicht::reglerVon(const QString& name) const
+{
+    return m_stellwerte.value(name).schieber;
+}
+
+bool KernAnsicht::eventFilter(QObject* objekt, QEvent* ereignis)
+{
+    if (ereignis->type() == QEvent::Wheel && qobject_cast<QSlider*>(objekt) != nullptr)
+    {
+        ereignis->ignore();  // weiter an das Feld, das rollt
+        return true;
+    }
+    return QWidget::eventFilter(objekt, ereignis);
+}
+
+void KernAnsicht::zeigeRegler()
+{
+    const kern::KernTyp* typ = typVon(m_schicht);
+    if (typ == nullptr) return;
+    for (const kern::ParameterAngabe& a : typ->tafel.werte)
+    {
+        const auto ort = m_stellwerte.constFind(qs(a.name));
+        if (ort == m_stellwerte.constEnd()) continue;
+        const double vorgabe = zahlVon(&a.vorgabe, a.von), wert = zahlVon(m_schicht.kernWerte.finde(a.name), vorgabe);
+        const std::string grund = typ->ohneWirkung ? typ->ohneWirkung(m_schicht.kernWerte, a.name) : std::string();
+        const bool eigen = wert != vorgabe;
+        const QString text = grund.empty() ? stellText(wert, a) : qs(grund);
+        const QString beleg = !grund.empty() ? QString() : eigen ? tr("Set by you") : belegkraftTitel(a.belegkraft);
+        if (ort->schieber != nullptr)
+        {
+            const QSignalBlocker ruhe(ort->schieber);
+            if (!ort->schieber->isSliderDown()) ort->schieber->setValue(stelleVon(wert, a));
+            ort->schieber->setEnabled(grund.empty());
+            ort->wert->setText(text);
+            ort->wert->setEnabled(grund.empty());
+            ort->marke->setText(beleg);
+            QPalette farben = ort->marke->palette();
+            farben.setColor(QPalette::WindowText, eigen ? palette().color(QPalette::WindowText) : belegFarbe(a.belegkraft, palette()));
+            ort->marke->setPalette(farben);
+        }
+        if (ort->zeile < m_zeilen.size())
+            m_zeilen[ort->zeile] = QStringLiteral("%1 / %2: %3 [%4]").arg(qs(a.gruppe), qs(a.titel), text, beleg);
+    }
+}
+
 void KernAnsicht::zeige(const Schicht& schicht, Teil teil)
 {
+    // an einem Regler wird gezogen: nichts neu bauen, nur nachfuehren
+    if (const kern::KernTyp* typ = typVon(schicht);
+        typ != nullptr && teil == Teil::Kern && m_teil == teil && !m_stellwerte.isEmpty() && gleichBisAufRegler(m_schicht, schicht, typ->tafel))
+    {
+        m_schicht = schicht;
+        m_ungemessen->setVisible(m_markeHier && kern::ungemessen(typ->tafel, schicht.kernWerte));
+        zeigeRegler();
+        return;
+    }
+    // hat der Kern Werte zum Stellen, stehen sie oben, und die uebrigen Gruppen sind zuerst zu
+    if (const kern::KernTyp* typ = typVon(schicht); typ != nullptr && !m_gefaltet.contains(schicht.kernName) &&
+                                                    std::any_of(typ->tafel.gruppen.begin(), typ->tafel.gruppen.end(),
+                                                                [&](const std::string& g) { return hatEinstellbare(typ->tafel, g); }))
+    {
+        m_gefaltet.insert(schicht.kernName);
+        for (const std::string& g : typ->tafel.gruppen)
+            if (!hatEinstellbare(typ->tafel, g)) m_zu.insert(qs(g));
+    }
     m_schicht = schicht;
     m_teil = teil;
     baue();
@@ -247,6 +364,7 @@ void KernAnsicht::baue()
     leere(m_gitter);
     m_zeilen.clear();
     m_gruppenNamen.clear();
+    m_stellwerte.clear();
     const kern::KernTyp* typ = typVon(m_schicht);
     const Schicht& s = m_schicht;
 
@@ -262,6 +380,12 @@ void KernAnsicht::baue()
     // die Marke steht im Creator neben Type (§6a 2); hier nur, wo die Ansicht allein steht
     m_ungemessen->setVisible(m_markeHier && m_teil == Teil::Kern && kern::ungemessen(tafel, s.kernWerte));
     m_hinweis->setVisible(m_teil == Teil::Kern);
+    // 34m-10h-4 (XB2 a): die Gruppen zum Stellen zuerst
+    std::vector<std::string> gruppen = tafel.gruppen;
+    std::stable_partition(gruppen.begin(), gruppen.end(), [&](const std::string& g) { return hatEinstellbare(tafel, g); });
+    const bool stellbar = !gruppen.empty() && hatEinstellbare(tafel, gruppen.front());
+    m_hinweis->setText(stellbar ? tr("Only \"%1\" can be edited, the other values are view only").arg(qs(gruppen.front()))
+                                : tr("View only — editing the values of a core comes later"));
 
     if (m_teil == Teil::Koerper)
     {
@@ -302,7 +426,7 @@ void KernAnsicht::baue()
                                   .arg(static_cast<int>(spielbar.size())));
 
     int zeile = 0;
-    for (const std::string& gruppeStd : tafel.gruppen)
+    for (const std::string& gruppeStd : gruppen)
     {
         const QString gruppe = qs(gruppeStd);
         m_gruppenNamen << gruppe;
@@ -320,11 +444,59 @@ void KernAnsicht::baue()
         kopf->setFont(fett);
         // verzoegert: das Neubauen loescht den Knopf, der gerade meldet
         connect(kopf, &QToolButton::clicked, this, [this, gruppe] { setzeGruppeZu(gruppe, !gruppeZu(gruppe)); }, Qt::QueuedConnection);
-        m_gitter->addWidget(kopf, zeile++, 0, 1, 3, Qt::AlignLeft);
+        m_gitter->addWidget(kopf, zeile, 0, 1, 2, Qt::AlignLeft);
+        if (hatEinstellbare(tafel, gruppeStd) && !zu)
+        {
+            auto* vorgaben = new QPushButton(tr("Defaults"), m_inhalt);
+            vorgaben->setObjectName(QStringLiteral("creatorCoreDefaults"));
+            vorgaben->setToolTip(tr("Set the values of this group back to those of the core"));
+            connect(vorgaben, &QPushButton::clicked, this, [this, gruppeStd, typ] {
+                for (const kern::ParameterAngabe& a : typ->tafel.werte)
+                    if (a.einstellbar && a.gruppe == gruppeStd) Q_EMIT wertGeaendert(qs(a.name), zahlVon(&a.vorgabe, a.von));
+            });
+            m_gitter->addWidget(vorgaben, zeile, 2, Qt::AlignRight);
+        }
+        ++zeile;
         for (const kern::ParameterAngabe& a : tafel.werte)
         {
             if (a.gruppe != gruppeStd) continue;
             const kern::Wert* w = s.kernWerte.finde(a.name);
+            if (a.einstellbar)
+            {
+                // 34m-10h-4 (XB2 a): ein Regler; Wert und Marke setzt `zeigeRegler`
+                Stellwert stell;
+                stell.zeile = m_zeilen.size();
+                m_zeilen << QString();
+                if (!zu)
+                {
+                    const QString hilfe = a.herkunft.empty() ? belegkraftTitel(a.belegkraft) : belegkraftTitel(a.belegkraft) + QStringLiteral(": ") + qs(a.herkunft);
+                    auto* name = new QLabel(qs(a.titel), m_inhalt);
+                    name->setToolTip(hilfe);
+                    stell.schieber = new QSlider(Qt::Horizontal, m_inhalt);
+                    stell.schieber->setObjectName(QStringLiteral("creatorCoreSlider_") + qs(a.name));
+                    stell.schieber->setRange(0, kReglerSchritte);
+                    stell.schieber->setPageStep(kReglerSchritte / 20);
+                    stell.schieber->setMinimumWidth(120);
+                    stell.schieber->setToolTip(hilfe);
+                    stell.schieber->installEventFilter(this);
+                    connect(stell.schieber, &QSlider::valueChanged, this, [this, angabe = &a](int stelle) { Q_EMIT wertGeaendert(qs(angabe->name), wertAnStelle(stelle, *angabe)); });
+                    stell.wert = new QLabel(m_inhalt);
+                    stell.wert->setObjectName(QStringLiteral("creatorCoreValue_") + qs(a.name));
+                    stell.wert->setMinimumWidth(stell.wert->fontMetrics().horizontalAdvance(QStringLiteral("0000 m/s²")));
+                    stell.marke = new QLabel(m_inhalt);
+                    stell.marke->setObjectName(QStringLiteral("creatorCoreEvidence_") + qs(a.name));
+                    stell.marke->setToolTip(hilfe);
+                    auto* spalte = new QHBoxLayout;
+                    spalte->addWidget(stell.schieber, 1);
+                    spalte->addWidget(stell.wert);
+                    m_gitter->addWidget(name, zeile, 0);
+                    m_gitter->addLayout(spalte, zeile, 1);
+                    m_gitter->addWidget(stell.marke, zeile, 2);
+                    ++zeile;
+                }
+                m_stellwerte.insert(qs(a.name), stell);
+                continue;
+            }
             QString text = tr("missing");
             kern::Belegkraft beleg = a.belegkraft;
             QString herkunft = qs(a.herkunft);
@@ -394,6 +566,7 @@ void KernAnsicht::baue()
         }
     }
     m_gitter->setRowStretch(zeile, 1);
+    zeigeRegler();
 }
 
 }  // namespace lumi::loop

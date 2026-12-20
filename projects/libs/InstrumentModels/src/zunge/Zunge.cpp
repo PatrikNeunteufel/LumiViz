@@ -275,9 +275,12 @@ void rechneZungenTon(const ZungenSpiel& s, const ZungenAnschlag& a, std::vector<
         for (double& x : summe) x = (z += k * (x - z));
     }
     const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(0.005 * a.rate)));
+    SpurLeser restLeser(a.pegelVerlauf);
     for (std::int64_t i = 0; i < frames; ++i)
     {
-        double w = summe[static_cast<std::size_t>(i)] / s.ausgangBezug * a.pegel;  // BD3 a: 1 ausser unter der Dynamik
+        // BD3 a: 1 ausser unter der Dynamik; XB1 a (S296): mit laufender Expression ueber die Zeit
+        const double pegel = a.pegelVerlauf.punkte.empty() ? a.pegel : restLeser.bei(i);
+        double w = summe[static_cast<std::size_t>(i)] / s.ausgangBezug * pegel;
         const std::int64_t rest = frames - 1 - i;
         if (rest < blende) w *= static_cast<double>(rest) / static_cast<double>(blende);
         mono[static_cast<std::size_t>(i)] = static_cast<float>(w);

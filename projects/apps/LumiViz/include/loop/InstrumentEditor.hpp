@@ -194,6 +194,23 @@ public:
     bool setzeAnschlagSpread(double ms);
     /// Tragen alle markierten Noten die Artikulation, geht sie weg — sonst bekommen sie alle.
     bool schalteArtikulation(int bit);
+    // --- 34m-10h-4 (Skizze gebilligt, Patrik S296, XB2 a): gebundene Noten an einem geblasenen Instrument ------
+    // *Legato* steht als Bogen von Note zu Note, *Soft tongue* als Bogen mit Strich und „ST", *Slide* als Linie mit
+    // Pfeil und „SL"; bindet eine Note trotz ihrer Artikulation nicht (`bindungenMitGrund`), steht ein rotes „!" davor,
+    // und der Tooltip sagt warum. Das Kontextmenue bietet *Tongued*, *Legato*, *Soft tongue*, *Slide* als Wahl; die
+    // Tasten L, T und S schalten die drei an den markierten Noten.
+    /// Bindet das Instrument geblasene Noten (`InstrumentAuskunft::bindet`)? Dazu seine klingenden Tasten (leer = alle).
+    void setzeBindet(bool an, std::vector<int> klingendeTasten = {});
+    [[nodiscard]] bool bindet() const { return m_bindet; }
+    /// Die Bindungen des Musters, wie die Planung sie setzt, mit dem Grund je Note; leer, wenn nichts binden will.
+    [[nodiscard]] Bindungen bindungen() const;
+    /// *Bind to the previous note*: `kLegato`, `kWeich`, `kSlide` oder 0 (*Tongued*) an allen markierten Noten; false =
+    /// nichts markiert, das Instrument bindet nicht, oder es aendert nichts.
+    bool setzeBindungsart(int bit);
+    /// Der Tooltip einer Note dazu; leer, wenn sie nicht binden will.
+    [[nodiscard]] QString bindungsText(int platz) const;
+    /// Was im Balken einer geblasenen Note steht: ST, SL, Gr, ↘, ↗ — und L nur, wenn das Legato nicht wirkt.
+    [[nodiscard]] static QString blechKuerzel(int artikulationen, bool gebunden);
     /// Der Name einer Artikulation im Menue: Palm mute, Let ring, Tapping, Harmonic.
     [[nodiscard]] static QString artikulationsName(int bit);
     /// Der Schritt unter dem Punkt in der Spur Strum, an dem eine Note beginnt; -1 = keiner.
@@ -714,6 +731,10 @@ private:
     // --- 34m-8: die Schalter des Kerns, die geblasene Spielweise
     std::vector<KernSchalter> m_kernSchalter;
     bool m_geblasen = false;
+    // --- 34m-10h-4: gebundene geblasene Noten
+    bool m_bindet = false;
+    std::vector<int> m_klingendeTasten;
+    void zeichneBindungen(QPainter& p, const Bindungen& b, const QColor& farbe);
     [[nodiscard]] const KernSchalter* kernSchalterVon(const QString& name) const;
     bool m_pedaleSichtbar = false;
     /// Die Spur *Pedals* zeichnen (aus `zeichneSpuren`).
@@ -938,6 +959,7 @@ private:
     QLabel* m_saitenWahlName = nullptr;
     QComboBox* m_saitenWahl = nullptr;
     QLabel* m_saitenHinweis = nullptr;
+    QLabel* m_bindungsHinweis = nullptr;  ///< 34m-10h-4: was die Zeichen an geblasenen Noten heissen
     StrumZeile* m_strumZeile = nullptr;  ///< H (Stufe 24e, S-W5 a)
     RasterZeile* m_rasterZeile = nullptr;  ///< Raster des Loops und Swing offset (Stufe 15a)
     QCheckBox* m_tabHaken = nullptr;     ///< F (Stufe 26c, S-T5 a): die Tab-Linien zeigen; der Editor merkt die Stellung

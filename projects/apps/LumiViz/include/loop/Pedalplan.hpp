@@ -146,6 +146,24 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// wenigstens einem Schritt (eine kleinere Luecke ist ein gekuerztes Ende, N1 a), ueber ein Atemzeichen hinweg, nach *Fall* oder
 /// *Doit* und an einer Taste, die nicht klingt; ueber die Naht einer Wiederholung nie.
 [[nodiscard]] std::vector<int> bindungenImMuster(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft);
+/// 34m-10h-4 (XB2 a): warum eine Note mit *Legato*, *Slide* oder *Soft tongue* nicht bindet — der Editor zeigt es als rotes „!".
+enum class Bindungshindernis : int
+{
+    Keines = 0,   ///< sie bindet, oder sie will nicht binden
+    KeineVorige,  ///< vor ihr schlaegt keine Note ihrer Stimme an (oder die vorige hat schon eine Nachfolgerin)
+    Stumm,        ///< ihre eigene Taste klingt an diesem Instrument nicht
+    VorigeStumm,  ///< die Taste der vorigen klingt nicht
+    Endgeste,     ///< die vorige endet mit *Fall* oder *Doit*
+    Pause,        ///< davor liegt eine Pause von wenigstens einem Schritt
+    Atem,         ///< dazwischen steht ein Atemzeichen
+};
+struct Bindungen
+{
+    std::vector<int> vorige;                     ///< je Note wie `bindungenImMuster`
+    std::vector<Bindungshindernis> hindernis;    ///< je Note, warum sie trotz Artikulation nicht bindet
+};
+/// `bindungenImMuster` mit dem Grund je Note; beide leer, wenn das Instrument nicht bindet oder keine Note binden will.
+[[nodiscard]] Bindungen bindungenMitGrund(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft);
 /// 34m-10h-3: hoechstens so lang wird ein Ton aus gebundenen Noten (s) — laengere Ketten setzen an der naechsten Note neu an
 /// (ein Ton rechnet hoechstens `kTonMaxSekunden`, der Ausklang eingerechnet; von Claude gesetzt).
 inline constexpr double kKetteMaxS = 26.0;
@@ -157,7 +175,14 @@ inline constexpr double kKetteMaxS = 26.0;
 /// (`TonTeil::Eigen`).
 [[nodiscard]] std::vector<TonAngabe> toeneImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                                  const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt,
-                                                 std::uint32_t grund, const std::vector<int>& lunge, const std::vector<int>& bindungen);
+                                                 std::uint32_t grund, const std::vector<int>& lunge, const std::vector<int>& bindungen,
+                                                 const LoopClip* clip = nullptr);
+/// XB1 a (S296): nimmt ein Instrument die Expression im Ton (eine Schicht mit dauernder Anregung, `InstrumentAuskunft::
+/// schalterUeberDieZeit`, und keine Saiten)? Dann traegt sie der Ton (`toeneImClip` mit `clip`: die Spur des Musters und die Kurve
+/// am Clip, gelesen bis zum Ende der gehaltenen Note), und `plane` legt keinen Pegel mehr dahinter.
+[[nodiscard]] bool expressionImTon(const InstrumentAuskunft& auskunft);
+/// … und traegt dieses Muster in irgendeinem Clip eine (Spur oder Kurve)? Dann heissen seine Toene je Vorkommen.
+[[nodiscard]] bool spieltExpressionImTon(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft);
 /// 34m-10f-3 (LV1 a): die Lunge eines Clips — je Vorkommen (Index `runde · Noten + note`) −1 (klingt, wie geplant), 0
 /// (stumm: kein Vorrat) oder die Zeit in ms, nach der der Vorrat leer ist und der Ton endet. Leer, wenn das Muster keine
 /// Lunge an hat oder das Instrument nicht atmet (`InstrumentAuskunft::fluss`). Der Vorrat beginnt voll mit dem Clip, sinkt

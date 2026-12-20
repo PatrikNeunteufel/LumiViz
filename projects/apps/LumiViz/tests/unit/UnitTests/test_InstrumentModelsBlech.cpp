@@ -1881,12 +1881,18 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: der Atem ueber 1 als Schub auf de
         CAPTURE(name);
         const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
         const int note = mittlereTaste(s);
-        // stufeMitFaktor: bis 1 die Staerke mal dem Faktor, darueber die Stufe + 40 lg Faktor
+        // stufeMitFaktor: die Stufe + 40 lg Faktor — ueber 1 ein Schub (SB1-1 a), seit S296 auch darunter (XB1 a)
         for (const double stufe : {-22.0, -12.0, -6.0, 0.0})
         {
             const dynamik::AnStufe an = stufeBei(s, note, stufe);
-            CHECK(stufeMitFaktor(s, note, stufe, 0.8).staerke == an.staerke * 0.8);
-            CHECK(stufeMitFaktor(s, note, stufe, 0.8).pegel == an.pegel);
+            for (const double f : {0.8, 0.5, 0.1})
+            {
+                const dynamik::AnStufe soll = stufeBei(s, note, schubStufe(stufe, f));
+                CHECK(stufeMitFaktor(s, note, stufe, f).staerke == soll.staerke);
+                CHECK(stufeMitFaktor(s, note, stufe, f).pegel == soll.pegel);
+                // der Pegel sinkt um e² (SK9 a): an Staerke und Rest zusammen
+                CHECK(pegelDbBei(s, note, stufe, f) == doctest::Approx(stufe + 40.0 * std::log10(f)).epsilon(0.02));
+            }
             CHECK(stufeMitFaktor(s, note, stufe, 1.0).staerke == an.staerke);
             for (const double f : {1.5, 2.0})
             {
@@ -1919,9 +1925,10 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: der Atem ueber 1 als Schub auf de
         const BlechAnschlag halb = anschlag(-12.0, {{std::string(spur::kExpression), {{0, 0.5}}}, {std::string(kSpurAtem), {{0, 2.0}}}});
         CHECK(halb.expression == doctest::Approx(ohne.expression).epsilon(1e-12));
         CHECK(halb.pegel == ohne.pegel);
-        // ein Atem bis 1 Bit fuer Bit wie in 34m-10e (Staerke × Atem, kein Verlauf des Rests)
+        // ein fester Atem unter 1 auf der Stufe (XB1 a), kein Verlauf
         const BlechAnschlag unter = anschlag(-6.0, {{std::string(kSpurAtem), {{0, 0.8}}}});
-        CHECK(unter.expression == stufeBei(s, note, -6.0).staerke * 0.8);
+        CHECK(unter.expression == doctest::Approx(stufeBei(s, note, schubStufe(-6.0, 0.8)).staerke).epsilon(1e-12));
+        CHECK(unter.pegel == doctest::Approx(stufeBei(s, note, schubStufe(-6.0, 0.8)).pegel).epsilon(1e-12));
         CHECK(unter.pegelVerlauf.punkte.empty());
         // ein laufender Schub 1 → 2 aus der Stufe −22 dB: Staerke und Rest folgen, am Ende ff
         const BlechAnschlag rampe =
@@ -2317,7 +2324,7 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: die Anschlagstufe setzt die Stae
         const dynamik::AnStufe unten = stufeBei(s, note, -dyn - 10.0);
         CHECK(unten.staerke == 0.0);
         CHECK(20.0 * std::log10(unten.pegel) == doctest::Approx(-10.0).epsilon(1e-12));
-        // ueber den Auftrag: Expression und Pegel wie direkt, die Spur Expression mal der Staerke (SK4 a)
+        // ueber den Auftrag: Expression und Pegel wie direkt, die Spur Expression auf der Stufe in dB (XB1 a, S296)
         const auto halten = static_cast<Frames>(0.5 * kRate);
         for (const int stufe : {-4, -30})
         {
@@ -2329,9 +2336,13 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: die Anschlagstufe setzt die Stae
             CHECK(a.pegel == d.pegel);
             auf.spuren = {Spur{std::string(spur::kExpression), {{0, 0.5}, {halten, 1.0}}}};
             const BlechAnschlag b = anschlagAus(auf, s);
-            CHECK(b.expression == doctest::Approx(0.5 * d.staerke).epsilon(1e-12));
-            REQUIRE(b.expressionVerlauf.punkte.size() == 2);
+            const dynamik::AnStufe halb = stufeMitFaktor(s, note, stufe, 0.5);
+            CHECK(b.expression == doctest::Approx(halb.staerke).epsilon(1e-12));
+            CHECK(b.pegel == doctest::Approx(halb.pegel).epsilon(1e-12));
+            REQUIRE(b.expressionVerlauf.punkte.size() > 2);
             CHECK(b.expressionVerlauf.punkte.back().wert == doctest::Approx(d.staerke).epsilon(1e-12));
+            REQUIRE_FALSE(b.pegelVerlauf.punkte.empty());
+            CHECK(b.pegelVerlauf.punkte.back().wert == doctest::Approx(d.pegel).epsilon(1e-12));
         }
         // Stufe 0 Bit fuer Bit wie ohne Stufe
         const Tonauftrag null = einzelnote(note, zieltonHz(s, note), 0, halten, halten, kRate);

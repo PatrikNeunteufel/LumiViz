@@ -18,6 +18,7 @@
 #include "loop/StrumZeile.hpp"
 #include "loop/RasterZeile.hpp"
 
+#include <QActionGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QContextMenuEvent>
@@ -63,6 +64,7 @@
 #include <cmath>
 #include <numeric>
 #include <thread>
+#include <tuple>
 
 namespace lumi::loop
 {
@@ -377,8 +379,12 @@ bool NotenRaster::setzeAnschlagSpread(double ms)
 bool NotenRaster::schalteArtikulation(int bit)
 {
     // 34m-8 (Skizze S271): Fall, Doit, Growl an einem geblasenen Instrument, die uebrigen an einem mit Saiten
-    const bool geblasen = (bit & kGeblasen) != 0;
-    if ((geblasen ? !m_geblasen : !m_saiten.istSaiteninstrument()) || m_marken.empty() || (bit & kArtikulationenAlle) == 0) return false;
+    // 34m-10h-4 (XB2 a): Legato und Slide an Saiten oder an einem Instrument, das geblasene Noten bindet; Soft tongue nur dort
+    const bool erlaubt = (bit & kGeblasen) != 0  ? m_geblasen
+                         : (bit & kWeich) != 0   ? m_bindet
+                         : (bit & kVerbunden) != 0 ? m_bindet || m_saiten.istSaiteninstrument()
+                                                   : m_saiten.istSaiteninstrument();
+    if (!erlaubt || m_marken.empty() || (bit & kArtikulationenAlle) == 0) return false;
     // tragen sie alle markierten, geht er weg — sonst bekommen ihn alle
     bool alle = true;
     for (const Note& note : m_muster.noten)
@@ -389,13 +395,131 @@ bool NotenRaster::schalteArtikulation(int bit)
         if (!istMarkiert(note)) continue;
         note.artikulationen = alle ? note.artikulationen & ~bit : note.artikulationen | bit;
         // Stufe 26d (S-L3 a E): Legato und Slide schliessen sich aus — eine Note kommt auf eine Art her
-        if (!alle && (bit & kVerbunden) != 0) note.artikulationen &= ~(kVerbunden & ~bit);
+        if (!alle && (bit & kGebunden) != 0) note.artikulationen &= ~(kGebunden & ~bit);
         // 34m-8 (Skizze S271): Fall und Doit schliessen sich aus — eine Note endet auf eine Art
         if (!alle && (bit == kFall || bit == kDoit)) note.artikulationen &= ~((kFall | kDoit) & ~bit);
     }
     if (neu == m_muster) return false;
-    uebernimm(neu, m_marken, (alle ? tr("%1 off") : tr("%1 on")).arg(artikulationsName(bit)));
+    uebernimm(neu, m_marken,
+              (alle ? tr("%1 off") : tr("%1 on")).arg(bit == kLegato && m_bindet ? tr("Legato") : artikulationsName(bit)));
     return true;
+}
+
+// --- Gebundene geblasene Noten (34m-10h-4, XB2 a; Skizze gebilligt, Patrik S296) -------------
+
+void NotenRaster::setzeBindet(bool an, std::vector<int> klingendeTasten)
+{
+    if (an == m_bindet && klingendeTasten == m_klingendeTasten) return;
+    m_bindet = an;
+    m_klingendeTasten = std::move(klingendeTasten);
+    update();
+}
+
+Bindungen NotenRaster::bindungen() const
+{
+    if (!m_bindet) return {};
+    // die Planung braucht nur das Raster; was sie ueber das Instrument wissen will, steht hier
+    Loop loop;
+    loop.schritteJeSchlag = m_jeSchlag;
+    InstrumentAuskunft auskunft;
+    auskunft.bindet = true;
+    auskunft.klingendeTasten = m_klingendeTasten;
+    return bindungenMitGrund(loop, m_muster, auskunft);
+}
+
+bool NotenRaster::setzeBindungsart(int bit)
+{
+    if (!m_bindet || m_marken.empty() || (bit != 0 && bit != kLegato && bit != kWeich && bit != kSlide)) return false;
+    Muster neu = m_muster;
+    for (Note& note : neu.noten)
+        if (istMarkiert(note)) note.artikulationen = (note.artikulationen & ~kGebunden) | bit;
+    if (neu.noten == m_muster.noten) return false;
+    uebernimm(neu, m_marken, bit == 0 ? tr("Tongued") : tr("%1 on").arg(bit == kLegato ? tr("Legato") : artikulationsName(bit)));
+    return true;
+}
+
+QString NotenRaster::blechKuerzel(int artikulationen, bool gebunden)
+{
+    QStringList kuerzel;
+    if ((artikulationen & kLegato) != 0 && !gebunden) kuerzel << QStringLiteral("L");
+    if ((artikulationen & kWeich) != 0) kuerzel << QStringLiteral("ST");
+    if ((artikulationen & kSlide) != 0) kuerzel << QStringLiteral("SL");
+    if (const QString rest = artikulationsKuerzel(artikulationen & kGeblasen); !rest.isEmpty()) kuerzel << rest;
+    return kuerzel.join(QLatin1Char(' '));
+}
+
+QString NotenRaster::bindungsText(int platz) const
+{
+    if (platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return {};
+    const auto i = static_cast<std::size_t>(platz);
+    const int art = m_muster.noten[i].artikulationen & kGebunden;
+    const Bindungen b = bindungen();
+    if (art == 0 || b.vorige.size() <= i) return {};
+    const QString name = art == kLegato ? tr("Legato") : artikulationsName(art);
+    if (b.vorige[i] >= 0)
+    {
+        const QString vorige = tonName(m_muster.noten[static_cast<std::size_t>(b.vorige[i])].hoehe);
+        return art == kLegato  ? tr("Legato from %1: bound, without the tongue").arg(vorige)
+               : art == kWeich ? tr("Soft tongue from %1: bound, with a soft touch of the tongue").arg(vorige)
+                               : tr("Slide from %1: glides into this note").arg(vorige);
+    }
+    QString grund;
+    switch (b.hindernis[i])
+    {
+    case Bindungshindernis::KeineVorige: grund = tr("there is no free note before it in its voice"); break;
+    case Bindungshindernis::Stumm: grund = tr("the instrument does not play this key"); break;
+    case Bindungshindernis::VorigeStumm: grund = tr("the instrument does not play the key of the note before"); break;
+    case Bindungshindernis::Endgeste: grund = tr("the note before ends with a fall or doit"); break;
+    case Bindungshindernis::Pause: grund = tr("there is a rest of 1 step or more before it"); break;
+    case Bindungshindernis::Atem: grund = tr("there is a breath mark before it"); break;
+    case Bindungshindernis::Keines: return {};
+    }
+    return tr("%1 has no effect: %2 — it starts with the tongue").arg(name, grund);
+}
+
+void NotenRaster::zeichneBindungen(QPainter& p, const Bindungen& b, const QColor& farbe)
+{
+    for (std::size_t i = 0; i < b.vorige.size() && i < m_muster.noten.size(); ++i)
+    {
+        if (b.vorige[i] < 0) continue;
+        const Note& note = m_muster.noten[i];
+        const Note& vor = m_muster.noten[static_cast<std::size_t>(b.vorige[i])];
+        const double breite = schrittBreite();
+        const double xVor = xVonSchritt(vor.schritt), xNote = xVonSchritt(note.schritt);
+        p.setPen(QPen(farbe, 1.5));
+        p.setBrush(Qt::NoBrush);
+        if ((note.artikulationen & kSlide) != 0)
+        {
+            // aus der zweiten Haelfte der vorigen bis an den Anfang der Note, mit Pfeil
+            const bool hinauf = note.hoehe >= vor.hoehe;
+            const QPointF von(xVor + 0.6 * vor.laenge * breite, yVonHoehe(vor.hoehe) + (vor.hoehe == note.hoehe ? zeilenHoehe() / 2.0 : hinauf ? 1.0 : zeilenHoehe() - 1.0));
+            const QPointF nach(xNote, yVonHoehe(note.hoehe) + zeilenHoehe() / 2.0);
+            p.drawLine(von, nach);
+            const double winkel = std::atan2(nach.y() - von.y(), nach.x() - von.x());
+            const QPointF spitze[3] = {nach, nach - QPointF(std::cos(winkel - 0.45), std::sin(winkel - 0.45)) * 7.0,
+                                       nach - QPointF(std::cos(winkel + 0.45), std::sin(winkel + 0.45)) * 7.0};
+            p.setBrush(farbe);
+            p.drawPolygon(spitze, 3);
+            continue;
+        }
+        // der Bogen von der Mitte der vorigen zur Mitte der Note, ueber beiden
+        const QPointF a(xVor + 0.5 * vor.laenge * breite, yVonHoehe(vor.hoehe) - 1.0);
+        const QPointF z(xNote + 0.5 * note.laenge * breite, yVonHoehe(note.hoehe) - 1.0);
+        const double hoch = std::min(a.y(), z.y()) - 14.0;
+        QPainterPath pfad(a);
+        pfad.cubicTo(QPointF(a.x() + 0.25 * (z.x() - a.x()), hoch), QPointF(a.x() + 0.75 * (z.x() - a.x()), hoch), z);
+        p.drawPath(pfad);
+        if ((note.artikulationen & kWeich) != 0)
+        {
+            // an der hoechsten Stelle des Bogens
+            QPointF mitte = a;
+            for (int k = 0; k <= 40; ++k)
+                if (const QPointF q = pfad.pointAtPercent(k / 40.0); q.y() < mitte.y()) mitte = q;
+            p.setPen(QPen(farbe, 2.6));
+            p.drawLine(QPointF(mitte.x() - 6.0, mitte.y() - 4.0), QPointF(mitte.x() + 6.0, mitte.y() - 4.0));
+        }
+    }
+    p.setBrush(Qt::NoBrush);
 }
 
 void NotenRaster::frageSpread(double vorgabe)
@@ -435,6 +559,7 @@ QString NotenRaster::artikulationsName(int bit)
     case kFall: return tr("Fall");  // 34m-8 (Skizze S271)
     case kDoit: return tr("Doit");
     case kGrowl: return tr("Growl");
+    case kWeich: return tr("Soft tongue");  // 34m-10h-4
     default: return {};
     }
 }
@@ -1020,6 +1145,16 @@ bool NotenRaster::event(QEvent* event)
             return true;
         }
     }
+    // 34m-10h-4 (XB2 a): wie eine Note gebunden ist — oder warum nicht
+    if (event->type() == QEvent::ToolTip && m_bindet)
+    {
+        const auto* hilfe = static_cast<QHelpEvent*>(event);
+        if (const QString text = bindungsText(noteBei(hilfe->pos())); !text.isEmpty())
+        {
+            QToolTip::showText(hilfe->globalPos(), text, this);
+            return true;
+        }
+    }
     if (event->type() == QEvent::ToolTip && m_saiten.istSaiteninstrument())
     {
         const auto* hilfe = static_cast<QHelpEvent*>(event);
@@ -1485,6 +1620,7 @@ void NotenRaster::paintEvent(QPaintEvent*)
     std::vector<Griff> alleGriffe;
     std::vector<Anschlagplan> alleAnschlaege;
     plane(&alleGriffe, &alleAnschlaege);
+    const Bindungen gebunden = bindungen();  // 34m-10h-4 (XB2 a)
     p.setFont(klein);
     for (int i = 0; i < static_cast<int>(m_muster.noten.size()); ++i)
     {
@@ -1526,6 +1662,29 @@ void NotenRaster::paintEvent(QPaintEvent*)
             p.setBrush(Qt::NoBrush);
             p.drawRoundedRect(r, 2, 2);
             p.drawText(r.adjusted(2, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("!"));
+        }
+        if (!mitSaiten && m_geblasen)
+        {
+            // 34m-8 / 34m-10h-4 (Skizzen S271, S296): die Kuerzel einer geblasenen Note; bindet sie nicht, ein rotes „!" davor
+            const auto platz = static_cast<std::size_t>(i);
+            const bool bindetNicht = platz < gebunden.hindernis.size() && gebunden.hindernis[platz] != Bindungshindernis::Keines;
+            if (bindetNicht)
+            {
+                p.setPen(QPen(QColor(226, 75, 74), 1.6));
+                p.setBrush(Qt::NoBrush);
+                p.drawRoundedRect(r, 2, 2);
+                QFont fett = klein;
+                fett.setBold(true);
+                fett.setPointSizeF(klein.pointSizeF() + 2.0);
+                p.setFont(fett);
+                p.drawText(QRect(r.left() - 12, r.top() - 4, 10, r.height() + 8), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("!"));
+                p.setFont(klein);
+            }
+            if (const QString kuerzel = blechKuerzel(note.artikulationen, !bindetNicht); !kuerzel.isEmpty())
+            {
+                p.setPen(pal.color(QPalette::HighlightedText));
+                p.drawText(r.adjusted(!tasteKlingtHier(note.hoehe) ? 10 : 5, -1, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, kuerzel);
+            }
         }
         if (!mitSaiten) continue;
         if (nichtGreifbar)
@@ -1589,6 +1748,12 @@ void NotenRaster::paintEvent(QPaintEvent*)
             p.drawText(QRectF(r.right() - 40, ziel - zeilenHoehe(), 40, zeilenHoehe()), Qt::AlignRight | Qt::AlignBottom,
                        bendText(bendHoehe(note.bend)));
         }
+    }
+    // 34m-10h-4 (XB2 a): die Boegen und Linien gebundener geblasener Noten
+    {
+        QColor bogen = text;
+        bogen.setAlpha(220);
+        zeichneBindungen(p, gebunden, bogen);
     }
     // A–C (Stufe 26d, S-L3 a): von der vorigen Note auf derselben Saite her — Hammer-on und Pull-off
     // als Bogen mit h oder p, ein Slide als schraege Linie mit Pfeil
@@ -2396,6 +2561,16 @@ void NotenRaster::keyPressEvent(QKeyEvent* event)
                 return;
             }
             break;
+        // 34m-10h-4 (XB2 a): L, T, S schalten Legato, Soft tongue, Slide an den markierten geblasenen Noten
+        case Qt::Key_L:
+        case Qt::Key_T:
+        case Qt::Key_S:
+            if (tasten == Qt::NoModifier && m_bindet && !m_marken.empty())
+            {
+                (void)schalteArtikulation(event->key() == Qt::Key_L ? kLegato : event->key() == Qt::Key_T ? kWeich : kSlide);
+                return;
+            }
+            break;
         case Qt::Key_Escape:
             if (m_tabSchritt >= 0 && m_zug == Zug::Keiner)
             {
@@ -2594,6 +2769,29 @@ void NotenRaster::contextMenuEvent(QContextMenuEvent* event)
         }
         bend->addSeparator();
         bend->addAction(tr("Edit bend..."), this, [this] { frageBend(); });
+    }
+    // 34m-10h-4 (Skizze gebilligt, Patrik S296, XB2 a): wie die markierten Noten an die vorige gebunden sind — genau eines
+    if (m_bindet)
+    {
+        menu.addSeparator();
+        menu.addAction(tr("Bind to the previous note"))->setEnabled(false);  // die Ueberschrift der Wahl
+        auto* gruppe = new QActionGroup(&menu);
+        const std::tuple<int, QString, QKeySequence> arten[] = {{0, tr("Tongued (not bound)"), QKeySequence()},
+                                                                {kLegato, tr("Legato"), QKeySequence(Qt::Key_L)},
+                                                                {kWeich, artikulationsName(kWeich), QKeySequence(Qt::Key_T)},
+                                                                {kSlide, artikulationsName(kSlide), QKeySequence(Qt::Key_S)}};
+        for (const auto& [bit, name, taste] : arten)
+        {
+            bool alle = etwas;
+            for (const Note& n : m_muster.noten)
+                if (istMarkiert(n)) alle = alle && (n.artikulationen & kGebunden) == bit;
+            QAction* wahl = menu.addAction(name, taste, this, [this, b = bit] { (void)setzeBindungsart(b); });
+            wahl->setObjectName(QStringLiteral("instrumentBind%1").arg(bit));
+            wahl->setCheckable(true);
+            wahl->setActionGroup(gruppe);
+            wahl->setChecked(alle);
+            wahl->setEnabled(etwas);
+        }
     }
     // 34m-8 (Skizze gebilligt, Patrik S271): Fall, Doit, Growl an einem Instrument, dessen Kern sie liest
     if (m_geblasen)
@@ -2993,6 +3191,16 @@ void InstrumentEditor::setupUI()
     m_saitenHinweis->setEnabled(false);
     m_saitenHinweis->setWordWrap(true);
     aussen->addWidget(m_saitenHinweis);
+    // 34m-10h-4 (XB2 a, E): dasselbe fuer geblasene Noten
+    m_bindungsHinweis = new QLabel(tr("arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · Gr growl · "
+                                      "↘ fall · ↗ doit · red ! = not bound, hover says why · right-click a note, or select notes "
+                                      "and press L / T / S: bind to the previous note"),
+                                   this);
+    m_bindungsHinweis->setObjectName(QStringLiteral("instrumentBindHint"));
+    m_bindungsHinweis->setEnabled(false);
+    m_bindungsHinweis->setWordWrap(true);
+    m_bindungsHinweis->setVisible(false);
+    aussen->addWidget(m_bindungsHinweis);
     // wie man mehrere Noten markiert — oder was markiert ist und was die Tasten tun
     m_auswahlZeile = new QLabel(this);
     m_auswahlZeile->setObjectName(QStringLiteral("instrumentSelection"));
@@ -3302,6 +3510,7 @@ void InstrumentEditor::zeigeAlles()
         {
             const InstrumentAuskunft a = auskunftVon(instrument);
             m_raster->setzeKernSchalter(a.schalter, a.geblasen);
+            m_raster->setzeBindet(a.bindet, a.klingendeTasten);  // 34m-10h-4
             m_raster->setzeKernLinien(a.linien);  // 34m-10e (Skizze S280): Atem und Lippe am Blech
             zeigeAtemZeile(*ziel, &a);            // 34m-10f-6a
             m_raster->setzeAtmet(a.fluss.has_value());  // 34m-10f-6b: die Spur Breath marks
@@ -3309,6 +3518,7 @@ void InstrumentEditor::zeigeAlles()
         else
         {
             m_raster->setzeKernSchalter({}, false);
+            m_raster->setzeBindet(false);
             m_raster->setzeKernLinien({});
             zeigeAtemZeile(*ziel, nullptr);
             m_raster->setzeAtmet(false);
@@ -3318,6 +3528,7 @@ void InstrumentEditor::zeigeAlles()
         m_saitenWahlName->setVisible(mitSaiten);
         m_saitenWahl->setVisible(mitSaiten);
         m_saitenHinweis->setVisible(mitSaiten);
+        m_bindungsHinweis->setVisible(m_raster->bindet());
         const QSignalBlocker ruhe(m_saitenWahl);
         m_saitenWahl->setCurrentIndex(m_saitenWahl->findData(static_cast<int>(ziel->saitenwahl)));
         // H (Stufe 24e): die Zeile Strum im Raster des Loops

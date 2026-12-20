@@ -196,8 +196,10 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
             // Expression (Stufe 28c-1): die Spur des Musters und die Kurve am Clip — an einem
             // Drumkit nur die Kurve; ein Instrument mit Saiten traegt sie im Ton (28c-2b, SK12 a);
             // ein Wave-Muster (Stufe 15c) wie ein Instrument ohne Saiten
+            // XB1 a (S296): ein Instrument mit dauernder Anregung (Blech, Zunge) traegt sie im Ton, als Staerke der Anregung
             int ausdruck = -1;
-            if (toeneDesClips.empty())
+            const bool imTon = muster->art == MusterArt::Instrument && saiten && expressionImTon(saiten(muster->instrument));
+            if (toeneDesClips.empty() && !imTon)
             {
                 static const std::vector<SpurPunkt> kKeine;
                 const std::vector<SpurPunkt>& spur = muster->art == MusterArt::Instrument || muster->art == MusterArt::Wave
@@ -325,7 +327,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                         {
                             // 34m-10f-3: ohne Vorrat keiner; 34m-10h-3: gebundene geblasene Noten klingen im Ton ihres Kopfes
                             for (const TonAngabe& ton : toeneImClip(loop, *muster, clip.wiederholungen, runde, noteNr, auskunft, harfenEnden,
-                                                                    clip.startTakt, grund, lunge, bindungen))
+                                                                    clip.startTakt, grund, lunge, bindungen, &clip))
                                 schlage(tonKlang(ton));
                         }
                         else

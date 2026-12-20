@@ -1122,7 +1122,8 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
         if (!auskunft.saiten.istSaiteninstrument())
         {
             // GS-5-5: an der Harfe auch mit *Let ring*; SPT-3: mit Tempo-Spur haengt jede Dauer an ihrer Stelle
-            if (!spieltJeVorkommen(m, auskunft) && tempo.empty())
+            // XB1 a (S296): mit Expression im Ton ebenso
+            if (!spieltJeVorkommen(m, auskunft) && tempo.empty() && !spieltExpressionImTon(*this, m, auskunft))
             {
                 for (const Note& note : m.noten)
                 {
@@ -1150,7 +1151,7 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                     for (int r = 0; r < clip.wiederholungen; ++r)
                         for (std::size_t i = 0; i < m.noten.size(); ++i)
                             for (const TonAngabe& ton : toeneImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt,
-                                                                    grund, lunge, bindungen))
+                                                                    grund, lunge, bindungen, &clip))
                                 nimm(tonKlang(ton));  // ohne Vorrat keiner, in einer Kette der des Kopfes
                 }
             continue;

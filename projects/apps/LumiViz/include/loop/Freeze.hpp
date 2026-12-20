@@ -53,7 +53,9 @@ namespace lumi::loop
 /// 5 (S160, HU4-1 a): die tiefen Bodenmoden nach Ege gedaempft.
 /// 6 (S225, VB1 a): die Antwort des Bodens mit ihrem Vorlauf vor t = 0 (`kBodenVorlaufS`).
 /// 7 (S295, 34m-10h-3, BH1 a): gebundene geblasene Noten (Legato, Slide, Soft tongue) klingen in einem Ton.
-inline constexpr int kKlangfassung = 7;
+/// 8 (S296, XB1 a): die Expression an Blech und Zunge als Staerke der Anregung im Ton statt als Pegel dahinter; *breath* unter 1
+/// auf der Stufe in dB.
+inline constexpr int kKlangfassung = 8;
 
 /// Der Fingerabdruck des Clips an `ort` fuer `rate`, als Hex (40 Zeichen); leer = den
 /// Clip gibt es nicht. `saiten` wie beim Planen (`instrumentAuskunft`).

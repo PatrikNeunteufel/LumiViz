@@ -29,6 +29,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
+#include "loop/KernAnsicht.hpp"  // 34m-10h-4
 #include "loop/Loop.hpp"
 #include "loop/Pedalplan.hpp"
 #include "loop/Rechenkern.hpp"
@@ -44,6 +45,9 @@
 #include <QFile>
 #include <QDoubleSpinBox>
 #include <QInputDialog>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QSlider>
 #include <QSpinBox>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -893,7 +897,7 @@ TEST_CASE("Loop Blech 34m-10f-6a: die Zeile Breath im Instrument-Editor nach der
     CHECK(editor.atemSumme()->text() == QStringLiteral("off – sounds as before"));
     CHECK(editor.atemKnopf()->isEnabled());
 
-    // Lungs an: ein Schritt; ohne Atemzeichen wird der Vorrat leer (S283: die Demo braucht drei Zeichen je Alphorn)
+    // Lungs an: ein Schritt; ohne Atemzeichen wird der Vorrat leer (die Demo braucht ein Zeichen je Alphorn; bis S295 zwei, mit der Expression nach XB1 a zehren leise Noten weniger)
     editor.lungeHaken()->click();
     REQUIRE(gemeldet == QStringList{QStringLiteral("Lungs on")});
     CHECK(alphorn().lunge.an);
@@ -921,7 +925,7 @@ TEST_CASE("Loop Blech 34m-10f-6a: die Zeile Breath im Instrument-Editor nach der
     MESSAGE("mit Atemzeichen: " << mit.toStdString() << " — " << editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().toStdString());
     CHECK(mit.endsWith(QStringLiteral("· 0 empty")));
     CHECK(editor.atemSumme()->styleSheet().isEmpty());
-    CHECK(editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().startsWith(QStringLiteral("2 breath marks set")));
+    CHECK(editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().startsWith(QStringLiteral("1 breath marks set")));
     // noch einmal: die Zeichen stehen schon, nichts aendert sich, kein Schritt
     REQUIRE(editor.atmeAusNoten());
     editor.warteAufAtem();
@@ -2070,11 +2074,12 @@ TEST_CASE("Loop Blech 34m-10f-8 EA1 a: Atemzeichen mit Menge, die Fuellung als R
     const Muster* m = loop.findeMuster(name);
     REQUIRE(m != nullptr);
     REQUIRE(m->lunge.an);
-    REQUIRE(m->zeitspuren.atem.size() >= 2);
+    REQUIRE(m->zeitspuren.atem.size() >= 1);  // bis S295 zwei; mit der Expression nach XB1 a genuegt eines
     for (const Atemzeichen& a : m->zeitspuren.atem) CHECK(a.menge == 1.0);  // die Datei atmet ganz
     const InstrumentAuskunft a = instrumentAuskunft()(m->instrument);
     REQUIRE(a.fluss);
-    const LoopClip clip(name, 0, 1);
+    const LoopClip clip = loop.kanaele.front().clips.front();  // mit seiner Expression: ohne sie ist der Vorrat am Zeichen leer
+    REQUIRE(clip.muster == name);
     const double voll = m->lunge.vorratL;
     const std::vector<LungenStand> ganz = lungenStaendeImClip(loop, *m, clip, a);
     REQUIRE(ganz.size() == m->noten.size());
@@ -2843,4 +2848,301 @@ TEST_CASE("Loop Blech 34m-10h-3: Lunge, Atemzeichen und Streuung ueber die Kette
     TonAngabe zurueck;
     REQUIRE(zerlegeTon(tonKlang(ueber), zurueck));
     CHECK(tonKlang(zurueck) == tonKlang(ueber));
+}
+
+// --- S296: 34m-10h-4 (XB2 a) der Editor und der Creator, XB1 a die Expression im Ton -------------------------------------------
+
+TEST_CASE("Loop Blech 34m-10h-4: gebundene Noten im Instrument-Editor nach der Skizze XB2 a — ueber den Editor (LUMIVIZ_EDITOR_BINDUNG_BILD)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    // G4 A4 C5 | G4 G4 F4 | E4 B4 | nach einer Pause A4 — wie die Skizze
+    Loop loop = bindungsLoop(QStringLiteral("trumpet"),
+                             {Note{0, 4, 67}, Note{4, 4, 69}, Note{8, 4, 72}, Note{13, 3, 67}, Note{16, 3, 67}, Note{19, 3, 65}, Note{23, 4, 64}, Note{27, 3, 71},
+                              Note{32, 4, 69}, Note{36, 4, 67}},
+                             3);
+    const QString name = loop.muster.front().name;
+    InstrumentEditor editor;
+    QStringList gemeldet;
+    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        gemeldet << was;
+        loop = neu;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.zeige(loop, name));
+    NotenRaster* raster = editor.raster();
+    REQUIRE(raster->bindet());
+    raster->resize(1300, 700);
+    raster->zeigeHoehe(68);
+    const auto artVon = [&](int schritt) {
+        for (const Note& n : loop.findeMuster(name)->noten)
+            if (n.schritt == schritt) return n.artikulationen;
+        return -1;
+    };
+    const auto platzAn = [&](int schritt) {
+        const std::vector<Note>& noten = raster->muster().noten;
+        for (std::size_t i = 0; i < noten.size(); ++i)
+            if (noten[i].schritt == schritt) return static_cast<int>(i);
+        return -1;
+    };
+    const auto markiere = [&](std::vector<int> schritte) {
+        std::vector<NotenOrt> marken;
+        for (const int s : schritte) marken.push_back({s, raster->muster().noten[static_cast<std::size_t>(platzAn(s))].hoehe});
+        raster->markiere(marken);
+    };
+    const auto rechtsklickAuf = [&](int schritt) {
+        const Note& n = raster->muster().noten[static_cast<std::size_t>(platzAn(schritt))];
+        const QPoint ort(raster->xVonSchritt(n.schritt) + 4, raster->yVonHoehe(n.hoehe) + 4);
+        QContextMenuEvent rechts(QContextMenuEvent::Mouse, ort, raster->mapToGlobal(ort));
+        QCoreApplication::sendEvent(raster, &rechts);
+    };
+    const auto taste = [&](int key) {
+        QKeyEvent druck(QEvent::KeyPress, key, Qt::NoModifier);
+        QCoreApplication::sendEvent(raster, &druck);
+    };
+
+    // das Menue: die Ueberschrift, vier Wahlen mit ihren Tasten (gestossen gilt), dann Fall, Doit, Growl; die Wahl Legato
+    QStringList eintraege;
+    markiere({4, 8});
+    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+        for (QAction* a : menue.actions())
+            if (a->isCheckable()) eintraege << a->text() + (a->isChecked() ? QStringLiteral(" [x]") : QString());
+        return menue.findChild<QAction*>(QStringLiteral("instrumentBind%1").arg(kLegato));
+    });
+    rechtsklickAuf(4);
+    CHECK(eintraege == QStringList{QStringLiteral("Tongued (not bound) [x]"), QStringLiteral("Legato"), QStringLiteral("Soft tongue"), QStringLiteral("Slide"),
+                                   QStringLiteral("Fall"), QStringLiteral("Doit"), QStringLiteral("Growl")});
+    CHECK(gemeldet == QStringList{QStringLiteral("Legato on")});
+    CHECK(artVon(4) == kLegato);
+    CHECK(artVon(8) == kLegato);
+    CHECK(raster->bindungen().vorige[static_cast<std::size_t>(platzAn(8))] == platzAn(4));
+
+    // Soft tongue und Slide ueber das Menue; eines schliesst das andere aus, Tongued nimmt alle weg
+    const auto waehle = [&](int schritt, int bit) {
+        markiere({schritt});
+        lumi::ui::setzeMenueBeobachterFuerTests([bit](QMenu& menue) -> QAction* { return menue.findChild<QAction*>(QStringLiteral("instrumentBind%1").arg(bit)); });
+        rechtsklickAuf(schritt);
+    };
+    waehle(16, kSlide);
+    CHECK(artVon(16) == kSlide);
+    waehle(16, kWeich);
+    CHECK(artVon(16) == kWeich);
+    waehle(16, 0);
+    CHECK(artVon(16) == 0);
+    CHECK(gemeldet.back() == QStringLiteral("Tongued"));
+    lumi::ui::setzeMenueBeobachterFuerTests({});
+
+    // die Tasten: T an zwei Noten, S am Slide, L schaltet an und aus
+    markiere({16, 19});
+    taste(Qt::Key_T);
+    CHECK(artVon(16) == kWeich);
+    CHECK(artVon(19) == kWeich);
+    CHECK(gemeldet.back() == QStringLiteral("Soft tongue on"));
+    markiere({27});
+    taste(Qt::Key_S);
+    CHECK(artVon(27) == kSlide);
+    markiere({32});
+    taste(Qt::Key_L);
+    CHECK(artVon(32) == kLegato);
+    taste(Qt::Key_L);
+    CHECK(artVon(32) == 0);
+    CHECK(gemeldet.back() == QStringLiteral("Legato off"));
+    taste(Qt::Key_L);
+
+    // was bindet und warum nicht: nach der Pause keine Bindung; Kuerzel und Tooltip
+    const Bindungen b = raster->bindungen();
+    CHECK(b.vorige[static_cast<std::size_t>(platzAn(32))] == -1);
+    CHECK(b.hindernis[static_cast<std::size_t>(platzAn(32))] == Bindungshindernis::Pause);
+    CHECK(b.hindernis[static_cast<std::size_t>(platzAn(27))] == Bindungshindernis::Keines);
+    CHECK(raster->bindungsText(platzAn(32)) == QStringLiteral("Legato has no effect: there is a rest of 1 step or more before it — it starts with the tongue"));
+    CHECK(raster->bindungsText(platzAn(8)) == QStringLiteral("Legato from A4: bound, without the tongue"));
+    CHECK(raster->bindungsText(platzAn(0)).isEmpty());
+    CHECK(NotenRaster::blechKuerzel(kLegato, true).isEmpty());
+    CHECK(NotenRaster::blechKuerzel(kLegato, false) == QStringLiteral("L"));
+    CHECK(NotenRaster::blechKuerzel(kWeich | kGrowl, true) == QStringLiteral("ST Gr"));
+    // Atemzeichen, Fall davor, stumme Tasten, erste Note
+    {
+        Muster m = *loop.findeMuster(name);
+        const InstrumentAuskunft a = instrumentAuskunft()(QStringLiteral("trumpet"));
+        const auto grund = [&](int schritt) {
+            for (std::size_t i = 0; i < m.noten.size(); ++i)
+                if (m.noten[i].schritt == schritt) return bindungenMitGrund(loop, m, a).hindernis[i];
+            return Bindungshindernis::Keines;
+        };
+        m.zeitspuren.atem = {{8.0, 0.3, 1.0}};
+        CHECK(grund(8) == Bindungshindernis::Atem);
+        m.zeitspuren.atem.clear();
+        for (Note& n : m.noten)
+        {
+            if (n.schritt == 0) n.artikulationen = kLegato;
+            if (n.schritt == 4) n.artikulationen |= kFall;
+            if (n.schritt == 16) n.hoehe = 24;
+        }
+        CHECK(grund(0) == Bindungshindernis::KeineVorige);
+        CHECK(grund(8) == Bindungshindernis::Endgeste);
+        CHECK(grund(16) == Bindungshindernis::Stumm);
+        CHECK(grund(19) == Bindungshindernis::VorigeStumm);
+    }
+    // die Hinweiszeile steht da; an einem Klavier nicht, und dort schalten die Tasten nichts
+    auto* hinweis = editor.findChild<QLabel*>(QStringLiteral("instrumentBindHint"));
+    REQUIRE(hinweis != nullptr);
+    CHECK_FALSE(hinweis->isHidden());
+    Loop klavier = bindungsLoop(QStringLiteral("grand_piano"), {Note{0, 4, 60}, Note{4, 4, 62}});
+    InstrumentEditor anderer;
+    REQUIRE(anderer.zeige(klavier, klavier.muster.front().name));
+    CHECK_FALSE(anderer.raster()->bindet());
+    CHECK(anderer.findChild<QLabel*>(QStringLiteral("instrumentBindHint"))->isHidden());
+    anderer.raster()->markiereAlle();
+    CHECK_FALSE(anderer.raster()->schalteArtikulation(kLegato));
+    CHECK_FALSE(anderer.raster()->setzeBindungsart(kSlide));
+
+    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_EDITOR_BINDUNG_BILD"); !ziel.isEmpty())
+    {
+        markiere({36});
+        (void)raster->schalteArtikulation(kFall);
+        markiere({23});
+        (void)raster->schalteArtikulation(kGrowl);
+        raster->markiere({});
+        editor.setAttribute(Qt::WA_DontShowOnScreen);
+        editor.resize(1400, 860);
+        editor.show();
+        raster->zeigeHoehe(68);
+        QCoreApplication::processEvents();
+        CHECK(editor.grab().save(ziel));
+    }
+}
+
+TEST_CASE("Loop Blech 34m-10h-4: die Werte gebundener Noten im Creator — Regler, grau, Defaults, Ton (LUMIVIZ_CREATOR_BINDUNG_BILD)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    const char* alle[] = {"softTongueDepth", "softTongueWidth", "slideLegatoTongue", "glissandoTime", "slideAcceleration", "valveTime"};
+    const auto wertVon = [](const InstrumentCreator& c, const char* name) {
+        return std::get<double>(*c.instrument().schichten.front().kernWerte.finde(name));
+    };
+    for (const char* instrument : {"trombone", "trumpet", "alphorn"})
+    {
+        CAPTURE(instrument);
+        Instrument inst;
+        REQUIRE(holeInstrument(QLatin1String(instrument), inst));
+        InstrumentCreator creator;
+        creator.oeffne(inst);
+        KernAnsicht* ansicht = creator.kernAnsicht();
+        REQUIRE(ansicht != nullptr);
+        CHECK(ansicht->gruppen().front() == QStringLiteral("Bound notes"));
+        CHECK_FALSE(ansicht->gruppeZu(QStringLiteral("Bound notes")));
+        CHECK(ansicht->gruppeZu(QStringLiteral("Lip")));
+        const bool zug = std::string(instrument) == "trombone", ventile = std::string(instrument) == "trumpet";
+        for (const char* n : alle)
+        {
+            CAPTURE(n);
+            QSlider* regler = ansicht->reglerVon(QLatin1String(n));
+            REQUIRE(regler != nullptr);
+            const std::string w = n;
+            const bool wirkt = w == "valveTime" ? ventile : w == "slideLegatoTongue" || w == "slideAcceleration" ? zug : true;
+            CHECK(regler->isEnabledTo(ansicht) == wirkt);
+        }
+        CHECK(ansicht->reglerVon(QStringLiteral("lipQ")) == nullptr);
+        CHECK_FALSE(creator.geaendert());
+        // ein Zug am Regler aendert den Wert der Schicht, der Regler bleibt derselbe (er wird nicht neu gebaut)
+        QSlider* tiefe = ansicht->reglerVon(QStringLiteral("softTongueDepth"));
+        tiefe->setValue(800);
+        CHECK(wertVon(creator, "softTongueDepth") == doctest::Approx(0.8));
+        CHECK(creator.geaendert());
+        CHECK(ansicht->reglerVon(QStringLiteral("softTongueDepth")) == tiefe);
+        CHECK(std::any_of(ansicht->zeilen().begin(), ansicht->zeilen().end(),
+                          [](const QString& z) { return z == QStringLiteral("Bound notes / Soft tongue depth: 80 % [Set by you]"); }));
+        ansicht->reglerVon(QStringLiteral("glissandoTime"))->setValue(0);
+        CHECK(wertVon(creator, "glissandoTime") == doctest::Approx(0.025));
+        // der Ton: eine weich gestossene Bindung klingt mit dem tieferen Stoss anders, ein einzelner Ton Bit fuer Bit gleich; die
+        // Stimmung veraltet nicht
+        TonAngabe einzeln = ton(instrument == std::string("alphorn") ? 54 : 58, 500);
+        einzeln.instrument = inst.name;
+        TonAngabe gebunden = einzeln;
+        gebunden.verlauf.push_back(TonWechsel{250, instrument == std::string("alphorn") ? 61 : 60, false, true});
+        CHECK(rendereTon(creator.instrument(), einzeln, kRate).daten == rendereTon(inst, einzeln, kRate).daten);
+        CHECK(rendereTon(creator.instrument(), gebunden, kRate).daten != rendereTon(inst, gebunden, kRate).daten);
+        if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CREATOR_BINDUNG_BILD"); !ziel.isEmpty() && zug)
+        {
+            creator.setAttribute(Qt::WA_DontShowOnScreen);
+            creator.resize(1500, 800);
+            creator.show();
+            QCoreApplication::processEvents();
+            CHECK(creator.grab().save(ziel));
+        }
+        // Defaults: wieder die Werte des Kerns
+        auto* vorgaben = creator.findChild<QPushButton*>(QStringLiteral("creatorCoreDefaults"));
+        REQUIRE(vorgaben != nullptr);
+        vorgaben->click();
+        CHECK(creator.instrument().schichten.front().kernWerte == inst.schichten.front().kernWerte);
+    }
+}
+
+TEST_CASE("Loop Blech S296 XB1 a: die Expression an Blech und Zunge im Ton — Planung, Namen, Lautheit e², Klangfarbe; ein Klavier behaelt den Pegel")
+{
+    const InstrumentVon von = instrumentAuskunft();
+    for (const char* instrument : {"trombone", "accordion"})
+    {
+        CAPTURE(instrument);
+        Loop loop = bindungsLoop(QLatin1String(instrument), {Note{0, 14, 58}, Note{16, 14, 58}});
+        Muster& m = loop.muster.front();
+        m.zeitspuren.von(Steuerspur::Expression) = {{0.0, 1.0}, {16.0, 1.0}, {16.0, 0.5}};
+        loop.kanaele.front().clips.front().expression = {{0.0, 1.0}, {1.0, 1.0}, {2.0, 1.0}};
+        loop.richte();
+        const InstrumentAuskunft a = von(m.instrument);
+        REQUIRE(expressionImTon(a));
+        const Ablauf ablauf = plane(loop, kRate, von);
+        CHECK(ablauf.ausdruecke.empty());  // kein Pegel mehr hinter dem Ton
+        REQUIRE(ablauf.klangNamen.size() == 2);
+        for (const Stimme& s : ablauf.stimmen) CHECK(s.klang >= 0);  // `klangNamen` und `plane` nennen dieselben Toene
+        TonAngabe laut, leise;
+        REQUIRE(zerlegeTon(ablauf.klangNamen[0], laut));
+        REQUIRE(zerlegeTon(ablauf.klangNamen[1], leise));
+        CHECK(laut.ausdruckMuster.empty());
+        REQUIRE_FALSE(leise.ausdruckMuster.empty());
+        CHECK(leise.ausdruckMuster.front().tausendstel == 500);
+        CHECK(leise.ausdruckMuster.back().ms <= leise.dauerMs);
+        // Lautheit wie e² (−12 dB), die Klangfarbe dunkler
+        const Klaenge klaenge = looptest::klaengeOhneEngine(ablauf);
+        const auto teil = [&](const Klang& k) {
+            return std::vector<float>(k.daten.begin() + kRate, k.daten.begin() + 3 * kRate);  // 0,5 … 1,5 s
+        };
+        REQUIRE(klaenge[0]);
+        REQUIRE(klaenge[1]);
+        const std::vector<float> x = teil(*klaenge[0]), y = teil(*klaenge[1]);
+        const double unterschied = lumi::audio::messeLautheit(y, kRate).lufs - lumi::audio::messeLautheit(x, kRate).lufs;
+        MESSAGE(std::string(instrument) << ": Expression 0,5 gegen 1 " << unterschied << " LU");
+        CHECK(std::abs(unterschied + 12.04) < 1.5);
+        // nicht nur leiser: auf gleichen Pegel gebracht ein anderer Ton
+        double kreuz = 0.0, xx = 0.0, yy = 0.0;
+        for (std::size_t i = 0; i < x.size(); ++i)
+        {
+            kreuz += static_cast<double>(x[i]) * y[i];
+            xx += static_cast<double>(x[i]) * x[i];
+            yy += static_cast<double>(y[i]) * y[i];
+        }
+        CHECK(std::abs(kreuz) / std::sqrt(xx * yy) < 0.999);
+        // nur die Kurve am Clip: auch dann je Vorkommen
+        Loop nurClip = loop;
+        nurClip.muster.front().zeitspuren.von(Steuerspur::Expression).clear();
+        nurClip.kanaele.front().clips.front().expression = {{0.0, 1.0}, {2.0, 0.2}};
+        nurClip.richte();
+        const Ablauf b = plane(nurClip, kRate, von);
+        CHECK(b.ausdruecke.empty());
+        CHECK(b.klangNamen.size() == 2);
+        for (const Stimme& s : b.stimmen) CHECK(s.klang >= 0);
+        // eine Expression, die ueberall 1 ist, aendert nichts
+        Loop eins = nurClip, ohne = nurClip;
+        eins.kanaele.front().clips.front().expression = {{0.0, 1.0}};
+        ohne.kanaele.front().clips.front().expression.clear();
+        CHECK(plane(eins, kRate, von).klangNamen == plane(ohne, kRate, von).klangNamen);
+    }
+    Loop klavier = bindungsLoop(QStringLiteral("grand_piano"), {Note{0, 4, 60}});
+    klavier.muster.front().zeitspuren.von(Steuerspur::Expression) = {{0.0, 0.5}};
+    klavier.richte();
+    CHECK(plane(klavier, kRate, von).ausdruecke.size() == 1);
 }

@@ -496,18 +496,25 @@ ZungenAnschlag anschlagAus(const ZungenSpiel& spiel, const Tonauftrag& auftrag)
     // ZV10 a: die Staerke der Stufe an der gespielten Taste, mal der Expression (SK4 a); bei Stufe 0 genau 1; unter der
     // Dynamik der Taste Staerke 0 und der Rest als Pegel (BD3 a)
     const dynamik::AnStufe stufe = stufeBei(spiel, n.note, auftrag.stufe);
-    const double staerke = stufe.staerke;
-    a.expression = staerke;
+    a.expression = stufe.staerke;
     a.pegel = stufe.pegel;
     // der Wert am Beginn der Note; laeuft die Spur (mehr als ein Punkt), liest der Kern sie ueber die Zeit (34j-7, ZV3 a)
     const auto lauf = [](const Spur* s) { return s != nullptr && s->punkte.size() > 1; };
     if (const Spur* e = findeSpur(auftrag, spur::kExpression))
     {
-        a.expression = staerke * std::clamp(spurWert(*e, n.beginn, 1.0), 0.0, 1.0);
-        if (lauf(e))
+        // XB1 a (S296): auf der Stufe in dB, unter der Dynamik der Taste der Rest als Pegel; ueberall 1 aendert kein Bit
+        if (std::any_of(e->punkte.begin(), e->punkte.end(), [](const SpurPunkt& p) { return p.wert != 1.0; }))
         {
-            a.expressionVerlauf = *e;
-            for (SpurPunkt& p : a.expressionVerlauf.punkte) p.wert = staerke * std::clamp(p.wert, 0.0, 1.0);
+            Spur ea = *e;
+            for (SpurPunkt& p : ea.punkte) p.wert = std::clamp(p.wert, 0.0, 1.0);
+            const int note = std::clamp(n.note, spiel.noteMin, spiel.noteMax);
+            dynamik::StufenVerlauf v = dynamik::stufenVerlauf(ea, Spur{}, auftrag.rate, [&](double f) {
+                return dynamik::anStufeMitFaktor(spiel.staerkeJeStufe, spiel.dynamikDb, note, auftrag.stufe, f);
+            });
+            a.expression = v.anfang.staerke;
+            a.pegel = v.anfang.pegel;
+            a.expressionVerlauf = std::move(v.staerke);
+            a.pegelVerlauf = std::move(v.rest);
         }
     }
     if (const Spur* p = findeSpur(auftrag, spur::kPitch))

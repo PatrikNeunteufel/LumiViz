@@ -318,8 +318,8 @@ TEST_CASE("Loop Zunge 34j-7: die Expression ist der Wind, kein Pegel (ZV3 a, SK4
     const Klang km = rendereTon(a, muster, kRate), kf = rendereTon(a, fest, kRate);
     REQUIRE_FALSE(km.daten.empty());
     CHECK(km.daten == kf.daten);
-    // Muster mal Clip: 0,5 mal 1 ist dasselbe; 0,5 mal 0,5 ist leiser, aber nicht um e² = −12 dB des Pegels, sondern wie der
-    // Balg bei der Staerke 0,25 (S191: rund −10 LU gegen 1, −4 gegen 0,5)
+    // Muster mal Clip: 0,5 mal 1 ist dasselbe; 0,5 mal 0,5 ist um e² = −12 dB leiser — seit XB1 a (S296) wirkt sie auf der Stufe
+    // in dB, aus Balg und (unter der Dynamik) Rest; bis S295 nur wie der Balg bei der Staerke 0,25 (rund −4 dB)
     TonAngabe beide = muster;
     beide.ausdruckClip = {{0, 1000}};
     CHECK(rendereTon(a, beide, kRate).daten == km.daten);
@@ -327,8 +327,8 @@ TEST_CASE("Loop Zunge 34j-7: die Expression ist der Wind, kein Pegel (ZV3 a, SK4
     const std::vector<double> l05 = links(km), l025 = links(rendereTon(a, beide, kRate));
     const double unterschied = rmsDb(l025, 0.4, 0.8) - rmsDb(l05, 0.4, 0.8);
     MESSAGE("Akkordeon A4: Expression 0,25 gegen 0,5 " << unterschied << " dB");
-    CHECK(unterschied < -1.0);
-    CHECK(unterschied > -10.0);
+    CHECK(unterschied < -10.5);
+    CHECK(unterschied > -13.5);
     // eine Schicht ohne dauernde Anregung behaelt den Pegel (SK12 a) — der Kern `bar` mit Bogen ist nicht betroffen
     CHECK_FALSE(kern::kerne().typ("bar")->auskunft.anregungDauernd);
 }
@@ -362,9 +362,9 @@ TEST_CASE("Loop Zunge 34j-7: ein Crescendo am gehaltenen Ton wird lauter und hel
 TEST_CASE("Loop Zunge 34j-7: die Spur Pitch senkt die Tonhoehe ueber das Ventil, das Vibrato laeuft mit")
 {
     const Instrument& m = melodica();
-    // am mittleren Druck (Expression 0,5), wo der Stimmer die Kurve misst (ZV8 a)
+    // nahe am mittleren Druck, wo der Stimmer die Kurve misst (ZV8 a) — seit XB1 a (S296) bei Expression 0,75 (−5 dB)
     TonAngabe t = ton(60, 2000);
-    t.ausdruckMuster = {{0, 500}};
+    t.ausdruckMuster = {{0, 750}};
     t.tonhoehe = {{0, 0}, {600, 0}, {1200, -20}};
     const std::vector<double> x = links(rendereTon(m, t, kRate));
     const double vorher = tonhoeheHz(x, 0.3, 0.6), nachher = tonhoeheHz(x, 1.4, 1.9);
@@ -380,7 +380,7 @@ TEST_CASE("Loop Zunge 34j-7: die Spur Pitch senkt die Tonhoehe ueber das Ventil,
     CHECK(centFf < cent);
     // ohne Spur Pitch derselbe Ton bis 600 ms (die Spur steht dort bei 0)
     TonAngabe ohneSpur = ton(60, 2000);
-    ohneSpur.ausdruckMuster = {{0, 500}};
+    ohneSpur.ausdruckMuster = {{0, 750}};
     const std::vector<double> ohne = links(rendereTon(m, ohneSpur, kRate));
     CHECK(std::equal(x.begin(), x.begin() + 600 * kRate / 1000, ohne.begin()));
     // das Vibrato als Spur: aendert den Ton erst, wo es einsetzt

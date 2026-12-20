@@ -155,6 +155,9 @@ struct ParameterAngabe
     /// Kern nicht stimmt — die Werte des Zufalls, die nur mit einer Saat wirken (`Tonauftrag::saat`); ihre Aenderung laesst
     /// nichts Gestimmtes veralten
     bool imAbdruck = true;
+    /// Seit 0.24.0 (34m-10h-4, XB2 a): der Creator laesst diese Zahl stellen (Regler von `von` bis `bis` auf `skala`); sonst
+    /// zeigt er sie nur. Nur fuer Werte, die nichts Gestimmtes veralten lassen (`imAbdruck` false)
+    bool einstellbar = false;
 };
 
 /// Die Tafel eines Kerns.

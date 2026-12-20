@@ -10,7 +10,10 @@
  *   Marke der Belegkraft (*Measured*, *Source*, *Computed*, *Open*); die Herkunft steht im Tooltip.
  * - **Body** (FU1 a): der Koerper an der Schicht, den die App mit der Kraft des Kerns faltet — oder „none“.
  *
- * Nur zum Ansehen (FU3 a): die Bearbeitung kommt mit 31g.
+ * Nur zum Ansehen (FU3 a): die Bearbeitung kommt mit 31g — ausser den Werten, die die Tafel als einstellbar nennt
+ * (`ParameterAngabe::einstellbar`, 34m-10h-4, XB2 a; am Blech *Bound notes*): ihre Gruppe steht oben, je Wert ein Regler, dazu
+ * *Defaults*; ein Wert ohne Wirkung an diesem Instrument (`KernTyp::ohneWirkung`) steht grau mit dem Grund. Hat ein Kern
+ * solche Werte, sind die uebrigen Gruppen zuerst eingeklappt.
  *
  * Kein Ton, keine Audio-Engine.
  */
@@ -19,6 +22,7 @@
 #include "InstrumentCore/Kurve.hpp"
 #include "loop/Instrument.hpp"
 
+#include <QHash>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -27,6 +31,7 @@
 class QGridLayout;
 class QLabel;
 class QScrollArea;
+class QSlider;
 
 namespace lumi::loop
 {
@@ -93,9 +98,31 @@ public:
     /// Die Marke *Unmeasured* im Kopf der Ansicht zeigen (Vorgabe: ja). Der Creator schaltet sie ab — dort steht sie
     /// neben *Type* (§6a 2).
     void setzeMarkeHier(bool an);
+    /// 34m-10h-4: der Regler eines einstellbaren Werts (0 … `kReglerSchritte`); `nullptr` = keiner.
+    [[nodiscard]] QSlider* reglerVon(const QString& name) const;
+    static constexpr int kReglerSchritte = 1000;
+
+Q_SIGNALS:
+    /// 34m-10h-4: ein Regler steht auf einem neuen Wert; *Defaults* meldet jeden Wert seiner Gruppe.
+    void wertGeaendert(const QString& name, double wert);
+
+protected:
+    /// Das Mausrad rollt die Ansicht, es verstellt keinen Regler.
+    bool eventFilter(QObject* objekt, QEvent* ereignis) override;
 
 private:
     void baue();
+    /// Die Werte der Regler, ohne neu zu bauen (ein Regler, an dem gezogen wird, bleibt).
+    void zeigeRegler();
+    struct Stellwert
+    {
+        QSlider* schieber = nullptr;
+        QLabel* wert = nullptr;
+        QLabel* marke = nullptr;
+        qsizetype zeile = 0;  ///< in `m_zeilen`
+    };
+    QHash<QString, Stellwert> m_stellwerte;
+    QSet<QString> m_gefaltet;  ///< Kerne, deren uebrige Gruppen schon einmal eingeklappt wurden
 
     bool m_markeHier = true;
     Schicht m_schicht;

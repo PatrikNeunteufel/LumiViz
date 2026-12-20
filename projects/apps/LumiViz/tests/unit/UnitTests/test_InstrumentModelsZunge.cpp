@@ -458,13 +458,22 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Abdruecke aus werte/zunge_i
     }
     CHECK(geprueft == 53);
 
-    // ueber den Kern: Expression und Bass-Seite als Spuren am Beginn (Stufe 0)
+    // ueber den Kern: Expression und Bass-Seite als Spuren am Beginn (Stufe 0). Seit XB1 a (S296) wirkt die Expression auf der
+    // Stufe in dB — Staerke und Rest aus `anStufeMitFaktor`, hier derselbe Ton direkt gerechnet
+    const auto direkt = [&](const Vorlage& v, int n, double stufe, double e, double haltenS, double pitchCent = 0.0) {
+        const ZungenSpiel s = spielGestimmt(v.name);
+        const dynamik::AnStufe an = dynamik::anStufeMitFaktor(s.staerkeJeStufe, s.dynamikDb, n, stufe, e);
+        ZungenAnschlag a = ton(n, an.staerke, haltenS);
+        a.pegel = an.pegel;
+        a.pitchCent = pitchCent;
+        return abdruckVon(s, a);
+    };
     const auto ueberKern = [&](const Vorlage& v, int n, double e, Frames halten, std::vector<Spur> mehr = {}) {
         std::vector<Spur> spuren = {spurAm(spur::kExpression, e)};
         for (Spur& x : mehr) spuren.push_back(std::move(x));
         return kernAbdruck(v.name, n, halten, std::move(spuren));
     };
-    CHECK(ueberKern(vorlage("accordion"), 69, 0.5, 38400) == b.abdruck.at("zunge_Akkordeon_m69_mf"));
+    CHECK(ueberKern(vorlage("accordion"), 69, 0.5, 38400) == direkt(vorlage("accordion"), 69, 0.0, 0.5, 0.8));
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
@@ -472,25 +481,26 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Abdruecke aus werte/zunge_i
         const int mitte = (tief + v.spiel.noteMax) / 2;
         const std::string basis = "zunge_" + v.spiel.name + "_m";
         for (const int n : {tief, mitte, v.spiel.noteMax})
-            for (const auto& [st, e] : {std::pair{"e0", 0.0}, std::pair{"e05", 0.5}, std::pair{"e1", 1.0}})
-                CHECK(ueberKern(v, n, e, 19200) == b.abdruck.at(basis + std::to_string(n) + "_" + st));
+        {
+            CHECK(ueberKern(v, n, 1.0, 19200) == b.abdruck.at(basis + std::to_string(n) + "_e1"));
+            CHECK(ueberKern(v, n, 0.5, 19200) == direkt(v, n, 0.0, 0.5, 0.4));
+        }
         // ZV9 a: `pitch` am Beginn ueber die gestimmte Kurve; ohne Bend (Harmonium, Mundharmonika) klingt er wie ohne Spur
         const std::string bend = basis + std::to_string(mitte) + "_bend", ohne = basis + std::to_string(mitte) + "_e05";
-        CHECK(ueberKern(v, mitte, 0.5, 19200, {spurAm(spur::kPitch, -20.0)}) == b.abdruck.at(bend));
+        CHECK(ueberKern(v, mitte, 0.5, 19200, {spurAm(spur::kPitch, -20.0)}) == direkt(v, mitte, 0.0, 0.5, 0.4, -20.0));
         CHECK((b.abdruck.at(bend) == b.abdruck.at(ohne)) == !v.spiel.bendUeberVentil);
-        // ZV10 a: die Stufe ueber den Kern wie die Staerke der Kurve; mit Spur Staerke mal Expression (SK4 a)
+        // ZV10 a: die Stufe ueber den Kern wie die Staerke der Kurve; mit Spur beide auf der Stufe (XB1 a)
         CHECK(kernAbdruck(v.name, mitte, 19200, {}, -10) == b.abdruck.at(basis + std::to_string(mitte) + "_stufe10"));
-        CHECK(kernAbdruck(v.name, mitte, 19200, {spurAm(spur::kExpression, 0.5)}, -10) ==
-              abdruckVon(spielGestimmt(v.name), ton(mitte, 0.5 * staerkeBei(spielGestimmt(v.name), mitte, -10.0), 0.4)));
+        CHECK(kernAbdruck(v.name, mitte, 19200, {spurAm(spur::kExpression, 0.5)}, -10) == direkt(v, mitte, -10.0, 0.5, 0.4));
     }
-    CHECK(ueberKern(vorlage("accordion"), 40, 0.5, 19200) == b.abdruck.at("zunge_Akkordeon_bass_m40_e05"));
+    CHECK(ueberKern(vorlage("accordion"), 40, 0.5, 19200) == direkt(vorlage("accordion"), 40, 0.0, 0.5, 0.4));
     // ohne Spur `expression` die volle Staerke (SK4 a)
     CHECK(kernAbdruck("melodica", 68, 19200, {}) == b.abdruck.at("zunge_Melodica_m68_e1"));
     // das Vibrato des Kerns: 5 Hz (IC-Vorgabe), sonst wie der direkte Aufruf
     {
-        ZungenAnschlag vib = ton(68, 0.5, 0.4);
+        ZungenAnschlag vib = ton(68, 1.0, 0.4);
         vib.vibratoCent = 20.0;
-        CHECK(ueberKern(vorlage("melodica"), 68, 0.5, 19200, {spurAm(spur::kVibrato, 20.0)}) == abdruckVon(spielGestimmt("melodica"), vib));
+        CHECK(ueberKern(vorlage("melodica"), 68, 1.0, 19200, {spurAm(spur::kVibrato, 20.0)}) == abdruckVon(spielGestimmt("melodica"), vib));
     }
 }
 
@@ -630,14 +640,13 @@ TEST_CASE("InstrumentModels 34j-2 IC test_zunge: Determinismus ueber Threads, In
     const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, gestimmteWerte(vorlage("accordion"), true), &fehler);
     REQUIRE(k != nullptr);
     Tonauftrag auftrag = einzelnote(69, hzVon(69), 0, 38400, 28800, 48000.0);
-    auftrag.spuren = {spurAm(spur::kExpression, 0.5)};
-    Innere innere;
+    Innere innere;  // ohne Spur: die volle Staerke
     innere.gewuenscht = {std::string(kInnereSpitze)};
     std::vector<float> t;
     k->rechne(auftrag, t, &innere);
     REQUIRE(innere.ergebnis.size() == 1);
     REQUIRE(innere.ergebnis.front().werte.size() == 1);
-    CHECK(innere.ergebnis.front().werte.front() == lumi::messung::messeErsteZunge(s, ton(69, 0.5), 28800).amplitudeRel);
+    CHECK(innere.ergebnis.front().werte.front() == lumi::messung::messeErsteZunge(s, ton(69, 1.0), 28800).amplitudeRel);
     CHECK(innere.ergebnis.front().werte.front() > 0.02);
     // der Nachklang ist der gestimmte Ausklang der Taste (ZV11 a), hoechstens `hoechstens`; ohne Note still
     const auto ausklang = static_cast<Frames>(std::ceil(nachklangBei(s, 69) * 48000.0));
@@ -660,9 +669,14 @@ TEST_CASE("InstrumentModels 34j-7 Kern freeReed: laufender Wind — konstante Sp
         CAPTURE(v.name);
         const int tief = std::max(v.spiel.noteMin, v.spiel.bassAb), mitte = (tief + v.spiel.noteMax) / 2;
         const std::string basis = "zunge_" + v.spiel.name + "_m" + std::to_string(mitte);
-        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5)}) == b.abdruck.at(basis + "_e05"));
-        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5), zwei(spur::kPitch, -20.0)}) == b.abdruck.at(basis + "_bend"));
-        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5), zwei(kSpurBalg, 0.0)}) == b.abdruck.at(basis + "_e05"));
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 1.0)}) == b.abdruck.at(basis + "_e1"));
+        // seit XB1 a (S296) ist Expression 0,5 nicht mehr die Staerke 0,5 des Belegs: gegen den festen Wert
+        const Spur fest = spurAm(spur::kExpression, 0.5);
+        const std::string e05 = kernAbdruck(v.name, mitte, 19200, {fest});
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5)}) == e05);
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5), zwei(spur::kPitch, -20.0)}) ==
+              kernAbdruck(v.name, mitte, 19200, {fest, spurAm(spur::kPitch, -20.0)}));
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5), zwei(kSpurBalg, 0.0)}) == e05);
     }
     // das Vibrato als konstante Spur gleich dem festen Wert
     CHECK(kernAbdruck("melodica", 68, 19200, {zwei(spur::kExpression, 0.5), zwei(spur::kVibrato, 20.0)}) ==

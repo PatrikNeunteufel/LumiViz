@@ -44,7 +44,9 @@ constexpr std::string_view kNurKette[] = {"valveTime",       "slideAcceleration"
 constexpr std::string_view kNurStimmer[] = {"pressureMost", "slideAllowance", "slideAboveResonance"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Bore", "Mouthpiece", "Lip", "Blowing", "Breath", "Mutes", "Tunable", "Output"};
+constexpr std::string_view kGebundeneNoten = "Bound notes";  ///< 34m-10h-4 (XB2 a): im Creator stellbar
+constexpr std::string_view kGruppen[] = {"Keys",   "Bore",  "Mouthpiece", "Lip",    "Blowing", kGebundeneNoten,
+                                         "Breath", "Mutes", "Tunable",    "Output"};
 
 /// 34m-10d-1 (AT1-1 a, AT2-1 a, SA1 a): die Werte des Zufalls — sie wirken nur mit einer Saat und gehen nicht in den Abdruck
 /// gestimmter Werte ein (der Stimmer stimmt ohne Zufall)
@@ -283,16 +285,21 @@ const std::vector<Feld<BlechSpiel>>& felder()
         v.push_back(zahl<BlechSpiel>("attackTime", "Rise of the pressure", "Blowing", "s", 1e-4, 1.0, &BlechSpiel::anblasS));
         v.push_back(zahl<BlechSpiel>("pressureRelease", "Release of the pressure", "Blowing", "s", 1e-4, 2.0, &BlechSpiel::absetzenS));
         v.push_back(zahl<BlechSpiel>("slideTime", "Slide movement", "Blowing", "s", 1e-3, 2.0, &BlechSpiel::zugBewegungS));
-        // 34m-10h-1: am Wechsel zweier gebundener Noten
-        v.push_back(zahl<BlechSpiel>("valveTime", "Bound notes: movement of the valves", "Blowing", "s", 0.0, 0.5, &BlechSpiel::ventilZeitS));
-        v.push_back(zahl<BlechSpiel>("slideAcceleration", "Bound notes: acceleration of the hand at the slide", "Blowing", "m/s²", 0.5, 1000.0,
-                                     &BlechSpiel::handBeschleunigung));
-        // 34m-10h-2 (BH1 a, BH3 a): weicher Stoss und Glissando
-        v.push_back(zahl<BlechSpiel>("softTongueDepth", "Soft tongue: drop of the blowing pressure", "Blowing", "", 0.0, 1.0, &BlechSpiel::stossTiefe));
-        v.push_back(zahl<BlechSpiel>("softTongueWidth", "Soft tongue: width of the drop", "Blowing", "s", 0.005, 0.3, &BlechSpiel::stossBreiteS));
-        v.push_back(zahl<BlechSpiel>("slideLegatoTongue", "Legato with a moving slide: drop of the blowing pressure (0 = none)", "Blowing", "", 0.0,
-                                     1.0, &BlechSpiel::legatoStossTiefe));
-        v.push_back(zahl<BlechSpiel>("glissandoTime", "Slide (glissando): time per semitone", "Blowing", "s", 0.025, 1.0, &BlechSpiel::glissandoS));
+        // 34m-10h-1, 34m-10h-2 (BH1 a, BH3 a): am Wechsel zweier gebundener Noten; seit 34m-10h-4 im Creator stellbar (XB2 a)
+        const auto gebunden = [&v](Feld<BlechSpiel> f, Skala skala) {
+            f.angabe.skala = skala;
+            f.angabe.einstellbar = true;
+            v.push_back(std::move(f));
+        };
+        gebunden(zahl<BlechSpiel>("softTongueDepth", "Soft tongue depth", kGebundeneNoten, "", 0.0, 1.0, &BlechSpiel::stossTiefe), Skala::Linear);
+        gebunden(zahl<BlechSpiel>("softTongueWidth", "Soft tongue width", kGebundeneNoten, "s", 0.005, 0.3, &BlechSpiel::stossBreiteS), Skala::Linear);
+        gebunden(zahl<BlechSpiel>("slideLegatoTongue", "Legato tongue (slide moves)", kGebundeneNoten, "", 0.0, 1.0, &BlechSpiel::legatoStossTiefe),
+                 Skala::Linear);
+        gebunden(zahl<BlechSpiel>("glissandoTime", "Slide time per semitone", kGebundeneNoten, "s", 0.025, 1.0, &BlechSpiel::glissandoS),
+                 Skala::Logarithmisch);
+        gebunden(zahl<BlechSpiel>("slideAcceleration", "Hand acceleration (slide)", kGebundeneNoten, "m/s²", 0.5, 1000.0, &BlechSpiel::handBeschleunigung),
+                 Skala::Logarithmisch);
+        gebunden(zahl<BlechSpiel>("valveTime", "Valve time", kGebundeneNoten, "s", 0.0, 0.5, &BlechSpiel::ventilZeitS), Skala::Linear);
         v.push_back(zahl<BlechSpiel>("vocalWeight", "Vocal tract", "Blowing", "", 0.0, 1.0, &BlechSpiel::vokalGewicht));
         v.push_back(zahl<BlechSpiel>("vocalFormant1", "Vocal tract resonance 1", "Blowing", "Hz", 50.0, 10000.0, &BlechSpiel::vokalHz1));
         v.push_back(zahl<BlechSpiel>("vocalFormant2", "Vocal tract resonance 2", "Blowing", "Hz", 50.0, 10000.0, &BlechSpiel::vokalHz2));
@@ -807,10 +814,26 @@ const KernTyp& kernTyp()
                 if (!spielbar(*s, note)) return 0.0;
                 const double f = std::clamp(faktor, 0.0, kAtemMax);  // SB1-1 a: ueber 1 ein Schub auf der Stufe
                 if (s->dynamikTafel.empty())
-                    return flussLs(*s, note, f > 1.0 ? stufeMitFaktor(*s, note, stufeDb, f).staerke : stufeBei(*s, note, stufeDb).staerke * f);
+                    return flussLs(*s, note, stufeMitFaktor(*s, note, stufeDb, f).staerke);  // XB1 a: auch unter 1 auf der Stufe
                 const double pegel = pegelDbBei(*s, note, stufeDb, f) / (massstab > 0.0 ? massstab : 1.0);
                 return flussLs(*s, note, flussStaerkeBeiPegel(*s, note, pegel));
             };
+        };
+        // 34m-10h-4 (XB2 a): was an diesem Instrument nichts bewirkt, zeigt der Creator grau
+        t.ohneWirkung = [](const Werte& w, std::string_view name) -> std::string {
+            if (name == "valveTime")
+            {
+                const Wert* v = w.finde(kVentile);
+                const auto* l = v != nullptr ? std::get_if<Liste>(v) : nullptr;
+                return l == nullptr || l->eintraege.empty() ? "no valves" : std::string();
+            }
+            if (name == "slideAcceleration" || name == "slideLegatoTongue")
+            {
+                const Wert* z = w.finde("slideMax");
+                const auto* d = z != nullptr ? std::get_if<double>(z) : nullptr;
+                return d == nullptr || *d <= 0.0 ? "no slide" : std::string();
+            }
+            return {};
         };
         // 34m-10f-5 (ST1 a, ST1-1 a): die Streuung der Intonation nach dem Teilton der Taste; ohne Tafel keine. Ohne `bereite`
         t.streuungAus = [](const Werte& w) -> Streuungsgesetz {
@@ -929,95 +952,20 @@ BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel)
         const dynamik::AnStufe stufe = stufeBei(spiel, note.note, stufeDb);
         g.expression = stufe.staerke;
         g.pegel = stufe.pegel;
-        if (e != nullptr)
-        {
-            g.expression = stufe.staerke * std::clamp(spurWert(*e, erste.beginn, 1.0), 0.0, 1.0);
-            if (lauf(e))
-            {
-                g.expressionVerlauf = imFenster(abBeginn(*e, 0.0, 1.0));
-                for (SpurPunkt& p : g.expressionVerlauf.punkte) p.wert *= stufe.staerke;
-            }
-        }
-        // 34m-10e (AT3-2 a): die Linie *Atem* — die Staerke ist Stufe × Expression × Atem; ohne Punkte gilt nichts davon (Bit fuer
-        // Bit wie vorher). Laeuft eine der beiden, nimmt der Verlauf ihr Produkt, je Millisekunde abgetastet wie Muster × Clip in
-        // der App (`Instrument.cpp`)
-        // SB1 a, SB1-1 a (S284): ueber 1 ein Schub auf der Stufe — erreicht Expression × Atem irgendwo mehr als 1, rechnet der
-        // Anschlag Staerke und Rest ueber `stufeMitFaktor`, laufend je Millisekunde mit dem Rest als Verlauf; sonst Bit fuer Bit
-        // wie 34m-10e
-        const bool mitSchub = atemSpur != nullptr && std::any_of(atemSpur->punkte.begin(), atemSpur->punkte.end(),
-                                                                 [](const SpurPunkt& p) { return p.wert > 1.0; });
-        if (mitSchub)
+        // XB1 a (S296): Expression × Atem wirkt auf der Stufe in dB (`stufeMitFaktor`), ueber 1 ein Schub (SB1-1 a), unter der
+        // Dynamik der Taste der Rest als Pegel; laeuft eine der beiden, je Millisekunde. Spuren, die ueberall 1 sind, aendern kein Bit
+        const auto wirkt = [](const Spur* s) {
+            return s != nullptr && std::any_of(s->punkte.begin(), s->punkte.end(), [](const SpurPunkt& p) { return p.wert != 1.0; });
+        };
+        if (wirkt(e) || wirkt(atemSpur))
         {
             const Spur ea = e != nullptr ? imFenster(abBeginn(*e, 0.0, 1.0)) : Spur{};
-            const Spur aa = imFenster(abBeginn(*atemSpur, 0.0, kAtemMax));
-            const auto anBei = [&](Frames f) {
-                return stufeMitFaktor(spiel, note.note, stufeDb, spurWert(ea, f, 1.0) * spurWert(aa, f, 1.0));
-            };
-            const dynamik::AnStufe anfang = anBei(0);
-            g.expression = anfang.staerke;
-            g.pegel = anfang.pegel;
-            g.expressionVerlauf = Spur{};
-            if (lauf(e) || lauf(atemSpur))
-            {
-                std::vector<Frames> stellen;
-                for (const SpurPunkt& p : ea.punkte) stellen.push_back(p.frame);
-                for (const SpurPunkt& p : aa.punkte) stellen.push_back(p.frame);
-                std::sort(stellen.begin(), stellen.end());
-                stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
-                const Frames ms = std::max<Frames>(1, static_cast<Frames>(auftrag.rate / 1000.0));
-                Spur staerke{std::string(spur::kExpression), {}}, rest{"level", {}};  // der Rest: nur im Kern, ohne Spur der App
-                const auto dazu = [&](Frames f) {
-                    const dynamik::AnStufe an = anBei(f);
-                    staerke.punkte.push_back({f, an.staerke});
-                    rest.punkte.push_back({f, an.pegel});
-                };
-                for (std::size_t i = 0; i < stellen.size(); ++i)
-                {
-                    const Frames f = stellen[i];
-                    if (i > 0 && f > 0)
-                        for (Frames m = std::max<Frames>(stellen[i - 1], 0) + ms; m < f; m += ms) dazu(m);
-                    if (i > 0 && (anBei(f - 1).staerke != anBei(f).staerke || anBei(f - 1).pegel != anBei(f).pegel) &&
-                        (staerke.punkte.empty() || f - 1 > staerke.punkte.back().frame))
-                        dazu(f - 1);
-                    dazu(f);
-                }
-                g.expressionVerlauf = std::move(staerke);
-                if (std::any_of(rest.punkte.begin(), rest.punkte.end(), [&](const SpurPunkt& p) { return p.wert != g.pegel; }))
-                    g.pegelVerlauf = std::move(rest);
-            }
-        }
-        else if (const Spur* atem = atemSpur; atem != nullptr && !atem->punkte.empty())
-        {
-            const double atemAnfang = std::clamp(spurWert(*atem, erste.beginn, 1.0), 0.0, 1.0);
-            g.expression *= atemAnfang;
-            // ein fester Atem nimmt die laufende Expression mal (ein Atem von 1 aendert kein Bit)
-            if (!lauf(atem))
-                for (SpurPunkt& p : g.expressionVerlauf.punkte) p.wert *= atemAnfang;
-            else
-            {
-                const Spur ea = e != nullptr ? imFenster(abBeginn(*e, 0.0, 1.0)) : Spur{};
-                const Spur aa = imFenster(abBeginn(*atem, 0.0, 1.0));
-                std::vector<Frames> stellen;
-                for (const SpurPunkt& p : ea.punkte) stellen.push_back(p.frame);
-                for (const SpurPunkt& p : aa.punkte) stellen.push_back(p.frame);
-                std::sort(stellen.begin(), stellen.end());
-                stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
-                const auto bei = [&](Frames f) { return stufe.staerke * spurWert(ea, f, 1.0) * spurWert(aa, f, 1.0); };
-                const Frames ms = std::max<Frames>(1, static_cast<Frames>(auftrag.rate / 1000.0));
-                Spur produkt{std::string(spur::kExpression), {}};
-                for (std::size_t i = 0; i < stellen.size(); ++i)
-                {
-                    const Frames f = stellen[i];
-                    // dazwischen je Millisekunde — vor dem Beginn der Kette genuegt der Wert an den Punkten
-                    if (i > 0 && f > 0)
-                        for (Frames m = std::max<Frames>(stellen[i - 1], 0) + ms; m < f; m += ms) produkt.punkte.push_back({m, bei(m)});
-                    // an einem Sprung (zwei Punkte an derselben Stelle) der Wert davor und danach
-                    if (i > 0 && bei(f - 1) != bei(f) && (produkt.punkte.empty() || f - 1 > produkt.punkte.back().frame))
-                        produkt.punkte.push_back({f - 1, bei(f - 1)});
-                    produkt.punkte.push_back({f, bei(f)});
-                }
-                g.expressionVerlauf = std::move(produkt);
-            }
+            const Spur aa = atemSpur != nullptr ? imFenster(abBeginn(*atemSpur, 0.0, kAtemMax)) : Spur{};
+            dynamik::StufenVerlauf v = dynamik::stufenVerlauf(ea, aa, auftrag.rate, [&](double f) { return stufeMitFaktor(spiel, note.note, stufeDb, f); });
+            g.expression = v.anfang.staerke;
+            g.pegel = v.anfang.pegel;
+            g.expressionVerlauf = std::move(v.staerke);
+            g.pegelVerlauf = std::move(v.rest);
         }
         return g;
     };

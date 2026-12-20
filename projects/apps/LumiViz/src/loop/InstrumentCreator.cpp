@@ -1556,6 +1556,10 @@ void InstrumentCreator::setupUI()
         m_kernAnsicht = new KernAnsicht(this);
         m_kernAnsicht->setzeMarkeHier(false);  // Unmeasured steht neben Type (§6a 2)
         m_kernAnsicht->setVisible(false);
+        // 34m-10h-4 (XB2 a): die einstellbaren Werte eines Kerns (am Blech „Bound notes")
+        connect(m_kernAnsicht, &KernAnsicht::wertGeaendert, this, [this](const QString& name, double wert) {
+            aendereSchicht([&](Schicht& s) { s.kernWerte.setze(name.toStdString(), wert); });
+        });
         mitte->addWidget(m_kernAnsicht, 1);
         koerper->addLayout(mitte, 5);
         // das Mausrad rollt das Feld — es verstellt keinen Regler und keine Auswahl, ueber die

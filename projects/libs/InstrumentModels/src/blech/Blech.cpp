@@ -687,21 +687,21 @@ double flussLs(const BlechSpiel& s, int note, double staerke)
 
 namespace
 {
-/// SB1-1 a (S284): die Stufe eines Schubs — Stufe + 40 · lg Faktor (Faktor > 1), hoechstens 0 dB (ff)
+/// SB1-1 a (S284), XB1 a (S296): die Stufe mit dem Faktor der Spuren — Stufe + 40 · lg Faktor, hoechstens 0 dB (ff)
 double schubStufe(double stufeDb, double faktor)
 {
-    return std::min(0.0, stufeDb + 40.0 * std::log10(std::min(faktor, kAtemFaktorMax)));
+    return std::min(0.0, stufeDb + 40.0 * std::log10(std::clamp(faktor, 1e-4, kAtemFaktorMax)));
 }
 }  // namespace
 
 double pegelDbBei(const BlechSpiel& s, int note, double stufeDb, double faktor)
 {
     const int n = std::clamp(note, s.noteMin, s.noteMax);
-    // SB1-1 a (S284): ueber 1 ein Schub auf der Stufe, dort mit Faktor 1 (bis 1 Bit fuer Bit wie vorher)
-    if (faktor > 1.0) return pegelDbBei(s, n, schubStufe(stufeDb, faktor), 1.0);
     const double f = std::clamp(faktor, 0.0, 1.0);
     const bool gestimmt = static_cast<int>(s.staerkeJeStufe.size()) == dynamik::kStufen &&
                           std::none_of(s.staerkeJeStufe.begin(), s.staerkeJeStufe.end(), [](const Kurve& k) { return k.punkte.empty(); });
+    // SB1-1 a (S284), XB1 a (S296): der Faktor wirkt auf der Stufe
+    if (faktor > 1.0 || (gestimmt && f != 1.0)) return pegelDbBei(s, n, schubStufe(stufeDb, faktor), 1.0);
     if (!gestimmt) return stufeDb + 40.0 * std::log10(std::max(f, 1e-6));
     const dynamik::AnStufe an = stufeBei(s, n, stufeDb);
     const double e = an.staerke * f;
@@ -850,11 +850,9 @@ dynamik::AnStufe stufeBei(const BlechSpiel& s, int note, double stufeDb)
 
 dynamik::AnStufe stufeMitFaktor(const BlechSpiel& s, int note, double stufeDb, double faktor)
 {
-    const double f = std::clamp(faktor, 0.0, kAtemFaktorMax);
-    if (f > 1.0) return stufeBei(s, note, schubStufe(stufeDb, f));
-    dynamik::AnStufe an = stufeBei(s, note, stufeDb);
-    an.staerke *= f;
-    return an;
+    // XB1 a (S296): auch unter 1 auf der Stufe in dB (bis S295 dort die Staerke mal dem Faktor, AT3-2 a)
+    return dynamik::anStufeMitFaktor(s.staerkeJeStufe, s.dynamikDb, std::clamp(note, s.noteMin, s.noteMax), stufeDb,
+                                     std::clamp(faktor, 0.0, kAtemFaktorMax));
 }
 
 Bohrung ganzeBohrung(const BlechSpiel& s, double zusatzM) { return kern::ganzeBohrung(s.bohrung, zusatzM); }

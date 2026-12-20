@@ -2357,7 +2357,14 @@ TEST_SUITE("LoopInstrumentEditor")
         const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("lipReed")->tafel;
         QStringList gruppen;
         for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        // 34m-10h-4 (XB2 a): die Gruppe zum Stellen steht oben, die uebrigen sind zuerst zu
+        gruppen.move(gruppen.indexOf(QStringLiteral("Bound notes")), 0);
         CHECK(ansicht->gruppen() == gruppen);
+        for (const QString& g : gruppen)
+        {
+            CHECK(ansicht->gruppeZu(g) == (g != QStringLiteral("Bound notes")));
+            ansicht->setzeGruppeZu(g, false);
+        }
         CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
         const auto zeileVon = [&](const char* name) {
             for (const lumi::kern::ParameterAngabe& a : tafel.werte)

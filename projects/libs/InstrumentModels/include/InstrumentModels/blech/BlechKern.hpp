@@ -74,7 +74,7 @@ inline constexpr std::string_view kSpurWah = "wah";
 /// und gestimmte Lippe (AT3-2 a)
 inline constexpr std::string_view kSpurAtem = "breath";
 /// SB1 a, SB1-1 a (S284): die Linie *Atem* reicht bis 2 — ueber 1 ein Schub auf der Stufe in dB (Stufe + 40 · lg (Expression ×
-/// Atem), hoechstens ff; `stufeMitFaktor`). Bis 1 Bit fuer Bit wie vorher.
+/// Atem), hoechstens ff; `stufeMitFaktor`); seit XB1 a (S296) auch unter 1.
 inline constexpr double kAtemMax = kAtemFaktorMax;
 /// 34m-10e (AT3 a): die Linie *Lippe*, die Abweichung der Lippenfrequenz von der gestimmten in Cent, Vorgabe 0; der Zug folgt
 /// ihr nicht

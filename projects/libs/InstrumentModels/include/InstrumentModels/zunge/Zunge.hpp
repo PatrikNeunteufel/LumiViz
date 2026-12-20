@@ -157,6 +157,7 @@ struct ZungenAnschlag
     /// `spurWert`); ohne Punkte gilt der feste Wert oben. `balg`: die Richtung des Balgs 0/1 — an jedem Wechsel (der
     /// Wert geht ueber 0,5) bricht der Druck ein wie bei `balgwechselS`.
     Spur expressionVerlauf, pitchVerlauf, vibratoVerlauf, balgVerlauf;
+    Spur pegelVerlauf;  ///< XB1 a (S296): der Rest unter der Dynamik ueber die Zeit; leer = `pegel`
 };
 
 /// Die innere Groesse `reedTip`: die Spitze der Auslenkung in der zweiten Haelfte des Haltens; mit `auslenkung` die
