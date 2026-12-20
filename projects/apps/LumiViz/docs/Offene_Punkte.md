@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.553.0  
+> **Version:** 1.554.0  
 > **Datum:** 2026-12-20 (Sessions 164 bis 298)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -3051,12 +3051,12 @@ Eindruck macht, ist nicht belegt.
 4. **Wand aus Holz:** gerechnet sind glatte, starre Wände. Boutin u. a. 2017 messen an Holzrohren höhere Verluste, an
    Fichte und am Alphorn ist nichts gemessen — ein Verlustfaktor wäre bis dahin eine Annahme.
 5. **Raum:** Abstand, Stereo, Echo im Freien statt 1 m trocken.
-6. **Zirkularatmung (Frage Patrik):** durch die Nase einatmen, während die Wangen den Ton halten. Belegt am Didgeridoo
+6. **Zirkularatmung — am Alphorn entfällt sie** (Auskunft Patrik 2026-12-20): das Alphorn behält die Atempause. Offen
+   bleibt die Idee nur für andere Bläser: durch die Nase einatmen, während die Wangen den Ton halten. Belegt am Didgeridoo
    (Einatmen um 0,2 s, der Klang ändert sich dabei, `ic/recherche/2026-10-26_alphorn_didgeridoo.md`). Überschlag am Blech:
    Fluss im mf rund 0,32 l/s (`airFlow`), Vorrat der Wangen 0,05–0,1 l (Annahme) → rund 0,15–0,3 s. Als Art des
    Atemzeichens denkbar (Atempause / Nase mit Wangen): kurze Einsenkung von Pegel und Klangfarbe statt Pause, kleinere
-   Menge Luft, nur solange der Fluss es zulässt. Am Alphorn als Vorgabe die Atempause; ob und wie es dort gespielt wird,
-   den Spieler fragen. Erst Recherche (Volumen der Wangen, Druck, Blech), dann Entscheid.
+   Menge Luft, nur solange der Fluss es zulässt. Erst Recherche (Volumen der Wangen, Druck, Blech), dann Entscheid.
 7. **Maße einstellbar** (Länge, Durchmesser): der Creator zeigt die Werte des Kerns nur an (FU3 a, Bearbeitung mit 31g);
    nach einer Änderung muss neu gestimmt werden.
 
@@ -6621,6 +6621,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 | 1.416.0 | 2026-11-19 | Session 209 (Fable 5.2). §6: Zeile 34k — Suche am Bauplan der Harfe (KQ40 a) gelaufen, KQ46 a–KQ48 a; der Bau steht aus. |
 | 1.427.0 | 2026-11-23 | Session 216 (Fable 5.2). §6: Zeile 34k — KQ67 a geprüft (Stärke der Kopplung, nicht Lage der Luftmoden), offen KQ68 a (Schale der Harfe als Probe), KQ69 a. |
 | 1.523.0 | 2026-12-14 | Session 275 (Opus 5.5, Seitensitzung Fable). §6: Zeile 34m — Befund K1 (ff nicht periodisch, Wächter `34m-K1`), Herleitung K1-1 a mit SS1 a und AT1 a–AT4 a (nicht gebaut), Hörliste `blech_34m` mit dem Alphorn gültig, GSB2 a–GSB4 a und GSB4-1 a (Scans geprüft), Wunsch Spuren *Atem* / *Lippe* mit Autoset, Wunsch Trychler (Klasse 6); Chopin-Scans nach `ganze-stuecke` (QA1 a). |
+| 1.554.0 | 2026-12-20 | Session 285 (Opus 5.5). §7: Alphorn — Zirkularatmung entfällt dort (Auskunft Patrik), offen nur für andere Bläser. |
 | 1.553.0 | 2026-12-20 | Session 298 (Opus 5.5). §6: Zeile 34m — auf das Offene gekürzt (Stand und Abweichungen im Bericht der Klasse, Verlauf im Konzept §6); 34m-11 in Arbeit, offen der volle Lauf. |
 | 1.552.0 | 2026-12-20 | Session 297. §6: Zeile 34m — 34m-10h erledigt (Bindebögen; BH4 a, KH7 a, RZ9 a), drei bekannte Abweichungen; offen 34m-11. |
 | 1.551.0 | 2026-12-20 | Session 296. §6: Zeile 34m — 34m-10h-4 gebaut (XB2 a), *Expression* an Blech und Zunge im Ton (XB1 a); offen 34m-10h-5 und -6. |

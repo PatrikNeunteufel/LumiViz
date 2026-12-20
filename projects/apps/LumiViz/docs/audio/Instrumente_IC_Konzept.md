@@ -3381,6 +3381,9 @@ b (jede Note gestoßen), c (alles gebunden bis zum Atem). Kippt, wenn eine Quell
 ✅ **RZ9 a** (Patrik S297): **Die Posaune mit stets laufendem Zug darf bis 5,1 % der Echtzeit brauchen (P6 a: 4,6 %), bekannte Abweichung mit
 Wert** (*Legato* 4,9 %, *Slide* 5,0–5,1 % bei vier Wechseln je Sekunde; gehalten 3,4 %). Verworfen: b (den zweiten Filtersatz nur jeden zweiten
 Takt rechnen — ändert den Klang bewegter Züge, nicht gemessen). Kippt, wenn ein Stück mit viel *Slide* beim Start spürbar warten lässt.
+✅ **KD1 a** (Patrik S298; vorgelegt als DL1, das Kürzel ist seit S157 vergeben): **Patriks eigene Loops `full/kuehreihen_appenzeller_demo2` und
+`…_breath_demo2` werden nur in der Gesamtlautstärke gesenkt, damit LV1 a hält: 0,5468 → 0,31 und 0,491 → 0,33; Noten, Kanäle und Mischung
+bleiben.** Gemessen −1,30 und −1,34 dBFS (vorher +3,6 und +2,1; Grenze −1). Sie gehen seit TE2 a (S281) mit dem Programm mit.
 
 ✅ **BG1 a** (Patrik S285): **Bindung und Glissando am Blech werden ein eigener Teilschritt 34m-10h nach 34m-10g und vor
 34m-11.** Befund: der Kern `lipReed` liest `KettenNote::bindung` nicht, jede Note setzt mit Zungenstoß neu an; nur *pitch*
@@ -3489,7 +3492,7 @@ mit ihren Abhängigkeiten. Die Gruppen folgen den Abschnitten in den IC-Köpfen 
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
-| 0.187.0 | 2026-12-20 | Session 298 (Opus 5.5). §6: 34m-11 in Arbeit — Bericht der Klasse 7, Modul-Doku, Quellpakete, IC-Vorlage und Stimmwerkzeug archiviert; offen der volle Lauf unter beiden Compilern. |
+| 0.187.0 | 2026-12-20 | Session 298 (Opus 5.5). §6: 34m-11 in Arbeit — Bericht der Klasse 7, Modul-Doku, Quellpakete, IC-Vorlage und Stimmwerkzeug archiviert; KD1 a (Lautstärke zweier eigener Loops); offen der volle Lauf unter beiden Compilern. |
 | 0.186.0 | 2026-12-20 | Session 297 (Opus 5.5). §6: 34m-10h-5 und -6 und damit 34m-10h erledigt — Bindebögen von Arban, Guilmant und Kühreihen; BH4 a (Ventile 10 ms), KH7 a (Kühreihen nach Silben), RZ9 a (Posaune mit laufendem Zug bis 5,1 %). Nächster Schritt 34m-11. |
 | 0.185.0 | 2026-12-20 | Session 296 (Opus 5.5). §6: XB2 a, 34m-10h-4 gebaut (gebundene Noten im Instrument-Editor, *Bound notes* im Creator); XB1 a gebaut (*Expression* an Blech und Zunge im Ton, auf der Stufe in dB; *breath* unter 1 ebenso, ändert AT3-2 a). Klangfassung 8. Nächster Schritt 34m-10h-5. |
 | 0.184.0 | 2026-12-20 | Session 295 (Opus 5.5). §6: 34m-10h-3 gebaut — die App plant Ketten geblasener Noten (`bindungenImMuster`, `toeneImClip`), Lunge, Atemzeichen und Streuung darüber, Artikulation *Soft tongue* (512), `.lvloop` Fassung 24, Klangfassung 7. Befund: die Spur *Expression* erreicht geblasene Kerne nur als Pegel. Nächster Schritt 34m-10h-4 (Skizze). |
