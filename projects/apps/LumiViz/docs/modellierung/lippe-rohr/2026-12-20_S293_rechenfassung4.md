@@ -6,7 +6,7 @@
 > **Entscheide davor:** LF1 a, LF2 a (S287), LW1 a (S289), BF1 a, BF2 a (S290), NG1 a, NG2 a (S292)  
 > **Proben:** `proben/2026-12-19_S293_alphorn_laenge_*`, `proben/2026-12-20_S293_streuung_messung.md`,
 > `proben/2026-12-20_S293_balance_stuecke.py`  
-> **Stand:** gebaut; zwei Fragen vorgelegt (§8)
+> **Stand:** gebaut; LL1 a und LL2 a entschieden (Patrik 2026-12-20, §8)
 
 ## 1. Ergebnis in Kürze
 
@@ -92,6 +92,8 @@ Bekannt: an den Naturtönen 14–16 liegt der Ton am unteren Rand des Bereichs (
   +4,3 / −4,4 / +8,6 (AR4 a), unverändert.
 
 ## 8. Vorlage (S293)
+
+✅ **Entschieden (Patrik 2026-12-20, „alle nach Empfehlung“): LL1 a, LL2 a.** Eingetragen in S294 im Konzept §6.
 
 ### LL1 — Was eine Zahl auf der Linie *lip* bedeutet
 

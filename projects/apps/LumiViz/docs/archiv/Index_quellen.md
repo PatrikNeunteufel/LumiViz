@@ -12,7 +12,7 @@
 
 *Stand 2026-12-20.*
 
-**Gesamt:** 371 Dateien, 1.1 GB.
+**Gesamt:** 373 Dateien, 1.1 GB.
 
 ### .
 
@@ -278,6 +278,7 @@
 - `Dell_James_Davidson_Wolfe_2010_HandMuteHornImpedance_ISMA2010.pdf` (154.4 KB)
 - `Doc_Vergez_Hannebicq_2023_InverseLipsTrumpet_hal-04019734.pdf` (2.4 MB)
 - `EJV_2021_TechnischesRegulativAlphorn.pdf` (347.8 KB)
+- `Ekdahl_2001_TromboneSlideMovement_Lic_KTH.pdf` (3.7 MB)
 - `Esqueda_Valimaki_Bilbao_2016_RoundingCornersBLAMP_DAFx16.pdf` (534.9 KB)
 - `Evangelista_Acquilino_2025_AttackClarity_DAFx25.pdf` (1.6 MB)
 - `Fletcher_2000_ExigencesPhysiologiquesInstrumentsVent_ANU.pdf` (447.5 KB)
@@ -292,8 +293,9 @@
 - `Hamilton_Blackstock_2024_NonlinearAcoustics_Springer_OA.pdf` (7.1 MB)
 - `HarrisonHarsley_2018_FDTDBrassModelling_PhD_Edinburgh.pdf` (17.5 MB)
 - `Hendrie DA thesis 07.pdf` (9.5 MB)
-- `HERKUNFT.md` (1.5 KB)
+- `HERKUNFT.md` (2.3 KB)
 - `Hruska_Svejda_Gustar_2015_TrumpetTransients_ViennaTalk.pdf` (637.5 KB)
+- `Kemp_etal_2015_TromboneSlideDopplerInfrasound_ViennaTalk.pdf` (1.0 MB)
 - `Kenny_1985_MouthpieceForceTrumpet_PhD_Strathclyde.pdf` (18.1 MB)
 - `Kruger_McClean_Kruger_2006_AirSupportTrumpetHornTromboneTuba_ICMPC9.pdf` (187.1 KB)
 - `Leven_DubeyPathak_2023_EarlyLurs_Adoranten.pdf` (976.6 KB)
@@ -317,7 +319,7 @@
 - `Satou_etal_2017_AbdominalLipMuscleTrumpet_ISMA2017.pdf` (542.8 KB)
 - `Satou_etal_2017_TrumpetMuscleActivities_ISMA2017.pdf` (542.8 KB)
 - `Schneider_1995_DerAlphornblaeser_Eigenverlag.pdf` (1.2 MB)
-- `SHA256SUMS` (9.8 KB)
+- `SHA256SUMS` (10.0 KB)
 - `Silva_etal_2008_RadiationImpedanceCylindricalPipe_arXiv0811.3625.pdf` (358.0 KB)
 - `Soares_et_al_2025_ActaAcustica_9_68_Trompete.pdf` (3.0 MB)
 - `Stevenson_2009_LipMotionBrass_PhD_Edinburgh.pdf` (5.8 MB)
@@ -435,7 +437,7 @@
 
 *Stand 2026-12-20.*
 
-**Gesamt:** 371 Dateien, 1.1 GB.
+**Gesamt:** 373 Dateien, 1.1 GB.
 
 ### .
 
@@ -701,6 +703,7 @@
 - `Dell_James_Davidson_Wolfe_2010_HandMuteHornImpedance_ISMA2010.pdf` (154.4 KB)
 - `Doc_Vergez_Hannebicq_2023_InverseLipsTrumpet_hal-04019734.pdf` (2.4 MB)
 - `EJV_2021_TechnischesRegulativAlphorn.pdf` (347.8 KB)
+- `Ekdahl_2001_TromboneSlideMovement_Lic_KTH.pdf` (3.7 MB)
 - `Esqueda_Valimaki_Bilbao_2016_RoundingCornersBLAMP_DAFx16.pdf` (534.9 KB)
 - `Evangelista_Acquilino_2025_AttackClarity_DAFx25.pdf` (1.6 MB)
 - `Fletcher_2000_ExigencesPhysiologiquesInstrumentsVent_ANU.pdf` (447.5 KB)
@@ -715,8 +718,9 @@
 - `Hamilton_Blackstock_2024_NonlinearAcoustics_Springer_OA.pdf` (7.1 MB)
 - `HarrisonHarsley_2018_FDTDBrassModelling_PhD_Edinburgh.pdf` (17.5 MB)
 - `Hendrie DA thesis 07.pdf` (9.5 MB)
-- `HERKUNFT.md` (1.5 KB)
+- `HERKUNFT.md` (2.3 KB)
 - `Hruska_Svejda_Gustar_2015_TrumpetTransients_ViennaTalk.pdf` (637.5 KB)
+- `Kemp_etal_2015_TromboneSlideDopplerInfrasound_ViennaTalk.pdf` (1.0 MB)
 - `Kenny_1985_MouthpieceForceTrumpet_PhD_Strathclyde.pdf` (18.1 MB)
 - `Kruger_McClean_Kruger_2006_AirSupportTrumpetHornTromboneTuba_ICMPC9.pdf` (187.1 KB)
 - `Leven_DubeyPathak_2023_EarlyLurs_Adoranten.pdf` (976.6 KB)
@@ -740,7 +744,7 @@
 - `Satou_etal_2017_AbdominalLipMuscleTrumpet_ISMA2017.pdf` (542.8 KB)
 - `Satou_etal_2017_TrumpetMuscleActivities_ISMA2017.pdf` (542.8 KB)
 - `Schneider_1995_DerAlphornblaeser_Eigenverlag.pdf` (1.2 MB)
-- `SHA256SUMS` (9.8 KB)
+- `SHA256SUMS` (10.0 KB)
 - `Silva_etal_2008_RadiationImpedanceCylindricalPipe_arXiv0811.3625.pdf` (358.0 KB)
 - `Soares_et_al_2025_ActaAcustica_9_68_Trompete.pdf` (3.0 MB)
 - `Stevenson_2009_LipMotionBrass_PhD_Edinburgh.pdf` (5.8 MB)
