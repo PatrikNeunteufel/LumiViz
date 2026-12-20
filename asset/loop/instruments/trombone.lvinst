@@ -2534,7 +2534,7 @@
                     "strengthAtLevel8": "ec362e419df8a847d1ba2656d177004e612387bca91ce38db8718da7fa3ad17e"
                 },
                 "untunedThreshold": 1000,
-                "valveTime": 0.02,
+                "valveTime": 0.01,
                 "valves": [],
                 "vocalFormant1": 1500,
                 "vocalFormant2": 2500,

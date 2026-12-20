@@ -16,11 +16,14 @@
  * - **34m-10h-2:** die Bindung je Note (BH1 a, BH3 a) — *Soft tongue* gegen die Mulden der Herleitung, der leichte Stoss der
  *   Posaune im *Legato*, *Slide* ueber den Zug und ueber die Lippe; der Abriss des Lippenglissandos in der Tiefe als bekannte
  *   Abweichung mit Wert.
+ * - **34m-10h-5 (S297, BH4 a):** alle 192 Ventilpaare der Trompete bis zur grossen Terz im Leisen — der Einbruch nach dem
+ *   Wechsel. Die 24 Paare der Herleitung enthielten die betroffenen nicht.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
+#include "InstrumentCore/Anschlag.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Bindung.hpp"
 #include "InstrumentModels/blech/BlechKern.hpp"
@@ -449,6 +452,53 @@ TEST_CASE("InstrumentModels 34m-10h-1 Waechter: die 87 Paare der Herleitung S294
                      << " ms, Sprung groesster " << sprungMax << " dB, Ton hoechstens " << tonMax << " Cent, Pegel hoechstens " << pegelMax
                      << " dB neben der Note allein");
     }
+}
+
+TEST_CASE("InstrumentModels 34m-10h-5 Waechter: leise Ventilbindungen der Trompete brechen nicht ein (BH4 a)")
+{
+    // S297: im Arban verloren 29 von 336 gebundenen Noten mehr als 6 dB; Ursache war die Ventilzeit von 20 ms (Protokoll
+    // `proben/2026-12-20_S297_boegen_messung.md` §3). Ein Einbruch: mehr als 60 ms nach dem Wechsel noch mehr als 6 dB unter dem
+    // stehenden Ton der zweiten Note. Bekannte Abweichung mit 10 ms: hoechstens 6 von 192 Paaren, hoechstens 110 ms.
+    const BlechSpiel& s = gestimmt("trumpet");
+    std::vector<std::pair<int, int>> paare;
+    for (int a = 55; a <= 80; ++a)
+        for (const int i : {-4, -3, -2, -1, 1, 2, 3, 4})
+            if (a + i >= 54 && a + i <= 80) paare.emplace_back(a, a + i);
+    REQUIRE(paare.size() == 192);
+    const double ab = 0.6, dauer = 1.1;
+    std::vector<double> mulde(paare.size()), unterMs(paare.size());
+    std::vector<Tonauftrag> auftraege;
+    for (const auto& [a, b] : paare) auftraege.push_back(ketteAus(s, {{0.0, a, {}}, {ab, b, {}}}, dauer, anschlagStufe(0.3), dauer));
+    parallelJe(paare.size(), [&](std::size_t i) {
+        const Ton t = rechneAuftrag(s, auftraege[i]);
+        const auto pegel = [&](double von, double bis) {
+            double e = 0.0;
+            for (Frames n = frames(von); n < frames(bis); ++n) e += t.schall[static_cast<std::size_t>(n)] * t.schall[static_cast<std::size_t>(n)];
+            return 10.0 * std::log10(e / static_cast<double>(frames(bis) - frames(von)) + 1e-30);
+        };
+        const double steht = pegel(ab + 0.3, ab + 0.47);
+        for (int k = 0; k < 60; ++k)
+        {
+            const double h = pegel(ab + 0.005 * k, ab + 0.005 * k + 0.01) - steht;
+            mulde[i] = std::min(mulde[i], h);
+            if (h < -6.0) unterMs[i] = 5.0 * (k + 1);
+        }
+    });
+    std::size_t bricht = 0;
+    std::ostringstream wer;
+    for (std::size_t i = 0; i < paare.size(); ++i)
+    {
+        CAPTURE(paare[i].first);
+        CAPTURE(paare[i].second);
+        CHECK(mulde[i] >= -23.0);
+        CHECK(unterMs[i] <= 110.0);
+        if (unterMs[i] <= 60.0) continue;
+        ++bricht;
+        wer << " " << paare[i].first << ">" << paare[i].second << " (" << unterMs[i] << " ms, " << mulde[i] << " dB)";
+    }
+    MESSAGE("trumpet, " << s.ventilZeitS * 1e3 << " ms: " << bricht << " von " << paare.size() << " Paaren brechen ein:" << wer.str() << "; Mulde Median "
+                        << medianVon(mulde) << ", tiefste " << *std::min_element(mulde.begin(), mulde.end()) << " dB");
+    CHECK(bricht <= 6);
 }
 
 TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Soft tongue senkt den Pegel am Wechsel wie hergeleitet, die Posaune stoesst im Legato, wo der Zug laeuft (BH1 a)")

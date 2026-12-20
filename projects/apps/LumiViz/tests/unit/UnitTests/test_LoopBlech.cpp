@@ -1385,6 +1385,117 @@ TEST_CASE("Loop Blech 34m-10g-3 Vergleich: alte gegen neue Lippe am Alphorn (LUM
     MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Paare, " << pegel.ziel << " LUFS unter " << liste.toStdString());
 }
 
+TEST_CASE("Loop Blech 34m-10h-5 Hoerproben (LUMIVIZ_BOEGEN_LISTE=<hoerort>): Solostimmen der ganzen Stuecke gebunden gegen gestossen")
+{
+    // Werkzeug (S297): Ausschnitte der drei Solostimmen aus den mitgelieferten Dateien, je Paar dieselben Noten mit den Boegen der
+    // Vorlage und ohne jede Bindung; die Stellen in Schritten des Loops. Ohne Begleitung — sie verdeckt den Wechsel.
+    const QString liste = qEnvironmentVariable("LUMIVIZ_BOEGEN_LISTE");
+    if (liste.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_BOEGEN_LISTE nicht gesetzt — keine Hoerproben");
+        return;
+    }
+    const struct
+    {
+        const char *datei, *muster, *instrument, *stelle;
+        double von, bis;
+    } ausschnitte[] = {
+        {"arban_fantaisie_brillante_demo", "Trumpet", "Trompete", "einleitung_t9", 128, 368},
+        {"arban_fantaisie_brillante_demo", "Trumpet", "Trompete", "cantabile_t24", 368, 512},
+        {"arban_fantaisie_brillante_demo", "Trumpet", "Trompete", "laeufe_t33", 512, 640},
+        {"arban_fantaisie_brillante_demo", "Trumpet", "Trompete", "kadenz_t45", 704, 813},
+        {"arban_fantaisie_brillante_demo", "Trumpet", "Trompete", "thema_t60", 973, 1097},
+        {"arban_fantaisie_brillante_demo", "Trumpet", "Trompete", "variation1_t87", 1485, 1609},
+        {"arban_fantaisie_brillante_demo", "Trumpet", "Trompete", "variation2_t114", 1997, 2121},
+        {"guilmant_morceau_op88_demo", "Trombone", "Posaune", "andante_t3", 32, 256},
+        {"guilmant_morceau_op88_demo", "Trombone", "Posaune", "allegro_t43", 719, 911},
+        {"guilmant_morceau_op88_demo", "Trombone", "Posaune", "dolce_t61", 935, 1127},
+        {"guilmant_morceau_op88_demo", "Trombone", "Posaune", "andante2_t110", 1523, 1667},
+        {"kuehreihen_appenzeller_demo", "Alphorn", "Alphorn", "ruf_t1", 0, 176},
+        {"kuehreihen_appenzeller_demo", "Alphorn", "Alphorn", "lo_t43", 336, 472},
+        {"kuehreihen_appenzeller_demo", "Alphorn", "Alphorn", "laeufe_t60", 472, 624},
+        {"kuehreihen_appenzeller_demo", "Alphorn", "Alphorn", "schluss_t103", 848, 1104},
+    };
+    const QDir dir(liste);
+    REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
+    std::vector<hoerliste::Klang> alle;
+    QJsonArray klaenge, messwerte, punkte;
+    for (const auto& a : ausschnitte)
+    {
+        const QString id = QLatin1String(a.instrument) + QLatin1Char('_') + QLatin1String(a.stelle);
+        for (const bool gebunden : {false, true})
+        {
+            Loop loop;
+            REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/full/%1.lvloop").arg(QLatin1String(a.datei)), loop));
+            std::erase_if(loop.kanaele, [&](const Kanal& k) { return k.name != QLatin1String(a.muster); });
+            REQUIRE(loop.kanaele.size() == 1);
+            for (Muster& m : loop.muster)
+            {
+                // nur die Noten des Ausschnitts (und was davor noch klingt) rechnen
+                std::erase_if(m.noten, [&](const Note& n) { return n.schritt < a.von - 32.0 || n.schritt >= a.bis; });
+                if (!gebunden)
+                    for (Note& n : m.noten) n.artikulationen &= ~kGebunden;
+            }
+            loop.limiter = false;
+            const ZeitImClip zeit = loop.zeitImClip(0);
+            const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
+            const Klaenge toene = looptest::klaengeOhneEngine(ablauf, true);
+            std::vector<float> ganz(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
+            rechne(ablauf, toene, 0, static_cast<int>(ablauf.durchlaufFrames), ganz.data());
+            const auto frame = [&](double schritt) {
+                return static_cast<std::size_t>(std::clamp(zeit.ms(0.0, schritt) * kRate / 1000.0, 0.0, static_cast<double>(ablauf.durchlaufFrames)));
+            };
+            std::vector<float> daten(ganz.begin() + static_cast<std::ptrdiff_t>(2 * frame(a.von)), ganz.begin() + static_cast<std::ptrdiff_t>(2 * frame(a.bis)));
+            REQUIRE_MESSAGE(hoerliste::spitzeVon(daten) > 0.0f, id.toStdString() << " ist still");
+            const QString fassung = gebunden ? QStringLiteral("gebunden") : QStringLiteral("gestossen");
+            const QString kid = id + QLatin1Char('_') + fassung;
+            const QString datei = QStringLiteral("klaenge/") + kid + QStringLiteral(".wav");
+            const QJsonObject achsen{{QStringLiteral("instrument"), QLatin1String(a.instrument)}, {QStringLiteral("klang"), id}};
+            klaenge.append(QJsonObject{{QStringLiteral("id"), kid}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
+                                       {QStringLiteral("achsen"), achsen}});
+            messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen}, {QStringLiteral("fassung"), fassung}, {QStringLiteral("werte"), QJsonArray{QJsonObject{
+                                             {QStringLiteral("name"), QStringLiteral("lufs_vorher")},
+                                             {QStringLiteral("wert"), std::round(lumi::audio::messeLautheit(daten, kRate).lufs * 100.0) / 100.0},
+                                             {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
+            alle.push_back({kid, datei, std::move(daten)});
+        }
+        punkte.append(QJsonObject{{QStringLiteral("id"), QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0'))},
+                                  {QStringLiteral("art"), QStringLiteral("paar")},
+                                  {QStringLiteral("klaenge"), QJsonArray{id + QStringLiteral("_gestossen"), id + QStringLiteral("_gebunden")}},
+                                  {QStringLiteral("vorzug"), QStringLiteral("Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?")}});
+    }
+    const hoerliste::Pegel pegel = hoerliste::gleicheAn(alle, kRate, -23.0, 0.89);
+    CHECK(pegel.stille.isEmpty());
+    const QStringList summen = hoerliste::schreibeKlaenge(dir, alle, kRate);
+    const QJsonObject j{
+        {QStringLiteral("schema"), 1},
+        {QStringLiteral("titel"), QStringLiteral("LumiViz 34m-10h-5: Blech — die ganzen Stuecke gebunden gegen gestossen")},
+        {QStringLiteral("ziel"), QStringLiteral("Die Solostimmen von Arban, Guilmant und Kuehreihen mit den Boegen der Vorlage (S297) gegen dieselben Noten ohne "
+                                                "Bindung, je Paar blind. Kipppunkte: BH1 a (Stoss der Posaune), BH4 a (Loecher in der 2. Variation), KH7 a (Silben)")},
+        {QStringLiteral("katalog"), QJsonValue::Null},
+        {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
+        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), pegel.ziel}, {QStringLiteral("toleranz_lu"), 1}}},
+        {QStringLiteral("dauer_s"), QJsonValue::Null},
+        {QStringLiteral("gruppe_nach"), QJsonArray{QStringLiteral("instrument")}},
+        {QStringLiteral("fassungen"), QJsonObject{{QStringLiteral("gestossen"), QStringLiteral("jede Note neu angestossen (bis S296)")},
+                                                  {QStringLiteral("gebunden"), QStringLiteral("Boegen der Vorlage, im Kuehreihen nach den Silben (S297)")}}},
+        {QStringLiteral("klaenge"), klaenge},
+        {QStringLiteral("messwerte"), messwerte},
+        {QStringLiteral("punkte"), punkte}};
+    QFile aus(dir.filePath(QStringLiteral("liste.json")));
+    REQUIRE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(aus.write(QJsonDocument(j).toJson(QJsonDocument::Indented)) > 0);
+    aus.close();
+    QFile summenDatei(dir.filePath(QStringLiteral("klaenge.sha256")));
+    REQUIRE(summenDatei.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_BOEGEN_LISTE (S297)\n";
+    for (const QString& z : summen) text += z.toUtf8() + '\n';
+    REQUIRE(summenDatei.write(text) > 0);
+    summenDatei.close();
+    hoerliste::legeInsRepo(dir);
+    MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Paare, " << pegel.ziel << " LUFS unter " << liste.toStdString());
+}
+
 TEST_CASE("Loop Blech 34m Rechenzeit: Posaune, Trompete und Alphorn ueber den Weg der App, Anteil an der Echtzeit (nur Zahlen)")
 {
     // Meldet nur Zahlen (wie `*34j-9 Rechenzeit*`): je Ton 2 s gehalten ueber rendereTon (Planung des Kerns, Ton, Nachklang),
@@ -1974,8 +2085,9 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
 TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste kippen (LUMIVIZ_KIPPER_MESSUNG=<datei.md>)")
 {
     // Werkzeug (S293): je Stueck des Blechs jeder geplante Ton (mit Streuung, Schwankung, Spuren) allein gerechnet; gekippt ist er,
-    // wenn sein Grundton ueber 40–100 % der Dauer mehr als 60 Cent neben der Taste liegt. Ketten, Spur Pitch und Toene unter
-    // 120 ms zaehlen nicht. LUMIVIZ_KIPPER_NUR=<teil des Namens>.
+    // wenn sein Grundton ueber 40–100 % der Dauer mehr als 60 Cent neben der Taste liegt. Spur Pitch, Bend und Noten unter
+    // 120 ms zaehlen nicht. Seit S297 (34m-10h-5) auch die gebundenen: eine Kette wird als ein Ton gerechnet, jede ihrer Noten
+    // an ihrem Abschnitt gemessen (nicht die vor einem Slide, die schon gleitet). LUMIVIZ_KIPPER_NUR=<teil des Namens>.
     const QString ziel = qEnvironmentVariable("LUMIVIZ_KIPPER_MESSUNG");
     if (ziel.isEmpty())
     {
@@ -1984,7 +2096,8 @@ TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste
     }
     const QString nur = qEnvironmentVariable("LUMIVIZ_KIPPER_NUR");
     std::ostringstream md;
-    md << "# Messfall 34m-10g-3: Toene, die von ihrer Taste kippen\n\n| Stueck | Instrument | Toene | gemessen | gekippt | welche (Taste: Cent, lip) |\n|---|---|---|---|---|---|\n";
+    md << "# Messfall 34m-10g-3: Toene, die von ihrer Taste kippen\n\n| Stueck | Instrument | Noten | gemessen | davon gebunden | gekippt | welche (Taste: Cent, lip) "
+          "|\n|---|---|---|---|---|---|---|\n";
     for (const char* stueck : {"alphorn_breath_demo", "brass_demo", "full/kuehreihen_appenzeller_demo", "full/guilmant_morceau_op88_demo",
                                "full/arban_fantaisie_brillante_demo"})
     {
@@ -2003,25 +2116,54 @@ TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste
                 if (zerlegeTon(name, t) && t.instrument == inst.name) toene.push_back(t);
             }
             if (toene.empty()) continue;
-            std::vector<double> c(toene.size(), 1e9);
-            lumi::kern::parallelJe(toene.size(), [&](std::size_t i) {
-                const TonAngabe& t = toene[i];
-                if (!t.verlauf.empty() || !t.biegung.empty() || !t.tonhoehe.empty() || t.dauerMs < 120) return;
-                const std::vector<float> d = rendereTon(inst, t, 48000).daten;
-                const auto bis = std::min(d.size() / 2, static_cast<std::size_t>(t.dauerMs) * 48);
-                std::vector<double> x;
-                for (std::size_t f = 2 * bis / 5; f < bis; ++f) x.push_back(d[2 * f]);
-                const double soll = blech::zieltonHz(spiel, t.hoehe);
-                const double hz = lumi::messung::tonhoeheNahe(x, soll, static_cast<double>(x.size()) / 48000.0);
-                if (hz > 0.0) c[i] = 1200.0 * std::log2(hz / soll);
-            });
-            std::size_t gemessen = 0, gekippt = 0;
-            std::ostringstream wer;
+            // je Ton seine Noten: eine, in einer Kette jede ab ihrem Wechsel
+            struct Abschnitt
+            {
+                int vonMs = 0, bisMs = 0, hoehe = 60;
+                bool gebunden = false, gleitet = false;
+                double cent = 1e9;
+            };
+            std::vector<std::vector<Abschnitt>> abschnitte(toene.size());
+            std::size_t noten = 0;
             for (std::size_t i = 0; i < toene.size(); ++i)
             {
-                if (c[i] > 1e8) continue;
+                abschnitte[i].push_back({0, toene[i].dauerMs, toene[i].hoehe});
+                for (const TonWechsel& w : toene[i].verlauf)
+                {
+                    abschnitte[i].back().bisMs = w.ms;
+                    abschnitte[i].back().gleitet = w.gleitet;
+                    abschnitte[i].push_back({w.ms, toene[i].dauerMs, w.hoehe, true});
+                }
+                noten += abschnitte[i].size();
+            }
+            lumi::kern::parallelJe(toene.size(), [&](std::size_t i) {
+                const TonAngabe& t = toene[i];
+                if (!t.biegung.empty() || !t.tonhoehe.empty()) return;
+                const auto messbar = [](const Abschnitt& a) { return !a.gleitet && a.bisMs - a.vonMs >= 120; };
+                if (std::none_of(abschnitte[i].begin(), abschnitte[i].end(), messbar)) return;
+                const std::vector<float> d = rendereTon(inst, t, 48000).daten;
+                for (Abschnitt& a : abschnitte[i])
+                {
+                    if (!messbar(a)) continue;
+                    const auto von = static_cast<std::size_t>(a.vonMs) * 48;
+                    const auto bis = std::min(d.size() / 2, static_cast<std::size_t>(a.bisMs) * 48);
+                    if (bis <= von) continue;
+                    std::vector<double> x;
+                    for (std::size_t f = von + 2 * (bis - von) / 5; f < bis; ++f) x.push_back(d[2 * f]);
+                    const double soll = blech::zieltonHz(spiel, a.hoehe);
+                    const double hz = lumi::messung::tonhoeheNahe(x, soll, static_cast<double>(x.size()) / 48000.0);
+                    if (hz > 0.0) a.cent = 1200.0 * std::log2(hz / soll);
+                }
+            });
+            std::size_t gemessen = 0, gebunden = 0, gekippt = 0;
+            std::ostringstream wer;
+            for (std::size_t i = 0; i < toene.size(); ++i)
+            for (const Abschnitt& a : abschnitte[i])
+            {
+                if (a.cent > 1e8) continue;
                 ++gemessen;
-                if (std::abs(c[i]) <= 60.0) continue;
+                if (a.gebunden) ++gebunden;
+                if (std::abs(a.cent) <= 60.0) continue;
                 ++gekippt;
                 double lip = 0.0;
                 for (const SchalterVerlauf& s : toene[i].schalterVerlauf)
@@ -2029,10 +2171,10 @@ TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste
                         lip = s.punkte.front().wert;
                 for (const KernSpurWert& s : toene[i].kernSpuren)
                     if (s.name == QString::fromUtf8(blech::kSpurLippe.data(), static_cast<qsizetype>(blech::kSpurLippe.size()))) lip = s.wert;
-                wer << " " << toene[i].hoehe << ": " << std::lround(c[i]) << ", " << std::lround(lip) << ";";
+                wer << " " << a.hoehe << (a.gebunden ? " (gebunden)" : "") << ": " << std::lround(a.cent) << ", " << std::lround(lip) << ";";
             }
-            md << "| " << stueck << " | " << n << " | " << toene.size() << " | " << gemessen << " | " << gekippt << " |" << wer.str() << " |\n";
-            MESSAGE(std::string(stueck) << " " << n << ": " << gekippt << " von " << gemessen << " gekippt:" << wer.str());
+            md << "| " << stueck << " | " << n << " | " << noten << " | " << gemessen << " | " << gebunden << " | " << gekippt << " |" << wer.str() << " |\n";
+            MESSAGE(std::string(stueck) << " " << n << ": " << gekippt << " von " << gemessen << " Noten (" << gebunden << " gebunden) gekippt:" << wer.str());
         }
     }
     std::ofstream f(ziel.toStdString());

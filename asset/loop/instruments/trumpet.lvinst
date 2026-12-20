@@ -1559,7 +1559,7 @@
                     "strengthAtLevel8": "a4e6e2e8e2a8501f0eb8454b61e5b55a1e1aba3cf4db757b271321886a993d86"
                 },
                 "untunedThreshold": 1000,
-                "valveTime": 0.02,
+                "valveTime": 0.01,
                 "valves": [
                     {
                         "length": 0.18243734783964127

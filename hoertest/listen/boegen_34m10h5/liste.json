@@ -1,0 +1,850 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "gebunden": "Boegen der Vorlage, im Kuehreihen nach den Silben (S297)",
+        "gestossen": "jede Note neu angestossen (bis S296)"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_einleitung_t9"
+            },
+            "datei": "klaenge/Trompete_einleitung_t9_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Trompete_einleitung_t9_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_einleitung_t9"
+            },
+            "datei": "klaenge/Trompete_einleitung_t9_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Trompete_einleitung_t9_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_cantabile_t24"
+            },
+            "datei": "klaenge/Trompete_cantabile_t24_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Trompete_cantabile_t24_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_cantabile_t24"
+            },
+            "datei": "klaenge/Trompete_cantabile_t24_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Trompete_cantabile_t24_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_laeufe_t33"
+            },
+            "datei": "klaenge/Trompete_laeufe_t33_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Trompete_laeufe_t33_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_laeufe_t33"
+            },
+            "datei": "klaenge/Trompete_laeufe_t33_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Trompete_laeufe_t33_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_kadenz_t45"
+            },
+            "datei": "klaenge/Trompete_kadenz_t45_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Trompete_kadenz_t45_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_kadenz_t45"
+            },
+            "datei": "klaenge/Trompete_kadenz_t45_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Trompete_kadenz_t45_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_thema_t60"
+            },
+            "datei": "klaenge/Trompete_thema_t60_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Trompete_thema_t60_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_thema_t60"
+            },
+            "datei": "klaenge/Trompete_thema_t60_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Trompete_thema_t60_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation1_t87"
+            },
+            "datei": "klaenge/Trompete_variation1_t87_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Trompete_variation1_t87_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation1_t87"
+            },
+            "datei": "klaenge/Trompete_variation1_t87_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Trompete_variation1_t87_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation2_t114"
+            },
+            "datei": "klaenge/Trompete_variation2_t114_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Trompete_variation2_t114_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation2_t114"
+            },
+            "datei": "klaenge/Trompete_variation2_t114_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Trompete_variation2_t114_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante_t3"
+            },
+            "datei": "klaenge/Posaune_andante_t3_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Posaune_andante_t3_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante_t3"
+            },
+            "datei": "klaenge/Posaune_andante_t3_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Posaune_andante_t3_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_allegro_t43"
+            },
+            "datei": "klaenge/Posaune_allegro_t43_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Posaune_allegro_t43_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_allegro_t43"
+            },
+            "datei": "klaenge/Posaune_allegro_t43_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Posaune_allegro_t43_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_dolce_t61"
+            },
+            "datei": "klaenge/Posaune_dolce_t61_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Posaune_dolce_t61_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_dolce_t61"
+            },
+            "datei": "klaenge/Posaune_dolce_t61_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Posaune_dolce_t61_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante2_t110"
+            },
+            "datei": "klaenge/Posaune_andante2_t110_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Posaune_andante2_t110_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante2_t110"
+            },
+            "datei": "klaenge/Posaune_andante2_t110_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Posaune_andante2_t110_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_ruf_t1"
+            },
+            "datei": "klaenge/Alphorn_ruf_t1_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Alphorn_ruf_t1_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_ruf_t1"
+            },
+            "datei": "klaenge/Alphorn_ruf_t1_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Alphorn_ruf_t1_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_lo_t43"
+            },
+            "datei": "klaenge/Alphorn_lo_t43_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Alphorn_lo_t43_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_lo_t43"
+            },
+            "datei": "klaenge/Alphorn_lo_t43_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Alphorn_lo_t43_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_laeufe_t60"
+            },
+            "datei": "klaenge/Alphorn_laeufe_t60_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Alphorn_laeufe_t60_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_laeufe_t60"
+            },
+            "datei": "klaenge/Alphorn_laeufe_t60_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Alphorn_laeufe_t60_gebunden"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_schluss_t103"
+            },
+            "datei": "klaenge/Alphorn_schluss_t103_gestossen.wav",
+            "fassung": "gestossen",
+            "id": "Alphorn_schluss_t103_gestossen"
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_schluss_t103"
+            },
+            "datei": "klaenge/Alphorn_schluss_t103_gebunden.wav",
+            "fassung": "gebunden",
+            "id": "Alphorn_schluss_t103_gebunden"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_einleitung_t9"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.6
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_einleitung_t9"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_cantabile_t24"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_cantabile_t24"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.89
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_laeufe_t33"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_laeufe_t33"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_kadenz_t45"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.35
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_kadenz_t45"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.41
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_thema_t60"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.93
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_thema_t60"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.98
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation1_t87"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.18
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation1_t87"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation2_t114"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.98
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Trompete",
+                "klang": "Trompete_variation2_t114"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.25
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante_t3"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.9
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante_t3"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_allegro_t43"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_allegro_t43"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.03
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_dolce_t61"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.85
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_dolce_t61"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.46
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante2_t110"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.41
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Posaune",
+                "klang": "Posaune_andante2_t110"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.5
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_ruf_t1"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -15.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_ruf_t1"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_lo_t43"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -15.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_lo_t43"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_laeufe_t60"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.77
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_laeufe_t60"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.51
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_schluss_t103"
+            },
+            "fassung": "gestossen",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.83
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Alphorn",
+                "klang": "Alphorn_schluss_t103"
+            },
+            "fassung": "gebunden",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -15.21
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -23,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "paar",
+            "id": "p001",
+            "klaenge": [
+                "Trompete_einleitung_t9_gestossen",
+                "Trompete_einleitung_t9_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p002",
+            "klaenge": [
+                "Trompete_cantabile_t24_gestossen",
+                "Trompete_cantabile_t24_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p003",
+            "klaenge": [
+                "Trompete_laeufe_t33_gestossen",
+                "Trompete_laeufe_t33_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p004",
+            "klaenge": [
+                "Trompete_kadenz_t45_gestossen",
+                "Trompete_kadenz_t45_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p005",
+            "klaenge": [
+                "Trompete_thema_t60_gestossen",
+                "Trompete_thema_t60_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p006",
+            "klaenge": [
+                "Trompete_variation1_t87_gestossen",
+                "Trompete_variation1_t87_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p007",
+            "klaenge": [
+                "Trompete_variation2_t114_gestossen",
+                "Trompete_variation2_t114_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p008",
+            "klaenge": [
+                "Posaune_andante_t3_gestossen",
+                "Posaune_andante_t3_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p009",
+            "klaenge": [
+                "Posaune_allegro_t43_gestossen",
+                "Posaune_allegro_t43_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p010",
+            "klaenge": [
+                "Posaune_dolce_t61_gestossen",
+                "Posaune_dolce_t61_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p011",
+            "klaenge": [
+                "Posaune_andante2_t110_gestossen",
+                "Posaune_andante2_t110_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p012",
+            "klaenge": [
+                "Alphorn_ruf_t1_gestossen",
+                "Alphorn_ruf_t1_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p013",
+            "klaenge": [
+                "Alphorn_lo_t43_gestossen",
+                "Alphorn_lo_t43_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p014",
+            "klaenge": [
+                "Alphorn_laeufe_t60_gestossen",
+                "Alphorn_laeufe_t60_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        },
+        {
+            "art": "paar",
+            "id": "p015",
+            "klaenge": [
+                "Alphorn_schluss_t103_gestossen",
+                "Alphorn_schluss_t103_gebunden"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Spieler, der die Phrase blaest — ohne Loch und ohne Schmieren?"
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz 34m-10h-5: Blech — die ganzen Stuecke gebunden gegen gestossen",
+    "ziel": "Die Solostimmen von Arban, Guilmant und Kuehreihen mit den Boegen der Vorlage (S297) gegen dieselben Noten ohne Bindung, je Paar blind. Kipppunkte: BH1 a (Stoss der Posaune), BH4 a (Loecher in der 2. Variation), KH7 a (Silben)"
+}

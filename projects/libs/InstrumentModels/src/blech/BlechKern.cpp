@@ -482,9 +482,10 @@ void belege(ParameterAngabe& a)
     else if (n == "untunedThreshold")
         setze(Belegkraft::Offen, "used only without a tuned threshold (open)");
     else if (n == "valveTime")
-        setze(Belegkraft::Quelle, "34m-10h-1 (S294): the extra length of the valves glides for 20 ms from the change of two bound notes; "
-                                  "the lower end of 20-30 ms for a valve slur on the page The Viennese Horn of the IWK Vienna (a weak "
-                                  "source: the study behind it not read); from 10 ms the click of the jump is gone; assumption");
+        setze(Belegkraft::Quelle, "BH4 a (S297): the extra length of the valves glides for 10 ms from the change of two bound notes; no measured "
+                                  "travel time of a valve was found, the 20-30 ms on the page The Viennese Horn of the IWK Vienna are the "
+                                  "audible effect of a slur; with 20 ms 25-27 of 192 quiet valve slurs of the trumpet broke down, with 10 ms "
+                                  "5-6, and the click of the jump is still gone; assumption");
     else if (n == "slideAcceleration")
         setze(Belegkraft::Quelle, "34m-10h-1 (S294): T = 2 * sqrt(travel of the hand / a), half a cosine centred on the change of two bound "
                                   "notes; 13 m/s² read from Ekdahl 2001 Fig. 5.4 (0.43 m at a peak of 2.3-2.5 m/s) and Kemp et al. 2015 "

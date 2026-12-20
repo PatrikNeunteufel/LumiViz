@@ -478,14 +478,14 @@ loop:modelled_instruments/concert_harp.lvloop	470400	0.620936394	70271.1161
 loop:modelled_instruments/conga.lvloop	470400	0.886032462	10992.7509
 loop:modelled_instruments/electric_grand_piano.lvloop	470400	0.805868149	40759.5674
 loop:modelled_instruments/free_reeds_demo.lvloop	814154	0.588921726	87878.5382
-loop:modelled_instruments/full/arban_fantaisie_brillante_demo.lvloop	18835841	0.870921612	1117092.88
+loop:modelled_instruments/full/arban_fantaisie_brillante_demo.lvloop	18835841	0.870921612	1116297.95
 loop:modelled_instruments/full/ballade_op23_demo.lvloop	16934400	0.886005402	475934.407
 loop:modelled_instruments/full/capricho_arabe_demo.lvloop	11012315	0.877812862	1223902.91
 loop:modelled_instruments/full/entertainer_demo.lvloop	7588528	0.865733325	396123.18
 loop:modelled_instruments/full/etude_op10_4_demo.lvloop	5110920	0.885738254	283852.212
-loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	17565581	0.870964408	999640.419
+loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	17565581	0.870964408	993120.385
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22755905	0.874428451	1614132.79
-loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	10241413	0.870850742	2238402.28
+loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	10241413	0.870932937	2469533.17
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6240824	0.866087198	461569.026
 loop:modelled_instruments/full/nihavend_pesrev_demo.lvloop	29635200	0.886016548	1995429.73
 loop:modelled_instruments/full/nocturne_cis_moll_demo.lvloop	10936800	0.886223376	517720.806
@@ -516,7 +516,7 @@ loop:modelled_instruments/tabla.lvloop	470400	0.886009037	6749.74938
 loop:modelled_instruments/timpani.lvloop	940800	0.88599503	31024.0622
 loop:modelled_instruments/tine_electric_piano.lvloop	705600	0.429818332	55287.7969
 loop:modelled_instruments/trombone.lvloop	1058400	0.35780406	25145.801
-loop:modelled_instruments/trumpet.lvloop	823200	0.592496753	54813.3613
+loop:modelled_instruments/trumpet.lvloop	823200	0.592496753	54812.473
 loop:modelled_instruments/tubular_bells.lvloop	705600	0.257846802	40895.3381
 loop:modelled_instruments/upright_piano.lvloop	588000	0.682035565	39530.8904
 loop:modelled_instruments/vibraphone.lvloop	940800	0.378789514	40499.2919

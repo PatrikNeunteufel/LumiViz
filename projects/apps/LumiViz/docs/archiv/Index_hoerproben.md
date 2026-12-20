@@ -12,7 +12,7 @@
 
 *Stand 2026-12-20.*
 
-**Gesamt:** 330 Dateien, 1.1 GB.
+**Gesamt:** 362 Dateien, 1.2 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -21,6 +21,7 @@
 | `LumiViz/blech_34m` | 63 | 28.9 MB | offen |
 | `LumiViz/blech_34m_s278` | 50 | 21.6 MB | offen |
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
+| `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
 | `LumiViz/ganze_stuecke_etude` | 1 | 19.3 MB | offen |
 | `LumiViz/ganze_stuecke_gs4` | 2 | 88.8 MB | offen |
 | `LumiViz/ganze_stuecke_gs7` | 2 | 143.6 MB | offen |
@@ -38,11 +39,12 @@
 
 *Stand 2026-12-20.*
 
-**Gesamt:** 2550 Dateien, 3.2 GB.
+**Gesamt:** 2582 Dateien, 3.4 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
 | `_werkzeug/Hoertest` | 0 | 63.6 MB | Werkzeug |
+| `boegen_34m10h5/klaenge` | 30 | 158.3 MB | offen |
 | `IC/01_hammer_saite` | 69 | 32.5 MB | offen |
 | `IC/02_zupf_saite` | 26 | 11.8 MB | offen |
 | `IC/03_bogen_saite` | 76 | 25.9 MB | offen |

@@ -634,7 +634,15 @@ TEST_CASE("Loop Saiten 23b: ein mitgelieferter Loop ohne Saiteninstrument plant 
             ++mitHammer;
             bool traegtStufe = false;
             for (const QString& name : loop.klangNamen(saiten))
-                if (name.contains(QStringLiteral(":a"))) traegtStufe = true;
+            {
+                // zerlegt, nicht gesucht (S297): `inst:alphorn` traegt „:a“ schon im Namen des Instruments; in einer Kette
+                // geblasener Noten (34m-10h-3) steht die Stufe einer gebundenen Note an ihrem Wechsel
+                TonAngabe ton;
+                if (!zerlegeTon(name, ton)) continue;
+                if (ton.anschlagStufe < 0) traegtStufe = true;
+                for (const TonWechsel& w : ton.verlauf)
+                    if (w.stufe.value_or(0) < 0) traegtStufe = true;
+            }
             CHECK(traegtStufe == leiser);
             continue;
         }

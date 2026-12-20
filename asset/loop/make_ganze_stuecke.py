@@ -589,7 +589,7 @@ def guilmant_demo():
     f = GUILMANT_DYNAMIK
     posaune_tafel = {t: {z: db * f for z, db in v.items()} for t, v in STUFEN_POSAUNE.items()}
     posaune = Stueck(posaune_takte, Satz(takt=16, auftakt=0, stufen=posaune_tafel[60], vorgabe="p", stimmen={"tb": 1},
-                                         stufen_je_taste=posaune_tafel))
+                                         stufen_je_taste=posaune_tafel, bogen_an="tb"))
     klavier = Stueck(klavier_takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in NOCTURNE_STUFEN.items()},
                                          vorgabe="p", stimmen={"rh": 1, "rh2": 2, "lh": 3, "lh2": 4},
                                          akzent_db=NOCTURNE_AKZENT_DB * f))
@@ -694,7 +694,7 @@ def arban_demo():
     f = ARBAN_DYNAMIK
     tafel = {t: {z: db * f for z, db in v.items()} for t, v in STUFEN_TROMPETE.items()}
     trompete = Stueck(trompete_takte, Satz(takt=16, auftakt=0, stufen=tafel[70], vorgabe="mf", stimmen={"tb": 1},
-                                           stufen_je_taste=tafel))
+                                           stufen_je_taste=tafel, bogen_an="tb"))
     klavier = Stueck(klavier_takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in NOCTURNE_STUFEN.items()},
                                          vorgabe="mf", stimmen={"rh": 1, "rh2": 2, "lh": 3, "lh2": 4},
                                          akzent_db=NOCTURNE_AKZENT_DB * f))
@@ -743,8 +743,9 @@ KUEH_GITARRE_DB = 0.0
 # LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei −2,350 dBFS, bei 0,5708 also bei −1,2 dBFS; S279
 # (34m-10d, Schwankung und Geraeusch am Alphorn, RZ8 a) bei 0,5708 −0,828 dBFS, bei 0,5468 −1,2 dBFS; S284 (6E-1 a, mit
 # Atmung, Lippe und Streuung) bei 0,5468 −0,265 dBFS, bei 0,491 also −1,2 dBFS (wie die Fassung mit Atmung aus S283)
-# S293 (34m-10g-3, Rechenfassung 4, Alphorn +10 dB) bei 0,491 −1,863 dBFS, bei 0,5299 −1,2 dBFS
-KUEH_LAUTSTAERKE = 0.5299
+# S293 (34m-10g-3, Rechenfassung 4, Alphorn +10 dB) bei 0,491 −1,863 dBFS, bei 0,5299 −1,2 dBFS; S297 (34m-10h-5, gebunden nach
+# den Silben, drei Toene berichtigt) bei 0,5299 −2,164 dBFS, bei 0,5921 −1,2 dBFS
+KUEH_LAUTSTAERKE = 0.5921
 KUEH_LIMITER = True
 
 
@@ -759,7 +760,7 @@ def kuehreihen_demo():
         takte[t] = {**v, "bpm": bpm, "dyn": []}
     f = KUEH_DYNAMIK
     alphorn = Stueck(takte, Satz(takt=16, auftakt=0, stufen={"mf": KUEH_ALPHORN_MF * f}, vorgabe="mf",
-                                 stimmen={"st": 1}))
+                                 stimmen={"st": 1}, bogen_an="st"))
     gitarre = Stueck(takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in STUFEN_GITARRE.items()},
                                  vorgabe="mf", stimmen={"git": 1, "git2": 2}))
     klavier = Stueck(takte, Satz(takt=16, auftakt=0, stufen={z: db * f for z, db in NOCTURNE_STUFEN.items()},

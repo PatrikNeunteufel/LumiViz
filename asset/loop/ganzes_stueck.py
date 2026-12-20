@@ -18,6 +18,11 @@ Seit GS-5-7 (S259) fuer die Harfe (Faure): `ped` sind dort die Pedalwechsel der 
 `harfenpedale` mit dem Diagramm am Anfang und den ergaenzten Wechseln der Daten-Datei zur Pedal-Spur (Schalter-Spuren
 `pedalC` … `pedalB`) macht; `unspielbar` prueft, dass jede Note eine Saite hat. Eine Note mit dem Zeichen "o" (Flageolett,
 geschrieben die Saite) traegt *Harmonic* in klingender Hoehe; `Satz.let_ring` setzt *Let ring* an jede Note.
+
+Seit 34m-10h-5 (S297) fuer das Blech: `bogen` = Liste (Anfang, Ende[, so viele Takte weiter[, "t"]]) je Takt — die Noten
+nach der ersten bis zur letzten unter dem Bogen binden ohne Zunge (*Legato*), eine Wiederholung desselben Tons stoesst
+weich an (*Soft tongue*): ohne Stoss gaebe es sie nicht. "t" (Bogen mit Strichen oder Punkten) stoesst jede weich an. Die
+Boegen gelten der Stimme `Satz.bogen_an`.
 """
 
 import math
@@ -31,6 +36,8 @@ GABELN = {"<": 1, "cresc.": 1, ">": -1, "dim.": -1}
 
 # Artikulationen einer Note (`Spielweise.hpp`): Let ring, Harmonic (GS-5-7); Legato, Slide (GS-4, Gitarre)
 LET_RING, HARMONIC, LEGATO, SLIDE = 2, 8, 16, 32
+# 34m-10h (BH1 a, Blech): gebunden mit weichem Stoss der Zunge
+SOFT_TONGUE = 512
 
 # Flageolett am Bund (GS-4): so viele Halbtoene ueber der leeren Saite klingt der Teilton (Bund 12: 2., 7: 3., 5: 4.)
 FLAGEOLETT_BUND = {12: 12, 7: 19, 19: 19, 5: 24, 4: 28}
@@ -120,6 +127,8 @@ class Satz:
     # DT2 a (S276, Blech): eine Tafel je Taste (MIDI -> Zeichen -> dB); eine Note nimmt die Tafel ihrer Taste, Tasten
     # ohne Eintrag die feste `stufen`. Leer = wie vorher, Bit fuer Bit.
     stufen_je_taste: dict = field(default_factory=dict)
+    # 34m-10h-5 (S297, Blech): das Feld der Stimme, der die Boegen (`bogen`) gelten; leer = keine Boegen
+    bogen_an: str = ""
 
 
 class Stueck:
@@ -238,7 +247,27 @@ class Stueck:
                         db = min(0.0, self.stufe(ort, hoehe) + (self.satz.akzent_db if ">" in zeichen else 0))
                         noten.append(note_mit_versatz(ort, dauer, hoehe, db, stimme, art=art))
         noten.sort(key=lambda n: (n[0], n[8], n[2]))
+        if self.satz.bogen_an:
+            self.binde(noten, self.satz.stimmen[self.satz.bogen_an])
         return noten
+
+    def binde(self, noten, stimme):
+        """Die Boegen an die Noten der einstimmigen `stimme` (34m-10h-5). Ein Bogen, dessen Ende keine Note trifft oder unter
+        dem eine Pause liegt, ist ein Lesefehler und bricht ab."""
+        reihe = sorted((n for n in noten if n[7] == stimme), key=lambda n: n[0] + n[8])
+        for t in sorted(self.takte):
+            for bogen in self.takte[t].get("bogen", []):
+                von = self.stelle(t, bogen[0])
+                bis = self.stelle(t + (bogen[2] if len(bogen) > 2 else 0), bogen[1])
+                weich = len(bogen) > 3 and bogen[3] == "t"
+                gebunden = [i for i, n in enumerate(reihe) if von + 1e-3 < n[0] + n[8] < bis + 1e-3]
+                if not gebunden or gebunden[0] == 0 or abs(reihe[gebunden[-1]][0] + reihe[gebunden[-1]][8] - bis) > 1e-3:
+                    raise ValueError(f"Takt {t}: Bogen {bogen} endet auf keiner Note")
+                for i in gebunden:
+                    vorige, note = reihe[i - 1], reihe[i]
+                    if abs(vorige[0] + vorige[8] + vorige[1] + vorige[9] - note[0] - note[8]) > 1e-3:
+                        raise ValueError(f"Takt {t}: unter dem Bogen {bogen} liegt eine Pause vor Schritt {note[0]}")
+                    note[5] |= SOFT_TONGUE if weich or note[2] == vorige[2] else LEGATO
 
     def noten_gitarre(self):
         """Die Zeichen der Gitarre (GS-4): Saite je Ton (`s1` … in der Reihenfolge der Toene), `L` / `G` an der Note,

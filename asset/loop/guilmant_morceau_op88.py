@@ -24,7 +24,8 @@ Teile:
 - Takt 120–159 *All.o mod.to*, 3/4, Es-Dur; Takt 130 *Più mosso*.
 
 Lesarten (S276):
-- Takt 4, drittes Achtel: As4 (Kopf auf der ersten Hilfslinie ueber dem System nach der Schraege der Linien).
+- Takt 4, letztes Achtel: Ges4 (Kopf auf der ersten Hilfslinie wie das Ges4 in Takt 3; das As4 am Anfang von Takt 5 steht
+  darueber; Parallelstelle Takt 111/112). S276 hatte As4 gelesen, berichtigt in S297 an Stimme und Partitur.
 - Takt 51: Es4 punktierte Viertel nach der Partitur (in der Stimme fehlt der Punkt, der Takt ginge nicht auf).
 - Takt 112: Doppel-B vor dem H (Bbb3), in Takt 113 mit ♮♭ aufgeloest — Stimme und Partitur gleich.
 - Takt 115 (*ff Marcato*): die Stimme hat zwei Stimmen; genommen ist die obere (Cis5 punktierte Viertel, A4, dann der
@@ -72,7 +73,7 @@ ANDANTE = {
     1: dict(tb=[], dyn=[], anm="Klavier"),
     2: dict(tb=[], dyn=[], anm="Klavier"),
     3: dict(tb=[(0, 4, ["Bb3"]), (4, 10, ["Gb4"]), (14, 2, ["F4"])], dyn=[(0, "p")]),
-    4: dict(tb=[(0, 4, ["D4"]), (4, 6, ["Eb4"]), (10, 2, ["Eb4"]), (12, 2, ["F4"]), (14, 2, ["Ab4"])], dyn=[]),
+    4: dict(tb=[(0, 4, ["D4"]), (4, 6, ["Eb4"]), (10, 2, ["Eb4"]), (12, 2, ["F4"]), (14, 2, ["Gb4"])], dyn=[]),
     5: dict(tb=[(0, 4, ["Ab4"]), (4, 2, ["Ab3"]), (6, 2, ["Bb3"]), (8, 6, ["Cb4"]), (14, 2, ["Cb4"])], dyn=[]),
     6: dict(tb=[(0, 8, ["Cb4"]), (8, 4, ["Bb3"]), (12, 4, ["Ab3"])], dyn=[]),
     7: dict(tb=[(0, 3, ["Gb3"]), (3, 1, ["Bb3"]), (4, 3, ["Eb4"]), (7, 1, ["F4"]), (8, 6, ["Gb4"]), (14, 2, ["Gb4"])],
@@ -294,12 +295,32 @@ ALLEGRO_2 = {
     159: dict(tb=[(0, 12, ["Eb3"])], dyn=[], anm="Fermate"),
 }
 
+# Bindeboegen der Posaunenstimme (34m-10h-5, S297; IMSLP #944994 S. 2–3 an Ausschnitten in 300 dpi, gegen die Partitur
+# geprueft): je Takt (Anfang, Ende[, so viele Takte weiter]) — vom Beginn der ersten bis zum Beginn der letzten Note unter
+# dem Bogen. Haltebogen (gleicher Ton) stehen nicht hier, die Noten oben tragen schon ihre ganze Dauer. Ein Bogen mit
+# Strichen oder Punkten kommt nicht vor. Takte 5/6 (Cb4) und 28 (Ab3): der Ton wiederholt sich unter dem Bogen — `binde`
+# stoesst ihn weich an. Takt 88: in der Partitur reicht der Bogen bis D3 in Takt 89, in der Stimme endet er mit Takt 88 —
+# genommen ist die Stimme.
+BOEGEN = {
+    3: [(0, 4, 1)], 4: [(10, 0, 1)], 5: [(4, 8, 1)], 6: [(12, 0, 1)], 8: [(0, 8), (14, 12, 1)], 10: [(0, 8)],
+    11: [(0, 14, 1)], 13: [(0, 4, 1)], 14: [(10, 0, 2)], 21: [(6, 7), (8, 10)], 22: [(0, 4)], 24: [(0, 1), (6, 9)],
+    28: [(10, 0, 1)], 29: [(0, 0, 1)], 31: [(0, 0, 1)], 33: [(0, 0, 1)], 34: [(0, 14)], 35: [(0, 14)],
+    44: [(6, 10)], 45: [(0, 10)], 46: [(0, 4)], 47: [(0, 10)], 48: [(0, 4)], 49: [(0, 10)], 50: [(0, 4)],
+    52: [(10, 11)], 53: [(4, 10)], 54: [(0, 4)], 61: [(0, 10)], 62: [(0, 10)], 63: [(0, 8)], 64: [(0, 4)],
+    65: [(0, 8)], 66: [(0, 4)], 67: [(0, 8, 2)], 71: [(0, 4, 2)], 74: [(0, 0, 2)], 83: [(0, 8, 1)], 87: [(0, 8, 1)],
+    93: [(0, 2)], 95: [(0, 2)], 97: [(6, 0, 2)], 99: [(0, 4)], 100: [(0, 10)], 101: [(0, 4)], 102: [(0, 10)],
+    103: [(0, 4)], 104: [(0, 8, 1)], 110: [(0, 4, 1)], 111: [(10, 0, 1)], 112: [(4, 8)], 113: [(0, 4)],
+    117: [(0, 0, 1)], 121: [(6, 10)], 122: [(0, 10)], 123: [(0, 4)], 124: [(0, 10)], 125: [(0, 4)], 126: [(0, 10)],
+    127: [(0, 4)], 152: [(0, 4)], 154: [(0, 11.5)],
+}
+
 TAKTE = {}
 for teil, laenge in ((ANDANTE, VIER), (ALLEGRO, DREI), (ANDANTE_2, VIER), (ALLEGRO_2, DREI)):
     for t, v in teil.items():
         takt = dict(v)
         takt.setdefault("takte", laenge / VIER)
         takt.setdefault("anm", "")
+        takt["bogen"] = BOEGEN.get(t, [])
         TAKTE[t] = takt
 
 # Tempo (♩) je Teil nach der Ausgabe; Takt 110 nach der Bezeichnung wie der Anfang (Lesart oben)

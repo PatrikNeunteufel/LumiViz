@@ -6,7 +6,8 @@
 #   Spruenge und steile Knicke bandbegrenzt) die Zeilen von Posaune und Trompete bewusst neu (Journal J98); mit
 #   Rechenfassung 4 (LW1 a, NG1 a, LF1 a, LF2 a, BF2 a: Lippe mit zwei Schwingungen, Luft 26,85 Grad, Stimmzug
 #   21 mm, Alphorn Naturtoene 2 - 18) alle Zeilen bewusst neu (Journal J99); mit 34m-10h-1 (S295: Blasdruck, Ventile und
-#   Zug am Wechsel gebundener Noten) nur die drei Zeilen _kette bewusst neu (Journal J100)
+#   Zug am Wechsel gebundener Noten) nur die drei Zeilen _kette bewusst neu (Journal J100); mit BH4 a (S297: Ventile
+#   10 statt 20 ms) nur blech_trumpet_m68_kette (Journal J103)
 # abdruck <name> <sha256>: 28800 Frames bei 48 kHz ueber rechneBlechTon mit den gestimmten Kurven dieser Datei und dem
 #   Bezug 1; _e0/_e05/_e1 = Expression, 0,4 s gehalten; an der Mitte _vibrato (20 Cent, 5,5 Hz), _bend (-50 Cent),
 #   _kette (ab 0,2 s die zweite spielbare Taste darunter), _fall, _doit, _growl, _stufe6 / _stufe30 (Anschlagstufe
@@ -66,7 +67,7 @@ abdruck blech_trumpet_m82_e05 8b9b4930ad23015c01c7a8ee43c01331ca00f5e93a7a8b1e80
 abdruck blech_trumpet_m82_e1 ab30bcce279e864a2d9c69a37dd5d5eadf3b42319b07d299c26831fd14308545
 abdruck blech_trumpet_m68_vibrato 2dd468f62aa6e6a5aec912509ca66a536c5204bd887a923758c7ad08f2efbce0
 abdruck blech_trumpet_m68_bend 8531972cd5ce8c89137eda4c5e0d5aa4f45507454b06eca83fb5c96b810e81e1
-abdruck blech_trumpet_m68_kette cb232a3795bcdc8a4266c9efd304a5af919544ec4e8c278f95e8307a8365f59c
+abdruck blech_trumpet_m68_kette 958cc04f00a144250ebf024d75da99dcdf640dea8de252f3765442dd4d6149b9
 abdruck blech_trumpet_m68_fall 8f65409e8e789f727aedb26fb5db02f52ad970cfa3481341017299dce737345f
 abdruck blech_trumpet_m68_doit 884e5fa79c42f3591693624864c36eb20c1978b785d15b34f54b4045a615392d
 abdruck blech_trumpet_m68_growl 07c2e8bf2d6daaae3830d4b9df132d3e0ff01a7d060a5f852030720e29233f89

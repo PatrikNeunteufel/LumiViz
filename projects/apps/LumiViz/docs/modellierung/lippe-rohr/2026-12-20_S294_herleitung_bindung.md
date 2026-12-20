@@ -245,7 +245,9 @@ Abgeleitet (ohne Entscheid, es gibt je nur einen sauberen Weg):
 2. **Stufe je Note.** Gebundene Noten haben eigene Anschlagstärken; Stärke und Rest (`stufeBei`, `stufeMitFaktor`) hängen an den
    Kurven *jeder* Taste. `KettenNote` bekommt eine Stufe in dB (ohne Angabe die des Auftrags — Bit für Bit wie heute);
    `InstrumentCore` 0.22.0. Der Kern `pluckedString` liest sie nicht (seine Kette schlägt nur einmal an).
-3. **Ventile** gleiten 20 ms ab dem Wechsel (Tafelwert `valveTime`, Annahme nach der IWK-Angabe 20–30 ms).
+3. **Ventile** gleiten 20 ms ab dem Wechsel (Tafelwert `valveTime`, Annahme nach der IWK-Angabe 20–30 ms). **Berichtigt S297 (BH4 a): 10 ms** —
+   mit 20 ms brechen leise Ventilbindungen der Trompete ein; unter den 24 Paaren von §4 fehlten die betroffenen, und die 20–30 ms sind der
+   hörbare Effekt, nicht der Weg des Ventils ([Protokoll S297](proben/2026-12-20_S297_boegen_messung.md) §3).
 4. **Zug in der Kette:** Zeit der Hand T = 2 · √(Weg / a), a = 13 m/s² (Tafelwert `slideAcceleration`, abgelesen an Ekdahl Abb. 5.4 und
    Kemp Abb. 2), halber Kosinus, Mitte am Wechsel; frühestens ab dem vorigen Wechsel. Innerhalb einer Note (Linie *pitch*, Vibrato)
    bleibt `zugBewegungS` — sonst klänge jeder bestehende Loop mit *pitch* an der Posaune anders; als Unstimmigkeit vermerkt
@@ -267,8 +269,8 @@ fester Bohrung (BH3 a).
 | 34m-10h-2 | Kern liest `KettenNote::bindung`: Legato, Slide (Zug: gestimmte Lage, Ausweichlage, sonst Legato; feste Bohrung nach BH3), weicher Stoß nach BH1; Tafelwerte mit Quelle und Belegkraft, Rechenfassung 5 nur, wenn ein Ton ohne Kette sich ändert (nicht erwartet) | Glissando über den Zug: Mulde ≥ −3 dB, Ziel ±20 Cent (gestimmte Lage ±5); weicher Stoß: Mulde im Band der Tafel in §7; Rechenzeit einer Kette je Sekunde wie ein einzelner Ton (Taktprobe) |
 | 34m-10h-3 | App: Ketten für Kerne mit dauernder Anregung (Planung, Tonname, Tonspeicher, Freeze-Abdruck), Lunge und Atemzeichen über Ketten, Streuung je Note; neue Artikulation *Soft tongue* an der Note (BH1 a), `.lvloop` neue Fassung | Loop ohne Bindung: `Loop Werte` und Klangfassung unverändert; ein Loop mit Kette gleicht dem Kern (Abtastwert für Abtastwert) |
 | 34m-10h-4 (gebaut S296, XB2 a) | Instrument-Editor: Legato und Slide (und nach BH1 der weiche Stoß) an Blech-Noten nach Skizze (erst billigen lassen), Creator-Zeile mit den Werten des Instruments, Handbuch | je Bindungsart ein Fall durch den Editor, Bild |
-| 34m-10h-5 | Bindebögen von Arban, Guilmant, Kühreihen aus der Partitur in die Schreiber; Prüfstein: eine Kopie von `Alphorn_PN_edit_lip_F4` mit Bindung (Patriks Datei bleibt); Loop-Werte, Spitzen, Balance, Kipper der Stücke; Hörliste gebunden gegen gestoßen | kein Ton der Stücke kippt (`LUMIVIZ_KIPPER_MESSUNG`), Spitze ≤ −1 dBFS, Balance im Band von GL1 a / KH3 a / AR4 a |
-| 34m-10h-6 | Enger Satz unter beiden Compilern, Modul-Doku, Journal, Bericht | `*34m-*`, Leser der Loops und des Editors grün |
+| 34m-10h-5 (erledigt S297) | Bindebögen von Arban, Guilmant, Kühreihen aus der Partitur in die Schreiber; Prüfstein: eine Kopie von `Alphorn_PN_edit_lip_F4` mit Bindung (Patriks Datei bleibt); Loop-Werte, Spitzen, Balance, Kipper der Stücke; Hörliste gebunden gegen gestoßen | kein Ton der Stücke kippt (`LUMIVIZ_KIPPER_MESSUNG`), Spitze ≤ −1 dBFS, Balance im Band von GL1 a / KH3 a / AR4 a |
+| 34m-10h-6 (erledigt S297) | Enger Satz unter beiden Compilern, Modul-Doku, Journal, Bericht | `*34m-*`, Leser der Loops und des Editors grün |
 
 ## 10. Bekannte Abweichungen und Offenes
 
@@ -282,7 +284,8 @@ fester Bohrung (BH3 a).
 - **Große Sprünge der Stärke am Wechsel** (pp → ff) sind nicht gerechnet; die Probe hält die Stärke über die Kette.
 - **Quellen:** Lippenbindung nur am Horn; Legato-Zunge ohne Messung; Ventilzeit aus einer Institutsseite. Widholm 1997 / 2016 und
   Fréour u. a. 2012 waren nicht zu lesen (Bericht des Agenten, Liste am Ende).
-- Der Triller (Guilmant Takt 154) ist eine schnelle Kette aus Legato-Noten und fällt mit 34m-10h-1 ab; eigens zu prüfen.
+- Der Triller (Guilmant Takt 154) ist eine schnelle Kette aus Legato-Noten und fällt mit 34m-10h-1 ab; eigens zu prüfen. **Geprüft S297:** er
+  fällt nicht ab — der Zug folgt dem Wechsel nicht, der Ton kehrt nie zum D4 zurück ([Protokoll S297](proben/2026-12-20_S297_boegen_messung.md) §4).
 
 ## 11. Vorlage (S294)
 

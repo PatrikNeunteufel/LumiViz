@@ -222,7 +222,7 @@ struct BlechSpiel
     double absetzenS = 0.05;
     double zugBewegungS = 0.05;          ///< der Zug innerhalb einer Note (*pitch*): die ganze Zusatzlaenge in dieser Zeit
     /// 34m-10h-1: in einer Kette — Zeit der Ventile und Beschleunigung der Hand am Zug (siehe Kopf)
-    double ventilZeitS = 0.02;
+    double ventilZeitS = 0.01;           ///< BH4 a (S297): mit 20 ms brachen leise Bindungen ein (25 von 192 Paaren der Trompete)
     double handBeschleunigung = 13.0;    ///< m/s²
     /// 34m-10h-2 (BH1 a, BH3 a): Stoss und Glissando gebundener Noten (siehe Kopf)
     double stossTiefe = 0.5;

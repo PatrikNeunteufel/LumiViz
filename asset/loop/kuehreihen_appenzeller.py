@@ -37,6 +37,9 @@ Lesarten der Singstimme (S277):
 - Takte 22, 49, 78, 100, 116: Vorschlag F5 vor G5 (weggelassen wie im Arban; der Sprung G4 → G5 bleibt).
 - ♮ vor C5 (Takte 43, 44, 52, 106, 107): Warnung, die Vorzeichnung hat kein Cis.
 
+- Berichtigt in S297: der erste Ton der Takte 5, 25 und 76 ist Fis5 (oberste Linie, wie Takt 58 und wie die Begleitung);
+  S277 hatte G5 / E5 / E5 gelesen.
+
 Lesarten der Begleitung (Agenten, wie gelesen genommen):
 - Takte 8, 12, 19 Gitarre Schritt 2: nur G5 gedruckt (die Nachbartakte G4 H4 G5) — eine Druckauslassung moeglich.
 - Takte 43–44 Gitarre und rechte Hand: Ais4 als chromatische Nebennote, das Kreuz nur beim 2. Achtel, bis Taktende.
@@ -127,7 +130,7 @@ TAKTE = {1: {'quelle': 'S27-1-1',
      'anm': 'Begleitung: Gitarre zweiter Akkord ohne D4 (G3 G4 B4), so gedruckt.'},
  5: {'quelle': 'S27-1-5',
      'takte': 1 / 2,
-     'st': [(0, 2, ['G5']),
+     'st': [(0, 2, ['F#5']),
             (2, 1, ['E5']),
             (3, 1, ['D5']),
             (4, 1, ['C5']),
@@ -499,7 +502,7 @@ TAKTE = {1: {'quelle': 'S27-1-1',
       'anm': 'Begleitung: Gitarre zweistimmige Akkorde (A4 C5 / G4 B4). Klavier links Viertel.'},
  25: {'quelle': 'S28-1-2',
       'takte': 1 / 2,
-      'st': [(0, 1, ['E5']),
+      'st': [(0, 1, ['F#5']),
              (1, 1, ['D5']),
              (2, 1, ['E5']),
              (3, 1, ['C5']),
@@ -1430,7 +1433,7 @@ TAKTE = {1: {'quelle': 'S27-1-1',
       'anm': 'Begleitung: Wie S30-1-5.'},
  76: {'quelle': 'S30-1-7',
       'takte': 1 / 2,
-      'st': [(0, 1, ['E5']),
+      'st': [(0, 1, ['F#5']),
              (1, 1, ['D5']),
              (2, 1, ['E5']),
              (3, 1, ['C5']),
@@ -2554,6 +2557,22 @@ TAKTE = {1: {'quelle': 'S27-1-1',
        'anm': '12/8; Fermate auf dem letzten G4 (22); Schlussstrich; Begleitung: 12/8, Schlusstakt mit '
               'Schlussstrich. Fermaten: Gitarre Schritt 22 (letzter Akkord, Achtel), RH Schritt 18 (punktierte '
               'Viertel), LH Schritt 18 (punktierte Viertel).'}}
+
+
+# Silben der Singstimme (34m-10h-5, S297; S. 13–18 am Seitenbild): je Takt (Anfang, Ende[, so viele Takte weiter]) jeder
+# Silbe, die auf mehreren Noten steht — vom Beginn der ersten bis zum Beginn der letzten Note. Der Druck zeigt sie doppelt:
+# einzeln gefaehnte Noten tragen je eine Silbe, Balken eine gemeinsame, und die Striche nach „Lo“ laufen bis zum „ba“. „ba“
+# gilt ab der Note, unter der es steht (Takte 15 und 71: die letzte des Balkens). Ein „Lo“ am Anfang einer Seite (Takte 45,
+# 70, 106, 116) wiederholt nur die laufende Silbe. Die kleinen Bogen mit „3“ sind Triolenklammern; der eine Bogen ohne
+# Ziffer (Takt 31) deckt sich mit seiner Silbe. Ob das Alphorn so bindet, steht nicht in der Quelle: Annahme KH7 a (S297) —
+# Noten auf einer Silbe sind gebunden, jede neue Silbe wird angestossen.
+BOEGEN = {
+    2: [(2, 3), (6, 7)], 3: [(2, 3), (6, 7)], 4: [(2, 3), (6, 7)], 5: [(0, 2, 1)], 15: [(0, 4)], 16: [(4, 2, 6)],
+    25: [(0, 0, 1)], 27: [(0, 3, 1)], 31: [(4, 5)], 32: [(0, 1)], 36: [(0, 2)], 43: [(0, 2, 6)], 58: [(0, 2, 1)],
+    60: [(0, 6, 11)], 76: [(0, 2, 2)], 96: [(4, 2, 4)], 103: [(0, 2, 13)], 118: [(8, 10), (12, 13)], 119: [(0, 10, 3)],
+}
+for _t, _v in TAKTE.items():
+    _v["bogen"] = BOEGEN.get(_t, [])
 
 
 def pruefe():
