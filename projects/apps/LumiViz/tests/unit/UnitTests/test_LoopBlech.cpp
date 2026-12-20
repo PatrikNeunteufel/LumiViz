@@ -921,7 +921,7 @@ TEST_CASE("Loop Blech 34m-10f-6a: die Zeile Breath im Instrument-Editor nach der
     MESSAGE("mit Atemzeichen: " << mit.toStdString() << " — " << editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().toStdString());
     CHECK(mit.endsWith(QStringLiteral("· 0 empty")));
     CHECK(editor.atemSumme()->styleSheet().isEmpty());
-    CHECK(editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().startsWith(QStringLiteral("3 breath marks set")));
+    CHECK(editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().startsWith(QStringLiteral("2 breath marks set")));
     // noch einmal: die Zeichen stehen schon, nichts aendert sich, kein Schritt
     REQUIRE(editor.atmeAusNoten());
     editor.warteAufAtem();
@@ -2150,6 +2150,9 @@ TEST_CASE("Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nac
     Loop loop;
     REQUIRE(ladeLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_breath_demo.lvloop"), loop));
     const QString name = QStringLiteral("Alphorn 1");
+    // eigene Zeichen: die der Datei setzt "Breathe from notes" seit 34m-10h-3 anders (nicht in eine Bindung)
+    for (Muster& x : loop.muster)
+        if (x.name == name) x.zeitspuren.atem = {{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}};
     InstrumentEditor editor;
     QStringList gemeldet;
     QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
@@ -2537,4 +2540,307 @@ TEST_CASE("Loop Blech S283 Atem-Demos: alphorn_breath_demo wie ihr Schreiber "
         REQUIRE(ladeLoop(pfad, geliefert));
         CHECK_MESSAGE(alsJson(durchText) == alsJson(geliefert), "neu schreiben mit LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1");
     }
+}
+
+// --- 34m-10h-3 (S295): gebundene geblasene Noten in der App ---------------------------------------------------------------
+
+namespace
+{
+
+/// Ein Loop mit einem Muster von `takte` Takten (4/4, vier Schritte je Schlag, 120 bpm: 125 ms je Schritt) und einem Clip.
+Loop bindungsLoop(const QString& instrument, std::vector<Note> noten, int takte = 2)
+{
+    Loop loop;
+    loop.bpm = 120.0;
+    loop.schritteJeSchlag = 4;
+    Muster m;
+    m.art = MusterArt::Instrument;
+    m.name = QStringLiteral("Notes");
+    m.takte = takte;
+    m.instrument = instrument;
+    m.noten = std::move(noten);
+    loop.muster = {m};
+    loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+    loop.richte();
+    return loop;
+}
+
+Note gebundeneNote(int schritt, int laenge, int hoehe, int bits, double laut = 1.0)
+{
+    Note n{schritt, laenge, hoehe, laut};
+    n.artikulationen = bits;
+    return n;
+}
+
+/// Die Toene eines Vorkommens wie `plane` und `Loop::klangNamen`.
+std::vector<TonAngabe> toeneVon(const Loop& loop, std::size_t note, const InstrumentAuskunft& a, int runde = 0)
+{
+    const Muster& m = loop.muster.front();
+    const LoopClip& c = loop.kanaele.front().clips.front();
+    return toeneImClip(loop, m, c.wiederholungen, runde, note, a, {}, c.startTakt, saatGrundVon(loop.kanaele.front(), c), lungeImClip(loop, m, c, a),
+                       bindungenImMuster(loop, m, a));
+}
+
+}  // namespace
+
+TEST_CASE("Loop Blech 34m-10h-3: welche Noten binden — Stimme, Pause, Atemzeichen, Fall, stumme Tasten (BH1 a)")
+{
+    const InstrumentAuskunft a = auskunftVon(diePosaune());
+    CHECK(a.bindet);
+    CHECK_FALSE(a.eigeneSchichten);
+    CHECK(a.klingendeTasten.size() == 35);
+    const auto bindungen = [&](const Loop& l) { return bindungenImMuster(l, l.muster.front(), a); };
+    // ohne Bindung leer; je Art eine Bindung an die vorige
+    CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, Note{4, 4, 60}})).empty());
+    for (const int bit : {kLegato, kSlide, kWeich})
+        CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, gebundeneNote(4, 4, 60, bit)})) == std::vector<int>{-1, 0});
+    // Growl oder Fall allein binden nicht
+    CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, gebundeneNote(4, 4, 60, kGrowl | kFall)})).empty());
+    // eine Pause von einem Schritt bindet nicht, ein gekuerztes Ende schon (N1 a); die erste Note hat keine vorige
+    CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {Note{0, 3, 58}, gebundeneNote(4, 4, 60, kLegato)})).empty());
+    Loop gekuerzt = bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, gebundeneNote(4, 4, 60, kLegato)});
+    gekuerzt.muster.front().noten[0].versatzEnde = -0.4;
+    CHECK(bindungen(gekuerzt) == std::vector<int>{-1, 0});
+    CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {gebundeneNote(0, 4, 58, kLegato)})).empty());
+    // ein Atemzeichen dazwischen loest, eines danach nicht
+    Loop atem = bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, gebundeneNote(4, 4, 60, kLegato), gebundeneNote(8, 4, 62, kLegato)});
+    atem.muster.front().zeitspuren.atem = {Atemzeichen{4.0, 0.3}};
+    CHECK(bindungen(atem) == std::vector<int>{-1, -1, 1});
+    // nach einem Fall und an einer stummen Taste (37) nicht
+    CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {gebundeneNote(0, 4, 58, kFall), gebundeneNote(4, 4, 60, kLegato)})).empty());
+    CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 37}, gebundeneNote(4, 4, 41, kLegato)})).empty());
+    // zwei Stimmen: jede fuer sich
+    Loop stimmen = bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 46}, Note{0, 4, 58}, gebundeneNote(4, 4, 48, kLegato), gebundeneNote(4, 4, 60, kLegato)});
+    {
+        std::vector<Note>& n = stimmen.muster.front().noten;
+        n[0].stimme = n[2].stimme = 1;
+        n[1].stimme = n[3].stimme = 2;
+    }
+    CHECK(bindungen(stimmen) == std::vector<int>{-1, -1, 0, 1});
+    // zwei Noten zugleich ohne Stimme: die naechste in der Tonhoehe, jede einmal
+    CHECK(bindungen(bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 46}, Note{0, 4, 58}, gebundeneNote(4, 4, 48, kLegato), gebundeneNote(4, 4, 60, kLegato)})) ==
+          std::vector<int>{-1, -1, 0, 1});
+    // ein Instrument, dessen Kern nicht bindet, bleibt wie es war
+    InstrumentAuskunft ohne = a;
+    ohne.bindet = false;
+    const Loop l = bindungsLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, gebundeneNote(4, 4, 60, kLegato)});
+    CHECK(bindungenImMuster(l, l.muster.front(), ohne).empty());
+    CHECK(toeneVon(l, 1, ohne).size() == 1);
+}
+
+TEST_CASE("Loop Blech 34m-10h-3: die Kette im Ton — Verlauf, Stufe, Growl, Name, Datei (Fassung 24), Planung wie klangNamen")
+{
+    const InstrumentAuskunft a = auskunftVon(diePosaune());
+    Loop loop = bindungsLoop(QStringLiteral("trombone"),
+                             {gebundeneNote(0, 4, 58, 0, 0.8), gebundeneNote(4, 4, 62, kLegato, 0.5), gebundeneNote(8, 2, 60, kWeich | kGrowl, 1.0),
+                              gebundeneNote(10, 6, 58, kSlide | kFall, 0.7), gebundeneNote(16, 4, 65, 0)});
+    const std::vector<TonAngabe> kopf = toeneVon(loop, 0, a);
+    REQUIRE(kopf.size() == 1);
+    const TonAngabe& k = kopf.front();
+    CHECK(k.hoehe == 58);
+    CHECK(k.dauerMs == 2000);  // bis zum Ende der letzten gebundenen Note
+    CHECK(k.artikulationen == kFall);
+    CHECK(k.teil == TonTeil::Alle);
+    REQUIRE(k.verlauf.size() == 3);
+    CHECK(k.verlauf[0] == TonWechsel{500, 62, false, false, stufeDerNote(loop.muster.front().noten[1], true), false});
+    CHECK(k.verlauf[1] == TonWechsel{1000, 60, false, true, 0, true});
+    CHECK(k.verlauf[2] == TonWechsel{1250, 58, true, false, stufeDerNote(loop.muster.front().noten[3], true), false});
+    for (const std::size_t i : {1u, 2u, 3u}) CHECK(toeneVon(loop, i, a).empty());  // sie klingen im Ton des Kopfes
+    REQUIRE(toeneVon(loop, 4, a).size() == 1);
+    CHECK(toeneVon(loop, 4, a).front().verlauf.empty());
+    // der Name hin und zurueck
+    const QString name = tonKlang(k);
+    CHECK(name.contains(QStringLiteral(":v500l62a-6,1000w60a0g,1250g58a-3")));
+    TonAngabe zurueck;
+    REQUIRE(zerlegeTon(name, zurueck));
+    CHECK(zurueck == k);
+    // die Datei behaelt Soft tongue
+    const QJsonObject json = alsJson(loop);
+    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFassung);
+    Loop gelesen;
+    REQUIRE(ausJson(json, gelesen));
+    gelesen.richte();
+    CHECK(gelesen.muster.front().noten == loop.muster.front().noten);
+    // die Planung nennt dieselben Klaenge wie der Loop, jeder wird angeschlagen
+    const InstrumentVon von = [&](const QString&) { return a; };
+    const Ablauf ablauf = plane(loop, kRate, von);
+    QStringList namen = loop.klangNamen(von);
+    CHECK(namen.size() == 2);
+    std::size_t schlaege = 0;
+    for (const Stimme& s : ablauf.stimmen) schlaege += s.schlaege.size();
+    CHECK(schlaege == 2);
+    CHECK(namen.contains(name));
+    // eine Kette ueber 26 s setzt neu an
+    std::vector<Note> lang{Note{0, 64, 58}};
+    for (int i = 1; i < 5; ++i) lang.push_back(gebundeneNote(64 * i, 64, i % 2 == 0 ? 58 : 60, kLegato));
+    const Loop lange = bindungsLoop(QStringLiteral("trombone"), lang, 20);  // je Note 8 s
+    REQUIRE(toeneVon(lange, 0, a).size() == 1);
+    CHECK(toeneVon(lange, 0, a).front().dauerMs == 24000);
+    CHECK(toeneVon(lange, 2, a).empty());
+    REQUIRE(toeneVon(lange, 3, a).size() == 1);
+    CHECK(toeneVon(lange, 3, a).front().dauerMs == 16000);
+    // klingt neben dem Kern eine Schicht, die nicht folgt, spielt sie jede Note fuer sich
+    InstrumentAuskunft gemischt = a;
+    gemischt.eigeneSchichten = true;
+    const std::vector<TonAngabe> zwei = toeneVon(loop, 0, gemischt);
+    REQUIRE(zwei.size() == 2);
+    CHECK(zwei[0].teil == TonTeil::Eigen);
+    CHECK(zwei[0].dauerMs == 500);
+    CHECK(zwei[1].teil == TonTeil::Folgend);
+    REQUIRE(toeneVon(loop, 1, gemischt).size() == 1);
+    CHECK(toeneVon(loop, 1, gemischt).front().teil == TonTeil::Eigen);
+}
+
+TEST_CASE("Loop Blech 34m-10h-3: der Ton der App mit einer Kette gleicht dem Kern Abtastwert fuer Abtastwert")
+{
+    const Instrument& p = diePosaune();
+    const Schicht& schicht = p.schichten.front();
+    const InstrumentAuskunft a = auskunftVon(p);
+    Loop loop = bindungsLoop(QStringLiteral("trombone"), {gebundeneNote(0, 4, 58, 0, 0.9), gebundeneNote(4, 4, 54, kLegato, 0.7), gebundeneNote(8, 4, 58, kSlide, 1.0),
+                                                          gebundeneNote(12, 4, 62, kWeich, 0.8)});
+    loop.muster.front().zeitspuren.linien = {LinienSpur{QStringLiteral("breath"), {{0.0, 1.0}, {14.0, 0.8}}}};
+    loop.richte();
+    const std::vector<TonAngabe> toene = toeneVon(loop, 0, a);
+    REQUIRE(toene.size() == 1);
+    TonAngabe ton = toene.front();
+    const Klang klang = rendereTon(p, ton, kRate);
+    REQUIRE(klang.daten.size() > 2 * 2 * static_cast<std::size_t>(kRate));
+    // derselbe Auftrag von Hand
+    kern::Tonauftrag auftrag;
+    auftrag.rate = kRate;
+    auftrag.saat = ton.saat;
+    auftrag.stufe = ton.anschlagStufe;
+    const int noten[] = {58, 54, 58, 62};
+    const kern::Bindung arten[] = {kern::Bindung::Neu, kern::Bindung::Legato, kern::Bindung::Slide, kern::Bindung::Weich};
+    for (int i = 0; i < 4; ++i)
+    {
+        kern::KettenNote n;
+        n.beginn = i * kRate / 2;
+        n.ende = (i + 1) * kRate / 2;
+        n.note = noten[i];
+        n.hz = tonHz(noten[i]);
+        n.bindung = arten[i];
+        if (i > 0) n.stufe = stufeDerNote(loop.muster.front().noten[static_cast<std::size_t>(i)], true);
+        auftrag.noten.push_back(n);
+    }
+    REQUIRE(ton.schalterVerlauf.size() == 1);
+    kern::Spur atem{"breath", {}};
+    for (const SchalterPunkt& q : ton.schalterVerlauf.front().punkte) atem.punkte.push_back({std::llround(q.ms * static_cast<double>(kRate) / 1000.0), q.wert});
+    auftrag.spuren = {atem};
+    REQUIRE(kern::pruefeAuftrag(auftrag).empty());
+    const std::shared_ptr<const kern::Tonkern> tonkern = tonkernFuer(schicht);
+    REQUIRE(tonkern);
+    auftrag.frames = static_cast<kern::Frames>(klang.daten.size() / 2);
+    std::vector<float> mono;
+    tonkern->rechne(auftrag, mono);
+    // die Schicht nimmt ihren Pegel mal; sonst ist es derselbe Ton (ohne Anfang und Ende, wo die Huelle blendet)
+    const std::size_t von = static_cast<std::size_t>(kRate) / 5, bis = 2 * static_cast<std::size_t>(kRate) - 100;
+    double kreuz = 0.0, quadrat = 0.0, groesste = 0.0, rest = 0.0;
+    for (std::size_t i = von; i < bis; ++i)
+    {
+        kreuz += static_cast<double>(klang.daten[2 * i]) * mono[i];
+        quadrat += static_cast<double>(mono[i]) * mono[i];
+    }
+    const double faktor = kreuz / quadrat;
+    for (std::size_t i = von; i < bis; ++i)
+    {
+        groesste = std::max(groesste, std::abs(static_cast<double>(klang.daten[2 * i])));
+        rest = std::max(rest, std::abs(klang.daten[2 * i] - faktor * mono[i]));
+    }
+    MESSAGE("Faktor der Schicht " << faktor << ", groesste Abweichung " << rest / groesste << " der Spitze");
+    CHECK(rest <= 1e-6 * groesste);
+    // gebunden klingt anders als einzeln gestossen
+    TonAngabe allein = ton;
+    allein.verlauf.clear();
+    CHECK(rendereTon(p, allein, kRate).daten != klang.daten);
+}
+
+TEST_CASE("Loop Blech 34m-10h-3: Lunge, Atemzeichen und Streuung ueber die Kette")
+{
+    const InstrumentAuskunft a = auskunftVon(diePosaune());
+    REQUIRE(a.fluss);
+    // sechs Noten zu je einer Sekunde, alle gebunden; ein Vorrat, der in der vierten leer wird
+    std::vector<Note> noten{gebundeneNote(0, 8, 58, 0)};
+    for (int i = 1; i < 6; ++i) noten.push_back(gebundeneNote(8 * i, 8, i % 2 == 0 ? 58 : 60, kLegato));
+    Loop loop = bindungsLoop(QStringLiteral("trombone"), noten, 4);
+    Muster& m = loop.muster.front();
+    m.lunge.an = true;
+    const LoopClip& clip = loop.kanaele.front().clips.front();
+    m.lunge.vorratL = kLungeMaxL;
+    const std::vector<LungenStand> voll = lungenStaendeImClip(loop, m, clip, a);
+    REQUIRE(voll.size() == 6);
+    CHECK(voll[0].eingeatmet);
+    for (std::size_t i = 1; i < 6; ++i) CHECK_FALSE(voll[i].eingeatmet);
+    const double jeNote = voll[0].vorher - voll[0].nachher;
+    CHECK(jeNote > 0.0);
+    m.lunge.vorratL = std::clamp(3.5 * jeNote, kLungeMinL, kLungeMaxL);
+    const std::vector<int> enden = lungeImClip(loop, m, clip, a);
+    std::size_t leer = 0;
+    while (leer < enden.size() && enden[leer] < 0) ++leer;
+    REQUIRE(leer < enden.size());
+    REQUIRE(leer > 0);
+    CHECK(enden[leer] > 0);
+    for (std::size_t i = leer + 1; i < enden.size(); ++i) CHECK(enden[i] == 0);  // gebunden: kein Atem mehr
+    const std::vector<TonAngabe> kopf = toeneVon(loop, 0, a);
+    REQUIRE(kopf.size() == 1);
+    CHECK(kopf.front().dauerMs == static_cast<int>(leer) * 1000 + enden[leer]);
+    CHECK(kopf.front().verlauf.size() == leer);
+    // ein Atemzeichen vor der vierten teilt die Kette und fuellt den Vorrat
+    m.zeitspuren.atem = {Atemzeichen{24.0, 0.3}};
+    REQUIRE(toeneVon(loop, 3, a).size() == 1);
+    CHECK(toeneVon(loop, 0, a).front().verlauf.size() == 2);
+    CHECK(toeneVon(loop, 0, a).front().dauerMs == 2700);  // vor dem Atem endet der Ton
+    CHECK(lungenStaendeImClip(loop, m, clip, a)[3].eingeatmet);
+    // eine Luecke unter einem Schritt ist keine Pause — auch im langsamen Tempo atmet dort niemand
+    m.zeitspuren.atem.clear();
+    m.lunge.vorratL = kLungeMaxL;
+    Loop langsam = loop;
+    langsam.bpm = 30.0;  // 500 ms je Schritt
+    langsam.muster.front().noten[0].versatzEnde = -0.9;
+    CHECK_FALSE(lungenStaendeImClip(langsam, langsam.muster.front(), clip, a)[1].eingeatmet);
+    CHECK(lungenStaendeImClip(langsam, langsam.muster.front(), clip, a)[0].dauerMs == 4000.0);
+
+    // Breathe from notes loest lieber keine Bindung: vier Paare, zwischen den Paaren eine neue Note
+    std::vector<Note> paare;
+    for (int i = 0; i < 8; ++i) paare.push_back(gebundeneNote(8 * i, 8, i % 2 == 0 ? 58 : 60, i % 2 == 0 ? 0 : kLegato));
+    Loop phrasen = bindungsLoop(QStringLiteral("trombone"), paare, 4);
+    phrasen.muster.front().lunge.vorratL = std::clamp(4.5 * jeNote, kLungeMinL, kLungeMaxL);
+    const AtemVorbelegung atem = atemAusNoten(phrasen, QStringLiteral("Notes"), a);
+    CHECK_FALSE(atem.atem.empty());
+    for (const Atemzeichen& z : atem.atem)
+    {
+        CAPTURE(z.stelle);
+        CHECK(static_cast<int>(z.stelle) % 16 == 0);
+    }
+
+    // Spread: je Note der Kette ihr Versatz, als Stufen auf lip — dieselben Werte wie einzeln gespielt
+    m.lunge.an = false;
+    m.streuung = true;
+    REQUIRE(a.streuung);
+    const TonAngabe mit = toeneVon(loop, 0, a).front();
+    const auto lip = std::find_if(mit.schalterVerlauf.begin(), mit.schalterVerlauf.end(), [](const SchalterVerlauf& v) { return v.name == QLatin1String("lip"); });
+    REQUIRE(lip != mit.schalterVerlauf.end());
+    const std::uint32_t grund = saatGrundVon(loop.kanaele.front(), clip);
+    for (std::size_t i = 0; i < 6; ++i)
+    {
+        const double soll = intonationImClip((*a.streuung->gesetz)(m.noten[i].hoehe), grund, 0, i);
+        const int ms = static_cast<int>(i) * 1000;
+        double ist = lip->punkte.front().wert;
+        for (const SchalterPunkt& q : lip->punkte)
+            if (q.ms <= ms) ist = q.wert;
+        CHECK(ist == doctest::Approx(soll));
+    }
+    // ueber einer gezeichneten Linie kommt er dazu
+    m.zeitspuren.linien = {LinienSpur{QStringLiteral("lip"), {{0.0, 0.0}, {48.0, 60.0}}}};
+    const TonAngabe ueber = toeneVon(loop, 0, a).front();
+    const auto linie = std::find_if(ueber.schalterVerlauf.begin(), ueber.schalterVerlauf.end(), [](const SchalterVerlauf& v) { return v.name == QLatin1String("lip"); });
+    REQUIRE(linie != ueber.schalterVerlauf.end());
+    double bei3 = 0.0;
+    for (const SchalterPunkt& q : linie->punkte)
+        if (q.ms <= 3000) bei3 = q.wert;
+    CHECK(bei3 == doctest::Approx(30.0 + intonationImClip((*a.streuung->gesetz)(m.noten[3].hoehe), grund, 0, 3)));
+    // der Name traegt alles
+    TonAngabe zurueck;
+    REQUIRE(zerlegeTon(tonKlang(ueber), zurueck));
+    CHECK(tonKlang(zurueck) == tonKlang(ueber));
 }

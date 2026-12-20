@@ -463,9 +463,9 @@ loop:instrument_demo.lvloop	1693440	0.670242131	232649.042
 loop:jazz_guitar_demo.lvloop	641455	0.335136414	50511.5046
 loop:lanes_demo.lvloop	1008000	0.35161826	96775.4773
 loop:modelled_instruments/accordion.lvloop	705600	0.417108625	43635.885
-loop:modelled_instruments/alphorn.lvloop	823200	0.310130358	82813.4246
-loop:modelled_instruments/alphorn_breath_demo.lvloop	1282909	0.597017586	152019.959
-loop:modelled_instruments/alphorn_demo.lvloop	1282909	0.575958788	163402.534
+loop:modelled_instruments/alphorn.lvloop	823200	0.310130358	82841.3652
+loop:modelled_instruments/alphorn_breath_demo.lvloop	1282909	0.567324281	151735.229
+loop:modelled_instruments/alphorn_demo.lvloop	1282909	0.549043059	158145.611
 loop:modelled_instruments/bars_demo.lvloop	882000	0.745473266	107703.286
 loop:modelled_instruments/bass_drum.lvloop	588000	0.886035979	29702.9704
 loop:modelled_instruments/bongo.lvloop	470400	0.886107087	7529.87361
@@ -515,8 +515,8 @@ loop:modelled_instruments/snare_drum.lvloop	705600	0.88609606	17406.0628
 loop:modelled_instruments/tabla.lvloop	470400	0.886009037	6749.74938
 loop:modelled_instruments/timpani.lvloop	940800	0.88599503	31024.0622
 loop:modelled_instruments/tine_electric_piano.lvloop	705600	0.429818332	55287.7969
-loop:modelled_instruments/trombone.lvloop	1058400	0.35780406	25093.3388
-loop:modelled_instruments/trumpet.lvloop	823200	0.534148395	54646.2775
+loop:modelled_instruments/trombone.lvloop	1058400	0.35780406	25050.2121
+loop:modelled_instruments/trumpet.lvloop	823200	0.534148395	54695.2136
 loop:modelled_instruments/tubular_bells.lvloop	705600	0.257846802	40895.3381
 loop:modelled_instruments/upright_piano.lvloop	588000	0.682035565	39530.8904
 loop:modelled_instruments/vibraphone.lvloop	940800	0.378789514	40499.2919

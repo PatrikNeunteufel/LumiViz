@@ -281,6 +281,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                 const std::vector<double> harfenEnden = harfenEndenImClip(loop, *muster, clip.wiederholungen, auskunft);
                 const std::uint32_t grund = saatGrundVon(kanal, clip);  // 34m-10d-1 (SA1 a)
                 const std::vector<int> lunge = lungeImClip(loop, *muster, clip, auskunft);  // 34m-10f-3 (LV1 a)
+                const std::vector<int> bindungen = bindungenImMuster(loop, *muster, auskunft);  // 34m-10h-3
                 for (int runde = 0; runde < clip.wiederholungen; ++runde)
                 {
                     const std::int64_t schrittDavor =
@@ -322,10 +323,10 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                         // Vibrato (28c-1b) — ohne Spuren derselbe Name wie bis Stufe 27
                         if (geplant == nullptr)
                         {
-                            const TonAngabe ton = tonImClip(loop, *muster, clip.wiederholungen, runde, noteNr, auskunft, harfenEnden,
-                                                            clip.startTakt, grund, &lunge);
-                            if (ton.dauerMs <= 0) continue;  // 34m-10f-3: ohne Vorrat stumm
-                            schlage(tonKlang(ton));
+                            // 34m-10f-3: ohne Vorrat keiner; 34m-10h-3: gebundene geblasene Noten klingen im Ton ihres Kopfes
+                            for (const TonAngabe& ton : toeneImClip(loop, *muster, clip.wiederholungen, runde, noteNr, auskunft, harfenEnden,
+                                                                    clip.startTakt, grund, lunge, bindungen))
+                                schlage(tonKlang(ton));
                         }
                         else
                             schlage(tonKlang(*geplant));

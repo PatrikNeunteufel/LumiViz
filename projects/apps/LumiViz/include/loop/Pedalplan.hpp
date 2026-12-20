@@ -139,13 +139,32 @@ inline constexpr double kPedalSchwelle = 0.5;
 [[nodiscard]] TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                                   const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden,
                                   int startTakt = 0, std::uint32_t grund = 0, const std::vector<int>* lunge = nullptr);
+/// 34m-10h-3 (BH1 a): die Bindungen eines Musters an einem Instrument, das geblasene Noten bindet (`InstrumentAuskunft::bindet`)
+/// — je Note die Nummer der vorigen, an die sie gebunden ist, sonst −1; leer, wenn das Instrument nicht bindet oder keine Note
+/// *Legato*, *Slide* oder *Soft tongue* traegt. Die vorige ist die juengste Note derselben Stimme, die vor ihr anschlaegt
+/// (mehrere zugleich: die naechste in der Tonhoehe) und noch keine Nachfolgerin hat. Nicht gebunden wird nach einer Pause von
+/// wenigstens einem Schritt (eine kleinere Luecke ist ein gekuerztes Ende, N1 a), ueber ein Atemzeichen hinweg, nach *Fall* oder
+/// *Doit* und an einer Taste, die nicht klingt; ueber die Naht einer Wiederholung nie.
+[[nodiscard]] std::vector<int> bindungenImMuster(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft);
+/// 34m-10h-3: hoechstens so lang wird ein Ton aus gebundenen Noten (s) — laengere Ketten setzen an der naechsten Note neu an
+/// (ein Ton rechnet hoechstens `kTonMaxSekunden`, der Ausklang eingerechnet; von Claude gesetzt).
+inline constexpr double kKetteMaxS = 26.0;
+/// 34m-10h-3: die Toene eines Vorkommens an einem Instrument ohne Saiten. Ohne Bindung der Ton aus `tonImClip` (keiner ohne
+/// Vorrat). Mit Bindung traegt der Kopf die Kette (`TonAngabe::verlauf`: je Glied Zeit, Taste, Art, Stufe und Growl): Dauer bis
+/// zum Ende der letzten Note, Spuren ueber die ganze Kette, *Fall* und *Doit* der letzten, der Versatz der Intonation je Note
+/// als Stufen auf der Linie des Kerns, die Saat des Kopfes; endet der Vorrat der Lunge in einer Note, endet die Kette dort. Ein
+/// Glied hat keinen eigenen Ton — ausser an einem Instrument mit Schichten, die der Kette nicht folgen: die spielen je Note
+/// (`TonTeil::Eigen`).
+[[nodiscard]] std::vector<TonAngabe> toeneImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                                                 const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt,
+                                                 std::uint32_t grund, const std::vector<int>& lunge, const std::vector<int>& bindungen);
 /// 34m-10f-3 (LV1 a): die Lunge eines Clips — je Vorkommen (Index `runde · Noten + note`) −1 (klingt, wie geplant), 0
 /// (stumm: kein Vorrat) oder die Zeit in ms, nach der der Vorrat leer ist und der Ton endet. Leer, wenn das Muster keine
 /// Lunge an hat oder das Instrument nicht atmet (`InstrumentAuskunft::fluss`). Der Vorrat beginnt voll mit dem Clip, sinkt
 /// je Note mit dem Fluss (Taste, Stufe der Note, Faktor Expression von Muster und Clip × Atem-Linie, alle 10 ms) und fuellt
 /// sich vor einer Note, vor der der Spieler einatmet: an den Atemzeichen seit dem Anschlag der vorigen um ihre Menge
 /// (34m-10f-8, EA1 a: Summe der Mengen × Vorrat, hoechstens voll), ohne Zeichen nach einer Luecke von wenigstens
-/// `kLueckeAtemS` ganz. Noten, die sich ueberlappen, zehren je fuer sich (das Blech spielt einstimmig).
+/// `kLueckeAtemS` ganz; zwischen gebundenen Noten atmet er nicht (34m-10h-3). Noten, die sich ueberlappen, zehren je fuer sich (das Blech spielt einstimmig).
 [[nodiscard]] std::vector<int> lungeImClip(const Loop& loop, const Muster& muster, const LoopClip& clip,
                                            const InstrumentAuskunft& auskunft);
 /// … der Vorrat in Litern ueber die Zeit fuer die Anzeige (34m-10f-6): je Vorkommen der Vorrat am Anschlag und am Ende des

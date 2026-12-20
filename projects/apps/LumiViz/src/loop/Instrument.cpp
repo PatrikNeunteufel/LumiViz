@@ -2228,6 +2228,14 @@ bool anregungDauernd(const Schicht& schicht)
     return typ != nullptr && typ->auskunft.anregungDauernd;
 }
 
+bool bindetGeblasen(const Schicht& schicht)
+{
+    if (!istKernSchicht(schicht)) return false;
+    const kern::KernTyp* typ = kern::kerne().typ(schicht.kernName.toStdString());
+    return typ != nullptr && typ->auskunft.rechenweg == kern::Rechenweg::Kette && typ->auskunft.anregungDauernd &&
+           typ->auskunft.geblaseneSpielweise;
+}
+
 namespace
 {
 
@@ -3088,7 +3096,8 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
         if (!schicht.an) continue;
         // Stufe 25c (S-L12 a): in einer Kette rechnet der Ton der Saite die Saite und was ihr
         // folgt, die Toene der Noten die Schichten mit Own note
-        if (angabe != nullptr && angabe->teil != TonTeil::Alle && folgtDerSaite(schicht) != (angabe->teil == TonTeil::Folgend))
+        if (angabe != nullptr && angabe->teil != TonTeil::Alle &&
+            (folgtDerSaite(schicht) || bindetGeblasen(schicht)) != (angabe->teil == TonTeil::Folgend))
             continue;
         // die Schicht setzt spaeter ein und endet mit der Note; ist die Note
         // kuerzer als der Einsatz, bleibt ein kurzer Anschlag
@@ -3138,6 +3147,26 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                              : (angabe->artikulationen & kDoit) != 0 ? kern::Endgeste::Doit
                                                                      : kern::Endgeste::Keine;
                 n.growl = (angabe->artikulationen & kGrowl) != 0;
+                // 34m-10h-3 (BH1 a): die gebundenen Noten als Glieder derselben Kette — die Endgeste gehoert der letzten
+                if (bindetGeblasen(schicht))
+                    for (const TonWechsel& w : angabe->verlauf)
+                    {
+                        kern::KettenNote& vorige = auftrag.noten.back();
+                        const kern::Frames beginn =
+                            std::max<kern::Frames>(std::llround(w.ms * static_cast<double>(rate) / 1000.0) - einsatz, vorige.beginn + 1);
+                        if (beginn >= vorige.ende) break;  // nach dem Ende des Tons: kein Glied mehr
+                        kern::KettenNote glied;
+                        glied.beginn = beginn;
+                        glied.ende = vorige.ende;
+                        glied.note = std::clamp(w.hoehe + ton - hoehe, 0, 127);
+                        glied.hz = tonHz(glied.note);
+                        glied.bindung = w.gleitet ? kern::Bindung::Slide : w.weich ? kern::Bindung::Weich : kern::Bindung::Legato;
+                        glied.stufe = w.stufe;
+                        glied.growl = w.growl;
+                        glied.endgeste = std::exchange(vorige.endgeste, kern::Endgeste::Keine);
+                        vorige.ende = beginn;
+                        auftrag.noten.push_back(glied);
+                    }
             }
             // Stufe 34h-5 (TM2 a): die festen Werte der Spuren des Kerns am Beginn des Tons (Spielweise einer Drum-Spur
             // oder Kit-Rolle) — vor dem Nachklang, ein Wirbel verlaengert ihn
@@ -3527,6 +3556,15 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
         const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
         return typ != nullptr && typ->auskunft.geblaseneSpielweise;
     });  // 34m-8 (BW1 a, BW2 a)
+    // 34m-10h-3 (BH1 a): bindet eine Schicht geblasene Noten, welche klingen neben ihr, und welche Tasten klingen
+    auskunft.bindet = !instrument.saiten.istSaiteninstrument() &&
+                      std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) { return s.an && bindetGeblasen(s); });
+    if (auskunft.bindet)
+    {
+        auskunft.eigeneSchichten = std::any_of(instrument.schichten.begin(), instrument.schichten.end(),
+                                               [](const Schicht& s) { return s.an && !bindetGeblasen(s) && !folgtDerSaite(s); });
+        for (const kern::SpielbareTaste& t : kernSpielbareTasten(instrument)) auskunft.klingendeTasten.push_back(t.note);
+    }
     auskunft.harfe = harfeVon(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
     auskunft.zufallJeVorkommen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
         if (!s.an || !istKernSchicht(s)) return false;

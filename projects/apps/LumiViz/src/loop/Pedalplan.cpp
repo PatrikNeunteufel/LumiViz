@@ -12,8 +12,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
+#include <limits>
 #include <map>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 namespace lumi::loop
@@ -365,6 +368,8 @@ bool spieltJeVorkommen(const Muster& muster, const InstrumentAuskunft& auskunft)
     // 34m-10f-5 (ST1 a): mit *Spread* intoniert jedes Vorkommen anders
     return spieltJeVorkommen(muster) || auskunft.zufallJeVorkommen || (muster.lunge.an && auskunft.fluss) ||
            (muster.streuung && auskunft.streuung) ||
+           // 34m-10h-3 (BH1 a): gebundene geblasene Noten klingen in einem Ton
+           (auskunft.bindet && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kGebunden) != 0; })) ||
            (auskunft.harfe && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kLetRing) != 0; }));
 }
 
@@ -481,6 +486,69 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     return ton;
 }
 
+std::vector<int> bindungenImMuster(const Loop& loop, const Muster& muster, const InstrumentAuskunft& auskunft)
+{
+    const std::vector<Note>& noten = muster.noten;
+    const auto gebunden = [](const Note& n) { return (n.artikulationen & kGebunden) != 0; };
+    if (!auskunft.bindet || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0 || std::none_of(noten.begin(), noten.end(), gebunden)) return {};
+    const auto klingt = [&](const Note& n) {
+        return auskunft.klingendeTasten.empty() || std::binary_search(auskunft.klingendeTasten.begin(), auskunft.klingendeTasten.end(), n.hoehe);
+    };
+    // nach dem Anfang geordnet, damit eine fruehere Note ihre Nachfolgerin zuerst findet
+    std::vector<std::size_t> folge(noten.size());
+    for (std::size_t i = 0; i < folge.size(); ++i) folge[i] = i;
+    std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) { return notenAnfang(noten[a]) < notenAnfang(noten[b]); });
+    std::vector<int> vorige(noten.size(), -1);
+    std::vector<bool> vergeben(noten.size(), false);
+    for (std::size_t p = 0; p < folge.size(); ++p)
+    {
+        const Note& n = noten[folge[p]];
+        if (!gebunden(n) || !klingt(n)) continue;
+        const double anfang = notenAnfang(n);
+        int wahl = -1;
+        for (std::size_t q = p; q-- > 0;)
+        {
+            const Note& v = noten[folge[q]];
+            if (notenAnfang(v) >= anfang || v.stimme != n.stimme || vergeben[folge[q]]) continue;
+            if (wahl >= 0 && notenAnfang(v) < notenAnfang(noten[static_cast<std::size_t>(wahl)])) break;
+            if (wahl < 0 || std::abs(v.hoehe - n.hoehe) < std::abs(noten[static_cast<std::size_t>(wahl)].hoehe - n.hoehe)) wahl = static_cast<int>(folge[q]);
+        }
+        if (wahl < 0) continue;
+        const Note& v = noten[static_cast<std::size_t>(wahl)];
+        if (!klingt(v) || (v.artikulationen & (kFall | kDoit)) != 0) continue;
+        if (anfang - (notenAnfang(v) + notenDauer(v)) >= 1.0 - 1e-9) continue;  // eine Pause
+        const bool atmet = std::any_of(muster.zeitspuren.atem.begin(), muster.zeitspuren.atem.end(),
+                                       [&](const Atemzeichen& a) { return a.stelle > notenAnfang(v) && a.stelle <= anfang + 1e-9; });
+        if (atmet) continue;
+        vorige[folge[p]] = wahl;
+        vergeben[static_cast<std::size_t>(wahl)] = true;
+    }
+    if (std::all_of(vorige.begin(), vorige.end(), [](int v) { return v < 0; })) return {};
+    return vorige;
+}
+
+namespace
+{
+
+/// 34m-10h-3: je Note die, die an sie gebunden ist, sonst −1 (die Umkehrung von `bindungenImMuster`).
+std::vector<int> nachfolgerVon(const std::vector<int>& bindungen)
+{
+    std::vector<int> r(bindungen.size(), -1);
+    for (std::size_t i = 0; i < bindungen.size(); ++i)
+        if (bindungen[i] >= 0) r[static_cast<std::size_t>(bindungen[i])] = static_cast<int>(i);
+    return r;
+}
+
+/// Der Anschlag eines Vorkommens in ms ab dem Anfang des Clips, mit Swing und Versatz wie `plane`.
+double anschlagMsIn(const Loop& loop, const Muster& muster, const ZeitImClip& zeit, double schritte, int runde, const Note& note)
+{
+    const double stelle = runde * schritte + notenAnfang(note);
+    const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
+    return zeit.ms(0.0, stelle) + (versetzt ? swingVon(loop, muster) * 0.5 * zeit.schrittMsBei(stelle) : 0.0);
+}
+
+}  // namespace
+
 std::vector<double> harfenEndenImClip(const Loop& loop, const Muster& muster, int wiederholungen, const InstrumentAuskunft& auskunft)
 {
     if (!auskunft.harfe || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return {};
@@ -554,6 +622,9 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
     double vorrat = voll;
     bool hatGespielt = false;
     double letztesEnde = 0.0, letzterAnschlag = 0.0;
+    // 34m-10h-3: gebundene Noten — dazwischen wird nicht geatmet, und eine klingt, bis die naechste uebernimmt
+    const std::vector<int> bindungen = bindungenImMuster(loop, muster, auskunft);
+    const std::vector<int> nachfolger = nachfolgerVon(bindungen);
     for (int r = 0; r < mal; ++r)
         for (std::size_t i = 0; i < n; ++i)
         {
@@ -561,11 +632,15 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
             const double stelle = r * schritte + notenAnfang(note);
             const bool versetzt = (note.schritt % loop.schritteJeSchlag) % 2 == 1;
             const double anschlag = zeit.ms(0.0, stelle) + (versetzt ? swingVon(loop, muster) * 0.5 * zeit.schrittMsBei(stelle) : 0.0);
-            const int dauer = gehaltenMs(loop, muster, mal, r, i, clip.startTakt);
+            int dauer = gehaltenMs(loop, muster, mal, r, i, clip.startTakt);
+            if (!nachfolger.empty() && nachfolger[i] >= 0)
+                dauer = std::max(1, static_cast<int>(std::lround(
+                                        anschlagMsIn(loop, muster, zeit, schritte, r, muster.noten[static_cast<std::size_t>(nachfolger[i])]) - anschlag)));
+            const bool gebunden = !bindungen.empty() && bindungen[i] >= 0;
             // einatmen: an den Atemzeichen seit dem vorigen Anschlag um ihre Menge (EA1 a), ohne Zeichen nach einer Luecke ganz
             bool frisch = !hatGespielt;
             double einVon = anschlag, einBis = anschlag;
-            if (hatGespielt)
+            if (hatGespielt && !gebunden)
             {
                 const auto z = std::upper_bound(zuege.begin(), zuege.end(), letzterAnschlag,
                                                 [](double ms, const Zug& x) { return ms < x.ms; });
@@ -715,17 +790,24 @@ AtemVorbelegung atemAusNoten(const Loop& loop, const QString& name, const Instru
                 }
                 std::size_t wahl = k - 1;
                 double laengste = -1.0;
-                for (std::size_t j = g0; j < k; ++j)
-                {
-                    if (enden[j] == 0) continue;
-                    if (voll - st[j].nachher < 0.5 * voll) continue;  // erst, wenn die Haelfte verbraucht ist
-                    const double laenge = enden[j] > 0 ? enden[j] : st[j].dauerMs;
-                    if (laenge >= laengste)
+                // 34m-10h-3: ein Zeichen loest eine Bindung — nur, wenn keine andere Stelle traegt
+                const std::vector<int> bindungen = bindungenImMuster(loop, m, auskunft);
+                const auto vorBindung = [&](std::size_t j) { return !bindungen.empty() && bindungen[(j + 1) % n] >= 0; };
+                const auto suche = [&](bool auchGebunden) {
+                    for (std::size_t j = g0; j < k; ++j)
                     {
-                        laengste = laenge;
-                        wahl = j;
+                        if (enden[j] == 0 || (!auchGebunden && vorBindung(j))) continue;
+                        if (voll - st[j].nachher < 0.5 * voll) continue;  // erst, wenn die Haelfte verbraucht ist
+                        const double laenge = enden[j] > 0 ? enden[j] : st[j].dauerMs;
+                        if (laenge >= laengste)
+                        {
+                            laengste = laenge;
+                            wahl = j;
+                        }
                     }
-                }
+                };
+                suche(false);
+                if (laengste < 0.0 && !bindungen.empty()) suche(true);
                 const double stelle = notenAnfang(m.noten[(wahl + 1) % n]);
                 if (hat(stelle))
                 {
@@ -744,9 +826,108 @@ AtemVorbelegung atemAusNoten(const Loop& loop, const QString& name, const Instru
     return aus;
 }
 
+namespace
+{
+
+/// 34m-10h-3: ein Glied einer Kette geblasener Noten — die Note und ihr Beginn in ms ab dem Anschlag des Kopfes.
+struct KettenGlied
+{
+    std::size_t note = 0;
+    int ms = 0;
+};
+
+TonAngabe tonMitKette(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                      const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund,
+                      const std::vector<int>* lunge, const std::vector<KettenGlied>& glieder, int ketteMs);
+
+}  // namespace
+
 TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
                     const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund,
                     const std::vector<int>* lunge)
+{
+    return tonMitKette(loop, muster, wiederholungen, runde, note, auskunft, harfenEnden, startTakt, grund, lunge, {}, 0);
+}
+
+std::vector<TonAngabe> toeneImClip(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                                   const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund,
+                                   const std::vector<int>& lunge, const std::vector<int>& bindungen)
+{
+    const auto allein = [&] { return tonImClip(loop, muster, wiederholungen, runde, note, auskunft, harfenEnden, startTakt, grund, &lunge); };
+    const auto wenn = [](TonAngabe ton) { return ton.dauerMs > 0 ? std::vector<TonAngabe>{std::move(ton)} : std::vector<TonAngabe>{}; };
+    if (note >= bindungen.size()) return wenn(allein());
+    const std::vector<int> nachfolger = nachfolgerVon(bindungen);
+    if (bindungen[note] < 0 && nachfolger[note] < 0) return wenn(allein());
+
+    // die ganze Kette vom Kopf an, mit dem Anschlag jeder Note
+    std::size_t kopf = note;
+    while (bindungen[kopf] >= 0) kopf = static_cast<std::size_t>(bindungen[kopf]);
+    const ZeitImClip zeit = loop.zeitImClip(startTakt);
+    const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+    const auto anschlagMs = [&](std::size_t i) { return anschlagMsIn(loop, muster, zeit, schritte, runde, muster.noten[i]); };
+    const auto gehalten = [&](std::size_t i) { return gehaltenMs(loop, muster, wiederholungen, runde, i, startTakt); };
+    // in Toene von hoechstens `kKetteMaxS` geteilt: der Teil mit dieser Note
+    std::size_t anfang = kopf;
+    double anfangMs = anschlagMs(kopf);
+    std::vector<KettenGlied> glieder;
+    for (int i = nachfolger[kopf]; i >= 0; i = nachfolger[static_cast<std::size_t>(i)])
+    {
+        const auto g = static_cast<std::size_t>(i);
+        const double ms = anschlagMs(g);
+        if (ms - anfangMs + gehalten(g) > kKetteMaxS * 1000.0)
+        {
+            if (note == anfang || std::any_of(glieder.begin(), glieder.end(), [&](const KettenGlied& k) { return k.note == note; })) break;
+            anfang = g;
+            anfangMs = ms;
+            glieder.clear();
+            continue;
+        }
+        glieder.push_back({g, static_cast<int>(std::lround(ms - anfangMs))});
+    }
+
+    // die Schichten, die der Kette nicht folgen, spielen jede Note fuer sich
+    std::vector<TonAngabe> toene;
+    if (auskunft.eigeneSchichten)
+        if (TonAngabe eigen = allein(); eigen.dauerMs > 0)
+        {
+            eigen.teil = TonTeil::Eigen;
+            toene.push_back(std::move(eigen));
+        }
+    if (note != anfang) return toene;
+
+    // die Lunge (34m-10f-3): endet der Vorrat in einer Note, endet die Kette dort
+    const auto lungeVon = [&](std::size_t i) {
+        const std::size_t v = static_cast<std::size_t>(std::max(0, runde)) * muster.noten.size() + i;
+        return v < lunge.size() ? lunge[v] : -1;
+    };
+    if (lungeVon(anfang) == 0) return toene;
+    int ketteMs = glieder.empty() ? gehalten(anfang) : glieder.back().ms + gehalten(glieder.back().note);
+    if (const int l = lungeVon(anfang); l > 0)
+    {
+        glieder.clear();
+        ketteMs = l;
+    }
+    for (std::size_t k = 0; k < glieder.size(); ++k)
+        if (const int l = lungeVon(glieder[k].note); l >= 0)
+        {
+            ketteMs = glieder[k].ms + l;
+            glieder.resize(l > 0 ? k + 1 : k);
+            break;
+        }
+    TonAngabe ton = tonMitKette(loop, muster, wiederholungen, runde, anfang, auskunft, harfenEnden, startTakt, grund, &lunge, glieder, ketteMs);
+    if (auskunft.eigeneSchichten) ton.teil = TonTeil::Folgend;
+    if (ton.dauerMs > 0) toene.push_back(std::move(ton));
+    return toene;
+}
+
+namespace
+{
+
+/// `tonImClip` fuer eine Note oder den Kopf einer Kette (34m-10h-3): mit Gliedern dauert der Ton `ketteMs`, die Spuren laufen
+/// darueber, und die Streuung der Intonation wechselt je Note.
+TonAngabe tonMitKette(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                      const InstrumentAuskunft& auskunft, const std::vector<double>& harfenEnden, int startTakt, std::uint32_t grund,
+                      const std::vector<int>* lunge, const std::vector<KettenGlied>& glieder, int ketteMs)
 {
     // 34m-10f-3 (LV1 a): ohne Vorrat stumm — der Ton entfaellt
     const std::size_t vorkommen = static_cast<std::size_t>(std::max(0, runde)) * muster.noten.size() + note;
@@ -760,7 +941,20 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
         return stumm;
     }
     TonAngabe ton = tonImClip(loop, muster, wiederholungen, runde, note, auskunft.stufeImNamen, startTakt);
-    if (lungeMs > 0 && lungeMs < ton.dauerMs)
+    if (!glieder.empty() && ketteMs > 0)
+    {
+        ton.dauerMs = ketteMs;
+        setzeSpuren(ton, loop, muster, wiederholungen, runde, note, startTakt);
+        for (const KettenGlied& g : glieder)
+        {
+            const Note& n = muster.noten[g.note];
+            TonWechsel w{g.ms, n.hoehe, (n.artikulationen & kSlide) != 0, (n.artikulationen & kGebunden) == kWeich};
+            w.stufe = stufeDerNote(n, auskunft.stufeImNamen);
+            w.growl = (n.artikulationen & kGrowl) != 0;
+            ton.verlauf.push_back(w);
+        }
+    }
+    else if (lungeMs > 0 && lungeMs < ton.dauerMs)
     {
         // der Vorrat ist leer: der Spieler setzt ab — die Spuren ueber die kuerzere Dauer
         ton.dauerMs = lungeMs;
@@ -781,6 +975,8 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     }
     // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note, nur an einem Kern, der sie liest
     if (auskunft.geblasen && note < muster.noten.size()) ton.artikulationen |= muster.noten[note].artikulationen & kGeblasen;
+    if (auskunft.geblasen && !glieder.empty())  // 34m-10h-3: Fall und Doit der letzten Note beenden die Kette
+        ton.artikulationen |= muster.noten[glieder.back().note].artikulationen & (kFall | kDoit);
     // 34m-8 (BW5 a): ein Kern mit dauernder Anregung bekommt die Schalter-Spuren ueber die ganze Dauer des Tons
     if (auskunft.schalterUeberDieZeit && note < muster.noten.size() && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
     {
@@ -816,10 +1012,57 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     {
         const QString& name = auskunft.streuung->linie;
         const auto k = std::find_if(auskunft.linien.begin(), auskunft.linien.end(), [&](const KernLinieAngabe& l) { return l.name == name; });
-        const double cent = k == auskunft.linien.end()
-                                ? 0.0
-                                : intonationImClip((*auskunft.streuung->gesetz)(muster.noten[note].hoehe), grund, runde, note);
-        if (cent != 0.0)
+        const auto centVon = [&](std::size_t n) {
+            return k == auskunft.linien.end() ? 0.0 : intonationImClip((*auskunft.streuung->gesetz)(muster.noten[n].hoehe), grund, runde, n);
+        };
+        const double cent = centVon(note);
+        if (!glieder.empty() && k != auskunft.linien.end())
+        {
+            // 34m-10h-3: je Note der Kette ihr Versatz, am Wechsel ein Sprung — ueber der Linie, wie sie laeuft
+            std::vector<SchalterPunkt> grundlinie{{0, k->vorgabe}};
+            if (const auto v = std::find_if(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(), [&](const SchalterVerlauf& x) { return x.name == name; });
+                v != ton.schalterVerlauf.end())
+            {
+                grundlinie = v->punkte;
+                ton.schalterVerlauf.erase(v);
+            }
+            else if (const auto f = std::find_if(ton.kernSpuren.begin(), ton.kernSpuren.end(), [&](const KernSpurWert& w) { return w.name == name; });
+                     f != ton.kernSpuren.end())
+            {
+                grundlinie = {{0, f->wert}};
+                ton.kernSpuren.erase(f);
+            }
+            const auto bei = [&](int ms) {  // zwischen den Punkten linear, an einem Sprung der Wert danach
+                const auto b = std::upper_bound(grundlinie.begin(), grundlinie.end(), ms, [](int x, const SchalterPunkt& p) { return x < p.ms; });
+                if (b == grundlinie.begin()) return grundlinie.front().wert;
+                const SchalterPunkt& a = *std::prev(b);
+                if (b == grundlinie.end() || a.ms == ms) return a.wert;
+                return a.wert + (b->wert - a.wert) * (ms - a.ms) / static_cast<double>(b->ms - a.ms);
+            };
+            SchalterVerlauf neu{name, {}};
+            std::size_t g = 0;
+            double versatz = cent;
+            const auto setze = [&](int ms, double wert) { neu.punkte.push_back({ms, std::clamp(wert + versatz, k->von, k->bis)}); };
+            const auto wechsle = [&](int bis) {  // alle Wechsel vor `bis`
+                for (; g < glieder.size() && glieder[g].ms < bis; ++g)
+                {
+                    setze(glieder[g].ms, bei(glieder[g].ms));
+                    versatz = centVon(glieder[g].note);
+                    setze(glieder[g].ms, bei(glieder[g].ms));
+                }
+            };
+            if (grundlinie.front().ms > 0) grundlinie.insert(grundlinie.begin(), {0, grundlinie.front().wert});
+            for (const SchalterPunkt& p : grundlinie)
+            {
+                wechsle(p.ms);
+                setze(p.ms, p.wert);
+            }
+            wechsle(std::numeric_limits<int>::max());
+            ton.schalterVerlauf.push_back(std::move(neu));
+            std::sort(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(),
+                      [](const SchalterVerlauf& a, const SchalterVerlauf& b) { return a.name < b.name; });
+        }
+        else if (cent != 0.0)
         {
             const auto rein = [&](double wert) { return std::clamp(wert + cent, k->von, k->bis); };
             const auto verlauf = std::find_if(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(),
@@ -854,9 +1097,6 @@ TonAngabe tonImClip(const Loop& loop, const Muster& muster, int wiederholungen, 
     if (auskunft.zufallJeVorkommen) ton.saat = saatImClip(grund, runde, note);
     return ton;
 }
-
-namespace
-{
 
 /// SplitMix64, auf 32 Bit gefaltet (34m-10d-1)
 std::uint32_t mische(std::uint64_t x)

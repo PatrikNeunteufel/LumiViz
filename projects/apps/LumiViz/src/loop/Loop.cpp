@@ -99,6 +99,8 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // 23 (S284, 34m-10f-8, EA1 a): ein Atemzeichen in `breaths` als Tripel [Schritt, Dauer, Menge] (Menge
 // 0,05 … 1 des Vorrats), immer geschrieben; ein Paar aus Fassung 22 atmet ganz — ein aelteres Programm
 // liest die Menge nicht und atmet an jedem Zeichen ganz.
+// 24 (S295, 34m-10h-3, BH1 a): die Artikulation Soft tongue (512) an der Note; Legato (16) und Slide (32)
+// binden jetzt auch geblasene Noten — ein aelteres Programm liess das Bit weg und stiesse jede Note neu an.
 // Geschrieben wird immer die neueste.
 constexpr int kVersion = kLoopFassung;
 constexpr int kVersionAelteste = 2;
@@ -649,7 +651,12 @@ QString tonKlang(const TonAngabe& ton)
     {
         QStringList teile;
         for (const TonWechsel& w : ton.verlauf)
-            teile << QStringLiteral("%1%2%3").arg(w.ms).arg(w.gleitet ? QLatin1Char('g') : QLatin1Char('l')).arg(w.hoehe);
+        {
+            QString teil = QStringLiteral("%1%2%3").arg(w.ms).arg(w.gleitet ? QLatin1Char('g') : w.weich ? QLatin1Char('w') : QLatin1Char('l')).arg(w.hoehe);
+            if (w.stufe) teil += QLatin1Char('a') + QString::number(*w.stufe);  // seit 34m-10h-3
+            if (w.growl) teil += QLatin1Char('g');
+            teile << teil;
+        }
         name += QStringLiteral(":v") + teile.join(QLatin1Char(','));
     }
     if (!ton.biegung.empty())
@@ -698,7 +705,8 @@ QString tonKlang(const TonAngabe& ton)
 namespace
 {
 
-/// `:v240l59,480g62` — je Wechsel ms, `l` oder `g`, die Tonhoehe.
+/// `:v240l59,480g62` — je Wechsel ms, `l`, `g` oder (34m-10h-3) `w`, die Tonhoehe; an geblasenen Noten dahinter `a<stufe>`
+/// und `g` bei Growl (`240w62a-6g`).
 bool zerlegeVerlauf(QStringView text, std::vector<TonWechsel>& verlauf)
 {
     for (const QStringView teil : text.split(QLatin1Char(',')))
@@ -707,13 +715,27 @@ bool zerlegeVerlauf(QStringView text, std::vector<TonWechsel>& verlauf)
         while (art < teil.size() && teil[art].isDigit()) ++art;
         if (art == 0 || art + 1 >= teil.size()) return false;
         const QChar zeichen = teil[art];
-        if (zeichen != QLatin1Char('l') && zeichen != QLatin1Char('g')) return false;
+        if (zeichen != QLatin1Char('l') && zeichen != QLatin1Char('g') && zeichen != QLatin1Char('w')) return false;
         bool msOk = false;
         bool hoeheOk = false;
         const int ms = teil.left(art).toInt(&msOk);
-        const int hoehe = teil.mid(art + 1).toInt(&hoeheOk);
+        TonWechsel w{ms, 0, zeichen == QLatin1Char('g'), zeichen == QLatin1Char('w')};
+        QStringView rest = teil.mid(art + 1);
+        if (rest.endsWith(QLatin1Char('g')))
+        {
+            w.growl = true;
+            rest.chop(1);
+        }
+        if (const qsizetype a = rest.indexOf(QLatin1Char('a')); a >= 0)
+        {
+            bool stufeOk = false;
+            w.stufe = rest.mid(a + 1).toInt(&stufeOk);
+            if (!stufeOk || *w.stufe > 0) return false;
+            rest = rest.left(a);
+        }
+        w.hoehe = rest.toInt(&hoeheOk);
         if (!msOk || !hoeheOk) return false;
-        verlauf.push_back(TonWechsel{ms, hoehe, zeichen == QLatin1Char('g')});
+        verlauf.push_back(w);
     }
     return !verlauf.empty();
 }
@@ -1124,12 +1146,12 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
                     const std::vector<double> harfenEnden = harfenEndenImClip(*this, m, clip.wiederholungen, auskunft);
                     const std::uint32_t grund = saatGrundVon(kanaele[k], clip);  // 34m-10d-1 (SA1 a)
                     const std::vector<int> lunge = lungeImClip(*this, m, clip, auskunft);  // 34m-10f-3 (LV1 a)
+                    const std::vector<int> bindungen = bindungenImMuster(*this, m, auskunft);  // 34m-10h-3
                     for (int r = 0; r < clip.wiederholungen; ++r)
                         for (std::size_t i = 0; i < m.noten.size(); ++i)
-                        {
-                            const TonAngabe ton = tonImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt, grund, &lunge);
-                            if (ton.dauerMs > 0) nimm(tonKlang(ton));  // ohne Vorrat stumm
-                        }
+                            for (const TonAngabe& ton : toeneImClip(*this, m, clip.wiederholungen, r, i, auskunft, harfenEnden, clip.startTakt,
+                                                                    grund, lunge, bindungen))
+                                nimm(tonKlang(ton));  // ohne Vorrat keiner, in einer Kette der des Kopfes
                 }
             continue;
         }

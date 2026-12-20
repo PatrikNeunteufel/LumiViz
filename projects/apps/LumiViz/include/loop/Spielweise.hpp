@@ -141,13 +141,17 @@ enum Artikulation : int
     kFall = 64,    ///< *Fall*: am Ende gleitet die Lippe abwaerts
     kDoit = 128,   ///< *Doit*: am Ende gleitet die Lippe aufwaerts
     kGrowl = 256,  ///< *Growl*: in den Ton gesungen
+    // --- Stufe 34m-10h-3 (BH1 a): wie Legato und Slide an der Zielnote, nur an einem geblasenen Instrument
+    kWeich = 512,  ///< *Soft tongue*: gebunden mit weichem Stoss der Zunge
 };
 /// Alle Bits, die dieses Programm kennt — andere fallen beim Lesen weg.
-inline constexpr int kArtikulationenAlle = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl;
+inline constexpr int kArtikulationenAlle = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kWeich;
 /// Die Bits einer geblasenen Note (34m-8); Fall und Doit schliessen sich aus.
 inline constexpr int kGeblasen = kFall | kDoit | kGrowl;
 /// Die Bits, die eine Note mit der vorigen auf ihrer Saite verbinden.
 inline constexpr int kVerbunden = kLegato | kSlide;
+/// … und die, die eine geblasene Note an die vorige binden (34m-10h-3, BH1 a); sie schliessen sich aus.
+inline constexpr int kGebunden = kLegato | kSlide | kWeich;
 
 /// Ein Punkt der Kurve eines Bends (Stufe 25a, S-L2 a).
 struct BendPunkt

@@ -52,7 +52,8 @@ namespace lumi::loop
 /// 4 (S159, HU3-1 c): der Hammer nach Stulov (Masse, p, Q0, Hysterese ε, τ) statt RT-0425.
 /// 5 (S160, HU4-1 a): die tiefen Bodenmoden nach Ege gedaempft.
 /// 6 (S225, VB1 a): die Antwort des Bodens mit ihrem Vorlauf vor t = 0 (`kBodenVorlaufS`).
-inline constexpr int kKlangfassung = 6;
+/// 7 (S295, 34m-10h-3, BH1 a): gebundene geblasene Noten (Legato, Slide, Soft tongue) klingen in einem Ton.
+inline constexpr int kKlangfassung = 7;
 
 /// Der Fingerabdruck des Clips an `ort` fuer `rate`, als Hex (40 Zeichen); leer = den
 /// Clip gibt es nicht. `saiten` wie beim Planen (`instrumentAuskunft`).

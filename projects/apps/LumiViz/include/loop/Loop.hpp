@@ -46,7 +46,7 @@ namespace lumi::loop
 /// gegen eine Zahl. 23 seit S284 (34m-10f-8: Atemzeichen mit Menge, EA1 a); 22 seit S281 (34m-10f-2: die Atemzeichen
 /// `breaths` am Muster, AZ1 a); 21 seit S280 (34m-10e: die Linien des Kerns `lines` am Muster, AT3-1 a); 20 seit S266
 /// (SPT-3: die Tempo-Spur `tempo`, TP1 a, TP1-1 a).
-inline constexpr int kLoopFassung = 23;
+inline constexpr int kLoopFassung = 24;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
 inline constexpr int kRasterMax = 16;  ///< hoechstens so viele Schlaege je Takt und Schritte je Schlag
@@ -244,6 +244,10 @@ struct TonWechsel
     int ms = 0;
     int hoehe = 60;
     bool gleitet = false;  ///< Slide; sonst Legato (Hammer-on oder Pull-off)
+    // --- seit Stufe 34m-10h-3 (BH1 a): an einer Kette geblasener Noten ---
+    bool weich = false;            ///< *Soft tongue*
+    std::optional<int> stufe{};    ///< die Anschlagstufe dieser Note; leer = die des Tons (an der Saite immer)
+    bool growl = false;            ///< *Growl* dieser Note
 
     [[nodiscard]] bool operator==(const TonWechsel&) const = default;
 };
@@ -371,7 +375,8 @@ struct TonAngabe
 /// Der Name: wie `tonKlang`, bei einer Saite `:s<saite>` dahinter, dann (seit
 /// Stufe 24b) `:h<teilton>` bei einem Flageolett, `:u` bei Up, `:m` bei Palm
 /// mute, `:t` bei Tapping, (seit Stufe 25b, S-L6 a) `:v<ms><l|g><hoehe>,…` bei
-/// einem Verlauf und `:b<ms>-<viertel>,…` bei einem Bend, (seit Stufe 28c-1b)
+/// einem Verlauf (seit 34m-10h-3 an geblasenen Noten auch `w` fuer Soft tongue und hinter der Hoehe `a<stufe>` und `g`
+/// fuer Growl) und `:b<ms>-<viertel>,…` bei einem Bend, (seit Stufe 28c-1b)
 /// `:q<ms>=<cent>,…` bei der Spur Pitch und `:w<ms>=<cent>,…` bei der Spur Vibrato,
 /// (seit Stufe 28c-2b) `:x<ms>=<tausendstel>,…` bei der Spur Expression und
 /// `:y<ms>=<tausendstel>,…` bei der Kurve am Clip, (seit Stufe 25c) `:p1` nur die

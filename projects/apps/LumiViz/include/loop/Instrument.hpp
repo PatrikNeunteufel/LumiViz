@@ -597,6 +597,9 @@ void uebernimmKernSaiten(Instrument& instrument);
 /// Dann ist die Expression die Staerke der Anregung: sie geht mit Pitch und Vibrato als Spur in den Auftrag und wirkt
 /// nicht als Pegel hinter dem Ton.
 [[nodiscard]] bool anregungDauernd(const Schicht& schicht);
+/// 34m-10h-3 (BH1 a): spielt der Kern der Schicht gebundene geblasene Noten als einen Ton — Rechenweg Kette, dauernde Anregung
+/// und geblasene Spielweise (heute `lipReed`)? Ihre Glieder stehen in `TonAngabe::verlauf`.
+[[nodiscard]] bool bindetGeblasen(const Schicht& schicht);
 /// Expression (Muster mal Clip), Pitch und Vibrato eines Tons als Spuren des Kerns, in Frames ab dem Einsatz der Schicht
 /// (34j-7): eine Expression allein mit ihren Punkten, beide zusammen als Produkt an den Punkten beider und dazwischen je
 /// Millisekunde; an einem Sprung der Wert davor einen Frame vorher. Vibrato vor dem ersten Punkt der Spur

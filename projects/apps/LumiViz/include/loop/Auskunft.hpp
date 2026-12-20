@@ -115,6 +115,14 @@ struct InstrumentAuskunft
     /// Seit 34m-8 (BW1 a, BW2 a): eine eingeschaltete Kern-Schicht liest Fall, Doit und Growl der Note
     /// (`kern::KernAuskunft::geblaseneSpielweise`) — die Toene tragen dann diese Bits (`TonAngabe::artikulationen`).
     bool geblasen = false;
+    /// Seit 34m-10h-3 (BH1 a): eine eingeschaltete Kern-Schicht spielt gebundene geblasene Noten als einen Ton (`bindetGeblasen`:
+    /// Rechenweg Kette, dauernde Anregung, geblasene Spielweise) — *Legato*, *Slide* und *Soft tongue* binden dann ohne Saitensatz
+    /// (`bindungenImMuster`).
+    bool bindet = false;
+    /// Seit 34m-10h-3: neben ihr klingen Schichten, die der Kette nicht folgen (*Own note*) — sie spielen je Note ihren Ton.
+    bool eigeneSchichten = false;
+    /// Seit 34m-10h-3: die klingenden Tasten eines solchen Instruments, aufsteigend; leer = alle. Eine stumme Taste bindet nicht.
+    std::vector<int> klingendeTasten;
     /// Seit GS-5-4 (GS13 a, GS14 a): die Harfe (`harfeVon`); leer an jedem anderen Instrument. Ihr Kern spielt *Harmonic*
     /// ohne Saitensatz als Flageolett mit Teilton 2 auf der Saite eine Oktave tiefer, und *Let ring* haelt bis zum
     /// naechsten Zupf derselben Saite oder dem Wechsel ihres Pedals (`tonImClip`).

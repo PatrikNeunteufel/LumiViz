@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.139.0  
-> **Datum:** 2026-12-18 (Session 284)  
+> **Version:** 0.140.0  
+> **Datum:** 2026-12-20 (Session 295)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -4779,6 +4779,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.140.0** (S295, 2026-12-20): `.lvloop` Fassung 24 (34m-10h-3, BH1 a): die Artikulation *Soft tongue* (512) an der Note; *Legato* (16), *Slide* (32) und *Soft tongue* binden an einem geblasenen Instrument die Note an die vorige derselben Stimme (nicht nach einer Pause ab einem Schritt, über ein Atemzeichen, nach *Fall* oder *Doit*); die Kette ist ein Ton, höchstens 26 s lang.
 - **0.139.0** (S284, 2026-12-18): §4 Datei: `breaths` als Tripel mit Menge (Fassung 23, 34m-10f-8, EA1 a).
 - **0.138.0** (S282, 2026-12-17): §4 Datei: `spread` am Instrument-Muster (34m-10f-5, ST1 a, ST1-1 a).
 - **0.137.0** (S281, 2026-12-17): §4 Datei: `lungs` am Instrument-Muster (34m-10f-3, LV1 a, FS1-1 a).
