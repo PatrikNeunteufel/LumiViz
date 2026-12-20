@@ -1,7 +1,7 @@
 # Übernahme-Journal — Bausteine aus IC und LumiViz in die Bibliotheken
 
-> **Version:** 0.41.0  
-> **Datum:** 2026-12-20 (Sessions 175–297)  
+> **Version:** 0.42.0  
+> **Datum:** 2026-12-20 (Sessions 175–298)  
 > **Typ:** Journal (Instrumente_IC_Konzept.md IK2-2 a: „jede Übernahme steht in `Uebernahme_Journal.md`“)  
 > **Status:** wird je Teilschritt fortgeschrieben  
 > **Bezug:** [../../audio/Instrumente_IC_Konzept.md](../../audio/Instrumente_IC_Konzept.md) §5 (IK2-2 a, IK2-2-1 a), §6 (34c,
@@ -446,11 +446,13 @@ unter `harvest/instruments-calculation/rechnung` (`klassen/07_lippe_rohr/` mit `
 | J101 | Legato, Soft tongue und Slide am Kern `lipReed` (34m-10h-2, S295) | die Entscheide BH1 a, BH2 a, BH3 a und die Proben der Herleitung S294 §7, §8 | `blech/Blech` (`Gliedwechsel`, `bindeGlieder`, `Kettenlauf`), `blech/BlechKern` (vier Werte), `InstrumentCore` `Bindung::Weich`, `zupf/ZupfKern` (liest `Weich` wie `Legato`) | die Mulden von *Soft tongue* auf 0,7 dB wie die Probe; gegen sie neu: der Stoß der Posaune im *Legato* nur ab 25 Cent Verstimmung durch den Zug (die Probe stieß an jedem Paar), die Dauer des Glissandos aus Halbtönen und Hand, der Wechsel der Ventile in seiner Mitte (an der Trompete gemessen) | **bewusst neu:** der Abdruck `blech_trombone_m57_kette` in `werte/blech_ic.txt` (Stoß im *Legato*); jeder Ton mit einem Glied Bit für Bit |
 | J102 | Die Expression an `lipReed` und `freeReed` auf der Stufe in dB (XB1 a, S296) — keine Übernahme | Entscheid XB1 a nach der Messung `docs/modellierung/lippe-rohr/proben/2026-12-20_S296_expression_messung.md` | `gemeinsam/Dynamik` (`anStufeMitFaktor`, `stufenVerlauf`), `blech/BlechKern`, `zunge/ZungeKern` | ohne Spur und mit Expression 1 halten `blech_ic.txt` und `zunge_ic.txt` Bit für Bit; die Tests zu Expression 0,5 vergleichen gegen den direkt gerechneten Anschlag |
 | J103 | Die Ventilzeit am Kern `lipReed` 10 statt 20 ms (BH4 a, S297) — keine Übernahme | Entscheid BH4 a nach der Messung an 192 Ventilpaaren (`docs/modellierung/lippe-rohr/proben/2026-12-20_S297_boegen_messung.md` §3) | `blech/Blech` (`ventilZeitS`), `blech/BlechKern` (Herkunft von `valveTime`), die drei `.lvinst` | wirkt nur am Wechsel einer Kette an der Trompete; **bewusst neu:** der Abdruck `blech_trumpet_m68_kette`; jeder Ton mit einem Glied, Posaune und Alphorn Bit für Bit; Wächter „34m-10h-5 … (BH4 a)“ |
+| J104 | Abschluss der Klasse 7 (34m-11, S298) | IC `klassen/07_lippe_rohr`, `werkzeuge/stimme_blech.cpp` (Vorlage seit S182 unter `harvest/`) | Bericht der Klasse `../lippe-rohr/README.md`; Modul-Doku `InstrumentModels.md` §3.6; Quellpakete `instrumentcore` 0.24.0, `instrumentmodels` 0.61.0, `audiocore` 0.1.0, `instrumentmeasure` 0.31.0 | alle vier Pakete gegen ihre Prüfsummen und `SHA256SUMS` geprüft, jede Datei mit LF; die sechs archivierten Dateien gleich dem Arbeitsbaum; der volle Lauf steht aus | **archiviert, nicht gelöscht** (Patrik S274): `E:\archive\LumiViz\entfernt\S298_34m-11_harvest_klasse7` mit `SHA256SUMS`, im Git-Verlauf zuletzt `bd29255e`; `gemeinsam/Rohr` und `Rohrschleife` bleiben als Vorlage der Klassen 8 und 9 |
 
 ## 7. Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.42.0 | 2026-12-20 | Session 298. §6g: Abschluss der Klasse 7, 34m-11 (J104). |
 | 0.41.0 | 2026-12-20 | Session 297. §6g: Ventilzeit (J103). |
 | 0.40.0 | 2026-12-20 | Session 296. §6g: Expression an Blech und Zunge auf der Stufe (J102). |
 | 0.39.0 | 2026-12-20 | Session 295. §6g: Legato, Soft tongue, Slide am Kern `lipReed`, 34m-10h-2 (J101). |

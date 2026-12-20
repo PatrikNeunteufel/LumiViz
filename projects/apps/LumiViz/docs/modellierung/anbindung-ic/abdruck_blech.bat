@@ -4,8 +4,8 @@ rem
 rem   abdruck_blech.bat Ausgabeordner [IC-rechnung]
 rem
 rem Ohne zweiten Ordner gilt die Vorlage im Repo: harvest\instruments-calculation\rechnung.
-rem Wird klassen\07_lippe_rohr dort geloescht (34m-11), die Vorlage aus dem Git-Verlauf holen, etwa
-rem   git archive <commit> harvest/instruments-calculation/rechnung | tar -x -C <ordner>
+rem Seit S298 (34m-11) ist klassen\07_lippe_rohr dort archiviert: die Vorlage aus dem Git-Verlauf holen, etwa
+rem   git archive bd29255e harvest/instruments-calculation/rechnung | tar -x -C <ordner>
 rem und <ordner>\harvest\instruments-calculation\rechnung als zweiten Ordner angeben.
 rem Baut mit MSVC (cl /O2 /fp:precise /MD) in der Umgebung von Visual Studio 18 - die Plattform von IC
 rem werte/abdruck_msvc.txt - und schreibt blech_ic.txt in den Ausgabeordner. Die Vorlage bleibt unberuehrt.

@@ -5,10 +5,10 @@
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
 > **Modul:** InstrumentMeasure (STATIC, `projects/libs/InstrumentMeasure`)  
-> **Namespace:** `lumi::messung`, das Setzen in `lumi::messung::setzen`
+> **Namespace:** `lumi::messung`, das Setzen in `lumi::messung::setzen`  
 > **Abhängigkeiten:** InstrumentCore, InstrumentModels (seit 34g: der Stimmer rechnet den Stab unmittelbar — Richtung
-> BK1 a), AudioCore (PUBLIC), Standardbibliothek; kein Qt, kein `windows.h`
-> **Zielgruppe:** Entwickler
+> BK1 a), AudioCore (PUBLIC), Standardbibliothek; kein Qt, kein `windows.h`  
+> **Zielgruppe:** Entwickler  
 > **Sprache:** Deutsch
 
 ---

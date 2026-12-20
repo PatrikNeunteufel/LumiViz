@@ -1,6 +1,6 @@
 @echo off
 rem S245 vor dem Teilplan 34m: ein Messprogramm gegen die IC-Vorlage der Klasse 7 bauen (harvest/instruments-calculation,
-rem wird sonst nicht gebaut). Muster: docs/modellierung/gezupfte-saite/proben/2026-11-12_S192_bau.bat.
+rem wird sonst nicht gebaut; seit S298 archiviert - zuletzt im Commit bd29255e, von dort holen). Muster: docs/modellierung/gezupfte-saite/proben/2026-11-12_S192_bau.bat.
 rem
 rem   2026-12-06_S245_bau.bat <quelle.cpp> <ziel.exe>
 rem

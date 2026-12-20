@@ -13,8 +13,9 @@ Vorlage für die Klassen, die LumiViz noch nicht rechnet (Klassen 3, 6–9, 11 o
 `projects/apps/LumiViz/docs/modellierung/<klasse>/ic/`, die Abdrücke unter `rechnung/werte/` (je Compiler; unter Windows
 gilt `abdruck_msvc.txt`, auch für Windows-clang).
 
-**Regel:** Ist eine Klasse in LumiViz übernommen und ihr Wächter grün, wird ihr Teil hier gelöscht (der Commit
-`4409088` von IC und dieser Ordner im Git-Verlauf bleiben der Beleg). Ist alles übernommen, entfällt der Ordner.
+**Regel (seit S274, Patrik):** Ist eine Klasse in LumiViz übernommen und ihr Wächter grün, wird ihr Teil nach
+`E:\archive\LumiViz\entfernt\` archiviert (Prüfsummen verglichen) und erst dann hier entfernt; der Commit `4409088` von IC und
+dieser Ordner im Git-Verlauf bleiben zusätzlich der Beleg. Ist alles übernommen, entfällt der Ordner.
 
 ## Stand je Teil
 
@@ -28,17 +29,19 @@ Bibliotheken, nicht Zeile für Zeile verglichen.
 | `klassen/03_bogen_saite` | offen, ohne Stufe | — |
 | `klassen/04_platte_stab` | **übernommen** (34g; die Steeldrum als Vorgabe ohne Datei) | `InstrumentModels/src/stab/` |
 | `klassen/05_membran` | **übernommen** (34h) | `InstrumentModels/src/trommel/` |
-| `klassen/06_becken_gong` … `09_luftstrahl_rohr`, `11_tonrad` | offen, ohne Stufe | — |
+| `klassen/06_becken_gong`, `08_rohrblatt_rohr`, `09_luftstrahl_rohr`, `11_tonrad` | offen, ohne Stufe | — |
+| `klassen/07_lippe_rohr` | **übernommen und archiviert** (34m, S298; `E:\archive\LumiViz\entfernt\S298_34m-11_harvest_klasse7`, zuletzt im Commit `bd29255e`) | `InstrumentModels/src/blech/` |
 | `klassen/10_zunge` | **übernommen und gelöscht** (34j, S192; zuletzt im Commit `6e9f4756`) | `InstrumentModels/src/zunge/` |
 | `gemeinsam/` Balken, Membran, Reibung | übernommen | `InstrumentModels/…/gemeinsam/` |
 | `gemeinsam/` Eigenzerlegung, Fft, Kurve, Modal | übernommen | `projects/libs/InstrumentCore/` |
-| `gemeinsam/` Rohr, Rohrschleife | offen (Klassen 7–9) | — |
+| `gemeinsam/` Rohr, Rohrschleife | übernommen (34m; die Schleife der Rechenfassung 1 durch `Wellenschleife` ersetzt); bleibt als Vorlage der Klassen 8 und 9 | `InstrumentModels/…/gemeinsam/` |
 | `gemeinsam/` Koerper | nicht übernommen — LumiViz rechnet Körper mit `projects/libs/InstrumentBody` | — |
 | `gemeinsam/` Json, Werkzeug | Hilfen von IC (Lautheit dort für die Hörlisten; in LumiViz `AudioCore/Lautheit`) | — |
 | `messung/`, `setzen/` | übernommen (34e) | `projects/libs/InstrumentMeasure/` |
 | `werkzeuge/stimme_stab.cpp` | übernommen | `InstrumentMeasure/StabStimmen` |
 | `werkzeuge/stimme_zunge.cpp` | **übernommen und gelöscht** (34j, S192) | `InstrumentMeasure/ZungeStimmen` |
-| `werkzeuge/stimme_blech.cpp`, `…_bogen`, `…_luftstrahl`, `…_rohrblatt` | offen, mit ihrer Klasse | — |
+| `werkzeuge/stimme_blech.cpp` | **übernommen und archiviert** (34m, S298; wie `07_lippe_rohr`) | `InstrumentMeasure/BlechStimmen` |
+| `werkzeuge/stimme_bogen.cpp`, `…_luftstrahl`, `…_rohrblatt` | offen, mit ihrer Klasse | — |
 | `werkzeuge/hoerproben.cpp`, `Sammlung.cpp`, `Hoerproben.hpp` | nicht übernommen — schrieben die IC-Hörlisten (jetzt `hoertest/listen/ic/`, Klänge unter `…\cmake\samples\Hoerproben\IC\`) | — |
 | `werkzeuge/messe.cpp`, `glaette_ziel.cpp`, Tests | Vorlage | — |
 | `werte/` | Abdrücke und Bezüge von IC; die übernommenen Klassen tragen ihre Teile in `tests/unit/UnitTests/werte/*_ic.txt` | — |
