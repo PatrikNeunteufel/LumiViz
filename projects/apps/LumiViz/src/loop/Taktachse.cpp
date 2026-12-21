@@ -1931,9 +1931,7 @@ QString frageDatei(QWidget* parent, bool speichern, AustauschArt art, const QStr
     if (!ordner.isEmpty()) (void)QDir().mkpath(ordner);
     const QString datei = name.isEmpty() ? QString() : eigenerName(name) + austauschEndung(art);
     const QString vorschlag = datei.isEmpty() ? ordner : QDir(ordner).filePath(datei);
-    if (dateiwahlImTest()) return dateiwahlImTest()(speichern, titel, vorschlag, filterVon(art));
-    return speichern ? QFileDialog::getSaveFileName(parent, titel, vorschlag, filterVon(art))
-                     : QFileDialog::getOpenFileName(parent, titel, vorschlag, filterVon(art));
+    return Taktachse::frageNachDatei(parent, speichern, titel, vorschlag, filterVon(art));
 }
 
 bool schreibe(QWidget* parent, AustauschArt art, const std::optional<Loop>& teil, const QString& titel, const QString& name)
@@ -1954,6 +1952,13 @@ void Taktachse::setzeDateiwahlFuerTests(Dateiwahl wahl)
     dateiwahlImTest() = std::move(wahl);
 }
 
+QString Taktachse::frageNachDatei(QWidget* parent, bool speichern, const QString& titel, const QString& vorschlag, const QString& filter)
+{
+    if (dateiwahlImTest()) return dateiwahlImTest()(speichern, titel, vorschlag, filter);
+    return speichern ? QFileDialog::getSaveFileName(parent, titel, vorschlag, filter)
+                     : QFileDialog::getOpenFileName(parent, titel, vorschlag, filter);
+}
+
 // --- Stufe 15e: Wave-Clips -------------------------------------------------------------
 
 bool Taktachse::neuerWaveClip(int kanal, int takt)
@@ -1963,8 +1968,7 @@ bool Taktachse::neuerWaveClip(int kanal, int takt)
     const QString ordner = einstellungen.value(QLatin1String(kWaveOrdner)).toString();
     const QString titel = tr("New wave clip");
     const QString filter = tr("Audio (*.wav *.mp3 *.flac *.ogg);;All files (*)");
-    const QString pfad = dateiwahlImTest() ? dateiwahlImTest()(false, titel, ordner, filter)
-                                           : QFileDialog::getOpenFileName(this, titel, ordner, filter);
+    const QString pfad = frageNachDatei(this, false, titel, ordner, filter);
     if (pfad.isEmpty()) return false;
     einstellungen.setValue(QLatin1String(kWaveOrdner), QFileInfo(pfad).absolutePath());
     // WV2 a: dieselbe Frage wie bei einer Sample-Schicht (S2 a), mit demselben Merker
@@ -2349,6 +2353,9 @@ void Taktachse::contextMenuEvent(QContextMenuEvent* event)
         menu.addAction(tr("Add channel"), this, [this] { kanalHinzu(); });
         menu.addAction(tr("Import track..."), this, [this] { (void)importiere(AustauschArt::Spur); })
             ->setObjectName(QStringLiteral("loopImportTrack"));
+        // Stufe 35d (MI1 a): ab dem Takt unter der Maus, im Fenster zu aendern
+        menu.addAction(tr("Import MIDI tracks..."), this, [this, takt = std::max(0, taktBei(ort.x()))] { Q_EMIT midiVerlangt(takt); })
+            ->setObjectName(QStringLiteral("loopImportMidi"));
         menu.addAction(tr("Select all clips"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markiereAlle(); });
     }
     fuelleZoomMenue(menu);

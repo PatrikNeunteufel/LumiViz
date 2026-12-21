@@ -907,6 +907,76 @@ MidiUmsetzung alsLoop(const MidiDatei& datei, const MidiOptionen& optionen, cons
     return aus;
 }
 
+MidiVorschau vorschau(const MidiDatei& datei, const MidiOptionen& optionen, std::size_t stimme, int takte, std::optional<double> bpm)
+{
+    constexpr double kAusklangMs = 600.0;
+    MidiVorschau aus;
+    if (stimme >= datei.stimmen.size() || stimme >= optionen.stimmen.size()) return aus;
+    MidiOptionen nur = optionen;
+    for (std::size_t i = 0; i < nur.stimmen.size(); ++i) nur.stimmen[i].an = i == stimme;
+    // die ganze Stimme umsetzen und dann kuerzen: so klingt jeder Ton, wie er im Loop klaenge
+    Loop loop = alsLoop(datei, nur).loop;
+    if (loop.kanaele.empty()) return aus;
+    if (bpm)
+    {
+        loop.bpm = *bpm;
+        loop.tempo.clear();
+    }
+    const int jeTakt = loop.schritteJeTakt();
+    const std::vector<LoopClip> clips = loop.kanaele[0].clips;  // alsLoop legt jedes Muster genau einmal
+    std::int64_t erster = std::numeric_limits<std::int64_t>::max();
+    for (const LoopClip& clip : clips)
+    {
+        const Muster* m = loop.findeMuster(clip.muster);
+        if (m == nullptr) continue;
+        const std::int64_t anfang = static_cast<std::int64_t>(clip.startTakt) * jeTakt;
+        for (const Note& n : m->noten) erster = std::min(erster, anfang + n.schritt);
+        for (const std::vector<double>& zeile : m->zeilen)
+            for (std::size_t s = 0; s < zeile.size(); ++s)
+                if (zeile[s] > 0.0)
+                {
+                    erster = std::min(erster, anfang + static_cast<std::int64_t>(s));
+                    break;
+                }
+    }
+    if (erster == std::numeric_limits<std::int64_t>::max()) return aus;
+    const std::int64_t von = erster / jeTakt * jeTakt;
+    const std::int64_t bis = von + static_cast<std::int64_t>(std::max(1, takte)) * jeTakt;
+    for (const LoopClip& clip : clips)
+    {
+        const auto m = std::find_if(loop.muster.begin(), loop.muster.end(), [&clip](const Muster& x) { return x.name == clip.muster; });
+        if (m == loop.muster.end()) continue;
+        const std::int64_t anfang = static_cast<std::int64_t>(clip.startTakt) * jeTakt;
+        std::erase_if(m->noten, [&](const Note& n) { return anfang + n.schritt >= bis; });
+        for (Note& n : m->noten)
+            if (anfang + n.schritt + n.laenge > bis)
+            {
+                n.laenge = static_cast<int>(bis - anfang) - n.schritt;
+                n.versatzEnde = 0.0;
+            }
+        for (std::vector<double>& zeile : m->zeilen)
+            for (std::size_t s = 0; s < zeile.size(); ++s)
+                if (anfang + static_cast<std::int64_t>(s) >= bis) zeile[s] = 0.0;
+    }
+    // zwei leere Takte danach: im Ausklang beginnt der Loop nicht von vorn
+    Muster still;
+    still.name = QStringLiteral("(silence)");
+    still.takte = 2;
+    still.art = MusterArt::Instrument;
+    still.instrument = QStringLiteral("grand_piano");
+    Kanal kanal;
+    kanal.name = still.name;
+    kanal.clips.emplace_back(still.name, loop.durchlaufTakte(), 1);
+    loop.muster.push_back(std::move(still));
+    loop.kanaele.push_back(std::move(kanal));
+    loop.richte();
+    const Tempoachse achse = loop.zeitachse();
+    aus.startSchritt = static_cast<int>(von);
+    aus.dauerMs = achse.msBei(static_cast<double>(bis)) - achse.msBei(static_cast<double>(von)) + kAusklangMs;
+    aus.loop = std::move(loop);
+    return aus;
+}
+
 int setzeSpurenEin(Loop& ziel, const Loop& teil, int takt)
 {
     if (teil.schlaegeJeTakt != ziel.schlaegeJeTakt || teil.schritteJeSchlag != ziel.schritteJeSchlag) return 0;

@@ -23,6 +23,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <cstddef>
+#include <optional>
 #include <vector>
 
 namespace lumi::loop::midi
@@ -97,6 +99,19 @@ struct MidiUmsetzung
 
 /// Die Datei als Loop: je Stimme ein Kanal. `titel` fuer die Tags, wenn die Datei keinen traegt.
 [[nodiscard]] MidiUmsetzung alsLoop(const MidiDatei& datei, const MidiOptionen& optionen, const QString& titel = {});
+
+/// Ein Ausschnitt zum Anspielen im Fenster (Stufe 35d).
+struct MidiVorschau
+{
+    Loop loop;             ///< nur diese Stimme, nur die Noten des Ausschnitts, danach still; leer = nichts zu hoeren
+    int startSchritt = 0;  ///< der Takt, in dem die Stimme beginnt
+    double dauerMs = 0.0;  ///< der Ausschnitt und 600 ms Ausklang
+};
+
+/// Die ersten `takte` Takte einer Stimme, ab dem Takt, in dem sie beginnt — mit ihrem Instrument und den Spuren, wie
+/// `alsLoop` sie umsetzt, auch wenn sie abgewaehlt ist. `bpm` = das Tempo des offenen Loops, sonst das der Datei.
+[[nodiscard]] MidiVorschau vorschau(const MidiDatei& datei, const MidiOptionen& optionen, std::size_t stimme, int takte,
+                                    std::optional<double> bpm = std::nullopt);
 
 /// Setzt jeden Kanal von `teil` (aus `alsLoop` mit dem Raster von `ziel`) als neuen Kanal in `ziel`, `takt` Takte
 /// spaeter; Muster gleichen Namens mit anderem Inhalt heissen `_2`. Tempo, Tags und Lautstaerke von `ziel` bleiben.

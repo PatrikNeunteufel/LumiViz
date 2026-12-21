@@ -260,6 +260,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopNachImport.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMenues.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMidiDatei.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_LoopMidiFenster.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMidiLoop.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMitlaufen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_EffectChain.cpp"

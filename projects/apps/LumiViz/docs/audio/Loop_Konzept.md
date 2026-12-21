@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.143.0  
-> **Datum:** 2026-12-21 (Session 300)  
+> **Version:** 0.144.0  
+> **Datum:** 2026-12-21 (Session 301)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -4652,7 +4652,7 @@ Höhen-Zoom.** Grund: TP1-3 a rechnete mit rund 64 px nutzbarer Höhe (Nocturne 
 Composer (22 px) wären es rund 2 px. Verworfen: b (eine Kanalzeile, rund 4 px). Kippt, wenn das Loop-Panel meist so
 niedrig angedockt ist, dass die zweite Kanalzeile fehlt — dann b oder eine Zeile, die sich ohne Punkte einklappt.
 
-## 4r. MIDI-Dateien importieren (Stufe 35 — Entscheide MI1 a bis MI4 a, Skizze gebilligt, Patrik S300; Leser und Umsetzung gebaut)
+## 4r. MIDI-Dateien importieren (Stufe 35 — Entscheide MI1 a bis MI4 a, Skizze gebilligt, Patrik S300; Leser, Umsetzung und Fenster gebaut)
 
 **Anlass (NST1 a, Patrik S300):** neue Beispiele sollen aus MIDI-Dateien entstehen, ohne Skript. Nur Dateien; Live-Spiel mit
 dem Keyboard ist eine eigene spätere Stufe (die Töne werden heute vorab gerechnet).
@@ -4716,6 +4716,20 @@ ein Kanal), `setzeSpurenEin` (in einen offenen Loop, über `setzeEin` der `.lvtr
 - **In einem offenen Loop mit Swing** heben die neuen Muster ihn für sich auf — die Datei bringt ihre Zeiten mit.
 - Geprüft: `test_LoopMidiLoop` (11 Fälle); an den 19 Dateien klingt jede Note auf weniger als 0,001 ms genau, wo sie in der Datei
   steht, eine Note von rund 100 000 wird an der Teilung gekürzt.
+
+**Wie 35d gebaut ist (S301):** `loop/MidiFenster.hpp` — ein Fenster mit zwei Titeln, modal; es bittet das Panel ums Anspielen und
+hält das Ergebnis bereit, den Loop ändert nur das Panel.
+- ***Load...*** nimmt `.mid`, `.midi`, `.rmi` (`LoopPanel::ladeMidi`): der neue Loop hat keine Datei und gilt als ungespeichert.
+  Ein Laden ist kein Schritt für Undo, wie bei einer `.lvloop`.
+- ***Import MIDI tracks...*** steht im Menü der freien Fläche unter *Import track...* (`importiereMidiSpuren`), ein Schritt für
+  Undo. *Start at bar* ist mit dem Takt unter der Maus vorbelegt; *Steps per beat* zeigt das Raster des Loops und ist gesperrt.
+- **Anspielen** (`midi::vorschau`): die ersten vier Takte ab dem Takt, in dem die Stimme beginnt, auch wenn sie abgewählt ist;
+  in einen offenen Loop in dessen Tempo. Spielt der Loop, hält er dafür an — das Fenster ist modal, *Stop* wäre nicht zu
+  erreichen. Führt der Composer den Ton, sind die Knöpfe gesperrt und sagen, warum.
+- **Instrument:** die Liste nach Arten, die eigenen unter *My files*, zuletzt *Browse...* (das Fenster *Instruments*). Das Mausrad
+  über der Liste rollt die Spuren und wechselt das Instrument nicht.
+- Geprüft: `test_LoopMidiFenster` (3 Fälle, durch das Panel); Bilder mit `LUMIVIZ_MIDI_FENSTER_BILD=<datei.png>`, mit einer
+  eigenen Datei über `LUMIVIZ_MIDI_FENSTER_DATEI=<datei.mid>`.
 
 **Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentFuerProgramm`):
 
@@ -4791,7 +4805,7 @@ ein Kanal), `setzeSpurenEin` (in einen offenen Loop, über `setzeEin` der `.lvtr
 | 35a | Skizze des Fensters | erledigt 2026-12-21 (S300, SK-MI1 a) |
 | 35b | MIDI-Leser mit Tests, auch an beschädigten Dateien | erledigt 2026-12-21 (S300, `test_LoopMidiDatei`) |
 | 35c | Umsetzung in den Loop: Noten, Stärke, Tempo, Spuren, Teilung, Schlagzeug | erledigt 2026-12-21 (S300, `test_LoopMidiLoop`) |
-| 35d | Fenster, *Load...*, *Import MIDI tracks...*, Undo | offen |
+| 35d | Fenster, *Load...*, *Import MIDI tracks...*, Undo | erledigt 2026-12-21 (S301, `test_LoopMidiFenster`) |
 | 35e | Abschluss: Handbuch, Sichttest-Liste, ein Beispiel mit geklärten Rechten | offen |
 
 ## 5. Stufen
@@ -4826,7 +4840,7 @@ ein Kanal), `setzeSpurenEin` (in einen offenen Loop, über `setzeEin` der `.lvtr
 | 18 | **Pan je Schicht und acht Schichten je Instrument** — die erste Stufe aus [Shape_Konzept.md](Shape_Konzept.md) §6a und §14 (Klang aus einer Form; die Stufen 19 und 20 stehen dort) | S120: Entscheid Z3 a (S119) und „Grenze auf acht" (Patrik S120, davor gemessen); **gebaut:** `Schicht::pan` mit dem Gesetz von Spur und Muster (links `min(1, 1 − pan)`, rechts `min(1, 1 + pan)`), `kSchichtenMax` 8, `.lvinst` Fassung 8; im Creator der Regler **Pan** im Kasten Level, der Kasten nennt ihn neben der Mitte; alte Instrumente rechnen Bit für Bit wie vorher (`test_LoopWerte` unverändert grün); ein neuer Fall in `test_LoopInstrument.cpp`, Ergänzungen in `test_LoopInstrumentEditor.cpp`; Benutzerhandbuch 1.153.0, Liste 10 Abschnitt V; **im Programm ungesehen und ungehört** |
 | 33 | **Muster, Clips und Spuren als Dateien** (§4o): `.lvpattern`, `.lvclip`, `.lvtrack`, Umrechnung des Rasters, Import und Export an der Taktachse | S167: Entscheide PE1, PE1-1 a, PE2 a, PE3 b, LC1 a; gebaut 33a–33f, Benutzerhandbuch 1.204.0; Sichttest offen |
 | 27 | **Lautstärke im Loop** (§4n): Messung nach `audio/`, Instrumente und Kits auf einen Bezug, Fader je Kanal, Limiter, *Match level* | S139: Entscheide LL1 a bis LL14 a; gebaut 27a bis 27g — der volle Lauf steht aus (Patrik) |
-| 35 | **MIDI-Dateien importieren** (§4r) | in Arbeit seit 2026-12-21 (S300), 35c fertig |
+| 35 | **MIDI-Dateien importieren** (§4r) | in Arbeit seit 2026-12-21 (S300), 35d fertig |
 
 ---
 
@@ -4922,6 +4936,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.144.0** (S301, 2026-12-21): §4r — 35d gebaut (`loop/MidiFenster`).
 - **0.143.0** (S300, 2026-12-21): §4r — 35c gebaut (`loop/MidiLoop`), Tabelle der 128 Programme.
 - **0.142.0** (S300, 2026-12-21): §4r — Skizze gebilligt (SK-MI1 a), 35b gebaut (`loop/MidiDatei`).
 - **0.141.0** (S300, 2026-12-21): §4r neu — MIDI-Dateien importieren (Stufe 35): Messung an 19 Dateien, MI1 a bis MI4 a, Teilplan 35a bis 35e.

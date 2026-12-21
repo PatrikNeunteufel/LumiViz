@@ -58,6 +58,7 @@ class InstrumentEditor;
 class Taktachse;
 class WaveEditor;
 class AufnahmeFenster;
+class MidiFenster;
 
 /// Die Antwort auf die Rueckfrage bei Ungespeichertem.
 enum class Rueckfrage
@@ -91,6 +92,13 @@ public:
     /// und das Panel kommt nach vorn. false = abgebrochen oder kein Loop (das
     /// steht dann im Bericht des Panels).
     bool oeffne(const QString& pfad);
+    /// Eine MIDI-Datei als neuen Loop oeffnen (Stufe 35d, MI1 a): das Fenster *Import MIDI as new loop*; nach *Import*
+    /// steht der Loop im Panel, ungespeichert und ohne Datei. Was offen war, ist dann weg — die Rueckfrage stellt, wer ruft
+    /// (*Load...*). false = abgebrochen, oder keine lesbare MIDI-Datei (das steht dann im Bericht des Panels).
+    bool ladeMidi(const QString& pfad);
+    /// *Import MIDI tracks...*: fragt nach der Datei, zeigt das Fenster und setzt die gewaehlten Spuren ab dem dort
+    /// genannten Takt in den offenen Loop — ein Schritt fuer Undo. false = abgebrochen oder nicht zu lesen (mit Meldung).
+    bool importiereMidiSpuren(int takt);
     /// Den Loop in die Datei schreiben; sie ist danach die Datei des Panels.
     bool speichere(const QString& pfad);
     [[nodiscard]] const QString& datei() const { return m_datei; }
@@ -277,6 +285,12 @@ private:
     /// Einen Loop aus einem Muster „Preview" einmal anspielen; nach `dauerMs`
     /// haelt der Spieler wieder und bekommt den Loop des Panels zurueck.
     bool spieleAllein(const Muster& muster, int dauerMs);
+    /// Dasselbe mit einem ganzen Loop, ab `startSchritt` (Stufe 35d: die ersten Takte einer MIDI-Spur).
+    bool spieleAllein(const Loop& allein, int startSchritt, int dauerMs);
+    /// Einen Loop ohne Datei zeigen (New, MIDI-Import); `gespeichert` = was als unveraendert gilt.
+    void zeigeNeuen(const Loop& loop, const Loop& gespeichert);
+    /// Das Fenster *Import MIDI* mit den Wegen des Anspielens; false = Cancel.
+    bool fuehreMidiAus(MidiFenster& fenster);
     /// Was der Spieler spielt: der ganze Loop — oder, bei „Play pattern", ein
     /// Loop aus einem Kanal mit einem Clip dieses Musters.
     [[nodiscard]] Loop spielFassung();
@@ -311,6 +325,7 @@ private:
     void halteAufnahme();
     void nimmTake(const QString& nennung, int startTakt, int takte);
     QPointer<ClipEffektFenster> m_effekte;
+    QPointer<MidiFenster> m_midi;  ///< solange es offen ist (Stufe 35d)
     int m_vorhoeren = 0;    ///< die Nummer des Tons, der gerade angespielt wird; 0 = keiner
     bool m_meldetSong = false;  ///< der Loop ist als laufender Song gemeldet (7a)
     TrackInfo m_gemeldet;       ///< so, wie er gemeldet ist

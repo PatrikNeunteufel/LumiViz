@@ -176,6 +176,9 @@ public:
     using Dateiwahl =
         std::function<QString(bool speichern, const QString& titel, const QString& vorschlag, const QString& filter)>;
     static void setzeDateiwahlFuerTests(Dateiwahl wahl);
+    /// Nach einer Datei fragen, ueber denselben Weg (auch das Panel, *Load...*). Leer = abgebrochen.
+    [[nodiscard]] static QString frageNachDatei(QWidget* parent, bool speichern, const QString& titel, const QString& vorschlag,
+                                                const QString& filter);
     /// *Export pattern...* (die Basis des Clips), *Export clip...*, *Export track...*: fragt
     /// nach der Datei — vorgeschlagen im Benutzerordner — und schreibt sie. false =
     /// abgebrochen oder nicht geschrieben (dann mit Meldung).
@@ -324,6 +327,8 @@ Q_SIGNALS:
     void editorVerlangt(const QString& muster);
     /// *Record wave clip...* (Stufe 15k-1): ab diesem Takt in diesem Kanal aufnehmen.
     void waveAufnahmeVerlangt(int kanal, int takt);
+    /// *Import MIDI tracks...* (Stufe 35d, MI1 a): Spuren einer MIDI-Datei ab diesem Takt.
+    void midiVerlangt(int takt);
     /// Das Fenster „Clip effects" soll sich fuer die markierten Clips oeffnen.
     void effekteVerlangt();
     /// Das Fenster „Export audio" soll sich fuer diesen Clip oeffnen (Stufe 30c).

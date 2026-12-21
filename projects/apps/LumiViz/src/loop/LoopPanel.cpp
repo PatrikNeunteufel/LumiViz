@@ -20,6 +20,7 @@
 #include "loop/Instrument.hpp"  // zaehleInstrumentFassung
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Kit.hpp"
+#include "loop/MidiFenster.hpp"  // Stufe 35d
 #include "loop/Offen.hpp"
 #include "loop/Sample.hpp"
 #include "loop/Taktachse.hpp"
@@ -73,6 +74,7 @@ namespace
 
 const char* const kLetzterOrdner = "loop/lastDir";
 const char* const kLetzteDatei = "loop/lastFile";
+const char* const kLetzterMidiOrdner = "loop/lastMidiDir";
 /// Einstellung: die Hoehe der Zeilen in der Achse, in Prozent.
 const char* const kZeilenProzent = "loop/rowHeightPercent";
 constexpr int kTaktMs = 33;
@@ -272,7 +274,7 @@ void LoopPanel::setupUI()
     m_neu->setToolTip(tr("Start an empty loop"));
     m_laden = new QPushButton(tr("Load..."), this);
     m_laden->setObjectName(QStringLiteral("loopLoad"));
-    m_laden->setToolTip(tr("Load a loop file (.lvloop)"));
+    m_laden->setToolTip(tr("Load a loop file (.lvloop), or import a MIDI file (.mid) as a new loop"));
     m_speichern = new QPushButton(tr("Save"), this);
     m_speichern->setObjectName(QStringLiteral("loopSave"));
     m_speichernUnter = new QPushButton(tr("Save As..."), this);
@@ -462,6 +464,8 @@ void LoopPanel::setupUI()
     connect(m_achse, &Taktachse::editorVerlangt, this, [this](const QString& muster) { (void)oeffneEditor(muster); });
     // Stufe 15k-1: am laufenden Loop in einen Wave-Clip aufnehmen
     connect(m_achse, &Taktachse::waveAufnahmeVerlangt, this, [this](int kanal, int takt) { (void)nimmWaveClipAuf(kanal, takt); });
+    // Stufe 35d (MI1 a): Spuren einer MIDI-Datei in den offenen Loop
+    connect(m_achse, &Taktachse::midiVerlangt, this, [this](int takt) { (void)importiereMidiSpuren(takt); });
     connect(m_achse, &Taktachse::effekteVerlangt, this, [this] { (void)oeffneEffekte(); });
     // Stufe 30c (WX6 a, WX8 a): ein Clip oder der ganze Loop als WAV
     connect(m_achse, &Taktachse::exportVerlangt, this,
@@ -508,9 +512,15 @@ void LoopPanel::frageNachDatei()
     // beim ersten Mal: der Ordner mit dem mitgelieferten Beispiel
     if (ordner.isEmpty() && !kitOrdner().isEmpty()) ordner = QDir::cleanPath(kitOrdner() + QStringLiteral("/.."));
     const QString pfad =
-        QFileDialog::getOpenFileName(this, tr("Load loop"), ordner, tr("Loop (*.lvloop);;All files (*)"));
+        Taktachse::frageNachDatei(this, false, tr("Load loop"), ordner,
+                                  tr("Loop or MIDI file (*.lvloop *.mid *.midi *.rmi);;Loop (*.lvloop);;%1;;All files (*)").arg(midiFilter()));
     if (pfad.isEmpty()) return;
     einstellungen.setValue(QLatin1String(kLetzterOrdner), QFileInfo(pfad).absolutePath());
+    if (istMidiDatei(pfad))
+    {
+        (void)ladeMidi(pfad);
+        return;
+    }
     if (!lade(pfad))
     {
         // was geladen war, bleibt; die Meldung steht, bis wieder etwas geladen wird
@@ -540,11 +550,87 @@ bool LoopPanel::speichereMitDialog(bool unter)
 
 void LoopPanel::neu()
 {
-    beendeVorhoeren();
     Loop leer;
     (void)kanalHinzu(leer);
-    m_loop = leer;
-    m_gespeichert = leer;
+    zeigeNeuen(leer, leer);
+}
+
+bool LoopPanel::ladeMidi(const QString& pfad)
+{
+    QString meldung;
+    std::optional<midi::MidiDatei> datei = liesMidiDatei(pfad, &meldung);
+    if (!datei)
+    {
+        // was geladen war, bleibt; die Meldung steht, bis wieder etwas geladen wird
+        m_ladeBericht = {meldung};
+        zeigeStand();
+        return false;
+    }
+    MidiFenster fenster(std::move(*datei), pfad, nullptr, 0, this);
+    if (!fuehreMidiAus(fenster)) return false;
+    zeigeNeuen(fenster.umsetzung().loop, Loop{});  // steht in keiner Datei: ungespeichert
+    setzeStartstelle(0);
+    // H1 a: die Toene schon jetzt im Hintergrund rechnen, wie beim Laden
+    if (IAudioEngine* engine = services().tryResolve<IAudioEngine>()) m_spieler.ladeVor(*engine);
+    return true;
+}
+
+bool LoopPanel::importiereMidiSpuren(int takt)
+{
+    if (!m_geladen) return false;
+    const QString titel = tr("Import MIDI tracks");
+    QSettings einstellungen;
+    const QString pfad = Taktachse::frageNachDatei(this, false, titel, einstellungen.value(QLatin1String(kLetzterMidiOrdner)).toString(),
+                                                   midiFilter() + tr(";;All files (*)"));
+    if (pfad.isEmpty()) return false;
+    einstellungen.setValue(QLatin1String(kLetzterMidiOrdner), QFileInfo(pfad).absolutePath());
+    QString meldung;
+    std::optional<midi::MidiDatei> datei = liesMidiDatei(pfad, &meldung);
+    if (!datei)
+    {
+        QMessageBox box(QMessageBox::Warning, titel, meldung, QMessageBox::Ok, this);
+        lumi::ui::fuehreDialogAus(box);
+        return false;
+    }
+    MidiFenster fenster(std::move(*datei), pfad, &m_loop, takt, this);
+    if (!fuehreMidiAus(fenster)) return false;
+    Loop neuer = m_loop;
+    if (midi::setzeSpurenEin(neuer, fenster.umsetzung().loop, fenster.startTakt()) == 0) return false;
+    bearbeite(neuer, titel);
+    return true;
+}
+
+bool LoopPanel::fuehreMidiAus(MidiFenster& fenster)
+{
+    // spielt der Loop, weicht er dem Anspielen: das Fenster ist modal, Stop waere nicht zu erreichen
+    const auto weiche = [this] {
+        if (m_spieler.spielt() && !hoertVor()) halte();
+    };
+    connect(&fenster, &MidiFenster::anspielenVerlangt, this, [this, weiche](const Loop& loop, int startSchritt, int dauerMs) {
+        weiche();
+        if (!spieleAllein(loop, startSchritt, dauerMs)) zeigeStand();
+    });
+    connect(&fenster, &MidiFenster::haltVerlangt, this, [this] { beendeVorhoeren(); });
+    connect(&fenster, &MidiFenster::tonVerlangt, this, [this, weiche](const QString& nennung, int hoehe) {
+        weiche();
+        Muster ton;
+        ton.art = MusterArt::Instrument;
+        ton.instrument = nennung;
+        (void)spieleVor(ton, hoehe);  // auch, wenn noch kein Loop geladen ist
+    });
+    m_midi = &fenster;
+    zeigeStand();
+    const bool importiert = lumi::ui::fuehreDialogAus(fenster) == QDialog::Accepted;
+    m_midi = nullptr;
+    beendeVorhoeren();
+    return importiert;
+}
+
+void LoopPanel::zeigeNeuen(const Loop& loop, const Loop& gespeichert)
+{
+    beendeVorhoeren();
+    m_loop = loop;
+    m_gespeichert = gespeichert;
     m_datei.clear();
     m_geladen = true;
     ++m_ladung;
@@ -1022,18 +1108,22 @@ bool LoopPanel::spieleSchlaege(const std::vector<Spur>& spuren)
 
 bool LoopPanel::spieleAllein(const Muster& muster, int dauerMs)
 {
-    // spielt der Loop oder ein Muster, hoert man es schon — das Anspielen wuerde es unterbrechen
-    if (m_spieler.spielt() && m_vorhoeren == 0) return false;
-    IAudioEngine* engine = services().tryResolve<IAudioEngine>();
-    IAudioPlayer* player = services().tryResolve<IAudioPlayer>();
-    if (engine == nullptr || player == nullptr) return false;
-
     Muster ton = muster;
     ton.name = QStringLiteral("Preview");
     Loop allein = m_loop;
     allein.tempo.clear();  // SPT-3: Anspielen im Tempo des BPM-Felds — die Dauern oben rechnen damit
     allein.muster = {ton};
     allein.kanaele = {Kanal{QStringLiteral("Preview"), true, {LoopClip{ton.name, 0, 1}}}};
+    return spieleAllein(allein, 0, dauerMs);
+}
+
+bool LoopPanel::spieleAllein(const Loop& allein, int startSchritt, int dauerMs)
+{
+    // spielt der Loop oder ein Muster, hoert man es schon — das Anspielen wuerde es unterbrechen
+    if (m_spieler.spielt() && m_vorhoeren == 0) return false;
+    IAudioEngine* engine = services().tryResolve<IAudioEngine>();
+    IAudioPlayer* player = services().tryResolve<IAudioPlayer>();
+    if (engine == nullptr || player == nullptr) return false;
     m_solo.clear();
     m_spieler.setzeLoop(allein);
     m_spitze = 0.0f;
@@ -1044,6 +1134,7 @@ bool LoopPanel::spieleAllein(const Muster& muster, int dauerMs)
         zeigeStand();
         return false;
     }
+    if (startSchritt > 0) (void)m_spieler.springe(startSchritt);
     const int nummer = ++m_vorhoerNr;
     m_vorhoeren = nummer;
     // wird sein Klang noch gerechnet (TV6 a), laeuft die Zeit erst, wenn er da ist
@@ -1370,7 +1461,8 @@ void LoopPanel::beimTakt()
     }
     if (isVisible() || (m_editor != nullptr && m_editor->isVisible()) ||
         (m_instrumentEditor != nullptr && m_instrumentEditor->isVisible()) ||
-        (m_waveEditor != nullptr && m_waveEditor->isVisible()) || (m_effekte != nullptr && m_effekte->isVisible()))
+        (m_waveEditor != nullptr && m_waveEditor->isVisible()) || (m_effekte != nullptr && m_effekte->isVisible()) ||
+        m_midi != nullptr)
         zeigeStand();
 }
 
@@ -1607,6 +1699,8 @@ void LoopPanel::zeigeStand()
                                        : spielt       ? tr("Keys are silent while the loop plays")
                                                       : QString());
     }
+    if (m_midi != nullptr)
+        m_midi->setzeAnspielen(m_vorhoeren != 0, darf ? QString() : tr("The Composer plays the audio — the preview is silent"));
     if (m_waveEditor != nullptr)
     {
         // Stufe 15e: wie die anderen Editoren — Marke, Spitze, warum Play pattern still ist
