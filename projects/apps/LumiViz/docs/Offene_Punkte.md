@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.558.0  
+> **Version:** 1.559.0  
 > **Datum:** 2026-12-21 (Sessions 164 bis 301)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2368,8 +2368,9 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   der Kerne, 31h; IK2-7 a), dann die **fünf Klassen ohne Stufe** (3 Bogen-Saite, 6 Becken und Gong, 8 Rohrblatt,
   9 Luftstrahl, 11 Tonrad), danach Effektgeräte, Plugins (CLAP zuerst), Texturen. Live-Spiel mit dem Keyboard ist eine
   eigene spätere Stufe (die Töne werden heute vorab gerechnet). Verworfen: b (Stufe 31 zuerst). Kippt auf b, wenn der
-  Import ohne Live-Spiel wenig bringt oder große Umbauten am Loop-Modell braucht. Stand: Stufe 35 in
-  Arbeit seit 2026-12-21 (S300, 35d fertig; [Loop_Konzept §4r](audio/Loop_Konzept.md)). ⚪ **Später:** Taktwechsel im Loop-Modell (MI4 c).
+  Import ohne Live-Spiel wenig bringt oder große Umbauten am Loop-Modell braucht. Stand: **Stufe 35
+  erledigt 2026-12-21** (S301; [Loop_Konzept §4r](audio/Loop_Konzept.md)), als Nächstes der Rest von Stufe 31. Offen von Stufe 35 nur der
+  Sichttest (`.claude/handover/Sichttest_MidiImport.md`, lokal) und eine fremde Banddatei. ⚪ **Später:** Taktwechsel im Loop-Modell (MI4 c).
 
 - 🟡 **Loop — Drums und später Instrumente als Arrangement in Takten** (Wunsch
   Patrik S108, **im Bau**). Steuerdokument:

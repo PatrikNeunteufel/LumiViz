@@ -274,6 +274,42 @@ TEST_CASE("Loop MIDI 35d: der Ausschnitt zum Anspielen beginnt, wo die Stimme be
     CHECK(midi::vorschau(*datei, o, 7, 4).loop.kanaele.empty());
 }
 
+TEST_CASE("Loop MIDI 35e: das mitgelieferte Beispiel band_demo.mid")
+{
+    // vom Arbeitsordner aus, wie die uebrigen mitgelieferten Dateien ohne Qt-Anwendung
+    QString meldung;
+    const auto datei = liesMidiDatei(QStringLiteral("asset/loop/midi/band_demo.mid"), &meldung);
+    INFO(meldung.toStdString());
+    REQUIRE(datei);
+    CHECK_FALSE(datei->beschaedigt);
+    CHECK(datei->ohneEnde == 0);
+    CHECK(midi::stimmenNamen(*datei) == QStringList{QStringLiteral("E-Piano"), QStringLiteral("Bass"), QStringLiteral("Saxophone"),
+                                                    QStringLiteral("Strings"), QStringLiteral("Drums")});
+    const midi::MidiOptionen o = midi::vorschlag(*datei);
+    CHECK(o.schritteJeSchlag == 4);
+    CHECK(midi::rasterAnteil(*datei, 4) < 0.5);  // gespielt, nicht notiert
+    CHECK(o.stimmen[0].instrument == QStringLiteral("tine_electric_piano"));
+    CHECK(o.stimmen[1].instrument == QStringLiteral("finger_bass"));
+    CHECK(o.stimmen[2].instrument == QStringLiteral("sax"));
+    CHECK(o.stimmen[3].instrument == QStringLiteral("strings"));
+
+    // was der Import nicht so uebernimmt: der letzte Takt im 2/4 und zwei Schlaege der Triole — sonst nichts
+    const auto [loop, m] = midi::alsLoop(*datei, o);
+    midi::MidiMeldungen erwartet;
+    erwartet.taktwechsel = 1;
+    erwartet.schlaegeVerschoben = 2;
+    CHECK(m == erwartet);
+    CHECK(loop.durchlaufTakte() == 16);
+    CHECK(loop.tempo.size() == 10);  // fuenf Spruenge des Ritardandos
+    REQUIRE(loop.kanaele.size() == 5);
+    CHECK(loop.kanaele[2].gainDb == 0.0);  // die Melodie steht vorn
+    const Muster* sax = loop.findeMuster(QStringLiteral("Saxophone"));
+    REQUIRE(sax != nullptr);
+    CHECK_FALSE(sax->zeitspuren.von(Steuerspur::Pitch).empty());
+    CHECK_FALSE(sax->zeitspuren.von(Steuerspur::Expression).empty());
+    CHECK_FALSE(loop.findeMuster(QStringLiteral("E-Piano"))->zeitspuren.von(Steuerspur::Sustain).empty());
+}
+
 TEST_CASE("Loop MIDI 35d: Load... macht aus einer .mid einen neuen Loop")
 {
     int argc = 1;

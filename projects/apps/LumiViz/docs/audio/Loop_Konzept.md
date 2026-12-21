@@ -1,6 +1,6 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.144.0  
+> **Version:** 0.145.0  
 > **Datum:** 2026-12-21 (Session 301)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
@@ -4652,7 +4652,7 @@ Höhen-Zoom.** Grund: TP1-3 a rechnete mit rund 64 px nutzbarer Höhe (Nocturne 
 Composer (22 px) wären es rund 2 px. Verworfen: b (eine Kanalzeile, rund 4 px). Kippt, wenn das Loop-Panel meist so
 niedrig angedockt ist, dass die zweite Kanalzeile fehlt — dann b oder eine Zeile, die sich ohne Punkte einklappt.
 
-## 4r. MIDI-Dateien importieren (Stufe 35 — Entscheide MI1 a bis MI4 a, Skizze gebilligt, Patrik S300; Leser, Umsetzung und Fenster gebaut)
+## 4r. MIDI-Dateien importieren (Stufe 35 — Entscheide MI1 a bis MI4 a, Skizze gebilligt, Patrik S300; erledigt S301)
 
 **Anlass (NST1 a, Patrik S300):** neue Beispiele sollen aus MIDI-Dateien entstehen, ohne Skript. Nur Dateien; Live-Spiel mit
 dem Keyboard ist eine eigene spätere Stufe (die Töne werden heute vorab gerechnet).
@@ -4731,6 +4731,10 @@ hält das Ergebnis bereit, den Loop ändert nur das Panel.
 - Geprüft: `test_LoopMidiFenster` (3 Fälle, durch das Panel); Bilder mit `LUMIVIZ_MIDI_FENSTER_BILD=<datei.png>`, mit einer
   eigenen Datei über `LUMIVIZ_MIDI_FENSTER_DATEI=<datei.mid>`.
 
+**Beispiel (35e, S301):** `asset/loop/midi/band_demo.mid`, geschrieben von `make_band_demo.py` — eine eigene Komposition statt
+einer fremden Datei: die Rechte sind damit geklärt, und sie trägt die Fälle, die die Messung an 19 Dateien nicht hatte
+(Schlagzeug, mehrere Instrumente, Pitch Bend, Wechsel der Taktart). Eine **fremde** Banddatei ist weiter ungeprüft.
+
 **Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentFuerProgramm`):
 
 | Nr. | General MIDI | Instrument | Nr. | General MIDI | Instrument |
@@ -4806,7 +4810,7 @@ hält das Ergebnis bereit, den Loop ändert nur das Panel.
 | 35b | MIDI-Leser mit Tests, auch an beschädigten Dateien | erledigt 2026-12-21 (S300, `test_LoopMidiDatei`) |
 | 35c | Umsetzung in den Loop: Noten, Stärke, Tempo, Spuren, Teilung, Schlagzeug | erledigt 2026-12-21 (S300, `test_LoopMidiLoop`) |
 | 35d | Fenster, *Load...*, *Import MIDI tracks...*, Undo | erledigt 2026-12-21 (S301, `test_LoopMidiFenster`) |
-| 35e | Abschluss: Handbuch, Sichttest-Liste, ein Beispiel mit geklärten Rechten | offen |
+| 35e | Abschluss: Handbuch, Sichttest-Liste, ein Beispiel mit geklärten Rechten | erledigt 2026-12-21 (S301, Handbuch 1.215.0) |
 
 ## 5. Stufen
 
@@ -4840,7 +4844,7 @@ hält das Ergebnis bereit, den Loop ändert nur das Panel.
 | 18 | **Pan je Schicht und acht Schichten je Instrument** — die erste Stufe aus [Shape_Konzept.md](Shape_Konzept.md) §6a und §14 (Klang aus einer Form; die Stufen 19 und 20 stehen dort) | S120: Entscheid Z3 a (S119) und „Grenze auf acht" (Patrik S120, davor gemessen); **gebaut:** `Schicht::pan` mit dem Gesetz von Spur und Muster (links `min(1, 1 − pan)`, rechts `min(1, 1 + pan)`), `kSchichtenMax` 8, `.lvinst` Fassung 8; im Creator der Regler **Pan** im Kasten Level, der Kasten nennt ihn neben der Mitte; alte Instrumente rechnen Bit für Bit wie vorher (`test_LoopWerte` unverändert grün); ein neuer Fall in `test_LoopInstrument.cpp`, Ergänzungen in `test_LoopInstrumentEditor.cpp`; Benutzerhandbuch 1.153.0, Liste 10 Abschnitt V; **im Programm ungesehen und ungehört** |
 | 33 | **Muster, Clips und Spuren als Dateien** (§4o): `.lvpattern`, `.lvclip`, `.lvtrack`, Umrechnung des Rasters, Import und Export an der Taktachse | S167: Entscheide PE1, PE1-1 a, PE2 a, PE3 b, LC1 a; gebaut 33a–33f, Benutzerhandbuch 1.204.0; Sichttest offen |
 | 27 | **Lautstärke im Loop** (§4n): Messung nach `audio/`, Instrumente und Kits auf einen Bezug, Fader je Kanal, Limiter, *Match level* | S139: Entscheide LL1 a bis LL14 a; gebaut 27a bis 27g — der volle Lauf steht aus (Patrik) |
-| 35 | **MIDI-Dateien importieren** (§4r) | in Arbeit seit 2026-12-21 (S300), 35d fertig |
+| 35 | **MIDI-Dateien importieren** (§4r) | erledigt 2026-12-21 (S301, `test_LoopMidiFenster`) |
 
 ---
 
@@ -4936,6 +4940,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.145.0** (S301, 2026-12-21): §4r — 35e und damit Stufe 35 erledigt; Beispiel `band_demo.mid`.
 - **0.144.0** (S301, 2026-12-21): §4r — 35d gebaut (`loop/MidiFenster`).
 - **0.143.0** (S300, 2026-12-21): §4r — 35c gebaut (`loop/MidiLoop`), Tabelle der 128 Programme.
 - **0.142.0** (S300, 2026-12-21): §4r — Skizze gebilligt (SK-MI1 a), 35b gebaut (`loop/MidiDatei`).

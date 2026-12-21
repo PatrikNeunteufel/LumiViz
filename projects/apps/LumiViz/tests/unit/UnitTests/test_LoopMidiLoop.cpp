@@ -441,7 +441,11 @@ TEST_SUITE("Loop MIDI Umsetzung")
                 }
             }
             CHECK(groesster < 0.001);  // Millisekunden
-            CHECK(zahl + static_cast<std::size_t>(m.ausserhalb + m.doppelt) == d->notenZahl());
+            // das Schlagzeug wird ein Drum-Muster ohne Noten: seine Schlaege zaehlen hier nicht (S301, erste Banddatei)
+            std::size_t toene = 0;
+            for (const MidiStimme& s : d->stimmen)
+                if (s.kanal != kSchlagzeugKanal) toene += s.noten.size();
+            CHECK(zahl + static_cast<std::size_t>(m.ausserhalb + m.doppelt) == toene);
             MESSAGE(name << ": " << loop.muster.size() << " Muster, " << loop.durchlaufTakte() << " Takte zu " << loop.schlaegeJeTakt
                          << ", Raster " << loop.schritteJeSchlag << " (" << std::lround(100.0 * rasterAnteil(*d, loop.schritteJeSchlag))
                          << " %), Tempo " << loop.bpm << " mit " << loop.tempo.size() / 2 << " Wechseln, ausserhalb " << m.ausserhalb

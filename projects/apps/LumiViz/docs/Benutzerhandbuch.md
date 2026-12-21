@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.214.0  
-> **Datum:** 2026-12-20  
+> **Version:** 1.215.0  
+> **Datum:** 2026-12-21  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -2650,7 +2650,8 @@ und Raster gelten für den ganzen Loop.
 Zum Ausprobieren liegt im Projektordner ein Beispiel:
 `asset\loop\drums_demo.lvloop`, dazu sechs Klänge (Kick, Snare, zwei Hi-Hats,
 Clap, Tom) unter `asset\loop\kit`. Zwei weitere Beispiele mit Instrumenten:
-`asset\loop\instrument_demo.lvloop` und `asset\loop\house_demo.lvloop`.
+`asset\loop\instrument_demo.lvloop` und `asset\loop\house_demo.lvloop`. Eine MIDI-Datei zum
+Importieren: `asset\loop\midi\band_demo.mid`.
 
 ### Das Panel Loop
 
@@ -2661,7 +2662,7 @@ Clap, Tom) unter `asset\loop\kit`. Zwei weitere Beispiele mit Instrumenten:
 | Dateiname | Der geladene Loop; ein Stern heißt: es gibt Ungespeichertes. „untitled" = noch nie gespeichert |
 | **Tags...** | Titel, Künstler, Album, Jahr, Genre, Nummer und Songtext des Loops — was das Panel Player zeigt, wenn der Loop als Clip im Composer läuft. Ohne Titel gilt der Dateiname |
 | **Export audio...** | Der ganze Loop als WAV-Datei, wie das Panel ihn spielt — siehe „Als WAV exportieren“ |
-| **New** / **Load...** / **Save** / **Save As...** | Ein leerer Loop mit einem Kanal; eine Datei laden; speichern. New, Load und das Beenden von LumiViz fragen nach, wenn Ungespeichertes verloren ginge (Save / Discard / Cancel). Der zuletzt geladene Loop steht nach dem Neustart wieder da |
+| **New** / **Load...** / **Save** / **Save As...** | Ein leerer Loop mit einem Kanal; eine Datei laden; speichern. **Load...** nimmt auch MIDI-Dateien (`.mid`, NEU in 1.215.0) und macht daraus einen neuen Loop — siehe „MIDI-Dateien importieren“. New, Load und das Beenden von LumiViz fragen nach, wenn Ungespeichertes verloren ginge (Save / Discard / Cancel). Der zuletzt geladene Loop steht nach dem Neustart wieder da |
 | **Play** / **Stop** | Spielt den Loop im Kreis — von vorn oder ab der grünen Marke im Lineal |
 | **BPM** | Das Tempo des ganzen Loops, 20 bis 400. NEU in 1.207.0: trägt die Zeile **Tempo** Punkte, ist BPM das Tempo **bis zum ersten Punkt** — siehe „Das Tempo über die Zeit“ unten |
 | Zeile **Tempo** | NEU in 1.207.0. Unter dem Lineal, über allen Kanälen, zwei Kanalzeilen hoch: der Verlauf des Tempos über den ganzen Loop — siehe unten |
@@ -3878,6 +3879,45 @@ nur beim Namen, wie die `.lvloop` selbst; um sie samt eigenen Instrumenten weite
 - Die Ordner `patterns` und `tracks` gehören zu den eigenen Daten (*Export...* in Settings, §8:
   *Patterns*, *Tracks and clips*).
 
+### MIDI-Dateien importieren
+
+NEU in 1.215.0. Aus einer MIDI-Datei (`.mid`, `.midi`, `.rmi`) wird ein Loop, den du wie jeden anderen
+bearbeitest: je Stimme der Datei ein Kanal mit einem Muster. Zwei Wege:
+
+- **Als neuer Loop:** **Load...** im Panel **Loop** und die MIDI-Datei wählen. Der Loop hat danach noch
+  keine Datei — **Save** fragt nach dem Ort.
+- **In den offenen Loop:** Rechtsklick auf eine freie Stelle der Achse → **Import MIDI tracks...**. Die
+  Spuren kommen als neue Kanäle dazu; **Ctrl+Z** nimmt sie zusammen wieder weg. Tempo, Taktart und
+  Raster des Loops bleiben.
+
+Vor dem Import zeigt ein Fenster, was in der Datei ist und was daraus wird:
+
+| Element | Wirkung |
+|---|---|
+| Kopf | Dateiname, Takte, Dauer, Taktart, Tempo und wie oft es wechselt |
+| Haken je Spur | Nur angehakte Spuren kommen mit; unten steht „4 of 5 tracks“ |
+| **▶** | Spielt die ersten vier Takte dieser Spur mit dem gewählten Instrument, ab dem Takt, in dem sie beginnt; **■** hält an. Läuft gerade der Loop, hält er dafür an. Führt der Composer den Ton, ist der Knopf gesperrt |
+| Name, darunter klein | Was die Spur außer Noten mitbringt: *Sustain*, *Sostenuto*, *Expression*, *Pitch* — oder *channel 10*, das Schlagzeug |
+| Auswahl rechts | Das Instrument, vorgeschlagen nach dem Programm der Datei (ohne Angabe Grand Piano). **Browse...** ganz unten öffnet das Fenster **Instruments**. Am Schlagzeug wählst du ein **Kit** |
+| **As played** / **Snap to grid** | Jede Note behält ihre genaue Zeit (mit Versatz am Schritt) — oder rückt auf den nächsten Schritt |
+| **Steps per beat** | Das Raster des neuen Loops; darunter steht, wie viele Noten darauf liegen. Vorgewählt ist eines, auf dem fast alle liegen, sonst 4. Bei eingespielten Stücken sind es wenige — das ist kein Fehler. Beim Import in einen offenen Loop gilt dessen Raster |
+| **Start at bar** | Nur in einen offenen Loop: der Takt, an dem die Spuren beginnen; vorgewählt ist der, auf den du geklickt hast |
+| Zeilen mit • | Was der Import anders macht als die Datei — bevor du **Import** drückst |
+
+**Was mitkommt:** Noten mit Zeit, Länge und Stärke; das Tempo mit seinen Wechseln (Zeile **Tempo**, nur
+bei einem neuen Loop); Sustain, Sostenuto, Expression und Pitch Bend auf die Spuren unter den Noten;
+Volume auf den Fader, Pan auf das Muster. Das Schlagzeug wird ein Drum-Muster nach Rollen; seine
+Schläge stehen immer auf Schritten. Ein Stück über 64 Takte teilt LumiViz in mehrere Muster, an einem
+Taktstrich, über den möglichst wenig klingt.
+
+**Was nicht:** Töne außerhalb A0 bis C8 bleiben weg. Wechselt die Taktart, gilt für die Taktstriche die
+erste — die Töne klingen trotzdem zur richtigen Zeit. Wechselt eine Spur mittendrin das Instrument,
+spielt eines durch. *Una corda* (Soft pedal) und *Modulation* übernimmt der Import nicht. Fehlt dem Kit
+ein Klang, spielt ein verwandter. Das Fenster nennt jeden dieser Fälle mit der Zahl.
+
+**Grenzen:** MIDI-Dateien im Format 2 (unabhängige Folgen) liest LumiViz nicht. Ist eine Datei
+beschädigt, kommt, was bis zum Schaden lesbar ist. Live mit einem MIDI-Keyboard spielen geht noch nicht.
+
 ### Weitergeben: Publish
 
 Ein Loop nennt seine Instrumente, Klänge und sein Kit, ein Instrument seine
@@ -4067,6 +4107,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.215.0 | 2026-12-21 | Session 301 (35e). §16 NEU „MIDI-Dateien importieren“: *Load...* nimmt `.mid`, *Import MIDI tracks...* an der Achse, das Fenster, was mitkommt und was nicht; Beispiel `asset\loop\midi\band_demo.mid`. |
 | 1.214.0 | 2026-12-20 | Session 299 (34l-1). §16 NEU „Gerechnete Instrumente“: die vierunddreißig Instrumente mit Kern nach Klasse (Flügel und Klavier, Stabspiele, Clavinet, Trommeln, Zungen, Zupfinstrumente mit Cembalo, Harfe, Laute, Oud, Blech), was jeder Kern liest, der Kasten **Core** im Creator mit Measured / Source / Computed / Open, Body, Unmeasured, die Spielweisen im Instrument-Editor (Harfe: Pedals, Blech: Fall, Doit, Growl, mute, wah), die Trommeln über `coreTracks`, die ganzen Stücke. Der Instrument-Editor nennt hunderteinundvierzig mitgelieferte Instrumente nach Art (stand seit S124 auf dreiundneunzig). |
 | 1.213.0 | 2026-12-20 | Session 296 (34m-10h-4, XB2 a; XB1 a). „Spuren über der Zeit“: **gebundene Noten am Blech** (Legato, Soft tongue, Slide), **Bound notes** im Instrument-Creator; **Expression** an Blech und Zunge bläst schwächer statt nur leiser, **breath** unter 1 ebenso. |
 | 1.212.0 | 2026-12-20 | Session 293 (34m-10g-3). „Spuren über der Zeit“: **lip** mit der neuen Lippe des Blechs — wie weit der Ton folgt und wo er auf den nächsten Naturton springt; das Alphorn spielt die Naturtöne 2–18. |

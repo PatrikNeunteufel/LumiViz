@@ -197,6 +197,21 @@ Ein eigenes Instrument ist eine solche Datei an beliebigem Ort; ein Muster
 nennt sie beim Pfad statt beim Namen. `test_LoopInstrument.cpp` liest den
 Ordner, rechnet je Instrument einen Ton und prüft Tonhöhe und Länge.
 
+## midi/ — ein Beispiel für den MIDI-Import (S301, Stufe 35e)
+
+`band_demo.mid`: sechzehn Takte für E-Piano, Bass, Saxophon, Streicher und Schlagzeug, 96 BPM mit
+Ritardando am Ende. Eine **eigene Komposition**, für LumiViz geschrieben — keine fremde Melodie,
+Aufnahme oder Datei, also keine fremden Rechte. Sie trägt, was der Import zeigen soll: Zeiten neben
+dem Raster, Sustain, Pitch Bend, Expression, Volume, Pan, Tempowechsel, einen letzten Takt im 2/4 und
+Schlagzeug mit einer Triole. Erzeugt ohne Zufall mit
+
+```
+python asset/loop/midi/make_band_demo.py
+```
+
+Nach Rechnung gesetzt, der Pegel der Stimmen gemessen, **nicht gehört**. `test_LoopMidiFenster.cpp`
+liest die Datei und prüft, was daraus im Loop wird (Konzept §4r).
+
 ## drums_demo.lvloop
 
 Ein Beispiel mit allen sechs Klängen des Kits, 120 BPM, 16 Takte (32 s):

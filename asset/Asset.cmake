@@ -59,7 +59,7 @@ lumi_asset(composer         OHNE "README.md")
 # Nennung samples/CREDITS.md geht mit, und THIRD_PARTY_NOTICES.md fuehrt sie. CREDITS.md nennt die Ausgaben, aus
 # denen gemeinfreie Werke uebertragen sind (nocturne_demo, S158). instruments/CREDITS.md nennt die Quellen der Werte
 # der Instrumente (IK2-12 a, S177; geschrieben von make_instrument_credits.py aus instrument_quellen.json — das Register
-# selbst geht nicht mit, WZ2 a).
+# selbst geht nicht mit, WZ2 a). Unter midi/ die eigene MIDI-Datei zum Ausprobieren des Imports (S301, Stufe 35e).
 lumi_asset(loop
     NUR "kit/*.wav"
         "samples/*.wav"
@@ -76,6 +76,7 @@ lumi_asset(loop
         "modelled_instruments/*.lvloop"
         "modelled_instruments/full/*.lvloop"
         "*_demo.lvloop"
+        "midi/*.mid"
         "CREDITS.md")
 
 # Formen (shape/Kontur): die mitgelieferten Zeichnungen. Nicht: make_contours.py
