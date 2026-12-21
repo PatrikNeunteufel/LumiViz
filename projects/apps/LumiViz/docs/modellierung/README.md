@@ -33,11 +33,11 @@ modellierung/<klasse>/
 
 | Klasse | Instrumente | Stand |
 |---|---|---|
-| [hammer-saite](hammer-saite/README.md) | Flügel, Klavier (Stufe 31/32) | Modell 31b gebaut; Resonanzboden in Recherche |
+| [hammer-saite](hammer-saite/README.md) | Flügel, Upright, Honky-tonk, CP-70 (Klasse 1, Kern `hammerString`); Clavinet (Kern `struckString`) | S181: gebaut (Flügel 31–31d, Kern 34d, die übrigen 34i); Hammer nach Kartofelev & Stulov 2014 (HS-3 a, S187); der Flügel an *Salamander* gesetzt, HS-4 (Helligkeit im Diskant) ruht |
 | [koerper](koerper/README.md) | gemeinsame Grundlage für Körper aller Instrumente (KB1 a) | Recherche, Entscheid KB1 a |
 | [gezupfte-saite](gezupfte-saite/README.md) | Cembalo, Harfe, Gitarre, Laute, Oud (Klasse 2, Kern `pluckedString`); Gitarre, Bass, Ukulele, Violine gezupft (Saiten der App) | S244: Kern gebaut (34k); Saiten der App seit S132 |
-| [platte-stab](platte-stab/README.md) | Marimba, Xylophon, Vibraphon, Glockenspiel, Röhrenglocken, Celesta, Kalimba, zwei elektrische Klaviere (Klasse 4, Kern `bar`) | S178: aus IC übernommen (34g), Bit für Bit wie IC, ungemessen |
-| [membran](membran/README.md) | Trommeln, Pauke, Tabla, Conga, Bongo (Klasse 5, Kern `membrane`) | S179: aus IC übernommen (34h) |
+| [platte-stab](platte-stab/README.md) | Marimba, Xylophon, Vibraphon, Glockenspiel, Röhrenglocken, Celesta, Kalimba, zwei elektrische Klaviere (Klasse 4, Kern `bar`) | S178: gebaut (34g); Wurlitzer und Kalimba seit S183 mit Vorgaben je Taste (LP2 b), ungemessen |
+| [membran](membran/README.md) | Trommeln, Pauke, Tabla, Conga, Bongo (Klasse 5, Kern `membrane`) | S179: gebaut (34h), Spielweisen über `coreTracks`, Kit `modelled_drums`, ungemessen |
 | [bogen-saite](bogen-saite/README.md) | Bogen-Saite (Klasse 3) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
 | [becken-gong](becken-gong/README.md) | Becken und Gong (Klasse 6) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
 | [lippe-rohr](lippe-rohr/README.md) | Posaune, Trompete, Alphorn (Klasse 7, Kern `lipReed`) | S298: gebaut (34m), Rechenfassung 4, ungemessen |
@@ -48,4 +48,5 @@ modellierung/<klasse>/
 | [rohr](rohr/README.md) | gemeinsames Rohrmodell der Klassen 7, 8, 9 | S182: aus IC `gemeinsam/` |
 | [messung](messung/README.md) | Messkette und Hörschwellen für alle Klassen | S182: aus IC `gemeinsam/` |
 | [gemeinsam](gemeinsam/README.md) | was zu keiner Klasse gehört (Klasse 0) | S182: aus IC `gemeinsam/` |
+| [wave-clips](wave-clips/) | Tondateien im Loop: Dehnen, Tonhöhe (pYIN), Autotune (Stufe 15) | S171: gebaut; Recherchen und Proben ohne eigenes README |
 | [anbindung-ic](anbindung-ic/README.md) | Anbindung der Rechenkerne aus `InstrumentsCalculation` (alle Klassen; kein Klassenordner) | S172: Architektur-Vergleich, Plugin-Recherche (CLAP/VST3), Messung unter Windows-clang; Entscheide in `audio/Instrumente_IC_Konzept.md` |

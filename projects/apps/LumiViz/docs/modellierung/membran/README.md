@@ -4,8 +4,8 @@
 > übernommen hat, wie es geprüft ist und was es kostet. Die **Entscheide** stehen in
 > [`audio/Instrumente_IC_Konzept.md`](../../audio/Instrumente_IC_Konzept.md) §6 (Teilplan 34h, TM1 a–TM4 a); die
 > **Übernahme** je Baustein im [Übernahme-Journal](../anbindung-ic/Uebernahme_Journal.md) §6 (J42 ff.). Die
-> **Recherche, das Modell und der Messplan** bleiben in IC (Z3 a, IK2-12 a): IC `klassen/Klasse 5 - Membran/`
-> (`modell-entwurf.md`, `modell.md`, `messplan.md`, `offen.md`, `quellen.md`).
+> **Recherche, das Modell und der Messplan** aus IC (`klassen/Klasse 5 - Membran/`) liegen seit der Auflösung von IC
+> (S182, LP2 b) unter [ic/](ic/); bis dahin blieben sie in IC (Z3 a, IK2-12 a).
 
 ## Was LumiViz rechnet
 

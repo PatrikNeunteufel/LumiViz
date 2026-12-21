@@ -144,5 +144,5 @@ Unter [recherche/](recherche), Berichte der Werkbank und der Agenten unveränder
 - Rechenkern und Stimmwerkzeug als Vorlage (`klassen/07_lippe_rohr`, `werkzeuge/stimme_blech.cpp`): **seit S298 archiviert** unter
   `E:\archive\LumiViz\entfernt\S298_34m-11_harvest_klasse7` (mit `SHA256SUMS`), im Git-Verlauf zuletzt im Commit `bd29255e`. Für `abdruck_blech.bat`,
   `abdruck_blech_stimme.bat` und die Proben S245 / S246 / S250 von dort holen.
-- Hörliste aus IC: `hoertest/listen/ic/07_lippe_rohr/`, Klänge unter `…\cmake\hoerproben\IC\`.
+- Hörliste aus IC: seit S299 (34l-3) abgelöst durch `blech_34m` — die Kopie unter `hoertest/listen/ic/07_lippe_rohr/` ist entfernt, Liste und Klänge liegen mit `abgeloest.txt` im Archiv `E:\archive\LumiViz\hoerproben\IC\07_lippe_rohr\`.
 - Fremde Arbeiten: `…\cmake\quellen\lippe-rohr\` (Index [`../../archiv/Index_quellen.md`](../../archiv/Index_quellen.md)).

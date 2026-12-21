@@ -16,13 +16,36 @@ die eine Liste schreiben, schreiben an den Hörort und legen `liste.json` und `k
 ausgewertet, kommt `abgeschlossen.pass` in den Ordner am Hörort, dann darf er ins Archiv. Der Abdruck bindet jede
 Antwort an die gehörten Klänge.
 
+## Stand nach Stufe 34 (S299, 34l-3)
+
+Die Listen der gerechneten Instrumente, alle **ungehört**. Je Klasse gilt nur die Liste von LumiViz (LG1 a); die
+IC-Listen 01, 02, 04, 05, 07, 10 sind abgelöst und liegen mit `abgeloest.txt` im Archiv
+(`E:\archive\LumiViz\hoerproben\IC\`), ihre Kopien im Repo sind entfernt.
+
+| Liste | Klasse, Stufe | Klänge / Punkte | Klänge liegen | Hängt daran |
+|---|---|---|---|---|
+| `stab_34g` | Platte und Stab, 34g (S178) | 94 / 88 | nur im Archiv `…\hoerproben\LumiViz\stab_34g` | — |
+| `membran_34h` | Membran, 34h (S179) | 38 / 38 | nur im Archiv | — |
+| `klasse1_34i` | Hammer und Saite ohne Flügel, Clavinet, 34i (S181, neu S187) | 72 / 64 | nur im Archiv | — |
+| `zunge_34j` | Durchschlagende Zunge, 34j (S192) | 53 / 51 | nur im Archiv | — |
+| `zupf_34k` | Gezupfte Saite, 34k (S244) | 75 / 64 | Systemplatte und Archiv | — |
+| `blech_34m` | Lippe und Rohr, 34m (S278) | 63 / 57 | Systemplatte und Archiv | — |
+| `alphorn_lippe_34m10g` | Alphorn, alte gegen neue Lippe (S293) | 32 / 16 | Systemplatte und Archiv | LL2 a |
+| `boegen_34m10h5` | Blech, ganze Stücke gebunden gegen gestoßen (S297) | 30 / 15 | Systemplatte und Archiv | BH1 a, BH4 a, KH7 a |
+
+Zum Hören: die vier Listen, die nur im Archiv liegen, vorher auf die Systemplatte unter `…\cmake\hoerproben\LumiViz\`
+zurücklegen (sie kamen vor der Regel „erst mit `abgeschlossen.pass` ins Archiv“ dorthin). Die Kerne haben sich seit dem
+Schreiben dieser Listen zum Teil geändert (Stimmung, Expression an der Zunge seit XB1 a): eine Liste vor dem Hören mit
+ihrem Befehl in `klaenge.sha256` neu schreiben und den Abdruck vergleichen. Geprüft wird jede mit
+`Hoertest.exe --liste-pruefen <ordner>\liste.json`; ist sie gehört, kommt `abgeschlossen.pass` in ihren Ordner.
+
 ## Bestand
 
 | Liste | Inhalt | Antworten |
 |---|---|---|
 | `membran_34h` | die sieben Trommeln des Kerns `membrane` (Stufe 34h, S179), Stärken und Spielweisen, IC gegen Synth | — |
 | `klasse1_34i` | Upright, Honky-tonk, CP-70, Clavinet (Stufe 34i, S181), Paare zum Namen des Clavinets; seit S186 (LG1 a) dazu Hackbrett und Cimbalom als Deluxe (nicht ausgeliefert, KL1 a) mit je einem Paar Mitschwingen je Clip; seit LV-6 (S186) das Honky-tonk auch an Taste 41 und ohne Honky-tonk 26 (= Upright); seit HS-3 a (S187, Hammer nach Kartofelev & Stulov 2014) neu gerechnet, die bisher stillen Klänge (103 a-30, CP-70 95 a-30) klingen — 72 Klänge, 64 Punkte, −33,1 LUFS | — |
-| `ic/<klasse>` | acht Listen aus InstrumentsCalculation (02, 03, 06–11; übergeben S182, nachgeregelt S186 PN1 a; seit LV-6 ohne gleich klingende Klänge und ohne Klänge, die nicht auf ihrem Ton stehen — 02, 07, 08, 09 kleiner; offene Befunde in `docs/modellierung/anbindung-ic/ic/UEBERGABE_LUMIVIZ_HOERTEST.md`). **01, 04, 05 abgelöst** (S186, LG1 a) durch `klasse1_34i`, `stab_34g`, `membran_34h`: für die Klassen 1, 4, 5 gelten nur die Listen von LumiViz; am Hörort liegen sie mit `abgeloest.txt`, ungehört | — |
+| `ic/<klasse>` | seit S299 fünf Listen aus InstrumentsCalculation (03, 06, 08, 09, 11; 02 und 07 abgelöst durch `zupf_34k` und `blech_34m`, 10 schon S192 durch `zunge_34j`; bis S299 acht: übergeben S182, nachgeregelt S186 PN1 a; seit LV-6 ohne gleich klingende Klänge und ohne Klänge, die nicht auf ihrem Ton stehen — 02, 07, 08, 09 kleiner; offene Befunde in `docs/modellierung/anbindung-ic/ic/UEBERGABE_LUMIVIZ_HOERTEST.md`). **01, 04, 05 abgelöst** (S186, LG1 a) durch `klasse1_34i`, `stab_34g`, `membran_34h`: für die Klassen 1, 4, 5 gelten nur die Listen von LumiViz; am Hörort liegen sie mit `abgeloest.txt`, ungehört | — |
 | `stab_34g` | die neun Stabspiele des Kerns `bar` (Stufe 34g, S178): je Instrument drei Lagen bei a-30 / a-12 / a0 mit Frage, dazu 9 blinde Paare IC gegen `synth_marimba` / `synth_vibraphone` / `synth_kalimba` (IK2-8 a); seit S186 (LG1 a) dazu die Steeldrum als Deluxe (nicht ausgeliefert, KS4 a; Tonfelder Platzhalter), ihre Punkte am Ende; seit LV-6 (S186) von der Kalimba je Ton nur a-12 (ihre Stärken klingen gleich, LV6-1 a). 94 Klänge, 88 Punkte, −25,9 LUFS (seit HS-3 a, S187, die Celesta neu); 5 pp-Klänge in der Höhe still, nicht in der Liste (PN2 a, Befund am Modell). Geschrieben mit `LUMIVIZ_34G_WAV=…\cmake\hoerproben\LumiViz\stab_34g LumiViz.UnitTests --test-case="Loop Stab 34g Hoerproben*"`, geprüft mit `Hoertest.exe --liste-pruefen` | 2 der Fassung vom 08.11. (neu zu hören, HL1 a; seit LV-6 alle Klänge neu skaliert) |
 | `pv1` | Flügel nach PV1 a: A1, C4, C6 je p / mf / ff, *Salamander* / Vorgabe / Suche „ohne A4“, 27 Paare und 3 Kontrollen (`Spielweisen_Konzept.md` §4.1 „8.5 Hörproben (S166)“). **Abgeschlossen als Stand vor HS-3** (S187, HS3-2 a): Vorgabe und Suche sind mit dem Hammer vor Kartofelev & Stulov 2014 gerechnet, die Werte der Suche an ihm gesetzt — nicht weiter hören, nicht neu rechnen; eine neue Flügel-Liste nach HS-4 | 4 von 30 (2026-10-30, Patrik), mit dem Behelf `tools/hoertest/` |
 

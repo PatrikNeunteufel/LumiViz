@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.213.0  
+> **Version:** 1.214.0  
 > **Datum:** 2026-12-20  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3087,7 +3087,7 @@ Ein Muster spielt **ein** Instrument und beliebig viele Töne zugleich.
 | Element | Wirkung |
 |---|---|
 | **Base**, **Bars**, **Play pattern**, **Peak** | Wie im Drum-Editor |
-| **Instrument** | Dreiundneunzig mitgelieferte, nach Namen sortiert; das Fenster **Instruments** (**Browse...**) ordnet sie nach Art: **Keys** (8), **Bass** (12), **Lead** (7), **Pads** (9), **Plucked** (12), **Wind** (7), **Percussion** (10), **Drums** (20), **Unusual** (8). Gerechnet aus Schichten sind etwa Piano, Strings, Violin, Organ, die House-Klänge, Bell, Brass, Super Saw, Kalimba, Marimba und ungewöhnliche wie Cascade (jede Note spielt vier Töne nacheinander), Siren, Alien Choir, Broken Radio, Ghost, Reverse Swell (schwillt an und bricht ab). **Aus Formen** (Waveform Shape) klingen elf: Heart Pad, Rings Choir, Infinity Drone, Gear Bass, Moon Bass, Star Lead, Bolt Pluck, Flower Flute, Smiley Keys, Atom Bell, Cat. **Aus mitgelieferten Samples** fünfzehn: Female Choir, Hum Pad, Vocal Lead, Vocal Chop, Harp, Koto, Dulcimer, Thumb Piano, Shakuhachi, Alto Sax, Alto Flute, Angel Harp, Wind Voices, Cowbell, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Cowbell und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Piano klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
+| **Instrument** | Hunderteinundvierzig mitgelieferte (GEÄNDERT in 1.214.0, bis dahin hier dreiundneunzig), nach Namen sortiert; das Fenster **Instruments** (**Browse...**) ordnet sie nach Art: **Keys** (20), **Bass** (15), **Lead** (7), **Pads** (9), **Plucked** (27), **Wind** (12), **Percussion** (20), **Drums** (23), **Unusual** (8). Vierunddreißig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Piano, Strings, Violin, Organ, die House-Klänge, Bell, Brass, Super Saw, Kalimba, Marimba und ungewöhnliche wie Cascade (jede Note spielt vier Töne nacheinander), Siren, Alien Choir, Broken Radio, Ghost, Reverse Swell (schwillt an und bricht ab). **Aus Formen** (Waveform Shape) klingen elf: Heart Pad, Rings Choir, Infinity Drone, Gear Bass, Moon Bass, Star Lead, Bolt Pluck, Flower Flute, Smiley Keys, Atom Bell, Cat. **Aus mitgelieferten Samples** fünfzehn: Female Choir, Hum Pad, Vocal Lead, Vocal Chop, Harp, Koto, Dulcimer, Thumb Piano, Shakuhachi, Alto Sax, Alto Flute, Angel Harp, Wind Voices, Cowbell, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Cowbell und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Piano klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
 | **Volume**, **Pan**, **M** | Lautstärke, Panorama und Stumm für das ganze Muster |
 | Klaviatur | Der Umfang eines Klaviers, A0 bis C8 (GEÄNDERT in 1.188.0: vorher sechs Oktaven, C1 bis C7); jedes C ist beschriftet. Ein Klick auf eine Taste spielt den Ton an, sie leuchtet dabei — nur, solange sonst nichts spielt. Spielt der Loop oder hat der Composer den Ton, bleiben die Tasten stumm; neben **M** steht dann, warum |
 | Klick auf eine freie Stelle | Setzt eine Note von einem Schritt. Mit gedrückter Taste nach rechts gezogen wird sie gleich länger |
@@ -3485,6 +3485,83 @@ und das Panel Loop meldet „Instrument needs a newer LumiViz".
 
 Hall und Echo gehören nicht ins Instrument, sondern an den **Clip** im Panel
 Loop — siehe „Effekte am Clip" weiter oben.
+
+### Gerechnete Instrumente
+
+NEU in 1.214.0. Vierunddreißig der mitgelieferten Instrumente klingen nicht aus Schichten,
+Formen oder Samples, sondern aus einem **Kern**: einem physikalischen Modell, das den Ton
+Taste für Taste rechnet — was schwingt (Saite, Stab, Fell, Zunge, Lippe), was es anregt (Hammer,
+Schlägel, Finger, Wind, Atem) und durch welchen Körper es klingt. Solche Instrumente
+klingen bei jeder Stärke anders, nicht nur lauter, und jede Taste ist eine eigene. Die Werte
+des Kerns stammen aus Messungen und Quellen; welche das sind, zeigt der Creator.
+
+| Klasse | Kern | Instrumente | Was der Kern liest (Spielweisen) |
+|---|---|---|---|
+| Hammer und Saite | `hammerString` | Grand Piano, Upright piano, Honky-tonk piano, Electric grand piano (CP-70) | **soft** (Una corda, linkes Pedal) und **practice** (Moderator am Klavier) als Spuren; dazu Sustain und Sostenuto |
+| Platte und Stab | `bar` | Marimba, Xylophone, Vibraphone, Glockenspiel, Tubular bells, Celesta, Kalimba, Tine electric piano, Reed electric piano (Wurlitzer) | **malletOffset** (wo der Schlägel trifft), **damperPressure** (Dämpfer), am Vibraphon **motor** (Tremolo) und **bowed** (gestrichen), Expression |
+| Angeschlagene Saite | `struckString` | Clavinet modal | **damperSlider** (Dämpfer), **keyPressure** (Tastendruck), **pickupSelection** (Tonabnehmer) |
+| Membran | `membrane` | Bass drum, Snare drum, Low tom, Timpani, Conga, Bongo, Tabla | **stroke** (normal, Mitte, Rand, Randschlag, Cross-Stick, gedämpft), **roll** (Wirbel über die Länge der Note), **snaresOff** (Teppich ab), **pitch** (die Tonhöhe in Cent über die Note, an der Pauke ihr Pedal) |
+| Durchschlagende Zunge | `freeReed` | Accordion, Harmonium, Melodica, Harmonica | **bellows** (der Balg), Expression als Wind, Pitch (Bend), Vibrato |
+| Gezupfte Saite | `pluckedString` | Harpsichord, Concert harp, Classical guitar, Classical guitar (6th in D), Lute, Oud | die Spielweisen der Saiten (Strum, Palm mute, Let ring, Tapping, Harmonic, Legato, Slide, Bend), **Vibrato**, an der Harfe die **Pedale** |
+| Lippe und Rohr (Blech) | `lipReed` | Trombone, Trumpet, Alphorn | **breath** und **lip**, **mute** und **wah**, Expression als Blasdruck, Pitch, Vibrato; Fall, Doit, Growl und gebundene Noten |
+
+Im Fenster **Instruments** stehen sie unter ihrer Art wie die übrigen (Klavier, Cembalo und Akkordeon unter
+Keys, Snare und Bass drum unter Drums, Pauke und Marimba unter Percussion, das Blech unter Wind). Jedes hat einen Loop mit seinen Nuancen
+unter `asset\loop\modelled_instruments` (Name wie das Instrument, etwa `snare_drum.lvloop`:
+jede Spielweise als eigene Spur), dazu je Klasse ein Beispiel (`keys_demo`, `bars_demo`,
+`membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`) und
+`modelled_ensemble`.
+
+**Im Instrument-Creator: der Kasten Core.** Statt der Schichten zeigt der Creator den Kern:
+oben „Core · <Instrument>“, darunter der Name des Kerns und sein Umfang („keys … to …“; am
+Alphorn die Naturtöne und wie viele Tasten spielbar sind). Darunter die Werte in Gruppen
+(etwa *Heads*, *Shell*, *Stroke* an der Trommel), jede auf- und zuklappbar. Je Wert steht, woher er
+kommt: **Measured** (an einer Aufnahme gemessen), **Source** (aus einer Quelle, etwa einem Paper),
+**Computed** (aus anderen Werten gerechnet), **Open** (angenommen) oder **Set by you**. Ein Wert, der
+je Taste verschieden ist, nennt die Zahl seiner Einträge. Fehlt einem Wert, der den Klang formt,
+noch die Messung, steht oben **Unmeasured** (der Tooltip sagt, welcher). Der Kasten **Body** nennt
+den Resonanzkörper, durch den der Kern klingt (Boden des Flügels, Decke und Luft der Gitarre,
+Laute, Oud, Harfe, Boden des Cembalos), gehört an zwei Stellen darüber.
+
+Die Werte eines Kerns sind zum Ansehen — sie zu ändern kommt später. Ausnahme ist das Blech: dort
+lassen sich die Werte unter **Bound notes** stellen (siehe „Spuren über der Zeit“). Was
+
+**Spielweisen im Instrument-Editor.** Was ein Kern über die Zeit liest, steht dort, wo die
+Instrumente ohne Kern Sustain, Expression, Vibrato und Pitch tragen: in der Zeile **Lanes** je ein
+Haken, im Raster je eine Spur (siehe „Spuren über der Zeit“). Schalter wie *soft* oder *mute* sind
+Stufen (ein Punkt gilt bis zum nächsten), Werte wie *malletOffset* oder *breath* Linien. Eine Note,
+die der Kern nicht spielen kann, bleibt stumm und trägt den Hinweis „The core does not play this
+key“ (am Alphorn „plays only its natural tones“).
+
+- **Saiten** (Gitarre, Laute, Oud, Cembalo, Harfe): die Zeile **Tuning** zeigt die Saiten des Kerns,
+  dazu Strum, Tab-Linien und die Spielweisen im Rechtsklick auf eine Note wie bei den übrigen
+  Saiteninstrumenten; die Akkorde von Laute und Oud stehen im Fenster **Chords**.
+- **Harfe:** die Spur **Pedals** (Tooltip „Harp pedals“) trägt die sieben Pedale. Ein Klick setzt
+  dort einen Wechsel; der Dialog **Pedals from bar …** stellt je Pedal ♭, ♮ oder ♯, **Suggest from
+  notes** schlägt die Stellung vor, die die Noten bis zum nächsten Wechsel brauchen, **Remove
+  change** nimmt den Wechsel weg.
+- **Blech:** im Rechtsklick auf eine Note **Fall** (↘, der Ton fällt am Ende ab), **Doit** (↗, er
+  steigt), **Growl** (Gr, mit der Stimme gebrummt), dazu die gebundenen Noten; die Spuren **mute**
+  (der Dämpfer, mit seinem Namen) und **wah** (die Hand am Dämpfer, 1 offen … 0 zu), die Zeile **Breath** und die
+  Spuren **Breath** und **Lungs**.
+- **Trommeln** spielen im **Drum-Editor** und in **Kits**: die Spielweise (Schlag, Wirbel, Teppich,
+  Tonhöhe) gehört zur Drum-Spur bzw. Kit-Rolle und steht in der Datei unter `coreTracks`
+  (`{"stroke": 3}` ist der Randschlag); im Drum-Editor ist sie noch nicht einstellbar. Das Kit
+  **Modelled drums** spielt die Trommeln mit Kern.
+
+**Ganze Stücke.** Unter `asset\loop\modelled_instruments\full` liegen Stücke, die die
+gerechneten Instrumente über ihre ganze Länge spielen, mit Begleitung und mit dem Tempoverlauf
+des Stücks: Chopin (Ballade op. 23, Étude op. 10 Nr. 4, Nocturne cis-Moll und Nocturne op. 9 Nr. 2,
+Préludes op. 28 Nr. 4 und 15) und Joplin (*Maple Leaf Rag*, *The Entertainer*) am Flügel und am
+Honky-tonk-Klavier, Fauré (Impromptu op. 86) an der Harfe, Tárrega (*Capricho árabe*) an der Gitarre
+in D, ein Nihâvend-Peşrev und eine *Touchia* an der Oud, Arban (*Fantaisie brillante*) an der
+Trompete, Guilmant (*Morceau symphonique*) an der Posaune, beide mit Klavier, und ein Kühreihen der
+Appenzeller am Alphorn mit Gitarre und Klavier. Sie rechnen beim Öffnen eine Weile (der Fauré am
+längsten); danach spielen sie aus dem Speicher.
+
+**Rechenzeit.** Ein Ton mit Kern wird beim Öffnen des Loops einmal gerechnet und dann gespielt wie
+ein Sample (siehe „Die Töne werden vorbereitet“). Ein Kern ist rechnerisch teurer als eine
+Schicht; Loops mit vielen langen Tönen brauchen deshalb länger, bis **Play** startet.
 
 ### Akkorde: das Fenster Chords
 
@@ -3990,6 +4067,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.214.0 | 2026-12-20 | Session 299 (34l-1). §16 NEU „Gerechnete Instrumente“: die vierunddreißig Instrumente mit Kern nach Klasse (Flügel und Klavier, Stabspiele, Clavinet, Trommeln, Zungen, Zupfinstrumente mit Cembalo, Harfe, Laute, Oud, Blech), was jeder Kern liest, der Kasten **Core** im Creator mit Measured / Source / Computed / Open, Body, Unmeasured, die Spielweisen im Instrument-Editor (Harfe: Pedals, Blech: Fall, Doit, Growl, mute, wah), die Trommeln über `coreTracks`, die ganzen Stücke. Der Instrument-Editor nennt hunderteinundvierzig mitgelieferte Instrumente nach Art (stand seit S124 auf dreiundneunzig). |
 | 1.213.0 | 2026-12-20 | Session 296 (34m-10h-4, XB2 a; XB1 a). „Spuren über der Zeit“: **gebundene Noten am Blech** (Legato, Soft tongue, Slide), **Bound notes** im Instrument-Creator; **Expression** an Blech und Zunge bläst schwächer statt nur leiser, **breath** unter 1 ebenso. |
 | 1.212.0 | 2026-12-20 | Session 293 (34m-10g-3). „Spuren über der Zeit“: **lip** mit der neuen Lippe des Blechs — wie weit der Ton folgt und wo er auf den nächsten Naturton springt; das Alphorn spielt die Naturtöne 2–18. |
 | 1.211.0 | 2026-12-18 | Session 284 (34m-10f-8). „Spuren über der Zeit“: ein Atemzeichen trägt eine **Menge** (Doppelklick), die Spur **Lungs** zeigt das Einatmen als Rampe über die Dauer des Atems (EA1 a). „Eine Loop-Datei von Hand“: `breaths` als Tripel. |

@@ -10,7 +10,7 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2026-12-20.*
+*Stand 2026-12-21.*
 
 **Gesamt:** 362 Dateien, 1.2 GB.
 
@@ -37,14 +37,13 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2026-12-20.*
+*Stand 2026-12-21.*
 
-**Gesamt:** 2582 Dateien, 3.4 GB.
+**Gesamt:** 2661 Dateien, 3.4 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
 | `_werkzeug/Hoertest` | 0 | 63.6 MB | Werkzeug |
-| `boegen_34m10h5/klaenge` | 30 | 158.3 MB | offen |
 | `IC/01_hammer_saite` | 69 | 32.5 MB | offen |
 | `IC/02_zupf_saite` | 26 | 11.8 MB | offen |
 | `IC/03_bogen_saite` | 76 | 25.9 MB | offen |
@@ -67,6 +66,7 @@
 | `LumiViz/blech_34m` | 63 | 28.9 MB | offen |
 | `LumiViz/blech_34m_s275` | 50 | 21.6 MB | offen |
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
+| `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
 | `LumiViz/hoerproben_11d` | 5 | 2.2 MB | offen |
 | `LumiViz/hoerproben_11e` | 6 | 2.4 MB | offen |
 | `LumiViz/hoerproben_11f` | 12 | 2.7 MB | offen |
@@ -108,6 +108,7 @@
 | `LumiViz/titanium` | 1 | 39.9 MB | **bleibt** (`BLEIBT.md`) |
 | `LumiViz/touchia_trommel` | 5 | 20.3 MB | **abgeschlossen** |
 | `LumiViz/zunge_34j` | 53 | 29.5 MB | offen |
+| `LumiViz/zupf_34k` | 75 | 28.0 MB | offen |
 
 ### Dateien direkt in der Ablage
 

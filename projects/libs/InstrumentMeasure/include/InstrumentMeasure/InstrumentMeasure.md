@@ -1,11 +1,11 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.31.0  
-> **Datum:** 2026-12-20  
+> **Version:** 0.31.1  
+> **Datum:** 2026-12-21  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
 > **Modul:** InstrumentMeasure (STATIC, `projects/libs/InstrumentMeasure`)  
-> **Namespace:** `lumi::messung`, das Setzen in `lumi::messung::setzen`  
+> **Namespace:** `lumi::messung`, das Setzen in `lumi::messung::setzen`, der Entwurf des Umlauf-Filters in `lumi::messung::umlauf`  
 > **Abhängigkeiten:** InstrumentCore, InstrumentModels (seit 34g: der Stimmer rechnet den Stab unmittelbar — Richtung
 > BK1 a), AudioCore (PUBLIC), Standardbibliothek; kein Qt, kein `windows.h`  
 > **Zielgruppe:** Entwickler  
@@ -20,7 +20,7 @@ Messen am Ausgang eines Tons und Setzen der Werte eines Kerns gegen gemessene Zi
 LumiViz-Stand (aus den Unit-Tests gezogen), dazu die Bausteine B1–B8 und `setzen` aus IC; Richtung App → Messung →
 Kern. Der Name nach **KN1 a**. In 34e hängt die Bibliothek nur an `InstrumentCore` und `AudioCore` (ME1 a), nicht an
 `InstrumentModels`: was ein bestimmtes Instrument misst (die Flügel-Suche), bleibt beim Aufrufer und liefert dem
-Setzen sein `Modell` (ME3 a). Jede Übernahme steht im
+Setzen sein `Modell` (ME3 a). Seit 34g hängt sie auch an `InstrumentModels`: die Stimmer rechnen die Kerne unmittelbar. Jede Übernahme steht im
 [Übernahme-Journal](../../../../apps/LumiViz/docs/modellierung/anbindung-ic/Uebernahme_Journal.md) (J19 ff.).
 
 ## 2. Bau
@@ -30,8 +30,8 @@ Setzen sein `Modell` (ME3 a). Jede Übernahme steht im
   nur Deklarationen, Vorgabewerte, kleine Zugriffe und Konstanten (34e-1: 98 Funktionen und zwei Klassen aus den
   Köpfen der Tests in die `.cpp` gezogen, die Rümpfe wortgleich).
 - `src/Source.cmake` nennt Quellen **und** Köpfe (sonst fehlen sie im Paket).
-- Paket `package_instrumentmeasure` → `out/package/instrumentmeasure-v<ver>.zip`: verlangt die Ziele `InstrumentCore`
-  und `AudioCore` (deren Pakete zuerst einbinden).
+- Paket `package_instrumentmeasure` → `out/package/instrumentmeasure-v<ver>.zip`: verlangt die Ziele `InstrumentCore`,
+  `InstrumentModels` und `AudioCore` (deren Pakete zuerst einbinden).
 
 ## 3. Schnittstellen
 
@@ -55,6 +55,8 @@ Setzen sein `Modell` (ME3 a). Jede Übernahme steht im
 | `Anblasschwelle.hpp` | seit 0.16.0 (34m-7b, LR28 a) an der Rechenfassung 2: die Impedanz im Kern aus der Schleife bzw. dem modalen Resonator ohne Takt der Kopplung, der Lauf mit festem Druck ueber `BlechSteuerung::druckPa`, die Lippe mit dem Gesetz des Ruhespalts (`LippeLinear::spaltExponent`); seit 0.15.0 (34m-4): der Prüfstand Anblasschwelle am Kern `lipReed` — die lineare Stabilitätsanalyse aus der Probe S246 (`schwelleBei`, `schwelleJeSpitze` auf einem `AdmittanzRaster`; erweitert um den Gleichanteil Z(0)), das Raster der genauen Bohrung mit Kessel (`rasterDerBohrung`), die Impedanz, die die Lippe im Kern sieht (`schleifenImpedanz`: Antwort der Schleife auf einen Flussimpuls, mit und ohne den Takt der Kopplung), die Schwelle des Kerns im Zeitbereich (`kernSchwelle`: Wachstum im Kessel zwischen 0,30–0,60 und 1,20–1,50 s, Raster und Halbierung in ln P), nach dem Mass des Stimmers (`stimmerSchwelle`), ein Lauf bei festem Druck (`kernLauf`) und der Verlauf des Kessels (`kesselVerlauf`) |
 | `ZupfStimmen.hpp` | 34k-7d-3, 34k-7d-4: der Stimmer des Kerns `pluckedString` (`zupfStimmer`, stimmt `loopFilterTable` — je Taste `entwirfUmlaufJeTaste`, je Saite `entwirfUmlaufJeSaite`, seit 0.12.0 an der Harfe dazu je Saite und Pedal `entwirfUmlaufPedale`, PD4 a); der Teil nach IC (`delayFactor`, `messeZupfSumme`, `zupfLaufzeit`) ging mit Rechenfassung 1 (ZB1 a, S224) |
 | `UmlaufEntwurf.hpp` | 34k-7c (UL1 a–UL3-1 a, ZK1 a): der Entwurf des Umlauf-Filters — `entwirfJeTaste` (Harfe, Cembalo: Glieder Thiran 5, 3, 1, Biquads der Reihe nach, bis UL2 a hält) und `entwirfJeSaite` (Gitarre, Laute, Oud: Kette als Legendre-Reihe 3. Grades in der Lage, Stützstellen an Bünden und auf halbem Weg, vier Starts, Prüfung an fremden Stellen), `bewerte`, `filterAn`. Verlust nach Bank & Välimäki (Cepstrum, Gleichungsfehler, Zähler über LSI → LDP → NNLS mit Betrag ≤ 1, Spektralfaktor), Kette nach Abel & Smith, angepasst wie scipy `least_squares` (trf, `x_scale="jac"`). Übertragen aus den Proben S204 / S205; Abweichungen: eigene SVD (einseitiges Jacobi-Verfahren), die Nebenbedingung |H| ≤ 1 auch zwischen den 4097 Stellen (Austausch auf 65 537 Stellen; eine doppelte Nullstelle am Einheitskreis im Spektralfaktor zusammengelegt), im LDP Spalten auf Länge 1 und die Schwelle je Nebenbedingung in Einheiten von |H|² (an Polen nahe am Einheitskreis sonst |H| 1,0028 bis 17), eigener Zufall statt numpy; bei Rangverlust (ein Logit-Parameter an der Grenze) der Schritt kleinster Norm mit α = 0 und die Logit-Parameter auf ±40 gehalten (TK2 a; scipy rechnet dort α < 0, S220 Cembalo T73). RZ2 a (S221): `EntwurfOptionen::rangverlust` (`KleinsteNorm` = TK2 a, Vorgabe; `WieScipy` nur für die Gegenprobe), je Entwurf ein `Rechenaufwand` (Läufe, angenommene und verworfene Schritte, Auswertungen, Ableitungen, SVD, Rangverluste, Zeiten je Teil). Seit 0.7.0 (34k-7d-3) erbt `TafelSaite` die Tafel von `kern::umlauf::Saitentafel`; das Glied am Grundton, Raster, `sigmoid`, `legendre` kommen aus `InstrumentModels/gemeinsam/Umlauf` (der Kern rechnet zur Laufzeit dasselbe) |
+| `Grundton.hpp` | 34k-3: der Grundton aus den Teiltönen als zweite, von YIN unabhängige Tonhöhenmessung (`grundtonAusTeiltoenen`: Spitzen je Teilton an der gemessenen Tonhöhe, das Gesetz der steifen Saite f_k = k·f₀·√(1 + B·k²) als gewichtete Gerade, zwei Durchgänge) |
+| `Dynamik.hpp` | seit 0.21.0 (34m-8, BD1 a–BD3 a): `messeDynamik` — aus dem Pegel einer Taste über der Stärke die Kurve, die Dynamik und die Stärke je Stufe −2 … −20 dB; gemeinsam für Zunge und Blech |
 | `Stimmen.hpp` | 34f-3 (IK2-10 a, IK2-11 a): `Stimmer` je Kern (seit 34g mit den Namen der zu stimmenden Werte, in Reihenfolge — KS2 a), `stimmer()` (die eingebauten; seit 34g `bar`), `stimmeUndNormiere` (die veralteten gestimmten Werte neu, Abdrücke merken, Bezug über `normiereNachTafel`), `veralteteWerte` (ohne Rechnen), `bezugVeraltet`; das Programm `InstrumentTuneTool` schreibt die Datei; `GestimmteWerte` trägt seit 0.6.0 je Name einen `kern::Wert` (Kurve oder Liste, ZK1 a) |
 | `Bindung.hpp` | seit 0.31.0 (34m-10h-1): der Übergang zwischen zwei gebundenen Noten — `messeBindung` (Mulde, Zeit unter −10 / −20 dB und `abriss()`, Ankunft der zweiten Tonhöhe, Spitze, größter Schritt von Takt zu Takt, beide Dauertöne) und `messeEnde` (die Note allein zum Vergleich); Pegel am abgestrahlten Schall, Tonhöhe am Kesseldruck; aus der Probe `2026-12-20_S294_bindung_auswertung.py` |
 | `Dauerton.hpp` | seit 0.23.0 (34m-10d-3): ein gehaltener Ton wie im Messbericht S279 — das gehaltene Fenster und der Boden (`gehaltenesFenster`), Schwankung von Tonhoehe (B2, Cent, Baender 0–2 / 2–8 / 8–20 / 20–100 Hz) und Pegel (50-ms-Rahmen, Huelle in Baendern), das Geraeusch zwischen den Teiltoenen als Kamm gegen den ganzen Ton in Baendern und Oktaven, wahlweise gegen den Boden (`messeDauerton`, `geraeuschImKamm`, `bodenJeBin`, `effektivJeBand`); aus der Probe `2026-12-16_S279_at1_messung.cpp` uebernommen |
@@ -87,6 +89,8 @@ Das Ergebnis ist ein Vorschlag (L18).
   `werte/blech_ic.txt`); `*34m-7f*`: die Abdruecke aus `werte/blech_ic.txt` Bit fuer Bit (neu schreiben mit
   `LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, rund 3 min) und der Messfall der Zielgroessen `LUMIVIZ_34M_MESSUNG=<datei.md>` (43 s).
 - `test_InstrumentMeasureAnblasschwelle.cpp` — `*34m-7b*`: Analyse und modaler Resonator gegen die Probe S252 am Alphorn, die Impedanz im Zeitschritt gleich der des Kerns (der Kern gegen die Analyse steht in `test_InstrumentModelsBlech.cpp`).
+- `test_InstrumentMeasureUmlauf.cpp` — `*34k-7c*`: der Entwurf des Umlauf-Filters (`UmlaufEntwurf`), Rechenaufwand und Schalter Rangverlust (RZ2 a); Messfall `LUMIVIZ_34K7C_MESSUNG`.
+- `test_InstrumentModelsZupf.cpp` (der Grundton aus den Teiltönen), `test_InstrumentModelsZupfBezug.cpp` (`ZupfStimmen`, Schreiber der Tafel `LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN`), `test_InstrumentModelsZunge.cpp` (`ZungeStimmen`, alle vier mit `LUMIVIZ_34J_STIMMEN=1`), `test_InstrumentModelsBlechBindung.cpp` (`Bindung`), in `test_InstrumentModelsBlech.cpp` der Wächter `*34m-10d-3*` (`Dauerton`).
 - `test_LoopSalamanderSuche.cpp` — LM einfach und je Block (7.5.10, 7.5.12); die Flügel-Suche über `setzen`
   (`LUMIVIZ_75_SUCHE2`, mit `…_ITERATIONEN` für eine kurze Probe).
 
@@ -94,6 +98,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.31.1 | 2026-12-21 | Session 299 (34l-4, Doku; Bibliothek 0.31.0). Abgleich mit dem Code und `Solution.json` zum Abschluss der Stufe 34: §3 `Grundton.hpp` und `Dynamik.hpp`, im Kopf der Namensraum `umlauf`, §1 und §2 mit `InstrumentModels` (seit 34g), §4 die Tests der Stimmer und Messketten der Klassen 2, 7, 10. |
 | 0.31.0 | 2026-12-20 | Session 295 (34m-10h-1). Neu `Bindung` (`messeBindung`, `messeEnde`) aus der Probe S294; gleiche Läufe geben dieselben Zahlen wie dort. |
 | 0.30.0 | 2026-12-19 | Session 293 (34m-10g-3). `Anblasschwelle` und `BlechStimmen` lesen die Luft über `BlechSpiel::luft()`; mit den Werten der Vorlagen (Rechenfassung 4 des Kerns `lipReed`) wirken Deckel, Zugregel und Register aus 0.29.0. |
 | 0.29.0 | 2026-12-19 | Session 292 (34m-10g-2d). `Anblasschwelle`: `LippeLinear::querRundung` (das Gesetz aus `kern::blech::querGesetz`). `BlechStimmen`: Deckel des Blasdrucks (`BlechSpiel::druckHoechstPa`, BF2 a) für mf, ff und das Ende der Kennlinie; Zugregel (`zugZugabe`, `zugLageCent`): der Zug vom Tal der Schwelle aus länger, solange S höchstens um den Anteil steigt. Register mit zwei Schwingungen an der festen Bohrung: die nächste Spitze statt der unter dem Ton. Ohne die Felder und mit einer Schwingung stimmt alles wie vorher. |

@@ -4,6 +4,9 @@ rem
 rem   abdruck_trommel.bat IC-rechnung Ausgabeordner
 rem
 rem Etwa: abdruck_trommel.bat ..\..\..\..\..\..\..\InstrumentsCalculation\rechnung %TEMP%\abdruck
+rem Seit S299 (34l-5) ist klassen\05_membran auch unter harvest archiviert: die Vorlage aus dem Git-Verlauf holen,
+rem   git archive fb88c899 harvest/instruments-calculation/rechnung | tar -x -C <ordner>
+rem und <ordner>\harvest\instruments-calculation\rechnung als ersten Ordner angeben.
 rem Baut mit MSVC (cl /O2 /fp:precise /MD) in der Umgebung von Visual Studio 18 - die Plattform von IC
 rem werte/abdruck_msvc.txt - und schreibt trommel_ic.txt in den Ausgabeordner. Das IC-Repo bleibt unberuehrt.
 rem

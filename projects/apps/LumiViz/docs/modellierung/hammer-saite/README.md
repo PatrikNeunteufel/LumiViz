@@ -8,7 +8,9 @@ HS1 a/HS2 a (modal, Teilschritte 31a–31h), HA1 a–HA4 a (Kurven, Schicht, Ans
 
 ## Eigene Ausarbeitungen
 - [modell.md](modell.md) — das gebaute Modell (Stand 31b): Saite, Hammer, Chor (Herleitung), Längsschwingung,
-  Dämpfer, Anschlagstufe, Größen und ihre Herkunft.
+  Dämpfer, Anschlagstufe, Größen und ihre Herkunft. Seither: Körper (31c), Setzen an *Salamander* (31d), der Kern
+  `hammerString` in `InstrumentModels` (34d, Modul-Doku `InstrumentModels.md`), der Hammer nach Kartofelev & Stulov
+  2014 (HS-3 a, S187); die Entscheide dazu in `audio/Spielweisen_Konzept.md` §4 und `audio/Instrumente_IC_Konzept.md` §6.
 - [messplan.md](messplan.md) — wie Messungen das Modell absichern sollen.
 - [klasse1_ohne_fluegel.md](klasse1_ohne_fluegel.md) — Stufe 34i (S181): Upright, Honky-tonk, CP-70 auf dem Kern des
   Flügels, das Clavinet auf `struckString`; Prüfung, Befunde, Rechenzeit (ausgesetzt), offen (Körper des Upright).

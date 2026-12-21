@@ -1,13 +1,13 @@
 # AudioCore — allgemeines Audio ohne Qt
 
-> **Version:** 0.1.0
-> **Datum:** 2026-11-08
-> **Typ:** CppModuleDoc
-> **Status:** gebaut (Stufe 34e-2)
-> **Modul:** AudioCore (STATIC, `projects/libs/AudioCore`)
-> **Namespace:** `lumi::audio`
-> **Abhängigkeiten:** Standardbibliothek; kein Qt, kein `windows.h`
-> **Zielgruppe:** Entwickler
+> **Version:** 0.1.1  
+> **Datum:** 2026-12-21  
+> **Typ:** CppModuleDoc  
+> **Status:** gebaut (Stufe 34e-2)  
+> **Modul:** AudioCore (STATIC, `projects/libs/AudioCore`)  
+> **Namespace:** `lumi::audio`  
+> **Abhängigkeiten:** Standardbibliothek; kein Qt, kein `windows.h`  
+> **Zielgruppe:** Entwickler  
 > **Sprache:** Deutsch
 
 ---
@@ -17,8 +17,8 @@
 Was Composer, Loop, Export, Freeze, Aufnahme und die Messung gemeinsam brauchen und nicht an ein Instrument gebunden
 ist. **ME1 a** (Patrik S177, `docs/audio/Instrumente_IC_Konzept.md` §6): `Lautheit` und `WavFormat` kamen aus der App
 hierher, nicht in `InstrumentMeasure` — der Composer misst Songs und soll nicht an einer Instrument-Bibliothek hängen
-(Kipppunkt von KN1 a). Die App und `InstrumentMeasure` hängen an `AudioCore`; IC bezieht das Paket `audiocore` mit 34l
-(TP1 a). Übernahme: Journal J20.
+(Kipppunkt von KN1 a). Die App und `InstrumentMeasure` hängen an `AudioCore`; das Paket `audiocore` bleibt für andere Repos
+(IC ist seit S182 aufgelöst, TP1 a entfällt). Übernahme: Journal J20.
 
 ## 2. Bau
 
@@ -45,4 +45,5 @@ Geschrieben wird WAV weiter mit Qt in der App (`audio/WavDatei`: 32/24/16 Bit mi
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.1.1 | 2026-12-21 | Session 299 (34l-4, Doku; Bibliothek 0.1.0). Abgleich mit dem Code und `Solution.json` zum Abschluss der Stufe 34: der Kopf mit harten Umbrüchen, §1 ohne IC als Bezieher; am Code nichts geändert seit 0.1.0. |
 | 0.1.0 | 2026-11-08 | Session 177. Angelegt mit 34e-2 (ME1 a): `Lautheit`, `WavFormat` aus der App. |
