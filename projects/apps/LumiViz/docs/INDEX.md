@@ -52,7 +52,7 @@ und Verweis auf die Einzelheiten.
 | [ui/](ui/) | UI-Domäne: [Panel-System](ui/Panel_System.md) (Qt-ADS-Docking) · [Menü-System](ui/Menu_System.md) · [ConfigPanel-Guide](ui/ConfigPanel_Guide.md) · [Visual-Playlist-Konzept](ui/Visual_Playlist_Konzept.md) (Preset-Auto-Wechsel + Import-Browser-Erweiterung + Ausblick Composer, Konzept) · [**Hotkey-Konzept**](ui/Hotkey_Konzept.md) (Ausbaustufen, Reservierung der Transporttasten, Aktions-Modell, Settings-Editor) · [Screenshot-Ablage](ui/Screenshot_Ablage.md) (Ordner je Programmlauf, Aufnahme im Render-Thread, Vollbild-Fehlerregel) |
 | [presets/](presets/) | Persistenz-Domäne: [Preset-System](presets/Preset_System.md) · [Dateiformat-Referenz](presets/FileFormat_Reference.md) · [Layout-Persistenz](presets/Layout_Persistence.md) |
 | [tutorials/](tutorials/) | **Lehr- & Referenzmaterial** (Blueprint-System-Formate): [Shader-Tutorial-Serie](tutorials/ShaderTutorials-overview.md) (Wegleitung + 9 Tutorials, Shadertoy↔LumiViz) · [Raymarching-Referenz](tutorials/Raymarching-reference.md) — Heimat auch für künftige Milkdrop-/AVS-Tutorials und weitere Referenzdokumente |
-| [sessions/](sessions/) | **Produkt-Changelogs** je Arbeitsphase ([jüngster Stand](sessions/Changelog_Session299.md)) |
+| [sessions/](sessions/) | **Produkt-Changelogs** je Arbeitsphase ([jüngster Stand](sessions/Changelog_Session300.md)) |
 
 Die beiden Kalibrier-Protokolle ([AVS-Sichttest-Protokoll](visuals/AVS_Sichttest_Protokoll.md),
 [MilkDrop-Import-Status](visuals/MilkDrop_Import_Status.md)) sind **Befund-Archive**:
