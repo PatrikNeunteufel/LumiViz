@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.140.0  
-> **Datum:** 2026-12-20 (Session 295)  
+> **Version:** 0.143.0  
+> **Datum:** 2026-12-21 (Session 300)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -4652,6 +4652,148 @@ Höhen-Zoom.** Grund: TP1-3 a rechnete mit rund 64 px nutzbarer Höhe (Nocturne 
 Composer (22 px) wären es rund 2 px. Verworfen: b (eine Kanalzeile, rund 4 px). Kippt, wenn das Loop-Panel meist so
 niedrig angedockt ist, dass die zweite Kanalzeile fehlt — dann b oder eine Zeile, die sich ohne Punkte einklappt.
 
+## 4r. MIDI-Dateien importieren (Stufe 35 — Entscheide MI1 a bis MI4 a, Skizze gebilligt, Patrik S300; Leser und Umsetzung gebaut)
+
+**Anlass (NST1 a, Patrik S300):** neue Beispiele sollen aus MIDI-Dateien entstehen, ohne Skript. Nur Dateien; Live-Spiel mit
+dem Keyboard ist eine eigene spätere Stufe (die Töne werden heute vorab gerechnet).
+
+**Messung (S300)** an den 19 MIDI-Dateien auf der Platte — zwei notierte Rags von Mutopia, elf Klavierrollen mit spielbaren
+Noten, sechs rohe Rollen-Scans (SUPRA `_raw`): auf dem Sechzehntelraster liegen notiert 100 %, eingespielt 3 bis 5 % der Noten;
+Sustain in elf Dateien, nur mit zwei Werten; ein Tempo oder 19 bis 99 Wechsel; rund 29 bis 158 Takte; Töne außerhalb A0–C8 in
+neun Dateien; keine Programmnummer in 15; kein Taktwechsel, kein Pitch Bend, kein Schlagzeug, keine Banddatei — diese Fälle
+sind **ungemessen**.
+
+✅ **MI1 a:** **beides — *Load...* macht aus einer `.mid` einen neuen Loop, *Import MIDI tracks...* setzt gewählte Spuren in
+den offenen Loop** (umgerechnet wie eine `.lvtrack`, PE2 a). Verworfen: b (nur neuer Loop — jede einzelne Stimme bräuchte den
+Umweg über *Export track...*). Kippt auf b, wenn nur ganze Stücke geladen werden.
+
+✅ **MI2 a:** **die Zeiten genau übernehmen (Versatz am Anfang und Ende, N1 a), Einrasten als Schalter;** das Fenster zeigt den
+Anteil der Noten auf dem Raster. Verworfen: b (immer einrasten — verschöbe an den Rollen rund 95 % der Töne), c (ohne
+Schalter). Kippt auf c, wenn das Einrasten als Werkzeug in den Editor kommt.
+
+✅ **MI3 a:** **je Spur ein Vorschlag aus einer festen Tabelle der 128 Programmnummern, änderbar und abwählbar;** ohne Angabe
+`grand_piano`. Verworfen: b (alles `grand_piano`). Kippt auf b, wenn fast nur Klavierstücke importiert werden.
+
+✅ **MI4 a:** **die erste Taktart gilt für den ganzen Loop, der Import meldet jeden Wechsel** — die Töne klingen zur richtigen
+Zeit, nur die Taktstriche stimmen danach nicht. Verworfen: b (ablehnen). **c (Taktwechsel im Loop-Modell) kommt später als
+eigene Erweiterung** (Patrik S300: „kann später noch erfolgen“) — sie ändert Achse, Editoren, Wiedergabe und Dateiformat.
+
+**Von Claude gesetzt:** Stärke nach der üblichen MIDI-Kurve in dB (Quelle geprüft, siehe 35c); Sustain, Sostenuto, Expression und
+Pitch Bend auf die vorhandenen Spuren, Una corda nur gemeldet bis 31f; Töne außerhalb A0–C8 weggelassen und gezählt (nicht
+geklemmt — `Loop::richte` klemmte sie sonst auf falsche Töne); Kanal 10 wird ein Drum-Muster, auf Schritte gerundet, mit der Zahl
+der verschobenen Schläge; ein Stück über 64 Takte wird auf mehrere Muster geteilt; eigener Leser ohne External.
+
+✅ **SK-MI1 a — Skizze des Fensters gebilligt** (Patrik S300, zweite Fassung): *Import MIDI as new loop* (über *Load...*) bzw.
+*Import MIDI tracks into this loop*. Von oben nach unten: Dateiname, Länge, Taktart, Tempo mit Zahl der Wechsel · je Spur eine
+Zeile mit Haken, Anspielen (die ersten Takte), Name — darunter klein, was sie mitbringt („with Sustain“, „channel 10“) —, Zahl
+der Noten und der Auswahl des Instruments (rund die halbe Breite, wächst mit dem Fenster; *Browse...* öffnet *Instruments*; am
+Schlagzeug ein Kit) · *Timing*: *As played* / *Snap to grid*, *Steps per beat* mit dem Anteil der Noten auf diesem Raster;
+vorgewählt ist die kleinste Zahl, auf der fast alle Noten liegen, sonst 4 · die Meldungen schon vor dem Import · „3 of 4
+tracks“, *Cancel*, *Import*. Beim Import in einen offenen Loop dazu *Start at bar*; Raster und Tempo des Loops bleiben,
+Tempowechsel der Datei entfallen.
+
+**Wie 35b gebaut ist (S300):** `loop/MidiDatei.hpp` (`lumi::loop::midi::liesMidi`), reines C++ ohne Qt. Format 0 und 1, auch in
+der RIFF-Hülle; Format 2 wird abgelehnt. Eine Stimme sind die Noten eines Kanals in einer Spur; Regler, Pitch Bend und Programm
+gelten dem Kanal, gleich in welcher Spur sie stehen (je Ausgang, Meta 0x21). Zeit in Sekunden (SMPTE) steht als 120 BPM. Namen
+kommen als UTF-8 heraus (sonst als Latin-1 gelesen). Eine beschädigte Datei wird nicht ganz abgelehnt: sie gibt, was bis zum
+Schaden lesbar ist (`beschaedigt`, für die Meldung im Fenster). Geprüft: `test_LoopMidiDatei` (9 Fälle, darin jede Kürzung
+und jedes veränderte Byte einer Datei); an den 19 echten Dateien stimmen 111 423 Noten unter beiden Compilern mit einem
+zweiten, unabhängigen Leser in Python überein (`LUMIVIZ_MIDI_ORDNER`, `LUMIVIZ_MIDI_BERICHT`).
+
+**Wie 35c gebaut ist (S300):** `loop/MidiLoop.hpp` — `vorschlag` (Raster, Instrumente, Kit), `alsLoop` (ein neuer Loop, je Stimme
+ein Kanal), `setzeSpurenEin` (in einen offenen Loop, über `setzeEin` der `.lvtrack`), `MidiMeldungen` für das Fenster.
+- **Stärke:** 40 · lg(v / 127) dB, `laut` = (v / 127)². Die SoundFont-Spezifikation 2.01 wendet auf Anschlagstärke (§8.4.1),
+  Volume (§8.4.5) und Expression (§8.4.7) dieselbe Kurve an, und die Expression des Loops rechnet schon mit 40 · lg e; für
+  Volume und Expression nennt ein Beitrag im Forum der MIDI Association die Formel aus GM 2 (dort nicht am Original gelesen).
+- **Schlag:** der Nenner der ersten Taktart; mehr als 16 Schläge oder über 400 BPM: doppelt so lange Schläge, unter 20 BPM
+  halb so lange. In einen offenen Loop ist ein Viertel ein Schlag, außer beide Takte haben gleich viele.
+- **Verläufe:** Werte dichter als ein Viertelschlag sind eine Bewegung (Linie), sonst springt es. Ein Pedal mit höchstens
+  zwei Werten ist ein Schalter ab 64, sonst ein halbes. Pitch Bend nimmt den Bereich aus RPN 0. Volume steht am Fader
+  (der lauteste Kanal 0 dB), spätere Änderungen gehen in die Expression; Modulation wird nur gemeldet.
+- **Teilung** über 64 Takten: am Taktstrich, über den am wenigsten klingt (Noten und Pedal), frühestens nach 32 Takten.
+- **Schlagzeug:** Rollen nach General MIDI; fehlt dem Kit eine Art, spielt eine verwandte (Crash → open hat, gemeldet).
+  Vorgeschlagen wird `classic`, solange es 95 % der Schläge selbst spielt, sonst das Kit mit den meisten.
+- **In einem offenen Loop mit Swing** heben die neuen Muster ihn für sich auf — die Datei bringt ihre Zeiten mit.
+- Geprüft: `test_LoopMidiLoop` (11 Fälle); an den 19 Dateien klingt jede Note auf weniger als 0,001 ms genau, wo sie in der Datei
+  steht, eine Note von rund 100 000 wird an der Teilung gekürzt.
+
+**Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentFuerProgramm`):
+
+| Nr. | General MIDI | Instrument | Nr. | General MIDI | Instrument |
+|---|---|---|---|---|---|
+| 1 | Acoustic Grand Piano | `grand_piano` | 65 | Soprano Sax | `sax` |
+| 2 | Bright Acoustic Piano | `upright_piano` | 66 | Alto Sax | `alto_sax` |
+| 3 | Electric Grand Piano | `electric_grand_piano` | 67 | Tenor Sax | `sax` |
+| 4 | Honky-tonk Piano | `honky_tonk_piano` | 68 | Baritone Sax | `sax` |
+| 5 | Electric Piano 1 | `tine_electric_piano` | 69 | Oboe | `sax` |
+| 6 | Electric Piano 2 | `reed_electric_piano` | 70 | English Horn | `sax` |
+| 7 | Harpsichord | `harpsichord` | 71 | Bassoon | `sax` |
+| 8 | Clavi | `clavinet` | 72 | Clarinet | `sax` |
+| 9 | Celesta | `celesta` | 73 | Piccolo | `flute` |
+| 10 | Glockenspiel | `glockenspiel` | 74 | Flute | `flute` |
+| 11 | Music Box | `celesta` | 75 | Recorder | `flute` |
+| 12 | Vibraphone | `vibraphone` | 76 | Pan Flute | `flute` |
+| 13 | Marimba | `marimba` | 77 | Blown Bottle | `alto_flute` |
+| 14 | Xylophone | `xylophone` | 78 | Shakuhachi | `shakuhachi` |
+| 15 | Tubular Bells | `tubular_bells` | 79 | Whistle | `flute` |
+| 16 | Dulcimer | `dulcimer` | 80 | Ocarina | `alto_flute` |
+| 17 | Drawbar Organ | `organ` | 81 | Lead 1 (square) | `lead` |
+| 18 | Percussive Organ | `house_organ` | 82 | Lead 2 (sawtooth) | `super_saw` |
+| 19 | Rock Organ | `organ` | 83 | Lead 3 (calliope) | `lead` |
+| 20 | Church Organ | `organ` | 84 | Lead 4 (chiff) | `lead` |
+| 21 | Reed Organ | `harmonium` | 85 | Lead 5 (charang) | `hoover` |
+| 22 | Accordion | `accordion` | 86 | Lead 6 (voice) | `vocal_lead` |
+| 23 | Harmonica | `harmonica` | 87 | Lead 7 (fifths) | `fifth_pad` |
+| 24 | Tango Accordion | `accordion` | 88 | Lead 8 (bass + lead) | `lead` |
+| 25 | Acoustic Guitar (nylon) | `classical_guitar` | 89 | Pad 1 (new age) | `warm_pad` |
+| 26 | Acoustic Guitar (steel) | `guitar` | 90 | Pad 2 (warm) | `warm_pad` |
+| 27 | Electric Guitar (jazz) | `jazz_guitar` | 91 | Pad 3 (polysynth) | `trance_lead` |
+| 28 | Electric Guitar (clean) | `clean_guitar` | 92 | Pad 4 (choir) | `female_choir` |
+| 29 | Electric Guitar (muted) | `muted_guitar` | 93 | Pad 5 (bowed) | `warm_pad` |
+| 30 | Overdriven Guitar | `overdrive_guitar` | 94 | Pad 6 (metallic) | `warm_pad` |
+| 31 | Distortion Guitar | `overdrive_guitar` | 95 | Pad 7 (halo) | `hum_pad` |
+| 32 | Guitar Harmonics | `overdrive_guitar` | 96 | Pad 8 (sweep) | `warm_pad` |
+| 33 | Acoustic Bass | `upright_bass` | 97 | FX 1 (rain) | `cascade` |
+| 34 | Electric Bass (finger) | `finger_bass` | 98 | FX 2 (soundtrack) | `fifth_pad` |
+| 35 | Electric Bass (pick) | `finger_bass` | 99 | FX 3 (crystal) | `bell` |
+| 36 | Fretless Bass | `round_bass` | 100 | FX 4 (atmosphere) | `angel_harp` |
+| 37 | Slap Bass 1 | `slap_bass` | 101 | FX 5 (brightness) | `trance_pluck` |
+| 38 | Slap Bass 2 | `slap_bass` | 102 | FX 6 (goblins) | `ghost` |
+| 39 | Synth Bass 1 | `bass` | 103 | FX 7 (echoes) | `cascade` |
+| 40 | Synth Bass 2 | `acid_bass` | 104 | FX 8 (sci-fi) | `alien_choir` |
+| 41 | Violin | `violin` | 105 | Sitar | `oud` |
+| 42 | Viola | `violin` | 106 | Banjo | `ukulele` |
+| 43 | Cello | `strings` | 107 | Shamisen | `koto` |
+| 44 | Contrabass | `strings` | 108 | Koto | `koto` |
+| 45 | Tremolo Strings | `strings` | 109 | Kalimba | `kalimba` |
+| 46 | Pizzicato Strings | `pizzicato_violin` | 110 | Bag Pipe | `harmonium` |
+| 47 | Orchestral Harp | `concert_harp` | 111 | Fiddle | `violin` |
+| 48 | Timpani | `timpani` | 112 | Shanai | `sax` |
+| 49 | String Ensemble 1 | `strings` | 113 | Tinkle Bell | `glockenspiel` |
+| 50 | String Ensemble 2 | `strings` | 114 | Agogo | `cowbell` |
+| 51 | Synth Strings 1 | `strings` | 115 | Steel Drums | `steel_drum` |
+| 52 | Synth Strings 2 | `warm_pad` | 116 | Woodblock | `clave` |
+| 53 | Choir Aahs | `female_choir` | 117 | Taiko Drum | `bass_drum` |
+| 54 | Voice Oohs | `hum_pad` | 118 | Melodic Tom | `low_tom` |
+| 55 | Synth Voice | `vocal_lead` | 119 | Synth Drum | `drum_tom` |
+| 56 | Orchestra Hit | `chord_stab` | 120 | Reverse Cymbal | `reverse_swell` |
+| 57 | Trumpet | `trumpet` | 121 | Guitar Fret Noise | `muted_guitar` |
+| 58 | Trombone | `trombone` | 122 | Breath Noise | `wind_voices` |
+| 59 | Tuba | `trombone` | 123 | Seashore | `ghost` |
+| 60 | Muted Trumpet | `trumpet` | 124 | Bird Tweet | `siren` |
+| 61 | French Horn | `brass` | 125 | Telephone Ring | `bell` |
+| 62 | Brass Section | `brass` | 126 | Helicopter | `ghost` |
+| 63 | Synth Brass 1 | `brass` | 127 | Applause | `drum_clap` |
+| 64 | Synth Brass 2 | `brass` | 128 | Gunshot | `drum_snare` |
+
+| Schritt | Inhalt | Stand |
+|---|---|---|
+| 35a | Skizze des Fensters | erledigt 2026-12-21 (S300, SK-MI1 a) |
+| 35b | MIDI-Leser mit Tests, auch an beschädigten Dateien | erledigt 2026-12-21 (S300, `test_LoopMidiDatei`) |
+| 35c | Umsetzung in den Loop: Noten, Stärke, Tempo, Spuren, Teilung, Schlagzeug | erledigt 2026-12-21 (S300, `test_LoopMidiLoop`) |
+| 35d | Fenster, *Load...*, *Import MIDI tracks...*, Undo | offen |
+| 35e | Abschluss: Handbuch, Sichttest-Liste, ein Beispiel mit geklärten Rechten | offen |
+
 ## 5. Stufen
 
 | Stufe | Inhalt | Stand |
@@ -4684,6 +4826,7 @@ niedrig angedockt ist, dass die zweite Kanalzeile fehlt — dann b oder eine Zei
 | 18 | **Pan je Schicht und acht Schichten je Instrument** — die erste Stufe aus [Shape_Konzept.md](Shape_Konzept.md) §6a und §14 (Klang aus einer Form; die Stufen 19 und 20 stehen dort) | S120: Entscheid Z3 a (S119) und „Grenze auf acht" (Patrik S120, davor gemessen); **gebaut:** `Schicht::pan` mit dem Gesetz von Spur und Muster (links `min(1, 1 − pan)`, rechts `min(1, 1 + pan)`), `kSchichtenMax` 8, `.lvinst` Fassung 8; im Creator der Regler **Pan** im Kasten Level, der Kasten nennt ihn neben der Mitte; alte Instrumente rechnen Bit für Bit wie vorher (`test_LoopWerte` unverändert grün); ein neuer Fall in `test_LoopInstrument.cpp`, Ergänzungen in `test_LoopInstrumentEditor.cpp`; Benutzerhandbuch 1.153.0, Liste 10 Abschnitt V; **im Programm ungesehen und ungehört** |
 | 33 | **Muster, Clips und Spuren als Dateien** (§4o): `.lvpattern`, `.lvclip`, `.lvtrack`, Umrechnung des Rasters, Import und Export an der Taktachse | S167: Entscheide PE1, PE1-1 a, PE2 a, PE3 b, LC1 a; gebaut 33a–33f, Benutzerhandbuch 1.204.0; Sichttest offen |
 | 27 | **Lautstärke im Loop** (§4n): Messung nach `audio/`, Instrumente und Kits auf einen Bezug, Fader je Kanal, Limiter, *Match level* | S139: Entscheide LL1 a bis LL14 a; gebaut 27a bis 27g — der volle Lauf steht aus (Patrik) |
+| 35 | **MIDI-Dateien importieren** (§4r) | in Arbeit seit 2026-12-21 (S300), 35c fertig |
 
 ---
 
@@ -4779,6 +4922,9 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.143.0** (S300, 2026-12-21): §4r — 35c gebaut (`loop/MidiLoop`), Tabelle der 128 Programme.
+- **0.142.0** (S300, 2026-12-21): §4r — Skizze gebilligt (SK-MI1 a), 35b gebaut (`loop/MidiDatei`).
+- **0.141.0** (S300, 2026-12-21): §4r neu — MIDI-Dateien importieren (Stufe 35): Messung an 19 Dateien, MI1 a bis MI4 a, Teilplan 35a bis 35e.
 - **0.140.0** (S295, 2026-12-20): `.lvloop` Fassung 24 (34m-10h-3, BH1 a): die Artikulation *Soft tongue* (512) an der Note; *Legato* (16), *Slide* (32) und *Soft tongue* binden an einem geblasenen Instrument die Note an die vorige derselben Stimme (nicht nach einer Pause ab einem Schritt, über ein Atemzeichen, nach *Fall* oder *Doit*); die Kette ist ein Ton, höchstens 26 s lang.
 - **0.139.0** (S284, 2026-12-18): §4 Datei: `breaths` als Tripel mit Menge (Fassung 23, 34m-10f-8, EA1 a).
 - **0.138.0** (S282, 2026-12-17): §4 Datei: `spread` am Instrument-Muster (34m-10f-5, ST1 a, ST1-1 a).

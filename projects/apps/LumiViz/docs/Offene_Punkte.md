@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.556.0  
-> **Datum:** 2026-12-21 (Sessions 164 bis 299)  
+> **Version:** 1.557.0  
+> **Datum:** 2026-12-21 (Sessions 164 bis 300)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2363,6 +2363,14 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 
 ## 6. Konzept-Phasen, noch nicht begonnen
 
+- 🟡 **Reihenfolge nach Stufe 34 — NST1 a (Patrik S300, 2026-12-21):** zuerst **MIDI-Dateien importieren** (Noten, Stärke,
+  Tempo, Pedal ins Loop), dann der **Rest von Stufe 31** (31e Mitschwingen und Rechenweg Clip, 31f, 31g Creator und Editor
+  der Kerne, 31h; IK2-7 a), dann die **fünf Klassen ohne Stufe** (3 Bogen-Saite, 6 Becken und Gong, 8 Rohrblatt,
+  9 Luftstrahl, 11 Tonrad), danach Effektgeräte, Plugins (CLAP zuerst), Texturen. Live-Spiel mit dem Keyboard ist eine
+  eigene spätere Stufe (die Töne werden heute vorab gerechnet). Verworfen: b (Stufe 31 zuerst). Kippt auf b, wenn der
+  Import ohne Live-Spiel wenig bringt oder große Umbauten am Loop-Modell braucht. Stand: Stufe 35 in
+  Arbeit seit 2026-12-21 (S300, 35c fertig; [Loop_Konzept §4r](audio/Loop_Konzept.md)). ⚪ **Später:** Taktwechsel im Loop-Modell (MI4 c).
+
 - 🟡 **Loop — Drums und später Instrumente als Arrangement in Takten** (Wunsch
   Patrik S108, **im Bau**). Steuerdokument:
   [Loop_Konzept.md](audio/Loop_Konzept.md) — Entscheide L1 bis L8, Stufen,
@@ -3010,8 +3018,10 @@ nächsten Push** erledigt 2026-12-13 (S268, 2057 / 2057). 🟡 **Nachauftrag an 
 6 USD): gedruckte Grundtempi für *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré) und *più vivo* (Touchia),
 dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Nach BA1 a (S268) sind die **Ballade Nr. 1** (`full/ballade_op23_demo`, 264 Takte, BA2 a / BA3 a) und das **Nocturne
 cis-Moll op. posth.** (`full/nocturne_cis_moll_demo`, 64 Takte) als ganze Stücke gebaut, Tempo vorläufig; als Nächstes
-die **Tempo-Spur** weiter (SPT-6c, PL-SPT a, §7 Spielweisen). Tempo beider Stücke nach BA4 a über Auftrag 54 der
-Werkbank, gestartet nach dem 19.12. mit dem Nachauftrag zu SPT-6c; bis dahin vorläufig ohne Quelle. Bis dahin 34m-7a
+die **Tempo-Spur** weiter (SPT-6c, PL-SPT a, §7 Spielweisen). Tempo beider Stücke nach BA4 a: Bericht 54 liegt vor
+(S300, [Bericht](modellierung/hammer-saite/recherche/2026-12-21_S300_ballade_nocturne_tempo_werkbank.md): keine gedruckte Zahl, Ballade
+je Abschnitt an drei Aufnahmen gemessen, Nocturne nur Takte 1–32) — **offen: gegenlesen, dann die Tempi vorlegen**; bis dahin vorläufig
+(♩ = 120 / 60). Der Nachauftrag zu SPT-6c ist nicht gestellt. Bis dahin 34m-7a
 (WS1 a, S269).
 
 **Sanduhr und Freeze (FZ8 a, FZ9 a, S259) — gebaut, nicht in der App angesehen:** der Clip allein nimmt die Enden aus dem
