@@ -20,6 +20,7 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
+#include "loop/Mitschwingen.hpp"
 #include "loop/Rechenkern.hpp"
 #include "loop/Tonauftrag.hpp"
 #include "loop/Tonspeicher.hpp"
@@ -145,6 +146,7 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
         tonspeicher().leere();
         tonspeicher().setzeGrenze(std::size_t{48} << 30);
         const auto anfang = std::chrono::steady_clock::now();
+        if (!qEnvironmentVariableIsSet("LUMIVIZ_START_NUR_AUFTRAG"))  // nur den Teil „LS2 a am Auftrag“ (halbe Zeit)
         {
             Tonauftrag auftrag(ablauf.klangNamen, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
             auftrag.starte(messThreads);
@@ -232,6 +234,7 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
             // was den Start aufhaelt: der erste Klang (nach Einsatz), der nicht zu schaetzen oder zu spaet ist — je Wechsel eine Zeile
             QStringList aufgehalten;
             std::ptrdiff_t zuletzt = -1;
+            double nurToeneS = -1.0;
             while (true)
             {
                 const double jetzt = seit();
@@ -239,6 +242,15 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
                 const Tonauftrag::Schaetzung s = auftrag.schaetze();
                 for (std::size_t i = 0; i < fertigS.size(); ++i)
                     if (fertigS[i] < 0.0 && s.endeS[i] && *s.endeS[i] <= 0.0) fertigS[i] = jetzt;
+                // MS1-2 b: ab wann waeren die Toene allein sicher (die Fenster kaemen spaeter dazu)?
+                if (nurToeneS < 0.0)
+                {
+                    bool gut = true;
+                    for (std::size_t i = 0; i < s.endeS.size() && gut; ++i)
+                        gut = !std::isfinite(rang[i]) || istMitschwingKlang(ablauf.klangNamen[static_cast<int>(i)]) ||
+                              (s.endeS[i] && (*s.endeS[i] <= 0.0 || *s.endeS[i] * 1.2 <= rang[i]));
+                    if (gut) nurToeneS = jetzt;
+                }
                 if (startS < 0.0)
                 {
                     std::ptrdiff_t halter = -1;
@@ -269,6 +281,14 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
             auftrag.warte();
             const double alleS = seit();
             if (startS < 0.0) startS = alleS;
+            const TonspeicherStand stand = tonspeicher().stand();
+            int fensterZahl = 0;
+            for (const KlangZeit& k : klaenge) fensterZahl += istMitschwingKlang(k.name) ? 1 : 0;
+            double erstesMitS = -1.0;
+            for (std::size_t i = 0; i < fertigS.size(); ++i)
+                if (istMitschwingKlang(ablauf.klangNamen[static_cast<int>(i)]) && rang[i] <= 0.0) erstesMitS = std::max(erstesMitS, fertigS[i]);
+            aus << "Toene allein sicher nach " << zahl(nurToeneS) << " s, das erste Fenster fertig nach " << zahl(erstesMitS) << " s.\n\n";
+            aus << "Mitschwingen: " << fensterZahl << " Fenster; Tonspeicher " << stand.bytes / 1048576 << " MB.\n\n";
             std::vector<std::size_t> nachEinsatz2(fertigS.size());
             std::iota(nachEinsatz2.begin(), nachEinsatz2.end(), std::size_t{0});
             std::sort(nachEinsatz2.begin(), nachEinsatz2.end(), [&](std::size_t a, std::size_t b) { return rang[a] < rang[b]; });

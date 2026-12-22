@@ -40,12 +40,14 @@
 #include <QTextStream>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
-#include <limits>
+#include <numeric>
 #include <set>
 #include <thread>
 #include <vector>
@@ -296,7 +298,8 @@ TEST_SUITE("LoopMitschwingen")
         loop.tempo = {TempoPunkt{4.0, 120.0, 3}, TempoPunkt{12.0, 60.0, 3}};
         loop.richte();
         const InstrumentVon saiten = instrumentAuskunft();
-        const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten);
+        // ohne die Grenze aus MS1-4 a: mit 60 BPM dauert das zweite Fenster ueber 4 s
+        const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten, {}, km::kMitschwingSchwelleDb, 0.0);
         REQUIRE(plan.size() == 2);
         const Tempoachse achse = loop.zeitachse();
         const auto aufRaster = [](double takt) { return (std::llround(takt) + kMitschwingRaster / 2) / kMitschwingRaster * kMitschwingRaster; };
@@ -311,6 +314,147 @@ TEST_SUITE("LoopMitschwingen")
         // ohne Tempo-Spur andere Namen
         const Loop fest = klavierLoop(QStringLiteral("grand_piano"), akkorde());
         CHECK(mitschwingenImKanal(fest, 0, saiten)[1].name != plan[1].name);
+    }
+
+    TEST_CASE("Loop Mitschwingen MS1-4 a: eine lange Strecke ohne Treten zerfaellt in Stuecke, die ueberblenden")
+    {
+        MitApp app;
+        tonspeicher().leere();
+        Loop loop = klavierLoop(QStringLiteral("grand_piano"), akkorde());
+        loop.muster[0].takte = 4;  // 8 s; Treten bei 0 und 1 s, danach 7 s ohne
+        // ein Ton, der ueber die Teilung klingt, und einer mitten in der Ueberblendung
+        loop.muster[0].noten.push_back(Note{33, 8, 43, 0.7});
+        loop.muster[0].noten.push_back(Note{39, 6, 67, 0.6});
+        loop.richte();
+        const InstrumentVon saiten = instrumentAuskunft();
+        const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten);
+        const std::vector<GeplantesMitschwingen> ohne = mitschwingenImKanal(loop, 0, saiten, {}, km::kMitschwingSchwelleDb, 0.0);
+        REQUIRE(ohne.size() == 2);
+        REQUIRE(plan.size() == 3);
+        CHECK(plan[0].name == ohne[0].name);  // eine kurze Strecke bleibt, wie sie war
+        CHECK(plan[1].takt == kR);
+        CHECK(plan[2].takt == kR + 7 * kR / 2);  // die Haelfte von 7 s, auf dem Raster
+        CHECK(plan[2].takt % kMitschwingRaster == 0);
+        MitschwingFenster vorn, hinten;
+        REQUIRE(zerlegeMitschwingKlang(plan[1].name, vorn));
+        REQUIRE(zerlegeMitschwingKlang(plan[2].name, hinten));
+        CHECK(mitschwingKlang(vorn) == plan[1].name);
+        CHECK(vorn.blendeEin == 0);  // am Treten hart
+        CHECK(vorn.blendeAusAb == plan[2].takt - plan[1].takt);
+        CHECK(vorn.blendeAus == std::llround(kMitschwingBlendeS * kR));
+        CHECK(hinten.blendeEin == vorn.blendeAus);
+        CHECK(hinten.blendeAus == 0);
+        CHECK(std::all_of(vorn.toene.begin(), vorn.toene.end(), [&](const MitschwingTon& t) { return t.bis <= vorn.blendeAusAb + vorn.blendeAus; }));
+
+        // die Summe der zwei Stuecke ist das Fenster ohne Grenze
+        Instrument klavier;
+        REQUIRE(holeInstrument(QStringLiteral("grand_piano"), klavier));
+        const QByteArray abdruck = instrumentAbdruck(klavier);
+        const auto klangVon = [&](const GeplantesMitschwingen& g) {
+            MitschwingFenster f;
+            REQUIRE(zerlegeMitschwingKlang(g.name, f));
+            return rendereMitschwingen(klavier, abdruck, f, kRate);
+        };
+        const Klang ganz = klangVon(ohne[1]);
+        REQUIRE(!ganz.daten.empty());
+        std::vector<float> rest = ganz.daten;
+        for (const GeplantesMitschwingen& g : {plan[1], plan[2]})
+        {
+            const Klang k = klangVon(g);
+            REQUIRE(!k.daten.empty());
+            const auto ab = static_cast<std::size_t>(2 * (g.takt - plan[1].takt) * kRate / kR);
+            if (rest.size() < ab + k.daten.size()) rest.resize(ab + k.daten.size(), 0.0f);
+            for (std::size_t i = 0; i < k.daten.size(); ++i) rest[ab + i] -= k.daten[i];
+        }
+        const double db = 10.0 * std::log10(energie(rest) / energie(ganz.daten) + 1e-30);
+        MESSAGE("zwei Stuecke mit Ueberblendung gegen ein Fenster: " << db << " dB");
+        CHECK(db < -70.0);
+        tonspeicher().leere();
+    }
+
+    TEST_CASE("Loop Mitschwingen S304 Messfall: kuerzere Fenster gegen je Treten eines (nur Zahlen)")
+    {
+        // LUMIVIZ_MIT_KURZ=<Loop>: die Summe aller Fenster je Laenge gegen die ohne Grenze (Klang, Rechenzeit, Speicher)
+        const QString pfad = qEnvironmentVariable("LUMIVIZ_MIT_KURZ");
+        if (pfad.isEmpty())
+        {
+            MESSAGE("LUMIVIZ_MIT_KURZ=<datei.lvloop> misst kuerzere Fenster");
+            return;
+        }
+        MitApp app;
+        tonspeicher().leere();
+        tonspeicher().setzeGrenze(std::size_t{16} << 30);
+        Loop loop;
+        REQUIRE(ladeLoop(pfad, loop));
+        const InstrumentVon saiten = instrumentAuskunft();
+        std::vector<std::int64_t> naehte;  // Anfaenge der Fenster des letzten Laufs, Frames
+        const auto summe = [&](double hoechstens) {
+            std::vector<GeplantesMitschwingen> plan;
+            for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
+                for (GeplantesMitschwingen& g : mitschwingenImKanal(loop, k, saiten, {}, km::kMitschwingSchwelleDb, hoechstens)) plan.push_back(std::move(g));
+            naehte.clear();
+            for (const GeplantesMitschwingen& g : plan) naehte.push_back(g.takt * kRate / kR);
+            std::vector<Klang> klang(plan.size());
+            std::vector<double> zeit(plan.size(), 0.0);
+            std::atomic<std::size_t> naechster{0};
+            std::vector<std::thread> threads;
+            for (int t = 0; t < 12; ++t)
+                threads.emplace_back([&] {
+                    for (std::size_t i = naechster++; i < plan.size(); i = naechster++)
+                    {
+                        MitschwingFenster f;
+                        Instrument klavier;
+                        if (!zerlegeMitschwingKlang(plan[i].name, f) || !holeInstrument(f.instrument, klavier)) continue;
+                        const auto t0 = std::chrono::steady_clock::now();
+                        klang[i] = rendereMitschwingen(klavier, instrumentAbdruck(klavier), f, kRate);
+                        zeit[i] = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+                    }
+                });
+            for (std::thread& t : threads) t.join();
+            std::vector<double> s;
+            std::size_t bytes = 0;
+            for (std::size_t i = 0; i < plan.size(); ++i)
+            {
+                bytes += klang[i].daten.size() * sizeof(float);
+                const auto ab = static_cast<std::size_t>(2 * plan[i].takt * kRate / kR);
+                if (s.size() < ab + klang[i].daten.size()) s.resize(ab + klang[i].daten.size(), 0.0);
+                for (std::size_t j = 0; j < klang[i].daten.size(); ++j) s[ab + j] += klang[i].daten[j];
+            }
+            MESSAGE("hoechstens " << hoechstens << " s (0 = ohne Grenze): " << plan.size() << " Fenster, zusammen " << std::accumulate(zeit.begin(), zeit.end(), 0.0)
+                                  << " s Rechnung, das laengste " << *std::max_element(zeit.begin(), zeit.end()) << " s, " << bytes / 1048576 << " MB");
+            return s;
+        };
+        (void)summe(0.0);  // die Kraefte in den Speicher, damit die Zeiten nur die Fenster zaehlen
+        const std::vector<double> ganz = summe(0.0);
+        double e = 0.0;
+        for (const double v : ganz) e += v * v;
+        const std::vector<std::int64_t> tritte = naehte;
+        for (const double h : {8.0, kMitschwingHoechstensS, 2.0})
+        {
+            const std::vector<double> kurz = summe(h);
+            // an den neuen Naehten: der groesste Unterschied in ±50 ms gegen die Spitze des Mitschwingens dort
+            double naht = 0.0;
+            for (const std::int64_t n : naehte)
+            {
+                if (std::find(tritte.begin(), tritte.end(), n) != tritte.end()) continue;
+                double d = 0.0, s = 0.0;
+                for (std::int64_t i = std::max<std::int64_t>(0, 2 * (n - 2400)); i < std::min<std::int64_t>(2 * (n + 2400), static_cast<std::int64_t>(std::min(ganz.size(), kurz.size()))); ++i)
+                {
+                    d = std::max(d, std::abs(ganz[i] - kurz[i]));
+                    s = std::max(s, std::abs(ganz[i]));
+                }
+                if (s > 0.0) naht = std::max(naht, d / s);
+            }
+            MESSAGE("hoechstens " << h << " s: groesster Unterschied an einer Naht " << 20.0 * std::log10(naht + 1e-15) << " dB gegen die Spitze dort");
+            double fehler = 0.0;
+            for (std::size_t i = 0; i < std::max(ganz.size(), kurz.size()); ++i)
+            {
+                const double d = (i < ganz.size() ? ganz[i] : 0.0) - (i < kurz.size() ? kurz[i] : 0.0);
+                fehler += d * d;
+            }
+            MESSAGE("hoechstens " << h << " s: Unterschied " << 10.0 * std::log10(fehler / e + 1e-30) << " dB gegen das Mitschwingen");
+        }
+        tonspeicher().leere();
     }
 
     TEST_CASE("Loop Mitschwingen 31e-2 Messfall: nocturne_demo (nur Zahlen)")

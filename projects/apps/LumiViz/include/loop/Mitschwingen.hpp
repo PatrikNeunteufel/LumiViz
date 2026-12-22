@@ -9,7 +9,9 @@
  * - **Wer mitschwingt:** ein Instrument mit einer eingeschalteten Kern-Schicht `hammerString` mit Koerper — die erste
  *   solche (`mitschwingSchicht`). Ein Instrument ohne sie klingt Bit fuer Bit wie bis 31e-1.
  * - **Fenster** (MS1 a): je Kanal und Instrument die Strecken zwischen zwei Mal Treten des Sustain-Pedals, ihre Grenzen auf
- *   20 ms gelegt (`kMitschwingRaster`: so faellt der Anfang bei 44,1, 48, 88,2 und 96 kHz auf einen ganzen Frame). Das
+ *   20 ms gelegt (`kMitschwingRaster`: so faellt der Anfang bei 44,1, 48, 88,2 und 96 kHz auf einen ganzen Frame).
+ *   Eine Strecke ueber 4 s zerfaellt in gleich lange Stuecke, die Nachbarn ueberblenden dort 1 s (MS1-4 a,
+ *   `kMitschwingHoechstensS`, `kMitschwingBlendeS`): ohne Pedal reichte ein Fenster sonst ueber das ganze Stueck. Das
  *   System ist linear: der Klang eines Fensters ist die Antwort auf die Kraefte aller Toene, soweit sie in ihm wirken, weiter
  *   durch die spaeteren Daempferlagen, bis er 0,5 s lang 80 dB unter seiner Spitze bleibt (MS1-1 a,
  *   `kMitschwingEndeDb`); die Summe ueber die Fenster ist der Klang des Ganzen bis auf diesen Rest (gemessen −84 dB
@@ -64,6 +66,14 @@ inline constexpr double kMitschwingNachMaxS = 30.0;
 /// `kKlangfassung` hoch.
 inline constexpr double kMitschwingEndeDb = 80.0;
 
+/// MS1-4 a (S304): laenger ist keine Strecke eines Fensters (s) — eine laengere zwischen zwei Mal Treten zerfaellt in gleich
+/// lange Stuecke. Sonst reicht ein Fenster ohne Pedal ueber das ganze Stueck, und der Start wartet darauf (Etude 31 s).
+inline constexpr double kMitschwingHoechstensS = 4.0;
+/// So lange (s) ueberblenden zwei Stuecke an einer solchen Teilung: die Gewichte ihrer Kraefte sind zusammen 1, die Summe
+/// bleibt dieselbe, und keines beginnt oder endet mit einem Sprung. Hoechstens die Haelfte von `kMitschwingHoechstensS`
+/// (das kuerzeste Stueck). Beide sind Teil der Klangfassung.
+inline constexpr double kMitschwingBlendeS = 1.0;
+
 /// Der Vorsatz der Namen: `mit:`.
 [[nodiscard]] bool istMitschwingKlang(const QString& klang);
 
@@ -84,6 +94,11 @@ struct MitschwingFenster
     QString instrument;
     std::int64_t ende = 0;  ///< so weit rechnet es (`reichweite`)
     std::vector<MitschwingTon> toene;
+    /// MS1-4 a: die Ueberblendung mit dem Nachbarn an einer Teilung ohne Treten — die Kraefte steigen in [0, blendeEin)
+    /// von 0 auf 1 und fallen ab `blendeAusAb` in `blendeAus` Takten von 1 auf 0; 0 = harte Grenze (an jedem Treten).
+    std::int64_t blendeEin = 0;
+    std::int64_t blendeAusAb = 0;
+    std::int64_t blendeAus = 0;
     /// je Taste mit Daempfer, deren Saite es anregen kann, ihre Strecken in [0, ende)
     std::vector<std::pair<int, std::vector<kern::hammer::OffeneStrecke>>> offen;
 
@@ -118,9 +133,11 @@ struct GeplantesMitschwingen
 /// Wellenform). Traegt ein Clip `LoopClip::mitschwingenImLoop` (die Fassung eines Clips, FZ8 a), gelten diese Fenster, ohne
 /// neu zu planen. `horizontDb`: bis zu welchem Pegel einer Saite ihre
 /// Strecken in den Namen kommen (`reichweite`); die Planung nimmt die Vorgabe −120 dB, ein Messfall vergleicht andere.
+/// `hoechstensS`: die groesste Strecke eines Fensters (MS1-4 a); 0 = ohne Grenze (nur Messfall und Test).
 [[nodiscard]] std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::size_t kanal, const InstrumentVon& saiten,
                                                                      const Eingefroren& eingefroren = {},
-                                                                     double horizontDb = kern::hammer::kMitschwingSchwelleDb);
+                                                                     double horizontDb = kern::hammer::kMitschwingSchwelleDb,
+                                                                     double hoechstensS = kMitschwingHoechstensS);
 
 /// Die Kraft eines Tons bei 6 kHz ablegen (aus `rendereTon`): `mono` bei `rate` in Einheiten von `kHammerKraftBezug`, ab dem
 /// Einsatz `einsatz` (Frames) der Schicht. Nur fuer die Schicht `mitschwingSchicht`.

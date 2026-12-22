@@ -1,6 +1,6 @@
 # Loop: die Klangfassung (Freeze, Stufe 30d) und je Eintrag aus loop_werte.txt der Abdruck
 # seiner Eingaben mit seinen Werten — geschrieben von test_LoopFreeze.cpp (LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1)
-klangfassung	9
+klangfassung	10
 inst:accordion:36:250	9a29b0fda2c66e50296b14348cb1df4c81e82bd6	147294	0.395143479	1463.00303
 inst:accordion:60:500	9a29b0fda2c66e50296b14348cb1df4c81e82bd6	70561	0.419328183	4086.43888
 inst:accordion:81:120	9a29b0fda2c66e50296b14348cb1df4c81e82bd6	21389	0.230693549	647.098292

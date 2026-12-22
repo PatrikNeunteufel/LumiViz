@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.564.0  
+> **Version:** 1.565.0  
 > **Datum:** 2026-12-22 (Sessions 164 bis 304)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -3536,7 +3536,7 @@ Idee Preset-Warmup/Pre-Roll.
   | SPT-6b | übrige Agogik nach Bericht 53 (AG1 a), Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht 53 |
   | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
   | SPT-7 | Abschluss mit vollem Lauf | erledigt 2026-12-12 (S267, Release-clang voll; Testing-MSVC vor dem Push) | SPT-6b |
-  | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Hörliste und Sichttest-Liste liegen vor; offen die Wartezeit beim ersten Abspielen (Entscheid) und der volle Lauf | 31e–31g |
+  | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Hörliste und Sichttest-Liste liegen vor, die Wartezeit ist behoben (MS1-4 a); offen der volle Lauf | 31e–31g |
   | 31i | **Feinabstimmung:** Probe 7.5.11 verfehlt (S163) → V2 a: 7.5.12 (A: δ im Chor, LM je Taste entkoppelt, Wanderer still, `detune` gestaffelt, drei Startpunkte; Lauf über Nacht, Probe wiederholt), 7.5.13 (B: Hörschwellen aus der Literatur, SP3 a neu, Ausreißer je Teilton), 7.5.14 (C: Dämpfung je Teilton nur bei Befund), dann 7.5.5, 7.5.6, 7.6, 7.7; verfehlt die Probe wieder, ZZ1 a; später Optimierung mit Spark möglich (eigener Entscheid); Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
@@ -6628,6 +6628,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.565.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: Wartezeit am Flügel behoben (MS1-4 a). |
 | 1.564.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: 31g Register des Cembalos gebaut (RG1 a bis RG3 a, SK-RG1 a). |
 | 1.563.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: 31g Anzeige der Stimmen gebaut (HD2-2 a, HD2-3 a). |
 | 1.562.0 | 2026-12-22 | Session 303 (Opus 5.6). §7: 31f Geräusche (GR2 a) gebaut. |

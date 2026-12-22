@@ -125,7 +125,8 @@ gedachten Glasflügel (UF14 a) unterscheiden sich nur im Körper: `lib:steinway_
 
 Alle Saiten, deren Dämpfer gehoben ist (Sustain-Pedal, gehaltene Taste, ab `undampedFrom` immer), werden von der Bewegung des
 Bodens angeregt und klingen durch ihn. Einseitig nach Bank, Zambon & Fontana 2010: das Mitschwingen wirkt nicht auf den Ton
-zurück. Gerechnet auf der Summe der Töne je Pedalfenster, bei 6 kHz bis 2 kHz. Die Kopplung ist je Teilton höchstens der ganze
+zurück. Gerechnet auf der Summe der Töne je Pedalfenster, bei 6 kHz bis 2 kHz; ein Fenster
+ist höchstens 4 s lang, seine Stücke überblenden 1 s (MS1-4 a). Die Kopplung ist je Teilton höchstens der ganze
 Verlust der ersten Stufe — eine obere Schranke ([Messung](proben/2026-12-21_S302_mitschwingen_messung.md),
 [Bau](proben/2026-12-21_S302_mitschwingen_bau.md)).
 

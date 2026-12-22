@@ -74,9 +74,11 @@ bool istMitschwingKlang(const QString& klang)
 
 QString mitschwingKlang(const MitschwingFenster& fenster)
 {
-    // mit:1|<instrument>|<ende>|T<ab>;<bis>;<faktor>;<ton>|…|O<taste>:<von>-<bis>,…|…  (Takte bei 6 kHz)
+    // mit:1|<instrument>|<ende>|[B<ein>;<aus ab>;<aus>|]T<ab>;<bis>;<faktor>;<ton>|…|O<taste>:<von>-<bis>,…|…  (Takte bei 6 kHz)
     QStringList teile;
     teile << kVorsatz + kFassung << fenster.instrument << QString::number(fenster.ende);
+    if (fenster.blendeEin > 0 || fenster.blendeAus > 0)
+        teile << QStringLiteral("B%1;%2;%3").arg(fenster.blendeEin).arg(fenster.blendeAusAb).arg(fenster.blendeAus);
     for (const MitschwingTon& t : fenster.toene)
         teile << QStringLiteral("T%1;%2;%3;%4").arg(t.ab).arg(t.bis).arg(QString::number(t.faktor, 'g', 9), t.ton);
     for (const auto& [taste, strecken] : fenster.offen)
@@ -101,7 +103,17 @@ bool zerlegeMitschwingKlang(const QString& klang, MitschwingFenster& fenster)
     for (qsizetype i = 3; i < teile.size(); ++i)
     {
         const QString& t = teile[i];
-        if (t.startsWith(QLatin1Char('T')))
+        if (t.startsWith(QLatin1Char('B')))
+        {
+            const QStringList x = t.mid(1).split(QLatin1Char(';'));
+            if (x.size() != 3) return false;
+            bool a = false, b = false, d = false;
+            f.blendeEin = x[0].toLongLong(&a);
+            f.blendeAusAb = x[1].toLongLong(&b);
+            f.blendeAus = x[2].toLongLong(&d);
+            if (!a || !b || !d) return false;
+        }
+        else if (t.startsWith(QLatin1Char('T')))
         {
             const QStringList x = t.mid(1).split(QLatin1Char(';'));
             if (x.size() < 4) return false;
@@ -221,7 +233,8 @@ std::optional<MitschwingAuskunft> mitschwingAuskunft(const Instrument& instrumen
 // --- die Planung ---------------------------------------------------------------------------------------------------
 
 std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::size_t kanalNr, const InstrumentVon& saiten,
-                                                       const Eingefroren& eingefroren, double horizontDb)
+                                                       const Eingefroren& eingefroren, double horizontDb,
+                                                       double hoechstensS)
 {
     std::vector<GeplantesMitschwingen> plan;
     if (!saiten || kanalNr >= loop.kanaele.size() || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return plan;
@@ -354,17 +367,41 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
             offen[static_cast<std::size_t>(j)] = vereinige(std::move(roh));
         }
         // die Grenzen der Fenster: jedes Treten, auf das Raster gelegt
-        std::vector<std::int64_t> grenzen{0};
+        std::vector<std::int64_t> tritte{0};
         for (const km::OffeneStrecke& p : g.pedal)
-            grenzen.push_back(std::max<std::int64_t>(0, (p.von + kMitschwingRaster / 2) / kMitschwingRaster * kMitschwingRaster));
-        std::sort(grenzen.begin(), grenzen.end());
-        grenzen.erase(std::unique(grenzen.begin(), grenzen.end()), grenzen.end());
+            tritte.push_back(std::max<std::int64_t>(0, (p.von + kMitschwingRaster / 2) / kMitschwingRaster * kMitschwingRaster));
+        std::sort(tritte.begin(), tritte.end());
+        tritte.erase(std::unique(tritte.begin(), tritte.end()), tritte.end());
+        // MS1-4 a: eine Strecke ueber `hoechstensS` in gleich lange Stuecke; an diesen Teilungen ueberblenden die Nachbarn
+        struct Grenze
+        {
+            std::int64_t takt = 0;
+            bool weich = false;
+        };
+        std::vector<Grenze> grenzen;
+        for (std::size_t p = 0; p < tritte.size(); ++p)
+        {
+            const std::int64_t von = tritte[p];
+            const std::int64_t strecke = std::max<std::int64_t>(0, (p + 1 < tritte.size() ? tritte[p + 1] : durchlauf) - von);
+            const std::int64_t teile =
+                hoechstensS > 0.0 ? std::max<std::int64_t>(1, static_cast<std::int64_t>(std::ceil(static_cast<double>(strecke) / (hoechstensS * kRate)))) : 1;
+            for (std::int64_t k = 0; k < teile; ++k)
+                grenzen.push_back({von + strecke * k / teile / kMitschwingRaster * kMitschwingRaster, k > 0});
+        }
+        const auto blende = static_cast<std::int64_t>(std::llround(std::min(kMitschwingBlendeS, 0.5 * hoechstensS) * kRate));
         const auto nachMax = static_cast<std::int64_t>(kMitschwingNachMaxS * kRate);
         for (std::size_t w = 0; w < grenzen.size(); ++w)
         {
-            const std::int64_t a = grenzen[w];
-            const std::int64_t b = w + 1 < grenzen.size() ? grenzen[w + 1] : std::numeric_limits<std::int64_t>::max();
+            const std::int64_t a = grenzen[w].takt;
+            std::int64_t b = w + 1 < grenzen.size() ? grenzen[w + 1].takt : std::numeric_limits<std::int64_t>::max();
             MitschwingFenster fenster;
+            if (grenzen[w].weich) fenster.blendeEin = blende;
+            if (w + 1 < grenzen.size() && grenzen[w + 1].weich)
+            {
+                fenster.blendeAusAb = b - a;
+                fenster.blendeAus = blende;
+                b += blende;
+            }
             fenster.instrument = g.instrument;
             std::int64_t kraftEnde = 0;
             std::size_t ersterClip = 0;
@@ -493,6 +530,16 @@ Klang rendereMitschwingen(const Instrument& instrument, const QByteArray& abdruc
         q.kraft.resize(static_cast<std::size_t>(i1 - i0));
         const auto faktor = static_cast<float>(t.faktor * km::kHammerKraftBezug);
         for (std::int64_t i = i0; i < i1; ++i) q.kraft[static_cast<std::size_t>(i - i0)] = k[static_cast<std::size_t>(i)] * faktor;
+        if (fenster.blendeEin > 0 || fenster.blendeAus > 0)  // MS1-4 a: die Gewichte der Nachbarn sind zusammen 1
+            for (std::size_t i = 0; i < q.kraft.size(); ++i)
+            {
+                const auto takt = static_cast<double>(q.start + static_cast<std::int64_t>(i));
+                double gewicht = 1.0;
+                if (fenster.blendeEin > 0) gewicht = std::min(gewicht, takt / static_cast<double>(fenster.blendeEin));
+                if (fenster.blendeAus > 0)
+                    gewicht = std::min(gewicht, 1.0 - (takt - static_cast<double>(fenster.blendeAusAb)) / static_cast<double>(fenster.blendeAus));
+                q.kraft[i] *= static_cast<float>(std::max(gewicht, 0.0));
+            }
         quellen.push_back(std::move(q));
     }
     km::OffeneSaiten offen(kTasten);
