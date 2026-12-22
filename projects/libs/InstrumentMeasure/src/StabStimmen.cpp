@@ -4,6 +4,7 @@
  */
 #include "InstrumentMeasure/StabStimmen.hpp"
 
+#include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentCore/Tonkern.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
@@ -81,6 +82,7 @@ Kurve stabPartnerPegel(const StabSpiel& spiel)
     double unten = -6.0, oben = 6.0;  // log10 des Gewichts
     for (int i = 0; i < 40; ++i)
     {
+        pruefeAbbruch();
         const double mitte = 0.5 * (unten + oben);
         s.partnerAbstrahl = konstant(std::pow(10.0, mitte), herkunft, {"rucz2021"}, s);
         rechneStabTon(s, a, ton, frames);
@@ -124,13 +126,14 @@ BogenFenster stabBogenFenster(const StabSpiel& s)
     if (noten.back() != s.noteMax) noten.push_back(s.noteMax);
     const std::array<double, 3> vbs = {s.bogenVbPp, std::sqrt(s.bogenVbPp * s.bogenVbFf), s.bogenVbFf};
     std::vector<std::array<double, 2>> fenster(3 * noten.size(), {0.0, 0.0});
-    kern::parallelJe(3 * noten.size(), [&](std::size_t jj) {
+    parallelAbbrechbar(3 * noten.size(), [&](std::size_t jj) {
         const std::size_t j = jj / 3, stufe = jj % 3;
         const int note = noten[j];
         const double vb = vbs[stufe];
         std::vector<double> pegel(raster.size(), 0.0), cent(raster.size(), 1e9), haft(raster.size(), 0.0);
         for (std::size_t i = 0; i < raster.size(); ++i)
         {
+            pruefeAbbruch();
             StabAnschlag a;
             a.note = note;
             a.hz = 440.0 * std::exp2((note - 69) / 12.0);

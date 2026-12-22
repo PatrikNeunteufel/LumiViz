@@ -25,6 +25,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <map>
 #include <memory>
@@ -90,6 +91,13 @@ private:
 
 /// Der eine Speicher des Programms.
 [[nodiscard]] Tonspeicher& tonspeicher();
+
+/// 31e-2: einen Ton einmal rechnen — rechnet ihn gerade ein anderer Thread unter demselben Schluessel, wartet es auf dessen
+/// Ergebnis, statt ihn ein zweites Mal zu rechnen (ein Fenster des Mitschwingens braucht die Kraft der Toene, die der Auftrag
+/// zugleich rechnet). Das Ergebnis kommt in den Speicher, wenn `gilt` leer ist oder wahr sagt (LS1 a: ein abgebrochener Ton
+/// gilt nicht).
+[[nodiscard]] std::shared_ptr<const Klang> rechneEinmal(const QString& schluessel, const std::function<Klang()>& rechne,
+                                                        const std::function<bool()>& gilt = {});
 
 /// Was in den Settings fuer die Grenze einstellbar ist (Stufe 29f, TS1 a): 0,25 bis 64 GB.
 inline constexpr int kTonspeicherMinMb = 256;

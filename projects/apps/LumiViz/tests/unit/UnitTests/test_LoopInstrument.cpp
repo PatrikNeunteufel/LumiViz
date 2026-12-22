@@ -351,7 +351,7 @@ TEST_SUITE("LoopInstrument")
         // und drei Besen (S124, Stufe 21d)
         // S178 (34g, KS4 a): neun aus dem Kern `bar`; die Nachbildungen marimba, vibraphone, kalimba heissen synth_<name>
         // S179 (34h, TM4 a): sieben aus dem Kern `membrane`; die Nachbildung conga heisst synth_conga
-        REQUIRE(alle.size() == 141);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion, harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (Stufe 23g): acht alte als <name>_old, sechs neue (S-G3 a)
+        REQUIRE(alle.size() == 143);  // S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion, harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (Stufe 23g): acht alte als <name>_old, sechs neue (S-G3 a)
         for (std::size_t i = 1; i < alle.size(); ++i)
             CHECK(alle[i - 1].titel.compare(alle[i].titel, Qt::CaseInsensitive) <= 0);
         CHECK(alle.front().titel == QStringLiteral("808 Bass"));  // Ziffern stehen vor Buchstaben
@@ -373,7 +373,7 @@ TEST_SUITE("LoopInstrument")
                                  "wind_voices", "drum_kick_808", "drum_tom_low", "drum_tom_high", "drum_shaker",
                                  "drum_ride", "drum_crash", "drum_kick_punch", "drum_snare_fat", "drum_clap_stack",
                                  "drum_hat_shake", "drum_beatbox_kick", "drum_brush_tap", "drum_brush_slap",
-                                 "drum_brush_sweep", "grand_piano", "marimba", "xylophone", "vibraphone", "glockenspiel",
+                                 "drum_brush_sweep", "grand_piano", "grand_piano_glass", "grand_piano_glass_thin", "marimba", "xylophone", "vibraphone", "glockenspiel",
                                  "tubular_bells", "celesta", "kalimba", "tine_electric_piano", "reed_electric_piano",
                                  "low_tom", "timpani", "bass_drum", "snare_drum", "tabla", "conga", "bongo", "synth_conga"})
         {
@@ -709,7 +709,7 @@ TEST_SUITE("LoopInstrument")
         }
         // nach dem Titel zugeordnet (asset/loop/instrument_katalog.py) — wer eines dazulegt, stellt die Zahl nach
         // (S123: aus Formen, aus Samples und elf Drums dazu)
-        CHECK(jeArt[QStringLiteral("keys")] == 20);  // S243 (34k-9): harpsichord; S192 (34j-8): accordion, harmonium; S181 (34i): vier aus Klasse 1; S178 (34g): celesta, tine/reed_electric_piano; S157: grand_piano; S133: clavinet_old
+        CHECK(jeArt[QStringLiteral("keys")] == 22);  // S302 (31h-1): zwei Glasfluegel; S243 (34k-9): harpsichord; S192 (34j-8): accordion, harmonium; S181 (34i): vier aus Klasse 1; S178 (34g): celesta, tine/reed_electric_piano; S157: grand_piano; S133: clavinet_old
         CHECK(jeArt[QStringLiteral("bass")] == 15);  // S133: slap_bass_old, upright_bass_old, finger_bass
         CHECK(jeArt[QStringLiteral("lead")] == 7);
         CHECK(jeArt[QStringLiteral("pads")] == 9);
@@ -721,7 +721,7 @@ TEST_SUITE("LoopInstrument")
         // die Genres sind aus den mitgelieferten Loops gezaehlt: Violin steht in keinem (Guitar bis S136,
         // seither in strum_demo), die Drums auch nicht (gezaehlt werden nur Instrument-Muster, keine
         // Drum-Spuren), Flower Flute (S123) auch nicht
-        CHECK(ohneGenre == 34);  // S273 (34m-10): trombone und trumpet spielt brass_demo (Jazz); S244 (34k-10): die fuenf Zupfinstrumente des Kerns spielt plucked_strings_demo (Folk); S192 (34j-9): die vier Zungeninstrumente spielt free_reeds_demo (Folk); S181 (34i): die vier aus Klasse 1 spielt keys_demo (Jazz); seit S124 mit den drei Besen, seit S133 die acht *_old (kein Loop nutzt sie); S179 (34h): die
+        CHECK(ohneGenre == 36);  // S302 (31h-1): die Glasfluegel spielt kein Loop; S273 (34m-10): trombone und trumpet spielt brass_demo (Jazz); S244 (34k-10): die fuenf Zupfinstrumente des Kerns spielt plucked_strings_demo (Folk); S192 (34j-9): die vier Zungeninstrumente spielt free_reeds_demo (Folk); S181 (34i): die vier aus Klasse 1 spielt keys_demo (Jazz); seit S124 mit den drei Besen, seit S133 die acht *_old (kein Loop nutzt sie); S179 (34h): die
                                  // fuenf Trommeln ausser timpani und tabla (membrane_demo spielt die beiden als Instrument)
         CHECK(findeInstrument(QStringLiteral("slap_bass"))->genres == QStringList{QStringLiteral("Funk")});
         // seit S138 (26h) spielt die Guitar auch in tabs_demo (Blues)
@@ -787,7 +787,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(geholt == *findeInstrument(QStringLiteral("piano")));
         REQUIRE(holeInstrument(QStringLiteral("user:piano"), geholt));
         CHECK(geholt.schichten == findeInstrument(QStringLiteral("organ"))->schichten);
-        CHECK(instrumente().size() == 141);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): fuenf aus Klasse 2; S192 (34j-8): vier aus Klasse 10; S181 (34i): vier aus Klasse 1;  // die mitgelieferten bleiben, wie sie sind
+        CHECK(instrumente().size() == 143);  // S302 (31h-1): zwei Glasfluegel; S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): fuenf aus Klasse 2; S192 (34j-8): vier aus Klasse 10; S181 (34i): vier aus Klasse 1;  // die mitgelieferten bleiben, wie sie sind
 
         // --- die Liste: nach Titel, jedes Mal neu gelesen; was kein Muster nennen kann, fehlt
         {

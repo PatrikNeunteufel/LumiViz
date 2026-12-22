@@ -149,11 +149,24 @@ QStringList loopsDerWerte()
     return loops;
 }
 
+/// `LUMIVIZ_LOOP_WERTE_NUR=<teil des namens>,...` (S302): nur diese Eintraege rechnen, vergleichen und schreiben — ein neues
+/// Instrument oder ein ganzes Stueck allein; die uebrigen Zeilen der Datei bleiben, wie sie sind.
+QStringList werteNur()
+{
+    return qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
+}
+bool gewaehlt(const QString& name)
+{
+    const QStringList nur = werteNur();
+    return nur.isEmpty() || std::any_of(nur.begin(), nur.end(), [&](const QString& teil) { return name.contains(teil); });
+}
+
 std::map<QString, Wert> rechneAlles()
 {
     std::map<QString, Wert> alles;
     for (const Instrument& instrument : instrumente())
     {
+        if (!gewaehlt(QStringLiteral("inst:%1:").arg(instrument.name))) continue;
         looptest::merkeSamplesOhneEngine(instrument);  // Sample-Schichten (S123)
         for (const Probe& probe : kProben)
             alles[QStringLiteral("inst:%1:%2:%3").arg(instrument.name).arg(probe.hoehe).arg(probe.dauerMs)] =
@@ -166,6 +179,7 @@ std::map<QString, Wert> rechneAlles()
     REQUIRE(loops.size() >= 20);
     for (const QString& pfad : loops)
     {
+        if (!gewaehlt(QStringLiteral("loop:") + wurzel.relativeFilePath(pfad))) continue;
         Loop loop;
         if (!ladeLoop(pfad, loop)) continue;
         // durch den Klangerzeuger: dort sitzen die Effekte der Clips
@@ -221,7 +235,7 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
 {
     const WerteApp app;
     const std::map<QString, Wert> alles = rechneAlles();
-    REQUIRE(alles.size() > 150);
+    REQUIRE(alles.size() > (werteNur().isEmpty() ? 150u : 0u));
 
     const auto liesFestgehalten = [] {
         std::map<QString, Wert> werte;
@@ -246,6 +260,9 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
         if (!ganzeStueckeRechnen())
             for (const auto& [name, wert] : liesFestgehalten())
                 if (istGanzesStueck(name)) schreiben.emplace(name, wert);
+        if (!werteNur().isEmpty())
+            for (const auto& [name, wert] : liesFestgehalten())
+                if (!gewaehlt(name)) schreiben.emplace(name, wert);
         REQUIRE(QDir().mkpath(QFileInfo(werteDatei()).absolutePath()));
         QFile datei(werteDatei());
         REQUIRE(datei.open(QIODevice::WriteOnly));
@@ -263,6 +280,8 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
     if (!ganzeStueckeRechnen())
         for (auto it = festgehalten.begin(); it != festgehalten.end();)
             it = istGanzesStueck(it->first) ? festgehalten.erase(it) : std::next(it);
+    for (auto it = festgehalten.begin(); it != festgehalten.end();)
+        it = gewaehlt(it->first) ? std::next(it) : festgehalten.erase(it);
     int verglichen = 0;
     QStringList neu;
     for (const auto& [name, wert] : alles)
@@ -286,7 +305,7 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
                        << fehlt.size());
     if (!neu.isEmpty()) MESSAGE("nicht festgehalten: " << neu.join(QStringLiteral(", ")).toStdString());
     if (!fehlt.isEmpty()) MESSAGE("nicht mehr da: " << fehlt.join(QStringLiteral(", ")).toStdString());
-    CHECK(verglichen > 150);
+    if (werteNur().isEmpty()) CHECK(verglichen > 150);
 
     // --- Bit fuer Bit gegen eine eigene Datei: der Beleg fuer einen Umbau, der nichts aendern darf
     if (const QString genau = qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_GENAU"); !genau.isEmpty())

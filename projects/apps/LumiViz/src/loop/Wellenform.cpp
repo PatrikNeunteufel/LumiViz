@@ -6,6 +6,7 @@
 #include "loop/Wellenform.hpp"
 
 #include "audio/Begrenzer.hpp"
+#include "loop/Mitschwingen.hpp"  // die Fenster des Clips im ganzen Loop (31e-2)
 #include "loop/Pedalplan.hpp"  // saatGrund (34m-10d-1)
 #include "loop/Saitenplan.hpp"
 
@@ -147,6 +148,14 @@ std::optional<Loop> clipFassung(const Loop& loop, ClipOrt ort, const InstrumentV
     }
     // 34m-10d-1 (SA1 a), wie FZ8 a: der Grund der Saat aus dem ganzen Loop — die Fassung setzt Kennung und Anfang neu
     if (!clip.saatImLoop) clip.saatImLoop = saatGrund(kanal.kennung, clip.startTakt);
+    // 31e-2 (MS1 a), wie FZ8 a: die Fenster des Mitschwingens, die im ganzen Loop mit einem Ton dieses Clips beginnen
+    if (saiten && !clip.mitschwingenImLoop)
+    {
+        std::vector<std::pair<QString, std::int64_t>> fenster;
+        for (const GeplantesMitschwingen& g : mitschwingenImKanal(loop, static_cast<std::size_t>(ort.kanal), saiten))
+            if (g.clip == static_cast<std::size_t>(nr)) fenster.emplace_back(g.name, g.takt);
+        if (!fenster.empty()) clip.mitschwingenImLoop = std::make_shared<const std::vector<std::pair<QString, std::int64_t>>>(std::move(fenster));
+    }
 
     Loop fassung = loop;
     fassung.laut = 1.0;  // nach den Effekten, bleibt live (WX5 a)

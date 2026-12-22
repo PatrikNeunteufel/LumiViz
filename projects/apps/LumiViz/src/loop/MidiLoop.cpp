@@ -6,6 +6,7 @@
 
 #include "loop/Austausch.hpp"  // setzeEin
 #include "loop/DrumKit.hpp"
+#include "loop/Instrument.hpp"  // hatUnaCorda (ME4 a)
 
 #include <algorithm>
 #include <array>
@@ -270,6 +271,8 @@ struct KanalSpiel
     Verlauf sostenuto{0.0, 0.0};
     Verlauf expression{1.0, 0.0};
     Verlauf pitch{0.0, 0.0};
+    Verlauf unaCorda{0.0, 0.0};  ///< Stufe 35f (ME4 a): 67 ab 64 getreten
+    int unaTritte = 0;           ///< so oft wird Una corda getreten
     int volume = kVolumeVorgabe;  ///< der hoechste Wert, der ab der ersten Note gilt
     double pan = 0.0;
     std::vector<std::pair<double, double>> pedalUnten;  ///< Sustain getreten: von, bis (Schritte)
@@ -310,6 +313,7 @@ KanalSpiel spielVon(const MidiKanal& kanal, const Raster& raster, std::int64_t e
     double pedalSeit = 0.0;
     volume = kVolumeVorgabe;
     int expression = 127;
+    bool unaUnten = false;
     // Pitch bend range: RPN 0 ueber 101/100, dann der Wert ueber 6 (Halbtoene) und 38 (Cent)
     int rpnGrob = 127;
     int rpnFein = 127;
@@ -338,6 +342,14 @@ KanalSpiel spielVon(const MidiKanal& kanal, const Raster& raster, std::int64_t e
                 break;
             }
             case kSostenuto: spiel.sostenuto.setze(stelle, w.wert >= 64 ? 1.0 : 0.0); break;
+            case kSoft:
+            {
+                const bool getreten = w.wert >= 64;
+                if (getreten && !unaUnten) ++spiel.unaTritte;
+                unaUnten = getreten;
+                spiel.unaCorda.setze(stelle, getreten ? 1.0 : 0.0);
+                break;
+            }
             case kVolume:
             case kExpression:
                 (w.nummer == kVolume ? volume : expression) = w.wert;
@@ -656,7 +668,35 @@ QString schlagzeugName(int hoehe)
     return QString::fromLatin1(kNamen[static_cast<std::size_t>(hoehe - kErste)]);
 }
 
+Rolle rolleDerTaste(int hoehe)
+{
+    return rolleVonTaste(hoehe);
+}
+
+bool hatUnaCorda(const QString& instrument)
+{
+    Instrument geholt;
+    if (instrument.isEmpty() || !holeInstrument(instrument, geholt)) return false;
+    const std::vector<KernSchalter> schalter = kernSchalter(geholt);
+    return std::any_of(schalter.begin(), schalter.end(),
+                       [](const KernSchalter& s) { return s.name == QLatin1String(kSpurUnaCorda); });
+}
+
 // --- Vorauswahl ----------------------------------------------------------------------
+
+namespace
+{
+
+/// Der Rest des ersten Texts der Stimme mit diesem Vorsatz (ME4 a); leer = keiner.
+QString textNach(const MidiStimme& stimme, std::string_view vorsatz)
+{
+    for (const std::string& text : stimme.texte)
+        if (text.starts_with(vorsatz))
+            return QString::fromUtf8(text.data() + vorsatz.size(), static_cast<qsizetype>(text.size() - vorsatz.size())).trimmed();
+    return {};
+}
+
+}  // namespace
 
 int programmVon(const MidiDatei& datei, const MidiStimme& stimme)
 {
@@ -723,7 +763,19 @@ MidiOptionen vorschlag(const MidiDatei& datei)
     for (const MidiStimme& stimme : datei.stimmen)
     {
         MidiWahl wahl;
-        if (!istSchlagzeug(stimme)) wahl.instrument = instrumentFuerProgramm(programmVon(datei, stimme));
+        if (!istSchlagzeug(stimme))
+        {
+            // ME4 a: das Instrument, das der Text nennt, wenn es das gibt — sonst nach dem Programm
+            const QString genannt = textNach(stimme, kTextInstrument);
+            Instrument gefunden;
+            wahl.instrument = !genannt.isEmpty() && holeInstrument(genannt, gefunden) ? genannt
+                                                                                     : instrumentFuerProgramm(programmVon(datei, stimme));
+        }
+        else if (const QString genannt = textNach(stimme, kTextKit); !genannt.isEmpty() && [&genannt] {
+                     DrumKit kit;
+                     return holeKit(genannt, kit);
+                 }())
+            wahl.kit = genannt;  // ME4 a
         else
         {
             std::set<int> tasten;
@@ -777,10 +829,13 @@ MidiUmsetzung alsLoop(const MidiDatei& datei, const MidiOptionen& optionen, cons
         std::optional<Schlagzeug> schlagzeug;
         const MidiWahl* wahl = nullptr;
         const KanalSpiel* spiel = nullptr;
+        bool unaCorda = false;  ///< die Spur `unaCorda` mitnehmen (ME4 a)
     };
     const QStringList namen = stimmenNamen(datei);
     std::vector<Arbeit> arbeiten;
     std::map<std::pair<int, int>, KanalSpiel> spiele;
+    std::map<QString, bool> unaVon;                 // je Instrument einmal nachgesehen
+    std::set<std::pair<int, int>> unaGemeldet;      // je Kanal einmal gemeldet
     double ende = 0.0;
     for (std::size_t i = 0; i < datei.stimmen.size() && i < optionen.stimmen.size(); ++i)
     {
@@ -808,16 +863,22 @@ MidiUmsetzung alsLoop(const MidiDatei& datei, const MidiOptionen& optionen, cons
                         ++m.programmwechsel;
                         programm = p.wert;
                     }
-                bool unten = false;
-                for (const MidiWert& w : kanal->regler)
-                    if (w.nummer == kSoft)
-                    {
-                        if (w.wert >= 64 && !unten) ++m.softPedal;
-                        unten = w.wert >= 64;
-                    }
             }
         }
         a.spiel = &spiele.at(ort);
+        // Stufe 35f (ME4 a): Una corda auf die Spur, wo das Instrument sie kennt — sonst gemeldet, je Kanal einmal
+        if (a.spiel->unaTritte > 0)
+        {
+            const auto kennt = [&unaVon](const QString& instrument) {
+                const auto [eintrag, neu] = unaVon.try_emplace(instrument, false);
+                if (neu) eintrag->second = hatUnaCorda(instrument);
+                return eintrag->second;
+            };
+            if (!istSchlagzeug(stimme) && kennt(a.wahl->instrument))
+                a.unaCorda = true;
+            else if (unaGemeldet.insert(ort).second)
+                m.softPedal += a.spiel->unaTritte;
+        }
         if (kanal != nullptr && std::any_of(kanal->regler.begin(), kanal->regler.end(),
                                             [](const MidiWert& w) { return w.nummer == kModulation && w.wert > 0; }))
             ++m.modulation;
@@ -895,6 +956,9 @@ MidiUmsetzung alsLoop(const MidiDatei& datei, const MidiOptionen& optionen, cons
                 muster.zeitspuren.von(Steuerspur::Sostenuto) = a.spiel->sostenuto.ausschnitt(von, bis);
                 muster.zeitspuren.von(Steuerspur::Expression) = a.spiel->expression.ausschnitt(von, bis);
                 muster.zeitspuren.von(Steuerspur::Pitch) = a.spiel->pitch.ausschnitt(von, bis);
+                if (a.unaCorda)
+                    if (std::vector<SpurPunkt> punkte = a.spiel->unaCorda.ausschnitt(von, bis); !punkte.empty())
+                        muster.zeitspuren.schalter.push_back({QString::fromLatin1(kSpurUnaCorda), std::move(punkte)});
             }
             if (leer) continue;
             muster.name = freierName(grenzen.size() > 2 ? QStringLiteral("%1 %2").arg(a.name).arg(teil + 1) : a.name, musternamen);

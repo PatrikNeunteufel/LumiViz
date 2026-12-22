@@ -570,7 +570,8 @@ QStringList MidiFenster::meldungsTexte() const
     if (!m.rollenErsetzt.isEmpty())
         texte << tr("Not in the kit, played by another sound: %1").arg(m.rollenErsetzt.join(QStringLiteral(", ")));
     if (m.softPedal > 0)
-        texte << tr("Soft pedal, pressed %1: not played yet").arg(zahl(m.softPedal, tr("time"), tr("times")));
+        texte << tr("Soft pedal, pressed %1, on an instrument without una corda: left out")
+                     .arg(zahl(m.softPedal, tr("time"), tr("times")));
     if (m.modulation > 0) texte << tr("Modulation in %1: not imported").arg(zahl(m.modulation, tr("track"), tr("tracks")));
     return texte;
 }

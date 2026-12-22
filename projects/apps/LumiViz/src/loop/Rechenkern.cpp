@@ -6,6 +6,7 @@
 #include "loop/Rechenkern.hpp"
 
 #include "InstrumentCore/Anschlag.hpp"  // anschlagRest (Stufe 31b, seit S175 in der Bibliothek)
+#include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
 #include "loop/Pedalplan.hpp"
 #include "loop/Saitenplan.hpp"
 #include "loop/Stueckweise.hpp"
@@ -149,6 +150,17 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
         std::map<std::pair<const Muster*, int>, std::size_t> tonStimmeVon;
         // die Toene der Saiteninstrumente je Vorkommen (Stufe 23b); leer ohne `saiten`
         const std::vector<ClipToene> saitenToene = toeneImKanal(loop, kanalNr, saiten);
+        // 31e-2: je Clip, was ein Fenster des Mitschwingens am Schlag traegt (Lautstaerke, Bus, Expression, Abgriff)
+        struct AmSchlag
+        {
+            bool gesetzt = false;
+            double laut = 1.0;
+            double pan = 0.0;
+            int bus = -1;
+            int ausdruck = -1;
+            int abgriff = -1;
+        };
+        std::vector<AmSchlag> amSchlag(kanal.clips.size());
         for (std::size_t clipNr = 0; clipNr < kanal.clips.size(); ++clipNr)
         {
             const LoopClip& clip = kanal.clips[clipNr];
@@ -219,6 +231,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                     ablauf.ausdruecke.push_back(std::move(a));
                 }
             }
+            amSchlag[clipNr] = {true, loopAmSchlag * faderAmSchlag, muster->pan, bus, ausdruck, abgriffAmSchlag};
             if (muster->art == MusterArt::Wave)
             {
                 // Stufe 15c (WV8 a): je Wiederholung ein Schlag am Anfang des Musters — ohne Swing,
@@ -377,6 +390,25 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                     }
                 }
             }
+        }
+        // 31e-2 (MS1 a): die Fenster des Mitschwingens — je eines eine Stimme mit einem Schlag an seinem Anfang, die sich nicht
+        // selbst schneidet (ihr Nachklang reicht in das naechste Fenster und ueber die Naht), mit dem Clip seines ersten Tons
+        for (const GeplantesMitschwingen& fenster : mitschwingenImKanal(loop, kanalNr, saiten, eingefroren))
+        {
+            const AmSchlag& c = amSchlag[fenster.clip];
+            if (!c.gesetzt) continue;
+            Stimme stimme;
+            stimme.klang = klangVon.value(fenster.name, -1);
+            stimme.schneidet = false;
+            Schlag schlag;
+            schlag.frame = std::llround(static_cast<double>(fenster.takt) * rate / kern::hammer::kMitschwingRate);
+            schlag.links = static_cast<float>(c.laut * std::min(1.0, 1.0 - c.pan));
+            schlag.rechts = static_cast<float>(c.laut * std::min(1.0, 1.0 + c.pan));
+            schlag.bus = c.bus;
+            schlag.ausdruck = c.ausdruck;
+            schlag.abgriff = c.abgriff;
+            stimme.schlaege.push_back(schlag);
+            ablauf.stimmen.push_back(std::move(stimme));
         }
     }
     ablauf.durchlaufFrames = std::llround(frameBei(static_cast<double>(loop.durchlaufSchritte())));

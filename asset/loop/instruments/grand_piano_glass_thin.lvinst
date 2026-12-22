@@ -1,0 +1,498 @@
+{
+    "format": "lumiviz-instrument",
+    "version": 24,
+    "title": "Thin Glass Grand Piano",
+    "category": "keys",
+    "genres": [],
+    "description": "Imagined instrument: the hammer-string grand piano with a soundboard of soda-lime glass, thinned to the weight of the wooden one (about 1 mm); string load and rim damping are not computed, the strings keep the decay times of the wooden soundboard.",
+    "level": 4.0456,
+    "layers": [
+        {
+            "attack": 5,
+            "body": "lib:steinway_d_glass_same_mass",
+            "core": "hammerString",
+            "coreParams": {
+                "bridgeAngle": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 1.02],
+                        [24, 0.6763],
+                        [27, 0.6648],
+                        [30, 0.9756],
+                        [33, 10],
+                        [36, 1.263],
+                        [39, 2],
+                        [42, 3.532],
+                        [45, 4.432],
+                        [108, 4.432]
+                    ],
+                    "source": "to A2 measured at Salamander at the phantom partials (31d-4, S2 a); above the last value held (open)",
+                    "sources": ["salamander", "lumiviz"]
+                },
+                "damper": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 0.8],
+                        [90, 0.2]
+                    ],
+                    "source": "provisional (31a)",
+                    "sources": ["lumiviz"]
+                },
+                "decay": {
+                    "evidence": "measured",
+                    "overrides": [],
+                    "points": [
+                        [21, 15.99],
+                        [24, 13.71],
+                        [27, 18.04],
+                        [30, 18.77],
+                        [33, 11.99],
+                        [36, 14.86],
+                        [39, 12.02],
+                        [42, 7.494],
+                        [45, 8.793],
+                        [48, 5.843],
+                        [51, 4.726],
+                        [54, 3.92],
+                        [57, 3.77],
+                        [60, 5.294],
+                        [63, 2.053],
+                        [66, 3.761],
+                        [69, 3.713],
+                        [72, 2.06],
+                        [75, 7.973],
+                        [78, 2.934],
+                        [81, 1.621],
+                        [84, 1.075],
+                        [87, 11.47],
+                        [90, 4.109],
+                        [93, 2.199],
+                        [96, 0.5089],
+                        [99, 1.507],
+                        [102, 1.837]
+                    ],
+                    "source": "measured at Salamander (Yamaha C5) through the model, 31d-4",
+                    "sources": ["salamander"]
+                },
+                "detune": {
+                    "evidence": "measured",
+                    "overrides": [],
+                    "points": [
+                        [33, 3.014],
+                        [36, 1.926],
+                        [39, 0.9654],
+                        [42, 4.268],
+                        [45, 3.919],
+                        [48, 2.254],
+                        [51, 1.228],
+                        [54, 2.851],
+                        [57, 1.084],
+                        [60, 0.8048],
+                        [63, 0.8484],
+                        [66, 1.394],
+                        [69, 1.422],
+                        [72, 1.789],
+                        [75, 0.858],
+                        [78, 5.052],
+                        [81, 3.76],
+                        [90, 1.635],
+                        [99, 0.5929],
+                        [102, 1.479]
+                    ],
+                    "source": "measured at Salamander (Yamaha C5) through the model, 31d-4",
+                    "sources": ["salamander"]
+                },
+                "hammerExponent": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [21, 3.7150000000000003],
+                        [27, 3.805],
+                        [33, 3.895],
+                        [39, 3.9850000000000003],
+                        [45, 4.075],
+                        [51, 4.165],
+                        [57, 4.255],
+                        [63, 4.345000000000001],
+                        [69, 4.4350000000000005],
+                        [75, 4.525],
+                        [81, 4.615],
+                        [87, 4.705],
+                        [93, 4.795],
+                        [99, 4.885],
+                        [105, 4.975],
+                        [108, 5.02]
+                    ],
+                    "source": "Stulov & Kartofelev 2009, eq. 9 (HU3-1 c)",
+                    "sources": ["stulov2009"]
+                },
+                "hammerHysteresis": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [21, 0.9894879999999999],
+                        [27, 0.9900159999999999],
+                        [33, 0.990544],
+                        [39, 0.991072],
+                        [45, 0.9915999999999999],
+                        [51, 0.9921279999999999],
+                        [57, 0.992656],
+                        [63, 0.993184],
+                        [69, 0.9937119999999999],
+                        [75, 0.9942399999999999],
+                        [81, 0.994768],
+                        [87, 0.995296],
+                        [93, 0.9958239999999999],
+                        [99, 0.9963519999999999],
+                        [105, 0.99688],
+                        [108, 0.9971439999999999]
+                    ],
+                    "source": "Kartofelev & Stulov 2014, eq. 5 and 7: Q0 = F0 (1 - eps) (HS-3 a)",
+                    "sources": ["kartofelev2014"]
+                },
+                "hammerMass": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [21, 11.0001],
+                        [27, 10.560899999999998],
+                        [33, 10.1289],
+                        [39, 9.704099999999999],
+                        [45, 9.2865],
+                        [51, 8.8761],
+                        [57, 8.472900000000001],
+                        [63, 8.0769],
+                        [69, 7.6881],
+                        [75, 7.306500000000001],
+                        [81, 6.9321],
+                        [87, 6.5649],
+                        [93, 6.204899999999999],
+                        [99, 5.8521],
+                        [105, 5.5065],
+                        [108, 5.3364]
+                    ],
+                    "source": "Stulov & Kartofelev 2009, eq. 9 (HU3-1 c)",
+                    "sources": ["stulov2009"]
+                },
+                "hammerRelaxation": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [21, 2.7000900000000003],
+                        [27, 2.58441],
+                        [33, 2.47521],
+                        [39, 2.3724900000000004],
+                        [45, 2.27625],
+                        [51, 2.18649],
+                        [57, 2.1032100000000002],
+                        [63, 2.0264100000000003],
+                        [69, 1.95609],
+                        [75, 1.8922500000000002],
+                        [81, 1.8348900000000001],
+                        [87, 1.78401],
+                        [93, 1.7396100000000003],
+                        [99, 1.7016900000000001],
+                        [105, 1.6702500000000002],
+                        [108, 1.6569600000000002]
+                    ],
+                    "source": "Stulov & Kartofelev 2009, eq. 9 (HU3-1 c)",
+                    "sources": ["stulov2009"]
+                },
+                "hammerStiffness": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [21, 172.8384746252398],
+                        [27, 233.88366545333983],
+                        [33, 315.60438548726603],
+                        [39, 424.551122986667],
+                        [45, 569.1088576354595],
+                        [51, 759.8736608022518],
+                        [57, 1010.0182482470169],
+                        [63, 1335.5691551853402],
+                        [69, 1755.4545040748453],
+                        [75, 2291.077474177218],
+                        [81, 2965.0039335147453],
+                        [87, 3798.088658315836],
+                        [93, 4803.950477287746],
+                        [99, 5979.062703634853],
+                        [105, 7285.730773999762],
+                        [108, 7960.61922901501]
+                    ],
+                    "source": "Kartofelev & Stulov 2014, eq. 5 and 7: Q0 = F0 (1 - eps) (HS-3 a)",
+                    "sources": ["kartofelev2014"]
+                },
+                "highDecay": {
+                    "evidence": "measured",
+                    "overrides": [],
+                    "points": [
+                        [21, 0.9791],
+                        [24, 0.9888],
+                        [27, 0.9689],
+                        [30, 0.9549],
+                        [33, 0.9718],
+                        [36, 0.9409],
+                        [39, 0.9154],
+                        [42, 0.9577],
+                        [45, 0.9504],
+                        [48, 0.9342],
+                        [51, 0.8951],
+                        [54, 0.7855],
+                        [57, 0.8781],
+                        [60, 0.6443],
+                        [63, 0.904],
+                        [66, 0.6689],
+                        [69, 0.4688],
+                        [72, 0.524],
+                        [75, 0.1524],
+                        [78, 0.2841],
+                        [81, 0.3365],
+                        [84, 0.3355],
+                        [87, 0.01508],
+                        [90, 0.03498],
+                        [93, 0.02882],
+                        [99, 0.02764],
+                        [102, 0.01849]
+                    ],
+                    "source": "measured at Salamander (Yamaha C5) through the model, 31d-4",
+                    "sources": ["salamander"]
+                },
+                "horizontalRatio": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 0],
+                        [108, 0]
+                    ],
+                    "source": "provisional: 0 until UF8 b (P3-1 a)",
+                    "sources": ["lumiviz"]
+                },
+                "inharmonicity": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [21, 0.0002177],
+                        [24, 0.0001593],
+                        [27, 0.0001278],
+                        [30, 8.824e-05],
+                        [33, 8.795e-05],
+                        [36, 8.776e-05],
+                        [39, 7.436e-05],
+                        [45, 0.00013998709704773527],
+                        [57, 0.00026367487223161575],
+                        [69, 0.0007240634495120341],
+                        [81, 0.0021630359449153094],
+                        [93, 0.006553839259864621],
+                        [105, 0.01990225470146041],
+                        [108, 0.026274639696044665]
+                    ],
+                    "source": "to E2 measured at Salamander through the model (31d-4, S2 a); above Rigaud, David & Daudet 2011, eq. 5",
+                    "sources": ["salamander", "rigaud2011"]
+                },
+                "lateDecay": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 47.96],
+                        [24, 41.14],
+                        [27, 54.11],
+                        [30, 56.32],
+                        [33, 35.98],
+                        [36, 44.57],
+                        [39, 36.07],
+                        [42, 22.48],
+                        [45, 26.38],
+                        [48, 17.53],
+                        [51, 14.18],
+                        [54, 11.76],
+                        [57, 11.31],
+                        [60, 15.88],
+                        [63, 6.16],
+                        [66, 11.28],
+                        [69, 11.14],
+                        [72, 6.181],
+                        [75, 23.92],
+                        [78, 8.801],
+                        [81, 4.862],
+                        [84, 3.225],
+                        [87, 34.4],
+                        [90, 12.33],
+                        [93, 6.596],
+                        [96, 1.527],
+                        [99, 4.522],
+                        [102, 5.512]
+                    ],
+                    "source": "provisional: three times Decay (HT3 a)",
+                    "sources": ["lumiviz"]
+                },
+                "longitudinalRatio": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [24, 14.21],
+                        [40, 13.71],
+                        [41, 15.74],
+                        [55, 14.98],
+                        [81, 13.59],
+                        [107, 12.2]
+                    ],
+                    "source": "Chabassier & Durufle, INRIA RT-0425 (2012), appendix A (HT1 a)",
+                    "sources": ["rt0425"]
+                },
+                "moderatorExponent": 2,
+                "moderatorStiffness": 2,
+                "noteMax": 108,
+                "noteMin": 21,
+                "polarizationAngle": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 0],
+                        [108, 0]
+                    ],
+                    "source": "provisional: no second plane (31d-7 A)",
+                    "sources": ["lumiviz"]
+                },
+                "polarizationDetune": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 0],
+                        [108, 0]
+                    ],
+                    "source": "provisional: no second plane (31d-7 A)",
+                    "sources": ["lumiviz"]
+                },
+                "softFactor": 1,
+                "strikePosition": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [21, 0.12],
+                        [108, 0.12]
+                    ],
+                    "source": "RT-0425 appendix A: x_H/L between 0.113 and 0.127, nearly everywhere 0.120",
+                    "sources": ["rt0425"]
+                },
+                "strikeUnevennessLoud": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 0],
+                        [108, 0]
+                    ],
+                    "source": "provisional: even strike (US4 a)",
+                    "sources": ["lumiviz"]
+                },
+                "strikeUnevennessSoft": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 0],
+                        [108, 0]
+                    ],
+                    "source": "provisional: even strike (US4 a)",
+                    "sources": ["lumiviz"]
+                },
+                "stringLength": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [24, 2.007],
+                        [31, 1.842],
+                        [37, 1.548],
+                        [39, 1.442],
+                        [40, 1.378],
+                        [41, 1.837],
+                        [42, 1.757],
+                        [45, 1.482],
+                        [52, 1.013],
+                        [74, 0.308],
+                        [107, 0.052]
+                    ],
+                    "source": "Chabassier & Durufle, INRIA RT-0425 (2012), appendix A (HT1 a)",
+                    "sources": ["rt0425"]
+                },
+                "stringMass": {
+                    "evidence": "source",
+                    "overrides": [],
+                    "points": [
+                        [24, 99.41],
+                        [28, 66.53],
+                        [33, 31.57],
+                        [35, 23.63],
+                        [39, 15.32],
+                        [40, 14.3],
+                        [41, 7.729],
+                        [54, 6.733],
+                        [70, 5.459],
+                        [82, 4.972],
+                        [94, 4.392],
+                        [107, 3.404]
+                    ],
+                    "source": "Chabassier & Durufle, INRIA RT-0425 (2012), appendix A (HT1 a)",
+                    "sources": ["rt0425"]
+                },
+                "strings": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [21, 1],
+                        [30, 1],
+                        [31, 2],
+                        [48, 2],
+                        [49, 3],
+                        [108, 3]
+                    ],
+                    "source": "default of the grand piano (one string to F#1, two to C3, then three)",
+                    "sources": ["lumiviz"]
+                },
+                "undampedFrom": 89
+            },
+            "coreSources": {
+                "moderatorExponent": ["lumiviz"],
+                "moderatorStiffness": ["lumiviz"],
+                "noteMax": ["salamander"],
+                "noteMin": ["salamander"],
+                "softFactor": ["lumiviz"],
+                "undampedFrom": ["salamander"]
+            },
+            "damping": 0.996,
+            "decay": 200,
+            "detune": 0,
+            "harmonics": [],
+            "inALegato": "ownNote",
+            "level": 1,
+            "name": "Hammer string",
+            "on": true,
+            "pan": 0,
+            "path": [
+                {
+                    "type": "envelope"
+                }
+            ],
+            "pitchRange": 2,
+            "pitchStart": 0,
+            "pitchTime": 100,
+            "release": 150,
+            "startOffset": 0,
+            "sustain": 0.7,
+            "transpose": 0,
+            "vibratoDelay": 0,
+            "vibratoDepth": 0,
+            "vibratoRate": 0,
+            "voices": 1,
+            "waveform": "string"
+        }
+    ],
+    "keyboard": {
+        "bassSustainBelow": 60,
+        "pedals": {
+            "left": "unaCorda",
+            "middle": "sostenuto",
+            "right": "sustain"
+        }
+    }
+}

@@ -4,6 +4,7 @@
  */
 
 #include "loop/InstrumentPalette.hpp"
+#include "loop/Deluxe.hpp"
 #include "loop/Pegel.hpp"
 #include <QColor>
 #include <cmath>
@@ -87,7 +88,7 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
     m_suche->setObjectName(QStringLiteral("instrumentPaletteSearch"));
     m_suche->setPlaceholderText(tr("Search"));
     m_suche->setClearButtonEnabled(true);
-    m_suche->setToolTip(tr("Searches name, type, genres and description"));
+    m_suche->setToolTip(tr("Searches name, type, genres, description and the mark Deluxe"));
     m_suche->installEventFilter(this);
     m_genre = new QComboBox(this);
     m_genre->setObjectName(QStringLiteral("instrumentPaletteGenre"));
@@ -223,18 +224,29 @@ QTreeWidgetItem* InstrumentPalette::blatt(QTreeWidgetItem* kopf, const Instrumen
 
 void InstrumentPalette::zeigeAbstand(QTreeWidgetItem* eintrag, const QString& nennung)
 {
+    // die Marke *Deluxe* (UF16 a), dahinter die Abweichung vom Bezug (27f)
+    QStringList texte;
+    QStringList hinweise;
+    if (const Instrument* instrument = finde(nennung))
+        if (const DeluxeVerfahren* verfahren = deluxeVon(*instrument))
+        {
+            texte << deluxeTitel();
+            hinweise << deluxeHinweis(*verfahren);
+        }
     const auto abstand = abstandVon(nennung);
-    if (!abstand)
+    if (abstand)
     {
-        eintrag->setText(1, QString());
-        eintrag->setToolTip(1, QString());
-        return;
+        texte << QStringLiteral("%1%2 dB").arg(*abstand > 0.0 ? QStringLiteral("+") : QStringLiteral("−"))
+                     .arg(std::abs(*abstand), 0, 'f', 1);
+        hinweise << (*abstand > 0.0 ? tr("Louder than the other instruments — open it and use Match")
+                                    : tr("Quieter than the other instruments — open it and use Match"));
     }
-    eintrag->setText(1, QStringLiteral("%1%2 dB").arg(*abstand > 0.0 ? QStringLiteral("+") : QStringLiteral("−"))
-                            .arg(std::abs(*abstand), 0, 'f', 1));
-    eintrag->setForeground(1, QColor(0xd9, 0xa4, 0x3a));
-    eintrag->setToolTip(1, *abstand > 0.0 ? tr("Louder than the other instruments — open it and use Match")
-                                          : tr("Quieter than the other instruments — open it and use Match"));
+    eintrag->setText(1, texte.join(QStringLiteral(" · ")));
+    eintrag->setToolTip(1, hinweise.join(QStringLiteral("\n")));
+    if (abstand)
+        eintrag->setForeground(1, QColor(0xd9, 0xa4, 0x3a));
+    else  // eine Auskunft, keine Warnung: wie die grauen Zeilen des Fensters
+        eintrag->setForeground(1, m_baum->palette().brush(QPalette::PlaceholderText));
 }
 
 void InstrumentPalette::zeigeAbstaende()
@@ -404,7 +416,8 @@ bool InstrumentPalette::passt(const Instrument& instrument) const
     const QString genre = m_genre->currentData().toString();
     if (!genre.isEmpty() && !instrument.genres.contains(genre, Qt::CaseInsensitive)) return false;
     const QString heu = QStringList{instrument.titel, artTitel(instrument.art),
-                                    instrument.genres.join(QLatin1Char(' ')), instrument.beschreibung}
+                                    instrument.genres.join(QLatin1Char(' ')), instrument.beschreibung,
+                                    deluxeVon(instrument) != nullptr ? deluxeTitel() : QString()}
                             .join(QLatin1Char(' '));
     const QStringList worte = m_suche->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     return std::all_of(worte.begin(), worte.end(),
@@ -629,6 +642,7 @@ void InstrumentPalette::zeigeDetail()
     if (instrument == nullptr)
     {
         m_titel->setText(tr("<i>Select an instrument</i>"));
+        m_titel->setToolTip(QString());
         m_satz->clear();
     }
     else
@@ -637,6 +651,9 @@ void InstrumentPalette::zeigeDetail()
         if (!instrument->genres.isEmpty()) teile << instrument->genres.join(QStringLiteral(", "));
         if (istEigenesInstrument(instrument->name))
             teile << tr("My files (%1.lvinst)").arg(instrument->name.mid(static_cast<int>(qstrlen(kEigenVorsatz))));
+        const DeluxeVerfahren* verfahren = deluxeVon(*instrument);
+        if (verfahren != nullptr) teile << deluxeTitel();
+        m_titel->setToolTip(verfahren != nullptr ? deluxeHinweis(*verfahren) : QString());
         m_titel->setText(QStringLiteral("<b>%1</b> · %2")
                              .arg(instrument->titel.toHtmlEscaped(), teile.join(QStringLiteral(" · ")).toHtmlEscaped()));
         const int schichten = static_cast<int>(instrument->schichten.size());

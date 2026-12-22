@@ -6,6 +6,7 @@
 #include "loop/Loop.hpp"
 
 #include "loop/Austausch.hpp"  // die Huelle der Herkunft eines Wave-Musters (Stufe 15b)
+#include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
 #include "loop/Pedalplan.hpp"
 #include "loop/Saitenplan.hpp"
 #include "loop/Sample.hpp"
@@ -1172,6 +1173,9 @@ QStringList Loop::klangNamen(const InstrumentVon& saiten, const Eingefroren& ein
         for (const LoopClip& clip : kanaele[k].clips)
             if (const auto ort = eingefroren.find({static_cast<int>(k), clip.startTakt}); ort != eingefroren.end())
                 nimm(frozenKlang(ort->second));
+    // 31e-2 (MS1 a): je Kanal die Fenster des Mitschwingens — dieselbe Rechnung wie `plane`
+    for (std::size_t k = 0; k < kanaele.size(); ++k)
+        for (const GeplantesMitschwingen& fenster : mitschwingenImKanal(*this, k, saiten, eingefroren)) nimm(fenster.name);
     return namen;
 }
 

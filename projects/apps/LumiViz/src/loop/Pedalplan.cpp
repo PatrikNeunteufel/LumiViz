@@ -16,6 +16,7 @@
 #include <limits>
 #include <map>
 #include <numbers>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -135,6 +136,25 @@ double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, i
             if (neu > anschlag && neu < bis) bis = std::max(ende, neu);
         }
     return std::min(bis, mal * schritte);
+}
+
+std::vector<std::pair<double, double>> sustainGetreten(const Loop& loop, const Muster& muster, int wiederholungen)
+{
+    std::vector<std::pair<double, double>> strecken;
+    const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+    const std::vector<Wechsel> sustain = wechselImClip(muster.zeitspuren.von(Steuerspur::Sustain), schritte, std::max(1, wiederholungen));
+    std::optional<double> getreten;
+    for (const Wechsel& w : sustain)
+    {
+        if (gedrueckt(w.wert) && !getreten)
+            getreten = w.stelle;
+        else if (!gedrueckt(w.wert) && getreten)
+        {
+            if (w.stelle > *getreten) strecken.emplace_back(*getreten, w.stelle);
+            getreten.reset();
+        }
+    }
+    return strecken;
 }
 
 int notenMsAn(const ZeitImClip& zeit, const Note& note, double anschlag)

@@ -21,8 +21,10 @@
 
 #include "InstrumentCore/Modal.hpp"
 #include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentMeasure/Stimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"
+#include "loop/Instrument.hpp"
 #include "loop/KernDatei.hpp"
 
 #include <QDir>
@@ -32,10 +34,14 @@
 #include <QJsonObject>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <numbers>
+#include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace lumi::kern;
@@ -198,6 +204,86 @@ TEST_CASE("Instrument Stimmen 34f: stimmen, Abdruck merken, Bezug setzen — dan
     // mit `alle` stimmt er trotzdem
     CHECK(lumi::messung::stimmeUndNormiere(fabrik, liste, "testTuned", w, true, false).gestimmt == std::vector<std::string>{"pitch"});
     CHECK(aufrufe == 2);
+}
+
+TEST_CASE("Instrument Stimmen 31g: das Signal haelt an — in Pool-Aufgaben, durch catch(std::exception), die Werte bleiben; ohne es Bit fuer Bit gleich")
+{
+    Fabrik fabrik;
+    REQUIRE(fabrik.registriere(pruefTyp()).empty());
+    // mit einem Signal, das nie steht, dasselbe wie ohne
+    Werte ohne = anfang(), mit = anfang();
+    std::atomic<bool> signal{false};
+    (void)lumi::messung::stimmeUndNormiere(fabrik, {pruefStimmer()}, "testTuned", ohne, true, true);
+    const lumi::messung::StimmBericht b = lumi::messung::stimmeUndNormiere(fabrik, {pruefStimmer()}, "testTuned", mit, true, true, &signal);
+    CHECK_FALSE(b.abgebrochen);
+    CHECK(b.geaendert());
+    CHECK(mit == ohne);
+    // das Signal kommt mitten im Stimmen, zwei Pools tief; wer std::exception faengt, faengt den Abbruch nicht
+    std::atomic<int> danach{0};
+    const Stimmer lang{"testTuned", [&](const Fabrik&, const Werte&, const std::vector<std::string>&) -> GestimmteWerte {
+                           lumi::messung::parallelAbbrechbar(4, [&](std::size_t) {
+                               lumi::messung::parallelAbbrechbar(1000, [&](std::size_t i) {
+                                   try
+                                   {
+                                       if (i == 20) signal = true;
+                                       std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                                       lumi::messung::pruefeAbbruch();
+                                   }
+                                   catch (const std::exception&)
+                                   {
+                                   }
+                                   ++danach;
+                               });
+                           });
+                           return {};
+                       }};
+    Werte w = mit;
+    w.setze("t60", 3.0);
+    const Werte vorher = w;
+    const lumi::messung::StimmBericht ab = lumi::messung::stimmeUndNormiere(fabrik, {lang}, "testTuned", w, false, true, &signal);
+    CHECK(ab.abgebrochen);
+    CHECK_FALSE(ab.geaendert());
+    CHECK(ab.fehler.empty());
+    CHECK(w == vorher);
+    CHECK(danach < 4000);
+    CHECK(lumi::messung::abbruchSignal() == nullptr);  // der Bereich ist zu
+    CHECK_NOTHROW(lumi::messung::pruefeAbbruch());
+}
+
+TEST_CASE("Instrument Stimmen 31g: jeder eingebaute Stimmer endet bald nach dem Signal")
+{
+    // das Vibraphon (gestrichen), das Akkordeon, die Harfe (je Taste), die Laute (je Saite), die Posaune — jedes ganz neu gestimmt
+    for (const char* name : {"vibraphone", "accordion", "concert_harp", "lute", "trombone"})
+    {
+        CAPTURE(name);
+        lumi::loop::Instrument inst;
+        REQUIRE_MESSAGE(lumi::loop::ladeInstrument(QStringLiteral("asset/loop/instruments/%1.lvinst").arg(QLatin1String(name)), inst),
+                        "nicht gefunden — aus dem Projekt-Root starten");
+        const lumi::loop::Schicht& schicht = inst.schichten.front();
+        Werte w = schicht.kernWerte;
+        std::atomic<bool> signal{false}, fertig{false};
+        lumi::messung::StimmBericht b;
+        std::thread faden([&] {
+            b = lumi::messung::stimmeUndNormiere(kerne(), lumi::messung::stimmer(), schicht.kernName.toStdString(), w, true, true, &signal);
+            fertig = true;
+        });
+        std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+        const bool zuFrueh = fertig;
+        const auto t0 = std::chrono::steady_clock::now();
+        signal = true;
+        faden.join();
+        const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        CHECK_FALSE(zuFrueh);
+        CHECK(b.abgebrochen);
+        CHECK(w == schicht.kernWerte);
+        // geprueft wird je gerechnetem Ton: ein gestrichener Ton des Vibraphons braucht im Testing-Bau (MSVC, Asserts) 4–5 s
+#ifdef NDEBUG
+        CHECK(s < 2.0);
+#else
+        CHECK(s < 10.0);
+#endif
+        MESSAGE(name << ": angehalten nach " << s << " s");
+    }
 }
 
 TEST_CASE("Instrument Stimmen 34f: der Waechter wird rot bei veralteter Stimmung und veraltetem Bezug")

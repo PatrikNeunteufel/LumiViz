@@ -1,13 +1,364 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 120,
+    "bpm": 57,
     "beatsPerBar": 12,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.1924,
+    "volume": 0.2091,
     "limiter": true,
-    "tempo": [],
+    "tempo": [
+        {
+            "position": 0,
+            "bpm": 57.0,
+            "q": 3
+        },
+        {
+            "position": 112,
+            "bpm": 57.0,
+            "q": 3
+        },
+        {
+            "position": 112,
+            "bpm": 122.0,
+            "q": 3
+        },
+        {
+            "position": 676.0,
+            "bpm": 122.0,
+            "q": 3
+        },
+        {
+            "position": 676.0,
+            "bpm": 104.0,
+            "q": 3
+        },
+        {
+            "position": 784.0,
+            "bpm": 104.0,
+            "q": 3
+        },
+        {
+            "position": 784.0,
+            "bpm": 130.0,
+            "q": 3
+        },
+        {
+            "position": 880.0,
+            "bpm": 130.0,
+            "q": 3
+        },
+        {
+            "position": 880.0,
+            "bpm": 248.0,
+            "q": 3
+        },
+        {
+            "position": 1000.0,
+            "bpm": 248.0,
+            "q": 3
+        },
+        {
+            "position": 1000.0,
+            "bpm": 302.0,
+            "q": 3
+        },
+        {
+            "position": 1440.0,
+            "bpm": 302.0,
+            "q": 3
+        },
+        {
+            "position": 1440.0,
+            "bpm": 191.0,
+            "q": 3
+        },
+        {
+            "position": 1480.0,
+            "bpm": 191.0,
+            "q": 3
+        },
+        {
+            "position": 1480.0,
+            "bpm": 175.0,
+            "q": 3
+        },
+        {
+            "position": 1548.0,
+            "bpm": 91.0,
+            "q": 3
+        },
+        {
+            "position": 1548.0,
+            "bpm": 91.0,
+            "q": 3
+        },
+        {
+            "position": 1548.0,
+            "bpm": 187.0,
+            "q": 3
+        },
+        {
+            "position": 2128.0,
+            "bpm": 187.0,
+            "q": 3
+        },
+        {
+            "position": 2128.0,
+            "bpm": 150.0,
+            "q": 3
+        },
+        {
+            "position": 2176.0,
+            "bpm": 88.0,
+            "q": 3
+        },
+        {
+            "position": 2176.0,
+            "bpm": 88.0,
+            "q": 3
+        },
+        {
+            "position": 2176.0,
+            "bpm": 170.0,
+            "q": 3
+        },
+        {
+            "position": 2452.0,
+            "bpm": 170.0,
+            "q": 3
+        },
+        {
+            "position": 2452.0,
+            "bpm": 152.0,
+            "q": 3
+        },
+        {
+            "position": 2464.0,
+            "bpm": 152.0,
+            "q": 3
+        },
+        {
+            "position": 2464.0,
+            "bpm": 214.0,
+            "q": 3
+        },
+        {
+            "position": 2944.0,
+            "bpm": 214.0,
+            "q": 3
+        },
+        {
+            "position": 2944.0,
+            "bpm": 350.0,
+            "q": 3
+        },
+        {
+            "position": 3232.0,
+            "bpm": 350.0,
+            "q": 3
+        },
+        {
+            "position": 3232.0,
+            "bpm": 310.0,
+            "q": 3
+        },
+        {
+            "position": 3904.0,
+            "bpm": 310.0,
+            "q": 3
+        },
+        {
+            "position": 3904.0,
+            "bpm": 223.0,
+            "q": 3
+        },
+        {
+            "position": 4504.0,
+            "bpm": 223.0,
+            "q": 3
+        },
+        {
+            "position": 4504.0,
+            "bpm": 180.0,
+            "q": 3
+        },
+        {
+            "position": 4528.0,
+            "bpm": 180.0,
+            "q": 3
+        },
+        {
+            "position": 4528.0,
+            "bpm": 157.0,
+            "q": 3
+        },
+        {
+            "position": 4576.0,
+            "bpm": 51.0,
+            "q": 3
+        },
+        {
+            "position": 4576.0,
+            "bpm": 51.0,
+            "q": 3
+        },
+        {
+            "position": 4576.0,
+            "bpm": 149.0,
+            "q": 3
+        },
+        {
+            "position": 4900.0,
+            "bpm": 149.0,
+            "q": 3
+        },
+        {
+            "position": 4900.0,
+            "bpm": 82.0,
+            "q": 3
+        },
+        {
+            "position": 4912.0,
+            "bpm": 82.0,
+            "q": 3
+        },
+        {
+            "position": 4912.0,
+            "bpm": 293.0,
+            "q": 3
+        },
+        {
+            "position": 5424.0,
+            "bpm": 293.0,
+            "q": 3
+        },
+        {
+            "position": 5424.0,
+            "bpm": 246.0,
+            "q": 3
+        },
+        {
+            "position": 5616.0,
+            "bpm": 246.0,
+            "q": 3
+        },
+        {
+            "position": 5616.0,
+            "bpm": 80.0,
+            "q": 3
+        },
+        {
+            "position": 5624.0,
+            "bpm": 80.0,
+            "q": 3
+        },
+        {
+            "position": 5624.0,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 5640.0,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 5640.0,
+            "bpm": 79.0,
+            "q": 3
+        },
+        {
+            "position": 5648.0,
+            "bpm": 79.0,
+            "q": 3
+        },
+        {
+            "position": 5648.0,
+            "bpm": 130.0,
+            "q": 3
+        },
+        {
+            "position": 5680.0,
+            "bpm": 130.0,
+            "q": 3
+        },
+        {
+            "position": 5680.0,
+            "bpm": 69.0,
+            "q": 3
+        },
+        {
+            "position": 5688.0,
+            "bpm": 69.0,
+            "q": 3
+        },
+        {
+            "position": 5688.0,
+            "bpm": 51.0,
+            "q": 3
+        },
+        {
+            "position": 5712.0,
+            "bpm": 51.0,
+            "q": 3
+        },
+        {
+            "position": 5712.0,
+            "bpm": 62.0,
+            "q": 3
+        },
+        {
+            "position": 5720.0,
+            "bpm": 62.0,
+            "q": 3
+        },
+        {
+            "position": 5720.0,
+            "bpm": 90.0,
+            "q": 3
+        },
+        {
+            "position": 5728.0,
+            "bpm": 90.0,
+            "q": 3
+        },
+        {
+            "position": 5744.0,
+            "bpm": 282.0,
+            "q": 3
+        },
+        {
+            "position": 5776.0,
+            "bpm": 282.0,
+            "q": 3
+        },
+        {
+            "position": 5776.0,
+            "bpm": 174.0,
+            "q": 3
+        },
+        {
+            "position": 5792.0,
+            "bpm": 174.0,
+            "q": 3
+        },
+        {
+            "position": 5792.0,
+            "bpm": 124.0,
+            "q": 3
+        },
+        {
+            "position": 5808.0,
+            "bpm": 124.0,
+            "q": 3
+        },
+        {
+            "position": 5808.0,
+            "bpm": 97.0,
+            "q": 3
+        }
+    ],
     "tags": {
         "title": "Ballade No. 1 in G minor, Op. 23",
         "artist": "Frédéric Chopin",

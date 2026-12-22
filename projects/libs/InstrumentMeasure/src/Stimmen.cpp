@@ -4,6 +4,7 @@
  */
 #include "InstrumentMeasure/Stimmen.hpp"
 
+#include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentMeasure/BlechStimmen.hpp"
 #include "InstrumentMeasure/StabStimmen.hpp"
 #include "InstrumentMeasure/ZungeStimmen.hpp"
@@ -28,8 +29,10 @@ const Stimmer* stimmerFuer(const std::vector<Stimmer>& liste, std::string_view k
     return it != liste.end() ? &*it : nullptr;
 }
 
-StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, kern::Werte& werte,
-                               bool alle, bool bezug)
+namespace
+{
+StimmBericht rechneStimmung(const kern::Fabrik& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, kern::Werte& werte,
+                            bool alle, bool bezug)
 {
     StimmBericht b;
     const kern::KernTyp* typ = fabrik.typ(kern);
@@ -87,6 +90,7 @@ StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Sti
         b.bezug = b.bezugVorher;
         if (bezug)
         {
+            pruefeAbbruch();
             const double neu = kern::normiereNachTafel(fabrik, kern, werte, &b.fehler);
             if (neu > 0.0)
             {
@@ -96,6 +100,28 @@ StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Sti
         }
     }
     return b;
+}
+}  // namespace
+
+StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, kern::Werte& werte,
+                               bool alle, bool bezug, const std::atomic<bool>* abbruch)
+{
+    if (abbruch == nullptr) return rechneStimmung(fabrik, liste, kern, werte, alle, bezug);
+    const AbbruchBereich bereich(abbruch);
+    try
+    {
+        kern::Werte neu = werte;  // erst das ganze Ergebnis kommt in die Werte
+        StimmBericht b = rechneStimmung(fabrik, liste, kern, neu, alle, bezug);
+        pruefeAbbruch();
+        werte = std::move(neu);
+        return b;
+    }
+    catch (const Abgebrochen&)
+    {
+        StimmBericht b;
+        b.abgebrochen = true;
+        return b;
+    }
 }
 
 std::vector<std::string> veralteteWerte(const kern::Fabrik& fabrik, std::string_view kern, const kern::Werte& werte)

@@ -15,6 +15,7 @@ dbg(DBG_OFTEN
           =============================================\n" ID INCLUDE_MSG)
 
 set(_local_sources
+    "${CMAKE_CURRENT_LIST_DIR}/Abbruch.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Bausteine.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Fluegelmessung.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Hoerschwellen.cpp"
@@ -41,6 +42,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Bindung.cpp"
 )
 set(_local_headers
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Abbruch.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Bausteine.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Fluegelmessung.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentMeasure/Hoerschwellen.hpp"

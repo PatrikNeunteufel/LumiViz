@@ -20,7 +20,9 @@
 #include "loop/Instrument.hpp"  // zaehleInstrumentFassung
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Kit.hpp"
-#include "loop/MidiFenster.hpp"  // Stufe 35d
+#include "loop/MidiExport.hpp"     // Stufe 35f
+#include "loop/MidiFenster.hpp"    // Stufe 35d
+#include "loop/MidiSchreiben.hpp"  // Stufe 35f
 #include "loop/Offen.hpp"
 #include "loop/Sample.hpp"
 #include "loop/Taktachse.hpp"
@@ -46,6 +48,7 @@
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -75,6 +78,17 @@ namespace
 const char* const kLetzterOrdner = "loop/lastDir";
 const char* const kLetzteDatei = "loop/lastFile";
 const char* const kLetzterMidiOrdner = "loop/lastMidiDir";
+/// Stufe 35f (ME1 a): der Ordner des letzten MIDI-Exports; ohne ihn der des letzten MIDI-Imports
+const char* const kLetzterMidiExportOrdner = "loop/lastMidiExportDir";
+
+/// Ein Name als Teil eines Dateinamens: Zeichen, die Windows im Namen nicht nimmt, werden `_`.
+QString alsDateiname(QString name)
+{
+    for (QChar& zeichen : name)
+        if (QStringLiteral("\\/:*?\"<>|").contains(zeichen) || zeichen.unicode() < 0x20) zeichen = QLatin1Char('_');
+    return name.trimmed();
+}
+
 /// Einstellung: die Hoehe der Zeilen in der Achse, in Prozent.
 const char* const kZeilenProzent = "loop/rowHeightPercent";
 constexpr int kTaktMs = 33;
@@ -288,6 +302,11 @@ void LoopPanel::setupUI()
     m_exportieren->setObjectName(QStringLiteral("loopExportAudio"));
     m_exportieren->setToolTip(tr("Write the whole loop as you hear it here — with faders, loop volume and limiter — "
                                  "into a WAV file"));
+    // Stufe 35f (ME1 a): der ganze Loop als MIDI-Datei, neben Export audio...
+    m_exportMidi = new QPushButton(tr("Export MIDI..."), this);
+    m_exportMidi->setObjectName(QStringLiteral("loopExportMidi"));
+    m_exportMidi->setToolTip(tr("Write the notes of the loop into a MIDI file (.mid) — with tempo, pedals, expression "
+                                "and pitch, one track per channel"));
     m_tags = new QPushButton(tr("Tags..."), this);
     m_tags->setObjectName(QStringLiteral("loopTags"));
     m_tags->setToolTip(tr("Title, artist and the other tags of the loop — what the player shows "
@@ -300,6 +319,7 @@ void LoopPanel::setupUI()
     dateiReihe->addWidget(m_speichern);
     dateiReihe->addWidget(m_speichernUnter);
     dateiReihe->addWidget(m_exportieren);
+    dateiReihe->addWidget(m_exportMidi);
     dateiReihe->addWidget(m_publish);
     aussen->addLayout(dateiReihe);
 
@@ -471,6 +491,9 @@ void LoopPanel::setupUI()
     connect(m_achse, &Taktachse::exportVerlangt, this,
             [this](int kanal, int startTakt) { (void)oeffneExport(ClipOrt{kanal, startTakt}); });
     connect(m_exportieren, &QPushButton::clicked, this, [this] { (void)oeffneExport(); });
+    // Stufe 35f (ME1 a): der ganze Loop oder ein Kanal als MIDI-Datei
+    connect(m_exportMidi, &QPushButton::clicked, this, [this] { (void)exportiereMidi(); });
+    connect(m_achse, &Taktachse::midiExportVerlangt, this, [this](int kanal) { (void)exportiereMidi(kanal); });
     // Stufe 30g (FZ4 a B): Freeze clip / Unfreeze clip
     connect(m_achse, &Taktachse::freezeVerlangt, this, [this](bool einfrieren) { (void)friereEin(einfrieren); });
     connect(m_achse, &Taktachse::bounceVerlangt, this, [this](int kanal, int start, bool erneut) {
@@ -536,9 +559,11 @@ bool LoopPanel::speichereMitDialog(bool unter)
     if (unter || pfad.isEmpty())
     {
         QSettings einstellungen;
-        const QString ordner = m_datei.isEmpty() ? einstellungen.value(QLatin1String(kLetzterOrdner)).toString()
-                                                 : m_datei;
-        pfad = QFileDialog::getSaveFileName(this, tr("Save loop"), ordner, tr("Loop (*.lvloop)"));
+        QString vorschlag = m_datei.isEmpty() ? einstellungen.value(QLatin1String(kLetzterOrdner)).toString() : m_datei;
+        // ME5 a: aus einer MIDI-Datei ihr Name, im letzten Ordner der Loops
+        if (m_datei.isEmpty() && !m_midiDatei.isEmpty())
+            vorschlag = QDir(vorschlag).filePath(alsDateiname(QFileInfo(m_midiDatei).completeBaseName()) + QStringLiteral(".lvloop"));
+        pfad = Taktachse::frageNachDatei(this, true, tr("Save loop"), vorschlag, tr("Loop (*.lvloop)"));
         if (pfad.isEmpty()) return false;
         if (QFileInfo(pfad).suffix().isEmpty()) pfad += QStringLiteral(".lvloop");
         einstellungen.setValue(QLatin1String(kLetzterOrdner), QFileInfo(pfad).absolutePath());
@@ -569,6 +594,7 @@ bool LoopPanel::ladeMidi(const QString& pfad)
     MidiFenster fenster(std::move(*datei), pfad, nullptr, 0, this);
     if (!fuehreMidiAus(fenster)) return false;
     zeigeNeuen(fenster.umsetzung().loop, Loop{});  // steht in keiner Datei: ungespeichert
+    m_midiDatei = pfad;                             // ME5 a: Save schlaegt ihren Namen vor
     setzeStartstelle(0);
     // H1 a: die Toene schon jetzt im Hintergrund rechnen, wie beim Laden
     if (IAudioEngine* engine = services().tryResolve<IAudioEngine>()) m_spieler.ladeVor(*engine);
@@ -632,6 +658,7 @@ void LoopPanel::zeigeNeuen(const Loop& loop, const Loop& gespeichert)
     m_loop = loop;
     m_gespeichert = gespeichert;
     m_datei.clear();
+    m_midiDatei.clear();
     m_geladen = true;
     ++m_ladung;
     m_ladeBericht.clear();
@@ -656,6 +683,7 @@ bool LoopPanel::lade(const QString& pfad)
     m_loop = loop;
     m_gespeichert = loop;
     m_datei = pfad;
+    m_midiDatei.clear();
     m_geladen = true;
     ++m_ladung;
     m_ladeBericht = bericht;
@@ -716,6 +744,7 @@ bool LoopPanel::speichere(const QString& pfad)
     starteFreeze(zuRechnen);
     bestimmeFreeze();
     m_datei = pfad;
+    m_midiDatei.clear();  // ME5 a: nach dem ersten Speichern gilt die Datei
     m_gespeichert = m_loop;
     QSettings().setValue(QLatin1String(kLetzteDatei), pfad);
     merkeGeoeffnetenLoop(pfad);
@@ -963,6 +992,58 @@ bool LoopPanel::oeffneExport(std::optional<ClipOrt> clip)
     };
     ExportFenster fenster(std::move(vorlage), name, text, std::move(dekodierer), this);
     (void)lumi::ui::fuehreDialogAus(fenster);
+    return true;
+}
+
+QString LoopPanel::vorschlagName() const
+{
+    if (!m_datei.isEmpty()) return QFileInfo(m_datei).completeBaseName();
+    if (!m_loop.tags.titel.isEmpty()) return m_loop.tags.titel;
+    if (!m_midiDatei.isEmpty()) return QFileInfo(m_midiDatei).completeBaseName();
+    return tr("untitled");
+}
+
+bool LoopPanel::exportiereMidi(std::optional<int> kanal)
+{
+    if (!m_geladen) return false;
+    if (kanal && (*kanal < 0 || *kanal >= static_cast<int>(m_loop.kanaele.size()))) return false;
+    const QString titel = kanal ? tr("Export track as MIDI") : tr("Export MIDI");
+    const auto melde = [this, &titel](QMessageBox::Icon art, const QString& text) {
+        QMessageBox box(art, titel, text, QMessageBox::Ok, this);
+        lumi::ui::fuehreDialogAus(box);
+    };
+    Loop loop = m_loop;
+    loop.richte();
+    // ME5 a: der Name des Loops (fuer einen Kanal mit dessen Namen), als Titel in Spur 0, wenn die Tags keinen tragen
+    const QString name = vorschlagName();
+    const midi::MidiExport ergebnis = midi::alsMidi(loop, name, kanal);
+    if (ergebnis.datei.stimmen.empty())
+    {
+        melde(QMessageBox::Information, kanal ? tr("This channel has no notes to write.") : tr("The loop has no notes to write."));
+        return false;
+    }
+    QSettings einstellungen;
+    QString ordner = einstellungen.value(QLatin1String(kLetzterMidiExportOrdner)).toString();
+    if (ordner.isEmpty()) ordner = einstellungen.value(QLatin1String(kLetzterMidiOrdner)).toString();
+    const QString datei =
+        alsDateiname(kanal ? QStringLiteral("%1 - %2").arg(name, m_loop.kanaele[static_cast<std::size_t>(*kanal)].name) : name);
+    QString pfad = Taktachse::frageNachDatei(this, true, titel, QDir(ordner).filePath(datei + QStringLiteral(".mid")),
+                                             tr("MIDI file (*.mid)"));
+    if (pfad.isEmpty()) return false;
+    if (QFileInfo(pfad).suffix().isEmpty()) pfad += QStringLiteral(".mid");
+    einstellungen.setValue(QLatin1String(kLetzterMidiExportOrdner), QFileInfo(pfad).absolutePath());
+    const std::string bytes = midi::schreibeMidi(ergebnis.datei);
+    QFile ziel(pfad);
+    if (!ziel.open(QIODevice::WriteOnly) || ziel.write(bytes.data(), static_cast<qint64>(bytes.size())) != static_cast<qint64>(bytes.size()))
+    {
+        melde(QMessageBox::Warning, tr("Could not write %1").arg(QDir::toNativeSeparators(pfad)));
+        return false;
+    }
+    ziel.close();
+    // ME3 a: was MIDI nicht traegt, steht danach da
+    if (const QStringList texte = midi::exportTexte(ergebnis.meldungen); !texte.isEmpty())
+        melde(QMessageBox::Information, tr("Written to %1. Not in the file:\n• %2")
+                                            .arg(QFileInfo(pfad).fileName(), texte.join(QStringLiteral("\n• "))));
     return true;
 }
 

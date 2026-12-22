@@ -224,6 +224,14 @@ public:
     /// oder — ohne `clip` — den ganzen Loop, modal ueber `lumi::ui::fuehreDialogAus` (ein
     /// Test faengt es mit `setzeDialogBeobachterFuerTests`). false = kein Loop geladen.
     bool oeffneExport(std::optional<ClipOrt> clip = std::nullopt);
+    /// *Export MIDI...* bzw. — mit `kanal` — *Export track as MIDI...* (Stufe 35f, ME1 a): fragt ueber
+    /// `Taktachse::frageNachDatei` nach der Datei (vorgeschlagen nach ME5 a, im zuletzt fuer MIDI gewaehlten Ordner),
+    /// schreibt sie und meldet, was MIDI nicht traegt (`lumi::ui::fuehreDialogAus`). false = kein Loop, abgebrochen,
+    /// nichts zu schreiben oder nicht geschrieben.
+    bool exportiereMidi(std::optional<int> kanal = std::nullopt);
+    /// Der Name, unter dem Export und Speichern vorschlagen (ME5 a): der Name der Loop-Datei, sonst der Titel, sonst der
+    /// der geladenen MIDI-Datei, sonst „untitled“.
+    [[nodiscard]] QString vorschlagName() const;
     /// Das Fenster; nullptr, solange es noch nie geoeffnet wurde.
     [[nodiscard]] ClipEffektFenster* effektFenster() const;
 
@@ -342,6 +350,9 @@ private:
     Loop m_loop;         ///< was das Panel zeigt und spielt
     Loop m_gespeichert;  ///< was in der Datei steht (oder beim New entstand)
     QString m_datei;     ///< leer = noch nie gespeichert
+    /// Die MIDI-Datei, aus der der Loop kam (ME5 a): *Save* schlaegt ihren Namen vor; nach dem ersten Speichern oder Laden
+    /// einer anderen Datei leer.
+    QString m_midiDatei;
     bool m_geladen = false;
     int m_ladung = 0;
     QStringList m_ladeBericht;  ///< was beim Lesen der Datei auffiel
@@ -354,6 +365,7 @@ private:
     QPushButton* m_speichernUnter = nullptr;
     QPushButton* m_publish = nullptr;
     QPushButton* m_exportieren = nullptr;  ///< Export audio... (WX8 a)
+    QPushButton* m_exportMidi = nullptr;   ///< Export MIDI... (ME1 a)
     QPushButton* m_tags = nullptr;
     QPushButton* m_play = nullptr;
     QDoubleSpinBox* m_bpm = nullptr;

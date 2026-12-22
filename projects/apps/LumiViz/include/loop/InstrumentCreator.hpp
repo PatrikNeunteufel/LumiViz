@@ -492,8 +492,23 @@ public:
     bool entferneBaustein();
     /// Die Zeile selbst (fuer Tests).
     [[nodiscard]] SignalWeg* signalWeg() const { return m_pfad; }
-    /// Die Ansicht einer Kern-Schicht unter der Zeile (Kasten Core oder Body; FU3 a, nur zum Ansehen).
+    /// Die Ansicht einer Kern-Schicht unter der Zeile (Kasten Core oder Body; FU3 a, seit 31g zum Bearbeiten).
     [[nodiscard]] KernAnsicht* kernAnsicht() const { return m_kernAnsicht; }
+    /// *Retune* (31g, IK2-11 a, IK2-13 a): die gestimmten Werte der gewaehlten Kern-Schicht und ihren Bezug neu rechnen,
+    /// auf einem eigenen Faden; das Ergebnis kommt in die Schicht, wenn ihre Werte noch dieselben sind. false = es
+    /// laeuft schon, oder die Schicht rechnet kein Kern.
+    bool stimmeNach();
+    [[nodiscard]] bool stimmt() const { return m_stimmung != nullptr; }
+    /// *Cancel*: das Signal setzen; am naechsten Schritt endet der Faden, und die Werte bleiben, wie sie sind.
+    void brichStimmenAb();
+    /// Fuer Tests: warten, bis *Retune* fertig ist, und das Ergebnis uebernehmen.
+    void warteAufStimmen();
+
+    // --- Play at (31g, §6a 7) -----------------------------------------------------
+    /// Mit welcher Anschlagstufe ein Tastenklick spielt, −40 (pp) … 0 dB (ff); nur mit einer Kern-Schicht zu sehen und
+    /// nicht gespeichert.
+    void setzeSpielStufe(int stufe);
+    [[nodiscard]] int spielStufe() const { return m_spielStufe; }
 
     // --- Tuning (Stufe 23e) --------------------------------------------------------
     /// Die Zeile Tuning unter Type / Genres / Description: die Saiten des
@@ -720,6 +735,17 @@ private:
     int m_stelleFuer = 0;  ///< fuer diese Schicht gilt `m_stelle`; eine andere beginnt bei Source
     SignalWeg* m_pfad = nullptr;
     KernAnsicht* m_kernAnsicht = nullptr;  ///< statt der Regler, wenn eine Kern-Schicht Core oder Body zeigt (FU3 a)
+    struct Stimmung;
+    std::unique_ptr<Stimmung> m_stimmung;  ///< *Retune* laeuft (31g)
+    /// Das Signal setzen und auf den Faden warten (Schliessen, anderes Instrument, Ende des Programms): das Fenster
+    /// ueberlebt er nie (Bootstrap_Integration.md §6).
+    void beendeStimmung();
+    QTimer* m_stimmFertig = nullptr;       ///< sieht nach, ob es fertig ist
+    void sieheNachStimmung();
+    int m_spielStufe = 0;                  ///< Play at
+    QWidget* m_stufenZeile = nullptr;
+    QSlider* m_stufenRegler = nullptr;
+    QLabel* m_stufenWert = nullptr;
     QLabel* m_ungemessen = nullptr;        ///< die Marke *Unmeasured* neben Type (Z2 a, IK2-9)
     QLabel* m_wegTitel = nullptr;      ///< „Signal path — Layer 1 "Body"“
     QLabel* m_stellenTitel = nullptr;  ///< der Name des gewaehlten Kastens ueber seinen Reglern

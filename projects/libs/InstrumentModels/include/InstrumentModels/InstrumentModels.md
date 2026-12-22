@@ -1,7 +1,7 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.61.1  
-> **Datum:** 2026-12-21  
+> **Version:** 0.63.0  
+> **Datum:** 2026-12-22  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
@@ -73,6 +73,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 | `hammer/HammerSaite.hpp` | das Spiel des Flügels: `HammerSaite` (22 Kurven über A0–C8), `kurvenAngaben()` (die eine Liste: Feld, Name in `coreParams`, Titel, Gruppe, Einheit, Skala, Grenzen), `richteHammerSaite`, `hammerSaiteVorgabe` (jede Kurve mit Belegkraft und Herkunft), `chorAn`, die Formeln nach RT-0425, Kartofelev & Stulov 2014 (Hysterese ε und Steife Q0, seit S187 HS-3 a) und Rigaud |
 | `hammer/HammerTon.hpp` | der Ton: `HammerAnschlag` (Taste, Hz, Stufe, Halten, Dämpfer, Rate, `tempoFaktor`, Moderator, `ueberabtastung` — Vorgabe `kHammerUeberabtastung` 32 seit S187), `rechneHammerTon`, `hammerNachklang`, `hammerTempo`, Moden des Chors (`chorModen`, `ebenenModen`, `stossJeSaite`, `hammerTeiltonModen`), `kHammerKraftBezug`, `kSchalldruckBezug` |
 | `hammer/HammerKern.hpp` | der Kern: `kKernName` `"hammerString"`, `kernTyp()` (Tafel „Hammer string“, Auskunft, `erzeuge`), `Pedalwerte` (Gruppe *Pedals*, FU2 a), `werteAus` (seit 34i mit dem Umfang, KL4 a)/`saiteAus`/`pedalwerteAus` (Spiel ↔ Werte), `anschlagAus`, `vorlagen()` (34i: `upright_piano`, `honky_tonk_piano`, `electric_grand_piano`; der Flügel selbst ist die Tafel), `werteVon`, `HammerKern` |
+| `hammer/Mitschwingen.hpp` | 31e-2: das Mitschwingen der Saiten des Flügels (Bank, Zambon & Fontana 2010, einseitig nach UF8 a) bei 6 kHz bis 2 kHz — `Mitschwingen` (Körpermoden, Chor-Moden je Saite, Kopplung je Teilton nach MS2 a, `kopplung()`), `rechne` (Kräfte und offene Strecken → Druck links / rechts; endet nach `stilleDb`), `reichweite` (bis wann die Strecken einer Saite ein Fenster beeinflussen), `OffeneStrecke`, `kMitschwingSchwelleDb` (−120 dB) |
 | `hammer/HammerSaite.hpp` (34i) | dazu `baueVorgabeUpright`, `baueVorgabeHonkytonk`, `baueVorgabeCp70` aus IC `VorgabenRest.cpp` (`src/hammer/Vorgaben.cpp`) |
 
 ### 3.1 Der Flügel — Kern `hammerString`
@@ -83,8 +84,8 @@ dieser einen Bibliothek. Jede Übernahme steht im
   `rechenFassung` 2 (seit S187, HS-3 a: der Kontakt 32-fach überabgetastet, mit der Hysterese nahe 1 erst dort
   konvergent). Der Körper steht **nicht** in der Tafel, sondern
   an der Schicht (FU1 a) — die App faltet ihn.
-- **Auskunft:** Rechenweg *Note*, Stufe im Namen (`:a<stufe>`), Spuren `soft` und `practice` (Stufe ≥ 0,5 am Beginn der
-  Note), innere Größe `contact` (Kontaktzeit, Kraftspitze); die Vorbereitung ist billig.
+- **Auskunft:** Rechenweg *Note*, Stufe im Namen (`:a<stufe>`), Spuren `soft`, `practice` und `unaCorda` (31f, UF11 a: der Hammer trifft
+  N − 1 Saiten des Chors und sieht deren Masse, der Filz bleibt gleich; je Stufe ≥ 0,5 am Beginn der Note), innere Größe `contact` (Kontaktzeit, Kraftspitze); die Vorbereitung ist billig.
 - **Rechnen:** `HammerKern::rechne` rechnet je Auftrag die erste Note mit `rechneHammerTon`, in Einheiten von
   `kHammerKraftBezug` Newton am Steg (Mono). Mit den Vorgaben (`tempoFaktor` 1, Moderator 0) Bit für Bit wie die
   Hammer-Saite der App bis S175 (Flügel-Bezug `hammer_bezug_windows.txt`, alle Töne).
@@ -214,6 +215,8 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.63.0 | 2026-12-22 | Session 302 (31e-2). `hammer/Mitschwingen` neu; die Töne selbst unverändert. Getestet in `test_InstrumentModelsMitschwingen.cpp`. |
+| 0.62.0 | 2026-12-21 | Session 302 (31f-3). `hammerString` mit Una corda (Spur `unaCorda`); ohne sie Bit für Bit wie 0.61.0 (84 Töne). Getestet in `test_InstrumentModelsHammerPedal.cpp`. |
 | 0.61.0 (S298) | 2026-12-20 | Session 298 (34m-11), nur die Doku: §3.6 der Kern `lipReed`, Zeile `gemeinsam/Schwankung`, Bohrungen auf dem Stand der Rechenfassung 4, `lipReed` in `kerne()`. |
 | 0.61.1 | 2026-12-21 | Session 299 (34l-4, Doku; Bibliothek 0.61.0). Abgleich mit dem Code und `Solution.json` zum Abschluss der Stufe 34: §3 `zupf/Flageolett.hpp`, im Kopf die Namensräume `umlauf` und `dynamik`, §4 die Tests der Klassen 2 und 7 in der App; der Eintrag RK2 a als 0.24.0 (Session 232) berichtigt, die Zeilen 0.24.0–0.26.0 in Reihenfolge. |
 | 0.61.0 | 2026-12-20 | Session 297 (34m-10h-5, BH4 a). Kern `lipReed`: `valveTime` 10 statt 20 ms — mit 20 ms brachen leise Ventilbindungen der Trompete ein (25 von 192 Paaren, im Arban 29 von 336 Noten); Wirkung nur am Wechsel einer Kette an einem Instrument mit Ventilen. |

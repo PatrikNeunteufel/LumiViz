@@ -7,6 +7,7 @@
 
 #include "core/Mitgeliefert.hpp"
 #include "loop/Instrument.hpp"
+#include "loop/Mitschwingen.hpp"
 #include "loop/Sample.hpp"
 #include "loop/Tonauftrag.hpp"
 
@@ -78,7 +79,7 @@ QStringList bibliotheksKlaenge()
 
 QString klangDatei(const QString& klang)
 {
-    if (istTon(klang)) return {};  // ein gerechneter Ton hat keine Datei
+    if (istTon(klang) || istMitschwingKlang(klang)) return {};  // ein gerechneter Ton hat keine Datei (31e-2: ein Fenster ebenso)
     if (istEigenerKlang(klang)) return eigeneSampleDatei(klang.mid(static_cast<int>(qstrlen(kSampleVorsatz))));
     if (!istMitgelieferterKlang(klang)) return klang;
     const QString name = klang.mid(kVorsatzLaenge);

@@ -397,6 +397,10 @@ old/
 # dieselbe Begruendung wie oben. Waren bis Session 73 versehentlich getrackt.
 /asset/avs/
 
+# MIDI Downloads
+# von diversen quellen heruntergeladene midi Files
+/asset/midi/
+
 # Fremde Logos/Marken (Winamp/AVS, MilkDrop) — nicht unsere Rechte.
 # Das LumiViz-eigene Logo bleibt getrackt.
 /asset/img/logo/**/avs.*

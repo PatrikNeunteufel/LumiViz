@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.145.0  
-> **Datum:** 2026-12-21 (Session 301)  
+> **Version:** 0.146.0  
+> **Datum:** 2026-12-22 (Session 302)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -4679,7 +4679,7 @@ Zeit, nur die Taktstriche stimmen danach nicht. Verworfen: b (ablehnen). **c (Ta
 eigene Erweiterung** (Patrik S300: „kann später noch erfolgen“) — sie ändert Achse, Editoren, Wiedergabe und Dateiformat.
 
 **Von Claude gesetzt:** Stärke nach der üblichen MIDI-Kurve in dB (Quelle geprüft, siehe 35c); Sustain, Sostenuto, Expression und
-Pitch Bend auf die vorhandenen Spuren, Una corda nur gemeldet bis 31f; Töne außerhalb A0–C8 weggelassen und gezählt (nicht
+Pitch Bend auf die vorhandenen Spuren, Una corda nur gemeldet bis 31f (seit 35f auf die Spur `unaCorda`, ME4 a); Töne außerhalb A0–C8 weggelassen und gezählt (nicht
 geklemmt — `Loop::richte` klemmte sie sonst auf falsche Töne); Kanal 10 wird ein Drum-Muster, auf Schritte gerundet, mit der Zahl
 der verschobenen Schläge; ein Stück über 64 Takte wird auf mehrere Muster geteilt; eigener Leser ohne External.
 
@@ -4734,6 +4734,67 @@ hält das Ergebnis bereit, den Loop ändert nur das Panel.
 **Beispiel (35e, S301):** `asset/loop/midi/band_demo.mid`, geschrieben von `make_band_demo.py` — eine eigene Komposition statt
 einer fremden Datei: die Rechte sind damit geklärt, und sie trägt die Fälle, die die Messung an 19 Dateien nicht hatte
 (Schlagzeug, mehrere Instrumente, Pitch Bend, Wechsel der Taktart). Eine **fremde** Banddatei ist weiter ungeprüft.
+
+### MIDI-Export (Stufe 35f — Entscheide ME1 a bis ME5 a, Patrik S302; gebaut S302)
+
+✅ **ME1 a:** Knopf ***Export MIDI...*** im Loop-Panel neben *Export audio...* (ganzer Loop) und im Menü eines Kanals
+***Export track as MIDI...*** direkt unter *Export track...*. Beide öffnen direkt den Speichern-Dialog (Filter MIDI `*.mid`),
+kein eigenes Fenster; der Dialog läuft über `Taktachse::frageNachDatei`, Meldungen über die Bedienhilfe (in Tests
+abfragbar); der Ordner des letzten MIDI-Exports wird gemerkt (`loop/lastMidiExportDir`, ohne ihn der des letzten
+MIDI-Imports). Verworfen: b (MIDI als Format im Fenster *Export audio* — Rate, Bittiefe, Dither, Normalisieren und
+Nachklang gelten nicht für MIDI). Kippt auf b, wenn der Export eigene Optionen braucht (Auswahl der Kanäle oder Takte).
+
+✅ **ME2 a:** **Format 1.** Je Kanal des Loops eine Spur (Name = Kanalname) mit eigenem MIDI-Kanal (10 übersprungen);
+Drum-Muster auf Kanal 10, Rollen auf GM-Tasten (Umkehrung der Rollentabelle des Imports). Wiederholungen ausgeschrieben,
+Clips über die Zeit, wie der Rechenkern sie spielt (`Loop::zeitachse`, Swing, Versatz). Ausgeschaltete Kanäle fehlen;
+eingefrorene Clips liefern ihre Noten. Mehr als 15 Kanäle mit Noten teilen sich Kanäle — gemeldet. Vorn eine Spur mit
+Titel, Tempo und Taktart. Verworfen: b (je Stimme eines Musters eine Spur — der Import machte daraus je Stimme einen
+Kanal). Kippt auf b, wenn die Datei vor allem einem Notensatz mit getrennten Händen dienen soll.
+
+✅ **ME3 a:** **alles, was der Import liest, in Umkehrung:** 960 Ticks je Viertel mit dem Versatz der Noten; Velocity
+v = round(127 · √laut), 1 … 127; Tempo-Spur (Rampen als Stufen je Schritt); Taktart; Sustain 64, Sostenuto 66, Una corda 67;
+Expression 11; Pitch Bend mit RPN 0 = *Pitch range* des Instruments; Fader → 7, Pan → 10; Programmwechsel. Weggelassen und
+gemeldet (`MidiExportMeldungen`): Wave-Clips, Effekte, Artikulationen, Bend einer Saite (`Note::bend`). Verworfen: b
+(nur Noten, Tempo und Taktart — der Loop verlöre auf dem Weg hin und zurück Pedale, Expression, Pitch und Fader). Kippt
+auf b, wenn diese Werte in einer Ziel-Anwendung falsch wirken.
+
+✅ **ME4 a:** **Programm:** das erste der Tabelle `instrumentFuerProgramm`, das zum Instrument führt; sonst nach seiner Art;
+sonst 0. Dazu je Spur ein Text (Meta 0x01) `lumiviz:instrument=<Nennung>` bzw. `lumiviz:kit=<Nennung>` — der Import wählt
+damit Instrument und Kit vor, wenn es sie gibt. Una corda 67 setzt der Import jetzt auf die Spur `unaCorda`, wenn das
+gewählte Instrument sie kennt; `MidiMeldungen::softPedal` zählt nur noch an Instrumenten ohne sie. Verworfen: b (nur das
+Programm — Instrumente ohne Zeile der Tabelle kämen nicht zurück). Kippt auf b, wenn eine Ziel-Anwendung den Text stört.
+
+✅ **ME5 a:** Das Panel merkt sich die geladene MIDI-Datei (`ladeMidi`); *Save* und *Save As...* schlagen
+`<Basisname>.lvloop` im letzten Loop-Ordner vor. Fehlt der Titel in den Tags, wird er der Basisname (so tat es der Import
+schon). Der Name beim MIDI-Export: Basisname der Loop-Datei, sonst Titel, sonst Name der MIDI-Datei, sonst „untitled“; für
+einen Kanal „<Name> - <Kanal>“. Nach dem ersten Speichern oder dem Laden einer anderen Datei gilt der gemerkte Name nicht
+mehr. Verworfen: b (im Ordner der MIDI-Datei — MIDI liegen in einem Download-Ordner, Loops bei den Loops). Kippt auf b,
+wenn Loops bewusst neben ihrem MIDI gesammelt werden.
+
+**Wie 35f gebaut ist (S302):**
+- `loop/MidiSchreiben.hpp` — `schreibeMidi`, reines C++: die Umkehrung von `liesMidi`. Spur 0 trägt Titel, Tempo,
+  Taktart; Regler, Pitch Bend und Programme eines Kanals stehen in der Spur seiner ersten Stimme. Zu einer Zeit: Meta,
+  Tempo, Note-Off, Programm, Regler, Pitch Bend, Note-On. Für eine Datei, wie der Leser sie liefert, gilt
+  `liesMidi(schreibeMidi(d)) == d` (`MidiDatei::operator==` neu, `MidiStimme::texte` neu — die Texte jeder Spur).
+- `loop/MidiExport.hpp` — `alsMidi(loop, titel, nurKanal)` gibt die `MidiDatei` und die Meldungen. Die Zeit jeder Note geht
+  über die Millisekunden des Rechenkerns (Swing und Versatz mit der Länge des Schritts an seiner Stelle, Dauer über
+  `Tempoachse::dauerMs`) in Ticks; innerhalb eines Schritts läuft die Datei mit dem mittleren Tempo des Schritts, so stimmen
+  die Zeiten an jedem Schritt. Linien (Expression, Pitch, ein halbes Pedal) werden je Achtel eines Schlags abgetastet — der
+  Import liest Werte, die dichter als ein Viertelschlag folgen, als Linie; vor einem Sprung steht der Wert von links.
+  Eine Spur, die keines der Muster des Kanals setzt, schreibt keine Werte. Zwei Noten derselben Taste in einer Spur
+  überlappen nicht (die frühere endet, wo die spätere beginnt; an derselben Stelle bleibt die lautere — wie der Import).
+  An Drum-Clips geht die Kurve *Expression* des Clips in die Stärke (e², SK9 a), ebenso die Lautstärke eines Musters.
+  Der Fader: 0 dB = 127, liegt ein Kanal darüber, steht der lauteste auf 127 (40 · lg).
+- Drum-Spuren auf Tasten: zuerst nach dem Namen der Taste (so nennt der Import seine Spuren), dann nach der Rolle, dann nach
+  ihrer Art, sonst eine freie Taste für Percussion; je Kanal jede Taste einmal.
+- Panel und Achse: `LoopPanel::exportiereMidi`, `vorschlagName`; `Taktachse::midiExportVerlangt`. *Save* fragt seit 35f über
+  `Taktachse::frageNachDatei` (vorher `QFileDialog` direkt).
+- Geprüft: `test_LoopMidiExport` (6 Fälle): eine Datei hin und zurück Byte für Byte über den Leser; ein Loop (Klavier mit
+  Sustain, Expression und Una corda, Flöte mit Pitch, Drums aus `classic`, ein Tempo-Sprung, Wiederholungen, ein
+  ausgeschalteter Kanal) durch Export, Leser, `vorschlag` und `alsLoop` zurück — **Zeit 0 Ticks Abweichung, Stärke höchstens
+  0,37 von 127 Stufen, Expression 0,004, Pitch 0**, Fader −6 dB auf 0,02 dB, Instrumente und Kit über die Texte; Swing und
+  Tempo-Rampe gegen den Rechenkern — **Schritte auf 0,0003 ms, Noten auf 0,28 ms** (ein halber Tick); Meldungen, ein Kanal
+  allein, 17 Kanäle; durch das Panel (Knopf, Menü, *Save* nach ME5 a). Bilder mit `LUMIVIZ_MIDI_EXPORT_BILD=<datei.png>`.
 
 **Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentFuerProgramm`):
 
@@ -4811,6 +4872,7 @@ einer fremden Datei: die Rechte sind damit geklärt, und sie trägt die Fälle, 
 | 35c | Umsetzung in den Loop: Noten, Stärke, Tempo, Spuren, Teilung, Schlagzeug | erledigt 2026-12-21 (S300, `test_LoopMidiLoop`) |
 | 35d | Fenster, *Load...*, *Import MIDI tracks...*, Undo | erledigt 2026-12-21 (S301, `test_LoopMidiFenster`) |
 | 35e | Abschluss: Handbuch, Sichttest-Liste, ein Beispiel mit geklärten Rechten | erledigt 2026-12-21 (S301, Handbuch 1.215.0) |
+| 35f | MIDI-Export: ganzer Loop und ein Kanal, Una corda im Import, Name beim Speichern (ME1 a bis ME5 a) | erledigt 2026-12-22 (S302, `test_LoopMidiExport`, Handbuch 1.217.0) |
 
 ## 5. Stufen
 
@@ -4844,7 +4906,7 @@ einer fremden Datei: die Rechte sind damit geklärt, und sie trägt die Fälle, 
 | 18 | **Pan je Schicht und acht Schichten je Instrument** — die erste Stufe aus [Shape_Konzept.md](Shape_Konzept.md) §6a und §14 (Klang aus einer Form; die Stufen 19 und 20 stehen dort) | S120: Entscheid Z3 a (S119) und „Grenze auf acht" (Patrik S120, davor gemessen); **gebaut:** `Schicht::pan` mit dem Gesetz von Spur und Muster (links `min(1, 1 − pan)`, rechts `min(1, 1 + pan)`), `kSchichtenMax` 8, `.lvinst` Fassung 8; im Creator der Regler **Pan** im Kasten Level, der Kasten nennt ihn neben der Mitte; alte Instrumente rechnen Bit für Bit wie vorher (`test_LoopWerte` unverändert grün); ein neuer Fall in `test_LoopInstrument.cpp`, Ergänzungen in `test_LoopInstrumentEditor.cpp`; Benutzerhandbuch 1.153.0, Liste 10 Abschnitt V; **im Programm ungesehen und ungehört** |
 | 33 | **Muster, Clips und Spuren als Dateien** (§4o): `.lvpattern`, `.lvclip`, `.lvtrack`, Umrechnung des Rasters, Import und Export an der Taktachse | S167: Entscheide PE1, PE1-1 a, PE2 a, PE3 b, LC1 a; gebaut 33a–33f, Benutzerhandbuch 1.204.0; Sichttest offen |
 | 27 | **Lautstärke im Loop** (§4n): Messung nach `audio/`, Instrumente und Kits auf einen Bezug, Fader je Kanal, Limiter, *Match level* | S139: Entscheide LL1 a bis LL14 a; gebaut 27a bis 27g — der volle Lauf steht aus (Patrik) |
-| 35 | **MIDI-Dateien importieren** (§4r) | erledigt 2026-12-21 (S301, `test_LoopMidiFenster`) |
+| 35 | **MIDI-Dateien importieren** (§4r) und exportieren (35f) | erledigt 2026-12-22 (S302, `test_LoopMidiExport`) |
 
 ---
 
@@ -4940,6 +5002,8 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.146.0** (S302, 2026-12-22): §4r — 35f MIDI-Export gebaut (ME1 a bis ME5 a; `loop/MidiSchreiben`, `loop/MidiExport`),
+  Una corda im Import auf die Spur, Instrument und Kit über Texte der Spur.
 - **0.145.0** (S301, 2026-12-21): §4r — 35e und damit Stufe 35 erledigt; Beispiel `band_demo.mid`.
 - **0.144.0** (S301, 2026-12-21): §4r — 35d gebaut (`loop/MidiFenster`).
 - **0.143.0** (S300, 2026-12-21): §4r — 35c gebaut (`loop/MidiLoop`), Tabelle der 128 Programme.

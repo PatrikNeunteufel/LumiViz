@@ -1,13 +1,179 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 60,
+    "bpm": 61,
     "beatsPerBar": 8,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.7984,
+    "volume": 0.6105,
     "limiter": true,
-    "tempo": [],
+    "tempo": [
+        {
+            "position": 0,
+            "bpm": 50.935,
+            "q": 3
+        },
+        {
+            "position": 64,
+            "bpm": 50.935,
+            "q": 3
+        },
+        {
+            "position": 64,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 320,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 320,
+            "bpm": 62.83,
+            "q": 3
+        },
+        {
+            "position": 496,
+            "bpm": 62.83,
+            "q": 3
+        },
+        {
+            "position": 496,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 508,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 508,
+            "bpm": 45.75,
+            "q": 3
+        },
+        {
+            "position": 512,
+            "bpm": 45.75,
+            "q": 3
+        },
+        {
+            "position": 512,
+            "bpm": 153.72,
+            "q": 3
+        },
+        {
+            "position": 608.0,
+            "bpm": 153.72,
+            "q": 3
+        },
+        {
+            "position": 632.0,
+            "bpm": 73.81,
+            "q": 3
+        },
+        {
+            "position": 632.0,
+            "bpm": 73.81,
+            "q": 3
+        },
+        {
+            "position": 632.0,
+            "bpm": 68.93,
+            "q": 3
+        },
+        {
+            "position": 640.0,
+            "bpm": 68.93,
+            "q": 3
+        },
+        {
+            "position": 640.0,
+            "bpm": 23.79,
+            "q": 3
+        },
+        {
+            "position": 644.0,
+            "bpm": 23.79,
+            "q": 3
+        },
+        {
+            "position": 644.0,
+            "bpm": 28.67,
+            "q": 3
+        },
+        {
+            "position": 660.0,
+            "bpm": 28.67,
+            "q": 3
+        },
+        {
+            "position": 660.0,
+            "bpm": 31.11,
+            "q": 3
+        },
+        {
+            "position": 672.0,
+            "bpm": 31.11,
+            "q": 3
+        },
+        {
+            "position": 672.0,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 908.0,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 916.0,
+            "bpm": 45.14,
+            "q": 3
+        },
+        {
+            "position": 916.0,
+            "bpm": 45.14,
+            "q": 3
+        },
+        {
+            "position": 916.0,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 932.0,
+            "bpm": 61.0,
+            "q": 3
+        },
+        {
+            "position": 948.0,
+            "bpm": 39.65,
+            "q": 3
+        },
+        {
+            "position": 948.0,
+            "bpm": 39.65,
+            "q": 3
+        },
+        {
+            "position": 948.0,
+            "bpm": 32.025,
+            "q": 3
+        },
+        {
+            "position": 964.0,
+            "bpm": 32.025,
+            "q": 3
+        },
+        {
+            "position": 964.0,
+            "bpm": 47.58,
+            "q": 3
+        }
+    ],
     "tags": {
         "title": "Nocturne in C-sharp minor, Op. posth.",
         "artist": "Frédéric Chopin",

@@ -9,6 +9,8 @@
 #include "audio/IAudioEngine.hpp"
 #include "loop/AufnahmeFenster.hpp"
 #include "loop/FormFenster.hpp"
+#include "InstrumentCore/Anschlag.hpp"  // Play at: die Anschlagstufe (31g)
+#include "InstrumentMeasure/Stimmen.hpp"  // Retune (31g, IK2-13 a)
 #include "InstrumentModels/Kerne.hpp"  // die Auskunft des Kerns: Koerper an der Schicht (34g)
 #include "loop/KernAnsicht.hpp"  // eine Kern-Schicht ansehen (34d, FU3 a)
 #include "loop/Kit.hpp"  // bibliotheksKlaenge
@@ -60,7 +62,9 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
+#include <string>
 #include <thread>
 #include <utility>
 
@@ -550,6 +554,20 @@ struct InstrumentCreator::Messung
     std::optional<double> ergebnis;
 };
 
+/// *Retune* auf seinem Faden (31g). Ein Stimmer rechnet an einem Zupfinstrument ueber eine Stunde: `abbruch` haelt ihn am
+/// naechsten Schritt an (`stimmeUndNormiere`), damit das Fenster beim Schliessen auf ihn warten kann.
+struct InstrumentCreator::Stimmung
+{
+    std::thread faden;
+    std::atomic<bool> abbruch{false};
+    std::atomic<bool> fertig{false};
+    bool abgebrochen = false;
+    std::string kern;
+    kern::Werte vorher;   ///< woraus gestimmt wird
+    kern::Werte nachher;
+    std::vector<std::string> fehler;
+};
+
 InstrumentCreator::InstrumentCreator(QWidget* parent) : QWidget(parent, Qt::Tool)
 {
     setObjectName(QStringLiteral("loopInstrumentCreator"));
@@ -559,6 +577,7 @@ InstrumentCreator::InstrumentCreator(QWidget* parent) : QWidget(parent, Qt::Tool
 InstrumentCreator::~InstrumentCreator()
 {
     // eine Messung laesst sich nicht abbrechen (die Standardprobe rechnet am Stueck); was sie misst, ist danach gemerkt
+    beendeStimmung();
     if (m_messung != nullptr && m_messung->faden.joinable()) m_messung->faden.join();
 }
 
@@ -1556,10 +1575,20 @@ void InstrumentCreator::setupUI()
         m_kernAnsicht = new KernAnsicht(this);
         m_kernAnsicht->setzeMarkeHier(false);  // Unmeasured steht neben Type (§6a 2)
         m_kernAnsicht->setVisible(false);
-        // 34m-10h-4 (XB2 a): die einstellbaren Werte eines Kerns (am Blech „Bound notes")
-        connect(m_kernAnsicht, &KernAnsicht::wertGeaendert, this, [this](const QString& name, double wert) {
-            aendereSchicht([&](Schicht& s) { s.kernWerte.setze(name.toStdString(), wert); });
+        // 34m-10h-4 (XB2 a), 31g (UF12 a): die Werte des Kerns und der Koerper
+        connect(m_kernAnsicht, &KernAnsicht::wertGeaendert, this, [this](const QString& name, const kern::Wert& wert) {
+            m_kernAnsicht->setzeStimmung(stimmt());  // eine Meldung vom letzten Retune ist ueberholt
+            const auto platz = static_cast<std::size_t>(m_gewaehlt);
+            const Schicht* vorlage = platz < m_vorlage.schichten.size() ? &m_vorlage.schichten[platz] : nullptr;
+            aendereSchicht([&](Schicht& s) { KernAnsicht::setzeVonHand(s, name, wert, vorlage); });
         });
+        connect(m_kernAnsicht, &KernAnsicht::koerperGeaendert, this,
+                [this](const QString& verweis) { aendereSchicht([&verweis](Schicht& s) { s.koerper = verweis; }); });
+        connect(m_kernAnsicht, &KernAnsicht::stimmenVerlangt, this, [this] { (void)stimmeNach(); });
+        connect(m_kernAnsicht, &KernAnsicht::stimmenAbbrechen, this, &InstrumentCreator::brichStimmenAb);
+        m_stimmFertig = new QTimer(this);
+        m_stimmFertig->setInterval(200);
+        connect(m_stimmFertig, &QTimer::timeout, this, &InstrumentCreator::sieheNachStimmung);
         mitte->addWidget(m_kernAnsicht, 1);
         koerper->addLayout(mitte, 5);
         // das Mausrad rollt das Feld — es verstellt keinen Regler und keine Auswahl, ueber die
@@ -1570,6 +1599,8 @@ void InstrumentCreator::setupUI()
 
     // --- rechts: die Bilder und die Klaviatur
     auto* rechts = new QVBoxLayout;
+    m_kernAnsicht->layout()->removeWidget(m_kernAnsicht->kurvenFeld());
+    rechts->addWidget(m_kernAnsicht->kurvenFeld(), 3);  // §6a 5: der Kurveneditor einer Kern-Schicht
     m_wellenTitel = new QLabel(tr("One cycle"), this);
     m_wellenTitel->setObjectName(QStringLiteral("creatorCycleTitle"));
     rechts->addWidget(m_wellenTitel);
@@ -1639,6 +1670,27 @@ void InstrumentCreator::setupUI()
         rechts->addWidget(m_spielAlsZeile);
         connect(m_spielAlsWahl, &QComboBox::activated, this,
                 [this](int platz) { setzeSpielAls(static_cast<SpielAls>(m_spielAlsWahl->itemData(platz).toInt())); });
+    }
+    // --- Play at (31g, §6a 7): die Anschlagstufe eines Tastenklicks, nur mit einer Kern-Schicht
+    {
+        m_stufenZeile = new QWidget(this);
+        auto* reihe = new QHBoxLayout(m_stufenZeile);
+        reihe->setContentsMargins(0, 0, 0, 0);
+        m_stufenRegler = new QSlider(Qt::Horizontal, m_stufenZeile);
+        m_stufenRegler->setObjectName(QStringLiteral("creatorPlayAt"));
+        m_stufenRegler->setRange(kern::kAnschlagStufeMin, 0);
+        m_stufenRegler->setPageStep(6);
+        m_stufenRegler->setToolTip(tr("How hard a click on a key plays, from pp (-40 dB) to ff (0 dB)"));
+        m_stufenWert = new QLabel(m_stufenZeile);
+        m_stufenWert->setMinimumWidth(m_stufenWert->fontMetrics().horizontalAdvance(QStringLiteral("-40 dB")));
+        reihe->addWidget(new QLabel(tr("Play at"), m_stufenZeile));
+        reihe->addWidget(new QLabel(tr("pp"), m_stufenZeile));
+        reihe->addWidget(m_stufenRegler, 1);
+        reihe->addWidget(new QLabel(tr("ff"), m_stufenZeile));
+        reihe->addWidget(m_stufenWert);
+        rechts->addWidget(m_stufenZeile);
+        connect(m_stufenRegler, &QSlider::valueChanged, this, &InstrumentCreator::setzeSpielStufe);
+        setzeSpielStufe(0);
     }
     // Repeat note (Wunsch Patrik S116): der angeklickte Ton spielt immer wieder
     m_wiederholen = new QCheckBox(tr("Repeat note"), this);
@@ -1871,6 +1923,8 @@ void InstrumentCreator::oeffne(const Instrument& instrument)
     uebernimmKernSaiten(m_instrument);  // 34k-8f: wie beim Laden (ein Instrument aus dem Programm kann ihn noch nicht tragen)
     m_vorlage = m_instrument;
     m_gewaehlt = 0;
+    beendeStimmung();
+    m_kernAnsicht->setzeStimmung(false);  // Lauf und Meldung galten dem vorigen Instrument
     m_stelle = kStelleSource;
     m_stelleFuer = 0;
     m_eigenerName.clear();
@@ -2106,20 +2160,112 @@ void InstrumentCreator::setzeSpielAls(SpielAls wie)
     m_spielAlsWahl->setCurrentIndex(m_spielAlsWahl->findData(static_cast<int>(wie)));
 }
 
+void InstrumentCreator::setzeSpielStufe(int stufe)
+{
+    m_spielStufe = std::clamp(stufe, kern::kAnschlagStufeMin, 0);
+    const QSignalBlocker ruhe(m_stufenRegler);
+    m_stufenRegler->setValue(m_spielStufe);
+    m_stufenWert->setText(tr("%1 dB").arg(m_spielStufe));
+}
+
+bool InstrumentCreator::stimmeNach()
+{
+    if (m_stimmung != nullptr || !istKernSchicht(schicht())) return false;
+    m_stimmung = std::make_unique<Stimmung>();
+    m_stimmung->kern = schicht().kernName.toStdString();
+    m_stimmung->vorher = schicht().kernWerte;
+    m_stimmung->faden = std::thread([stimmung = m_stimmung.get()] {
+        try
+        {
+            kern::Werte werte = stimmung->vorher;
+            messung::StimmBericht bericht =
+                messung::stimmeUndNormiere(kern::kerne(), messung::stimmer(), stimmung->kern, werte, false, true, &stimmung->abbruch);
+            stimmung->nachher = std::move(werte);
+            stimmung->abgebrochen = bericht.abgebrochen;
+            stimmung->fehler = std::move(bericht.fehler);
+        }
+        catch (const std::exception& e)
+        {
+            stimmung->fehler.push_back(e.what());
+        }
+        stimmung->fertig.store(true);
+    });
+    m_kernAnsicht->setzeStimmung(true);
+    m_stimmFertig->start();
+    return true;
+}
+
+void InstrumentCreator::sieheNachStimmung()
+{
+    if (m_stimmung == nullptr || !m_stimmung->fertig.load()) return;
+    if (m_stimmung->faden.joinable()) m_stimmung->faden.join();
+    const std::unique_ptr<Stimmung> fertig = std::move(m_stimmung);
+    m_stimmFertig->stop();
+    if (fertig->abgebrochen)
+    {
+        m_kernAnsicht->setzeStimmung(false, tr("Retune cancelled"));
+        return;
+    }
+    if (!fertig->fehler.empty())
+    {
+        m_kernAnsicht->setzeStimmung(false, tr("Retune failed: %1").arg(QString::fromStdString(fertig->fehler.front())));
+        return;
+    }
+    // die Schicht, aus der gestimmt wurde — sie kann inzwischen woanders stehen oder andere Werte tragen
+    bool gefunden = false;
+    aendere([&](Instrument& i) {
+        for (Schicht& s : i.schichten)
+        {
+            if (!istKernSchicht(s) || s.kernName.toStdString() != fertig->kern || !(s.kernWerte == fertig->vorher)) continue;
+            s.kernWerte = fertig->nachher;
+            gefunden = true;
+        }
+    });
+    m_kernAnsicht->setzeStimmung(false, gefunden ? tr("Tuned values fit") : tr("The values changed while retuning — the result was dropped"));
+}
+
+void InstrumentCreator::brichStimmenAb()
+{
+    if (m_stimmung == nullptr) return;
+    m_stimmung->abbruch.store(true);
+    m_kernAnsicht->setzeStimmung(true, tr("Cancelling..."));
+}
+
+void InstrumentCreator::beendeStimmung()
+{
+    if (m_stimmung == nullptr) return;
+    m_stimmung->abbruch.store(true);
+    if (m_stimmung->faden.joinable()) m_stimmung->faden.join();
+    m_stimmung.reset();
+    m_stimmFertig->stop();
+}
+
+void InstrumentCreator::warteAufStimmen()
+{
+    while (m_stimmung != nullptr)
+    {
+        if (!m_stimmung->fertig.load()) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        sieheNachStimmung();
+    }
+}
+
 Muster InstrumentCreator::vorhoerNoten(int hoehe) const
 {
+    // Play at (31g): die Stufe als Lautstaerke der Noten — nur mit einer Kern-Schicht, wie der Regler
+    const bool mitKern = std::any_of(m_instrument.schichten.begin(), m_instrument.schichten.end(), istKernSchicht);
+    const double laut = mitKern ? kern::anschlagFaktor(m_spielStufe) : 1.0;
     Muster noten;
     noten.art = MusterArt::Instrument;
     const Saitensatz& saiten = m_instrument.saiten;
     uebernimmVorgaben(noten, saiten);  // Strum und String choice, wie ein neues Muster dieses Instruments
-    Note note{0, 1, hoehe, 1.0};
+    Note note{0, 1, hoehe, laut};
     const SpielAls wie = saiten.istSaiteninstrument() ? m_spielAls : SpielAls::Normal;
     switch (wie)
     {
     case SpielAls::Akkord:
         // die leeren Saiten, jede auf ihrer
         for (int s = 0; s < saiten.anzahl(); ++s)
-            noten.noten.push_back(Note{0, 1, saiten.leer[static_cast<std::size_t>(s)] + saiten.capo, 1.0, s});
+            noten.noten.push_back(Note{0, 1, saiten.leer[static_cast<std::size_t>(s)] + saiten.capo, laut, s});
         return noten;
     case SpielAls::Auf:
         noten.anschlaege.push_back(Anschlag{0, Anschlagart::Auf});
@@ -2137,14 +2283,14 @@ Muster InstrumentCreator::vorhoerNoten(int hoehe) const
     case SpielAls::Slide:
         // ein Ganzton darunter angeschlagen, nach einem Achtel der Ton — auf derselben Saite (25b)
         if (hoehe - 2 < kHoeheMin) break;
-        noten.noten.push_back(Note{0, 2, hoehe - 2, 1.0});
-        note = Note{2, 4, hoehe, 1.0};
+        noten.noten.push_back(Note{0, 2, hoehe - 2, laut});
+        note = Note{2, 4, hoehe, laut};
         note.artikulationen = wie == SpielAls::HammerOn ? kLegato : kSlide;
         break;
     case SpielAls::Bend:
         // ein Ganzton darunter angeschlagen und hinauf gebogen: die Kurve *Bend*, full
         if (hoehe - 2 < kHoeheMin) break;
-        note = Note{0, 4, hoehe - 2, 1.0};
+        note = Note{0, 4, hoehe - 2, laut};
         note.bend = bendVorlage(BendVorlage::Bend, 2.0);
         break;
     case SpielAls::Normal:
@@ -2183,6 +2329,11 @@ void InstrumentCreator::closeEvent(QCloseEvent* event)
             m_instrument = m_vorlage;
             m_gewaehlt = std::min(m_gewaehlt, static_cast<int>(m_instrument.schichten.size()) - 1);
         }
+    }
+    if (stimmt())
+    {
+        beendeStimmung();
+        m_kernAnsicht->setzeStimmung(false);
     }
     QWidget::closeEvent(event);
 }
@@ -2670,9 +2821,15 @@ void InstrumentCreator::zeigeAlles()
     const bool ansicht = kern && m_stelle != kStelleLevel;
     m_rollen->setVisible(!ansicht);
     m_kernAnsicht->setVisible(ansicht);
+    m_stufenZeile->setVisible(std::any_of(m_instrument.schichten.begin(), m_instrument.schichten.end(), istKernSchicht));
     m_stellenTitel->setVisible(!ansicht);  // die Ansicht traegt ihren eigenen Kopf („Core · Hammer string“)
     if (ansicht)
+    {
+        const auto platz = static_cast<std::size_t>(m_gewaehlt);
+        m_kernAnsicht->setzeVorlage(platz < m_vorlage.schichten.size() ? std::optional<Schicht>(m_vorlage.schichten[platz]) : std::nullopt);
         m_kernAnsicht->zeige(gewaehlte, m_stelle == kStelleKoerper ? KernAnsicht::Teil::Koerper : KernAnsicht::Teil::Kern);
+    }
+    m_kernAnsicht->kurvenFeld()->setVisible(ansicht && m_kernAnsicht->kurveOffen());
     m_ungemessen->setVisible(std::any_of(m_instrument.schichten.begin(), m_instrument.schichten.end(),
                                          [](const Schicht& s) { return KernAnsicht::ungemessen(s); }));
     zeigeBilder();

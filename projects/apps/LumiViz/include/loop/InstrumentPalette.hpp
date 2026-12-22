@@ -26,6 +26,11 @@
  * Spalte fuellt sich, sobald die Werte da sind; gemerkt wird jeder Wert
  * (`abstandZumBezugGemerkt`). Der Destruktor bricht die Messung ab und wartet
  * auf den Thread (hoechstens ein Instrument).
+ *
+ * Dieselbe Spalte traegt vor der Abweichung die Marke **Deluxe** (UF16 a, Stufe
+ * 31h-2, `loop/Deluxe.hpp`): das Instrument rechnet viel. Sie steht auch unten
+ * hinter Art und Genres; der Tooltip sagt, was gerechnet wird, und die Suche
+ * findet sie.
  */
 #pragma once
 
@@ -164,6 +169,7 @@ private:
     /// Den fertigen Thread einsammeln und seine Werte zeigen.
     void uebernimmMessung();
     void merkeAbstand(const QString& nennung, const std::optional<double>& abstand);
+    /// Die zweite Spalte: *Deluxe* und die Abweichung.
     void zeigeAbstand(QTreeWidgetItem* eintrag, const QString& nennung);
     void zeigeAbstaende();
     void baueBaum();

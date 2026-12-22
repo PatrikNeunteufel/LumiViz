@@ -707,6 +707,11 @@ struct LoopClip
     /// und Anfang im ganzen Loop (`saatGrund`). Die Fassung setzt beides neu (Kennung 1, Takt 0); mit diesem Grund klingt der
     /// Clip allein wie im Loop (Sanduhr, Freeze, Bounce). Leer = aus Kanal und Clip. Nie in einer Datei.
     std::optional<std::uint32_t> saatImLoop;
+    /// 31e-2 (MS1 a), wie FZ8 a: nur in der Fassung eines Clips — die Fenster des Mitschwingens, die im ganzen Loop mit einem
+    /// Ton dieses Clips beginnen, je Name und Anfang (Takte bei 6 kHz im Durchlauf, `mitschwingenImKanal`). Die Fenster
+    /// haengen am ganzen Kanal (die Toene der anderen Clips, die Naht des Durchlaufs); mit dieser Liste spielt der Clip allein
+    /// dieselben (Sanduhr, Freeze, Bounce). Leer = neu planen. Nie in einer Datei.
+    std::shared_ptr<const std::vector<std::pair<QString, std::int64_t>>> mitschwingenImLoop;
     /// Wirken seine Effekte gerade — Schalter an und ein Baustein an?
     [[nodiscard]] bool effekteWirken() const { return effekteAn && effekte.einerAn(); }
 

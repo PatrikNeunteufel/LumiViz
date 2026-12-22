@@ -329,6 +329,8 @@ Q_SIGNALS:
     void waveAufnahmeVerlangt(int kanal, int takt);
     /// *Import MIDI tracks...* (Stufe 35d, MI1 a): Spuren einer MIDI-Datei ab diesem Takt.
     void midiVerlangt(int takt);
+    /// *Export track as MIDI...* (Stufe 35f, ME1 a): diesen Kanal als MIDI-Datei.
+    void midiExportVerlangt(int kanal);
     /// Das Fenster „Clip effects" soll sich fuer die markierten Clips oeffnen.
     void effekteVerlangt();
     /// Das Fenster „Export audio" soll sich fuer diesen Clip oeffnen (Stufe 30c).

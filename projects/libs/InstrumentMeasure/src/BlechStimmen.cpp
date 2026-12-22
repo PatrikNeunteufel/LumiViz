@@ -4,6 +4,7 @@
  */
 #include "InstrumentMeasure/BlechStimmen.hpp"
 
+#include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Anblasschwelle.hpp"
@@ -120,8 +121,12 @@ struct Analyse
 Analyse analyse(const BlechSpiel& s, double zusatz, double flVon, double flBis, double bisHz)
 {
     Analyse a;
-    a.raster = rasterAus([&](double f) { return kern::blech::impedanzImKern(s, zusatz, f); }, 15.0, bisHz, 0.1,
-                         kern::blech::impedanzImKern(s, zusatz, 0.0).real());
+    a.raster = rasterAus(
+        [&](double f) {
+            pruefeAbbruch();  // je Frequenz: das Raster einer Zuglage rechnet Sekunden
+            return kern::blech::impedanzImKern(s, zusatz, f);
+        },
+        15.0, bisHz, 0.1, kern::blech::impedanzImKern(s, zusatz, 0.0).real());
     a.spitzen = spitzenAus(a.raster);
     const LippeLinear l = lippeAus(s);
     for (double fl = flVon; fl < flBis; fl *= 1.002)
@@ -206,6 +211,7 @@ struct Taste
 
 Mess miss(const Taste& t, double fl, double druck, double lippeAnfang = 0.0)
 {
+    pruefeAbbruch();
     Mess m;
     m.fl = fl;
     m.druck = druck;
@@ -354,14 +360,14 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     if (s.zugMaxM > 0.0)
     {
         talHz.assign(kGitter, {});
-        kern::parallelJe(kGitter, [&](std::size_t i) {
+        parallelAbbrechbar(kGitter, [&](std::size_t i) {
             const Analyse a = analyse(s, s.zugMaxM * static_cast<double>(i) / (kGitter - 1), 25.0, 1.2 * obenHz, bisHz);
             for (std::size_t n = 0; n < a.spitzen.size(); ++n) talHz[i].push_back(talVon(a, n).hz);
         });
     }
 
     std::vector<BlechTastenBericht> je(noten.size());
-    kern::parallelJe(noten.size(), [&](std::size_t ni) {
+    parallelAbbrechbar(noten.size(), [&](std::size_t ni) {
         const auto start = std::chrono::steady_clock::now();
         BlechTastenBericht& r = je[ni];
         r.note = noten[ni];
@@ -540,6 +546,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         // 4. BW4 a: der Ausklang im pp (dort klingt die Taste am laengsten; ohne pp im mf) — gehalten wie im Kennfeld, nach
         //    dem Ende bis 6 s gerechnet; Bezug die Spitze des Drucks in 1 m in den letzten 0,2 s des Haltens, das Ende dort, wo
         //    der Betrag dauerhaft 60 dB darunter bleibt (das Absetzen eingeschlossen)
+        pruefeAbbruch();
         const std::size_t k = r.staerke[0].steht ? 0 : 1;
         if (r.staerke[k].steht)
         {
@@ -611,7 +618,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     for (const BlechTastenBericht& r : je)
         if (r.schwellePa > 0.0) gestimmt.push_back(r.note);
     std::vector<Dynamik> dyn(gestimmt.size());
-    kern::parallelJe(gestimmt.size(), [&](std::size_t i) {
+    parallelAbbrechbar(gestimmt.size(), [&](std::size_t i) {
         dyn[i] = messeDynamik([&](double e) { return dauertonPegel(mit, gestimmt[i], e); });
     });
     st.staerkeJeStufe.assign(kern::dynamik::kStufen, kern::Kurve{});
@@ -650,7 +657,7 @@ kern::Kurve lippenAnteilKurve(const kern::blech::BlechSpiel& s, const std::vecto
         for (int note = s.noteMin; note <= s.noteMax; ++note)
             if (kern::blech::spielbar(s, note)) noten.push_back(note);
     std::vector<double> anteil(noten.size(), 1.0);
-    kern::parallelJe(noten.size(), [&](std::size_t i) { anteil[i] = lippenAnteil(s, noten[i]); });
+    parallelAbbrechbar(noten.size(), [&](std::size_t i) { anteil[i] = lippenAnteil(s, noten[i]); });
     kern::Kurve k;
     k.belegkraft = kern::Belegkraft::Rechnung;
     k.quellen = {"lumiviz"};
@@ -665,6 +672,7 @@ double lippenAnteil(const kern::blech::BlechSpiel& s, int note)
     const double ziel = kern::blech::zieltonHz(s, note);
     const double dauer = s.resonator == kern::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
     const auto ton = [&](double lippe) {
+        pruefeAbbruch();
         BlechAnschlag a;
         a.kette = {{0.0, note, ziel}};
         a.expression = 0.5;
@@ -683,6 +691,7 @@ double lippenAnteil(const kern::blech::BlechSpiel& s, int note)
 
 double dauertonPegel(const kern::blech::BlechSpiel& s, int note, double expression)
 {
+    pruefeAbbruch();
     const double ziel = kern::blech::zieltonHz(s, note);
     const double dauer = s.resonator == kern::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
     BlechAnschlag a;

@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.140.0  
+> **Version:** 0.142.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5211,9 +5211,9 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31d-8 · 8.7 | Abschluss: beide Compiler voll, Rechenzeit mit Taktprobe, `modell.md` §2 | offen | 8.6 |
 | 31d-9 | Nocturne Op. 9 Nr. 2 ganz (CH1 a): Übertragung nach UF15 a, ein Muster mit Pedal-Spur, Stimmen je Note (HD2 a, HD2-1 a: bis 16, neue Fassung der `.lvloop`) | 9.1–9.6 fertig (S158): ganz übertragen (TR1 a, Kistner gegengeprüft), `nocturne_demo` mitgeliefert (Daten `asset/loop/nocturne_op9_2.py`, 40 Takte, 3:38), Fader +1,4 dB (Spitze −1 dBFS), Werte und Klangfassung, Hörprobe; voll 1640 / 1640 unter Release-clang (587 s) und Testing-MSVC (600 s) — NP1 a (Fader +1,4 dB); Hörurteil (DY1 a) bei Patrik | — |
 | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
-| 31e | Mitschwingen (UF8 a, UF9 a) | offen, Plan steht | — |
-| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | offen, Plan steht | 31e |
-| 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | offen, Skizze zuerst | — |
+| 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md), [Bau](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | MS1 a bis MS1-3 a, MS2 a |
+| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Recherche und Una corda erledigt, Sostenuto geprüft; halbes Pedal und Geräusche warten auf Entscheide | — |
+| 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; offen Register des Cembalos als Spur, Anzeige der Stimmen | — |
 | Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
@@ -5224,7 +5224,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6b | übrige Agogik nach dem Bericht der Werkbank (AG1 a), Kadenz und Schlussfermate der Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht |
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
-| 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz erst mit Tempo, sonst Ausschnitt), Abschluss der Grundlagen | offen, Plan steht | 31e–31g, Tempo |
+| 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Glasflügel und Marke *Deluxe* gebaut, Chopin-Loops fertig (S264, S268, Tempo S302); offen der Abschluss | 31e–31g |
 | 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
@@ -5341,6 +5341,68 @@ Recherche am Anfang von 31f (wie beim halben Pedal) — mit Quelle gilt ihr Wert
 dem vorhandenen Modell ohne neue Annahme; erfunden wird nichts. Verworfen: b (nur weicher — verfehlt die Mechanik),
 c (Filz geschätzt — eine Zahl ohne Quelle, Salamander hat keine Aufnahmen mit Una corda). Kippt auf c, wenn sie Patrik
 ohne weicheren Filz zu wenig anders klingt (dann „vorläufig, geschätzt“).
+
+✅ **MS1 a** (Patrik S302, „Alle nach Empfehlung“): **Das Mitschwingen wird vorab je Pedalfenster gerechnet und als eigener Klang
+im Tonspeicher gemerkt** (31e-2). Exakt, merkbar, eine Änderung rechnet nur ihr Fenster neu; geschätzt 13 s auf einem Thread und
+10 MB für die Nocturne Op. 9 Nr. 2. Vorher zu klären: die Saiten ab Taste 89, die über das Fenster hinaus klingen. Verworfen: b (live
+im Rechenkern — beim Start mitten im Stück fehlt die Vorgeschichte, dauernd rund 6 % eines Threads). Kippt auf b, wenn die Wartezeit
+beim ersten Abspielen stört.
+
+Gebaut in 31e-2 ([Bericht](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)): exakt in Fenstern (Summe
+gegen einen Zug −98 … −111 dB), aber teurer als geschätzt — Nocturne Op. 9 Nr. 2 61–81 s auf einem Thread, Laden mit leerem
+Tonspeicher ×1,9–2,0. Befund: das Mitschwingen ist großteils gegenphasig zum Ton (Ton mit und ohne gleiche Energie, −0,01 dB); es
+ändert Farbe und Nachklang, nicht den Pegel.
+
+✅ **MS1-1 a** (Patrik S302, „Alle nach Empfehlung“): **Ein Fenster endet, wenn es 0,5 s lang 80 dB unter seiner Spitze bleibt**
+(`kMitschwingEndeDb`, Teil der Klangfassung): an der Nocturne 198 statt 320 MB, Rest −84 dB gegen das Mitschwingen, −91 dB gegen
+den Ton (nicht gehört). Einteilung und Namen bleiben (Strecken bis −120 dB). Verworfen: b (bis −120 dB, 320 MB ohne hörbaren
+Gewinn), c (Abschnitte in Folge mit gemerktem Zustand — exakt, 75 MB, aber auf einem Thread und gegen die Regel „der Name bestimmt
+den Klang“). Kippt auf c, wenn der Speicher auch so nicht reicht; auf b, wenn ein Hörtest am Ende eines Fensters etwas zeigt.
+
+✅ **MS1-2 a** (Patrik S302): **Der Spieler wartet auf das erste Fenster** (rund 1 s mehr beim ersten Abspielen eines Flügels mit
+Körper, danach aus dem Tonspeicher). Verworfen: b (die Töne zuerst — das Mitschwingen setzte hörbar verspätet ein). Kippt auf b,
+wenn die Wartezeit stört.
+
+✅ **MS1-3 a** (Patrik S302): **Guilmant und Prélude Nr. 15 nach LV1 a neu eingestellt** (0,1959 → 0,1782, 0,6588 → 0,6131; Ziel
+−1,05 dBFS; alte Fassung unter `asset/loop/backup/2026-12-21_S302_lautstaerke/`, lokal). Verworfen: b (erst nach MS1-1).
+
+✅ **MS2 a** (Patrik S302): **Die Kopplung am Steg wird je Teilton so begrenzt, dass der Verlust über den Steg den gemessenen nicht
+übersteigt** (Mitschwingen −7,5 dB gegen das Stück; vorläufig bis zum Hören, obere Schranke, kein Messwert). Verworfen: b (ohne
+Grenze, +0,2 dB — der Körper nähme bis zum 23-Fachen des gemessenen Verlusts), c (höchstens erste minus zweite Stufe, −16,7 dB —
+fast alle Basssaiten stumm). Kippt Richtung c nach dem Hören. Obergrenze der Rechnung 2 kHz (5 kHz kostet das 2,8-Fache bei
+gleichem Pegel, −9,3 gegen −9,4 dB; von Claude gesetzt).
+
+✅ **HP7 a** (Patrik S302; ersetzt die vorläufige Regel von UF10 a): **Das halbe Pedal rechnet den Dämpfer als Kontakt, der die
+Auslenkung der Saite begrenzt** (Stulov, Välimäki, Lehtonen 2012). Im Prototyp an G3 −8,9 … −10,3 dB nach 1,2 s und −14,7 … −21,6
+dB nach 2 s gegen die Aufnahme −10 / −18 dB (± 3 dB). Offen und vor dem Bau herzuleiten: Pedalweg → Höhe des Dämpfers (keine
+Quelle), warum die passende Höhe weit unter 0,1 mm liegt, Feder und Reibung des Dämpfers; der Pedalverlauf im Tonnamen.
+Fable-Kandidat (Merkmal: Herleitung mit ungeklärter Ursache) — nur mit Freigabe. Verworfen: b (gedämpft bis zur Grenze, dann frei —
+fällt zu tief), c (logarithmisch — falsche Form). Kippt auf b, wenn die Herleitung keine tragfähige Höhe ergibt.
+
+✅ **GR2 a** (Patrik S302; der Kipppunkt von UF10 a ist erreicht): **Die Geräusche kommen als Ausstattung der Tastatur
+(`keyboard.noises`, ein Satz unter `asset/loop/samples`), nicht als Schicht, abschaltbar; die Planung setzt das Loslassgeräusch an
+das Ende der Note ohne Pedal und das Pedalgeräusch an jeden Wechsel der Sustain-Spur; Pegel nach der SFZ von *Salamander* (Loslassen
+37 dB, Pedal 20 / 19 dB unter der Datei; Angabe des Aufnehmenden).** Verworfen: b (nur Loslassen am Ende des Tons — unter Pedal an
+der falschen Stelle, kein Pedalgeräusch), c (ohne). Kippt auf c, wenn eine Hörprobe mit und ohne keinen Unterschied zeigt; auf b, wenn
+31e das Pedalgeräusch über die angeregten Saiten schon trägt ([Befund](../modellierung/hammer-saite/2026-12-21_S302_befund_geraeusche.md)).
+
+✅ **DX1 a** (Patrik S302; ergänzt UF16 a): **Auch die gezupfte Saite mit Körper ist *Deluxe*** — Harfe, Laute, Oud, beide
+Gitarren, Cembalo. Grund: die Marke erklärt die Zeit, und alle vier gemessenen Zupfinstrumente brauchten mehr als der Flügel
+(34–140 s gegen 30 s im Pegelfall). Verworfen: b (nur die Hammer-Saite). Kippt auf b, wenn *Deluxe* den Flügel auszeichnen soll.
+
+**Stand und Befunde S302 zu 31e bis 31h** (gebaut mit vier Agenten):
+
+- **31e-1:** „in jeden Ton“ braucht 5,5–5,9-mal so viel Rechenzeit (erlaubt 2), die Summe 1,22–1,39 bei 1,06-fachem Speicher → **Summe** nach UF9 a.
+  Der Boden je Stegpunkt geht dort exakt über die Moden. Die Kopplung aus dem gerechneten Körper ist zu stark (Mitschwingen +0,2 dB gegen das Stück);
+  begrenzt auf den gemessenen Verlust −7,5 dB, das ist eine obere Schranke ([Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md)).
+- **31f-1:** Der Kipppunkt der vorläufigen Regel zum halben Pedal greift: Lehtonen u. a. 2009 und Stulov u. a. 2012 beschreiben einen Dämpfer, der
+  die Auslenkung begrenzt, keinen logarithmischen Übergang ([Recherche](../modellierung/hammer-saite/recherche/2026-12-21_S302_halbpedal_unacorda.md)). Zum Filz bei Una corda kein Zahlenwert.
+- **31f-3 gebaut:** Una corda nach UF11 a, Spur `unaCorda`; Taste 84 wird heller statt dunkler, ungeklärt. Der Editor bietet Una corda, Soft und
+  Practice nur an, wo die Tastatur das Pedal trägt. **Sostenuto** arbeitet; eine Note, die beim Treten nur das Sustain-Pedal hält, fängt es nicht.
+- **31f-4:** Der Kipppunkt von UF10 a ist erreicht, eine Schicht reicht nicht ([Befund](../modellierung/hammer-saite/2026-12-21_S302_befund_geraeusche.md)).
+- **31g gebaut:** alle Werte der Tafel bearbeitbar, Kurveneditor mit Vergleichskurve, Körperwahl, *Retune* mit *Cancel*, *Play at*. Von Claude gesetzt:
+  ein geänderter Wert heißt „Set by you“, *Reset curve* geht auf den geöffneten Stand.
+- **31h:** `grand_piano_glass` (LP3 a 19,1 LU, bekannte Abweichung nur an Taste 108) und `grand_piano_glass_thin` (14,5 LU); Marke *Deluxe* in `loop/Deluxe`.
 
 ✅ **UF12 a** (Patrik S151, Frage 12): **31g: Skizze zuerst, dann der Flügel ganz bearbeitbar, der Hörort fest.**
 31g beginnt mit einer Skizze von Creator und Editor (Zeichenwerkzeug), gebilligt und als Beschreibung ins Konzept
@@ -7391,6 +7453,13 @@ Nocturnes trägt nur „Lento con gran espressione“. Grund: das Guthaben der W
 zurückgehalten; die vorläufige Zahl ist eine Konstante je Stück. Verworfen: b (Auftrag jetzt). Kippt, wenn das
 Guthaben für beide Aufträge reicht.
 
+**Tempo gemessen (S302, erledigt BA4 a).** Bericht 54 wurde mit eigenem Verfahren nachgemessen ([Nocturne](../modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_nocturne_cis_moll.md),
+[Ballade](../modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_ballade.md)). Nocturne: Grundtempo ♩ = 61; die Aufnahmen spielen ab Takt 33 unseren Notentext (Kontrolle mit
+falschen Noten), der 3/4-Teil aber rund 2,5-mal so schnell — die Folgerung des Berichts „andere Fassung“ ist widerlegt. Ballade: ein Tempo je Abschnitt
+(*Largo* 57, *Moderato* 122, *meno mosso* 187, *Presto* 293). Keine gedruckte Zahl gefunden. **Von Claude gesetzt:** Rubato ohne Wort im Druck bleibt draußen
+(Ballade Takt 36–39, 124, 165, 250), außer wo es das Tempo eines ganzen Abschnitts ist (Takt 166, 240); *a tempo* Takt 36 und *rit.* / *a tempo* Takt 105 / 106
+stehen nur bei Scholtz und Schirmer. Nicht gehört.
+
 ✅ **FA1 a** (Patrik S268): **Im Repo liegt die `.lvloop` eines ganzen Stücks so, wie `make_ganze_stuecke.py` sie
 schreibt; eine vom Programm gespeicherte Fassung wird nicht committet.** Anlass: die vom Programm gespeicherte
 `impromptu_op86_demo.lvloop` (Fassung 20, Freeze-Abdruck, 3753 statt 3755 Noten, Klang Bit für Bit gleich) war mit dem
@@ -7448,6 +7517,8 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.142.0 | 2026-12-22 | Session 302 (Opus 5.5). 31e erledigt: 31e-2 gebaut (Mitschwingen je Pedalfenster); MS1-1 a, MS1-2 a, MS1-3 a. |
+| 0.141.0 | 2026-12-21 | Session 302 (Opus 5.5). Stand und Befunde zu 31e bis 31h (31e-1, 31f-1, 31f-3, 31g, 31h-1, 31h-2 gebaut bzw. gemessen); MS1 a, MS2 a, HP7 a, GR2 a, DX1 a; Tempo von Nocturne cis-Moll und Ballade Nr. 1 (BA4 a erledigt). |
 | 0.140.0 | 2026-12-17 | Session 280 (Opus 5.5). Befund stille Clips im Kühreihen (Punkt `[0, 0]` beim Greifen am oberen Rand); Ü1 a (Überlagerungen mit allgemeinem Rahmen, heute nur Expression), Ü2 a (Buchstabentaste je Überlagerung); löst SK13 a ab; Schritt 28g. |
 | 0.139.0 | 2026-12-13 | Session 268 (Opus 5.5). §5: BA1 a (Ballade Nr. 1 und Nocturne cis-Moll vor SPT-6c und 34m-7a), BA2 a (sechs Agenten nach dem MSVC-Lauf, das Nocturne liest Claude), BA3 a (die Agenten gleich nach der Erkennung), BA4 a (Tempo über Auftrag 54 nach dem 19.12., bis dahin vorläufig), FA1 a (im Repo die Fassung des Schreibers); die Chopin-Entscheide aus S264 / S265 heißen CH5 a, CH6 a, CH6-1 a, CH6-2 a (bis dahin CK1 a, CK2 a, CK2-1 a, CK2-2 a — doppelt mit `Instrumente_IC_Konzept.md` §6a). |
 | 0.138.0 | 2026-12-12 | Session 267 (Opus 5.5). §7 Spuren und Tempo: SPT-7 (Handbuch 1.207.0, Sichttest-Liste, VL1 a); Release-clang voll 2056 / 2057, RK2 a nimmt den Körper der Vorlage (Gitarre in D); Testing-MSVC ohne vollen Lauf. |

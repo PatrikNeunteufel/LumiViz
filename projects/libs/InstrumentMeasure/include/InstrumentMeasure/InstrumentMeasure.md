@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.31.1  
+> **Version:** 0.32.0  
 > **Datum:** 2026-12-21  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
@@ -48,6 +48,7 @@ Setzen sein `Modell` (ME3 a). Seit 34g hängt sie auch an `InstrumentModels`: di
 | `NelderMead.hpp` | Nelder–Mead (Werkzeug) |
 | `Bausteine.hpp` | aus IC: B1 Teiltonverfolgung, B2 Tonhöhe (YIN), B3 Vibrato, B4 Rest, B5 Einschwingen, B6 Modalfit (ESPRIT), B7 Bänder über der Zeit, B8 Gleiten; `amplitudenBei` (Messung an der Struktur des Bezugs, L4) |
 | `Samples.hpp` | aus IC, allgemein: die Wurzel lokaler Aufnahmen aus einer Umgebungsvariable (Name vom Aufrufer), `SHA256SUMS` lesen, Dateien prüfen |
+| `Abbruch.hpp` | 31g: das Abbruchsignal der Stimmer (`AbbruchBereich`, `pruefeAbbruch`, `parallelAbbrechbar`) — geprüft je gerechnetem Ton, beim Umlauf-Filter je Schritt des Optimierers; ohne Signal rechnet alles wie bisher |
 | `StabStimmen.hpp` | 34g (KS2 a, KS3 a), aus IC: der Stimmer des Kerns `bar` — `stabPartnerPegel` (IC `setzePartnerAbstrahl`), `stabBogenFenster` (IC `stimmeBogen`), `stabSpielHz` (die Tonhöhe des gestrichenen Tons, YIN; in IC im Kern gemessen) |
 | `ZungeStimmen.hpp` | 34j: der Stimmer des Kerns `freeReed` — je Taste f₀ am mittleren Druck an den Nulldurchgängen der Auslenkung (`messeZungenTaste`, `stimmeZunge`, ZV5 a), der Bend über das Ventil (`messeBend`, ZV8 a), der Windbereich als Prüfgröße (`messeWindbereich`), die Stärke je Stufe (`tonLautheit`, `messeDynamik`; auf 0,05 LU eingegabelt, ZV10 a) und der Nachklang (`messeNachklang` über `kNachklangHalten` × `kNachklangStaerken`, ZV13 a), in einer zweiten Runde mit der gestimmten f₀ aller Noten; `zungenStimmung`, `zungeStimmer()` (in `stimmer()`) |
 | `BlechMessung.hpp` | seit 0.18.0 (34m-7e): die Messkette am Kern `lipReed` — seit 0.19.0 (34m-7f) `messeLauf` (`BlechLauf`: endlich, steht, Grundton, Hub, Kessel, Einschwingen, Pegel in den letzten 0,6 s; geteilt von Stimmer, Wächter und Messfall); `grundtonAmEnde` (FFT 2^14, ueber die Phase nachgeschaerft, Teiler 2 / 3), `blechSchall` (Pegel in 1 m am Ausgang des Kerns nach LR26 a: unbewertet, A, K, Schwerpunkt), `schwelleAmTon` (Wachstum am erwarteten Ton, Kessel ohne Mittelwert, Hann; Raster in ln P und Halbierung; am Alphorn 12 s nach §10.2); aus den Proben S252 und dem Test 34m-7b gezogen, der Stimmer misst damit |
@@ -98,6 +99,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.32.0 | 2026-12-21 | Session 302 (31g). `Abbruch`; `stimmeUndNormiere` nimmt ein Abbruchsignal, bei Abbruch bleiben die Werte und `StimmBericht::abgebrochen` ist gesetzt. |
 | 0.31.1 | 2026-12-21 | Session 299 (34l-4, Doku; Bibliothek 0.31.0). Abgleich mit dem Code und `Solution.json` zum Abschluss der Stufe 34: §3 `Grundton.hpp` und `Dynamik.hpp`, im Kopf der Namensraum `umlauf`, §1 und §2 mit `InstrumentModels` (seit 34g), §4 die Tests der Stimmer und Messketten der Klassen 2, 7, 10. |
 | 0.31.0 | 2026-12-20 | Session 295 (34m-10h-1). Neu `Bindung` (`messeBindung`, `messeEnde`) aus der Probe S294; gleiche Läufe geben dieselben Zahlen wie dort. |
 | 0.30.0 | 2026-12-19 | Session 293 (34m-10g-3). `Anblasschwelle` und `BlechStimmen` lesen die Luft über `BlechSpiel::luft()`; mit den Werten der Vorlagen (Rechenfassung 4 des Kerns `lipReed`) wirken Deckel, Zugregel und Register aus 0.29.0. |

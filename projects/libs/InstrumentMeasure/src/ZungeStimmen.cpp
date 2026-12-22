@@ -4,6 +4,7 @@
  */
 #include "InstrumentMeasure/ZungeStimmen.hpp"
 
+#include "InstrumentMeasure/Abbruch.hpp"
 #include "AudioCore/Lautheit.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
@@ -91,6 +92,7 @@ ZungenTon messeErsteZunge(const ZungenSpiel& spiel, const ZungenAnschlag& a, std
 
 ZungenTaste messeZungenTaste(const ZungenSpiel& spiel, double f0, int zungenNote, double druckPa, double ventilFaktor)
 {
+    pruefeAbbruch();
     // die Messkette des Pruefstands S190 (`messe`), die Lautheit mit AudioCore
     ZungenAnschlag a;
     a.note = zungenNote;
@@ -239,6 +241,7 @@ ZungenBend messeBend(const ZungenSpiel& spiel, double f0, int zungenNote, double
 
 double tonLautheit(const ZungenSpiel& s, int note, double staerke)
 {
+    pruefeAbbruch();
     ZungenAnschlag a;
     a.note = note;
     a.expression = staerke;
@@ -282,6 +285,7 @@ double messeNachklang(const ZungenSpiel& s, int note, double haltenS, double sta
     double nachS = 8.0;
     for (;;)
     {
+        pruefeAbbruch();
         kern::zunge::rechneZungenTon(s, a, t, static_cast<std::int64_t>(ende) + static_cast<std::int64_t>(nachS * kRate));
         // die Bloecke ab dem Beginn des Tons; der lauteste ueber die ganze Note, auch nach dem Wind (ZV13 a)
         bloecke.clear();
@@ -308,7 +312,7 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
     std::vector<char> ok(anzahl, 0);
     std::vector<ZungenBend> bend(anzahl);
     const double druck = kern::zunge::windMitte(s);
-    kern::parallelJe(anzahl, [&](std::size_t i) {
+    parallelAbbrechbar(anzahl, [&](std::size_t i) {
         bool spricht = false;
         const int note = s.noteMin + static_cast<int>(i);
         f0[i] = stimmeZunge(s, note, druck, &spricht);
@@ -352,7 +356,7 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
     constexpr std::size_t kH = std::size(kNachklangHalten), kS = std::size(kNachklangStaerken), kJe = 1 + kH * kS;
     std::vector<Dynamik> dynamik(anzahl);
     std::vector<double> ausklang(anzahl * kH * kS, 0.0);
-    kern::parallelJe(kJe * anzahl, [&](std::size_t k) {
+    parallelAbbrechbar(kJe * anzahl, [&](std::size_t k) {
         const std::size_t i = k / kJe, j = k % kJe;
         const int note = s.noteMin + static_cast<int>(i);
         if (j == 0)
@@ -388,7 +392,7 @@ ZungenWindbereich messeWindbereich(const ZungenSpiel& s)
     w.mitte.resize(anzahl);
     w.max.resize(anzahl);
     const double druck[3] = {s.windMinPa, kern::zunge::windMitte(s), s.windMaxPa};
-    kern::parallelJe(3 * anzahl, [&](std::size_t k) {
+    parallelAbbrechbar(3 * anzahl, [&](std::size_t k) {
         const std::size_t i = k / 3;
         const int note = w.noten[i];
         const double f0 = kern::wertAn(s.eigenfrequenzJeNote, note, kern::Skala::Logarithmisch);

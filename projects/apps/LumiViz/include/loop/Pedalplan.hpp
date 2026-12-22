@@ -39,6 +39,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace lumi::loop
@@ -55,6 +56,11 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// ihr Ende — oder spaeter, wenn ein Pedal sie haelt. Nie hinter dem Ende des
 /// Clips, nie hinter dem naechsten Anschlag derselben Tonhoehe darin.
 [[nodiscard]] double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note);
+
+/// 31e-2 (UF8 a): die Strecken eines Clips mit `wiederholungen` Wiederholungen, in denen das Sustain-Pedal getreten ist —
+/// [von, bis) in Schritten ab dem Anfang des Clips, wie `gehaltenBis` es liest (vor dem ersten Punkt oben, am Ende des
+/// Clips losgelassen). Ohne Spur leer.
+[[nodiscard]] std::vector<std::pair<double, double>> sustainGetreten(const Loop& loop, const Muster& muster, int wiederholungen);
 
 /// Die Dauer der Note in Millisekunden, gerundet, an ihrer Stelle `anschlag` im Clip (SPT-3):
 /// ohne Tempo-Spur genau `Loop::notenMs`.

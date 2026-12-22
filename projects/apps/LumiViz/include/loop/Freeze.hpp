@@ -55,7 +55,8 @@ namespace lumi::loop
 /// 7 (S295, 34m-10h-3, BH1 a): gebundene geblasene Noten (Legato, Slide, Soft tongue) klingen in einem Ton.
 /// 8 (S296, XB1 a): die Expression an Blech und Zunge als Staerke der Anregung im Ton statt als Pegel dahinter; *breath* unter 1
 /// auf der Stufe in dB.
-inline constexpr int kKlangfassung = 8;
+/// 9 (S302, 31e-2, MS1 a): der Fluegel mit Koerper schwingt mit — je Pedalfenster ein Klang des Mitschwingens.
+inline constexpr int kKlangfassung = 9;
 
 /// Der Fingerabdruck des Clips an `ort` fuer `rate`, als Hex (40 Zeichen); leer = den
 /// Clip gibt es nicht. `saiten` wie beim Planen (`instrumentAuskunft`).

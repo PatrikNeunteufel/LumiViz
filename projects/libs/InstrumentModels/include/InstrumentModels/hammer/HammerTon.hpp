@@ -59,6 +59,10 @@ struct HammerAnschlag
     /// Pedal *Practice* getreten: der Filz des Moderators in Reihe, Q_m in N/mm^p_m (0 = ohne).
     double moderatorSteife = 0.0;
     double moderatorExponent = 2.0;
+    /// Pedal *Una corda* getreten (31f, UF11 a): der Hammer trifft N − 1 Saiten des Chors, die erste bleibt frei und
+    /// schwingt ueber den Steg mit; eine Einzelsaite klingt unveraendert. Der Filz bleibt derselbe (kein Zahlenwert in
+    /// der Literatur, docs/modellierung/hammer-saite/recherche/2026-12-21_S302_halbpedal_unacorda.md).
+    bool unaCorda = false;
     /// So viel feiner rechnet der Kontakt (nur fuer Messungen der Konvergenz, HS-1 S186; mit der Vorgabe Bit fuer Bit
     /// wie mit `kHammerUeberabtastung`).
     int ueberabtastung = kHammerUeberabtastung;
@@ -118,6 +122,20 @@ struct TeiltonModen
 /// Der Stoss je Saite eines Chors aus u (US2 a): bei drei Saiten 1 + u : 1 : 1 − u, bei zwei 1 + u : 1 − u;
 /// leer bei einer Saite oder u = 0 (gleicher Stoss).
 [[nodiscard]] std::vector<double> stossJeSaite(int chor, double u);
+
+/// Der Stoss je Saite mit *Una corda* (31f, UF11 a): wie `stossJeSaite`, die erste Saite bekommt nichts; leer bei
+/// einer Einzelsaite. Welche Saite frei bleibt, traegt das Modell nicht (es kennt die Verstimmung, nicht den Platz) —
+/// die erste, die tiefste (von Claude gesetzt).
+[[nodiscard]] std::vector<double> stossUnaCorda(int chor, double u);
+
+/// So viel sind die Saiten eines Chors mit *Una corda* wenigstens verstimmt, in Cent: ohne Verstimmung truege eine
+/// Gegenlage nichts zum Steg und fiele weg, der Hammer saehe sie dann nicht. Weit unter jeder hoerbaren Schwebung.
+inline constexpr double kUnaCordaCentMin = 1e-3;
+
+/// Was der Hammer mit *Una corda* von einer Mode sieht: die mittlere senkrechte Auslenkung der getroffenen Saiten je
+/// Einheit des Zustands (`EbenenMode::form`, γ in rad, `chor` ≥ 2). Σ Anteil · diese Zahl = 1/(N − 1): er sieht die
+/// Masse von N − 1 Saiten.
+[[nodiscard]] std::complex<double> getroffeneAuslenkung(const EbenenMode& mode, int chor, double gamma);
 
 /// So lang klingt der Ton nach dem Loslassen nach, in Abtastwerten: mit Daempfer
 /// bis −60 dB unter ihm, ohne bis −60 dB der zweiten Stufe des Grundtons —

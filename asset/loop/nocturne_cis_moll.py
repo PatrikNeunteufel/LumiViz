@@ -497,3 +497,23 @@ TAKTE = {
         anm='C#6 unter 8va, klingend C#7; Schlussstrich',
     ),
 }
+
+# Agogik (S302, BA4 a): Faktoren zum Grundtempo, gemessen an Jonas 1946, Dumont 2018, Munteanu 2016 — Bericht 54 und die
+# Gegenprobe docs/modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_nocturne_cis_moll.md (dort je Wert die drei
+# Verhaeltnisse und die Belegkraft); Median, Rampe mit q = 3 gleichen Mittels (AG3 a, AG6 a). Die Fermate in Takt 16 dehnt
+# keine der Aufnahmen. Nicht gemessen: Takt 64 (Tafel AG4 a, Dauer x 1,28). Annahme: Takt 32 bis zur Fermate im Grundtempo,
+# *a tempo* ab dem Auftakt zu Takt 46. Schwach belegt: Takt 21 (0,83 / 1,23 / 1,03).
+TAKTE[1]["agogik"] = [(0, 0.835)]
+TAKTE[5]["agogik"] = [(0, 1.0)]
+TAKTE[21]["agogik"] = [(0, 1.03)]
+TAKTE[32]["agogik"] = [(0, 1.0), (12, 0.75)]
+TAKTE[33]["agogik"] = [(0, 2.52)]
+TAKTE[41]["agogik"] = [(0, 2.52)]
+TAKTE[43]["agogik"] = [(0, 1.21, 3), (0, 1.13), (8, 0.39)]
+TAKTE[44]["agogik"] = [(0, 0.47)]
+TAKTE[45]["agogik"] = [(0, 0.51), (12, 1.0)]
+TAKTE[60]["agogik"] = [(8, 1.0)]
+TAKTE[61]["agogik"] = [(0, 0.74, 3), (0, 1.0)]
+TAKTE[62]["agogik"] = [(0, 1.0)]
+TAKTE[63]["agogik"] = [(0, 0.65, 3), (0, 0.525)]
+TAKTE[64]["agogik"] = [(0, 0.78)]

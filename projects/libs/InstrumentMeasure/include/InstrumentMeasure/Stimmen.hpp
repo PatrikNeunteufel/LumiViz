@@ -13,7 +13,10 @@
  * der mittleren Note bei Stufe 0 hat der Ton die Spitze 0,5. Er wird nach dem Stimmen gesetzt (er haengt an den
  * gestimmten Werten) und zaehlt deshalb nicht zu ihrem Abdruck.
  *
- * Ohne Qt; die Datei liest und schreibt der Aufrufer (`InstrumentTuneTool`, spaeter der Knopf im Creator, IK2-13).
+ * **Anhalten** (Stufe 31g): mit einem Signal bricht `stimmeUndNormiere` am naechsten Schritt ab (`Abbruch.hpp`: je Ton einer
+ * Messung, je Schritt des Optimierers) und laesst die Werte, wie sie waren.
+ *
+ * Ohne Qt; die Datei liest und schreibt der Aufrufer (`InstrumentTuneTool`, seit 31g der Knopf *Retune* im Creator, IK2-13).
  */
 #pragma once
 
@@ -21,6 +24,7 @@
 #include "InstrumentCore/Parametertafel.hpp"
 #include "InstrumentCore/Tonkern.hpp"
 
+#include <atomic>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -55,14 +59,18 @@ struct StimmBericht
     bool mitBezug = false;              ///< der Kern traegt einen Bezug
     double bezugVorher = 0.0, bezug = 0.0;
     std::vector<std::string> fehler;
+    bool abgebrochen = false;  ///< das Signal stand: `werte` sind unveraendert, die uebrigen Felder leer
     [[nodiscard]] bool geaendert() const { return !gestimmt.empty() || (mitBezug && bezug != bezugVorher); }
 };
 
 /// Stimmt die gestimmten Werte von `werte` (die veralteten und die spaeteren, die von einem davon abhaengen — KS2 a;
 /// mit `alle` jeden), merkt ihre Abdruecke und setzt
 /// danach — mit `bezug` — den Bezug neu. Fehlt einem Kern mit gestimmten Werten sein Stimmer, steht das in `fehler`.
+/// Steht waehrenddessen `*abbruch` (nullptr = keines), hoert die Rechnung am naechsten Schritt auf: `abgebrochen`, `werte`
+/// wie vorher. Das Signal muss bis zur Rueckkehr leben; ohne es rechnet alles Bit fuer Bit gleich.
 [[nodiscard]] StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Stimmer>& liste, std::string_view kern,
-                                             kern::Werte& werte, bool alle, bool bezug);
+                                             kern::Werte& werte, bool alle, bool bezug,
+                                             const std::atomic<bool>* abbruch = nullptr);
 
 /// Was an `werte` veraltet ist, ohne zu rechnen: die gestimmten Werte mit fremdem Abdruck (IK2-11 a). Den Bezug prueft
 /// `bezugVeraltet` (er muss einen Ton rechnen).

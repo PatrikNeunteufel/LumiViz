@@ -132,6 +132,7 @@ bool liesSpur(std::string_view bytes, int nummer, Sammlung& alles)
     int status = 0;
     int anschluss = 0;
     std::string name;
+    std::vector<std::string> texte;  // Stufe 35f (ME4 a)
     std::map<Ort, std::vector<MidiNote>> noten;
     // je Ausgang, Kanal und Taste die offenen Noten, die aelteste zuerst: ein Note-Off beendet sie
     std::map<std::tuple<int, int, int>, std::deque<std::size_t>> offen;
@@ -159,6 +160,7 @@ bool liesSpur(std::string_view bytes, int nummer, Sammlung& alles)
             }
             if (art == 0x2F) break;  // Ende der Spur
             if (art == 0x03 && name.empty()) name = alsUtf8(inhalt.stueck(laenge));
+            else if (art == 0x01) texte.push_back(alsUtf8(inhalt.stueck(laenge)));
             else if (art == 0x21 && laenge >= 1) anschluss = inhalt.byte();
             else if (art == 0x51 && laenge >= 3 && !alles.smpte)
             {
@@ -240,7 +242,7 @@ bool liesSpur(std::string_view bytes, int nummer, Sammlung& alles)
         }
         std::stable_sort(liste.begin(), liste.end(), [](const MidiNote& x, const MidiNote& y)
                          { return std::tie(x.anfang, x.hoehe) < std::tie(y.anfang, y.hoehe); });
-        alles.datei.stimmen.push_back({nummer, ort.first, ort.second, name, std::move(liste)});
+        alles.datei.stimmen.push_back({nummer, ort.first, ort.second, name, std::move(liste), texte});
     }
     return heil;
 }

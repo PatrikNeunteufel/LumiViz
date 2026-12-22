@@ -379,7 +379,8 @@ PRELUDE_AUFTAKT = {4: 12, 15: 0}
 # +0,416 und -0,635 dBFS, also 0,7513 und 0,6259 fuer -1,05 dBFS. SPT-6a (S267): Nr. 15 mit der Tempo-Spur (Mittelteil
 # ♩ = 87) bei 0,6259 -1,496 dBFS, also 0,6588; Maple Leaf mit der Spur bei 0,33 -1,249 dBFS (bleibt, zwei Stellen).
 # SPT-6b (S267): Nr. 4 mit der Agogik bei 0,7513 -0,247 dBFS, also 0,6849; Nr. 15 bleibt (-1,051).
-PRELUDE_LAUTSTAERKE = {4: 0.6849, 15: 0.6588}
+# MS1-3 a (S302, 31e-2 Mitschwingen): Nr. 15 bei 0,6588 -0,43 dBFS, also 0,6131.
+PRELUDE_LAUTSTAERKE = {4: 0.6849, 15: 0.6131}
 PRELUDE_GAIN_DB = 0.0
 PRELUDE_LIMITER = True
 
@@ -417,13 +418,13 @@ def prelude_op28_15_demo():
 
 
 # BA1 a / BA2 a (S268): Chopin, Nocturne cis-Moll (Lento con gran espressione, op. posth.), auf `grand_piano` — Daten
-# `nocturne_cis_moll.py` (Benicke 1875). Tempo VORLAEUFIG ♩ = 60 ohne Quelle (BA4 a: belegt ueber Auftrag 54 der
-# Werkbank nach dem 19.12.); die Ausgabe traegt nur „Lento con gran espressione“, die Tempoworte (poco piu mosso,
+# `nocturne_cis_moll.py` (Benicke 1875). Tempo ♩ = 61 (S302, BA4 a): Median von drei Aufnahmen ueber Takt 5–20 (56,5 /
+# 61,0 / 68,7; Bericht 54 mit Gegenprobe), keine gedruckte Zahl gefunden; die Ausgabe traegt nur „Lento con gran espressione“, die Tempoworte (poco piu mosso,
 # rallent., Adagio, a tempo, rall.) und Fermaten stehen unter `tempo` fuer die Tempo-Spur. Tafel des Fluegels (DY2 a),
 # Vorgabe p, Akzent wie Nocturne; Pedal nach der Ausgabe (N3 a, gedruckt nur in den Takten 5, 6, 21). Die Takte 33–43
 # im 3/4 belegen je 0,75 Partiturtakte (`takte`). 8 Schlaege je Loop-Takt wie die Préludes.
-NOCTURNE_CIS_TEMPO = 60  # vorlaeufig (BA4 a)
-NOCTURNE_CIS_LAUTSTAERKE = 0.7984  # LV1 a (S268): bei 0,6 lag die Spitze ueber zwei Durchlaeufe bei -3,531 dBFS
+NOCTURNE_CIS_TEMPO = 61  # gemessen (S302)
+NOCTURNE_CIS_LAUTSTAERKE = 0.6105  # LV1 a (S302, mit der Tempo-Spur): bei 0,7984 lag die Spitze bei +1,280 dBFS
 NOCTURNE_CIS_GAIN_DB = 0.0
 NOCTURNE_CIS_LIMITER = True
 
@@ -452,13 +453,13 @@ def nocturne_cis_moll_demo():
 
 
 # BA1 a / BA2 a / BA3 a (S268): Chopin, Ballade Nr. 1 g-Moll Op. 23, auf `grand_piano` — Daten `ballade_op23.py`
-# (Gesamtausgabe B&H 1878, wo der Scan grob ist nach der Erstausgabe 1836). Tempo VORLAEUFIG ♩ = 120 ohne Quelle fuer das
-# ganze Stueck (BA4 a: belegt ueber Auftrag 54 der Werkbank nach dem 19.12.); Largo, Moderato, meno mosso, animato,
+# (Gesamtausgabe B&H 1878, wo der Scan grob ist nach der Erstausgabe 1836). Tempo je Abschnitt an drei Aufnahmen gemessen
+# (S302, BA4 a: Bericht 54 mit Gegenprobe), als Tempo-Spur aus `bpm` in den Daten, das Feld BPM ist das Largo; Largo, Moderato, meno mosso, animato,
 # Presto con fuoco und die uebrigen Worte stehen unter `tempo` fuer die Tempo-Spur. Tafel des Fluegels (DY2 a), Vorgabe p,
 # fff wie ff; Pedal nach der Ausgabe (N3 a). 6/4-Takte belegen 1,5 Partiturtakte (`takte`); 12 Schlaege je Loop-Takt.
-BALLADE_TEMPO = 120  # vorlaeufig (BA4 a)
+BALLADE_TEMPO = 57  # Largo, gemessen (S302)
 BALLADE_SCHLAEGE = 12
-BALLADE_LAUTSTAERKE = 0.1924  # LV1 a (S268): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +7,244 dBFS
+BALLADE_LAUTSTAERKE = 0.2091  # LV1 a (S302, mit der Tempo-Spur): bei 0,1924 lag die Spitze bei -1,776 dBFS
 BALLADE_GAIN_DB = 0.0
 BALLADE_LIMITER = True
 
@@ -555,8 +556,9 @@ GUILMANT_DYNAMIK = 0.5
 GUILMANT_POSAUNE_DB = 16.0
 # LV1 a (S276): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +4,109 dBFS, bei 0,2714 also bei -1,2 dBFS; S277
 # (34m-10c, Rechenfassung 3: die Posaune im ff an den hohen Tasten lauter) bei 0,2714 −0,161 dBFS, bei 0,2408 −1,2 dBFS; S293
-# (34m-10g-3, Rechenfassung 4, Posaune +16 dB) bei 0,2408 +0,592 dBFS, bei 0,1959 −1,2 dBFS
-GUILMANT_LAUTSTAERKE = 0.1959
+# (34m-10g-3, Rechenfassung 4, Posaune +16 dB) bei 0,2408 +0,592 dBFS, bei 0,1959 −1,2 dBFS; S302 (MS1-3 a, 31e-2
+# Mitschwingen) bei 0,1959 −0,23 dBFS, bei 0,1782 −1,05 dBFS
+GUILMANT_LAUTSTAERKE = 0.1782
 GUILMANT_GAIN_DB = 0.0
 GUILMANT_LIMITER = True
 

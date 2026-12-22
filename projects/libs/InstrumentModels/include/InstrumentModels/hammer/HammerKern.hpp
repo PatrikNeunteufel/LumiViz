@@ -9,7 +9,8 @@
  * Resonanzboden steht nicht in der Tafel, sondern an der Schicht (FU1 a) — die App faltet ihn.
  *
  * Der Adapter haelt das Spiel (`HammerSaite`, `Pedalwerte`) und rechnet je Auftrag eine Note mit `rechneHammerTon`.
- * Getreten werden *Soft* und *Practice* ueber die Spuren `soft` und `practice` (Wert ≥ 0,5 am Beginn der Note);
+ * Getreten werden *Soft*, *Practice* und *Una corda* ueber die Spuren `soft`, `practice` und `unaCorda` (Wert ≥ 0,5 am
+ * Beginn der Note);
  * Sustain und Sostenuto stehen in der Planung (`halten`).
  *
  * Reines C++ ohne Qt.
@@ -35,6 +36,8 @@ inline constexpr std::string_view kKernName = "hammerString";
 /// Die Spuren, die der Kern liest (FU2 a): Pedal *Soft* und *Practice* getreten (0/1).
 inline constexpr std::string_view kSpurSoft = "soft";
 inline constexpr std::string_view kSpurPractice = "practice";
+/// Seit 31f (UF11 a): *Una corda* getreten (0/1) — der Hammer trifft N − 1 Saiten des Chors.
+inline constexpr std::string_view kSpurUnaCorda = "unaCorda";
 
 /// Die erste Taste ohne Daempfer in der Vorgabe: F6 — die obersten 20 Tasten (SFZ von *Salamander*: *Notes without
 /// dampers* ab `lokey=89`; D1 a, S152).
@@ -88,7 +91,7 @@ struct Vorlage
 [[nodiscard]] Werte werteVon(const Vorlage& vorlage);
 
 /// Der Anschlag fuer die erste Note eines Auftrags: Taste, Tonhoehe, Stufe, Haltezeit (Ende − Beginn), Daempfer nach
-/// `ungedaempftAb`, Rate; Soft und Practice aus den Spuren am Beginn der Note.
+/// `ungedaempftAb`, Rate; Soft, Practice und Una corda aus den Spuren am Beginn der Note.
 [[nodiscard]] HammerAnschlag anschlagAus(const Tonauftrag& auftrag, const Pedalwerte& pedale);
 
 /// Der Fluegel hinter `Tonkern`.

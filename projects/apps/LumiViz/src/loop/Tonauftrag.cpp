@@ -10,6 +10,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
 #include "loop/Loop.hpp"
+#include "loop/Mitschwingen.hpp"
 #include "loop/Sample.hpp"
 #include "loop/Tonhoehenspeicher.hpp"
 #include "loop/Tonspeicher.hpp"
@@ -113,7 +114,11 @@ Tonauftrag::Tonauftrag(QStringList namen, int rate, Dekodierer dekodierer)
         m_folge[einer] = einer;
         m_lauf[einer].stand.abbruch = &m_abbruch;
         TonAngabe ton;
-        if (istTon(m_einzeln[einer]) && zerlegeTon(m_einzeln[einer], ton)) m_lauf[einer].art = ton.instrument;
+        MitschwingFenster fenster;
+        if (istTon(m_einzeln[einer]) && zerlegeTon(m_einzeln[einer], ton))
+            m_lauf[einer].art = ton.instrument;
+        else if (zerlegeMitschwingKlang(m_einzeln[einer], fenster))
+            m_lauf[einer].art = QStringLiteral("mit:") + fenster.instrument;  // 31e-2: ein Fenster rechnet anders lang als ein Ton
     }
 }
 
@@ -123,6 +128,15 @@ void Tonauftrag::setzeFolge(const std::vector<double>& rangJeName)
     std::vector<double> rang(m_einzeln.size(), std::numeric_limits<double>::infinity());
     for (std::size_t i = 0; i < m_platz.size() && i < rangJeName.size(); ++i)
         rang[m_platz[i]] = std::min(rang[m_platz[i]], rangJeName[i]);
+    // 31e-2: ein Fenster des Mitschwingens nach den Toenen, deren Kraft es braucht — sein Rang um die Strecke seiner Kraefte
+    // spaeter (der Rang zaehlt Frames bei der Rate des Auftrags)
+    for (std::size_t einer = 0; einer < m_einzeln.size(); ++einer)
+        if (MitschwingFenster fenster; std::isfinite(rang[einer]) && zerlegeMitschwingKlang(m_einzeln[einer], fenster))
+        {
+            std::int64_t spanne = 0;
+            for (const MitschwingTon& t : fenster.toene) spanne = std::max(spanne, t.bis);
+            rang[einer] += static_cast<double>(spanne) * m_rate / kern::hammer::kMitschwingRate;
+        }
     std::stable_sort(m_folge.begin(), m_folge.end(), [&rang](std::size_t a, std::size_t b) { return rang[a] < rang[b]; });
 }
 
@@ -208,14 +222,18 @@ bool Tonauftrag::ausSpeicher(std::size_t einer, QString& schluessel, Geholt*& ge
 {
     if (m_ergebnis[einer] != nullptr) return true;
     const QString& klang = m_einzeln[einer];
-    if (istTon(klang))
+    // 31e-2 (MS1 a): ein Fenster des Mitschwingens holt sein Instrument wie ein Ton
+    const bool mitschwingen = istMitschwingKlang(klang);
+    if (mitschwingen || istTon(klang))
     {
         TonAngabe ton;  // seit Stufe 23b mit Saite und Ende
-        if (!zerlegeTon(klang, ton))
+        MitschwingFenster fenster;
+        if (mitschwingen ? !zerlegeMitschwingKlang(klang, fenster) : !zerlegeTon(klang, ton))
         {
             if (m_zeilen[einer].isEmpty()) m_zeilen[einer] << QStringLiteral("Instrument not found: %1").arg(klang);
             return true;  // nichts zu laden
         }
+        if (mitschwingen) ton.instrument = fenster.instrument;
         geholt = &m_gemeinsam->eintrag(ton.instrument);
         {
             const std::lock_guard<std::mutex> halt(geholt->sperre);
@@ -324,12 +342,25 @@ bool Tonauftrag::lade(std::size_t einer)
                 geholt->samples = true;
             }
         }
-        TonAngabe ton;
-        (void)zerlegeTon(klang, ton);
-        const auto anfang = Uhr::now();
-        auto neu = std::make_shared<const Klang>(rendereTon(*geholt->instrument, ton, m_rate));
+        // 31e-2: einmal gerechnet — ein Fenster des Mitschwingens, das die Kraft dieses Tons braucht, wartet auf ihn; in den
+        // Speicher kommt er nur, wenn der Auftrag nicht abgebrochen ist (LS1 a)
+        const auto gilt = [this] { return !m_abbruch.load(); };
+        std::shared_ptr<const Klang> neu;
+        if (MitschwingFenster fenster; zerlegeMitschwingKlang(klang, fenster))
+            neu = rechneEinmal(schluessel, [&] { return rendereMitschwingen(*geholt->instrument, geholt->abdruck, fenster, m_rate); }, gilt);
+        else
+        {
+            TonAngabe ton;
+            (void)zerlegeTon(klang, ton);
+            neu = rechneEinmal(
+                schluessel,
+                [&] {
+                    const KraftAbdruckAmThread amThread(geholt->abdruck);  // 31e-2: die Kraft unter diesem Abdruck ablegen
+                    return rendereTon(*geholt->instrument, ton, m_rate);
+                },
+                gilt);
+        }
         if (m_abbruch.load()) return true;  // LS1 a: vielleicht mitten im Ton abgebrochen — der Ton gilt nicht
-        tonspeicher().lege(schluessel, neu, msSeit(anfang));
         m_ergebnis[einer] = std::move(neu);
         return true;
     }
@@ -592,8 +623,15 @@ QStringList Tonauftrag::bericht() const
     {
         nimm(m_zeilen[einer]);
         TonAngabe ton;
-        if (!istTon(m_einzeln[einer]) || !zerlegeTon(m_einzeln[einer], ton)) continue;
-        if (const Geholt* geholt = m_gemeinsam->finde(ton.instrument)) nimm(geholt->zeilen);
+        MitschwingFenster fenster;  // 31e-2: auch ein Fenster bringt die Zeilen seines Instruments mit
+        if (istTon(m_einzeln[einer]) && zerlegeTon(m_einzeln[einer], ton))
+        {
+            if (const Geholt* geholt = m_gemeinsam->finde(ton.instrument)) nimm(geholt->zeilen);
+        }
+        else if (zerlegeMitschwingKlang(m_einzeln[einer], fenster))
+        {
+            if (const Geholt* geholt = m_gemeinsam->finde(fenster.instrument)) nimm(geholt->zeilen);
+        }
     }
     return alle;
 }

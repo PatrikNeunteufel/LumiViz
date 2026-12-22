@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.215.0  
-> **Datum:** 2026-12-21  
+> **Version:** 1.217.0  
+> **Datum:** 2026-12-22  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -2662,6 +2662,7 @@ Importieren: `asset\loop\midi\band_demo.mid`.
 | Dateiname | Der geladene Loop; ein Stern heißt: es gibt Ungespeichertes. „untitled" = noch nie gespeichert |
 | **Tags...** | Titel, Künstler, Album, Jahr, Genre, Nummer und Songtext des Loops — was das Panel Player zeigt, wenn der Loop als Clip im Composer läuft. Ohne Titel gilt der Dateiname |
 | **Export audio...** | Der ganze Loop als WAV-Datei, wie das Panel ihn spielt — siehe „Als WAV exportieren“ |
+| **Export MIDI...** | NEU in 1.217.0. Die Noten des ganzen Loops als MIDI-Datei (`.mid`) — siehe „Als MIDI exportieren“ |
 | **New** / **Load...** / **Save** / **Save As...** | Ein leerer Loop mit einem Kanal; eine Datei laden; speichern. **Load...** nimmt auch MIDI-Dateien (`.mid`, NEU in 1.215.0) und macht daraus einen neuen Loop — siehe „MIDI-Dateien importieren“. New, Load und das Beenden von LumiViz fragen nach, wenn Ungespeichertes verloren ginge (Save / Discard / Cancel). Der zuletzt geladene Loop steht nach dem Neustart wieder da |
 | **Play** / **Stop** | Spielt den Loop im Kreis — von vorn oder ab der grünen Marke im Lineal |
 | **BPM** | Das Tempo des ganzen Loops, 20 bis 400. NEU in 1.207.0: trägt die Zeile **Tempo** Punkte, ist BPM das Tempo **bis zum ersten Punkt** — siehe „Das Tempo über die Zeit“ unten |
@@ -3088,7 +3089,7 @@ Ein Muster spielt **ein** Instrument und beliebig viele Töne zugleich.
 | Element | Wirkung |
 |---|---|
 | **Base**, **Bars**, **Play pattern**, **Peak** | Wie im Drum-Editor |
-| **Instrument** | Hunderteinundvierzig mitgelieferte (GEÄNDERT in 1.214.0, bis dahin hier dreiundneunzig), nach Namen sortiert; das Fenster **Instruments** (**Browse...**) ordnet sie nach Art: **Keys** (20), **Bass** (15), **Lead** (7), **Pads** (9), **Plucked** (27), **Wind** (12), **Percussion** (20), **Drums** (23), **Unusual** (8). Vierunddreißig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Piano, Strings, Violin, Organ, die House-Klänge, Bell, Brass, Super Saw, Kalimba, Marimba und ungewöhnliche wie Cascade (jede Note spielt vier Töne nacheinander), Siren, Alien Choir, Broken Radio, Ghost, Reverse Swell (schwillt an und bricht ab). **Aus Formen** (Waveform Shape) klingen elf: Heart Pad, Rings Choir, Infinity Drone, Gear Bass, Moon Bass, Star Lead, Bolt Pluck, Flower Flute, Smiley Keys, Atom Bell, Cat. **Aus mitgelieferten Samples** fünfzehn: Female Choir, Hum Pad, Vocal Lead, Vocal Chop, Harp, Koto, Dulcimer, Thumb Piano, Shakuhachi, Alto Sax, Alto Flute, Angel Harp, Wind Voices, Cowbell, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Cowbell und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Piano klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
+| **Instrument** | Hundertdreiundvierzig mitgelieferte, nach Namen sortiert; das Fenster **Instruments** (**Browse...**) ordnet sie nach Art: **Keys** (22), **Bass** (15), **Lead** (7), **Pads** (9), **Plucked** (27), **Wind** (12), **Percussion** (20), **Drums** (23), **Unusual** (8). Vierunddreißig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Piano, Strings, Violin, Organ, die House-Klänge, Bell, Brass, Super Saw, Kalimba, Marimba und ungewöhnliche wie Cascade (jede Note spielt vier Töne nacheinander), Siren, Alien Choir, Broken Radio, Ghost, Reverse Swell (schwillt an und bricht ab). **Aus Formen** (Waveform Shape) klingen elf: Heart Pad, Rings Choir, Infinity Drone, Gear Bass, Moon Bass, Star Lead, Bolt Pluck, Flower Flute, Smiley Keys, Atom Bell, Cat. **Aus mitgelieferten Samples** fünfzehn: Female Choir, Hum Pad, Vocal Lead, Vocal Chop, Harp, Koto, Dulcimer, Thumb Piano, Shakuhachi, Alto Sax, Alto Flute, Angel Harp, Wind Voices, Cowbell, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Cowbell und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Piano klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
 | **Volume**, **Pan**, **M** | Lautstärke, Panorama und Stumm für das ganze Muster |
 | Klaviatur | Der Umfang eines Klaviers, A0 bis C8 (GEÄNDERT in 1.188.0: vorher sechs Oktaven, C1 bis C7); jedes C ist beschriftet. Ein Klick auf eine Taste spielt den Ton an, sie leuchtet dabei — nur, solange sonst nichts spielt. Spielt der Loop oder hat der Composer den Ton, bleiben die Tasten stumm; neben **M** steht dann, warum |
 | Klick auf eine freie Stelle | Setzt eine Note von einem Schritt. Mit gedrückter Taste nach rechts gezogen wird sie gleich länger |
@@ -3489,7 +3490,7 @@ Loop — siehe „Effekte am Clip" weiter oben.
 
 ### Gerechnete Instrumente
 
-NEU in 1.214.0. Vierunddreißig der mitgelieferten Instrumente klingen nicht aus Schichten,
+NEU in 1.214.0. Sechsunddreißig der mitgelieferten Instrumente klingen nicht aus Schichten,
 Formen oder Samples, sondern aus einem **Kern**: einem physikalischen Modell, das den Ton
 Taste für Taste rechnet — was schwingt (Saite, Stab, Fell, Zunge, Lippe), was es anregt (Hammer,
 Schlägel, Finger, Wind, Atem) und durch welchen Körper es klingt. Solche Instrumente
@@ -3498,7 +3499,7 @@ des Kerns stammen aus Messungen und Quellen; welche das sind, zeigt der Creator.
 
 | Klasse | Kern | Instrumente | Was der Kern liest (Spielweisen) |
 |---|---|---|---|
-| Hammer und Saite | `hammerString` | Grand Piano, Upright piano, Honky-tonk piano, Electric grand piano (CP-70) | **soft** (Una corda, linkes Pedal) und **practice** (Moderator am Klavier) als Spuren; dazu Sustain und Sostenuto |
+| Hammer und Saite | `hammerString` | Grand Piano, Glass Grand Piano und Thin Glass Grand Piano (gedachte Flügel mit Glasboden, NEU in 1.216.0), Upright piano, Honky-tonk piano, Electric grand piano (CP-70) | **unaCorda** am Flügel (NEU in 1.216.0: der Hammer trifft eine Saite weniger), **soft** und **practice** (Moderator) am Klavier als Spuren — je nach den Pedalen des Instruments; dazu Sustain und Sostenuto |
 | Platte und Stab | `bar` | Marimba, Xylophone, Vibraphone, Glockenspiel, Tubular bells, Celesta, Kalimba, Tine electric piano, Reed electric piano (Wurlitzer) | **malletOffset** (wo der Schlägel trifft), **damperPressure** (Dämpfer), am Vibraphon **motor** (Tremolo) und **bowed** (gestrichen), Expression |
 | Angeschlagene Saite | `struckString` | Clavinet modal | **damperSlider** (Dämpfer), **keyPressure** (Tastendruck), **pickupSelection** (Tonabnehmer) |
 | Membran | `membrane` | Bass drum, Snare drum, Low tom, Timpani, Conga, Bongo, Tabla | **stroke** (normal, Mitte, Rand, Randschlag, Cross-Stick, gedämpft), **roll** (Wirbel über die Länge der Note), **snaresOff** (Teppich ab), **pitch** (die Tonhöhe in Cent über die Note, an der Pauke ihr Pedal) |
@@ -3524,8 +3525,22 @@ noch die Messung, steht oben **Unmeasured** (der Tooltip sagt, welcher). Der Kas
 den Resonanzkörper, durch den der Kern klingt (Boden des Flügels, Decke und Luft der Gitarre,
 Laute, Oud, Harfe, Boden des Cembalos), gehört an zwei Stellen darüber.
 
-Die Werte eines Kerns sind zum Ansehen — sie zu ändern kommt später. Ausnahme ist das Blech: dort
-lassen sich die Werte unter **Bound notes** stellen (siehe „Spuren über der Zeit“). Was
+**Die Werte ändern** (NEU in 1.216.0). Zahlen haben einen Regler, Schalter einen Haken, eine Auswahl eine Liste,
+Listen von Einträgen **Edit...**. Ein Klick auf eine Kurve öffnet sie rechts im **Kurveneditor**:
+
+- Einen Punkt ziehen ändert ihn (mit Shift nur den Wert), ein Doppelklick fügt einen hinzu.
+- Ein Rechtsklick auf eine Taste gibt ihr einen eigenen Wert oder nimmt ihn wieder.
+- **Reset curve** stellt den Stand her, mit dem du das Instrument geöffnet oder zuletzt gespeichert hast.
+- Ctrl+Klick auf eine zweite Kurve zeichnet sie gestrichelt dahinter, auf eigener Skala.
+
+Ein geänderter Wert heißt **Set by you**. Im Kasten **Body** wählst du einen anderen Resonanzkörper oder „none“.
+Manche Werte rechnet das Programm aus den anderen. Passen sie nach einer Änderung nicht mehr, steht das über den
+Gruppen; **Retune** rechnet sie neu. Das dauert je nach Instrument Sekunden, bei Zupfinstrumenten auch über eine
+Stunde; **Cancel** bricht ab und lässt alles, wie es war. **Play at** unter der Tastatur stellt, wie stark der
+angeklickte Ton angeschlagen wird (pp bis ff).
+
+**Deluxe** (NEU in 1.216.0) steht im Fenster **Instruments** neben Instrumenten, deren Rechnung besonders viel Zeit
+braucht (die Flügel mit Resonanzboden und die Zupfinstrumente mit Körper); der Tooltip sagt, was gerechnet wird.
 
 **Spielweisen im Instrument-Editor.** Was ein Kern über die Zeit liest, steht dort, wo die
 Instrumente ohne Kern Sustain, Expression, Vibrato und Pitch tragen: in der Zeile **Lanes** je ein
@@ -3906,17 +3921,51 @@ Vor dem Import zeigt ein Fenster, was in der Datei ist und was daraus wird:
 
 **Was mitkommt:** Noten mit Zeit, Länge und Stärke; das Tempo mit seinen Wechseln (Zeile **Tempo**, nur
 bei einem neuen Loop); Sustain, Sostenuto, Expression und Pitch Bend auf die Spuren unter den Noten;
-Volume auf den Fader, Pan auf das Muster. Das Schlagzeug wird ein Drum-Muster nach Rollen; seine
+*Una corda* (Soft pedal) auf die Spur *Una corda*, wenn das Instrument sie hat (der Flügel; NEU in 1.217.0);
+Volume auf den Fader, Pan auf das Muster. Hat LumiViz die Datei selbst geschrieben (**Export MIDI...**),
+schlägt das Fenster dieselben Instrumente und Kits vor, die der Loop hatte. Das Schlagzeug wird ein Drum-Muster nach Rollen; seine
 Schläge stehen immer auf Schritten. Ein Stück über 64 Takte teilt LumiViz in mehrere Muster, an einem
 Taktstrich, über den möglichst wenig klingt.
 
 **Was nicht:** Töne außerhalb A0 bis C8 bleiben weg. Wechselt die Taktart, gilt für die Taktstriche die
 erste — die Töne klingen trotzdem zur richtigen Zeit. Wechselt eine Spur mittendrin das Instrument,
-spielt eines durch. *Una corda* (Soft pedal) und *Modulation* übernimmt der Import nicht. Fehlt dem Kit
-ein Klang, spielt ein verwandter. Das Fenster nennt jeden dieser Fälle mit der Zahl.
+spielt eines durch. *Una corda* an einem Instrument ohne sie und *Modulation* übernimmt der Import
+nicht. Fehlt dem Kit ein Klang, spielt ein verwandter. Das Fenster nennt jeden dieser Fälle mit der Zahl.
 
 **Grenzen:** MIDI-Dateien im Format 2 (unabhängige Folgen) liest LumiViz nicht. Ist eine Datei
 beschädigt, kommt, was bis zum Schaden lesbar ist. Live mit einem MIDI-Keyboard spielen geht noch nicht.
+
+**Speichern:** Ein Loop aus einer MIDI-Datei hat noch keine Datei. **Save** und **Save As...** schlagen
+ihren Namen vor — aus `song.mid` wird `song.lvloop`, im Ordner, in dem du zuletzt einen Loop geladen
+oder gespeichert hast. Trägt die Datei keinen Titel, wird ihr Name der Titel des Loops.
+
+### Als MIDI exportieren
+
+NEU in 1.217.0. Die Umkehrung des Imports: die Noten eines Loops als MIDI-Datei (`.mid`), etwa für ein
+Notenprogramm oder einen anderen Sequencer.
+
+- **Der ganze Loop:** **Export MIDI...** in der Datei-Zeile des Panels **Loop**, neben **Export audio...**.
+- **Ein Kanal:** Rechtsklick auf den Namen des Kanals → **Export track as MIDI...** (direkt unter
+  **Export track...**).
+
+Beide fragen gleich nach dem Ort, ohne eigenes Fenster. Vorgeschlagen wird der Name der Loop-Datei, sonst
+der Titel, sonst der Name der MIDI-Datei, aus der der Loop kam, sonst *untitled* — für einen Kanal mit
+dessen Namen dahinter („song - Bass.mid“) — im Ordner des letzten MIDI-Exports.
+
+**Was in die Datei kommt:** je Kanal eine Spur mit seinem Namen, vorn eine mit Titel, Tempo und Taktart.
+Jeder Kanal mit Noten hat einen eigenen MIDI-Kanal; Drum-Muster spielen auf Kanal 10, ihre Rollen auf
+den Tasten nach General MIDI (Kick 36, Snare 38, Hat 42 …). Die Clips stehen mit allen Wiederholungen
+da, jede Note zu der Zeit, zu der LumiViz sie spielt — mit Swing und Versatz. Ändert die Tempo-Spur
+das Tempo gleitend, steht es je Schritt als eigener Wert. Dazu die Stärke jeder Note, Sustain,
+Sostenuto, *Una corda*, Expression (Spur des Musters mal Kurve am Clip), Pitch Bend mit der
+*Pitch range* des Instruments, der Fader als Volume, das Panorama als Pan und ein Programm nach
+General MIDI. Jede Spur nennt außerdem ihr Instrument oder Kit beim Namen — liest LumiViz die Datei
+wieder ein, sind dieselben vorgewählt.
+
+**Was nicht:** Wave-Clips (MIDI trägt keinen Ton), die Effekte der Clips, Artikulationen, der Bend
+einer Saite, Vibrato und andere Spuren, die MIDI nicht kennt. Ausgeschaltete Kanäle fehlen (ein
+einzelner Kanal kommt auch ausgeschaltet). Haben mehr als 15 Kanäle Noten, teilen sich einige einen
+MIDI-Kanal. Was weggelassen wurde, steht nach dem Schreiben in einer Meldung mit der Zahl.
 
 ### Weitergeben: Publish
 
@@ -4107,6 +4156,8 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.217.0 | 2026-12-22 | Session 302 (35f, ME1 a bis ME5 a). §16 NEU „Als MIDI exportieren“: **Export MIDI...** im Panel Loop, **Export track as MIDI...** am Kanal, was in die Datei kommt und was nicht. „MIDI-Dateien importieren“: *Una corda* auf die Spur, Instrumente und Kits aus einer von LumiViz geschriebenen Datei, *Save* schlägt den Namen der MIDI-Datei vor. |
+| 1.216.0 | 2026-12-21 | Session 302 (31f bis 31h). §16 Gerechnete Instrumente: der Kern im Creator bearbeitbar (Kurveneditor, Körper, *Retune*, *Play at*), Una corda, zwei Glasflügel, Marke *Deluxe*. |
 | 1.215.0 | 2026-12-21 | Session 301 (35e). §16 NEU „MIDI-Dateien importieren“: *Load...* nimmt `.mid`, *Import MIDI tracks...* an der Achse, das Fenster, was mitkommt und was nicht; Beispiel `asset\loop\midi\band_demo.mid`. |
 | 1.214.0 | 2026-12-20 | Session 299 (34l-1). §16 NEU „Gerechnete Instrumente“: die vierunddreißig Instrumente mit Kern nach Klasse (Flügel und Klavier, Stabspiele, Clavinet, Trommeln, Zungen, Zupfinstrumente mit Cembalo, Harfe, Laute, Oud, Blech), was jeder Kern liest, der Kasten **Core** im Creator mit Measured / Source / Computed / Open, Body, Unmeasured, die Spielweisen im Instrument-Editor (Harfe: Pedals, Blech: Fall, Doit, Growl, mute, wah), die Trommeln über `coreTracks`, die ganzen Stücke. Der Instrument-Editor nennt hunderteinundvierzig mitgelieferte Instrumente nach Art (stand seit S124 auf dreiundneunzig). |
 | 1.213.0 | 2026-12-20 | Session 296 (34m-10h-4, XB2 a; XB1 a). „Spuren über der Zeit“: **gebundene Noten am Blech** (Legato, Soft tongue, Slide), **Bound notes** im Instrument-Creator; **Expression** an Blech und Zunge bläst schwächer statt nur leiser, **breath** unter 1 ebenso. |

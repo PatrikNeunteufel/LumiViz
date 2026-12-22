@@ -47,6 +47,14 @@ KATALOG = {
     "grand_piano": ("keys", "A modal hammer-string grand piano: three strings per key with two decay stages, through "
                             "the Steinway D soundboard; decay, brightness and detuning measured against the Salamander "
                             "Yamaha C5."),
+    # S302 (31h-1, UF14 a): zwei gedachte Fluegel — `grand_piano` mit den Glasboeden aus 31c-8 (GL1 a, UF8 a)
+    "grand_piano_glass": ("keys", "Imagined instrument: the hammer-string grand piano with a soundboard of "
+                                  "soda-lime glass, as thick as the wooden one; string load and rim damping are "
+                                  "not computed, the strings keep the decay times of the wooden soundboard."),
+    "grand_piano_glass_thin": ("keys", "Imagined instrument: the hammer-string grand piano with a soundboard of "
+                                       "soda-lime glass, thinned to the weight of the wooden one (about 1 mm); "
+                                       "string load and rim damping are not computed, the strings keep the decay "
+                                       "times of the wooden soundboard."),
     # --- Bass
     "bass": ("bass", "A filtered saw with a short filter sweep."),
     "acid_bass": ("bass", "A saw through a low filter with a strong sweep."),

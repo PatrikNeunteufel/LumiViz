@@ -2214,6 +2214,9 @@ void Taktachse::contextMenuEvent(QContextMenuEvent* event)
         menu.addSeparator();
         menu.addAction(tr("Export track..."), this, [this, kanal] { (void)exportiereSpur(kanal); })
             ->setObjectName(QStringLiteral("loopExportTrack"));
+        // Stufe 35f (ME1 a): derselbe Kanal als MIDI-Datei
+        menu.addAction(tr("Export track as MIDI..."), this, [this, kanal] { Q_EMIT midiExportVerlangt(kanal); })
+            ->setObjectName(QStringLiteral("loopExportTrackMidi"));
         lumi::ui::zeigeMenue(menu, event->globalPos());
         return;
     }

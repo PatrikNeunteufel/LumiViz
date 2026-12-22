@@ -131,7 +131,7 @@ const KernTyp& kernTyp()
         t.tafel = baueTafel();
         t.auskunft.rechenweg = Rechenweg::Note;
         t.auskunft.stufeImNamen = true;
-        t.auskunft.spuren = {std::string(kSpurSoft), std::string(kSpurPractice)};
+        t.auskunft.spuren = {std::string(kSpurSoft), std::string(kSpurPractice), std::string(kSpurUnaCorda)};
         t.auskunft.innere = {"contact"};
         t.auskunft.vorbereitungTeuer = false;
         t.auskunft.koerperAnDerSchicht = true;  // FU1 a: der Resonanzboden an der Schicht, die App faltet ihn
@@ -221,6 +221,7 @@ HammerAnschlag anschlagAus(const Tonauftrag& auftrag, const Pedalwerte& pedale)
     a.halten = n.ende - n.beginn;
     a.gedaempft = n.note < pedale.ungedaempftAb;
     if (getreten(auftrag, kSpurSoft, n.beginn)) a.tempoFaktor = pedale.softFaktor;
+    a.unaCorda = getreten(auftrag, kSpurUnaCorda, n.beginn);  // 31f (UF11 a)
     if (getreten(auftrag, kSpurPractice, n.beginn))
     {
         a.moderatorSteife = pedale.moderatorSteife;

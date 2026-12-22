@@ -13,6 +13,7 @@
 #include "InstrumentCore/Pruefsumme.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
 #include "InstrumentCore/Umsetzer.hpp"    // die feste Rate eines Kerns (RU1 a)
 #include "loop/Kit.hpp"
+#include "loop/Mitschwingen.hpp"  // die Kraft fuer das Mitschwingen (31e-2)
 #include "loop/Saitenplan.hpp"  // kAbdaempfenMs (Stufe 23b)
 #include "loop/StegTon.hpp"     // der Koerper am Steg (Stufe 34k-7e)
 #include "loop/Sample.hpp"
@@ -3091,6 +3092,8 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
     std::optional<Ausdrucksweg> ausdruck;
     if (angabe != nullptr && (!angabe->ausdruckMuster.empty() || !angabe->ausdruckClip.empty()))
         ausdruck.emplace(rate, angabe->ausdruckMuster, angabe->ausdruckClip);
+    // 31e-2: die Schicht, deren Kraft das Mitschwingen braucht (nur fuer einen Ton aus der Planung, mit Angabe)
+    const int mitschwingPlatz = angabe != nullptr ? mitschwingSchicht(instrument) : -1;
     for (const Schicht& schicht : instrument.schichten)
     {
         if (!schicht.an) continue;
@@ -3258,6 +3261,10 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
                 auftrag.frames = std::max<std::int64_t>(1, frames - nachBoden);
                 std::vector<float> mono;
                 tonkern->rechne(auftrag, mono);
+                // 31e-2 (MS1 a): die Kraft der Schicht, die mitschwingen laesst, fuer die Fenster des Mitschwingens ablegen
+                if (bodenKlang && angabe != nullptr && mitschwingPlatz >= 0 &&
+                    &schicht == &instrument.schichten[static_cast<std::size_t>(mitschwingPlatz)])
+                    legeKraftAb(instrument, *angabe, rate, mono, einsatz);
                 if (bodenKlang)
                 {
                     std::vector<float> stereo;
@@ -3453,6 +3460,15 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
     // gleichen Namens in der Tafel (Ganzzahl oder Zahl), sonst ein Schalter 0 … 1
     static const std::vector<std::string_view> steuer = {kern::spur::kExpression, kern::spur::kPitch, kern::spur::kVibrato,
                                                          kern::spur::kBend};
+    // 31f/31g (UF12 a, SF6 a): ein Pedal der Tastatur nur, wo die Ausstattung es traegt — der Fluegel Una corda, das Upright
+    // Soft und Practice
+    const auto fehlendesPedal = [&](const std::string& name) {
+        const PedalArt art = pedalAusName(QString::fromStdString(name));
+        if (art != PedalArt::UnaCorda && art != PedalArt::Leise && art != PedalArt::Moderator) return false;
+        if (!instrument.tastatur) return false;  // ohne Angabe zur Tastatur wie bisher
+        const Tastatur& t = *instrument.tastatur;
+        return t.links != art && t.mitte != art && t.rechts != art;
+    };
     std::vector<KernSchalter> schalter;
     for (const Schicht& s : instrument.schichten)
     {
@@ -3462,6 +3478,7 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
         for (const std::string& name : typ->auskunft.spuren)
         {
             if (std::find(steuer.begin(), steuer.end(), name) != steuer.end()) continue;
+            if (fehlendesPedal(name)) continue;
             // 34m-10e (AT3-1 a): eine Linie ist kein Schalter
             if (std::any_of(typ->auskunft.linien.begin(), typ->auskunft.linien.end(), [&](const kern::KernLinie& l) { return l.name == name; }))
                 continue;
@@ -3566,6 +3583,7 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
         for (const kern::SpielbareTaste& t : kernSpielbareTasten(instrument)) auskunft.klingendeTasten.push_back(t.note);
     }
     auskunft.harfe = harfeVon(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
+    auskunft.mitschwingen = mitschwingAuskunft(instrument);  // 31e-2 (UF8 a, MS1 a)
     auskunft.zufallJeVorkommen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
         if (!s.an || !istKernSchicht(s)) return false;
         const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());

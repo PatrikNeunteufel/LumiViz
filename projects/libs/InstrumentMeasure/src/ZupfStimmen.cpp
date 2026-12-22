@@ -4,6 +4,7 @@
  */
 #include "InstrumentMeasure/ZupfStimmen.hpp"
 
+#include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentModels/zupf/ZupfKern.hpp"
 
@@ -44,6 +45,7 @@ double sekundenSeit(std::chrono::steady_clock::time_point t0)
 /// Entwirft eine Saite und haengt den Eintrag an.
 void entwirfSaite(UmlaufTafelEntwurf& e, const std::string& name, const kern::zupf::Tastensaite& s, int taste, int saitenTaste)
 {
+    pruefeAbbruch();
     const std::optional<umlauf::TafelTaste> t = umlauf::entwirfJeTaste(s.werte, s.laenge);
     if (!t)
     {
@@ -101,6 +103,7 @@ UmlaufTafelEntwurf entwirfUmlaufJeSaite(const kern::zupf::Saitensatz& satz, int 
             const kern::zupf::Chorsaite& z = satz.choere[c].saiten[j];
             const kern::zupf::Chorsaite& erste = satz.choere[c].saiten.front();
             if (j > 0 && z.oktave == erste.oktave && z.werte == erste.werte) continue;  // im Einklang: die Tafel der ersten
+            pruefeAbbruch();
             const std::string name = "Chor " + std::to_string(c + 1) + "." + std::to_string(j + 1);
             const std::optional<umlauf::TafelSaite> t = umlauf::entwirfJeSaite(z.werte, satz.mensur, satz.buende);
             if (!t)

@@ -17,9 +17,11 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
+#include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
 #include "loop/Rechenkern.hpp"
 #include "loop/Sample.hpp"
 #include "loop/Tonauftrag.hpp"  // rechenThreads (S259, GS19 a)
+#include "loop/Tonspeicher.hpp"  // instrumentAbdruck (31e-2)
 
 #include <QDir>
 #include <QDirIterator>
@@ -35,6 +37,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -281,6 +284,7 @@ inline lumi::loop::Klaenge klaengeOhneEngine(const lumi::loop::Ablauf& ablauf, b
         std::shared_ptr<const Instrument> instrument;
         std::vector<qsizetype> plaetze;  ///< alle Stellen dieses Namens
         std::shared_ptr<const Klang> klang;
+        std::optional<MitschwingFenster> fenster;  ///< 31e-2: ein Fenster des Mitschwingens (nach den Toenen gerechnet)
     };
     std::vector<Aufgabe> aufgaben;
     std::map<QString, std::size_t> aufgabeVon;
@@ -304,7 +308,10 @@ inline lumi::loop::Klaenge klaengeOhneEngine(const lumi::loop::Ablauf& ablauf, b
             continue;
         }
         TonAngabe ton;  // seit Stufe 23b mit Saite und Ende
-        if (zerlegeTon(name, ton))
+        MitschwingFenster fenster;
+        const bool mitschwingen = zerlegeMitschwingKlang(name, fenster);
+        if (mitschwingen) ton.instrument = fenster.instrument;
+        if (mitschwingen || zerlegeTon(name, ton))
         {
             // mitgeliefert, eigen (`user:`) oder eine Datei neben dem Loop — je Instrument einmal geholt
             auto inst = instrumente.find(ton.instrument);
@@ -317,7 +324,7 @@ inline lumi::loop::Klaenge klaengeOhneEngine(const lumi::loop::Ablauf& ablauf, b
             }
             if (inst->second == nullptr) continue;  // bleibt nullptr
             aufgabeVon.emplace(name, aufgaben.size());
-            aufgaben.push_back({ton, inst->second, {i}, nullptr});
+            aufgaben.push_back({ton, inst->second, {i}, nullptr, mitschwingen ? std::optional(fenster) : std::nullopt});
         }
         else if (istMitgelieferterKlang(name))
         {
@@ -326,22 +333,42 @@ inline lumi::loop::Klaenge klaengeOhneEngine(const lumi::loop::Ablauf& ablauf, b
             aufgaben.push_back({{}, nullptr, {i}, klang.daten.empty() ? nullptr : std::make_shared<const Klang>(std::move(klang))});
         }
     }
-    // die Toene parallel; jeder Thread nimmt die naechste offene Aufgabe
-    std::atomic<std::size_t> naechste{0};
-    const auto arbeite = [&] {
-        for (std::size_t a = naechste++; a < aufgaben.size(); a = naechste++)
-        {
-            Aufgabe& aufgabe = aufgaben[a];
-            if (aufgabe.instrument == nullptr) continue;
-            Klang klang = rendereTon(*aufgabe.instrument, aufgabe.ton, ablauf.rate);
-            if (!klang.daten.empty()) aufgabe.klang = std::make_shared<const Klang>(std::move(klang));
-        }
-    };
-    const int threads = std::max(1, std::min<int>(Tonauftrag::rechenThreads(), static_cast<int>(aufgaben.size())));
-    std::vector<std::thread> pool;
-    for (int t = 1; t < threads; ++t) pool.emplace_back(arbeite);
-    arbeite();
-    for (std::thread& t : pool) t.join();
+    // die Toene parallel; jeder Thread nimmt die naechste offene Aufgabe. 31e-2: danach die Fenster des Mitschwingens — sie
+    // finden die Kraft der Toene im Tonspeicher (`legeKraftAb`)
+    for (const bool fensterRunde : {false, true})
+    {
+        std::atomic<std::size_t> naechste{0};
+        std::mutex abdruckSperre;
+        std::map<const Instrument*, QByteArray> abdruecke;
+        const auto arbeite = [&] {
+            for (std::size_t a = naechste++; a < aufgaben.size(); a = naechste++)
+            {
+                Aufgabe& aufgabe = aufgaben[a];
+                if (aufgabe.instrument == nullptr || aufgabe.fenster.has_value() != fensterRunde) continue;
+                Klang klang;
+                QByteArray abdruck;
+                {
+                    const std::lock_guard<std::mutex> sperre(abdruckSperre);
+                    auto ort = abdruecke.find(aufgabe.instrument.get());
+                    if (ort == abdruecke.end()) ort = abdruecke.emplace(aufgabe.instrument.get(), instrumentAbdruck(*aufgabe.instrument)).first;
+                    abdruck = ort->second;
+                }
+                if (aufgabe.fenster)
+                    klang = rendereMitschwingen(*aufgabe.instrument, abdruck, *aufgabe.fenster, ablauf.rate);
+                else
+                {
+                    const KraftAbdruckAmThread amThread(abdruck);  // 31e-2: die Kraft des Tons unter diesem Abdruck
+                    klang = rendereTon(*aufgabe.instrument, aufgabe.ton, ablauf.rate);
+                }
+                if (!klang.daten.empty()) aufgabe.klang = std::make_shared<const Klang>(std::move(klang));
+            }
+        };
+        const int threads = std::max(1, std::min<int>(Tonauftrag::rechenThreads(), static_cast<int>(aufgaben.size())));
+        std::vector<std::thread> pool;
+        for (int t = 1; t < threads; ++t) pool.emplace_back(arbeite);
+        arbeite();
+        for (std::thread& t : pool) t.join();
+    }
     for (const Aufgabe& aufgabe : aufgaben)
     {
         for (const qsizetype platz : aufgabe.plaetze) ergebnis[static_cast<std::size_t>(platz)] = aufgabe.klang;

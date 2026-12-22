@@ -213,8 +213,20 @@ TEST_SUITE("Loop MIDI Umsetzung")
         Loop wieder;
         REQUIRE(ausJson(alsJson(loop), wieder));
         CHECK(wieder == loop);
-        CHECK(m.softPedal == 1);
         CHECK(m.modulation == 1);
+        // Stufe 35f (ME4 a): der Fluegel kennt Una corda — die Spur `unaCorda`, ab Tick 960 getreten, nicht gemeldet
+        CHECK(m.softPedal == 0);
+        REQUIRE(z.schalter.size() == 1);
+        CHECK(z.schalter[0].art == QStringLiteral("unaCorda"));
+        CHECK(stufeBei(z.schalter[0].punkte, 7.9) == 0.0);
+        CHECK(stufeBei(z.schalter[0].punkte, 8.0) == 1.0);
+        CHECK(stufeBei(z.schalter[0].punkte, 15.0) == 1.0);
+        // ein Instrument ohne Una corda: gemeldet, keine Spur
+        MidiOptionen floete = alle(d);
+        floete.stimmen[0].instrument = QStringLiteral("flute");
+        const auto [ohne, mOhne] = alsLoop(d, floete);
+        CHECK(mOhne.softPedal == 1);
+        CHECK(ohne.muster.at(0).zeitspuren.schalter.empty());
     }
 
     TEST_CASE("Loop MIDI 35c: ein Pedal mit Zwischenwerten bleibt ein halbes, die Lautstaerke steht am Fader")

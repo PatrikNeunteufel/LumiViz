@@ -4,6 +4,7 @@
  */
 #include "InstrumentMeasure/UmlaufEntwurf.hpp"
 
+#include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentCore/Eigenzerlegung.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
@@ -501,6 +502,7 @@ Vek zaehlerPassiv(const Vorgabe& v, const Vek& a, int N)
     Vek r;
     for (int runde = 0; runde < 10; ++runde)
     {
+        pruefeAbbruch();
         const std::size_t m = stellen.size();
         Matrix G(2 * m, n);
         Vek h(2 * m);
@@ -615,6 +617,7 @@ Stelle stelleVon(const Saitenwerte& sa, double mensur, double u, int buende, con
 // ------------------------------------------------------------------ Abel & Smith an der Restphase (umlauf_umfang.py)
 void abelSmith(const Vek& rest, double fd, double rate, Vek& alpha, Vek& cc, double beta = 0.85)
 {
+    pruefeAbbruch();
     const Vek& F = rasterF();
     alpha.clear();
     cc.clear();
@@ -773,6 +776,7 @@ void jacobiSpalten(std::vector<Vek>& c, std::vector<Vek>& w)
     for (std::size_t j = 0; j < q; ++j) w[j][j] = 1.0;
     for (int sweep = 0; sweep < 80; ++sweep)
     {
+        pruefeAbbruch();
         bool gedreht = false;
         for (std::size_t i = 0; i + 1 < q; ++i)
             for (std::size_t j = i + 1; j < q; ++j)
@@ -1140,6 +1144,7 @@ Vek trf(const std::function<Vek(const Vek&)>& resRoh, const std::function<Matrix
 
     while (true)
     {
+        pruefeAbbruch();
         Vek v(n, 1.0), dv(n, 0.0);
         double gNorm = 0.0;
         if (grenzen)
@@ -1193,6 +1198,7 @@ Vek trf(const std::function<Vek(const Vek&)>& resRoh, const std::function<Matrix
         double costNeu = cost;
         while (ist <= 0.0 && nfev < maxNfev)
         {
+            pruefeAbbruch();
             Vek ph = schrittImBereich(n, m, sv, Delta, alpha, lauf.rangverlust);
             Vek p(n), step, stepH;
             for (std::size_t i = 0; i < n; ++i) p[i] = d[i] * ph[i];
@@ -1613,7 +1619,7 @@ std::vector<Verlustloesung> verlustLoesungen(const Verluststelle& s, std::size_t
 {
     const std::vector<Vek> starts = verlustStarts(s, S);
     std::vector<Verlustloesung> l(starts.size());
-    kern::parallelJe(starts.size(), [&](std::size_t i) {
+    parallelAbbrechbar(starts.size(), [&](std::size_t i) {
         try
         {
             Verlustloesung x;
@@ -1766,7 +1772,7 @@ bool verlustGebunden(const Saitenwerte& sa, double mensur, int nb, double rate, 
         for (std::size_t k = 0; k < std::min<std::size_t>(4, l.size()); ++k) wurzelLoesungen.emplace_back(m, l[k].q);
     }
     std::vector<Verlustloesung> kandidaten(2 * wurzelLoesungen.size());
-    kern::parallelJe(wurzelLoesungen.size(), [&](std::size_t w) {
+    parallelAbbrechbar(wurzelLoesungen.size(), [&](std::size_t w) {
         const auto& [m, q0] = wurzelLoesungen[w];
         std::vector<Vek> starts;
         try
@@ -1814,7 +1820,7 @@ bool verlustGebunden(const Saitenwerte& sa, double mensur, int nb, double rate, 
     if (kandidaten.empty()) return false;
     std::stable_sort(kandidaten.begin(), kandidaten.end(), [](const Verlustloesung& x, const Verlustloesung& y) { return x.kosten < y.kosten; });
     std::vector<Verlustloesung> ende(std::min<std::size_t>(3, kandidaten.size()));
-    kern::parallelJe(ende.size(), [&](std::size_t i) {
+    parallelAbbrechbar(ende.size(), [&](std::size_t i) {
         ende[i] = kandidaten[i];
         try
         {
@@ -1833,7 +1839,7 @@ bool verlustGebunden(const Saitenwerte& sa, double mensur, int nb, double rate, 
     for (std::size_t k = 0; k < S; ++k) t.verlust.push_back({reihe(1 + k), reihe(1 + S + k), reihe(1 + 2 * S + k), reihe(1 + 3 * S + k)});
     // |H| ≤ 1 an jedem Sechzehntelbund
     std::vector<double> mx(static_cast<std::size_t>(16 * nb) + 1);
-    kern::parallelJe(mx.size(), [&](std::size_t i) { mx[i] = maxBetrag(t.verlustAn(static_cast<double>(i) / 16.0)); });
+    parallelAbbrechbar(mx.size(), [&](std::size_t i) { mx[i] = maxBetrag(t.verlustAn(static_cast<double>(i) / 16.0)); });
     const double m = *std::max_element(mx.begin(), mx.end());
     if (m > 1.0) t.verlustPegel[0] -= std::log(m) + 1e-12;
     return true;
@@ -2108,7 +2114,7 @@ namespace
 Bewertung zeile(const std::vector<Stelle>& stellen, const Reihe& reihe, int ordnung)
 {
     std::vector<std::optional<Werte>> w(stellen.size());
-    kern::parallelJe(stellen.size(), [&](std::size_t i) { w[i] = werteAn(stellen[i], reihe.an(stellen[i].x), ordnung); });
+    parallelAbbrechbar(stellen.size(), [&](std::size_t i) { w[i] = werteAn(stellen[i], reihe.an(stellen[i].x), ordnung); });
     Bewertung b;
     b.auswertbar = true;
     b.centGroesster = 0.0;
@@ -2128,7 +2134,7 @@ Bewertung zeile(const std::vector<Stelle>& stellen, const Reihe& reihe, int ordn
 std::vector<Stelle> stellenVon(const Saitenwerte& sa, double mensur, int nb, const Vek& lagen, const Saitentafel* verlust, double rate)
 {
     std::vector<Stelle> s(lagen.size());
-    kern::parallelJe(lagen.size(), [&](std::size_t i) { s[i] = stelleVon(sa, mensur, lagen[i], nb, verlust, rate); });
+    parallelAbbrechbar(lagen.size(), [&](std::size_t i) { s[i] = stelleVon(sa, mensur, lagen[i], nb, verlust, rate); });
     return s;
 }
 }  // namespace

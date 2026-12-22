@@ -65,7 +65,7 @@ TEST_CASE("InstrumentModels 34d kerne() kennt den Fluegel")
     CHECK(typ->tafel.umfangBis == "noteMax");
     CHECK(typ->auskunft.rechenweg == Rechenweg::Note);
     CHECK(typ->auskunft.stufeImNamen);
-    CHECK(typ->auskunft.spuren == std::vector<std::string>{std::string(kSpurSoft), std::string(kSpurPractice)});
+    CHECK(typ->auskunft.spuren == std::vector<std::string>{std::string(kSpurSoft), std::string(kSpurPractice), std::string(kSpurUnaCorda)});  // 31f: unaCorda
     // jede Kurve der Tafel mit Skala und Grenzen aus `kurvenAngaben()`, Vorgabe = Vorgabe der Saite
     for (const KurvenAngabe& k : kurvenAngaben())
     {

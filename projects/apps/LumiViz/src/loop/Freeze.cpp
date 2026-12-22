@@ -8,6 +8,7 @@
 #include "loop/Boden.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
+#include "loop/Mitschwingen.hpp"
 #include "loop/Sample.hpp"
 #include "loop/Tonauftrag.hpp"
 #include "loop/WaveKlang.hpp"
@@ -280,6 +281,18 @@ QByteArray clipAbdruck(const Loop& loop, ClipOrt ort, int rate, const Instrument
             }
             ton.instrument = instrumente.inhalt(ton.instrument);
             hash.addData(tonKlang(ton).toUtf8());
+        }
+        else if (MitschwingFenster fenster; zerlegeMitschwingKlang(name, fenster))
+        {
+            // 31e-2: ein Fenster des Mitschwingens — das Instrument und jeder seiner Toene als Inhalt, wie ein Ton
+            fenster.instrument = instrumente.inhalt(fenster.instrument);
+            for (MitschwingTon& t : fenster.toene)
+                if (TonAngabe ton; zerlegeTon(t.ton, ton))
+                {
+                    ton.instrument = instrumente.inhalt(ton.instrument);
+                    t.ton = tonKlang(ton);
+                }
+            hash.addData(mitschwingKlang(fenster).toUtf8());
         }
         else if (WaveKlang wave; zerlegeWaveKlang(name, wave))
         {

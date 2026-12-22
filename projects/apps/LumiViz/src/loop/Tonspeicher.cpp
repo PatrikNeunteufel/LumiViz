@@ -17,6 +17,8 @@
 #include <QSettings>
 
 #include <algorithm>
+#include <chrono>
+#include <future>
 #include <utility>
 
 namespace lumi::loop
@@ -141,6 +143,46 @@ Tonspeicher& tonspeicher()
 {
     static Tonspeicher eine;
     return eine;
+}
+
+std::shared_ptr<const Klang> rechneEinmal(const QString& schluessel, const std::function<Klang()>& rechne, const std::function<bool()>& gilt)
+{
+    static std::mutex schutz;
+    static std::map<QString, std::shared_future<std::shared_ptr<const Klang>>> laufend;
+    std::promise<std::shared_ptr<const Klang>> versprochen;
+    {
+        std::unique_lock<std::mutex> sperre(schutz);
+        if (const auto ort = laufend.find(schluessel); ort != laufend.end())
+        {
+            const std::shared_future<std::shared_ptr<const Klang>> warte = ort->second;
+            sperre.unlock();
+            return warte.get();
+        }
+        laufend.emplace(schluessel, versprochen.get_future().share());
+    }
+    std::shared_ptr<const Klang> klang;
+    try
+    {
+        const auto anfang = std::chrono::steady_clock::now();
+        klang = std::make_shared<const Klang>(rechne());
+        if (!gilt || gilt())
+            tonspeicher().lege(schluessel, klang, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count());
+    }
+    catch (...)
+    {
+        {
+            const std::lock_guard<std::mutex> sperre(schutz);
+            laufend.erase(schluessel);
+        }
+        versprochen.set_exception(std::current_exception());
+        throw;
+    }
+    {
+        const std::lock_guard<std::mutex> sperre(schutz);
+        laufend.erase(schluessel);
+    }
+    versprochen.set_value(klang);
+    return klang;
 }
 
 int gemerkteTonspeicherGrenzeMb()

@@ -9,7 +9,10 @@
  *   legt es die SoundFont-Spezifikation 2.01 in §8.4.1, §8.4.5 und §8.4.7 fest —, und die Expression des Loops rechnet
  *   schon so (`expressionDb`).
  * - **Verlaeufe**: Sustain (64), Sostenuto (66), Expression (11, mit den Aenderungen von 7) und Pitch Bend auf die
- *   Spuren des Musters; Volume auf den Fader des Kanals, Pan auf das Muster.
+ *   Spuren des Musters; Volume auf den Fader des Kanals, Pan auf das Muster. Seit Stufe 35f (ME4 a) Una corda (67) auf
+ *   die Schalter-Spur `unaCorda`, wenn das gewaehlte Instrument sie kennt.
+ * - **Instrument und Kit** (ME4 a): traegt die Spur einen Text `lumiviz:instrument=…` bzw. `lumiviz:kit=…` (so schreibt
+ *   der Export, MidiExport.hpp) und gibt es das Genannte, waehlt `vorschlag` es vor.
  * - **Schlagzeug** (Kanal 10): ein Drum-Muster mit Rollen nach General MIDI, auf Schritte gerundet.
  * - **Taktart** (MI4 a): die erste der Datei gilt. Mehr als 64 Takte werden auf mehrere Muster geteilt.
  *
@@ -17,6 +20,7 @@
  */
 #pragma once
 
+#include "loop/DrumKit.hpp"  // Rolle
 #include "loop/Loop.hpp"
 #include "loop/MidiDatei.hpp"
 
@@ -25,10 +29,17 @@
 
 #include <cstddef>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace lumi::loop::midi
 {
+
+/// Stufe 35f (ME4 a): der Vorsatz der Texte (Meta 0x01), mit denen der Export je Spur das Instrument bzw. das Kit nennt.
+inline constexpr std::string_view kTextInstrument = "lumiviz:instrument=";
+inline constexpr std::string_view kTextKit = "lumiviz:kit=";
+/// Die Schalter-Spur *Una corda* (Stufe 31f, wie `kern::hammer::kSpurUnaCorda`), auf die Regler 67 geht (ME3 a, ME4 a).
+inline constexpr const char* kSpurUnaCorda = "unaCorda";
 
 /// Was mit einer Stimme der Datei geschieht (MI3 a).
 struct MidiWahl
@@ -66,7 +77,7 @@ struct MidiMeldungen
     int schlaegeOhneKlang = 0;    ///< Drum-Schlaege, fuer die das Kit nichts hat: weggelassen
     QStringList rollenErsetzt;    ///< „Crash → open hat“: das Kit hat die Rolle nicht
     int programmwechsel = 0;      ///< Wechsel des Instruments mitten in einer Stimme
-    int softPedal = 0;            ///< getretenes Una corda (67): spielt der Loop noch nicht (31f)
+    int softPedal = 0;            ///< getretenes Una corda (67) an einem Instrument ohne die Spur `unaCorda`: weggelassen
     int modulation = 0;           ///< Stimmen mit Modulation (1): nicht uebernommen
 
     [[nodiscard]] bool operator==(const MidiMeldungen&) const = default;
@@ -84,6 +95,11 @@ struct MidiUmsetzung
 [[nodiscard]] QString programmName(int programm);
 /// Der Name einer Taste des Schlagzeugs nach General MIDI, etwa „Cowbell“; sonst „Drum 24“.
 [[nodiscard]] QString schlagzeugName(int hoehe);
+/// Die Rolle einer Taste des Schlagzeugs nach General MIDI (36 kick, 38 snare, 42 hat …); eine Taste ohne eigene Rolle
+/// ist `perc` mit Nummer 0 — der Import nummeriert sie nach dem, was die Datei spielt. Der Export kehrt das um.
+[[nodiscard]] Rolle rolleDerTaste(int hoehe);
+/// Kennt das Instrument (Nennung wie in einem Muster) die Schalter-Spur *Una corda* (`unaCorda`, Stufe 31f)?
+[[nodiscard]] bool hatUnaCorda(const QString& instrument);
 
 /// Das Programm, mit dem eine Stimme beginnt; −1 = keine Angabe.
 [[nodiscard]] int programmVon(const MidiDatei& datei, const MidiStimme& stimme);
@@ -93,8 +109,8 @@ struct MidiUmsetzung
 
 /// Der Anteil der Noten (ohne Schlagzeug, falls es andere gibt), die auf dem Raster anfangen, 0 … 1.
 [[nodiscard]] double rasterAnteil(const MidiDatei& datei, int schritteJeSchlag, int schlaegeJeTakt = 0);
-/// Die Vorauswahl des Fensters: jede Stimme an, Instrument nach Programm, das Kit, das am meisten Schlaege mit eigenem
-/// Klang spielt, und das Raster: 4, wenn darauf 95 % der Noten liegen, sonst das erste aus 3, 6, 8, 12, 16, sonst 4.
+/// Die Vorauswahl des Fensters: jede Stimme an, Instrument nach dem Text der Spur (ME4 a), sonst nach Programm, das Kit
+/// nach dem Text, sonst das, das am meisten Schlaege mit eigenem Klang spielt, und das Raster: 4, wenn darauf 95 % der Noten liegen, sonst das erste aus 3, 6, 8, 12, 16, sonst 4.
 [[nodiscard]] MidiOptionen vorschlag(const MidiDatei& datei);
 
 /// Die Datei als Loop: je Stimme ein Kanal. `titel` fuer die Tags, wenn die Datei keinen traegt.

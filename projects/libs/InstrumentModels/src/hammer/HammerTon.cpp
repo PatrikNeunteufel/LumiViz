@@ -126,6 +126,7 @@ struct Mode
     Komplex polFein;   ///< e^(λΔt/U), waehrend des Kontakts
     Komplex polDaempfer;
     double abnahme = 0.0;  ///< sin(kπx_H)/N: die Auslenkung am Hammer
+    Komplex abnahmeUna;    ///< *Una corda* (UF11 a): sin(kπx_H) · `getroffeneAuslenkung`
     double steg = 0.0;     ///< kπT0/L: die Kraft am Steg
     int teilton = 1;
     double hz = 0.0;       ///< die Frequenz des Teiltons
@@ -351,6 +352,28 @@ std::vector<double> stossJeSaite(int chor, double u)
     return {1.0 + u, 1.0, 1.0 - u};
 }
 
+std::vector<double> stossUnaCorda(int chor, double u)
+{
+    if (chor <= 1) return {};
+    std::vector<double> stoss = stossJeSaite(chor, u);
+    if (stoss.empty()) stoss.assign(static_cast<std::size_t>(chor), 1.0);
+    stoss.front() = 0.0;
+    if (chor == 2) stoss.back() = 1.0;  // die eine getroffene bekommt alles (auch bei u = 1)
+    return stoss;
+}
+
+std::complex<double> getroffeneAuslenkung(const EbenenMode& mode, int chor, double gamma)
+{
+    Komplex summe(0.0, 0.0);
+    for (int j = 1; j < chor; ++j)  // die erste Saite bleibt frei
+    {
+        const auto i = static_cast<std::size_t>(2 * j);
+        if (i + 1 >= mode.form.size()) break;
+        summe += std::cos(gamma) * mode.form[i] - std::sin(gamma) * mode.form[i + 1];
+    }
+    return chor > 1 ? summe / static_cast<double>(chor - 1) : summe;
+}
+
 std::vector<EbenenMode> ebenenModen(const std::vector<double>& omega, double deltaCent, double gamma, double sigmaSaite,
                                     double sigmaV, double sigmaH, const std::vector<double>& anregung)
 {
@@ -430,8 +453,9 @@ std::vector<TeiltonModen> hammerTeiltonModen(const HammerSaite& saite, const Ham
     const double fs = anschlag.rate;
     const double pi = std::numbers::pi;
     const double f1 = w.f0 * std::sqrt(1.0 + w.b);
-    const std::vector<double> cents = chorCent(w.chor, w.cent);
-    const std::vector<double> stoss = stossJeSaite(w.chor, w.stoss);
+    const bool una = anschlag.unaCorda && w.chor > 1;
+    const std::vector<double> cents = chorCent(w.chor, una ? std::max(w.cent, kUnaCordaCentMin) : w.cent);
+    const std::vector<double> stoss = una ? stossUnaCorda(w.chor, w.stoss) : stossJeSaite(w.chor, w.stoss);
     for (int k = 1; k <= kHammerTeiltoeneMax; ++k)
     {
         const double fk = k * w.f0 * std::sqrt(1.0 + w.b * k * k);
@@ -464,6 +488,9 @@ void rechneHammerTon(const HammerSaite& saite, const HammerAnschlag& anschlag, s
     const double dtFein = dt / ueber;
     const double pi = std::numbers::pi;
 
+    // *Una corda* (31f, UF11 a): nur ein Chor hat eine Saite, die frei bleiben kann
+    const bool una = anschlag.unaCorda && w.chor > 1;
+
     // --- die Moden: je Teilton der Chor (HT3 a) ---
     std::vector<Mode> moden;
     const double b0 = 2.0 / (w.laenge * w.mu);  // Bank 2010, Gl. 4c
@@ -483,6 +510,7 @@ void rechneHammerTon(const HammerSaite& saite, const HammerAnschlag& anschlag, s
             const Komplex gedaempft(std::min(m.lambda.real(), -w.sigmaDaempfer), m.lambda.imag());
             mode.polDaempfer = std::exp(gedaempft * dt);
             mode.abnahme = sinus / w.chor;
+            if (una) mode.abnahmeUna = sinus * getroffeneAuslenkung(m, w.chor, w.gamma);
             // Gl. 16; am Steg wirkt die Querkraft mit cos α (HT4 a)
             mode.steg = k * pi * w.t0 / w.laenge * std::cos(w.winkel);
             mode.teilton = k;
@@ -544,7 +572,10 @@ void rechneHammerTon(const HammerSaite& saite, const HammerAnschlag& anschlag, s
         for (int u = 0; u < ueber; ++u)
         {
             double saiteY = 0.0;
-            for (const Mode& m : moden) saiteY += m.abnahme * m.zustand.imag();
+            if (una)
+                for (const Mode& m : moden) saiteY += (m.abnahmeUna * m.zustand).imag();
+            else
+                for (const Mode& m : moden) saiteY += m.abnahme * m.zustand.imag();
             double druck = (hammerY - saiteY) * 1000.0;  // mm
             if (anschlag.moderatorSteife > 0.0 && druck > 0.0)
             {

@@ -45,6 +45,9 @@ struct MidiStimme
     int kanal = 0;      ///< 0 … 15
     std::string name;   ///< der Name der Spur in UTF-8, leer = keiner
     std::vector<MidiNote> noten;
+    /// Seit Stufe 35f (ME4 a): die Texte (Meta 0x01) der Spur in UTF-8, in der Folge der Datei — jede Stimme einer Spur
+    /// traegt alle. Der Export schreibt hier `lumiviz:instrument=…` bzw. `lumiviz:kit=…` (MidiLoop.hpp).
+    std::vector<std::string> texte{};
 
     [[nodiscard]] bool operator==(const MidiStimme&) const = default;
 };
@@ -107,6 +110,9 @@ struct MidiDatei
 
     [[nodiscard]] const MidiKanal* findeKanal(int anschluss, int kanal) const;
     [[nodiscard]] std::size_t notenZahl() const;
+
+    /// Seit Stufe 35f: fuer `liesMidi(schreibeMidi(d)) == d` (MidiSchreiben.hpp).
+    [[nodiscard]] bool operator==(const MidiDatei&) const = default;
 };
 
 /// Warum eine Datei abgelehnt wurde.

@@ -94,6 +94,29 @@ struct StreuAuskunft
     [[nodiscard]] bool operator==(const StreuAuskunft& o) const { return gesetz == o.gesetz && linie == o.linie; }
 };
 
+}  // namespace lumi::loop
+
+namespace lumi::kern::hammer
+{
+class Mitschwingen;
+}
+
+namespace lumi::loop
+{
+
+/// Seit 31e-2 (UF8 a, MS1 a): was die Planung vom Mitschwingen eines Instruments braucht (`loop/Mitschwingen.hpp`) — das
+/// Modell des Kerns, den Kern der Schicht (er sagt, wie lange die Kraft eines Tons wirkt), Versatz und Einsatz der Schicht.
+/// Gleich heisst: dasselbe Modell und derselbe Kern (dieselben Zeiger), dieselbe Schicht.
+struct MitschwingAuskunft
+{
+    std::shared_ptr<const kern::hammer::Mitschwingen> modell;
+    std::shared_ptr<const kern::Tonkern> tonkern;
+    int versatz = 0;         ///< Halbtoene der Schicht
+    double einsatzMs = 0.0;  ///< ihr Einsatz
+
+    [[nodiscard]] bool operator==(const MitschwingAuskunft&) const = default;
+};
+
 /// Was die Planung ueber ein Instrument wissen muss.
 struct InstrumentAuskunft
 {
@@ -135,6 +158,8 @@ struct InstrumentAuskunft
     std::optional<FlussAuskunft> fluss;
     /// Seit 34m-10f-5: die Intonation streut (`StreuAuskunft`); leer = nicht — ein Muster mit *Spread* bleibt dann ohne Wirkung.
     std::optional<StreuAuskunft> streuung;
+    /// Seit 31e-2: die Saiten schwingen ueber den Koerper mit (`loop/Mitschwingen.hpp`); leer = nicht — kein Fenster.
+    std::optional<MitschwingAuskunft> mitschwingen;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.

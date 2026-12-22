@@ -2299,3 +2299,43 @@ TAKTE = {
         unsicher='ob das G1 in die Zeile gehoert (B&H Klammer, EA ohne Klammer -- nach der EA eher ja)',
     ),
 }
+
+# Tempo (S302, BA4 a): ♩ je Abschnitt, gemessen an Cortot 1933, Moiseiwitsch 1939 und Hambourg (ohne Jahr) — Bericht 54 und
+# die Gegenprobe docs/modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_ballade.md (dort je Wert Aufnahmen und
+# Belegkraft); Median der Aufnahmen, die an der Stelle tragen, Rampen mit q = 3 gleichen Mittels (AG6 a). Eine gedruckte
+# Metronomzahl traegt keine der gelesenen Ausgaben. *a tempo* Takt 36 (Scholtz), *rit.* / *a tempo* Takt 105 / 106 (Scholtz,
+# Schirmer) stehen nicht in unserer Ausgabe, gespielt wird beides; Takt 166 und 240 sind gemessene Tempi ganzer Abschnitte
+# ohne Wort im Druck. Nicht uebernommen (Rubato ohne Wort, TP1-7 a): die Rampe Takt 36–39, die Stufen Takt 124, 165, 250.
+# Nicht gemessen: Takt 264 (Tafel AG4 a, Dauer x 1,28).
+TAKTE[1]["bpm"] = [(0, 57)]
+TAKTE[8]["bpm"] = [(0, 122)]
+TAKTE[31]["bpm"] = [(12, 104)]
+TAKTE[36]["bpm"] = [(0, 130)]
+TAKTE[40]["bpm"] = [(0, 248)]
+TAKTE[45]["bpm"] = [(0, 302)]
+TAKTE[63]["bpm"] = [(8, 191)]
+TAKTE[65]["bpm"] = [(0, 175)]
+TAKTE[67]["bpm"] = [(20, 91, 3), (20, 187)]
+TAKTE[92]["bpm"] = [(0, 150)]
+TAKTE[94]["bpm"] = [(0, 88, 3), (0, 170)]
+TAKTE[105]["bpm"] = [(12, 152)]
+TAKTE[106]["bpm"] = [(0, 214)]
+TAKTE[126]["bpm"] = [(0, 350)]
+TAKTE[138]["bpm"] = [(0, 310)]
+TAKTE[166]["bpm"] = [(0, 223)]
+TAKTE[191]["bpm"] = [(0, 180)]
+TAKTE[192]["bpm"] = [(0, 157)]
+TAKTE[194]["bpm"] = [(0, 51, 3), (0, 149)]
+TAKTE[207]["bpm"] = [(12, 82)]
+TAKTE[208]["bpm"] = [(0, 293)]
+TAKTE[240]["bpm"] = [(0, 246)]
+TAKTE[252]["bpm"] = [(0, 80), (8, 61)]
+TAKTE[253]["bpm"] = [(8, 79)]
+TAKTE[254]["bpm"] = [(0, 130)]
+TAKTE[256]["bpm"] = [(0, 69), (8, 51)]
+TAKTE[258]["bpm"] = [(0, 62), (8, 90)]
+TAKTE[259]["bpm"] = [(0, 90)]
+TAKTE[260]["bpm"] = [(0, 282, 3)]
+TAKTE[262]["bpm"] = [(0, 174)]
+TAKTE[263]["bpm"] = [(0, 124)]
+TAKTE[264]["bpm"] = [(0, 97)]
