@@ -51,7 +51,19 @@ enum class PedalPlatz : int
 /// Fehlt die Art oder ist sie unbekannt: keins.
 [[nodiscard]] PedalArt pedalAusName(const QString& name);
 
-/// Die Ausstattung einer Tastatur (HA4 a). Die Vorgaben sind die des Fluegels.
+/// Die Geraeusche der Mechanik (seit Fassung 25, GR2 a, `loop/Geraeusche.hpp`): Loslassen der Tasten und Sustain-Pedal.
+enum class TastenGeraeusche : int
+{
+    Keine = 0,
+    Fluegel = 1,  ///< `grand`: der Satz `asset/loop/samples/noises/grand_*.wav`
+};
+/// Der Name in der Datei: none, grand — zugleich der Anfang der Dateinamen des Satzes.
+[[nodiscard]] QLatin1String geraeuscheName(TastenGeraeusche art);
+/// Fehlt der Name oder ist er unbekannt: keine.
+[[nodiscard]] TastenGeraeusche geraeuscheAusName(const QString& name);
+
+/// Die Ausstattung einer Tastatur (HA4 a). Die Vorgaben der Pedale sind die des Fluegels; die Geraeusche sind zuerst aus, ein
+/// Instrument schaltet sie ein.
 struct Tastatur
 {
     PedalArt links = PedalArt::UnaCorda;
@@ -59,6 +71,7 @@ struct Tastatur
     PedalArt rechts = PedalArt::Sustain;
     /// *Bass sustain*: die erste Taste, deren Daempfer nicht gehoben wird (IC F-2 a; offen, Vorgabe C4).
     int bassSustainBis = 60;
+    TastenGeraeusche geraeusche = TastenGeraeusche::Keine;
 
     [[nodiscard]] bool operator==(const Tastatur&) const = default;
 };
@@ -66,7 +79,7 @@ struct Tastatur
 /// In die Grenzen: `bassSustainBis` in `kTastaturMin` … `kTastaturMax` + 1, ein Pedal, das auf seinem Platz nicht
 /// erlaubt ist, wird keins.
 void richteTastatur(Tastatur& tastatur);
-/// Der Block `keyboard`: `{"pedals": {"left": …, "middle": …, "right": …}, "bassSustainBelow": …}` — und zurueck
+/// Der Block `keyboard`: `{"pedals": {"left": …, "middle": …, "right": …}, "bassSustainBelow": …, "noises": …}` — und zurueck
 /// (gerichtet). Ein `undampedFrom` aus Fassung 20 und ein `range` bis Fassung 23 werden ueberlesen (sie stehen in der
 /// Tafel des Kerns).
 [[nodiscard]] QJsonObject tastaturAlsJson(const Tastatur& tastatur);

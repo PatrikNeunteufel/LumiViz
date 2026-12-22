@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2026-12-21.*
+*Stand 2026-12-22.*
 
-**Gesamt:** 362 Dateien, 1.2 GB.
+**Gesamt:** 384 Dateien, 1.4 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -28,6 +28,8 @@
 | `LumiViz/ganze_stuecke_pesrev` | 1 | 113.0 MB | offen |
 | `LumiViz/ganze_stuecke_preludes` | 2 | 81.6 MB | offen |
 | `LumiViz/ganze_stuecke_preludes_ck2` | 2 | 66.2 MB | offen |
+| `LumiViz/geraeusche_gr2` | 3 | 22.0 MB | offen |
+| `LumiViz/mitschwingen_31e` | 9 | 119.9 MB | offen |
 | `LumiViz/nocturne_v2` | 1 | 36.7 MB | offen |
 | `LumiViz/pesrev_trommel` | 5 | 42.5 MB | offen |
 | `LumiViz/titanium` | 1 | 39.9 MB | **bleibt** (`BLEIBT.md`) |
@@ -37,9 +39,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2026-12-21.*
+*Stand 2026-12-22.*
 
-**Gesamt:** 2661 Dateien, 3.4 GB.
+**Gesamt:** 2683 Dateien, 3.5 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -67,6 +69,7 @@
 | `LumiViz/blech_34m_s275` | 50 | 21.6 MB | offen |
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
+| `LumiViz/geraeusche_gr2` | 3 | 22.0 MB | offen |
 | `LumiViz/hoerproben_11d` | 5 | 2.2 MB | offen |
 | `LumiViz/hoerproben_11e` | 6 | 2.4 MB | offen |
 | `LumiViz/hoerproben_11f` | 12 | 2.7 MB | offen |
@@ -101,6 +104,7 @@
 | `LumiViz/klasse1_34i` | 72 | 55.4 MB | offen |
 | `LumiViz/lautheit_s139` | 2 | 79.5 MB | offen |
 | `LumiViz/membran_34h` | 38 | 18.7 MB | offen |
+| `LumiViz/mitschwingen_31e` | 9 | 119.9 MB | offen |
 | `LumiViz/salamander_31d3` | 15 | 88.8 MB | offen |
 | `LumiViz/salamander_31d6` | 15 | 93.3 MB | offen |
 | `LumiViz/stab_34g` | 94 | 45.6 MB | offen |

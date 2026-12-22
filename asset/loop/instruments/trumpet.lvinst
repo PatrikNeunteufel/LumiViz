@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Trumpet",
     "category": "wind",
     "genres": ["Classical", "Jazz"],
@@ -1689,6 +1689,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 54,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

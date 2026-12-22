@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Electric grand piano",
     "category": "keys",
     "genres": ["Fusion", "Jazz"],
@@ -487,6 +487,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 60,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

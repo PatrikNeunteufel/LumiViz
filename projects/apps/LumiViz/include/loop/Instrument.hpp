@@ -710,10 +710,12 @@ void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, ker
 // Fassung 24 (S181, KL4 a): der Block `keyboard` traegt keinen Umfang `range` mehr — den traegt die Tafel des Kerns
 // (`noteMin`/`noteMax`, auch am Fluegel); ein `range` einer aelteren Datei wird ueberlesen, einer Kern-Datei des
 // Fluegels bis Fassung 23 fehlen die zwei Werte (unlesbar, IK2-11 a: kein stiller Ersatz).
-// Geschrieben wird Fassung 24.
+// Fassung 25 (S303, GR2 a): der Block `keyboard` traegt `noises` (`none`, `grand`) — die Geraeusche der Mechanik
+// (`loop/Geraeusche.hpp`), immer geschrieben; einer aelteren Datei fehlen sie (keine). Ein aelteres Programm spielte ohne.
+// Geschrieben wird Fassung 25.
 
 /// Die Fassung, die dieses Programm schreibt; eine hoehere liest es nicht.
-inline constexpr int kInstrumentFassung = 24;
+inline constexpr int kInstrumentFassung = 25;
 
 /// So laut darf ein ganzes Instrument hoechstens sein: +24 dB (LL6 a, wie der
 /// Fader je Kanal und das Gain im Composer).

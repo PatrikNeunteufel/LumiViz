@@ -728,6 +728,17 @@ void InstrumentCreator::setupUI()
     connect(m_strumZeile, &StrumZeile::geaendert, this,
             [this](const Strum& strum) { aendere([&strum](Instrument& i) { i.saiten.strum = strum; }); });
     aussen->addWidget(m_strumZeile);
+    // S303 (GR2 a, UF12 a): die Ausstattung der Tastatur — die Geraeusche der Mechanik als Haken
+    m_geraeusche = new QCheckBox(tr("Mechanical noises"), this);
+    m_geraeusche->setObjectName(QStringLiteral("creatorNoises"));
+    m_geraeusche->setToolTip(tr("Play the release of each key and the sustain pedal, recorded on a grand piano.\n"
+                                "They are very quiet and heard in the loop, not when you try a key here."));
+    connect(m_geraeusche, &QCheckBox::toggled, this, [this](bool an) {
+        aendere([an](Instrument& i) {
+            if (i.tastatur) i.tastatur->geraeusche = an ? TastenGeraeusche::Fluegel : TastenGeraeusche::Keine;
+        });
+    });
+    aussen->addWidget(m_geraeusche);
 
     auto* koerper = new QHBoxLayout;
 
@@ -2567,6 +2578,11 @@ void InstrumentCreator::zeigeAlles()
     m_saitenZeile->zeige(m_instrument.saiten);
     m_strumZeile->zeige(m_instrument.saiten.strum);
     m_strumZeile->setVisible(m_instrument.saiten.istSaiteninstrument());
+    {
+        const QSignalBlocker ruhe(m_geraeusche);
+        m_geraeusche->setChecked(m_instrument.tastatur && m_instrument.tastatur->geraeusche != TastenGeraeusche::Keine);
+        m_geraeusche->setVisible(m_instrument.tastatur && m_instrument.tastatur->rechts == PedalArt::Sustain);
+    }
     m_spielAlsZeile->setVisible(m_instrument.saiten.istSaiteninstrument());
     m_gewaehlt = std::clamp(m_gewaehlt, 0, static_cast<int>(m_instrument.schichten.size()) - 1);
     const Schicht& gewaehlte = schicht();

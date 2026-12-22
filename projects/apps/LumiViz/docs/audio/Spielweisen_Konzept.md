@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.142.0  
+> **Version:** 0.143.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5212,7 +5212,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31d-9 | Nocturne Op. 9 Nr. 2 ganz (CH1 a): Übertragung nach UF15 a, ein Muster mit Pedal-Spur, Stimmen je Note (HD2 a, HD2-1 a: bis 16, neue Fassung der `.lvloop`) | 9.1–9.6 fertig (S158): ganz übertragen (TR1 a, Kistner gegengeprüft), `nocturne_demo` mitgeliefert (Daten `asset/loop/nocturne_op9_2.py`, 40 Takte, 3:38), Fader +1,4 dB (Spitze −1 dBFS), Werte und Klangfassung, Hörprobe; voll 1640 / 1640 unter Release-clang (587 s) und Testing-MSVC (600 s) — NP1 a (Fader +1,4 dB); Hörurteil (DY1 a) bei Patrik | — |
 | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
 | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md), [Bau](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | MS1 a bis MS1-3 a, MS2 a |
-| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Recherche und Una corda erledigt, Sostenuto geprüft; halbes Pedal und Geräusche warten auf Entscheide | — |
+| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a, Fable-Kandidat) | — |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; offen Register des Cembalos als Spur, Anzeige der Stimmen | — |
 | Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
@@ -5385,6 +5385,11 @@ das Ende der Note ohne Pedal und das Pedalgeräusch an jeden Wechsel der Sustain
 37 dB, Pedal 20 / 19 dB unter der Datei; Angabe des Aufnehmenden).** Verworfen: b (nur Loslassen am Ende des Tons — unter Pedal an
 der falschen Stelle, kein Pedalgeräusch), c (ohne). Kippt auf c, wenn eine Hörprobe mit und ohne keinen Unterschied zeigt; auf b, wenn
 31e das Pedalgeräusch über die angeregten Saiten schon trägt ([Befund](../modellierung/hammer-saite/2026-12-21_S302_befund_geraeusche.md)).
+**Gebaut S303** nach Patriks Hörprobe (ein Prototyp mit und ohne; „Ja, einbauen“): `keyboard.noises` (`none`, `grand`, `.lvinst`
+Fassung 25), `loop/Geraeusche`, 92 Klänge unter `asset/loop/samples/noises` (88 Tasten, je zwei für Treten und Loslassen des
+Pedals), Haken *Mechanical noises* im Creator. An haben sie `grand_piano` und die zwei Glasflügel; jedes Instrument mit
+Sustain-Pedal in seiner Tastatur kann sie einschalten. Das Loslassen liegt am Ende der Note, auch unter Pedal: die Taste geht hoch.
+Der Pegel ist um 3,85 dB auf unseren Flügel umgerechnet und folgt seinem *Level*. Sostenuto und Una corda haben kein Geräusch.
 
 ✅ **DX1 a** (Patrik S302; ergänzt UF16 a): **Auch die gezupfte Saite mit Körper ist *Deluxe*** — Harfe, Laute, Oud, beide
 Gitarren, Cembalo. Grund: die Marke erklärt die Zeit, und alle vier gemessenen Zupfinstrumente brauchten mehr als der Flügel
@@ -7517,6 +7522,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.143.0 | 2026-12-22 | Session 303 (Opus 5.6). GR2 a gebaut: Geräusche der Mechanik am Flügel. |
 | 0.142.0 | 2026-12-22 | Session 302 (Opus 5.5). 31e erledigt: 31e-2 gebaut (Mitschwingen je Pedalfenster); MS1-1 a, MS1-2 a, MS1-3 a. |
 | 0.141.0 | 2026-12-21 | Session 302 (Opus 5.5). Stand und Befunde zu 31e bis 31h (31e-1, 31f-1, 31f-3, 31g, 31h-1, 31h-2 gebaut bzw. gemessen); MS1 a, MS2 a, HP7 a, GR2 a, DX1 a; Tempo von Nocturne cis-Moll und Ballade Nr. 1 (BA4 a erledigt). |
 | 0.140.0 | 2026-12-17 | Session 280 (Opus 5.5). Befund stille Clips im Kühreihen (Punkt `[0, 0]` beim Greifen am oberen Rand); Ü1 a (Überlagerungen mit allgemeinem Rahmen, heute nur Expression), Ü2 a (Buchstabentaste je Überlagerung); löst SK13 a ab; Schritt 28g. |

@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Concert harp",
     "category": "plucked",
     "genres": ["Classical", "Folk"],
@@ -11408,6 +11408,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 25,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

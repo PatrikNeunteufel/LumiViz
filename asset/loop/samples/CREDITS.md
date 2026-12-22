@@ -62,6 +62,24 @@ and changed it like the sounds above.
 |---|---|---|---|
 | `clave.wav` | claves, one stroke (cut from a played son clave pattern) | Escola Superior de Música de Catalunya (ESMUC) | <https://commons.wikimedia.org/wiki/File:Clave_son_2-3.wav> |
 
+<!-- Salamander: ab hier schreibt make_noises.py -->
+## Salamander Grand Piano
+
+The files in `noises/` are the sounds of a grand piano's mechanism: the release of each key and the sustain pedal. They come
+from **Salamander Grand Piano V3** by **Alexander Holm** (a Yamaha C5), published under **Creative Commons Attribution 3.0**
+(<https://creativecommons.org/licenses/by/3.0/>).
+
+LumiViz changed them: resampled from 48000 to 44100 Hz, written as stereo, 16 bit; of the two recordings of pressing the pedal
+only the first 0.5 s, faded out over the last 0.15 s. The level is that of the recording.
+
+| File | What | Source |
+|---|---|---|
+| `noises/grand_rel_021.wav` to `noises/grand_rel_108.wav` | release of the keys A0 to C8 (MIDI 21 to 108) | `rel1.wav` to `rel88.wav` |
+| `noises/grand_pedal_down_1.wav`, `_2.wav` | sustain pedal pressed | `pedalD1.wav`, `pedalD2.wav` |
+| `noises/grand_pedal_up_1.wav`, `_2.wav` | sustain pedal released | `pedalU1.wav`, `pedalU2.wav` |
+
+<!-- Salamander: Ende -->
+
 <!-- DrumGizmo: ab hier schreibt make_drumgizmo.py -->
 
 ## Acoustic drums — DrumGizmo

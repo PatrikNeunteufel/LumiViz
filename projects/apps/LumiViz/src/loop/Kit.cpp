@@ -6,6 +6,7 @@
 #include "loop/Kit.hpp"
 
 #include "core/Mitgeliefert.hpp"
+#include "loop/Geraeusche.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Mitschwingen.hpp"
 #include "loop/Sample.hpp"
@@ -80,6 +81,13 @@ QStringList bibliotheksKlaenge()
 QString klangDatei(const QString& klang)
 {
     if (istTon(klang) || istMitschwingKlang(klang)) return {};  // ein gerechneter Ton hat keine Datei (31e-2: ein Fenster ebenso)
+    if (istGeraeuschKlang(klang))
+    {
+        // S303 (GR2 a): die Geraeusche der Mechanik liegen in einem Unterordner — sie stehen in keiner Auswahl
+        const QString geraeusch = geraeuschName(klang);
+        if (geraeusch.isEmpty() || bibliothekOrdner().isEmpty()) return {};
+        return QDir(bibliothekOrdner()).filePath(QStringLiteral("noises/") + geraeusch + QStringLiteral(".wav"));
+    }
     if (istEigenerKlang(klang)) return eigeneSampleDatei(klang.mid(static_cast<int>(qstrlen(kSampleVorsatz))));
     if (!istMitgelieferterKlang(klang)) return klang;
     const QString name = klang.mid(kVorsatzLaenge);

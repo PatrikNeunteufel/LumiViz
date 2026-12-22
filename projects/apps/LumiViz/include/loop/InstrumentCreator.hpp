@@ -806,6 +806,7 @@ private:
     KurvenBild* m_huellBild = nullptr;
     Tastenleiste* m_tasten = nullptr;
     SaitenZeile* m_saitenZeile = nullptr;  ///< die Zeile Tuning (Stufe 23e)
+    QCheckBox* m_geraeusche = nullptr;     ///< *Mechanical noises* (S303, GR2 a, UF12 a): nur mit Tastatur
     // --- Spielweisen (Stufe 24d, S-W8 a: N, O, P)
     StrumZeile* m_strumZeile = nullptr;      ///< N: die Strum-Vorgabe des Instruments
     QWidget* m_spielTitel = nullptr;         ///< O: die Ueberschrift Playing

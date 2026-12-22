@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Reed electric piano",
     "category": "keys",
     "genres": ["Ambient", "Fusion"],
@@ -367,6 +367,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 33,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

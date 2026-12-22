@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Alphorn",
     "category": "wind",
     "genres": ["Folk"],
@@ -1272,6 +1272,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 42,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

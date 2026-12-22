@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Trombone",
     "category": "wind",
     "genres": ["Classical", "Folk", "Jazz"],
@@ -2654,6 +2654,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 34,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

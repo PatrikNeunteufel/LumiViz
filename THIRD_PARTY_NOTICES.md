@@ -397,6 +397,13 @@ die Mikrofone je Anschlag zu Stereo gemischt, Stille vorn weg, die letzten
 10 ms ausgeblendet, Pegel angehoben, 16 Bit, 44100 Hz
 (`asset/loop/samples/make_drumgizmo.py`).
 
+Zweiundneunzig Geräusche der Mechanik eines Flügels (`noises/grand_*`: das Loslassen
+jeder Taste, das Sustain-Pedal) aus **Salamander Grand Piano V3** von **Alexander
+Holm** (Yamaha C5), **Creative Commons Attribution 3.0**
+(<https://creativecommons.org/licenses/by/3.0/>). LumiViz hat sie bearbeitet: auf
+44100 Hz umgerechnet, Stereo, 16 Bit, das Treten des Pedals auf 0,5 s gekürzt und
+ausgeblendet (`asset/loop/samples/make_noises.py`).
+
 Urheber, Eintrag und Datei stehen je Sample in
 **`asset/loop/samples/CREDITS.md`** — diese Datei geht mit neben die Exe und
 muss bei jeder Weitergabe dabei sein. Neben ihnen sind die Griffbilder unter
@@ -428,8 +435,8 @@ derselben Lizenz (Entscheid Patrik S255, GS8 a); sie ändert nichts an der Lizen
 ## Werte der mitgelieferten Instrumente — `asset/loop/instruments/`
 
 Die Instrumente sind eigene Arbeit; manche ihrer Werte stammen aus Veröffentlichungen oder sind an fremden Aufnahmen
-gemessen (beim Flügel an *Salamander Grand Piano V3*, Alexander Holm, CC BY 3.0). Ausgeliefert werden nur Werte, keine
-Aufnahmen. Jeder Wert nennt seine Quellen in der Datei (`sources`); die Nennungen stehen in
+gemessen (beim Flügel an *Salamander Grand Piano V3*, Alexander Holm, CC BY 3.0). In den Instrumenten selbst stehen nur
+Werte, keine Aufnahmen; die Geräusche der Mechanik des Flügels sind Aufnahmen daraus (siehe „Mitgelieferte Klänge“). Jeder Wert nennt seine Quellen in der Datei (`sources`); die Nennungen stehen in
 **`asset/loop/instruments/CREDITS.md`** — diese Datei geht mit neben die Exe. Geschrieben wird sie von
 `asset/loop/make_instrument_credits.py` aus dem Register `asset/loop/instrument_quellen.json` (Entscheide Patrik S173
 IK2-12 a, S177 WZ1 a, WZ2 a); ein Unit-Test prüft, dass kein Wert aus einer Quelle stammt, deren Werte nicht

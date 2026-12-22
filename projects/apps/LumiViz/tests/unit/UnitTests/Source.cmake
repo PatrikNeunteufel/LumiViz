@@ -140,6 +140,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsHammerPedal.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsMitschwingen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMitschwingen.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_LoopGeraeusche.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopDeluxe.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopInstrumentEditor.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopKernEditor.cpp"

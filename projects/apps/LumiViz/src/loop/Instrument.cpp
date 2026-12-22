@@ -13,6 +13,7 @@
 #include "InstrumentCore/Pruefsumme.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
 #include "InstrumentCore/Umsetzer.hpp"    // die feste Rate eines Kerns (RU1 a)
 #include "loop/Kit.hpp"
+#include "loop/Geraeusche.hpp"
 #include "loop/Mitschwingen.hpp"  // die Kraft fuer das Mitschwingen (31e-2)
 #include "loop/Saitenplan.hpp"  // kAbdaempfenMs (Stufe 23b)
 #include "loop/StegTon.hpp"     // der Koerper am Steg (Stufe 34k-7e)
@@ -3584,6 +3585,7 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
     }
     auskunft.harfe = harfeVon(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
     auskunft.mitschwingen = mitschwingAuskunft(instrument);  // 31e-2 (UF8 a, MS1 a)
+    auskunft.geraeusche = geraeuschAuskunft(instrument);  // S303 (GR2 a)
     auskunft.zufallJeVorkommen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
         if (!s.an || !istKernSchicht(s)) return false;
         const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());

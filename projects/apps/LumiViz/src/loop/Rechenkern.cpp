@@ -6,6 +6,7 @@
 #include "loop/Rechenkern.hpp"
 
 #include "InstrumentCore/Anschlag.hpp"  // anschlagRest (Stufe 31b, seit S175 in der Bibliothek)
+#include "loop/Geraeusche.hpp"  // Loslassen und Pedal (S303)
 #include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
 #include "loop/Pedalplan.hpp"
 #include "loop/Saitenplan.hpp"
@@ -390,6 +391,32 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                     }
                 }
             }
+        }
+        // S303 (GR2 a): die Geraeusche der Mechanik — je Klang eine Stimme, die sich nicht selbst schneidet. Was genau am Ende
+        // des Durchlaufs liegt (die letzte Taste, das Pedal am Ende des Clips), schlaegt in dessen letztem Frame an und klingt
+        // ueber die Naht
+        std::map<QString, std::size_t> geraeuschStimme;
+        const std::int64_t letzter = std::llround(frameBei(static_cast<double>(loop.durchlaufSchritte()))) - 1;
+        for (const GeplantesGeraeusch& g : geraeuscheImKanal(loop, kanalNr, saiten, eingefroren))
+        {
+            const AmSchlag& c = amSchlag[g.clip];
+            if (!c.gesetzt) continue;
+            const auto [ort, neu] = geraeuschStimme.try_emplace(g.name, ablauf.stimmen.size());
+            if (neu)
+            {
+                Stimme stimme;
+                stimme.klang = klangVon.value(g.name, -1);
+                stimme.schneidet = false;
+                ablauf.stimmen.push_back(std::move(stimme));
+            }
+            Schlag schlag;
+            schlag.frame = std::clamp<std::int64_t>(std::llround(frameBei(g.schritt)), 0, std::max<std::int64_t>(0, letzter));
+            schlag.links = static_cast<float>(g.faktor * c.laut * std::min(1.0, 1.0 - c.pan));
+            schlag.rechts = static_cast<float>(g.faktor * c.laut * std::min(1.0, 1.0 + c.pan));
+            schlag.bus = c.bus;
+            schlag.ausdruck = c.ausdruck;
+            schlag.abgriff = c.abgriff;
+            ablauf.stimmen[ort->second].schlaege.push_back(schlag);
         }
         // 31e-2 (MS1 a): die Fenster des Mitschwingens — je eines eine Stimme mit einem Schlag an seinem Anfang, die sich nicht
         // selbst schneidet (ihr Nachklang reicht in das naechste Fenster und ueber die Naht), mit dem Clip seines ersten Tons

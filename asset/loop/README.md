@@ -427,6 +427,13 @@ Hörproben: `LUMIVIZ_LOOP_WAV=<datei.lvloop oder Ordner>` mit
 
 ## S124, Stufe 21d: akustische Drums, Besen, vier Kits, Brush Swing
 
+### samples/noises/ — die Mechanik eines Flügels aus Salamander (CC BY 3.0)
+
+`samples/make_noises.py <Ordner von SalamanderGrandPianoV3_48khz24bit>` schreibt 92 Geräusche: das Loslassen jeder Taste
+(`grand_rel_021` … `108`), Treten und Loslassen des Sustain-Pedals (je zwei). Im Programm heißen sie `noise:<name>`, stehen
+in keiner Auswahl und klingen an Instrumenten mit `"noises": "grand"` im Block `keyboard`. Die Originale liegen **nicht** im
+Repo (`docs/archiv/Index_samples.md`). Nennung in `samples/CREDITS.md`, Abschnitt *Salamander Grand Piano*.
+
 ### samples/ — siebenunddreißig Anschläge aus DrumGizmo (CC BY 4.0)
 
 `samples/make_drumgizmo.py <ordner>` in drei Schritten: `verzeichnis` liest das

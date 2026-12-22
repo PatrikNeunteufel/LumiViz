@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Harmonica",
     "category": "wind",
     "genres": ["Folk"],
@@ -1205,6 +1205,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 60,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

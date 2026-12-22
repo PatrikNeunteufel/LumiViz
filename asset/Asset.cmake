@@ -63,6 +63,7 @@ lumi_asset(composer         OHNE "README.md")
 lumi_asset(loop
     NUR "kit/*.wav"
         "samples/*.wav"
+        "samples/noises/*.wav"
         "samples/CREDITS.md"
         "kits/*.lvkit"
         "chords/*.lvchords"

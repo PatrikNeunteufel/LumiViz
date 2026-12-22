@@ -171,9 +171,11 @@ def main():
     y = clave_schlag(Path(sys.argv[2]))
     wavfile.write(HIER / f"{CLAVE['name']}.wav", RATE, np.round(y * 32767).astype(np.int16))
     print(f"{CLAVE['name']:20s} {len(y) / RATE:5.2f} s")
-    # was ab der Marke steht, schreibt make_drumgizmo.py — es bleibt stehen
+    # was ab der ersten Marke steht, schreiben make_noises.py (Salamander) und make_drumgizmo.py — es bleibt stehen
     marke = "<!-- DrumGizmo: ab hier schreibt make_drumgizmo.py -->"
     alt = (HIER / "CREDITS.md").read_text(encoding="utf-8") if (HIER / "CREDITS.md").exists() else ""
+    salamander = "<!-- Salamander: ab hier schreibt make_noises.py -->"
+    marke = salamander if salamander in alt else marke
     hinten = ("\n" + marke + alt.split(marke, 1)[1]) if marke in alt else ""
     (HIER / "CREDITS.md").write_text(
         "# Samples — sources and credits\n\n"

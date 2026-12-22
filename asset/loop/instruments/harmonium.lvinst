@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Harmonium",
     "category": "keys",
     "genres": ["Folk"],
@@ -1315,6 +1315,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 48,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

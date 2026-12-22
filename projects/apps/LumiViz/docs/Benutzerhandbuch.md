@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.217.0  
+> **Version:** 1.218.0  
 > **Datum:** 2026-12-22  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3539,6 +3539,11 @@ Gruppen; **Retune** rechnet sie neu. Das dauert je nach Instrument Sekunden, bei
 Stunde; **Cancel** bricht ab und lässt alles, wie es war. **Play at** unter der Tastatur stellt, wie stark der
 angeklickte Ton angeschlagen wird (pp bis ff).
 
+**Mechanical noises** (NEU in 1.218.0): Am Flügel hörst du im Loop leise die Mechanik — das Loslassen jeder Taste und das
+Treten und Loslassen des Sustain-Pedals, aufgenommen an einem Konzertflügel. An haben sie die drei Flügel mit Resonanzboden.
+Der Haken **Mechanical noises** im Instrument-Creator schaltet sie ab, oder ein an einem anderen Instrument mit
+Sustain-Pedal. Beim Anspielen einer Taste im Creator sind sie nicht zu hören.
+
 **Deluxe** (NEU in 1.216.0) steht im Fenster **Instruments** neben Instrumenten, deren Rechnung besonders viel Zeit
 braucht (die Flügel mit Resonanzboden und die Zupfinstrumente mit Körper); der Tooltip sagt, was gerechnet wird.
 
@@ -4156,6 +4161,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.218.0 | 2026-12-22 | Session 303 (GR2 a). §16 Gerechnete Instrumente: die Geräusche der Mechanik am Flügel, der Haken **Mechanical noises** im Instrument-Creator. |
 | 1.217.0 | 2026-12-22 | Session 302 (35f, ME1 a bis ME5 a). §16 NEU „Als MIDI exportieren“: **Export MIDI...** im Panel Loop, **Export track as MIDI...** am Kanal, was in die Datei kommt und was nicht. „MIDI-Dateien importieren“: *Una corda* auf die Spur, Instrumente und Kits aus einer von LumiViz geschriebenen Datei, *Save* schlägt den Namen der MIDI-Datei vor. |
 | 1.216.0 | 2026-12-21 | Session 302 (31f bis 31h). §16 Gerechnete Instrumente: der Kern im Creator bearbeitbar (Kurveneditor, Körper, *Retune*, *Play at*), Una corda, zwei Glasflügel, Marke *Deluxe*. |
 | 1.215.0 | 2026-12-21 | Session 301 (35e). §16 NEU „MIDI-Dateien importieren“: *Load...* nimmt `.mid`, *Import MIDI tracks...* an der Achse, das Fenster, was mitkommt und was nicht; Beispiel `asset\loop\midi\band_demo.mid`. |

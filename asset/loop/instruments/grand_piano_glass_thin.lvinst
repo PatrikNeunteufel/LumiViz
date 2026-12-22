@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Thin Glass Grand Piano",
     "category": "keys",
     "genres": [],
@@ -489,6 +489,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 60,
+        "noises": "grand",
         "pedals": {
             "left": "unaCorda",
             "middle": "sostenuto",

@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Tubular bells",
     "category": "percussion",
     "genres": ["Ambient", "Fusion"],
@@ -354,6 +354,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 48,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

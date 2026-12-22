@@ -17,6 +17,8 @@
 
 #include <QString>
 
+#include "loop/Tastatur.hpp"  // TastenGeraeusche (S303)
+
 #include "InstrumentCore/Tonkern.hpp"  // kern::Flussgesetz (34m-10f-3)
 
 #include <array>
@@ -117,6 +119,15 @@ struct MitschwingAuskunft
     [[nodiscard]] bool operator==(const MitschwingAuskunft&) const = default;
 };
 
+/// Seit S303 (GR2 a): die Geraeusche der Mechanik (`loop/Geraeusche.hpp`) — welcher Satz und das `level` des Instruments.
+struct GeraeuschAuskunft
+{
+    TastenGeraeusche satz = TastenGeraeusche::Fluegel;
+    double laut = 1.0;
+
+    [[nodiscard]] bool operator==(const GeraeuschAuskunft&) const = default;
+};
+
 /// Was die Planung ueber ein Instrument wissen muss.
 struct InstrumentAuskunft
 {
@@ -160,6 +171,8 @@ struct InstrumentAuskunft
     std::optional<StreuAuskunft> streuung;
     /// Seit 31e-2: die Saiten schwingen ueber den Koerper mit (`loop/Mitschwingen.hpp`); leer = nicht — kein Fenster.
     std::optional<MitschwingAuskunft> mitschwingen;
+    /// Seit S303 (GR2 a): Loslass- und Pedalgeraeusche; leer = keine.
+    std::optional<GeraeuschAuskunft> geraeusche;
 
     InstrumentAuskunft() = default;
     /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.

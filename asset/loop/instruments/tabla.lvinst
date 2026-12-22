@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Tabla",
     "category": "percussion",
     "genres": ["World"],
@@ -107,6 +107,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 62,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

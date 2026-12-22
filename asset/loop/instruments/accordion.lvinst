@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Accordion",
     "category": "keys",
     "genres": ["Folk"],
@@ -1849,6 +1849,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 29,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

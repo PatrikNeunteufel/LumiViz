@@ -97,6 +97,7 @@ Instrument grandPiano()
 {
     Instrument instrument = fluegel();
     instrument.titel = QStringLiteral("Grand Piano");
+    instrument.tastatur->geraeusche = TastenGeraeusche::Fluegel;  // S303 (GR2 a)
     instrument.schichten[0] = fluegeltest::fluegelSchicht(hammerSaiteVorgabe(), QStringLiteral("lib:steinway_d"));
     instrument.schichten[0].name = QStringLiteral("Hammer string");
     // wie in der Datei bis Fassung 20 (`waveform` `string`); eine Kern-Schicht rechnet ueber `Tonkern`, die Schwingung
@@ -296,7 +297,7 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
         instrument.tastatur->mitte = PedalArt::Moderator;
 
         const QJsonObject json = alsJson(instrument);
-        CHECK(json.value(QStringLiteral("version")).toInt() == 24);  // seit KL4 a: kein `range` im Block `keyboard`; seit QM1 a: Quellen je Wert `coreSources`; seit 34f-1: Quellen je Kurve (WZ1 a); seit 34d: der Kern (IK2-4 a, FU1 a, FU2 a)
+        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFassung);  // seit KL4 a: kein `range` im Block `keyboard`; seit QM1 a: Quellen je Wert `coreSources`; seit 34f-1: Quellen je Kurve (WZ1 a); seit 34d: der Kern (IK2-4 a, FU1 a, FU2 a)
         const QJsonObject schicht = ersteSchicht(json);
         CHECK(schicht.value(QStringLiteral("core")).toString() == QStringLiteral("hammerString"));
         CHECK(schicht.value(QStringLiteral("body")).toString() == QStringLiteral("lib:steinway_d"));

@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Low tom",
     "category": "drums",
     "genres": [],
@@ -120,6 +120,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 45,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

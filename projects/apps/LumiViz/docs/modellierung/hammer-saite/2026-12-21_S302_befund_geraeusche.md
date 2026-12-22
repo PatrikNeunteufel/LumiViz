@@ -92,6 +92,26 @@ einzelnen Stück am ehesten auffällt, fehlt. Für c spricht der Pegel: Die Ger�
 in leisen, freien Stellen. **Kippt auf c**, wenn eine Hörprobe (Nocturne oder Prélude Nr. 4, mit und ohne) den Unterschied nicht zeigt.
 **Kippt auf b**, wenn 31e das Pedalgeräusch über die angeregten Saiten schon trägt.
 
+## Nachtrag S303 (2026-12-22): Prototyp zum Kipppunkt von GR2 a
+
+**Urteil Patrik nach der Hörprobe: einbauen, GR2 a bleibt.** Außerhalb des Programms unter die ersten acht Takte der Nocturne Op. 9 Nr. 2 gemischt (43 s, 282 Loslass-, 55 Pedalgeräusche); Hörprobe,
+Skripte und Herkunft in `…\cmake\hoerproben\LumiViz\geraeusche_gr2`. 
+
+- **Pegelbezug:** Der Modellflügel liegt im Median 3,85 dB unter *Salamander* (12 Tasten ff gegen v16, höchster Pegel über 50 ms, Spanne
+  −8,4 … +0,9 dB). Um so viel sind die Geräusche mit abgesenkt.
+- **Gegen das Stück** in den 0,25 s ab dem Geräusch: Loslassen Median −37 dB (höchstens −23), Pedal ab −29 (−23), Pedal auf −39 (−32).
+- **Verdeckung, geschätzt** (Schwelle je Frequenzgruppe nach Johnston 1988, Ruhehörschwelle nach Terhardt; Formeln aus dem Gedächtnis, nicht
+  an der Quelle geprüft), Anteil der Stellen über der Schwelle:
+
+| Lauteste Sekunde am Ohr | Annahme | Loslassen | Pedal ab | Pedal auf |
+|---|---|---|---|---|
+| 70 dB SPL | das Stück verdeckt wie ein Ton | 25 % | 54 % | 4 % |
+| 70 dB SPL | … wie Rauschen | 0 % | 0 % | 0 % |
+| 80 dB SPL | … wie ein Ton | 49 % | 89 % | 52 % |
+| 80 dB SPL | … wie Rauschen | 8 % | 18 % | 0 % |
+
+Die Geräusche liegen damit an der Hörschwelle; deshalb entschied die Hörprobe.
+
 ## Reichweite
 
 Gemessen sind Pegel und Dauer mit einem eigenen Skript (`wave`, numpy), nicht gehört. Nicht geprüft: die 16-bit-Ausgabe von

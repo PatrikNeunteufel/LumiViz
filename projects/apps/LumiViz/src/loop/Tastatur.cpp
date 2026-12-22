@@ -47,6 +47,16 @@ PedalArt pedalAusName(const QString& name)
     return PedalArt::Keins;
 }
 
+QLatin1String geraeuscheName(TastenGeraeusche art)
+{
+    return art == TastenGeraeusche::Fluegel ? QLatin1String("grand") : QLatin1String("none");
+}
+
+TastenGeraeusche geraeuscheAusName(const QString& name)
+{
+    return name == geraeuscheName(TastenGeraeusche::Fluegel) ? TastenGeraeusche::Fluegel : TastenGeraeusche::Keine;
+}
+
 void richteTastatur(Tastatur& t)
 {
     t.bassSustainBis = std::clamp(t.bassSustainBis, kTastaturMin, kTastaturMax + 1);
@@ -62,7 +72,9 @@ QJsonObject tastaturAlsJson(const Tastatur& t)
                                                               {QStringLiteral("middle"), pedalName(t.mitte)},
                                                               {QStringLiteral("right"), pedalName(t.rechts)}}},
                        // seit Fassung 21 (FU2 a, aus IC F-2 a), immer geschrieben
-                       {QStringLiteral("bassSustainBelow"), t.bassSustainBis}};
+                       {QStringLiteral("bassSustainBelow"), t.bassSustainBis},
+                       // seit Fassung 25 (GR2 a), immer geschrieben
+                       {QStringLiteral("noises"), geraeuscheName(t.geraeusche)}};
 }
 
 Tastatur tastaturAusJson(const QJsonObject& o)
@@ -78,6 +90,7 @@ Tastatur tastaturAusJson(const QJsonObject& o)
     t.links = pedal("left", t.links);
     t.mitte = pedal("middle", t.mitte);
     t.rechts = pedal("right", t.rechts);
+    t.geraeusche = geraeuscheAusName(o.value(QStringLiteral("noises")).toString());
     richteTastatur(t);
     return t;
 }

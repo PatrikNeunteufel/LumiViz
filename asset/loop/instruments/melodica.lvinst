@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Melodica",
     "category": "wind",
     "genres": ["Folk"],
@@ -1095,6 +1095,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 53,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",

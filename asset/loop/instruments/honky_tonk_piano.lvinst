@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Honky-tonk piano",
     "category": "keys",
     "genres": ["Fusion", "Jazz", "Ragtime"],
@@ -784,6 +784,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 60,
+        "noises": "none",
         "pedals": {
             "left": "soft",
             "middle": "practice",

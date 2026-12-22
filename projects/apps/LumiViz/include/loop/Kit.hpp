@@ -33,7 +33,7 @@ namespace lumi::loop
 
 /// Die Datei zu einem Klang: fuer `kit:<Name>` die WAV-Datei im Kit, fuer
 /// `lib:<Name>` die unter den mitgelieferten Samples, fuer `user:<Name>` das
-/// eigene Sample, sonst der Klang selbst als Pfad. Leer = kein Klang, ein Name
+/// eigene Sample, fuer `noise:<Name>` (S303) die unter `samples/noises`, sonst der Klang selbst als Pfad. Leer = kein Klang, ein Name
 /// mit unerlaubten Zeichen (erlaubt: a–z, 0–9, `_`), oder der Ordner ist nicht da.
 [[nodiscard]] QString klangDatei(const QString& klang);
 

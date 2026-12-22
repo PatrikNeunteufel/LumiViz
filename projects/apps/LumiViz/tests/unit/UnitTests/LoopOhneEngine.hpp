@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include "loop/Geraeusche.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
@@ -215,6 +216,8 @@ inline QString mitgelieferteWav(const QString& klang)
 {
     using namespace lumi::loop;
     if (istKitKlang(klang)) return repoWurzel().filePath(QStringLiteral("asset/loop/kit/") + klang.mid(4) + QStringLiteral(".wav"));
+    if (istGeraeuschKlang(klang))
+        return repoWurzel().filePath(QStringLiteral("asset/loop/samples/noises/") + geraeuschName(klang) + QStringLiteral(".wav"));
     if (istBibliotheksKlang(klang))
         return repoWurzel().filePath(QStringLiteral("asset/loop/samples/") + klang.mid(4) + QStringLiteral(".wav"));
     return {};
@@ -326,7 +329,7 @@ inline lumi::loop::Klaenge klaengeOhneEngine(const lumi::loop::Ablauf& ablauf, b
             aufgabeVon.emplace(name, aufgaben.size());
             aufgaben.push_back({ton, inst->second, {i}, nullptr, mitschwingen ? std::optional(fenster) : std::nullopt});
         }
-        else if (istMitgelieferterKlang(name))
+        else if (istMitgelieferterKlang(name) || istGeraeuschKlang(name))
         {
             Klang klang = liesWav(mitgelieferteWav(name));
             aufgabeVon.emplace(name, aufgaben.size());

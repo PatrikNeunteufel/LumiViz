@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 24,
+    "version": 25,
     "title": "Conga",
     "category": "percussion",
     "genres": [],
@@ -107,6 +107,7 @@
     ],
     "keyboard": {
         "bassSustainBelow": 63,
+        "noises": "none",
         "pedals": {
             "left": "none",
             "middle": "none",
