@@ -60,8 +60,8 @@ public:
     void rechneHier();
     /// Im Hintergrund laden, auf `threads` Threads (0 = Kerne − 1, mindestens einer).
     void starte(int threads = 0);
-    /// LS2 a (S253): die Folge, in der gerechnet wird — je Name (Reihenfolge der Namen) ein Rang, kleiner zuerst (der
-    /// Spieler gibt den ersten Einsatz in s). Kommt ein Name mehrfach vor, gilt sein kleinster Rang; gleiche Raenge
+    /// LS2 a (S253): die Folge, in der gerechnet wird — je Name (Reihenfolge der Namen) ein Rang, kleiner zuerst: der
+    /// erste Einsatz in Frames bei der Rate des Auftrags (ein Fenster des Mitschwingens rueckt darin um seine Kraefte). Kommt ein Name mehrfach vor, gilt sein kleinster Rang; gleiche Raenge
     /// bleiben in der Reihenfolge der Namen. Vor `starte`; ohne Aufruf die Reihenfolge der Namen.
     void setzeFolge(const std::vector<double>& rangJeName);
 
@@ -78,7 +78,9 @@ public:
     /// Die Schaetzung jetzt. Ein Klang, der gerade rechnet und seinen Anteil meldet (`Tonstand`), braucht Verstrichenes
     /// durch Anteil; einer ohne Meldung und jeder, der noch wartet, so lange wie im Mittel die fertigen Klaenge seines
     /// Instruments (aus dem Speicher geholte zaehlen nicht) — ohne fertigen so lange wie der laengste laufende seines
-    /// Instruments, sonst ist er nicht zu schaetzen. Die Wartenden verteilt sie in der Folge auf die Threads.
+    /// Instruments, sonst ist er nicht zu schaetzen. Laeuft einer ohne Meldung schon laenger als dieser
+    /// Mittelwert, rechnet sie noch einmal das Verstrichene dazu (S304). Die Wartenden verteilt sie in der Folge auf die
+    /// Threads. Nur ein fertiger Klang hat das Ende 0.
     [[nodiscard]] Schaetzung schaetze() const;
     /// Je Name der Klang, soweit er schon fertig ist (sonst `nullptr`) — sicher, waehrend gerechnet wird.
     [[nodiscard]] Klaenge klaengeBisher() const;

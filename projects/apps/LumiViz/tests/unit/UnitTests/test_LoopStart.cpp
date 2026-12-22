@@ -219,13 +219,19 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
             for (int i = 0; i < ablauf.klangNamen.size(); ++i)
                 rang.push_back(klaenge[vonAblauf[static_cast<std::size_t>(i)]].einsatzS);
             Tonauftrag auftrag(ablauf.klangNamen, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
-            auftrag.setzeFolge(rang);
+            // in Frames wie der Spieler: das Fenster des Mitschwingens rueckt um die Strecke seiner Kraefte (31e-2)
+            std::vector<double> folge = rang;
+            for (double& r : folge) r *= kRate;
+            auftrag.setzeFolge(folge);
             const auto beginn = std::chrono::steady_clock::now();
             const auto seit = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count(); };
             auftrag.starte(messThreads);
             std::vector<double> fertigS(static_cast<std::size_t>(ablauf.klangNamen.size()), -1.0);
             double startS = -1.0;
             std::optional<double> ersteSchaetzung;
+            // was den Start aufhaelt: der erste Klang (nach Einsatz), der nicht zu schaetzen oder zu spaet ist — je Wechsel eine Zeile
+            QStringList aufgehalten;
+            std::ptrdiff_t zuletzt = -1;
             while (true)
             {
                 const double jetzt = seit();
@@ -235,12 +241,21 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
                     if (fertigS[i] < 0.0 && s.endeS[i] && *s.endeS[i] <= 0.0) fertigS[i] = jetzt;
                 if (startS < 0.0)
                 {
-                    bool sicher = true;
-                    for (std::size_t i = 0; i < s.endeS.size() && sicher; ++i)
+                    std::ptrdiff_t halter = -1;
+                    for (std::size_t i = 0; i < s.endeS.size(); ++i)
                     {
                         if (!std::isfinite(rang[i])) continue;
-                        if (!s.endeS[i]) sicher = false;
-                        else if (*s.endeS[i] > 0.0 && *s.endeS[i] * 1.2 > rang[i]) sicher = false;
+                        if (s.endeS[i] && (*s.endeS[i] <= 0.0 || *s.endeS[i] * 1.2 <= rang[i])) continue;
+                        if (halter < 0 || rang[i] < rang[static_cast<std::size_t>(halter)]) halter = static_cast<std::ptrdiff_t>(i);
+                    }
+                    const bool sicher = halter < 0;
+                    if (!sicher && halter != zuletzt)
+                    {
+                        const auto h = static_cast<std::size_t>(halter);
+                        aufgehalten << QStringLiteral("- ab %1 s: `%2`, Einsatz %3 s, geschaetztes Ende %4")
+                                           .arg(zahl(jetzt, 2), ablauf.klangNamen[static_cast<int>(h)].left(60), zahl(rang[h], 2),
+                                                s.endeS[h] ? zahl(jetzt + *s.endeS[h], 2) + QStringLiteral(" s") : QStringLiteral("unbekannt"));
+                        zuletzt = halter;
                     }
                     if (sicher)
                     {
@@ -273,6 +288,7 @@ TEST_CASE("Loop Start S253: Wartezeit bis zum ersten Ton (Messfall)")
             aus << "**LS2 a am Auftrag (" << messThreads << " Threads):** alles fertig nach " << zahl(alleS) << " s; Start nach "
                 << zahl(startS) << " s (geschaetzte Restzeit dabei " << (ersteSchaetzung ? zahl(*ersteSchaetzung) : QStringLiteral("-"))
                 << " s); danach angehalten " << halte << "-mal, zusammen " << zahl(halt, 2) << " s.\n\n";
+            aus << "Den Start hielten auf (" << aufgehalten.size() << "):\n\n" << aufgehalten.join(QLatin1Char('\n')) << "\n\n";
             MESSAGE(relativ.toStdString() << ": Start nach " << startS << " s statt " << alleS << " s, angehalten " << halt << " s");
         }
         aus.flush();

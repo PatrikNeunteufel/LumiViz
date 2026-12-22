@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.145.0  
+> **Version:** 0.146.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5244,7 +5244,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
 | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md), [Bau](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | MS1 a bis MS1-3 a, MS2 a |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a, Fable-Kandidat) | — |
-| 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; Anzeige der Stimmen gebaut (S304); Register des Cembalos mit Oberfläche gebaut (S304) | — |
+| 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
 | Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
@@ -5255,7 +5255,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6b | übrige Agogik nach dem Bericht der Werkbank (AG1 a), Kadenz und Schlussfermate der Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht |
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
-| 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Glasflügel und Marke *Deluxe* gebaut, Chopin-Loops fertig (S264, S268, Tempo S302); offen der Abschluss | 31e–31g |
+| 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Hörliste und Sichttest-Liste liegen vor; offen die Wartezeit beim ersten Abspielen (Entscheid) und der volle Lauf | 31e–31g |
 | 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
@@ -5393,6 +5393,9 @@ den Klang“). Kippt auf c, wenn der Speicher auch so nicht reicht; auf b, wenn 
 ✅ **MS1-2 a** (Patrik S302): **Der Spieler wartet auf das erste Fenster** (rund 1 s mehr beim ersten Abspielen eines Flügels mit
 Körper, danach aus dem Tonspeicher). Verworfen: b (die Töne zuerst — das Mitschwingen setzte hörbar verspätet ein). Kippt auf b,
 wenn die Wartezeit stört.
+**Befund S304:** Die Annahme „rund 1 s“ gilt nur, wo früh Pedal liegt. Ohne Pedal reicht das erste Fenster bis zum ersten
+Treten: Étude Op. 10 Nr. 4 34,8 s bis zum ersten Ton, Ballade Nr. 1 6,1 s, Nocturne cis-Moll 3,1 s, Nocturne Op. 9 Nr. 2 1,2 s
+([Messung](../modellierung/hammer-saite/proben/2026-12-22_S304_wartezeit_rechenzeit.md)). Offen, zu entscheiden.
 
 ✅ **MS1-3 a** (Patrik S302): **Guilmant und Prélude Nr. 15 nach LV1 a neu eingestellt** (0,1959 → 0,1782, 0,6588 → 0,6131; Ziel
 −1,05 dBFS; alte Fassung unter `asset/loop/backup/2026-12-21_S302_lautstaerke/`, lokal). Verworfen: b (erst nach MS1-1).
@@ -7553,6 +7556,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.146.0 | 2026-12-22 | Session 304 (Opus 5.6). 31h: Hörliste, Sichttest-Liste, Wartezeit der Chopin-Loops (Kipppunkt von MS1-2 a), Fehler in der Schätzung behoben. |
 | 0.145.0 | 2026-12-22 | Session 304 (Opus 5.6). 31g: Register des Cembalos gebaut (RG1 a bis RG3 a, SK-RG1 a im Instrumente_IC_Konzept §5). |
 | 0.144.0 | 2026-12-22 | Session 304 (Opus 5.6). 31g: Anzeige der Stimmen nach gebilligter Skizze gebaut; HD2-2 a, HD2-3 a. |
 | 0.143.0 | 2026-12-22 | Session 303 (Opus 5.6). GR2 a gebaut: Geräusche der Mechanik am Flügel. |

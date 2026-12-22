@@ -1,9 +1,11 @@
-# Modell der Hammer-Saite (Stand Stufe 31b, S146)
+# Modell der Hammer-Saite (Stand Stufe 31h, S304)
 
 > **Typ:** eigene Ausarbeitung — was LumiViz rechnet, mit Gleichungen und der Herkunft jeder Größe.
 > **Entscheide und Begründungen:** `docs/audio/Spielweisen_Konzept.md` §4.1 (HS1 a, HA1 a–HA4 a, HK1 a, HK2 a,
-> HT1 a–HT6 a). **Code:** `include/loop/HammerSaite.hpp`, `include/loop/HammerTon.hpp`, `src/loop/HammerTon.cpp`.
-> **Tests:** `tests/unit/UnitTests/test_LoopHammerSaite.cpp`, `test_LoopHammerTon.cpp`.
+> HT1 a–HT6 a). **Code:** seit S175 der Kern `hammerString` in `projects/libs/InstrumentModels` (`hammer/HammerSaite`,
+> `hammer/HammerTon`, `hammer/Mitschwingen`), in der App `loop/Koerper`, `loop/Mitschwingen`, `loop/Geraeusche`.
+> **Tests:** `test_LoopHammerSaite`, `test_LoopHammerTon`, `test_InstrumentModelsHammerPedal`,
+> `test_InstrumentModelsMitschwingen`, `test_LoopMitschwingen`, `test_LoopGeraeusche`.
 > „Vorläufig“ heißt: ohne Beleg gesetzt, die Messung an *Salamander* (Stufe 31d) setzt es.
 
 ## 1. Überblick
@@ -12,7 +14,8 @@ Modal nach Bank, Zambon & Fontana 2010 (*A Modal-Based Real-Time Piano Synthesiz
 der Saite gedämpfte Resonatoren, angestoßen von einem nichtlinearen Filzhammer, abgenommen als Kraft am Steg. Der
 Chor (zwei oder drei Saiten je Taste) als gekoppelte Moden; die Längsschwingung als Spannung und Längsmoden; der
 Dämpfer beim Loslassen. Ein Ton wird vorab gerechnet (je Taste, Dauer, Stufe einmal) und liegt dann im Tonspeicher.
-Der Resonanzboden fehlt noch (Stufe 31c, vorläufig nach HT7 a, sauber nach KB1 a).
+Die Kraft am Steg klingt durch den Resonanzboden (§7a), die ungedämpften Saiten schwingen mit (§7b), dazu kommen die
+Geräusche der Mechanik (§7c).
 
 ## 2. Größen über die Tastatur
 
@@ -23,16 +26,18 @@ Jede Größe ist eine Kurve aus Stützpunkten an Tasten (MIDI 21–108), in ihre
 |---|---|---|
 | Inharmonizität B (`inharmonicity`) | log | bis D♯2 gemessen an *Salamander* (Yamaha C5), durch das Modell hindurch (31d-4); darüber Rigaud, David & Daudet 2011, Gl. 4/5 (Diskant s_T = 9,26·10⁻², y_T = −13,64) |
 | Abklingzeit 1. Stufe (`decay`) | log | gemessen an *Salamander*: T60 bei f1 aus dem Ausgleich über die Teiltöne, durch das Modell hindurch (31d-4; 16 s bei A0 … 1,8 s bei F♯7) |
-| Abklingzeit 2. Stufe (`lateDecay`) | log | vorläufig dreimal `decay` — das Modell löscht an den Einbrüchen fast vollständig aus und trennt die zwei Stufen nicht wie *Salamander*; die zweite Polarisation (§5) kommt mit 31d-7 (N2 a), danach wird neu gesetzt |
+| Abklingzeit 2. Stufe (`lateDecay`) | log | vorläufig dreimal `decay` — das Modell löscht an den Einbrüchen fast vollständig aus und trennt die zwei Stufen nicht wie *Salamander*; die zweite Schwingungsebene (§5) ist seit 31d-7 gebaut, ihre Werte stehen noch auf „aus“ — gesetzt wird in 31i |
 | Hohe Teiltöne (`highDecay`) | log | gemessen an *Salamander* (T60 bei 10·f1 zu T60 bei f1): Bass um 0,95, C4 0,64, Diskant 0,02–0,04 (31d-4) |
 | Saiten im Chor (`strings`) | linear, gerundet | vorläufig 1 bis F♯1, 2 bis C3, 3 darüber |
 | Verstimmung (`detune`) | linear | gemessen an *Salamander* an der Schwebung der Teiltöne 1–3, durch das Modell hindurch, ab C♯2 (zwei Saiten): 0,6–5 Cent (31d-4); im hohen Diskant ohne Treffer, interpoliert |
-| Hammermasse, Exponent, Steife, Hysterese, Relaxation (`hammerMass`, `hammerExponent`, `hammerStiffness`, `hammerHysteresis`, `hammerRelaxation`) | linear, linear, log, linear, log | Stulov & Kartofelev 2009, Gl. 9 nach Stulov 2005 (HU3-1 c, S159): m = 11,074 − 0,074·n + 10⁻⁴·n² g, p = 3,7 + 0,015·n, Q0 = 183·e^(0,045·n) N/mm^p, ε = 0,9894 − 8,8·10⁻⁵·n², τ = (2,72 − 0,02·n + 9·10⁻⁵·n²) µs, n = MIDI − 20. Davor (HT2 a) RT-0425 Gl. 2–4 ohne R_H — der Hammer wurde mit der Stärke kaum heller und war über Taste 71 extrapoliert weich (Befund S159) |
+| Hammermasse, Exponent, Steife, Hysterese, Relaxation (`hammerMass`, `hammerExponent`, `hammerStiffness`, `hammerHysteresis`, `hammerRelaxation`) | linear, linear, log, linear, log | Masse, p, τ nach Stulov & Kartofelev 2009, Gl. 9 (HU3-1 c, S159): m = 11,074 − 0,074·n + 10⁻⁴·n² g, p = 3,7 + 0,015·n, τ = (2,72 − 0,02·n + 9·10⁻⁵·n²) µs, n = MIDI − 20. ε und Q0 nach Kartofelev & Stulov 2014, Gl. 5 und 7 (HS-3 a, S187): ε = 0,9894 + 8,8·10⁻⁵·n, F0 = 15 500·e^(0,059·n) N/mm^p, Q0 = F0·(1 − ε) — bis S187 stand der Druckfehler von 2009 (n² mit Minus) in ε. Davor (HT2 a) RT-0425 Gl. 2–4 ohne R_H — der Hammer wurde mit der Stärke kaum heller und war über Taste 71 extrapoliert weich (Befund S159) |
 | Anschlagstelle (`strikePosition`) | linear | 0,12 der Länge ab Agraffe (RT-0425 Anhang A) |
 | Dämpfer (`damper`) | log | vorläufig 0,8 s … 0,2 s — aus *Salamander* nicht messbar (D1 a); `undampedFrom` 89 aus der SFZ von *Salamander* |
 | Länge, Masse je m (`stringLength`, `stringMass`) | log | RT-0425 Anhang A, µ = ρπd²/4 (HT1 a) |
 | Längsverhältnis (`longitudinalRatio`) | linear | RT-0425 Anhang A, √(EA/T0), E = 2,02·10¹¹ Pa |
 | Winkel am Steg (`bridgeAngle`) | linear | gemessen an *Salamander* an den Phantomteiltönen bis A2, durch das Modell hindurch (31d-4): 0,7–4,4°, an MIDI 33 die Grenze 10° (auffällig); darüber 4,4° |
+| Zweite Ebene (`polarizationAngle`, `polarizationDetune`, `horizontalRatio`) | linear | offen: 0, die zweite Ebene ist aus (31d-7 A, P3-1 a) |
+| Ungleicher Stoß (`strikeUnevennessSoft`, `strikeUnevennessLoud`) | linear | offen: 0, der Hammer trifft alle Saiten gleich (US4 a) |
 
 Abgeleitet: f0 = f_Taste/√(1+B) (der erste Teilton liegt auf der Tonhöhe); T0 = 4L²f0²µ; ES = µ(2L·f_l0)².
 
@@ -54,7 +59,8 @@ Masse m_H mit dem Filz nach Stulov (HU3-1 c, S159; Stulov & Kartofelev 2009, Gl.
 F = F0·[Φ(t) − (ε/τ)·∫₀ᵗ Φ(ξ)·e^(−(t−ξ)/τ) dξ] mit Φ = (Δy[mm])₊^p und F0 = Q0/(1 − ε) — bei langsamer Last
 F = Q0·Φ (Gl. 4), beim schnellen Laden härter, beim Entlasten weicher (Hysterese); das Integral als Rekursion über
 den feinen Schritt (Φ je Schritt konstant: I ← I·e^(−Δt/τ) + Φ·τ·(1 − e^(−Δt/τ))), F nie unter null; mit ε = 0 die
-Feder F = Q0·Φ wie vor S159 (Bank 2010, Gl. 12). Δy = y_H − y_S,
+Feder F = Q0·Φ wie vor S159 (Bank 2010, Gl. 12). Der feine Schritt teilt den Takt durch 32 (HS-3 a: mit ε nahe 1 muss er
+unter τ liegen; 8-fach lag an C8 bis 15 dB daneben). Δy = y_H − y_S,
 y_S = Σ_k sin(kπ x_H)·Y_k / N (der Hammer trifft N Saiten, die sich während des Kontakts gemeinsam bewegen).
 Geschwindigkeit beim Anschlag v = 5 m/s · 10^(Stufe/20) (HK2 a, HT6 a). Der Kontakt läuft achtfach feiner, bis der
 Hammer 1 ms frei ist (höchstens 30 ms).
@@ -81,8 +87,15 @@ auf der Gleichlage und 0 auf den Gegenlagen: keine zweite Stufe — erst die Ver
 Teiltöne bleibt das Verhältnis σ_spät/σ_früh fest (von Claude gesetzt, vorläufig bis 31d).
 
 *Rechnung:* A ist eine Diagonale minus eine Störung vom Rang eins; die Eigenwerte sind die Nullstellen von
-R(z) = Q(z) + σ_b·Q′(z) mit Q(z) = Π (z − d_j), gelöst mit Durand–Kerner. Der Eigenvektor ist v = (D − λ)⁻¹·1; A ist
+R(z) = Q(z) + σ_b·Q′(z) mit Q(z) = Π (z − d_j) (seit 31d-7 löst der allgemeine Eigenlöser `zerlegeKlein`). Der Eigenvektor ist v = (D − λ)⁻¹·1; A ist
 komplex symmetrisch, also ist der linke vᵀ, und g = (1ᵀv)²/(N·vᵀv).
+
+*Zweite Ebene* (31d-7, P2 a): jede Saite schwingt in zwei Eigenrichtungen, um γ gegen die Senkrechte gedreht und um δ
+verstimmt; der Steg nimmt senkrecht σ_V auf, waagrecht σ_H = h·σ_V. Gebaut, mit den Vorgaben aus.
+
+*Una corda* (31f, UF11 a): mit getretenem linken Pedal trifft der Hammer N − 1 Saiten und sieht nur deren Masse; die freie
+Saite wird über den Steg angeregt und trägt den längeren Nachklang. Eine Einzelsaite klingt unverändert. Der Filz bleibt
+derselbe — die Literatur nennt keinen Zahlenwert ([Recherche](recherche/2026-12-21_S302_halbpedal_unacorda.md)).
 
 ## 6. Längsschwingung (31b-2, HT4 a)
 
@@ -99,7 +112,27 @@ bis die Spannung 100 dB unter ihrer Spitze liegt (höchstens 10 s).
 Beim Loslassen (Taste unter `undampedFrom`) wird jeder Pol auf σ = max(σ, ln 1000 / `damper`) gesetzt — der
 Dämpfer verkürzt die Abklingzeiten (Bank 2010, S. 12). Die Länge des Tons: gehalten plus Nachklang bis −60 dB unter
 dem Dämpfer bzw. ohne Dämpfer bis −60 dB der zweiten Stufe, höchstens 30 s; am Ende 5 ms ausgeblendet. Ausgabe
-in Einheiten von 200 N (`kHammerKraftBezug`, von Claude; den Pegel stimmt 31h).
+in Einheiten von 200 N (`kHammerKraftBezug`, von Claude; der Pegel des Instruments steht in der Datei).
+
+## 7a. Resonanzboden (31c)
+
+Die Kraft am Steg wird mit der Antwort des Bodens am Stegpunkt der Taste gefaltet, gehört an zwei Orten darüber. Der Boden
+ist eine Körperdatei (`lib:steinway_d`), vorab aus einem Bauplan gerechnet: Moden der Platte mit Rippen und Stegen, Dämpfung
+je Werkstoff, Abstrahlung nach Rayleigh, oben ein statistischer Teil (`../koerper/`, Modul-Doku `InstrumentBody`). Die zwei
+gedachten Glasflügel (UF14 a) unterscheiden sich nur im Körper: `lib:steinway_d_glass`, `lib:steinway_d_glass_same_mass`.
+
+## 7b. Mitschwingen (31e, UF8 a, UF9 a, MS1 a, MS2 a)
+
+Alle Saiten, deren Dämpfer gehoben ist (Sustain-Pedal, gehaltene Taste, ab `undampedFrom` immer), werden von der Bewegung des
+Bodens angeregt und klingen durch ihn. Einseitig nach Bank, Zambon & Fontana 2010: das Mitschwingen wirkt nicht auf den Ton
+zurück. Gerechnet auf der Summe der Töne je Pedalfenster, bei 6 kHz bis 2 kHz. Die Kopplung ist je Teilton höchstens der ganze
+Verlust der ersten Stufe — eine obere Schranke ([Messung](proben/2026-12-21_S302_mitschwingen_messung.md),
+[Bau](proben/2026-12-21_S302_mitschwingen_bau.md)).
+
+## 7c. Geräusche der Mechanik (GR2 a)
+
+Nicht gerechnet, sondern aufgenommen (*Salamander*): das Loslassen jeder Taste und das Treten und Loslassen des
+Sustain-Pedals, als eigene Klänge neben den Tönen ([Befund](2026-12-21_S302_befund_geraeusche.md)).
 
 ## 8. Anschlagstärke (HA3 a, HK2 a, HT6 a)
 
@@ -125,7 +158,10 @@ Chabassier Tab. IV 0,32 … 0,74 der Tabelle (vorher 0,36 … 0,74).
 
 ## 10. Bekannte Grenzen
 
-- Kein Resonanzboden (31c), keine Rückwirkung des Bodens auf die Saite außer über die Kurven.
-- Hammer ohne Hysterese und ohne Schaft; Chor-Näherung (gemeinsame Bewegung beim Kontakt); Längsschwingung je Saite
+- Keine Rückwirkung des Bodens auf die Saite außer über die Kurven; das Mitschwingen bremst den Ton nicht (UF8 a).
+- Das halbe Pedal fehlt (HP7 a): der Dämpfer liegt an oder ist gehoben.
+- Una corda macht Taste 84 heller statt dunkler, Ursache offen (S302).
+- Die Helligkeit je Stärke im Diskant weicht von *Salamander* ab (HS-4 ruht).
+- Hammer ohne Schaft; Chor-Näherung (gemeinsame Bewegung beim Kontakt); Längsschwingung je Saite
   mit Y/N.
 - Viele Vorgaben vorläufig (Tabelle in §2); die Auslenkung liegt unter Chabassiers Werten (Ursache offen).

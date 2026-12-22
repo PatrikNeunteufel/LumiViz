@@ -12,7 +12,7 @@
 
 *Stand 2026-12-22.*
 
-**Gesamt:** 384 Dateien, 1.4 GB.
+**Gesamt:** 416 Dateien, 1.4 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -32,6 +32,7 @@
 | `LumiViz/mitschwingen_31e` | 9 | 119.9 MB | offen |
 | `LumiViz/nocturne_v2` | 1 | 36.7 MB | offen |
 | `LumiViz/pesrev_trommel` | 5 | 42.5 MB | offen |
+| `LumiViz/stufe_31h` | 30 | 21.0 MB | offen |
 | `LumiViz/titanium` | 1 | 39.9 MB | **bleibt** (`BLEIBT.md`) |
 | `LumiViz/zupf_34k` | 75 | 28.0 MB | offen |
 <!-- SYSTEM:ENDE -->
@@ -41,7 +42,7 @@
 
 *Stand 2026-12-22.*
 
-**Gesamt:** 2683 Dateien, 3.5 GB.
+**Gesamt:** 2715 Dateien, 3.6 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -109,6 +110,7 @@
 | `LumiViz/salamander_31d6` | 15 | 93.3 MB | offen |
 | `LumiViz/stab_34g` | 94 | 45.6 MB | offen |
 | `LumiViz/stil_tabs` | 26 | 98.2 MB | offen |
+| `LumiViz/stufe_31h` | 30 | 21.0 MB | offen |
 | `LumiViz/titanium` | 1 | 39.9 MB | **bleibt** (`BLEIBT.md`) |
 | `LumiViz/touchia_trommel` | 5 | 20.3 MB | **abgeschlossen** |
 | `LumiViz/zunge_34j` | 53 | 29.5 MB | offen |

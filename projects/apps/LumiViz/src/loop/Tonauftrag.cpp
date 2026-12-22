@@ -512,6 +512,7 @@ Tonauftrag::Schaetzung Tonauftrag::schaetze() const
 {
     constexpr double kUnbekannt = std::numeric_limits<double>::infinity();
     constexpr double kMeldetAb = 0.02;  // darunter sagt der gemeldete Anteil noch nichts
+    constexpr double kNochNicht = 1e-3;  // ein laufender Klang ist nie fertig: 0 s heisst „da“
     const std::size_t n = m_einzeln.size();
     const double jetzt = seitBeginnS();
     // je Klang: Phase, Verstrichenes, die geschaetzte ganze Dauer (∞ = nicht zu schaetzen)
@@ -554,7 +555,12 @@ Tonauftrag::Schaetzung Tonauftrag::schaetze() const
         if (phase[i] == 0)
             dauer[i] = mittel(m_lauf[i].art);
         else if (phase[i] == 1 && !std::isfinite(dauer[i]))
-            dauer[i] = std::isfinite(mittel(m_lauf[i].art)) ? std::max(mittel(m_lauf[i].art), verstrichen[i]) : kUnbekannt;
+        {
+            // ueber den Mittelwert hinaus sagt er nichts mehr: noch einmal so lange wie bisher (S304) — ein Rest von 0 hiesse
+            // „fertig“, der Spieler begaenne ohne den Klang (das erste Fenster des Mitschwingens der Etude, 28 s)
+            const double m = mittel(m_lauf[i].art);
+            dauer[i] = !std::isfinite(m) ? kUnbekannt : m > verstrichen[i] ? m : 2.0 * verstrichen[i];
+        }
 
     // der Balken: was nicht zu schaetzen ist, zaehlt wie der Mittelwert der geschaetzten
     double summeBekannt = 0.0;
@@ -582,7 +588,7 @@ Tonauftrag::Schaetzung Tonauftrag::schaetze() const
     for (std::size_t i = 0; i < n; ++i)
         if (phase[i] == 1)
         {
-            ende[i] = std::isfinite(dauer[i]) ? std::max(0.0, dauer[i] - verstrichen[i]) : kUnbekannt;
+            ende[i] = std::isfinite(dauer[i]) ? std::max(kNochNicht, dauer[i] - verstrichen[i]) : kUnbekannt;
             frei.push_back(ende[i]);
         }
     const std::size_t threads = std::max<std::size_t>(1, m_threads.size());

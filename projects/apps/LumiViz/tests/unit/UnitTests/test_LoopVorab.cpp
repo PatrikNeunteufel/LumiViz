@@ -167,6 +167,14 @@ TEST_SUITE("Loop Vorab")
             CHECK(bisher[1] == nullptr);
             CHECK(bisher[3] == nullptr);
         }
+        {
+            // S304: der zweite rechnet laengst ueber den Mittelwert — er ist trotzdem nicht fertig (0 s hiesse „da“)
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            const Tonauftrag::Schaetzung s = auftrag.schaetze();
+            REQUIRE(s.endeS[1].has_value());
+            CHECK(*s.endeS[1] > 0.1);
+            CHECK(auftrag.klaengeBisher()[1] == nullptr);
+        }
         frei = true;
         auftrag.warte();
         const Tonauftrag::Schaetzung nachher = auftrag.schaetze();

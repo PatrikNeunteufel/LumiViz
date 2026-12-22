@@ -3525,7 +3525,7 @@ Idee Preset-Warmup/Pre-Roll.
   | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
   | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Bau](modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | Spielweisen_Konzept MS1 a bis MS1-3 a; offen: Hören, halbes Pedal und Una corda am mitschwingenden Chor, Pegelprobe ohne Mitschwingen |
   | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a, Fable-Kandidat) | — |
-  | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; Anzeige der Stimmen gebaut (S304); Register des Cembalos mit Oberfläche gebaut (S304) | — |
+  | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
   | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
   | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration | erledigt 2026-12-11 (S265, `Loop Werte` unverändert) | — |
   | SPT-2 | Spuren im Instrument-Editor (`Loop_Konzept` §4q) | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
@@ -3536,7 +3536,7 @@ Idee Preset-Warmup/Pre-Roll.
   | SPT-6b | übrige Agogik nach Bericht 53 (AG1 a), Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht 53 |
   | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
   | SPT-7 | Abschluss mit vollem Lauf | erledigt 2026-12-12 (S267, Release-clang voll; Testing-MSVC vor dem Push) | SPT-6b |
-  | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Glasflügel und Marke *Deluxe* gebaut, Chopin-Loops fertig (S264, S268, Tempo S302); offen der Abschluss | 31e–31g |
+  | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Hörliste und Sichttest-Liste liegen vor; offen die Wartezeit beim ersten Abspielen (Entscheid) und der volle Lauf | 31e–31g |
   | 31i | **Feinabstimmung:** Probe 7.5.11 verfehlt (S163) → V2 a: 7.5.12 (A: δ im Chor, LM je Taste entkoppelt, Wanderer still, `detune` gestaffelt, drei Startpunkte; Lauf über Nacht, Probe wiederholt), 7.5.13 (B: Hörschwellen aus der Literatur, SP3 a neu, Ausreißer je Teilton), 7.5.14 (C: Dämpfung je Teilton nur bei Befund), dann 7.5.5, 7.5.6, 7.6, 7.7; verfehlt die Probe wieder, ZZ1 a; später Optimierung mit Spark möglich (eigener Entscheid); Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 

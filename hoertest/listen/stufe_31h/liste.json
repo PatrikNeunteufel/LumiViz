@@ -1,0 +1,1084 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "glas": "grand_piano_glass: derselbe Fluegel mit Boden aus Glas",
+        "glas_duenn": "grand_piano_glass_thin: duennes Glas mit der Masse des Holzbodens",
+        "ohne_geraeusche": "der Fluegel ohne Mechanical noises",
+        "register": "das Cembalo mit einer anderen Registrierung",
+        "una_corda": "der Fluegel mit getretenem linken Pedal (Spur unaCorda)",
+        "vorgabe": "die mitgelieferte Datei, gerechnet wie im Programm"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-24",
+                "ton": "A1"
+            },
+            "datei": "klaenge/grand_piano_33_a-24.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_33_a-24"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "A1"
+            },
+            "datei": "klaenge/grand_piano_33_a-10.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_33_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "A1"
+            },
+            "datei": "klaenge/grand_piano_33_a0.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_33_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-24",
+                "ton": "C4"
+            },
+            "datei": "klaenge/grand_piano_60_a-24.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_60_a-24"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "C4"
+            },
+            "datei": "klaenge/grand_piano_60_a-10.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_60_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C4"
+            },
+            "datei": "klaenge/grand_piano_60_a0.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_60_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-24",
+                "ton": "C6"
+            },
+            "datei": "klaenge/grand_piano_84_a-24.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_84_a-24"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "datei": "klaenge/grand_piano_84_a-10.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_84_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C6"
+            },
+            "datei": "klaenge/grand_piano_84_a0.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_84_a0"
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "A1"
+            },
+            "datei": "klaenge/grand_piano_glass_33_a-10.wav",
+            "fassung": "glas",
+            "id": "grand_piano_glass_33_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C4"
+            },
+            "datei": "klaenge/grand_piano_glass_60_a-10.wav",
+            "fassung": "glas",
+            "id": "grand_piano_glass_60_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "datei": "klaenge/grand_piano_glass_84_a-10.wav",
+            "fassung": "glas",
+            "id": "grand_piano_glass_84_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "A1"
+            },
+            "datei": "klaenge/grand_piano_glass_thin_33_a-10.wav",
+            "fassung": "glas_duenn",
+            "id": "grand_piano_glass_thin_33_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C4"
+            },
+            "datei": "klaenge/grand_piano_glass_thin_60_a-10.wav",
+            "fassung": "glas_duenn",
+            "id": "grand_piano_glass_thin_60_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "datei": "klaenge/grand_piano_glass_thin_84_a-10.wav",
+            "fassung": "glas_duenn",
+            "id": "grand_piano_glass_thin_84_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "datei": "klaenge/demo_grand_piano.wav",
+            "fassung": "vorgabe",
+            "id": "demo_grand_piano"
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "datei": "klaenge/demo_grand_piano_glass.wav",
+            "fassung": "glas",
+            "id": "demo_grand_piano_glass"
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "datei": "klaenge/demo_grand_piano_glass_thin.wav",
+            "fassung": "glas_duenn",
+            "id": "demo_grand_piano_glass_thin"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "datei": "klaenge/demo_grand_piano_no_noises.wav",
+            "fassung": "ohne_geraeusche",
+            "id": "demo_grand_piano_no_noises"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "una_corda",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "datei": "klaenge/grand_piano_55_a-10_una_corda.wav",
+            "fassung": "una_corda",
+            "id": "grand_piano_55_a-10_una_corda"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "datei": "klaenge/grand_piano_55_a-10.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_55_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "una_corda",
+                "staerke": "a-10",
+                "ton": "C5"
+            },
+            "datei": "klaenge/grand_piano_72_a-10_una_corda.wav",
+            "fassung": "una_corda",
+            "id": "grand_piano_72_a-10_una_corda"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "C5"
+            },
+            "datei": "klaenge/grand_piano_72_a-10.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_72_a-10"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "una_corda",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "datei": "klaenge/grand_piano_84_a-10_una_corda.wav",
+            "fassung": "una_corda",
+            "id": "grand_piano_84_a-10_una_corda"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_back",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "datei": "klaenge/harpsichord_8_back.wav",
+            "fassung": "vorgabe",
+            "id": "harpsichord_8_back"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_front",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "datei": "klaenge/harpsichord_8_front.wav",
+            "fassung": "register",
+            "id": "harpsichord_8_front"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_8",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "datei": "klaenge/harpsichord_8_8.wav",
+            "fassung": "register",
+            "id": "harpsichord_8_8"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_4",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "datei": "klaenge/harpsichord_8_4.wav",
+            "fassung": "register",
+            "id": "harpsichord_8_4"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "full",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "datei": "klaenge/harpsichord_full.wav",
+            "fassung": "register",
+            "id": "harpsichord_full"
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "buff_stop",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "datei": "klaenge/harpsichord_buff_stop.wav",
+            "fassung": "register",
+            "id": "harpsichord_buff_stop"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-24",
+                "ton": "A1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -47.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "A1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "A1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-24",
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -56.45
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.78
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-24",
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -57.7
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.42
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "A1"
+            },
+            "fassung": "glas",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C4"
+            },
+            "fassung": "glas",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.76
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "fassung": "glas",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "A1"
+            },
+            "fassung": "glas_duenn",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C4"
+            },
+            "fassung": "glas_duenn",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -44.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "fassung": "glas_duenn",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.43
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Glass Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "fassung": "glas",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Thin Glass Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "fassung": "glas_duenn",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "Beispiel, Takte 1 und 2"
+            },
+            "fassung": "ohne_geraeusche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "una_corda",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "fassung": "una_corda",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -43.85
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.49
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "una_corda",
+                "staerke": "a-10",
+                "ton": "C5"
+            },
+            "fassung": "una_corda",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -45.07
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "C5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -43.68
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "una_corda",
+                "staerke": "a-10",
+                "ton": "C6"
+            },
+            "fassung": "una_corda",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_back",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.98
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_front",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "fassung": "register",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.33
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_8",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "fassung": "register",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.32
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "8_4",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "fassung": "register",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.21
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "full",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "fassung": "register",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.04
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Harpsichord",
+                "spielweise": "buff_stop",
+                "staerke": "loop",
+                "ton": "Dreiklang"
+            },
+            "fassung": "register",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.85
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -27.2,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p001",
+            "klang": "grand_piano_33_a-24",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p002",
+            "klang": "grand_piano_33_a-10",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p003",
+            "klang": "grand_piano_33_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p004",
+            "klang": "grand_piano_60_a-24",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p005",
+            "klang": "grand_piano_60_a-10",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p006",
+            "klang": "grand_piano_60_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p007",
+            "klang": "grand_piano_84_a-24",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p008",
+            "klang": "grand_piano_84_a-10",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?",
+            "id": "p009",
+            "klang": "grand_piano_84_a0",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p010",
+            "klaenge": [
+                "grand_piano_glass_33_a-10",
+                "grand_piano_33_a-10"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "paar",
+            "id": "p011",
+            "klaenge": [
+                "grand_piano_glass_60_a-10",
+                "grand_piano_60_a-10"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "paar",
+            "id": "p012",
+            "klaenge": [
+                "grand_piano_glass_84_a-10",
+                "grand_piano_84_a-10"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "paar",
+            "id": "p013",
+            "klaenge": [
+                "grand_piano_glass_thin_33_a-10",
+                "grand_piano_33_a-10"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "paar",
+            "id": "p014",
+            "klaenge": [
+                "grand_piano_glass_thin_60_a-10",
+                "grand_piano_60_a-10"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "paar",
+            "id": "p015",
+            "klaenge": [
+                "grand_piano_glass_thin_84_a-10",
+                "grand_piano_84_a-10"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Ein gedachter Fluegel mit Boden aus Glas: vorzeigbar als eigenes Instrument?",
+            "id": "p016",
+            "klang": "demo_grand_piano_glass",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p017",
+            "klaenge": [
+                "demo_grand_piano_glass",
+                "demo_grand_piano"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Ein gedachter Fluegel mit Boden aus Glas: vorzeigbar als eigenes Instrument?",
+            "id": "p018",
+            "klang": "demo_grand_piano_glass_thin",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p019",
+            "klaenge": [
+                "demo_grand_piano_glass_thin",
+                "demo_grand_piano"
+            ],
+            "vorzug": "Welcher klingt mehr nach einem Fluegel?"
+        },
+        {
+            "art": "paar",
+            "id": "p020",
+            "klaenge": [
+                "demo_grand_piano",
+                "demo_grand_piano_no_noises"
+            ],
+            "vorzug": "Welcher klingt natuerlicher (mit leisen Geraeuschen von Taste und Pedal)?"
+        },
+        {
+            "art": "paar",
+            "id": "p021",
+            "klaenge": [
+                "grand_piano_55_a-10_una_corda",
+                "grand_piano_55_a-10"
+            ],
+            "vorzug": "Welcher klingt nach getretenem linken Pedal (weicher, laenger singend)?"
+        },
+        {
+            "art": "paar",
+            "id": "p022",
+            "klaenge": [
+                "grand_piano_72_a-10_una_corda",
+                "grand_piano_72_a-10"
+            ],
+            "vorzug": "Welcher klingt nach getretenem linken Pedal (weicher, laenger singend)?"
+        },
+        {
+            "art": "paar",
+            "id": "p023",
+            "klaenge": [
+                "grand_piano_84_a-10_una_corda",
+                "grand_piano_84_a-10"
+            ],
+            "vorzug": "Welcher klingt nach getretenem linken Pedal (weicher, laenger singend)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "8' back: klingt es nach einem Cembalo?",
+            "id": "p024",
+            "klang": "harpsichord_8_back",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "8' front allein: klingt es nach dem anderen 8' desselben Cembalos (naeher am Sattel gezupft oder weiter weg)?",
+            "id": "p025",
+            "klang": "harpsichord_8_front",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Beide 8': klingt es glaubhaft voller, ohne auseinanderzufallen?",
+            "id": "p026",
+            "klang": "harpsichord_8_8",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "8' und 4': steht das 4' (eine Oktave hoeher) richtig, nicht zu schwach und nicht zu laut?",
+            "id": "p027",
+            "klang": "harpsichord_8_4",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Alle drei: klingt es nach dem vollen Werk?",
+            "id": "p028",
+            "klang": "harpsichord_full",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Buff stop: klingt es nach Lautenzug (gedaempft, kurz)?",
+            "id": "p029",
+            "klang": "harpsichord_buff_stop",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p030",
+            "klaenge": [
+                "harpsichord_8_back",
+                "harpsichord_8_front"
+            ],
+            "vorzug": "Welches 8' klingt heller und naeselnder?"
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz Stufe 31: Fluegel, Glasfluegel, Una corda, Mechanik, Register des Cembalos",
+    "ziel": "Abschluss der Stufe 31 (UF17 a): der Fluegel nach Lage und Staerke, die zwei Glasfluegel gegen ihn, Geraeusche der Mechanik, Una corda, die Registrierungen des Cembalos"
+}
