@@ -78,6 +78,10 @@ const std::map<std::string, Liste>& umlaufTafeln()
         {
             const QJsonObject o = inst.value(QString::fromStdString(v.name)).toObject();
             r[v.name] = lumi::loop::werteAusJson(kernTyp().tafel, o).liste(kUmlaufTafel);
+            // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
+            const QString vier = QString::fromStdString(v.name) + QStringLiteral("_four_foot");
+            if (inst.contains(vier))
+                r[v.name + "_four_foot"] = lumi::loop::werteAusJson(kernTyp().tafel, inst.value(vier).toObject()).liste(kUmlaufTafel);
         }
         return r;
     }();
@@ -98,6 +102,8 @@ Werte gestimmteWerte(const Vorlage& v, bool mitBezug = true)
     Werte w = werteVon(v);
     REQUIRE(umlaufTafeln().count(v.name) == 1);
     w.setze(std::string(kUmlaufTafel), umlaufTafeln().at(v.name));
+    if (const auto vier = umlaufTafeln().find(v.name + "_four_foot"); vier != umlaufTafeln().end())
+        w.setze(std::string(kVierfussTafel), vier->second);
     REQUIRE(richteWerte(kernTyp().tafel, w).empty());
     if (mitBezug)
     {
@@ -446,6 +452,100 @@ TEST_CASE("InstrumentModels 34k-7d-4 Harfe Pedale — Diagramm, Vorschlag, Bisbi
     const std::vector<int> mitD = harfenSaiten(24, 103, d);
     CHECK(std::find(mitD.begin(), mitD.end(), 66) != mitD.end());
     CHECK(std::find(mitD.begin(), mitD.end(), 65) == mitD.end());
+}
+
+TEST_CASE("InstrumentModels S304 Register des Cembalos: die Saiten des 4' (GZ12 a, RG3 a)")
+{
+    double vorher = 10.0;
+    for (int t = 29; t <= 89; ++t)
+    {
+        CAPTURE(t);
+        const Tastensaite v = cembaloVierfuss(t);
+        CHECK(v.laenge < vorher);
+        vorher = v.laenge;
+        // eine Oktave ueber der Taste, am starren Steg gestimmt (EK1 a)
+        CHECK(std::abs(centZwischen(umlauf::grundtonDerSaite(v.werte, v.laenge), hzVon(t + 12))) < 0.3);  // der kausale Verlust zieht den Ton um bis 0,19 Cent
+        const double anteil = 1.0 - v.zupfort / v.laenge;  // vom Sattel
+        CHECK(anteil > 0.03);
+        CHECK(anteil <= 0.5 + 1e-12);
+        CHECK(v.werte.durchmesser <= cembaloSaite(t).werte.durchmesser);
+    }
+    // gegen Taskin 1769 (c 605, c' 337, c'' 163 mm)
+    CHECK(cembaloVierfuss(48).laenge == doctest::Approx(0.605).epsilon(0.05));
+    CHECK(cembaloVierfuss(60).laenge == doctest::Approx(0.337).epsilon(0.05));
+    CHECK(cembaloVierfuss(72).laenge == doctest::Approx(0.163).epsilon(0.05));
+}
+
+TEST_CASE("InstrumentModels S304 Register des Cembalos: Schalter, Manuale, Koppel, Lautenzug (RG1 a bis RG3 a)")
+{
+    const std::shared_ptr<const Tonkern> k = kernVon("harpsichord");
+    const KernTyp& typ = kernTyp();
+    // nur das Cembalo liest die Schalter
+    for (const Vorlage& v : vorlagen())
+        for (const std::string_view name : kRegisterNamen) CHECK(typ.liestSpur(werteVon(v), name) == (v.name == "harpsichord"));
+    // die Pedale liest nur die Harfe
+    for (const Vorlage& v : vorlagen())
+        for (const char* pedal : {"pedalC", "pedalB"}) CHECK(typ.liestSpur(werteVon(v), pedal) == (v.name == "concert_harp"));
+
+    using Stand = std::vector<std::pair<const char*, double>>;
+    const auto spiele = [&](int note, const Stand& stand, Manual manual = Manual::Unten) {
+        Tonauftrag a = einzelnote(note, hzVon(note), 0, 19200, kFrames, 48000.0);
+        a.noten.front().manual = manual;
+        for (const auto& [name, wert] : stand) a.spuren.push_back({name, {{0, wert}}});
+        std::vector<float> t;
+        k->rechne(a, t);
+        return t;
+    };
+    const auto spitze = [](const std::vector<float>& t) {
+        float m = 0.0f;
+        for (const float x : t) m = std::max(m, std::abs(x));
+        return static_cast<double>(m);
+    };
+    for (const int note : {41, 60, 77})
+    {
+        CAPTURE(note);
+        // ohne Spur das hintere 8' allein
+        const std::vector<float> hinten = spiele(note, {});
+        CHECK(spitze(hinten) > 0.01);
+        CHECK(spiele(note, {{"eightBack", 1.0}, {"eightFront", 0.0}, {"fourFoot", 0.0}}) == hinten);
+        // kein Register an = stumm
+        CHECK(spitze(spiele(note, {{"eightBack", 0.0}})) == 0.0);
+
+        const std::vector<float> vorn = spiele(note, {{"eightBack", 0.0}, {"eightFront", 1.0}});
+        const std::vector<float> vier = spiele(note, {{"eightBack", 0.0}, {"fourFoot", 1.0}});
+        CHECK(spitze(vorn) > 0.01);
+        CHECK(spitze(vier) > 0.003);
+        CHECK(vorn != hinten);
+        // die Tonhoehe: vorn dieselbe (−2 Cent), das 4' eine Oktave hoeher
+        const auto hz = [&](const std::vector<float>& t, double soll) {
+            const std::vector<double> d(t.begin(), t.end());
+            const lumi::messung::Grundton g = lumi::messung::grundtonAusTeiltoenen(d, 48000, soll, 0.03, 0.35);
+            return centZwischen(g.hz * std::sqrt(1.0 + g.steife), soll);
+        };
+        const double centHinten = hz(hinten, hzVon(note)), centVorn = hz(vorn, hzVon(note)), centVier = hz(vier, hzVon(note + 12));
+        MESSAGE("Taste ", note, ": hinten ", centHinten, ", vorn ", centVorn, ", 4' ", centVier, " Cent; Spitze ", spitze(hinten), " / ",
+                spitze(vorn), " / ", spitze(vier));
+        CHECK(std::abs(centVorn - centHinten + 2.0) < 1.0);
+        CHECK(std::abs(centVier) < 5.0);
+
+        // am starren Steg sind die Register unabhaengig: zusammen klingt die Summe
+        const std::vector<float> alle = spiele(note, {{"eightFront", 1.0}, {"fourFoot", 1.0}});
+        double rest = 0.0;
+        for (std::size_t i = 0; i < alle.size(); ++i) rest = std::max(rest, std::abs(double(alle[i]) - hinten[i] - vorn[i] - vier[i]));
+        CHECK(rest < 1e-5);
+
+        // das obere Manual hebt nur das vordere 8'; ohne Koppel spielt das untere es nicht
+        CHECK(spitze(spiele(note, {}, Manual::Oben)) == 0.0);
+        CHECK(spiele(note, {{"eightFront", 1.0}, {"fourFoot", 1.0}}, Manual::Oben) == vorn);
+        CHECK(spiele(note, {{"eightFront", 1.0}, {"coupler", 0.0}}) == hinten);
+        CHECK(spitze(spiele(note, {{"eightBack", 0.0}, {"eightFront", 1.0}, {"coupler", 0.0}})) == 0.0);
+
+        // der Lautenzug wirkt auf das hintere 8', nicht auf die anderen (RG1 a)
+        const std::vector<float> laute = spiele(note, {{"buffStop", 1.0}});
+        CHECK(laute != hinten);  // wie stark er daempft, prueft 34k-7d-6
+        CHECK(spiele(note, {{"eightBack", 0.0}, {"eightFront", 1.0}, {"buffStop", 1.0}}) == vorn);
+        CHECK(spiele(note, {{"eightBack", 0.0}, {"fourFoot", 1.0}, {"buffStop", 1.0}}) == vier);
+    }
 }
 
 TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: Determinismus auf Threads")

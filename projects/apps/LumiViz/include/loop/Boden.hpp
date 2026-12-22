@@ -29,8 +29,8 @@ namespace lumi::loop
 /// Alle Moden eines Koerpers: die gerechneten und die gezogenen des statistischen Teils (ST1 a).
 [[nodiscard]] std::vector<koerper::ModeImKoerper> alleModen(const koerper::Koerper& koerper);
 
-/// Der Platz des Stegpunkts der Taste im Koerper; −1 = die Taste hat keinen.
-[[nodiscard]] int stegpunktVon(const koerper::Koerper& koerper, int taste);
+/// Der Platz des Stegpunkts der Taste auf dem Steg `steg` (0 = Hauptsteg) im Koerper; −1 = die Taste hat dort keinen.
+[[nodiscard]] int stegpunktVon(const koerper::Koerper& koerper, int taste, int steg = 0);
 
 /// Der Vorlauf der Antwort vor t = 0 (VB1 a, S225): die Antwort aus dem Spektrum traegt mit der festen Phase der
 /// Abstrahlung je Mode einen Teil vor dem Anstoss (fast ganz in den 2 ms davor). Er gehoert zu ihr — ohne ihn gilt
@@ -78,7 +78,7 @@ struct BodenImKlang
 /// Die Antwort einer Taste als Stereo-Klang (links und rechts je Abtastwert in Pa/N, mit Vorlauf), aus dem
 /// Tonspeicher unter Abdruck, Taste und Rate — oder neu gebildet und dort abgelegt (AW1 a).
 /// nullptr = die Taste hat keinen Stegpunkt.
-[[nodiscard]] std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate);
+[[nodiscard]] std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate, int steg = 0);
 
 /// Der Ton durch den Boden: die Kraft (Einheiten von `kHammerKraftBezug`) gefaltet mit der Antwort
 /// (`bodenAntwortFuer` bei `rate`), links und rechts, in Einheiten von `kSchalldruckBezug` (PG1 a), ab dem Beginn des

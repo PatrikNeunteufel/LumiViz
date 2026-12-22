@@ -21,14 +21,20 @@ Stimmer zupfStimmer()
     using namespace kern::zupf;
     return Stimmer{std::string(kKernName), [](const kern::Fabrik&, const kern::Werte& werte, const std::vector<std::string>& namen) {
                        GestimmteWerte aus;
-                       if (std::find(namen.begin(), namen.end(), std::string(kUmlaufTafel)) == namen.end()) return aus;
+                       const auto gefragt = [&](std::string_view name) { return std::find(namen.begin(), namen.end(), std::string(name)) != namen.end(); };
                        const ZupfSpiel s = spielAus(werte);
-                       UmlaufTafelEntwurf e =
-                           s.jeSaite() ? entwirfUmlaufJeSaite(s.satz)
-                                       : entwirfUmlaufJeTaste(s.noteMin, s.noteMax, [&](int t) { return tastensaiteAus(s, t); });
-                       if (!s.jeSaite() && s.hatPedale)
-                           for (UmlaufEintrag& u : entwirfUmlaufPedale(s, s.noteMin, s.noteMax).eintraege) e.eintraege.push_back(std::move(u));
-                       aus.emplace_back(std::string(kUmlaufTafel), umlaufTafelListe(e.eintraege));
+                       if (gefragt(kUmlaufTafel))
+                       {
+                           UmlaufTafelEntwurf e =
+                               s.jeSaite() ? entwirfUmlaufJeSaite(s.satz)
+                                           : entwirfUmlaufJeTaste(s.noteMin, s.noteMax, [&](int t) { return tastensaiteAus(s, t); });
+                           if (!s.jeSaite() && s.hatPedale)
+                               for (UmlaufEintrag& u : entwirfUmlaufPedale(s, s.noteMin, s.noteMax).eintraege) e.eintraege.push_back(std::move(u));
+                           aus.emplace_back(std::string(kUmlaufTafel), umlaufTafelListe(e.eintraege));
+                       }
+                       if (gefragt(kVierfussTafel))  // S304 (RG1 a): die Saiten des 4', leer ohne Register
+                           aus.emplace_back(std::string(kVierfussTafel),
+                                            umlaufTafelListe(entwirfUmlaufJeTaste(s.noteMin, s.noteMax, [&](int t) { return vierfussAus(s, t); }).eintraege));
                        return aus;
                    }};
 }

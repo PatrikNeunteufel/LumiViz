@@ -80,6 +80,7 @@ inline constexpr std::uint64_t kRichtungSamen = 7;
     {
         kern::Steg::Punkt pk;
         pk.taste = k.stegTasten[p];
+        pk.steg = k.stegVon(p);
         pk.form.reserve(k.moden.size());
         for (std::size_t n = 0; n < k.moden.size(); ++n)
             pk.form.push_back(eigene ? k.moden[n].amStegpunkt[p] : k.moden[n].amStegpunkt[p] * std::sqrt(1.0 + tan[n] * tan[n]));

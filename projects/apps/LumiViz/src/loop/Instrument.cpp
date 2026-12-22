@@ -2966,6 +2966,7 @@ kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schi
     }
     // GS-5-4 (GS13 a): an der Harfe das Flageolett der Note selbst (die Planung setzt den Teilton nur dort, der Kern prueft es)
     if (dieNote) kopf.teilton = teilton;
+    if ((angabe->artikulationen & kOberesManual) != 0) kopf.manual = kern::Manual::Oben;  // S304 (RG2 a)
     if (!kernSpieltSaiten(schicht)) return auftrag;  // die Harfe, das Cembalo: Saite, Bund und Teilton, sonst nichts
 
     // 34k-8e (ZG1 a, GZ1-1 a): die Spielweise der Note — der Kern rechnet sie selbst (34k-8d)
@@ -3480,6 +3481,7 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
         {
             if (std::find(steuer.begin(), steuer.end(), name) != steuer.end()) continue;
             if (fehlendesPedal(name)) continue;
+            if (typ->liestSpur && !typ->liestSpur(s.kernWerte, name)) continue;  // S304 (RG1 a): Register nur am Cembalo
             // 34m-10e (AT3-1 a): eine Linie ist kein Schalter
             if (std::any_of(typ->auskunft.linien.begin(), typ->auskunft.linien.end(), [&](const kern::KernLinie& l) { return l.name == name; }))
                 continue;
@@ -3498,6 +3500,14 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
                 };
                 k.vorgabe = zahlVon(a->vorgabe, 0.0);
                 if (const kern::Wert* w = s.kernWerte.finde(name)) k.vorgabe = zahlVon(*w, k.vorgabe);
+            }
+            // S304 (RG1 a): der Lautenzug steht in der Tafel als Wahl off / on
+            else if (a != nullptr && a->art == kern::WertArt::Wahl && a->wahlen == std::vector<std::string>{"off", "on"})
+            {
+                const kern::Wert* w = s.kernWerte.finde(name);
+                const auto* text = std::get_if<std::string>(w != nullptr ? w : &a->vorgabe);
+                k.ganzzahl = true;
+                k.vorgabe = text != nullptr && *text == "on" ? 1.0 : 0.0;
             }
             // 34m-8 (Skizze S271): die Namen der Stufen aus den Werten des Instruments (mute: open und die Art je Daempfer)
             if (typ->stufenNamen)

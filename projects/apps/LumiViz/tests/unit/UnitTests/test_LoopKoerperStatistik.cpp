@@ -160,6 +160,24 @@ TEST_CASE("Loop Koerper 31c-5c Ziehung")
     CHECK(std::abs(phase) / nm < 0.05);
 
     // derselbe Samen: dieselben Moden; ein anderer: andere
+    // S304: ein weiterer Steg zieht aus einer eigenen Folge — die Moden und die Punkte des Hauptstegs bleiben dieselben
+    {
+        kp::StatistischerTeil zweiStege = st;
+        zweiStege.stegStreuung.push_back(1.5);
+        const auto mehr = kp::ziehe(zweiStege, st.stegStreuung.size());
+        REQUIRE(mehr.size() == moden.size());
+        int anders = 0;
+        double summe = 0.0;
+        for (std::size_t i = 0; i < moden.size(); ++i)
+        {
+            kp::ModeImKoerper ohne = mehr[i];
+            summe += ohne.amStegpunkt.back() * ohne.amStegpunkt.back();
+            ohne.amStegpunkt.pop_back();
+            anders += ohne == moden[i] ? 0 : 1;
+        }
+        CHECK(anders == 0);
+        CHECK(std::sqrt(summe / static_cast<double>(moden.size())) == doctest::Approx(1.5).epsilon(0.15));
+    }
     const auto nochmal = kp::ziehe(st);
     REQUIRE(nochmal.size() == moden.size());
     int anders0 = 0;

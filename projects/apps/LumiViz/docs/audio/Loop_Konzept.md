@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.146.0  
-> **Datum:** 2026-12-22 (Session 302)  
+> **Version:** 0.147.0  
+> **Datum:** 2026-12-22 (Session 304)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -5002,6 +5002,8 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.147.0** (S304, 2026-12-22): `.lvloop` Fassung 25 (31g, RG2 a): das obere Manual (1024) an der Note, gelesen nur von
+  einem Instrument mit zwei Manualen (`hatManuale`), im Tonnamen `:o`.
 - **0.146.0** (S302, 2026-12-22): §4r — 35f MIDI-Export gebaut (ME1 a bis ME5 a; `loop/MidiSchreiben`, `loop/MidiExport`),
   Una corda im Import auf die Spur, Instrument und Kit über Texte der Spur.
 - **0.145.0** (S301, 2026-12-21): §4r — 35e und damit Stufe 35 erledigt; Beispiel `band_demo.mid`.

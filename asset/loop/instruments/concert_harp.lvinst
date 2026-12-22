@@ -116,10 +116,90 @@
                 "buffDistance": 0.0005,
                 "buffResistance": 40,
                 "buffStop": "off",
+                "coupler": 1,
                 "dampingTime": 0.15,
+                "eightBack": 1,
+                "eightFront": 0,
                 "fingerWidth": 0.0075,
+                "fourDensity": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 7800]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
+                "fourDiameter": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 0.000244]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
+                "fourFoot": 0,
+                "fourFootFilterTable": [],
+                "fourForce": -6.4,
+                "fourLength": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 0.33361601012050496]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
+                "fourLossBending": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 0.001]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
+                "fourMass": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 0.0003647238274370378]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
+                "fourPluckPoint": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 0.2693327564123345]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
+                "fourStiffness": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 2.95786348104932e-05]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
+                "fourTension": {
+                    "evidence": "open",
+                    "overrides": [],
+                    "points": [
+                        [60, 44.454182011069186]
+                    ],
+                    "source": "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder",
+                    "sources": ["lumiviz"]
+                },
                 "fretless": false,
                 "frets": 0,
+                "frontDetune": -2,
+                "frontOffset": 0.029,
                 "harmonicPadWidth": 0.01,
                 "harmonicTouch": 0.3,
                 "knockImpulse": 0,
@@ -10871,6 +10951,7 @@
                 },
                 "pullOffAngle": 60,
                 "pullOffDepth": 0.0017,
+                "registers": "none",
                 "releaseSpeed": 2,
                 "scaleLength": 0,
                 "slideLoss": 2,
@@ -11321,6 +11402,7 @@
                 "tapSpeed": 2.6,
                 "tiltPerStep": 0,
                 "tuned": {
+                    "fourFootFilterTable": "bd206703ef73121611c57ccd2caf3a97b119a0fd38fcf5ca443361d61e7fc719",
                     "loopFilterTable": "79d69d2962b250dee5866e773ba974ebb54de2886dca3336131bfe3aed237817"
                 },
                 "upLevel": 0,
@@ -11334,10 +11416,18 @@
                 "buffDistance": ["lumiviz"],
                 "buffResistance": ["lumiviz"],
                 "buffStop": ["lumiviz"],
+                "coupler": ["lumiviz"],
                 "dampingTime": ["lumiviz"],
+                "eightBack": ["lumiviz"],
+                "eightFront": ["lumiviz"],
                 "fingerWidth": ["woodhouse2012"],
+                "fourFoot": ["lumiviz"],
+                "fourFootFilterTable": ["lumiviz"],
+                "fourForce": ["lumiviz"],
                 "fretless": ["lumiviz"],
                 "frets": ["lumiviz"],
+                "frontDetune": ["lumiviz"],
+                "frontOffset": ["lumiviz"],
                 "harmonicPadWidth": ["lumiviz"],
                 "harmonicTouch": ["lumiviz"],
                 "knockImpulse": ["lumiviz"],
@@ -11365,6 +11455,7 @@
                 "pluckDisplacement": ["chadefaux2012"],
                 "pullOffAngle": ["lumiviz"],
                 "pullOffDepth": ["lumiviz"],
+                "registers": ["lumiviz"],
                 "releaseSpeed": ["chadefaux2012"],
                 "scaleLength": ["lumiviz"],
                 "slideLoss": ["lumiviz"],

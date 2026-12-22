@@ -59,6 +59,13 @@ enum class Endgeste : int
     Doit = 2,
 };
 
+/// S304 (RG2 a, F-5 a): auf welchem Manual eine Note gespielt wird. Kerne mit einem Manual lesen es nicht.
+enum class Manual : int
+{
+    Unten = 0,
+    Oben = 1,
+};
+
 /// Seit 0.12.0: der hoechste Teilton eines Flageoletts (`KettenNote::teilton`; die App nimmt ihn als `kFlageolettTeiltonMax`).
 inline constexpr int kFlageolettTeiltonMax = 6;
 
@@ -92,6 +99,8 @@ struct KettenNote
     /// Auftrags. Gebundene Noten einer Kette tragen verschiedene Staerken; der Kern `lipReed` liest sie je Glied. Kerne, deren
     /// Kette nur einmal angeschlagen wird (`pluckedString`), lesen sie nicht
     std::optional<int> stufe = std::nullopt;
+    /// S304 (RG2 a): das Manual der Note (das Cembalo); ohne Angabe das untere
+    Manual manual = Manual::Unten;
 
     [[nodiscard]] bool operator==(const KettenNote&) const = default;
 };

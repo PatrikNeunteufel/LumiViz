@@ -1,6 +1,6 @@
 {
  "format": "lumiviz-instrument-body-plan",
- "version": 11,
+ "version": 12,
  "title": "Harpsichord (soundboard of the Dulcken 1755)",
  "description": "Soundboard of the harpsichord by Johann Daniel Dulcken, Antwerp 1755 (MK&G Hamburg), with its air cavity (KQ13 a): outline, both bridges with their pins, the 4' hitchpin rail, cutoff bar and four ribs from Fig. 2 of Bader, Plath & Kontopidis 2025, the measured thickness from Fig. 1 as a grid. Assumptions: widths of the bars, cross-sections and wood of the bridges, shear moduli, open share of the rose, depth of the cavity, rim clamped and case rigid. The strings of the instrument `harpsichord` are those of the Taskin 1769 (KQ2 a): another instrument.",
  "source": "R. Bader, N. Plath, K. Kontopidis, Dulcken 1755 harpsichord, arXiv 2511.09037 (2025), CC BY 4.0: Fig. 2 (geometry), Fig. 1 (measured thickness), both read from the figures; overall size from the online collection of the Museum fuer Kunst und Gewerbe Hamburg (2000.526)",
@@ -4304,367 +4304,855 @@
    "key": 29,
    "x": 0.1538,
    "y": 0.0636,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 30,
    "x": 0.1538,
    "y": 0.0636,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 31,
    "x": 0.1538,
    "y": 0.0636,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 32,
    "x": 0.1538,
    "y": 0.0636,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 33,
    "x": 0.1538,
    "y": 0.0636,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 34,
    "x": 0.1538,
    "y": 0.0636,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 1 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 35,
    "x": 0.1538,
    "y": 0.0636,
-   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 36,
    "x": 0.161,
    "y": 0.0767,
-   "source": "key 2 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 2 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 37,
    "x": 0.1734,
    "y": 0.0897,
-   "source": "key 3 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 3 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 38,
    "x": 0.193,
    "y": 0.1028,
-   "source": "key 4 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 4 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 39,
    "x": 0.2215,
    "y": 0.1158,
-   "source": "key 5 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 5 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 40,
    "x": 0.2571,
    "y": 0.1289,
-   "source": "key 6 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 6 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 41,
    "x": 0.303,
    "y": 0.1419,
-   "source": "key 7 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 7 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 42,
    "x": 0.3442,
    "y": 0.155,
-   "source": "key 8 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 8 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 43,
    "x": 0.393,
    "y": 0.168,
-   "source": "key 9 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 9 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 44,
    "x": 0.4341,
    "y": 0.1811,
-   "source": "key 10 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 10 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 45,
    "x": 0.4833,
    "y": 0.1941,
-   "source": "key 11 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 11 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 46,
    "x": 0.5304,
    "y": 0.2072,
-   "source": "key 12 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 12 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 47,
    "x": 0.5779,
    "y": 0.2202,
-   "source": "key 13 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 13 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 48,
    "x": 0.6236,
    "y": 0.2333,
-   "source": "key 14 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 14 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 49,
    "x": 0.6684,
    "y": 0.2463,
-   "source": "key 15 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 15 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 50,
    "x": 0.7107,
    "y": 0.2594,
-   "source": "key 16 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 16 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 51,
    "x": 0.7551,
    "y": 0.2724,
-   "source": "key 17 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 17 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 52,
    "x": 0.796,
    "y": 0.2855,
-   "source": "key 18 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 18 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 53,
    "x": 0.8369,
    "y": 0.2986,
-   "source": "key 19 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 19 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 54,
    "x": 0.8758,
    "y": 0.3116,
-   "source": "key 20 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 20 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 55,
    "x": 0.9149,
    "y": 0.3247,
-   "source": "key 21 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 21 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 56,
    "x": 0.9526,
    "y": 0.3377,
-   "source": "key 22 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 22 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 57,
    "x": 0.9909,
    "y": 0.3508,
-   "source": "key 23 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 23 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 58,
    "x": 1.0297,
    "y": 0.3638,
-   "source": "key 24 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 24 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 59,
    "x": 1.0661,
    "y": 0.3769,
-   "source": "key 25 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 25 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 60,
    "x": 1.1012,
    "y": 0.3899,
-   "source": "key 26 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 26 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 61,
    "x": 1.1349,
    "y": 0.403,
-   "source": "key 27 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 27 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 62,
    "x": 1.1687,
    "y": 0.416,
-   "source": "key 28 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 28 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 63,
    "x": 1.1998,
    "y": 0.4291,
-   "source": "key 29 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 29 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 64,
    "x": 1.2292,
    "y": 0.4421,
-   "source": "key 30 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 30 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 65,
    "x": 1.2569,
    "y": 0.4552,
-   "source": "key 31 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 31 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 66,
    "x": 1.2834,
    "y": 0.4682,
-   "source": "key 32 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 32 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 67,
    "x": 1.3081,
    "y": 0.4813,
-   "source": "key 33 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 33 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 68,
    "x": 1.3312,
    "y": 0.4943,
-   "source": "key 34 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 34 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 69,
    "x": 1.3524,
    "y": 0.5074,
-   "source": "key 35 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 35 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 70,
    "x": 1.3725,
    "y": 0.5205,
-   "source": "key 36 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 36 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 71,
    "x": 1.3919,
    "y": 0.5335,
-   "source": "key 37 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 37 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 72,
    "x": 1.41,
    "y": 0.5466,
-   "source": "key 38 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 38 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 73,
    "x": 1.4276,
    "y": 0.5596,
-   "source": "key 39 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 39 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 74,
    "x": 1.4446,
    "y": 0.5727,
-   "source": "key 40 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 40 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 75,
    "x": 1.4604,
    "y": 0.5857,
-   "source": "key 41 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 41 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 76,
    "x": 1.4754,
    "y": 0.5988,
-   "source": "key 42 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 42 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 77,
    "x": 1.4896,
    "y": 0.6118,
-   "source": "key 43 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 43 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 78,
    "x": 1.5032,
    "y": 0.6249,
-   "source": "key 44 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 44 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 79,
    "x": 1.5164,
    "y": 0.6379,
-   "source": "key 45 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 45 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 80,
    "x": 1.5287,
    "y": 0.651,
-   "source": "key 46 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 46 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 81,
    "x": 1.5402,
    "y": 0.664,
-   "source": "key 47 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 47 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 82,
    "x": 1.5514,
    "y": 0.6771,
-   "source": "key 48 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 48 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 83,
    "x": 1.562,
    "y": 0.6901,
-   "source": "key 49 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 49 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 84,
    "x": 1.5714,
    "y": 0.7032,
-   "source": "key 50 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 50 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 85,
    "x": 1.5811,
    "y": 0.7162,
-   "source": "key 51 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 51 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 86,
    "x": 1.59,
    "y": 0.7293,
-   "source": "key 52 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge"
+   "source": "key 52 of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings evenly spaced as the pins of the 4' bridge",
+   "bridge": 0
   },
   {
    "key": 87,
    "x": 1.59,
    "y": 0.7293,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 52 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 52 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 88,
    "x": 1.59,
    "y": 0.7293,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 52 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 52 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
   },
   {
    "key": 89,
    "x": 1.59,
    "y": 0.7293,
-   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 52 of 52, the nearest one; the soundboard ends there"
+   "source": "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key 52 of 52, the nearest one; the soundboard ends there",
+   "bridge": 0
+  },
+  {
+   "key": 29,
+   "bridge": 1,
+   "x": 0.7264,
+   "y": 0.0636,
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 30,
+   "bridge": 1,
+   "x": 0.7264,
+   "y": 0.0636,
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 31,
+   "bridge": 1,
+   "x": 0.7264,
+   "y": 0.0636,
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 32,
+   "bridge": 1,
+   "x": 0.7264,
+   "y": 0.0636,
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 33,
+   "bridge": 1,
+   "x": 0.7264,
+   "y": 0.0636,
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 34,
+   "bridge": 1,
+   "x": 0.7264,
+   "y": 0.0636,
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 35,
+   "bridge": 1,
+   "x": 0.7264,
+   "y": 0.0636,
+   "source": "key 1 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 36,
+   "bridge": 1,
+   "x": 0.7585,
+   "y": 0.0767,
+   "source": "key 2 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 37,
+   "bridge": 1,
+   "x": 0.7889,
+   "y": 0.0897,
+   "source": "key 3 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 38,
+   "bridge": 1,
+   "x": 0.8203,
+   "y": 0.1028,
+   "source": "key 4 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 39,
+   "bridge": 1,
+   "x": 0.854,
+   "y": 0.1158,
+   "source": "key 5 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 40,
+   "bridge": 1,
+   "x": 0.8849,
+   "y": 0.1289,
+   "source": "key 6 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 41,
+   "bridge": 1,
+   "x": 0.9169,
+   "y": 0.1419,
+   "source": "key 7 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 42,
+   "bridge": 1,
+   "x": 0.9466,
+   "y": 0.155,
+   "source": "key 8 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 43,
+   "bridge": 1,
+   "x": 0.9778,
+   "y": 0.168,
+   "source": "key 9 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 44,
+   "bridge": 1,
+   "x": 1.008,
+   "y": 0.1811,
+   "source": "key 10 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 45,
+   "bridge": 1,
+   "x": 1.0392,
+   "y": 0.1941,
+   "source": "key 11 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 46,
+   "bridge": 1,
+   "x": 1.0705,
+   "y": 0.2072,
+   "source": "key 12 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 47,
+   "bridge": 1,
+   "x": 1.1013,
+   "y": 0.2202,
+   "source": "key 13 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 48,
+   "bridge": 1,
+   "x": 1.1287,
+   "y": 0.2333,
+   "source": "key 14 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 49,
+   "bridge": 1,
+   "x": 1.157,
+   "y": 0.2463,
+   "source": "key 15 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 50,
+   "bridge": 1,
+   "x": 1.1838,
+   "y": 0.2594,
+   "source": "key 16 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 51,
+   "bridge": 1,
+   "x": 1.21,
+   "y": 0.2724,
+   "source": "key 17 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 52,
+   "bridge": 1,
+   "x": 1.2345,
+   "y": 0.2855,
+   "source": "key 18 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 53,
+   "bridge": 1,
+   "x": 1.2578,
+   "y": 0.2986,
+   "source": "key 19 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 54,
+   "bridge": 1,
+   "x": 1.2817,
+   "y": 0.3116,
+   "source": "key 20 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 55,
+   "bridge": 1,
+   "x": 1.303,
+   "y": 0.3247,
+   "source": "key 21 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 56,
+   "bridge": 1,
+   "x": 1.3233,
+   "y": 0.3377,
+   "source": "key 22 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 57,
+   "bridge": 1,
+   "x": 1.342,
+   "y": 0.3508,
+   "source": "key 23 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 58,
+   "bridge": 1,
+   "x": 1.3598,
+   "y": 0.3638,
+   "source": "key 24 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 59,
+   "bridge": 1,
+   "x": 1.3779,
+   "y": 0.3769,
+   "source": "key 25 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 60,
+   "bridge": 1,
+   "x": 1.3939,
+   "y": 0.3899,
+   "source": "key 26 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 61,
+   "bridge": 1,
+   "x": 1.4091,
+   "y": 0.403,
+   "source": "key 27 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 62,
+   "bridge": 1,
+   "x": 1.4236,
+   "y": 0.416,
+   "source": "key 28 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 63,
+   "bridge": 1,
+   "x": 1.4387,
+   "y": 0.4291,
+   "source": "key 29 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 64,
+   "bridge": 1,
+   "x": 1.4521,
+   "y": 0.4421,
+   "source": "key 30 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 65,
+   "bridge": 1,
+   "x": 1.4652,
+   "y": 0.4552,
+   "source": "key 31 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 66,
+   "bridge": 1,
+   "x": 1.4777,
+   "y": 0.4682,
+   "source": "key 32 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 67,
+   "bridge": 1,
+   "x": 1.4896,
+   "y": 0.4813,
+   "source": "key 33 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 68,
+   "bridge": 1,
+   "x": 1.5012,
+   "y": 0.4943,
+   "source": "key 34 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 69,
+   "bridge": 1,
+   "x": 1.5124,
+   "y": 0.5074,
+   "source": "key 35 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 70,
+   "bridge": 1,
+   "x": 1.5222,
+   "y": 0.5205,
+   "source": "key 36 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 71,
+   "bridge": 1,
+   "x": 1.532,
+   "y": 0.5335,
+   "source": "key 37 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 72,
+   "bridge": 1,
+   "x": 1.5416,
+   "y": 0.5466,
+   "source": "key 38 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 73,
+   "bridge": 1,
+   "x": 1.5504,
+   "y": 0.5596,
+   "source": "key 39 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 74,
+   "bridge": 1,
+   "x": 1.559,
+   "y": 0.5727,
+   "source": "key 40 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 75,
+   "bridge": 1,
+   "x": 1.5672,
+   "y": 0.5857,
+   "source": "key 41 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 76,
+   "bridge": 1,
+   "x": 1.5749,
+   "y": 0.5988,
+   "source": "key 42 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 77,
+   "bridge": 1,
+   "x": 1.5818,
+   "y": 0.6118,
+   "source": "key 43 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 78,
+   "bridge": 1,
+   "x": 1.5886,
+   "y": 0.6249,
+   "source": "key 44 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 79,
+   "bridge": 1,
+   "x": 1.5953,
+   "y": 0.6379,
+   "source": "key 45 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 80,
+   "bridge": 1,
+   "x": 1.6013,
+   "y": 0.651,
+   "source": "key 46 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 81,
+   "bridge": 1,
+   "x": 1.6068,
+   "y": 0.664,
+   "source": "key 47 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 82,
+   "bridge": 1,
+   "x": 1.6122,
+   "y": 0.6771,
+   "source": "key 48 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 83,
+   "bridge": 1,
+   "x": 1.6169,
+   "y": 0.6901,
+   "source": "key 49 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 84,
+   "bridge": 1,
+   "x": 1.6215,
+   "y": 0.7032,
+   "source": "key 50 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 85,
+   "bridge": 1,
+   "x": 1.627,
+   "y": 0.7162,
+   "source": "key 51 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 86,
+   "bridge": 1,
+   "x": 1.6314,
+   "y": 0.7293,
+   "source": "key 52 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge"
+  },
+  {
+   "key": 87,
+   "bridge": 1,
+   "x": 1.6314,
+   "y": 0.7293,
+   "source": "key 52 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 88,
+   "bridge": 1,
+   "x": 1.6314,
+   "y": 0.7293,
+   "source": "key 52 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
+  },
+  {
+   "key": 89,
+   "bridge": 1,
+   "x": 1.6314,
+   "y": 0.7293,
+   "source": "key 52 of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read from the figure); across the strings as on the 8' bridge; outside the 52 keys: the nearest one (KQ16 a)"
   }
  ],
  "listeningPoints": [

@@ -232,6 +232,26 @@ std::vector<KernSpurWert> schalterAmAnschlag(const Muster& muster, std::size_t n
     return richteKernSpuren(std::move(werte));
 }
 
+bool hatManuale(const std::vector<KernSchalter>& schalter)
+{
+    return std::any_of(schalter.begin(), schalter.end(), [](const KernSchalter& s) { return s.name == QLatin1String("coupler"); });
+}
+
+bool registerKlingt(const Muster& muster, std::size_t note, const std::vector<KernSchalter>& schalter)
+{
+    if (note >= muster.noten.size() || !hatManuale(schalter)) return true;
+    const std::vector<KernSpurWert> werte = schalterAmAnschlag(muster, note, schalter);
+    const auto an = [&](const char* name) {
+        if (const auto w = std::find_if(werte.begin(), werte.end(), [&](const KernSpurWert& x) { return x.name == QLatin1String(name); });
+            w != werte.end())
+            return w->wert >= 0.5;
+        const auto k = std::find_if(schalter.begin(), schalter.end(), [&](const KernSchalter& x) { return x.name == QLatin1String(name); });
+        return k != schalter.end() && k->vorgabe >= 0.5;
+    };
+    if ((muster.noten[note].artikulationen & kOberesManual) != 0) return an("eightFront");
+    return an("eightBack") || an("fourFoot") || (an("coupler") && an("eightFront"));
+}
+
 namespace
 {
 
@@ -390,7 +410,10 @@ bool spieltJeVorkommen(const Muster& muster, const InstrumentAuskunft& auskunft)
            (muster.streuung && auskunft.streuung) ||
            // 34m-10h-3 (BH1 a): gebundene geblasene Noten klingen in einem Ton
            (auskunft.bindet && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kGebunden) != 0; })) ||
-           (auskunft.harfe && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kLetRing) != 0; }));
+           (auskunft.harfe && std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kLetRing) != 0; })) ||
+           // S304 (RG2 a): eine Note auf dem oberen Manual klingt anders als dieselbe auf dem unteren
+           (hatManuale(auskunft.schalter) &&
+            std::any_of(muster.noten.begin(), muster.noten.end(), [](const Note& n) { return (n.artikulationen & kOberesManual) != 0; }));
 }
 
 std::array<int, 7> harfenDiagrammBei(const Muster& muster, double stelle, const HarfenAuskunft& harfe)
@@ -1051,6 +1074,8 @@ TonAngabe tonMitKette(const Loop& loop, const Muster& muster, int wiederholungen
     if (auskunft.geblasen && note < muster.noten.size()) ton.artikulationen |= muster.noten[note].artikulationen & kGeblasen;
     if (auskunft.geblasen && !glieder.empty())  // 34m-10h-3: Fall und Doit der letzten Note beenden die Kette
         ton.artikulationen |= muster.noten[glieder.back().note].artikulationen & (kFall | kDoit);
+    // S304 (RG2 a): das obere Manual, nur an einem Instrument mit zweien
+    if (note < muster.noten.size() && hatManuale(auskunft.schalter)) ton.artikulationen |= muster.noten[note].artikulationen & kOberesManual;
     // 34m-8 (BW5 a): ein Kern mit dauernder Anregung bekommt die Schalter-Spuren ueber die ganze Dauer des Tons
     if (auskunft.schalterUeberDieZeit && note < muster.noten.size() && loop.bpm > 0.0 && loop.schritteJeSchlag > 0)
     {

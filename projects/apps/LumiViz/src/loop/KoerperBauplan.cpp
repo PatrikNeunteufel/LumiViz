@@ -195,6 +195,7 @@ QJsonObject alsJson(const Bauplan& plan)
     {
         punkte.append(QJsonObject{
             {QStringLiteral("key"), s.taste},
+            {QStringLiteral("bridge"), s.steg},  // seit Fassung 12 (GZ12 a), immer geschrieben
             {QStringLiteral("x"), s.ort.x},
             {QStringLiteral("y"), s.ort.y},
             {QStringLiteral("source"), text(s.quelle)},
@@ -377,7 +378,8 @@ bool ausJson(const QJsonObject& wurzel, Bauplan& plan, bool* zuNeu)
         const QJsonObject o = e.toObject();
         neu.stegpunkte.push_back({o.value(QStringLiteral("key")).toInt(),
                                   {o.value(QStringLiteral("x")).toDouble(), o.value(QStringLiteral("y")).toDouble()},
-                                  text(o.value(QStringLiteral("source")))});
+                                  text(o.value(QStringLiteral("source"))),
+                                  o.value(QStringLiteral("bridge")).toInt()});  // seit Fassung 12; davor der Hauptsteg
     }
     // seit Fassung 2; in Fassung 1 fehlt die Liste — dann keine Hoerorte
     for (const QJsonValue& e : wurzel.value(QStringLiteral("listeningPoints")).toArray())

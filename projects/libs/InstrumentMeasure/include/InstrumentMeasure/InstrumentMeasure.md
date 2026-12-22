@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.32.0  
+> **Version:** 0.33.0  
 > **Datum:** 2026-12-21  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
@@ -99,6 +99,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.33.0 | 2026-12-22 | Session 304. `ZupfStimmen` stimmt auch `fourFootFilterTable` (die Saiten des 4′ am Cembalo) und rechnet nur die gefragten Tafeln. |
 | 0.32.0 | 2026-12-21 | Session 302 (31g). `Abbruch`; `stimmeUndNormiere` nimmt ein Abbruchsignal, bei Abbruch bleiben die Werte und `StimmBericht::abgebrochen` ist gesetzt. |
 | 0.31.1 | 2026-12-21 | Session 299 (34l-4, Doku; Bibliothek 0.31.0). Abgleich mit dem Code und `Solution.json` zum Abschluss der Stufe 34: §3 `Grundton.hpp` und `Dynamik.hpp`, im Kopf der Namensraum `umlauf`, §1 und §2 mit `InstrumentModels` (seit 34g), §4 die Tests der Stimmer und Messketten der Klassen 2, 7, 10. |
 | 0.31.0 | 2026-12-20 | Session 295 (34m-10h-1). Neu `Bindung` (`messeBindung`, `messeEnde`) aus der Probe S294; gleiche Läufe geben dieselben Zahlen wie dort. |

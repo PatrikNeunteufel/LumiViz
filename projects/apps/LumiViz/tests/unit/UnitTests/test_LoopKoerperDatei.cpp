@@ -26,6 +26,7 @@
 
 #include <doctest.h>
 
+#include "loop/Boden.hpp"
 #include "loop/Koerper.hpp"
 #include "loop/KoerperBauplan.hpp"
 
@@ -100,6 +101,19 @@ TEST_CASE("Loop Koerper 31c-5d Datei")
     for (const char* feld : {"title", "description", "units", "origin", "plan", "measurement", "computation", "bridgePoints",
                              "listeningPoints", "air", "damping", "materials", "modes", "statistical"})
         CHECK_MESSAGE(json.contains(QLatin1String(feld)), feld);
+    // S304 (RG1 a, Fassung 9): der Steg je Stegpunkt; ohne Angabe der Hauptsteg
+    {
+        CHECK(k.stegVon(1) == 0);
+        kp::Koerper zwei = k;
+        zwei.stegTasten = {60, 61, 60};
+        zwei.stegNummern = {0, 0, 1};
+        kp::Koerper gelesen;
+        REQUIRE(ausJson(alsJson(zwei), gelesen));
+        CHECK(gelesen == zwei);
+        CHECK(gelesen.stegVon(2) == 1);
+        CHECK(stegpunktVon(gelesen, 60) == 0);
+        CHECK(stegpunktVon(gelesen, 60, 1) == 2);
+    }
     // KQ25 a (Fassung 4): die Herkunft steht immer in der Datei; ein gerechneter Koerper nennt `plan`
     CHECK(json.value(QStringLiteral("origin")).toString() == QStringLiteral("plan"));
     {

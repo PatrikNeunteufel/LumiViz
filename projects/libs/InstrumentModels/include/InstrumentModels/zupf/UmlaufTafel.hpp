@@ -38,6 +38,10 @@ namespace lumi::kern::zupf
 /// Der Name des gestimmten Werts in der Tafel des Kerns.
 inline constexpr std::string_view kUmlaufTafel = "loopFilterTable";
 
+/// Dieselbe Tafel fuer die Saiten des 4' am Cembalo (S304), je Taste; leer an Instrumenten ohne Register. Ein eigener gestimmter
+/// Wert: sie haengt nur an den Kurven des 4', die Tafel der uebrigen Saiten bleibt gueltig.
+inline constexpr std::string_view kVierfussTafel = "fourFootFilterTable";
+
 /// Ein Eintrag der Tafel.
 struct UmlaufEintrag
 {

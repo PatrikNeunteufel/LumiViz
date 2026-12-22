@@ -103,6 +103,8 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // liest die Menge nicht und atmet an jedem Zeichen ganz.
 // 24 (S295, 34m-10h-3, BH1 a): die Artikulation Soft tongue (512) an der Note; Legato (16) und Slide (32)
 // binden jetzt auch geblasene Noten — ein aelteres Programm liess das Bit weg und stiesse jede Note neu an.
+// 25 (S304, 31g, RG2 a): das obere Manual des Cembalos (1024) an der Note — ein aelteres Programm liess das Bit weg und
+// spielte die Note auf dem unteren.
 // Geschrieben wird immer die neueste.
 constexpr int kVersion = kLoopFassung;
 constexpr int kVersionAelteste = 2;
@@ -648,6 +650,7 @@ QString tonKlang(const TonAngabe& ton)
     if ((ton.artikulationen & kFall) != 0) name += QStringLiteral(":f");
     if ((ton.artikulationen & kDoit) != 0) name += QStringLiteral(":d");
     if ((ton.artikulationen & kGrowl) != 0) name += QStringLiteral(":g");
+    if ((ton.artikulationen & kOberesManual) != 0) name += QStringLiteral(":o");  // seit S304 (RG2 a)
     // seit Stufe 25b (S-L6 a): der Verlauf und der Bend, lesbar
     if (!ton.verlauf.empty())
     {
@@ -845,6 +848,8 @@ bool zerlegeTonRest(QString rest, TonAngabe& ton)
             zusatz.artikulationen |= kDoit;
         else if (stueck == QLatin1String("g"))
             zusatz.artikulationen |= kGrowl;
+        else if (stueck == QLatin1String("o"))
+            zusatz.artikulationen |= kOberesManual;
         else if (stueck.front() == QLatin1Char('v') && stueck.size() > 1 && stueck[1].isDigit())
         {
             if (!zerlegeVerlauf(stueck.mid(1), zusatz.verlauf)) return false;

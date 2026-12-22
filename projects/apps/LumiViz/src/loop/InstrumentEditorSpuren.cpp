@@ -9,6 +9,7 @@
 
 #include "InstrumentModels/zupf/Pedale.hpp"  // GS-5-3: spielbar, pedaleVorschlag
 #include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, fuehreDialogAus: in Tests abfragbar
+#include "loop/Pedalplan.hpp"  // hatManuale, registerKlingt (S304)
 
 #include <QButtonGroup>
 #include <QContextMenuEvent>
@@ -85,7 +86,64 @@ QString linienBedeutung(const QString& linie)
     return {};
 }
 
+/// S304 (Skizze gebilligt, Patrik): die Register des Cembalos in ihrer festen Reihenfolge, mit Namen
+struct RegisterName
+{
+    const char* spur;
+    const char* name;
+};
+constexpr RegisterName kRegister[] = {{"eightBack", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "8\u2032 back")},
+                                      {"eightFront", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "8\u2032 front")},
+                                      {"fourFoot", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "4\u2032")},
+                                      {"coupler", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "Coupler")},
+                                      {"buffStop", QT_TRANSLATE_NOOP("lumi::loop::NotenRaster", "Buff stop")}};
+
 }  // namespace
+
+int NotenRaster::registerPlatz(const LeistenSpur& spur)
+{
+    for (std::size_t i = 0; i < std::size(kRegister); ++i)
+        if (spur.schalter == QLatin1String(kRegister[i].spur)) return static_cast<int>(i);
+    return -1;
+}
+
+bool NotenRaster::hatZweiManuale() const
+{
+    return hatManuale(m_kernSchalter);
+}
+
+bool NotenRaster::registerAn(int platz) const
+{
+    return platz < 0 || registerKlingt(m_muster, static_cast<std::size_t>(platz), m_kernSchalter);
+}
+
+bool NotenRaster::setzeManual(bool oben)
+{
+    if (!hatZweiManuale() || m_marken.empty()) return false;
+    Muster neu = m_muster;
+    for (Note& note : neu.noten)
+        if (istMarkiert(note)) note.artikulationen = oben ? note.artikulationen | kOberesManual : note.artikulationen & ~kOberesManual;
+    if (neu.noten == m_muster.noten) return false;
+    uebernimm(neu, m_marken, oben ? tr("Upper manual") : tr("Lower manual"));
+    return true;
+}
+
+void NotenRaster::ergaenzeManualMenue(QMenu& menue)
+{
+    if (!hatZweiManuale()) return;
+    QMenu* manual = menue.addMenu(tr("Manual"));
+    manual->setObjectName(QStringLiteral("instrumentManualMenu"));
+    manual->setEnabled(!m_marken.empty());
+    for (const bool oben : {false, true})
+    {
+        bool alle = !m_marken.empty();
+        for (const Note& n : m_muster.noten)
+            if (istMarkiert(n)) alle = alle && ((n.artikulationen & kOberesManual) != 0) == oben;
+        QAction* wahl = manual->addAction(oben ? tr("Upper") : tr("Lower"), this, [this, oben] { (void)setzeManual(oben); });
+        wahl->setCheckable(true);
+        wahl->setChecked(alle);
+    }
+}
 
 std::vector<NotenRaster::LeistenSpur> NotenRaster::angeboteneSpuren() const
 {
@@ -110,6 +168,8 @@ std::vector<NotenRaster::LeistenSpur> NotenRaster::angeboteneSpuren() const
         const LeistenSpur s{Steuerspur::Sustain, k.name};
         if (std::find(spuren.begin(), spuren.end(), s) == spuren.end()) spuren.push_back(s);
     }
+    // S304: die Register zuletzt, in ihrer festen Reihenfolge — auch wenn eines Punkte traegt
+    std::stable_sort(spuren.begin(), spuren.end(), [](const LeistenSpur& a, const LeistenSpur& b) { return registerPlatz(a) < registerPlatz(b); });
     return spuren;
 }
 
@@ -230,6 +290,7 @@ QString NotenRaster::spurKuerzel(const LeistenSpur& spur)
 {
     if (spur.pedale) return tr("Pedals");
     if (!spur.linie.isEmpty()) return spur.linie.left(6);
+    if (const int r = registerPlatz(spur); r >= 0) return tr(kRegister[r].name);  // S304
     if (!spur.schalter.isEmpty()) return spur.schalter.left(6);
     switch (spur.steuer)
     {
@@ -246,6 +307,7 @@ QString NotenRaster::spurName(const LeistenSpur& spur)
 {
     if (spur.pedale) return tr("Harp pedals");
     if (!spur.linie.isEmpty()) return spur.linie;
+    if (const int r = registerPlatz(spur); r >= 0) return tr(kRegister[r].name);  // S304
     if (!spur.schalter.isEmpty()) return spur.schalter;
     switch (spur.steuer)
     {
@@ -666,7 +728,17 @@ void NotenRaster::zeichneSpuren(QPainter& p)
         p.drawLine(0, y0 + kSpurHoehe - 1, width(), y0 + kSpurHoehe - 1);
         p.setFont(klein);
         p.setPen(getragen ? leise : blass);
-        p.drawText(QRect(2, y0, kTastenBreite - 4, kSpurHoehe), Qt::AlignLeft | Qt::AlignVCenter, spurKuerzel(spur));
+        {
+            // S304: ein Name, der breiter ist als der Rand (8' front, Coupler), steht kleiner, nicht abgeschnitten
+            const QString kuerzel = spurKuerzel(spur);
+            const int platz = kTastenBreite - 4;
+            const int breite = QFontMetrics(klein).horizontalAdvance(kuerzel);
+            QFont schmal = klein;
+            if (breite > platz) schmal.setPointSizeF(std::max(5.0, klein.pointSizeF() * platz / (breite + 1.0)));
+            p.setFont(schmal);
+            p.drawText(QRect(2, y0, platz, kSpurHoehe), Qt::AlignLeft | Qt::AlignVCenter, kuerzel);
+            p.setFont(klein);
+        }
         p.setClipRect(QRect(links, y0, sichtBreite(), kSpurHoehe - 1));
         // die Schlaege leise, die Takte kraeftiger
         for (int i = 0; i <= zahl; i += m_jeSchlag)

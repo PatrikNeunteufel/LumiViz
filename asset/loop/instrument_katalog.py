@@ -229,8 +229,8 @@ KATALOG = {
     # --- S243 (34k-9, UT1 a, QL1 a): der Kern `pluckedString` (Klasse 2), geschrieben vom Programm
     # (test_LoopZupfInstrumente.cpp, LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1), gestimmt und normiert von
     # InstrumentTuneTool --all --reference; Art nach dem Spiel: mit Tastatur keys, gezupft mit der Hand plucked
-    "harpsichord": ("keys", "One 8' string per key after the Taskin of 1769, plucked by a quill at a force (Chadefaux et al. "
-                            "2013), with key knock and a buff stop, through the soundboard of a Dulcken; unmeasured."),
+    "harpsichord": ("keys", "Two 8' and one 4' string per key on two manuals after the Taskin of 1769, plucked by a quill at a force (Chadefaux et al. "
+                            "2013), with stops, coupler, key knock and a buff stop, through the soundboard of a Dulcken; unmeasured."),
     "concert_harp": ("plucked", "The 46 strings of a concert harp (Bell 1988), each key on its string under the pedals, "
                                 "plucked by a finger with sympathetic strings, through the harp's soundboard and air; unmeasured."),
     "classical_guitar": ("plucked", "Six nylon strings (Woodhouse et al. 2012) plucked by a finger 16 cm from the bridge, the open "

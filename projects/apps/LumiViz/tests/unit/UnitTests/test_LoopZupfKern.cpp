@@ -31,6 +31,9 @@
  *   Wechsel ihres Pedals, wie der Saitenplan ueber die Naht des Durchlaufs.
  * - GS-5-3 (S258, GS15 a): der Instrument-Editor mit der Spur Pedals der Harfe — Wechsel, Vorschlag, rote Noten, das
  *   Fenster ueber einen Klick in die Spur. `LUMIVIZ_HARFE_PEDALE_BILD=<datei.png>` legt ein Bild ab.
+ * - S304 (31g, RG1 a, RG2 a): die Register des Cembalos — Auskunft, das Manual an der Note durch Datei, Planung und Ton, stumm
+ *   ohne Register; der Instrument-Editor mit den fuenf Spuren, dem Menue Manual und der Hinweiszeile.
+ *   `LUMIVIZ_CEMBALO_REGISTER_BILD=<datei.png>` legt ein Bild ab.
  *
  * Ohne Fenster; die Faelle 8e-2 rechnen Toene des Kerns mit Koerper (einige Sekunden).
  ****************************************************************************************
@@ -59,6 +62,8 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDialog>
+#include <QContextMenuEvent>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QRadioButton>
@@ -626,6 +631,33 @@ TEST_CASE("Loop GS-5-4 Harmonic an der Harfe: die Planung gibt den Teilton 2 (GS
     CHECK(rendereTon(harfe, mit, 48000).daten != rendereTon(harfe, ohne, 48000).daten);
 }
 
+TEST_CASE("Loop S304 Register des Cembalos: die App nennt ihre Schalter nur dort (RG1 a, RG2 a)")
+{
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const auto schalterVon = [&](const char* name) {
+        return lumi::loop::kernSchalter(zupftest::zupfInstrument(name, inst, QStringLiteral("lib:") + QString::fromLatin1(name)));
+    };
+    const std::map<QString, double> vorgaben = {{QStringLiteral("buffStop"), 0.0}, {QStringLiteral("coupler"), 1.0},
+                                                {QStringLiteral("eightBack"), 1.0}, {QStringLiteral("eightFront"), 0.0},
+                                                {QStringLiteral("fourFoot"), 0.0}};
+    int register_ = 0;
+    for (const lumi::loop::KernSchalter& k : schalterVon("harpsichord"))
+    {
+        CAPTURE(k.name.toStdString());
+        if (const auto v = vorgaben.find(k.name); v != vorgaben.end())
+        {
+            ++register_;
+            CHECK(k.vorgabe == v->second);
+            CHECK(k.von == 0.0);
+            CHECK(k.bis == 1.0);
+            CHECK(k.ganzzahl);
+        }
+    }
+    CHECK(register_ == 5);
+    for (const char* andere : {"concert_harp", "classical_guitar"})
+        for (const lumi::loop::KernSchalter& k : schalterVon(andere)) CHECK(vorgaben.count(k.name) == 0);
+}
+
 TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres Pedals (GS14 a)")
 {
     // Die Saite einer Note unter dem Diagramm der Pedal-Spuren (dieselbe Regel wie der Kern); *Let ring* haelt bis zum
@@ -1067,6 +1099,202 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
         QCoreApplication::processEvents();
         CHECK(editor.grab().save(ziel));
     }
+}
+
+TEST_CASE("Loop S304 Manual: von der Note bis zum Ton, stumm ohne Register (RG1 a, RG2 a)")
+{
+    using namespace lumi::loop;
+    QTemporaryDir ordner;
+    REQUIRE(ordner.isValid());
+    setzeEigenenInstrumentOrdnerFuerTests(ordner.path());
+    struct Zurueck
+    {
+        ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
+    } zurueck;
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const Instrument cembalo = zupftest::zupfInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
+    REQUIRE(speichereInstrument(cembalo, ordner.filePath(QStringLiteral("kern_cembalo.lvinst"))));
+    const InstrumentVon auskunft = instrumentAuskunft();
+    const InstrumentAuskunft a = auskunft(QStringLiteral("user:kern_cembalo"));
+    REQUIRE(hatManuale(a.schalter));
+
+    // dieselbe Taste unten an 0 und 8, oben an 4 und 12; *8' front* erst ab 8
+    Loop loop = probe(QStringLiteral("user:kern_cembalo"), 60);
+    loop.muster.front().noten = {Note{0, 2, 60}, Note{4, 2, 60, 1.0, -1, kOberesManual}, Note{8, 2, 60},
+                                 Note{12, 2, 60, 1.0, -1, kOberesManual}};
+    loop.muster.front().zeitspuren.schalter = {SchalterSpur{QStringLiteral("eightFront"), {{8.0, 1.0}}}};
+    loop.richte();
+    Loop gelesen;
+    REQUIRE(ausJson(alsJson(loop), gelesen));
+    CHECK(gelesen.muster.front().noten == loop.muster.front().noten);
+
+    const Muster& m = loop.muster.front();
+    const bool klingt[] = {true, false, true, true};
+    std::vector<TonAngabe> toene;
+    for (std::size_t i = 0; i < 4; ++i)
+    {
+        CAPTURE(i);
+        CHECK(registerKlingt(m, i, a.schalter) == klingt[i]);
+        toene.push_back(tonImClip(loop, m, 1, 0, i, a));
+        CHECK(((toene.back().artikulationen & kOberesManual) != 0) == (i % 2 == 1));
+        const QString name = tonKlang(toene.back());
+        CHECK(name.contains(QStringLiteral(":o")) == (i % 2 == 1));
+        TonAngabe zurueckgelesen;
+        REQUIRE(zerlegeTon(name, zurueckgelesen));
+        CHECK(tonKlang(zurueckgelesen) == name);
+        const lumi::kern::Tonauftrag auftrag = auftragAmSteg(cembalo, cembalo.schichten.front(), 60, tonHz(60), &toene.back(), 24000, 0, 48000, 48000);
+        CHECK(auftrag.noten.front().manual == (i % 2 == 1 ? lumi::kern::Manual::Oben : lumi::kern::Manual::Unten));
+    }
+    // die Planung nennt jeden der vier Toene einmal
+    CHECK(plane(loop, 48000, auskunft).klangNamen.size() == 4);
+    // nur das Bit, ohne Spur: auch dann zwei Toene (die Namen kommen je Vorkommen)
+    Loop nurBit = loop;
+    nurBit.muster.front().zeitspuren.schalter.clear();
+    CHECK(spieltJeVorkommen(nurBit.muster.front(), a));
+    CHECK(plane(nurBit, 48000, auskunft).klangNamen.size() == 2);
+    // ein Instrument ohne Manuale liest das Bit nicht
+    const Instrument harfe = zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
+    const InstrumentAuskunft h = auskunftVon(harfe);
+    CHECK_FALSE(hatManuale(h.schalter));
+    CHECK(registerKlingt(m, 1, h.schalter));
+    CHECK((tonImClip(loop, m, 1, 0, 1, h).artikulationen & kOberesManual) == 0);
+
+    const auto spitze = [&](const TonAngabe& t) {
+        double s = 0.0;
+        for (const float x : rendereTon(cembalo, t, 48000).daten) s = std::max(s, static_cast<double>(std::abs(x)));
+        return s;
+    };
+    const double unten = spitze(toene[0]), stumm = spitze(toene[1]), beide = spitze(toene[2]), oben = spitze(toene[3]);
+    MESSAGE("Spitzen: unten ", unten, ", oben ohne Register ", stumm, ", unten gekoppelt ", beide, ", oben ", oben);
+    CHECK(stumm == 0.0);
+    CHECK(unten > 0.01);
+    CHECK(oben > 0.01);
+    CHECK(beide > unten);
+    CHECK(rendereTon(cembalo, toene[0], 48000).daten != rendereTon(cembalo, toene[3], 48000).daten);
+}
+
+TEST_CASE("Loop S304 Instrument-Editor: Spuren der Register und Menue Manual am Cembalo (Skizze S304)")
+{
+    using namespace lumi::loop;
+    using LeistenSpur = NotenRaster::LeistenSpur;
+    Anwendung anwendung;
+    QTemporaryDir ordner;
+    REQUIRE(ordner.isValid());
+    const QJsonObject inst = zupftest::gestimmteInstrumente();
+    const QString datei = QDir(ordner.path()).filePath(QStringLiteral("cembalo.lvinst"));
+    REQUIRE(speichereInstrument(zupftest::zupfInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord")), datei));
+    Loop loop = probe(datei, 60);
+    loop.muster.front().noten = {Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 4, 64}, Note{12, 4, 62}};
+    loop.richte();
+    InstrumentEditor editor;
+    QStringList gemeldet;
+    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
+        gemeldet << was;
+        loop = neu;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
+    NotenRaster* raster = editor.raster();
+    raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 600);
+    raster->zeigeHoehe(62);
+    REQUIRE(raster->hatZweiManuale());
+
+    // die fuenf Haken am Ende, in fester Reihenfolge, mit Namen — auch wenn ein Register Punkte traegt
+    const auto register_ = [&] {
+        QStringList namen;
+        for (const LeistenSpur& s : raster->angeboteneSpuren())
+            if (NotenRaster::registerPlatz(s) >= 0) namen << NotenRaster::spurName(s);
+        return namen;
+    };
+    const QStringList soll = {QString::fromUtf8("8\u2032 back"), QString::fromUtf8("8\u2032 front"), QString::fromUtf8("4\u2032"),
+                              QStringLiteral("Coupler"), QStringLiteral("Buff stop")};
+    CHECK(register_() == soll);
+    for (const LeistenSpur& s : raster->angeboteneSpuren()) CHECK_FALSE(s.schalter.startsWith(QStringLiteral("pedal")));
+    REQUIRE(editor.spurHaken().size() == raster->angeboteneSpuren().size());
+    for (int i = 0; i < 5; ++i) CHECK(editor.spurHaken()[editor.spurHaken().size() - 5 + static_cast<std::size_t>(i)]->text().startsWith(soll[i]));
+    const LeistenSpur vorn{Steuerspur::Sustain, QStringLiteral("eightFront")}, hinten{Steuerspur::Sustain, QStringLiteral("eightBack")};
+    CHECK(raster->spurWertText(vorn, 0.0) == QStringLiteral("Off"));
+    CHECK(raster->spurWertText(vorn, 1.0) == QStringLiteral("On"));
+
+    // ein Klick oben in die Spur 8' front an Schritt 4 zieht das Register
+    raster->setzeSpurSichtbar(hinten, true);
+    raster->setzeSpurSichtbar(vorn, true);
+    const std::vector<LeistenSpur> sichtbar = raster->sichtbareSpuren();
+    const int nr = static_cast<int>(std::find(sichtbar.begin(), sichtbar.end(), vorn) - sichtbar.begin());
+    const QPoint inSpur(raster->xVonStelle(4.0) + 1, raster->spurOben(nr) + 5);
+    for (const QEvent::Type art : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease})
+    {
+        QMouseEvent maus(art, QPointF(inSpur), QPointF(raster->mapToGlobal(inSpur)), Qt::LeftButton,
+                         art == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(raster, &maus);
+    }
+    const auto mel = [&]() -> const Muster& { return *loop.findeMuster(QStringLiteral("Mel")); };
+    REQUIRE(mel().zeitspuren.schalter.size() == 1);
+    CHECK(mel().zeitspuren.schalter.front().art == QStringLiteral("eightFront"));
+    CHECK(mel().zeitspuren.schalter.front().punkte == std::vector<SpurPunkt>{{4.0, 1.0}});
+    CHECK(register_() == soll);
+
+    // das Menue: Lower gilt; Upper fuer zwei markierte Noten, davon die an 0 stumm
+    const auto rechtsklick = [&] {
+        const QPoint ort(raster->xVonSchritt(4) + 6, raster->yVonHoehe(62) + NotenRaster::kZeilenHoehe / 2);
+        QContextMenuEvent rechts(QContextMenuEvent::Mouse, ort, raster->mapToGlobal(ort));
+        QCoreApplication::sendEvent(raster, &rechts);
+    };
+    raster->markiere({NotenOrt{0, 60}, NotenOrt{4, 62}});
+    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
+        auto* manual = menue.findChild<QMenu*>(QStringLiteral("instrumentManualMenu"));
+        REQUIRE(manual != nullptr);
+        REQUIRE(manual->actions().size() == 2);
+        CHECK(manual->actions()[0]->text() == QStringLiteral("Lower"));
+        CHECK(manual->actions()[0]->isChecked());
+        CHECK_FALSE(manual->actions()[1]->isChecked());
+        return manual->actions()[1];
+    });
+    rechtsklick();
+    lumi::ui::setzeMenueBeobachterFuerTests({});
+    CHECK(gemeldet.back() == QStringLiteral("Upper manual"));
+    CHECK((mel().noten[0].artikulationen & kOberesManual) != 0);
+    CHECK((mel().noten[1].artikulationen & kOberesManual) != 0);
+    CHECK((mel().noten[2].artikulationen & kOberesManual) == 0);
+    CHECK_FALSE(raster->setzeManual(true));  // aendert nichts
+    CHECK_FALSE(raster->registerAn(0));
+    CHECK(raster->registerAn(1));
+    CHECK(raster->registerAn(2));
+    CHECK(raster->manualText(0) == QString::fromUtf8("C4 · upper manual · silent — no stop of this manual is on"));
+    CHECK(raster->manualText(1) == QString::fromUtf8("D4 · upper manual"));
+    CHECK(raster->manualText(2) == QString::fromUtf8("E4 · lower manual"));
+
+    // die Hinweiszeile nennt die Note unter der Maus, sonst die Zeichen
+    auto* hinweis = editor.findChild<QLabel*>(QStringLiteral("instrumentManualHint"));
+    REQUIRE(hinweis != nullptr);
+    CHECK_FALSE(hinweis->isHidden());
+    CHECK(hinweis->text().startsWith(QStringLiteral("U = upper manual")));
+    const QPoint aufNote(raster->xVonSchritt(0) + 6, raster->yVonHoehe(60) + NotenRaster::kZeilenHoehe / 2);
+    QMouseEvent ueber(QEvent::MouseMove, QPointF(aufNote), QPointF(raster->mapToGlobal(aufNote)), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(raster, &ueber);
+    CHECK(hinweis->text() == raster->manualText(0));
+
+    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CEMBALO_REGISTER_BILD"); !ziel.isEmpty())
+    {
+        for (const char* n : {"fourFoot", "coupler"}) raster->setzeSpurSichtbar(LeistenSpur{Steuerspur::Sustain, QLatin1String(n)}, true);
+        raster->markiere({NotenOrt{8, 64}});
+        editor.setAttribute(Qt::WA_DontShowOnScreen);
+        editor.resize(1280, 820);
+        editor.show();
+        raster->zeigeHoehe(62);
+        QCoreApplication::processEvents();
+        CHECK(editor.grab().save(ziel));
+    }
+
+    // an der Harfe: keine Manuale, kein Menue, keine Hinweiszeile
+    const QString harfe = QDir(ordner.path()).filePath(QStringLiteral("harfe.lvinst"));
+    REQUIRE(speichereInstrument(zupftest::zupfInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp")), harfe));
+    InstrumentEditor andere;
+    REQUIRE(andere.zeige(probe(harfe, 60), QStringLiteral("Mel")));
+    CHECK_FALSE(andere.raster()->hatZweiManuale());
+    CHECK(andere.findChild<QLabel*>(QStringLiteral("instrumentManualHint"))->isHidden());
+    andere.raster()->markiere({NotenOrt{0, 60}});
+    CHECK_FALSE(andere.raster()->setzeManual(true));
 }
 
 TEST_CASE("Loop 34k-8f-2 Chords: Griffbilder der Instrumente des Kerns (GR1 a)")

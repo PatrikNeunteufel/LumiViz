@@ -342,7 +342,9 @@ TEST_CASE("Modelled loops 34k-10 Harfe und Cembalo: Sustain in Takt 4 laesst kli
         REQUIRE(ladeLoop(kOrdner + name + QStringLiteral(".lvloop"), loop));
         const auto t = std::find_if(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Notes"); });
         REQUIRE(t != loop.muster.end());
-        CHECK_FALSE(std::any_of(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Techniques"); }));
+        // S304: das Cembalo zeigt dort seine Registrierungen
+        CHECK(std::any_of(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Techniques"); }) ==
+              (name == QStringLiteral("harpsichord")));
         Muster mit = *t;
         mit.noten.clear();
         for (const Note& n : t->noten)
@@ -359,6 +361,45 @@ TEST_CASE("Modelled loops 34k-10 Harfe und Cembalo: Sustain in Takt 4 laesst kli
         MESSAGE(name.toStdString() << " Sustain gegen ohne: Differenz " << db << " dB");
         CHECK(db > -40.0);
     }
+}
+
+TEST_CASE("Modelled loops S304 Registrierungen des Cembalos (RG1 a, RG2 a): jede aendert den Ton gegen 8' back, ueber Planung und Rechenkern")
+{
+    // Muster *Techniques*: je Registrierung ein Dreiklang auf einem halben Takt, der erste mit der Vorgabe. Gerechnet wie das
+    // Blech: nur seine Noten mit den Spuren des Musters gegen denselben Dreiklang ohne Spuren und auf dem unteren Manual.
+    constexpr int kHalb = 8;
+    Loop loop;
+    REQUIRE(ladeLoop(kOrdner + QStringLiteral("harpsichord.lvloop"), loop));
+    const auto t = std::find_if(loop.muster.begin(), loop.muster.end(), [](const Muster& m) { return m.name == QStringLiteral("Techniques"); });
+    REQUIRE(t != loop.muster.end());
+    REQUIRE(t->takte * 16 / kHalb == 8);
+    int oben = 0;
+    for (int i = 0; i < 8; ++i)
+    {
+        CAPTURE(i);
+        Muster a = *t;
+        a.noten.clear();
+        for (const Note& n : t->noten)
+            if (n.schritt >= i * kHalb && n.schritt < (i + 1) * kHalb) a.noten.push_back(n);
+        REQUIRE(a.noten.size() == 3);
+        Muster b = a;
+        b.zeitspuren = Zeitspuren{};
+        for (Note& n : b.noten)
+        {
+            oben += (n.artikulationen & kOberesManual) != 0 ? 1 : 0;
+            n.artikulationen = 0;
+        }
+        Klang ka, kb;
+        ka.daten = rechneWieImProgramm(a, loop.bpm);
+        kb.daten = rechneWieImProgramm(b, loop.bpm);
+        const double db = abstandDb(kb, ka);
+        MESSAGE("Registrierung " << i << ": Differenz " << db << " dB");
+        if (i == 0)
+            CHECK(db < -100.0);  // die Vorgabe
+        else
+            CHECK(db > -40.0);
+    }
+    CHECK(oben == 3);
 }
 
 TEST_CASE("Modelled loops 34m-10 Spielweisen des Blechs (AL1 a): jede aendert den Ton gegen Normal, ueber Planung und Rechenkern")

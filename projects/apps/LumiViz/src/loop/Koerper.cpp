@@ -15,6 +15,7 @@
 #include <QJsonDocument>
 #include <QSaveFile>
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 
@@ -81,6 +82,8 @@ QJsonObject alsJson(const Koerper& k)
 {
     QJsonArray tasten;
     for (const int t : k.stegTasten) tasten.append(t);
+    QJsonArray stege;
+    for (std::size_t p = 0; p < k.stegTasten.size(); ++p) stege.append(k.stegVon(p));
     QJsonArray orte;
     for (const std::string& o : k.hoerorte) orte.append(text(o));
     QJsonArray moden;
@@ -144,6 +147,7 @@ QJsonObject alsJson(const Koerper& k)
              {QStringLiteral("seconds"), r.sekunden},
          }},
         {QStringLiteral("bridgePoints"), tasten},
+        {QStringLiteral("bridgePointBridges"), stege},  // GZ12 a (Fassung 9): immer geschrieben
         {QStringLiteral("listeningPoints"), orte},
         {QStringLiteral("air"),
          QJsonObject{{QStringLiteral("density"), k.luft.dichte}, {QStringLiteral("speedOfSound"), k.luft.schall}}},
@@ -218,6 +222,10 @@ bool ausJson(const QJsonObject& wurzel, Koerper& koerper, bool* zuNeu)
     neu.rechnung.freieGroessen = r.value(QStringLiteral("unknowns")).toInt();
     neu.rechnung.sekunden = r.value(QStringLiteral("seconds")).toDouble();
     for (const QJsonValue& e : wurzel.value(QStringLiteral("bridgePoints")).toArray()) neu.stegTasten.push_back(e.toInt());
+    // seit Fassung 9 (GZ12 a); davor liegt jeder Punkt auf dem Hauptsteg. Nur 0 heisst leer — so liest sich eine alte Datei gleich
+    for (const QJsonValue& e : wurzel.value(QStringLiteral("bridgePointBridges")).toArray()) neu.stegNummern.push_back(e.toInt());
+    if (!neu.stegNummern.empty() && neu.stegNummern.size() != neu.stegTasten.size()) return false;
+    if (std::all_of(neu.stegNummern.begin(), neu.stegNummern.end(), [](int s) { return s == 0; })) neu.stegNummern.clear();
     for (const QJsonValue& e : wurzel.value(QStringLiteral("listeningPoints")).toArray()) neu.hoerorte.push_back(text(e));
     const QJsonObject luft = wurzel.value(QStringLiteral("air")).toObject();
     neu.luft.dichte = luft.value(QStringLiteral("density")).toDouble();
@@ -313,7 +321,22 @@ QString messungAbdruck(const QByteArray& inhalt)
 
 QString bauplanAbdruck(const koerper::Bauplan& plan)
 {
-    const QByteArray json = QJsonDocument(alsJson(plan)).toJson(QJsonDocument::Compact);
+    // Fassung 12 (GZ12 a) gibt jedem Stegpunkt nur dazu, auf welchem Steg er liegt — die Rechnung liest das nicht. Liegt alles auf
+    // dem Hauptsteg, ist der Abdruck deshalb der der Fassung 11: die Koerper aus diesen Bauplaenen gelten weiter.
+    QJsonObject inhalt = alsJson(plan);
+    if (std::all_of(plan.stegpunkte.begin(), plan.stegpunkte.end(), [](const koerper::Stegpunkt& s) { return s.steg == 0; }))
+    {
+        QJsonArray punkte = inhalt.value(QStringLiteral("bridgePoints")).toArray();
+        for (QJsonValueRef p : punkte)
+        {
+            QJsonObject o = p.toObject();
+            o.remove(QStringLiteral("bridge"));
+            p = o;
+        }
+        inhalt.insert(QStringLiteral("bridgePoints"), punkte);
+        if (koerper::kBauplanFassung == 12) inhalt.insert(QStringLiteral("version"), 11);
+    }
+    const QByteArray json = QJsonDocument(inhalt).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(QCryptographicHash::hash(json, QCryptographicHash::Sha256).toHex());
 }
 

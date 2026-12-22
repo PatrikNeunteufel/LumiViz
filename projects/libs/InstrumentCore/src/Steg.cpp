@@ -9,10 +9,10 @@
 namespace lumi::kern
 {
 
-const Steg::Punkt* Steg::punktZu(int taste) const
+const Steg::Punkt* Steg::punktZu(int taste, int steg) const
 {
     for (const Steg::Punkt& p : punkte)
-        if (p.taste == taste) return &p;
+        if (p.taste == taste && p.steg == steg) return &p;
     return nullptr;
 }
 
@@ -34,7 +34,7 @@ std::vector<std::string> pruefeSteg(const Steg& steg)
         const std::string wo = "point " + std::to_string(i);
         if (p.taste < 0 || p.taste > 127) fehler.push_back(wo + ": key outside 0 ... 127");
         for (std::size_t j = 0; j < i; ++j)
-            if (steg.punkte[j].taste == p.taste)
+            if (steg.punkte[j].taste == p.taste && steg.punkte[j].steg == p.steg)
             {
                 fehler.push_back(wo + ": key " + std::to_string(p.taste) + " twice");
                 break;

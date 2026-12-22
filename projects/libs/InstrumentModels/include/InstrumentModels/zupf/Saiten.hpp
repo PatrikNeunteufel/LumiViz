@@ -56,6 +56,11 @@ struct Tastensaite
 [[nodiscard]] std::optional<Tastensaite> harfenSaite(int taste);
 /// Die Saite der Taste am Cembalo (Tasten 29–89).
 [[nodiscard]] Tastensaite cembaloSaite(int taste);
+/// S304 (GZ12 a, RG3 a): die Saite des 4' derselben Taste (klingt eine Oktave hoeher). Mensur nach Hubbard / Di Veroli an sechs
+/// Tasten, dazwischen logarithmisch (passt zu Taskin 1769: c 605, c' 337, c'' 163 mm); Draht des Taskin 1769 nach Di Veroli Tab. 7, 8;
+/// Zupfpunkt: der Anteil des 8' derselben Taste mal dem Verhaeltnis der Anteile 4' / 8' an einem Ruckers-Nachbau (Fletcher & Beebe
+/// 2010 Abb. 8.4), hoechstens die Mitte.
+[[nodiscard]] Tastensaite cembaloVierfuss(int taste);
 
 /// Eine Saite eines Chors.
 struct Chorsaite

@@ -24,14 +24,14 @@ namespace lumi::loop
 std::vector<koerper::ModeImKoerper> alleModen(const koerper::Koerper& koerper)
 {
     std::vector<koerper::ModeImKoerper> alle = koerper.moden;
-    for (koerper::ModeImKoerper& m : koerper::ziehe(koerper.statistik)) alle.push_back(std::move(m));
+    for (koerper::ModeImKoerper& m : koerper::ziehe(koerper.statistik, koerper.hauptPunkte())) alle.push_back(std::move(m));
     return alle;
 }
 
-int stegpunktVon(const koerper::Koerper& koerper, int taste)
+int stegpunktVon(const koerper::Koerper& koerper, int taste, int steg)
 {
     for (std::size_t j = 0; j < koerper.stegTasten.size(); ++j)
-        if (koerper.stegTasten[j] == taste) return static_cast<int>(j);
+        if (koerper.stegTasten[j] == taste && koerper.stegVon(j) == steg) return static_cast<int>(j);
     return -1;
 }
 
@@ -126,11 +126,11 @@ std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
     return gemerkt.emplace(pfad, boden).first->second;  // kam ein anderer Thread zuvor, gilt seiner
 }
 
-std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate)
+std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate, int steg)
 {
-    const int j = stegpunktVon(boden.koerper, taste);
+    const int j = stegpunktVon(boden.koerper, taste, steg);
     if (j < 0) return nullptr;
-    const QString schluessel = QStringLiteral("body:%1:%2:%3").arg(boden.abdruck).arg(taste).arg(rate);
+    const QString schluessel = QStringLiteral("body:%1:%2:%3").arg(boden.abdruck).arg(taste).arg(rate) + (steg > 0 ? QStringLiteral(":b%1").arg(steg) : QString());
     if (std::shared_ptr<const Klang> da = tonspeicher().hole(schluessel)) return da;
     const auto start = std::chrono::steady_clock::now();
     const std::vector<double> links = bodenAntwort(boden.moden, static_cast<std::size_t>(j), static_cast<std::size_t>(boden.links), rate, boden.laengeS);

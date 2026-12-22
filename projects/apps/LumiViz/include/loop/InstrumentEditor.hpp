@@ -426,6 +426,19 @@ public:
     void setzeKernLinien(std::vector<KernLinieAngabe> linien);
     [[nodiscard]] const KernLinieAngabe* kernLinieVon(const QString& name) const;
     [[nodiscard]] bool spieltGeblasen() const { return m_geblasen; }
+    // --- S304 (31g, RG1 a, RG2 a; Skizze gebilligt, Patrik S304): Register und Manuale des Cembalos ----------
+    // Die Register stehen in der Zeile *Lanes* hinter den uebrigen Spuren in fester Reihenfolge (8' back, 8' front, 4',
+    // Coupler, Buff stop), davor ein Strich. Eine Note auf dem oberen Manual traegt ein „U" und einen hellen Rand; eine,
+    // an der kein Register ihres Manuals zupft, steht gestrichelt. Das Kontextmenue bietet *Manual*: *Lower*, *Upper*.
+    [[nodiscard]] bool hatZweiManuale() const;
+    /// Ist die Spur ein Register, die Koppel oder der Lautenzug? Ihr Platz in der festen Reihenfolge, −1 = nein.
+    [[nodiscard]] static int registerPlatz(const LeistenSpur& spur);
+    /// Die markierten Noten auf das obere oder untere Manual. false = nichts markiert, kein zweites Manual, keine Aenderung.
+    bool setzeManual(bool oben);
+    /// Zupft an der Note (Platz in `muster().noten`) wenigstens ein Register ihres Manuals? Ohne zwei Manuale immer.
+    [[nodiscard]] bool registerAn(int platz) const;
+    /// Ton, Manual und ob die Note stumm bleibt, in Worten; leer ohne Note oder ohne zwei Manuale.
+    [[nodiscard]] QString manualText(int platz) const;
     /// Ein Wert der Spur als Text, mit den Schaltern des Kerns (Namen der Stufen, Bereich); sonst wie `wertText`.
     [[nodiscard]] QString spurWertText(const LeistenSpur& spur, double wert) const;
     [[nodiscard]] bool hatHarfenPedale() const { return m_pedaleTafel.has_value(); }
@@ -583,6 +596,8 @@ Q_SIGNALS:
     void abspielstelleGewaehlt(int schritt);
     /// SPT-2 (§4q): die Geste unter der Maus in den Spuren hat gewechselt (leer = ausserhalb).
     void gesteGeaendert(const QString& text);
+    /// S304: die Note unter der Maus mit ihrem Manual (`manualText`); leer = keine.
+    void manualGeaendert(const QString& text);
     /// 31g: Stimmen, ihre Ansicht oder die Stimme fuer neue Noten haben sich geaendert.
     void stimmenGeaendert();
 
@@ -652,6 +667,7 @@ private:
     void stimmenAnsichtGeaendert();
     void uebernimmStimmen(const Muster& neu, const QString& was);
     void ergaenzeStimmenMenue(QMenu& menue);
+    void ergaenzeManualMenue(QMenu& menue);  // S304
     void zeichneVerdeckte(QPainter& p);
     bool m_atmet = false;   ///< 34m-10f-6b: die Spur Breath marks steht da
     LungenAnzeige m_lunge;  ///< 34m-10f-6c
@@ -784,6 +800,7 @@ private:
     // --- 34m-8: die Schalter des Kerns, die geblasene Spielweise
     std::vector<KernSchalter> m_kernSchalter;
     bool m_geblasen = false;
+    QString m_manualText;  ///< S304: zuletzt gemeldet (`manualGeaendert`)
     // --- 34m-10h-4: gebundene geblasene Noten
     bool m_bindet = false;
     std::vector<int> m_klingendeTasten;
@@ -1029,6 +1046,8 @@ private:
     QCheckBox* m_stimmenHaken = nullptr;
     StimmenZeile* m_stimmenZeile = nullptr;
     QLabel* m_stimmenHinweis = nullptr;
+    QLabel* m_manualHinweis = nullptr;   ///< S304: die Note unter der Maus, sonst was U und gestrichelt heissen
+    QWidget* m_registerStrich = nullptr;  ///< S304: in der Zeile Lanes vor den Registern
     void zeigeStimmenZeile();
     // --- 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath
     QWidget* m_atemZeile = nullptr;

@@ -42,6 +42,15 @@ const double kTaskinDraht[13][4] = {{31, 0.620, 8700, 115}, {33, 0.572, 8700, 11
                                     {51, 0.339, 7800, 170}, {56, 0.300, 7800, 170}, {64, 0.269, 7800, 170}, {75, 0.244, 7800, 170},
                                     {89, 0.213, 7800, 170}};
 
+// Der 4' des Cembalos (S304): Taste, Laenge mm (Hubbard / Di Veroli)
+const double kVierMensur[6][2] = {{29, 1073}, {41, 773}, {53, 486}, {65, 255}, {77, 124}, {89, 74}};
+// Di Veroli Tab. 7, 8, Taskin 1769, 4': bis Taste, Durchmesser mm, Dichte kg/m³, E GPa (Dichte und E wie beim 8', Annahme)
+const double kVierDraht[11][4] = {{31, 0.463, 8700, 115}, {35, 0.410, 8700, 115}, {38, 0.377, 8700, 115}, {40, 0.377, 8500, 110},
+                                  {42, 0.339, 8500, 110}, {45, 0.300, 8500, 110}, {49, 0.300, 7800, 170}, {55, 0.269, 7800, 170},
+                                  {72, 0.244, 7800, 170}, {79, 0.213, 7800, 170}, {89, 0.188, 7800, 170}};
+// Fletcher & Beebe 2010 Abb. 8.4 (abgelesen): Taste, Anteil des Zupfpunkts 4', 8'
+const double kVierAnteil[5][3] = {{36, 0.09, 0.10}, {48, 0.11, 0.12}, {60, 0.15, 0.15}, {72, 0.28, 0.25}, {84, 0.48, 0.35}};
+
 // Woodhouse u. a. 2012 Tab. I, Satz (a) Nylon; Saite 6 … 1: Taste, T, m, EI, η_F, η_B, η_A
 const double kGitarre[6][7] = {{40, 71.6, 6.24e-3, 57e-6, 2e-5, 2.0e-2, 1.2},  {45, 73.9, 3.61e-3, 40e-6, 7e-5, 2.5e-2, 0.9},
                                {50, 71.2, 1.95e-3, 51e-6, 5e-5, 2.0e-2, 1.2},  {55, 58.3, 0.90e-3, 310e-6, 14e-5, 2.0e-2, 1.7},
@@ -177,6 +186,34 @@ Tastensaite cembaloSaite(int taste)
     s.werte.dichte = rho;
     s.laenge = L;
     s.zupfort = L - zupf;
+    s.stegTaste = taste;
+    return s;
+}
+
+Tastensaite cembaloVierfuss(int taste)
+{
+    std::size_t j = 0;
+    while (j + 2 < 6 && kVierMensur[j + 1][0] <= taste) ++j;
+    const double t = std::clamp((taste - kVierMensur[j][0]) / (kVierMensur[j + 1][0] - kVierMensur[j][0]), 0.0, 1.0);
+    const double L = std::exp((1 - t) * std::log(kVierMensur[j][1]) + t * std::log(kVierMensur[j + 1][1])) / 1000.0;
+    std::size_t k = 0;
+    while (k + 1 < 11 && taste > kVierDraht[k][0]) ++k;
+    const double d = kVierDraht[k][1] / 1000.0, rho = kVierDraht[k][2], e = kVierDraht[k][3];
+    std::size_t a = 0;
+    while (a + 2 < 5 && kVierAnteil[a + 1][0] <= taste) ++a;
+    const double u = std::clamp((taste - kVierAnteil[a][0]) / (kVierAnteil[a + 1][0] - kVierAnteil[a][0]), 0.0, 1.0);
+    const double verhaeltnis = (1 - u) * kVierAnteil[a][1] / kVierAnteil[a][2] + u * kVierAnteil[a + 1][1] / kVierAnteil[a + 1][2];
+    const Tastensaite acht = cembaloSaite(taste);
+    const double anteil = std::min((acht.laenge - acht.zupfort) / acht.laenge * verhaeltnis, 0.5);
+    Tastensaite s;
+    s.werte.masse = rho * kPi * d * d / 4;
+    s.werte.biegesteife = e * 1e9 * kPi * std::pow(d, 4) / 64;
+    s.werte = gestimmtAmZug(s.werte, L, hzVon(taste + 12));  // EK1 a
+    s.werte.verlustBiegung = 1e-3;
+    s.werte.durchmesser = d;
+    s.werte.dichte = rho;
+    s.laenge = L;
+    s.zupfort = L - anteil * L;
     s.stegTaste = taste;
     return s;
 }

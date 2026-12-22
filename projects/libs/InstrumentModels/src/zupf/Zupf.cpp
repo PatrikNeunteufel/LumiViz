@@ -121,12 +121,12 @@ namespace
 {
 /// Die Saite einer Taste (Harfe, Cembalo) mit ihrem Filter; `saitenTaste` wie in der Tafel (−1: die Saite der Taste); leer mit
 /// `fehler`, wenn es nicht geht.
-std::optional<SchleifenSaite> saiteDerTaste(const ZupfSpiel& s, const Tastensaite& t, int taste, int saitenTaste, bool mitFilter,
-                                            std::string& fehler)
+std::optional<SchleifenSaite> saiteDerTaste(const std::vector<UmlaufEintrag>& tabelle, const Tastensaite& t, int taste, int saitenTaste,
+                                            bool mitFilter, std::string& fehler)
 {
     if (!mitFilter) return SchleifenSaite{t.werte, t.laenge, {}};
-    const auto e = std::find_if(s.umlauf.begin(), s.umlauf.end(), [&](const UmlaufEintrag& u) { return u.taste == taste && u.saitenTaste == saitenTaste; });
-    if (e == s.umlauf.end())
+    const auto e = std::find_if(tabelle.begin(), tabelle.end(), [&](const UmlaufEintrag& u) { return u.taste == taste && u.saitenTaste == saitenTaste; });
+    if (e == tabelle.end())
     {
         fehler = "the loop filter table has no entry for this key";
         return std::nullopt;
@@ -245,7 +245,7 @@ std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, boo
             const std::optional<Tastensaite> t = tastensaiteAus(s, h);
             if (!t) continue;
             const int saitenTaste = istSaiteDerTaste(s, h) ? -1 : stamm;
-            if (std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, h.taste(), saitenTaste, mitFilter, fehler)) dazu(std::move(*sa), t->stegTaste);
+            if (std::optional<SchleifenSaite> sa = saiteDerTaste(s.umlauf, *t, h.taste(), saitenTaste, mitFilter, fehler)) dazu(std::move(*sa), t->stegTaste);
         }
     }
     return frei;
@@ -295,7 +295,7 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long lo
             n.fehler = "no string for this key";
             return n;
         }
-        std::optional<SchleifenSaite> sa = saiteDerTaste(s, *t, note, eigene ? h.stamm : -1, true, n.fehler);
+        std::optional<SchleifenSaite> sa = saiteDerTaste(s.umlauf, *t, note, eigene ? h.stamm : -1, true, n.fehler);
         if (!sa) return n;
         n.saiten.push_back(std::move(*sa));
         n.stegTaste = t->stegTaste;
@@ -349,6 +349,100 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long lo
         sa.daempferLeitwert = f1 > 0.0 ? leitwertFuerAbklingen(z0, f1, s.daempfenS) : 0.0;
     }
     return n;
+}
+
+Registerstand registerAus(const ZupfSpiel& s, const Tonauftrag& auftrag)
+{
+    const auto an = [&](std::string_view name, bool sonst) {
+        const Spur* spur = findeSpur(auftrag, name);
+        return spur != nullptr && !spur->punkte.empty() ? spurWert(*spur, 0, sonst ? 1.0 : 0.0) >= 0.5 : sonst;
+    };
+    return {an(kRegisterNamen[0], s.achtHinten != 0), an(kRegisterNamen[1], s.achtVorn != 0), an(kRegisterNamen[2], s.vierfuss != 0),
+            an(kRegisterNamen[3], s.koppel != 0), an(kRegisterNamen[4], s.lautenzug)};
+}
+
+std::optional<Tastensaite> vierfussAus(const ZupfSpiel& s, int taste)
+{
+    if (!s.hatRegister || taste < s.noteMin || taste > s.noteMax || s.vierLaenge.punkte.empty()) return std::nullopt;
+    const auto an = [&](const Kurve& k) { return wertAn(k, taste, Skala::Linear); };
+    Tastensaite t;
+    t.werte.zug = an(s.vierZug);
+    t.werte.masse = an(s.vierMasse);
+    t.werte.biegesteife = an(s.vierBiegesteife);
+    t.werte.verlustBiegung = an(s.vierVerlustBiegung);
+    t.werte.durchmesser = an(s.vierDurchmesser);
+    t.werte.dichte = an(s.vierDichte);
+    t.laenge = an(s.vierLaenge);
+    t.zupfort = an(s.vierZupfort);
+    t.stegTaste = taste;
+    return t;
+}
+
+std::vector<RegisterSaite> registerSaiten(const ZupfSpiel& s, const ZupfNote& hinten, int taste, const Registerstand& stand, Manual manual,
+                                          std::string& fehler)
+{
+    std::vector<RegisterSaite> saiten;
+    if (!s.hatRegister || !hinten.fehler.empty() || hinten.saiten.empty()) return saiten;
+    const SchleifenSaite& basis = hinten.saiten.front();
+    const bool oben = manual == Manual::Oben;
+    const bool nurGezupft = s.mitschwingen != Mitschwingen::Register;
+    // eine weitere Saite der Taste: gezupft mit der Kraft `faktor` mal der des hinteren 8', gedaempft zur selben Zeit
+    const auto dazu = [&](const std::vector<UmlaufEintrag>& tabelle, const Tastensaite& t, double faktor, int steg, bool gezupft) {
+        std::string grund;
+        std::optional<SchleifenSaite> sa = saiteDerTaste(tabelle, t, taste, -1, true, grund);
+        if (!sa && !gezupft) return true;  // eine stumme Saite ohne Filter fehlt nur beim Mitschwingen (die Stimmung meldet sie)
+        if (!sa)
+        {
+            fehler = grund;
+            return false;
+        }
+        const double f1 = umlauf::grundtonDerSaite(sa->werte, sa->laenge);
+        sa->daempferAb = basis.daempferAb;
+        sa->daempferRampe = basis.daempferRampe;
+        sa->daempferLeitwert = f1 > 0.0 ? leitwertFuerAbklingen(std::sqrt(sa->werte.zug * sa->werte.masse), f1, s.daempfenS) : 0.0;
+        sa->gezupft = gezupft;
+        Zupfangabe z = hinten.zupf;
+        const double kraft = hinten.zupf.auslenkung * basis.werte.zug * basis.laenge / (hinten.zupf.ort * (basis.laenge - hinten.zupf.ort)) * faktor;
+        z.ort = t.zupfort;
+        z.auslenkung = kraft * t.zupfort * (t.laenge - t.zupfort) / (t.werte.zug * t.laenge);
+        saiten.push_back({std::move(*sa), z, steg, gezupft});
+        return true;
+    };
+    if (!oben && (stand.achtHinten || !nurGezupft))
+    {
+        RegisterSaite r{basis, hinten.zupf, 0, stand.achtHinten};
+        r.saite.gezupft = stand.achtHinten;
+        r.saite.sattelWiderstand = 0.0;
+        if (stand.lautenzug)  // GZ11 a, RG1 a: der Filz liegt am Sattel des hinteren 8'
+        {
+            if (sattelfilterFuer(basis.werte, s.filzWiderstand, s.filzAbstand).vorziehen >= static_cast<std::size_t>(std::max(1, basis.filter.verzugGanz)))
+            {
+                fehler = "the buff stop is too far from the nut for this string";
+                return {};
+            }
+            r.saite.sattelWiderstand = s.filzWiderstand;
+            r.saite.sattelAbstand = s.filzAbstand;
+        }
+        saiten.push_back(std::move(r));
+    }
+    if ((oben || stand.koppel) && (stand.achtVorn || !nurGezupft))
+    {
+        Tastensaite t{basis.werte, basis.laenge * std::exp2(-s.vornCent / 1200.0), 0.0, taste};
+        const double vomSattel = basis.laenge - hinten.zupf.ort + s.vornVersatz;
+        t.zupfort = std::max(0.05 * t.laenge, t.laenge - vomSattel);
+        if (!dazu(s.umlauf, t, 1.0, 0, stand.achtVorn)) return {};
+    }
+    if (!oben && (stand.vier || !nurGezupft))
+    {
+        const std::optional<Tastensaite> t = vierfussAus(s, taste);
+        if (!t)
+        {
+            fehler = "no 4' string for this key";
+            return {};
+        }
+        if (!dazu(s.vierUmlauf, *t, std::pow(10.0, s.vierKraftDb / 20.0), 1, stand.vier)) return {};
+    }
+    return saiten;
 }
 
 std::size_t kettenGlieder(const Tonauftrag& auftrag)

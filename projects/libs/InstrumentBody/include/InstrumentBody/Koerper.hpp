@@ -48,7 +48,9 @@ namespace lumi::koerper
 /// 0 = ohne Hohlraum): η = (1 − airShare) · η der Platte + airLoss. Mit den Oeffnungen aus ihrer Geometrie
 /// (Bauplan-Fassung 11) haengt er an der Abstrahlung je Mode und laesst sich aus den Anteilen nicht nachrechnen.
 /// Fassung 7 liest sich mit 0.
-inline constexpr int kKoerperFassung = 8;
+/// Fassung 9 (S304, GZ12 a, RG1 a): `bridgePointBridges`, je Stegpunkt der Steg (0 = Hauptsteg, 1 = 4'-Steg; immer geschrieben).
+/// Fassung 8 liest sich mit 0.
+inline constexpr int kKoerperFassung = 9;
 
 /// Die Fassung des Modalfits fuer gemessene Koerper (`asset/loop/instrument_bodies/make_gitarre.py` traegt dieselbe
 /// Zahl). Hochzaehlen, wenn sich bei gleicher Messung und gleicher Beschreibung ein anderer Koerper ergaebe.
@@ -99,6 +101,7 @@ struct Koerper
     int fitFassung = 0;            ///< kFitFassung beim Fit; 0 bei Herkunft Bauplan
     Rechnung rechnung;
     std::vector<int> stegTasten;   ///< die Stegpunkte in der Reihenfolge der Werte je Mode (MIDI)
+    std::vector<int> stegNummern;  ///< je Stegpunkt der Steg (Bauplan-Fassung 12); leer = alle auf dem Hauptsteg
     std::vector<std::string> hoerorte;  ///< die Hoerorte in der Reihenfolge der Gewichte je Mode
     Luft luft;
     Daempfung daempfung;
@@ -106,6 +109,16 @@ struct Koerper
     std::vector<double> werkstoffVerlust;   ///< je Werkstoff sein Verlustfaktor, 0 = das Gesetz
     std::vector<ModeImKoerper> moden;   ///< aufsteigend
     StatistischerTeil statistik;        ///< dichte = 0: keiner
+
+    /// Der Steg des Stegpunkts `p` (0 = Hauptsteg).
+    [[nodiscard]] int stegVon(std::size_t p) const { return p < stegNummern.size() ? stegNummern[p] : 0; }
+    /// So viele Stegpunkte liegen auf dem Hauptsteg (sie stehen vorn, S304).
+    [[nodiscard]] std::size_t hauptPunkte() const
+    {
+        std::size_t p = 0;
+        while (p < stegTasten.size() && stegVon(p) == 0) ++p;
+        return p;
+    }
 
     [[nodiscard]] bool operator==(const Koerper&) const = default;
 };

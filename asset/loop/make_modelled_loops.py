@@ -23,8 +23,9 @@ Schreibt unter `asset/loop/modelled_instruments/`:
     `*Modelled loops*` in `test_LoopModelled.cpp` belegt: sie aendert den Ton. **An Gitarre, Laute, Oud** (34k-10, ZL1 a)
     ist *Techniques* ein Instrument-Muster: je Spielweise eine Note oder ein Notenpaar auf einem halben Takt, dieselbe
     Saite (`saiten_techniken`) — Normal, Up, Palm mute, Flageolett und Tapping am 12. Bund, Hammer-on, Pull-off, Slide,
-    Bend, Vibrato (Spur); der Fall misst jede gegen *Normal* ueber Planung und Rechenkern. Harfe und Cembalo ohne (ihre
-    Artikulationen wirken nicht, ohne Saitensatz), ihr *laissez vibrer* ist Sustain in Takt 4; die Zupfinstrumente ohne
+    Bend, Vibrato (Spur); der Fall misst jede gegen *Normal* ueber Planung und Rechenkern. **Am Cembalo** (S304, RG1 a,
+    RG2 a) zeigt *Techniques* die Registrierungen (`cembalo_register`): Schalter-Spuren und eine Note auf dem oberen
+    Manual. Harfe ohne (ihre Artikulationen wirken nicht, ohne Saitensatz), ihr *laissez vibrer* ist Sustain in Takt 4; die Zupfinstrumente ohne
     Expression (EX1 a).
   **An Posaune und Trompete** (34m-10, AL1 a) ist *Techniques* ebenso ein Instrument-Muster (`blech_techniken`): Normal,
   Fall, Doit, Growl, Legato, Vibrato (Spur), an der Posaune dazu die Daempfer Straight, Cup, Harmon und Wah ueber die
@@ -376,6 +377,43 @@ def blech_techniken_muster(name):
     return m
 
 
+# S304 (RG1 a, RG2 a): die Registrierungen des Cembalos, je ein halber Takt, zuerst die Vorgabe (8' back, gekoppelt).
+# Eintraege (Titel, gezogene Register, oberes Manual)
+OBERES_MANUAL = 1024  # `Artikulation` (Spielweise.hpp)
+REGISTER_VORGABE = {"eightBack": 1, "eightFront": 0, "fourFoot": 0, "coupler": 1, "buffStop": 0}
+CEMBALO_REGISTER = [
+    ("8' back", {}, False),
+    ("8' front", {"eightBack": 0, "eightFront": 1}, False),
+    ("8' + 8'", {"eightFront": 1}, False),
+    ("8' + 4'", {"fourFoot": 1}, False),
+    ("Full", {"eightFront": 1, "fourFoot": 1}, False),
+    ("Buff stop", {"buffStop": 1}, False),
+    ("Upper manual", {"eightFront": 1, "fourFoot": 1}, True),
+    ("Uncoupled", {"eightFront": 1, "fourFoot": 1, "coupler": 0}, False),
+]
+
+
+def cembalo_register(name):
+    """Das Muster *Techniques* des Cembalos: ein Dreiklang je Registrierung, die Register als Schalter-Spuren."""
+    lo, hi = umfang(name)
+    drei = akkord(note_der_spielweisen(name), lo, hi)
+    takte = (len(CEMBALO_REGISTER) * HALB + TAKT - 1) // TAKT
+    noten, stand = [], {}
+    spuren = {k: [] for k in REGISTER_VORGABE}
+    for i, (_, zug, oben) in enumerate(CEMBALO_REGISTER):
+        noten += [[i * HALB, 6, h, 0.8, -1, OBERES_MANUAL if oben else 0] for h in drei]
+        for k, vorgabe in REGISTER_VORGABE.items():
+            wert = zug.get(k, vorgabe)
+            if wert != stand.get(k):
+                spuren[k].append([i * HALB, wert])
+                stand[k] = wert
+    m = {"name": "Techniques", "kind": "instrument", "bars": takte, "instrument": name, "volume": LAUT, "pan": 0.0,
+         "mute": False, "notes": sorted(noten)}
+    m["lanes"] = {k: [] for k in ("sustain", "sostenuto", "expression", "vibrato", "pitch")}
+    m["lanes"]["switches"] = {k: p for k, p in spuren.items() if len(p) > 1}
+    return m
+
+
 def nuancen(name, kit):
     lo, hi = umfang(name)
     if lo < hi:
@@ -389,6 +427,9 @@ def nuancen(name, kit):
         kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
     elif name in SAITE_DER_SPIELWEISEN:
         patterns.append(saiten_techniken_muster(name))
+        kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
+    elif name == "harpsichord":
+        patterns.append(cembalo_register(name))
         kanaele.append(("Techniques", [("Techniques", erstes["bars"], 1)]))
     elif name in BLECH:
         patterns.append(blech_techniken_muster(name))

@@ -72,6 +72,7 @@ enum class Mitschwingen
     Keine,                  ///< Cembalo (Daempfer)
     LeereSaiten,            ///< die uebrigen Saiten des Satzes, leer (Gitarre, Laute, Oud)
     OktavenQuintenQuarten,  ///< Harfe: der klingende Ton 0, 5 oder 7 Halbtoene modulo 12 von der Note (PD2 a)
+    Register,               ///< Cembalo mit Registern: die Saiten der Taste, deren Springer sie hebt, ohne zu zupfen (GZ8 a, RG2 a)
 };
 
 /// Das Spiel eines Instruments (siehe Kopf).
@@ -140,6 +141,16 @@ struct ZupfSpiel
     bool lautenzug = false;
     double filzWiderstand = 40.0;        ///< N s/m
     double filzAbstand = 0.0005;         ///< m vom Sattel
+    // --- Register des Cembalos (S304; GZ12 a, RG1 a, RG2 a, RG3 a) ---
+    bool hatRegister = false;            ///< zweites 8' und 4' an derselben Taste, zwei Manuale
+    Kurve vierLaenge, vierZug, vierMasse, vierBiegesteife, vierVerlustBiegung, vierDurchmesser, vierDichte;  ///< die Saiten des 4'
+    Kurve vierZupfort;                   ///< m vom 4'-Steg
+    double vierKraftDb = -6.4;           ///< die Kraft des 4' gegen die des 8' derselben Taste (RG3 a)
+    double vornVersatz = 0.029;          ///< m: so viel weiter vom Sattel zupft das vordere 8' (zwei Springerreihen, Annahme)
+    double vornCent = -2.0;              ///< das vordere 8' gegen das hintere, Cent (Annahme)
+    int achtHinten = 1, achtVorn = 0, vierfuss = 0;  ///< welche Register ohne Spur an sind
+    int koppel = 1;                      ///< das obere Manual zum unteren (RG2 a: von sich aus an)
+    std::vector<UmlaufEintrag> vierUmlauf;  ///< die Tafel des 4' (gestimmt)
     // --- Umlauf-Filter (gestimmt) ---
     std::vector<UmlaufEintrag> umlauf;
     double ausgangBezug = 1.0;
@@ -280,6 +291,37 @@ struct ZupfClip
 [[nodiscard]] ZupfClip baueZupfClip(const ZupfSpiel& spiel, const Steg& steg, const std::vector<ClipNote>& noten, bool daempfen);
 /// Der Clip gerechnet: die Kraft je Stegpunkt, `frames` Werte, ohne den Bezug des Ausgangs.
 [[nodiscard]] Schleifenkraft rechneZupfClip(const ZupfClip& clip, std::size_t frames);
+
+// --- Register des Cembalos (S304) ---
+/// Die Namen der Schalter-Spuren (RG1 a, RG2 a): die Register, die Koppel und der Lautenzug.
+inline constexpr std::string_view kRegisterNamen[] = {"eightBack", "eightFront", "fourFoot", "coupler", "buffStop"};
+
+/// Welche Register, ob gekoppelt ist und ob der Lautenzug liegt.
+struct Registerstand
+{
+    bool achtHinten = true, achtVorn = false, vier = false, koppel = true, lautenzug = false;
+
+    [[nodiscard]] bool operator==(const Registerstand&) const = default;
+};
+/// Der Stand eines Auftrags: die Schalter-Spuren am Frame 0 (an ab 0,5), wo sie fehlen die Werte des Spiels.
+[[nodiscard]] Registerstand registerAus(const ZupfSpiel& spiel, const Tonauftrag& auftrag);
+
+/// Die Saite des 4' einer Taste aus den Kurven; `std::nullopt` ohne Register oder ausserhalb des Umfangs.
+[[nodiscard]] std::optional<Tastensaite> vierfussAus(const ZupfSpiel& spiel, int taste);
+
+/// Eine Saite der Taste, deren Springer die Note hebt.
+struct RegisterSaite
+{
+    SchleifenSaite saite;  ///< mit Daempfer; `punkt` setzt der Kern
+    Zupfangabe zupf;       ///< nur mit `gezupft`
+    int steg = 0;          ///< 0 der 8'-Steg, 1 der 4'-Steg
+    bool gezupft = false;  ///< falsch: das Register ist aus, die Saite schwingt mit (GZ8 a)
+};
+/// Die Saiten zur Note (RG2 a): das untere Manual hebt *8' back* und *4'*, mit Koppel auch *8' front*; das obere nur *8' front*.
+/// `hinten` ist die Note von `zupfNote` (das hintere 8'). Leer mit `fehler`, wenn eine gezupfte Saite
+/// nicht geht.
+[[nodiscard]] std::vector<RegisterSaite> registerSaiten(const ZupfSpiel& spiel, const ZupfNote& hinten, int taste,
+                                                        const Registerstand& stand, Manual manual, std::string& fehler);
 
 /// Die Vorgaben der fuenf Instrumente ohne gestimmte Tafel und Bezug (die setzt `InstrumentTuneTool`).
 [[nodiscard]] ZupfSpiel baueVorgabeCembalo();

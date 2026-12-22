@@ -986,6 +986,17 @@ TEST_CASE("InstrumentCore 34k-7b der Koerper am Steg")
     falsch.dichte.bisHz = 1000.0;          // Band leer
     CHECK(pruefeSteg(falsch).size() == 8);
 
+    // S304 (RG1 a): dieselbe Taste auf einem zweiten Steg ist ein eigener Punkt; auf demselben Steg bleibt sie doppelt
+    Steg zwei = s;
+    zwei.punkte.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
+    CHECK(pruefeSteg(zwei).empty());
+    REQUIRE(zwei.punktZu(45, 1) != nullptr);
+    CHECK(zwei.punktZu(45, 1)->form[1] == 0.2);
+    CHECK(zwei.punktZu(45)->form[1] == 0.3);
+    CHECK(zwei.punktZu(40, 1) == nullptr);
+    zwei.punkte.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
+    CHECK(pruefeSteg(zwei).size() == 1);
+
     // im Auftrag mit „steg: “ davor
     Tonauftrag a = einzelnote(40, 82.4, 0, 4800, 9600, 48000.0);
     a.steg = std::make_shared<const Steg>(s);

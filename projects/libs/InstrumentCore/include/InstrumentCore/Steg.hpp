@@ -53,6 +53,7 @@ struct Steg
         int taste = -1;            ///< die Taste des Stegpunkts im Koerper (MIDI, `stegTasten` der Koerperdatei)
         std::vector<double> form;  ///< je Mode der Formwert laengs ihrer Richtung, 1/√kg
         double streuung = 0.0;     ///< φ_rms der Formwerte im statistischen Teil, 1/√kg; 0 = keiner
+        int steg = 0;              ///< auf welchem Steg (S304, GZ12 a): 0 der Hauptsteg, 1 der 4'-Steg des Cembalos
 
         [[nodiscard]] bool operator==(const Punkt&) const = default;
     };
@@ -75,11 +76,11 @@ struct Steg
     };
 
     std::vector<Mode> moden;     ///< aufsteigend nach Frequenz
-    std::vector<Punkt> punkte;   ///< je Taste hoechstens einer
+    std::vector<Punkt> punkte;   ///< je Steg und Taste hoechstens einer
     Dichte dichte;
 
-    /// Der Stegpunkt dieser Taste, oder `nullptr` (genau gesucht wie `stegpunktVon` der App, KQ22 a).
-    [[nodiscard]] const Punkt* punktZu(int taste) const;
+    /// Der Stegpunkt dieser Taste auf dem Steg `steg`, oder `nullptr` (genau gesucht wie `stegpunktVon` der App, KQ22 a).
+    [[nodiscard]] const Punkt* punktZu(int taste, int steg = 0) const;
 
     [[nodiscard]] bool operator==(const Steg&) const = default;
 };

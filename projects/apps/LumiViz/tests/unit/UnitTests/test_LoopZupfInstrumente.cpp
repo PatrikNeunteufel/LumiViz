@@ -270,7 +270,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
             const kern::Wert* wi = s.kernWerte.finde(a.name);
             REQUIRE(ws != nullptr);
             REQUIRE(wi != nullptr);
-            if (a.name == zupf::kUmlaufTafel)
+            if (a.name == zupf::kUmlaufTafel || a.name == zupf::kVierfussTafel)
                 CHECK_MESSAGE(*wi == *ws, "die Tafel des Werkzeugs weicht von werte/zupf_umlauf.json ab (UT1 a) — Ursache klaeren");
             else if (a.name == tafel.bezugWert)
                 CHECK_MESSAGE(*wi == *ws, "Bezug veraltet — InstrumentTuneTool <datei> --reference");

@@ -57,7 +57,9 @@ namespace lumi::koerper
 /// 11 (S218, KQ71 a): die Oeffnungen aus ihrer Geometrie (`cavity.openingModel`, `cavity.surroundings`,
 /// `cavity.innerLoss`, je Oeffnung `length`) — Massenmatrix, Strahlungswiderstand als Matrix und ein gemessener
 /// innerer Verlust statt Muendungskorrektur und Gueten. Fassung 10 bleibt lesbar (Muendungskorrektur und Gueten).
-inline constexpr int kBauplanFassung = 11;
+/// 12 (S304, GZ12 a, RG1 a): je Stegpunkt der Steg (`bridge`, 0 = der Hauptsteg, 1 = der 4'-Steg des Cembalos); eine Taste kann
+/// auf jedem Steg einen Punkt haben. Fassung 1 bis 11 bleiben lesbar (alle Punkte auf Steg 0).
+inline constexpr int kBauplanFassung = 12;
 
 /// Ein Punkt der Ebene in Metern.
 struct Punkt2
@@ -209,6 +211,7 @@ struct Stegpunkt
     int taste = 0;  ///< MIDI-Nummer (A0 = 21 … C8 = 108)
     Punkt2 ort;
     std::string quelle;  ///< etwa „RT-0425 Anhang A" oder „verlaengert"
+    int steg = 0;        ///< auf welchem Steg (Stelle in `Bauplan::stege`): 0 der Hauptsteg, 1 der 4'-Steg (GZ12 a)
 
     [[nodiscard]] bool operator==(const Stegpunkt&) const = default;
 };
@@ -484,7 +487,7 @@ struct Bauplan
     Platte platte;
     std::vector<Leiste> rippen;
     std::vector<Leiste> stege;
-    std::vector<Stegpunkt> stegpunkte;  ///< nach Taste aufsteigend
+    std::vector<Stegpunkt> stegpunkte;  ///< Steg fuer Steg, darin nach Taste aufsteigend
     std::vector<Hoerort> hoerorte;      ///< seit Fassung 2; leer = keiner
     Rueckseite rueckseite;              ///< seit Fassung 3; Vorgabe aus (Schallwand)
     Daempfung daempfung;                ///< seit Fassung 3; Vorgabe RT-0425 Gl. 1 (c = 0)
@@ -812,12 +815,19 @@ struct Randpunkt
     pruefeLeisten(plan.stege, "bridge");
     for (std::size_t k = 1; k < plan.stegpunkte.size(); ++k)
     {
-        if (plan.stegpunkte[k].taste <= plan.stegpunkte[k - 1].taste)
+        const Stegpunkt &vor = plan.stegpunkte[k - 1], &da = plan.stegpunkte[k];
+        if (da.steg < vor.steg || (da.steg == vor.steg && da.taste <= vor.taste))
         {
-            befunde.push_back("bridge points: keys must ascend, each once");
+            befunde.push_back("bridge points: bridge by bridge, keys must ascend, each once");
             break;
         }
     }
+    for (const Stegpunkt& s : plan.stegpunkte)
+        if (s.steg < 0 || (s.steg > 0 && static_cast<std::size_t>(s.steg) >= plan.stege.size()))
+        {
+            befunde.push_back("bridge points: key " + std::to_string(s.taste) + " lies on bridge " + std::to_string(s.steg) + ", which is missing");
+            break;
+        }
     for (std::size_t k = 0; k < plan.hoerorte.size(); ++k)
     {
         const Hoerort& h = plan.hoerorte[k];

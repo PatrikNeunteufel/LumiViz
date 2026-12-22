@@ -218,7 +218,7 @@ std::vector<std::string> richteAngaben(const std::vector<ParameterAngabe>& angab
         case WertArt::Liste:
         {
             Liste& l = std::get<Liste>(*w);
-            if (a.gestimmt && l.eintraege.empty())
+            if (a.gestimmt && l.eintraege.empty() && a.eintraegeMin > 0)  // S304: mit `eintraegeMin` 0 darf sie leer bleiben
                 fehler.push_back(ort + ": tuned value empty");  // IK2-11 a, wie die gestimmte Kurve (0.8.0, ZK1 a)
             else if (l.eintraege.size() < a.eintraegeMin || l.eintraege.size() > a.eintraegeMax)
                 fehler.push_back(ort + ": " + std::to_string(l.eintraege.size()) + " entries, allowed " + std::to_string(a.eintraegeMin) +

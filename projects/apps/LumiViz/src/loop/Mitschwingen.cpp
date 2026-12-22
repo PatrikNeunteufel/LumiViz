@@ -155,15 +155,19 @@ int mitschwingSchicht(const Instrument& instrument)
 km::MitschwingKoerper mitschwingKoerperAus(const BodenImKlang& boden)
 {
     km::MitschwingKoerper k;
-    k.stegTasten = boden.koerper.stegTasten;
+    // nur der Hauptsteg: der Fluegel hat je Taste einen Punkt (GZ12 a: ein zweiter Steg traegt dieselben Tasten noch einmal)
+    std::vector<std::size_t> haupt;
+    for (std::size_t p = 0; p < boden.koerper.stegTasten.size(); ++p)
+        if (boden.koerper.stegVon(p) == 0) haupt.push_back(p);
+    for (const std::size_t p : haupt) k.stegTasten.push_back(boden.koerper.stegTasten[p]);
     k.moden.reserve(boden.koerper.moden.size());
     for (const koerper::ModeImKoerper& m : boden.koerper.moden)
     {
         km::MitschwingKoerper::Mode mode;
         mode.hz = m.frequenzHz;
         mode.verlust = m.verlustfaktor;
-        mode.form.reserve(m.amStegpunkt.size());
-        for (std::size_t p = 0; p < m.amStegpunkt.size(); ++p) mode.form.push_back(m.senkrechtAm(p));
+        mode.form.reserve(haupt.size());
+        for (const std::size_t p : haupt) mode.form.push_back(m.senkrechtAm(p));
         const auto hoerort = [&](int h) {
             return h >= 0 && static_cast<std::size_t>(h) < m.abstrahlung.size() ? m.abstrahlung[static_cast<std::size_t>(h)] : std::complex<double>{};
         };

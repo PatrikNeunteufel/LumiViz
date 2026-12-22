@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.219.0  
+> **Version:** 1.220.0  
 > **Datum:** 2026-12-22  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3506,7 +3506,7 @@ des Kerns stammen aus Messungen und Quellen; welche das sind, zeigt der Creator.
 | Angeschlagene Saite | `struckString` | Clavinet modal | **damperSlider** (Dämpfer), **keyPressure** (Tastendruck), **pickupSelection** (Tonabnehmer) |
 | Membran | `membrane` | Bass drum, Snare drum, Low tom, Timpani, Conga, Bongo, Tabla | **stroke** (normal, Mitte, Rand, Randschlag, Cross-Stick, gedämpft), **roll** (Wirbel über die Länge der Note), **snaresOff** (Teppich ab), **pitch** (die Tonhöhe in Cent über die Note, an der Pauke ihr Pedal) |
 | Durchschlagende Zunge | `freeReed` | Accordion, Harmonium, Melodica, Harmonica | **bellows** (der Balg), Expression als Wind, Pitch (Bend), Vibrato |
-| Gezupfte Saite | `pluckedString` | Harpsichord, Concert harp, Classical guitar, Classical guitar (6th in D), Lute, Oud | die Spielweisen der Saiten (Strum, Palm mute, Let ring, Tapping, Harmonic, Legato, Slide, Bend), **Vibrato**, an der Harfe die **Pedale** |
+| Gezupfte Saite | `pluckedString` | Harpsichord, Concert harp, Classical guitar, Classical guitar (6th in D), Lute, Oud | die Spielweisen der Saiten (Strum, Palm mute, Let ring, Tapping, Harmonic, Legato, Slide, Bend), **Vibrato**, an der Harfe die **Pedale**, am Cembalo die **Register** und zwei Manuale |
 | Lippe und Rohr (Blech) | `lipReed` | Trombone, Trumpet, Alphorn | **breath** und **lip**, **mute** und **wah**, Expression als Blasdruck, Pitch, Vibrato; Fall, Doit, Growl und gebundene Noten |
 
 Im Fenster **Instruments** stehen sie unter ihrer Art wie die übrigen (Klavier, Cembalo und Akkordeon unter
@@ -3563,6 +3563,15 @@ key“ (am Alphorn „plays only its natural tones“).
   dort einen Wechsel; der Dialog **Pedals from bar …** stellt je Pedal ♭, ♮ oder ♯, **Suggest from
   notes** schlägt die Stellung vor, die die Noten bis zum nächsten Wechsel brauchen, **Remove
   change** nimmt den Wechsel weg.
+- **Cembalo** (NEU in 1.220.0): in der Zeile **Lanes** stehen hinter einem Strich seine Züge, je einer
+  mit eigener Spur, *On* oder *Off* ab dem gesetzten Punkt: **8′ back** (von selbst an), **8′ front**,
+  **4′** (eine Oktave höher), **Coupler** (von selbst an) und **Buff stop** (der Lautenzug, er dämpft
+  *8′ back*). Das untere Manual spielt *8′ back* und *4′*, das obere *8′ front*; mit *Coupler* klingt
+  *8′ front* auch vom unteren. Neue Noten liegen unten; im Rechtsklick auf eine Note setzt **Manual**
+  *Lower* oder *Upper* für alle markierten. Eine Note auf dem oberen Manual trägt ein **U** und einen
+  hellen Rand. Ist an einer Note kein Zug ihres Manuals an, steht sie gestrichelt und bleibt stumm;
+  die Zeile unter dem Raster nennt den Grund, wenn die Maus darauf steht. Zum Hören: der Loop
+  `harpsichord` unter `modelled_instruments`, Muster *Techniques*.
 - **Blech:** im Rechtsklick auf eine Note **Fall** (↘, der Ton fällt am Ende ab), **Doit** (↗, er
   steigt), **Growl** (Gr, mit der Stimme gebrummt), dazu die gebundenen Noten; die Spuren **mute**
   (der Dämpfer, mit seinem Namen) und **wah** (die Hand am Dämpfer, 1 offen … 0 zu), die Zeile **Breath** und die
@@ -4163,6 +4172,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.220.0 | 2026-12-22 | Session 304 (31g). §16 Gerechnete Instrumente: die Register und die zwei Manuale des Cembalos. |
 | 1.219.0 | 2026-12-22 | Session 304 (31g). §16 „Spuren über der Zeit“: Haken und Zeile **Voices**, Untermenü **Voice** an der Note, Stimmen ausblenden. |
 | 1.218.0 | 2026-12-22 | Session 303 (GR2 a). §16 Gerechnete Instrumente: die Geräusche der Mechanik am Flügel, der Haken **Mechanical noises** im Instrument-Creator. |
 | 1.217.0 | 2026-12-22 | Session 302 (35f, ME1 a bis ME5 a). §16 NEU „Als MIDI exportieren“: **Export MIDI...** im Panel Loop, **Export track as MIDI...** am Kanal, was in die Datei kommt und was nicht. „MIDI-Dateien importieren“: *Una corda* auf die Spur, Instrumente und Kits aus einer von LumiViz geschriebenen Datei, *Save* schlägt den Namen der MIDI-Datei vor. |

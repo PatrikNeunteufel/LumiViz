@@ -10,6 +10,8 @@
 #include "InstrumentModels/zupf/Zupf.hpp"
 
 #include <cmath>
+#include <iterator>
+#include <utility>
 
 namespace lumi::kern::zupf
 {
@@ -58,6 +60,46 @@ void platzhalter(Kurve& k, const Kurve& vomCembalo, const char* grund)
     k.quellen = {"lumiviz"};
 }
 
+/// S304 (RG1 a): ohne Register — die Kurven des 4' tragen einen Punkt als Platzhalter (jede Kurve der Tafel traegt Punkte).
+void ohneRegister(ZupfSpiel& s)
+{
+    const Tastensaite c = cembaloVierfuss(60);
+    const std::pair<Kurve*, double> alle[] = {{&s.vierLaenge, c.laenge},         {&s.vierZug, c.werte.zug},
+                                              {&s.vierMasse, c.werte.masse},     {&s.vierBiegesteife, c.werte.biegesteife},
+                                              {&s.vierVerlustBiegung, c.werte.verlustBiegung},
+                                              {&s.vierDurchmesser, c.werte.durchmesser},
+                                              {&s.vierDichte, c.werte.dichte},   {&s.vierZupfort, c.zupfort}};
+    for (const auto& [k, wert] : alle)
+    {
+        *k = kurveAusPunkten({{60, wert}}, Belegkraft::Offen, "not used: only the harpsichord has registers (RG1 a); its 4' string at C4 as a placeholder");
+        k->quellen = {"lumiviz"};
+    }
+}
+
+/// S304 (GZ12 a, RG1 a bis RG3 a): zweites 8' und 4' des Cembalos.
+void registerDesCembalos(ZupfSpiel& s)
+{
+    s.hatRegister = true;
+    Kurve* alle[] = {&s.vierLaenge, &s.vierZug, &s.vierMasse, &s.vierBiegesteife, &s.vierVerlustBiegung, &s.vierDurchmesser, &s.vierDichte, &s.vierZupfort};
+    for (Kurve* k : alle)
+    {
+        k->belegkraft = Belegkraft::Quelle;
+        k->herkunft = "the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); "
+                      "wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a";
+        k->quellen = {"diveroli2011", "lumiviz"};
+    }
+    s.vierZupfort.herkunft = "the share of the 8' of the same key times the ratio of the shares 4' / 8' on a copy after Ruckers (Fletcher & Beebe 2010 "
+                             "Fig. 8.4, read from the figure), at most the middle — RG3 a";
+    s.vierZupfort.quellen = {"fletcher-beebe2010", "diveroli2011"};
+    for (int t = s.noteMin; t <= s.noteMax; ++t)
+    {
+        const Tastensaite v = cembaloVierfuss(t);
+        const double w[] = {v.laenge, v.werte.zug, v.werte.masse, v.werte.biegesteife, v.werte.verlustBiegung, v.werte.durchmesser, v.werte.dichte, v.zupfort};
+        for (std::size_t i = 0; i < std::size(alle); ++i) alle[i]->punkte.push_back({t, w[i]});
+    }
+    s.mitschwingen = Mitschwingen::Register;  // GZ8 a
+}
+
 /// Gitarre, Laute, Oud: die Saiten je Taste liest das Instrument nicht, der Saitensatz geht vor (ZG2 a).
 void saitenAlsPlatzhalter(ZupfSpiel& s)
 {
@@ -72,6 +114,7 @@ void saitenAlsPlatzhalter(ZupfSpiel& s)
     platzhalter(s.verlustLuft, c.verlustLuft, grund);
     platzhalter(s.durchmesser, c.durchmesser, grund);
     platzhalter(s.dichte, c.dichte, grund);
+    ohneRegister(s);
 }
 
 /// Ohne `kraftGegeben` liest der Kern die Kraft je Taste nicht (Zupf nach Auslenkung).
@@ -109,6 +152,7 @@ ZupfSpiel baueVorgabeCembalo()
     s.stossBreite = 0.0004;
     s.stossJeStufe = 10.0 / 9.0;   // ff, mf, pp = Stufe 0, −9, −18: je 10 dB
     ohneSaitenlage(s);
+    registerDesCembalos(s);
     return s;
 }
 
@@ -137,6 +181,7 @@ ZupfSpiel baueVorgabeHarfe()
     s.mitschwingenBisHz = 2000.0;                          // LS3-2-1 a: Grenze aus dem Messfall LS3 (S254); nur die Harfe (LS3-2-3 a)
     s.hatPedale = true;                                    // PD1 a, das Diagramm in C-Dur
     ohneSaitenlage(s);
+    ohneRegister(s);
     return s;
 }
 

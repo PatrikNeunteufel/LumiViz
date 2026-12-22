@@ -94,6 +94,13 @@ inline constexpr double kPedalSchwelle = 0.5;
 [[nodiscard]] std::vector<KernSpurWert> schalterAmAnschlag(const Muster& muster, std::size_t note,
                                                            const std::vector<KernSchalter>& schalter);
 
+/// Hat ein Instrument mit diesen Schaltern zwei Manuale (S304, 31g, RG2 a: das Cembalo mit seiner Koppel)? Dann traegt die
+/// Note mit `kOberesManual` das obere.
+[[nodiscard]] bool hatManuale(const std::vector<KernSchalter>& schalter);
+/// Zupft an der Note `note` wenigstens ein Register ihres Manuals (RG1 a: kein Register an = stumm)? Unten *8' back* und *4'*,
+/// mit Koppel auch *8' front*; oben nur *8' front*. Ohne zwei Manuale immer.
+[[nodiscard]] bool registerKlingt(const Muster& muster, std::size_t note, const std::vector<KernSchalter>& schalter);
+
 /// Der Ton dieses Vorkommens eines Instruments ohne Saiten (Stufe 28c-1b): Dauer nach
 /// den Pedalen (`gehaltenMs`), dazu die Spuren Pitch und Vibrato ueber ihm — in ms ab
 /// dem Anschlag, ueber die Naht in die naechste Wiederholung, hinter dem Ende des Clips

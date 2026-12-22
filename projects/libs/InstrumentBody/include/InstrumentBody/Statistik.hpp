@@ -32,6 +32,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <limits>
 #include <numbers>
 #include <string>
 #include <utility>
@@ -174,12 +175,14 @@ inline constexpr double kStatistikLuftGrenze = 0.5;
 }
 
 /// Zieht die Moden des statistischen Teils, aufsteigend, in [vonHz, bisHz). Derselbe Teil gibt
-/// immer dieselben Moden.
-[[nodiscard]] inline std::vector<ModeImKoerper> ziehe(const StatistischerTeil& st)
+/// immer dieselben Moden. `hauptPunkte` (S304): so viele Stegpunkte liegen auf dem Hauptsteg; die dahinter (ein weiterer
+/// Steg) ziehen ihre Formwerte aus einer eigenen Folge — sonst verschoebe jeder neue Punkt alle folgenden Moden.
+[[nodiscard]] inline std::vector<ModeImKoerper> ziehe(const StatistischerTeil& st,
+                                                      std::size_t hauptPunkte = std::numeric_limits<std::size_t>::max())
 {
     std::vector<ModeImKoerper> moden;
     if (!(st.dichte > 0.0) || !(st.bisHz > st.vonHz)) return moden;
-    Zufall zufall(st.samen);
+    Zufall zufall(st.samen), weitere(st.samen ^ 0x5DEECE66D1CE4E5Bull);
     double f = st.vonHz;
     for (;;)
     {
@@ -189,7 +192,8 @@ inline constexpr double kStatistikLuftGrenze = 0.5;
         m.frequenzHz = f;
         m.werkstoffAnteil = st.werkstoffAnteil;
         m.verlustfaktor = verlustfaktorAusAnteilen(st.daempfung, f, st.werkstoffAnteil, st.werkstoffVerlust);
-        for (const double s : st.stegStreuung) m.amStegpunkt.push_back(s * zufall.normal());
+        for (std::size_t j = 0; j < st.stegStreuung.size(); ++j)
+            m.amStegpunkt.push_back(st.stegStreuung[j] * (j < hauptPunkte ? zufall : weitere).normal());
         for (const double b : st.hoerBetrag)
         {
             const double phase = 2.0 * std::numbers::pi * zufall.gleich();

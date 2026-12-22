@@ -34,7 +34,7 @@ Was woher kommt:
   Stegpunkte                       je Taste des Dulcken (H1 bis d''', 35 bis 86) ein Punkt auf der Linie des 8'-Stegs,
                                    quer gleichmaessig verteilt wie die Stifte des 4'-Stegs (13,0 mm); die neun
                                    Tasten des Taskin ausserhalb (29 bis 34, 87 bis 89) am Punkt der naechsten
-                                   Randtaste (KQ16 a)
+                                   Randtaste (KQ16 a); dazu je Taste ein Punkt auf der Linie des 4'-Stegs (GZ12 a)
   Daempfung                        alpha = 13,8 / T60 mit T60 = 235 ms (gemessen am 8'-Steg), fuer alle Frequenzen
 """
 import json
@@ -148,10 +148,18 @@ def baue(geo, dicke, tiefe, offen):
     unten = [{"key": t, "x": punkte[0]["x"], "y": punkte[0]["y"], "source": rand.format(1)} for t in range(TASKIN_VON, ERSTE_TASTE)]
     oben = [{"key": t, "x": punkte[-1]["x"], "y": punkte[-1]["y"], "source": rand.format(TASTEN)}
             for t in range(ERSTE_TASTE + TASTEN, TASKIN_BIS + 1)]
-    punkte = unten + punkte + oben
+    punkte = [{**p, "bridge": 0} for p in unten + punkte + oben]
+    # GZ12 a, RG1 a (S304): je Taste ein zweiter Punkt auf dem 4'-Steg, quer wie auf dem 8'-Steg, die Randtasten nach KQ16 a
+    vier = tasten_am_steg(steg4, steg4, TASTEN)
+    for t in range(TASKIN_VON, TASKIN_BIS + 1):
+        k = min(max(t - ERSTE_TASTE, 0), TASTEN - 1)
+        punkte.append({"key": t, "bridge": 1, "x": round(vier[k][0], 4), "y": round(vier[k][1], 4),
+                       "source": f"key {k + 1} of 52 of the Dulcken 1755 on the line of the 4' bridge (Bader et al. 2025 Fig. 2, read "
+                                 "from the figure); across the strings as on the 8' bridge"
+                                 + ("" if k == t - ERSTE_TASTE else "; outside the 52 keys: the nearest one (KQ16 a)")})
     return {
         "format": "lumiviz-instrument-body-plan",
-        "version": 11,
+        "version": 12,
         "title": "Harpsichord (soundboard of the Dulcken 1755)",
         "description": "Soundboard of the harpsichord by Johann Daniel Dulcken, Antwerp 1755 (MK&G Hamburg), with its air "
                        "cavity (KQ13 a): outline, both bridges with their pins, the 4' hitchpin rail, cutoff bar and "

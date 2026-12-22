@@ -1,0 +1,10 @@
+alle Tasten 29-89
+  Kraft 4' +0.0 dB: 4' +4.5 dB(A), 8'+4' +5.9 dB(A) gegen 8'
+  Kraft 4' -4.9 dB: 4' -0.4 dB(A), 8'+4' +2.9 dB(A) gegen 8'
+  Kraft 4' -6.4 dB: 4' -1.9 dB(A), 8'+4' +2.2 dB(A) gegen 8'
+  Kraft 4' -8.0 dB: 4' -3.5 dB(A), 8'+4' +1.7 dB(A) gegen 8'
+Tasten 45-77
+  Kraft 4' +0.0 dB: 4' +4.7 dB(A), 8'+4' +6.3 dB(A) gegen 8'
+  Kraft 4' -4.9 dB: 4' -0.2 dB(A), 8'+4' +3.2 dB(A) gegen 8'
+  Kraft 4' -6.4 dB: 4' -1.7 dB(A), 8'+4' +2.5 dB(A) gegen 8'
+  Kraft 4' -8.0 dB: 4' -3.3 dB(A), 8'+4' +1.9 dB(A) gegen 8'

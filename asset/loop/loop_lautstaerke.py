@@ -59,7 +59,7 @@ LAUT = {
     "modelled_instruments/grand_piano_demo": 1.0,
     "modelled_instruments/harmonica": 1.0,
     "modelled_instruments/harmonium": 1.0,
-    "modelled_instruments/harpsichord": 1.0,
+    "modelled_instruments/harpsichord": 0.7139,
     "modelled_instruments/honky_tonk_piano": 1.0,
     "modelled_instruments/kalimba": 1.0,
     "modelled_instruments/keys_demo": 0.759,

@@ -80,7 +80,7 @@ double seit(std::chrono::steady_clock::time_point t)
 bool schreibeBericht(const kp::Koerper& koerper, const QString& pfad)
 {
     std::vector<kp::ModeImKoerper> alle = koerper.moden;
-    for (kp::ModeImKoerper& m : kp::ziehe(koerper.statistik)) alle.push_back(std::move(m));
+    for (kp::ModeImKoerper& m : kp::ziehe(koerper.statistik, koerper.hauptPunkte())) alle.push_back(std::move(m));
     QFile datei(pfad);
     if (!datei.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
     QTextStream aus(&datei);
@@ -89,13 +89,13 @@ bool schreibeBericht(const kp::Koerper& koerper, const QString& pfad)
         << koerper.rechnung.bisHz << " Hz (order " << koerper.rechnung.ordnung << "), " << alle.size() - koerper.moden.size()
         << " drawn above\n";
     aus << "# mean mobility per bridge point, MAESSTRO eq. 12 (geometric mean of |Y| 25-5000 Hz, 1 Hz steps), dB re 1 s/kg\n";
-    aus << "key\tmean_dB\n";
+    aus << "key\tbridge\tmean_dB\n";
     double summeDb = 0.0;
     for (std::size_t j = 0; j < koerper.stegTasten.size(); ++j)
     {
         const double db = kp::mittlereMobilitaetDb(alle, j);
         summeDb += db;
-        aus << koerper.stegTasten[j] << '\t' << db << '\n';
+        aus << koerper.stegTasten[j] << '\t' << koerper.stegVon(j) << '\t' << db << '\n';
     }
     std::printf("Mean mobility (eq. 12) over all %zu bridge points: %.2f dB re 1 s/kg\n", koerper.stegTasten.size(),
                 summeDb / static_cast<double>(std::max<std::size_t>(1, koerper.stegTasten.size())));
@@ -552,6 +552,9 @@ int main(int argc, char* argv[])
     koerper.bauplanAbdruck = lumi::loop::bauplanAbdruck(plan).toStdString();
     koerper.rechnung = {kp::kRechenFassung, geber->name(), loeser->name(), ordnung, netzHz, vonHz, bisHz, s.k.n, seit(beginn)};
     for (const kp::Stegpunkt& sp : plan.stegpunkte) koerper.stegTasten.push_back(sp.taste);
+    // GZ12 a (S304): leer, wenn alle auf dem Hauptsteg liegen (wie `ausJson` es liest)
+    if (std::any_of(plan.stegpunkte.begin(), plan.stegpunkte.end(), [](const kp::Stegpunkt& sp) { return sp.steg != 0; }))
+        for (const kp::Stegpunkt& sp : plan.stegpunkte) koerper.stegNummern.push_back(sp.steg);
     for (const kp::Hoerort& h : plan.hoerorte) koerper.hoerorte.push_back(h.name);
     for (const kp::Material& m : plan.materialien) koerper.werkstoffe.push_back(m.name);
     koerper.werkstoffVerlust = werkstoffVerlust;

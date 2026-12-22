@@ -143,9 +143,11 @@ enum Artikulation : int
     kGrowl = 256,  ///< *Growl*: in den Ton gesungen
     // --- Stufe 34m-10h-3 (BH1 a): wie Legato und Slide an der Zielnote, nur an einem geblasenen Instrument
     kWeich = 512,  ///< *Soft tongue*: gebunden mit weichem Stoss der Zunge
+    // --- S304 (31g, RG2 a): nur an einem Instrument mit zwei Manualen (`hatManuale`)
+    kOberesManual = 1024,  ///< *Manual: Upper*: die Note liegt auf dem oberen Manual; ohne das Bit auf dem unteren
 };
 /// Alle Bits, die dieses Programm kennt — andere fallen beim Lesen weg.
-inline constexpr int kArtikulationenAlle = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kWeich;
+inline constexpr int kArtikulationenAlle = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kWeich | kOberesManual;
 /// Die Bits einer geblasenen Note (34m-8); Fall und Doit schliessen sich aus.
 inline constexpr int kGeblasen = kFall | kDoit | kGrowl;
 /// Die Bits, die eine Note mit der vorigen auf ihrer Saite verbinden.

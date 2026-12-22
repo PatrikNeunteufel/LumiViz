@@ -74,6 +74,10 @@ inline lumi::kern::zupf::ZupfSpiel spielMitTafel(const std::string& koerper, con
     kz::ZupfSpiel s = v->spiel;
     s.umlauf = kz::umlaufTafelEintraege(
         lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).liste(kz::kUmlaufTafel));
+    // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
+    if (const QString vier = QString::fromStdString(koerper) + QStringLiteral("_four_foot"); s.hatRegister && instrumente.contains(vier))
+        s.vierUmlauf = kz::umlaufTafelEintraege(
+            lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(vier).toObject()).liste(kz::kUmlaufTafel));
     return s;
 }
 

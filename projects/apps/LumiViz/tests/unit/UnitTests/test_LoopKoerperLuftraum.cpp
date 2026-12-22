@@ -878,11 +878,18 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum das mitgelieferte Cembalo (KQ13 a, KQ15 a
     CHECK(plan.daempfung.c == doctest::Approx(6.0 * std::log(10.0) / 0.235).epsilon(1e-3));
     // KQ16 a: 61 Tasten (F1 bis f''', der Umfang des Taskin); die 52 des Dulcken (35 bis 86) je mit eigenem
     // Punkt, die neun ausserhalb am Punkt der naechsten Randtaste
-    REQUIRE(plan.stegpunkte.size() == 61);
+    // GZ12 a, RG1 a (S304): dahinter dieselben Tasten auf dem 4'-Steg, quer gleich, laengs naeher am Spieler
+    REQUIRE(plan.stegpunkte.size() == 122);
+    for (std::size_t s = 0; s < 122; ++s)
+    {
+        CHECK(plan.stegpunkte[s].taste == 29 + static_cast<int>(s % 61));
+        CHECK(plan.stegpunkte[s].steg == (s < 61 ? 0 : 1));
+        CHECK_FALSE(plan.stegpunkte[s].quelle.empty());
+    }
     for (std::size_t s = 0; s < 61; ++s)
     {
-        CHECK(plan.stegpunkte[s].taste == 29 + static_cast<int>(s));
-        CHECK_FALSE(plan.stegpunkte[s].quelle.empty());
+        CHECK(plan.stegpunkte[s + 61].ort.y == doctest::Approx(plan.stegpunkte[s].ort.y));
+        CHECK(plan.stegpunkte[s + 61].ort.x > plan.stegpunkte[s].ort.x + 0.03);
     }
     for (std::size_t s = 0; s < 6; ++s) CHECK(plan.stegpunkte[s].ort == plan.stegpunkte[6].ort);
     for (std::size_t s = 58; s < 61; ++s) CHECK(plan.stegpunkte[s].ort == plan.stegpunkte[57].ort);

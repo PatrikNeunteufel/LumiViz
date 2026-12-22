@@ -867,7 +867,8 @@ Trommeln aus 34h, die Tasten aus 34i). Dorthin umgezogen sind `grand_piano_demo`
 `make_modelled_loops.py` schreibt **je Instrument einen Loop der Nuancen** `<instrument>.lvloop` (21 Stück, 90 bpm,
 gleicher Aufbau): Muster *Notes* mit Lage, Stärke, Länge, Pedal und Expression je Takt (Trommeln mit einer
 Tonhöhe statt dessen *Strength*), dann Muster *Techniques* mit den Spielweisen des Kerns als Drum-Spuren mit festem
-`coreTracks` (IL2 a) — je Spur ein Schlag auf einen halben Takt, die erste ohne Spielweise. Dazu das Ensemble
+`coreTracks` (IL2 a) — je Spur ein Schlag auf einen halben Takt, die erste ohne Spielweise. Am Cembalo
+zeigt *Techniques* acht Registrierungen (S304: Schalter-Spuren, eine auf dem oberen Manual). Dazu das Ensemble
 `modelled_ensemble.lvloop` (acht Takte, 100 bpm, Genre *Fusion*). Die Loops der Nuancen tragen kein Genre.
 
 Welche Spielweise ein Instrument zeigt, steht in `SPIELWEISEN`; der Fall `*Modelled loops*` (`test_LoopModelled.cpp`)

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <numbers>
@@ -43,12 +44,15 @@ constexpr std::string_view kWahlKeine = "none";
 constexpr std::string_view kWahlHarfe = "harp";
 /// Die sieben Pedale in der Reihenfolge von `Pedale`.
 constexpr std::string_view kPedalNamen[] = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
+/// S304 (RG1 a): traegt das Instrument Register?
+constexpr std::string_view kRegisterWahl = "registers";
+constexpr std::string_view kWahlCembalo = "harpsichord";
 constexpr std::string_view kMitschwingen = "sympatheticStrings";
 /// Die Wahlen in der Reihenfolge von `Mitschwingen`.
-constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths"};
+constexpr std::string_view kMitschwingenWahlen[] = {"none", "openStrings", "octavesFifthsFourths", "registers"};
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Left hand", "Articulation", "Sympathetic strings", "Pedals", "Key knock", "Buff stop", "Tunable", "Output"};
+constexpr std::string_view kGruppen[] = {"Keys", "Strings", "Pluck", "Left hand", "Articulation", "Sympathetic strings", "Pedals", "Key knock", "Registers", "Buff stop", "Tunable", "Output"};
 
 ParameterAngabe angabe(std::string_view name, std::string_view titel, std::string_view gruppe, WertArt art, std::string_view einheit = {},
                        double von = 0.0, double bis = 1.0)
@@ -349,6 +353,29 @@ const std::vector<Feld<ZupfSpiel>>& felder()
         v.push_back(zahl<ZupfSpiel>("knockImpulse", "Impulse on the soundboard (level 0; 0 = none)", "Key knock", "N s", 0.0, 1.0, &ZupfSpiel::stossImpuls));
         v.push_back(zahl<ZupfSpiel>("knockWidth", "Width (standard deviation)", "Key knock", "s", 1e-4, 0.01, &ZupfSpiel::stossBreite));
         v.push_back(zahl<ZupfSpiel>("knockPerStep", "Impulse per level", "Key knock", "dB/dB", 0.0, 4.0, &ZupfSpiel::stossJeStufe));
+        // S304 (GZ12 a, RG1 a bis RG3 a): die Register des Cembalos; die Schalter tragen die Namen ihrer Spuren
+        Feld<ZupfSpiel> reg{angabe(kRegisterWahl, "Registers and manuals", "Registers", WertArt::Wahl),
+                            [](const ZupfSpiel& s) { return Wert{std::string(s.hatRegister ? kWahlCembalo : kWahlKeine)}; },
+                            [](ZupfSpiel& s, const Wert& w) {
+                                if (const auto* t = std::get_if<std::string>(&w)) s.hatRegister = *t == kWahlCembalo;
+                            }};
+        reg.angabe.wahlen = {std::string(kWahlKeine), std::string(kWahlCembalo)};
+        v.push_back(std::move(reg));
+        v.push_back(ganzzahl<ZupfSpiel>(kRegisterNamen[0], "8' back drawn (lower manual)", "Registers", "", 0, 1, &ZupfSpiel::achtHinten));
+        v.push_back(ganzzahl<ZupfSpiel>(kRegisterNamen[1], "8' front drawn (upper manual)", "Registers", "", 0, 1, &ZupfSpiel::achtVorn));
+        v.push_back(ganzzahl<ZupfSpiel>(kRegisterNamen[2], "4' drawn (lower manual)", "Registers", "", 0, 1, &ZupfSpiel::vierfuss));
+        v.push_back(ganzzahl<ZupfSpiel>(kRegisterNamen[3], "Coupler: the lower manual plays the upper too", "Registers", "", 0, 1, &ZupfSpiel::koppel));
+        v.push_back(zahl<ZupfSpiel>("frontOffset", "8' front: plucks farther from the nut by", "Registers", "m", 0.0, 0.1, &ZupfSpiel::vornVersatz));
+        v.push_back(zahl<ZupfSpiel>("frontDetune", "8' front: detuning against the back", "Registers", "cents", -20.0, 20.0, &ZupfSpiel::vornCent));
+        v.push_back(zahl<ZupfSpiel>("fourForce", "4': force against the 8' of the key", "Registers", "dB", -40.0, 12.0, &ZupfSpiel::vierKraftDb));
+        v.push_back(kurve("fourPluckPoint", "4': plucking point per key (from the bridge)", "Registers", "m", 0.001, 5.0, Skala::Linear, &ZupfSpiel::vierZupfort));
+        v.push_back(kurve("fourLength", "4': string length per key", "Registers", "m", 0.01, 10.0, Skala::Linear, &ZupfSpiel::vierLaenge));
+        v.push_back(kurve("fourTension", "4': string tension per key", "Registers", "N", 0.1, 5000.0, Skala::Linear, &ZupfSpiel::vierZug));
+        v.push_back(kurve("fourMass", "4': mass per length per key", "Registers", "kg/m", 1e-7, 1.0, Skala::Linear, &ZupfSpiel::vierMasse));
+        v.push_back(kurve("fourStiffness", "4': bending stiffness EI per key", "Registers", "N m²", 0.0, 1.0, Skala::Linear, &ZupfSpiel::vierBiegesteife));
+        v.push_back(kurve("fourLossBending", "4': loss factor of bending η_B per key", "Registers", "", 0.0, 1.0, Skala::Linear, &ZupfSpiel::vierVerlustBiegung));
+        v.push_back(kurve("fourDiameter", "4': diameter per key", "Registers", "m", 0.0, 0.01, Skala::Linear, &ZupfSpiel::vierDurchmesser));
+        v.push_back(kurve("fourDensity", "4': density per key", "Registers", "kg/m³", 0.0, 30000.0, Skala::Linear, &ZupfSpiel::vierDichte));
         Feld<ZupfSpiel> zug{angabe(kLautenzug, "Buff stop (lute stop)", "Buff stop", WertArt::Wahl),
                             [](const ZupfSpiel& s) { return Wert{std::string(s.lautenzug ? kWahlAn : kWahlAus)}; },
                             [](ZupfSpiel& s, const Wert& w) {
@@ -365,6 +392,17 @@ const std::vector<Feld<ZupfSpiel>>& felder()
                                }};
         umlauf.angabe.gruppe = "Tunable";
         v.push_back(std::move(umlauf));
+        Feld<ZupfSpiel> vier{umlaufTafelAngabe(),
+                             [](const ZupfSpiel& s) { return Wert{umlaufTafelListe(s.vierUmlauf)}; },
+                             [](ZupfSpiel& s, const Wert& w) {
+                                 if (const Liste* l = std::get_if<Liste>(&w)) s.vierUmlauf = umlaufTafelEintraege(*l);
+                             }};
+        vier.angabe.name = std::string(kVierfussTafel);
+        vier.angabe.titel = "Loop filter table of the 4' strings";
+        vier.angabe.herkunft = "tuned from the 4' strings like the loop filter table, per key; empty without registers (RG1 a)";
+        vier.angabe.gruppe = "Tunable";
+        vier.angabe.eintraegeMin = 0;
+        v.push_back(std::move(vier));
         return v;
     }();
     return f;
@@ -396,7 +434,7 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Rechnung, "strings that are not played but hang on the body: guitar, lute, oud the other strings of the set, "
                                     "open; harp the strings that sound 0, 5 or 7 semitones (modulo 12) from the note under the pedals (GZ8 a, PD2 a: "
                                     "within 0.40 LU and 1.1 dB of all 46); "
-                                    "harpsichord none (dampers)");
+                                    "harpsichord the strings of the key whose stop is off, damped with the note (GZ8 a, RG1 a)");
     else if (n == "pluckDisplacement")
         setze(Belegkraft::Quelle, "guitar 4 mm at 16 cm (Pavlidou 1997 after Scherrer 2013 Tab. 2.1, GZ6 a); lute, oud 4 mm (transferred from "
                                   "the guitar, LI3 a); "
@@ -426,6 +464,19 @@ void belege(ParameterAngabe& a)
         setze(Belegkraft::Offen, "0.4 ms, a Gaussian around the release (assumption, GZ10 a)");
     else if (n == "knockPerStep")
         setze(Belegkraft::Quelle, "10 dB less per step ff, mf, pp = level 0, −9, −18 (Penttinen 2006, body modes below 300 Hz; GZ10 a)");
+    else if (n == kRegisterWahl)
+        setze(Belegkraft::Quelle, "harpsichord two 8' and one 4' on two manuals, the disposition of the Taskin 1769 (GZ12 a, RG1 a, RG2 a); the others none");
+    else if (n == kRegisterNamen[0] || n == kRegisterNamen[1] || n == kRegisterNamen[2] || n == kRegisterNamen[3])
+        setze(Belegkraft::Offen, "what is drawn unless a track says otherwise: 8' back alone, coupled (RG1 a, RG2 a); the strings of a stop that is "
+                                 "off vibrate along when the key lifts their dampers (GZ8 a)");
+    else if (n == "frontOffset")
+        setze(Belegkraft::Offen, "29 mm: two rows of jacks 14.5 mm apart, the 4' between (assumption; no plucking point of the second 8' is documented "
+                                 "for a French instrument, RG3 a)");
+    else if (n == "frontDetune")
+        setze(Belegkraft::Offen, "−2 cents, two 8' never beat at exactly zero (assumption, S200: ±1 cent)");
+    else if (n == "fourForce")
+        setze(Belegkraft::Quelle, "−6.4 dB: fitted to the sound level of a copy after Ruckers, 4' 2 dB(A) below the 8', both 2 dB(A) above (Fletcher & "
+                                  "Beebe 2010 p. 132–133; computed −1.9 / +2.2 dB(A), RG3 a); weighed at the key −4.9 dB (Di Veroli 2012)");
     else if (n == kLautenzug || n == "buffResistance" || n == "buffDistance")
         setze(Belegkraft::Gemessen, "harpsichord: a pad at the nut, 40 N s/m at 0.5 mm for every key (GZ11 a: fitted to the English harpsichord "
                                     "of VCSL, lute against normal, 27 keys — level, early decay, pitch); off unless drawn");
@@ -505,6 +556,7 @@ Parametertafel baueTafel(const Vorlage& vorlage)
     t.umfangVon = std::string(kNameNoteMin);
     t.umfangBis = std::string(kNameNoteMax);
     std::vector<std::string> saitenNamen;  // woraus die Tafel des Umlauf-Filters gestimmt wird: die Saiten
+    std::vector<std::string> vierNamen;    // und die des 4' (S304)
     for (const std::string& gruppe : t.gruppen)
         for (const Feld<ZupfSpiel>& f : felder())
             if (f.angabe.gruppe == gruppe)
@@ -514,6 +566,11 @@ Parametertafel baueTafel(const Vorlage& vorlage)
                 {
                     a.gestimmt = true;
                     a.abhaengigVon = saitenNamen;
+                }
+                else if (a.name == kVierfussTafel)
+                {
+                    a.gestimmt = true;
+                    a.abhaengigVon = vierNamen;
                 }
                 else
                 {
@@ -529,6 +586,9 @@ Parametertafel baueTafel(const Vorlage& vorlage)
                     a.klangbestimmend = a.name != kNameNoteMin && a.name != kNameNoteMax;
                     // 34k-8b: bundlos stimmt nichts; GS-4-2 a: der Stegpunkt auch nicht (die Tafel rechnet am starren Steg)
                     if (a.gruppe == "Strings" && a.name != kBundlos && a.name != kStegpunkte) saitenNamen.push_back(a.name);
+                    if (a.name == kNameNoteMin || a.name == kNameNoteMax || a.name == kRegisterWahl ||
+                        (a.gruppe == "Registers" && a.art == WertArt::Kurve && a.name != "fourPluckPoint"))
+                        vierNamen.push_back(a.name);
                 }
                 t.werte.push_back(std::move(a));
             }
@@ -566,7 +626,8 @@ QuellenJeWert quellenCembalo()
             {std::string(kKraftWahl), Q{"perng2011"}},    {"levelPerStep", Q{"vcsl-zupf"}},
             {"pluckAngle", Q{"chadefaux2013"}},             {"knockImpulse", Q{"vcsl-zupf"}},
             {"knockPerStep", Q{"penttinen2006"}},           {std::string(kLautenzug), Q{"vcsl-zupf"}},
-            {"buffResistance", Q{"vcsl-zupf"}},             {"buffDistance", Q{"vcsl-zupf"}}};
+            {"buffResistance", Q{"vcsl-zupf"}},             {"buffDistance", Q{"vcsl-zupf"}},
+            {std::string(kRegisterWahl), Q{"diveroli2011"}}, {"fourForce", Q{"fletcher-beebe2010", "lumiviz"}}};
 }
 
 QuellenJeWert quellenHarfe()
@@ -649,6 +710,26 @@ const KernTyp& kernTyp()
         t.auskunft.spuren = {std::string(spur::kBend), std::string(spur::kVibrato)};
         // GS-5-2 (GS12 a): das Diagramm der Harfe ueber der Zeit — je Pedal eine Spur, gelesen am Beginn des Tons (`diagrammAus`)
         for (const std::string_view name : kPedalNamen) t.auskunft.spuren.emplace_back(name);
+        // S304 (RG1 a, RG2 a): die Register des Cembalos, gelesen am Beginn des Tons (`registerAus`); nur, wo es welche gibt
+        for (const std::string_view name : kRegisterNamen) t.auskunft.spuren.emplace_back(name);
+        // S304 (Skizze gebilligt, Patrik): ein Register, die Koppel, der Lautenzug heissen in ihrer Spur off und on
+        t.stufenNamen = [](const Werte&, std::string_view spur) {
+            if (std::find(std::begin(kRegisterNamen), std::end(kRegisterNamen), spur) == std::end(kRegisterNamen)) return std::vector<std::string>{};
+            return std::vector<std::string>{"off", "on"};
+        };
+        t.liestSpur = [](const Werte& w, std::string_view spur) {
+            // S304: die Pedale nur mit Pedalmechanik — sonst bot die App sie an Cembalo, Gitarre, Laute und Oud ohne Wirkung an
+            if (std::find(std::begin(kPedalNamen), std::end(kPedalNamen), spur) != std::end(kPedalNamen))
+            {
+                const Wert* mechanik = w.finde(kMechanik);
+                const auto* art = mechanik != nullptr ? std::get_if<std::string>(mechanik) : nullptr;
+                return art != nullptr && *art == kWahlHarfe;
+            }
+            if (std::find(std::begin(kRegisterNamen), std::end(kRegisterNamen), spur) == std::end(kRegisterNamen)) return true;
+            const Wert* wahl = w.finde(kRegisterWahl);
+            const auto* text = wahl != nullptr ? std::get_if<std::string>(wahl) : nullptr;
+            return text != nullptr && *text == kWahlCembalo;
+        };
         t.auskunft.innere = {};
         t.auskunft.vorbereitungTeuer = false;
         t.auskunft.koerperAnDerSchicht = false;
@@ -732,6 +813,7 @@ struct NoteAmSteg
 {
     Schleifenauftrag auftrag;
     std::vector<int> tasten;
+    std::vector<int> stege;  ///< je Stegpunkt der Steg (S304: 1 = der 4'-Steg); kuerzer = 0
     Frames beginn = 0;
     bool still = true;  ///< keine Note oder eine, die nicht geht
     std::vector<double> rest;  ///< 34k-8d-2: der Rest des Flageoletts am Stegpunkt der Note (Index 0), je Frame ab dem Beginn
@@ -866,6 +948,35 @@ void baueNote(const ZupfSpiel& spiel, const Tonauftrag& auftrag, NoteAmSteg& aus
             a.saiten.push_back(std::move(f.saite));
         }
     }
+    // S304 (RG1 a, RG2 a): die Register der Taste — jede gezupfte Saite mit ihrem Zupf, die gehobenen stummen schwingen mit
+    if (spiel.hatRegister)
+    {
+        std::string grund;
+        const std::vector<RegisterSaite> saiten = registerSaiten(spiel, note, n.note, registerAus(spiel, auftrag), n.manual, grund);
+        a.saiten.clear();
+        const Steg::Punkt* vierter = punkt != nullptr ? steg->punktZu(note.stegTaste, 1) : nullptr;
+        for (const RegisterSaite& r : saiten)
+        {
+            if (!r.gezupft && (punkt == nullptr || (r.steg == 1 && vierter == nullptr))) continue;  // am starren Steg schwingt nichts mit
+            SchleifenSaite sa = r.saite;
+            sa.punkt = 0;
+            if (r.steg == 1 && vierter != nullptr)  // ein Koerper ohne 4'-Steg: der 4' haengt am Punkt des 8'
+            {
+                sa.punkt = a.punkte.size();
+                a.punkte.push_back(vierter);
+                aus.tasten.push_back(note.stegTaste);
+                aus.stege = {0, 1};
+            }
+            if (r.gezupft) a.zupfe.push_back({a.saiten.size(), r.zupf, 0, 0.0});
+            a.saiten.push_back(std::move(sa));
+        }
+        if (a.zupfe.empty())  // kein Register an (RG1 a) oder eine Saite, die nicht geht: stumm
+        {
+            aus.still = true;
+            return;
+        }
+        note.zupf = a.zupfe.front().zupf;
+    }
     // 34k-8d-2 (ZG5 a): die Quelle sind die n Bilder des Zupfs; der Rest laeuft an der Saite mit Finger und kommt in den Ausgang
     if (teilton >= 2)
     {
@@ -902,6 +1013,7 @@ public:
         for (std::size_t p = 0; p < kraefte.size(); ++p)
         {
             kraefte[p].taste = m_note.tasten[p];
+            kraefte[p].steg = p < m_note.stege.size() ? m_note.stege[p] : 0;
             kraefte[p].kraft.assign(laenge, 0.0f);
         }
         // vor dem Beginn der Note ist es still, die Schleife laeuft ab dort

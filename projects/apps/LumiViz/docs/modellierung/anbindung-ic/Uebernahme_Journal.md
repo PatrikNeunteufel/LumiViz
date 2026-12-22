@@ -1,7 +1,7 @@
 # Übernahme-Journal — Bausteine aus IC und LumiViz in die Bibliotheken
 
-> **Version:** 0.42.0  
-> **Datum:** 2026-12-20 (Sessions 175–298)  
+> **Version:** 0.43.0  
+> **Datum:** 2026-12-22 (Sessions 175–304)  
 > **Typ:** Journal (Instrumente_IC_Konzept.md IK2-2 a: „jede Übernahme steht in `Uebernahme_Journal.md`“)  
 > **Status:** wird je Teilschritt fortgeschrieben  
 > **Bezug:** [../../audio/Instrumente_IC_Konzept.md](../../audio/Instrumente_IC_Konzept.md) §5 (IK2-2 a, IK2-2-1 a), §6 (34c,
@@ -426,6 +426,7 @@ IC-Vorlage unter `harvest/instruments-calculation/rechnung` (IC `4409088`).
 | J89 | Loops, Hörliste, Creator der Klasse 2 (34k-10, ZL1 a, KR1 a, HA1 a, LG1 a) | IC `hoerproben` (Liste `02_zupf_saite`) | `asset/loop/make_modelled_loops.py` (Gruppe `ZUPF`, *Techniques* als Notenmuster an Gitarre, Laute, Oud), `make_zupf_loops.py` (`plucked_strings_demo.lvloop`), fünf Loops der Nuancen unter `modelled_instruments/`, `loop_lautstaerke.py`; Hörliste `zupf_34k` (`LUMIVIZ_34K_WAV`), Rechenzeit `*34k-10 Rechenzeit*` (nur Zahlen), Creator 34k-10 (Laute); App `loop/Saitenplan.cpp`: die Anschlagstufe am Ton eines Kerns mit Saitensatz | alle 27 Spielweisen gegen *Normal* über Planung und Rechenkern −24,3 … +4,3 dB (Grenze −40 dB); Sustain an Harfe / Cembalo −3,2 / −0,2 dB; `--liste-pruefen` 0 Fehler, 0 Hinweise (75 Klänge, 64 Punkte); die bestehenden Loops Bit für Bit gleich; Release-clang 472 Fälle, Testing-MSVC 472 / 472 | **neu statt IC:** die Liste aus den gelieferten Dateien (gestimmt, auf dem Bezug) über die Stufen −18 / −9 / 0; Harfe und Cembalo ohne *Techniques* (Artikulationen wirken nur mit Saitensatz); die Auswahl der Harfe gegen alle 46 Saiten nicht in der Liste (HA1 a, gemessen S228); IC `02_zupf_saite` aus der Liste abgelöst. **Befund:** der Saitenplan setzte die Anschlagstufe nicht — Gitarre, Laute, Oud spielten seit 34k-8e jede Note eines Loops mit Stufe 0; behoben, die Pegel der drei neu gemessen (0,1829 / 0,6557 / 0,9328) |
 | J90 | Abschluss der Klasse 2 (34k-11, IK2-10 a) | IC `klassen/02_zupf_saite` (Vorlage seit S182 unter `harvest/`) | Bericht der Klasse `../gezupfte-saite/README.md` mit „Luftraum und Steg gegen `korpusImpulsantwort`“; Konzept IK2-10 a ergänzt; `Solution.json` `InstrumentBody` 0.1.0 → 0.29.0 (nie nachgeführt); Quellpakete `instrumentcore` 0.14.0, `instrumentmodels` 0.32.1, `audiocore` 0.1.0, `instrumentmeasure` 0.12.0; `harvest/instruments-calculation/rechnung/klassen/02_zupf_saite` gelöscht (zuletzt im Commit `0829797b`, Belege `abdruck_zupf.bat` und Proben S192 / S193 nennen ihn) | voller Lauf 2002 / 2002, 0 Skips unter Release-clang (4387 s) und Testing-MSVC (4965 s), 829 869 Prüfungen; Pakete mit `sha256sum -c` geprüft, Zeilenenden LF | **neu statt IC:** der Vergleich, den IK2-10 a verlangte, ist gegen außen gemessen (16 Orte am Kern, LP3 a in der App), nicht als Hörprobe zweier Wege; der Luftraum von IC nicht übernommen (`InstrumentBody/Luftraum.hpp`) |
 | J94 | Umfang der Oud bis an die Rosette (GS7-3-1 a, S260) | Bericht 49 der Werkbank (`../gezupfte-saite/recherche/2026-12-09_S259_oud_umfang_werkbank.md`) | `InstrumentModels/src/zupf/Saiten.cpp` (`saitensatzOud`: `buende` 12 → 16), `ZupfKern.cpp` (`quellenOud`), `werte/zupf_umlauf.json` (Oud, alle sechs Chöre), `asset/loop/instruments/oud.lvinst`, `werte/zupf_ic.txt` (Oud neu) | — | **bewusst neu:** die Tafel des Umlauf-Filters ist eine Reihe über `lage / buende` und gilt nach der neuen Bundzahl an keiner Stelle mehr; alle sechs Chöre neu entworfen (zusammen 32 min auf CCD2, größter Fehler 0,096 Cent gegen ±3 Cent nach UL2 a, die anderen vier Instrumente Bit für Bit gleich). Die neun Abdrücke der Oud in `werte/zupf_ic.txt` neu, die Fälle liegen jetzt an 36 / 56 / 76 (tief, Mitte, hoch des Umfangs C2–E5, vorher 36 / 54 / 72); der Bezug der Datei 5,991 → 4,191 (Probe an der neuen Mitte), Pegel 0,9328 → 0,4818 |
+| J105 | Die Register des Cembalos (31g, RG1 a bis RG3 a, S304) — keine Übernahme | Entscheide RG1 a bis RG3 a, die Proben `../gezupfte-saite/proben/2026-12-22_S304_cembalo_register.py` und `…_cembalo_vierfuss_dba.py` | `InstrumentBody` (Steg je Stegpunkt, Fassungen 12 / 9), `InstrumentCore` (`Manual`, `Steg::Punkt::steg`, `liestSpur`), `InstrumentModels/zupf` (`cembaloVierfuss`, `registerAus`, `registerSaiten`), `werte/zupf_umlauf.json` (`harpsichord_four_foot`), alle `.lvinst` des Kerns | `werte/zupf_ic.txt` unverändert; der neue Körper trägt dieselben 389 Moden und dieselben Werte an den ersten 61 Punkten; **bewusst neu:** die Loop-Werte des Cembalos, weil mit Körper die stummen Saiten der Taste mitschwingen |
 
 ## 6g. Stufe 34m — Klasse 7, der Kern `lipReed` (S247 ff.)
 
@@ -452,6 +453,7 @@ unter `harvest/instruments-calculation/rechnung` (`klassen/07_lippe_rohr/` mit `
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.43.0 | 2026-12-22 | Session 304. §6f: Register des Cembalos (J105). |
 | 0.42.0 | 2026-12-20 | Session 298. §6g: Abschluss der Klasse 7, 34m-11 (J104). |
 | 0.41.0 | 2026-12-20 | Session 297. §6g: Ventilzeit (J103). |
 | 0.40.0 | 2026-12-20 | Session 296. §6g: Expression an Blech und Zunge auf der Stufe (J102). |

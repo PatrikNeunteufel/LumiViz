@@ -9,6 +9,7 @@
 #include <complex>
 #include <map>
 #include <memory>
+#include <utility>
 
 namespace lumi::loop
 {
@@ -46,13 +47,14 @@ StegTon rechneStegTon(const kern::Tonkern& kern, kern::Tonauftrag auftrag, const
     const kern::Fft& fft = kern::fft();
     std::size_t lang = 0;  // Laenge der Antworten mit Vorlauf
     std::size_t n = 0;
-    std::map<int, std::shared_ptr<const Punktantwort>> antworten;
+    std::map<std::pair<int, int>, std::shared_ptr<const Punktantwort>> antworten;  // je Steg und Taste
     std::vector<double> zeit;
-    const auto antwortFuer = [&](int taste) -> const Punktantwort* {
-        const auto da = antworten.find(taste);
+    const auto antwortFuer = [&](int taste, int steg) -> const Punktantwort* {
+        const std::pair<int, int> ort{steg, taste};
+        const auto da = antworten.find(ort);
         if (da != antworten.end()) return da->second.get();
-        const std::shared_ptr<const Klang> klang = taste >= 0 ? bodenAntwortFuer(boden, taste, rate) : nullptr;
-        if (!klang) return antworten.emplace(taste, nullptr).first->second.get();
+        const std::shared_ptr<const Klang> klang = taste >= 0 ? bodenAntwortFuer(boden, taste, rate, steg) : nullptr;
+        if (!klang) return antworten.emplace(ort, nullptr).first->second.get();
         if (n == 0)
         {
             lang = static_cast<std::size_t>(klang->frames());
@@ -67,7 +69,7 @@ StegTon rechneStegTon(const kern::Tonkern& kern, kern::Tonauftrag auftrag, const
             p->seite[s].resize(n / 2 + 1);
             fft.vorwaerts(zeit, p->seite[s]);
         }
-        return antworten.emplace(taste, std::move(p)).first->second.get();
+        return antworten.emplace(ort, std::move(p)).first->second.get();
     };
 
     // der Druck ab dem Vorlauf der Antwort; was davor faellt, faellt weg (VB1 a)
@@ -92,13 +94,14 @@ StegTon rechneStegTon(const kern::Tonkern& kern, kern::Tonauftrag auftrag, const
             {
                 kern::Stegkraft s;
                 s.taste = k.taste;
+                s.steg = k.steg;
                 s.kraft.assign(static_cast<std::size_t>(block), 0.0f);
                 for (std::int64_t i = 0; i < block && gerechnet + i < static_cast<std::int64_t>(k.kraft.size()); ++i)
                     s.kraft[static_cast<std::size_t>(i)] = k.kraft[static_cast<std::size_t>(gerechnet + i)];
                 stueck.push_back(std::move(s));
             }
         ton.punkte = static_cast<int>(stueck.size());
-        for (const kern::Stegkraft& k : stueck) (void)antwortFuer(k.taste);
+        for (const kern::Stegkraft& k : stueck) (void)antwortFuer(k.taste, k.steg);
         const std::size_t hinten = n == 0 ? static_cast<std::size_t>(block) : static_cast<std::size_t>(block) + lang - 1;
         for (auto& d : druck) d.resize(static_cast<std::size_t>(gerechnet) + hinten, 0.0);
         if (n > 0)
@@ -106,7 +109,7 @@ StegTon rechneStegTon(const kern::Tonkern& kern, kern::Tonauftrag auftrag, const
             Spektrum summe[2] = {Spektrum(n / 2 + 1), Spektrum(n / 2 + 1)}, f(n / 2 + 1);
             for (const kern::Stegkraft& k : stueck)
             {
-                const Punktantwort* a = antwortFuer(k.taste);
+                const Punktantwort* a = antwortFuer(k.taste, k.steg);
                 if (a == nullptr) continue;  // ohne Stegpunkt im Koerper: kein Weg zum Hoerort
                 std::fill(zeit.begin(), zeit.end(), 0.0);
                 for (std::size_t i = 0; i < k.kraft.size(); ++i) zeit[i] = static_cast<double>(k.kraft[i]) * skala;

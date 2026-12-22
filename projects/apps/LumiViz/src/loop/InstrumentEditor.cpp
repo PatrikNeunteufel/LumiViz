@@ -34,6 +34,7 @@
 #include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFrame>
 #include <QGridLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -177,6 +178,12 @@ void NotenRaster::zeigeZeiger(QPoint ort)
                : spurPunktBei(nr, ort) >= 0                           ? Qt::OpenHandCursor
                : sprungStrichBei(nr, ort) >= 0                        ? Qt::SizeHorCursor
                                                                       : Qt::CrossCursor;
+    // S304: die Note unter der Maus mit ihrem Manual
+    if (const QString text = manualText(noteBei(ort)); text != m_manualText)
+    {
+        m_manualText = text;
+        Q_EMIT manualGeaendert(text);
+    }
     // die Hinweiszeile nennt die Geste unter der Maus (§4q)
     if (const QString geste = spurGeste(ort); geste != m_geste)
     {
@@ -383,10 +390,20 @@ bool NotenRaster::setzeAnschlagSpread(double ms)
     return true;
 }
 
+QString NotenRaster::manualText(int platz) const
+{
+    if (!hatZweiManuale() || platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return {};
+    const Note& note = m_muster.noten[static_cast<std::size_t>(platz)];
+    QString text = ((note.artikulationen & kOberesManual) != 0 ? tr("%1 · upper manual") : tr("%1 · lower manual")).arg(tonName(note.hoehe));
+    if (!registerAn(platz)) text += tr(" · silent — no stop of this manual is on");
+    return text;
+}
+
 bool NotenRaster::schalteArtikulation(int bit)
 {
     // 34m-8 (Skizze S271): Fall, Doit, Growl an einem geblasenen Instrument, die uebrigen an einem mit Saiten
     // 34m-10h-4 (XB2 a): Legato und Slide an Saiten oder an einem Instrument, das geblasene Noten bindet; Soft tongue nur dort
+    if ((bit & kOberesManual) != 0) return false;  // S304: das setzt `setzeManual`
     const bool erlaubt = (bit & kGeblasen) != 0  ? m_geblasen
                          : (bit & kWeich) != 0   ? m_bindet
                          : (bit & kVerbunden) != 0 ? m_bindet || m_saiten.istSaiteninstrument()
@@ -1157,6 +1174,16 @@ bool NotenRaster::event(QEvent* event)
             return true;
         }
     }
+    // S304 (RG2 a): das Manual der Note und ob dort ein Register zupft
+    if (event->type() == QEvent::ToolTip && hatZweiManuale())
+    {
+        const auto* hilfe = static_cast<QHelpEvent*>(event);
+        if (const QString text = manualText(noteBei(hilfe->pos())); !text.isEmpty())
+        {
+            QToolTip::showText(hilfe->globalPos(), text, this);
+            return true;
+        }
+    }
     // 34m-10h-4 (XB2 a): wie eine Note gebunden ist — oder warum nicht
     if (event->type() == QEvent::ToolTip && m_bindet)
     {
@@ -1645,6 +1672,7 @@ void NotenRaster::paintEvent(QPaintEvent*)
     plane(&alleGriffe, &alleAnschlaege);
     const Bindungen gebunden = bindungen();  // 34m-10h-4 (XB2 a)
     const bool farbig = stimmenFarbig();      // 31g
+    const bool manuale = hatZweiManuale();    // S304
     zeichneVerdeckte(p);
     p.setFont(klein);
     for (int i = 0; i < static_cast<int>(m_muster.noten.size()); ++i)
@@ -1679,8 +1707,32 @@ void NotenRaster::paintEvent(QPaintEvent*)
             p.setBrush(Qt::NoBrush);
             p.drawRoundedRect(QRect(QPoint(schnitt, r.top()), r.bottomRight()), 2, 2);
         }
+        else if (manuale && !registerAn(i))
+        {
+            // S304 (Skizze gebilligt, Patrik): kein Register ihres Manuals ist an — gestrichelt, die Note bleibt stumm
+            QColor strich = farbe;
+            strich.setAlpha(230);
+            if (!istMarkiert(note)) p.setPen(QPen(strich, 1.2, Qt::DashLine));
+            QColor hauch = farbe;
+            hauch.setAlpha(istMarkiert(note) ? 70 : 25);
+            p.setBrush(hauch);
+            p.drawRoundedRect(r, 2, 2);
+        }
         else
             p.drawRoundedRect(r, 2, 2);
+        if (manuale && (note.artikulationen & kOberesManual) != 0)
+        {
+            const bool klingt = registerAn(i);
+            const QColor hell = klingt ? pal.color(QPalette::HighlightedText) : text;
+            if (klingt)
+            {
+                p.setPen(QPen(hell, 1.2));
+                p.setBrush(Qt::NoBrush);
+                p.drawRoundedRect(r.adjusted(1, 1, -2, -2), 2, 2);
+            }
+            p.setPen(hell);
+            p.drawText(r.adjusted(5, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("U"));
+        }
         // 31g: ab der neunten Stimme ein Streifen links
         if (farbig && stimmeMitStreifen(note.stimme))
             p.fillRect(QRect(r.left(), r.top(), std::clamp(static_cast<int>(r.width()) / 3, 1, 3), r.height()), text);
@@ -2707,6 +2759,7 @@ void NotenRaster::contextMenuEvent(QContextMenuEvent* event)
     menu.addAction(tr("Delete"), QKeySequence(Qt::Key_Delete), this, [this] { (void)loescheAuswahl(); })
         ->setEnabled(etwas);
     ergaenzeStimmenMenue(menu);  // 31g
+    ergaenzeManualMenue(menu);   // S304
     // F (Stufe 23f, S-U2 a): die Saite der markierten Noten — Auto oder eine bestimmte
     if (m_saiten.istSaiteninstrument())
     {
@@ -3274,6 +3327,12 @@ void InstrumentEditor::setupUI()
     m_stimmenHinweis->setWordWrap(true);
     m_stimmenHinweis->setVisible(false);
     aussen->addWidget(m_stimmenHinweis);
+    m_manualHinweis = new QLabel(this);  // S304
+    m_manualHinweis->setObjectName(QStringLiteral("instrumentManualHint"));
+    m_manualHinweis->setEnabled(false);
+    m_manualHinweis->setWordWrap(true);
+    m_manualHinweis->setVisible(false);
+    aussen->addWidget(m_manualHinweis);
     // wie man mehrere Noten markiert — oder was markiert ist und was die Tasten tun
     m_auswahlZeile = new QLabel(this);
     m_auswahlZeile->setObjectName(QStringLiteral("instrumentSelection"));
@@ -3389,6 +3448,12 @@ void InstrumentEditor::setupUI()
         }
     });
     connect(m_raster, &NotenRaster::gesteGeaendert, m_gesteHinweis, &QLabel::setText);
+    const auto manualHinweis = [this](const QString& text) {
+        m_manualHinweis->setText(!text.isEmpty() ? text
+                                                 : tr("U = upper manual (8\u2032 front) · dashed = silent here · new notes play on the lower manual"));
+    };
+    manualHinweis({});
+    connect(m_raster, &NotenRaster::manualGeaendert, this, manualHinweis);
     connect(m_raster, &NotenRaster::abspielstelleGewaehlt, this, &InstrumentEditor::abspielstelleGewaehlt);
     m_raster->setRechtsklickLoescht(m_rechtsLoescht->isChecked());
     connect(m_rechtsLoescht, &QCheckBox::toggled, this, [this](bool an) {
@@ -3494,6 +3559,15 @@ void InstrumentEditor::zeigeSpurZeile()
 {
     const std::vector<NotenRaster::LeistenSpur> spuren = m_raster->angeboteneSpuren();
     auto* reihe = static_cast<QHBoxLayout*>(m_spurZeile->layout());
+    // S304: der Strich vor den Registern steht erst wieder, wenn die Haken stimmen
+    if (m_registerStrich == nullptr)
+    {
+        auto* strich = new QFrame(m_spurZeile);
+        strich->setFrameShape(QFrame::VLine);
+        strich->setObjectName(QStringLiteral("editorStopsLine"));
+        m_registerStrich = strich;
+    }
+    reihe->removeWidget(m_registerStrich);
     // je angebotener Spur ein Haken; die Zahl aendert sich mit dem Instrument und den Schaltern
     while (m_spurHaken.size() > spuren.size())
     {
@@ -3533,6 +3607,9 @@ void InstrumentEditor::zeigeSpurZeile()
         const QSignalBlocker ruhe(haken);
         haken->setChecked(sichtbar);
     }
+    const auto erstes = std::find_if(spuren.begin(), spuren.end(), [](const NotenRaster::LeistenSpur& s) { return NotenRaster::registerPlatz(s) >= 0; });
+    m_registerStrich->setVisible(erstes != spuren.end() && erstes != spuren.begin());
+    reihe->insertWidget(1 + static_cast<int>(erstes - spuren.begin()), m_registerStrich);
     m_spurTitel->setVisible(!spuren.empty());  // der Haken Voices steht immer da (31g)
 }
 
@@ -3640,6 +3717,7 @@ void InstrumentEditor::zeigeAlles()
         m_saitenWahl->setVisible(mitSaiten);
         m_saitenHinweis->setVisible(mitSaiten);
         m_bindungsHinweis->setVisible(m_raster->bindet());
+        m_manualHinweis->setVisible(m_raster->hatZweiManuale());  // S304
         const QSignalBlocker ruhe(m_saitenWahl);
         m_saitenWahl->setCurrentIndex(m_saitenWahl->findData(static_cast<int>(ziel->saitenwahl)));
         // H (Stufe 24e): die Zeile Strum im Raster des Loops

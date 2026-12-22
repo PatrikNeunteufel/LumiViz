@@ -148,6 +148,8 @@ struct Stegkraft
     /// je Frame die Kraft senkrecht zur Decke (`Tonauftrag::frames` Werte), im Massstab des Kerns — die App bringt den Ton
     /// nach der Faltung mit dem Bezug des Kerns auf seinen Pegel
     std::vector<float> kraft;
+    /// auf welchem Steg (`Steg::Punkt::steg`, S304): 0 der Hauptsteg, 1 der 4'-Steg des Cembalos
+    int steg = 0;
 };
 
 /// Eine laufende Rechnung am Steg (NK1 a, seit 0.11.0): jeder Aufruf gibt die naechsten Frames.
@@ -223,6 +225,9 @@ struct KernTyp
     /// Seit 0.24.0 (34m-10h-4, XB2 a): warum ein einstellbarer Wert an diesem Instrument nichts bewirkt (Englisch, kurz — etwa
     /// `no valves`); leer (oder keine Funktion) = er wirkt. Freiwillig
     std::function<std::string(const Werte& werte, std::string_view wert)> ohneWirkung;
+    /// S304 (RG1 a): liest ein Instrument mit diesen Werten die Spur `spur` der Auskunft? (etwa die Register nur das Cembalo); keine
+    /// Funktion = jede. Freiwillig
+    std::function<bool(const Werte& werte, std::string_view spur)> liestSpur;
 };
 
 /// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang
