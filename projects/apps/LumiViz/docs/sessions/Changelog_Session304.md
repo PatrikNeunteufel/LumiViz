@@ -24,13 +24,17 @@
 
 ## Doku
 
-- Benutzerhandbuch 1.220.0, Spielweisen_Konzept 0.147.0, Offene_Punkte 1.566.0, Bericht zur
+- Benutzerhandbuch 1.220.0, Spielweisen_Konzept 0.148.0, Offene_Punkte 1.567.0, Bericht zur
   [Wartezeit und Rechenzeit](../modellierung/hammer-saite/proben/2026-12-22_S304_wartezeit_rechenzeit.md), `modell.md` der Hammer-Saite.
 
 ## Tests
 
-- 19 neue Fälle (2224). Die Leser des Geänderten unter Release-clang und Testing-MSVC grün. Kein voller Lauf.
+- 19 neue Fälle (2224). Die Leser des Geänderten unter Release-clang und Testing-MSVC grün.
+- Voller Lauf mit ganzen Stücken: Release-clang 2223 von 2224, Testing-MSVC 2222 von 2223 (ohne „Loop Ton Threads 29a“). Je ein
+  Fall mit Zeitgrenze war unter der Last des Laufs rot, allein sind beide grün.
+- **Umfang der vollen Läufe verkleinert** (GS19-2 a): am Ende einer Stufe ohne ganze Stücke und nur unter Release-clang; „Loop Ton
+  Threads 29a“ rechnet sie nicht mehr (631 s statt 3 h 31 min).
 
 ## Offen / Plan für die nächste Session
 
-- 31h: der volle Lauf; 31f: halbes Pedal; 31i: Feinabstimmung.
+- 31f: halbes Pedal; 31i: Feinabstimmung.

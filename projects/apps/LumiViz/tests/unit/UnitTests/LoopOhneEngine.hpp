@@ -143,9 +143,10 @@ inline QStringList mitgelieferteLoops()
 }
 
 /// GS19-1 a (Patrik S259): die ganzen Stuecke unter `modelled_instruments/full/` rechnen die Faelle, die jeden
-/// mitgelieferten Loop durchrechnen (*Loop Werte*, LV1 a, Beleg L3b, Ton Threads 29a), nur mit
-/// `LUMIVIZ_GANZE_STUECKE=1` — Pflicht im vollen Lauf vor einem Push und nach jeder Aenderung an einem Kern, den ein
-/// ganzes Stueck spielt (der Faure allein kostet je Fall rund 11 min).
+/// mitgelieferten Loop durchrechnen (*Loop Werte*, LV1 a, Beleg L3b), nur mit
+/// `LUMIVIZ_GANZE_STUECKE=1`. Gefahren werden sie nach einer Aenderung an einem Kern, den ein ganzes Stueck spielt —
+/// Loop Werte und LV1 a, nur die betroffenen Stuecke, nur Release-clang — und vor einer Auslieferung; nicht im Lauf am
+/// Ende einer Stufe (Patrik S304: der Aufwand stand in keinem Verhaeltnis zu den Funden).
 inline bool ganzeStueckeRechnen()
 {
     return qEnvironmentVariableIntValue("LUMIVIZ_GANZE_STUECKE") == 1;

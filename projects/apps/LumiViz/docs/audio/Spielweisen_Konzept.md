@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.147.0  
+> **Version:** 0.148.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5255,7 +5255,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6b | übrige Agogik nach dem Bericht der Werkbank (AG1 a), Kadenz und Schlussfermate der Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht |
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
-| 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | in Arbeit seit 2026-12-21 (S302): Hörliste und Sichttest-Liste liegen vor, die Wartezeit ist behoben (MS1-4 a); offen der volle Lauf | 31e–31g |
+| 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
 | 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
@@ -7173,6 +7173,18 @@ ganzes Stück auslöst (etwa an der Naht langer Klänge über 30 s) — dann ein
 letzten rechnen jeden Loop ganz durch (L3b dreimal, 29a jeden Ton zusätzlich allein: am Fauré rund 1,9 h) und fallen
 unter denselben Entscheid. *Loop Werte* schreibt ohne Schalter die Zeilen der ganzen Stücke unverändert zurück.
 
+✅ **GS19-2 a** (Patrik S304, ändert GS19-1 a): **Der Lauf am Ende einer Stufe läuft einmal unter Release-clang ohne die
+ganzen Stücke; unter Testing-MSVC laufen nur die betroffenen Fälle. Ändert sich ein Kern, den ein ganzes Stück spielt,
+kommen *Loop Werte* und *Loop Spitze LV1 a* der betroffenen Stücke unter Release-clang dazu. *Loop Ton Threads 29a*
+rechnet die ganzen Stücke nie mehr. Voll unter beiden Compilern nur vor einer Auslieferung.** Grund: die stundenlangen
+vollen Läufe seit S244 (S244, S267, S268, S298, S304) fanden einen echten Fehler, und der lag im Test (RK2 a, S267) — ein Lauf
+ohne die ganzen Stücke hätte ihn auch gefunden; 29a allein kostete in S304 3 h 31 min. Verworfen: b (volle Läufe nur vor
+einer Auslieferung): Fehler wie RK2 a blieben so lange liegen. Kippt zu b, wenn auch die kurzen Läufe über mehrere Stufen
+nichts finden; zu mehr Testing-MSVC, sobald dort ein Fehler auftaucht, den Release-clang nicht zeigt.
+**Geprüft S304:** Release-clang voll mit ganzen Stücken, 2223 von 2224 im Lauf grün; Testing-MSVC 2222 von 2223, 29a dort
+abgebrochen. Rot war je ein Fall mit Zeitgrenze unter der Last des Laufs („S102 Zeitachse“, „Instrument Stimmen 31g“), beide
+allein grün. 29a ohne ganze Stücke: 631 s unter Release-clang, 748 s unter Testing-MSVC, grün.
+
 **Befund GS18 (S259, Bericht 47 der Werkbank, abgelegt unter
 `../modellierung/gezupfte-saite/recherche/2026-12-09_S259_harfe_dynamik_werkbank.md`):** Für die Konzertharfe ist nur der
 Abstand der äußersten Stufen gemessen: pp gegen ff rund 34 dB (29–42 dB über C2–C6, Höchstwert des Pegels „fast“,
@@ -7565,6 +7577,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.148.0 | 2026-12-23 | Session 304 (Opus 5.6). GS19-2 a: der Lauf am Ende einer Stufe ohne ganze Stücke, 29a rechnet sie nie; 31h erledigt. |
 | 0.147.0 | 2026-12-22 | Session 304 (Opus 5.6). MS1-4 a: Fenster des Mitschwingens höchstens 4 s, die Stücke überblenden 1 s. |
 | 0.146.0 | 2026-12-22 | Session 304 (Opus 5.6). 31h: Hörliste, Sichttest-Liste, Wartezeit der Chopin-Loops (Kipppunkt von MS1-2 a), Fehler in der Schätzung behoben. |
 | 0.145.0 | 2026-12-22 | Session 304 (Opus 5.6). 31g: Register des Cembalos gebaut (RG1 a bis RG3 a, SK-RG1 a im Instrumente_IC_Konzept §5). |

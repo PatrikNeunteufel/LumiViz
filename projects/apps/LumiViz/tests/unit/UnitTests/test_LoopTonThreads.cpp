@@ -9,9 +9,9 @@
  *
  * @details
  * Ohne Ton, ohne Fenster, ohne Audio-Engine. Die Toene sind die, die das
- * Programm rechnen wuerde: alle Tonnamen der mitgelieferten Loops (geplant mit
- * der Auskunft ueber die Saiten, wie im Programm) und je mitgeliefertem
- * Instrument eine Probe. Zuerst rechnet ein Thread jeden Ton allein und haelt
+ * Programm rechnen wuerde: alle Tonnamen der mitgelieferten Loops ohne die
+ * ganzen Stuecke (geplant mit der Auskunft ueber die Saiten, wie im Programm)
+ * und je mitgeliefertem Instrument eine Probe. Zuerst rechnet ein Thread jeden Ton allein und haelt
  * eine Pruefsumme fest; dann holen mehrere Threads die Toene aus einer
  * gemeinsamen Liste, jeder holt sein Instrument selbst (`holeInstrument`) —
  * nach `vergissTonformen`, damit auch die Formen der Shape-Schichten auf
@@ -86,15 +86,16 @@ Abdruck rechne(const TonAngabe& ton)
     return abdruck(rendereTon(instrument, ton, kRate));
 }
 
-/// Alle Toene: die der mitgelieferten Loops und je Instrument eine Probe (C4, 400 ms).
+/// Alle Toene: die der mitgelieferten Loops ohne die ganzen Stuecke und je Instrument eine Probe (C4, 400 ms).
 std::vector<TonAngabe> alleToene()
 {
     std::vector<TonAngabe> toene;
     QStringList gesehen;
     const InstrumentVon saiten = instrumentAuskunft();
-    // ganze Stuecke nur mit `LUMIVIZ_GANZE_STUECKE=1` (GS19-1 a, S259): allein gerechnet kostete der Faure Stunden
-    for (const QString& pfad : looptest::mitgelieferteLoopsZumRechnen())
+    // nie die ganzen Stuecke (S304): dieselben Kerne wie in den uebrigen Loops, auf einem Thread kosteten sie 3,5 h
+    for (const QString& pfad : looptest::mitgelieferteLoops())
     {
+        if (looptest::istGanzesStueck(pfad)) continue;
         Loop loop;
         if (!ladeLoop(pfad, loop)) continue;
         loop.richte();
