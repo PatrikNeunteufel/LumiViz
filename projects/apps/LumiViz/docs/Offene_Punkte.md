@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.561.0  
-> **Datum:** 2026-12-22 (Sessions 164 bis 302)  
+> **Version:** 1.562.0  
+> **Datum:** 2026-12-22 (Sessions 164 bis 303)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -6628,6 +6628,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.562.0 | 2026-12-22 | Session 303 (Opus 5.6). §7: 31f Geräusche (GR2 a) gebaut. |
 | 1.561.0 | 2026-12-22 | Session 302 (Opus 5.5). §7: 31e erledigt (31e-2 gebaut, MS1-1 a bis MS1-3 a). |
 | 1.560.0 | 2026-12-21 | Session 302 (Opus 5.5). §7: 31e bis 31h in Arbeit (Zeilen neu); Tempo von Nocturne cis-Moll und Ballade gemessen. |
 | 1.347.0 | 2026-11-12 | Session 194 (Opus 5.5). §6: 34k-1 bis 34k-3 erledigt (J76–J78), PD1 a, Befund der zweiten Tonhöhenmessung; nächster Schritt 34k-4. |
