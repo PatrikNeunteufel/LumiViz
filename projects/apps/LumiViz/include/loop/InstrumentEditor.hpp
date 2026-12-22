@@ -52,6 +52,7 @@ class IAudioEngine;
 class QCheckBox;
 class QContextMenuEvent;
 class QHelpEvent;
+class QMenu;
 class QPainter;
 class QComboBox;
 class QLabel;
@@ -70,6 +71,7 @@ class AkkordFenster;
 struct Akkord;
 class InstrumentCreator;
 class InstrumentPalette;
+class StimmenZeile;
 class StrumZeile;
 class RasterZeile;
 
@@ -147,6 +149,36 @@ public:
     /// steht.
     void setRechtsklickLoescht(bool an) { m_rechtsLoescht = an; }
     [[nodiscard]] bool rechtsklickLoescht() const { return m_rechtsLoescht; }
+
+    // --- Stimmen (31g; Skizze gebilligt, Patrik S304: HD2 a) --------------------
+    // Mit dem Haken *Voices* traegt jede Note die Farbe ihrer Stimme. Ausgeblendete Noten stehen als gestrichelter
+    // Umriss da: sie klingen weiter, lassen sich aber nicht treffen, markieren oder aendern — auch nicht, indem eine
+    // andere Note auf sie faellt (dann steht ein Satz in der Meldung). Das ist Ansicht und steht nicht in der Datei.
+    /// Ein anderes Muster ist geoeffnet: alles sichtbar, der Haken an, wenn es Stimmen traegt.
+    void beginneStimmen();
+    void setzeStimmenAn(bool an);
+    [[nodiscard]] bool stimmenAn() const { return m_stimmenAn; }
+    /// Je Nummer sichtbar oder nicht (0 = Noten ohne Stimme).
+    [[nodiscard]] const std::array<bool, kStimmenMax + 1>& stimmenSichtbar() const { return m_stimmeSichtbar; }
+    void setzeStimmeSichtbar(int nr, bool sichtbar);
+    void zeigeNurStimme(int nr);
+    void zeigeAlleStimmen();
+    /// Die Stimme, die neue Noten bekommen; 0 = keine. Eine ausgeblendete wird damit sichtbar.
+    void setzeAktiveStimme(int nr);
+    [[nodiscard]] int aktiveStimme() const { return m_aktiveStimme; }
+    /// Ist die Note ausgeblendet?
+    [[nodiscard]] bool verdeckt(const Note& note) const;
+    /// Alle Noten der Stimme markieren (sie wird sichtbar).
+    void markiereStimme(int nr);
+    /// Den markierten Noten diese Stimme geben. false = nichts markiert, es gibt sie nicht, oder es aendert nichts.
+    bool setzeStimme(int nr);
+    /// Eine Stimme anlegen (auf Wunsch mit den markierten Noten darin); ihre Nummer, 0 = es sind schon alle.
+    int neueStimme(const QString& name, bool mitMarkierten = false);
+    bool benenneStimme(int nr, const QString& name);
+    /// Die Stimme weg, ihre Noten bleiben ohne.
+    bool entferneStimme(int nr);
+    /// Nach dem Namen fragen: `nr` 0 = fuer eine neue Stimme.
+    void frageStimmenName(int nr, bool mitMarkierten = false);
 
     // --- Saiten (Stufe 23f; Skizze gebilligt, Patrik S133: S-U2 a, S-U2b a) -----
     // Traegt das Instrument eine Tuning, zeigt jede Note die Nummer ihrer Saite
@@ -551,6 +583,8 @@ Q_SIGNALS:
     void abspielstelleGewaehlt(int schritt);
     /// SPT-2 (§4q): die Geste unter der Maus in den Spuren hat gewechselt (leer = ausserhalb).
     void gesteGeaendert(const QString& text);
+    /// 31g: Stimmen, ihre Ansicht oder die Stimme fuer neue Noten haben sich geaendert.
+    void stimmenGeaendert();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -603,6 +637,22 @@ private:
         SpurSprung,   ///< SPT-2: der Strich eines Sprungs, beide Punkte waagrecht
         Atem,         ///< 34m-10f-6b: ein Atemzeichen
     };
+    // --- 31g: die Stimmen (InstrumentEditorStimmen.cpp)
+    bool m_stimmenAn = false;
+    int m_aktiveStimme = 0;
+    std::array<bool, kStimmenMax + 1> m_stimmeSichtbar = [] {
+        std::array<bool, kStimmenMax + 1> alle{};
+        alle.fill(true);
+        return alle;
+    }();
+    [[nodiscard]] bool stimmenFarbig() const;
+    [[nodiscard]] int stimmeFuerNeue();
+    [[nodiscard]] bool verdeckteBleiben(const Muster& vorher, const Muster& neu) const;
+    void meldeVerdeckt();
+    void stimmenAnsichtGeaendert();
+    void uebernimmStimmen(const Muster& neu, const QString& was);
+    void ergaenzeStimmenMenue(QMenu& menue);
+    void zeichneVerdeckte(QPainter& p);
     bool m_atmet = false;   ///< 34m-10f-6b: die Spur Breath marks steht da
     LungenAnzeige m_lunge;  ///< 34m-10f-6c
     void zeichneLunge(QPainter& p);
@@ -616,11 +666,14 @@ private:
         return m_zug == Zug::SpurPunkt || m_zug == Zug::SpurGriff || m_zug == Zug::SpurSprung;
     }
     /// Eine eigene Aenderung uebernehmen: zeigen, die Marken setzen, melden.
-    void uebernimm(const Muster& neu, const std::vector<NotenOrt>& marken, const QString& was);
+    /// false = sie haette eine ausgeblendete Note geaendert (31g): nichts geschieht, die Meldung sagt es.
+    bool uebernimm(const Muster& neu, const std::vector<NotenOrt>& marken, const QString& was);
     bool bewege(int schrittVersatz, int hoeheVersatz, bool imKreis);
     /// Die Marken in Ordnung bringen: was es nicht mehr gibt, faellt heraus;
     /// die gewaehlte Note gehoert dazu.
     void richteMarken();
+    /// Es gibt die Note, und sie ist nicht ausgeblendet (31g).
+    [[nodiscard]] bool markierbar(NotenOrt ort) const;
     void setzeMeldung(const NotenRest& rest);
     /// Schritt und Tonhoehe unter dem Punkt, auch ausserhalb des Rasters.
     [[nodiscard]] int schrittUnter(int x) const;
@@ -801,6 +854,9 @@ public:
     [[nodiscard]] StrumZeile* strumZeile() const { return m_strumZeile; }
     /// Stufe 28d: die Haken der Zeile *Lanes* (fuer Tests), in der Reihenfolge der Spuren.
     [[nodiscard]] const std::vector<QCheckBox*>& spurHaken() const { return m_spurHaken; }
+    /// 31g: der Haken *Voices* und die Zeile darunter (fuer Tests).
+    [[nodiscard]] QCheckBox* stimmenHaken() const { return m_stimmenHaken; }
+    [[nodiscard]] StimmenZeile* stimmenZeile() const { return m_stimmenZeile; }
 
     // --- 34m-10f-6a (Skizze AZ1-S a): die Zeile *Breath* eines Kerns mit Fluss ------
     /// *Lungs* (LV1 a): an = der Ton endet bei leerem Vorrat. Ein Schritt fuer Undo.
@@ -969,6 +1025,11 @@ private:
     std::vector<QCheckBox*> m_spurHaken;  ///< je angebotener Spur einer, in ihrer Reihenfolge
     /// Die Haken der Zeile Lanes nach dem Raster richten (Namen, Punkt bei Werten, Stellung).
     void zeigeSpurZeile();
+    // --- 31g (Skizze S304): die Zeile Voices
+    QCheckBox* m_stimmenHaken = nullptr;
+    StimmenZeile* m_stimmenZeile = nullptr;
+    QLabel* m_stimmenHinweis = nullptr;
+    void zeigeStimmenZeile();
     // --- 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath
     QWidget* m_atemZeile = nullptr;
     QCheckBox* m_lungeHaken = nullptr;

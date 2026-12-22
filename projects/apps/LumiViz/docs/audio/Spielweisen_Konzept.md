@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.143.0  
+> **Version:** 0.144.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -4612,6 +4612,37 @@ Verworfen: b (ohne Obergrenze — die Prüfung gegen unsinnige Werte bleibt nöt
 Piano-Roll nicht), c (bis 4 — schon eine Fuge mit fünf Stimmen geht darüber). Kippt, wenn die Skizze in 31g zeigt, dass
 16 Farben im Raster nicht lesbar sind — dann bleibt die Grenze in der Datei, die Anzeige fasst zusammen.
 
+**Skizze zur Anzeige der Stimmen gebilligt** (Patrik S304, „Alle nach Empfehlung“; gebaut in S304). In Worten:
+
+- Haken **Voices** rechts in der Zeile *Lanes*, an, wenn das Muster beim Öffnen Stimmen trägt; aus sieht der Editor aus
+  wie ohne Stimmen.
+- Zeile **Voices** darunter: je Stimme Farbfeld, Nummer, Name, Auge; ab sieben Feldern nur die Nummer, Name und Zahl der
+  Noten im Tooltip; am Ende **+ Voice**. Der helle Rahmen zeigt die Stimme für neue Noten, ein Klick wählt sie.
+- Rechtsklick auf eine Stimme: *Select its notes*, *Show only this voice*, *Show all voices*, *Rename...*, *Remove
+  voice* (die Noten bleiben ohne Stimme, die höheren Nummern rücken nach). Rechtsklick auf Noten: Untermenü *Voice* mit
+  *None*, den Stimmen, *New voice...*, für alle markierten zugleich.
+- Stimme 1 trägt das bisherige Blau, Noten ohne Stimme sind grau, Rot bleibt „nicht spielbar“. Die Balken in *Note
+  vol.* tragen die Farbe ihrer Stimme. Mit Stimmen beginnt die Deckung einer leisen Note bei 0,6 statt 0,4.
+- Ausblenden ist nur Ansicht: die Noten klingen weiter, nichts davon steht in der Datei.
+
+✅ **HD2-2 a** (Patrik S304; in der Vorlage „ST1 a“, das Kürzel ist seit S281 vergeben): **Ausgeblendete Noten stehen
+als gestrichelter Umriss in ihrer Farbe da. Sie lassen sich nicht anklicken, markieren oder ändern.** Grund: sie klingen
+weiter, also muss man sehen, dass dort etwas liegt. Verworfen: b (ganz weg). Kippt, wenn die Umrisse in dichten Stücken
+(Guilmant) zu unruhig sind.
+
+✅ **HD2-3 a** (Patrik S304; in der Vorlage „ST2 a“; führt HD2-1 a aus): **Acht Farben. Die Stimmen 9 bis 16 wiederholen
+sie und tragen links an der Note einen weißen Streifen.** Grund: das ähnlichste Paar der acht (Stimmen 4 und 8) liegt in
+OKLab bei 0,086, an leisen Noten bei 0,047. Verworfen: b (16 eigene Farben, nicht gerechnet). Kippt, wenn der Streifen an
+sehr kurzen Noten zu viel verdeckt.
+
+**Beim Bau festgelegt** (Claude, S304): Der Streifen und der Rahmen nehmen die Textfarbe der Oberfläche (im dunklen
+Aussehen weiß). Gibt es neben Stimmen auch Noten ohne Stimme, steht am Ende der Zeile ein graues Feld *No voice*, sonst
+ließen sie sich nicht ausblenden. Eine Änderung, die eine ausgeblendete Note ersetzen würde (Verschieben, Einfügen,
+Ziehen), geschieht nicht; die Zeile unter dem Raster sagt „A hidden note is in the way — show its voice first“. An den
+Tab-Linien steht von einer ausgeblendeten Note die Zahl, blass. Beginnen mehrere Stimmen am selben Schritt, teilen sie
+sich die Breite des Balkens in *Note vol.*; übereinander ergaben ihre Farben eine Mischung. Code: `loop/Stimmen`, `loop/StimmenZeile`,
+`InstrumentEditorStimmen.cpp`; Test `test_LoopEditorStimmen`.
+
 ✅ **TP1 a** (Patrik S157, Frage „ist Tempowechsel möglich? zusätzliche Spur für Tempo? sollte sofort wechseln wie
 auch Rampen können“; erweitert L2 b im `Loop_Konzept`): **Eine Tempo-Spur am Loop, über die Taktachse des ganzen
 Arrangements, nicht am Muster: Punkte (Stelle in Schritten, BPM), je Punkt die Art *Sprung* oder *Rampe* bis zum
@@ -5213,7 +5244,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
 | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md), [Bau](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | MS1 a bis MS1-3 a, MS2 a |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a, Fable-Kandidat) | — |
-| 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; offen Register des Cembalos als Spur, Anzeige der Stimmen | — |
+| 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; Anzeige der Stimmen gebaut (S304); offen Register des Cembalos als Spur | — |
 | Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
 | SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
@@ -7522,6 +7553,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.144.0 | 2026-12-22 | Session 304 (Opus 5.6). 31g: Anzeige der Stimmen nach gebilligter Skizze gebaut; HD2-2 a, HD2-3 a. |
 | 0.143.0 | 2026-12-22 | Session 303 (Opus 5.6). GR2 a gebaut: Geräusche der Mechanik am Flügel. |
 | 0.142.0 | 2026-12-22 | Session 302 (Opus 5.5). 31e erledigt: 31e-2 gebaut (Mitschwingen je Pedalfenster); MS1-1 a, MS1-2 a, MS1-3 a. |
 | 0.141.0 | 2026-12-21 | Session 302 (Opus 5.5). Stand und Befunde zu 31e bis 31h (31e-1, 31f-1, 31f-3, 31g, 31h-1, 31h-2 gebaut bzw. gemessen); MS1 a, MS2 a, HP7 a, GR2 a, DX1 a; Tempo von Nocturne cis-Moll und Ballade Nr. 1 (BA4 a erledigt). |

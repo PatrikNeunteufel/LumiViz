@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.562.0  
-> **Datum:** 2026-12-22 (Sessions 164 bis 303)  
+> **Version:** 1.563.0  
+> **Datum:** 2026-12-22 (Sessions 164 bis 304)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -3525,7 +3525,7 @@ Idee Preset-Warmup/Pre-Roll.
   | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
   | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Bau](modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | Spielweisen_Konzept MS1 a bis MS1-3 a; offen: Hören, halbes Pedal und Una corda am mitschwingenden Chor, Pegelprobe ohne Mitschwingen |
   | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a, Fable-Kandidat) | — |
-  | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; offen Register des Cembalos als Spur, Anzeige der Stimmen | — |
+  | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | in Arbeit seit 2026-12-21 (S302): Creator mit Kurveneditor und *Retune* gebaut, Una corda als Spur nach Ausstattung; Anzeige der Stimmen gebaut (S304); offen Register des Cembalos als Spur | — |
   | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
   | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration | erledigt 2026-12-11 (S265, `Loop Werte` unverändert) | — |
   | SPT-2 | Spuren im Instrument-Editor (`Loop_Konzept` §4q) | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
@@ -6628,6 +6628,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.563.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: 31g Anzeige der Stimmen gebaut (HD2-2 a, HD2-3 a). |
 | 1.562.0 | 2026-12-22 | Session 303 (Opus 5.6). §7: 31f Geräusche (GR2 a) gebaut. |
 | 1.561.0 | 2026-12-22 | Session 302 (Opus 5.5). §7: 31e erledigt (31e-2 gebaut, MS1-1 a bis MS1-3 a). |
 | 1.560.0 | 2026-12-21 | Session 302 (Opus 5.5). §7: 31e bis 31h in Arbeit (Zeilen neu); Tempo von Nocturne cis-Moll und Ballade gemessen. |

@@ -15,6 +15,8 @@
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentPalette.hpp"
 #include "loop/Pedalplan.hpp"  // atemAusNoten, lungenStaendeImClip (34m-10f-6a)
+#include "loop/Stimmen.hpp"
+#include "loop/StimmenZeile.hpp"
 #include "loop/StrumZeile.hpp"
 #include "loop/RasterZeile.hpp"
 
@@ -60,6 +62,7 @@
 #include <QWheelEvent>
 
 #include <algorithm>
+#include <bit>
 #include <atomic>
 #include <cmath>
 #include <numeric>
@@ -195,6 +198,10 @@ void NotenRaster::setMuster(const Muster& muster, int schlaegeJeTakt, int schrit
     m_zug = Zug::Keiner;
     m_rahmen = {};
     if (auswahl() < 0) m_wahlSchritt = m_wahlHoehe = -1;
+    // 31g: etwa nach Undo — ohne Stimmen steht kein Auge mehr da, das etwas wieder zeigte
+    const int stimmen = stimmenZahl(m_muster);
+    if (m_aktiveStimme > stimmen) m_aktiveStimme = 0;
+    if (stimmen == 0) m_stimmeSichtbar.fill(true);
     richteMarken();  // was es nicht mehr gibt, faellt aus den Marken
     m_einfuegen = std::clamp(m_einfuegen, 0, schritte());
     m_abspiel = std::clamp(m_abspiel, 0, std::max(0, schritte() - 1));
@@ -484,6 +491,7 @@ void NotenRaster::zeichneBindungen(QPainter& p, const Bindungen& b, const QColor
         if (b.vorige[i] < 0) continue;
         const Note& note = m_muster.noten[i];
         const Note& vor = m_muster.noten[static_cast<std::size_t>(b.vorige[i])];
+        if (verdeckt(note) || verdeckt(vor)) continue;  // 31g
         const double breite = schrittBreite();
         const double xVor = xVonSchritt(vor.schritt), xNote = xVonSchritt(note.schritt);
         p.setPen(QPen(farbe, 1.5));
@@ -647,7 +655,7 @@ int NotenRaster::tabNoteBei(QPoint ort) const
     for (int i = static_cast<int>(m_muster.noten.size()) - 1; i >= 0; --i)
     {
         const auto platz = static_cast<std::size_t>(i);
-        if (alleGriffe[platz].saite != stelle) continue;
+        if (alleGriffe[platz].saite != stelle || verdeckt(m_muster.noten[platz])) continue;
         // die Zahl steht am Anschlag; getroffen wird sie auf einem Schritt Breite, mindestens 16 Pixeln
         const int links = xVonSchritt(m_muster.noten[platz].schritt) + versatzPixel(alleAnschlaege[platz].versatzMs);
         if (ort.x() >= links && ort.x() < links + std::max(16, schrittBreite())) return i;
@@ -741,10 +749,10 @@ bool NotenRaster::setzeBund(int bund)
         if (belegt(m_tabSchritt, hoehe, -1)) return false;
         Note note{m_tabSchritt, 1, hoehe, 1.0};  // so lang wie ein Klick in der Piano-Roll
         note.saite = m_tabSaite;
+        note.stimme = stimmeFuerNeue();
         neu.noten.push_back(note);
     }
-    uebernimm(neu, {{m_tabSchritt, hoehe}}, m_saiten.bundlos ? tr("Note %1").arg(tonName(hoehe)) : tr("Fret %1").arg(bund));
-    return true;
+    return uebernimm(neu, {{m_tabSchritt, hoehe}}, m_saiten.bundlos ? tr("Note %1").arg(tonName(hoehe)) : tr("Fret %1").arg(bund));
 }
 
 bool NotenRaster::legeAufSaite(int platz, int stelle)
@@ -767,8 +775,10 @@ bool NotenRaster::setzeAkkord(const Akkord& lage, int schritt, int bezug)
     if (schritt < 0 || schritt >= schritte()) return false;
     // ein Griffbild ist schon verschoben (Bezug 0), ein Voicing liegt auf seinem tiefsten Ton;
     // einen Schritt lang wie eine getippte Zahl
-    const std::vector<Note> neue = akkordNoten(lage, m_saiten, schritt, 1, lage.istGriffbild() ? 0 : bezug);
+    std::vector<Note> neue = akkordNoten(lage, m_saiten, schritt, 1, lage.istGriffbild() ? 0 : bezug);
     if (neue.empty()) return false;
+    const int stimme = stimmeFuerNeue();  // 31g
+    for (Note& note : neue) note.stimme = stimme;
     // was am Schritt auf einer seiner Saiten liegt oder einen seiner Toene spielt, weicht
     const std::vector<Griff> alleGriffe = griffe();
     Muster neu = m_muster;
@@ -787,8 +797,7 @@ bool NotenRaster::setzeAkkord(const Akkord& lage, int schritt, int bezug)
         neu.noten.push_back(n);
         marken.push_back({n.schritt, n.hoehe});
     }
-    uebernimm(neu, marken, tr("Chord %1").arg(lage.titel));
-    return true;
+    return uebernimm(neu, marken, tr("Chord %1").arg(lage.titel));
 }
 
 void NotenRaster::dragEnterEvent(QDragEnterEvent* event)
@@ -999,15 +1008,17 @@ void NotenRaster::zeichneTab(QPainter& p, const std::vector<Griff>& alleGriffe, 
     }
     // je Note das Feld ihrer Zahl — fuer die Zeichen zwischen zwei Zahlen (Stufe 26d)
     const std::vector<QRect> felder = tabFelder(alleGriffe, alleAnschlaege);
+    const bool farbig = stimmenFarbig();  // 31g
     // zuerst Dauer und Bend, darueber die Zahlen: eine Zahl bleibt immer lesbar (Befund S137)
     for (std::size_t i = 0; i < m_muster.noten.size(); ++i)
     {
         const Note& note = m_muster.noten[i];
         if (felder[i].isNull()) continue;
+        if (verdeckt(note)) continue;  // 31g: von einer ausgeblendeten nur die Zahl, blass
         const QRect& feld = felder[i];
         const int y = feld.center().y();
         // die Dauer: ein blasser Strich hinter der Zahl
-        QColor dauer = an;
+        QColor dauer = farbig ? stimmenFarbe(note.stimme) : an;
         dauer.setAlpha(m_muster.stumm ? 40 : 80);
         p.setPen(QPen(dauer, 3.0, Qt::SolidLine, Qt::FlatCap));
         p.drawLine(feld.left() + 1, y, feld.left() - 1 + note.laenge * schrittBreite() - 2, y);
@@ -1040,7 +1051,7 @@ void NotenRaster::zeichneTab(QPainter& p, const std::vector<Griff>& alleGriffe, 
         p.setBrush(markiert ? an : pal.color(QPalette::Base));
         p.drawRect(feld);
         p.setBrush(Qt::NoBrush);
-        p.setPen(!griff.greifbar ? QColor(226, 75, 74) : markiert ? pal.color(QPalette::HighlightedText) : text);
+        p.setPen(verdeckt(note) ? leise : !griff.greifbar ? QColor(226, 75, 74) : markiert ? pal.color(QPalette::HighlightedText) : text);
         p.drawText(feld, Qt::AlignCenter, tabZeichen(note, griff, m_saiten));
         // verbunden ohne vorige ein „!"
         if (griff.verbindungFehlt)
@@ -1059,6 +1070,7 @@ void NotenRaster::zeichneTab(QPainter& p, const std::vector<Griff>& alleGriffe, 
         const QRect& b = felder[i];
         if (a.isNull()) continue;
         const Note& vor = m_muster.noten[static_cast<std::size_t>(vorige)];
+        if (verdeckt(note) || verdeckt(vor)) continue;
         p.setPen(QPen(text, 1.2));
         p.setBrush(Qt::NoBrush);
         if ((note.artikulationen & kSlide) != 0)
@@ -1217,11 +1229,18 @@ int NotenRaster::hoeheUnter(int y) const
     return kHoeheMax - teileAb(y - rasterOben() + m_rollY, zeilenHoehe());
 }
 
+bool NotenRaster::markierbar(NotenOrt ort) const
+{
+    const int platz = findeNote(m_muster, ort);
+    return platz >= 0 && !verdeckt(m_muster.noten[static_cast<std::size_t>(platz)]);
+}
+
 void NotenRaster::richteMarken()
 {
+    if (!markierbar({m_wahlSchritt, m_wahlHoehe})) m_wahlSchritt = m_wahlHoehe = -1;
     std::vector<NotenOrt> gibtEs;
     for (const NotenOrt& ort : m_marken)
-        if (findeNote(m_muster, ort) >= 0 && std::find(gibtEs.begin(), gibtEs.end(), ort) == gibtEs.end())
+        if (markierbar(ort) && std::find(gibtEs.begin(), gibtEs.end(), ort) == gibtEs.end())
             gibtEs.push_back(ort);
     if (gibtEs.size() <= 1)
     {
@@ -1248,7 +1267,7 @@ void NotenRaster::markiere(const std::vector<NotenOrt>& orte)
 {
     std::vector<NotenOrt> neu;
     for (const NotenOrt& ort : orte)
-        if (findeNote(m_muster, ort) >= 0 && std::find(neu.begin(), neu.end(), ort) == neu.end()) neu.push_back(ort);
+        if (markierbar(ort) && std::find(neu.begin(), neu.end(), ort) == neu.end()) neu.push_back(ort);
     // die gewaehlte Note: bleibt, wenn sie dabei ist — sonst die erste
     const bool dabei = std::find(neu.begin(), neu.end(), NotenOrt{m_wahlSchritt, m_wahlHoehe}) != neu.end();
     if (!dabei)
@@ -1264,7 +1283,7 @@ void NotenRaster::markiere(const std::vector<NotenOrt>& orte)
 
 void NotenRaster::markiereUm(NotenOrt ort)
 {
-    if (findeNote(m_muster, ort) < 0) return;
+    if (!markierbar(ort)) return;
     std::vector<NotenOrt> neu = m_marken;
     const auto platz = std::find(neu.begin(), neu.end(), ort);
     if (platz == neu.end())
@@ -1317,16 +1336,23 @@ void NotenRaster::setzeEinfuegemarke(int schritt)
     Q_EMIT auswahlGeaendert();
 }
 
-void NotenRaster::uebernimm(const Muster& neu, const std::vector<NotenOrt>& marken, const QString& was)
+bool NotenRaster::uebernimm(const Muster& neu, const std::vector<NotenOrt>& marken, const QString& was)
 {
+    if (!verdeckteBleiben(m_muster, neu))  // 31g: ausgeblendete Noten aendern sich nicht
+    {
+        meldeVerdeckt();
+        return false;
+    }
     const bool anders = neu != m_muster;  // seit Stufe 24e auch die Anschlaege (J), nicht nur die Noten
     m_muster = neu;
     m_marken = marken;
     m_wahlSchritt = marken.empty() ? -1 : marken.front().schritt;
     m_wahlHoehe = marken.empty() ? -1 : marken.front().hoehe;
+    richteMarken();  // 31g: Eingefuegtes kann in einer ausgeblendeten Stimme liegen
     update();
     Q_EMIT auswahlGeaendert();
     if (anders) Q_EMIT geaendert(m_muster, was);
+    return true;
 }
 
 void NotenRaster::setzeMeldung(const NotenRest& rest)
@@ -1366,8 +1392,7 @@ bool NotenRaster::fuegeEinBei(int schritt)
         Q_EMIT auswahlGeaendert();
         return false;
     }
-    uebernimm(neu, eingefuegt, tr("Paste notes"));
-    return true;
+    return uebernimm(neu, eingefuegt, tr("Paste notes"));
 }
 
 bool NotenRaster::fuegeEin()
@@ -1395,8 +1420,7 @@ bool NotenRaster::dupliziere()
         Q_EMIT auswahlGeaendert();
         return false;
     }
-    uebernimm(neu, eingefuegt, tr("Duplicate notes"));
-    return true;
+    return uebernimm(neu, eingefuegt, tr("Duplicate notes"));
 }
 
 bool NotenRaster::bewege(int schrittVersatz, int hoeheVersatz, bool imKreis)
@@ -1434,8 +1458,7 @@ bool NotenRaster::bewege(int schrittVersatz, int hoeheVersatz, bool imKreis)
     NotenRest rest;
     rest.gekuerzt = gekuerzt;
     setzeMeldung(rest);
-    uebernimm(neu, orte, imKreis ? tr("Rotate notes") : tr("Move notes"));
-    return true;
+    return uebernimm(neu, orte, imKreis ? tr("Rotate notes") : tr("Move notes"));
 }
 
 bool NotenRaster::versetze(int schrittVersatz, int hoeheVersatz)
@@ -1541,7 +1564,7 @@ int NotenRaster::noteBei(QPoint ort) const
     for (int i = static_cast<int>(m_muster.noten.size()) - 1; i >= 0; --i)
     {
         const Note& note = m_muster.noten[static_cast<std::size_t>(i)];
-        if (note.hoehe == hoehe && schritt >= note.schritt && schritt < note.schritt + note.laenge) return i;
+        if (note.hoehe == hoehe && schritt >= note.schritt && schritt < note.schritt + note.laenge && !verdeckt(note)) return i;
     }
     return -1;
 }
@@ -1621,10 +1644,13 @@ void NotenRaster::paintEvent(QPaintEvent*)
     std::vector<Anschlagplan> alleAnschlaege;
     plane(&alleGriffe, &alleAnschlaege);
     const Bindungen gebunden = bindungen();  // 34m-10h-4 (XB2 a)
+    const bool farbig = stimmenFarbig();      // 31g
+    zeichneVerdeckte(p);
     p.setFont(klein);
     for (int i = 0; i < static_cast<int>(m_muster.noten.size()); ++i)
     {
         const Note& note = m_muster.noten[static_cast<std::size_t>(i)];
+        if (verdeckt(note)) continue;
         // I (Stufe 24e): um den Versatz des Strum verschoben
         const int versatz = versatzPixel(alleAnschlaege[static_cast<std::size_t>(i)].versatzMs);
         const QRect r(xVonSchritt(note.schritt) + 1 + versatz, yVonHoehe(note.hoehe) + 1,
@@ -1632,8 +1658,9 @@ void NotenRaster::paintEvent(QPaintEvent*)
         const Griff& griff = alleGriffe[static_cast<std::size_t>(i)];
         const bool nichtGreifbar = mitSaiten && !griff.greifbar;
         // 34m-10f-6c: an dieser Note wird der Vorrat leer — rot (AZ1-S a)
-        QColor farbe = nichtGreifbar || lungeLeerAn(i) ? QColor(226, 75, 74) : m_muster.stumm ? text : an;
-        farbe.setAlphaF((m_muster.stumm ? 0.2 : 0.4) + (m_muster.stumm ? 0.25 : 0.6) * note.laut);
+        QColor farbe = nichtGreifbar || lungeLeerAn(i) ? QColor(226, 75, 74) : m_muster.stumm ? text : farbig ? stimmenFarbe(note.stimme) : an;
+        // mit Farben je Stimme ist eine leise Note weniger blass, sonst waeren sie nicht zu unterscheiden (31g)
+        farbe.setAlphaF(m_muster.stumm ? 0.2 + 0.25 * note.laut : farbig ? 0.6 + 0.4 * note.laut : 0.4 + 0.6 * note.laut);
         // markierte Noten tragen einen Rand (die gewaehlte gehoert dazu)
         p.setPen(i == gewaehlt || istMarkiert(note) ? QPen(text, m_marken.size() > 1 ? 1.6 : 1.0) : Qt::NoPen);
         p.setBrush(farbe);
@@ -1654,6 +1681,9 @@ void NotenRaster::paintEvent(QPaintEvent*)
         }
         else
             p.drawRoundedRect(r, 2, 2);
+        // 31g: ab der neunten Stimme ein Streifen links
+        if (farbig && stimmeMitStreifen(note.stimme))
+            p.fillRect(QRect(r.left(), r.top(), std::clamp(static_cast<int>(r.width()) / 3, 1, 3), r.height()), text);
         // GS-5-3 (GS15 a): unter dem Diagramm an ihrem Anfang nicht spielbar — rot umrandet mit „!"; ebenso (34m-9, NT1 a)
         // eine Note auf einer Taste, die der Kern nicht spielt
         if (!pedalSpielbar(i) || !tasteKlingtHier(note.hoehe))
@@ -1767,6 +1797,7 @@ void NotenRaster::paintEvent(QPaintEvent*)
             const int vorige = alleGriffe[i].vorige;
             if (vorige < 0 || (note.artikulationen & kVerbunden) == 0) continue;
             const Note& vor = m_muster.noten[static_cast<std::size_t>(vorige)];
+            if (verdeckt(note) || verdeckt(vor)) continue;
             const QPointF von(xVonSchritt(vor.schritt) + versatzPixel(alleAnschlaege[static_cast<std::size_t>(vorige)].versatzMs) +
                                   vor.laenge * schrittBreite(),
                               yVonHoehe(vor.hoehe) + zeilenHoehe() / 2.0);
@@ -1936,14 +1967,32 @@ void NotenRaster::paintEvent(QPaintEvent*)
     p.setPen(leise);
     p.drawLine(kTastenBreite, unten, width(), unten);
     p.setPen(Qt::NoPen);
+    // 31g: beginnen mehrere Stimmen an einem Schritt, teilen sie sich seine Breite — uebereinander ergaeben ihre
+    // Farben eine, die zu keiner gehoert. Je Schritt ein Bit je Stimme, „keine" zuletzt.
+    const auto bitVon = [](const Note& note) { return note.stimme > 0 ? note.stimme - 1 : kStimmenMax; };
+    std::vector<unsigned> stimmenAm(farbig ? static_cast<std::size_t>(std::max(0, schritte())) : 0, 0U);
+    for (const Note& note : m_muster.noten)
+        if (note.schritt >= 0 && static_cast<std::size_t>(note.schritt) < stimmenAm.size() && !verdeckt(note))
+            stimmenAm[static_cast<std::size_t>(note.schritt)] |= 1U << bitVon(note);
     for (int i = 0; i < static_cast<int>(m_muster.noten.size()); ++i)
     {
         const Note& note = m_muster.noten[static_cast<std::size_t>(i)];
+        if (verdeckt(note)) continue;
+        int links = 0;
+        int breit = schrittBreite() - 5;
+        if (note.schritt >= 0 && static_cast<std::size_t>(note.schritt) < stimmenAm.size())
+        {
+            const unsigned alle = stimmenAm[static_cast<std::size_t>(note.schritt)];
+            const int zahl = std::popcount(alle);
+            const int platz = std::popcount(alle & ((1U << bitVon(note)) - 1U));
+            links = breit * platz / zahl;
+            breit = std::max(1, breit * (platz + 1) / zahl - links);
+        }
         const int hoch = std::max(2, static_cast<int>(note.laut * (kLautHoehe - 6) + 0.5));
-        QColor farbe = an;
+        QColor farbe = farbig ? stimmenFarbe(note.stimme) : an;
         if (i != gewaehlt) farbe.setAlpha(150);
         p.setBrush(farbe);
-        p.drawRect(QRect(xVonSchritt(note.schritt) + 2, unten + kLautHoehe - 1 - hoch, schrittBreite() - 5, hoch));
+        p.drawRect(QRect(xVonSchritt(note.schritt) + 2 + links, unten + kLautHoehe - 1 - hoch, breit, hoch));
     }
     p.setClipping(false);
     p.setFont(font());
@@ -2077,7 +2126,7 @@ void NotenRaster::zieheBei(QPoint ort)
         for (int i = 0; i < static_cast<int>(m_muster.noten.size()); ++i)
         {
             Note& note = m_muster.noten[static_cast<std::size_t>(i)];
-            if (note.schritt == schritt && (!nurGewaehlte || i == gewaehlt)) note.laut = laut;
+            if (note.schritt == schritt && (!nurGewaehlte || i == gewaehlt) && !verdeckt(note)) note.laut = laut;
         }
         update();
         return;
@@ -2121,6 +2170,7 @@ void NotenRaster::zieheBei(QPoint ort)
             Muster probe = m_vorZug;
             std::vector<NotenOrt> orte = m_vorMarken;
             if ((schrittV != 0 || hoeheV != 0) && !versetzeNoten(probe, orte, schrittV, hoeheV, zahl)) return false;
+            if (!verdeckteBleiben(m_vorZug, probe)) return false;  // 31g: dort liegt eine ausgeblendete
             m_muster = std::move(probe);
             m_marken = std::move(orte);
             return true;
@@ -2399,7 +2449,14 @@ void NotenRaster::mousePressEvent(QMouseEvent* event)
     else
     {
         // eine neue Note von einem Schritt; weitergezogen wird sie laenger
-        m_muster.noten.push_back({schritt, 1, hoehe, 1.0});
+        if (belegt(schritt, hoehe, -1))
+        {
+            meldeVerdeckt();  // 31g: sichtbar beginnt hier keine, also eine ausgeblendete
+            return;
+        }
+        Note neu{schritt, 1, hoehe, 1.0};
+        neu.stimme = stimmeFuerNeue();
+        m_muster.noten.push_back(neu);
         m_wahlSchritt = schritt;
         m_wahlHoehe = hoehe;
         m_marken = {{schritt, hoehe}};
@@ -2649,6 +2706,7 @@ void NotenRaster::contextMenuEvent(QContextMenuEvent* event)
         ->setEnabled(etwas);
     menu.addAction(tr("Delete"), QKeySequence(Qt::Key_Delete), this, [this] { (void)loescheAuswahl(); })
         ->setEnabled(etwas);
+    ergaenzeStimmenMenue(menu);  // 31g
     // F (Stufe 23f, S-U2 a): die Saite der markierten Noten — Auto oder eine bestimmte
     if (m_saiten.istSaiteninstrument())
     {
@@ -3097,7 +3155,16 @@ void InstrumentEditor::setupUI()
                                   "the fret at every note. Click a line and type a fret; drag a number to another line"));
         m_tabHaken->setChecked(!lageMerken() || QSettings().value(QLatin1String(kTabZeigen), true).toBool());
         reihe->addWidget(m_tabHaken);
+        // 31g (Skizze gebilligt, Patrik S304): der Haken Voices, darunter ihre Zeile
+        m_stimmenHaken = new QCheckBox(tr("Voices"), m_spurZeile);
+        m_stimmenHaken->setObjectName(QStringLiteral("editorVoicesOn"));
+        m_stimmenHaken->setToolTip(tr("Colour the notes by voice — the hands at the piano, the parts of a score. "
+                                      "Only for the eye and for editing, the sound stays the same"));
+        reihe->addWidget(m_stimmenHaken);
         aussen->addWidget(m_spurZeile);
+        m_stimmenZeile = new StimmenZeile(this);
+        m_stimmenZeile->setVisible(false);
+        aussen->addWidget(m_stimmenZeile);
     }
     {
         // 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath unter Lanes — nur fuer ein Instrument, das atmet
@@ -3201,6 +3268,12 @@ void InstrumentEditor::setupUI()
     m_bindungsHinweis->setWordWrap(true);
     m_bindungsHinweis->setVisible(false);
     aussen->addWidget(m_bindungsHinweis);
+    m_stimmenHinweis = new QLabel(this);  // 31g
+    m_stimmenHinweis->setObjectName(QStringLiteral("instrumentVoiceHint"));
+    m_stimmenHinweis->setEnabled(false);
+    m_stimmenHinweis->setWordWrap(true);
+    m_stimmenHinweis->setVisible(false);
+    aussen->addWidget(m_stimmenHinweis);
     // wie man mehrere Noten markiert — oder was markiert ist und was die Tasten tun
     m_auswahlZeile = new QLabel(this);
     m_auswahlZeile->setObjectName(QStringLiteral("instrumentSelection"));
@@ -3285,6 +3358,7 @@ void InstrumentEditor::setupUI()
         ziel->noten = neu.noten;
         ziel->anschlaege = neu.anschlaege;
         ziel->zeitspuren = neu.zeitspuren;  // Stufe 28d: die Spuren ueber der Zeit
+        ziel->stimmen = neu.stimmen;        // 31g: die Namen der Stimmen
         fassung.richte();  // sortiert die Noten, kuerzt am Ende des Musters
         if (fassung == m_loop)
         {
@@ -3295,6 +3369,25 @@ void InstrumentEditor::setupUI()
     });
     connect(m_raster, &NotenRaster::tonVerlangt, this, &InstrumentEditor::tonVerlangt);
     connect(m_raster, &NotenRaster::auswahlGeaendert, this, &InstrumentEditor::zeigeAuswahl);
+    // --- 31g: die Stimmen — was gilt, haelt das Raster
+    connect(m_raster, &NotenRaster::stimmenGeaendert, this, &InstrumentEditor::zeigeStimmenZeile);
+    connect(m_stimmenHaken, &QCheckBox::toggled, m_raster, &NotenRaster::setzeStimmenAn);
+    connect(m_stimmenZeile, &StimmenZeile::gewaehlt, this,
+            [this](int nr) { m_raster->setzeAktiveStimme(nr == m_raster->aktiveStimme() ? 0 : nr); });
+    connect(m_stimmenZeile, &StimmenZeile::sichtbarVerlangt, m_raster, &NotenRaster::setzeStimmeSichtbar);
+    connect(m_stimmenZeile, &StimmenZeile::neueVerlangt, this, [this] {
+        (void)m_raster->neueStimme(stimmenName(m_raster->muster(), stimmenZahl(m_raster->muster()) + 1));
+    });
+    connect(m_stimmenZeile, &StimmenZeile::aktionVerlangt, this, [this](int nr, StimmenZeile::Aktion aktion) {
+        switch (aktion)
+        {
+            case StimmenZeile::Aktion::Markieren: m_raster->markiereStimme(nr); break;
+            case StimmenZeile::Aktion::NurDiese: m_raster->zeigeNurStimme(nr); break;
+            case StimmenZeile::Aktion::AlleZeigen: m_raster->zeigeAlleStimmen(); break;
+            case StimmenZeile::Aktion::Umbenennen: m_raster->frageStimmenName(nr); break;
+            case StimmenZeile::Aktion::Entfernen: (void)m_raster->entferneStimme(nr); break;
+        }
+    });
     connect(m_raster, &NotenRaster::gesteGeaendert, m_gesteHinweis, &QLabel::setText);
     connect(m_raster, &NotenRaster::abspielstelleGewaehlt, this, &InstrumentEditor::abspielstelleGewaehlt);
     m_raster->setRechtsklickLoescht(m_rechtsLoescht->isChecked());
@@ -3389,6 +3482,7 @@ bool InstrumentEditor::zeige(const Loop& loop, const QString& muster)
     {
         // SK1 a: beim Oeffnen eines Musters sind die Spuren mit Werten eingeblendet
         m_raster->zeigeSpurenMitWerten();
+        m_raster->beginneStimmen();  // 31g: Voices ist an, wenn das Muster Stimmen traegt
         zeigeSpurZeile();
         passeRollbalkenAn();
         zeigeAusschnitt();
@@ -3439,7 +3533,24 @@ void InstrumentEditor::zeigeSpurZeile()
         const QSignalBlocker ruhe(haken);
         haken->setChecked(sichtbar);
     }
-    m_spurZeile->setVisible(!spuren.empty() || m_raster->saiten().istSaiteninstrument());
+    m_spurTitel->setVisible(!spuren.empty());  // der Haken Voices steht immer da (31g)
+}
+
+void InstrumentEditor::zeigeStimmenZeile()
+{
+    const bool an = m_raster->stimmenAn();
+    {
+        const QSignalBlocker ruhe(m_stimmenHaken);
+        m_stimmenHaken->setChecked(an);
+    }
+    const Muster& muster = m_raster->muster();
+    const int aktiv = m_raster->aktiveStimme();
+    m_stimmenZeile->zeige(muster, m_raster->stimmenSichtbar(), aktiv);
+    m_stimmenZeile->setVisible(an);
+    m_stimmenHinweis->setVisible(an && stimmenZahl(muster) > 0);
+    m_stimmenHinweis->setText(tr("frame = new notes get this voice (now: %1) · eye = show or hide, hidden notes still play · "
+                                 "right-click a voice or a note: more")
+                                  .arg(stimmenName(muster, aktiv)));
 }
 
 void InstrumentEditor::setLoop(const Loop& loop)
@@ -3542,6 +3653,7 @@ void InstrumentEditor::zeigeAlles()
     m_raster->setTempo(m_loop.bpm);
     m_raster->setMuster(*ziel, m_loop.schlaegeJeTakt, m_loop.schritteJeSchlag);
     zeigeSpurZeile();
+    zeigeStimmenZeile();
     passeRollbalkenAn();
     zeigeAuswahl();
     // das Fenster „Instruments" waehlt fuer diese Basis

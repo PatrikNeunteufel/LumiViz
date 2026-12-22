@@ -210,7 +210,10 @@ TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im M
     rechtsklickAuf(0);
     CHECK(gemeldet.back() == QStringLiteral("Bend: 2"));
     CHECK(mel().noten[static_cast<std::size_t>(platzVon(mel(), 0))].bend == bendVorlage(BendVorlage::BendZurueck, 4.0));
-    waehle(QStringLiteral("None"));
+    // „None" steht auch im Untermenue Voice (31g)
+    lumi::ui::setzeMenueBeobachterFuerTests([](QMenu& menue) -> QAction* {
+        return finde(*menue.findChild<QMenu*>(QStringLiteral("instrumentBendMenu")), QStringLiteral("None"));
+    });
     rechtsklickAuf(0);
     CHECK(mel().noten[static_cast<std::size_t>(platzVon(mel(), 0))].bend.empty());
     CHECK(gemeldet.back() == QStringLiteral("No bend"));

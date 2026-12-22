@@ -337,9 +337,10 @@ TEST_SUITE("Loop Menues")
         rechts(raster, QPoint(raster.xVonSchritt(2) + 3, NotenRaster::kKopfHoehe + 4));
         CHECK(fang.menues == 1);
         CHECK(fang.texte == QStringList{QStringLiteral("Copy"), QStringLiteral("Cut"), QStringLiteral("Paste here"),
-                                        QStringLiteral("Duplicate"), QStringLiteral("Delete"), QStringLiteral("Select all")});
+                                        QStringLiteral("Duplicate"), QStringLiteral("Delete"), QStringLiteral("Voice"),
+                                        QStringLiteral("Select all")});
         CHECK(fang.grau == QStringList{QStringLiteral("Copy"), QStringLiteral("Cut"), QStringLiteral("Paste here"),
-                                       QStringLiteral("Duplicate"), QStringLiteral("Delete")});
+                                       QStringLiteral("Duplicate"), QStringLiteral("Delete"), QStringLiteral("Voice")});
     }
 
     TEST_CASE("Loop Menues: der Dialog Tags... — vorbelegt, ausgefuellt, ein Schritt fuer Undo")
