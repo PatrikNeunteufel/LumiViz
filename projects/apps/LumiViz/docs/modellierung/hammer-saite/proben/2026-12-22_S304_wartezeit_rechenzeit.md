@@ -80,7 +80,7 @@ Wartezeit bis zum ersten Ton und bis alles fertig ist (15 Threads, leerer Tonspe
 Mit den Tönen allein (MS1-2 b) wäre die Étude nach 0,5 s bereit, ihr Mitschwingen käme aber erst nach 30,7 s dazu.
 
 **Kühreihen, eigener Befund:** Dort hält mit kurzen Fenstern nicht mehr das Klavier den Start auf (sein erstes Fenster ist nach
-3,1 s da), sondern das Alphorn: Sein erster Ton ist erst nach 17,6 s fertig. Die Ursache ist nicht untersucht.
+3,1 s da), sondern das Alphorn: Sein erster Ton ist erst nach 17,6 s fertig. Behoben, siehe „Das Alphorn“ am Ende.
 
 ## Überblendung an den Teilungen (Vorschlag Patrik)
 
@@ -114,3 +114,25 @@ Rate der Ausgabe schneidet dessen Vorschwinger ab.
 
 Je ein Lauf; der Rechner war beim letzten Lauf insgesamt langsamer als bei der Probe (Ballade 28,0 statt 22,4 s), die Spalten
 sind deshalb nur grob vergleichbar. Die festgehaltenen Klangwerte aller mitgelieferten Loops mit Flügel halten unverändert.
+
+## Das Alphorn: die Vorbereitung lief 15-mal nebeneinander (behoben)
+
+`tonkernFuer` merkt den Kern eines Instruments, baute ihn aber ohne die anderen Threads zu benachrichtigen: Beginnen 15 Threads
+zugleich mit Tönen desselben Instruments, bereitete jeder die ganze Bohrung selbst vor, jeder wieder auf mehreren Threads. An
+Instrumenten mit kurzer Vorbereitung fällt das nicht auf, am Alphorn (Pole der gestreckten Bohrung, LR24 a) schon. Messfall
+`LUMIVIZ_ALPHORN_START`, je drei Läufe:
+
+| | ein Thread | 15 Threads zugleich |
+|---|---|---|
+| vorher | 2,6 … 2,7 s | 16,3 … 16,8 s |
+| jetzt | 2,4 … 2,5 s | 2,4 … 2,5 s |
+
+Der erste Ton selbst (Taste 66, 395 ms) rechnet 0,012 s. Neu `loop/Einmal.hpp`: der erste Thread rechnet, die anderen warten auf
+sein Ergebnis; benutzt vom Kern (`tonkernFuer`), vom Modell des Mitschwingens (`mitschwingModellFuer`) und vom Resonanzboden
+(`bodenVon`), die alle dasselbe Muster trugen. Am Klang ändert sich nichts.
+
+| Loop | Start nach, vorher | Start nach | alles fertig, vorher | alles fertig |
+|---|---|---|---|---|
+| Kühreihen | 21,5 s | 2,7 s | 41,3 s | 21,0 s |
+
+Je ein Lauf. Im selben Durchgang: Étude 1,8 / 7,8 s, Arban 1,9 / 14,3 s, Guilmant 1,3 / 26,6 s.

@@ -1,5 +1,7 @@
 #include "loop/Boden.hpp"
 
+#include "loop/Einmal.hpp"
+
 #include "InstrumentBody/Antwort.hpp"
 #include "InstrumentBody/KoerperAmSteg.hpp"
 #include "InstrumentBody/Statistik.hpp"
@@ -15,8 +17,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <map>
-#include <mutex>
 
 namespace lumi::loop
 {
@@ -113,17 +113,8 @@ std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
     const QString pfad = bodenDatei(verweis);
     if (pfad.isEmpty()) return nullptr;
 
-    static std::mutex sperre;
-    static std::map<QString, std::shared_ptr<const BodenImKlang>> gemerkt;
-    {
-        const std::lock_guard<std::mutex> halter(sperre);
-        const auto it = gemerkt.find(pfad);
-        if (it != gemerkt.end()) return it->second;
-    }
-    std::shared_ptr<const BodenImKlang> boden = ladeBoden(pfad);  // ausserhalb der Sperre: rund 0,1 s
-    if (!boden) return nullptr;
-    const std::lock_guard<std::mutex> halter(sperre);
-    return gemerkt.emplace(pfad, boden).first->second;  // kam ein anderer Thread zuvor, gilt seiner
+    static EinmalJe<QString, BodenImKlang> gemerkt;
+    return gemerkt.hole(pfad, [&]() -> std::shared_ptr<const BodenImKlang> { return ladeBoden(pfad); });  // rund 0,1 s
 }
 
 std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate, int steg)

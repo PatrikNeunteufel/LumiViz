@@ -133,6 +133,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopFreezeSpielen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopFreezeBedienung.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopStart.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_LoopEinmal.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopVorab.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_WavDatei.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopClipEffekte.cpp"

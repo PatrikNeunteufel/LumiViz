@@ -67,6 +67,8 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <thread>
+#include <variant>
 #include <vector>
 
 using namespace lumi::loop;
@@ -1554,6 +1556,40 @@ TEST_CASE("Loop Blech 34m Rechenzeit: Posaune, Trompete und Alphorn ueber den We
     }
     MESSAGE("schwerster Ton: " << welcher << " " << 100.0 * schwerst << " % der Echtzeit");
     CHECK(schwerst > 0.0);
+}
+
+TEST_CASE("Loop Blech S304 Messfall: der Kern des Alphorns, von einem und von 15 Threads zugleich verlangt (nur Zahlen)")
+{
+    if (std::getenv("LUMIVIZ_ALPHORN_START") == nullptr)
+    {
+        MESSAGE("LUMIVIZ_ALPHORN_START=1 misst die Vorbereitung des Alphorns");
+        return;
+    }
+    const Instrument alphorn = blechAusDatei("alphorn");
+    // ein leicht anderer Wert je Lauf: ein neuer Abdruck, also nichts gemerkt
+    const auto lauf = [&](int threads, double plus) {
+        Schicht s = alphorn.schichten.front();
+        const auto wert = std::find_if(s.kernWerte.felder.begin(), s.kernWerte.felder.end(), [](const auto& f) { return f.first == "airTemperature"; });
+        REQUIRE(wert != s.kernWerte.felder.end());
+        std::get<double>(wert->second) += plus;
+        const auto t0 = std::chrono::steady_clock::now();
+        std::vector<std::thread> alle;
+        for (int t = 0; t < threads; ++t) alle.emplace_back([&s] { (void)tonkernFuer(s); });
+        for (std::thread& t : alle) t.join();
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    };
+    for (int i = 0; i < 3; ++i)
+    {
+        const double einer = lauf(1, 1e-4 * (2 * i + 1));
+        const double viele = lauf(15, 1e-4 * (2 * i + 2));
+        MESSAGE("tonkernFuer(alphorn): ein Thread " << einer << " s, 15 Threads zugleich " << viele << " s");
+    }
+    TonAngabe t = ton(66, 395);
+    t.instrument = alphorn.name;
+    (void)rendereTon(alphorn, t, kRate);
+    const auto t0 = std::chrono::steady_clock::now();
+    (void)rendereTon(alphorn, t, kRate);
+    MESSAGE("der Ton 66:395 selbst: " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() << " s");
 }
 
 TEST_CASE("Loop Blech 34m-10f-3: die Lunge ueber die Auskunft der Blech-Instrumente — Gesetz, Atem-Linie, Planung")

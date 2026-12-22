@@ -5,6 +5,8 @@
 
 #include "loop/Instrument.hpp"
 
+#include "loop/Einmal.hpp"
+
 #include "loop/Boden.hpp"      // der Resonanzboden im Klang (Stufe 31c-7)
 #include "loop/KernDatei.hpp"  // coreParams einer Kern-Schicht (Stufe 34d)
 
@@ -2311,22 +2313,16 @@ void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, ker
 std::shared_ptr<const kern::Tonkern> tonkernFuer(const Schicht& schicht)
 {
     if (!istKernSchicht(schicht)) return nullptr;
-    // gemerkt unter dem Abdruck von Kern und Werten (IK2-3 a); die Vorbereitung rechnet je Abdruck einmal
+    // gemerkt unter dem Abdruck von Kern und Werten (IK2-3 a); die Vorbereitung rechnet je Abdruck einmal, auch wenn viele
+    // Threads sie zugleich verlangen (S304: das Alphorn 2,6 s, vorher 15-mal nebeneinander 16,5 s)
     kern::Sha256 sha;
     sha.dazu(schicht.kernName.toStdString() + "\n");
     for (const auto& [name, wert] : schicht.kernWerte.felder) sha.dazu(name + " " + kern::wertAlsText(wert) + "\n");
     const std::string abdruck = sha.fertig();
-    static std::mutex schutz;
-    static std::map<std::string, std::shared_ptr<const kern::Tonkern>> gemerkt;
-    {
-        const std::lock_guard<std::mutex> sperre(schutz);
-        if (const auto ort = gemerkt.find(abdruck); ort != gemerkt.end()) return ort->second;
-    }
-    std::shared_ptr<const kern::Tonkern> neu = kern::kerne().erzeuge(schicht.kernName.toStdString(), schicht.kernWerte);
-    const std::lock_guard<std::mutex> sperre(schutz);
-    // eine Suche (31d) rechnet tausende Saiten nacheinander — der Speicher bleibt klein
-    if (gemerkt.size() >= 256) gemerkt.clear();
-    return gemerkt.emplace(abdruck, std::move(neu)).first->second;
+    static EinmalJe<std::string, kern::Tonkern> gemerkt(256);  // eine Suche (31d) rechnet tausende Saiten nacheinander
+    return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const kern::Tonkern> {
+        return kern::kerne().erzeuge(schicht.kernName.toStdString(), schicht.kernWerte);
+    });
 }
 
 void richteReihe(std::vector<SchichtBaustein>& reihe)

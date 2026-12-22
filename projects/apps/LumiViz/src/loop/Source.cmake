@@ -179,6 +179,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/Tonhoehenspeicher.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/Boden.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/StegTon.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/Einmal.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/Tonstand.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/FreezeAuftrag.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/Zeitspur.hpp"

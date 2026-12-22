@@ -6,6 +6,7 @@
 #include "loop/Mitschwingen.hpp"
 
 #include "loop/Boden.hpp"
+#include "loop/Einmal.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Pedalplan.hpp"
 #include "loop/Tonspeicher.hpp"
@@ -21,7 +22,6 @@
 #include <cmath>
 #include <limits>
 #include <map>
-#include <mutex>
 #include <tuple>
 
 namespace lumi::loop
@@ -201,19 +201,13 @@ std::shared_ptr<const km::Mitschwingen> mitschwingModellFuer(const Schicht& schi
     for (const auto& [name, wert] : schicht.kernWerte.felder) sha.dazu(name + " " + kern::wertAlsText(wert) + "\n");
     sha.dazu("body " + boden->abdruck.toStdString() + "\n");
     const std::string abdruck = sha.fertig();
-    static std::mutex schutz;
-    static std::map<std::string, std::shared_ptr<const km::Mitschwingen>> gemerkt;
-    {
-        const std::lock_guard<std::mutex> sperre(schutz);
-        if (const auto ort = gemerkt.find(abdruck); ort != gemerkt.end()) return ort->second;
-    }
-    const std::shared_ptr<const kern::Tonkern> tonkern = tonkernFuer(schicht);
-    const auto* hammer = dynamic_cast<const km::HammerKern*>(tonkern.get());
-    if (hammer == nullptr) return nullptr;
-    auto neu = std::make_shared<const km::Mitschwingen>(hammer->saite(), hammer->pedale().ungedaempftAb, mitschwingKoerperAus(*boden));
-    const std::lock_guard<std::mutex> sperre(schutz);
-    if (gemerkt.size() >= 64) gemerkt.clear();
-    return gemerkt.emplace(abdruck, std::move(neu)).first->second;
+    static EinmalJe<std::string, km::Mitschwingen> gemerkt(64);
+    return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const km::Mitschwingen> {
+        const std::shared_ptr<const kern::Tonkern> tonkern = tonkernFuer(schicht);
+        const auto* hammer = dynamic_cast<const km::HammerKern*>(tonkern.get());
+        if (hammer == nullptr) return nullptr;
+        return std::make_shared<const km::Mitschwingen>(hammer->saite(), hammer->pedale().ungedaempftAb, mitschwingKoerperAus(*boden));
+    });
 }
 
 std::optional<MitschwingAuskunft> mitschwingAuskunft(const Instrument& instrument)

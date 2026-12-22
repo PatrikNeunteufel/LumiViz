@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.565.0  
+> **Version:** 1.566.0  
 > **Datum:** 2026-12-22 (Sessions 164 bis 304)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -6628,6 +6628,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.566.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: Wartezeit des Alphorns behoben (Vorbereitung je Instrument einmal). |
 | 1.565.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: Wartezeit am Flügel behoben (MS1-4 a). |
 | 1.564.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: 31g Register des Cembalos gebaut (RG1 a bis RG3 a, SK-RG1 a). |
 | 1.563.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: 31g Anzeige der Stimmen gebaut (HD2-2 a, HD2-3 a). |
