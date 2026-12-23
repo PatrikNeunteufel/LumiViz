@@ -14,8 +14,11 @@
  *   wenn die Spur dort einen Punkt traegt, der gedrueckt ist.
  * - Am letzten Ende des Clips gilt das Pedal als losgelassen.
  * - Eine Synth-Schicht liest beide Pedale als Schalter (SK6 a): ab
- *   `kPedalSchwelle` gedrueckt. Den Andruck eines Daempfers rechnet erst ein
- *   Modell mit Damper (ab der Hammer-Saite).
+ *   `kPedalSchwelle` gedrueckt. An einem Instrument, dessen Kern den Daempfer
+ *   rechnet (`InstrumentAuskunft::daempfer`, die Hammer-Saite), ist Sustain seit
+ *   S306 stufenlos (HP7-3 a): steht es unter einer klingenden Note dazwischen,
+ *   traegt der Ton den Verlauf des Daempfers (`daempferVerlauf`). Sostenuto
+ *   schaltet ueberall.
  * - **Sustain** haelt eine Note, deren Ende bei gedruecktem Pedal liegt, bis es
  *   losgelassen wird. **Sostenuto** haelt nur die Noten, die beim Treten schon
  *   angeschlagen und noch nicht zu Ende sind (eine im selben Moment
@@ -61,6 +64,27 @@ inline constexpr double kPedalSchwelle = 0.5;
 /// [von, bis) in Schritten ab dem Anfang des Clips, wie `gehaltenBis` es liest (vor dem ersten Punkt oben, am Ende des
 /// Clips losgelassen). Ohne Spur leer.
 [[nodiscard]] std::vector<std::pair<double, double>> sustainGetreten(const Loop& loop, const Muster& muster, int wiederholungen);
+
+/// S306 (HP7-4 a): eine Strecke [von, bis) des Clips in Schritten, in der das Sustain-Pedal auf einer Stufe des Daempfers
+/// steht (1 … `kern::kDaempferStufen`, diese = ganz getreten).
+struct SustainStrecke
+{
+    double von = 0.0;
+    double bis = 0.0;
+    int stufe = 0;
+
+    [[nodiscard]] bool operator==(const SustainStrecke&) const = default;
+};
+/// Die Strecken mit einer Stufe ueber 0, an jedem Wechsel der Stufe geteilt; eine Rampe wechselt, wo sie eine halbe Stufe
+/// kreuzt. Eine Spur, die nur zwischen 0 und 1 springt, gibt die Strecken aus `sustainGetreten`.
+[[nodiscard]] std::vector<SustainStrecke> sustainStufen(const Loop& loop, const Muster& muster, int wiederholungen);
+/// S306 (HP7-3 a): der Verlauf des Daempfers ueber den Ton dieses Vorkommens — der erste Punkt am Loslassen der Taste (das
+/// Ende der Note oder was Sostenuto haelt), dann jeder Wechsel der Stufe, in ms ab dem Anschlag, Werte Stufe /
+/// `kern::kDaempferStufen`; Stufe 0 am naechsten Anschlag derselben Tonhoehe und am Ende des Clips. Nur so weit, wie die Taste
+/// noch klingt (`DaempferAuskunft::gesetz`, −60 dB). Leer, wenn der Daempfer dort nur ganz an oder ganz frei steht — dann haelt
+/// das Pedal wie bisher (`gehaltenMs`) —, die Taste keinen hat oder das Muster kein Sustain.
+[[nodiscard]] std::vector<SchalterPunkt> daempferVerlauf(const Loop& loop, const Muster& muster, int wiederholungen, int runde,
+                                                         std::size_t note, const DaempferAuskunft& daempfer, int startTakt = 0);
 
 /// Die Dauer der Note in Millisekunden, gerundet, an ihrer Stelle `anschlag` im Clip (SPT-3):
 /// ohne Tempo-Spur genau `Loop::notenMs`.

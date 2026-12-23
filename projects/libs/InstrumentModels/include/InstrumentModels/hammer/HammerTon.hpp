@@ -28,6 +28,7 @@
 #pragma once
 
 #include "InstrumentModels/hammer/HammerSaite.hpp"
+#include "InstrumentCore/Tonkern.hpp"  // kDaempferStufen
 
 #include <complex>
 #include <cstdint>
@@ -43,6 +44,27 @@ inline constexpr int kHammerUeberabtastung = 32;
 inline constexpr double kHammerTeiltonGrenze = 0.45;
 /// Hoechstens so viele Teiltoene je Saite.
 inline constexpr int kHammerTeiltoeneMax = 400;
+
+// --- das halbe Pedal (S306; HP7-2 a, HP7-3 a; docs/modellierung/hammer-saite/2026-12-23_S305_herleitung_halbes_pedal.md) ---
+/// So viele Stufen hat der Daempfer: 0 liegt ganz an, `kDaempferStufen` ist frei; u = Stufe / `kDaempferStufen`.
+using kern::kDaempferStufen;
+/// Im Nachklingen wirkt vom Verlust des Daempfers der Anteil (1 − u)^`kDaempferExponent`.
+inline constexpr double kDaempferExponent = 2.5;
+/// So lange (s) beruehrt der Daempfer die Saite, wenn er aus der freien Stellung kommt: dort wirkt der Anteil 1 − u
+/// (gemessen an G3, Lehtonen u. a. 2009; fuer alle Tasten uebernommen: Annahme).
+inline constexpr double kBeruehrungS = 0.16;
+
+/// Ab `abFrame` steht der Daempfer auf `stufe` (0 … `kDaempferStufen`).
+struct DaempferPunkt
+{
+    std::int64_t abFrame = 0;
+    int stufe = 0;
+
+    [[nodiscard]] bool operator==(const DaempferPunkt&) const = default;
+};
+
+/// Der Anteil g am Verlust des Daempfers auf einer Stufe: σ + (max(σ, σ_D) − σ) · g; Stufe 0 gibt genau 1, frei genau 0.
+[[nodiscard]] double daempferAnteil(int stufe, bool beruehrung);
 
 /// Was ein Ton der Hammer-Saite braucht.
 struct HammerAnschlag
@@ -63,6 +85,10 @@ struct HammerAnschlag
     /// schwingt ueber den Steg mit; eine Einzelsaite klingt unveraendert. Der Filz bleibt derselbe (kein Zahlenwert in
     /// der Literatur, docs/modellierung/hammer-saite/recherche/2026-12-21_S302_halbpedal_unacorda.md).
     bool unaCorda = false;
+    /// Halbes Pedal (S306, HP7-2 a): die Stellung des Daempfers ab dem Loslassen, aufsteigend nach `abFrame`, der erste
+    /// Punkt bei `halten` oder davor (sonst gilt seine Stufe schon ab `halten`). Leer = ab `halten` Stufe 0. Ohne Wirkung,
+    /// wenn die Taste keinen Daempfer hat (`gedaempft`).
+    std::vector<DaempferPunkt> daempfer = {};
     /// So viel feiner rechnet der Kontakt (nur fuer Messungen der Konvergenz, HS-1 S186; mit der Vorgabe Bit fuer Bit
     /// wie mit `kHammerUeberabtastung`).
     int ueberabtastung = kHammerUeberabtastung;
@@ -137,9 +163,27 @@ inline constexpr double kUnaCordaCentMin = 1e-3;
 /// Masse von N − 1 Saiten.
 [[nodiscard]] std::complex<double> getroffeneAuslenkung(const EbenenMode& mode, int chor, double gamma);
 
+/// Ein Stueck des freien Klingens mit einem festen Anteil g des Daempfers (`daempferAnteil`), ab `abFrame`.
+struct DaempferStueck
+{
+    std::int64_t abFrame = 0;
+    double anteil = 0.0;
+
+    [[nodiscard]] bool operator==(const DaempferStueck&) const = default;
+};
+
+/// Die Stuecke eines Anschlags: frei bis `halten`, dann nach `daempfer`. Eine Beruehrung (`kBeruehrungS`) beginnt, wo der
+/// Daempfer aus der freien Stellung kommt — beim Loslassen und wenn die Stufe von frei auf eine darunter faellt; ein Wechsel
+/// zwischen zwei Stufen unter frei beginnt keine. Gleiche Anteile hintereinander sind ein Stueck. Das erste beginnt bei 0.
+[[nodiscard]] std::vector<DaempferStueck> daempferStuecke(const HammerAnschlag& anschlag);
+
+/// So lange (s) klingt die Taste auf einer Stufe des Daempfers bis −60 dB (zweite Stufe des Grundtons, ohne Beruehrung) — das
+/// Mass, mit dem auch `hammerNachklang` rechnet. Die Planung liest damit, wie weit ein Verlauf noch zu hoeren ist.
+[[nodiscard]] double daempferAusklangS(const HammerSaite& saite, int taste, int stufe);
+
 /// So lang klingt der Ton nach dem Loslassen nach, in Abtastwerten: mit Daempfer
 /// bis −60 dB unter ihm, ohne bis −60 dB der zweiten Stufe des Grundtons —
-/// hoechstens `maxFrames`.
+/// hoechstens `maxFrames`. Mit einem Verlauf des Daempfers fallen die 60 dB ueber seine Stuecke.
 [[nodiscard]] std::int64_t hammerNachklang(const HammerSaite& saite, const HammerAnschlag& anschlag, std::int64_t maxFrames);
 
 /// Was beim Anschlag geschieht (fuer Tests und Messungen gegen die Literatur).

@@ -1,8 +1,10 @@
 {
     "dauer_s": null,
     "fassungen": {
+        "ganzes_pedal": "der Fluegel mit ganz getretenem Pedal (Sustain 1)",
         "glas": "grand_piano_glass: derselbe Fluegel mit Boden aus Glas",
         "glas_duenn": "grand_piano_glass_thin: duennes Glas mit der Masse des Holzbodens",
+        "halbes_pedal": "der Fluegel mit halb getretenem Pedal (Sustain 0,5)",
         "ohne_geraeusche": "der Fluegel ohne Mechanical noises",
         "register": "das Cembalo mit einer anderen Registrierung",
         "una_corda": "der Fluegel mit getretenem linken Pedal (Spur unaCorda)",
@@ -321,6 +323,39 @@
             "datei": "klaenge/harpsichord_buff_stop.wav",
             "fassung": "register",
             "id": "harpsichord_buff_stop"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "pedal_ohne",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "datei": "klaenge/grand_piano_55_pedal_ohne.wav",
+            "fassung": "vorgabe",
+            "id": "grand_piano_55_pedal_ohne"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "pedal_halb",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "datei": "klaenge/grand_piano_55_pedal_halb.wav",
+            "fassung": "halbes_pedal",
+            "id": "grand_piano_55_pedal_halb"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "pedal_ganz",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "datei": "klaenge/grand_piano_55_pedal_ganz.wav",
+            "fassung": "ganzes_pedal",
+            "id": "grand_piano_55_pedal_ganz"
         }
     ],
     "kontrolle": "moderat",
@@ -783,6 +818,54 @@
                     "wert": -22.85
                 }
             ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "pedal_ohne",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.29
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "pedal_halb",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "fassung": "halbes_pedal",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.24
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "spielweise": "pedal_ganz",
+                "staerke": "a-10",
+                "ton": "G3"
+            },
+            "fassung": "ganzes_pedal",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -44.11
+                }
+            ]
         }
     ],
     "pegel": {
@@ -1076,9 +1159,36 @@
                 "harpsichord_8_front"
             ],
             "vorzug": "Welches 8' klingt heller und naeselnder?"
+        },
+        {
+            "art": "paar",
+            "id": "p031",
+            "klaenge": [
+                "grand_piano_55_pedal_halb",
+                "grand_piano_55_pedal_ohne"
+            ],
+            "vorzug": "Welcher klingt nach halb getretenem Pedal (der Ton wird beim Loslassen leiser und klingt kurz nach)?"
+        },
+        {
+            "art": "paar",
+            "id": "p032",
+            "klaenge": [
+                "grand_piano_55_pedal_halb",
+                "grand_piano_55_pedal_ganz"
+            ],
+            "vorzug": "Welcher klingt nach halb getretenem Pedal (nicht frei weiter wie mit ganzem)?"
+        },
+        {
+            "art": "paar",
+            "id": "p033",
+            "klaenge": [
+                "grand_piano_55_pedal_ganz",
+                "grand_piano_55_pedal_ohne"
+            ],
+            "vorzug": "Welcher klingt nach ganz getretenem Pedal?"
         }
     ],
     "schema": 1,
     "titel": "LumiViz Stufe 31: Fluegel, Glasfluegel, Una corda, Mechanik, Register des Cembalos",
-    "ziel": "Abschluss der Stufe 31 (UF17 a): der Fluegel nach Lage und Staerke, die zwei Glasfluegel gegen ihn, Geraeusche der Mechanik, Una corda, die Registrierungen des Cembalos"
+    "ziel": "Abschluss der Stufe 31 (UF17 a): der Fluegel nach Lage und Staerke, die zwei Glasfluegel gegen ihn, Geraeusche der Mechanik, Una corda, die Registrierungen des Cembalos, das halbe Pedal"
 }

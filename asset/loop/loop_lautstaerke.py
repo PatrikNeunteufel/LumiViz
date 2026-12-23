@@ -57,6 +57,7 @@ LAUT = {
     "modelled_instruments/glockenspiel": 1.0,
     "modelled_instruments/grand_piano": 1.0,
     "modelled_instruments/grand_piano_demo": 1.0,
+    "modelled_instruments/half_pedal_demo": 1.0,  # S306 (31f): gemessen, Spitze unter -9 dBFS
     "modelled_instruments/harmonica": 1.0,
     "modelled_instruments/harmonium": 1.0,
     "modelled_instruments/harpsichord": 0.7139,

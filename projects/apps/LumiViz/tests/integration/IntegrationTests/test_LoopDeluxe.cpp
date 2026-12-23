@@ -350,6 +350,33 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
         }
         paar(QStringLiteral("harpsichord_8_back"), QStringLiteral("harpsichord_8_front"), QStringLiteral("Welches 8' klingt heller und naeselnder?"));
     }
+    // (F) das halbe Pedal an G3 (S306): 1 s gehalten, das Pedal kommt vor dem Loslassen
+    {
+        const auto mitPedal = [&](double stellung) {
+            Loop loop;
+            loop.bpm = 120.0;  // ein Schritt = 125 ms
+            Muster m;
+            m.name = QStringLiteral("Note");
+            m.art = MusterArt::Instrument;
+            m.instrument = holz;
+            m.takte = 4;
+            m.noten = {Note{0, 8, 55, std::pow(10.0, -10 / 20.0)}};
+            if (stellung > 0.0) m.zeitspuren.von(Steuerspur::Sustain) = {{0.0, stellung}};
+            loop.muster = {m};
+            loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+            loop.richte();
+            return rendere(loop, 0.0, 32.0);
+        };
+        const auto lege = [&](const char* art, double stellung, const QString& fassung) {
+            return ablegen(QStringLiteral("grand_piano_55_pedal_") + QLatin1String(art), mitPedal(stellung),
+                           achsen(lies(holz).titel, tonName(55), QStringLiteral("a-10"), QStringLiteral("pedal_") + QLatin1String(art)), fassung);
+        };
+        const QString ohne = lege("ohne", 0.0, vorgabe), halb = lege("halb", 0.5, QStringLiteral("halbes_pedal")),
+                      ganz = lege("ganz", 1.0, QStringLiteral("ganzes_pedal"));
+        paar(halb, ohne, QStringLiteral("Welcher klingt nach halb getretenem Pedal (der Ton wird beim Loslassen leiser und klingt kurz nach)?"));
+        paar(halb, ganz, QStringLiteral("Welcher klingt nach halb getretenem Pedal (nicht frei weiter wie mit ganzem)?"));
+        paar(ganz, ohne, QStringLiteral("Welcher klingt nach ganz getretenem Pedal?"));
+    }
     setzeEigenenInstrumentOrdnerFuerTests(QString());
 
     const qsizetype punkteGeplant = punkte.size();
@@ -361,7 +388,7 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
         {QStringLiteral("schema"), 1},
         {QStringLiteral("titel"), QStringLiteral("LumiViz Stufe 31: Fluegel, Glasfluegel, Una corda, Mechanik, Register des Cembalos")},
         {QStringLiteral("ziel"), QStringLiteral("Abschluss der Stufe 31 (UF17 a): der Fluegel nach Lage und Staerke, die zwei Glasfluegel gegen ihn, "
-                                                "Geraeusche der Mechanik, Una corda, die Registrierungen des Cembalos")},
+                                                "Geraeusche der Mechanik, Una corda, die Registrierungen des Cembalos, das halbe Pedal")},
         {QStringLiteral("katalog"), QJsonValue::Null},
         {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
         {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), pegel.ziel}, {QStringLiteral("toleranz_lu"), 1}}},
@@ -373,6 +400,8 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
                      {QStringLiteral("glas_duenn"), QStringLiteral("grand_piano_glass_thin: duennes Glas mit der Masse des Holzbodens")},
                      {QStringLiteral("ohne_geraeusche"), QStringLiteral("der Fluegel ohne Mechanical noises")},
                      {QStringLiteral("una_corda"), QStringLiteral("der Fluegel mit getretenem linken Pedal (Spur unaCorda)")},
+                     {QStringLiteral("halbes_pedal"), QStringLiteral("der Fluegel mit halb getretenem Pedal (Sustain 0,5)")},
+                     {QStringLiteral("ganzes_pedal"), QStringLiteral("der Fluegel mit ganz getretenem Pedal (Sustain 1)")},
                      {QStringLiteral("register"), QStringLiteral("das Cembalo mit einer anderen Registrierung")}}},
         {QStringLiteral("klaenge"), klaenge},
         {QStringLiteral("messwerte"), messwerte},
@@ -392,8 +421,8 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
     MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Punkte (davon " << paare << " Paare), " << pegel.ziel << " LUFS; still: "
                            << pegel.stille.join(QStringLiteral(", ")).toStdString() << "; ohne Ton: " << bereinigt.ohneTon.join(QStringLiteral(", ")).toStdString()
                            << "; gleich klingend: " << bereinigt.gleich.join(QStringLiteral(", ")).toStdString());
-    CHECK(paare == 6 + 3 + 3 + 1);
-    CHECK(punkteGeplant == 9 + 6 + 5 + 3 + 7);
+    CHECK(paare == 6 + 3 + 3 + 1 + 3);
+    CHECK(punkteGeplant == 9 + 6 + 5 + 3 + 7 + 3);
     CHECK(bereinigt.ohneTon.isEmpty());
     CHECK(pegel.stille.isEmpty());
 }

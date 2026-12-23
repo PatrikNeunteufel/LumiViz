@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   test_InstrumentModelsHammerPedal.cpp
- * @brief  Kern `hammerString`, Stufe 31f: Una corda und Sostenuto am Fluegel
+ * @brief  Kern `hammerString`, Stufe 31f: Una corda, Sostenuto und halbes Pedal am Fluegel
  *         (docs/audio/Spielweisen_Konzept.md §4.1, UF10 a, UF11 a)
  *
  * @author Patrik Neunteufel
@@ -15,6 +15,9 @@
  * - Am Ton: Anschlag leiser und laenger im Kontakt, der Nachklang staerker (Weinreich 1977; Tan u. a. ICA 2019).
  * - Ueber die Planung der App: die Spur `unaCorda` setzt den Zustand je Anschlag, der Klang heisst anders.
  * - Sostenuto: die beim Treten gehaltene Note klingt ungedaempft weiter, die spaetere wird gedaempft.
+ * - Halbes Pedal (S306, HP7-2 a, HP7-3 a): Stufe 0 und frei Bit fuer Bit wie ohne Verlauf; die Abklingzeiten an G3 gegen
+ *   Lehtonen, Askenfelt u. Vaelimaeki 2009, Abb. 3, gemessen wie dort
+ *   (`docs/modellierung/hammer-saite/proben/2026-12-23_S305_halbpedal_abklingzeiten.py`).
  ****************************************************************************************
  */
 
@@ -170,6 +173,170 @@ TEST_CASE("InstrumentModels 31f Una corda ueber die Spur: am Beginn der Note, ni
     CHECK(anschlagAus(una, Pedalwerte{}).unaCorda);
     kern->rechne(una, ton);
     CHECK(ton != normal);
+}
+
+namespace
+{
+
+/// Der Pegel je 20 ms ab dem Loslassen in dB gegen die 20 ms davor, ohne Gleichanteil.
+std::vector<double> pegelNachLoslassen(const std::vector<float>& x, std::int64_t los, double dauerS)
+{
+    const auto breite = static_cast<std::size_t>(kRate / 50);
+    const auto db = [&](std::size_t ab) {
+        double mittel = 0.0, quadrat = 0.0;
+        for (std::size_t i = ab; i < ab + breite; ++i) mittel += i < x.size() ? x[i] : 0.0;
+        mittel /= static_cast<double>(breite);
+        for (std::size_t i = ab; i < ab + breite; ++i) quadrat += std::pow((i < x.size() ? x[i] : 0.0) - mittel, 2.0);
+        return 10.0 * std::log10(quadrat / static_cast<double>(breite) + 1e-30);
+    };
+    const double bezug = db(static_cast<std::size_t>(los) - breite);
+    std::vector<double> pegel;
+    for (std::size_t k = 0; k < static_cast<std::size_t>(dauerS * 50.0); ++k) pegel.push_back(db(static_cast<std::size_t>(los) + k * breite) - bezug);
+    return pegel;
+}
+
+/// Die Zeit fuer 60 dB aus der Ausgleichsgeraden zwischen `von` und `bis` (s nach dem Loslassen), hoechstens bis `boden` dB.
+double zeitFuer60(const std::vector<double>& pegel, double von, double bis, double boden = -1e9)
+{
+    double n = 0.0, st = 0.0, sp = 0.0, stt = 0.0, stp = 0.0;
+    for (std::size_t k = 0; k < pegel.size(); ++k)
+    {
+        const double t = 0.02 * static_cast<double>(k + 1);
+        if (t < von - 1e-9 || t > bis + 1e-9) continue;
+        n += 1.0;
+        st += t;
+        sp += pegel[k];
+        stt += t * t;
+        stp += t * pegel[k];
+        if (pegel[k] < boden) break;
+    }
+    REQUIRE(n >= 3.0);
+    return -60.0 / ((n * stp - st * sp) / (n * stt - st * st));
+}
+
+/// G3 bei Stufe −8, 1 s gehalten, dann der Daempfer auf `stufe`; 2,5 s danach.
+std::vector<float> halbesPedal(int stufe)
+{
+    HammerAnschlag a = anschlag(55);
+    a.halten = kRate;
+    a.daempfer = {{kRate, stufe}};
+    std::vector<float> ton;
+    rechneHammerTon(hammerSaiteVorgabe(), a, ton, 7 * kRate / 2);
+    return ton;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels S306 halbes Pedal: die Stuecke des Daempfers (HP7-2 a)")
+{
+    HammerAnschlag a = anschlag(55);
+    a.halten = 1000;
+    const std::int64_t b = std::llround(kBeruehrungS * kRate);
+    const auto stuecke = [&](std::vector<DaempferPunkt> punkte) {
+        a.daempfer = std::move(punkte);
+        return daempferStuecke(a);
+    };
+    const double halb = daempferAnteil(8, false);
+    CHECK(halb == doctest::Approx(std::pow(0.5, 2.5)));
+    CHECK(daempferAnteil(8, true) == 0.5);
+    CHECK(daempferAnteil(0, true) == 1.0);
+    CHECK(daempferAnteil(0, false) == 1.0);
+    CHECK(daempferAnteil(kDaempferStufen, true) == 0.0);
+
+    CHECK(stuecke({}) == std::vector<DaempferStueck>{{0, 0.0}, {1000, 1.0}});
+    CHECK(stuecke({{1000, 0}}) == stuecke({}));
+    CHECK(stuecke({{1000, 16}}) == std::vector<DaempferStueck>{{0, 0.0}});
+    CHECK(stuecke({{1000, 8}}) == std::vector<DaempferStueck>{{0, 0.0}, {1000, 0.5}, {1000 + b, halb}});
+    // die Stufe von davor gilt ab dem Loslassen
+    CHECK(stuecke({{0, 8}}) == stuecke({{1000, 8}}));
+    // ein Wechsel zwischen zwei Stufen unter frei beginnt keine Beruehrung, einer in ihr aendert ihren Anteil
+    CHECK(stuecke({{1000, 8}, {40000, 4}}).back() == DaempferStueck{40000, daempferAnteil(4, false)});
+    CHECK(stuecke({{1000, 8}, {2000, 4}}) ==
+          std::vector<DaempferStueck>{{0, 0.0}, {1000, 0.5}, {2000, 0.75}, {1000 + b, daempferAnteil(4, false)}});
+    // frei und wieder darunter: eine neue Beruehrung
+    CHECK(stuecke({{1000, 8}, {40000, 16}, {50000, 8}}) ==
+          std::vector<DaempferStueck>{{0, 0.0}, {1000, 0.5}, {1000 + b, halb}, {40000, 0.0}, {50000, 0.5}, {50000 + b, halb}});
+    // ohne Daempfer immer frei
+    a.gedaempft = false;
+    CHECK(stuecke({{1000, 0}}) == std::vector<DaempferStueck>{{0, 0.0}});
+}
+
+TEST_CASE("InstrumentModels S306 halbes Pedal am Ton: Stufe 0 und frei Bit fuer Bit wie bisher, auch ueber die Spur")
+{
+    const HammerSaite& s = hammerSaiteVorgabe();
+    for (const int taste : {28, 55, 84})
+    {
+        CAPTURE(taste);
+        HammerAnschlag a = anschlag(taste);
+        a.halten = kRate / 2;
+        std::vector<float> ohne, mit;
+        rechneHammerTon(s, a, ohne, 2 * kRate);
+        const std::int64_t nach = hammerNachklang(s, a, 30LL * kRate);
+        a.daempfer = {{kRate / 2, 0}};
+        rechneHammerTon(s, a, mit, 2 * kRate);
+        CHECK(ohne == mit);
+        CHECK(hammerNachklang(s, a, 30LL * kRate) == nach);
+
+        a.daempfer = {{kRate / 2, kDaempferStufen}};
+        rechneHammerTon(s, a, mit, 2 * kRate);
+        const std::int64_t nachFrei = hammerNachklang(s, a, 30LL * kRate);
+        a.daempfer.clear();
+        a.gedaempft = false;
+        rechneHammerTon(s, a, ohne, 2 * kRate);
+        CHECK(ohne == mit);
+        CHECK(hammerNachklang(s, a, 30LL * kRate) == nachFrei);
+    }
+
+    const std::shared_ptr<const Tonkern> kern = kerne().erzeuge(kKernName, werteAus(s));
+    REQUIRE(kern);
+    Tonauftrag auftrag = einzelnote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
+    std::vector<float> normal, ton;
+    kern->rechne(auftrag, normal);
+    const Frames nach = kern->nachklang(auftrag, 30 * kRate);
+    auftrag.spuren = {Spur{std::string(kSpurDaempfer), {{kRate / 2, 0.0}}}};
+    kern->rechne(auftrag, ton);
+    CHECK(ton == normal);
+    CHECK(kern->nachklang(auftrag, 30 * kRate) == nach);
+    // der erste Punkt ist das Loslassen: vor dem Ende der Note, der Nachklang zaehlt weiter ab ihrem Ende
+    auftrag.spuren = {Spur{std::string(kSpurDaempfer), {{kRate / 4, 0.0}}}};
+    CHECK(anschlagAus(auftrag, Pedalwerte{}).halten == kRate / 4);
+    CHECK(kern->nachklang(auftrag, 30 * kRate) == std::max<Frames>(1, nach - kRate / 4));
+    // die Stufe in 16 Schritten; eine Taste ohne Daempfer hoert nicht auf die Spur
+    auftrag.spuren = {Spur{std::string(kSpurDaempfer), {{kRate / 2, 0.51}}}};
+    CHECK(anschlagAus(auftrag, Pedalwerte{}).daempfer == std::vector<DaempferPunkt>{{kRate / 2, 8}});
+    const Daempfergesetz gesetz = kernTyp().daempferAus(werteAus(s));
+    CHECK(gesetz(kUngedaempftAbVorgabe, 0) == 0.0);
+    CHECK(gesetz(55, 0) < gesetz(55, 8));
+    CHECK(gesetz(55, 8) < gesetz(55, 16));
+}
+
+TEST_CASE("InstrumentModels S306 halbes Pedal an G3: die Abklingzeiten nach Lehtonen u. a. 2009, Abb. 3")
+{
+    double vorige = 0.0;
+    for (const int stufe : {0, 4, 8, 12, 16})
+    {
+        CAPTURE(stufe);
+        const std::vector<double> pegel = pegelNachLoslassen(halbesPedal(stufe), kRate, 2.4);
+        const double danach = zeitFuer60(pegel, 0.2, 2.4, -50.0);
+        const double beruehrung = zeitFuer60(pegel, 0.02, 0.18);
+        MESSAGE("Stufe " << stufe << ": Beruehrung " << beruehrung << " s, danach " << danach << " s fuer 60 dB");
+        CHECK(danach > vorige);
+        vorige = danach;
+        if (stufe == 8) CHECK(beruehrung < danach);
+    }
+    struct Messung
+    {
+        int stufe;
+        double sekunden;
+    };
+    for (const Messung m : {Messung{7, 1.71}, Messung{10, 3.18}, Messung{12, 6.47}})
+    {
+        CAPTURE(m.stufe);
+        const double danach = zeitFuer60(pegelNachLoslassen(halbesPedal(m.stufe), kRate, 2.4), 0.2, 2.4, -50.0);
+        MESSAGE("Stufe " << m.stufe << ": " << danach << " s, gemessen " << m.sekunden << " s");
+        CHECK(danach < 1.5 * m.sekunden);
+        CHECK(danach > m.sekunden / 1.5);
+    }
 }
 
 TEST_CASE("Loop 31f Una corda in der Planung: der Zustand je Anschlag, im Namen des Tons")

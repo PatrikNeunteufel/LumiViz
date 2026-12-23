@@ -3,7 +3,7 @@
 > **Auftrag:** Stufe 31f, letzter offener Teil; Entscheide Patrik 2026-12-23 (S305)  
 > **Grundlage:** [Herleitung](2026-12-23_S305_herleitung_halbes_pedal.md)  
 > **Für:** eine Opus-Sitzung; der Plan enthält keine offenen Urteile. Was hier „gesetzt“ heißt, ist entschieden oder von Claude festgelegt und so benannt.  
-> **Stand:** nicht gebaut
+> **Stand:** gebaut 2026-12-23 (S306); Schritt 3 abweichend: die 60 dB fallen über alle Stücke zusammen, nicht im langsamsten
 
 ## Regel
 

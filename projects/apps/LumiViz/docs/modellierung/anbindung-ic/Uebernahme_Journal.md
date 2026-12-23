@@ -1,7 +1,7 @@
 # Übernahme-Journal — Bausteine aus IC und LumiViz in die Bibliotheken
 
-> **Version:** 0.43.0  
-> **Datum:** 2026-12-22 (Sessions 175–304)  
+> **Version:** 0.44.0  
+> **Datum:** 2026-12-23 (Sessions 175–306)  
 > **Typ:** Journal (Instrumente_IC_Konzept.md IK2-2 a: „jede Übernahme steht in `Uebernahme_Journal.md`“)  
 > **Status:** wird je Teilschritt fortgeschrieben  
 > **Bezug:** [../../audio/Instrumente_IC_Konzept.md](../../audio/Instrumente_IC_Konzept.md) §5 (IK2-2 a, IK2-2-1 a), §6 (34c,
@@ -374,6 +374,7 @@ Rechenzeit ausgesetzt bis zum Tausch der Kühlung).
 | Nr. | Was | Quelle | Wo | Bit für Bit | Abweichung |
 |---|---|---|---|---|---|
 | J65 | Hysterese und Steife des Filzhammers, Kontakt 32-fach | Kartofelev & Stulov 2014, Gl. 5 und 7 (Dissertation Kartofelev S. 73, am Bild) | `hammer/HammerSaite.cpp` (`stulovHammerHysterese`, `stulovHammerSteife`), `HammerTon.hpp` (`kHammerUeberabtastung` 32), `HammerKern.cpp` (Rechenfassung 2), `stab/Vorgaben.cpp` (Celesta 32-fach), Register `kartofelev2014` | Masse, p, τ0 wie IC | **neu statt IC:** ε = 0,9894 + 0,000088 N statt 0,9894 − 8,8·10⁻⁵ n² (IC und LumiViz seit HU3-1 c ohne Beleg), Q0 = F0·(1 − ε); Befund `hammer-saite/2026-11-10_S186_befund_leiser_anschlag_diskant.md` §5–§8. Abdrücke `hammer_vorgabe_*` (5), `klasse1_Upright`, `_Honkytonk`, `_CP70`, `_Cimbalom`, `stab_Celesta_mitte_a-12` neu mit Vermerk |
+| J106 | Das halbe Pedal am Kern `hammerString` (31f, HP7-2 a bis HP7-4 a, S306) — keine Übernahme | Lehtonen, Askenfelt, Välimäki 2009 nach der Herleitung `../hammer-saite/2026-12-23_S305_herleitung_halbes_pedal.md` | `hammer/HammerTon` (`DaempferPunkt`, `daempferAnteil`, `daempferStuecke`, `daempferAusklangS`), `hammer/HammerKern`, `hammer/Mitschwingen`, `InstrumentCore` (`daempferSpur`, `Daempfergesetz`) | Stufe 0, Stufe 16 und der leere Verlauf Bit für Bit wie vorher; alle 532 Einträge der Loop-Werte gleich | **neu:** nur Töne mit einer Zwischenstellung des Pedals |
 
 **Wächter HS-3 a** (S187): Release-clang und Testing-MSVC `*Hammer*,*Leiser*,*Stab*,*Klasse1*,*34i*,*34g*,*Instrument*,*Klangfassung*,
 *Loop Werte*,*Loop Pegel*,*Modelled loops*,*Loop Spitze*` grün, nachdem die Spielweisen der Celesta an Taste 72 liegen
@@ -453,6 +454,7 @@ unter `harvest/instruments-calculation/rechnung` (`klassen/07_lippe_rohr/` mit `
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.44.0 | 2026-12-23 | Session 306. §6d: halbes Pedal (J106). |
 | 0.43.0 | 2026-12-22 | Session 304. §6f: Register des Cembalos (J105). |
 | 0.42.0 | 2026-12-20 | Session 298. §6g: Abschluss der Klasse 7, 34m-11 (J104). |
 | 0.41.0 | 2026-12-20 | Session 297. §6g: Ventilzeit (J103). |

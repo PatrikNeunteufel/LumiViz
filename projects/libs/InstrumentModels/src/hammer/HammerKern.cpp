@@ -5,6 +5,7 @@
 #include "InstrumentModels/hammer/HammerKern.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -135,6 +136,12 @@ const KernTyp& kernTyp()
         t.auskunft.innere = {"contact"};
         t.auskunft.vorbereitungTeuer = false;
         t.auskunft.koerperAnDerSchicht = true;  // FU1 a: der Resonanzboden an der Schicht, die App faltet ihn
+        t.auskunft.daempferSpur = std::string(kSpurDaempfer);  // S306 (HP7-3 a): halbes Pedal
+        t.daempferAus = [](const Werte& w) -> Daempfergesetz {
+            return [saite = saiteAus(w), ab = pedalwerteAus(w).ungedaempftAb](int note, int stufe) {
+                return note < ab ? daempferAusklangS(saite, note, stufe) : 0.0;
+            };
+        };
         t.erzeuge = [](const Werte& w) -> std::shared_ptr<const Tonkern> {
             return std::make_shared<const HammerKern>(saiteAus(w), pedalwerteAus(w));
         };
@@ -220,6 +227,13 @@ HammerAnschlag anschlagAus(const Tonauftrag& auftrag, const Pedalwerte& pedale)
     a.hz = n.hz;
     a.halten = n.ende - n.beginn;
     a.gedaempft = n.note < pedale.ungedaempftAb;
+    if (const Spur* damper = findeSpur(auftrag, kSpurDaempfer); damper != nullptr && !damper->punkte.empty())
+    {
+        // S306 (HP7-3 a): der erste Punkt ist das Loslassen der Taste
+        for (const SpurPunkt& p : damper->punkte)
+            a.daempfer.push_back({p.frame - n.beginn, static_cast<int>(std::lround(std::clamp(p.wert, 0.0, 1.0) * kDaempferStufen))});
+        a.halten = std::clamp<std::int64_t>(a.daempfer.front().abFrame, 1, std::max<std::int64_t>(1, a.halten));
+    }
     if (getreten(auftrag, kSpurSoft, n.beginn)) a.tempoFaktor = pedale.softFaktor;
     a.unaCorda = getreten(auftrag, kSpurUnaCorda, n.beginn);  // 31f (UF11 a)
     if (getreten(auftrag, kSpurPractice, n.beginn))
@@ -234,7 +248,12 @@ HammerKern::HammerKern(HammerSaite saite, Pedalwerte pedale) : m_saite(std::move
 
 Frames HammerKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
 {
-    return hammerNachklang(m_saite, anschlagAus(auftrag, m_pedale), hoechstens);
+    const HammerAnschlag a = anschlagAus(auftrag, m_pedale);
+    if (a.daempfer.empty()) return hammerNachklang(m_saite, a, hoechstens);
+    // nach dem Ende der Note, nicht nach dem Loslassen: mit Verlauf kann die Taste vorher los sein
+    const Frames note = auftrag.noten.front().ende - auftrag.noten.front().beginn;
+    const Frames weit = hoechstens + std::max<Frames>(0, note - a.halten);
+    return std::clamp<Frames>(a.halten + hammerNachklang(m_saite, a, weit) - note, 1, std::max<Frames>(1, hoechstens));
 }
 
 void HammerKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere) const

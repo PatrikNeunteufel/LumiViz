@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.149.0  
+> **Version:** 0.150.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5243,7 +5243,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31d-9 | Nocturne Op. 9 Nr. 2 ganz (CH1 a): Übertragung nach UF15 a, ein Muster mit Pedal-Spur, Stimmen je Note (HD2 a, HD2-1 a: bis 16, neue Fassung der `.lvloop`) | 9.1–9.6 fertig (S158): ganz übertragen (TR1 a, Kistner gegengeprüft), `nocturne_demo` mitgeliefert (Daten `asset/loop/nocturne_op9_2.py`, 40 Takte, 3:38), Fader +1,4 dB (Spitze −1 dBFS), Werte und Klangfassung, Hörprobe; voll 1640 / 1640 unter Release-clang (587 s) und Testing-MSVC (600 s) — NP1 a (Fader +1,4 dB); Hörurteil (DY1 a) bei Patrik | — |
 | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
 | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md), [Bau](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | MS1 a bis MS1-3 a, MS2 a |
-| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a: in S305 hergeleitet, HP7-2 a bis HP7-4 a, Bauplan liegt vor, nicht gebaut) | — |
+| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | erledigt 2026-12-23 (S306) | HP7-2 a bis HP7-4 a, GR2 a |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
 | Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
@@ -5256,7 +5256,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-| 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a) | offen | 31h |
+| 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a); Kurve `damper` gegen die Messung (G3 0,38 s, G2 0,5–0,7 s) und Gewicht des Dämpfers je Teilton (S305) | offen | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
 ✅ **UF4 a** (Patrik S151, Frage 4): **31d misst alle Zeilen der Tabelle A, Boden und Pegel nur relativ, den
@@ -5451,7 +5451,13 @@ ein echtes Pedal live gespielt wird; dann am Eingang umrechnen.
 Zusatz des Dämpfers mal (1 − u)^2,5, je Stück des Fensters fest; gebaut mit dem halben Pedal.** Verworfen: b (Schalter bei 0,5,
 Dämpfung später). Kippt auf b, wenn die Wartezeit beim ersten Abspielen dadurch über 3 s steigt (nicht gemessen).
 
-**Gebaut wird nach dem [Bauplan](../modellierung/hammer-saite/2026-12-23_S305_bauplan_halbes_pedal.md) in einer Opus-Sitzung.**
+**Gebaut S306** nach dem [Bauplan](../modellierung/hammer-saite/2026-12-23_S305_bauplan_halbes_pedal.md). Mit Stufe 0 und 16 rechnet jeder
+Ton Bit für Bit wie vorher (532 von 532 Einträgen der Loop-Werte). Gemessen an G3, Zeit für 60 dB nach der Berührung: Stufe 0
+0,42 s, 4 0,81 s, 8 1,88 s, 12 7,4 s, 16 16,3 s. Das Mitschwingen liegt ab 2 s bei Stufe 2 / 8 / 12 / 16 bei −44 / −39 / −17 / −10 dB.
+Die Rechenzeit steigt mit zehn Stufen im Ton nicht (Taste 21 und 40: 3,3 / 4,2 % der Echtzeit mit und ohne).
+Zu HP7-4 a: Prélude Nr. 15 mit durchgehend halbem Pedal beginnt nach 1,0–1,1 s, mit ganzem nach 1,4 s — der Kipppunkt (3 s) greift nicht.
+Vom Bauplan abweichend (Schritt 3, von Claude gesetzt): der Nachklang endet, wenn der Ton über alle Stücke zusammen 60 dB verloren hat, nicht
+nach dem langsamsten Stück. Neben einer Synth-Schicht hält das Pedal diese weiter ab der Schwelle (SK6 a).
 
 ✅ **GR2 a** (Patrik S302; der Kipppunkt von UF10 a ist erreicht): **Die Geräusche kommen als Ausstattung der Tastatur
 (`keyboard.noises`, ein Satz unter `asset/loop/samples`), nicht als Schicht, abschaltbar; die Planung setzt das Loslassgeräusch an
@@ -7626,6 +7632,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.150.0 | 2026-12-23 | Session 306 (Opus 5.6). Halbes Pedal gebaut (HP7-2 a bis HP7-4 a), 31f erledigt; 31i um `damper` ergänzt. |
 | 0.149.0 | 2026-12-23 | Session 304 (Opus 5.6). TA1 a: drei Testprogramme (Unit, Integration, Referenz). |
 | 0.148.0 | 2026-12-23 | Session 304 (Opus 5.6). GS19-2 a: der Lauf am Ende einer Stufe ohne ganze Stücke, 29a rechnet sie nie; 31h erledigt. |
 | 0.147.0 | 2026-12-22 | Session 304 (Opus 5.6). MS1-4 a: Fenster des Mitschwingens höchstens 4 s, die Stücke überblenden 1 s. |

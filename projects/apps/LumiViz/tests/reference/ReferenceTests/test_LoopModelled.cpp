@@ -141,6 +141,7 @@ TEST_CASE("Modelled loops S182 Aufbau: je Instrument mit Kern ein Loop der Nuanc
     for (const QString& name : kMitKern) erwartet << name;
     erwartet << QStringLiteral("modelled_ensemble") << QStringLiteral("grand_piano_demo") << QStringLiteral("bars_demo")
              << QStringLiteral("membrane_demo") << QStringLiteral("keys_demo") << QStringLiteral("free_reeds_demo")
+             << QStringLiteral("half_pedal_demo")                  // S306 (HP7-3 a)
              << QStringLiteral("plucked_strings_demo")             // 34k-10
              << QStringLiteral("classical_guitar_melody_demo")     // S254 von Hand, S260 als Beispiel
              << QStringLiteral("brass_demo")                       // 34m-10 (AL1 a)

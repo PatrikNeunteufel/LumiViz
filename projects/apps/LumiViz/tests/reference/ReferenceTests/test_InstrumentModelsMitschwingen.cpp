@@ -16,6 +16,7 @@
  * - Exakt in Fenstern (MS1 a): die Antworten auf die Kraefte je Zeitabschnitt summieren sich zum Ganzen, auch wenn jedes
  *   Fenster nur die Strecken seiner `reichweite` kennt.
  * - Linear: doppelte Kraft gibt Bit fuer Bit den doppelten Druck.
+ * - Halb getreten (S306, HP7-4 a): die Saiten klingen schneller aus als frei, langsamer als zu, und kein Fenster endet zu frueh.
  * - Ohne Kraft kein Druck; eine Taste ohne Stegpunkt regt nichts an.
  ****************************************************************************************
  */
@@ -221,6 +222,55 @@ TEST_CASE("InstrumentModels 31e-2 Mitschwingen: Fenster summieren sich zum Ganze
     const double db = 10.0 * std::log10(fehler / energie(ganz) + 1e-30);
     MESSAGE("Summe der Fenster gegen das Ganze: " << db << " dB");
     CHECK(db < -80.0);
+}
+
+TEST_CASE("InstrumentModels S306 Mitschwingen mit halbem Pedal: die Saiten klingen je Stufe schneller aus (HP7-4 a)")
+{
+    const Mitschwingen& m = modell();
+    // ein kurzer Stoss an C3, alle anderen Saiten 6 s auf einer Stufe
+    MitschwingQuelle q{48, 0, vierNoten().quellen.front().kraft};
+    q.kraft.resize(static_cast<std::size_t>(kR / 2));
+    const auto mitStufe = [&](int stufe) {
+        OffeneSaiten offen(88);
+        for (int j = 0; j < kUngedaempftAbVorgabe - 21; ++j)
+            if (stufe > 0) offen[static_cast<std::size_t>(j)] = {{0, 6 * kR, stufe}};
+        return offen;
+    };
+    const auto spaet = [&](int stufe) {  // die Energie ab 2 s gegen die der ersten halben Sekunde, dB
+        const std::vector<float> x = m.rechne({q}, mitStufe(stufe), 4 * kR, 200.0);
+        const std::vector<float> vorn(x.begin(), x.begin() + kR);
+        return 10.0 * std::log10((energie(x, 4 * static_cast<std::size_t>(kR)) + 1e-30) / energie(vorn));
+    };
+    double vorige = -1e9;
+    std::int64_t vorigeWeite = 0;
+    for (const int stufe : {2, 8, 12, 16})
+    {
+        CAPTURE(stufe);
+        const double db = spaet(stufe);
+        // je Saite mit Daempfer (`ende` tragen die Saiten ohne Daempfer, die auf keiner Stufe anders klingen)
+        const std::vector<std::int64_t> bis = m.reichweite(mitStufe(stufe), kR / 2).bis;
+        REQUIRE_FALSE(bis.empty());
+        const std::int64_t weite = *std::max_element(bis.begin(), bis.end());
+        MESSAGE("Stufe " << stufe << ": ab 2 s " << db << " dB, reicht " << static_cast<double>(weite) / kR << " s");
+        CHECK(db > vorige + 1.0);
+        CHECK(weite > vorigeWeite);
+        vorige = db;
+        vorigeWeite = weite;
+    }
+    // die Stufe steht nur in den Strecken: ohne Angabe ist eine frei
+    CHECK(OffeneStrecke{0, 10} == OffeneStrecke{0, 10, kDaempferStufen});
+    // der Name eines Fensters traegt die Stufe nur halb getreten
+    lumi::loop::MitschwingFenster f;
+    f.instrument = QStringLiteral("probe");
+    f.ende = 100;
+    f.toene = {{QStringLiteral("inst:probe:60:500"), 0, 50, 1.0}};
+    f.offen = {{60, {{0, 10}, {10, 40, 8}}}};
+    const QString name = lumi::loop::mitschwingKlang(f);
+    CHECK(name.endsWith(QStringLiteral("|O60:0-10,10-40s8")));
+    lumi::loop::MitschwingFenster zurueck;
+    REQUIRE(lumi::loop::zerlegeMitschwingKlang(name, zurueck));
+    CHECK(zurueck == f);
+    CHECK_FALSE(lumi::loop::zerlegeMitschwingKlang(QStringLiteral("mit:1|probe|100|O60:0-10s17"), zurueck));
 }
 
 TEST_CASE("InstrumentModels 31e-2 Mitschwingen: linear, ohne Kraft still, ohne Stegpunkt keine Kopplung")

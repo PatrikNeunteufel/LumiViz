@@ -606,6 +606,9 @@ void uebernimmKernSaiten(Instrument& instrument);
 /// (`kVibratoDerSchicht`) wird `vibratoDerSchicht` Cent (SV1 a).
 void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag,
                        double vibratoDerSchicht = 0.0);
+/// S306 (HP7-3 a): der Verlauf des Daempfers eines Tons (`TonAngabe::schalterVerlauf` mit dem Namen `daempferSpur`) als Spur
+/// des Kerns, in Frames ab dem Einsatz der Schicht; ohne ihn (oder mit leerem Namen) bleibt der Auftrag, wie er ist.
+void haengeDaempferAn(const TonAngabe& ton, const std::string& daempferSpur, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag);
 /// Der Verlauf Vibrato eines Tons mit der Tiefe der Schicht dort, wo die Spur noch keinen Punkt hatte
 /// (`TonPunkt::cent` < 0, `kVibratoDerSchicht`; SV1 a).
 [[nodiscard]] std::vector<TonPunkt> vibratoMitSchicht(const std::vector<TonPunkt>& vibrato, double schichtCent);

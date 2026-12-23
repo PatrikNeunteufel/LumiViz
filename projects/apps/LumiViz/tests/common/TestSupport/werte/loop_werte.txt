@@ -502,6 +502,7 @@ loop:modelled_instruments/full/touchiat_remel_maia_demo.lvloop	15555693	0.872596
 loop:modelled_instruments/glockenspiel.lvloop	588000	0.367225677	62555.5927
 loop:modelled_instruments/grand_piano.lvloop	470400	0.630811989	31177.8111
 loop:modelled_instruments/grand_piano_demo.lvloop	1176000	0.650932968	112221.415
+loop:modelled_instruments/half_pedal_demo.lvloop	1764000	0.373455316	28867.306
 loop:modelled_instruments/harmonica.lvloop	588000	0.474185497	25602.191
 loop:modelled_instruments/harmonium.lvloop	588000	0.372595578	36309.9714
 loop:modelled_instruments/harpsichord.lvloop	940800	0.886107504	89192.7956

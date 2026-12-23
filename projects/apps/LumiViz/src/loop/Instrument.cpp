@@ -2264,6 +2264,15 @@ std::vector<TonPunkt> vibratoMitSchicht(const std::vector<TonPunkt>& vibrato, do
     return v;
 }
 
+void haengeDaempferAn(const TonAngabe& ton, const std::string& daempferSpur, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag)
+{
+    if (daempferSpur.empty()) return;
+    const QString name = QString::fromStdString(daempferSpur);
+    for (const SchalterVerlauf& v : ton.schalterVerlauf)
+        if (v.name == name)
+            auftrag.spuren.push_back({daempferSpur, spurPunkte(v.punkte, [](const SchalterPunkt& p) { return p.wert; }, rate, einsatz)});
+}
+
 void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag, double vibratoDerSchicht)
 {
     const auto tausendstel = [](const PegelPunkt& p) { return p.tausendstel / 1000.0; };
@@ -3177,6 +3186,8 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
             // Stufe 34j-7 (ZV3 a): ein Kern mit dauernder Anregung liest Expression, Pitch und Vibrato ueber die Zeit
             if (angabe != nullptr && anregungDauernd(schicht))
                 haengeVerlaeufeAn(*angabe, rate, einsatz, auftrag, schicht.vibratoCent);
+            else if (const kern::KernTyp* typ = angabe != nullptr ? kern::kerne().typ(schicht.kernName.toStdString()) : nullptr; typ != nullptr)
+                haengeDaempferAn(*angabe, typ->auskunft.daempferSpur, rate, einsatz, auftrag);  // S306 (HP7-3 a)
             if (!schicht.koerper.isEmpty())
                 if (const std::shared_ptr<const BodenImKlang> boden = bodenVon(schicht.koerper))
                     bodenKlang = bodenAntwortFuer(*boden, ton, rate);
@@ -3621,6 +3632,30 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
                                           QString::fromStdString(typ->auskunft.streuLinie)};
         break;
     }
+    // S306 (HP7-3 a): die Schichten, deren Daempfer der Spur *Sustain* folgt
+    std::vector<std::pair<int, kern::Daempfergesetz>> daempfer;  // Versatz der Schicht, Gesetz
+    bool andere = false;
+    QString daempferSpur;
+    for (const Schicht& s : instrument.schichten)
+    {
+        if (!s.an) continue;
+        const kern::KernTyp* typ = istKernSchicht(s) ? kern::kerne().typ(s.kernName.toStdString()) : nullptr;
+        kern::Daempfergesetz gesetz = typ != nullptr && typ->daempferAus && !typ->auskunft.daempferSpur.empty() ? typ->daempferAus(s.kernWerte) : nullptr;
+        if (!gesetz)
+        {
+            andere = true;
+            continue;
+        }
+        daempferSpur = QString::fromStdString(typ->auskunft.daempferSpur);
+        daempfer.emplace_back(std::clamp(s.versatzHalbtoene, -24, 24), std::move(gesetz));
+    }
+    if (!daempfer.empty())
+        auskunft.daempfer = DaempferAuskunft{std::make_shared<const kern::Daempfergesetz>([daempfer = std::move(daempfer)](int hoehe, int stufe) {
+                                                 double s = 0.0;
+                                                 for (const auto& [versatz, gesetz] : daempfer) s = std::max(s, gesetz(hoehe + versatz, stufe));
+                                                 return s;
+                                             }),
+                                             daempferSpur, andere};
     return auskunft;
 }
 

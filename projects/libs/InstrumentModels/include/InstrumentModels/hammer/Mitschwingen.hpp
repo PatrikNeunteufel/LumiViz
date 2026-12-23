@@ -38,6 +38,7 @@
 #pragma once
 
 #include "InstrumentModels/hammer/HammerSaite.hpp"
+#include "InstrumentModels/hammer/HammerTon.hpp"  // kDaempferStufen
 
 #include <array>
 #include <complex>
@@ -78,11 +79,14 @@ struct MitschwingQuelle
     std::vector<float> kraft;
 };
 
-/// Eine Strecke [von, bis) in Takten, in der eine Saite frei ist.
+/// Eine Strecke [von, bis) in Takten, in der eine Saite frei ist — oder halb frei (S306, HP7-4 a): auf Stufe s des Daempfers
+/// klingt sie mit σ + (max(σ, σ_D) − σ) · (1 − s/16)^2,5 (`daempferAnteil`), ohne die Beruehrung des Tons (die mitschwingende
+/// Saite ist beim Kommen des Daempfers kaum ausgelenkt).
 struct OffeneStrecke
 {
     std::int64_t von = 0;
     std::int64_t bis = 0;
+    int stufe = kDaempferStufen;  ///< 1 … `kDaempferStufen` (frei)
 
     [[nodiscard]] bool operator==(const OffeneStrecke&) const = default;
 };
@@ -134,7 +138,7 @@ public:
 
     /// Wie weit eine Rechnung reicht, deren Kraefte bei `kraftEnde` (Takte) enden, mit den Strecken `offen` (siehe
     /// `MitschwingReichweite`): je angeregter Saite ab dem Ende der Anregung ihr Pegel — offen faellt er mit ihrer Zeit
-    /// `klingS`, zu mit der schnelleren von `daempferS` und `klingS` — bis `unterDb` (Vorgabe −120 dB); das Spaeteste plus
+    /// `klingS`, zu mit der schnelleren von `daempferS` und `klingS`, auf einer Stufe dazwischen — bis `unterDb` (Vorgabe −120 dB); das Spaeteste plus
     /// `koerperS`.
     [[nodiscard]] MitschwingReichweite reichweite(const OffeneSaiten& offen, std::int64_t kraftEnde,
                                                   double unterDb = kMitschwingSchwelleDb) const;
@@ -153,6 +157,13 @@ public:
     [[nodiscard]] const std::vector<MitschwingKopplung>& kopplung() const { return m_kopplung; }
 
 private:
+    /// Die Pole und die Antwort auf eine stehende Auslenkung auf einer Stufe zwischen zu und frei (je Rechnung bei Bedarf).
+    struct Stufenpole
+    {
+        std::vector<float> re, im, statisch;
+    };
+    [[nodiscard]] Stufenpole poleBei(int stufe) const;
+
     int m_rate = kMitschwingRate;
     int m_ungedaempftAb = 89;
     int m_m = 0;                       ///< Moden des Koerpers bis zur Grenze
@@ -161,6 +172,7 @@ private:
     std::array<std::vector<float>, 2> m_gr, m_gi;
     std::vector<int> m_ab;             ///< je Saite der Bereich ihrer Moden (89 Eintraege)
     std::vector<float> m_sr, m_si, m_dr, m_di, m_cr, m_ci;
+    std::vector<std::complex<double>> m_lambda, m_eingang;  ///< je Mode λ und die Kopplung genau — fuer `poleBei`
     std::vector<float> m_statisch;     ///< je Saite die Antwort auf eine stehende Auslenkung (wird abgezogen)
     std::vector<double> m_daempferS, m_klingS;
     double m_koerperS = 0.0;

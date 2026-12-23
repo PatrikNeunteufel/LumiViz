@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 namespace lumi::kern::hammer
@@ -125,6 +126,7 @@ struct Mode
     Komplex pol;       ///< e^(λΔt)
     Komplex polFein;   ///< e^(λΔt/U), waehrend des Kontakts
     Komplex polDaempfer;
+    Komplex lambda;    ///< der Eigenwert, fuer die Zwischenstellungen des Daempfers (S306)
     double abnahme = 0.0;  ///< sin(kπx_H)/N: die Auslenkung am Hammer
     Komplex abnahmeUna;    ///< *Una corda* (UF11 a): sin(kπx_H) · `getroffeneAuslenkung`
     double steg = 0.0;     ///< kπT0/L: die Kraft am Steg
@@ -436,13 +438,113 @@ std::vector<EbenenMode> ebenenModen(const std::vector<double>& omega, double del
     return moden;
 }
 
+double daempferAnteil(int stufe, bool beruehrung)
+{
+    if (stufe <= 0) return 1.0;
+    if (stufe >= kDaempferStufen) return 0.0;
+    const double zu = 1.0 - static_cast<double>(stufe) / kDaempferStufen;
+    return beruehrung ? zu : std::pow(zu, kDaempferExponent);
+}
+
+std::vector<DaempferStueck> daempferStuecke(const HammerAnschlag& anschlag)
+{
+    std::vector<DaempferStueck> stuecke{{0, 0.0}};
+    if (!anschlag.gedaempft) return stuecke;
+    const auto setze = [&](std::int64_t ab, double anteil) {
+        while (!stuecke.empty() && stuecke.back().abFrame >= ab) stuecke.pop_back();
+        if (stuecke.empty() || stuecke.back().anteil != anteil) stuecke.push_back({ab, anteil});
+    };
+    const std::int64_t los = std::max<std::int64_t>(0, anschlag.halten);
+    // die Stufen ab dem Loslassen: die letzte davor (ohne eine davor die erste), dann die Wechsel danach
+    int stufe = anschlag.daempfer.empty() ? 0 : anschlag.daempfer.front().stufe;
+    std::vector<DaempferPunkt> wechsel;
+    for (const DaempferPunkt& p : anschlag.daempfer)
+        if (p.abFrame <= los)
+            stufe = p.stufe;
+        else
+            wechsel.push_back(p);
+    wechsel.insert(wechsel.begin(), DaempferPunkt{los, stufe});
+    const auto dauer = std::max<std::int64_t>(1, std::llround(kBeruehrungS * anschlag.rate));
+    bool frei = true;                  // bis zum Loslassen haelt die Taste den Daempfer weg
+    std::int64_t beruehrtBis = 0;
+    for (std::size_t i = 0; i < wechsel.size(); ++i)
+    {
+        const std::int64_t ab = wechsel[i].abFrame;
+        const int s = std::clamp(wechsel[i].stufe, 0, kDaempferStufen);
+        const std::int64_t bis = i + 1 < wechsel.size() ? wechsel[i + 1].abFrame : std::numeric_limits<std::int64_t>::max();
+        if (bis <= ab) continue;  // zwei Punkte an einer Stelle: der letzte gilt
+        if (s >= kDaempferStufen)
+        {
+            frei = true;
+            setze(ab, 0.0);
+            continue;
+        }
+        if (frei) beruehrtBis = ab + dauer;
+        frei = false;
+        if (ab < beruehrtBis)
+        {
+            setze(ab, daempferAnteil(s, true));
+            if (beruehrtBis < bis) setze(beruehrtBis, daempferAnteil(s, false));
+        }
+        else
+            setze(ab, daempferAnteil(s, false));
+    }
+    return stuecke;
+}
+
+namespace
+{
+
+/// Die Rate des Verlusts mit dem Anteil g des Daempfers; an den Enden genau die freie und die gedaempfte.
+double sigmaMitDaempfer(double sigma, double sigmaDaempfer, double anteil)
+{
+    if (anteil <= 0.0) return sigma;
+    const double zu = std::max(sigmaDaempfer, sigma);
+    return anteil >= 1.0 ? zu : sigma + (zu - sigma) * anteil;
+}
+
+/// Der Pol einer Mode in einem Stueck; an den Enden genau `pol` und `polDaempfer`.
+Komplex polMitDaempfer(const Mode& m, double sigmaDaempfer, double anteil, double dt)
+{
+    if (anteil <= 0.0) return m.pol;
+    if (anteil >= 1.0) return m.polDaempfer;
+    return std::exp(Komplex(-sigmaMitDaempfer(-m.lambda.real(), sigmaDaempfer, anteil), m.lambda.imag()) * dt);
+}
+
+}  // namespace
+
+double daempferAusklangS(const HammerSaite& saite, int taste, int stufe)
+{
+    HammerAnschlag anschlag;
+    anschlag.taste = taste;
+    const Werte w = werteAn(saite, anschlag);
+    return kLn1000 / sigmaMitDaempfer(w.sigmaFrueh1 * w.spaetJeFrueh, w.sigmaDaempfer, daempferAnteil(stufe, false));
+}
+
 std::int64_t hammerNachklang(const HammerSaite& saite, const HammerAnschlag& anschlag, std::int64_t maxFrames)
 {
     const Werte w = werteAn(saite, anschlag);
-    const double sigma = anschlag.gedaempft ? std::max(w.sigmaDaempfer, w.sigmaFrueh1 * w.spaetJeFrueh)
-                                            : w.sigmaFrueh1 * w.spaetJeFrueh;
-    const auto frames = static_cast<std::int64_t>(std::ceil(kLn1000 / sigma * anschlag.rate));
-    return std::clamp<std::int64_t>(frames, 1, std::max<std::int64_t>(1, maxFrames));
+    // die 60 dB fallen ueber die Stuecke nach dem Loslassen; ohne Verlauf ist es eines
+    const std::vector<DaempferStueck> stuecke = daempferStuecke(anschlag);
+    const std::int64_t los = std::max<std::int64_t>(0, anschlag.halten);
+    double rest = kLn1000;
+    double frames = 0.0;
+    for (std::size_t i = 0; i < stuecke.size(); ++i)
+    {
+        const bool letztes = i + 1 == stuecke.size();
+        if (!letztes && stuecke[i + 1].abFrame <= los) continue;
+        const double sigma = sigmaMitDaempfer(w.sigmaFrueh1 * w.spaetJeFrueh, w.sigmaDaempfer, stuecke[i].anteil);
+        const double noetig = rest / sigma * anschlag.rate;
+        const double laenge = letztes ? noetig : static_cast<double>(stuecke[i + 1].abFrame - std::max(stuecke[i].abFrame, los));
+        if (letztes || laenge >= noetig)
+        {
+            frames += noetig;
+            break;
+        }
+        frames += laenge;
+        rest -= sigma * laenge / anschlag.rate;
+    }
+    return std::clamp<std::int64_t>(static_cast<std::int64_t>(std::ceil(frames)), 1, std::max<std::int64_t>(1, maxFrames));
 }
 
 std::vector<TeiltonModen> hammerTeiltonModen(const HammerSaite& saite, const HammerAnschlag& anschlag)
@@ -504,6 +606,7 @@ void rechneHammerTon(const HammerSaite& saite, const HammerAnschlag& anschlag, s
         {
             Mode mode;
             mode.eingang = (b0 / omegaK) * m.anteil * sinus;
+            mode.lambda = m.lambda;
             mode.pol = std::exp(m.lambda * dt);
             mode.polFein = std::exp(m.lambda * dtFein);
             // der Daempfer verkuerzt die Abklingzeit (Bank 2010, S. 12), nie verlaengert er sie
@@ -627,37 +730,67 @@ void rechneHammerTon(const HammerSaite& saite, const HammerAnschlag& anschlag, s
         }
     }
 
+    // --- der Daempfer: Stuecke mit festem Anteil (halbes Pedal, S306); waehrend des Kontakts wirkt er nicht ---
+    const std::vector<DaempferStueck> stuecke = daempferStuecke(anschlag);
+    const auto stueckBei = [&](std::int64_t frame) {
+        std::size_t s = 0;
+        while (s + 1 < stuecke.size() && stuecke[s + 1].abFrame <= frame) ++s;
+        return s;
+    };
+    const auto stueckEnde = [&](std::size_t s) { return s + 1 < stuecke.size() ? std::min(stuecke[s + 1].abFrame, frames) : frames; };
+
     // --- frei mit Laengskraft: Takt fuer Takt ueber alle Moden, bis die Spannung verklungen ist ---
     if (laengs.an())
     {
+        std::vector<Komplex> pole(moden.size());
+        std::size_t stueck = 0;
+        std::int64_t wechsel = n;  // dort sind die Pole neu zu holen
         const auto laengsEnde = std::min<std::int64_t>(frames, std::llround(kLaengsMaxS * fs));
         for (; n < laengsEnde && !laengs.verklungen(); ++n)
         {
-            const bool daempfer = anschlag.gedaempft && n >= anschlag.halten;
+            if (n >= wechsel)
+            {
+                stueck = stueckBei(n);
+                wechsel = stueckEnde(stueck);
+                for (std::size_t i = 0; i < moden.size(); ++i)
+                    pole[i] = polMitDaempfer(moden[i], w.sigmaDaempfer, stuecke[stueck].anteil, dt);
+            }
             if (n < messEnde) auslenkung();
             double aus = laengs.schritt(moden, dt);
-            for (Mode& m : moden)
+            for (std::size_t i = 0; i < moden.size(); ++i)
             {
+                Mode& m = moden[i];
                 aus += m.steg * m.zustand.imag();
-                m.zustand *= daempfer ? m.polDaempfer : m.pol;
+                m.zustand *= pole[i];
             }
             summe[static_cast<std::size_t>(n)] = aus;
         }
     }
 
-    // --- frei: je Mode ein abklingender Zeiger; beim Loslassen greift der Daempfer ---
+    // --- frei: je Mode ein abklingender Zeiger, je Stueck des Daempfers mit seinem Pol ---
     double groesste = 0.0;
     for (const Mode& m : moden) groesste += std::abs(m.steg * m.zustand);
     const double schwelle = 1e-7 * groesste;
+    const std::size_t erstesStueck = stueckBei(n);
     for (const Mode& m : moden)
     {
         Komplex z = m.zustand;
-        for (std::int64_t i = n; i < frames; ++i)
+        bool still = false;
+        std::int64_t i = n;
+        for (std::size_t s = erstesStueck; s < stuecke.size() && i < frames && !still; ++s)
         {
-            const bool daempfer = anschlag.gedaempft && i >= anschlag.halten;
-            summe[static_cast<std::size_t>(i)] += m.steg * z.imag();
-            z *= daempfer ? m.polDaempfer : m.pol;
-            if ((i & 63) == 0 && std::abs(m.steg * z) < schwelle) break;
+            const Komplex pol = polMitDaempfer(m, w.sigmaDaempfer, stuecke[s].anteil, dt);
+            const std::int64_t ende = stueckEnde(s);
+            for (; i < ende; ++i)
+            {
+                summe[static_cast<std::size_t>(i)] += m.steg * z.imag();
+                z *= pol;
+                if ((i & 63) == 0 && std::abs(m.steg * z) < schwelle)
+                {
+                    still = true;
+                    break;
+                }
+            }
         }
     }
 

@@ -96,6 +96,23 @@ struct StreuAuskunft
     [[nodiscard]] bool operator==(const StreuAuskunft& o) const { return gesetz == o.gesetz && linie == o.linie; }
 };
 
+/// Seit S306 (HP7-3 a, HP7-4 a): der Daempfer eines Instruments mit Hammer-Saite — die Spur *Sustain* setzt ihn auf 16 Stufen.
+/// Gleich heisst: dasselbe Gesetz (derselbe Zeiger), dieselbe Spur, dieselben Schichten.
+struct DaempferAuskunft
+{
+    /// So lange (s bis −60 dB) klingt eine gespielte Hoehe auf einer Stufe — die laengste der Schichten mit Daempfer, ihr
+    /// Versatz eingerechnet; 0 = kein Daempfer an dieser Taste.
+    std::shared_ptr<const kern::Daempfergesetz> gesetz;
+    QString spur;  ///< die Spur des Kerns (`kern::KernAuskunft::daempferSpur`)
+    /// Klingen daneben Schichten ohne Daempfer? Die haelt das Pedal wie bisher ab `kPedalSchwelle` (SK6 a).
+    bool andereSchichten = false;
+
+    [[nodiscard]] bool operator==(const DaempferAuskunft& o) const
+    {
+        return gesetz == o.gesetz && spur == o.spur && andereSchichten == o.andereSchichten;
+    }
+};
+
 }  // namespace lumi::loop
 
 namespace lumi::kern::hammer
@@ -169,6 +186,8 @@ struct InstrumentAuskunft
     std::optional<FlussAuskunft> fluss;
     /// Seit 34m-10f-5: die Intonation streut (`StreuAuskunft`); leer = nicht — ein Muster mit *Spread* bleibt dann ohne Wirkung.
     std::optional<StreuAuskunft> streuung;
+    /// Seit S306: der Daempfer folgt der Spur *Sustain* stufenlos (`DaempferAuskunft`); leer = das Pedal schaltet nur.
+    std::optional<DaempferAuskunft> daempfer;
     /// Seit 31e-2: die Saiten schwingen ueber den Koerper mit (`loop/Mitschwingen.hpp`); leer = nicht — kein Fenster.
     std::optional<MitschwingAuskunft> mitschwingen;
     /// Seit S303 (GR2 a): Loslass- und Pedalgeraeusche; leer = keine.

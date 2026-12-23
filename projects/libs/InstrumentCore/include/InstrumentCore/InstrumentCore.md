@@ -1,7 +1,7 @@
 # InstrumentCore — die Bibliothek der Rechenkerne
 
-> **Version:** 0.23.0  
-> **Datum:** 2026-12-21  
+> **Version:** 0.24.0  
+> **Datum:** 2026-12-23  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34c; 34g: Umfang je Instrument, gestimmte Werte in Reihenfolge; QM1 a: Quellen am Wert; 34k-7b: Steg im Auftrag, Saite und Bund, Kraft je Stegpunkt; 34k-7d: gestimmte Liste; 34k-7d-4: Ausgleichsrechnung aus `InstrumentMeasure`; 34k-7e: feste Rate, Rechnung am Steg in Stücken, Umsetzer der Rate; 34k-8b: Spielweise der Note, Saitensatz des Kerns; 34k-8c: Weg der Hand, Bindung; 34m-8: Fall, Doit, Growl an der Note, Namen der Stufen einer Schalter-Spur; 34m-9: spielbare Tasten des Kerns; 34m-10d-1: Saat je Vorkommen; 34m-10e: Linien des Kerns; 34m-10f-1: Flussgesetz des Kerns; 34m-10f-3: Atem-Linie, Massstab der Dynamik; 34m-10f-5: Streuung der Intonation; 34m-10h-4: stellbare Werte); die Kerne in `InstrumentModels` (34d, BK1 a)  
 > **Modul:** InstrumentCore (STATIC, `projects/libs/InstrumentCore`)  
@@ -73,6 +73,7 @@ näher, meldet die Zerlegung `entartet` (L11) — die Vektoren des Paars sind da
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.24.0 | 2026-12-23 | Session 306 (Bibliothek 0.26.0). Halbes Pedal (Spielweisen_Konzept.md HP7-3 a): `KernAuskunft::daempferSpur` (der Name der Spur mit der Stellung des Dämpfers; steht weder in `spuren` noch in `linien`, der Editor zeigt sie also nicht), `kDaempferStufen` 16, `Daempfergesetz` und `KernTyp::daempferAus` (Ausklang je Note und Stufe in Sekunden, 0 = ohne Dämpfer). Ohne Angabe wie bisher. |
 | 0.23.0 | 2026-12-22 | Session 304 (Bibliothek 0.25.0). Register des Cembalos (Instrumente_IC_Konzept.md RG1 a, RG2 a): `Manual` (Unten / Oben) und `KettenNote::manual` (ohne Angabe das untere; Kerne mit einem Manual lesen es nicht); `KernTyp::liestSpur` (freiwillig: liest ein Instrument mit diesen Werten eine Spur der Auskunft?); `Steg::Punkt::steg`, `Steg::punktZu(taste, steg)` und `Stegkraft::steg` — dieselbe Taste darf auf einem zweiten Steg stehen; eine gestimmte Liste mit `eintraegeMin` 0 darf leer bleiben. Ohne diese Angaben wie vorher. |
 | 0.22.0 | 2026-12-21 | Session 299 (34l-4, Doku; Bibliothek 0.24.0). Abgleich mit dem Code und `Solution.json` zum Abschluss der Stufe 34: §3 nennt die Schnittstellen, die bisher nur im Changelog standen (`SpielbareTaste` und Verwandte, `KernTyp::ohneWirkung`, `Bindung::Weich`, `Handweg::bundlos`, `ParameterAngabe::einstellbar`); §1 ohne IC als Bezieher. |
 | 0.21.0 | 2026-12-20 | Session 296 (Bibliothek 0.24.0). 34m-10h-4 (XB2 a): `ParameterAngabe::einstellbar` (der Creator zeigt einen Regler von `von` bis `bis` auf `skala`), `KernTyp::ohneWirkung` (warum ein solcher Wert an diesem Instrument nichts bewirkt). |

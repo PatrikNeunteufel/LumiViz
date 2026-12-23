@@ -41,8 +41,8 @@ bool gedrueckt(double wert)
 /// Die Wechsel einer Pedal-Spur ueber den ganzen Clip: je Durchlauf am Anfang der
 /// Wert dort (vor dem ersten Punkt oben, SK5 a, SV1 a), dann ihre Punkte; am Ende des
 /// Clips losgelassen. Die Spur ist eine Linie (SV2 a): wo eine Rampe die Schwelle kreuzt,
-/// steht ein Wechsel (SK6 a — ein halbes Pedal kommt mit 31f); zwei Punkte an einer
-/// Stelle sind ein Sprung.
+/// steht ein Wechsel (SK6 a; das halbe Pedal der Hammer-Saite: `stufenImClip`); zwei Punkte
+/// an einer Stelle sind ein Sprung.
 std::vector<Wechsel> wechselImClip(const std::vector<SpurPunkt>& spur, double schritte, int wiederholungen)
 {
     std::vector<Wechsel> wechsel;
@@ -69,6 +69,55 @@ std::vector<Wechsel> wechselImClip(const std::vector<SpurPunkt>& spur, double sc
         }
     }
     wechsel.push_back({wiederholungen * schritte, 0.0});
+    return wechsel;
+}
+
+/// Ein Wechsel der Stufe des Daempfers im Clip (S306): ab `stelle` gilt `stufe`.
+struct StufenWechsel
+{
+    double stelle = 0.0;
+    int stufe = 0;
+};
+
+int stufeVon(double wert)
+{
+    return static_cast<int>(std::lround(std::clamp(wert, 0.0, 1.0) * kern::kDaempferStufen));
+}
+
+/// Die Stufen einer Sustain-Spur ueber den ganzen Clip, gelesen wie `wechselImClip`: nur die Stellen, an denen die Stufe
+/// wechselt (die erste bei 0); eine Rampe wechselt, wo sie eine halbe Stufe kreuzt; am Ende des Clips 0.
+std::vector<StufenWechsel> stufenImClip(const std::vector<SpurPunkt>& spur, double schritte, int wiederholungen)
+{
+    std::vector<StufenWechsel> wechsel;
+    if (spur.empty()) return wechsel;
+    const auto setze = [&](double stelle, int stufe) {
+        while (!wechsel.empty() && wechsel.back().stelle >= stelle) wechsel.pop_back();  // an einer Stelle gilt der letzte
+        if (wechsel.empty() || wechsel.back().stufe != stufe) wechsel.push_back({stelle, stufe});
+    };
+    for (int r = 0; r < wiederholungen; ++r)
+    {
+        const double davor = r * schritte;
+        setze(davor, stufeVon(kurveBei(spur, 0.0, 0.0)));
+        for (std::size_t i = 0; i < spur.size(); ++i)
+        {
+            const SpurPunkt& p = spur[i];
+            if (p.stelle <= 0.0) continue;  // im Wert am Anfang enthalten
+            if (i > 0 && spur[i - 1].stelle < p.stelle)
+            {
+                const SpurPunkt& a = spur[i - 1];
+                const int von = stufeVon(a.wert), bis = stufeVon(p.wert);
+                const int richtung = bis > von ? 1 : -1;
+                for (int s = von; s != bis; s += richtung)
+                {
+                    const double grenze = (s + 0.5 * richtung) / kern::kDaempferStufen;
+                    const double x = a.stelle + (grenze - a.wert) / (p.wert - a.wert) * (p.stelle - a.stelle);
+                    if (x > 0.0) setze(davor + x, s + richtung);
+                }
+            }
+            setze(davor + p.stelle, stufeVon(p.wert));
+        }
+    }
+    setze(wiederholungen * schritte, 0);
     return wechsel;
 }
 
@@ -99,7 +148,11 @@ bool hatPedal(const Muster& muster)
     return !muster.zeitspuren.von(Steuerspur::Sustain).empty() || !muster.zeitspuren.von(Steuerspur::Sostenuto).empty();
 }
 
-double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note)
+namespace
+{
+
+/// `gehaltenBis`, auf Wunsch ohne Sustain (S306: das Loslassen der Taste, wenn der Daempfer dem Pedal stufenlos folgt).
+double gehalten(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, bool mitSustain)
 {
     if (note >= muster.noten.size()) return 0.0;
     const Note& n = muster.noten[note];
@@ -112,7 +165,8 @@ double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, i
     double bis = ende;
 
     // Sustain: liegt das Ende bei gedruecktem Pedal, haelt es bis zum Loslassen
-    const std::vector<Wechsel> sustain = wechselImClip(muster.zeitspuren.von(Steuerspur::Sustain), schritte, mal);
+    const std::vector<Wechsel> sustain =
+        mitSustain ? wechselImClip(muster.zeitspuren.von(Steuerspur::Sustain), schritte, mal) : std::vector<Wechsel>{};
     if (gedrueckt(wertBei(sustain, ende))) bis = std::max(bis, losgelassenNach(sustain, ende));
 
     // Sostenuto: getreten, waehrend die Note klingt (auch im Moment ihres Anschlags)
@@ -136,6 +190,88 @@ double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, i
             if (neu > anschlag && neu < bis) bis = std::max(ende, neu);
         }
     return std::min(bis, mal * schritte);
+}
+
+}  // namespace
+
+double gehaltenBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note)
+{
+    return gehalten(loop, muster, wiederholungen, runde, note, true);
+}
+
+std::vector<SustainStrecke> sustainStufen(const Loop& loop, const Muster& muster, int wiederholungen)
+{
+    std::vector<SustainStrecke> strecken;
+    const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+    const std::vector<StufenWechsel> wechsel = stufenImClip(muster.zeitspuren.von(Steuerspur::Sustain), schritte, std::max(1, wiederholungen));
+    for (std::size_t i = 0; i + 1 < wechsel.size(); ++i)
+        if (wechsel[i].stufe > 0) strecken.push_back({wechsel[i].stelle, wechsel[i + 1].stelle, wechsel[i].stufe});
+    return strecken;
+}
+
+std::vector<SchalterPunkt> daempferVerlauf(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note,
+                                           const DaempferAuskunft& daempfer, int startTakt)
+{
+    if (note >= muster.noten.size() || !daempfer.gesetz || !*daempfer.gesetz || loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0) return {};
+    const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
+    const int mal = std::max(1, wiederholungen);
+    const std::vector<StufenWechsel> stufen = stufenImClip(muster.zeitspuren.von(Steuerspur::Sustain), schritte, mal);
+    const auto dazwischen = [](int stufe) { return stufe > 0 && stufe < kern::kDaempferStufen; };
+    if (std::none_of(stufen.begin(), stufen.end(), [&](const StufenWechsel& w) { return dazwischen(w.stufe); })) return {};
+
+    const Note& n = muster.noten[note];
+    const ZeitImClip zeit = loop.zeitImClip(startTakt);
+    const double anschlag = runde * schritte + notenAnfang(n);
+    // die Taste ist los: am Ende der Note, oder wo Sostenuto sie freigibt
+    const double los = gehalten(loop, muster, wiederholungen, runde, note, false);
+    const auto msBei = [&](double stelle) { return static_cast<int>(std::lround(zeit.ms(anschlag, stelle))); };
+    const int losMs = los > anschlag + notenDauer(n) ? atemMs(zeit, muster, schritte, runde, n, std::max(1, msBei(los)))
+                                                     : notenMsMitAtem(zeit, muster, schritte, runde, n);
+    // spaetestens dort liegt der Daempfer wieder ganz an: derselbe Ton schlaegt neu an, der Clip endet, der Spieler atmet
+    double zu = mal * schritte;
+    for (int r = 0; r < mal; ++r)
+        for (const Note& andere : muster.noten)
+            if (andere.hoehe == n.hoehe)
+                if (const double neu = r * schritte + notenAnfang(andere); neu > anschlag) zu = std::min(zu, neu);
+    const int zuMs = atemMs(zeit, muster, schritte, runde, n, std::max(1, msBei(zu)));
+
+    // die Stufe am Loslassen, dann jeder Wechsel danach
+    std::vector<std::pair<int, int>> punkte;  // ms, Stufe
+    const auto setze = [&](int ms, int stufe) {
+        while (!punkte.empty() && punkte.back().first >= ms) punkte.pop_back();
+        if (punkte.empty() || punkte.back().second != stufe) punkte.emplace_back(ms, stufe);
+    };
+    int amLoslassen = 0;
+    for (const StufenWechsel& w : stufen)
+        if (w.stelle <= los) amLoslassen = w.stufe;
+    if (zuMs <= losMs) amLoslassen = 0;
+    setze(losMs, amLoslassen);
+    if (zuMs > losMs)
+    {
+        for (const StufenWechsel& w : stufen)
+            if (const int ms = msBei(w.stelle); w.stelle > los && ms < zuMs) setze(std::max(ms, losMs), w.stufe);
+        setze(zuMs, 0);
+    }
+    // nur, solange die Taste klingt (60 dB ueber die Stufen hinweg) — was danach kommt, hoert niemand, und der Name bliebe
+    // sonst je Vorkommen verschieden
+    double rest = 1.0;
+    for (std::size_t i = 0; i < punkte.size(); ++i)
+    {
+        const double klingtMs = (*daempfer.gesetz)(n.hoehe, punkte[i].second) * 1000.0;
+        if (klingtMs <= 0.0) return {};  // kein Daempfer an dieser Taste
+        if (i + 1 == punkte.size()) break;
+        const double laenge = punkte[i + 1].first - punkte[i].first;
+        if (laenge >= rest * klingtMs)
+        {
+            punkte.resize(i + 1);
+            break;
+        }
+        rest -= laenge / klingtMs;
+    }
+    if (std::none_of(punkte.begin(), punkte.end(), [&](const std::pair<int, int>& p) { return dazwischen(p.second); })) return {};
+    std::vector<SchalterPunkt> verlauf;
+    for (const auto& [ms, stufe] : punkte) verlauf.push_back({ms, static_cast<double>(stufe) / kern::kDaempferStufen});
+    return verlauf;
 }
 
 std::vector<std::pair<double, double>> sustainGetreten(const Loop& loop, const Muster& muster, int wiederholungen)
@@ -1105,6 +1241,18 @@ TonAngabe tonMitKette(const Loop& loop, const Muster& muster, int wiederholungen
         std::sort(ton.schalterVerlauf.begin(), ton.schalterVerlauf.end(),
                   [](const SchalterVerlauf& a, const SchalterVerlauf& b) { return a.name < b.name; });
     }
+    // S306 (HP7-3 a): steht das Pedal unter der klingenden Note dazwischen, traegt der Ton den Verlauf des Daempfers. Er wird dann
+    // nur bis zum Loslassen der Taste gehalten — ausser neben Schichten ohne Daempfer, die das Pedal weiter ab der Schwelle haelt
+    if (auskunft.daempfer)
+        if (std::vector<SchalterPunkt> verlauf = daempferVerlauf(loop, muster, wiederholungen, runde, note, *auskunft.daempfer, startTakt); !verlauf.empty())
+        {
+            if (!auskunft.daempfer->andereSchichten && ton.dauerMs != verlauf.front().ms)
+            {
+                ton.dauerMs = verlauf.front().ms;
+                setzeSpuren(ton, loop, muster, wiederholungen, runde, note, startTakt);
+            }
+            ton.schalterVerlauf.push_back({auskunft.daempfer->spur, std::move(verlauf)});
+        }
     // 34m-10f-5 (ST1 a, ST1-1 a): *Spread* — ein fester Versatz dieses Vorkommens auf der Linie des Kerns (am Blech *lip*), zu
     // ihren Punkten dazu; ohne Punkte die Vorgabe der Linie plus Versatz als Wert am Anschlag
     if (muster.streuung && auskunft.streuung && auskunft.streuung->gesetz && *auskunft.streuung->gesetz && note < muster.noten.size())

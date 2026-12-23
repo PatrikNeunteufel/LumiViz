@@ -1,4 +1,4 @@
-# Modell der Hammer-Saite (Stand Stufe 31h, S304)
+# Modell der Hammer-Saite (Stand Stufe 31f, S306)
 
 > **Typ:** eigene Ausarbeitung — was LumiViz rechnet, mit Gleichungen und der Herkunft jeder Größe.
 > **Entscheide und Begründungen:** `docs/audio/Spielweisen_Konzept.md` §4.1 (HS1 a, HA1 a–HA4 a, HK1 a, HK2 a,
@@ -114,6 +114,17 @@ Dämpfer verkürzt die Abklingzeiten (Bank 2010, S. 12). Die Länge des Tons: ge
 dem Dämpfer bzw. ohne Dämpfer bis −60 dB der zweiten Stufe, höchstens 30 s; am Ende 5 ms ausgeblendet. Ausgabe
 in Einheiten von 200 N (`kHammerKraftBezug`, von Claude; der Pegel des Instruments steht in der Datei).
 
+**Halbes Pedal** (HP7-2 a, HP7-3 a, S306). Der Dämpfer steht zwischen „liegt ganz an“ (u = 0) und „frei“ (u = 1), in 16
+Stufen; u ist der Wert der Spur *Sustain*. Mit σ_D = ln 1000 / `damper` gilt je Pol
+
+σ(u) = σ + (max(σ, σ_D) − σ) · g(u), g = 1 − u in der Berührung, danach g = (1 − u)^2,5.
+
+Die Berührung dauert 0,16 s; sie beginnt, wenn die Taste losgelassen wird und das Pedal nicht ganz getreten ist, und wenn
+das ganz getretene Pedal nachlässt. Ein Wechsel zwischen zwei Stufen beginnt keine neue. Bei u = 0 und u = 1 rechnet der Ton
+Bit für Bit wie ohne halbes Pedal. Exponent und Dauer der Berührung sind an G3 nach Lehtonen, Askenfelt und Välimäki 2009, Abb. 3, gesetzt
+([Herleitung](2026-12-23_S305_herleitung_halbes_pedal.md)). Die Länge des Tons folgt den Stufen: 60 dB über alle Abschnitte
+zusammen.
+
 ## 7a. Resonanzboden (31c)
 
 Die Kraft am Steg wird mit der Antwort des Bodens am Stegpunkt der Taste gefaltet, gehört an zwei Orten darüber. Der Boden
@@ -128,7 +139,8 @@ Bodens angeregt und klingen durch ihn. Einseitig nach Bank, Zambon & Fontana 201
 zurück. Gerechnet auf der Summe der Töne je Pedalfenster, bei 6 kHz bis 2 kHz; ein Fenster
 ist höchstens 4 s lang, seine Stücke überblenden 1 s (MS1-4 a). Die Kopplung ist je Teilton höchstens der ganze
 Verlust der ersten Stufe — eine obere Schranke ([Messung](proben/2026-12-21_S302_mitschwingen_messung.md),
-[Bau](proben/2026-12-21_S302_mitschwingen_bau.md)).
+[Bau](proben/2026-12-21_S302_mitschwingen_bau.md)). Mit halbem Pedal öffnet das Fenster ab der ersten Stufe, und jede
+mitschwingende Saite trägt den Zusatz des Dämpfers mal (1 − u)^2,5 (HP7-4 a).
 
 ## 7c. Geräusche der Mechanik (GR2 a)
 
@@ -160,7 +172,10 @@ Chabassier Tab. IV 0,32 … 0,74 der Tabelle (vorher 0,36 … 0,74).
 ## 10. Bekannte Grenzen
 
 - Keine Rückwirkung des Bodens auf die Saite außer über die Kurven; das Mitschwingen bremst den Ton nicht (UF8 a).
-- Das halbe Pedal fehlt (HP7 a): der Dämpfer liegt an oder ist gehoben.
+- Halbes Pedal: gemessen ist G3; Bass und Diskant rechnen mit demselben Gesetz, übertragen. Die Dauer der Berührung (0,16 s)
+  ist ein einzelner Messwert. Dass ein Filz Teiltöne je nach ihrer Form unter ihm verschieden dämpft, ist nicht gerechnet; im
+  Bass wachsen hohe Teiltöne in der Messung dabei sogar an (Kipppunkt von HP7-2 a).
+- Ganz angelegt braucht G3 im Modell 0,42 s für 60 dB, gemessen sind 0,38 s (G2 0,5–0,7 s): die Kurve `damper` steht für 31i an.
 - Una corda macht Taste 84 heller statt dunkler, Ursache offen (S302).
 - Die Helligkeit je Stärke im Diskant weicht von *Salamander* ab (HS-4 ruht).
 - Hammer ohne Schaft; Chor-Näherung (gemeinsame Bewegung beim Kontakt); Längsschwingung je Saite

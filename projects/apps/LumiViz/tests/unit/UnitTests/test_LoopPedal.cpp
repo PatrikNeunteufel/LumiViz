@@ -19,6 +19,7 @@
  *   jeden Klang, den `klangNamen` nennt.
  * - Der Klang: hinter dem Ende der Note klingt der gehaltene Ton weiter, der andere
  *   ist still — gemessen an gerechneten Toenen.
+ * - Halbes Pedal an der Hammer-Saite (S306, HP7-3 a, HP7-4 a): 0 und 1 wie bisher, dazwischen der Verlauf im Ton.
  * - Mit Saiten: die Saite haelt nicht (SF6 a); die Schichten mit Own note halten als
  *   eigener Ton (SF7 a).
  ****************************************************************************************
@@ -32,6 +33,8 @@
 #include "loop/Pedalplan.hpp"
 #include "loop/Rechenkern.hpp"
 #include "loop/Saitenplan.hpp"
+
+#include "FluegelSchicht.hpp"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -286,6 +289,116 @@ TEST_SUITE("LoopPedal")
         vorgabe.richte();
         CHECK(bis(vorgabe, 0, 0) == doctest::Approx(1.0));
         CHECK(bis(vorgabe, 0, 1) == doctest::Approx(10.0));
+    }
+
+    TEST_CASE("Loop Pedal S306: an der Hammer-Saite traegt der Ton ein halbes Pedal als Verlauf, 0 und 1 bleiben wie sie waren (HP7-3 a)")
+    {
+        Instrument fluegel;
+        fluegel.name = QStringLiteral("probe");
+        fluegel.schichten = {fluegeltest::fluegelSchicht()};
+        const InstrumentAuskunft auskunft = auskunftVon(fluegel);
+        REQUIRE(auskunft.daempfer);
+        CHECK(auskunft.daempfer->spur == QStringLiteral("damper"));
+        CHECK_FALSE(auskunft.daempfer->andereSchichten);
+        // keine eigene Spur im Editor
+        CHECK(auskunft.linien.empty());
+        CHECK(std::none_of(auskunft.schalter.begin(), auskunft.schalter.end(), [](const KernSchalter& k) { return k.name == QStringLiteral("damper"); }));
+        InstrumentAuskunft vorher = auskunft;  // wie vor S306: das Pedal schaltet nur
+        vorher.daempfer.reset();
+        const auto namen = [](const Loop& loop, const InstrumentAuskunft& a) { return loop.klangNamen([a](const QString&) { return a; }); };
+
+        // eine Spur mit 0 und 1: dieselben Namen und dieselben Strecken
+        Loop loop = pedalLoop({Note{0, 4, 60}, Note{2, 3, 55}, Note{9, 3, 60}}, 2);
+        for (const std::vector<SpurPunkt>& spur : {std::vector<SpurPunkt>{{2.0, 1.0}, {10.0, 0.0}, {10.5, 1.0}}, std::vector<SpurPunkt>{{0.0, 1.0}}})
+        {
+            muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe(spur);
+            loop.richte();
+            CHECK(namen(loop, auskunft) == namen(loop, vorher));
+            const auto getreten = sustainGetreten(loop, muster(loop), 2);
+            const auto stufen = sustainStufen(loop, muster(loop), 2);
+            REQUIRE(stufen.size() == getreten.size());
+            for (std::size_t i = 0; i < stufen.size(); ++i) CHECK(stufen[i] == SustainStrecke{getreten[i].first, getreten[i].second, 16});
+        }
+
+        // 0,5 ab Schritt 2 bis 14: die Note (Ende 4) wird bei 500 ms losgelassen und traegt den Verlauf
+        Loop halb = pedalLoop({Note{0, 4, 60}});
+        muster(halb).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 0.5}, {14.0, 0.0}});
+        halb.richte();
+        const TonAngabe ton = tonImClip(halb, muster(halb), 1, 0, 0, auskunft);
+        CHECK(ton.dauerMs == 500);
+        REQUIRE(ton.schalterVerlauf.size() == 1);
+        CHECK(ton.schalterVerlauf[0].name == QStringLiteral("damper"));
+        CHECK(ton.schalterVerlauf[0].punkte == std::vector<SchalterPunkt>{{500, 0.5}, {1750, 0.0}});
+        CHECK(tonKlang(ton).contains(QStringLiteral(":zdamper@500=0.5,1750=0")));
+        TonAngabe zurueck;
+        REQUIRE(zerlegeTon(tonKlang(ton), zurueck));
+        CHECK(zurueck.schalterVerlauf == ton.schalterVerlauf);
+        CHECK(namen(halb, auskunft) == QStringList{tonKlang(ton)});
+        const Ablauf ablauf = plane(halb, kRate, [&](const QString&) { return auskunft; });
+        for (const Stimme& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
+        // das Pedal kommt erst, wenn die gedaempfte Taste still ist: wie bisher
+        Loop spaet = pedalLoop({Note{0, 1, 84}});
+        muster(spaet).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{12.0, 0.5}});
+        spaet.richte();
+        CHECK(tonImClip(spaet, muster(spaet), 1, 0, 0, auskunft).schalterVerlauf.empty());
+        // eine Taste ohne Daempfer: wie bisher
+        Loop hoch = pedalLoop({Note{0, 4, 96}});
+        muster(hoch).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{2.0, 0.5}, {14.0, 0.0}});
+        hoch.richte();
+        CHECK(namen(hoch, auskunft) == namen(hoch, vorher));
+
+        // derselbe Ton schlaegt neu an: dort liegt der Daempfer ganz an; Sostenuto haelt die Taste
+        Loop neu = pedalLoop({Note{0, 4, 60}, Note{8, 2, 60}});
+        muster(neu).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{0.0, 0.75}});
+        neu.richte();
+        CHECK(daempferVerlauf(neu, muster(neu), 1, 0, 0, *auskunft.daempfer) == std::vector<SchalterPunkt>{{500, 0.75}, {1000, 0.0}});
+        muster(neu).zeitspuren.von(Steuerspur::Sostenuto) = alsStufe({{2.0, 1.0}, {6.0, 0.0}});
+        neu.richte();
+        CHECK(daempferVerlauf(neu, muster(neu), 1, 0, 0, *auskunft.daempfer) == std::vector<SchalterPunkt>{{750, 0.75}, {1000, 0.0}});
+
+        // eine Rampe von 1 auf 0 zwischen Schritt 4 und 12 gibt Stufen, wo sie eine halbe kreuzt (62,5 ms je Stufe)
+        Loop rampe = pedalLoop({Note{0, 4, 48}});
+        muster(rampe).zeitspuren.von(Steuerspur::Sustain) = {{0.0, 1.0}, {4.0, 1.0}, {12.0, 0.0}};
+        rampe.richte();
+        const std::vector<SchalterPunkt> stufen = daempferVerlauf(rampe, muster(rampe), 1, 0, 0, *auskunft.daempfer);
+        REQUIRE(stufen.size() == 17);
+        CHECK(stufen.front() == SchalterPunkt{500, 1.0});
+        for (std::size_t i = 1; i < stufen.size(); ++i)
+        {
+            CHECK(stufen[i].wert == doctest::Approx(1.0 - static_cast<double>(i) / 16.0));
+            CHECK(std::abs(stufen[i].ms - (500.0 + 62.5 * (static_cast<double>(i) - 0.5))) <= 1.0);
+        }
+        CHECK(sustainStufen(rampe, muster(rampe), 1).size() == 16);
+
+        // neben einer Synth-Schicht haelt das Pedal sie weiter ab der Schwelle (SK6 a), der Kern laesst die Taste frueher los
+        fluegel.schichten.push_back(probe().schichten[0]);
+        const InstrumentAuskunft beide = auskunftVon(fluegel);
+        REQUIRE(beide.daempfer);
+        CHECK(beide.daempfer->andereSchichten);
+        const TonAngabe gemischt = tonImClip(halb, muster(halb), 1, 0, 0, beide);
+        CHECK(gemischt.dauerMs == 1750);
+        CHECK(gemischt.schalterVerlauf == ton.schalterVerlauf);
+    }
+
+    TEST_CASE("Loop Pedal S306: gemessen — ein halbes Pedal klingt laenger als keines und kuerzer als ein ganzes")
+    {
+        Instrument fluegel;
+        fluegel.name = QStringLiteral("probe");
+        fluegel.schichten = {fluegeltest::fluegelSchicht()};
+        const InstrumentAuskunft auskunft = auskunftVon(fluegel);
+        const auto pegel = [&](double pedal) {
+            Loop loop = pedalLoop({Note{0, 4, 55}});
+            muster(loop).zeitspuren.von(Steuerspur::Sustain) = alsStufe({{0.0, pedal}});
+            loop.richte();
+            const Klang k = rendereTon(fluegel, tonImClip(loop, muster(loop), 1, 0, 0, auskunft), kRate);
+            return 20.0 * std::log10((effektiv(k.daten, 800.0, 900.0) + 1e-12) / effektiv(k.daten, 300.0, 480.0));
+        };
+        const double ohne = pegel(0.0), viertel = pegel(0.25), halb = pegel(0.5), dreiviertel = pegel(0.75), ganz = pegel(1.0);
+        MESSAGE("G3, 0,3 s nach dem Loslassen: ohne " << ohne << ", 0,25 " << viertel << ", 0,5 " << halb << ", 0,75 " << dreiviertel << ", ganz " << ganz << " dB");
+        CHECK(ohne < viertel - 3.0);
+        CHECK(viertel < halb - 3.0);
+        CHECK(halb < dreiviertel - 3.0);
+        CHECK(dreiviertel < ganz);
     }
 
     TEST_CASE("Loop Atem 34m-10f-2: ein Atemzeichen kuerzt die Note davor um seine Dauer (AZ1 a)")

@@ -32,11 +32,12 @@ constexpr double kAnteilZaehlt = 0.02;
 /// −120 dB als Faktor der Zeit bis −60 dB.
 constexpr double kSchwelleJe60 = kMitschwingSchwelleDb / 60.0;
 
-/// Ist die Saite zur Zeit `t` offen? `platz` laeuft mit (die Strecken sind geordnet, `t` steigt).
-bool offenBei(const std::vector<OffeneStrecke>& strecken, std::size_t& platz, std::int64_t t)
+/// Die Stufe des Daempfers der Saite zur Zeit `t` (0 = zu, `kDaempferStufen` = frei); `platz` laeuft mit (die Strecken sind
+/// geordnet, `t` steigt).
+int stufeBei(const std::vector<OffeneStrecke>& strecken, std::size_t& platz, std::int64_t t)
 {
     while (platz < strecken.size() && strecken[platz].bis <= t) ++platz;
-    return platz < strecken.size() && strecken[platz].von <= t;
+    return platz < strecken.size() && strecken[platz].von <= t ? std::clamp(strecken[platz].stufe, 0, kDaempferStufen) : 0;
 }
 
 }  // namespace
@@ -133,6 +134,8 @@ Mitschwingen::Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const Mi
                 const std::complex<double> q = std::exp(std::complex<double>(std::min(e.lambda.real(), -sigmaD), e.lambda.imag()) * dt);
                 const std::complex<double> g = e.anteil * c * dt;
                 still += (p * g / (1.0 - p)).imag();
+                m_lambda.push_back(e.lambda);
+                m_eingang.push_back(g);
                 m_sr.push_back(static_cast<float>(p.real()));
                 m_si.push_back(static_cast<float>(p.imag()));
                 m_dr.push_back(static_cast<float>(q.real()));
@@ -145,6 +148,32 @@ Mitschwingen::Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const Mi
         m_statisch.push_back(static_cast<float>(still));
         m_klingS.push_back(std::isfinite(langsam) && langsam > 0.0 ? kLn1000 / langsam : 0.0);
     }
+}
+
+Mitschwingen::Stufenpole Mitschwingen::poleBei(int stufe) const
+{
+    const double dt = 1.0 / m_rate;
+    const double anteil = daempferAnteil(stufe, false);
+    Stufenpole pole;
+    pole.re.resize(m_lambda.size());
+    pole.im.resize(m_lambda.size());
+    pole.statisch.resize(kTasten);
+    for (std::size_t j = 0; j < static_cast<std::size_t>(kTasten); ++j)
+    {
+        const double sigmaD = kLn1000 / m_daempferS[j];
+        double still = 0.0;
+        for (auto k = static_cast<std::size_t>(m_ab[j]); k < static_cast<std::size_t>(m_ab[j + 1]); ++k)
+        {
+            const double sigma = -m_lambda[k].real();
+            const std::complex<double> p =
+                std::exp(std::complex<double>(-(sigma + (std::max(sigma, sigmaD) - sigma) * anteil), m_lambda[k].imag()) * dt);
+            still += (p * m_eingang[k] / (1.0 - p)).imag();
+            pole.re[k] = static_cast<float>(p.real());
+            pole.im[k] = static_cast<float>(p.imag());
+        }
+        pole.statisch[j] = static_cast<float>(still);
+    }
+    return pole;
 }
 
 double Mitschwingen::daempferS(int taste) const
@@ -191,7 +220,8 @@ MitschwingReichweite Mitschwingen::reichweite(const OffeneSaiten& offen, std::in
             while (i < s.size() && s[i].bis <= t) ++i;
             const bool auf = i < s.size() && s[i].von <= t;
             const std::int64_t naechster = auf ? s[i].bis : i < s.size() ? s[i].von : std::numeric_limits<std::int64_t>::max();
-            const double je = auf ? offenJe : zuJe;
+            // auf einer Stufe dazwischen der Anteil des Daempfers (S306); frei genau `offenJe`
+            const double je = auf ? offenJe + (zuJe - offenJe) * daempferAnteil(s[i].stufe, false) : zuJe;
             const double bisStill = (pegel + unterDb) / je;
             if (static_cast<double>(naechster - t) >= bisStill)
             {
@@ -250,7 +280,9 @@ std::vector<float> Mitschwingen::rechne(const std::vector<MitschwingQuelle>& que
     std::vector<Real> or_(M, 0.0f), oi(M, 0.0f);
     std::vector<std::int64_t> ruhtAb(kTasten, -1);
     std::vector<std::size_t> platz(kTasten, 0);
-    std::vector<int> stand(kTasten, 0);  // 0 ruht, 1 zu und klingt aus, 2 offen
+    std::vector<int> stand(kTasten, 0);  // 0 ruht, 1 zu und klingt aus, 2 offen (auch halb, `stufe`)
+    std::vector<int> stufe(kTasten, 0);  // die Stufe des Daempfers, solange sie offen ist
+    std::array<Stufenpole, kDaempferStufen> halb;  // die Pole der Stufen dazwischen, beim ersten Gebrauch gerechnet
     std::vector<char> angeregt(kTasten, 0);  // offen gewesen, solange der Koerper Kraft trug (seit sie zuletzt ruhte)
     std::vector<Real> u(static_cast<std::size_t>(kBlock) * kTasten), f(static_cast<std::size_t>(kBlock) * kTasten);
     std::vector<Real> q(static_cast<std::size_t>(kBlock) * M), kraft(kBlock);
@@ -279,9 +311,11 @@ std::vector<float> Mitschwingen::rechne(const std::vector<MitschwingQuelle>& que
         for (int j = 0; j < kTasten; ++j)
         {
             const auto J = static_cast<std::size_t>(j);
-            const bool auf = kTasteMin + j >= m_ungedaempftAb || (J < offen.size() && offenBei(offen[J], platz[J], t0));
-            if (auf)
+            stufe[J] = kTasteMin + j >= m_ungedaempftAb ? kDaempferStufen : J < offen.size() ? stufeBei(offen[J], platz[J], t0) : 0;
+            if (stufe[J] > 0)
             {
+                if (Stufenpole& pole = halb[static_cast<std::size_t>(stufe[J] % kDaempferStufen)]; stufe[J] < kDaempferStufen && pole.re.empty())
+                    pole = poleBei(stufe[J]);
                 stand[J] = 2;
                 ruhtAb[J] = t1 + m_ruheTakte[J];
                 if (koerper) angeregt[J] = 1;
@@ -372,14 +406,16 @@ std::vector<float> Mitschwingen::rechne(const std::vector<MitschwingQuelle>& que
             {
                 const auto J = static_cast<std::size_t>(j);
                 const bool frei = stand[J] == 2;
+                const Stufenpole* dazwischen = frei && stufe[J] < kDaempferStufen ? &halb[static_cast<std::size_t>(stufe[J])] : nullptr;
                 const auto a0 = static_cast<std::size_t>(m_ab[J]), a1 = static_cast<std::size_t>(m_ab[J + 1]);
-                const Real* PR = frei ? m_sr.data() : m_dr.data();
-                const Real* PI = frei ? m_si.data() : m_di.data();
+                const Real* PR = dazwischen != nullptr ? dazwischen->re.data() : frei ? m_sr.data() : m_dr.data();
+                const Real* PI = dazwischen != nullptr ? dazwischen->im.data() : frei ? m_si.data() : m_di.data();
+                const Real statisch = dazwischen != nullptr ? dazwischen->statisch[J] : m_statisch[J];
                 const bool getrieben = frei && koerper;
                 for (int i = 0; i < n; ++i)
                 {
                     const Real x = getrieben ? u[static_cast<std::size_t>(i) * kTasten + J] : 0.0f;
-                    Real s = -m_statisch[J] * x;
+                    Real s = -statisch * x;
                     for (std::size_t k = a0; k < a1; ++k)
                     {
                         s += zi[k];

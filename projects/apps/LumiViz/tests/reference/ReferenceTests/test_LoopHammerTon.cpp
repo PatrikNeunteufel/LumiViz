@@ -484,6 +484,28 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Rechenzeit (meldet nur Zahlen)")
     }
     MESSAGE("zusammen " << summeMs << " ms fuer " << summeS << " s Ton");
     CHECK(summeMs > 0.0);
+    // S306: derselbe Ton mit zehn Stuecken des Daempfers (halbes Pedal, alle 300 ms eine andere Stufe) gegen ihn mit einem
+    for (const int taste : {21, 40, 60})
+    {
+        lumi::kern::hammer::HammerAnschlag a;
+        a.taste = taste;
+        a.hz = tonHz(taste);
+        a.halten = kSaitenRate / 2;
+        a.rate = kSaitenRate;
+        const auto misst = [&] {
+            std::vector<float> mono;
+            const auto anfang = std::chrono::steady_clock::now();
+            lumi::kern::hammer::rechneHammerTon(fluegeltest::saiteVon(instrument.schichten[0]), a, mono, 4 * kSaitenRate);
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
+        };
+        a.daempfer = {{a.halten, lumi::kern::hammer::kDaempferStufen}};
+        const double frei = misst();
+        a.daempfer.clear();
+        for (int i = 0; i < 10; ++i) a.daempfer.push_back({a.halten + i * (3 * kSaitenRate / 10), 14 - i % 2});
+        const double stuecke = misst();
+        MESSAGE("Taste " << taste << ", 4 s Kraft am Steg: frei " << frei << " ms (" << frei / 40.0 << " % Echtzeit), zehn Stufen "
+                         << stuecke << " ms (" << stuecke / 40.0 << " %)");
+    }
 }
 
 TEST_CASE("Loop Hammer-Ton HU3-1 Stulov: Kontaktzeit je Taste und Helligkeit je Staerke")

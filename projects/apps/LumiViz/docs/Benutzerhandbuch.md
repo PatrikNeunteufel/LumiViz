@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.220.0  
-> **Datum:** 2026-12-22  
+> **Version:** 1.221.0  
+> **Datum:** 2026-12-23  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -3163,7 +3163,9 @@ Schicht, die gespielte Höhe.
 Jeder Zug ist ein Schritt für Undo. Wie die Spuren klingen: ein **Pedal** hält
 eine Note über ihr Ende hinaus — **Sustain** jede, deren Ende bei gedrücktem
 Pedal liegt, **Sostenuto** nur die, die beim Treten schon klangen; ab halb
-gedrückt gilt es, am Ende des Clips ist es los. **Expression** macht leiser:
+gedrückt gilt es, am Ende des Clips ist es los. NEU in 1.221.0: an Flügel, Klavier und CP-70 (den gerechneten) wirkt
+**Sustain stufenlos**, als halbes Pedal: 0 dämpft ganz, 1 lässt frei klingen, dazwischen klingt die losgelassene Taste
+kürzer oder länger nach (gut zu hören in `half_pedal_demo`). **Expression** macht leiser:
 der Pegel ist das Quadrat (0,5 = −12 dB). GEÄNDERT in 1.213.0: an Posaune, Trompete, Alphorn, Akkordeon, Harmonium, Melodica und
 Mundharmonika senkt sie den Anschlag um ebenso viel — der Spieler bläst schwächer (der Balg zieht schwächer), der Ton wird nicht nur
 leiser, sondern auch dunkler, und erst unter dem leisesten Ton des Instruments nur noch leiser; an einer Saite wirkt sie direkt hinter
@@ -3513,7 +3515,8 @@ Im Fenster **Instruments** stehen sie unter ihrer Art wie die übrigen (Klavier,
 Keys, Snare und Bass drum unter Drums, Pauke und Marimba unter Percussion, das Blech unter Wind). Jedes hat einen Loop mit seinen Nuancen
 unter `asset\loop\modelled_instruments` (Name wie das Instrument, etwa `snare_drum.lvloop`:
 jede Spielweise als eigene Spur), dazu je Klasse ein Beispiel (`keys_demo`, `bars_demo`,
-`membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`) und
+`membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`), für das halbe Pedal
+am Flügel `half_pedal_demo` (NEU in 1.221.0) und
 `modelled_ensemble`.
 
 **Im Instrument-Creator: der Kasten Core.** Statt der Schichten zeigt der Creator den Kern:
@@ -4172,6 +4175,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.221.0 | 2026-12-23 | Session 306 (31f, HP7-2 a, HP7-3 a). §16 „Spuren über der Zeit“: **Sustain** an den gerechneten Klavieren stufenlos (halbes Pedal); Beispiel `half_pedal_demo`. |
 | 1.220.0 | 2026-12-22 | Session 304 (31g). §16 Gerechnete Instrumente: die Register und die zwei Manuale des Cembalos. |
 | 1.219.0 | 2026-12-22 | Session 304 (31g). §16 „Spuren über der Zeit“: Haken und Zeile **Voices**, Untermenü **Voice** an der Note, Stimmen ausblenden. |
 | 1.218.0 | 2026-12-22 | Session 303 (GR2 a). §16 Gerechnete Instrumente: die Geräusche der Mechanik am Flügel, der Haken **Mechanical noises** im Instrument-Creator. |

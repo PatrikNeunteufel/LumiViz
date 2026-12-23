@@ -94,6 +94,10 @@ struct KernAuskunft
     /// Seit 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): die Linie unter `linien`, auf die die Planung den festen Versatz der Intonation
     /// je Vorkommen legt (`KernTyp::streuungAus`; am Blech `lip`); leer = keine
     std::string streuLinie;
+    /// Seit 0.26.0 (S306, HP7-3 a): die Spur, ueber die der Kern die Stellung seines Daempfers liest (0 … 1; der Fluegel
+    /// `damper`) — die Planung bildet sie aus der Spur *Sustain* (`KernTyp::daempferAus`); sie steht weder unter `spuren` noch
+    /// unter `linien`, damit der Editor sie nicht als eigene Spur zeigt. Leer = keine
+    std::string daempferSpur;
 
     [[nodiscard]] bool operator==(const KernAuskunft&) const = default;
 };
@@ -196,6 +200,12 @@ using Flussgesetz = std::function<double(int note, double stufeDb, double faktor
 /// `KernAuskunft::streuLinie` legt. Eine Taste, die das Instrument nicht spielt, gibt 0.
 using Streuungsgesetz = std::function<double(int note)>;
 
+/// Seit 0.26.0 (S306, HP7-3 a): so viele Stufen zaehlt die Stellung eines Daempfers — 0 liegt ganz an, diese ist frei.
+inline constexpr int kDaempferStufen = 16;
+/// … und wie lange (s bis −60 dB) eine Taste auf einer Stufe klingt; 0 = die Taste hat keinen Daempfer. Die Planung liest
+/// damit, wie weit ein Verlauf des Pedals noch zu hoeren ist.
+using Daempfergesetz = std::function<double(int note, int stufe)>;
+
 /// Die Art eines Kerns.
 struct KernTyp
 {
@@ -222,6 +232,9 @@ struct KernTyp
     /// Gesetz (oder keine Funktion) = keine Streuung. Wirkt nur mit `KernAuskunft::streuLinie`. Freiwillig; billig — ohne
     /// `erzeuge`
     std::function<Streuungsgesetz(const Werte& werte)> streuungAus;
+    /// Seit 0.26.0 (S306, HP7-3 a): der Daempfer des Instruments mit diesen (gerichteten) Werten; ein leeres Gesetz (oder keine
+    /// Funktion) = keiner. Wirkt nur mit `KernAuskunft::daempferSpur`. Freiwillig; billig — ohne `erzeuge`
+    std::function<Daempfergesetz(const Werte& werte)> daempferAus;
     /// Seit 0.24.0 (34m-10h-4, XB2 a): warum ein einstellbarer Wert an diesem Instrument nichts bewirkt (Englisch, kurz — etwa
     /// `no valves`); leer (oder keine Funktion) = er wirkt. Freiwillig
     std::function<std::string(const Werte& werte, std::string_view wert)> ohneWirkung;

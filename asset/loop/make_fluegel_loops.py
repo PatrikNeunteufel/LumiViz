@@ -18,6 +18,11 @@ jeden anderen) und `instrument_katalog.py` (das Genre des Loops wird das Genre v
 `grand_piano`). 31d-9 und 31h-3 bauen dieses Skript fuer die Chopin-Loops aus (CH1 a, CH2 a).
 Kein Zufall: zwei Laeufe ergeben dieselbe Datei.
 
+Schreibt dazu `asset/loop/modelled_instruments/half_pedal_demo.lvloop` (S306, HP7-3 a): das halbe Pedal am Fluegel —
+G3 und danach ein Dreiklang, je eine Sekunde gehalten, je einmal mit *Sustain* 0, 0,25, 0,5, 0,75 und 1; ein Takt je
+Stellung (4 s), das Pedal kommt vor dem Loslassen und geht kurz vor dem naechsten Takt zurueck. Fassung 14 wie die
+Nocturne (Punkte als Spruenge), der Pegel steht in `loop_lautstaerke.LAUT` (LV1 a).
+
 Schreibt dazu `asset/loop/modelled_instruments/full/nocturne_demo.lvloop` (31d-9, S158; seit S182 unter full/): die Nocturne Op. 9 Nr. 2 ganz, aus den Daten in
 `nocturne_op9_2.py` — ein Muster *Piano* mit beiden Haenden (HD1 a), Stimmen *Right hand* / *Left hand* nach System
 (N5 a), Pedal-Spur Sustain nach *Ped.* und ✱ (N3 a), Staerke nach der Tafel mit Gabeln (N2 a, DY1 a), festes Tempo
@@ -82,6 +87,32 @@ def grand_piano_demo():
     )
 
 
+# --- das halbe Pedal (S306) -----------------------------------------------------------------------------------------
+
+PEDAL_STELLUNGEN = (0.0, 0.25, 0.5, 0.75, 1.0)
+
+
+def half_pedal_demo():
+    noten, sustain = [], []
+    for t in range(2 * len(PEDAL_STELLUNGEN)):
+        beginn = t * TAKT
+        stellung = PEDAL_STELLUNGEN[t % len(PEDAL_STELLUNGEN)]
+        for hoehe in ((55,) if t < len(PEDAL_STELLUNGEN) else (48, 55, 64)):  # G3, dann C3 G3 E4
+            noten.append([beginn, 4, hoehe, 0.7])  # ein Schlag = 1 s
+        if stellung > 0.0:
+            sustain += [(beginn + 2, stellung), (beginn + 15, 0.0)]
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": 60, "beatsPerBar": 4, "stepsPerBeat": 4, "swing": 0.0,
+        "volume": laut("modelled_instruments/half_pedal_demo", 0.35), "limiter": False,  # LV1 a
+        "tags": {"title": "Half pedal demo", "artist": "LumiViz", "genre": "Classical"},
+        "patterns": [{
+            "name": "Piano", "kind": "instrument", "bars": 2 * len(PEDAL_STELLUNGEN), "instrument": "grand_piano",
+            "volume": 0.8, "pan": 0.0, "mute": False, "notes": noten, "voices": [], "lanes": spuren([list(p) for p in sustain]),
+        }],
+        "channels": [{"name": "Piano", "enabled": True, "clips": [{"pattern": "Piano", "start": 0, "repeat": 1}], "gain": 0.0}],
+    }
+
+
 # --- Nocturne Op. 9 Nr. 2 (31d-9, CH1 a; Daten in nocturne_op9_2.py) ---------------------------------------------
 
 NOCTURNE_TAKT = 48  # 12/8: zwoelf Achtel zu vier Schritten (Zweiunddreissigstel)
@@ -132,7 +163,8 @@ def nocturne_demo():
 
 
 # S182 (IL3 a): die Loops des Fluegels liegen bei den Instrumenten mit Kern, ganze Stuecke unter full/
-LOOPS = {"modelled_instruments/grand_piano_demo": grand_piano_demo, "modelled_instruments/full/nocturne_demo": nocturne_demo}
+LOOPS = {"modelled_instruments/grand_piano_demo": grand_piano_demo, "modelled_instruments/half_pedal_demo": half_pedal_demo,
+         "modelled_instruments/full/nocturne_demo": nocturne_demo}
 
 
 def main():

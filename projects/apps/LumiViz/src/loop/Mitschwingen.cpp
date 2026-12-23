@@ -19,6 +19,7 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -49,18 +50,39 @@ QString kraftSchluessel(const QString& ton, int rate, const QByteArray& abdruck)
     return QStringLiteral("kraft|") + tonSchluessel(ton, rate, abdruck);
 }
 
-/// Strecken vereinigen (sortiert, ohne Ueberlappung).
-std::vector<km::OffeneStrecke> vereinige(std::vector<km::OffeneStrecke> s)
+/// Strecken vereinigen (sortiert, ohne Ueberlappung): wo sich zwei ueberlappen, gilt die hoehere Stufe des Daempfers (S306),
+/// Nachbarn gleicher Stufe werden eine.
+std::vector<km::OffeneStrecke> vereinige(const std::vector<km::OffeneStrecke>& s)
 {
-    std::sort(s.begin(), s.end(), [](const km::OffeneStrecke& a, const km::OffeneStrecke& b) { return a.von < b.von; });
-    std::vector<km::OffeneStrecke> aus;
+    struct Rand
+    {
+        std::int64_t takt = 0;
+        int stufe = 0;
+        int dazu = 0;
+    };
+    std::vector<Rand> raender;
+    raender.reserve(2 * s.size());
     for (const km::OffeneStrecke& x : s)
     {
-        if (x.bis <= x.von) continue;
-        if (!aus.empty() && x.von <= aus.back().bis)
-            aus.back().bis = std::max(aus.back().bis, x.bis);
+        if (x.bis <= x.von || x.stufe <= 0) continue;
+        raender.push_back({x.von, std::min(x.stufe, kern::kDaempferStufen), 1});
+        raender.push_back({x.bis, std::min(x.stufe, kern::kDaempferStufen), -1});
+    }
+    std::sort(raender.begin(), raender.end(), [](const Rand& a, const Rand& b) { return a.takt < b.takt; });
+    std::vector<km::OffeneStrecke> aus;
+    std::array<int, kern::kDaempferStufen + 1> offen{};  // so viele Strecken liegen gerade auf jeder Stufe
+    for (std::size_t i = 0; i < raender.size();)
+    {
+        const std::int64_t ab = raender[i].takt;
+        for (; i < raender.size() && raender[i].takt == ab; ++i) offen[static_cast<std::size_t>(raender[i].stufe)] += raender[i].dazu;
+        if (i == raender.size()) break;
+        int stufe = kern::kDaempferStufen;
+        while (stufe > 0 && offen[static_cast<std::size_t>(stufe)] == 0) --stufe;
+        if (stufe == 0) continue;
+        if (!aus.empty() && aus.back().bis == ab && aus.back().stufe == stufe)
+            aus.back().bis = raender[i].takt;
         else
-            aus.push_back(x);
+            aus.push_back({ab, raender[i].takt, stufe});
     }
     return aus;
 }
@@ -74,7 +96,8 @@ bool istMitschwingKlang(const QString& klang)
 
 QString mitschwingKlang(const MitschwingFenster& fenster)
 {
-    // mit:1|<instrument>|<ende>|[B<ein>;<aus ab>;<aus>|]T<ab>;<bis>;<faktor>;<ton>|…|O<taste>:<von>-<bis>,…|…  (Takte bei 6 kHz)
+    // mit:1|<instrument>|<ende>|[B<ein>;<aus ab>;<aus>|]T<ab>;<bis>;<faktor>;<ton>|…|O<taste>:<von>-<bis>[s<stufe>],…|…  (Takte bei 6 kHz;
+    // s: halb getreten, S306)
     QStringList teile;
     teile << kVorsatz + kFassung << fenster.instrument << QString::number(fenster.ende);
     if (fenster.blendeEin > 0 || fenster.blendeAus > 0)
@@ -84,7 +107,8 @@ QString mitschwingKlang(const MitschwingFenster& fenster)
     for (const auto& [taste, strecken] : fenster.offen)
     {
         QStringList s;
-        for (const km::OffeneStrecke& x : strecken) s << QStringLiteral("%1-%2").arg(x.von).arg(x.bis);
+        for (const km::OffeneStrecke& x : strecken)
+            s << QStringLiteral("%1-%2").arg(x.von).arg(x.bis) + (x.stufe < kern::kDaempferStufen ? QStringLiteral("s%1").arg(x.stufe) : QString());
         teile << QStringLiteral("O%1:").arg(taste) + s.join(QLatin1Char(','));
     }
     return teile.join(QLatin1Char('|'));
@@ -138,9 +162,11 @@ bool zerlegeMitschwingKlang(const QString& klang, MitschwingFenster& fenster)
             {
                 const qsizetype strich = s.indexOf(QLatin1Char('-'));
                 if (strich <= 0) return false;
-                bool v = false, w = false;
-                km::OffeneStrecke x{s.left(strich).toLongLong(&v), s.mid(strich + 1).toLongLong(&w)};
-                if (!v || !w) return false;
+                bool v = false, w = false, u = true;
+                const qsizetype stufeAb = s.indexOf(QLatin1Char('s'), strich);
+                km::OffeneStrecke x{s.left(strich).toLongLong(&v), s.mid(strich + 1, stufeAb < 0 ? -1 : stufeAb - strich - 1).toLongLong(&w)};
+                if (stufeAb >= 0) x.stufe = s.mid(stufeAb + 1).toInt(&u);
+                if (!v || !w || !u || x.stufe < 1 || x.stufe > kern::kDaempferStufen) return false;
                 strecken.push_back(x);
             }
             f.offen.emplace_back(taste, std::move(strecken));
@@ -285,9 +311,9 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
         const int ungedaempftAb = ma.modell->ungedaempftAb();
         const double clipSchritt = static_cast<double>(clip.startTakt) * jeTakt;
         const int mal = std::max(1, clip.wiederholungen);
-        // das Sustain-Pedal: dann sind alle Saiten mit Daempfer frei
-        for (const auto& [von, bis] : sustainGetreten(loop, *muster, mal))
-            gruppe->pedal.push_back({std::llround(taktBei(clipSchritt + von)), std::llround(taktBei(clipSchritt + bis))});
+        // das Sustain-Pedal: dann sind alle Saiten mit Daempfer frei, halb getreten halb (S306, HP7-4 a)
+        for (const SustainStrecke& s : sustainStufen(loop, *muster, mal))
+            gruppe->pedal.push_back({std::llround(taktBei(clipSchritt + s.von)), std::llround(taktBei(clipSchritt + s.bis)), s.stufe});
         // gehalten ohne Sustain: die Note und was Sostenuto faengt (wie die Planung)
         Muster ohneSustain = *muster;
         ohneSustain.zeitspuren.von(Steuerspur::Sustain).clear();
@@ -316,10 +342,10 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
                     // so lange wirkt die Kraft: gehalten, dann der Nachklang des Kerns (wie `rendereTon`, hoechstens 30 s)
                     const int taste = std::clamp(ton.hoehe + ma.versatz, 0, 127);
                     const auto halten = std::max<std::int64_t>(1, std::llround(std::max(1.0, ton.dauerMs - ma.einsatzMs) * kRate / 1000.0));
-                    const std::int64_t nach =
-                        ma.tonkern->nachklang(kern::einzelnote(taste, tonHz(taste), ton.anschlagStufe, halten, 0, kRate),
-                                              static_cast<std::int64_t>(kTonMaxSekunden * kRate));
                     const std::int64_t einsatz = std::llround(ma.einsatzMs * kRate / 1000.0);
+                    kern::Tonauftrag auftrag = kern::einzelnote(taste, tonHz(taste), ton.anschlagStufe, halten, 0, kRate);
+                    haengeDaempferAn(ton, std::string(km::kSpurDaempfer), kRate, einsatz, auftrag);  // S306: halbes Pedal
+                    const std::int64_t nach = ma.tonkern->nachklang(auftrag, static_cast<std::int64_t>(kTonMaxSekunden * kRate));
                     const std::int64_t laenge = std::min<std::int64_t>(einsatz + halten + nach + std::llround(kKraftZuschlagS * kRate),
                                                                        static_cast<std::int64_t>((kTonMaxSekunden + kKraftZuschlagS) * kRate));
                     gruppe->toene.push_back({tonKlang(ton), takt, takt + laenge, faktor, clipNr, muster->name + QLatin1Char('|') + tonKlang(ton)});
@@ -358,9 +384,9 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
             if (km::kTasteMin + j >= modell.ungedaempftAb()) continue;
             std::vector<km::OffeneStrecke> roh = g.pedal;
             roh.insert(roh.end(), g.gehalten[static_cast<std::size_t>(j)].begin(), g.gehalten[static_cast<std::size_t>(j)].end());
-            offen[static_cast<std::size_t>(j)] = vereinige(std::move(roh));
+            offen[static_cast<std::size_t>(j)] = vereinige(roh);
         }
-        // die Grenzen der Fenster: jedes Treten, auf das Raster gelegt
+        // die Grenzen der Fenster: jedes Treten und jeder Wechsel zwischen zwei Stufen, auf das Raster gelegt
         std::vector<std::int64_t> tritte{0};
         for (const km::OffeneStrecke& p : g.pedal)
             tritte.push_back(std::max<std::int64_t>(0, (p.von + kMitschwingRaster / 2) / kMitschwingRaster * kMitschwingRaster));
@@ -431,9 +457,9 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
                     {
                         const std::int64_t von = std::max<std::int64_t>(s.von + runde * durchlauf - a, 0);
                         const std::int64_t bis = std::min<std::int64_t>(s.bis + runde * durchlauf - a, weit);
-                        if (bis > von) relativ[J].push_back({von, bis});
+                        if (bis > von) relativ[J].push_back({von, bis, s.stufe});
                     }
-                relativ[J] = vereinige(std::move(relativ[J]));
+                relativ[J] = vereinige(relativ[J]);
             }
             const km::MitschwingReichweite r = modell.reichweite(relativ, kraftEnde, horizontDb);
             fenster.ende = std::min(r.ende, kraftEnde + nachMax);
@@ -443,7 +469,7 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
                 const std::int64_t still = std::min(r.bis[i], fenster.ende);
                 std::vector<km::OffeneStrecke> s;
                 for (const km::OffeneStrecke& x : relativ[static_cast<std::size_t>(r.tasten[i] - km::kTasteMin)])
-                    if (x.von < still) s.push_back({x.von, std::min(x.bis, still)});
+                    if (x.von < still) s.push_back({x.von, std::min(x.bis, still), x.stufe});
                 if (!s.empty()) fenster.offen.emplace_back(r.tasten[i], std::move(s));
             }
             // ein Fenster, das in einem eingefrorenen Clip beginnt, steckt in dessen Wellenform (`clipFassung`)

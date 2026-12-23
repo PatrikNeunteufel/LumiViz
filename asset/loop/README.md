@@ -494,6 +494,12 @@ Vierteln und Halben — beide Hände in **einem** Muster *Piano*, ein Kanal, Pan
 `make_fluegel_loops.py`, danach `instrument_pegel.py --loops`. Kein Pedal
 (Mitschwingen kommt mit 31e).
 
+### modelled_instruments/half_pedal_demo.lvloop (S306)
+
+Das halbe Pedal am Flügel (HP7-2 a, HP7-3 a), 60 BPM, zehn Takte: fünfmal G3, dann fünfmal
+der Dreiklang C3 G3 E4, je eine Sekunde gehalten, mit *Sustain* 0, 0,25, 0,5, 0,75 und 1.
+Erzeugt mit `make_fluegel_loops.py` (Fassung 14).
+
 ## S158, Stufe 31d-9: Nocturne Op. 9 Nr. 2
 
 ### modelled_instruments/full/nocturne_demo.lvloop (bis S181 im Ordner `loop/`)

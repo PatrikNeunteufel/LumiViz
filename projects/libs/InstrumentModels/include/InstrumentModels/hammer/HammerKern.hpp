@@ -11,7 +11,7 @@
  * Der Adapter haelt das Spiel (`HammerSaite`, `Pedalwerte`) und rechnet je Auftrag eine Note mit `rechneHammerTon`.
  * Getreten werden *Soft*, *Practice* und *Una corda* ueber die Spuren `soft`, `practice` und `unaCorda` (Wert ≥ 0,5 am
  * Beginn der Note);
- * Sustain und Sostenuto stehen in der Planung (`halten`).
+ * Sustain und Sostenuto stehen in der Planung (`halten`); ein halb getretenes Sustain kommt als Spur `damper` (S306).
  *
  * Reines C++ ohne Qt.
  */
@@ -38,6 +38,10 @@ inline constexpr std::string_view kSpurSoft = "soft";
 inline constexpr std::string_view kSpurPractice = "practice";
 /// Seit 31f (UF11 a): *Una corda* getreten (0/1) — der Hammer trifft N − 1 Saiten des Chors.
 inline constexpr std::string_view kSpurUnaCorda = "unaCorda";
+/// Seit S306 (HP7-3 a): die Stellung des Daempfers ueber der Saite, 0 (liegt an) … 1 (frei), auf `kDaempferStufen` Stufen
+/// gerundet. Eine Treppe: jeder Punkt gilt bis zum naechsten. Der erste Punkt ist das Loslassen der Taste (spaetestens das
+/// Ende der Note); ohne die Spur liegt der Daempfer ab dem Ende der Note an. Die Planung bildet sie aus *Sustain*.
+inline constexpr std::string_view kSpurDaempfer = "damper";
 
 /// Die erste Taste ohne Daempfer in der Vorgabe: F6 — die obersten 20 Tasten (SFZ von *Salamander*: *Notes without
 /// dampers* ab `lokey=89`; D1 a, S152).
