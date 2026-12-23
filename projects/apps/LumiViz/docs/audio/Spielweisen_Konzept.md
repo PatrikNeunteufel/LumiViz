@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.150.0  
+> **Version:** 0.151.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5237,11 +5237,11 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 |---|---|---|---|
 | 31d-8 · 8.1 | Hörurteil über `hoerproben_31d` (neun Dateien) | Hörurteil S158 (Patrik) mit Messung: „grob falsch“ → HU1 a Diagnose → **Befund S159** (Fable): Rechenweg = Modell; `lateDecay` nie gesetzt, `decay` an ein Messziel gesetzt, das die erste Stufe verfehlt (C4 5,4 statt 2,5–2,8 s), der Chor trägt ohne zweite Ebene keinen Nachklang (γ um 30° nötig, nicht 10°), im Bass der Boden (Schallwand, tiefe Moden), im Diskant der Hammer (Kontakt 1,3–1,6 ms statt unter 1 ms) → **HU2 a:** (1) Prüfgröße Hüllkurve vorwärts — **gebaut S159** (`Vorwaerts`, `huellkurveZeiten`, Kanalmittel; `salamander_c5.txt` neu, Wächter, UF5 a berichtet), (2) **HU3-1 c gebaut S159** (Hammer nach Stulov Gl. 9 mit Hysterese, `.lvinst` 20, Klangfassung 4; C8 0,86 ms, Helligkeit je Stärke nahe Salamander), HU4 Boden offen, (3) SM4 b mit zweiter Ebene | HU4 |
 | 31d-8 · 8.4 | *Grand piano demo* neu als ein Muster (HD1 a), Pegel alt = neu, Gain 0, ohne Freeze (DL1 a) | gebaut S157 (Muster *Piano*, 83 Noten; Spitze 0,066 → 0,277); voll Release-clang 1634 / 1634, Testing-MSVC 1633 / 1634 (rot nur ein Fall der Datensicherung, allein 5 / 5 grün — `Offene_Punkte` §7); `LumiViz.exe` neu | — |
-| 31d-8 · 8.5 | Wahl je Datei in `hoerproben_31d8/liste.txt` (u, γ, δ) | ruht; nach dem Befund S159 greifen die vorgelegten Werte γ 0–20° nicht (jede waagrechte Mode bekommt sin²γ/N) — Form von 8.5 nach HU2 neu | HU2 |
-| 31d-8 · 8.6 | Gehör eintragen (`baueVorgabe()`), Werkzeug, Wertedateien | offen | 8.5 |
-| 31d-8 · 8.7 | Abschluss: beide Compiler voll, Rechenzeit mit Taktprobe, `modell.md` §2 | offen | 8.6 |
+| 31d-8 · 8.5 | Wahl je Datei in `hoerproben_31d8/liste.txt` (u, γ, δ) | erledigt 2026-12-23 (S307, geht in 31i-5 auf) | HU2 |
+| 31d-8 · 8.6 | Gehör eintragen (`baueVorgabe()`), Werkzeug, Wertedateien | erledigt 2026-12-23 (S307, geht in 31i-6 auf) | 8.5 |
+| 31d-8 · 8.7 | Abschluss: beide Compiler voll, Rechenzeit mit Taktprobe, `modell.md` §2 | erledigt 2026-12-23 (S307, geht in 31i-7 auf) | 8.6 |
 | 31d-9 | Nocturne Op. 9 Nr. 2 ganz (CH1 a): Übertragung nach UF15 a, ein Muster mit Pedal-Spur, Stimmen je Note (HD2 a, HD2-1 a: bis 16, neue Fassung der `.lvloop`) | 9.1–9.6 fertig (S158): ganz übertragen (TR1 a, Kistner gegengeprüft), `nocturne_demo` mitgeliefert (Daten `asset/loop/nocturne_op9_2.py`, 40 Takte, 3:38), Fader +1,4 dB (Spitze −1 dBFS), Werte und Klangfassung, Hörprobe; voll 1640 / 1640 unter Release-clang (587 s) und Testing-MSVC (600 s) — NP1 a (Fader +1,4 dB); Hörurteil (DY1 a) bei Patrik | — |
-| 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
+| 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | erledigt 2026-12-23 (S307, geht in 31i-7 auf) | 8.6 |
 | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md), [Bau](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | MS1 a bis MS1-3 a, MS2 a |
 | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | erledigt 2026-12-23 (S306) | HP7-2 a bis HP7-4 a, GR2 a |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
@@ -5256,7 +5256,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-| 31i | **Feinabstimmung:** 7.5.7–7.5.11 (SM4 b mit SP2 a, SP3 a), dann 7.5.5, 7.5.6, 7.6, 7.7; Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a); Kurve `damper` gegen die Messung (G3 0,38 s, G2 0,5–0,7 s) und Gewicht des Dämpfers je Teilton (S305) | offen | 31h |
+| 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 (unten, FW1 a bis FW5 a); ersetzt 31d-8 · 8.5 bis 8.7 und 31d-7 C | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt Hörurteil zu 31i-5) | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
 ✅ **UF4 a** (Patrik S151, Frage 4): **31d misst alle Zeilen der Tabelle A, Boden und Pegel nur relativ, den
@@ -5458,6 +5458,46 @@ Die Rechenzeit steigt mit zehn Stufen im Ton nicht (Taste 21 und 40: 3,3 / 4,2 %
 Zu HP7-4 a: Prélude Nr. 15 mit durchgehend halbem Pedal beginnt nach 1,0–1,1 s, mit ganzem nach 1,4 s — der Kipppunkt (3 s) greift nicht.
 Vom Bauplan abweichend (Schritt 3, von Claude gesetzt): der Nachklang endet, wenn der Ton über alle Stücke zusammen 60 dB verloren hat, nicht
 nach dem langsamsten Stück. Neben einer Synth-Schicht hält das Pedal diese weiter ab der Schwelle (SK6 a).
+
+#### Teilplan 31i Feinabstimmung des Flügels (S307)
+
+| Schritt | Inhalt | Stand | hängt an |
+|---|---|---|---|
+| 31i-1 | Suche an allen 30 Tasten ab Startpunkt 1 mit dem heutigen Hammer; die Tasten dazwischen am Ton prüfen (FW1 a) | erledigt 2026-12-23 (S307, [Ergebnis](../modellierung/hammer-saite/proben/S307_suche30/ergebnis_1.txt), [Tasten dazwischen](../modellierung/hammer-saite/proben/S307_suche30/zwischentasten.txt)) | — |
+| 31i-2 | Winkel an den Tasten 21–45 nach den neuen Kurven, Phantome ±3 dB (WK1 a) | erledigt 2026-12-23 (S307, [7 von 9 Tasten](../modellierung/hammer-saite/proben/S307_suche30/winkel.txt)) | 31i-1 |
+| 31i-3 | Dämpfer: `damper` (FW2 a), Dämpfung je Teilton (FW3 a → b) | erledigt 2026-12-23 (S307, [Rechnung](../modellierung/hammer-saite/2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)); `damper` wird in 31i-6 eingetragen | — |
+| 31i-4 | Una corda an Taste 84 | erledigt 2026-12-23 (S307, dieselbe Rechnung §3) | — |
+| 31i-5 | blinde Hörliste Aufnahme / heute / Suche | in Arbeit seit 2026-12-23 (S307, Liste `fluegel_31i` geschrieben, Hörurteil Patrik offen) | 31i-2 |
+| 31i-6 | Werte eintragen, alle Flügel neu schreiben, Pegel, Loop-Werte, Klangfassung, Abdrücke | offen | Hörurteil Patrik zu 31i-5 |
+| 31i-7 | dauerhafte Tests scharf stellen, Doku, Handbuch, Stufenende (GS19-2 a) | offen | 31i-6 |
+
+✅ **FW1 a** (Patrik S307; zieht den Kipppunkt b von PV1 a): **Die Suche läuft mit dem heutigen Hammer an allen 30 Tasten ab
+Startpunkt 1. Ihr Ergebnis ist je Taste ein ganzer Satz aus allen neun Kurven. Patrik vergleicht ihn blind mit der Vorgabe;
+eingetragen wird er nur, wo er besser klingt. Die Tasten dazwischen werden vorher am Ton geprüft.** Grund: seit HS-3 rechnet der
+Hammer anders, die Hörproben von PV1 a gelten nicht mehr; an sechs Tasten senkt die Suche Σ r² von 15 340 auf 2 484 und trifft 52
+statt 21 von 104 Größen. Kippt auf c (drittes Zielmaß herleiten, Fable-Kandidat), wenn Tasten dazwischen schlechter liegen als
+heute oder Sprünge von Taste zu Taste hörbar sind.
+
+**Gerechnet S307 (31i-1, 31i-2):** Σ r² 69 950 → 7 316, getroffen 87 → 195 von 456 Größen. Gegen den Satz spricht:
+- 80 Werte liegen an einer Grenze ihres Bereichs, und die Kurven springen (`decay` 26,4 s an 45, 1,9 s an 48).
+- Lässt man eine gemessene Taste weg und rechnet sie aus den Nachbarn, liegt der neue Satz an 24 von 28 Tasten näher an der Aufnahme als
+  die Vorgabe auf demselben Weg, an 30, 42, 48 und 96 weiter weg. Diese Prüfung ist strenger als der Gebrauch (Nachbarn sechs statt drei
+  Halbtöne auseinander). Der Kipppunkt c ist damit berührt; ob er greift, entscheiden die Tonleitern und Zwischentasten der Hörliste.
+- Der Winkel trifft die Phantome an 39 und 42 auch an der Grenze von 10° nicht (19,5 und 7,1 dB zu schwach).
+
+✅ **FW2 a** (Patrik S307): **`damper` = 0,8 s an A0, 0,60 s an G2 (43), 0,38 s an G3 (55), 0,2 s ab F♯6 (90); G2 und G3 nach Lehtonen
+u. a. 2009, die Enden geschätzt.** 0,60 s ist das Mittel der drei tiefsten Stellungen (0,69, 0,57, 0,54 s).
+
+✅ **FW3 a → b** (Patrik S307; der genannte Kipppunkt ist am selben Tag eingetreten): **Der Dämpfer wirkt auf alle Teiltöne gleich;
+bekannte Abweichung in `modell.md` §10.** Gebaut und gemessen war die Dämpfung nach der Schwingung unter dem Filz: ganz angelegt
+wird G3 etwas besser, das halbe Pedal an G3 schlechter (mittlerer Faktor neben der Messung 1,26 / 1,24 statt 1,23 / 1,16), die
+Berührung an G2 auch (0,46 statt 0,60 s, gemessen 0,70–0,75 s). FW3 a nannte dafür b.
+
+✅ **FW4 a** (Patrik S307): **Der Stufenschritt bleibt endgültig 1 dB; UF4 a ist damit erledigt.**
+
+✅ **FW5 a** (Patrik S307): **HS-4 (Helligkeit je Stärke im Diskant) und der Direktschall werden bekannte Abweichungen in `modell.md`
+§10 und eigene Punkte in `Offene_Punkte.md`; Stufe 31 schließt ohne sie.** Una corda an 84 ist geklärt: der Grundton rutscht in
+eine Nullstelle der Hammerkraft, Folge des langen Kontakts im Diskant (HS-4).
 
 ✅ **GR2 a** (Patrik S302; der Kipppunkt von UF10 a ist erreicht): **Die Geräusche kommen als Ausstattung der Tastatur
 (`keyboard.noises`, ein Satz unter `asset/loop/samples`), nicht als Schicht, abschaltbar; die Planung setzt das Loslassgeräusch an
@@ -7632,6 +7672,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.151.0 | 2026-12-23 | Session 307 (Opus 5.6). 31i geplant (FW1 a bis FW5 a, Teilplan 31i-1 bis 31i-7); FW3 kippt auf b; Una corda geklärt. |
 | 0.150.0 | 2026-12-23 | Session 306 (Opus 5.6). Halbes Pedal gebaut (HP7-2 a bis HP7-4 a), 31f erledigt; 31i um `damper` ergänzt. |
 | 0.149.0 | 2026-12-23 | Session 304 (Opus 5.6). TA1 a: drei Testprogramme (Unit, Integration, Referenz). |
 | 0.148.0 | 2026-12-23 | Session 304 (Opus 5.6). GS19-2 a: der Lauf am Ende einer Stufe ohne ganze Stücke, 29a rechnet sie nie; 31h erledigt. |

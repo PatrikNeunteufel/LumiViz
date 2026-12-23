@@ -1,0 +1,9 @@
+# Zwischentasten (31i-1, FW1 a): ergebnis_1.txt
+# je Taste Summe r^2 und hoerbar getroffen; interpoliert = der Stuetzpunkt der Taste fehlt, die Nachbarn liegen sechs Halbtoene auseinander
+Taste | Groessen | heute | neu | heute interpoliert | neu interpoliert
+48 | 18 | 4516 (5) | 1450 (5) | 4445 (7) | 3705 (5)
+60 | 16 | 1981 (6) | 720 (9) | 4546 (4) | 1678 (6)
+66 | 18 | 638 (5) | 15 (17) | 1547 (4) | 158 (9)
+81 | 18 | 2168 (2) | 32 (14) | 2321 (3) | 432 (8)
+Summe | 70 | 9303 (18) | 2217 (45) | 12860 (18) | 5973 (28)
+neu interpoliert schlechter als heute interpoliert: 0 von 4 Tasten

@@ -23,6 +23,10 @@
  * Legt je Runde `runde_<n>.txt` und am Ende `stuetzpunkte.txt` (zum Eintragen in
  * `baueVorgabe()`) in den Ordner. Ohne die Variable meldet der Fall das und prueft nichts.
  *
+ * S307 (31i-2, FW1 a): `LUMIVIZ_31I_WINKEL=<ergebnis_*.txt>` setzt an den Kurven einer Suche nur den Winkel an den Tasten
+ * 21–45 neu (Phantome ±3 dB, hoechstens acht Runden, je Runde nur die Tasten daneben) und schreibt neben die Datei
+ * `winkel.txt` und `grand_piano_31i.lvinst` — den Fluegel mit diesen Kurven, fuer die Hoerliste 31i-5.
+ *
  * Dazu der dauerhafte Test (UF5 a): die Vorgabe trifft an jeder dritten Taste die Messung — er
  * rechnet rund 50 s und liest vom Arbeitsordner aus (Test-Exe aus dem Projekt-Root starten).
  ****************************************************************************************
@@ -33,8 +37,12 @@
 #include "InstrumentMeasure/Fluegelmessung.hpp"
 #include "ModellMessung.hpp"
 #include "InstrumentMeasure/NelderMead.hpp"
+#include "InstrumentMeasure/Probe.hpp"
+#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "Suche.hpp"
 
 #include "FluegelSchicht.hpp"
+#include "loop/Instrument.hpp"
 #include "loop/Tonspeicher.hpp"
 
 #include <QString>
@@ -658,4 +666,101 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
            << "// am Ton ohne Treffer (UF5 a: vermerkt):" << vermerkt.str() << '\n';
     std::ofstream(ziel / "stuetzpunkte.txt", std::ios::binary) << punkte.str();
     MESSAGE(verlauf.str() << punkte.str());
+}
+
+TEST_CASE("Loop Salamander 31i Winkel nach den Kurven der Suche (LUMIVIZ_31I_WINKEL)")
+{
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31I_WINKEL");
+    if (variable.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_31I_WINKEL=<ergebnis_*.txt> setzt den Winkel an den Tasten 21-45 nach den Kurven der Suche und schreibt grand_piano_31i.lvinst");
+        return;
+    }
+    const std::filesystem::path pfad = variable.toStdU16String();
+    const std::optional<SalamanderWerte> gelesen = liesWerte(kWerteDatei);
+    const std::optional<Strukturen> strukturen = liesStruktur("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt");
+    REQUIRE(gelesen.has_value());
+    REQUIRE(strukturen.has_value());
+    std::vector<int> suchTasten;
+    for (const TastenSumme& t : liesBericht(pfad)) suchTasten.push_back(t.midi);
+    std::optional<lumi::kern::hammer::HammerSaite> saite = modelltest::saiteAusErgebnis(pfad, suchTasten, *strukturen);
+    REQUIRE_MESSAGE(saite.has_value(), pfad.string());
+    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
+
+    struct Punkt
+    {
+        TastenWerte ziel;
+        double winkel = 0.0;
+        double besterWinkel = 0.0;  ///< der gemessene Winkel mit dem kleinsten Abstand — die Phantome folgen ihm nicht ueberall stetig
+        double besterAbstand = 1e9;
+        bool trifft = false;
+    };
+    std::vector<Punkt> punkte;
+    for (const TastenWerte& w : tastenWerteAus(*gelesen))
+        if (w.midi <= kWinkelBis && !w.phantome.empty())
+            punkte.push_back({w, lumi::kern::wertAn(saite->stegWinkelGrad, w.midi, lumi::kern::Skala::Linear)});
+    // ueber den Tasten mit Phantomen bleibt die Kurve, wie sie ist
+    const lumi::kern::Kurve vorher = saite->stegWinkelGrad;
+    REQUIRE(!punkte.empty());
+    const auto setzeKurve = [&] {
+        saite->stegWinkelGrad = {};
+        for (const Punkt& p : punkte) saite->stegWinkelGrad.punkte.push_back({p.ziel.midi, p.winkel});
+        for (const int midi : {kWinkelBis + 3, lumi::kern::hammer::kTasteMax})
+            saite->stegWinkelGrad.punkte.push_back({midi, lumi::kern::wertAn(vorher, midi, lumi::kern::Skala::Linear)});
+    };
+    std::ostringstream s;
+    s << std::fixed << std::setprecision(2) << "# 31i-2: Winkel nach " << pfad.filename().string()
+      << "; Abstand = Salamander − Modell der Phantome n >= 10, Treffer bis 3 dB (WK1 a)\n";
+    constexpr double kWinkelMax = 10.0;
+    for (int runde = 1; runde <= kRunden; ++runde)
+    {
+        setzeKurve();
+        std::vector<int> offen;
+        for (const Punkt& p : punkte)
+            if (!p.trifft) offen.push_back(p.ziel.midi);
+        lumi::loop::tonspeicher().leere();
+        lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &*saite);
+        const std::vector<TastenWerte> m = modelltest::verdichteAlle(offen, modelltest::messeTasten(instrument, offen));
+        bool bewegt = false;
+        std::size_t j = 0;
+        s << "Runde " << runde << ':';
+        for (Punkt& p : punkte)
+        {
+            if (p.trifft) continue;
+            const std::optional<double> abstand = phantomAbstand(p.ziel, m[j++]);
+            if (!abstand)
+            {
+                s << ' ' << p.ziel.midi << " ohne gemeinsame Phantome;";
+                continue;
+            }
+            if (std::abs(*abstand) < std::abs(p.besterAbstand))
+            {
+                p.besterAbstand = *abstand;
+                p.besterWinkel = p.winkel;
+            }
+            p.trifft = std::abs(*abstand) <= 3.0;
+            s << ' ' << p.ziel.midi << ' ' << p.winkel << " Grad " << *abstand << " dB" << (p.trifft ? "*;" : ";");
+            if (p.trifft || runde == kRunden) continue;
+            const double tangens = std::tan(p.winkel * std::numbers::pi / 180.0) * std::pow(10.0, *abstand / 40.0);
+            const double neu = std::clamp(std::atan(tangens) * 180.0 / std::numbers::pi, 0.05, kWinkelMax);
+            bewegt = bewegt || std::abs(neu - p.winkel) > 0.01;
+            p.winkel = neu;
+        }
+        s << '\n';
+        if (!bewegt) break;
+    }
+    for (Punkt& p : punkte)
+        if (p.besterAbstand < 1e9) p.winkel = p.besterWinkel;
+    setzeKurve();
+    s << "s.stegWinkelGrad = kurveAusPunkten(" << punkteText(saite->stegWinkelGrad) << ");\n"
+      << "getroffen " << std::count_if(punkte.begin(), punkte.end(), [](const Punkt& p) { return p.trifft; }) << " von " << punkte.size() << '\n';
+    std::ofstream(pfad.parent_path() / "winkel.txt", std::ios::binary) << s.str();
+
+    lumi::loop::Instrument fluegel;
+    REQUIRE(lumi::loop::ladeInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fluegel));
+    lumi::kern::hammer::richteHammerSaite(*saite);
+    fluegeltest::setzeSaite(fluegel.schichten[0], *saite);
+    fluegel.titel = QStringLiteral("Grand Piano 31i");
+    REQUIRE(lumi::loop::speichereInstrument(fluegel, QString::fromStdU16String((pfad.parent_path() / "grand_piano_31i.lvinst").u16string())));
+    MESSAGE(s.str());
 }

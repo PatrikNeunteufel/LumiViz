@@ -13,6 +13,8 @@ HS1 a/HS2 a (modal, Teilschritte 31a–31h), HA1 a–HA4 a (Kurven, Schicht, Ans
 - [messplan.md](messplan.md) — wie Messungen das Modell absichern sollen.
 - [klasse1_ohne_fluegel.md](klasse1_ohne_fluegel.md) — Stufe 34i (S181): Upright, Honky-tonk, CP-70 auf dem Kern des
   Flügels, das Clavinet auf `struckString`; Prüfung, Befunde, Rechenzeit (ausgesetzt), offen (Körper des Upright).
+- [2026-12-23_S307_daempfer_je_teilton_und_una_corda.md](2026-12-23_S307_daempfer_je_teilton_und_una_corda.md) — Dämpfer nach der
+  Schwingung unter dem Filz: gebaut, gemessen, verworfen (FW3 b); warum Una corda im Diskant heller macht.
 - [proben/](proben/README.md) — Berichte der Proben und Gegenproben je Lauf (PB1 a, ab S155: Probe 7.5.4, Zeit je
   Phase, Sprünge je Kurve); zuletzt [Wartezeit und Rechenzeit, S304](proben/2026-12-22_S304_wartezeit_rechenzeit.md).
 

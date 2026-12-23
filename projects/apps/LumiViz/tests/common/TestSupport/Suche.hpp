@@ -315,6 +315,19 @@ inline std::vector<double> liesX(const std::filesystem::path& pfad)
     return x;
 }
 
+/// Die Hammer-Saite aus einer Ergebnisdatei der Suche an ihren `tasten` (S307): Zeile `x`, `detune` und δ, wo die Suche sie
+/// festhielt; `optionen` wie im Lauf (ohne Angabe die der Datei, sonst die von 7.5.12). Leer, wenn die Datei nicht passt.
+inline std::optional<lumi::kern::hammer::HammerSaite> saiteAusErgebnis(const std::filesystem::path& pfad, const std::vector<int>& tasten,
+                                                                       const lumi::messung::Strukturen& strukturen)
+{
+    Suchraum raum = suchraum(lumi::kern::hammer::hammerSaiteVorgabe(), tasten, strukturen, liesSuchOptionen(pfad).value_or(suchOptionen7512()));
+    (void)setzeDetuneAus(pfad, raum);
+    (void)setzeFestAus(pfad, raum, "delta");
+    const std::vector<double> x = liesX(pfad);
+    if (x.empty() || x.size() != raum.zahl()) return std::nullopt;
+    return saiteAus(raum, x);
+}
+
 /// Die Diagonale ueber alle Parameter aus den Bloecken (7.5.12): je aktivem Block die dieser Iteration, sonst bleibt
 /// der Wert in `diagonale` (aus einer frueheren Iteration).
 inline void diagonaleAusBloecken(const std::vector<lumi::messung::LmBlock>& bloecke, const lumi::messung::LmIterationBloecke& it,

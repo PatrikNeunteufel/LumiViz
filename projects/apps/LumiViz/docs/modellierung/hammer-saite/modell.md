@@ -173,11 +173,19 @@ Chabassier Tab. IV 0,32 … 0,74 der Tabelle (vorher 0,36 … 0,74).
 
 - Keine Rückwirkung des Bodens auf die Saite außer über die Kurven; das Mitschwingen bremst den Ton nicht (UF8 a).
 - Halbes Pedal: gemessen ist G3; Bass und Diskant rechnen mit demselben Gesetz, übertragen. Die Dauer der Berührung (0,16 s)
-  ist ein einzelner Messwert. Dass ein Filz Teiltöne je nach ihrer Form unter ihm verschieden dämpft, ist nicht gerechnet; im
-  Bass wachsen hohe Teiltöne in der Messung dabei sogar an (Kipppunkt von HP7-2 a).
-- Ganz angelegt braucht G3 im Modell 0,42 s für 60 dB, gemessen sind 0,38 s (G2 0,5–0,7 s): die Kurve `damper` steht für 31i an.
-- Una corda macht Taste 84 heller statt dunkler, Ursache offen (S302).
-- Die Helligkeit je Stärke im Diskant weicht von *Salamander* ab (HS-4 ruht).
+  ist ein einzelner Messwert. Im Bass wachsen hohe Teiltöne in der Messung an (Kipppunkt von HP7-2 a), im Modell nicht.
+- **Der Dämpfer wirkt auf alle Teiltöne gleich** (FW3 b, S307). Ein Filz dämpft in Wirklichkeit je nach der Form der Schwingung
+  unter ihm: an C1 klingt Teilton 7 länger als Teilton 8 (rund doppelt so lang). Gerechnet verbessert das G3 ganz angelegt und
+  verschlechtert das halbe Pedal ([Rechnung](2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)).
+- Ganz angelegt braucht G3 im Modell 0,42 s für 60 dB, gemessen sind 0,38 s (G2 0,5–0,7 s). FW2 a setzt `damper` an G2 und G3 nach
+  der Messung; eingetragen wird es mit 31i-6.
+- **Una corda macht die Tasten 78 bis 90 heller statt dunkler.** Der Hammer liegt dort länger an als eine Schwingung des
+  Grundtons, und der weichere Filz schiebt diesen in die Nullstelle der Hammerkraft (C6: Grundton −6,1 dB, Teilton 2 und 3
+  +8,6 / +7,9 dB). Folge des Kontakts im Diskant, wie der nächste Punkt.
+- **Die Helligkeit je Stärke im Diskant** weicht ab Taste 66 von *Salamander* ab: leise zu hell, laut zu dunkel (HS-4; braucht
+  Quellen aus `Bibliothek_offen.md`, Abschnitt S187).
+- **Direktschall** (Energie der ersten 5 ms gegen die folgenden bis 50 ms): im Modell −3,6 bis +9,9 dB, bei *Salamander* −30,6 bis +4,5 dB. Das
+  Modell rechnet keinen Raum; ob das die Ursache ist, ist nicht geprüft (SB1 a, FW5 a).
 - Hammer ohne Schaft; Chor-Näherung (gemeinsame Bewegung beim Kontakt); Längsschwingung je Saite
   mit Y/N.
 - Viele Vorgaben vorläufig (Tabelle in §2); die Auslenkung liegt unter Chabassiers Werten (Ursache offen).

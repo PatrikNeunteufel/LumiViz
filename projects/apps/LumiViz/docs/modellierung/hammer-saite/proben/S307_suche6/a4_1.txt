@@ -1,0 +1,8 @@
+# A4 (7.5.12, Weg aus): detune je Taste an die Schwebung von Salamander, Startpunkt 1, 0 Aufrufe, 0 Auswertungen (Saite x Taste), 0 s
+# taste	gesetzt	detune_vorher	detune_nachher	g_vorher	g_nachher	ziel_hz_1..3	modell_vorher_hz_1..3	modell_nachher_hz_1..3	grund	mit_delta	delta_vorher	delta_nachher
+33	0	0	0	0	0	0.095877299999999999	0.094652200000000006	0.11185100000000001	0	0	0	0	0	0	detune nicht fest	0	0	0
+48	0	0	0	0	0	0.93895700000000004	0.20818700000000001	0.48661799999999999	0	0	0	0	0	0	detune nicht fest	0	0	0
+60	0	0	0	0	0	0	0.23074800000000001	0.25501400000000002	0	0	0	0	0	0	detune nicht fest	0	0	0
+66	0	0	0	0	0	0.30303000000000002	0.47444199999999997	0.41486600000000001	0	0	0	0	0	0	detune nicht fest	0	0	0
+81	0	0	0	0	0	0.25548700000000002	0.37915199999999999	3.6829200000000002	0	0	0	0	0	0	detune nicht fest	0	0	0
+84	0	0	0	0	0	1.00163	2.5251100000000002	0.76110900000000004	0	0	0	0	0	0	detune nicht fest	0	0	0

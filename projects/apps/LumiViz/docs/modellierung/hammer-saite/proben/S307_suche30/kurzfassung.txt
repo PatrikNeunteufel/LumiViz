@@ -1,0 +1,3 @@
+# Suche 7.5.12 (V2 a) — Kurzfassung, 30 Tasten
+Startpunkt 1: Rest 7315.9, getroffen (ZF1 a) 195 / 456, hoerbar getroffen (HW2 a) 264, 20 Iterationen, Enden Schritte klein 30; an der Grenze 80, g nach A4 0.000, g am Ende 0.000
+bester je Taste: Rest 7315.9, getroffen (ZF1 a) 195 / 456, hoerbar getroffen (HW2 a) 264, herkunft 21=1 24=1 27=1 30=1 33=1 36=1 39=1 42=1 45=1 48=1 51=1 54=1 57=1 60=1 63=1 66=1 69=1 72=1 75=1 78=1 81=1 84=1 87=1 90=1 93=1 96=1 99=1 102=1 105=1 108=1

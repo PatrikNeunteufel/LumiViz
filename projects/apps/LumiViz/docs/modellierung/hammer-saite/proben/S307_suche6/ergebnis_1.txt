@@ -1,0 +1,163 @@
+# Ergebnis der Suche 7.5.12 (V2 a: A1-A5, A4-Weg aus), Startpunkt 1, clang, 20 Iterationen, 834 Auswertungen (Punkt x Taste) in diesem Lauf, 1061 s; Enden: Schritte klein 6
+rest	2484.36
+getroffen	52 / 104
+hoerbar_getroffen	65 / 104
+an der Grenze	16: decay 48 unten; lateDecay 81 oben; highDecay 33 oben; highDecay 48 oben; highDecay 60 oben; highDecay 66 unten; u leise 48 oben; u leise 81 unten; u laut 48 oben; u laut 60 unten; u laut 66 oben; gamma 48 oben; h 33 unten; h 48 oben; h 66 unten; h 84 unten;
+ohne_wirkung	2: gamma 48; h 48;
+g_nach_a4	0
+g_am_ende	0
+optionen	delta_im_chor=1	delta_unten=0.01	detune_fest=0	delta_fest=0	delta_start_unten=0
+detune_fest
+delta_fest
+x	1.6054029585625174	0.66663207490419041	1.4448813628410742	1.2330717173896113	0.83154189044341087	0.24322065231276793	4.6163847453790483	2.8665129784217194	3.7693162090849186	3.0776860723430164	2.6800621645620413	1.2952864464880893	-0.016792472018475908	-0.026717691085862801	-0.088236445677003686	-1.3910909794858992	-2.5863992205395911	-0.76826784298313588	1.6488846564717381	1.6010454439344208	0.75515379223724821	1.2143584428672121	0.52391928118334707	1.6933794166148284	0.3973920652210719	1	0.57391595063549083	0.69326905504139302	0	0.16802860258192925	0.26677961596568317	1	0	1	0.95831945208269542	0.36684073753079383	36.251159846791353	45	44.270947121603449	30.484221845759134	28.766555533814909	7.3147977981671817	1.212046929029045	0.033263159895060138	1.0258884728334683	1.1211359500773614	0.53576957573731798	1.4066782005384948	0	1	0.87654595067796293	0	0.15404538727290923	0
+
+## Je Taste: Iterationen, lambda, Ende, Stuetzpunkte ohne Wirkung
+33	20	1	Schritte klein	0
+48	11	10	Schritte klein	2: gamma 48; h 48;
+60	3	10	Schritte klein	0
+66	12	1	Schritte klein	0
+81	7	1	Schritte klein	0
+84	4	10	Schritte klein	0
+
+## Schwebung nach A4 und am Ende
+Taste | detune Start -> nach A4 (Cent) | g vor A4 | g nach A4 | g am Ende | Ziel Hz k1-3 | Modell am Ende Hz k1-3
+33 | 0.0000 -> 0.0000 | nicht gesetzt (detune nicht fest)
+48 | 0.0000 -> 0.0000 | nicht gesetzt (detune nicht fest)
+60 | 0.0000 -> 0.0000 | nicht gesetzt (detune nicht fest)
+66 | 0.0000 -> 0.0000 | nicht gesetzt (detune nicht fest)
+81 | 0.0000 -> 0.0000 | nicht gesetzt (detune nicht fest)
+84 | 0.0000 -> 0.0000 | nicht gesetzt (detune nicht fest)
+
+## Kurven (wie baueVorgabe, direkt einsetzbar)
+    // decay (ohne Quelle, Faktor 3)
+    s.abklingS = kurveAusPunkten({{33, 4.98}, {48, 1.948}, {60, 4.241}, {66, 3.432}, {81, 2.297}, {84, 1.275}});
+    // lateDecay (ohne Quelle, Faktor 3; nie kuerzer als decay)
+    s.abklingSpaetS = kurveAusPunkten({{33, 101.1}, {48, 17.58}, {60, 43.35}, {66, 21.71}, {81, 14.59}, {84, 3.652}});
+    // highDecay (Bensa 2003)
+    s.abklingHoch = kurveAusPunkten({{33, 0.9833}, {48, 0.9736}, {60, 0.9155}, {66, 0.2488}, {81, 0.07529}, {84, 0.4638}});
+    // detune (Kirk, Cuenca, Plath; Start an der Schwebung (SG3 a))
+    s.verstimmungCent = kurveAusPunkten({{33, 1.649}, {48, 1.601}, {60, 0.7552}, {66, 1.214}, {81, 0.5239}, {84, 1.693}});
+    // u leise (ohne Quelle, 0-1)
+    s.stossLeise = kurveAusPunkten({{33, 0.3974}, {48, 1}, {60, 0.5739}, {66, 0.6933}, {81, 0}, {84, 0.168}});
+    // u laut (ohne Quelle, 0-1)
+    s.stossLaut = kurveAusPunkten({{33, 0.2668}, {48, 1}, {60, 0}, {66, 1}, {81, 0.9583}, {84, 0.3668}});
+    // gamma (ohne Quelle, 0-45 Grad (SG2 a), Start 30 (HU2 a (3)))
+    s.polarisationWinkelGrad = kurveAusPunkten({{33, 36.25}, {48, 45}, {60, 44.27}, {66, 30.48}, {81, 28.77}, {84, 7.315}});
+    // delta (Tan 2017, Mori 2004; 0-8 Cent)
+    s.polarisationCent = kurveAusPunkten({{33, 1.212}, {48, 0.03326}, {60, 1.026}, {66, 1.121}, {81, 0.5358}, {84, 1.407}});
+    // h (0-1 (P7 a))
+    s.waagrechtVerhaeltnis = kurveAusPunkten({{33, 0}, {48, 1}, {60, 0.8765}, {66, 0}, {81, 0.154}, {84, 0}});
+
+## Je Taste und Groesse
+Taste | Summe r^2 | getroffen / alle | fehlend | groesste r
+33 | 146.253 | 4 / 16 | 0 | vorwaerts_t60_2 6.018; t60_spaet_3 5.392; knick_tiefe_db_2 4.442
+    huelle_20_s [faktor] Modell 3.889146 Ziel 4.093 Toleranz 0.030 r 1.727
+    huelle_30_s [faktor] Modell 12.304562 Ziel 11.457 Toleranz 0.051 r 1.400
+    huelle_40_s [faktor] Modell 20.762104 Ziel 20.425 Toleranz 0.030 r 0.553 getroffen
+    knick_tiefe_db_2 [db] Modell -14.337810 Ziel -16.559 Toleranz 0.500 r 4.442
+    schwebung_db_1 [db] Modell 1.006863 Ziel 1.020 Toleranz 1.016 r 0.013 getroffen
+    schwebung_db_2 [db] Modell 4.755627 Ziel 3.496 Toleranz 0.500 r 2.519
+    schwebung_db_3 [db] Modell 7.937106 Ziel 11.278 Toleranz 3.415 r 0.978 getroffen
+    t60_spaet [faktor] Modell 40.933430 Ziel 76.593 Toleranz 0.357 r 1.754
+    t60_spaet_2 [faktor] Modell 52.977763 Ziel 51.479 Toleranz 0.041 r 0.695 getroffen
+    t60_spaet_3 [faktor] Modell 43.465492 Ziel 51.236 Toleranz 0.031 r 5.392
+    tiefe_db_1 [db] Modell 30.618817 Ziel 13.866 Toleranz 3.917 r 4.277
+    tiefe_db_2 [db] Modell 10.840112 Ziel 8.997 Toleranz 0.697 r 2.643
+    tiefe_db_3 [db] Modell 21.580410 Ziel 24.288 Toleranz 2.440 r 1.110
+    vorwaerts_t60 [faktor] Modell 4.563162 Ziel 2.360 Toleranz 0.173 r 3.806
+    vorwaerts_t60_2 [faktor] Modell 4.551828 Ziel 19.491 Toleranz 0.242 r 6.018
+    vorwaerts_t60_3 [faktor] Modell 5.701392 Ziel 10.234 Toleranz 0.288 r 2.028
+48 | 1450.250 | 5 / 18 | 0 | vorwaerts_t60_3 26.252; knick_tiefe_db 18.746; vorwaerts_t60 16.531
+    huelle_20_s [faktor] Modell 1.349063 Ziel 1.713 Toleranz 1.055 r 0.227 getroffen
+    huelle_30_s [faktor] Modell 3.023667 Ziel 3.653 Toleranz 0.384 r 0.492 getroffen
+    huelle_40_s [faktor] Modell 4.985812 Ziel 8.348 Toleranz 0.404 r 1.276
+    knick_tiefe_db [db] Modell -11.264826 Ziel -23.715 Toleranz 0.664 r 18.746
+    knick_tiefe_db_2 [db] Modell -18.930117 Ziel -17.708 Toleranz 12.676 r 0.096 getroffen
+    knick_tiefe_db_3 [db] Modell -5.278255 Ziel -7.160 Toleranz 0.500 r 3.763
+    schwebung_db_1 [db] Modell 0.421082 Ziel 2.827 Toleranz 0.544 r 4.423
+    schwebung_db_2 [db] Modell 0.432062 Ziel 2.393 Toleranz 0.986 r 1.990
+    schwebung_db_3 [db] Modell 0.135228 Ziel 2.204 Toleranz 0.593 r 3.491
+    t60_spaet [faktor] Modell 12.278955 Ziel 16.561 Toleranz 0.035 r 8.470
+    t60_spaet_2 [faktor] Modell 11.534949 Ziel 25.775 Toleranz 0.607 r 1.325
+    t60_spaet_3 [faktor] Modell 7.938985 Ziel 10.572 Toleranz 0.156 r 1.833
+    tiefe_db_1 [db] Modell 4.977310 Ziel 14.512 Toleranz 6.701 r 1.423
+    tiefe_db_2 [db] Modell 8.719612 Ziel 3.138 Toleranz 23.899 r 0.234 getroffen
+    tiefe_db_3 [db] Modell 2.872883 Ziel 4.937 Toleranz 2.375 r 0.869 getroffen
+    vorwaerts_t60 [faktor] Modell 1.702369 Ziel 1.044 Toleranz 0.030 r 16.531
+    vorwaerts_t60_2 [faktor] Modell 2.214860 Ziel 8.512 Toleranz 0.607 r 2.219
+    vorwaerts_t60_3 [faktor] Modell 2.997098 Ziel 6.512 Toleranz 0.030 r 26.252
+60 | 720.319 | 7 / 16 | 0 | t60_spaet_3 22.871; t60_spaet 9.636; tiefe_db_2 7.112
+    huelle_20_s [faktor] Modell 0.995917 Ziel 0.901 Toleranz 0.113 r 0.884 getroffen
+    huelle_30_s [faktor] Modell 2.142146 Ziel 3.007 Toleranz 0.905 r 0.375 getroffen
+    huelle_40_s [faktor] Modell 7.407083 Ziel 7.931 Toleranz 0.049 r 1.405
+    knick_tiefe_db [db] Modell -15.605631 Ziel -15.707 Toleranz 11.773 r 0.009 getroffen
+    knick_tiefe_db_2 [db] Modell -16.351129 Ziel -17.720 Toleranz 0.865 r 1.582
+    knick_tiefe_db_3 [db] Modell -13.888340 Ziel -22.841 Toleranz 8.212 r 1.090
+    schwebung_db_2 [db] Modell 2.853148 Ziel 7.883 Toleranz 1.090 r 4.616
+    schwebung_db_3 [db] Modell 7.966951 Ziel 7.145 Toleranz 1.373 r 0.599 getroffen
+    t60_spaet [faktor] Modell 47.145021 Ziel 30.310 Toleranz 0.046 r 9.636
+    t60_spaet_2 [faktor] Modell 23.693262 Ziel 20.517 Toleranz 0.075 r 1.930
+    t60_spaet_3 [faktor] Modell 13.589209 Ziel 29.646 Toleranz 0.034 r 22.871
+    tiefe_db_2 [db] Modell 33.844258 Ziel 11.767 Toleranz 3.104 r 7.112
+    tiefe_db_3 [db] Modell 33.690779 Ziel 10.492 Toleranz 5.018 r 4.623
+    vorwaerts_t60 [faktor] Modell 3.714176 Ziel 2.642 Toleranz 0.804 r 0.423 getroffen
+    vorwaerts_t60_2 [faktor] Modell 3.301975 Ziel 3.288 Toleranz 0.043 r 0.100 getroffen
+    vorwaerts_t60_3 [faktor] Modell 3.018433 Ziel 1.954 Toleranz 0.832 r 0.522 getroffen
+66 | 15.010 | 14 / 18 | 0 | knick_tiefe_db_3 1.785; t60_spaet_2 1.663; huelle_30_s 1.603
+    huelle_20_s [faktor] Modell 1.253625 Ziel 1.163 Toleranz 0.252 r 0.298 getroffen
+    huelle_30_s [faktor] Modell 3.879250 Ziel 3.010 Toleranz 0.158 r 1.603
+    huelle_40_s [faktor] Modell 5.670146 Ziel 6.696 Toleranz 0.177 r 0.937 getroffen
+    knick_tiefe_db [db] Modell -13.414237 Ziel -12.449 Toleranz 3.166 r 0.305 getroffen
+    knick_tiefe_db_2 [db] Modell -10.497864 Ziel -15.351 Toleranz 7.998 r 0.607 getroffen
+    knick_tiefe_db_3 [db] Modell -26.653696 Ziel -31.365 Toleranz 2.639 r 1.785
+    schwebung_db_1 [db] Modell 4.391929 Ziel 1.618 Toleranz 3.181 r 0.872 getroffen
+    schwebung_db_2 [db] Modell 4.745341 Ziel 4.839 Toleranz 1.902 r 0.049 getroffen
+    schwebung_db_3 [db] Modell 5.871863 Ziel 4.050 Toleranz 4.147 r 0.439 getroffen
+    t60_spaet [faktor] Modell 16.319398 Ziel 16.078 Toleranz 0.030 r 0.504 getroffen
+    t60_spaet_2 [faktor] Modell 13.423580 Ziel 16.745 Toleranz 0.133 r 1.663
+    t60_spaet_3 [faktor] Modell 13.773894 Ziel 15.743 Toleranz 0.091 r 1.471
+    tiefe_db_1 [db] Modell 10.530584 Ziel 3.547 Toleranz 9.462 r 0.738 getroffen
+    tiefe_db_2 [db] Modell 9.368091 Ziel 8.482 Toleranz 1.522 r 0.582 getroffen
+    tiefe_db_3 [db] Modell 11.644225 Ziel 6.136 Toleranz 9.692 r 0.568 getroffen
+    vorwaerts_t60 [faktor] Modell 2.955298 Ziel 3.568 Toleranz 0.312 r 0.604 getroffen
+    vorwaerts_t60_2 [faktor] Modell 2.261874 Ziel 2.457 Toleranz 0.603 r 0.137 getroffen
+    vorwaerts_t60_3 [faktor] Modell 1.876975 Ziel 1.607 Toleranz 0.504 r 0.308 getroffen
+81 | 31.889 | 11 / 18 | 0 | t60_spaet_2 3.355; knick_tiefe_db 2.742; schwebung_db_3 1.882
+    huelle_20_s [faktor] Modell 0.650250 Ziel 0.642 Toleranz 0.237 r 0.053 getroffen
+    huelle_30_s [faktor] Modell 1.307417 Ziel 1.665 Toleranz 0.677 r 0.357 getroffen
+    huelle_40_s [faktor] Modell 2.899688 Ziel 2.733 Toleranz 0.066 r 0.900 getroffen
+    knick_tiefe_db [db] Modell -22.184898 Ziel -15.123 Toleranz 2.575 r 2.742
+    knick_tiefe_db_2 [db] Modell -19.197441 Ziel -21.792 Toleranz 1.926 r 1.347
+    knick_tiefe_db_3 [db] Modell -23.615132 Ziel -24.553 Toleranz 2.236 r 0.420 getroffen
+    schwebung_db_1 [db] Modell 5.619979 Ziel 5.810 Toleranz 1.740 r 0.109 getroffen
+    schwebung_db_2 [db] Modell 5.729077 Ziel 4.753 Toleranz 4.866 r 0.201 getroffen
+    schwebung_db_3 [db] Modell 1.136205 Ziel 6.410 Toleranz 2.801 r 1.882
+    t60_spaet [faktor] Modell 15.578384 Ziel 14.252 Toleranz 0.085 r 1.053
+    t60_spaet_2 [faktor] Modell 7.525803 Ziel 10.878 Toleranz 0.110 r 3.355
+    t60_spaet_3 [faktor] Modell 5.172730 Ziel 5.577 Toleranz 0.082 r 0.912 getroffen
+    tiefe_db_1 [db] Modell 17.834455 Ziel 15.122 Toleranz 2.568 r 1.056
+    tiefe_db_2 [db] Modell 23.070525 Ziel 21.013 Toleranz 2.594 r 0.793 getroffen
+    tiefe_db_3 [db] Modell 9.947365 Ziel 10.643 Toleranz 1.057 r 0.659 getroffen
+    vorwaerts_t60 [faktor] Modell 2.042448 Ziel 2.450 Toleranz 0.141 r 1.289
+    vorwaerts_t60_2 [faktor] Modell 1.190916 Ziel 1.488 Toleranz 0.497 r 0.447 getroffen
+    vorwaerts_t60_3 [faktor] Modell 0.986924 Ziel 1.973 Toleranz 0.890 r 0.778 getroffen
+84 | 120.640 | 11 / 18 | 0 | t60_spaet_2 7.272; t60_spaet_3 5.117; t60_spaet 3.885
+    huelle_20_s [faktor] Modell 0.300167 Ziel 0.584 Toleranz 0.778 r 0.856 getroffen
+    huelle_30_s [faktor] Modell 0.708708 Ziel 0.922 Toleranz 0.241 r 1.091
+    huelle_40_s [faktor] Modell 1.038896 Ziel 1.638 Toleranz 0.160 r 2.856
+    knick_tiefe_db [db] Modell -35.224526 Ziel -33.861 Toleranz 1.883 r 0.725 getroffen
+    knick_tiefe_db_2 [db] Modell -35.754476 Ziel -38.278 Toleranz 0.769 r 3.281
+    knick_tiefe_db_3 [db] Modell -18.295799 Ziel -24.189 Toleranz 8.672 r 0.680 getroffen
+    schwebung_db_1 [db] Modell 3.714551 Ziel 4.898 Toleranz 4.867 r 0.243 getroffen
+    schwebung_db_2 [db] Modell 3.220181 Ziel 3.376 Toleranz 0.673 r 0.232 getroffen
+    schwebung_db_3 [db] Modell 1.095663 Ziel 4.748 Toleranz 4.952 r 0.737 getroffen
+    t60_spaet [faktor] Modell 2.122965 Ziel 8.906 Toleranz 0.369 r 3.885
+    t60_spaet_2 [faktor] Modell 2.355842 Ziel 6.761 Toleranz 0.145 r 7.272
+    t60_spaet_3 [faktor] Modell 2.241097 Ziel 3.638 Toleranz 0.095 r 5.117
+    tiefe_db_1 [db] Modell 17.678897 Ziel 11.072 Toleranz 8.055 r 0.820 getroffen
+    tiefe_db_2 [db] Modell 14.154375 Ziel 11.108 Toleranz 3.369 r 0.904 getroffen
+    tiefe_db_3 [db] Modell 21.744359 Ziel 16.811 Toleranz 4.850 r 1.017
+    vorwaerts_t60 [faktor] Modell 0.896273 Ziel 1.504 Toleranz 0.596 r 0.869 getroffen
+    vorwaerts_t60_2 [faktor] Modell 1.219209 Ziel 1.323 Toleranz 0.110 r 0.742 getroffen
+    vorwaerts_t60_3 [faktor] Modell 1.469780 Ziel 1.386 Toleranz 0.145 r 0.404 getroffen
+Gesamt: Summe r^2 2484.361, getroffen 52 / 104, fehlend 0, fertige Tasten 0 / 6, Ausreisser 48

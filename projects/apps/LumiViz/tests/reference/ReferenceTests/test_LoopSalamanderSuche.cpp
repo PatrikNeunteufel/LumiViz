@@ -33,6 +33,9 @@
  * - `LUMIVIZ_75_A4=1` setzt im Fall „detune an Taste 60“ detune am Ton (rund 30 s).
  * - `LUMIVIZ_75_SCHNITT_X=<Datei>` im Schnitt-Werkzeug: der Punkt aus der Zeile `x` einer Ergebnisdatei 7.5.12 mit ihrem
  *   `detune_fest`, Suchraum 7.5.12 (detune wird nicht geschnitten).
+ * - `LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt>` (S307, FW1 a) prueft die Tasten zwischen den gemessenen: jede zweite Stuetztaste
+ *   faellt weg und wird aus ihren Nachbarn interpoliert, gemessen gegen Salamander — mit den Werten der Datei und mit der
+ *   Vorgabe; schreibt `zwischentasten.txt` daneben (rund 2 min).
  * - `LUMIVIZ_75_PROBE12=<Suchordner>` urteilt nach HW3 a (mit `schnitt.txt` im selben Ordner) und schreibt `probe.txt`.
  ****************************************************************************************
  */
@@ -2175,6 +2178,75 @@ TEST_CASE("Loop Salamander 7.5.12 Schwebung am Ergebnis (LUMIVIZ_75_G_AM)")
     aus << "# g am Punkt von " << pfad.filename().string() << " (g_nachher), S165\n" << modelltest::stufeText(am);
     REQUIRE(static_cast<bool>(aus));
     MESSAGE("Summe g " << summeG(am, true));
+}
+
+TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
+{
+    const QString variable = qEnvironmentVariable("LUMIVIZ_31I_ZWISCHEN");
+    if (variable.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt> misst die Tasten zwischen den Stuetzpunkten (interpoliert) gegen Salamander (rund 2 min)");
+        return;
+    }
+    const std::filesystem::path pfad = variable.toStdU16String();
+    std::vector<int> tasten;
+    for (const TastenSumme& t : liesBericht(pfad)) tasten.push_back(t.midi);
+    REQUIRE(tasten.size() >= 3);
+    modelltest::SuchAufgabe a = aufgabe(tasten, modelltest::liesSuchOptionen(pfad).value_or(modelltest::suchOptionen7512()));
+    REQUIRE(modelltest::setzeDetuneAus(pfad, a.raum));
+    (void)modelltest::setzeFestAus(pfad, a.raum, "delta");
+    const std::vector<double> x = modelltest::liesX(pfad);
+    REQUIRE(x.size() == a.raum.zahl());
+
+    // je Saite: mit allen Punkten, ohne die geraden, ohne die ungeraden Stuetztasten (in den Kurven der Suche)
+    using lumi::kern::hammer::HammerSaite;
+    const auto ohne = [&](HammerSaite s, std::size_t rest) {
+        for (const modelltest::SuchKurve& k : a.raum.kurven)
+            std::erase_if((s.*k.feld).punkte, [&](const lumi::kern::NotenWert& p) {
+                const auto it = std::find(tasten.begin(), tasten.end(), p.note);
+                const auto i = static_cast<std::size_t>(it - tasten.begin());
+                return it != tasten.end() && i > 0 && i + 1 < tasten.size() && i % 2 == rest;
+            });
+        return s;
+    };
+    const HammerSaite neu = modelltest::saiteAus(a.raum, x);
+    const HammerSaite& heute = lumi::kern::hammer::hammerSaiteVorgabe();
+    const std::vector<modelltest::Auswertung> w =
+        modelltest::werteAus({heute, neu, ohne(heute, 0), ohne(heute, 1), ohne(neu, 0), ohne(neu, 1)}, tasten, a.strukturen, a.ziele);
+    const HoerschwellenGelesen schwellen = liesHoerschwellen(kHoerschwellenDatei);
+    REQUIRE(schwellen.werte.has_value());
+    const auto hoerbar = [&](const TastenSumme& t) {
+        return static_cast<int>(std::count_if(t.groessen.begin(), t.groessen.end(), [&](const Abweichung& g) { return hoerbarGetroffen(*schwellen.werte, g); }));
+    };
+    std::ostringstream s;
+    s << std::fixed << std::setprecision(0) << "# Zwischentasten (31i-1, FW1 a): " << pfad.filename().string()
+      << "\n# je Taste Summe r^2 und hoerbar getroffen; interpoliert = der Stuetzpunkt der Taste fehlt, die Nachbarn liegen sechs Halbtoene auseinander\n"
+      << "Taste | Groessen | heute | neu | heute interpoliert | neu interpoliert\n";
+    double summe[4] = {};
+    int trifft[4] = {};
+    int alle = 0, schlechter = 0;
+    for (std::size_t i = 1; i + 1 < tasten.size(); ++i)
+    {
+        const TastenSumme* t[4] = {&w[0].tasten[i], &w[1].tasten[i], &w[2 + i % 2].tasten[i], &w[4 + i % 2].tasten[i]};
+        s << tasten[i] << " | " << t[0]->groessen.size();
+        for (int f = 0; f < 4; ++f)
+        {
+            s << " | " << t[f]->summe << " (" << hoerbar(*t[f]) << ")";
+            summe[f] += t[f]->summe;
+            trifft[f] += hoerbar(*t[f]);
+        }
+        alle += static_cast<int>(t[0]->groessen.size());
+        const bool schlecht = t[3]->summe > t[2]->summe;
+        schlechter += schlecht ? 1 : 0;
+        s << (schlecht ? " | schlechter als heute interpoliert\n" : "\n");
+    }
+    s << "Summe | " << alle;
+    for (int f = 0; f < 4; ++f) s << " | " << summe[f] << " (" << trifft[f] << ")";
+    s << "\nneu interpoliert schlechter als heute interpoliert: " << schlechter << " von " << tasten.size() - 2 << " Tasten\n";
+    std::ofstream aus(pfad.parent_path() / "zwischentasten.txt", std::ios::binary);
+    aus << s.str();
+    REQUIRE(static_cast<bool>(aus));
+    MESSAGE(s.str());
 }
 
 TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")

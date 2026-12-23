@@ -28,6 +28,10 @@
  * Ebene der Suche (v6, v10, v16) Salamander | Vorgabe | Suche 7.5.12 "ohne A4" ab (der Punkt aus
  * `proben/S165_suche2_probe_ohne_a4/ergebnis_1.txt`, nur Vorschlag fuer das Ohr), dazu in `liste.txt` je Taste die
  * Groessen des Ziels gegen beide Fassungen, nach Laenge, Nachklang und Schwebung — Patrik setzt u, γ, δ nach Gehoer.
+ *
+ * 31i-5 (S307, FW1 a): `LUMIVIZ_31I_WAV=<…\cmake\hoerproben\LumiViz\fluegel_31i>` mit `LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst>` und
+ * `LUMIVIZ_SALAMANDER` schreibt die blinde Liste fuer HoerTest_Helper: Vorgabe gegen den Satz der Suche an gemessenen Tasten,
+ * an Tasten dazwischen, in Tonleitern und in Musik, dazu beide gegen die Aufnahme.
  ****************************************************************************************
  */
 
@@ -46,6 +50,11 @@
 #include "audio/WavDatei.hpp"
 #include "AudioCore/WavFormat.hpp"
 #include "FluegelSchicht.hpp"
+#include "HoerlisteAblage.hpp"
+#include "HoerlistePegel.hpp"
+#include "LoopOhneEngine.hpp"
+#include "loop/Loop.hpp"
+#include "loop/Rechenkern.hpp"
 #include "loop/Tonspeicher.hpp"
 
 #include <QFile>
@@ -53,6 +62,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QString>
+#include <QTemporaryDir>
 #include <QtGlobal>
 
 #include <algorithm>
@@ -821,4 +831,199 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
     test.close();
     CHECK(paare.size() == 30);
     MESSAGE(liste.str());
+}
+
+TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den Satz der Suche, blind")
+{
+    using namespace lumi::loop;
+    const QString ordner = qEnvironmentVariable("LUMIVIZ_31I_WAV");
+    const QString neuDatei = qEnvironmentVariable("LUMIVIZ_31I_NEU");
+    const QString salamanderOrdner = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
+    if (ordner.isEmpty() || neuDatei.isEmpty() || salamanderOrdner.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_31I_WAV=<Hoerort> mit LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst> und LUMIVIZ_SALAMANDER=<Ordner> schreibt die Liste 31i-5");
+        return;
+    }
+    const std::filesystem::path salamander = salamanderOrdner.toStdU16String();
+    const QDir dir(ordner);
+    REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
+    const QTemporaryDir eigene;
+    REQUIRE(eigene.isValid());
+    REQUIRE(QFile::copy(neuDatei, QDir(eigene.path()).filePath(QStringLiteral("grand_piano_31i.lvinst"))));
+    setzeEigenenInstrumentOrdnerFuerTests(eigene.path());
+    tonspeicher().leere();
+
+    struct Fassung
+    {
+        QString name;     ///< in der Liste
+        QString nennung;  ///< im Muster
+        Instrument instrument;
+    };
+    Fassung fassungen[] = {{QStringLiteral("vorgabe"), QStringLiteral("grand_piano"), {}}, {QStringLiteral("suche"), QStringLiteral("user:grand_piano_31i"), {}}};
+    REQUIRE(ladeInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fassungen[0].instrument));
+    REQUIRE(ladeInstrument(neuDatei, fassungen[1].instrument));
+
+    QJsonArray klaenge, messwerte, punkte;
+    std::vector<hoerliste::Klang> gerechnet;
+    const auto ablegen = [&](const QString& id, std::vector<float> daten, const QString& ton, const QString& staerke, const QString& fassung) {
+        const QJsonObject achsen{{QStringLiteral("instrument"), QStringLiteral("Grand Piano")}, {QStringLiteral("ton"), ton}, {QStringLiteral("staerke"), staerke}};
+        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
+        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
+        klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung}, {QStringLiteral("achsen"), achsen}});
+        messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
+                                     {QStringLiteral("fassung"), fassung},
+                                     {QStringLiteral("werte"), QJsonArray{QJsonValue(QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
+                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("einheit"), QStringLiteral("LUFS")}})}}});
+        return id;
+    };
+    const auto paar = [&](const QString& a, const QString& b, const char* frage) {
+        punkte.append(QJsonObject{{QStringLiteral("id"), QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0'))},
+                                  {QStringLiteral("art"), QStringLiteral("paar")},
+                                  {QStringLiteral("klaenge"), QJsonArray{a, b}},
+                                  {QStringLiteral("vorzug"), QString::fromUtf8(frage)}});
+    };
+    /// Auf `frames` geschnitten, die letzten 50 ms ausgeblendet.
+    const auto schneide = [](std::vector<float> stereo, std::size_t frames) {
+        (void)richte(stereo, frames);  // der Pegel wird am Ende ueber die ganze Liste gestellt
+        return stereo;
+    };
+
+    // (A) gemessene Tasten: Vorgabe gegen Suche, dazu beide gegen die Aufnahme; hoechstens 8 s
+    constexpr double kTonS = 8.0;
+    const struct
+    {
+        int midi;
+        std::vector<int> ebenen;
+    } gemessen[] = {{24, {10}}, {33, {6, 10, 16}}, {45, {10}}, {54, {10}}, {60, {6, 10, 16}}, {72, {10}}, {84, {6, 10, 16}}, {93, {10}}};
+    for (const auto& t : gemessen)
+        for (const int ebene : t.ebenen)
+        {
+            CAPTURE(t.midi);
+            const int stufe = modelltest::stufeVonEbene(ebene);
+            std::vector<float> aufnahme = liesEbene(salamander, t.midi, ebene);
+            const std::size_t frames = std::min(framesVorBlende(aufnahme), static_cast<std::size_t>(kTonS * kRate));
+            const QString staerke = QStringLiteral("a%1").arg(stufe);
+            const QString stamm = QStringLiteral("k%1_%2_").arg(t.midi).arg(staerke);
+            QString ids[2];
+            for (int f = 0; f < 2; ++f)
+                ids[f] = ablegen(stamm + fassungen[f].name, schneide(rechne(fassungen[f].instrument, t.midi, stufe, static_cast<double>(frames) / kRate + 0.1), frames),
+                                 tonName(t.midi), staerke, fassungen[f].name);
+            paar(ids[0], ids[1], "Welcher Ton klingt mehr nach einem echten Flügel?");
+            if (ebene != 10) continue;
+            const QString echt = ablegen(stamm + QStringLiteral("salamander"), schneide(std::move(aufnahme), frames), tonName(t.midi), staerke, QStringLiteral("salamander"));
+            for (const QString& id : ids) paar(echt, id, "Welcher ist die Aufnahme eines echten Flügels?");
+        }
+    // (B) Tasten zwischen den gemessenen: dort steht der Satz nur interpoliert
+    for (const int midi : {31, 47, 59, 67, 79})
+    {
+        QString ids[2];
+        for (int f = 0; f < 2; ++f)
+            ids[f] = ablegen(QStringLiteral("k%1_a-12_").arg(midi) + fassungen[f].name,
+                             schneide(rechne(fassungen[f].instrument, midi, -12, kTonS + 0.1), static_cast<std::size_t>(kTonS * kRate)), tonName(midi), QStringLiteral("a-12"),
+                             fassungen[f].name);
+        paar(ids[0], ids[1], "Welcher Ton klingt mehr nach einem echten Flügel?");
+    }
+
+    /// Die ersten `schritte` eines Loops, gerechnet wie im Programm.
+    const auto rendere = [&](const Loop& loop, double schritte) {
+        const Ablauf ablauf = plane(loop, kRate, instrumentAuskunft());
+        const Klaenge toene = looptest::klaengeOhneEngine(ablauf);
+        const auto frames = static_cast<std::size_t>(std::llround(schritte * 60.0 / loop.bpm / loop.schritteJeSchlag * kRate));
+        std::vector<float> aus(2 * frames, 0.0f);
+        lumi::loop::rechne(ablauf, toene, 0, static_cast<int>(frames), aus.data());
+        return schneide(std::move(aus), frames);
+    };
+    // (C) chromatisch ueber eine Oktave: Spruenge von Taste zu Taste
+    for (const int von : {33, 45, 57, 72})
+    {
+        QString ids[2];
+        for (int f = 0; f < 2; ++f)
+        {
+            Loop loop;
+            loop.bpm = 120.0;  // ein Schritt = 125 ms
+            Muster m;
+            m.name = QStringLiteral("Scale");
+            m.art = MusterArt::Instrument;
+            m.instrument = fassungen[f].nennung;
+            m.takte = 4;
+            for (int i = 0; i <= 12; ++i) m.noten.push_back(Note{4 * i, 4, von + i, std::pow(10.0, -10 / 20.0)});
+            loop.muster = {m};
+            loop.kanaele = {{m.name, true, {{m.name, 0, 1}}}};
+            loop.richte();
+            ids[f] = ablegen(QStringLiteral("leiter_%1_").arg(von) + fassungen[f].name, rendere(loop, 56.0),
+                             QStringLiteral("chromatisch ab ") + tonName(von), QStringLiteral("a-10"), fassungen[f].name);
+        }
+        paar(ids[0], ids[1], "Welche Tonleiter klingt gleichmäßiger, ohne dass einzelne Tasten herausfallen?");
+    }
+    // (D) Musik: der Anfang dreier Stuecke
+    const struct
+    {
+        const char* datei;
+        const char* name;
+        int takte;
+    } stuecke[] = {{"asset/loop/modelled_instruments/grand_piano_demo.lvloop", "demo", 3},
+                   {"asset/loop/modelled_instruments/full/nocturne_demo.lvloop", "nocturne", 3},
+                   {"asset/loop/modelled_instruments/full/prelude_op28_4_demo.lvloop", "prelude_e_moll", 3}};
+    for (const auto& stueck : stuecke)
+    {
+        QString ids[2];
+        for (int f = 0; f < 2; ++f)
+        {
+            Loop loop;
+            REQUIRE_MESSAGE(ladeLoop(QString::fromUtf8(stueck.datei), loop), stueck.datei);
+            REQUIRE(loop.muster.size() == 1);
+            const double ende = static_cast<double>(stueck.takte) * loop.schritteJeTakt();
+            Muster& m = loop.muster.front();
+            m.instrument = fassungen[f].nennung;
+            // nur, was im Ausschnitt klingt — das ganze Stueck zu rechnen braucht Minuten
+            std::erase_if(m.noten, [ende](const Note& n) { return n.schritt >= ende; });
+            loop.richte();
+            ids[f] = ablegen(QString::fromUtf8(stueck.name) + QLatin1Char('_') + fassungen[f].name, rendere(loop, ende), QString::fromUtf8(stueck.name), QStringLiteral("loop"),
+                             fassungen[f].name);
+        }
+        paar(ids[0], ids[1], "Welche Fassung klingt mehr nach einem echten Flügel?");
+    }
+    setzeEigenenInstrumentOrdnerFuerTests(QString());
+
+    const qsizetype geplant = punkte.size();
+    const hoerliste::Bereinigt bereinigt = hoerliste::bereinige(klaenge, messwerte, punkte, gerechnet, kRate);
+    const hoerliste::Pegel pegel = hoerliste::gleicheAn(gerechnet, kRate, -23.0, 0.89);
+    hoerliste::ohneKlaenge(klaenge, messwerte, punkte, pegel.stille);
+    const QStringList summen = hoerliste::schreibeKlaenge(dir, gerechnet, kRate);
+    const QJsonObject liste{
+        {QStringLiteral("schema"), 1},
+        {QStringLiteral("titel"), QStringLiteral("LumiViz 31i: der Fluegel heute gegen den Satz der Suche")},
+        {QStringLiteral("ziel"), QStringLiteral("FW1 a: der Satz aus neun Kurven je Taste wird nur eingetragen, wo er besser klingt als die Vorgabe. "
+                                                "Aufnahme: Salamander Grand Piano V3, Alexander Holm, CC BY 3.0")},
+        {QStringLiteral("katalog"), QJsonValue::Null},
+        {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
+        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), pegel.ziel}, {QStringLiteral("toleranz_lu"), 1}}},
+        {QStringLiteral("dauer_s"), QJsonValue::Null},
+        {QStringLiteral("gruppe_nach"), QJsonArray{QJsonValue(QStringLiteral("ton"))}},
+        {QStringLiteral("fassungen"), QJsonObject{{QStringLiteral("vorgabe"), QStringLiteral("grand_piano, wie heute mitgeliefert")},
+                                                  {QStringLiteral("suche"), QStringLiteral("grand_piano mit dem Satz der Suche an 30 Tasten (31i-1) und dem Winkel aus 31i-2")},
+                                                  {QStringLiteral("salamander"), QStringLiteral("Aufnahme eines Yamaha C5 (Salamander V3)")}}},
+        {QStringLiteral("klaenge"), klaenge},
+        {QStringLiteral("messwerte"), messwerte},
+        {QStringLiteral("punkte"), punkte}};
+    QFile aus(dir.filePath(QStringLiteral("liste.json")));
+    REQUIRE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(aus.write(QJsonDocument(liste).toJson(QJsonDocument::Indented)) > 0);
+    aus.close();
+    QFile summenDatei(dir.filePath(QStringLiteral("klaenge.sha256")));
+    REQUIRE(summenDatei.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_31I_WAV=<dieser Ordner> LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst> "
+                      "LUMIVIZ_SALAMANDER=<Ordner> LumiViz.ReferenceTests --test-case=\"Loop Salamander 31i Hoerliste*\"\n";
+    for (const QString& z : summen) text += z.toUtf8() + '\n';
+    REQUIRE(summenDatei.write(text) > 0);
+    summenDatei.close();
+    hoerliste::legeInsRepo(dir);
+    MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Paare, " << pegel.ziel << " LUFS; still: " << pegel.stille.join(QStringLiteral(", ")).toStdString()
+                           << "; ohne Ton: " << bereinigt.ohneTon.join(QStringLiteral(", ")).toStdString()
+                           << "; gleich klingend: " << bereinigt.gleich.join(QStringLiteral(", ")).toStdString());
+    CHECK(geplant == 14 + 16 + 5 + 4 + 3);
+    CHECK(bereinigt.ohneTon.isEmpty());
+    CHECK(pegel.stille.isEmpty());
 }

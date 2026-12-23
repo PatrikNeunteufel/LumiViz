@@ -18,6 +18,7 @@
  * - Halbes Pedal (S306, HP7-2 a, HP7-3 a): Stufe 0 und frei Bit fuer Bit wie ohne Verlauf; die Abklingzeiten an G3 gegen
  *   Lehtonen, Askenfelt u. Vaelimaeki 2009, Abb. 3, gemessen wie dort
  *   (`docs/modellierung/hammer-saite/proben/2026-12-23_S305_halbpedal_abklingzeiten.py`).
+ * - `LUMIVIZ_UNA_MESSUNG=1` (S307, 31i-4): Kontakt, Kraft und Teiltoene mit und ohne Una corda im Diskant, nur Zahlen.
  ****************************************************************************************
  */
 
@@ -155,6 +156,45 @@ TEST_CASE("InstrumentModels 31f Una corda am Ton: leiser im Anschlag, staerker i
         CHECK(mu.kontaktS > mo.kontaktS);
         CHECK(mu.kraftSpitzeN < mo.kraftSpitzeN);
     }
+}
+
+TEST_CASE("InstrumentModels S307 Una corda im Diskant: Messung (LUMIVIZ_UNA_MESSUNG)")
+{
+    if (qEnvironmentVariable("LUMIVIZ_UNA_MESSUNG") != QStringLiteral("1"))
+    {
+        MESSAGE("LUMIVIZ_UNA_MESSUNG=1 meldet je Taste und Stufe Teiltoene und Kraftspektrum mit und ohne Una corda");
+        return;
+    }
+    const HammerSaite& s = hammerSaiteVorgabe();
+    // Betrag des Spektrums bei f ueber die ersten `n` Werte, dB
+    const auto betrag = [](const auto& x, std::size_t n, double hz, double rate) {
+        std::complex<double> z(0.0, 0.0);
+        n = std::min(n, x.size());
+        for (std::size_t i = 0; i < n; ++i) z += static_cast<double>(x[i]) * std::polar(1.0, -2.0 * std::numbers::pi * hz * static_cast<double>(i) / rate);
+        return 20.0 * std::log10(std::abs(z) / rate + 1e-30);
+    };
+    for (const int taste : {60, 72, 78, 81, 84, 87, 90, 96})
+        for (const int stufe : {-20, -8, 0})
+        {
+            HammerAnschlag a = anschlag(taste, stufe);
+            HammerMessung mo, mu;
+            mo.mitKraftVerlauf = mu.mitKraftVerlauf = true;
+            std::vector<float> ohne, mit;
+            rechneHammerTon(s, a, ohne, kRate / 2, &mo);
+            a.unaCorda = true;
+            rechneHammerTon(s, a, mit, kRate / 2, &mu);
+            std::string zeile;
+            for (const TeiltonModen& t : hammerTeiltonModen(s, a))
+            {
+                if (t.teilton > 4) break;
+                const double fein = static_cast<double>(kRate) * a.ueberabtastung;
+                const auto z1 = [](double v) { return QString::number(v, 'f', 1).toStdString(); };
+                zeile += " | k" + std::to_string(t.teilton) + " Kraft " + z1(betrag(mo.kraftN, mo.kraftN.size(), t.hz, fein)) + " -> " +
+                         z1(betrag(mu.kraftN, mu.kraftN.size(), t.hz, fein)) + ", Ton " +
+                         z1(betrag(mit, kRate / 5, t.hz, kRate) - betrag(ohne, kRate / 5, t.hz, kRate));
+            }
+            MESSAGE(taste << " Stufe " << stufe << ": Kontakt x f1 " << mo.kontaktS * a.hz << " -> " << mu.kontaktS * a.hz << zeile);
+        }
 }
 
 TEST_CASE("InstrumentModels 31f Una corda ueber die Spur: am Beginn der Note, nicht getreten wie ohne")

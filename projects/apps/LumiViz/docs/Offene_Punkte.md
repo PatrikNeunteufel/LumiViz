@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.570.0  
-> **Datum:** 2026-12-23 (Sessions 164 bis 306)  
+> **Version:** 1.571.0  
+> **Datum:** 2026-12-23 (Sessions 164 bis 307)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -3030,6 +3030,17 @@ ganzen Loop, die Rechenzeit bleibt bei verworfenen Klängen, Schätzung mit „~
 
 ## 7. Backlog (bewusst nichts tun)
 
+### ⚪ Flügel: Helligkeit je Stärke im Diskant (HS-4, seit FW5 a außerhalb von Stufe 31)
+
+Ab Taste 66 klingt der leise Anschlag zu hell und der laute zu dunkel; der Hammer liegt dort zu lange an. Daran hängt auch, dass
+Una corda die Tasten 78 bis 90 heller macht (S307). Wartet auf die Originale in `Bibliothek_offen.md` (Abschnitt S187); Befund:
+`modellierung/hammer-saite/2026-11-10_S186_befund_leiser_anschlag_diskant.md` §9.
+
+### ⚪ Flügel: Direktschall (SB1 a, seit FW5 a außerhalb von Stufe 31)
+
+Die Energie der ersten 5 ms gegen die folgenden bis 50 ms liegt im Modell bei −3,6 bis +9,9 dB, bei *Salamander* bei −30,6 bis +4,5 dB. Das Modell rechnet
+keinen Raum; ob das die Ursache ist, ist nicht geprüft. Aufgreifen, wenn ein Raum oder eine Mikrofonlage für den Flügel geplant wird.
+
 ### ⚪ Idee: Demos der Spuren und Techniken, dazu die Anleitung (Auftrag Patrik S281, „später“)
 
 Demos, die zeigen, was jede Spur tut: **je Spur allein** und **kombiniert** — nicht nur *breath* und *lip*, sondern
@@ -3517,12 +3528,12 @@ Idee Preset-Warmup/Pre-Roll.
   |---|---|---|---|
   | 31d-8 · 8.1 | Hörurteil über `hoerproben_31d` (neun Dateien) | erledigt 2026-10-30 (PV1 a → ZZ1 a, Setzen nach Gehör in 8.5 und 8.6); Verlauf: `Spielweisen_Konzept` §4.1 von „Hörurteil S158“ bis PV1 a | — |
   | 31d-8 · 8.4 | *Grand piano demo* neu als ein Muster (HD1 a), Pegel alt = neu, Gain 0, ohne Freeze (DL1 a) | gebaut S157 (Muster *Piano*, 83 Noten; Spitze 0,066 → 0,277); voll Release-clang 1634 / 1634, Testing-MSVC 1633 / 1634 (rot nur ein Fall der Datensicherung, allein 5 / 5 grün — §7 Backlog); `LumiViz.exe` neu | — |
-  | 31d-8 · 8.5 | Hörproben für das Setzen nach Gehör (ZZ1 a, PV1 a): je Taste 33, 60, 84 *Salamander* / Vorgabe / Suche „ohne A4“ (`proben/S165_suche2_probe_ohne_a4/`), dazu Patriks Wahl von u, γ, δ | in Arbeit seit 2026-10-30 (S166, 8.5): Hörtest `tools/hoertest` an `hoerproben_pv1` bereit, Antworten bei Patrik | — |
+  | 31d-8 · 8.5 | Hörproben für das Setzen nach Gehör (ZZ1 a, PV1 a): je Taste 33, 60, 84 *Salamander* / Vorgabe / Suche „ohne A4“ (`proben/S165_suche2_probe_ohne_a4/`), dazu Patriks Wahl von u, γ, δ | erledigt 2026-12-23 (S307, geht in 31i-5 auf) | — |
   | 31d-8 · 8.5-HT | Hörtest über das Werkzeug HoerTest_Helper (HT1 a–HT14 a, Konzept dort 0.3.0 §12): Ordner `hoertest/` (HT8 a), Katalog Flügel, PV1 als Liste (LV-2, freigegeben S168, Auftrag `.claude/handover/auftrag_LV-2_pv1_liste.md`), Behelf-Antworten umschreiben (LV-3, nach S2); `tools/hoertest/` entfällt danach | offen, LV-2 freigegeben 2026-10-31 (S168) | LV-3 nach HoerTest_Helper Stufe S2 |
-  | 31d-8 · 8.6 | Gehör eintragen (`baueVorgabe()`), Werkzeug, Wertedateien | offen | 8.5 |
-  | 31d-8 · 8.7 | Abschluss: beide Compiler voll, Rechenzeit mit Taktprobe, `modell.md` §2 | offen | 8.6 |
+  | 31d-8 · 8.6 | Gehör eintragen (`baueVorgabe()`), Werkzeug, Wertedateien | erledigt 2026-12-23 (S307, geht in 31i-6 auf) | 8.5 |
+  | 31d-8 · 8.7 | Abschluss: beide Compiler voll, Rechenzeit mit Taktprobe, `modell.md` §2 | erledigt 2026-12-23 (S307, geht in 31i-7 auf) | 8.6 |
   | 31d-9 | Nocturne Op. 9 Nr. 2 ganz (CH1 a): Übertragung nach UF15 a, ein Muster mit Pedal-Spur, Stimmen je Note (HD2 a, HD2-1 a: bis 16, neue Fassung der `.lvloop`) | 9.1–9.6 fertig (S158): ganz übertragen (TR1 a, Kistner gegengeprüft), `nocturne_demo` mitgeliefert (Daten `asset/loop/nocturne_op9_2.py`, 40 Takte, 3:38), Fader +1,4 dB (Spitze −1 dBFS), Werte und Klangfassung, Hörprobe; voll 1640 / 1640 unter Release-clang (587 s) und Testing-MSVC (600 s) — NP1 a (Fader +1,4 dB); Hörurteil (DY1 a) bei Patrik; **DY2 a ausgeführt (S160):** die gerechnete Nocturne hatte 21,6 LU Loudness Range (Patrik: „zu krass“), das Modell spreizt 0,9–1,4 dB je dB Stufe (gemessen A0 … A7), Quelle Goebl, Bresin & Galembo 2004 (Hammer 0,37–4,07 m/s = 21 dB) → Tafel ppp −21 … ff 0, Akzent und Gabel 4 dB, Fader +1,2 dB (Spitze −1,0 dBFS mit dem Boden nach HU4-1 a), 15,5 LU; **NP2 a (S161):** Fader +7 dB mit Limiter nach Patriks Hörurteil (+5 dB noch etwas leise; Spitze +4,8 dBFS, der Limiter fasst rund 0,7 s der Kadenz); Loop, Werte, Klangfassung nachgezogen | — |
-  | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
+  | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | erledigt 2026-12-23 (S307, geht in 31i-7 auf) | 8.6 |
   | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Bau](modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | Spielweisen_Konzept MS1 a bis MS1-3 a; offen: Hören, Una corda am mitschwingenden Chor, Pegelprobe ohne Mitschwingen |
   | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | erledigt 2026-12-23 (S306) | Spielweisen_Konzept HP7-2 a bis HP7-4 a, GR2 a |
   | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
@@ -3537,7 +3548,7 @@ Idee Preset-Warmup/Pre-Roll.
   | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
   | SPT-7 | Abschluss mit vollem Lauf | erledigt 2026-12-12 (S267, Release-clang voll; Testing-MSVC vor dem Push) | SPT-6b |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-  | 31i | **Feinabstimmung:** Probe 7.5.11 verfehlt (S163) → V2 a: 7.5.12 (A: δ im Chor, LM je Taste entkoppelt, Wanderer still, `detune` gestaffelt, drei Startpunkte; Lauf über Nacht, Probe wiederholt), 7.5.13 (B: Hörschwellen aus der Literatur, SP3 a neu, Ausreißer je Teilton), 7.5.14 (C: Dämpfung je Teilton nur bei Befund), dann 7.5.5, 7.5.6, 7.6, 7.7; verfehlt die Probe wieder, ZZ1 a; später Optimierung mit Spark möglich (eigener Entscheid); Befunde S154 (Sprung unter −90 dB nach rund 5 s, Nachklang an 48 bei `decay` < 1 s, Schein-Schwebung „6,0 Cent“); Rest 31d-6 (Winkel an 33 an der Grenze 10°, Direktschall SB1 a, Helligkeit im Diskant HT2); Stufenschritt (UF4 a); Kurve `damper` (gemessen G3 0,38 s, G2 0,5–0,7 s) und Gewicht des Dämpfers je Teilton | offen | 31h |
+  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt Hörurteil zu 31i-5) | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
   Ursprung: Anschlag **down** und **up** klingen verschieden und spielen
@@ -6640,6 +6651,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.571.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i geplant (FW1 a bis FW5 a); neu HS-4 und Direktschall als eigene Punkte. |
 | 1.570.0 | 2026-12-23 | Session 306 (Opus 5.6). §8: `Balken.hpp` unter MSVC behoben. |
 | 1.569.0 | 2026-12-23 | Session 306 (Opus 5.6). §7: 31f erledigt (halbes Pedal); §8: Befund `Balken.hpp` unter MSVC. |
 | 1.568.0 | 2026-12-23 | Session 304 (Opus 5.6). Drei Testprogramme statt eines (TA1 a, Spielweisen_Konzept). |

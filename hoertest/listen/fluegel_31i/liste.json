@@ -1,0 +1,1904 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "salamander": "Aufnahme eines Yamaha C5 (Salamander V3)",
+        "suche": "grand_piano mit dem Satz der Suche an 30 Tasten (31i-1) und dem Winkel aus 31i-2",
+        "vorgabe": "grand_piano, wie heute mitgeliefert"
+    },
+    "gruppe_nach": [
+        "ton"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C1"
+            },
+            "datei": "klaenge/k24_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k24_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C1"
+            },
+            "datei": "klaenge/k24_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k24_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C1"
+            },
+            "datei": "klaenge/k24_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k24_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "A1"
+            },
+            "datei": "klaenge/k33_a-20_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k33_a-20_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "A1"
+            },
+            "datei": "klaenge/k33_a-20_suche.wav",
+            "fassung": "suche",
+            "id": "k33_a-20_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A1"
+            },
+            "datei": "klaenge/k33_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k33_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A1"
+            },
+            "datei": "klaenge/k33_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k33_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A1"
+            },
+            "datei": "klaenge/k33_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k33_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "A1"
+            },
+            "datei": "klaenge/k33_a0_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k33_a0_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "A1"
+            },
+            "datei": "klaenge/k33_a0_suche.wav",
+            "fassung": "suche",
+            "id": "k33_a0_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A2"
+            },
+            "datei": "klaenge/k45_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k45_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A2"
+            },
+            "datei": "klaenge/k45_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k45_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A2"
+            },
+            "datei": "klaenge/k45_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k45_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "F#3"
+            },
+            "datei": "klaenge/k54_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k54_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "F#3"
+            },
+            "datei": "klaenge/k54_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k54_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "F#3"
+            },
+            "datei": "klaenge/k54_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k54_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C4"
+            },
+            "datei": "klaenge/k60_a-20_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k60_a-20_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C4"
+            },
+            "datei": "klaenge/k60_a-20_suche.wav",
+            "fassung": "suche",
+            "id": "k60_a-20_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C4"
+            },
+            "datei": "klaenge/k60_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k60_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C4"
+            },
+            "datei": "klaenge/k60_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k60_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C4"
+            },
+            "datei": "klaenge/k60_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k60_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C4"
+            },
+            "datei": "klaenge/k60_a0_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k60_a0_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C4"
+            },
+            "datei": "klaenge/k60_a0_suche.wav",
+            "fassung": "suche",
+            "id": "k60_a0_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C5"
+            },
+            "datei": "klaenge/k72_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k72_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C5"
+            },
+            "datei": "klaenge/k72_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k72_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C5"
+            },
+            "datei": "klaenge/k72_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k72_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C6"
+            },
+            "datei": "klaenge/k84_a-20_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k84_a-20_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C6"
+            },
+            "datei": "klaenge/k84_a-20_suche.wav",
+            "fassung": "suche",
+            "id": "k84_a-20_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C6"
+            },
+            "datei": "klaenge/k84_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k84_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C6"
+            },
+            "datei": "klaenge/k84_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k84_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C6"
+            },
+            "datei": "klaenge/k84_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k84_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C6"
+            },
+            "datei": "klaenge/k84_a0_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k84_a0_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C6"
+            },
+            "datei": "klaenge/k84_a0_suche.wav",
+            "fassung": "suche",
+            "id": "k84_a0_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A6"
+            },
+            "datei": "klaenge/k93_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k93_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A6"
+            },
+            "datei": "klaenge/k93_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k93_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A6"
+            },
+            "datei": "klaenge/k93_a-12_salamander.wav",
+            "fassung": "salamander",
+            "id": "k93_a-12_salamander"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G1"
+            },
+            "datei": "klaenge/k31_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k31_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G1"
+            },
+            "datei": "klaenge/k31_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k31_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B2"
+            },
+            "datei": "klaenge/k47_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k47_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B2"
+            },
+            "datei": "klaenge/k47_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k47_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B3"
+            },
+            "datei": "klaenge/k59_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k59_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B3"
+            },
+            "datei": "klaenge/k59_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k59_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G4"
+            },
+            "datei": "klaenge/k67_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k67_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G4"
+            },
+            "datei": "klaenge/k67_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k67_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G5"
+            },
+            "datei": "klaenge/k79_a-12_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "k79_a-12_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G5"
+            },
+            "datei": "klaenge/k79_a-12_suche.wav",
+            "fassung": "suche",
+            "id": "k79_a-12_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A1"
+            },
+            "datei": "klaenge/leiter_33_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "leiter_33_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A1"
+            },
+            "datei": "klaenge/leiter_33_suche.wav",
+            "fassung": "suche",
+            "id": "leiter_33_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A2"
+            },
+            "datei": "klaenge/leiter_45_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "leiter_45_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A2"
+            },
+            "datei": "klaenge/leiter_45_suche.wav",
+            "fassung": "suche",
+            "id": "leiter_45_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A3"
+            },
+            "datei": "klaenge/leiter_57_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "leiter_57_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A3"
+            },
+            "datei": "klaenge/leiter_57_suche.wav",
+            "fassung": "suche",
+            "id": "leiter_57_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab C5"
+            },
+            "datei": "klaenge/leiter_72_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "leiter_72_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab C5"
+            },
+            "datei": "klaenge/leiter_72_suche.wav",
+            "fassung": "suche",
+            "id": "leiter_72_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "demo"
+            },
+            "datei": "klaenge/demo_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "demo_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "demo"
+            },
+            "datei": "klaenge/demo_suche.wav",
+            "fassung": "suche",
+            "id": "demo_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "nocturne"
+            },
+            "datei": "klaenge/nocturne_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "nocturne_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "nocturne"
+            },
+            "datei": "klaenge/nocturne_suche.wav",
+            "fassung": "suche",
+            "id": "nocturne_suche"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "prelude_e_moll"
+            },
+            "datei": "klaenge/prelude_e_moll_vorgabe.wav",
+            "fassung": "vorgabe",
+            "id": "prelude_e_moll_vorgabe"
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "prelude_e_moll"
+            },
+            "datei": "klaenge/prelude_e_moll_suche.wav",
+            "fassung": "suche",
+            "id": "prelude_e_moll_suche"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C1"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C1"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "A1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "A1"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A1"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A1"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "A1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "A1"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A2"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A2"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "F#3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.72
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "F#3"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.51
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "F#3"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.12
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C4"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.94
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C4"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C4"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C4"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C5"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C5"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-20",
+                "ton": "C6"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.16
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.94
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C6"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.94
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "C6"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a0",
+                "ton": "C6"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A6"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A6"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "A6"
+            },
+            "fassung": "salamander",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.5
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G1"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B2"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.45
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.57
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "B3"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G4"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G4"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.36
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-12",
+                "ton": "G5"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.5
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A1"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A1"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A2"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A2"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A3"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab A3"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab C5"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "a-10",
+                "ton": "chromatisch ab C5"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "demo"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "demo"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "nocturne"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "nocturne"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "prelude_e_moll"
+            },
+            "fassung": "vorgabe",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Grand Piano",
+                "staerke": "loop",
+                "ton": "prelude_e_moll"
+            },
+            "fassung": "suche",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -30.5,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "paar",
+            "id": "p001",
+            "klaenge": [
+                "k24_a-12_vorgabe",
+                "k24_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p002",
+            "klaenge": [
+                "k24_a-12_salamander",
+                "k24_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p003",
+            "klaenge": [
+                "k24_a-12_salamander",
+                "k24_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p004",
+            "klaenge": [
+                "k33_a-20_vorgabe",
+                "k33_a-20_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p005",
+            "klaenge": [
+                "k33_a-12_vorgabe",
+                "k33_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p006",
+            "klaenge": [
+                "k33_a-12_salamander",
+                "k33_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p007",
+            "klaenge": [
+                "k33_a-12_salamander",
+                "k33_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p008",
+            "klaenge": [
+                "k33_a0_vorgabe",
+                "k33_a0_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p009",
+            "klaenge": [
+                "k45_a-12_vorgabe",
+                "k45_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p010",
+            "klaenge": [
+                "k45_a-12_salamander",
+                "k45_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p011",
+            "klaenge": [
+                "k45_a-12_salamander",
+                "k45_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p012",
+            "klaenge": [
+                "k54_a-12_vorgabe",
+                "k54_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p013",
+            "klaenge": [
+                "k54_a-12_salamander",
+                "k54_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p014",
+            "klaenge": [
+                "k54_a-12_salamander",
+                "k54_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p015",
+            "klaenge": [
+                "k60_a-20_vorgabe",
+                "k60_a-20_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p016",
+            "klaenge": [
+                "k60_a-12_vorgabe",
+                "k60_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p017",
+            "klaenge": [
+                "k60_a-12_salamander",
+                "k60_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p018",
+            "klaenge": [
+                "k60_a-12_salamander",
+                "k60_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p019",
+            "klaenge": [
+                "k60_a0_vorgabe",
+                "k60_a0_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p020",
+            "klaenge": [
+                "k72_a-12_vorgabe",
+                "k72_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p021",
+            "klaenge": [
+                "k72_a-12_salamander",
+                "k72_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p022",
+            "klaenge": [
+                "k72_a-12_salamander",
+                "k72_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p023",
+            "klaenge": [
+                "k84_a-20_vorgabe",
+                "k84_a-20_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p024",
+            "klaenge": [
+                "k84_a-12_vorgabe",
+                "k84_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p025",
+            "klaenge": [
+                "k84_a-12_salamander",
+                "k84_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p026",
+            "klaenge": [
+                "k84_a-12_salamander",
+                "k84_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p027",
+            "klaenge": [
+                "k84_a0_vorgabe",
+                "k84_a0_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p028",
+            "klaenge": [
+                "k93_a-12_vorgabe",
+                "k93_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p029",
+            "klaenge": [
+                "k93_a-12_salamander",
+                "k93_a-12_vorgabe"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p030",
+            "klaenge": [
+                "k93_a-12_salamander",
+                "k93_a-12_suche"
+            ],
+            "vorzug": "Welcher ist die Aufnahme eines echten Flügels?"
+        },
+        {
+            "art": "paar",
+            "id": "p031",
+            "klaenge": [
+                "k31_a-12_vorgabe",
+                "k31_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p032",
+            "klaenge": [
+                "k47_a-12_vorgabe",
+                "k47_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p033",
+            "klaenge": [
+                "k59_a-12_vorgabe",
+                "k59_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p034",
+            "klaenge": [
+                "k67_a-12_vorgabe",
+                "k67_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p035",
+            "klaenge": [
+                "k79_a-12_vorgabe",
+                "k79_a-12_suche"
+            ],
+            "vorzug": "Welcher Ton klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p036",
+            "klaenge": [
+                "leiter_33_vorgabe",
+                "leiter_33_suche"
+            ],
+            "vorzug": "Welche Tonleiter klingt gleichmäßiger, ohne dass einzelne Tasten herausfallen?"
+        },
+        {
+            "art": "paar",
+            "id": "p037",
+            "klaenge": [
+                "leiter_45_vorgabe",
+                "leiter_45_suche"
+            ],
+            "vorzug": "Welche Tonleiter klingt gleichmäßiger, ohne dass einzelne Tasten herausfallen?"
+        },
+        {
+            "art": "paar",
+            "id": "p038",
+            "klaenge": [
+                "leiter_57_vorgabe",
+                "leiter_57_suche"
+            ],
+            "vorzug": "Welche Tonleiter klingt gleichmäßiger, ohne dass einzelne Tasten herausfallen?"
+        },
+        {
+            "art": "paar",
+            "id": "p039",
+            "klaenge": [
+                "leiter_72_vorgabe",
+                "leiter_72_suche"
+            ],
+            "vorzug": "Welche Tonleiter klingt gleichmäßiger, ohne dass einzelne Tasten herausfallen?"
+        },
+        {
+            "art": "paar",
+            "id": "p040",
+            "klaenge": [
+                "demo_vorgabe",
+                "demo_suche"
+            ],
+            "vorzug": "Welche Fassung klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p041",
+            "klaenge": [
+                "nocturne_vorgabe",
+                "nocturne_suche"
+            ],
+            "vorzug": "Welche Fassung klingt mehr nach einem echten Flügel?"
+        },
+        {
+            "art": "paar",
+            "id": "p042",
+            "klaenge": [
+                "prelude_e_moll_vorgabe",
+                "prelude_e_moll_suche"
+            ],
+            "vorzug": "Welche Fassung klingt mehr nach einem echten Flügel?"
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz 31i: der Fluegel heute gegen den Satz der Suche",
+    "ziel": "FW1 a: der Satz aus neun Kurven je Taste wird nur eingetragen, wo er besser klingt als die Vorgabe. Aufnahme: Salamander Grand Piano V3, Alexander Holm, CC BY 3.0"
+}
