@@ -346,7 +346,7 @@
           "targets": [
             {
               "name": "UnitTests",
-              "description": "Unit-Tests (doctest): ServiceContainer, EventBus",
+              "description": "Unit-Tests (doctest): ein Baustein je Fall, ohne Fenster, ohne Audio-Engine (TA1 a, S304)",
               "skip": false,
               "type": "unit",
               "path": "tests/unit/UnitTests",
@@ -354,7 +354,6 @@
               "timeout": 120,
               "labels": [ "unit", "core", "fast" ],
               "dependencies": [ "LumiViz.Core", "EelTranspiler", "AvsParser", "MilkParser", "HlslTranspiler", "InstrumentBody", "InstrumentCore", "InstrumentModels", "InstrumentMeasure", "AudioCore" ],
-              "//externals": "Composer-Naht N26 (S105): qt-ads fuer den Testfall mit echtem Dock (panel_zeigen in test_ComposerSichttestStart.cpp).",
               "externals": [ "Qt6", "qt-ads", "bass", "lua54", "CDT", "Eigen", "Spectra" ],
               "external_options": {
                 "bass": { "BASS_MIX": true },
@@ -368,20 +367,45 @@
               ]
             },
             {
-              "name": "x_integralTest",
-              "description": "",
-              "skip": true,
+              "name": "IntegrationTests",
+              "description": "Integrationstests (doctest): Fenster, Dateien, GL, Audio-Engine, der Weg eines Tons durch die App (TA1 a, S304)",
+              "skip": false,
               "type": "integration",
-              "path": "tests/integration/x_integralTest",
-              "externals": []
+              "path": "tests/integration/IntegrationTests",
+              "timeout": 1800,
+              "labels": [ "integration" ],
+              "dependencies": [ "LumiViz.Core", "EelTranspiler", "AvsParser", "MilkParser", "HlslTranspiler", "InstrumentBody", "InstrumentCore", "InstrumentModels", "InstrumentMeasure", "AudioCore" ],
+              "//externals": "Composer-Naht N26 (S105): qt-ads fuer den Testfall mit echtem Dock (panel_zeigen in test_ComposerSichttestStart.cpp).",
+              "externals": [ "Qt6", "qt-ads", "bass", "lua54", "CDT", "Eigen", "Spectra" ],
+              "external_options": {
+                "bass": { "BASS_MIX": true },
+                "lua54": { "LUA_EMBEDDED": false }
+              },
+              "compile_options": [
+                "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>",
+                "$<$<CXX_COMPILER_ID:Clang>:-Wno-c2y-extensions>",
+                "-D_CRT_SECURE_NO_WARNINGS"
+              ]
             },
             {
-              "name": "x_performanceTest",
-              "description": "",
-              "skip": true,
-              "type": "performance",
-              "path": "tests/performance/x_performanceTest",
-              "externals": []
+              "name": "ReferenceTests",
+              "description": "Referenztests (doctest): gerechnete Klaenge und Koerper gegen Bezugswerte, alle mitgelieferten Instrumente und Loops, Messfaelle; lang (TA1 a, S304)",
+              "skip": false,
+              "type": "reference",
+              "path": "tests/reference/ReferenceTests",
+              "timeout": 14400,
+              "labels": [ "reference", "long" ],
+              "dependencies": [ "LumiViz.Core", "EelTranspiler", "AvsParser", "MilkParser", "HlslTranspiler", "InstrumentBody", "InstrumentCore", "InstrumentModels", "InstrumentMeasure", "AudioCore" ],
+              "externals": [ "Qt6", "qt-ads", "bass", "lua54", "CDT", "Eigen", "Spectra" ],
+              "external_options": {
+                "bass": { "BASS_MIX": true },
+                "lua54": { "LUA_EMBEDDED": false }
+              },
+              "compile_options": [
+                "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>",
+                "$<$<CXX_COMPILER_ID:Clang>:-Wno-c2y-extensions>",
+                "-D_CRT_SECURE_NO_WARNINGS"
+              ]
             },
             {
               "name": "x_smokeTest",

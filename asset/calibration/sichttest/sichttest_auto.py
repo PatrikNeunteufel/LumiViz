@@ -44,8 +44,8 @@ import lvfx_lib as L  # noqa: E402
 
 EXE = (REPO / "out/build/windows-ninja-release-clang/exec/AvsStandalone/bin/"
        "Release/AvsStandalone.exe")
-TESTS = (REPO / "out/build/windows-ninja-release-clang/exec/LumiViz.UnitTests/bin/"
-         "Release/LumiViz.UnitTests.exe")
+TESTS = (REPO / "out/build/windows-ninja-release-clang/exec/LumiViz.IntegrationTests/bin/"
+         "Release/LumiViz.IntegrationTests.exe")
 OUT = REPO / "out/sichttest_auto"
 SIZE = "320x240"
 BEAT = 30  # Beat-Periode in Frames (wie die Feld-Sonden)

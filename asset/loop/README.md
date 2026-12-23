@@ -836,7 +836,7 @@ mitgelieferten Loops spielen sie unverändert weiter.
 Geschrieben vom Programm, dann gestimmt und auf den Bezug gesetzt (die Fenster des
 Vibraphon-Bogens rechnen rund 2½ Minuten):
 
-    LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1 LumiViz.UnitTests --test-case="Loop Stab 34g*"
+    LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1 LumiViz.ReferenceTests --test-case="Loop Stab 34g*"
     InstrumentTuneTool.exe asset\loop\instruments\<name>.lvinst --all --reference   (je Datei)
     python asset/loop/instrument_katalog.py
     python asset/loop/make_instrument_credits.py

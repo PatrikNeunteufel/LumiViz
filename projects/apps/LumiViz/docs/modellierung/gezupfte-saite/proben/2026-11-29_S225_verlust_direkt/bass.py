@@ -2,7 +2,7 @@
 import sys, json, re
 D0 = sys.argv[1]; sys.argv = ["x", D0, "c", "3", "29"]
 exec(open(D0 + "/wc.py", encoding="utf8").read().split("sch = sys.argv[3]")[0])
-J = json.load(open("C:/Users/patri/source/repos/Visuals_Project/cmake/LumiViz/projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_umlauf.json", encoding="utf8"))
+J = json.load(open("C:/Users/patri/source/repos/Visuals_Project/cmake/LumiViz/projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_umlauf.json", encoding="utf8"))
 cent = {}
 for z in open(sys.argv[1] + "/../tasks/bq5xf4bff.output", encoding="utf8", errors="replace"):
     m = re.match(r"harpsichord T(\d+): .*haelt ([\d.]+) Cent ([\d.]+) %", z)

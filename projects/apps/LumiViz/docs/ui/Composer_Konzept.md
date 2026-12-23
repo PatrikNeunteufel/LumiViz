@@ -1602,7 +1602,7 @@ eines Kanals, dazu ein Tastenkürzel.
 
 ### 9a. Stand C0 — ✅ erledigt (S93): Host-Gruppen, verworfen
 
-`tests/unit/UnitTests/test_ComposerBelege.cpp`, Suite `ComposerBelege`,
+`tests/integration/IntegrationTests/test_ComposerBelege.cpp`, Suite `ComposerBelege`,
 vier Testfälle. Kein bestehender Code berührt. Die Tests bleiben stehen: sie
 halten fest, was die Host-Gruppen können und was nicht.
 
@@ -1646,7 +1646,7 @@ der Betrieb mit dem Render-Thread der App — alles Stoff von C1a.
 (Klassen `Leinwand` und `Mischer`, sieben Mischarten: Normal, Additive,
 Subtract, Maximum, Minimum, Multiply, XOR — jede mit Pegel:
 `mix(unten, art(unten, oben), pegel)`), `src/composer/Source.cmake`,
-`tests/unit/UnitTests/test_ComposerMischer.cpp` (Suite `ComposerMischer`,
+`tests/integration/IntegrationTests/test_ComposerMischer.cpp` (Suite `ComposerMischer`,
 sieben Testfälle).
 
 **Nähte am Renderer** (`MultiEffectVisualizer`, im Code als `Composer-Naht`

@@ -200,7 +200,7 @@ noch die Anbindung *irgendeiner* Anwendung, LumiViz-Eigenes steht hier.
 
 ## 6. Tests
 
-`tests/unit/UnitTests/test_ComposerSichttestStart.cpp` (Suite
+`tests/integration/IntegrationTests/test_ComposerSichttestStart.cpp` (Suite
 `ComposerSichttestStart`):
 
 - die Aktionen unter *Vorbereiten* erreichen aus neun wiederhergestellten

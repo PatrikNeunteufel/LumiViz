@@ -58,7 +58,7 @@ Spur, die Pauke (C3 / G3) und die Tabla als Instrument mit wechselnder Stärke.
 
 ## Prüfung
 
-- Bit für Bit wie IC: `tests/unit/UnitTests/werte/trommel_ic.txt` — die zwei IC-Abdrücke (Tom mf, Pauke an 52 mf), je
+- Bit für Bit wie IC: `tests/common/TestSupport/werte/trommel_ic.txt` — die zwei IC-Abdrücke (Tom mf, Pauke an 52 mf), je
   Instrument ff an der Mitte (über den Kern bei Stufe 0), die Spielweisen der Snare und die sieben Bezüge; gerechnet mit
   den IC-Quellen unter MSVC (`docs/modellierung/anbindung-ic/abdruck_trommel.cpp`, ohne Änderung am IC-Repo). Geprüft im
   Kern (`test_InstrumentModelsMembran`) und an den mitgelieferten Dateien (`test_LoopTrommel`), unter Release-clang und

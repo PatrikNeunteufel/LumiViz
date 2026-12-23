@@ -6,7 +6,7 @@
  * rechnet mit der Vorlage unter `harvest/instruments-calculation/rechnung` (IC `4409088`) unter MSVC (`/MD`, die
  * Plattform von `abdruck_msvc.txt`) die uebrigen, die LumiViz in 34j-2 und 34j-3 Bit fuer Bit nachbilden muss
  * (Instrumente_IC_Konzept.md, Teilplan 34j, ZV1 a). Es gehoert zu keinem Bau; der Baubefehl steht in `abdruck_zunge.bat`
- * daneben, die Ausgabe ist `tests/unit/UnitTests/werte/zunge_ic.txt`.
+ * daneben, die Ausgabe ist `tests/common/TestSupport/werte/zunge_ic.txt`.
  *
  * Inhalt:
  * - der IC-Abdruck (m69, Expression 0,5, 0,8 s gehalten, 28 800 Frames) als Gegenprobe zu `abdruck_msvc.txt`;

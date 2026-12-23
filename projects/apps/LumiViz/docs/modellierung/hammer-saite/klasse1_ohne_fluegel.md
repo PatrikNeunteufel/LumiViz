@@ -31,7 +31,7 @@ hierher (`recherche/`).
 
 - **Die Vorgabe des Flügels** gibt die fünf IC-Abdrücke `hammer_vorgabe_m*_a-12_d500` Bit für Bit — sie ist in beiden
   Repos dieselbe.
-- **Bit für Bit wie IC** (`tests/unit/UnitTests/werte/klasse1_ic.txt`, aus IC `abdruck_msvc.txt`): Upright, Honky-tonk,
+- **Bit für Bit wie IC** (`tests/common/TestSupport/werte/klasse1_ic.txt`, aus IC `abdruck_msvc.txt`): Upright, Honky-tonk,
   CP-70, Clavinet, Hackbrett, Cimbalom (Taste 60, Stufe −12) und der Clip des Hackbretts (C4, G4) — direkt, über den Kern
   und aus den mitgelieferten Dateien. Der Bezug über die Tafel (1 s) gleich IC `normiere` (0,5 s).
 - Die IC-Fälle aus `test_hammer_rest.cpp`: Mensur des Upright, Practice leiser und dunkler, Soft mit Faktor 1 neutral,

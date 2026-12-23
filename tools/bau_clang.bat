@@ -1,10 +1,10 @@
 @echo off
 rem Release-clang bauen — in der Umgebung von Visual Studio 18 (2026).
 rem
-rem   tools\bau_clang.bat [Ziel]
+rem   tools\bau_clang.bat [Ziel ...]
 rem   tools\bau_clang.bat --neu     (einmal frisch konfigurieren, etwa nach einem neuen Clang)
 rem
-rem Ohne Ziel alles, sonst etwa: tools\bau_clang.bat LumiViz.UnitTests
+rem Ohne Ziel alles, sonst etwa: tools\bau_clang.bat LumiViz.UnitTests (dazu LumiViz.IntegrationTests, LumiViz.ReferenceTests)
 rem
 rem Warum so (S105, CLAUDE.md): ohne diese Umgebung scheitert LumiViz.rc ohne
 rem Meldung, mit der von Visual Studio 2022 das Linken. Vier Auftraege zugleich:
@@ -30,6 +30,6 @@ if "%~1"=="--neu" (
 if "%~1"=="" (
     cmake --build --preset build-ninja-release-clang --parallel 4
 ) else (
-    cmake --build --preset build-ninja-release-clang --parallel 4 --target %1
+    cmake --build --preset build-ninja-release-clang --parallel 4 --target %*
 )
 exit /b %ERRORLEVEL%

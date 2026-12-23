@@ -146,12 +146,20 @@ cmake --build --preset build-vs-x64-Testing
 ```
 
 ```bash
-ctest --preset ctest-vs-x64-Testing -R UnitTests
+ctest --preset ctest-vs-x64-Testing -R "UnitTests|IntegrationTests"
 ```
 
-Erwartet: **593 doctest-Fälle, alle grün, keine übersprungenen.** Die
-Test-Executable lässt sich auch direkt starten — die nötigen Qt-, BASS- und
-Lua-DLLs werden neben sie kopiert.
+Es gibt drei Testprogramme:
+
+| Programm | Prüft | Dauer |
+|---|---|---|
+| `LumiViz.UnitTests` | einen Baustein für sich, ohne Fenster und Audio-Engine | kurz |
+| `LumiViz.IntegrationTests` | mehrere Bausteine zusammen: Fenster, Dateien, OpenGL, Audio-Engine | einige Minuten |
+| `LumiViz.ReferenceTests` | gerechnete Klänge und Körper gegen Bezugswerte, alle mitgelieferten Instrumente und Loops | lang; gezielt mit `--test-case` oder `--source-file` |
+
+Erwartet: **alle grün, keine übersprungenen.** Die Programme lassen sich auch
+direkt starten (aus dem Projekt-Root) — die nötigen Qt-, BASS- und Lua-DLLs
+werden neben sie kopiert.
 
 Unter Linux entsprechend `linux-gcc-testing` / `build-linux-gcc-Testing` /
 `ctest-linux-gcc-Testing`.

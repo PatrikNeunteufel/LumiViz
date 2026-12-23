@@ -259,7 +259,9 @@ TEST_CASE("Handbuch-Beispiele S92: jedes Skriptbeispiel uebersetzt und ist einge
         ++belegt;
         if (dateien.count(e.wo) == 0)
         {
-            QString quelle = lies(app / "tests" / "unit" / "UnitTests" / e.wo);
+            std::filesystem::path datei = app / "tests" / "unit" / "UnitTests" / e.wo;
+            if (!std::filesystem::exists(datei)) datei = app / "tests" / "integration" / "IntegrationTests" / e.wo;
+            QString quelle = lies(datei);
             quelle.remove(verkettung);  // "a " ⏎ "b" ist im Programm ein String
             dateien[e.wo] = quelle;
         }

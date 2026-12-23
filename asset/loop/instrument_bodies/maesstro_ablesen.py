@@ -8,7 +8,7 @@ Computer-Aided-Design of piano soundboards", Acta Acustica 6 (2022) 30 — die P
 unter `projects/apps/LumiViz/docs/modellierung/hammer-saite/quellen/`. Gebraucht werden
 `pdftoppm` (Poppler), numpy, Pillow.
 
-Schreibt nach `projects/apps/LumiViz/tests/unit/UnitTests/werte/`:
+Schreibt nach `projects/apps/LumiViz/tests/common/TestSupport/werte/`:
 
 - `maesstro_abb6_rp.txt` — Abb. 6 unten, die blaue Kurve: je „Note index" 1–84 die mittlere
   Mobilitaet nach Gl. 12 in dB re 1 s/kg. Index 1 = C1 (MIDI 24): die 84 Noten C1–B7 aus RT-0425
@@ -31,7 +31,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 Image.MAX_IMAGE_PIXELS = None
-WERTE = Path(__file__).resolve().parents[3] / "projects/apps/LumiViz/tests/unit/UnitTests/werte"
+WERTE = Path(__file__).resolve().parents[3] / "projects/apps/LumiViz/tests/common/TestSupport/werte"
 
 
 def seite(pdf, nummer, ordner):

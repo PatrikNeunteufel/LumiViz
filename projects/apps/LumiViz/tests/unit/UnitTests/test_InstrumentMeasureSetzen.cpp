@@ -271,7 +271,7 @@ TEST_CASE("InstrumentMeasure 34e Setzen: die Probe nach HW3 a — besteht mit ei
 
 TEST_CASE("InstrumentMeasure 34e Setzen: hoerbar getroffen mit der Tabelle (HW1 a, HW2 a) — 1,3-mal so lang ist nicht in τ, aber unter 1,4309")
 {
-    const messung::HoerschwellenGelesen t = messung::liesHoerschwellen("projects/apps/LumiViz/tests/unit/UnitTests/werte/hoerschwellen.txt");
+    const messung::HoerschwellenGelesen t = messung::liesHoerschwellen("projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt");
     REQUIRE(t.werte.has_value());
     const Modell lang = [](std::size_t, const std::vector<double>& w) { return std::vector<double>{w[0]}; };
     std::vector<Gruppe> g(1);

@@ -47,7 +47,7 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-const std::filesystem::path kWerte = "projects/apps/LumiViz/tests/unit/UnitTests/werte";
+const std::filesystem::path kWerte = "projects/apps/LumiViz/tests/common/TestSupport/werte";
 
 double dB(double x)
 {

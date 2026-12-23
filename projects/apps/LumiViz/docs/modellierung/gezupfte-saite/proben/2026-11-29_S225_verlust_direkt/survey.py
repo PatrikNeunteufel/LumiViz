@@ -3,7 +3,7 @@ import numpy as np
 P = pathlib.Path("C:/Users/patri/source/repos/Visuals_Project/cmake/LumiViz/projects/apps/LumiViz/docs/modellierung/gezupfte-saite/proben")
 spec = importlib.util.spec_from_file_location("bz", P / "2026-11-26_S222_bezug_zupf.py")
 bz = importlib.util.module_from_spec(spec); spec.loader.exec_module(bz); ps = bz.ps
-d = json.load(open("C:/Users/patri/source/repos/Visuals_Project/cmake/LumiViz/projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_umlauf.json", encoding="utf-8"))["instruments"]
+d = json.load(open("C:/Users/patri/source/repos/Visuals_Project/cmake/LumiViz/projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_umlauf.json", encoding="utf-8"))["instruments"]
 w_ = lambda l: np.array([x["value"] for x in l])
 def antwort(b, a, f, fs):
     z = np.exp(-2j * np.pi * np.asarray(f) / fs)

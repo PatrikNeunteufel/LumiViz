@@ -1,6 +1,6 @@
 # Versteckte Paare im Verlust-Filter: groesste Gruppenlaufzeit bis 20 kHz je Eintrag der Tafel (VF1 a)
 import json, numpy as np
-R="C:/Users/patri/source/repos/Visuals_Project/cmake/LumiViz/projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_umlauf.json"
+R="C:/Users/patri/source/repos/Visuals_Project/cmake/LumiViz/projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_umlauf.json"
 j=json.load(open(R,encoding="utf8"))
 def ab(p,q):
     c2=np.tanh(q); return (1+c2)*np.tanh(p), c2

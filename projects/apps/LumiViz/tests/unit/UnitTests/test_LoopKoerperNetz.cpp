@@ -26,6 +26,7 @@
 
 #include <doctest.h>
 
+#include "TestPfade.hpp"
 #include "InstrumentBody/Netz.hpp"
 #include "InstrumentBody/Umsetzungen.hpp"
 #include "loop/KoerperBauplan.hpp"
@@ -123,7 +124,7 @@ Befund pruefe(const kp::Netz& n, const kp::NetzAuftrag& a)
 
 QString werteDatei()
 {
-    return QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir().filePath(QStringLiteral("werte/netz_steinway.txt"));
+    return testpfade::qOrdner().filePath(QStringLiteral("werte/netz_steinway.txt"));
 }
 
 }  // namespace

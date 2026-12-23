@@ -177,7 +177,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 ## 4. Tests
 
-- `tests/unit/UnitTests/test_InstrumentModels.cpp` — `*InstrumentModels*`: `kerne()` kennt den Flügel (Tafel), Werte ↔
+- `tests/reference/ReferenceTests/test_InstrumentModels.cpp` — `*InstrumentModels*`: `kerne()` kennt den Flügel (Tafel), Werte ↔
   Spiel, der Adapter rechnet wie `rechneHammerTon`, Soft und Practice über Spuren.
 - `test_InstrumentModelsStab.cpp` — `*InstrumentModels 34g*`: Balken und Reibung, die Tafel `bar`, gestimmt und
   normiert Bit für Bit wie IC, die Fälle aus IC `test_stab.cpp`, der Adapter, die Reihenfolge der gestimmten Werte, die

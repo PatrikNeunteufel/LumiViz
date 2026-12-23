@@ -32,7 +32,7 @@ Aufruf: python make_ganze_stuecke.py (schreibt ins Repo).
 
 **Danach fuer die Stuecke des Blechs** (Arban, Guilmant, Kuehreihen; 6E-1 a, S284): die Atemzeichen setzt der C++-Teil,
 der das Flussgesetz des Kerns kennt — aus dem Projekt-Root
-``LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1 LumiViz.UnitTests --test-case="*34m-10f-6e*"`` (*Breathe from notes* mit 4 l,
+``LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1 LumiViz.IntegrationTests --test-case="*34m-10f-6e*"`` (*Breathe from notes* mit 4 l,
 *Lungs* an, *Spread* an). Ohne diesen Schritt wird der Fall rot.
 """
 

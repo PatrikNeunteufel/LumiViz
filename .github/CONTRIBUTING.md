@@ -56,8 +56,10 @@ an das, was in der Umgebung deiner Änderung schon steht.
 Vor dem Absenden:
 
 1. Debug **und** Testing bauen ohne Fehler
-2. `ctest --preset ctest-vs-x64-Testing -R UnitTests` ist grün, ohne
-   übersprungene Fälle
+2. `ctest --preset ctest-vs-x64-Testing -R "UnitTests|IntegrationTests"` ist grün,
+   ohne übersprungene Fälle; wer einen Rechenkern, einen Klangkörper oder ein
+   mitgeliefertes Instrument ändert, fährt dazu die betroffenen Fälle von
+   `LumiViz.ReferenceTests`
 3. `clang-format` gelaufen
 4. Neues Verhalten hat einen Test
 5. Keine absoluten Pfade, keine lokalen Eigenheiten im Code

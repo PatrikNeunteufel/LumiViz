@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.567.0  
+> **Version:** 1.568.0  
 > **Datum:** 2026-12-23 (Sessions 164 bis 304)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -6628,6 +6628,7 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.568.0 | 2026-12-23 | Session 304 (Opus 5.6). Drei Testprogramme statt eines (TA1 a, Spielweisen_Konzept). |
 | 1.567.0 | 2026-12-23 | Session 304 (Opus 5.6). §7: 31h erledigt; Umfang der vollen Läufe verkleinert (GS19-2 a). |
 | 1.566.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: Wartezeit des Alphorns behoben (Vorbereitung je Instrument einmal). |
 | 1.565.0 | 2026-12-22 | Session 304 (Opus 5.6). §7: Wartezeit am Flügel behoben (MS1-4 a). |

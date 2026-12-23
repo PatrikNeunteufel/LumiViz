@@ -49,7 +49,7 @@ Alle vier sind **ungemessen** (Z2 a). Genre *Folk* (aus `free_reeds_demo`).
 
 ## Prüfung
 
-- **Bezug:** `tests/unit/UnitTests/werte/zunge_ic.txt` — bis 34j-5 die Abdrücke aus IC (Beleg
+- **Bezug:** `tests/common/TestSupport/werte/zunge_ic.txt` — bis 34j-5 die Abdrücke aus IC (Beleg
   [`abdruck_zunge.bat`](../anbindung-ic/abdruck_zunge.bat), MSVC `/MD`), seit Rechenfassung 2 vom Kern geschrieben
   (`LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1`, Vermerk J70): Abdrücke je Instrument tief/mitte/hoch, Spuren, Stufe; die gestimmten
   Kurven und die Bezüge. Geprüft im Kern (`test_InstrumentModelsZunge`) und an den mitgelieferten Dateien

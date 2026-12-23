@@ -32,6 +32,7 @@
 
 #include <doctest.h>
 
+#include "TestPfade.hpp"
 #include "InstrumentBody/Platte.hpp"
 #include "InstrumentBody/Umsetzungen.hpp"
 #include "loop/KoerperBauplan.hpp"
@@ -274,7 +275,7 @@ std::vector<int> stuetzpunkte(const kp::PlattenSystem& s, const std::vector<kp::
 
 QString werteDatei()
 {
-    return QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir().filePath(QStringLiteral("werte/eigen_pruefplatte.txt"));
+    return testpfade::qOrdner().filePath(QStringLiteral("werte/eigen_pruefplatte.txt"));
 }
 
 double spitzeMB()

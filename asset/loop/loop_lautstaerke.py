@@ -13,7 +13,7 @@ nicht in der Tafel steht, bekommt die Vorgabe des Skripts.
 Ablauf — nach einer Klangaenderung an einem Instrument mit Kern oder einem neuen Loop dort:
 
 1. messen (aus dem Projekt-Root, Release-clang):
-       LUMIVIZ_LOOP_SPITZEN_DATEI=<datei.tsv> LumiViz.UnitTests --test-case="Loop Spitze LV1 a*"
+       LUMIVIZ_LOOP_SPITZEN_DATEI=<datei.tsv> LumiViz.ReferenceTests --test-case="Loop Spitze LV1 a*"
 2. ``python asset/loop/loop_lautstaerke.py --messung <datei.tsv>``
    rechnet je Loop der Tafel ``neu = min(1, laut heute * 10^((ZIEL - spitze) / 20))``, abgerundet auf vier Stellen,
    schreibt `LAUT` hier hinein und die Lautstaerke in die Loop-Dateien (nur dieses Feld).

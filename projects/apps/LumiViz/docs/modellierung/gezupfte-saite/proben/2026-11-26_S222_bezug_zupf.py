@@ -1,7 +1,7 @@
 """S222, 34k-7d-1 — die Bezugsdatei des Pruefstands fuer den Kern `pluckedString`, Rechenfassung 2.
 
 Aufruf (vom Projekt-Root): python -X utf8 -B <dieses Skript> [<ausgabe>]
-    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_pruefstand.txt`.
+    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_pruefstand.txt`.
                            python -X utf8 -B <dieses Skript> zeitschritt <fall> [<fall> ...]
     Die Pruefung von 7d-1: die Faelle (eine Saite) im Zeitschritt wie der Kandidat S200 gegen den Bezug.
 
@@ -327,7 +327,7 @@ _TAFEL = {}
 def tafel(instrument):
     """Die Eintraege der Tafel `werte/zupf_umlauf.json` eines Instruments (Koerpername, etwa `lute`)."""
     if instrument not in _TAFEL:
-        d = json.loads((ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_umlauf.json").read_text(encoding="utf-8"))
+        d = json.loads((ROOT / "projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_umlauf.json").read_text(encoding="utf-8"))
         _TAFEL[instrument] = d["instruments"][instrument]["loopFilterTable"]
     return _TAFEL[instrument]
 
@@ -672,7 +672,7 @@ def gegen_zeitschritt(namen):
 
 
 def main():
-    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_pruefstand.txt"
+    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_pruefstand.txt"
     w = ps.frequenzen()
     aus = ["# Bezug des Kerns pluckedString, Rechenfassung 2 (34k-7d-1, S222) - nicht von Hand aendern",
            "# geschrieben von docs/modellierung/gezupfte-saite/proben/2026-11-26_S222_bezug_zupf.py (dort die Vorgaben und die Rechnung)",

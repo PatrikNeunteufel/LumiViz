@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.148.0  
+> **Version:** 0.149.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -1915,7 +1915,7 @@ Abb. 4 und 6; nach PF1 a soll sich der Prüffall vom Steinway nur in Zahlen mit 
 MAESSTRO (GitLab, nicht gesucht) den Bass-Steg ausdrücklich anders enden lassen.
 
 **Gebaut 31c-6 Teil 3 — Prüffall (S150, PF1 a, PF2 a):** `make_steinway_d.py --maesstro <MAESSTRO.pdf>` schreibt
-`projects/apps/LumiViz/tests/unit/UnitTests/koerper/maesstro_rp.lvinstbodyplan` (Testdaten, nicht mitgeliefert):
+`projects/apps/LumiViz/tests/common/TestSupport/koerper/maesstro_rp.lvinstbodyplan` (Testdaten, nicht mitgeliefert):
 Umriss, Rippenlinien, Stegpunkte und Hörorte (z neu mit dem Diskant-Steg) wie im Steinway; Platte 8 mm ohne Raster,
 Faser 135°, Rippen 27 → 17 mm hoch und 25 → 21 mm breit ohne Verjüngung, zwei Stege nach PF2 a, Sitka und Buche nach
 Tab. 2 mit η = 2 %; Masse 10,4 kg (Steinway 11,5 kg). Der Lauf ohne `--maesstro` schreibt den Steinway weiter bitgleich.
@@ -7185,6 +7185,24 @@ nichts finden; zu mehr Testing-MSVC, sobald dort ein Fehler auftaucht, den Relea
 abgebrochen. Rot war je ein Fall mit Zeitgrenze unter der Last des Laufs („S102 Zeitachse“, „Instrument Stimmen 31g“), beide
 allein grün. 29a ohne ganze Stücke: 631 s unter Release-clang, 748 s unter Testing-MSVC, grün.
 
+✅ **TA1 a** (Patrik S304): **Drei Testprogramme statt eines; zugeordnet wird danach, was ein Fall prüft, die Dauer ist nur ein
+Hinweis.**
+
+| Programm | Prüft | Fälle | Dauer allein (Release-clang) | Läuft |
+|---|---|---|---|---|
+| `LumiViz.UnitTests` | einen Baustein für sich, ohne Fenster, ohne Audio-Engine | 1107 | 34 s | bei jedem Schritt ganz |
+| `LumiViz.IntegrationTests` | mehrere zusammen: Fenster, Dateien, GL, Audio-Engine, der Weg eines Tons durch die App | 741 | 8 min | wenn einer der beteiligten Bausteine geändert ist (gezielt), ganz am Ende einer Stufe |
+| `LumiViz.ReferenceTests` | gerechnete Klänge und Körper gegen Bezugswerte, alle mitgelieferten Instrumente und Loops, Messfälle | 376 | 15 min ohne die 18 längsten Fälle | gezielt nach den Lesern des Geänderten; am Ende einer Stufe nach GS19-2 a |
+
+Ordner unter `tests/`: `unit/UnitTests`, `integration/IntegrationTests`, `reference/ReferenceTests`; Hilfsdateien, `werte/`,
+`koerper/` und `test_main.cpp` einmal unter `common/TestSupport` (ein Test nennt ihren Ort über `testpfade`, nie über seinen
+eigenen). Drei Dateien trugen beides und sind geteilt: *Beleg L3b* (`test_LoopDurchlauf`), „jeder gerechnete Ton“
+(`test_LoopInstrumentToene`), die Fenster zum Pegel (`test_LoopPegelFenster`). Messfälle, die ohne ihre Variable nichts rechnen,
+bleiben bei ihrem Baustein. Fälle mit Panel teilen sich die Test-Einstellungen in der Registry und liegen alle in
+`IntegrationTests`: dieses Programm nie zweimal zugleich fahren. Geprüft war vorher, dass kein Programm die App neu übersetzt
+(alle linken `LumiViz.Core`). **Geprüft S304:** 1107 + 741 + 376 = 2224 Fälle wie vorher; Release-clang Unit und Integration
+ganz grün, Referenz 358 von 358 (ausgelassen die 18 längsten: geändert sind dort nur Pfade); Testing-MSVC gebaut, Unit und Integration ganz grün, Referenz nur gebaut und gezählt.
+
 **Befund GS18 (S259, Bericht 47 der Werkbank, abgelegt unter
 `../modellierung/gezupfte-saite/recherche/2026-12-09_S259_harfe_dynamik_werkbank.md`):** Für die Konzertharfe ist nur der
 Abstand der äußersten Stufen gemessen: pp gegen ff rund 34 dB (29–42 dB über C2–C6, Höchstwert des Pegels „fast“,
@@ -7577,6 +7595,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.149.0 | 2026-12-23 | Session 304 (Opus 5.6). TA1 a: drei Testprogramme (Unit, Integration, Referenz). |
 | 0.148.0 | 2026-12-23 | Session 304 (Opus 5.6). GS19-2 a: der Lauf am Ende einer Stufe ohne ganze Stücke, 29a rechnet sie nie; 31h erledigt. |
 | 0.147.0 | 2026-12-22 | Session 304 (Opus 5.6). MS1-4 a: Fenster des Mitschwingens höchstens 4 s, die Stücke überblenden 1 s. |
 | 0.146.0 | 2026-12-22 | Session 304 (Opus 5.6). 31h: Hörliste, Sichttest-Liste, Wartezeit der Chopin-Loops (Kipppunkt von MS1-2 a), Fehler in der Schätzung behoben. |

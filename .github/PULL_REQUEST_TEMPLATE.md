@@ -12,7 +12,7 @@
 ## Checkliste
 
 - [ ] Debug **und** Testing bauen ohne Fehler
-- [ ] `ctest --preset ctest-vs-x64-Testing -R UnitTests` grün, 0 übersprungen
+- [ ] `ctest --preset ctest-vs-x64-Testing -R "UnitTests|IntegrationTests"` grün, 0 übersprungen
 - [ ] `clang-format` gelaufen
 - [ ] Neue Dateien sind in der zuständigen `Source.cmake` eingetragen
 - [ ] Neues Verhalten hat einen Test

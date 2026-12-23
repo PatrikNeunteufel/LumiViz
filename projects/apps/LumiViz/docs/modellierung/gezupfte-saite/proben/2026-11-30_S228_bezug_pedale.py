@@ -1,7 +1,7 @@
 """S228, 34k-7d-6 — die Bezugsdatei des Pruefstands fuer die Pedale der Harfe im Kern `pluckedString` (PD1 a bis PD4 a).
 
 Aufruf (vom Projekt-Root): python -X utf8 -B <dieses Skript> [<ausgabe>]
-    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_pedale.txt`.
+    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_pedale.txt`.
 
 Rechnung und Spalten wie `2026-11-30_S227_bezug_mitschwingen.py`, dazu je Fall `pedale` (C D E F G A H). Die Saite der Note nach
 dem Diagramm (PD3 a: ♮ vor ♯ vor ♭, sonst die Saite der Taste mit eigenem Pedal), die mitschwingenden Saiten die, deren Ton 0, 5
@@ -54,7 +54,7 @@ def fall(name):
 
 
 def main():
-    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_pedale.txt"
+    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_pedale.txt"
     aus = ["# Bezug des Kerns pluckedString mit den Pedalen der Harfe (34k-7d-6, S228) - nicht von Hand aendern",
            "# geschrieben von docs/modellierung/gezupfte-saite/proben/2026-11-30_S228_bezug_pedale.py; Spalten wie zupf_mitschwingen.txt,",
            "# dazu pedale <C> <D> <E> <F> <G> <A> <H>; punktfilter <taste> <dB 0-1 s> <1-3 s> (mit dem Filter der Tafel statt genau)"]

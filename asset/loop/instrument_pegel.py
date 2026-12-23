@@ -16,7 +16,7 @@ traegt (das Programm selbst schreibt immer 13).
 Ablauf — wer ein Instrument im Klang aendert, misst neu:
 
 1. messen (aus dem Projekt-Root, Release-clang):
-       LUMIVIZ_PEGEL_DATEI=<datei.tsv> LumiViz.UnitTests --test-case="Loop Pegel: Messung*"
+       LUMIVIZ_PEGEL_DATEI=<datei.tsv> LumiViz.ReferenceTests --test-case="Loop Pegel: Messung*"
 2. ``python asset/loop/instrument_pegel.py --messung <datei.tsv>``
    rechnet ``neu = level heute * 10^((BEZUG - gemessen) / 20)``, schreibt `PEGEL` hier hinein
    und alle Instrumente neu (ueber `instrument_katalog.main`).

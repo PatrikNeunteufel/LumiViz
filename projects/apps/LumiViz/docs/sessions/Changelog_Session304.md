@@ -24,7 +24,7 @@
 
 ## Doku
 
-- Benutzerhandbuch 1.220.0, Spielweisen_Konzept 0.148.0, Offene_Punkte 1.567.0, Bericht zur
+- Benutzerhandbuch 1.220.0, Spielweisen_Konzept 0.149.0, Offene_Punkte 1.568.0, Bericht zur
   [Wartezeit und Rechenzeit](../modellierung/hammer-saite/proben/2026-12-22_S304_wartezeit_rechenzeit.md), `modell.md` der Hammer-Saite.
 
 ## Tests
@@ -34,6 +34,9 @@
   Fall mit Zeitgrenze war unter der Last des Laufs rot, allein sind beide grün.
 - **Umfang der vollen Läufe verkleinert** (GS19-2 a): am Ende einer Stufe ohne ganze Stücke und nur unter Release-clang; „Loop Ton
   Threads 29a“ rechnet sie nicht mehr (631 s statt 3 h 31 min).
+- **Drei Testprogramme statt eines** (TA1 a): `UnitTests` (1107 Fälle, 34 s), `IntegrationTests` (741, 8 min), `ReferenceTests`
+  (376, lang). Gemeinsame Hilfsdateien und Bezugswerte unter `tests/common/TestSupport`. Release-clang grün (Referenz ohne die 18
+  längsten Fälle), Testing-MSVC gebaut, Unit und Integration ganz grün, Referenz nur gebaut und gezählt. `tools/bau_clang.bat` nimmt mehrere Ziele.
 
 ## Offen / Plan für die nächste Session
 

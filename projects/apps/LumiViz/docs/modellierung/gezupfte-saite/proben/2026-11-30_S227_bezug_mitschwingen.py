@@ -1,7 +1,7 @@
 """S227, 34k-7d-5 — die Bezugsdatei des Pruefstands fuer das Mitschwingen im Kern `pluckedString`.
 
 Aufruf (vom Projekt-Root): python -X utf8 -B <dieses Skript> [<ausgabe>]
-    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_mitschwingen.txt`.
+    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_mitschwingen.txt`.
 
 Dieselbe Physik wie `2026-11-26_S222_bezug_zupf.py` (Saiten kausal VL7 a, gelenkige steife Saite ZI1 a, Quelle mit VL2 a /
 VL5 a, Moden der Datei und Daempfer GZ5-1 a), dazu die mitschwingenden Saiten an ihren Stegpunkten (GZ3 a, GZ8 a; Formeln
@@ -126,7 +126,7 @@ def rechne(name, w, aus):
 
 
 def main():
-    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_mitschwingen.txt"
+    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_mitschwingen.txt"
     aus = ["# Bezug des Kerns pluckedString mit Mitschwingen (34k-7d-5, S227) - nicht von Hand aendern",
            "# geschrieben von docs/modellierung/gezupfte-saite/proben/2026-11-30_S227_bezug_mitschwingen.py (dort Rechnung und Spalten)",
            "# fall <name> <instrument> taste <t> gezupft <n> frei <n> punkte <n>",

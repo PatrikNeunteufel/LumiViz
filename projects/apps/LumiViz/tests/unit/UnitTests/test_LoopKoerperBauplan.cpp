@@ -403,7 +403,7 @@ TEST_CASE("Loop Koerper 31c-6 MAESSTRO Prueffall")
     // Tab. 1 und 2), Testdaten aus `make_steinway_d.py --maesstro`
     kp::Bauplan plan;
     kp::Bauplan steinway;
-    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("projects/apps/LumiViz/tests/unit/UnitTests/koerper/maesstro_rp") +
+    REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/maesstro_rp") +
                                     QLatin1String(kBauplanEndung),
                                 plan),
                     "die Test-Exe aus dem Projekt-Root starten");
@@ -506,7 +506,7 @@ TEST_CASE("Loop Koerper 31c-8 MAESSTRO Varianten")
 {
     // VA1 a: die drei veraenderten Fluegel aus MAESSTRO §3.2, je „similar to the reference piano RP except …“,
     // Testdaten aus `make_steinway_d.py --maesstro` — MP1 Platte 16 mm, MP2 jede zweite Rippe (Abb. 4 b), MP3 ohne Rippen
-    const QString ordner = QStringLiteral("projects/apps/LumiViz/tests/unit/UnitTests/koerper/");
+    const QString ordner = QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/");
     kp::Bauplan rp;
     REQUIRE_MESSAGE(ladeBauplan(ordner + QStringLiteral("maesstro_rp") + QLatin1String(kBauplanEndung), rp),
                     "die Test-Exe aus dem Projekt-Root starten");

@@ -6,7 +6,7 @@
  * `werte/abdruck_msvc.txt`). Dieses Programm rechnet mit der Vorlage unter `harvest/instruments-calculation/rechnung`
  * (IC `4409088`) unter MSVC (`/MD`, die Plattform von `abdruck_msvc.txt`) die uebrigen, die LumiViz in 34k-2 und 34k-3
  * Bit fuer Bit nachbilden muss (Instrumente_IC_Konzept.md, Teilplan 34k, GZ2 a). Es gehoert zu keinem Bau; der Baubefehl
- * steht in `abdruck_zupf.bat` daneben, die Ausgabe ist `tests/unit/UnitTests/werte/zupf_ic.txt`.
+ * steht in `abdruck_zupf.bat` daneben, die Ausgabe ist `tests/common/TestSupport/werte/zupf_ic.txt`.
  *
  * Inhalt:
  * - die drei IC-Abdruecke (test_zupf.cpp:147–186, 233–247) als Gegenprobe zu `abdruck_msvc.txt`;

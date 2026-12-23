@@ -22,7 +22,7 @@ hoechstens 1; was darueber muesste, wird gekappt und am Ende genannt (LL11 a).
 `PEGEL` ist, was der Fall „Loop Kits: Pegel" in `test_LoopKits.cpp` je Klang bei Volume 1
 gemessen hat. Wer einen Klang tauscht oder aendert:
 
-    LUMIVIZ_KIT_PEGEL_DATEI=<datei.tsv> LumiViz.UnitTests --test-case="Loop Kits: Pegel*"
+    LUMIVIZ_KIT_PEGEL_DATEI=<datei.tsv> LumiViz.IntegrationTests --test-case="Loop Kits: Pegel*"
     python asset/loop/kits/make_kits.py --messung <datei.tsv>
 
 `--messung` traegt die Werte hier ein (beim ersten Lauf auch den Anker: der Median der

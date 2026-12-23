@@ -5,7 +5,7 @@
  * IC fuehrt fuer die Klasse 5 nur zwei Abdruecke (`trommel_Tom_mf`, `trommel_Pauke_m52_mf` in `werte/abdruck_msvc.txt`).
  * Dieses Programm rechnet mit den IC-Quellen (`bb7e6d6`) unter MSVC (`/MD`, die Plattform von `abdruck_msvc.txt`) die uebrigen, die LumiViz Bit fuer Bit
  * nachbilden muss (Instrumente_IC_Konzept.md 34h-2, TM1 a, TM2 a). Es gehoert zu keinem Bau; der Baubefehl steht in
- * `abdruck_trommel.bat` daneben, die Ausgabe ist `tests/unit/UnitTests/werte/trommel_ic.txt`.
+ * `abdruck_trommel.bat` daneben, die Ausgabe ist `tests/common/TestSupport/werte/trommel_ic.txt`.
  *
  * Inhalt:
  * - die zwei IC-Abdruecke (mf, `staerke` 0,5) als Gegenprobe zu `abdruck_msvc.txt`;

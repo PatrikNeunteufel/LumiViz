@@ -2,7 +2,7 @@
 Konzept §6; Herleitung §10a).
 
 Aufruf (vom Projekt-Root): python -X utf8 -B <dieses Skript> [<ausgabe>]
-    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_artikulationen.txt`.
+    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_artikulationen.txt`.
 
 Je Artikulation ein Teil; jeder Schritt von 34k-8d fuegt seinen dazu, die Datei wird immer ganz geschrieben.
 
@@ -298,7 +298,7 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "pruefen":
         pruefen()
         return
-    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_artikulationen.txt"
+    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_artikulationen.txt"
     aus = ["# Bezug des Kerns pluckedString mit Artikulationen (34k-8d, S235) - nicht von Hand aendern",
            "# geschrieben von docs/modellierung/gezupfte-saite/proben/2026-12-03_S235_bezug_artikulationen.py (dort Rechnung und Spalten)",
            "# kraft <dB 0-0,1 s> <0-1 s> <1-3 s> (20 Hz - 20 kHz) | oben <dB 0-0,4 s 4-8 kHz> <8-12> <12-20>",

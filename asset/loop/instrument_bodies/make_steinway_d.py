@@ -6,7 +6,7 @@ Entscheide Patrik BM1 a, BM2 a, BM3 a, GB1 a).
 
 Mit `--maesstro` (S150, PF1 a, PF2 a) entsteht statt des Steinway der Pruefstein von MAESSTRO
 (Elie, Cotte & Boutillon, Acta Acustica 6 (2022) 30, „RP"): `maesstro_rp.lvinstbodyplan`, von
-sich aus unter den Testdaten `projects/apps/LumiViz/tests/unit/UnitTests/koerper/` (nicht
+sich aus unter den Testdaten `projects/apps/LumiViz/tests/common/TestSupport/koerper/` (nicht
 mitgeliefert). Umriss, Rippenlinien und Stegpunkte wie im Steinway; Platte 8 mm, zwei Stege
 (Bass 60 mm fuer die Tasten 21–40, Diskant 20 mm fuer 41–108, je 32 mm breit; der Haken von
 RT-0425 entfaellt), Rippen ohne Verjuengung 27 → 17 mm hoch und 25 → 21 mm breit, Faser 135
@@ -1129,7 +1129,7 @@ def main(argv):
             print("MP2 auf Abb. 4 (b):")
             maesstro_bild(plaene["maesstro_mp2"], maesstro_pdf, str(stamm.with_name(stamm.stem + "_mp2" + stamm.suffix)),
                           spalten=(650, 1094))
-        ziel = ziel or Path(__file__).resolve().parents[3] / "projects/apps/LumiViz/tests/unit/UnitTests/koerper"
+        ziel = ziel or Path(__file__).resolve().parents[3] / "projects/apps/LumiViz/tests/common/TestSupport/koerper"
     else:
         steinway = baue(pdf, bild)
         plaene = {"steinway_d": steinway}

@@ -43,7 +43,7 @@ Namen die IC-Instrumente brauchen, heißen `synth_marimba`, `synth_vibraphone`, 
 ## Prüfung
 
 - Bit für Bit wie IC: die elf Abdrücke aus IC `werte/abdruck_msvc.txt` und die Fenster aus IC `Stimmung.inc`
-  (`tests/unit/UnitTests/werte/stab_ic.txt`), geprüft im Kern (`test_InstrumentModelsStab`) und an den mitgelieferten
+  (`tests/common/TestSupport/werte/stab_ic.txt`), geprüft im Kern (`test_InstrumentModelsStab`) und an den mitgelieferten
   Dateien (`test_LoopStab`).
 - Die Fälle aus IC `test_stab.cpp` (Moden 1 : 4 : 10 und 1 : 3 : 9, Rucz: T60 0,7 s mit Rohr, +15 dB, Kontakt 0,6 ms,
   Konvergenz des Kontakts, die Tine nach Falaize & Hélie, Motor, Dämpferleiste, Klirren des Tonabnehmers, Helligkeit mit

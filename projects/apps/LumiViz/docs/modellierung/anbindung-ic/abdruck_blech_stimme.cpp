@@ -8,7 +8,7 @@
  * (`InstrumentMeasure/BlechStimmen`, 34m-3) wird deshalb gegen diese Rechnung Bit fuer Bit geprueft, gegen `Stimmung.inc`
  * nur gemeldet. Dieses Programm stimmt die drei spielbaren Vorgaben der Vorlage frisch (`baueVorgabe…(false)`,
  * `bereite`, `stimme(s, 1)`, wie `werkzeuge/stimme_blech.cpp`) und schreibt die Kurven. Es gehoert zu keinem Bau; der
- * Baubefehl steht in `abdruck_blech_stimme.bat` daneben, die Ausgabe ist `tests/unit/UnitTests/werte/blech_stimmung_ic.txt`.
+ * Baubefehl steht in `abdruck_blech_stimme.bat` daneben, die Ausgabe ist `tests/common/TestSupport/werte/blech_stimmung_ic.txt`.
  * Der Reihe nach rund 8 min.
  */
 #include "klassen/07_lippe_rohr/Blech.hpp"

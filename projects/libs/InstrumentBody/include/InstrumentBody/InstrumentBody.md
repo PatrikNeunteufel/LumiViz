@@ -444,7 +444,7 @@ gibt es nichts zu vergleichen.
 
 ## 6. Tests
 
-`projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperPlatte.cpp` — ohne Qt-Anwendung; die Frequenzen der
+`projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperPlatte.cpp` — ohne Qt-Anwendung; die Frequenzen der
 Prüfplatten rechnet dort der dichte Löser von Eigen (nur im Test): Ansatz (Kronecker, Zerlegung der Eins), Integration
 (Monome genau), Werkstoff gedreht, Navier mit Konvergenz in k, Locking an 2 mm und 1 mm, Drehung (Netz und Faser um
 30° gedreht: dieselben Frequenzen), Steinway D grob (bis 1 kHz, k = 2: Masse gegen den Bauplan);
@@ -483,7 +483,7 @@ Zwangslinien, Winkel, Fläche je Dreieck, Umlaufsinn, im Umriss, zwei Läufe gle
 der Steinway D bis 5 kHz mit den Bezugswerten `werte/netz_steinway.txt` (`LUMIVIZ_NETZ_WERTE_SCHREIBEN=1`).
 
 
-`projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperLoch.cpp` (S196, KQ7 a) — ohne Qt-Anwendung: Bauplan mit
+`projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperLoch.cpp` (S196, KQ7 a) — ohne Qt-Anwendung: Bauplan mit
 Löchern (Fläche, Masse, `pruefe`), die Datei (Fassung 4, `holes` immer geschrieben, Fassung 3 lesbar, Abdruck), das
 Netz für jede Umsetzung aus `netzgeber()` (im Loch kein Dreieck, Fläche, Lochrand als `lochkanten`, Leisten enden am
 Lochrand), der Kreisring außen eingespannt und innen frei gegen die geschlossene Lösung nach Kirchhoff (Bessel,
@@ -491,7 +491,7 @@ Determinante je Knotendurchmesserzahl; die Lösung selbst am Grenzfall der volle
 fünf Moden auf 0,09 %; mit gehaltenem Lochrand liegt die erste Mode beim Vierfachen), der Ring-Kolben auf der Achse
 (das Loch strahlt nicht).
 
-`projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperLuftraum.cpp` (S196, F-K1 a) — ohne Qt-Anwendung:
+`projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperLuftraum.cpp` (S196, F-K1 a) — ohne Qt-Anwendung:
 `eigenRangEins` gegen den dichten Löser von Eigen (auch ohne Kopplung und mit gleichen Diagonalwerten; Spur), die
 geschlossenen Lösungen (Helmholtz, Kasten ohne Loch, zwei gekoppelte Schwinger, Phase von Platte und Luft), der
 Hohlraum aus dem Bauplan (Länge der Luft im Loch, zwei Löcher parallel, Datei mit `cavity`, Prüfung), eine

@@ -1,7 +1,7 @@
 """S228, 34k-7d-6 — die Bezugsdatei des Pruefstands fuer den Lautenzug des Cembalos im Kern `pluckedString`.
 
 Aufruf (vom Projekt-Root): python -X utf8 -B <dieses Skript> [<ausgabe>]
-    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_lautenzug.txt`.
+    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_lautenzug.txt`.
 
 Geschlossen mit dem genauen Sattel (`rho_genau` in `2026-11-30_S228_lautenzug_takt.py`; R = 40 N s/m im Abstand 0,5 mm,
 GZ11 a), ohne Tastenstoss. Je Fall: `kraft` Pegel im Band 20 Hz - 20 kHz in 0-0,1 / 0-1 / 1-3 s, `oben` 4-8 / 8-12 /
@@ -26,7 +26,7 @@ TASTEN = (36, 48, 60, 72, 84)
 
 
 def main():
-    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_lautenzug.txt"
+    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_lautenzug.txt"
     aus = ["# Bezug des Kerns pluckedString mit Lautenzug (34k-7d-6, S228) - nicht von Hand aendern",
            "# geschrieben von docs/modellierung/gezupfte-saite/proben/2026-11-30_S228_bezug_lautenzug.py (dort Rechnung und Spalten)",
            "# fall cembalo_<t> taste <t> widerstand <N s/m> abstand <m>",

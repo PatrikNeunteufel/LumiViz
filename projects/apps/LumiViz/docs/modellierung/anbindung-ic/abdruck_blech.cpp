@@ -6,7 +6,7 @@
  * `werte/abdruck_msvc.txt`). Dieses Programm rechnet mit der Vorlage unter `harvest/instruments-calculation/rechnung`
  * unter MSVC (`/MD`, die Plattform von `abdruck_msvc.txt`) die uebrigen, die LumiViz in 34m-2 Bit fuer Bit nachbilden
  * muss (Instrumente_IC_Konzept.md, Teilplan 34m). Es gehoert zu keinem Bau; der Baubefehl steht in `abdruck_blech.bat`
- * daneben, die Ausgabe ist `tests/unit/UnitTests/werte/blech_ic.txt`.
+ * daneben, die Ausgabe ist `tests/common/TestSupport/werte/blech_ic.txt`.
  *
  * Inhalt (nur die drei spielbaren Instrumente; Tuba, Horn, Didgeridoo sind in der Vorlage Gerueste ohne Ton):
  * - die drei IC-Abdruecke (Expression 0,5, 0,6 s gehalten, 28 800 Frames) als Gegenprobe zu `abdruck_msvc.txt` — das

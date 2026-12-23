@@ -196,11 +196,11 @@ JSON-gesteuerter CMake-Aufbau, der beim Konfigurieren automatisch in der in
 ## Tests
 
 ```bash
-ctest --preset ctest-vs-x64-Testing -R UnitTests
+ctest --preset ctest-vs-x64-Testing -R "UnitTests|IntegrationTests"
 ```
 
-974 doctest-Fälle über Service-Fundament, Skript-Übersetzer, Parser, Preset-Persistenz,
-Composer und OpenGL-Rauchtests. Voraussetzung: Konfiguration mit dem Testing-Preset
+Über 2200 doctest-Fälle in drei Programmen: Unit-Tests, Integrationstests und Referenztests (gerechnete Klänge
+gegen Bezugswerte; lang, laufen gezielt). Voraussetzung: Konfiguration mit dem Testing-Preset
 (siehe [BUILDING.md](BUILDING.md)). Einige Fälle öffnen ein Fenster oder spielen
 ein paar Sekunden sehr leisen Ton.
 

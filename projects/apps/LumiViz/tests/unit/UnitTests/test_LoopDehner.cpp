@@ -29,6 +29,7 @@
 
 #include <doctest.h>
 
+#include "TestPfade.hpp"
 #include "loop/Dehner.hpp"
 #include "loop/PYin.hpp"
 
@@ -156,7 +157,7 @@ QString bezugsDatei(const Dehner& u, bool vorgabe)
         while (kurz.contains(QStringLiteral("--"))) kurz.replace(QStringLiteral("--"), QStringLiteral("-"));
         datei = QStringLiteral("werte/dehner_bezug_") + kurz + QStringLiteral(".txt");
     }
-    return QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir().filePath(datei);
+    return testpfade::qOrdner().filePath(datei);
 }
 
 }  // namespace

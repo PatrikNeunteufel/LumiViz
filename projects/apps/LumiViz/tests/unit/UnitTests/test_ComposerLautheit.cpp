@@ -79,14 +79,6 @@ std::vector<float> sinus(const std::vector<Ton>& stuecke, int rate, double hz = 
     return aus;
 }
 
-struct LoopApp
-{
-    int argc = 1;
-    char arg0[10] = "UnitTests";
-    char* argv[2] = {arg0, nullptr};
-    QCoreApplication app{argc, argv};
-};
-
 }  // namespace
 
 TEST_SUITE("ComposerLautheit")
@@ -236,59 +228,6 @@ TEST_SUITE("ComposerLautheit")
         const double mitte = messeLautheit(sinus({{5.0, -20.0}}, rate, 1000.0), rate).lufs;
         MESSAGE("50 Hz: " << tief << " LUFS, 1 kHz: " << mitte << " LUFS");
         CHECK(mitte - tief > 3.0);
-    }
-
-    TEST_CASE("Beleg L3b: gleicht ein Durchlauf jedes mitgelieferten Loops dem naechsten?")
-    {
-        const LoopApp app;
-        constexpr int rate = 44100;
-        const QDir wurzel(looptest::repoWurzel().filePath(QStringLiteral("asset/loop")));
-        int geprueft = 0;
-        int bitgleich = 0;
-        // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W2 a); ganze Stuecke nur mit
-        // `LUMIVIZ_GANZE_STUECKE=1` (GS19-1 a, S259)
-        QStringList ausgelassen;
-        const QStringList loops = looptest::mitgelieferteLoopsZumRechnen(&ausgelassen);
-        if (!ausgelassen.isEmpty())
-            MESSAGE("ganze Stuecke ausgelassen (GS19-1 a): " << ausgelassen.join(QStringLiteral(", ")).toStdString());
-        for (const QString& pfad : loops)
-        {
-            CAPTURE(wurzel.relativeFilePath(pfad).toStdString());
-            lumi::loop::Loop loop;
-            if (!lumi::loop::ladeLoop(pfad, loop)) continue;
-            const lumi::loop::Ablauf ablauf = lumi::loop::plane(loop, rate);
-            const auto klaenge =
-                std::make_shared<const lumi::loop::Klaenge>(looptest::klaengeOhneEngine(ablauf));
-            lumi::loop::Klangerzeuger erzeuger;
-            erzeuger.setzeProgramm(lumi::loop::baueProgramm(loop, rate, klaenge));
-            const auto frames = static_cast<std::size_t>(ablauf.durchlaufFrames);
-            if (frames == 0) continue;
-            std::vector<float> drei(frames * 2 * 3);
-            for (std::size_t stelle = 0; stelle < 3 * frames; stelle += 441)
-                erzeuger.render(drei.data() + 2 * stelle, static_cast<int>(std::min<std::size_t>(441, 3 * frames - stelle)));
-            const auto durchlauf = [&](std::size_t i) {
-                return std::vector<float>(drei.begin() + static_cast<std::ptrdiff_t>(2 * frames * i),
-                                          drei.begin() + static_cast<std::ptrdiff_t>(2 * frames * (i + 1)));
-            };
-            const std::vector<float> erster = durchlauf(0);
-            const std::vector<float> zweiter = durchlauf(1);
-            const std::vector<float> dritter = durchlauf(2);
-            float abweichung = 0.0f;
-            for (std::size_t i = 0; i < zweiter.size(); ++i)
-                abweichung = std::max(abweichung, std::abs(zweiter[i] - dritter[i]));
-            const Lautheit l1 = messeLautheit(erster, rate);
-            const Lautheit l2 = messeLautheit(zweiter, rate);
-            const Lautheit l3 = messeLautheit(dritter, rate);
-            MESSAGE(wurzel.relativeFilePath(pfad).toStdString()
-                    << ": 1. " << l1.lufs << ", 2. " << l2.lufs << ", 3. " << l3.lufs
-                    << " LUFS; groesste Abweichung 2./3. " << abweichung);
-            ++geprueft;
-            if (abweichung == 0.0f) ++bitgleich;
-            // fuer den Abgleich genuegt: zweiter und dritter messen gleich laut
-            if (!l2.stille) CHECK(std::abs(l2.lufs - l3.lufs) <= 0.05);
-        }
-        MESSAGE(geprueft << " Loops, davon " << bitgleich << " mit bitgleichem 2. und 3. Durchlauf");
-        CHECK(geprueft > 10);
     }
 
     TEST_CASE("Messung: Rechenzeit fuer zehn Minuten Stereo bei 44,1 kHz (meldet nur Zahlen)")

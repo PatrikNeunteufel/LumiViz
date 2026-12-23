@@ -1,7 +1,7 @@
 """S228, 34k-7d-6 — die Bezugsdatei des Pruefstands fuer den Tastenstoss des Cembalos im Kern `pluckedString`.
 
 Aufruf (vom Projekt-Root): python -X utf8 -B <dieses Skript> [<ausgabe>]
-    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_tastenstoss.txt`.
+    Ohne Angabe schreibt es `projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_tastenstoss.txt`.
 
 Physik und Kopplung wie `2026-11-30_S228_tastenstoss_kopplung.py` (gekoppelt): die Kraft f(t) (Gauss 0,4 ms um das Loslassen,
 3,8 mN s bei ff, 10/9 dB je dB Stufe; GZ10 a, KQ30 a) bewegt den Steg, an dem die Saite haengt; der Boden traegt F + f.
@@ -29,7 +29,7 @@ FAELLE = [(36, 0.0), (48, 0.0), (60, 0.0), (60, -9.0), (60, -18.0), (72, 0.0), (
 
 
 def main():
-    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/unit/UnitTests/werte/zupf_tastenstoss.txt"
+    ziel = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "projects/apps/LumiViz/tests/common/TestSupport/werte/zupf_tastenstoss.txt"
     aus = ["# Bezug des Kerns pluckedString mit Tastenstoss (34k-7d-6, S228) - nicht von Hand aendern",
            "# geschrieben von docs/modellierung/gezupfte-saite/proben/2026-11-30_S228_bezug_tastenstoss.py (dort Rechnung und Spalten)",
            "# fall <name> taste <t> stufe <dB> impuls <N s> breite <s>",

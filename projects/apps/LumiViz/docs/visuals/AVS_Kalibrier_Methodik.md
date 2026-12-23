@@ -225,7 +225,7 @@ Reihenfolge, die sich bewährt hat:
 
 ## 8. Verifikationsgürtel vor jedem Commit
 
-- `LumiViz.UnitTests` — **grün heißt SUCCESS und 0 Skips**
+- `LumiViz.UnitTests` und `LumiViz.IntegrationTests` — **grün heißt SUCCESS und 0 Skips**
 - **Modul-Matrix** `run_matrix.py` — zwei Größen, Referenzstand **36/41** (S54
   nachgemessen; die früher notierten 37/41 waren zu optimistisch)
 - **Modul-Sonden** `run_module_probes.py` — Referenzstand **78/80** (S53/S54);
