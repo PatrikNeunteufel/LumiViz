@@ -174,6 +174,8 @@ Chabassier Tab. IV 0,32 … 0,74 der Tabelle (vorher 0,36 … 0,74).
 - Keine Rückwirkung des Bodens auf die Saite außer über die Kurven; das Mitschwingen bremst den Ton nicht (UF8 a).
 - Halbes Pedal: gemessen ist G3; Bass und Diskant rechnen mit demselben Gesetz, übertragen. Die Dauer der Berührung (0,16 s)
   ist ein einzelner Messwert. Im Bass wachsen hohe Teiltöne in der Messung an (Kipppunkt von HP7-2 a), im Modell nicht.
+- **Die Lautheit springt von Taste zu Taste** (S307): im Median 2,7 LU gegen die Nachbarn, an Taste 40 14 LU; *Salamander* liegt bei
+  höchstens 5 LU. Ursache ist der Resonanzboden an seinen zwei Hörorten; ohne Boden sind es höchstens 2,1 LU.
 - **Der Dämpfer wirkt auf alle Teiltöne gleich** (FW3 b, S307). Ein Filz dämpft in Wirklichkeit je nach der Form der Schwingung
   unter ihm: an C1 klingt Teilton 7 länger als Teilton 8 (rund doppelt so lang). Gerechnet verbessert das G3 ganz angelegt und
   verschlechtert das halbe Pedal ([Rechnung](2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)).

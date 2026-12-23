@@ -32,6 +32,8 @@
  * 31i-5 (S307, FW1 a): `LUMIVIZ_31I_WAV=<…\cmake\hoerproben\LumiViz\fluegel_31i>` mit `LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst>` und
  * `LUMIVIZ_SALAMANDER` schreibt die blinde Liste fuer HoerTest_Helper: Vorgabe gegen den Satz der Suche an gemessenen Tasten,
  * an Tasten dazwischen, in Tonleitern und in Musik, dazu beide gegen die Aufnahme.
+ * `LUMIVIZ_31I_SPRUENGE=<datei.tsv>` misst dieselben Fassungen chromatisch (Pegel, Laenge, Lautheit je Taste), mit
+ * `LUMIVIZ_31I_OHNE_BODEN=1` ohne Resonanzboden; Auswertung `proben/S307_suche30/spruenge.py`.
  ****************************************************************************************
  */
 
@@ -831,6 +833,45 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
     test.close();
     CHECK(paare.size() == 30);
     MESSAGE(liste.str());
+}
+
+TEST_CASE("Loop Salamander 31i Spruenge von Taste zu Taste (LUMIVIZ_31I_SPRUENGE)")
+{
+    const QString zielDatei = qEnvironmentVariable("LUMIVIZ_31I_SPRUENGE");
+    const QString neuDatei = qEnvironmentVariable("LUMIVIZ_31I_NEU");
+    const QString salamanderOrdner = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
+    if (zielDatei.isEmpty() || neuDatei.isEmpty() || salamanderOrdner.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_31I_SPRUENGE=<datei.tsv> mit LUMIVIZ_31I_NEU und LUMIVIZ_SALAMANDER schreibt Pegel und Laenge je Taste, chromatisch");
+        return;
+    }
+    lumi::loop::Instrument fassungen[2];
+    REQUIRE(lumi::loop::ladeInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fassungen[0]));
+    REQUIRE(lumi::loop::ladeInstrument(neuDatei, fassungen[1]));
+    // Gegenprobe: ohne Boden bleibt nur, was Saite und Hammer von Taste zu Taste aendern
+    if (qEnvironmentVariable("LUMIVIZ_31I_OHNE_BODEN") == QStringLiteral("1"))
+        for (lumi::loop::Instrument& f : fassungen) f.schichten[0].koerper.clear();
+    const auto messe = [](const std::vector<float>& stereo) {
+        std::vector<double> mono(stereo.size() / 2);
+        for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5 * (static_cast<double>(stereo[2 * i]) + stereo[2 * i + 1]);
+        mono.resize(std::min(mono.size(), endeVorBlende(mono, kRate)));
+        const std::array<double, 3> z = huellkurveZeiten(mono, kRate);
+        // die erste Sekunde in LUFS, beide Kanaele fuer sich: der Pegel der Summe haengt an der Phase zwischen ihnen
+        const std::vector<float> anfang(stereo.begin(), stereo.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(stereo.size(), 2 * kRate)));
+        const double lautheit = lumi::audio::messeLautheit(anfang, kRate).lufs;
+        return std::array<double, 5>{pegel(stereo), z[0], z[1], z[2], lautheit};
+    };
+    constexpr int kVon = 24, kBis = 96, kStufe = -12;
+    const std::size_t n = kBis - kVon + 1;
+    std::vector<std::array<double, 5>> werte(2 * n);
+    modelltest::parallelJe(2 * n, [&](std::size_t i) { werte[i] = messe(rechne(fassungen[i / n], kVon + static_cast<int>(i % n), kStufe, 20.0)); });
+    std::ofstream aus(std::filesystem::path(zielDatei.toStdU16String()), std::ios::binary);
+    const auto zeile = [&aus](const char* name, int midi, const std::array<double, 5>& w) {
+        aus << name << '|' << midi << '|' << w[0] << '|' << w[1] << '|' << w[2] << '|' << w[3] << '|' << w[4] << '\n';
+    };
+    for (std::size_t i = 0; i < 2 * n; ++i) zeile(i < n ? "heute" : "suche", kVon + static_cast<int>(i % n), werte[i]);
+    for (int midi = kVon; midi <= kBis; midi += 3) zeile("salamander", midi, messe(liesEbene(salamanderOrdner.toStdU16String(), midi, 10)));
+    REQUIRE(static_cast<bool>(aus));
 }
 
 TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den Satz der Suche, blind")

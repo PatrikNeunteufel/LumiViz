@@ -3548,7 +3548,7 @@ Idee Preset-Warmup/Pre-Roll.
   | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
   | SPT-7 | Abschluss mit vollem Lauf | erledigt 2026-12-12 (S267, Release-clang voll; Testing-MSVC vor dem Push) | SPT-6b |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt Hörurteil zu 31i-5) | 31h |
+  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt Entscheid zu den Lautheitssprüngen am Boden) | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
   Ursprung: Anschlag **down** und **up** klingen verschieden und spielen
