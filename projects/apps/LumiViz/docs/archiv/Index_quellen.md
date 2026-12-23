@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2026-12-22.*
+*Stand 2026-12-23.*
 
-**Gesamt:** 373 Dateien, 1.1 GB.
+**Gesamt:** 379 Dateien, 1.1 GB.
 
 ### .
 
@@ -170,6 +170,7 @@
 - `000121.pdf` (1007.7 KB)
 - `1565_3_online.pdf` (716.4 KB)
 - `Aramaki_Bensa_Daudet_Guillemain_KronlandMartinet_1999_CoupledPianoStrings_DAFx99.pdf` (58.2 KB)
+- `Askenfelt_Jansson_1988_FromTouchToStringVibrations_STL-QPSR29-1.pdf` (5.2 MB)
 - `Bank_2000_PhysicsBasedSoundSynthesisPiano_MSc.pdf` (1.6 MB)
 - `Bank_2006_StringInstrumentsGeometricNonlinearities_PhD.pdf` (1.9 MB)
 - `Bank_Sujbert_2004_PianoModelLongitudinalVibrations_DAFx04.pdf` (742.3 KB)
@@ -185,6 +186,7 @@
 - `Chabassier_Durufle_2012_PhysicalParametersPianoModeling_RT0425.pdf` (24.0 MB)
 - `Chabassier_Durufle_Joly_2015_TimeDomainSimulationPiano_Part2.pdf` (1.9 MB)
 - `Chabassier_Joly_Chaigne_2013_ModelingSimulationGrandPiano_JASA_hal-00873089.pdf` (2.2 MB)
+- `Chaigne_Askenfelt_1992_NumericalSimulationsPianoStrings_STL-QPSR.pdf` (2.4 MB)
 - `Chaigne_Askenfelt_1994_NumericalSimulationsPianoStrings_I_JASA_KopieKursseite.pdf` (1.0 MB)
 - `Chaigne_Chabassier_Durufle_2015_ViennaTalk.pdf` (1.7 MB)
 - `Chaigne_Cotte_Viggiano_2013_DynamicalPropertiesPianoSoundboards_JASA.pdf` (2.6 MB)
@@ -213,6 +215,9 @@
 - `Kubo_Aoshima_1994_AnalyzingMethodsToneDecay_SICE.pdf` (1.3 MB)
 - `Kubo_Aoshima_1995_DecayAnalysisPianoGuitarReverberation_SICE.pdf` (1.9 MB)
 - `Lehtonen_2005_AnalysisParametricSynthesisPianoSound_MSc_TKK.pdf` (3.5 MB)
+- `Lehtonen_2010_AnalysisPerceptionSynthesisPianoSound_Diss_Aalto.pdf` (2.4 MB)
+- `Lehtonen_Askenfelt_Valimaki_2009_PartPedalingEffect_JASA-EL_ausDissertation.pdf` (284.1 KB)
+- `Lehtonen_Penttinen_Rauhala_Valimaki_2007_SustainPedalEffects_JASA.pdf` (543.7 KB)
 - `Mikuli_1879_ChopinPianoforteWerke_Bd3_Etuden_Vorwort_IA.pdf` (5.9 MB)
 - `MirandaValiente_et_al_2024_UnaCordaEffect_JPhysConfSer.pdf` (1.3 MB)
 - `Nakamura_1989_DecayCharacteristicsPianoSound_JASJ.pdf` (806.7 KB)
@@ -229,6 +234,7 @@
 - `Simionato_2024_SinesTransientNoisePianoNotes_arXiv2409.06513.pdf` (1.2 MB)
 - `Skalevik_2010_ReverberationTime_BNAM2010_Praesentation_akutek.pdf` (934.2 KB)
 - `Stulov_Kartofelev_2009_HammerStringInteraction_HighTatras.pdf` (185.9 KB)
+- `Stulov_Valimaki_Lehtonen_2012_PartPedaling_Acoustics2012_hal-00810856.pdf` (852.5 KB)
 - `Tan_2017_DoublePolarisationSourceIdentification_PhD_tel-01755039.pdf` (9.3 MB)
 - `Tan_Touze_Cotte_2015_DoublePolarisationNonlinearStrings_ViennaTalk.pdf` (290.0 KB)
 - `tel-01451727_v3.pdf` (11.9 MB)
@@ -435,9 +441,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2026-12-22.*
+*Stand 2026-12-23.*
 
-**Gesamt:** 373 Dateien, 1.1 GB.
+**Gesamt:** 379 Dateien, 1.1 GB.
 
 ### .
 
@@ -595,6 +601,7 @@
 - `000121.pdf` (1007.7 KB)
 - `1565_3_online.pdf` (716.4 KB)
 - `Aramaki_Bensa_Daudet_Guillemain_KronlandMartinet_1999_CoupledPianoStrings_DAFx99.pdf` (58.2 KB)
+- `Askenfelt_Jansson_1988_FromTouchToStringVibrations_STL-QPSR29-1.pdf` (5.2 MB)
 - `Bank_2000_PhysicsBasedSoundSynthesisPiano_MSc.pdf` (1.6 MB)
 - `Bank_2006_StringInstrumentsGeometricNonlinearities_PhD.pdf` (1.9 MB)
 - `Bank_Sujbert_2004_PianoModelLongitudinalVibrations_DAFx04.pdf` (742.3 KB)
@@ -610,6 +617,7 @@
 - `Chabassier_Durufle_2012_PhysicalParametersPianoModeling_RT0425.pdf` (24.0 MB)
 - `Chabassier_Durufle_Joly_2015_TimeDomainSimulationPiano_Part2.pdf` (1.9 MB)
 - `Chabassier_Joly_Chaigne_2013_ModelingSimulationGrandPiano_JASA_hal-00873089.pdf` (2.2 MB)
+- `Chaigne_Askenfelt_1992_NumericalSimulationsPianoStrings_STL-QPSR.pdf` (2.4 MB)
 - `Chaigne_Askenfelt_1994_NumericalSimulationsPianoStrings_I_JASA_KopieKursseite.pdf` (1.0 MB)
 - `Chaigne_Chabassier_Durufle_2015_ViennaTalk.pdf` (1.7 MB)
 - `Chaigne_Cotte_Viggiano_2013_DynamicalPropertiesPianoSoundboards_JASA.pdf` (2.6 MB)
@@ -638,6 +646,9 @@
 - `Kubo_Aoshima_1994_AnalyzingMethodsToneDecay_SICE.pdf` (1.3 MB)
 - `Kubo_Aoshima_1995_DecayAnalysisPianoGuitarReverberation_SICE.pdf` (1.9 MB)
 - `Lehtonen_2005_AnalysisParametricSynthesisPianoSound_MSc_TKK.pdf` (3.5 MB)
+- `Lehtonen_2010_AnalysisPerceptionSynthesisPianoSound_Diss_Aalto.pdf` (2.4 MB)
+- `Lehtonen_Askenfelt_Valimaki_2009_PartPedalingEffect_JASA-EL_ausDissertation.pdf` (284.1 KB)
+- `Lehtonen_Penttinen_Rauhala_Valimaki_2007_SustainPedalEffects_JASA.pdf` (543.7 KB)
 - `Mikuli_1879_ChopinPianoforteWerke_Bd3_Etuden_Vorwort_IA.pdf` (5.9 MB)
 - `MirandaValiente_et_al_2024_UnaCordaEffect_JPhysConfSer.pdf` (1.3 MB)
 - `Nakamura_1989_DecayCharacteristicsPianoSound_JASJ.pdf` (806.7 KB)
@@ -654,6 +665,7 @@
 - `Simionato_2024_SinesTransientNoisePianoNotes_arXiv2409.06513.pdf` (1.2 MB)
 - `Skalevik_2010_ReverberationTime_BNAM2010_Praesentation_akutek.pdf` (934.2 KB)
 - `Stulov_Kartofelev_2009_HammerStringInteraction_HighTatras.pdf` (185.9 KB)
+- `Stulov_Valimaki_Lehtonen_2012_PartPedaling_Acoustics2012_hal-00810856.pdf` (852.5 KB)
 - `Tan_2017_DoublePolarisationSourceIdentification_PhD_tel-01755039.pdf` (9.3 MB)
 - `Tan_Touze_Cotte_2015_DoublePolarisationNonlinearStrings_ViennaTalk.pdf` (290.0 KB)
 - `tel-01451727_v3.pdf` (11.9 MB)

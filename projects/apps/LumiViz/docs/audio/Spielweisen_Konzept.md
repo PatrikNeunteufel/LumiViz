@@ -5243,7 +5243,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31d-9 | Nocturne Op. 9 Nr. 2 ganz (CH1 a): Übertragung nach UF15 a, ein Muster mit Pedal-Spur, Stimmen je Note (HD2 a, HD2-1 a: bis 16, neue Fassung der `.lvloop`) | 9.1–9.6 fertig (S158): ganz übertragen (TR1 a, Kistner gegengeprüft), `nocturne_demo` mitgeliefert (Daten `asset/loop/nocturne_op9_2.py`, 40 Takte, 3:38), Fader +1,4 dB (Spitze −1 dBFS), Werte und Klangfassung, Hörprobe; voll 1640 / 1640 unter Release-clang (587 s) und Testing-MSVC (600 s) — NP1 a (Fader +1,4 dB); Hörurteil (DY1 a) bei Patrik | — |
 | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | offen | 8.6 |
 | 31e | Mitschwingen (UF8 a, UF9 a) | erledigt 2026-12-22 (S302; [Messung](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_messung.md), [Bau](../modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_bau.md)) | MS1 a bis MS1-3 a, MS2 a |
-| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a, Fable-Kandidat) | — |
+| 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | in Arbeit seit 2026-12-21 (S302): Una corda und Geräusche (GR2 a) gebaut, Sostenuto geprüft; offen das halbe Pedal (HP7 a: in S305 hergeleitet, HP7-2 a bis HP7-4 a, Bauplan liegt vor, nicht gebaut) | — |
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
 | Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Werte` mit den ganzen Stücken unverändert) | — |
@@ -5421,6 +5421,37 @@ dB nach 2 s gegen die Aufnahme −10 / −18 dB (± 3 dB). Offen und vor dem Bau
 Quelle), warum die passende Höhe weit unter 0,1 mm liegt, Feder und Reibung des Dämpfers; der Pedalverlauf im Tonnamen.
 Fable-Kandidat (Merkmal: Herleitung mit ungeklärter Ursache) — nur mit Freigabe. Verworfen: b (gedämpft bis zur Grenze, dann frei —
 fällt zu tief), c (logarithmisch — falsche Form). Kippt auf b, wenn die Herleitung keine tragfähige Höhe ergibt.
+
+✅ **HP7-1 a** (Patrik 2026-12-23, S304 nach dem Abschluss): **Die Herleitung zu HP7 a macht Fable in einer eigenen Sitzung (S305),
+gebaut wird danach mit Opus.** Die Freigabe gilt nur für diese Herleitung. Verworfen: b (Opus leitet her), c (zurückstellen, 31i
+zuerst).
+
+**Stand der Herleitung (S305, [Bericht](../modellierung/hammer-saite/2026-12-23_S305_herleitung_halbes_pedal.md)):** Die kleine
+Höhe kam aus dem Prototyp (Dämpfer am Mittel des Chors, 0,054 statt 0,25 mm; Feder und Reibung frei gesetzt) und daraus, dass
+Stulovs Höhen Stellgrößen einer Simulation sind. Gemessen ist die Höhe bei Lehtonen, Askenfelt, Välimäki 2009 (Volltext erst in
+S305 gelesen): Bereich 0,9 mm (Diskant) bis 1,35 mm (Bass) ab „ganz gedämpft“; nach der Berührung klingt der Ton nicht frei
+weiter, seine Abklingzeit wächst stetig mit der Höhe (G3: 0,38 s … 10,7 s). Das widerspricht der Annahme hinter HP7 a und auch
+HP7 b. Der Verlust des Dämpfers folgt (1 − u)^2,5 (G3 an allen Stützstellen auf 20 %). Der Kontakt je Saite mit verteiltem Filz
+trifft das Nachklingen auf Faktor 1,3 (G3) und 1,9 (G2), die Berührung auf 1,9 bis 5,2, bei rund 100 % der Echtzeit.
+
+✅ **HP7-2 a** (Patrik S305; ersetzt HP7 a): **Das halbe Pedal ändert den Verlust des Dämpfers nach der Messung von Lehtonen u. a.
+2009: nach dem Loslassen gilt 0,16 s lang die Rate der Berührung, danach die des Nachklingens; der Zusatz des Dämpfers fällt mit
+(1 − u)^2,5, in der Berührung mit (1 − u). Bei u = 0 rechnet der Ton Bit für Bit wie heute, bei u = 1 frei.** Der Bereich ist
+1,35 mm im Bass und 0,9 mm im Diskant (in der Rechnung kommt er nach HP7-3 a nicht vor). Verworfen: b (Filz als Kontakt je
+Saite — Nachklingen Faktor 1,3 bis 1,9, Berührung 1,9 bis 5,2 neben der Messung, rund 100 % der Echtzeit, drei unbelegte
+Größen), c (bis 31i zurückstellen). Kippt auf b, wenn das Hören im Bass den Energiezuwachs in hohen Teiltönen vermisst (an C1
+gemessen) oder sich Werte für Filz und Dämpfermasse finden.
+
+✅ **HP7-3 a** (Patrik S305; führt SK6 a aus): **Die Spur *Sustain* ist die Stellung des Dämpfers: u = Wert der Spur, 0 ganz
+gedämpft, 1 frei, in 16 Stufen; ein MIDI-Regler 64 wird linear zu u.** Verworfen: b (die Spur als Fuß mit Leerweg und Zone
+0,07 … 0,35 — der Hebel ist nicht belegt), c (Zone um die Mitte wie bei Digitalpianos — nur eine Nutzerangabe). Kippt auf b, wenn
+ein echtes Pedal live gespielt wird; dann am Eingang umrechnen.
+
+✅ **HP7-4 a** (Patrik S305): **Das Fenster des Mitschwingens öffnet, sobald u über 0 liegt; jede mitschwingende Saite bekommt den
+Zusatz des Dämpfers mal (1 − u)^2,5, je Stück des Fensters fest; gebaut mit dem halben Pedal.** Verworfen: b (Schalter bei 0,5,
+Dämpfung später). Kippt auf b, wenn die Wartezeit beim ersten Abspielen dadurch über 3 s steigt (nicht gemessen).
+
+**Gebaut wird nach dem [Bauplan](../modellierung/hammer-saite/2026-12-23_S305_bauplan_halbes_pedal.md) in einer Opus-Sitzung.**
 
 ✅ **GR2 a** (Patrik S302; der Kipppunkt von UF10 a ist erreicht): **Die Geräusche kommen als Ausstattung der Tastatur
 (`keyboard.noises`, ein Satz unter `asset/loop/samples`), nicht als Schicht, abschaltbar; die Planung setzt das Loslassgeräusch an
