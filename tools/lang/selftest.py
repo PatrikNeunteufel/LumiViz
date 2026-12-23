@@ -18,6 +18,7 @@ from pathlib import Path
 import bindings
 import code_diff
 import germanwords
+import images
 import lexer
 import snapshot_diff
 import tests_diff
@@ -163,6 +164,24 @@ def check_tests() -> None:
     run("red with another value", "1 == 2", "1 == 3", True)
     run("renamed as listed", "Fall eins", "Case one", False, '"Fall eins" "Case one"\n')
     run("renamed, not listed", "Fall eins", "Case one", True)
+    broken, moved = ({f"P |  | {tests_diff.BROKE_OFF}{f}": {"ok": False, "checks": 0, "failures": 1, "messages": [], "file": f}}
+                     for f in ("projects/t_alt.cpp", "projects/t_new.cpp"))
+    names = NameMap.parse("projects/t_alt.cpp projects/t_new.cpp\n")
+    expect("tests: a file that broke off, renamed", tests_diff.compare(broken, moved, names, set()), False)
+    expect("tests: a file breaks off now", tests_diff.compare({}, broken, NameMap(), set()), True)
+
+
+def check_images() -> None:
+    before = {"asset/a/x.lvfx": "1", "asset/a/y.lvfx": "2", "asset/a/z.lvfx": "no picture"}
+    names = NameMap.parse("asset/a/x.lvfx asset/a/w.lvfx\n")
+    moved = {"asset/a/w.lvfx": "1", "asset/a/y.lvfx": "2", "asset/a/z.lvfx": "no picture"}
+    for what, after, free, found in (
+            ("the same", before, set(), False), ("another picture", before | {"asset/a/y.lvfx": "3"}, set(), True),
+            ("a varying picture", before | {"asset/a/y.lvfx": "3"}, {"asset/a/y.lvfx"}, False),
+            ("no picture any more", before | {"asset/a/y.lvfx": "no picture"}, {"asset/a/y.lvfx"}, True),
+            ("a preset is missing", {k: v for k, v in before.items() if "x" not in k[8:9]}, set(), True)):
+        expect(f"images: {what}", images.compare(before, after, NameMap(), free), found)
+    expect("images: preset renamed", images.compare(before, moved, names, set()), False)
 
 
 def check_writers() -> None:
@@ -179,7 +198,7 @@ def check_writers() -> None:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for check in (check_code, check_words, check_snapshot, check_tests, check_writers, check_bindings):
+    for check in (check_code, check_words, check_snapshot, check_tests, check_images, check_writers, check_bindings):
         check()
     print("PASS" if not failed else f"{failed} checks FAILED")
     sys.exit(1 if failed else 0)

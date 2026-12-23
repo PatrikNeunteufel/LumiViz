@@ -1,9 +1,9 @@
 # Englische Codebasis und Sprachwahl der Oberfläche — Plan
 
-> **Version:** 0.4.0  
+> **Version:** 0.5.0  
 > **Datum:** 2026-12-23 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, nächster Schritt A3, am Code nichts umbenannt  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 geschrieben und lokal geprüft, es fehlt der Lauf auf GitHub; am Code nichts umbenannt  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -94,7 +94,7 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 | **V3 Kennungen** | alle Schlüssel der Einstellungen, Kennungen der Knoten und Kerne, Tonnamen als Liste | gebaut |
 | **V4 Testlauf** | je Fall Name (über die Zuordnung), Ergebnis **und Zahl der Prüfungen**; ein roter Fall muss mit derselben Meldung rot bleiben | gebaut |
 | **V5 Klang** | Prüfsummen Bit für Bit über `LUMIVIZ_LOOP_WERTE_GENAU`, am Anfang und am Ende mit ganzen Stücken | vorhanden |
-| **V6 Bild** | GL-Fälle der `IntegrationTests` über Software-GL (Mesa), dazu Bilder ausgewählter Presets aus den Standalones, soweit zwei Läufe gleich sind | Machbarkeit in A3 |
+| **V6 Bild** | GL-Fälle der `IntegrationTests` über Software-GL (Mesa), dazu Bilder ausgewählter Presets aus den Standalones, soweit zwei Läufe gleich sind (`tools/lang/images.py`) | gebaut |
 | **V7 Werkzeuge** | die Python-Schreiber in einer Kopie laufen lassen, Ausgaben byte-gleich | gebaut |
 
 **Regeln:**
@@ -112,6 +112,9 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 - V1 sieht nicht, was ein Widget selbst zeichnet, und keine Meldungen, die einen bestimmten Zustand brauchen; dort zählt K3. V3 sieht von den
   Einstellungsschlüsseln nur die beim Lauf geschriebenen, die übrigen deckt K3.
 - V7 lässt 28 Skripte aus, die Referenz-Renderer oder Aufnahmen außerhalb des Repos brauchen (`NOT_RUN` in `writers.py`, mit Grund).
+- V6 zeichnet mit der Software-GL, die Qt mitbringt (`opengl32sw.dll`, Mesa 11.2.2). Sie meldet GL 3.0; mit
+  `MESA_GL_VERSION_OVERRIDE=3.3` und `MESA_GLSL_VERSION_OVERRIDE=330` laufen 25 der 26 GL-Testdateien grün. In `test_ComposerBildquelle.cpp`
+  bleibt die Reihenfolge des Anlaufs rot, sie hängt an der Rechenzeit. Ein verdecktes Fenster zeichnet nicht, deshalb läuft immer nur eines.
 - Was am Runner nicht geht (Ausgabegerät, Mikrofon, echte GPU), wird als „nicht geprüft“ geführt und bleibt für die Abnahme (§7).
 
 ### 3.3 Vollständigkeit
@@ -149,6 +152,12 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 
 - **BASS** liegt aus Lizenzgründen nicht im Repo. Der Runner lädt die drei Pakete bei jedem Lauf von un4seen.com. Weil das Repo öffentlich ist,
   kommen BASS-Dateien weder in ein Artefakt noch in den Cache, auch nicht neben den Testprogrammen.
+- **Der Workflow** ist `.github/workflows/lumiviz-windows.yml` mit `tools/ci/`. Er läuft bei jedem Push auf `english/**`. Die Commit-Message
+  bestimmt den Umfang: ohne Marke Bau, `unit`, `snapshot`; `[ci: all]` alles; `[ci: integration, images]` einzelne Prüfungen; `[ci: build]` nur
+  der Bau. Das Ergebnis steht als Text auf `ci-results/<Branch>`, zuoberst `RESULT.txt`. Die Referenz liegt unter `tools/lang/baseline/`.
+- **Lua** steht wie BASS nicht im Repo (`.gitignore`). Der Runner baut 5.4.2 aus der amtlichen Quelle, mit Prüfsumme.
+- **BASS wechselt unter gleicher Adresse die Fassung.** Jeder Lauf schreibt die Prüfsummen ins Ergebnis und meldet, wenn sie nicht die der
+  Referenz sind.
 - **Die Cloud** braucht die Köpfe von BASS für K2. `un4seen.com` steht nicht in der Vorgabeliste, Patrik trägt es ein (§6, A6). Qt kommt wie bei
   Skinz über conda-forge, `download.qt.io` war dort gesperrt.
 - **`CLAUDE.md` und `.claude/` sind nicht im Repo**, die Cloud sieht sie nicht. Der Auftrag aus A5 steht deshalb für sich und enthält alle

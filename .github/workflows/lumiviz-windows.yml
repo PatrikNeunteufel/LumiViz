@@ -1,0 +1,151 @@
+# Builds and checks LumiViz on Windows for a session that runs on Linux.
+# A mark in the commit message decides what runs, see tools/ci/plan.py: [ci: all], [ci: build], [ci: unit, images].
+# The result is pushed as text to the branch ci-results/<branch>, see tools/ci/collect.py.
+#
+# This repository is public and BASS must not be passed on: each job fetches it from un4seen.com, and it is
+# neither in a cache nor in an artifact (tools/ci/windows_ci.py leaves it out and stops if it finds it).
+name: LumiViz Windows
+
+on:
+  push:
+    branches: ["english/**"]
+    paths-ignore: ["projects/apps/LumiViz/docs/**/*.md"]
+
+concurrency:
+  group: lumiviz-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: 6.10.1
+  QT_ROOT: C:/Qt/6.10.1/msvc2022_64
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: printf '%s' "$MESSAGE" | python3 tools/ci/plan.py > plan.txt && cat plan.txt && cat plan.txt >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 340
+    steps:
+      - name: line endings as in the repository        # some tests look for "\n" in bundled files
+        run: git config --global core.autocrlf false && git config --global core.eol lf
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: qt
+        uses: actions/cache@v4
+        with:
+          path: C:/Qt/${{ env.QT_VERSION }}
+          key: qt-${{ env.QT_VERSION }}-msvc2022_64-multimedia
+      - name: Qt
+        if: steps.qt.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install -q aqtinstall==3.3.0
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_msvc2022_64 -m qtmultimedia -O C:\Qt
+          exit $LASTEXITCODE
+      - name: BASS
+        run: python -X utf8 tools/ci/windows_ci.py bass
+      - name: build
+        run: python -X utf8 tools/ci/windows_ci.py build
+      - name: keep the programs for the check jobs
+        if: needs.plan.outputs.jobs != '[]'
+        uses: actions/cache/save@v4
+        with:
+          path: ci/programs
+          key: programs-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: result-build
+          path: ci/result
+          retention-days: 3
+
+  check:
+    needs: [plan, build]
+    if: needs.plan.outputs.jobs != '[]'
+    name: ${{ matrix.job.check }} ${{ matrix.job.part }}/${{ matrix.job.parts }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: windows-latest
+    timeout-minutes: 340
+    steps:
+      - name: line endings as in the repository        # some tests look for "\n" in bundled files
+        run: git config --global core.autocrlf false && git config --global core.eol lf
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ci/programs
+          key: programs-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      - name: packages of the scripts
+        if: matrix.job.check == 'writers'
+        run: python -m pip install -q -r tools/ci/requirements.txt
+      - name: BASS
+        run: python -X utf8 tools/ci/windows_ci.py bass
+      - name: check
+        run: python -X utf8 tools/ci/windows_ci.py check --check ${{ matrix.job.check }} --part ${{ matrix.job.part }} --parts ${{ matrix.job.parts }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: result-${{ matrix.job.check }}-${{ matrix.job.part }}
+          path: ci/result
+          retention-days: 3
+
+  publish:
+    needs: [plan, build, check]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        continue-on-error: true      # nothing to download if the plan already failed
+        with:
+          path: ci/jobs
+          merge-multiple: true
+      - name: compare with the reference
+        id: collect
+        continue-on-error: true
+        run: mkdir -p ci/jobs && python -X utf8 tools/ci/collect.py ci/jobs ci/collected
+      - name: push the result branch
+        env:
+          TOKEN: ${{ github.token }}
+          SUMMARY: plan=${{ needs.plan.result }} build=${{ needs.build.result }} check=${{ needs.check.result }} compare=${{ steps.collect.outcome }}
+        run: |
+          mkdir -p ci/collected && cd ci/collected
+          cp -r ../jobs/build build 2>/dev/null || true
+          { echo "commit $GITHUB_SHA"
+            echo "run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "$SUMMARY"
+            cat RESULT.txt 2>/dev/null || echo "nothing collected"
+          } > all.txt && mv all.txt RESULT.txt
+          cat RESULT.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          git init -q .
+          git add -A -f
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -q -m "Result for $GITHUB_SHA"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/ci-results/$GITHUB_REF_NAME"
+      - name: red if something differs
+        if: steps.collect.outcome != 'success'
+        run: exit 1

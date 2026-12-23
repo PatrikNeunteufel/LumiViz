@@ -12,6 +12,7 @@ These scripts prove that a step of the conversion changed only what it was meant
 | R1 | `audit.py`, `audit.py --check` | nothing German is left |
 | V1, V2, V3 | `snapshot.py <folder>` twice, then `snapshot_diff.py <before> <after> [--map <file>]` | texts of the interface, written files, identifiers |
 | V4 | `<test program> -r=xml -d -o=run.xml`, then `tests_diff.py --take`, `--compare` | cases, results, number of checks |
+| V6 | `images.py --take before.json`, later `--compare before.json after.json` | pictures of the presets, drawn without a graphics card |
 | V7 | `writers.py --take before.json`, later `--compare before.json after.json` | files written by the scripts under `asset/` |
 
 Each script explains its options in its head. Exit code 0 always means "as intended".
@@ -19,11 +20,13 @@ Each script explains its options in its head. Exit code 0 always means "as inten
 ## Rules
 
 - A reference is never taken again to make a difference disappear. A wanted difference goes into `expected_changes.txt`,
-  line by line with a reason; a case whose number of checks varies goes into `tests_varying.txt`.
+  line by line with a reason; a case whose number of checks varies goes into `tests_varying.txt`, a picture that differs from run to run into `images_varying.txt`.
 - Take both sides on the same kind of machine. Do not build while `bindings.py` runs: it reads files of the build.
 - The snapshot opens no window and no menu on the screen and takes no focus. The program has to hand its menus to
   `lumi::ui::zeigeMenue`; a popup that opens by itself fails the case.
 - `writers.py` needs a Python with numpy, scipy and Pillow (`--python`).
+
+- On GitHub `tools/ci/` runs V1 to V4, V6 and V7 on Windows; the references are in `baseline/`.
 
 ## What the checks do not see
 

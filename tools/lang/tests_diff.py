@@ -28,6 +28,7 @@ import lexer
 from code_diff import NameMap
 
 VARYING_FILE = Path(__file__).with_name("tests_varying.txt")
+BROKE_OFF = "(broke off) "      # tools/ci/collect.py: a test file whose process did not end, with its path
 
 
 def condense(root: ET.Element) -> dict[str, dict]:
@@ -94,6 +95,9 @@ def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap, fre
 
     def renamed(key: str) -> str:
         program, suite, case = key.split(" | ", 2)
+        if case.startswith(BROKE_OFF):
+            path = case.removeprefix(BROKE_OFF)
+            return f"{program} | {suite} | {BROKE_OFF}{names.paths.get(path, path)}"
         return f"{program} | {texts.get(suite, suite)} | {texts.get(case, case)}"
     problems, rest, found = [], dict(after), set()
     for key, old in before.items():
