@@ -5256,7 +5256,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-| 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 (unten, FW1 a bis FW5 a); ersetzt 31d-8 · 8.5 bis 8.7 und 31d-7 C | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt Entscheid zu den Lautheitssprüngen) | 31h |
+| 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-8 (unten, FW1 a bis FW5 a, LT1 a); ersetzt 31d-8 · 8.5 bis 8.7 und 31d-7 C | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt 31i-8) | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
 ✅ **UF4 a** (Patrik S151, Frage 4): **31d misst alle Zeilen der Tabelle A, Boden und Pegel nur relativ, den
@@ -5468,7 +5468,8 @@ nach dem langsamsten Stück. Neben einer Synth-Schicht hält das Pedal diese wei
 | 31i-3 | Dämpfer: `damper` (FW2 a), Dämpfung je Teilton (FW3 a → b) | erledigt 2026-12-23 (S307, [Rechnung](../modellierung/hammer-saite/2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)); `damper` wird in 31i-6 eingetragen | — |
 | 31i-4 | Una corda an Taste 84 | erledigt 2026-12-23 (S307, dieselbe Rechnung §3) | — |
 | 31i-5 | blinde Hörliste Aufnahme / heute / Suche | in Arbeit seit 2026-12-23 (S307, Liste `fluegel_31i` geschrieben, fünf der 42 Paare beantwortet; ruht wegen der Lautheitssprünge) | 31i-2 |
-| 31i-6 | Werte eintragen, alle Flügel neu schreiben, Pegel, Loop-Werte, Klangfassung, Abdrücke | offen | Hörurteil Patrik zu 31i-5 |
+| 31i-8 | Ursache der Lautheitssprünge am Resonanzboden klären, Lösungen mit Zahlen vorlegen (LT1 a) | in Arbeit seit 2026-12-23 (S307, [Ursache belegt, Lösung als Probe](../modellierung/hammer-saite/2026-12-23_S307_lautheitsspruenge_am_boden.md)) | 31i-2 |
+| 31i-6 | Werte eintragen, alle Flügel neu schreiben, Pegel, Loop-Werte, Klangfassung, Abdrücke | offen | 31i-8, Hörurteil Patrik zu 31i-5 |
 | 31i-7 | dauerhafte Tests scharf stellen, Doku, Handbuch, Stufenende (GS19-2 a) | offen | 31i-6 |
 
 ✅ **FW1 a** (Patrik S307; zieht den Kipppunkt b von PV1 a): **Die Suche läuft mit dem heutigen Hammer an allen 30 Tasten ab
@@ -5503,6 +5504,17 @@ davon stellt heute gegen Suche (Tonleiter ab 72: heute gleichmäßiger). Eine Gr
   im Median Faktor 1,45 gegen 1,42; bis −40 dB 1,60 gegen 1,27).
 - Überschlag aus den Moden der Körperdatei (`boden_spruenge.py`): gemittelt über viele Hörorte statt an zwei Punkten halbieren sich die
   Sprünge etwa (größter 11,4 → 6,2 dB). Der Überschlag trifft den Kern nur grob (Korrelation 0,45) und trägt keinen Entscheid.
+
+✅ **LT1 a** (Patrik S307): **Vor 31i-6 kommt der Schritt 31i-8: die Ursache der Lautheitssprünge am Resonanzboden klären und Lösungen
+mit Zahlen vorlegen. Ziel sind Sprünge wie bei *Salamander*: Median höchstens 1,5 LU, größter höchstens 5 LU. Der Hörtest wird danach
+mit neuen Klängen wiederholt.** Grund: ein Sprung von 14 LU ist viel gröber als alles, was die Suche verbessert, und betrifft jedes
+Stück mit dem Flügel. Verworfen: b (Hörtest mit den heutigen Klängen zu Ende, die Sprünge nach Stufe 31). Kippt auf b, wenn sich die
+Sprünge nur mit einem ganz neuen Boden beheben lassen.
+
+**Befund 31i-8 (S307, [Bericht](../modellierung/hammer-saite/2026-12-23_S307_lautheitsspruenge_am_boden.md)):** Die lauten Tasten treffen
+mit einem Teilton eine einzelne Bodenmode (E2 und E3 165 Hz, C♯3 und C♯4 275 Hz, D♯5 621 Hz). Es fehlen zwei Wirkungen: die Last der
+Saiten am Boden und die Bremsung der Saite durch den Boden (UF8 a hatte sie zurückgestellt). Mit beiden, ohne angepassten Wert, fällt der
+größte Sprung in der Probe von 13,6 auf 5,0 LU, der Median von 2,4 auf 1,2.
 
 ✅ **FW2 a** (Patrik S307): **`damper` = 0,8 s an A0, 0,60 s an G2 (43), 0,38 s an G3 (55), 0,2 s ab F♯6 (90); G2 und G3 nach Lehtonen
 u. a. 2009, die Enden geschätzt.** 0,60 s ist das Mittel der drei tiefsten Stellungen (0,69, 0,57, 0,54 s).

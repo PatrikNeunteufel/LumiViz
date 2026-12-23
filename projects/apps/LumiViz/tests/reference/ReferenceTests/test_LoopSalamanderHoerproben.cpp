@@ -33,7 +33,7 @@
  * `LUMIVIZ_SALAMANDER` schreibt die blinde Liste fuer HoerTest_Helper: Vorgabe gegen den Satz der Suche an gemessenen Tasten,
  * an Tasten dazwischen, in Tonleitern und in Musik, dazu beide gegen die Aufnahme.
  * `LUMIVIZ_31I_SPRUENGE=<datei.tsv>` misst dieselben Fassungen chromatisch (Pegel, Laenge, Lautheit je Taste), mit
- * `LUMIVIZ_31I_OHNE_BODEN=1` ohne Resonanzboden; Auswertung `proben/S307_suche30/spruenge.py`.
+ * `LUMIVIZ_31I_OHNE_BODEN=1` ohne Resonanzboden, mit `LUMIVIZ_31I_KLAENGE=<ordner>` je Taste auch 3 s als WAV; Auswertung `proben/S307_suche30/spruenge.py`.
  ****************************************************************************************
  */
 
@@ -59,6 +59,7 @@
 #include "loop/Rechenkern.hpp"
 #include "loop/Tonspeicher.hpp"
 
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -69,6 +70,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -864,7 +866,20 @@ TEST_CASE("Loop Salamander 31i Spruenge von Taste zu Taste (LUMIVIZ_31I_SPRUENGE
     constexpr int kVon = 24, kBis = 96, kStufe = -12;
     const std::size_t n = kBis - kVon + 1;
     std::vector<std::array<double, 5>> werte(2 * n);
-    modelltest::parallelJe(2 * n, [&](std::size_t i) { werte[i] = messe(rechne(fassungen[i / n], kVon + static_cast<int>(i % n), kStufe, 20.0)); });
+    // die ersten 3 s je Taste als WAV (`<fassung>_<taste>.wav`), fuer Rechnungen ausserhalb (31i-8)
+    const QString klangOrdner = qEnvironmentVariable("LUMIVIZ_31I_KLAENGE");
+    if (!klangOrdner.isEmpty()) REQUIRE(QDir().mkpath(klangOrdner));
+    std::atomic<int> geschrieben{0};
+    modelltest::parallelJe(2 * n, [&](std::size_t i) {
+        const int midi = kVon + static_cast<int>(i % n);
+        std::vector<float> ton = rechne(fassungen[i / n], midi, kStufe, 20.0);
+        werte[i] = messe(ton);
+        if (klangOrdner.isEmpty()) return;
+        ton.resize(std::min<std::size_t>(ton.size(), 6 * kRate));
+        const QString pfad = QDir(klangOrdner).filePath((i < n ? QStringLiteral("heute_%1.wav") : QStringLiteral("suche_%1.wav")).arg(midi));
+        if (lumi::audio::schreibeWav(pfad, ton, kRate, lumi::audio::WavTiefe::Gleitkomma32).geschrieben) ++geschrieben;
+    });
+    CHECK(geschrieben == (klangOrdner.isEmpty() ? 0 : static_cast<int>(2 * n)));
     std::ofstream aus(std::filesystem::path(zielDatei.toStdU16String()), std::ios::binary);
     const auto zeile = [&aus](const char* name, int midi, const std::array<double, 5>& w) {
         aus << name << '|' << midi << '|' << w[0] << '|' << w[1] << '|' << w[2] << '|' << w[3] << '|' << w[4] << '\n';
