@@ -6,6 +6,7 @@
  */
 
 #include "UI/panels/LyricsSyncPanel.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"
 
 #include "audio/IAudioEngine.hpp"
 #include "audio/IAudioPlayer.hpp"
@@ -672,7 +673,7 @@ void LyricsSyncPanel::setupUI()
         if (reihe >= 0 && !markierteReihen().contains(reihe)) m_liste->selectRow(reihe);
         QMenu menu(this);
         fuelleZeilenMenue(menu, reihe);
-        if (!menu.isEmpty()) menu.exec(m_liste->viewport()->mapToGlobal(p));
+        if (!menu.isEmpty()) lumi::ui::zeigeMenue(menu, m_liste->viewport()->mapToGlobal(p));
     });
     // S91: Kopf und drei Zeilen bleiben immer sichtbar — sonst drueckt der
     // Wort-Streifen die Liste in einem knappen Panel auf anderthalb Zeilen
@@ -708,7 +709,7 @@ void LyricsSyncPanel::setupUI()
         waehleWort(wort);
         QMenu menu(this);
         fuelleWortMenue(menu, wort);
-        if (!menu.isEmpty()) menu.exec(m_wortListe->viewport()->mapToGlobal(p));
+        if (!menu.isEmpty()) lumi::ui::zeigeMenue(menu, m_wortListe->viewport()->mapToGlobal(p));
     });
 
     const auto knopf = [this](const QString& text, const char* name, const QString& tipp) {

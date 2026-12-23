@@ -1,0 +1,3 @@
+# Cases of which only the result counts, not the number of checks: <case name> # <reason>
+Beleg Loop 2: die selbst rechnende Quelle im spielenden Mixer der BassEngine # checks in a loop until the playing sound has faded
+Beleg Ton 2c: der Verzug des spielenden Mixers haengt an seinem Puffer # checks in a loop until the playing sound has faded

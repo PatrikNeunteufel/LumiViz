@@ -10,6 +10,7 @@
  */
 
 #include "UI/panels/ImportBrowserPanel.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"
 #include "composer/AppAnbindung.hpp"  // Composer-Naht N8: OpenCompositionEvent (Doppelklick auf .lvcomp)
 #include "UI/PresetListen.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"  // karaokeAblage (S92)
@@ -475,7 +476,7 @@ void ImportBrowserPanel::zeigeKontextMenue(const QPoint& stelle)
     QMenu menue(this);
     const QAction* schalten =
         menue.addAction(favorit ? tr("Remove from favorites") : tr("Add to favorites"));
-    if (menue.exec(m_pListWidget->viewport()->mapToGlobal(stelle)) == schalten)
+    if (lumi::ui::zeigeMenue(menue, m_pListWidget->viewport()->mapToGlobal(stelle)) == schalten)
         schalteFavorit(reihe);
 }
 

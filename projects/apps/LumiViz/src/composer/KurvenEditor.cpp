@@ -4,6 +4,7 @@
  */
 
 #include "composer/KurvenEditor.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"
 
 #include "composer/FormPresets.hpp"
 
@@ -367,7 +368,7 @@ void Formflaeche::contextMenuEvent(QContextMenuEvent* event)
                        [this, ort] { fuegePunktEin(xVon(ort.x()), yVon(ort.y())); });
     else if (!festX(punkt))
         menu.addAction(tr("Delete point"), this, [this, punkt] { loeschePunkt(punkt); });
-    menu.exec(event->globalPos());
+    lumi::ui::zeigeMenue(menu, event->globalPos());
 }
 
 void Formflaeche::keyPressEvent(QKeyEvent* event)

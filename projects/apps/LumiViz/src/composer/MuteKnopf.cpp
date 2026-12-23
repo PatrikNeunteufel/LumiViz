@@ -4,6 +4,7 @@
  */
 
 #include "composer/MuteKnopf.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"
 
 #include "audio/IAudioPlayer.hpp"
 #include "composer/FormPresets.hpp"
@@ -108,7 +109,7 @@ void MuteKnopf::contextMenuEvent(QContextMenuEvent* event)
     }
     menu.addSeparator();
     menu.addAction(tr("Edit mute profiles..."), this, [this] { oeffneProfile(); });
-    menu.exec(event->globalPos());
+    lumi::ui::zeigeMenue(menu, event->globalPos());
 }
 
 // =============================================================================

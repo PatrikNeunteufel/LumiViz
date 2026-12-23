@@ -10,6 +10,7 @@
  */
 
 #include "UI/panels/MultiEffectPanel.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"
 
 #include "UI/panels/EelScriptEditing.hpp"                 // shared EEL editor toolkit
 #include "UI/panels/EffectPalette.hpp"                    // Palettentabelle (S79)
@@ -1412,7 +1413,7 @@ void MultiEffectPanel::setupUI()
             }
             QMenu menu(this);
             fuelleKettenMenue(menu, path);
-            if (!menu.isEmpty()) menu.exec(m_tree->viewport()->mapToGlobal(p));
+            if (!menu.isEmpty()) lumi::ui::zeigeMenue(menu, m_tree->viewport()->mapToGlobal(p));
         });
     }
     m_tree->onDrop = [this](QTreeWidgetItem* s, QTreeWidgetItem* t, ChainDrop w) {

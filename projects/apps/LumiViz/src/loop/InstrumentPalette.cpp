@@ -4,6 +4,7 @@
  */
 
 #include "loop/InstrumentPalette.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Deluxe.hpp"
 #include "loop/Pegel.hpp"
 #include <QColor>
@@ -703,7 +704,7 @@ void InstrumentPalette::zeigeMenue(QPoint ort)
                 (void)loescheGewaehltes();
         });
     }
-    menue.exec(m_baum->viewport()->mapToGlobal(ort));
+    lumi::ui::zeigeMenue(menue, m_baum->viewport()->mapToGlobal(ort));
 }
 
 void InstrumentPalette::nimmZurueck()

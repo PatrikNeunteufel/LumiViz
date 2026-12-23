@@ -39,8 +39,7 @@ die Lizenz in `THIRD_PARTY_NOTICES.md` ergänzt werden.
 | Thema | Regel |
 |---|---|
 | **Sprache** | C++20 |
-| **Formatierung** | `clang-format` mit der Konfiguration im Repo-Root — vor dem Commit laufen lassen |
-| **Statische Prüfung** | `clang-tidy`, Konfiguration ebenfalls im Root |
+| **Statische Prüfung** | `clang-tidy`, Konfiguration im Repo-Root |
 | **Header** | `#pragma once` |
 | **Membervariablen** | Präfix `m_` |
 | **Aufzählungen** | `enum class` |
@@ -60,9 +59,8 @@ Vor dem Absenden:
    ohne übersprungene Fälle; wer einen Rechenkern, einen Klangkörper oder ein
    mitgeliefertes Instrument ändert, fährt dazu die betroffenen Fälle von
    `LumiViz.ReferenceTests`
-3. `clang-format` gelaufen
-4. Neues Verhalten hat einen Test
-5. Keine absoluten Pfade, keine lokalen Eigenheiten im Code
+3. Neues Verhalten hat einen Test
+4. Keine absoluten Pfade, keine lokalen Eigenheiten im Code
 
 Änderungen am Rendern brauchen zusätzlich einen **Sichttest**: Screenshot
 vorher/nachher, und bei Import-Effekten den Vergleich gegen den Referenz-Renderer

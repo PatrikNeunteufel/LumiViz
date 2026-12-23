@@ -119,6 +119,8 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopMidiFenster.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_IsfGlSmoke.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopPegelFenster.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_LangSnapshotUi.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_LangSnapshotFiles.cpp"
 )
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../common/TestSupport/Source.cmake")

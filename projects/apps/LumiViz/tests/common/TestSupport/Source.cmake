@@ -15,6 +15,7 @@ list(APPEND ${TARGET_NAME}_HEADERS
     "${CMAKE_CURRENT_LIST_DIR}/FluegelSchicht.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/HoerlisteAblage.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/HoerlistePegel.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LangSnapshot.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/LoopOhneEngine.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ModellMessung.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Modellton.hpp"

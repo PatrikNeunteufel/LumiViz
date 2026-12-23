@@ -1,0 +1,185 @@
+"""Counter-check of the checks: a good change passes, a bad one is found.
+
+    python tools/lang/selftest.py
+
+Run it after every change to a script in this folder. The bindings are checked on a
+small source tree in the temporary folder. Exit 0 = every check does its work.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import re
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import bindings
+import code_diff
+import germanwords
+import lexer
+import snapshot_diff
+import tests_diff
+import writers
+from code_diff import NameMap
+
+failed = 0
+
+
+def expect(what: str, problems: list, found: bool) -> None:
+    global failed
+    ok = bool(problems) == found
+    failed += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} {what}" + ("" if ok else f": {problems}"))
+
+
+def code(what: str, old: str, new: str, found: bool, mode: str = "comments", names: str = "", file: str = "a/x.cpp") -> None:
+    expect(f"{mode}: {what}", code_diff.compare(file, old, new, mode, NameMap.parse(names)), found)
+
+
+def check_code() -> None:
+    code("only a comment differs", "int a; // Zahl\n", "int a; // number\n", False)
+    code("a number differs", "int a = 1; // Zahl\n", "int a = 2; // number\n", True)
+    code("a literal differs", 'f("Datei"); // x\n', 'f("File"); // y\n', True)
+    code("code commented out", "a(); // x\nb();\n", "a(); // x b();\n", True)
+    code("branch behind #ifdef differs", "#ifdef X\na();\n#endif\n", "#ifdef X\nb();\n#endif\n", True)
+    code("docstring differs", '"""Alt."""\nx = 1\n', '"""New."""\nx = 1\n', False, file="a/x.py")
+    code("python literal differs", 'x = "alt"\n', 'x = "neu"\n', True, file="a/x.py")
+    expect("comments: byte order mark lost", code_diff.bom_changed("x", b"\xef\xbb\xbfa", b"a"), True)
+
+    names = "wert value\nladeLoop loadLoop\n"
+    code("renamed as listed", "int wert = ladeLoop();", "int value = loadLoop();", False, "names", names)
+    code("renamed to something else", "int wert;", "int amount;", True, "names", names)
+    code("one place forgotten", "wert = wert + 1;", "value = wert + 1;", True, "names", names)
+    code("name not listed", "int zahl;", "int number;", True, "names", names)
+    code("literal changed on the way", 'f(wert, "wert");', 'f(value, "value");', True, "names", names)
+    code("listed literal", 'TEST_CASE("Alter Fall")', 'TEST_CASE("Old case")', False, "names", '"Alter Fall" "Old case"\n')
+    code("include follows the file", '#include "loop/Klang.hpp"', '#include "loop/Sound.hpp"', False, "names",
+         "p/loop/Klang.hpp p/loop/Sound.hpp\n")
+    code("include forgotten", '#include "loop/Klang.hpp"', '#include "loop/Klang.hpp"', True, "names",
+         "p/loop/Klang.hpp p/loop/Sound.hpp\n")
+    code("two names become one in a script", "a = 1\nb = 2\n", "c = 1\nc = 2\n", True, "names", "a c\nb c\n", "a/x.py")
+    expect("names: new name exists already", code_diff.collisions(NameMap.parse("wert value\n"), {"wert", "value"}), True)
+    expect("names: confirmed with !", code_diff.collisions(NameMap.parse("wert value!\n"), {"wert", "value"}), False)
+
+    code("wrapped in tr()", 'f(QStringLiteral("Open"));', 'f(tr("Open"));', False, "wrap")
+    code("wrapped and changed", 'f(QStringLiteral("Open"));', 'f(tr("Open..."));', True, "wrap")
+
+
+def check_words() -> None:
+    expect("words: German found", germanwords.german_words("ladeInstrument mit Schichten"), True)
+    expect("words: English passes", germanwords.german_words("load the instrument with its layers"), False)
+
+
+BASE = {
+    "projects/basis.hpp": "#pragma once\nstruct Basis { void zeige(); int breite = 0; };\nint wert();\n",
+    "projects/a.cpp": '#include "basis.hpp"\nint wert() { return 1; }\nstruct Fenster : Basis { int hoehe = 0; };\n'
+               "int f(int zahl)\n{\n    int summe = zahl;\n    { int teil = 2; summe += teil + zahl; }\n    return summe + wert();\n}\n",
+}
+MAP = "zahl number\nsumme sum\nteil part\nhoehe height\n"
+
+
+def compiler() -> str:
+    """The one of the real build, or clang++ from the path."""
+    database = lexer.REPO / bindings.DEFAULT_BUILD / "compile_commands.json"
+    if not database.is_file():
+        return "clang++"
+    return re.match(r'"[^"]+"|\S+', json.loads(database.read_text("utf-8"))[0]["command"]).group()
+
+
+def tree(folder: Path, change: dict[str, str], files: dict[str, str] = BASE) -> dict:
+    """The facts of a small tree in which the words of `change` are replaced."""
+    for name, text in files.items():
+        for old, new in change.items():
+            text = text.replace(old, new)
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, "utf-8", newline="\n")
+    source = (lexer.REPO / "projects/a.cpp").as_posix()     # bindings.py puts the tree in its place
+    build = folder / "build"
+    build.mkdir(exist_ok=True)
+    (build / "compile_commands.json").write_text(json.dumps([{
+        "directory": str(folder), "file": source, "command": f'{compiler()} -std=c++20 -c "{source}" -o a.obj'}]), "utf-8")
+    facts = bindings.take(folder, build, "", 1)
+    if facts["errors"]:
+        raise SystemExit(f"the small tree was not read: {facts['errors']}")
+    return facts
+
+
+def check_bindings() -> None:
+    names = NameMap.parse(MAP)
+    good = {"zahl": "number", "summe": "sum", "teil": "part", "hoehe": "height"}
+    with tempfile.TemporaryDirectory() as temp:
+        def facts(name: str, change: dict[str, str]) -> dict:
+            return tree(Path(temp) / name, change)
+        before = facts("before", {})
+        expect("bindings: nothing changed", bindings.differences(before, facts("same", {}), NameMap()), False)
+        expect("bindings: renamed as listed", bindings.differences(before, facts("good", good), names), False)
+        broken = {**before, "errors": ["a.cpp: not read"]}
+        expect("bindings: a source was not read", bindings.differences(broken, broken, NameMap()), True)
+        # "teil" becomes the name of the parameter: it compiles, but "+ zahl" now means the inner variable
+        captured = {**good, "teil": "number"}
+        expect("bindings: a name is captured", bindings.differences(before, facts("captured", captured),
+                                                                    NameMap.parse(MAP.replace("part", "number"))), True)
+        hidden = {**good, "hoehe": "breite"}
+        expect("bindings: a member of the base is hidden", bindings.differences(before, facts("hidden", hidden),
+                                                                               NameMap.parse(MAP.replace("height", "breite"))), True)
+    expect("bindings: name is a macro", bindings.macro_clashes(NameMap.parse("klein small\n"), bindings.macros()), True)
+    expect("bindings: name is no macro", bindings.macro_clashes(NameMap.parse("klein tiny\n"), bindings.macros()), False)
+
+
+def check_snapshot() -> None:
+    old = ["Fenster[a]/QLabel#0 text\tOpen", "Fenster[a]/QLabel#1 text\tClose"]
+    renamed = snapshot_diff.rename_keys(old, NameMap.parse("Fenster Window\n"))
+    now = [line.replace("Fenster[", "Window[") for line in old]
+    expect("snapshot: class renamed", snapshot_diff.differences("ui_x.txt", renamed, now), False)
+    changed = snapshot_diff.differences("ui_x.txt", old, [old[0], old[1].replace("Close", "Quit")])
+    expect("snapshot: a text differs", changed, True)
+    expect("snapshot: order differs", snapshot_diff.differences("ui_x.txt", old, old[::-1]), True)
+    expect("snapshot: a line is missing", snapshot_diff.differences("ui_x.txt", old, old[:1]), True)
+    expect("snapshot: listed with a reason", snapshot_diff.without_expected(changed, ["# wanted", *changed]), False)
+    expect("snapshot: listed, did not occur", snapshot_diff.without_expected([], ["# wanted", *changed]), True)
+
+
+RUN = """<doctest binary="x\\LumiViz.UnitTests.exe"><TestSuite name="S"><TestCase name="Fall eins" filename="C:/r/projects/t.cpp">
+<OverallResultsAsserts successes="3" failures="0" test_case_success="true"/></TestCase>
+<TestCase name="Fall zwei" filename="C:/r/projects/t.cpp"><Expression success="false" type="CHECK"><Expanded>1 == 2</Expanded></Expression>
+<OverallResultsAsserts successes="1" failures="1" test_case_success="false"/></TestCase></TestSuite>
+<OverallResultsTestCases/></doctest>"""
+
+
+def check_tests() -> None:
+    before = tests_diff.condense(ET.fromstring(RUN))
+
+    def run(what: str, old: str, new: str, found: bool, names: str = "", free: set[str] = frozenset()) -> None:
+        after = tests_diff.condense(ET.fromstring(RUN.replace(old, new)))
+        expect(f"tests: {what}", tests_diff.compare(before, after, NameMap.parse(names), set(free)), found)
+    expect(
+        "tests: the same", tests_diff.compare(before, copy.deepcopy(before), NameMap(), set()), False)
+    run("fewer checks", 'successes="3"', 'successes="2"', True)
+    run("fewer checks in a varying case", 'successes="3"', 'successes="2"', False, free={"Fall eins"})
+    run("green becomes red", 'failures="0" test_case_success="true"', 'failures="1" test_case_success="false"', True)
+    run("red with another value", "1 == 2", "1 == 3", True)
+    run("renamed as listed", "Fall eins", "Case one", False, '"Fall eins" "Case one"\n')
+    run("renamed, not listed", "Fall eins", "Case one", True)
+
+
+def check_writers() -> None:
+    before = {"asset/a.py": {"exit": 0, "output": "1", "files": {"asset/x.json": "aa"}, "error": ""}}
+    for what, change, found in (("the same", {}, False), ("another file content", {"files": {"asset/x.json": "bb"}}, True),
+                                ("a file is not written", {"files": {}}, True), ("another output", {"output": "2"}, True),
+                                ("it fails", {"exit": 1}, True)):
+        after = copy.deepcopy(before)
+        after["asset/a.py"].update(change)
+        expect(f"writers: {what}", writers.compare(before, after, NameMap()), found)
+    moved = {"asset/b.py": before["asset/a.py"]}
+    expect("writers: script renamed", writers.compare(before, moved, NameMap.parse("asset/a.py asset/b.py\n")), False)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    for check in (check_code, check_words, check_snapshot, check_tests, check_writers, check_bindings):
+        check()
+    print("PASS" if not failed else f"{failed} checks FAILED")
+    sys.exit(1 if failed else 0)

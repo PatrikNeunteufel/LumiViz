@@ -1924,7 +1924,7 @@ void InstrumentCreator::zeigeQuellen()
         einstellungen.setValue(QLatin1String(kLetzterOrdner), QFileInfo(pfad).absolutePath());
         (void)schichtenAus(quelle);
     });
-    menue.exec(m_neuAus->mapToGlobal(QPoint(0, m_neuAus->height())));
+    lumi::ui::zeigeMenue(menue, m_neuAus->mapToGlobal(QPoint(0, m_neuAus->height())));
 }
 
 void InstrumentCreator::oeffne(const Instrument& instrument)
@@ -3110,7 +3110,7 @@ void InstrumentCreator::zeigeAddMenue(QPoint unten)
     connect(menue.addAction(tr("Drive")), &QAction::triggered, this, [this] { (void)fuegeDriveEin(); });
     // jede Schicht hat genau eine Envelope: sie steht da, laesst sich aber nicht noch einmal holen
     menue.addAction(tr("Envelope — already in the path"))->setEnabled(false);
-    menue.exec(m_pfad->mapToGlobal(unten));
+    lumi::ui::zeigeMenue(menue, m_pfad->mapToGlobal(unten));
 }
 
 void InstrumentCreator::zeigeWeg()
@@ -3469,7 +3469,7 @@ void InstrumentCreator::zeigeFormWahl()
     });
     menue.addSeparator();
     connect(menue.addAction(tr("New shape...")), &QAction::triggered, this, [this] { (void)oeffneNeueForm(true); });
-    menue.exec(m_formWahl->mapToGlobal(QPoint(0, m_formWahl->height())));
+    lumi::ui::zeigeMenue(menue, m_formWahl->mapToGlobal(QPoint(0, m_formWahl->height())));
 }
 
 void InstrumentCreator::richteFormFensterEin()
@@ -3612,7 +3612,7 @@ void InstrumentCreator::zeigeFarbMenue(int platz, QPoint wo)
     automatisch->setChecked(m_instrument.schichten[static_cast<std::size_t>(platz)].farbe.isEmpty());
     automatisch->setToolTip(tr("The colour of its waveform family — a Shape layer takes the colour of its contour"));
     connect(automatisch, &QAction::triggered, this, [this, platz] { setzeSchichtFarbe(platz, QString()); });
-    menue.exec(wo);
+    lumi::ui::zeigeMenue(menue, wo);
 }
 
 QRect InstrumentCreator::farbPunktRect(int platz) const
@@ -3718,7 +3718,7 @@ void InstrumentCreator::zeigeSampleWahl()
     gruppe(tr("My samples"), eigene);
     menue.addSeparator();
     connect(menue.addAction(tr("From file...")), &QAction::triggered, this, &InstrumentCreator::frageNachSampleDatei);
-    menue.exec(m_sampleWahl->mapToGlobal(QPoint(0, m_sampleWahl->height())));
+    lumi::ui::zeigeMenue(menue, m_sampleWahl->mapToGlobal(QPoint(0, m_sampleWahl->height())));
 }
 
 void InstrumentCreator::frageNachSampleDatei()

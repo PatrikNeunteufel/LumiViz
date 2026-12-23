@@ -4505,13 +4505,17 @@ Drum-Anker −21,89 LUFS, Fader je Kanal, Limiter im Loop-Panel, *Match* im Crea
 - Handbuch-Screenshots mit alter Oberfläche neu aufnehmen
   (`milkdrop_puffer_wechsel.png`, `settings_milkdrop_wechsel.png`).
 
-### ⚪ Später: Code-Kommentare englisch (eigene Session, geringe Priorität)
+### 🟡 Code englisch: Bezeichner, Dateinamen, Kommentare (Plan S308)
+
+Plan mit den Entscheiden EN1 bis EN6, A1 und A2 erledigt, nächster Schritt A3: [Plan Englische Codebasis](core-services/Englische_Codebasis_Plan.md).
 
 Entscheid Patrik S83: alles wird englisch — die Code-Kommentare auch, aber in
 einer separaten Session und ohne Eile. Die Projekt-Konvention „Kommentare
 deutsch" ändert sich damit; bis dahin gilt sie weiter.
 
-### ⚪ Später: Sprachwahl der Oberfläche (i18n)
+### 🟡 Sprachwahl der Oberfläche, Deutsch und Englisch (Plan S308)
+
+Teil C im [Plan Englische Codebasis](core-services/Englische_Codebasis_Plan.md).
 
 Idee Patrik S83: Oberflächenbegriffe in mehreren Sprachen, dann auch wieder
 Deutsch. Voraussetzung ist erfüllt: alle Oberflächentexte laufen über

@@ -4,6 +4,7 @@
  */
 
 #include "loop/ClipEffektFenster.hpp"
+#include "UI/widgets/Bedienhilfe.hpp"
 
 #include "loop/SignalWeg.hpp"
 
@@ -977,7 +978,7 @@ void ClipEffektFenster::zeigeAddMenue(QPoint unten)
     connect(menue.addAction(tr("Echo")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipEcho{}); });
     connect(menue.addAction(tr("Reverb")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipHall{}); });
     connect(menue.addAction(tr("Sidechain")), &QAction::triggered, this, [this] { (void)neuerBaustein(ClipSidechain{}); });
-    menue.exec(m_pfad->mapToGlobal(unten));
+    lumi::ui::zeigeMenue(menue, m_pfad->mapToGlobal(unten));
 }
 
 bool ClipEffektFenster::kopiere()
