@@ -37,14 +37,20 @@ enum class Lager
     Eingespannt,
 };
 
+/// Vorgabe der Breite in m, gleichfoermig ueber x. Benannte Funktionen statt Lambdas in der Feldvorgabe: MSVC
+/// nummeriert solche Lambdas je Uebersetzungseinheit, der Linker verwechselte Breite und Hoehe (S306).
+[[nodiscard]] inline double balkenBreiteVorgabe(double) { return 0.05; }
+/// Vorgabe der Hoehe in m, gleichfoermig ueber x.
+[[nodiscard]] inline double balkenHoeheVorgabe(double) { return 0.02; }
+
 /// Ein Balken: Laenge, Material, Querschnitt ueber x (0 … laenge).
 struct Balken
 {
     double laengeM = 0.5;
     double eModulPa = 1e10;
     double dichteKgM3 = 1000.0;
-    std::function<double(double)> breiteM = [](double) { return 0.05; };
-    std::function<double(double)> hoeheM = [](double) { return 0.02; };
+    std::function<double(double)> breiteM = balkenBreiteVorgabe;
+    std::function<double(double)> hoeheM = balkenHoeheVorgabe;
     Lager links = Lager::Frei;
     Lager rechts = Lager::Frei;
     int elemente = 60;

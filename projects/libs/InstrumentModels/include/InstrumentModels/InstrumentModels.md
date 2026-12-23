@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.65.0  
+> **Version:** 0.65.1  
 > **Datum:** 2026-12-23  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
@@ -215,6 +215,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.65.1 | 2026-12-23 | Session 306: `gemeinsam/Balken.hpp` gibt Breite und Höhe über benannte Funktionen vor statt über Lambdas; MSVC verwechselte die beiden beim Linken, sobald eine zweite Übersetzungseinheit den Kopf einband (nur im Testprogramm). Werte gleich. |
 | 0.65.0 | 2026-12-23 | Session 306 (31f, HP7-2 a bis HP7-4 a): **das halbe Pedal** am Kern `hammerString`. Spur `damper` (`kSpurDaempfer`, über `KernAuskunft::daempferSpur`): eine Treppe aus der Stellung des Dämpfers, ihr erster Punkt ist das Loslassen der Taste. Der Verlust des Dämpfers gilt in der Berührung (0,16 s) mal (1 − u), danach mal (1 − u)^2,5; die Schwingung läuft an jeder Grenze weiter. `hammer/Mitschwingen` rechnet je Strecke eine Stufe. Ohne Verlauf, bei Stufe 0 und bei Stufe 16 Bit für Bit wie 0.64.0. Getestet in `test_InstrumentModelsHammerPedal.cpp`, `test_InstrumentModelsMitschwingen.cpp`. |
 | 0.64.0 | 2026-12-22 | Session 304 (31g, GZ12 a, RG1 a bis RG3 a): **die Register des Cembalos** am Kern `pluckedString`. `zupf/Saiten`: `cembaloVierfuss` (Mensur Hubbard / Di Veroli, Draht des Taskin 1769, Zupfpunkt nach Fletcher & Beebe 2010); `zupf/Zupf`: `Registerstand`, `registerAus` (Spuren `eightBack`, `eightFront`, `fourFoot`, `coupler`, `buffStop` am Beginn der Note), `vierfussAus`, `registerSaiten` (gezupfte und mitschwingende Saiten der gehobenen Springer, das vordere 8′ und das 4′ mit eigenem Zupf); Gruppe *Registers* der Tafel, zweite gestimmte Liste `fourFootFilterTable` (leer ohne Register; hängt nur an den Saiten des 4′, die Tafel der übrigen Saiten bleibt gültig), Wahl `registers` von *Sympathetic strings*. Der Lautenzug wirkt nur auf das hintere 8′. Ohne Spur klingt das hintere 8′ allein, am starren Steg Bit für Bit wie vorher (`werte/zupf_ic.txt` unverändert); mit Körper schwingen die stummen Saiten der Taste mit. Die Stufen der Register heißen `off` / `on` (`stufenNamen`); die Pedale liest der Kern nur mit Pedalmechanik (`liestSpur`). `rechenFassung` bleibt 2. |
 | 0.63.0 | 2026-12-22 | Session 302 (31e-2). `hammer/Mitschwingen` neu; die Töne selbst unverändert. Getestet in `test_InstrumentModelsMitschwingen.cpp`. |

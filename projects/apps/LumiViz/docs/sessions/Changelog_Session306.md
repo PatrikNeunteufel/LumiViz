@@ -21,15 +21,15 @@
 ## Tests
 
 - Sechs neue Fälle (2230). `UnitTests` ganz (1109) und die Leser des Geänderten in den beiden anderen Programmen grün unter Release-clang
-  und Testing-MSVC, mit einer Ausnahme (Bekannte Fehler). Kein voller Lauf, keine ganzen Stücke.
+  und Testing-MSVC. Kein voller Lauf, keine ganzen Stücke.
 - Rechenzeit (Release-clang, drei Läufe): Taste 21 höchstens 3,5 %, Taste 40 höchstens 4,5 % der Echtzeit (Grenze 4,6 %). Wartezeit mit durchgehend
   halbem Pedal 1,0–1,1 s.
 
-## Bekannte Fehler
+## Behoben
 
-- `ReferenceTests` rechnet unter Testing-MSVC die Stabspiele falsch, seit die Tests aufgeteilt sind (S304). Es betrifft nur das Testprogramm:
-  zwei Lambdas in `Balken.hpp` werden beim Linken verwechselt. Mit richtig gebundenem Kern sind dieselben Fälle grün (Offene_Punkte §8).
+- `ReferenceTests` rechnete unter Testing-MSVC die Stabspiele falsch, seit die Tests aufgeteilt sind (S304): Zwei Lambdas in `Balken.hpp`
+  wurden beim Linken verwechselt. Jetzt stehen dort benannte Funktionen (`InstrumentModels` 0.65.1). Das Programm war nicht betroffen.
 
 ## Offen / Plan für die nächste Session
 
-- `Balken.hpp` berichtigen, dann 31i Feinabstimmung.
+- 31i Feinabstimmung.

@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.569.0  
+> **Version:** 1.570.0  
 > **Datum:** 2026-12-23 (Sessions 164 bis 306)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -6293,16 +6293,17 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 
 ## 8. Werkzeug- und Doku-Schulden
 
-### 🟠 `ReferenceTests` unter Testing-MSVC: Kern `bar` falsch gebunden (Befund S306)
+### ✅ `ReferenceTests` unter Testing-MSVC: Kern `bar` falsch gebunden (behoben S306)
 
-Unter Testing-MSVC sind in `LumiViz.ReferenceTests` vier Fälle rot, die Stabspiele rechnen (drei von 13 aus `*34g*` und `Loop Stab`, dazu `Loop Werte` mit 76 von
-2341 Prüfungen). Release-clang ist grün, die Bibliotheken rechnen auch unter MSVC richtig. Ursache: `gemeinsam/Balken.hpp` gibt Breite
+Unter Testing-MSVC waren in `LumiViz.ReferenceTests` vier Fälle rot, die Stabspiele rechnen (drei von 13 aus `*34g*` und `Loop Stab`, dazu `Loop Werte` mit 76 von
+2341 Prüfungen). Release-clang war grün, die Bibliotheken rechneten auch unter MSVC richtig. Ursache: `gemeinsam/Balken.hpp` gab Breite
 (0,05) und Höhe (0,02) als Lambdas in den Feldern vor. MSVC nummeriert solche Lambdas je Übersetzungseinheit: in `Stab.obj` heißen sie
 `lambda_1` und `lambda_2`, in `test_InstrumentModelsStab.obj` seit der Aufteilung der Tests (`32c1253e`) `lambda_2` und `lambda_3`. Der
 Linker nimmt für die Höhe die Funktion der Breite. Belegt an den Objekten und mit der Gegenprobe: `Stab.obj` beim Linken vorn, sonst dieselben
 Objekte — `Loop Werte` 2131 / 2131, Stab-Fälle 1342 / 1342. Aufgefallen ist es erst jetzt, weil das Programm seit der Aufteilung unter
-MSVC nicht gefahren wurde. Das Programm `LumiViz.exe` ist nicht betroffen (dort bindet nur der Kern die Datei ein). **Vorschlag:** in
-`Balken.hpp` zwei benannte Funktionen statt der Lambdas; andere Köpfe mit Lambdas als Feldvorgabe mitsuchen.
+MSVC nicht gefahren wurde. Das Programm `LumiViz.exe` ist nicht betroffen (dort bindet nur der Kern die Datei ein). **Behoben:**
+`Balken.hpp` nimmt zwei benannte Funktionen (`InstrumentModels` 0.65.1); im normalen Bau 18 / 18 Fälle grün unter beiden Compilern. Eine Suche in
+den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvorgabe.
 
 - 🟠 **Settings: der Reiter „Panels" ist ein Sammelbecken — bereinigen (Befund
   S95, Patrik: eigener Punkt).** Anlass: **Movement Table** steht in der App im
@@ -6639,6 +6640,7 @@ MSVC nicht gefahren wurde. Das Programm `LumiViz.exe` ist nicht betroffen (dort 
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.570.0 | 2026-12-23 | Session 306 (Opus 5.6). §8: `Balken.hpp` unter MSVC behoben. |
 | 1.569.0 | 2026-12-23 | Session 306 (Opus 5.6). §7: 31f erledigt (halbes Pedal); §8: Befund `Balken.hpp` unter MSVC. |
 | 1.568.0 | 2026-12-23 | Session 304 (Opus 5.6). Drei Testprogramme statt eines (TA1 a, Spielweisen_Konzept). |
 | 1.567.0 | 2026-12-23 | Session 304 (Opus 5.6). §7: 31h erledigt; Umfang der vollen Läufe verkleinert (GS19-2 a). |
