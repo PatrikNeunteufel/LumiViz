@@ -38,6 +38,7 @@
 #include "InstrumentBody/Antwort.hpp"
 #include "loop/Boden.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/Rueckwirkung.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Aufnahme.hpp"  // schreibeWav
 #include "loop/Kit.hpp"
@@ -310,7 +311,15 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     auto t0 = std::chrono::steady_clock::now();
     const Klang b = rendereTon(mit, 60, 500.0, rate);
     MESSAGE("Ton mit Boden: ", sekundenSeit(t0), " s (mit dem Bilden der Antwort)");
-    const std::shared_ptr<const Klang> antwort = bodenAntwortFuer(*boden, 60, rate);
+    // 31i-8 (LT2 a): der Ton klingt durch den bespannten Boden, die Datei bleibt der blanke
+    const std::shared_ptr<const BodenImKlang> bespannt = bodenFuer(mit.schichten[0]);
+    REQUIRE(bespannt);
+    CHECK(bodenFuer(mit.schichten[0]).get() == bespannt.get());  // einmal gerechnet
+    CHECK(bespannt->abdruck != boden->abdruck);
+    REQUIRE(bespannt->koerper.moden.size() == boden->koerper.moden.size());
+    for (std::size_t i = 0; i < boden->koerper.moden.size(); ++i)
+        REQUIRE(bespannt->koerper.moden[i].verlustfaktor > boden->koerper.moden[i].verlustfaktor);
+    const std::shared_ptr<const Klang> antwort = bodenAntwortFuer(*bespannt, 60, rate);
     REQUIRE(antwort);
     // ohne Boden die Kraft auf beiden Seiten gleich; mit Boden um die Antwort laenger und Stereo
     REQUIRE(b.frames() == a.frames() + bodenAusklang(*antwort, rate));
@@ -324,9 +333,29 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     MESSAGE("Spitze links ", 20.0 * std::log10(spitze), " dBFS, groesster Unterschied links/rechts ", unterschied);
     CHECK(unterschied > 0.01 * spitze);
     CHECK(spitze < 1.0);
-    // links gegen die Faltung von Hand: Kraft (die linke Seite ohne Boden) mit der Antwort links
-    std::vector<float> kraft(static_cast<std::size_t>(a.frames()));
-    for (std::size_t i = 0; i < kraft.size(); ++i) kraft[i] = a.daten[2 * i];
+    // links gegen die Faltung von Hand: die Kraft des Kerns, vom Boden gebremst, mit der Antwort links; ohne Boden im Auftrag
+    // ist sie die linke Seite des Tons ohne Koerper
+    const std::shared_ptr<const lumi::kern::Tonkern> tonkern = tonkernFuer(ohne.schichten[0]);
+    REQUIRE(tonkern);
+    lumi::kern::Tonauftrag auftrag = lumi::kern::einzelnote(60, tonHz(60), 0, rate / 2, a.frames(), rate);
+    std::vector<float> kraft;
+    tonkern->rechne(auftrag, kraft);
+    REQUIRE(kraft.size() == static_cast<std::size_t>(a.frames()));
+    double ohneBoden = 0.0;
+    for (std::size_t i = 0; i < kraft.size(); ++i) ohneBoden = std::max(ohneBoden, static_cast<double>(std::abs(kraft[i] - a.daten[2 * i])));
+    CHECK(ohneBoden < 1e-6);
+    // die Bremsung je Taste rechnet der Kern einmal je Instrument (nur Zahlen)
+    for (const int taste : {21, 40, 60, 84})
+    {
+        t0 = std::chrono::steady_clock::now();
+        const std::size_t teiltoene = rueckwirkung(hammerSaiteVorgabe(), taste, *bespannt->steg).size();
+        MESSAGE("Bremsung an Taste ", taste, ": ", teiltoene, " Teiltoene, ", 1000.0 * sekundenSeit(t0), " ms");
+    }
+    t0 = std::chrono::steady_clock::now();
+    CHECK(bodenFuer(mit.schichten[0]) == bespannt);
+    MESSAGE("bodenFuer aus dem Gemerkten: ", 1000.0 * sekundenSeit(t0), " ms");
+    auftrag.steg = bespannt->steg;
+    tonkern->rechne(auftrag, kraft);
     std::vector<double> hLinks(static_cast<std::size_t>(antwort->frames()));
     for (std::size_t i = 0; i < hLinks.size(); ++i) hLinks[i] = antwort->daten[2 * i];
     const std::vector<double> p = schalldruck(kraft, hLinks, rate);

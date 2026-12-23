@@ -3189,8 +3189,12 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
             else if (const kern::KernTyp* typ = angabe != nullptr ? kern::kerne().typ(schicht.kernName.toStdString()) : nullptr; typ != nullptr)
                 haengeDaempferAn(*angabe, typ->auskunft.daempferSpur, rate, einsatz, auftrag);  // S306 (HP7-3 a)
             if (!schicht.koerper.isEmpty())
-                if (const std::shared_ptr<const BodenImKlang> boden = bodenVon(schicht.koerper))
+                if (const std::shared_ptr<const BodenImKlang> boden = bodenFuer(schicht))
+                {
                     bodenKlang = bodenAntwortFuer(*boden, ton, rate);
+                    // 31i-8 (LT2 a): der Boden bremst die Saite
+                    if (bodenKlang && kern::kerne().typ(schicht.kernName.toStdString())->saitenlastAus) auftrag.steg = boden->steg;
+                }
             if (bodenKlang) nachBoden = bodenAusklang(*bodenKlang, rate);
             huelle.aus = tonkern->nachklang(auftrag, hoechstens) + nachBoden;
         }

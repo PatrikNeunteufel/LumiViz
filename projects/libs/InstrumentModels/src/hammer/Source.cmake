@@ -15,6 +15,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/HammerSaite.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/HammerTon.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Mitschwingen.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Rueckwirkung.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Vorgaben.cpp"
 )
 set(_local_headers
@@ -22,6 +23,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerSaite.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerTon.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/Mitschwingen.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/Rueckwirkung.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

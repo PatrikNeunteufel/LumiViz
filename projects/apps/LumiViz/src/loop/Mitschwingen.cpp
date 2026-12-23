@@ -219,7 +219,7 @@ std::shared_ptr<const km::Mitschwingen> mitschwingModellFuer(const Schicht& schi
 {
     if (!schicht.an || !istKernSchicht(schicht) || schicht.kernName != QLatin1String(km::kKernName) || schicht.koerper.isEmpty())
         return nullptr;
-    const std::shared_ptr<const BodenImKlang> boden = bodenVon(schicht.koerper);
+    const std::shared_ptr<const BodenImKlang> boden = bodenFuer(schicht);  // 31i-8: der bespannte
     if (boden == nullptr) return nullptr;
     // gemerkt unter dem Abdruck der Werte und des Koerpers (wie `tonkernFuer`)
     kern::Sha256 sha;
@@ -232,7 +232,8 @@ std::shared_ptr<const km::Mitschwingen> mitschwingModellFuer(const Schicht& schi
         const std::shared_ptr<const kern::Tonkern> tonkern = tonkernFuer(schicht);
         const auto* hammer = dynamic_cast<const km::HammerKern*>(tonkern.get());
         if (hammer == nullptr) return nullptr;
-        return std::make_shared<const km::Mitschwingen>(hammer->saite(), hammer->pedale().ungedaempftAb, mitschwingKoerperAus(*boden));
+        return std::make_shared<const km::Mitschwingen>(hammer->saite(), hammer->pedale().ungedaempftAb, mitschwingKoerperAus(*boden),
+                                                        km::kMitschwingRate, km::kMitschwingGrenzeHz, true, boden->steg.get());
     });
 }
 

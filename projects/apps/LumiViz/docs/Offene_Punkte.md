@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.571.0  
+> **Version:** 1.572.0  
 > **Datum:** 2026-12-23 (Sessions 164 bis 307)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -3548,7 +3548,7 @@ Idee Preset-Warmup/Pre-Roll.
   | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
   | SPT-7 | Abschluss mit vollem Lauf | erledigt 2026-12-12 (S267, Release-clang voll; Testing-MSVC vor dem Push) | SPT-6b |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt 31i-8, Lautheitssprünge am Boden, LT1 a) | 31h |
+  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, 31i-1 bis 31i-4 und 31i-8 erledigt, 31i-5 wartet auf das Hören der Liste `fluegel_31i_bespannt`) | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
   Ursprung: Anschlag **down** und **up** klingen verschieden und spielen
@@ -6651,6 +6651,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.572.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i-8 gebaut (LT2 a, LT3 a). |
 | 1.571.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i geplant (FW1 a bis FW5 a); neu HS-4 und Direktschall als eigene Punkte. |
 | 1.570.0 | 2026-12-23 | Session 306 (Opus 5.6). §8: `Balken.hpp` unter MSVC behoben. |
 | 1.569.0 | 2026-12-23 | Session 306 (Opus 5.6). §7: 31f erledigt (halbes Pedal); §8: Befund `Balken.hpp` unter MSVC. |

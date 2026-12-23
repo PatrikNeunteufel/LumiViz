@@ -22,6 +22,9 @@
 #include "InstrumentCore/Tonkern.hpp"
 
 #include <cstdint>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -107,15 +110,20 @@ public:
     [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
     /// Eine Note (Rechenweg Note): der Ton von `rechneHammerTon` mit `auftrag.frames` Werten, in Einheiten von
     /// `kHammerKraftBezug` Newton am Steg. Ohne Note bleibt er still. Innere Groesse `contact`: Kontaktzeit in s und
-    /// Kraftspitze in N.
+    /// Kraftspitze in N. Mit einem Koerper im Auftrag (`Tonauftrag::steg`) bremst er die Saite (31i-8, `rueckwirkung`).
     void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
 
     [[nodiscard]] const HammerSaite& saite() const { return m_saite; }
     [[nodiscard]] const Pedalwerte& pedale() const { return m_pedale; }
 
 private:
+    /// Die Bremsung einer Taste durch diesen Koerper, je Koerper und Taste einmal gerechnet und gemerkt.
+    [[nodiscard]] std::vector<double> bremsungFuer(const std::shared_ptr<const Steg>& steg, int taste) const;
+
     HammerSaite m_saite;
     Pedalwerte m_pedale;
+    mutable std::mutex m_schutz;
+    mutable std::map<std::pair<std::shared_ptr<const Steg>, int>, std::vector<double>> m_bremsung;
 };
 
 }  // namespace lumi::kern::hammer

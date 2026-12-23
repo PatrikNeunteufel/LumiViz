@@ -10,6 +10,7 @@
 #include "InstrumentModels/hammer/Mitschwingen.hpp"
 
 #include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/Rueckwirkung.hpp"
 #include "InstrumentCore/Kurve.hpp"
 
 #include <algorithm>
@@ -43,7 +44,7 @@ int stufeBei(const std::vector<OffeneStrecke>& strecken, std::size_t& platz, std
 }  // namespace
 
 Mitschwingen::Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const MitschwingKoerper& koerper, int rate,
-                           double grenzeHz, bool begrenzt)
+                           double grenzeHz, bool begrenzt, const Steg* steg)
     : m_rate(rate), m_ungedaempftAb(ungedaempftAb)
 {
     const double pi = std::numbers::pi;
@@ -89,6 +90,7 @@ Mitschwingen::Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const Mi
         a.taste = kTasteMin + j;
         a.hz = 440.0 * std::exp2((a.taste - 69) / 12.0);
         a.rate = 48000;  // die Teiltoene wie im Ton bei 48 kHz, hier nur bis zur Grenze
+        if (steg != nullptr) a.bremsung = rueckwirkung(saite, a.taste, *steg);  // 31i-8: dieselben Moden wie im Ton
         const double b = wertAn(saite.inharmonizitaet, a.taste, Skala::Logarithmisch);
         const double laenge = wertAn(saite.saitenLaengeM, a.taste, Skala::Logarithmisch);
         const double mu = wertAn(saite.saitenMasseGm, a.taste, Skala::Logarithmisch) * 1e-3;
@@ -106,8 +108,8 @@ Mitschwingen::Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const Mi
         {
             if (t.hz > grenzeHz) break;
             const double w = 2.0 * pi * t.hz;
-            const double steg = t0 * t.teilton * pi / laenge * std::cos(winkel);
-            double c = chor * steg * steg * 2.0 / (laenge * mu) / w;  // N je (m·s): Sinus-Antwort der Kraft
+            const double amSteg = t0 * t.teilton * pi / laenge * std::cos(winkel);
+            double c = chor * amSteg * amSteg * 2.0 / (laenge * mu) / w;  // N je (m·s): Sinus-Antwort der Kraft
             double frueh = 0.0;
             for (const EbenenMode& e : t.moden)
                 if (std::abs(e.anteil) > kAnteilZaehlt)

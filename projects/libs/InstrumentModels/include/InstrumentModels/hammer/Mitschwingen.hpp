@@ -126,7 +126,7 @@ public:
     /// `saite` die Kurven des Fluegels, `ungedaempftAb` die erste Taste ohne Daempfer, `koerper` mit 88 Stegpunkten oder
     /// weniger (eine Taste ohne Stegpunkt koppelt nicht). `begrenzt` nach MS2 a (ohne: die Kopplung aus dem Koerper).
     Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const MitschwingKoerper& koerper, int rate = kMitschwingRate,
-                 double grenzeHz = kMitschwingGrenzeHz, bool begrenzt = true);
+                 double grenzeHz = kMitschwingGrenzeHz, bool begrenzt = true, const Steg* steg = nullptr);
 
     /// Der Druck an den zwei Hoerorten (Pa, verschraenkt links/rechts) auf die Kraefte `quellen` mit den Strecken `offen`,
     /// hoechstens `hoechstens` Takte; endet frueher, wenn die Kraefte vorbei sind und der Druck ueber 0,5 s um `stilleDb`

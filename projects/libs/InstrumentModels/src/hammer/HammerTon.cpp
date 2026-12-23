@@ -569,7 +569,11 @@ std::vector<TeiltonModen> hammerTeiltonModen(const HammerSaite& saite, const Ham
         // P3-1 a: die zweite Stufe ist der innere Verlust, die erste dazu der senkrechte am Steg; waagrecht
         // nimmt der Steg im Verhaeltnis h
         const double sigmaSaite = sigmaSpaet;
-        const double sigmaV = (sigmaFrueh - sigmaSaite) / w.chor;
+        double amSteg = sigmaFrueh - sigmaSaite;
+        // 31i-8 (LT2 a): der Boden bremst diesen Teilton mehr oder weniger als ueblich
+        if (static_cast<std::size_t>(k) <= anschlag.bremsung.size())
+            amSteg = std::max(0.0, amSteg + anschlag.bremsung[static_cast<std::size_t>(k - 1)]);
+        const double sigmaV = amSteg / w.chor;
         const double sigmaH = w.verhaeltnisH * sigmaV;
         std::vector<double> omega;
         for (const double c : cents) omega.push_back(omegaK * std::exp2(c / 1200.0));

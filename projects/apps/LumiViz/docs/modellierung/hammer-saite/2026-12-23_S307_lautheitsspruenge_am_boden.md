@@ -2,7 +2,7 @@
 
 > **Datum:** 2026-12-23 (Session 307)  
 > **Frage:** Warum springt die Lautheit benachbarter Tasten um bis zu 14 LU, und was behebt es?  
-> **Stand:** Ursache belegt, Lösungen als Probe außerhalb der App gerechnet, am Kern nichts gebaut  
+> **Stand:** Ursache belegt, Lösung nach LT2 a gebaut und gemessen (§7), ohne Mindestverlust (LT3 a)  
 > **Rechnungen:** `proben/2026-12-23_S307_boden/` (Python, lesen die Klänge aus `LUMIVIZ_31I_KLAENGE`)
 
 ## 1. Rechenweg
@@ -76,3 +76,33 @@ an 75 und 76, wo auch die Abklingkurve springt (`decay` 8,0 s an 75 zwischen 2,1
   Stegpunkt als Eingabe. Der bespannte Boden ändert nur die Verlustfaktoren der Moden, Frequenzen und Formen bleiben.
 - **Nicht erfasst:** Saiten heben die tiefen Moden um rund 20 Hz (Plath). Verworfen als Lauf: 34 Hörorte (nach 20 % abgebrochen,
   weil die Ursache nicht am Hörort liegt).
+
+## 7. Gebaut und gemessen (LT2 a)
+
+`koerper::bespanne` gibt den Moden den Verlust an die Saiten dazu, `hammer::rueckwirkung` rechnet je Teilton die Abweichung vom Median,
+der Kern legt sie auf den Verlust am Steg. Abweichend von §4 ist die Untergrenze der innere Verlust der Saite (die zweite Stufe), nicht
+ihr halber Verlust. Der Kern liest Masse und Länge der Saiten logarithmisch zwischen den Stützpunkten; die Last beträgt damit 589 kg/s
+statt der 660 aus §3 (linear gelesen).
+
+Am Kern über den Weg der App, Stufe −12, erste Sekunde mit Gate, LU (Median / 90 % / größter):
+
+| Fassung | heute | Suche | jede dritte Taste: heute | jede dritte Taste: Suche |
+|---|---|---|---|---|
+| ohne Boden (Saite und Hammer allein) | 0,2 / 1,0 / 2,1 | 0,2 / 0,7 / 2,7 | 1,3 / 2,5 / 6,2 | 1,0 / 1,8 / 6,3 |
+| **gebaut: Last und Rückwirkung** | **1,3 / 3,8 / 6,9** | **1,8 / 4,3 / 7,0** | 2,2 / 5,7 / 9,7 | 2,3 / 5,1 / 7,6 |
+| dazu Mindestverlust 2,3 % bis 1200 Hz (Probe) | 1,5 / 3,8 / 6,6 | 1,8 / 3,7 / 6,5 | 2,3 / 5,2 / 8,7 | 2,2 / 4,1 / 7,7 |
+| dazu Mindestverlust 3 % (Probe) | 1,3 / 3,3 / 6,0 | 1,6 / 3,3 / 5,3 | 2,2 / 5,1 / 8,1 | 1,6 / 3,7 / 7,8 |
+| Untergrenze halber Verlust, ohne Mindestverlust (Probe) | 1,2 / 3,8 / 7,0 | 1,6 / 3,8 / 6,0 | 2,2 / 5,7 / 9,8 | 2,3 / 5,3 / 7,6 |
+| *Salamander* | — | — | 1,5 / 2,9 / 5,0 | 1,5 / 2,9 / 5,0 |
+
+- Das Ziel von 5 LU ist nicht erreicht, der Kipppunkt von 7 LU knapp eingehalten. Der Rest sitzt an 75 / 76 und 48 / 49. An 75 (heute)
+  und 48 (Suche) springt schon die Kurve: auf jeder dritten Taste sind es dort auch ohne Boden 6,2 und 6,3 LU.
+- Die Probe aus §5 kam auf 5,0 / 5,3 LU. Sie maß ohne Gate, las die Saitenkurven linear und legte die Bremsung auf den fertigen Klang
+  statt auf die Moden des Chors; welcher Anteil den Unterschied macht, ist nicht getrennt.
+- **Der Mindestverlust** ist nicht gebaut (LT3 a). Er stützt sich auf das Mittel von 2,3 % an einem **bespannten** Klavier. Die Last der Saiten ist jetzt gerechnet;
+  ein Mindestwert darüber zählte einen Teil davon ein zweites Mal. Zwischen 400 und 800 Hz liegt der bespannte Boden bei 1,8 %, im
+  gemessenen Bereich von 1 bis 3 %.
+- Die Lautheit über den Umfang (Wächter LP3 a): `grand_piano` 13,5 LU, `grand_piano_glass_thin` 12,9, `grand_piano_glass` 16,4 (vorher
+  19,1). Rechenzeit an Taste 40, dreimal: 4,1 / 4,6 / 4,1 % der Echtzeit.
+- Die Winkel der Saite am Steg (31d-4, 31i-2) sind am blanken Boden gestellt; an A0 und F♯1 liegen die Phantome jetzt 3,8 und 5,3 dB
+  neben der Messung (Grenze 3). Sie werden nach der neuen Suche neu gestellt (31i-6).

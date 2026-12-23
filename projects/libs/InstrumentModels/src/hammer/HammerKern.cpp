@@ -4,6 +4,8 @@
  */
 #include "InstrumentModels/hammer/HammerKern.hpp"
 
+#include "InstrumentModels/hammer/Rueckwirkung.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -142,6 +144,10 @@ const KernTyp& kernTyp()
                 return note < ab ? daempferAusklangS(saite, note, stufe) : 0.0;
             };
         };
+        t.saitenlastAus = [](const Werte& w) {
+            const std::pair<int, int> umfang = tastenumfang(kernTyp().tafel, w);
+            return saitenlast(saiteAus(w), umfang.first, umfang.second);
+        };
         t.erzeuge = [](const Werte& w) -> std::shared_ptr<const Tonkern> {
             return std::make_shared<const HammerKern>(saiteAus(w), pedalwerteAus(w));
         };
@@ -256,6 +262,19 @@ Frames HammerKern::nachklang(const Tonauftrag& auftrag, Frames hoechstens) const
     return std::clamp<Frames>(a.halten + hammerNachklang(m_saite, a, weit) - note, 1, std::max<Frames>(1, hoechstens));
 }
 
+std::vector<double> HammerKern::bremsungFuer(const std::shared_ptr<const Steg>& steg, int taste) const
+{
+    const std::pair<std::shared_ptr<const Steg>, int> ort{steg, taste};
+    {
+        const std::lock_guard<std::mutex> sperre(m_schutz);
+        if (const auto da = m_bremsung.find(ort); da != m_bremsung.end()) return da->second;
+    }
+    // ohne Sperre gerechnet: verlangen zwei Threads dieselbe Taste zugleich, rechnen beide dasselbe
+    std::vector<double> neu = rueckwirkung(m_saite, taste, *steg);
+    const std::lock_guard<std::mutex> sperre(m_schutz);
+    return m_bremsung.emplace(ort, std::move(neu)).first->second;
+}
+
 void HammerKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere) const
 {
     if (auftrag.noten.empty())
@@ -266,7 +285,9 @@ void HammerKern::rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Inne
     HammerMessung messung;
     const bool messen = innere != nullptr &&
                         std::find(innere->gewuenscht.begin(), innere->gewuenscht.end(), "contact") != innere->gewuenscht.end();
-    rechneHammerTon(m_saite, anschlagAus(auftrag, m_pedale), ton, auftrag.frames, messen ? &messung : nullptr);
+    HammerAnschlag anschlag = anschlagAus(auftrag, m_pedale);
+    if (auftrag.steg) anschlag.bremsung = bremsungFuer(auftrag.steg, anschlag.taste);
+    rechneHammerTon(m_saite, anschlag, ton, auftrag.frames, messen ? &messung : nullptr);
     if (messen) innere->ergebnis.push_back(InnereGroesse{"contact", "s, N", {messung.kontaktS, messung.kraftSpitzeN}});
 }
 

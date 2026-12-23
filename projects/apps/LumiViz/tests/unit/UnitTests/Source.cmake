@@ -76,6 +76,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopKleinEigen.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopFft.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentCore.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsHammerRueckwirkung.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_Hoerlisten.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopDehner.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopAutotune.cpp"

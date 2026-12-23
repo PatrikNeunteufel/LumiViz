@@ -26,6 +26,8 @@
 namespace lumi::loop
 {
 
+struct Schicht;
+
 /// Alle Moden eines Koerpers: die gerechneten und die gezogenen des statistischen Teils (ST1 a).
 [[nodiscard]] std::vector<koerper::ModeImKoerper> alleModen(const koerper::Koerper& koerper);
 
@@ -61,7 +63,7 @@ struct BodenImKlang
     koerper::Koerper koerper;
     std::vector<koerper::ModeImKoerper> moden;  ///< gerechnet und gezogen
     double laengeS = 0.0;                       ///< `antwortLaengeS`
-    QString abdruck;                            ///< SHA-256 der Datei (hex), Teil des Schluessels im Tonspeicher
+    QString abdruck;                            ///< SHA-256 der Datei (hex; bespannt: der Datei und der Last), Teil des Schluessels im Tonspeicher
     int links = 0;   ///< der Hoerort fuer links: `left`, sonst der erste (SB1 a)
     int rechts = 0;  ///< der Hoerort fuer rechts: `right`, sonst der zweite, bei einem der erste
     std::shared_ptr<const kern::Steg> steg;  ///< der Koerper am Steg fuer Kerne mit `stegImAuftrag` (34k-7e), einmal je Datei
@@ -71,6 +73,10 @@ struct BodenImKlang
 /// gemerkt fuer das ganze Programm; nullptr = nicht gefunden oder nicht lesbar (oder ohne Hoerort).
 /// Von jedem Thread aus benutzbar.
 [[nodiscard]] std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis);
+
+/// Der Koerper einer Kern-Schicht, wie ihr Ton durch ihn klingt: nennt ihr Kern die Last seiner Saiten
+/// (`KernTyp::saitenlastAus`), der bespannte (31i-8, LT2 a; gemerkt unter Koerper und Last), sonst der aus `bodenVon`.
+[[nodiscard]] std::shared_ptr<const BodenImKlang> bodenFuer(const Schicht& schicht);
 
 /// Die Datei zu einem Verweis wie bei `bodenVon`; leer = der Verweis ist keiner (die Datei muss es nicht geben).
 [[nodiscard]] QString bodenDatei(const QString& verweis);

@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.151.0  
+> **Version:** 0.152.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5322,7 +5322,7 @@ Verworfen: b (ohne Angleichung — der Pegel der Aufnahme ist unbekannt, der Unt
 gesampelten Tasten — fünfmal so viel ohne neue Antwort). Kippt auf c, wenn Patrik einzelne Lagen genauer hören will; auf
 b, wenn er die Pegel über die Tastatur hören will.
 
-✅ **UF8 a** (Patrik S151, Frage 8: „vorerst a, später b erweitern“): **31e ist das Mitschwingen; die Rückwirkung des
+✅ **UF8 a** (Patrik S151, Frage 8: „vorerst a, später b erweitern“; geändert durch LT2 a, S307): **31e ist das Mitschwingen; die Rückwirkung des
 Bodens auf die Saite kommt vorerst nicht.** Gerechnet wird das Mitschwingen der ungedämpften Saiten (mit Pedal alle,
 ohne die gehaltenen und die über `undampedFrom`), angeregt von der Kraft am Steg (Bank 2010); wie — auf der Summe oder in
 jeden Ton —, entscheidet der Messschritt (Frage 9). Die Rückwirkung entfällt, solange die Abklingzeiten gemessen sind
@@ -5463,12 +5463,12 @@ nach dem langsamsten Stück. Neben einer Synth-Schicht hält das Pedal diese wei
 
 | Schritt | Inhalt | Stand | hängt an |
 |---|---|---|---|
-| 31i-1 | Suche an allen 30 Tasten ab Startpunkt 1 mit dem heutigen Hammer; die Tasten dazwischen am Ton prüfen (FW1 a) | erledigt 2026-12-23 (S307, [Ergebnis](../modellierung/hammer-saite/proben/S307_suche30/ergebnis_1.txt), [Tasten dazwischen](../modellierung/hammer-saite/proben/S307_suche30/zwischentasten.txt)) | — |
-| 31i-2 | Winkel an den Tasten 21–45 nach den neuen Kurven, Phantome ±3 dB (WK1 a) | erledigt 2026-12-23 (S307, [7 von 9 Tasten](../modellierung/hammer-saite/proben/S307_suche30/winkel.txt)) | 31i-1 |
+| 31i-1 | Suche an allen 30 Tasten ab Startpunkt 1 mit dem heutigen Hammer; die Tasten dazwischen am Ton prüfen (FW1 a) | erledigt 2026-12-23 (S307, am bespannten Boden wiederholt: [Ergebnis](../modellierung/hammer-saite/proben/S307_suche30_bespannt/ergebnis_1.txt), [Tasten dazwischen](../modellierung/hammer-saite/proben/S307_suche30_bespannt/zwischentasten.txt)) | — |
+| 31i-2 | Winkel an den Tasten 21–45 nach den neuen Kurven, Phantome ±3 dB (WK1 a) | erledigt 2026-12-23 (S307, [6 von 9 Tasten](../modellierung/hammer-saite/proben/S307_suche30_bespannt/winkel.txt)) | 31i-1 |
 | 31i-3 | Dämpfer: `damper` (FW2 a), Dämpfung je Teilton (FW3 a → b) | erledigt 2026-12-23 (S307, [Rechnung](../modellierung/hammer-saite/2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)); `damper` wird in 31i-6 eingetragen | — |
 | 31i-4 | Una corda an Taste 84 | erledigt 2026-12-23 (S307, dieselbe Rechnung §3) | — |
-| 31i-5 | blinde Hörliste Aufnahme / heute / Suche | in Arbeit seit 2026-12-23 (S307, Liste `fluegel_31i` geschrieben, fünf der 42 Paare beantwortet; ruht wegen der Lautheitssprünge) | 31i-2 |
-| 31i-8 | Ursache der Lautheitssprünge am Resonanzboden klären, Lösungen mit Zahlen vorlegen (LT1 a) | in Arbeit seit 2026-12-23 (S307, [Ursache belegt, Lösung als Probe](../modellierung/hammer-saite/2026-12-23_S307_lautheitsspruenge_am_boden.md)) | 31i-2 |
+| 31i-5 | blinde Hörliste Aufnahme / heute / Suche | in Arbeit seit 2026-12-23 (S307, Liste `fluegel_31i_bespannt` geschrieben, wartet auf Patrik) | 31i-8 |
+| 31i-8 | Ursache der Lautheitssprünge am Resonanzboden klären, Lösungen mit Zahlen vorlegen (LT1 a), bauen (LT2 a, LT3 a) | erledigt 2026-12-23 (S307, [gebaut und gemessen](../modellierung/hammer-saite/2026-12-23_S307_lautheitsspruenge_am_boden.md)) | 31i-2 |
 | 31i-6 | Werte eintragen, alle Flügel neu schreiben, Pegel, Loop-Werte, Klangfassung, Abdrücke | offen | 31i-8, Hörurteil Patrik zu 31i-5 |
 | 31i-7 | dauerhafte Tests scharf stellen, Doku, Handbuch, Stufenende (GS19-2 a) | offen | 31i-6 |
 
@@ -5515,6 +5515,38 @@ Sprünge nur mit einem ganz neuen Boden beheben lassen.
 mit einem Teilton eine einzelne Bodenmode (E2 und E3 165 Hz, C♯3 und C♯4 275 Hz, D♯5 621 Hz). Es fehlen zwei Wirkungen: die Last der
 Saiten am Boden und die Bremsung der Saite durch den Boden (UF8 a hatte sie zurückgestellt). Mit beiden, ohne angepassten Wert, fällt der
 größte Sprung in der Probe von 13,6 auf 5,0 LU, der Median von 2,4 auf 1,2.
+
+✅ **LT2 a** (Patrik S307; ändert UF8 a): **Der Boden wird mit der Last der Saiten gerechnet, sein Verlust liegt bis 1200 Hz bei
+mindestens 2,3 %. Dazu kommt die Rückwirkung auf die Saite, aber nur als Abweichung vom Median der Nachbartasten, damit nichts doppelt
+zählt.** Verworfen: b (nur der Boden). Kippt auf b, wenn die Sprünge im gebauten Kern über 7 LU bleiben oder die Abklingzeiten im
+Hörtest stören.
+
+**Gebaut 31i-8 (S307):** Last und Rückwirkung im Kern `hammerString` und in der App, der Mindestverlust nicht. Größter Sprung 6,9 LU mit
+den heutigen Kurven und 7,0 mit denen der Suche (vorher 14,3 mit den heutigen), Median 1,3 und 1,8. Der Mindestverlust brächte als Probe
+6,6 und 6,5 LU (Bericht §7).
+
+✅ **LT3 a** (Patrik S307; ändert LT2 a): **Der Mindestverlust entfällt; der Boden trägt seinen eigenen Verlust und die gerechnete Last der
+Saiten.** Grund: die 2,3 % sind das Mittel an einem Klavier mit Saiten; mit der gerechneten Last zählte ein Teil davon doppelt.
+Verworfen: b (2,3 % bis 1200 Hz als Feld im Bauplan). Kippt auf b, wenn nach der neuen Suche Sprünge über 7 LU bleiben, die von
+Bodenmoden zwischen 400 und 1200 Hz kommen.
+
+**Suche am bespannten Boden (S307, 51 min, [Dateien](../modellierung/hammer-saite/proben/S307_suche30_bespannt/)):** Unter den neuen
+Bedingungen liegt Σ r² über 28 gemessene Tasten (ohne 21 und 108) bei 77 415 (heute), 17 210 (erste Suche) und 12 463 (neue Suche).
+Größter Sprung und Median, chromatisch:
+
+| Satz | gebaut | nur der bespannte Boden (LT2 b) | ohne Boden |
+|---|---|---|---|
+| heute | 6,9 (76) / 1,3 LU | 8,9 (75) / 1,8 | 2,1 / 0,2 |
+| erste Suche | 7,0 (76) / 1,8 | 8,0 (49) / 2,3 | 2,7 / 0,2 |
+| neue Suche | 7,3 (48) / 1,5 | 8,3 (48) / 2,2 | 3,4 (48) / 0,3 |
+
+- Mit der neuen Suche liegt der größte Sprung über dem Kipppunkt 7 LU von LT2 a. Option b wäre an allen drei Sätzen schlechter; es bleibt
+  bei a. Der Kipppunkt von LT3 a greift nicht: an 48 / 49 liegt die Mode bei 275 Hz, nicht zwischen 400 und 1200 Hz.
+- An 48 springt der Satz selbst: `decay` 26,4 s an 45, 1,9 s an 48, 5,7 s an 51, dazu der größte ungleiche Stoß (1). Die Suche stellt
+  jede Taste für sich und kennt keinen Preis für Sprünge. Das ist der Kipppunkt c von FW1 a (drittes Zielmaß); ob er greift, entscheidet
+  das Hören.
+- Interpoliert liegt der neue Satz an 7 von 28 Tasten weiter von der Aufnahme weg als heute (vorher 4). Der Winkel trifft an 6 von 9
+  Tasten, an 36, 42 und 45 nicht.
 
 ✅ **FW2 a** (Patrik S307): **`damper` = 0,8 s an A0, 0,60 s an G2 (43), 0,38 s an G3 (55), 0,2 s ab F♯6 (90); G2 und G3 nach Lehtonen
 u. a. 2009, die Enden geschätzt.** 0,60 s ist das Mittel der drei tiefsten Stellungen (0,69, 0,57, 0,54 s).
@@ -7703,6 +7735,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.152.0 | 2026-12-23 | Session 307 (Opus 5.6). LT1 a, LT2 a (ändert UF8 a), LT3 a: der bespannte Boden und die Bremsung der Saite gebaut (31i-8). |
 | 0.151.0 | 2026-12-23 | Session 307 (Opus 5.6). 31i geplant (FW1 a bis FW5 a, Teilplan 31i-1 bis 31i-7); FW3 kippt auf b; Una corda geklärt. |
 | 0.150.0 | 2026-12-23 | Session 306 (Opus 5.6). Halbes Pedal gebaut (HP7-2 a bis HP7-4 a), 31f erledigt; 31i um `damper` ergänzt. |
 | 0.149.0 | 2026-12-23 | Session 304 (Opus 5.6). TA1 a: drei Testprogramme (Unit, Integration, Referenz). |

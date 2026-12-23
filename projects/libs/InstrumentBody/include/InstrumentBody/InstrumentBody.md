@@ -1,11 +1,11 @@
 # InstrumentBody — Rechenkern der Instrumentkörper
 
-> **Version:** 0.30.0  
-> **Datum:** 2026-12-21  
+> **Version:** 0.31.0  
+> **Datum:** 2026-12-23  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 31c: Bauplan, Netz, Platte, Eigenlöser, Körper, Dämpfung, Mobilität, Klang; 34k-5 Löcher, Luftraum, Rohr, Öffnungen; 34k-6 Punktfedern, Richtung am Steg; 34k-7d-4 Körper am Steg)  
 > **Modul:** lumi::koerper (Lib **InstrumentBody**, header-only INTERFACE)  
-> **Dateien:** Bauplan.hpp, Luftraum.hpp, Netz.hpp, NetzCdt.hpp (bindet CDT ein), DuenneMatrix.hpp, Platte.hpp, Eigenloeser.hpp, EigenloeserSpectra.hpp (bindet Eigen und Spectra ein), Umsetzungen.hpp (jede Umsetzung), Verformungsenergie.hpp, Auswertung.hpp, Mobilitaet.hpp, Antwort.hpp, Statistik.hpp, Koerper.hpp, KoerperAmSteg.hpp  
+> **Dateien:** Bauplan.hpp, Luftraum.hpp, Netz.hpp, NetzCdt.hpp (bindet CDT ein), DuenneMatrix.hpp, Platte.hpp, Eigenloeser.hpp, EigenloeserSpectra.hpp (bindet Eigen und Spectra ein), Umsetzungen.hpp (jede Umsetzung), Verformungsenergie.hpp, Auswertung.hpp, Mobilitaet.hpp, Antwort.hpp, Statistik.hpp, Koerper.hpp, KoerperAmSteg.hpp, Saitenlast.hpp  
 > **Namespace:** lumi::koerper  
 > **Abhängigkeiten:** kein Qt, keine App-Teile; `InstrumentCore` (seit 0.27.0, KQ65 a: `zerlegeSymmetrisch` für das Rohr in `Luftraum.hpp`); CDT 2.0.1 nur in `NetzCdt.hpp` (hinter der Schnittstelle des Netzes); Eigen 3.4.1 und Spectra 1.2.0 nur in `EigenloeserSpectra.hpp` (hinter der Schnittstelle des Eigenlösers)  
 > **Zielgruppe:** Entwickler  
@@ -507,6 +507,7 @@ falsches Format, zu neue Fassung).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.31.0 | 2026-12-23 | Session 307 (31i-8, LT2 a): `Saitenlast.hpp` — `bespanne(koerper, last)` gibt jeder gerechneten Mode den Verlust an die Saiten dazu (Σ Z·φ² / ω); Frequenzen, Formen, Abstrahlung und der statistische Teil bleiben. Die Dateien bleiben der blanke Boden, `kRechenFassung` unverändert. |
 | 0.30.0 | 2026-12-22 | Session 304 (RG1 a, der 4′-Steg des Cembalos): `Stegpunkt::steg` (0 = Hauptsteg), `.lvinstbodyplan` **Fassung 12** (`bridge` je Stegpunkt; die Punkte Steg für Steg, je Steg aufsteigend in der Taste), `Koerper::stegNummern` / `stegVon` / `hauptPunkte`, `.lvinstbody` **Fassung 9** (`bridgePointBridges`). Ein Bauplan mit nur einem Steg behält den Abdruck der Fassung 11, seine Körper bleiben gültig. `ziehe(st, hauptPunkte)`: die Punkte weiterer Stege ziehen aus einer eigenen Zufallsfolge, die gezogenen Moden und der Hauptsteg bleiben dieselben. `harpsichord` neu gerechnet (122 Punkte): alle 389 Moden und die ersten 61 Punkte gleich. |
 | 0.29.1 | 2026-12-21 | Session 299 (34l-4, Doku; Bibliothek 0.29.0). Abgleich mit dem Code und `Solution.json` zum Abschluss der Stufe 34: Status „gebaut“ mit den Stufen seit 31c-6, §6 nennt die Tests von Rohr, Mobilität, Prüfstein, Klang und Körper am Steg. |
 | 0.29.0 | 2026-11-27 | Session 224, Stufe 34k-7d-4 (b), SR1 a: `KoerperAmSteg.hpp` — `stegAus(koerper)` baut den `kern::Steg` für einen Kern mit `stegImAuftrag`: die Moden der Datei (ohne den statistischen Teil), alle Stegpunkte mit dem Formwert längs der Richtung und φ_rms senkrecht, die Dichte des statistischen Teils; trägt die Datei keine Richtung (jeder Körper aus einem Bauplan), die Annahme nach Scherrer wie `richtung_tan` des Prüfstands (`richtungNachScherrer`, Samen 7; θ = atan tan θ, Formwert φ · √(1 + tan² θ), senkrecht φ wie die Datei), `traegtRichtung`. Die Körperdateien bleiben, wie sie gerechnet sind; nichts an Rechnung oder Fassung. Neuer Fall „InstrumentModels 34k-7d-4 Steg aus der Koerperdatei (SR1 a)“ in `test_InstrumentModelsZupfBezug` (alle fünf gezupften Körper; tan θ an 13 Moden gegen den Prüfstand auf 10⁻¹²). |

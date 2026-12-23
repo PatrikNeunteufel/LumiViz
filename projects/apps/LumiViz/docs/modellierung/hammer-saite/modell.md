@@ -132,6 +132,14 @@ ist eine Körperdatei (`lib:steinway_d`), vorab aus einem Bauplan gerechnet: Mod
 je Werkstoff, Abstrahlung nach Rayleigh, oben ein statistischer Teil (`../koerper/`, Modul-Doku `InstrumentBody`). Die zwei
 gedachten Glasflügel (UF14 a) unterscheiden sich nur im Körper: `lib:steinway_d_glass`, `lib:steinway_d_glass_same_mass`.
 
+**Der Boden ist bespannt** (LT2 a, S307): die Datei trägt den blanken Boden, die Saiten geben jeder Mode den Verlust
+Δη_n = Σᵢ Nᵢ·Z₀ᵢ·φₙ(i)² / ωₙ dazu, mit der Wellenimpedanz Z₀ = 2·µ·L·f₁ (zusammen 589 kg/s). Kein Wert ist angepasst.
+
+**Der Boden bremst die Saite** (LT2 a, ändert UF8 a): je Teilton verliert sie über den Steg α = 2·f₁·N·Z₀·Re Y(f). Die gemessenen
+Abklingzeiten enthalten das im Mittel schon; auf den Verlust am Steg kommt deshalb nur die Abweichung vom Median über ±3 Tasten und
+±6 Halbtöne, nach unten höchstens bis zum inneren Verlust der Saite
+([Herleitung und Messung](2026-12-23_S307_lautheitsspruenge_am_boden.md)).
+
 ## 7b. Mitschwingen (31e, UF8 a, UF9 a, MS1 a, MS2 a)
 
 Alle Saiten, deren Dämpfer gehoben ist (Sustain-Pedal, gehaltene Taste, ab `undampedFrom` immer), werden von der Bewegung des
@@ -171,12 +179,12 @@ Chabassier Tab. IV 0,32 … 0,74 der Tabelle (vorher 0,36 … 0,74).
 
 ## 10. Bekannte Grenzen
 
-- Keine Rückwirkung des Bodens auf die Saite außer über die Kurven; das Mitschwingen bremst den Ton nicht (UF8 a).
+- Die Rückwirkung des Bodens ist erste Ordnung und ändert nur das Abklingen, nicht die Tonhöhe; die Saiten heben die tiefen
+  Bodenmoden nicht an (gemessen rund 20 Hz). Das Mitschwingen bremst den Ton nicht (UF8 a).
 - Halbes Pedal: gemessen ist G3; Bass und Diskant rechnen mit demselben Gesetz, übertragen. Die Dauer der Berührung (0,16 s)
   ist ein einzelner Messwert. Im Bass wachsen hohe Teiltöne in der Messung an (Kipppunkt von HP7-2 a), im Modell nicht.
-- **Die Lautheit springt von Taste zu Taste** (S307): im Median 2,7 LU gegen die Nachbarn, an Taste 40 14 LU; *Salamander* liegt bei
-  höchstens 5 LU. Ursache ist der Resonanzboden: Teiltöne treffen einzelne Moden, und die
-  Last der Saiten und ihre Bremsung durch den Boden fehlen ([Bericht](2026-12-23_S307_lautheitsspruenge_am_boden.md)); ohne Boden sind es höchstens 2,1 LU.
+- **Die Lautheit springt von Taste zu Taste** (S307): im Median 1,3 LU gegen die Nachbarn, an Taste 76 6,9 LU (vor LT2 a 14 LU);
+  *Salamander* liegt bei höchstens 5 LU, gemessen auf jeder dritten Taste ([Bericht](2026-12-23_S307_lautheitsspruenge_am_boden.md) §7).
 - **Der Dämpfer wirkt auf alle Teiltöne gleich** (FW3 b, S307). Ein Filz dämpft in Wirklichkeit je nach der Form der Schwingung
   unter ihm: an C1 klingt Teilton 7 länger als Teilton 8 (rund doppelt so lang). Gerechnet verbessert das G3 ganz angelegt und
   verschlechtert das halbe Pedal ([Rechnung](2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)).

@@ -89,6 +89,9 @@ struct HammerAnschlag
     /// Punkt bei `halten` oder davor (sonst gilt seine Stufe schon ab `halten`). Leer = ab `halten` Stufe 0. Ohne Wirkung,
     /// wenn die Taste keinen Daempfer hat (`gedaempft`).
     std::vector<DaempferPunkt> daempfer = {};
+    /// Die Bremsung durch den Koerper (31i-8, LT2 a; `rueckwirkung`): je Teilton 1, 2, … so viel mehr verliert er in Gleichlage am
+    /// Steg, in 1/s; negativ hoechstens bis auf den inneren Verlust der Saite. Leer = keine (der Ton Bit fuer Bit wie ohne).
+    std::vector<double> bremsung = {};
     /// So viel feiner rechnet der Kontakt (nur fuer Messungen der Konvergenz, HS-1 S186; mit der Vorgabe Bit fuer Bit
     /// wie mit `kHammerUeberabtastung`).
     int ueberabtastung = kHammerUeberabtastung;

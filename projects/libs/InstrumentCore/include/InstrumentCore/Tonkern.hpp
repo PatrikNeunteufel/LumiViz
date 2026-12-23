@@ -206,6 +206,15 @@ inline constexpr int kDaempferStufen = 16;
 /// damit, wie weit ein Verlauf des Pedals noch zu hoeren ist.
 using Daempfergesetz = std::function<double(int note, int stufe)>;
 
+/// Seit 0.27.0 (31i-8, LT2 a): was die Saiten einer Taste dem Koerper an Last geben — ihre Wellenimpedanz N·√(T·µ) in kg/s.
+struct Saitenlast
+{
+    int taste = 0;
+    double impedanz = 0.0;
+
+    [[nodiscard]] bool operator==(const Saitenlast&) const = default;
+};
+
 /// Die Art eines Kerns.
 struct KernTyp
 {
@@ -241,6 +250,10 @@ struct KernTyp
     /// S304 (RG1 a): liest ein Instrument mit diesen Werten die Spur `spur` der Auskunft? (etwa die Register nur das Cembalo); keine
     /// Funktion = jede. Freiwillig
     std::function<bool(const Werte& werte, std::string_view spur)> liestSpur;
+    /// Seit 0.27.0 (31i-8, LT2 a): die Last der Saiten je Taste mit diesen (gerichteten) Werten. Nennt ein Kern sie, faltet die App
+    /// seinen Ton mit dem bespannten Koerper (`koerper::bespanne`) und gibt ihm diesen als `Tonauftrag::steg`: der Kern rechnet
+    /// daraus, wie der Koerper die Saite bremst. Keine Funktion = der Koerper bleibt, wie er in der Datei steht. Freiwillig; billig
+    std::function<std::vector<Saitenlast>(const Werte& werte)> saitenlastAus;
 };
 
 /// Seit 0.16.0 (NT1 a): die spielbaren Tasten eines Instruments — die des Kerns (`spielbareTastenAus`), auf den Umfang

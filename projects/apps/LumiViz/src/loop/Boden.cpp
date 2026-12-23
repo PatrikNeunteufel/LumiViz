@@ -4,8 +4,11 @@
 
 #include "InstrumentBody/Antwort.hpp"
 #include "InstrumentBody/KoerperAmSteg.hpp"
+#include "InstrumentBody/Saitenlast.hpp"
 #include "InstrumentBody/Statistik.hpp"
+#include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"  // kHammerKraftBezug, kSchalldruckBezug
+#include "loop/Instrument.hpp"
 #include "loop/Koerper.hpp"
 #include "loop/KoerperBauplan.hpp"
 #include "loop/Tonspeicher.hpp"
@@ -115,6 +118,28 @@ std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
 
     static EinmalJe<QString, BodenImKlang> gemerkt;
     return gemerkt.hole(pfad, [&]() -> std::shared_ptr<const BodenImKlang> { return ladeBoden(pfad); });  // rund 0,1 s
+}
+
+std::shared_ptr<const BodenImKlang> bodenFuer(const Schicht& schicht)
+{
+    const std::shared_ptr<const BodenImKlang> blank = bodenVon(schicht.koerper);
+    const kern::KernTyp* typ = blank ? kern::kerne().typ(schicht.kernName.toStdString()) : nullptr;
+    if (typ == nullptr || !typ->saitenlastAus) return blank;
+    const std::vector<kern::Saitenlast> last = typ->saitenlastAus(schicht.kernWerte);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(blank->abdruck.toLatin1());
+    for (const kern::Saitenlast& s : last) hash.addData(QByteArray::number(s.taste) + ':' + QByteArray::number(s.impedanz, 'g', 17) + ' ');
+    const QString abdruck = QString::fromLatin1(hash.result().toHex());
+    static EinmalJe<QString, BodenImKlang> gemerkt(16);
+    return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const BodenImKlang> {
+        auto boden = std::make_shared<BodenImKlang>(*blank);
+        koerper::bespanne(boden->koerper, last);
+        boden->moden = alleModen(boden->koerper);
+        boden->laengeS = koerper::antwortLaengeS(boden->moden);
+        boden->steg = std::make_shared<const kern::Steg>(koerper::stegAus(boden->koerper));
+        boden->abdruck = abdruck;
+        return boden;
+    });
 }
 
 std::shared_ptr<const Klang> bodenAntwortFuer(const BodenImKlang& boden, int taste, int rate, int steg)

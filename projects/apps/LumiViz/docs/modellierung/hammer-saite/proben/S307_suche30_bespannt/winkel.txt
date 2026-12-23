@@ -1,0 +1,7 @@
+# 31i-2: Winkel nach ergebnis_1.txt; Abstand = Salamander − Modell der Phantome n >= 10, Treffer bis 3 dB (WK1 a)
+Runde 1: 21 1.02 Grad -2.60 dB*; 24 0.68 Grad 2.60 dB*; 27 0.66 Grad 3.51 dB; 30 0.98 Grad 4.29 dB; 33 10.00 Grad -15.57 dB; 36 1.26 Grad 11.76 dB; 39 2.00 Grad 3.42 dB; 42 3.53 Grad 7.22 dB; 45 4.43 Grad 24.68 dB;
+Runde 2: 27 0.81 Grad 1.33 dB*; 30 1.25 Grad 2.14 dB*; 33 4.12 Grad -1.24 dB*; 36 2.48 Grad 25.77 dB; 39 2.43 Grad 2.01 dB*; 42 5.34 Grad 8.72 dB; 45 10.00 Grad 21.14 dB;
+Runde 3: 36 10.00 Grad 18.56 dB; 42 8.78 Grad 11.46 dB; 45 10.00 Grad 21.14 dB;
+Runde 4: 36 10.00 Grad 18.56 dB; 42 10.00 Grad 11.44 dB; 45 10.00 Grad 21.14 dB;
+s.stegWinkelGrad = kurveAusPunkten({{21, 1.02}, {24, 0.6763}, {27, 0.8137}, {30, 1.249}, {33, 4.116}, {36, 1.263}, {39, 2.434}, {42, 3.532}, {45, 10}, {48, 4.432}, {108, 4.432}});
+getroffen 6 von 9

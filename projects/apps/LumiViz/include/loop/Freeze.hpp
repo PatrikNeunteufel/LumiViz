@@ -57,7 +57,8 @@ namespace lumi::loop
 /// auf der Stufe in dB.
 /// 9 (S302, 31e-2, MS1 a): der Fluegel mit Koerper schwingt mit — je Pedalfenster ein Klang des Mitschwingens.
 /// 10 (S304, MS1-4 a): ein Fenster des Mitschwingens ist hoechstens 4 s lang, die Stuecke ueberblenden 1 s.
-inline constexpr int kKlangfassung = 10;
+/// 11 (S307, 31i-8, LT2 a): der Resonanzboden des Fluegels traegt die Last der Saiten und bremst sie.
+inline constexpr int kKlangfassung = 11;
 
 /// Der Fingerabdruck des Clips an `ort` fuer `rate`, als Hex (40 Zeichen); leer = den
 /// Clip gibt es nicht. `saiten` wie beim Planen (`instrumentAuskunft`).

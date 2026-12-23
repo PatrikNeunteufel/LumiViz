@@ -208,7 +208,7 @@ TEST_SUITE("LoopPegel")
             // bis S292 das Alphorn (27,0 LU, LA1-1 a); seit Rechenfassung 4 (S293, 34m-10g-3) 15,9 LU, unter der Grenze 22
         };
         // LA1-1 a (S274): bekannte Abweichungen mit Wert — rot, wenn die Spanne sich um mehr als 0,5 LU aendert
-        const std::map<QString, double> spanneMitWert = {{QStringLiteral("grand_piano_glass"), 19.1}};  // S302 (31h-1)
+        const std::map<QString, double> spanneMitWert = {{QStringLiteral("grand_piano_glass"), 16.4}};  // S307 (31i-8, bespannter Boden; S302: 19,1)
         // LA1-1 a (S274): langsam ansprechende Instrumente mit laengeren Toenen (das Alphorn: der 2. Naturton in 0,6-0,8 s)
         const std::map<QString, int> dauerJe = {{QStringLiteral("alphorn"), 2000}};
         // eigene Grenze ab einer Taste (LP4 a, S244, nach KQ34 a): die Harfe ab D2 hoechstens 22 LU — gemessen an der
