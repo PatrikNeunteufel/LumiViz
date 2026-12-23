@@ -154,7 +154,7 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
   kommen BASS-Dateien weder in ein Artefakt noch in den Cache, auch nicht neben den Testprogrammen.
 - **Der Workflow** ist `.github/workflows/lumiviz-windows.yml` mit `tools/ci/`. Er läuft bei jedem Push auf `english/**`. Die Commit-Message
   bestimmt den Umfang: ohne Marke Bau, `unit`, `snapshot`; `[ci: all]` alles; `[ci: integration, images]` einzelne Prüfungen; `[ci: build]` nur
-  der Bau. Das Ergebnis steht als Text auf `ci-results/<Branch>`, zuoberst `RESULT.txt`. Die Referenz liegt unter `tools/lang/baseline/`.
+  der Bau, `[skip ci]` nichts (etwa für reine Doku). Das Ergebnis steht als Text auf `ci-results/<Branch>`, zuoberst `RESULT.txt`. Die Referenz liegt unter `tools/lang/baseline/`.
 - **Lua** steht wie BASS nicht im Repo (`.gitignore`). Der Runner baut 5.4.2 aus der amtlichen Quelle, mit Prüfsumme.
 - **BASS wechselt unter gleicher Adresse die Fassung.** Jeder Lauf schreibt die Prüfsummen ins Ergebnis und meldet, wenn sie nicht die der
   Referenz sind.
