@@ -58,13 +58,13 @@ namespace
 {
 
 /// Der „eine Visualizer" neben der Bildquelle — der Thread braucht ihn.
-struct LeererVisualizer : IVisualizer
+struct EmptyVisualizer : IVisualizer
 {
-    std::atomic<bool> angelegt{false};
+    std::atomic<bool> created{false};
     [[nodiscard]] QString visualizerId() const override { return QStringLiteral("leer"); }
     [[nodiscard]] QString visualizerName() const override { return QStringLiteral("Leer"); }
     [[nodiscard]] QString visualizerDescription() const override { return {}; }
-    void initialize() override { angelegt = true; }
+    void initialize() override { created = true; }
     void render(float) override
     {
         QOpenGLFunctions* f = QOpenGLContext::currentContext()->functions();
@@ -72,16 +72,16 @@ struct LeererVisualizer : IVisualizer
         f->glClear(GL_COLOR_BUFFER_BIT);
     }
     void resize(const QSize&) override {}
-    void cleanup() override { angelegt = false; }
-    [[nodiscard]] bool isInitialized() const override { return angelegt; }
+    void cleanup() override { created = false; }
+    [[nodiscard]] bool isInitialized() const override { return created; }
 };
 
 }  // namespace
 
-TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMPOSER_MESSUNG)")
+TEST_CASE("C2a Measurement run: a composition in the render thread (only with LUMIVIZ_COMPOSER_MESSUNG)")
 {
-    const QString datei = qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG");
-    if (datei.isEmpty()) return;
+    const QString file = qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG");
+    if (file.isEmpty()) return;
 
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -90,126 +90,126 @@ TEST_CASE("C2a Messlauf: eine Komposition im Render-Thread (nur mit LUMIVIZ_COMP
 
     // Movement-Tabelle: wie die App in Scheiben (LUMIVIZ_MOVEMENT_SCHEIBE_MS,
     // Vorgabe hier 0 = sofort wie in allen Tests); der Speicher beginnt leer
-    struct Scheibe
+    struct Slice
     {
-        ~Scheibe()
+        ~Slice()
         {
             MultiEffectVisualizer::setMovementSliceMs(0.0);
             MultiEffectVisualizer::clearMovementCache();
         }
-    } scheibeZurueck;
-    const double scheibeMs = qEnvironmentVariable("LUMIVIZ_MOVEMENT_SCHEIBE_MS").toDouble();
+    } sliceRestore;
+    const double sliceMs = qEnvironmentVariable("LUMIVIZ_MOVEMENT_SCHEIBE_MS").toDouble();
     MultiEffectVisualizer::clearMovementCache();
-    MultiEffectVisualizer::setMovementSliceMs(scheibeMs);
+    MultiEffectVisualizer::setMovementSliceMs(sliceMs);
 
-    Composition komposition;
-    QStringList bericht;
-    REQUIRE(loadComposition(datei, komposition, &bericht));
-    for (const QString& zeile : bericht) MESSAGE(zeile.toStdString());
+    Composition composition;
+    QStringList report;
+    REQUIRE(loadComposition(file, composition, &report));
+    for (const QString& row : report) MESSAGE(row.toStdString());
 
-    QSize groesse(1920, 1080);
-    const QStringList teile =
+    QSize size(1920, 1080);
+    const QStringList parts =
         qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG_GROESSE").split(QLatin1Char('x'));
-    if (teile.size() == 2 && teile[0].toInt() > 0 && teile[1].toInt() > 0)
-        groesse = QSize(teile[0].toInt(), teile[1].toInt());
+    if (parts.size() == 2 && parts[0].toInt() > 0 && parts[1].toInt() > 0)
+        size = QSize(parts[0].toInt(), parts[1].toInt());
 
-    VisualizerGLWindow fenster;
-    QOpenGLContext kontext;
-    kontext.setFormat(fenster.requestedFormat());
-    REQUIRE(kontext.create());
+    VisualizerGLWindow window;
+    QOpenGLContext context;
+    context.setFormat(window.requestedFormat());
+    REQUIRE(context.create());
     QMutex renderMutex;
-    VisualizerRenderThread faden(fenster, kontext, renderMutex);
-    fenster.attachThread(&faden);
-    kontext.moveToThread(&faden);
-    faden.setPacing(RenderPacing::Unlimited, 60);
+    VisualizerRenderThread thread(window, context, renderMutex);
+    window.attachThread(&thread);
+    context.moveToThread(&thread);
+    thread.setPacing(RenderPacing::Unlimited, 60);
 
-    std::vector<double> bildraten;
-    QObject::connect(&faden, &VisualizerRenderThread::fpsMeasured, &app,
-                     [&](double fps) { bildraten.push_back(fps); });
-    faden.start();
+    std::vector<double> frameRates;
+    QObject::connect(&thread, &VisualizerRenderThread::fpsMeasured, &app,
+                     [&](double fps) { frameRates.push_back(fps); });
+    thread.start();
 
     // Fenstergroesse in logischen Pixeln, damit das Bild die gewuenschten
     // physischen hat
-    fenster.setFlags(Qt::FramelessWindowHint);
-    fenster.setPosition(0, 0);
-    testfenster::platziere(fenster);  // erst der Bildschirm, dann dessen Skalierung
-    const qreal dpr = fenster.devicePixelRatio();
-    fenster.resize(static_cast<int>(std::lround(groesse.width() / dpr)),
-                   static_cast<int>(std::lround(groesse.height() / dpr)));
-    fenster.show();
+    window.setFlags(Qt::FramelessWindowHint);
+    window.setPosition(0, 0);
+    testwindow::placeWindow(window);  // erst der Bildschirm, dann dessen Skalierung
+    const qreal dpr = window.devicePixelRatio();
+    window.resize(static_cast<int>(std::lround(size.width() / dpr)),
+                   static_cast<int>(std::lround(size.height() / dpr)));
+    window.show();
 
-    LeererVisualizer kette;
-    faden.setVisualizer(&kette, nullptr);
+    EmptyVisualizer chain;
+    thread.setVisualizer(&chain, nullptr);
 
-    auto quelle = std::make_unique<ImageSource>();
-    ImageSource* q = quelle.get();
-    q->setComposition(komposition);
-    const std::int64_t laenge = q->clock().lengthMs();
-    REQUIRE(laenge > 0);
+    auto source = std::make_unique<ImageSource>();
+    ImageSource* q = source.get();
+    q->setComposition(composition);
+    const std::int64_t length = q->clock().lengthMs();
+    REQUIRE(length > 0);
     q->clock().start();
-    faden.setImageSource(q, nullptr);
+    thread.setImageSource(q, nullptr);
 
     // Kuenstliche Audiodaten, etwa 60-mal je Sekunde: ein wandernder Ton mit
     // einem Schlag alle halbe Sekunde
-    std::vector<float> spektrum(256), welle(576);
-    QElapsedTimer lauf;
-    lauf.start();
-    bool fertig = false;
-    while (!fertig && lauf.elapsed() < laenge + 20000)
+    std::vector<float> spectrum(256), waveform(576);
+    QElapsedTimer run;
+    run.start();
+    bool done = false;
+    while (!done && run.elapsed() < length + 20000)
     {
-        const double t = lauf.elapsed() / 1000.0;
-        const double schlag = std::exp(-8.0 * std::fmod(t, 0.5));
-        for (size_t i = 0; i < welle.size(); ++i)
-            welle[i] = static_cast<float>(
-                (0.3 + 0.6 * schlag) * std::sin(0.05 * static_cast<double>(i) * (1.0 + std::sin(t)) + 6.0 * t));
-        for (size_t i = 0; i < spektrum.size(); ++i)
-            spektrum[i] = static_cast<float>(
-                std::clamp((0.2 + 0.8 * schlag) * std::exp(-static_cast<double>(i) / 40.0), 0.0, 1.0));
-        faden.updateAudio(spektrum.data(), static_cast<int>(spektrum.size()), welle.data(),
-                          static_cast<int>(welle.size()));
+        const double t = run.elapsed() / 1000.0;
+        const double strike = std::exp(-8.0 * std::fmod(t, 0.5));
+        for (size_t i = 0; i < waveform.size(); ++i)
+            waveform[i] = static_cast<float>(
+                (0.3 + 0.6 * strike) * std::sin(0.05 * static_cast<double>(i) * (1.0 + std::sin(t)) + 6.0 * t));
+        for (size_t i = 0; i < spectrum.size(); ++i)
+            spectrum[i] = static_cast<float>(
+                std::clamp((0.2 + 0.8 * strike) * std::exp(-static_cast<double>(i) / 40.0), 0.0, 1.0));
+        thread.updateAudio(spectrum.data(), static_cast<int>(spectrum.size()), waveform.data(),
+                          static_cast<int>(waveform.size()));
         QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
         QThread::msleep(16);
-        QMutexLocker halt(&renderMutex);
-        fertig = q->measurement().images > 0 && !q->clock().running();
+        QMutexLocker support(&renderMutex);
+        done = q->measurement().images > 0 && !q->clock().running();
     }
 
-    QStringList zeilen;
+    QStringList rows;
     {
-        QMutexLocker halt(&renderMutex);
-        zeilen = q->measurement().alsText();
-        zeilen += q->startUpText();
-        for (const QString& zeile : q->report()) zeilen << QStringLiteral("  remark: %1").arg(zeile);
+        QMutexLocker support(&renderMutex);
+        rows = q->measurement().alsText();
+        rows += q->startUpText();
+        for (const QString& row : q->report()) rows << QStringLiteral("  remark: %1").arg(row);
     }
-    if (!bildraten.empty())
+    if (!frameRates.empty())
     {
-        std::vector<double> sortiert = bildraten;
-        std::sort(sortiert.begin(), sortiert.end());
-        double summe = 0.0;
-        for (double f : sortiert) summe += f;
-        zeilen << QStringLiteral("  thread frame rate (unlimited, swap included): mean %1, median %2, "
+        std::vector<double> sorted = frameRates;
+        std::sort(sorted.begin(), sorted.end());
+        double sum = 0.0;
+        for (double f : sorted) sum += f;
+        rows << QStringLiteral("  thread frame rate (unlimited, swap included): mean %1, median %2, "
                                  "lowest %3, highest %4 per second")
-                      .arg(summe / static_cast<double>(sortiert.size()), 0, 'f', 0)
-                      .arg(sortiert[sortiert.size() / 2], 0, 'f', 0)
-                      .arg(sortiert.front(), 0, 'f', 0)
-                      .arg(sortiert.back(), 0, 'f', 0);
+                      .arg(sum / static_cast<double>(sorted.size()), 0, 'f', 0)
+                      .arg(sorted[sorted.size() / 2], 0, 'f', 0)
+                      .arg(sorted.front(), 0, 'f', 0)
+                      .arg(sorted.back(), 0, 'f', 0);
     }
-    zeilen << QStringLiteral("  movement table: %1, %2 table(s) shared")
-                  .arg(scheibeMs > 0.0 ? QStringLiteral("slices of %1 ms").arg(scheibeMs)
+    rows << QStringLiteral("  movement table: %1, %2 table(s) shared")
+                  .arg(sliceMs > 0.0 ? QStringLiteral("slices of %1 ms").arg(sliceMs)
                                        : QStringLiteral("at once"))
                   .arg(MultiEffectVisualizer::movementTablesInCache());
-    zeilen.prepend(QStringLiteral("Composer measurement: %1").arg(datei));
-    for (const QString& zeile : zeilen) MESSAGE(zeile.toStdString());
+    rows.prepend(QStringLiteral("Composer measurement: %1").arg(file));
+    for (const QString& row : rows) MESSAGE(row.toStdString());
 
-    const QString aus = qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG_AUS");
-    if (!aus.isEmpty())
+    const QString out = qEnvironmentVariable("LUMIVIZ_COMPOSER_MESSUNG_AUS");
+    if (!out.isEmpty())
     {
-        QFile f(aus);
+        QFile f(out);
         if (f.open(QIODevice::WriteOnly | QIODevice::Text))
-            f.write((zeilen.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
+            f.write((rows.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
     }
 
-    CHECK(fertig);
-    faden.setImageSource(nullptr, std::move(quelle));
-    faden.stopAndWait();
-    fenster.attachThread(nullptr);
+    CHECK(done);
+    thread.setImageSource(nullptr, std::move(source));
+    thread.stopAndWait();
+    window.attachThread(nullptr);
 }

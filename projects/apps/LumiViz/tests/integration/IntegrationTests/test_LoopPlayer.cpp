@@ -65,44 +65,44 @@ namespace
 {
 
 /// Die Engine aus Pappe mit Mixer, dazu die Naht des Loops.
-class LoopPappEngine : public papp::PappMischEngine
+class FakeLoopEngine : public fake::FakeMixEngine
 {
 public:
     IAudioGenerator* generator = nullptr;  ///< der eingehaengte Generator; nullptr = keiner
-    AudioStreamHandle generatorQuelle = INVALID_STREAM;
-    QStringList dekodiert;                 ///< die Dateien, in der Reihenfolge von `decodeStereo`
-    std::mutex sperre;
-    std::atomic<bool> halten{false};  ///< das Dekodieren wartet, bis der Fall es freigibt (Stufe 29d)
-    bool ohneMixer = false;
+    AudioStreamHandle generatorSource = INVALID_STREAM;
+    QStringList decoded;                 ///< die Dateien, in der Reihenfolge von `decodeStereo`
+    std::mutex lock;
+    std::atomic<bool> hold{false};  ///< das Dekodieren wartet, bis der Fall es freigibt (Stufe 29d)
+    bool withoutMixer = false;
 
     [[nodiscard]] AudioStreamHandle createMixer() override
     {
-        return ohneMixer ? INVALID_STREAM : PappMischEngine::createMixer();
+        return withoutMixer ? INVALID_STREAM : FakeMixEngine::createMixer();
     }
     [[nodiscard]] AudioStreamHandle mixerAddGenerator(AudioStreamHandle, IAudioGenerator* gen) override
     {
-        protokoll << QStringLiteral("generator");
+        log << QStringLiteral("generator");
         Stream s;
-        s.datei = QStringLiteral("<generator>");
-        s.dauer = INT_MAX;
-        s.haelt = true;  // kommt angehalten
+        s.file = QStringLiteral("<generator>");
+        s.duration = INT_MAX;
+        s.holds = true;  // kommt angehalten
         m_streams.push_back(s);
         generator = gen;
-        generatorQuelle = letzter();
-        return generatorQuelle;
+        generatorSource = last();
+        return generatorSource;
     }
     void mixerRemoveSource(AudioStreamHandle source) override
     {
-        if (source == generatorQuelle) generator = nullptr;
-        PappMischEngine::mixerRemoveSource(source);
+        if (source == generatorSource) generator = nullptr;
+        FakeMixEngine::mixerRemoveSource(source);
     }
     [[nodiscard]] std::vector<float> decodeStereo(const QString& filePath, int, double) override
     {
         {
-            const std::lock_guard<std::mutex> halt(sperre);  // die Threads eines Tonauftrags (Stufe 29d)
-            dekodiert << filePath;
+            const std::lock_guard<std::mutex> support(lock);  // die Threads eines Tonauftrags (Stufe 29d)
+            decoded << filePath;
         }
-        while (halten) std::this_thread::yield();
+        while (hold) std::this_thread::yield();
         if (filePath.contains(QStringLiteral("gibtsnicht"))) return {};
         return std::vector<float>(200, 0.5f);  // 100 Abtastwerte auf 0.5
     }
@@ -111,31 +111,31 @@ public:
 /// Ein Loop mit einem Kanal, einem Clip und einem Muster von vier Takten zu
 /// je einem Schlag (16 Schritte je Durchlauf), mit einer Spur (Sample-Datei,
 /// kein Kit).
-Loop spielLoop(std::vector<double> zeile, const QString& klang = QStringLiteral("C:/s/a.wav"))
+Loop playLoop(std::vector<double> row, const QString& sound = QStringLiteral("C:/s/a.wav"))
 {
     Loop loop;
     loop.loudness = 1.0;
     loop.beatsPerBar = 1;
     Pattern m;
     m.name = QStringLiteral("M");
-    m.lanes = {{QStringLiteral("A"), klang, 1.0, 0.0, false}};
-    m.rows = {std::move(zeile)};
+    m.lanes = {{QStringLiteral("A"), sound, 1.0, 0.0, false}};
+    m.rows = {std::move(row)};
     loop.pattern = {m};
     loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
     return loop;
 }
 
 /// Der Player aus Pappe mit einem geladenen Song.
-struct SpielPlayer : papp::PappPlayer
+struct PlaybackPlayer : fake::FakePlayer
 {
-    SpielPlayer()
+    PlaybackPlayer()
     {
-        laengen[QStringLiteral("song")] = 60000;
+        lengths[QStringLiteral("song")] = 60000;
         load(QStringLiteral("song"));
     }
 };
 
-float ersterWert(IAudioGenerator* generator)
+float firstValue(IAudioGenerator* generator)
 {
     std::vector<float> block(200, 9.0f);
     generator->render(block.data(), 100);
@@ -143,17 +143,17 @@ float ersterWert(IAudioGenerator* generator)
 }
 
 /// Eigene Einstellungen fuer einen Fall mit Panel: die des Benutzers bleiben unberuehrt.
-struct LoopEinstellungen
+struct LoopSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    LoopEinstellungen()
+    LoopSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopPanel"));
         QSettings().clear();
     }
-    ~LoopEinstellungen()
+    ~LoopSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -163,68 +163,68 @@ struct LoopEinstellungen
 
 }  // namespace
 
-TEST_CASE("Loop Panel: laden, Play und Stop, und der zuletzt geladene Loop kommt wieder")
+TEST_CASE("Loop panel: load; Play and Stop; and the most recently loaded loop comes back")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
+    LoopSettings settings;
 
     // .../projects/apps/LumiViz/tests/integration/IntegrationTests -> Wurzel des Repos
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString beispiel = wurzel.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
-    REQUIRE(QFileInfo::exists(beispiel));
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString example = rootFolder.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
+    REQUIRE(QFileInfo::exists(example));
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
-    auto* engine = dynamic_cast<LoopPappEngine*>(dienste.tryResolve<IAudioEngine>());
-    IAudioPlayer* player = dienste.tryResolve<IAudioPlayer>();
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
+    auto* engine = dynamic_cast<FakeLoopEngine*>(services.tryResolve<IAudioEngine>());
+    IAudioPlayer* player = services.tryResolve<IAudioPlayer>();
     REQUIRE(engine != nullptr);
     REQUIRE(player != nullptr);
     player->play();
 
     {
-        LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
+        LoopPanel panel(services);  // nicht gezeigt: kein Fenster
         auto* play = panel.findChild<QPushButton*>(QStringLiteral("loopPlay"));
-        auto* datei = panel.findChild<QLabel*>(QStringLiteral("loopFile"));
+        auto* file = panel.findChild<QLabel*>(QStringLiteral("loopFile"));
         auto* info = panel.findChild<QLabel*>(QStringLiteral("loopInfo"));
-        auto* bericht = panel.findChild<QLabel*>(QStringLiteral("loopReport"));
+        auto* report = panel.findChild<QLabel*>(QStringLiteral("loopReport"));
         REQUIRE(play != nullptr);
-        REQUIRE(datei != nullptr);
+        REQUIRE(file != nullptr);
         REQUIRE(info != nullptr);
-        REQUIRE(bericht != nullptr);
+        REQUIRE(report != nullptr);
 
         // ohne Loop: nichts zu spielen
-        CHECK(datei->text() == QStringLiteral("No loop loaded"));
+        CHECK(file->text() == QStringLiteral("No loop loaded"));
         CHECK(!play->isEnabled());
         CHECK(!panel.play());
 
         // eine Datei, die kein Loop ist
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        const QString fremd = ordner.filePath(QStringLiteral("fremd.lvloop"));
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        const QString foreign = folder.filePath(QStringLiteral("fremd.lvloop"));
         {
-            QFile f(fremd);
+            QFile f(foreign);
             REQUIRE(f.open(QIODevice::WriteOnly));
             f.write("{ \"format\": \"etwas anderes\" }");
         }
-        CHECK(!panel.load(fremd));
+        CHECK(!panel.load(foreign));
         CHECK(panel.file().isEmpty());
 
-        REQUIRE(panel.load(beispiel));
-        CHECK(datei->text() == QStringLiteral("drums_demo.lvloop"));
+        REQUIRE(panel.load(example));
+        CHECK(file->text() == QStringLiteral("drums_demo.lvloop"));
         CHECK(info->text().startsWith(QStringLiteral("120 BPM")));
         CHECK(info->text().contains(QStringLiteral("channels: 2")));
         CHECK(info->text().contains(QStringLiteral("bars: 16")));
         CHECK(info->text().contains(QStringLiteral("32.0 s")));
         CHECK(play->isEnabled());
         CHECK(play->text() == QStringLiteral("Play"));
-        CHECK(bericht->text().isEmpty());
+        CHECK(report->text().isEmpty());
 
         play->click();
         CHECK(panel.loopPlayer().isPlaying());
@@ -232,8 +232,8 @@ TEST_CASE("Loop Panel: laden, Play und Stop, und der zuletzt geladene Loop kommt
         CHECK(!player->isPlaying());
         CHECK(lumi::loop::audioMixer() == engine->mixer);
         panel.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
-        CHECK(engine->dekodiert.size() == 6);  // die sechs Klaenge des Kits
-        CHECK(bericht->text().isEmpty());
+        CHECK(engine->decoded.size() == 6);  // die sechs Klaenge des Kits
+        CHECK(report->text().isEmpty());
 
         play->click();
         CHECK(!panel.loopPlayer().isPlaying());
@@ -247,116 +247,116 @@ TEST_CASE("Loop Panel: laden, Play und Stop, und der zuletzt geladene Loop kommt
     CHECK(engine->generator == nullptr);
 
     // ein neues Panel: der Loop steht wieder da, gespielt wird nicht von selbst
-    LoopPanel wieder(dienste);
-    CHECK(wieder.file() == beispiel);
-    CHECK(!wieder.loopPlayer().isPlaying());
-    CHECK(wieder.findChild<QPushButton*>(QStringLiteral("loopPlay"))->isEnabled());
+    LoopPanel again(services);
+    CHECK(again.file() == example);
+    CHECK(!again.loopPlayer().isPlaying());
+    CHECK(again.findChild<QPushButton*>(QStringLiteral("loopPlay"))->isEnabled());
 }
 
-TEST_CASE("Loop Sichttest-Aktionen: loop_laden haelt und laedt ohne Frage; loop_wiedergabe; loop_editor")
+TEST_CASE("Loop sichttest actions: loop_laden holds and loads without asking; loop_wiedergabe; loop_editor")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
+    LoopSettings settings;
     using lumi::sichttest::Result;
-    namespace aktion = lumi::loop::sichttestaction;
-    const auto mit = [](const char* schluessel, const QString& text) {
-        return QJsonObject{{QString::fromLatin1(schluessel), text}};
+    namespace action = lumi::loop::sichttestaction;
+    const auto with = [](const char* key, const QString& text) {
+        return QJsonObject{{QString::fromLatin1(key), text}};
     };
 
     // .../projects/apps/LumiViz/tests/integration/IntegrationTests -> Wurzel des Repos: dort beginnen relative Dateien
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString root = wurzel.absolutePath();
-    const QString beispiel = QStringLiteral("asset\\loop\\drums_demo.lvloop");
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString root = rootFolder.absolutePath();
+    const QString example = QStringLiteral("asset\\loop\\drums_demo.lvloop");
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
 
-    CHECK(aktion::panel() == nullptr);  // noch gibt es keines
-    LoopPanel panel(dienste);           // nicht gezeigt: kein Fenster
-    CHECK(aktion::panel() == &panel);
+    CHECK(action::panel() == nullptr);  // noch gibt es keines
+    LoopPanel panel(services);           // nicht gezeigt: kein Fenster
+    CHECK(action::panel() == &panel);
 
     // --- ohne Loop
-    CHECK(aktion::playback(panel, mit("wert", QStringLiteral("start"))).status == Result::Status::Error);
-    CHECK(aktion::editor(panel, mit("basis", QStringLiteral("Grund")), false).status == Result::Status::Error);
+    CHECK(action::playback(panel, with("wert", QStringLiteral("start"))).status == Result::Status::Error);
+    CHECK(action::editor(panel, with("basis", QStringLiteral("Grund")), false).status == Result::Status::Error);
 
     // --- loop_laden: die Datei fehlt, gibt es nicht, ist kein Loop
-    CHECK(aktion::loadLoop(panel, root, QJsonObject{}).status == Result::Status::Invalid);
-    CHECK(aktion::loadLoop(panel, root, mit("datei", QStringLiteral("asset/nirgends.lvloop"))).status ==
+    CHECK(action::loadLoop(panel, root, QJsonObject{}).status == Result::Status::Invalid);
+    CHECK(action::loadLoop(panel, root, with("datei", QStringLiteral("asset/nirgends.lvloop"))).status ==
           Result::Status::Invalid);
-    CHECK(aktion::loadLoop(panel, root, mit("datei", QStringLiteral("Solution.json"))).status ==
+    CHECK(action::loadLoop(panel, root, with("datei", QStringLiteral("Solution.json"))).status ==
           Result::Status::Error);
     CHECK_FALSE(panel.loaded());
 
-    CHECK(aktion::loadLoop(panel, root, mit("datei", beispiel)).status == Result::Status::Ok);
-    CHECK(QFileInfo(panel.file()) == QFileInfo(wurzel.filePath(beispiel)));
+    CHECK(action::loadLoop(panel, root, with("datei", example)).status == Result::Status::Ok);
+    CHECK(QFileInfo(panel.file()) == QFileInfo(rootFolder.filePath(example)));
     CHECK_FALSE(panel.unsaved());
 
     // --- loop_wiedergabe
-    CHECK(aktion::playback(panel, QJsonObject{}).status == Result::Status::Invalid);
-    CHECK(aktion::playback(panel, mit("wert", QStringLiteral("lauter"))).status == Result::Status::Invalid);
-    CHECK(aktion::playback(panel, mit("wert", QStringLiteral("start"))).status == Result::Status::Ok);
+    CHECK(action::playback(panel, QJsonObject{}).status == Result::Status::Invalid);
+    CHECK(action::playback(panel, with("wert", QStringLiteral("lauter"))).status == Result::Status::Invalid);
+    CHECK(action::playback(panel, with("wert", QStringLiteral("start"))).status == Result::Status::Ok);
     CHECK(panel.loopPlayer().isPlaying());
-    CHECK(aktion::playback(panel, mit("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);
+    CHECK(action::playback(panel, with("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);
     CHECK_FALSE(panel.loopPlayer().isPlaying());
-    CHECK(aktion::playback(panel, mit("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);  // schon aus
+    CHECK(action::playback(panel, with("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);  // schon aus
 
     // --- loop_laden haelt einen spielenden Loop an und verwirft Ungespeichertes ohne Frage
-    Loop geaendert = panel.loop();
-    geaendert.bpm = 99.0;
-    panel.edit(geaendert, QStringLiteral("Change tempo"));
+    Loop changed = panel.loop();
+    changed.bpm = 99.0;
+    panel.edit(changed, QStringLiteral("Change tempo"));
     REQUIRE(panel.unsaved());
     REQUIRE(panel.play());
-    CHECK(aktion::loadLoop(panel, root, mit("datei", beispiel)).status == Result::Status::Ok);
+    CHECK(action::loadLoop(panel, root, with("datei", example)).status == Result::Status::Ok);
     CHECK_FALSE(panel.loopPlayer().isPlaying());
     CHECK_FALSE(panel.unsaved());
     CHECK(panel.loop().bpm == doctest::Approx(120.0));
 
     // --- loop_editor: die Basis fehlt, gibt es nicht (die Antwort nennt, was es gibt), gibt es
-    CHECK(aktion::editor(panel, QJsonObject{}, false).status == Result::Status::Invalid);
-    const Result keine = aktion::editor(panel, mit("basis", QStringLiteral("gibt es nicht")), false);
-    CHECK(keine.status == Result::Status::Error);
-    CHECK(keine.text.contains(QStringLiteral("Grund")));
+    CHECK(action::editor(panel, QJsonObject{}, false).status == Result::Status::Invalid);
+    const Result none = action::editor(panel, with("basis", QStringLiteral("gibt es nicht")), false);
+    CHECK(none.status == Result::Status::Error);
+    CHECK(none.text.contains(QStringLiteral("Grund")));
     CHECK(panel.editor() == nullptr);
-    CHECK(aktion::editor(panel, mit("basis", QStringLiteral("Grund")), false).status == Result::Status::Ok);
+    CHECK(action::editor(panel, with("basis", QStringLiteral("Grund")), false).status == Result::Status::Ok);
     CHECK(panel.editor() != nullptr);
 }
 
-TEST_CASE("Loop Panel: New instrument clip und der Instrument-Editor — eine Taste spielt den Ton an")
+TEST_CASE("Loop panel: New instrument clip and the instrument editor — a key auditions the tone")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
+    LoopSettings settings;
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
-    auto* engine = dynamic_cast<LoopPappEngine*>(dienste.tryResolve<IAudioEngine>());
-    IAudioPlayer* player = dienste.tryResolve<IAudioPlayer>();
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
+    auto* engine = dynamic_cast<FakeLoopEngine*>(services.tryResolve<IAudioEngine>());
+    IAudioPlayer* player = services.tryResolve<IAudioPlayer>();
     REQUIRE(engine != nullptr);
     player->play();
 
-    LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
+    LoopPanel panel(services);  // nicht gezeigt: kein Fenster
     panel.fresh();
-    BarRuler* achse = panel.barRuler();
+    BarRuler* axis = panel.barRuler();
     auto* play = panel.findChild<QPushButton*>(QStringLiteral("loopPlay"));
     REQUIRE(play != nullptr);
 
     // --- ein Instrument-Clip und ein Drumkit-Clip: je Art ein Editor
-    REQUIRE(achse->newClip(0, 0, PatternKind::Instrument));
-    REQUIRE(achse->newClip(0, 4));
+    REQUIRE(axis->newClip(0, 0, PatternKind::Instrument));
+    REQUIRE(axis->newClip(0, 4));
     REQUIRE(panel.loop().pattern.size() == 2);
-    const QString noten = panel.loop().pattern[0].name;
+    const QString notes = panel.loop().pattern[0].name;
     const QString drums = panel.loop().pattern[1].name;
     CHECK(panel.loop().pattern[0].art == PatternKind::Instrument);
     CHECK(panel.loop().pattern[0].instrument == QStringLiteral("piano"));
@@ -364,32 +364,32 @@ TEST_CASE("Loop Panel: New instrument clip und der Instrument-Editor — eine Ta
 
     CHECK(panel.instrumentEditor() == nullptr);
     // auch die Aktion der Sichttest-Steuerung waehlt den Editor nach der Art der Basis
-    CHECK(lumi::loop::sichttestaction::editor(panel, QJsonObject{{QStringLiteral("basis"), noten}}, false).status ==
+    CHECK(lumi::loop::sichttestaction::editor(panel, QJsonObject{{QStringLiteral("basis"), notes}}, false).status ==
           lumi::sichttest::Result::Status::Ok);
     CHECK(panel.instrumentEditor() != nullptr);
     CHECK(panel.editor() == nullptr);
-    REQUIRE(panel.openEditor(noten, false));
+    REQUIRE(panel.openEditor(notes, false));
     InstrumentEditor* editor = panel.instrumentEditor();
     REQUIRE(editor != nullptr);
     CHECK(panel.editor() == nullptr);  // der Drum-Editor ist ein anderes Fenster
-    CHECK(editor->pattern() == noten);
+    CHECK(editor->pattern() == notes);
     REQUIRE(panel.openEditor(drums, false));
     REQUIRE(panel.editor() != nullptr);
     CHECK(panel.editor()->pattern() == drums);
-    CHECK(editor->pattern() == noten);  // jeder bleibt bei seiner Basis
+    CHECK(editor->pattern() == notes);  // jeder bleibt bei seiner Basis
 
     // --- eine Aenderung im Editor: das Panel fuehrt sie aus, alle zeigen sie
     editor->setInstrument(QStringLiteral("organ"));
-    CHECK(panel.loop().findPattern(noten)->instrument == QStringLiteral("organ"));
+    CHECK(panel.loop().findPattern(notes)->instrument == QStringLiteral("organ"));
     CHECK(editor->loop() == panel.loop());
-    CHECK(achse->loop() == panel.loop());
+    CHECK(axis->loop() == panel.loop());
     CHECK(panel.unsaved());
 
     // --- eine Taste spielt den Ton an: einen Schlag lang, dann haelt der Spieler wieder
     CHECK_FALSE(panel.playTone(drums, 60));               // ein Drumkit hat keine Toene
-    CHECK_FALSE(panel.playTone(noten, kPitchMax + 1));
+    CHECK_FALSE(panel.playTone(notes, kPitchMax + 1));
     CHECK_FALSE(panel.playTone(QStringLiteral("gibt es nicht"), 60));
-    REQUIRE(panel.playTone(noten, 60));
+    REQUIRE(panel.playTone(notes, 60));
     CHECK(panel.isPreviewing());
     CHECK(panel.loopPlayer().isPlaying());
     CHECK(engine->generator != nullptr);
@@ -399,39 +399,39 @@ TEST_CASE("Loop Panel: New instrument clip und der Instrument-Editor — eine Ta
     CHECK(panel.loopPlayer().loop().pattern[0].notes == std::vector<Note>{{0, 4, 60, 1.0}});
     CHECK(panel.loopPlayer().loop().pattern[0].instrument == QStringLiteral("organ"));
     // eine zweite Taste loest die erste ab
-    REQUIRE(panel.playTone(noten, 64));
+    REQUIRE(panel.playTone(notes, 64));
     CHECK(panel.loopPlayer().loop().pattern[0].notes == std::vector<Note>{{0, 4, 64, 1.0}});
     // nach dem Ton und seinem Ausklang (ein Schlag bei 120 BPM, dazu 600 ms) ist es still
-    QElapsedTimer uhr;
-    uhr.start();
-    while (panel.isPreviewing() && uhr.elapsed() < 4000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    QElapsedTimer clock;
+    clock.start();
+    while (panel.isPreviewing() && clock.elapsed() < 4000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
     CHECK_FALSE(panel.isPreviewing());
-    CHECK(uhr.elapsed() >= 1000);
+    CHECK(clock.elapsed() >= 1000);
     CHECK_FALSE(panel.loopPlayer().isPlaying());
     CHECK(player->isPlaying());                     // der Player spielt weiter
     CHECK(panel.loopPlayer().loop() == panel.loop());  // und der Spieler hat den Loop wieder
 
     // --- eine Aenderung beendet das Anspielen sofort — sonst spielte ploetzlich der Loop
-    REQUIRE(panel.playTone(noten, 60));
+    REQUIRE(panel.playTone(notes, 60));
     editor->setInstrument(QStringLiteral("lead"));
     CHECK_FALSE(panel.isPreviewing());
     CHECK_FALSE(panel.loopPlayer().isPlaying());
 
     // --- Play waehrend eines angespielten Tons spielt den Loop; spielt er, wird nichts angespielt
-    REQUIRE(panel.playTone(noten, 60));
+    REQUIRE(panel.playTone(notes, 60));
     play->click();
     CHECK_FALSE(panel.isPreviewing());
     CHECK(panel.loopPlayer().isPlaying());
     CHECK(panel.loopPlayer().loop() == panel.loop());
     CHECK(play->text() == QStringLiteral("Stop"));
-    CHECK_FALSE(panel.playTone(noten, 60));
+    CHECK_FALSE(panel.playTone(notes, 60));
     // der Editor sagt, warum die Tasten jetzt stumm bleiben
-    auto* hinweis = editor->findChild<QLabel*>(QStringLiteral("instrumentHint"));
-    REQUIRE(hinweis != nullptr);
-    CHECK(hinweis->text() == QStringLiteral("Keys are silent while the loop plays"));
+    auto* hint = editor->findChild<QLabel*>(QStringLiteral("instrumentHint"));
+    REQUIRE(hint != nullptr);
+    CHECK(hint->text() == QStringLiteral("Keys are silent while the loop plays"));
     play->click();
     CHECK_FALSE(panel.loopPlayer().isPlaying());
-    CHECK(hinweis->text().isEmpty());
+    CHECK(hint->text().isEmpty());
 
     // --- der Instrument-Creator spielt sein Instrument an: beim Namen oder beim Pfad einer Datei
     REQUIRE(panel.playInstrumentTone(QStringLiteral("strings"), 62));
@@ -453,35 +453,35 @@ TEST_CASE("Loop Panel: New instrument clip und der Instrument-Editor — eine Ta
     // --- Play as im Creator (Stufe 24d): Noten mit Saite, Artikulation und Anschlag — jede an
     //     Schritt 0, einen Schlag lang; ein Akkord bleibt einer
     {
-        Pattern vorlage;
-        vorlage.notes = {Note{7, 1, 52, 1.0, 2, kPalmMute}, Note{3, 9, 47, 0.5, 1}};
-        vorlage.strokes = {Stroke{7, StrokeKind::Up}};
-        vorlage.strum.spreadMs = 30.0;
-        REQUIRE(panel.playInstrumentNotes(QStringLiteral("guitar"), vorlage));
+        Pattern templateValue;
+        templateValue.notes = {Note{7, 1, 52, 1.0, 2, kPalmMute}, Note{3, 9, 47, 0.5, 1}};
+        templateValue.strokes = {Stroke{7, StrokeKind::Up}};
+        templateValue.strum.spreadMs = 30.0;
+        REQUIRE(panel.playInstrumentNotes(QStringLiteral("guitar"), templateValue));
         CHECK(panel.isPreviewing());
-        const Pattern& gespielt = panel.loopPlayer().loop().pattern[0];
-        CHECK(gespielt.instrument == QStringLiteral("guitar"));
-        CHECK(gespielt.art == PatternKind::Instrument);
-        CHECK(gespielt.notes == std::vector<Note>{Note{0, 4, 47, 0.5, 1}, Note{0, 4, 52, 1.0, 2, kPalmMute}});
-        CHECK(gespielt.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Up}});
-        CHECK(gespielt.strum.spreadMs == doctest::Approx(30.0));
+        const Pattern& played = panel.loopPlayer().loop().pattern[0];
+        CHECK(played.instrument == QStringLiteral("guitar"));
+        CHECK(played.art == PatternKind::Instrument);
+        CHECK(played.notes == std::vector<Note>{Note{0, 4, 47, 0.5, 1}, Note{0, 4, 52, 1.0, 2, kPalmMute}});
+        CHECK(played.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Up}});
+        CHECK(played.strum.spreadMs == doctest::Approx(30.0));
         CHECK_FALSE(panel.playInstrumentNotes(QStringLiteral("guitar"), Pattern{}));  // keine Noten
         panel.stop();
         // eine Taste des Editors nimmt die Abweichungen der Akkorde ihres Musters nicht mit
-        CHECK(panel.playTone(noten, 60));
+        CHECK(panel.playTone(notes, 60));
         CHECK(panel.loopPlayer().loop().pattern[0].strokes.empty());
         panel.stop();
         // das Fenster Chords (Stufe 26e-2): Down-up behaelt seine Schritte — zwei Anschlaege
-        Pattern griff;
-        griff.notes = {Note{0, 2, 48, 1.0, 1}, Note{0, 2, 52, 1.0, 2}, Note{2, 8, 48, 1.0, 1}, Note{2, 8, 52, 1.0, 2}};
-        griff.strokes = {Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}};
-        REQUIRE(panel.previewChord(QStringLiteral("guitar"), griff));
+        Pattern grip;
+        grip.notes = {Note{0, 2, 48, 1.0, 1}, Note{0, 2, 52, 1.0, 2}, Note{2, 8, 48, 1.0, 1}, Note{2, 8, 52, 1.0, 2}};
+        grip.strokes = {Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}};
+        REQUIRE(panel.previewChord(QStringLiteral("guitar"), grip));
         CHECK(panel.isPreviewing());
-        CHECK(panel.loopPlayer().loop().pattern[0].notes == griff.notes);
-        CHECK(panel.loopPlayer().loop().pattern[0].strokes == griff.strokes);
+        CHECK(panel.loopPlayer().loop().pattern[0].notes == grip.notes);
+        CHECK(panel.loopPlayer().loop().pattern[0].strokes == grip.strokes);
         CHECK(panel.loopPlayer().loop().pattern[0].instrument == QStringLiteral("guitar"));
         CHECK_FALSE(panel.previewChord(QStringLiteral("guitar"), Pattern{}));
-        CHECK_FALSE(panel.previewChord(QString(), griff));
+        CHECK_FALSE(panel.previewChord(QString(), grip));
         panel.stop();
         // der Creator (Stufe 26g): Hammer-on behaelt seine Schritte, ein einzelner Schritt wird ein Schlag
         Pattern hammer;
@@ -489,9 +489,9 @@ TEST_CASE("Loop Panel: New instrument clip und der Instrument-Editor — eine Ta
         REQUIRE(panel.playCreatorNotes(QStringLiteral("guitar"), hammer, 0));
         CHECK(panel.loopPlayer().loop().pattern[0].notes == hammer.notes);
         panel.stop();
-        Pattern einer;
-        einer.notes = {Note{0, 1, 57, 1.0}};
-        REQUIRE(panel.playCreatorNotes(QStringLiteral("guitar"), einer, 0));
+        Pattern single;
+        single.notes = {Note{0, 1, 57, 1.0}};
+        REQUIRE(panel.playCreatorNotes(QStringLiteral("guitar"), single, 0));
         CHECK(panel.loopPlayer().loop().pattern[0].notes == std::vector<Note>{Note{0, 4, 57, 1.0}});
         panel.stop();
     }
@@ -502,378 +502,378 @@ TEST_CASE("Loop Panel: New instrument clip und der Instrument-Editor — eine Ta
         DrumEditor* drumEditor = panel.editor();
         REQUIRE(drumEditor != nullptr);
         drumEditor->addTrack();
-        const int spur = static_cast<int>(panel.loop().findPattern(drums)->lanes.size()) - 1;
-        REQUIRE(spur >= 0);
-        CHECK_FALSE(drumEditor->playTrack(spur));  // noch ein Klang des Kits: Play gibt es nur am Instrument
-        drumEditor->setTrackInstrument(spur, QStringLiteral("slap_bass"));
-        drumEditor->setDuration(spur, 120);
-        const Track& gesetzt = panel.loop().findPattern(drums)->lanes[static_cast<std::size_t>(spur)];
-        CHECK(gesetzt.instrument == QStringLiteral("slap_bass"));
-        CHECK(gesetzt.height == 36);  // ein Bass spielt tief (K2 a)
-        CHECK(gesetzt.durationMs == 120);
-        CHECK_FALSE(panel.playTrack(drums, spur + 1));
-        CHECK_FALSE(panel.playTrack(noten, 0));  // ein Instrument-Muster hat keine Spuren
+        const int lane = static_cast<int>(panel.loop().findPattern(drums)->lanes.size()) - 1;
+        REQUIRE(lane >= 0);
+        CHECK_FALSE(drumEditor->playTrack(lane));  // noch ein Klang des Kits: Play gibt es nur am Instrument
+        drumEditor->setTrackInstrument(lane, QStringLiteral("slap_bass"));
+        drumEditor->setDuration(lane, 120);
+        const Track& isSet = panel.loop().findPattern(drums)->lanes[static_cast<std::size_t>(lane)];
+        CHECK(isSet.instrument == QStringLiteral("slap_bass"));
+        CHECK(isSet.height == 36);  // ein Bass spielt tief (K2 a)
+        CHECK(isSet.durationMs == 120);
+        CHECK_FALSE(panel.playTrack(drums, lane + 1));
+        CHECK_FALSE(panel.playTrack(notes, 0));  // ein Instrument-Muster hat keine Spuren
         CHECK_FALSE(panel.playTrack(QStringLiteral("gibt es nicht"), 0));
-        REQUIRE(drumEditor->playTrack(spur));  // das Signal des Editors: das Panel spielt
+        REQUIRE(drumEditor->playTrack(lane));  // das Signal des Editors: das Panel spielt
         CHECK(panel.isPreviewing());
         CHECK(panel.loopPlayer().isPlaying());
         REQUIRE(panel.loopPlayer().loop().pattern.size() == 1);
-        const Pattern& schlag = panel.loopPlayer().loop().pattern[0];
-        CHECK(schlag.art == PatternKind::Drumkit);
-        REQUIRE(schlag.lanes.size() == 1);
-        CHECK(schlag.lanes[0].isPlaying() == toneSound(QStringLiteral("slap_bass"), 36, 120));
-        REQUIRE(schlag.rows.size() == 1);
-        CHECK(schlag.rows[0][0] == 1.0);
-        CHECK(std::count_if(schlag.rows[0].begin(), schlag.rows[0].end(), [](double laut) { return laut > 0.0; }) == 1);
+        const Pattern& strike = panel.loopPlayer().loop().pattern[0];
+        CHECK(strike.art == PatternKind::Drumkit);
+        REQUIRE(strike.lanes.size() == 1);
+        CHECK(strike.lanes[0].isPlaying() == toneSound(QStringLiteral("slap_bass"), 36, 120));
+        REQUIRE(strike.rows.size() == 1);
+        CHECK(strike.rows[0][0] == 1.0);
+        CHECK(std::count_if(strike.rows[0].begin(), strike.rows[0].end(), [](double loudness) { return loudness > 0.0; }) == 1);
         panel.stop();
         CHECK_FALSE(panel.isPreviewing());
         CHECK(panel.loopPlayer().loop() == panel.loop());
     }
 
     // --- Play pattern im Instrument-Editor spielt nur das Muster
-    auto* playMuster = editor->findChild<QPushButton*>(QStringLiteral("instrumentPlay"));
-    REQUIRE(playMuster != nullptr);
-    playMuster->click();
-    CHECK(panel.soloPattern() == noten);
-    CHECK(playMuster->text() == QStringLiteral("Stop"));
-    playMuster->click();
+    auto* playPattern = editor->findChild<QPushButton*>(QStringLiteral("instrumentPlay"));
+    REQUIRE(playPattern != nullptr);
+    playPattern->click();
+    CHECK(panel.soloPattern() == notes);
+    CHECK(playPattern->text() == QStringLiteral("Stop"));
+    playPattern->click();
     CHECK(panel.soloPattern().isEmpty());
     CHECK_FALSE(panel.loopPlayer().isPlaying());
 }
 
-TEST_CASE("Loop Spieler: uebernimmt den Ton, der Player schweigt und spielt danach weiter")
+TEST_CASE("Loop player: takes over the audio; the Player is silent and then plays on")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
     player.play();
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
-    CHECK(!spieler.isPlaying());
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+    CHECK(!loopPlayer.isPlaying());
     CHECK(audioMixer() == INVALID_STREAM);
     CHECK(LoopPlayer::playingInstance() == nullptr);
 
-    REQUIRE(spieler.start(engine, player));
-    CHECK(spieler.isPlaying());
-    CHECK(LoopPlayer::playingInstance() == &spieler);
+    REQUIRE(loopPlayer.start(engine, player));
+    CHECK(loopPlayer.isPlaying());
+    CHECK(LoopPlayer::playingInstance() == &loopPlayer);
     // ein Mixer, darin der Generator; er laeuft, der Mixer spielt
     REQUIRE(engine.mixer != INVALID_STREAM);
-    CHECK(spieler.mixer() == engine.mixer);
+    CHECK(loopPlayer.mixer() == engine.mixer);
     CHECK(audioMixer() == engine.mixer);
     REQUIRE(engine.generator != nullptr);
-    CHECK(!engine.stream(engine.generatorQuelle).haelt);
-    CHECK(engine.stream(engine.mixer).spielt);
+    CHECK(!engine.stream(engine.generatorSource).holds);
+    CHECK(engine.stream(engine.mixer).isPlaying);
     // der Player schweigt
     CHECK(!player.isPlaying());
     CHECK(player.isPaused());
     // und es klingt: der erste Schlag, Klang 0.5
-    spieler.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
-    CHECK(ersterWert(engine.generator) == 0.5f);
-    CHECK(spieler.report().isEmpty());
+    loopPlayer.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
+    CHECK(firstValue(engine.generator) == 0.5f);
+    CHECK(loopPlayer.report().isEmpty());
 
-    const int plays = player.zahl(QStringLiteral("play"));
-    spieler.stop();
-    CHECK(!spieler.isPlaying());
+    const int plays = player.number(QStringLiteral("play"));
+    loopPlayer.stop();
+    CHECK(!loopPlayer.isPlaying());
     CHECK(audioMixer() == INVALID_STREAM);
     CHECK(LoopPlayer::playingInstance() == nullptr);
     CHECK(engine.generator == nullptr);
-    CHECK(engine.zahl(QStringLiteral("remove <generator>")) == 1);
-    CHECK(engine.zahl(QStringLiteral("free mixer")) == 1);
+    CHECK(engine.number(QStringLiteral("remove <generator>")) == 1);
+    CHECK(engine.number(QStringLiteral("free mixer")) == 1);
     // der Player spielt weiter, weil er vorher spielte
-    CHECK(player.zahl(QStringLiteral("play")) == plays + 1);
+    CHECK(player.number(QStringLiteral("play")) == plays + 1);
     CHECK(player.isPlaying());
 
-    SUBCASE("spielte der Player vorher nicht, bleibt er still")
+    SUBCASE("if the Player was not playing before it stays silent")
     {
         player.pause();
-        REQUIRE(spieler.start(engine, player));
-        const int vorher = player.zahl(QStringLiteral("play"));
-        spieler.stop();
-        CHECK(player.zahl(QStringLiteral("play")) == vorher);
+        REQUIRE(loopPlayer.start(engine, player));
+        const int previous = player.number(QStringLiteral("play"));
+        loopPlayer.stop();
+        CHECK(player.number(QStringLiteral("play")) == previous);
         CHECK(!player.isPlaying());
     }
-    SUBCASE("halte ohne playerWeiter laesst den Player still")
+    SUBCASE("stop without playerResumes leaves the Player silent")
     {
-        REQUIRE(spieler.start(engine, player));
-        spieler.stop(false);
+        REQUIRE(loopPlayer.start(engine, player));
+        loopPlayer.stop(false);
         CHECK(!player.isPlaying());
     }
 }
 
 // Stufe 27e-3 (S139, Entscheide Patrik LL7 a, LL13 a): der Begrenzer am Mixer des Loops
-TEST_CASE("Loop Limiter 27e-3: der Spieler haengt den Begrenzer an, wie der Loop es sagt")
+TEST_CASE("Loop limiter 27e-3: the loop player attaches the limiter as the loop says")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    Loop loop = spielLoop({1, 0, 0, 0});
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    Loop loop = playLoop({1, 0, 0, 0});
     CHECK(loop.limiter);  // Vorgabe an
-    spieler.setLoop(loop);
-    REQUIRE(spieler.start(engine, player));
-    REQUIRE_FALSE(engine.limiterAufrufe.empty());
+    loopPlayer.setLoop(loop);
+    REQUIRE(loopPlayer.start(engine, player));
+    REQUIRE_FALSE(engine.limiterCalls.empty());
     CHECK(engine.limiterAn);
     // aus: beim naechsten Stand des Loops, waehrend er spielt
     loop.limiter = false;
-    spieler.setLoop(loop);
+    loopPlayer.setLoop(loop);
     CHECK_FALSE(engine.limiterAn);
     loop.limiter = true;
-    spieler.setLoop(loop);
+    loopPlayer.setLoop(loop);
     CHECK(engine.limiterAn);
-    spieler.stop(false);
+    loopPlayer.stop(false);
     // ein Loop, der aus ist, startet ohne Begrenzer
     loop.limiter = false;
-    spieler.setLoop(loop);
-    REQUIRE(spieler.start(engine, player));
+    loopPlayer.setLoop(loop);
+    REQUIRE(loopPlayer.start(engine, player));
     CHECK_FALSE(engine.limiterAn);
-    spieler.stop(false);
+    loopPlayer.stop(false);
 }
 
-TEST_CASE("Loop Spieler: Rangfolge — der Composer steht ueber dem Loop")
+TEST_CASE("Loop player: ranking — the Composer stands above the loop")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
     player.play();
-    bool composerFuehrt = false;
-    LoopPlayer spieler([&composerFuehrt] { return composerFuehrt; });
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
+    bool composerLeads = false;
+    LoopPlayer loopPlayer([&composerLeads] { return composerLeads; });
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
 
-    SUBCASE("fuehrt der Composer, spielt der Loop nicht — nichts wird angefasst")
+    SUBCASE("if the Composer leads the loop does not play — nothing is touched")
     {
-        composerFuehrt = true;
-        CHECK(!spieler.mayPlay());
-        CHECK(!spieler.start(engine, player));
-        CHECK(!spieler.isPlaying());
-        CHECK(engine.protokoll.isEmpty());
+        composerLeads = true;
+        CHECK(!loopPlayer.mayPlay());
+        CHECK(!loopPlayer.start(engine, player));
+        CHECK(!loopPlayer.isPlaying());
+        CHECK(engine.log.isEmpty());
         CHECK(player.isPlaying());
     }
-    SUBCASE("uebernimmt der Composer, haelt der Loop im naechsten Takt — der Player bleibt dem Composer")
+    SUBCASE("when the Composer takes over the loop stops at the next tick — the Player stays with the Composer")
     {
-        REQUIRE(spieler.start(engine, player));
-        spieler.bar();
-        CHECK(spieler.isPlaying());
-        composerFuehrt = true;
-        const int plays = player.zahl(QStringLiteral("play"));
-        spieler.bar();
-        CHECK(!spieler.isPlaying());
+        REQUIRE(loopPlayer.start(engine, player));
+        loopPlayer.bar();
+        CHECK(loopPlayer.isPlaying());
+        composerLeads = true;
+        const int plays = player.number(QStringLiteral("play"));
+        loopPlayer.bar();
+        CHECK(!loopPlayer.isPlaying());
         CHECK(audioMixer() == INVALID_STREAM);
-        CHECK(engine.zahl(QStringLiteral("free mixer")) == 1);
-        CHECK(player.zahl(QStringLiteral("play")) == plays);  // nicht weitergespielt
+        CHECK(engine.number(QStringLiteral("free mixer")) == 1);
+        CHECK(player.number(QStringLiteral("play")) == plays);  // nicht weitergespielt
         // und er startet nicht wieder, solange der Composer fuehrt
-        CHECK(!spieler.start(engine, player));
-        composerFuehrt = false;
-        CHECK(spieler.start(engine, player));
+        CHECK(!loopPlayer.start(engine, player));
+        composerLeads = false;
+        CHECK(loopPlayer.start(engine, player));
     }
 }
 
-TEST_CASE("Loop Spieler: im Takt schweigt der Player, seine Lautstaerke gilt fuer den Loop")
+TEST_CASE("Loop player: on the tick the Player is silent and its volume applies to the loop")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
-    player.laut = 0.8f;
-    REQUIRE(spieler.start(engine, player));
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+    player.loudness = 0.8f;
+    REQUIRE(loopPlayer.start(engine, player));
     // schon beim Start gesetzt, bevor etwas zu hoeren ist
-    CHECK(engine.stream(engine.mixer).lautstaerke == 0.8f);
+    CHECK(engine.stream(engine.mixer).volume == 0.8f);
 
-    player.laut = 0.4f;
-    spieler.bar();
-    CHECK(engine.stream(engine.mixer).lautstaerke == 0.4f);
-    player.stumm = true;
-    spieler.bar();
-    CHECK(engine.stream(engine.mixer).lautstaerke == 0.0f);
-    player.stumm = false;
-    spieler.bar();
-    CHECK(engine.stream(engine.mixer).lautstaerke == 0.4f);
+    player.loudness = 0.4f;
+    loopPlayer.bar();
+    CHECK(engine.stream(engine.mixer).volume == 0.4f);
+    player.muted = true;
+    loopPlayer.bar();
+    CHECK(engine.stream(engine.mixer).volume == 0.0f);
+    player.muted = false;
+    loopPlayer.bar();
+    CHECK(engine.stream(engine.mixer).volume == 0.4f);
 
     // jemand startet den Player: der Loop steht darueber
     player.play();
     REQUIRE(player.isPlaying());
-    spieler.bar();
+    loopPlayer.bar();
     CHECK(!player.isPlaying());
-    CHECK(spieler.isPlaying());
+    CHECK(loopPlayer.isPlaying());
 }
 
-TEST_CASE("Loop Spieler: ein geaenderter Loop gilt sofort, Klaenge werden nur bei Bedarf neu geladen")
+TEST_CASE("Loop player: a changed loop applies at once and sounds are only reloaded when needed")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
-    CHECK(engine.dekodiert.isEmpty());  // geladen wird erst, wenn gespielt wird
-    REQUIRE(spieler.start(engine, player));
-    spieler.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
-    REQUIRE(engine.dekodiert.size() == 1);
-    CHECK(engine.dekodiert[0] == QStringLiteral("C:/s/a.wav"));
-    CHECK(ersterWert(engine.generator) == 0.5f);
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+    CHECK(engine.decoded.isEmpty());  // geladen wird erst, wenn gespielt wird
+    REQUIRE(loopPlayer.start(engine, player));
+    loopPlayer.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
+    REQUIRE(engine.decoded.size() == 1);
+    CHECK(engine.decoded[0] == QStringLiteral("C:/s/a.wav"));
+    CHECK(firstValue(engine.generator) == 0.5f);
 
     // ein anderes Muster, halbe Lautstaerke auf dem ersten Schritt: kein neues Laden
-    spieler.setLoop(spielLoop({0.5, 0, 0, 0}));
-    CHECK(engine.dekodiert.size() == 1);
-    spieler.start(engine, player);  // von vorn
-    CHECK(ersterWert(engine.generator) == 0.25f);
+    loopPlayer.setLoop(playLoop({0.5, 0, 0, 0}));
+    CHECK(engine.decoded.size() == 1);
+    loopPlayer.start(engine, player);  // von vorn
+    CHECK(firstValue(engine.generator) == 0.25f);
 
     // ein anderer Klang: neu geladen
-    spieler.setLoop(spielLoop({1, 0, 0, 0}, QStringLiteral("C:/s/b.wav")));
-    spieler.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
-    REQUIRE(engine.dekodiert.size() == 2);
-    CHECK(engine.dekodiert[1] == QStringLiteral("C:/s/b.wav"));
-    CHECK(spieler.report().isEmpty());
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}, QStringLiteral("C:/s/b.wav")));
+    loopPlayer.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
+    REQUIRE(engine.decoded.size() == 2);
+    CHECK(engine.decoded[1] == QStringLiteral("C:/s/b.wav"));
+    CHECK(loopPlayer.report().isEmpty());
 
     // ein Klang, der sich nicht laden laesst: Bericht, die Spur schweigt
-    spieler.setLoop(spielLoop({1, 0, 0, 0}, QStringLiteral("C:/s/gibtsnicht.wav")));
-    spieler.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
-    REQUIRE(spieler.report().size() == 1);
-    CHECK(spieler.report()[0].startsWith(QStringLiteral("Sound not loaded: ")));
-    spieler.start(engine, player);
-    CHECK(ersterWert(engine.generator) == 0.0f);
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}, QStringLiteral("C:/s/gibtsnicht.wav")));
+    loopPlayer.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
+    REQUIRE(loopPlayer.report().size() == 1);
+    CHECK(loopPlayer.report()[0].startsWith(QStringLiteral("Sound not loaded: ")));
+    loopPlayer.start(engine, player);
+    CHECK(firstValue(engine.generator) == 0.0f);
 }
 
-TEST_CASE("Loop Spieler: die Stelle in Schritten, und Play beginnt von vorn")
+TEST_CASE("Loop player: the position in steps and Play starts from the beginning")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
-    CHECK(spieler.positionSteps() == 0.0);
-    REQUIRE(spieler.start(engine, player));
-    CHECK(spieler.positionSteps() == 0.0);
-    spieler.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+    CHECK(loopPlayer.positionSteps() == 0.0);
+    REQUIRE(loopPlayer.start(engine, player));
+    CHECK(loopPlayer.positionSteps() == 0.0);
+    loopPlayer.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
 
     // der Mixer holt 11025 Abtastwerte: bei 120 BPM und 44100 Hz zwei Schritte
     std::vector<float> block(2 * 11025);
     engine.generator->render(block.data(), 11025);
-    CHECK(spieler.positionSteps() == doctest::Approx(2.0));
+    CHECK(loopPlayer.positionSteps() == doctest::Approx(2.0));
     // ueber den Durchlauf (16 Schritte) hinaus zaehlt sie wieder von vorn
     for (int i = 0; i < 8; ++i) engine.generator->render(block.data(), 11025);
-    CHECK(spieler.positionSteps() == doctest::Approx(2.0));
+    CHECK(loopPlayer.positionSteps() == doctest::Approx(2.0));
 
-    REQUIRE(spieler.start(engine, player));  // spielt schon: von vorn, kein zweiter Mixer
-    CHECK(spieler.positionSteps() == 0.0);
-    CHECK(engine.zahl(QStringLiteral("mixer")) == 1);
+    REQUIRE(loopPlayer.start(engine, player));  // spielt schon: von vorn, kein zweiter Mixer
+    CHECK(loopPlayer.positionSteps() == 0.0);
+    CHECK(engine.number(QStringLiteral("mixer")) == 1);
 }
 
-TEST_CASE("Loop Spieler S276: die Stelle in Schritten folgt der Tempo-Spur")
+TEST_CASE("Loop player S276: the position in steps follows the tempo lane")
 {
     // Befund S276 (Guilmant): die Stelle teilte die Frames durch einen festen Schritt — bei schnellerem Tempo lief die
     // Marke zu langsam und sprang vor dem Ende der Spuren zum Anfang
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    Loop loop = spielLoop({1, 0, 0, 0});
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    Loop loop = playLoop({1, 0, 0, 0});
     REQUIRE(loop.bpm == doctest::Approx(120.0));
     loop.tempo = {TempoPoint{4.0, 120.0}, TempoPoint{4.0, 60.0}};  // ab Schritt 4 halb so schnell
-    spieler.setLoop(loop);
-    REQUIRE(spieler.start(engine, player));
-    spieler.waitForTones();
+    loopPlayer.setLoop(loop);
+    REQUIRE(loopPlayer.start(engine, player));
+    loopPlayer.waitForTones();
 
     // eine Sekunde: vier Schritte in 0,5 s bei 120 BPM, dann zwei in 0,5 s bei 60 BPM (fest waeren es acht)
     std::vector<float> block(2 * 11025);
     for (int i = 0; i < 4; ++i) engine.generator->render(block.data(), 11025);
-    CHECK(spieler.positionSteps() == doctest::Approx(6.0));
+    CHECK(loopPlayer.positionSteps() == doctest::Approx(6.0));
 
     // Springen und Stelle sind dieselbe Abbildung
-    REQUIRE(spieler.jumpTo(10.0));
-    CHECK(spieler.positionSteps() == doctest::Approx(10.0));
+    REQUIRE(loopPlayer.jumpTo(10.0));
+    CHECK(loopPlayer.positionSteps() == doctest::Approx(10.0));
     engine.generator->render(block.data(), 11025);  // 0,25 s bei 60 BPM: ein Schritt
-    CHECK(spieler.positionSteps() == doctest::Approx(11.0));
+    CHECK(loopPlayer.positionSteps() == doctest::Approx(11.0));
 }
 
-TEST_CASE("Loop Spieler: ohne Mixer oder ohne die Naht bleibt alles, wie es war")
+TEST_CASE("Loop player: without a mixer or without the seam everything stays as it was")
 {
-    SpielPlayer player;
+    PlaybackPlayer player;
     player.play();
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
 
-    SUBCASE("die Engine hat keinen Mixer")
+    SUBCASE("the engine has no mixer")
     {
-        LoopPappEngine engine;
-        engine.ohneMixer = true;
-        CHECK(!spieler.start(engine, player));
+        FakeLoopEngine engine;
+        engine.withoutMixer = true;
+        CHECK(!loopPlayer.start(engine, player));
     }
-    SUBCASE("die Engine kennt keine selbst rechnende Quelle: der Mixer geht wieder")
+    SUBCASE("the engine knows no self-computing source: the mixer goes away again")
     {
-        papp::PappMischEngine engine;
-        CHECK(!spieler.start(engine, player));
-        CHECK(engine.zahl(QStringLiteral("free mixer")) == 1);
+        fake::FakeMixEngine engine;
+        CHECK(!loopPlayer.start(engine, player));
+        CHECK(engine.number(QStringLiteral("free mixer")) == 1);
     }
-    CHECK(!spieler.isPlaying());
+    CHECK(!loopPlayer.isPlaying());
     CHECK(player.isPlaying());
     CHECK(audioMixer() == INVALID_STREAM);
 }
 
-TEST_CASE("Loop Spieler: es gibt nur einen Ton — und wer geht, gibt ihn frei")
+TEST_CASE("Loop player: there is only one audio output — and whoever leaves releases it")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer erster;
-    erster.setLoop(spielLoop({1, 0, 0, 0}));
-    REQUIRE(erster.start(engine, player));
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer first;
+    first.setLoop(playLoop({1, 0, 0, 0}));
+    REQUIRE(first.start(engine, player));
     {
-        LoopPlayer zweiter;
-        zweiter.setLoop(spielLoop({1, 1, 1, 1}));
-        REQUIRE(zweiter.start(engine, player));
-        CHECK(!erster.isPlaying());
-        CHECK(LoopPlayer::playingInstance() == &zweiter);
-        CHECK(engine.zahl(QStringLiteral("free mixer")) == 1);
+        LoopPlayer second;
+        second.setLoop(playLoop({1, 1, 1, 1}));
+        REQUIRE(second.start(engine, player));
+        CHECK(!first.isPlaying());
+        CHECK(LoopPlayer::playingInstance() == &second);
+        CHECK(engine.number(QStringLiteral("free mixer")) == 1);
     }
     // der zweite ist zerstoert: Quelle und Mixer sind frei
     CHECK(LoopPlayer::playingInstance() == nullptr);
     CHECK(engine.generator == nullptr);
-    CHECK(engine.zahl(QStringLiteral("free mixer")) == 2);
+    CHECK(engine.number(QStringLiteral("free mixer")) == 2);
 }
 
-TEST_CASE("Loop Spieler: die Spitze der Summe — der groesste Betrag seit der letzten Frage")
+TEST_CASE("Loop player: the peak of the sum — the largest magnitude since the last query")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
-    CHECK(spieler.takePeak() == 0.0f);  // er spielt nicht
-    REQUIRE(spieler.start(engine, player));
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+    CHECK(loopPlayer.takePeak() == 0.0f);  // er spielt nicht
+    REQUIRE(loopPlayer.start(engine, player));
     REQUIRE(engine.generator != nullptr);
-    spieler.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
-    CHECK(spieler.takePeak() == 0.0f);  // noch kein Block gerechnet
-    CHECK(ersterWert(engine.generator) == 0.5f);
-    CHECK(spieler.takePeak() == 0.5f);
-    CHECK(spieler.takePeak() == 0.0f);  // die Frage setzt sie zurueck
+    loopPlayer.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
+    CHECK(loopPlayer.takePeak() == 0.0f);  // noch kein Block gerechnet
+    CHECK(firstValue(engine.generator) == 0.5f);
+    CHECK(loopPlayer.takePeak() == 0.5f);
+    CHECK(loopPlayer.takePeak() == 0.0f);  // die Frage setzt sie zurueck
 
     // zwei Spuren auf demselben Schlag addieren sich: die Summe geht ueber 1 (L6 a)
-    Loop laut = spielLoop({1, 0, 0, 0});
-    laut.pattern[0].lanes.push_back({QStringLiteral("B"), QStringLiteral("C:/s/b.wav"), 1.0, 0.0, false});
-    laut.pattern[0].lanes.push_back({QStringLiteral("C"), QStringLiteral("C:/s/c.wav"), 1.0, 0.0, false});
-    laut.pattern[0].rows = {{1, 0, 0, 0}, {1, 0, 0, 0}, {1, 0, 0, 0}};
-    spieler.setLoop(laut);
-    REQUIRE(spieler.start(engine, player));  // von vorn
-    spieler.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
-    (void)ersterWert(engine.generator);
-    CHECK(spieler.takePeak() == doctest::Approx(1.5f));
+    Loop loudness = playLoop({1, 0, 0, 0});
+    loudness.pattern[0].lanes.push_back({QStringLiteral("B"), QStringLiteral("C:/s/b.wav"), 1.0, 0.0, false});
+    loudness.pattern[0].lanes.push_back({QStringLiteral("C"), QStringLiteral("C:/s/c.wav"), 1.0, 0.0, false});
+    loudness.pattern[0].rows = {{1, 0, 0, 0}, {1, 0, 0, 0}, {1, 0, 0, 0}};
+    loopPlayer.setLoop(loudness);
+    REQUIRE(loopPlayer.start(engine, player));  // von vorn
+    loopPlayer.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29d)
+    (void)firstValue(engine.generator);
+    CHECK(loopPlayer.takePeak() == doctest::Approx(1.5f));
 }
 
-TEST_CASE("Loop Panel: Play pattern spielt ein Muster allein, Play wieder den ganzen Loop")
+TEST_CASE("Loop panel: Play pattern plays one pattern alone and Play the whole loop again")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
+    LoopSettings settings;
 
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString beispiel = wurzel.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
-    REQUIRE(QFileInfo::exists(beispiel));
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString example = rootFolder.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
+    REQUIRE(QFileInfo::exists(example));
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
-    IAudioPlayer* player = dienste.tryResolve<IAudioPlayer>();
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
+    IAudioPlayer* player = services.tryResolve<IAudioPlayer>();
     REQUIRE(player != nullptr);
     player->play();
 
-    LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
-    REQUIRE(panel.load(beispiel));
+    LoopPanel panel(services);  // nicht gezeigt: kein Fenster
+    REQUIRE(panel.load(example));
     auto* play = panel.findChild<QPushButton*>(QStringLiteral("loopPlay"));
     REQUIRE(play != nullptr);
     REQUIRE(panel.loop().pattern.size() >= 2);
@@ -888,13 +888,13 @@ TEST_CASE("Loop Panel: Play pattern spielt ein Muster allein, Play wieder den ga
     CHECK(play->text() == QStringLiteral("Stop"));
     CHECK_FALSE(player->isPlaying());
     // gespielt wird ein Loop aus einem Kanal mit einem Clip dieses Musters, so lang wie das Muster
-    const Loop& allein = panel.loopPlayer().loop();
-    REQUIRE(allein.pattern.size() == 1);
-    CHECK(allein.pattern[0] == basis);
-    REQUIRE(allein.channels.size() == 1);
-    REQUIRE(allein.channels[0].clips.size() == 1);
-    CHECK(allein.passBars() == basis.bars);
-    CHECK(allein.bpm == panel.loop().bpm);
+    const Loop& alone = panel.loopPlayer().loop();
+    REQUIRE(alone.pattern.size() == 1);
+    CHECK(alone.pattern[0] == basis);
+    REQUIRE(alone.channels.size() == 1);
+    REQUIRE(alone.channels[0].clips.size() == 1);
+    CHECK(alone.passBars() == basis.bars);
+    CHECK(alone.bpm == panel.loop().bpm);
     CHECK(panel.loop().channels.size() == 2);  // der Loop des Panels bleibt, wie er ist
 
     // Play im Panel haelt an; danach spielt Play den ganzen Loop
@@ -918,75 +918,75 @@ namespace
 {
 
 /// Eine Komposition mit einem Audio-Kanal und einem Clip dieser Datei.
-lumi::composer::Composition mitClip(const QString& datei, std::int64_t start, std::int64_t ende,
-                                    std::int64_t einsatz = 0)
+lumi::composer::Composition withClip(const QString& file, std::int64_t start, std::int64_t end,
+                                    std::int64_t onset = 0)
 {
     lumi::composer::Clip clip;
-    clip.file = datei;
+    clip.file = file;
     clip.startMs = start;
-    clip.endMs = ende;
-    clip.onsetMs = einsatz;
-    lumi::composer::Channel kanal;
-    kanal.art = lumi::composer::ChannelKind::Audio;
-    kanal.name = QStringLiteral("A1");
-    kanal.clips = {clip};
+    clip.endMs = end;
+    clip.onsetMs = onset;
+    lumi::composer::Channel channel;
+    channel.art = lumi::composer::ChannelKind::Audio;
+    channel.name = QStringLiteral("A1");
+    channel.clips = {clip};
     lumi::composer::Composition k;
-    k.channels = {kanal};
+    k.channels = {channel};
     return k;
 }
 
 /// Die Stelle des Klangerzeugers im Durchlauf, in Millisekunden.
-double stelleMs(const LoopPappEngine& engine)
+double positionMs(const FakeLoopEngine& engine)
 {
-    const auto* erzeuger = dynamic_cast<const SoundGenerator*>(engine.generator);
-    REQUIRE(erzeuger != nullptr);
-    return 1000.0 * static_cast<double>(erzeuger->positionInPass()) / engine.getSampleRate();
+    const auto* generator = dynamic_cast<const SoundGenerator*>(engine.generator);
+    REQUIRE(generator != nullptr);
+    return 1000.0 * static_cast<double>(generator->positionInPass()) / engine.getSampleRate();
 }
 
 }  // namespace
 
-TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiederholt sich und zaehlt als Song")
+TEST_CASE("Loop in the Composer: a loop clip is a sound generator in the mixer; it repeats and counts as a song")
 {
     using lumi::composer::AudioRouting;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
     // 4 Takte zu einem Schlag, 4 Schritte je Schlag, 120 BPM: ein Durchlauf dauert 2000 ms
-    Loop loop = spielLoop({1, 0, 0, 0});
+    Loop loop = playLoop({1, 0, 0, 0});
     loop.tags.title = QStringLiteral("Mein Beat");
     loop.tags.artist = QStringLiteral("Ich");
     loop.tags.album = QStringLiteral("Erste Loops");
     loop.tags.year = QStringLiteral("2026");
     loop.tags.text = QStringLiteral("la la");
-    const QString pfad = ordner.filePath(QStringLiteral("beat.lvloop"));
-    REQUIRE(saveLoop(loop, pfad));
+    const QString filePath = folder.filePath(QStringLiteral("beat.lvloop"));
+    REQUIRE(saveLoop(loop, filePath));
 
-    LoopPappEngine engine;
-    SpielPlayer player;
-    AudioRouting fuehrung;
-    REQUIRE(fuehrung.apply(engine, player));
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    AudioRouting routing;
+    REQUIRE(routing.apply(engine, player));
     // der Clip laeuft von 1000 bis 6000: zweieinhalb Durchlaeufe
-    const lumi::composer::Composition k = mitClip(pfad, 1000, 6000);
+    const lumi::composer::Composition k = withClip(filePath, 1000, 6000);
 
-    SUBCASE("Vorlauf, Einstieg, Sprung ueber den Durchlauf hinaus, Ende")
+    SUBCASE("Pre-roll; entry; jump beyond the pass; end")
     {
         // im Vorlauf: die Quelle steht schon im Mixer, angehalten — einen Song meldet noch niemand
-        AudioRouting::Result e = fuehrung.bar(k, 0, true);
-        fuehrung.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
-        CHECK(fuehrung.sources() == 1);
-        CHECK(fuehrung.loops() == 1);
+        AudioRouting::Result e = routing.bar(k, 0, true);
+        routing.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
+        CHECK(routing.sources() == 1);
+        CHECK(routing.loops() == 1);
         REQUIRE(engine.generator != nullptr);
-        CHECK(engine.stream(engine.generatorQuelle).haelt);
+        CHECK(engine.stream(engine.generatorSource).holds);
         CHECK_FALSE(e.hasSong);
-        CHECK(engine.zahl(QStringLiteral("generator")) == 1);
-        CHECK(engine.dekodiert == QStringList{QStringLiteral("C:/s/a.wav")});  // sein Klang ist geladen
+        CHECK(engine.number(QStringLiteral("generator")) == 1);
+        CHECK(engine.decoded == QStringList{QStringLiteral("C:/s/a.wav")});  // sein Klang ist geladen
 
         // der Einstieg: sie laeuft, von vorn — und ist der laufende Song, mit den Tags der Datei
-        e = fuehrung.bar(k, 1000, true);
-        CHECK_FALSE(engine.stream(engine.generatorQuelle).haelt);
-        CHECK(stelleMs(engine) == doctest::Approx(0.0));
+        e = routing.bar(k, 1000, true);
+        CHECK_FALSE(engine.stream(engine.generatorSource).holds);
+        CHECK(positionMs(engine) == doctest::Approx(0.0));
         REQUIRE(e.hasSong);
         REQUIRE(e.songChanged);
-        CHECK(e.song.filePath == pfad);
+        CHECK(e.song.filePath == filePath);
         CHECK(e.song.title == QStringLiteral("Mein Beat"));
         CHECK(e.song.artist == QStringLiteral("Ich"));
         CHECK(e.song.album == QStringLiteral("Erste Loops"));
@@ -998,205 +998,205 @@ TEST_CASE("Loop im Composer: ein Loop-Clip ist ein Klangerzeuger im Mixer, wiede
         CHECK(e.songRunning);
 
         // derselbe Song im naechsten Takt: nicht noch einmal gemeldet
-        e = fuehrung.bar(k, 1033, true);
+        e = routing.bar(k, 1033, true);
         CHECK(e.hasSong);
         CHECK_FALSE(e.songChanged);
 
         // ein Sprung der Uhr in den zweiten Durchlauf: 3500 ms im Clip sind 1500 ms im Loop
-        e = fuehrung.bar(k, 4500, true);
-        CHECK(stelleMs(engine) == doctest::Approx(1500.0).epsilon(0.001));
+        e = routing.bar(k, 4500, true);
+        CHECK(positionMs(engine) == doctest::Approx(1500.0).epsilon(0.001));
         CHECK(e.songPositionMs == 1500);
         CHECK(e.songDurationMs == 2000);
-        CHECK(fuehrung.repositionCount() == 0);  // ein Sprung ist kein Davonlaufen
+        CHECK(routing.repositionCount() == 0);  // ein Sprung ist kein Davonlaufen
 
         // hinter dem Clip: die Quelle geht
-        e = fuehrung.bar(k, 6100, true);
-        CHECK(fuehrung.sources() == 0);
+        e = routing.bar(k, 6100, true);
+        CHECK(routing.sources() == 0);
         CHECK(engine.generator == nullptr);
         CHECK_FALSE(e.hasSong);
     }
 
-    SUBCASE("laeuft der Klangerzeuger der Uhr davon, wird er nachgesetzt wie ein Song (T1 a)")
+    SUBCASE("if the sound generator runs away from the clock it is repositioned like a song (T1 a)")
     {
-        (void)fuehrung.bar(k, 1000, true);
+        (void)routing.bar(k, 1000, true);
         // die Engine aus Pappe rechnet nichts: der Klangerzeuger bleibt stehen, die Uhr laeuft
-        for (std::int64_t stelle = 1033; stelle <= 1490; stelle += 33) (void)fuehrung.bar(k, stelle, true);
-        CHECK(fuehrung.repositionCount() == 0);  // in der Schonfrist wird nicht geprueft
-        for (std::int64_t stelle = 1500; stelle <= 1800; stelle += 33) (void)fuehrung.bar(k, stelle, true);
-        CHECK(fuehrung.repositionCount() >= 1);
+        for (std::int64_t position = 1033; position <= 1490; position += 33) (void)routing.bar(k, position, true);
+        CHECK(routing.repositionCount() == 0);  // in der Schonfrist wird nicht geprueft
+        for (std::int64_t position = 1500; position <= 1800; position += 33) (void)routing.bar(k, position, true);
+        CHECK(routing.repositionCount() >= 1);
         // gesetzt wurde auf die Stelle der Uhr im Loop
-        CHECK(stelleMs(engine) > 500.0);
-        CHECK(stelleMs(engine) <= 800.0);
+        CHECK(positionMs(engine) > 500.0);
+        CHECK(positionMs(engine) <= 800.0);
     }
 
-    SUBCASE("der Einsatz: der Clip beginnt mitten im Durchlauf")
+    SUBCASE("the onset: the clip begins in the middle of the pass")
     {
-        const lumi::composer::Composition mitEinsatz = mitClip(pfad, 1000, 6000, 500);
-        AudioRouting::Result e = fuehrung.bar(mitEinsatz, 1000, true);
-        CHECK(stelleMs(engine) == doctest::Approx(500.0).epsilon(0.001));
+        const lumi::composer::Composition withOnset = withClip(filePath, 1000, 6000, 500);
+        AudioRouting::Result e = routing.bar(withOnset, 1000, true);
+        CHECK(positionMs(engine) == doctest::Approx(500.0).epsilon(0.001));
         CHECK(e.songPositionMs == 500);
         // nach 1700 ms im Clip: 2200 ms im Loop, also 200 ms im zweiten Durchlauf
-        e = fuehrung.bar(mitEinsatz, 1000, false);
-        e = fuehrung.bar(mitEinsatz, 2700, false);
-        CHECK(stelleMs(engine) == doctest::Approx(200.0).epsilon(0.001));
+        e = routing.bar(withOnset, 1000, false);
+        e = routing.bar(withOnset, 2700, false);
+        CHECK(positionMs(engine) == doctest::Approx(200.0).epsilon(0.001));
         CHECK(e.songPositionMs == 200);
         CHECK_FALSE(e.songRunning);  // die Uhr steht
     }
 
-    SUBCASE("hat das Loop-Panel die Datei offen, spielt der Clip dessen Fassung und folgt ihr (L7 a)")
+    SUBCASE("if the Loop panel has the file open the clip plays its version and follows it (L7 a)")
     {
-        AudioRouting::Result e = fuehrung.bar(k, 1000, true);
-        fuehrung.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
+        AudioRouting::Result e = routing.bar(k, 1000, true);
+        routing.waitForTones();  // die Klaenge kommen aus dem Hintergrund (Stufe 29e)
         REQUIRE(e.songChanged);
-        e = fuehrung.bar(k, 1400, true);
+        e = routing.bar(k, 1400, true);
         CHECK_FALSE(e.songChanged);
 
         // das Panel meldet eine Fassung mit anderem Titel und doppeltem Tempo (Durchlauf 1000 ms)
-        Loop offen = loop;
-        offen.tags.title = QStringLiteral("Neuer Titel");
-        offen.bpm = 240.0;
-        reportOpen(pfad, offen);
-        e = fuehrung.bar(k, 1433, true);
+        Loop open = loop;
+        open.tags.title = QStringLiteral("Neuer Titel");
+        open.bpm = 240.0;
+        reportOpen(filePath, open);
+        e = routing.bar(k, 1433, true);
         REQUIRE(e.songChanged);  // er heisst jetzt anders: neu gemeldet
         CHECK(e.song.title == QStringLiteral("Neuer Titel"));
         CHECK(e.song.durationMs == 1000);
         CHECK(e.songDurationMs == 1000);
         // dieselbe Stelle der Uhr liegt woanders im Loop: 433 ms im Clip sind 433 ms im kuerzeren Durchlauf
-        CHECK(stelleMs(engine) == doctest::Approx(433.0).epsilon(0.01));
-        CHECK(engine.zahl(QStringLiteral("generator")) == 1);  // dieselbe Quelle, kein neuer Klangerzeuger
-        CHECK(engine.dekodiert.size() == 1);                   // die Klaenge sind dieselben: nichts neu geladen
+        CHECK(positionMs(engine) == doctest::Approx(433.0).epsilon(0.01));
+        CHECK(engine.number(QStringLiteral("generator")) == 1);  // dieselbe Quelle, kein neuer Klangerzeuger
+        CHECK(engine.decoded.size() == 1);                   // die Klaenge sind dieselben: nichts neu geladen
 
         // eine Meldung ohne Aenderung, und eine fuer eine andere Datei: nichts geschieht
-        reportOpen(pfad, offen);
-        e = fuehrung.bar(k, 1466, true);
+        reportOpen(filePath, open);
+        e = routing.bar(k, 1466, true);
         CHECK_FALSE(e.songChanged);
-        Loop fremd = loop;
-        fremd.tags.title = QStringLiteral("Fremd");
-        reportOpen(ordner.filePath(QStringLiteral("anderer.lvloop")), fremd);
-        e = fuehrung.bar(k, 1500, true);
+        Loop foreign = loop;
+        foreign.tags.title = QStringLiteral("Fremd");
+        reportOpen(folder.filePath(QStringLiteral("anderer.lvloop")), foreign);
+        e = routing.bar(k, 1500, true);
         CHECK_FALSE(e.songChanged);
         reportOpen({}, {});  // aufraeumen: die Ablage gilt fuer das ganze Programm
 
         // eine neue Quelle (nach einem Ende) liest wieder die Datei
-        (void)fuehrung.bar(k, 9000, true);
+        (void)routing.bar(k, 9000, true);
         CHECK(engine.generator == nullptr);
-        e = fuehrung.bar(k, 2000, true);
+        e = routing.bar(k, 2000, true);
         REQUIRE(e.songChanged);
         CHECK(e.song.title == QStringLiteral("Mein Beat"));
         CHECK(e.song.durationMs == 2000);
     }
 
-    SUBCASE("eine Datei, die kein Loop ist oder fehlt: ein Versuch, dann Stille")
+    SUBCASE("a file that is no loop or is missing: one attempt and then silence")
     {
-        const lumi::composer::Composition fehlt = mitClip(ordner.filePath(QStringLiteral("fehlt.lvloop")), 0, 4000);
-        AudioRouting::Result e = fuehrung.bar(fehlt, 100, true);
-        CHECK(fuehrung.sources() == 0);
-        CHECK(fuehrung.loops() == 0);
+        const lumi::composer::Composition missing = withClip(folder.filePath(QStringLiteral("fehlt.lvloop")), 0, 4000);
+        AudioRouting::Result e = routing.bar(missing, 100, true);
+        CHECK(routing.sources() == 0);
+        CHECK(routing.loops() == 0);
         CHECK(engine.generator == nullptr);
-        e = fuehrung.bar(fehlt, 133, true);
-        CHECK(engine.zahl(QStringLiteral("generator")) == 0);
+        e = routing.bar(missing, 133, true);
+        CHECK(engine.number(QStringLiteral("generator")) == 0);
     }
 
-    SUBCASE("Stufe 29e: fehlen Toene, schweigen nur sie (D); nach einer Aenderung klingt das Bisherige (C)")
+    SUBCASE("Stage 29e: if tones are missing only they are silent (D); after a change the previous version sounds (C)")
     {
         // D: der Clip beginnt, sein Klang wird noch gerechnet — der Klangerzeuger laeuft, still
-        engine.halten = true;
-        (void)fuehrung.bar(k, 1000, true);
-        AudioRouting::Preparation v = fuehrung.preparation();
+        engine.hold = true;
+        (void)routing.bar(k, 1000, true);
+        AudioRouting::Preparation v = routing.preparation();
         CHECK(v.total == 1);
         CHECK(v.doneCount == 0);
         CHECK(v.gaps);
         REQUIRE(engine.generator != nullptr);
-        CHECK(ersterWert(engine.generator) == 0.0f);
-        engine.halten = false;
-        fuehrung.waitForTones();
-        CHECK(fuehrung.preparation().total == 0);
+        CHECK(firstValue(engine.generator) == 0.0f);
+        engine.hold = false;
+        routing.waitForTones();
+        CHECK(routing.preparation().total == 0);
 
         // C: das Panel meldet eine Fassung mit einem anderen Klang — bis er da ist, klingt der bisherige
-        Loop offen = loop;
-        offen.pattern[0].lanes[0].sound = QStringLiteral("C:/s/b.wav");
-        engine.halten = true;
-        reportOpen(pfad, offen);
-        (void)fuehrung.bar(k, 1033, true);
-        v = fuehrung.preparation();
+        Loop open = loop;
+        open.pattern[0].lanes[0].sound = QStringLiteral("C:/s/b.wav");
+        engine.hold = true;
+        reportOpen(filePath, open);
+        (void)routing.bar(k, 1033, true);
+        v = routing.preparation();
         CHECK(v.total == 1);
         CHECK_FALSE(v.gaps);
-        engine.halten = false;
-        fuehrung.waitForTones();
-        CHECK(fuehrung.preparation().total == 0);
-        CHECK(engine.dekodiert.contains(QStringLiteral("C:/s/b.wav")));
+        engine.hold = false;
+        routing.waitForTones();
+        CHECK(routing.preparation().total == 0);
+        CHECK(engine.decoded.contains(QStringLiteral("C:/s/b.wav")));
         reportOpen({}, {});
     }
 
-    SUBCASE("ohne Titel in den Tags gilt der Dateiname")
+    SUBCASE("without a title in the tags the file name applies")
     {
-        Loop ohne = spielLoop({1, 0, 0, 0});
-        const QString namenlos = ordner.filePath(QStringLiteral("Drums am Abend.lvloop"));
-        REQUIRE(saveLoop(ohne, namenlos));
-        const AudioRouting::Result e = fuehrung.bar(mitClip(namenlos, 0, 4000), 0, true);
+        Loop without = playLoop({1, 0, 0, 0});
+        const QString nameless = folder.filePath(QStringLiteral("Drums am Abend.lvloop"));
+        REQUIRE(saveLoop(without, nameless));
+        const AudioRouting::Result e = routing.bar(withClip(nameless, 0, 4000), 0, true);
         REQUIRE(e.songChanged);
         CHECK(e.song.title == QStringLiteral("Drums am Abend"));
         CHECK(e.song.artist.isEmpty());
     }
 
-    fuehrung.releaseHold();
+    routing.releaseHold();
     CHECK(engine.generator == nullptr);
 }
 
-TEST_CASE("S127 7a Loop Panel: Play des ganzen Loops meldet ihn als laufenden Song, Play pattern nicht, Stop gibt zurueck")
+TEST_CASE("S127 7a Loop panel: Play of the whole loop reports it as the current song; Play pattern does not; Stop gives back")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
+    LoopSettings settings;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
 
     // ein Loop mit Tags und zwei Mustern
-    Loop loop = spielLoop({1, 0, 0, 0});
+    Loop loop = playLoop({1, 0, 0, 0});
     loop.tags.title = QStringLiteral("Mein Beat");
     loop.tags.artist = QStringLiteral("Ich");
     loop.tags.text = QStringLiteral("la la");
-    Pattern zwei = loop.pattern[0];
-    zwei.name = QStringLiteral("N");
-    loop.pattern.push_back(zwei);
-    const QString pfad = ordner.filePath(QStringLiteral("beat.lvloop"));
-    REQUIRE(saveLoop(loop, pfad));
+    Pattern two = loop.pattern[0];
+    two.name = QStringLiteral("N");
+    loop.pattern.push_back(two);
+    const QString filePath = folder.filePath(QStringLiteral("beat.lvloop"));
+    REQUIRE(saveLoop(loop, filePath));
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
-    IEventBus* bus = dienste.tryResolve<IEventBus>();
+    ServiceContainer services;
+    services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
+    IEventBus* bus = services.tryResolve<IEventBus>();
     REQUIRE(bus != nullptr);
     std::vector<TrackInfo> songs;
-    std::vector<int> stellen;
-    std::vector<PlaybackState> zustaende;
-    const auto aboSong = bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) { songs.push_back(e.track); });
-    const auto aboStelle =
-        bus->subscribeScoped<PlaybackPositionEvent>([&](const PlaybackPositionEvent& e) { stellen.push_back(e.positionMs); });
-    const auto aboZustand =
-        bus->subscribeScoped<PlaybackStateEvent>([&](const PlaybackStateEvent& e) { zustaende.push_back(e.state); });
-    const auto takte = [] {
-        QElapsedTimer uhr;
-        uhr.start();
-        while (uhr.elapsed() < 150) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    std::vector<int> positions;
+    std::vector<PlaybackState> states;
+    const auto songSubscription = bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) { songs.push_back(e.track); });
+    const auto positionSubscription =
+        bus->subscribeScoped<PlaybackPositionEvent>([&](const PlaybackPositionEvent& e) { positions.push_back(e.positionMs); });
+    const auto stateSubscription =
+        bus->subscribeScoped<PlaybackStateEvent>([&](const PlaybackStateEvent& e) { states.push_back(e.state); });
+    const auto bars = [] {
+        QElapsedTimer clock;
+        clock.start();
+        while (clock.elapsed() < 150) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
     };
 
-    LoopPanel panel(dienste);  // nicht gezeigt: der Takt laeuft trotzdem
-    REQUIRE(panel.load(pfad));
-    takte();
+    LoopPanel panel(services);  // nicht gezeigt: der Takt laeuft trotzdem
+    REQUIRE(panel.load(filePath));
+    bars();
     CHECK(songs.empty());  // nichts spielt: nichts gemeldet
     CHECK(runningLoop() == nullptr);
 
     // --- Play: der Loop ist der laufende Song, mit seinen Tags; „laeuft", die Stelle
     REQUIRE(panel.play());
-    takte();
+    bars();
     REQUIRE(songs.size() == 1);
-    CHECK(songs[0].filePath == pfad);
+    CHECK(songs[0].filePath == filePath);
     CHECK(songs[0].title == QStringLiteral("Mein Beat"));
     CHECK(songs[0].artist == QStringLiteral("Ich"));
     CHECK(songs[0].lyricsPlain == QStringLiteral("la la"));
@@ -1204,221 +1204,221 @@ TEST_CASE("S127 7a Loop Panel: Play des ganzen Loops meldet ihn als laufenden So
     REQUIRE(runningLoop() != nullptr);
     CHECK(runningLoop()->title == QStringLiteral("Mein Beat"));
     // das Player-Panel, erst jetzt sichtbar, zeigt ihn als „Loop - <Titel>"
-    PlayerPanel spielerPanel(dienste);
-    testfenster::platziere(spielerPanel);
-    spielerPanel.show();
+    PlayerPanel playerPanel(services);
+    testwindow::placeWindow(playerPanel);
+    playerPanel.show();
     QCoreApplication::processEvents();
-    const auto loopTitel = [&]() -> QString {
-        for (const QLabel* l : spielerPanel.findChildren<QLabel*>())
+    const auto loopTitle = [&]() -> QString {
+        for (const QLabel* l : playerPanel.findChildren<QLabel*>())
             if (l->text().startsWith(QStringLiteral("Loop - "))) return l->text();
         return {};
     };
-    CHECK(loopTitel() == QStringLiteral("Loop - Mein Beat"));
-    REQUIRE_FALSE(zustaende.empty());
-    CHECK(zustaende.back() == PlaybackState::Playing);
-    CHECK_FALSE(stellen.empty());
+    CHECK(loopTitle() == QStringLiteral("Loop - Mein Beat"));
+    REQUIRE_FALSE(states.empty());
+    CHECK(states.back() == PlaybackState::Playing);
+    CHECK_FALSE(positions.empty());
     // ein Sprung: die Stelle kommt mit
     panel.setStartPosition(8);  // 8 von 16 Schritten = die Mitte des Durchlaufs
-    takte();
-    CHECK(stellen.back() == static_cast<int>(std::lround(panel.loop().passMs() / 2.0)));
+    bars();
+    CHECK(positions.back() == static_cast<int>(std::lround(panel.loop().passMs() / 2.0)));
     CHECK(songs.size() == 1);  // derselbe Song: nicht noch einmal
 
     // --- andere Tags: neu gemeldet
-    LoopTags neueTags = panel.loop().tags;
-    neueTags.title = QStringLiteral("Anders");
-    panel.setTags(neueTags);
-    takte();
+    LoopTags newTags = panel.loop().tags;
+    newTags.title = QStringLiteral("Anders");
+    panel.setTags(newTags);
+    bars();
     REQUIRE(songs.size() == 2);
     CHECK(songs[1].title == QStringLiteral("Anders"));
-    CHECK(loopTitel() == QStringLiteral("Loop - Anders"));  // das Panel hoert am Bus mit
+    CHECK(loopTitle() == QStringLiteral("Loop - Anders"));  // das Panel hoert am Bus mit
 
     // --- Play pattern: Vorhoeren — der Song des Players gilt wieder
     REQUIRE(panel.playPattern(QStringLiteral("N")));
-    takte();
+    bars();
     REQUIRE(songs.size() == 3);
     CHECK(songs[2].filePath == QStringLiteral("song"));  // der Titel des Players
     CHECK(runningLoop() == nullptr);
-    CHECK(zustaende.back() == PlaybackState::Paused);
+    CHECK(states.back() == PlaybackState::Paused);
 
     // --- wieder Play, dann Stop: zurueck zum Player
     REQUIRE(panel.play());
-    takte();
+    bars();
     REQUIRE(songs.size() == 4);
     CHECK(songs[3].title == QStringLiteral("Anders"));
     panel.stop();
-    takte();
+    bars();
     REQUIRE(songs.size() == 5);
     CHECK(songs[4].filePath == QStringLiteral("song"));
     CHECK(runningLoop() == nullptr);
-    CHECK(loopTitel().isEmpty());  // wieder der Titel des Players
+    CHECK(loopTitle().isEmpty());  // wieder der Titel des Players
 
     // --- ein Loop ohne Datei meldet sich nicht
     panel.fresh();
-    const std::size_t vorher = songs.size();
-    if (panel.play()) takte();
-    CHECK(songs.size() == vorher);
+    const std::size_t previous = songs.size();
+    if (panel.play()) bars();
+    CHECK(songs.size() == previous);
     CHECK(runningLoop() == nullptr);
     panel.stop();
 }
 
-TEST_CASE("S127 Loop 3b im Composer: ein Loop mit Effekten — der Klangerzeuger des Clips traegt sie")
+TEST_CASE("S127 Loop 3b in the Composer: a loop with effects — the sound generator of the clip carries them")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QCoreApplication app{argc, argv};  // die mitgelieferten Instrumente
     using namespace lumi::composer;
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString pfad = wurzel.filePath(QStringLiteral("asset/loop/effects_demo.lvloop"));
-    Loop mitFx;
-    REQUIRE(loadLoop(pfad, mitFx));
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString filePath = rootFolder.filePath(QStringLiteral("asset/loop/effects_demo.lvloop"));
+    Loop withFx;
+    REQUIRE(loadLoop(filePath, withFx));
     // die Stelle, an der ein Clip mit Effekten spielt
-    int startTakt = -1;
-    for (const auto& kanal : mitFx.channels)
-        for (const LoopClip& c : kanal.clips)
-            if (c.effectsActive() && startTakt < 0) startTakt = c.startBar;
-    REQUIRE(startTakt >= 0);
-    const double msJeTakt = mitFx.passMs() / mitFx.passBars();
+    int startBar = -1;
+    for (const auto& channel : withFx.channels)
+        for (const LoopClip& c : channel.clips)
+            if (c.effectsActive() && startBar < 0) startBar = c.startBar;
+    REQUIRE(startBar >= 0);
+    const double msPerBar = withFx.passMs() / withFx.passBars();
 
-    LoopPappEngine engine;
-    SpielPlayer player;
-    AudioRouting fuehrung;
-    REQUIRE(fuehrung.apply(engine, player));
-    const auto bei = static_cast<std::int64_t>(std::llround(startTakt * msJeTakt));
-    const Composition k = mitClip(pfad, 0, 120000);
-    (void)fuehrung.bar(k, bei, true);
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    AudioRouting routing;
+    REQUIRE(routing.apply(engine, player));
+    const auto at = static_cast<std::int64_t>(std::llround(startBar * msPerBar));
+    const Composition k = withClip(filePath, 0, 120000);
+    (void)routing.bar(k, at, true);
     // die Klaenge kommen aus dem Hintergrund (Stufe 29e); erst der naechste Takt schaltet um —
     // ohne das spielte der Clip still, wenn kein Fall davor den Tonspeicher gefuellt hat
-    fuehrung.waitForTones();
-    (void)fuehrung.bar(k, bei, true);
-    REQUIRE(fuehrung.loops() == 1);
-    const auto* erzeuger = dynamic_cast<const SoundGenerator*>(engine.generator);
-    REQUIRE(erzeuger != nullptr);
-    const auto programm = erzeuger->program();
-    REQUIRE(programm != nullptr);
-    CHECK(programm->effects != nullptr);  // die Effekte der Clips sind im Programm des Composers
-    CHECK_FALSE(programm->procedure.buses.empty());
+    routing.waitForTones();
+    (void)routing.bar(k, at, true);
+    REQUIRE(routing.loops() == 1);
+    const auto* generator = dynamic_cast<const SoundGenerator*>(engine.generator);
+    REQUIRE(generator != nullptr);
+    const auto program = generator->program();
+    REQUIRE(program != nullptr);
+    CHECK(program->effects != nullptr);  // die Effekte der Clips sind im Programm des Composers
+    CHECK_FALSE(program->procedure.buses.empty());
     // er rechnet: an der Stelle eines Clips mit Effekten kommt Ton heraus, und nichts ist kaputt
     std::vector<float> block(2 * 4096, 0.0f);
-    float spitze = 0.0f;
-    int kaputt = 0;
+    float peak = 0.0f;
+    int broken = 0;
     for (int i = 0; i < 20; ++i)
     {
         engine.generator->render(block.data(), 4096);
         for (float x : block)
         {
-            if (!std::isfinite(x)) ++kaputt;
-            spitze = std::max(spitze, std::abs(x));
+            if (!std::isfinite(x)) ++broken;
+            peak = std::max(peak, std::abs(x));
         }
     }
-    CHECK(kaputt == 0);
-    CHECK(spitze > 0.0f);
-    fuehrung.releaseHold();
+    CHECK(broken == 0);
+    CHECK(peak > 0.0f);
+    routing.releaseHold();
 }
 
-TEST_CASE("S127 W2 Loop im Composer: die Stelle je Loop fuer Panel und Editoren — der lauteste Clip, -1 ohne")
+TEST_CASE("S127 W2 Loop in the Composer: the position per loop for panel and editors — the loudest clip; -1 without one")
 {
     using namespace lumi::composer;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    const QString pfad = ordner.filePath(QStringLiteral("beat.lvloop"));
-    REQUIRE(saveLoop(spielLoop({1, 0, 0, 0}), pfad));  // ein Durchlauf 2000 ms
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString filePath = folder.filePath(QStringLiteral("beat.lvloop"));
+    REQUIRE(saveLoop(playLoop({1, 0, 0, 0}), filePath));  // ein Durchlauf 2000 ms
 
     // A1: der Loop 1000–6000 auf vollem Pegel; A2: derselbe Loop 3000–8000, ab 300 ms, halb so laut
-    Composition k = mitClip(pfad, 1000, 6000);
-    lumi::composer::Channel zweiter = k.channels[0];
-    zweiter.name = QStringLiteral("A2");
-    zweiter.clips[0].startMs = 3000;
-    zweiter.clips[0].endMs = 8000;
-    zweiter.clips[0].onsetMs = 300;
-    zweiter.clips[0].baseLevel = 0.5;
-    k.channels.push_back(zweiter);
+    Composition k = withClip(filePath, 1000, 6000);
+    lumi::composer::Channel second = k.channels[0];
+    second.name = QStringLiteral("A2");
+    second.clips[0].startMs = 3000;
+    second.clips[0].endMs = 8000;
+    second.clips[0].onsetMs = 300;
+    second.clips[0].baseLevel = 0.5;
+    k.channels.push_back(second);
 
-    LoopPappEngine engine;
-    SpielPlayer player;
-    AudioRouting fuehrung;
-    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);  // fuehrt noch nicht
-    REQUIRE(fuehrung.apply(engine, player));
-    (void)fuehrung.bar(k, 0, true);
-    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);  // im Vorlauf: noch kein Clip an der Stelle
-    (void)fuehrung.bar(k, 2500, true);
-    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(1500.0));
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    AudioRouting routing;
+    CHECK(routing.loopPositionMs(filePath) == -1.0);  // fuehrt noch nicht
+    REQUIRE(routing.apply(engine, player));
+    (void)routing.bar(k, 0, true);
+    CHECK(routing.loopPositionMs(filePath) == -1.0);  // im Vorlauf: noch kein Clip an der Stelle
+    (void)routing.bar(k, 2500, true);
+    CHECK(routing.loopPositionMs(filePath) == doctest::Approx(1500.0));
     // die Schreibweise des Pfads zaehlt nicht
-    CHECK(fuehrung.loopPositionMs(QDir::toNativeSeparators(pfad)) == doctest::Approx(1500.0));
-    CHECK(fuehrung.loopPositionMs(ordner.filePath(QStringLiteral("anderer.lvloop"))) == -1.0);
-    CHECK(fuehrung.loopPositionMs({}) == -1.0);
+    CHECK(routing.loopPositionMs(QDir::toNativeSeparators(filePath)) == doctest::Approx(1500.0));
+    CHECK(routing.loopPositionMs(folder.filePath(QStringLiteral("anderer.lvloop"))) == -1.0);
+    CHECK(routing.loopPositionMs({}) == -1.0);
 
     // beide spielen: A1 bei 2500 im Clip = 500 im Durchlauf, A2 bei 500 + 300 = 800 — A1 ist lauter
-    (void)fuehrung.bar(k, 3500, true);
-    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(500.0));
+    (void)routing.bar(k, 3500, true);
+    CHECK(routing.loopPositionMs(filePath) == doctest::Approx(500.0));
     // S130 W8 a: beide Stellen, der lauteste zuerst
-    REQUIRE(fuehrung.loopPositionsMs(pfad).size() == 2);
-    CHECK(fuehrung.loopPositionsMs(pfad)[0] == doctest::Approx(500.0));
-    CHECK(fuehrung.loopPositionsMs(pfad)[1] == doctest::Approx(800.0));
+    REQUIRE(routing.loopPositionsMs(filePath).size() == 2);
+    CHECK(routing.loopPositionsMs(filePath)[0] == doctest::Approx(500.0));
+    CHECK(routing.loopPositionsMs(filePath)[1] == doctest::Approx(800.0));
     // jetzt ist A2 lauter
     k.channels[0].clips[0].baseLevel = 0.4;
     k.channels[1].clips[0].baseLevel = 1.0;
-    (void)fuehrung.bar(k, 3533, true);
-    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(833.0));
-    REQUIRE(fuehrung.loopPositionsMs(pfad).size() == 2);
-    CHECK(fuehrung.loopPositionsMs(pfad)[1] == doctest::Approx(533.0));
+    (void)routing.bar(k, 3533, true);
+    CHECK(routing.loopPositionMs(filePath) == doctest::Approx(833.0));
+    REQUIRE(routing.loopPositionsMs(filePath).size() == 2);
+    CHECK(routing.loopPositionsMs(filePath)[1] == doctest::Approx(533.0));
     // das Gain zaehlt nicht (W2 a: die Pegelkurve)
     k.channels[0].clips[0].gainDb = 24.0;
-    (void)fuehrung.bar(k, 3566, true);
-    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(866.0));
+    (void)routing.bar(k, 3566, true);
+    CHECK(routing.loopPositionMs(filePath) == doctest::Approx(866.0));
     // nur noch A2: hinter dem Ende von A1
-    (void)fuehrung.bar(k, 7000, true);
-    CHECK(fuehrung.loopPositionMs(pfad) == doctest::Approx(300.0));  // 4000 + 300 = 4300 → 300
-    CHECK(fuehrung.loopPositionsMs(pfad).size() == 1);
+    (void)routing.bar(k, 7000, true);
+    CHECK(routing.loopPositionMs(filePath) == doctest::Approx(300.0));  // 4000 + 300 = 4300 → 300
+    CHECK(routing.loopPositionsMs(filePath).size() == 1);
     // dahinter keiner, und frei gegeben auch nicht
-    (void)fuehrung.bar(k, 9000, true);
-    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);
-    (void)fuehrung.bar(k, 2500, true);
-    fuehrung.releaseHold();
-    CHECK(fuehrung.loopPositionMs(pfad) == -1.0);
+    (void)routing.bar(k, 9000, true);
+    CHECK(routing.loopPositionMs(filePath) == -1.0);
+    (void)routing.bar(k, 2500, true);
+    routing.releaseHold();
+    CHECK(routing.loopPositionMs(filePath) == -1.0);
 }
 
-TEST_CASE("S127 W1 W3 Loop Panel: die Marke in den Editoren beim Play des Arrangements, Scroll with playhead")
+TEST_CASE("S127 W1 W3 Loop panel: the marker in the editors during Play of the arrangement; Scroll with playhead")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
+    LoopSettings settings;
 
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString beispiel = wurzel.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
-    REQUIRE(QFileInfo::exists(beispiel));
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString example = rootFolder.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
+    REQUIRE(QFileInfo::exists(example));
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
 
-    LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
-    REQUIRE(panel.load(beispiel));
+    LoopPanel panel(services);  // nicht gezeigt: kein Fenster
+    REQUIRE(panel.load(example));
     const Loop& loop = panel.loop();
     const int spt = loop.stepsPerBar();
     // drums_demo: in Drums Grund (Takt 1–4), Fill (5–8), Grund (9–12), Break (13–16)
-    const LoopClip& zweiterGrund = loop.channels[0].clips[2];
-    REQUIRE(zweiterGrund.pattern == loop.channels[0].clips[0].pattern);
-    const QString grund = zweiterGrund.pattern;
+    const LoopClip& secondBase = loop.channels[0].clips[2];
+    REQUIRE(secondBase.pattern == loop.channels[0].clips[0].pattern);
+    const QString reason = secondBase.pattern;
     const QString fill = loop.channels[0].clips[1].pattern;
-    REQUIRE(panel.openEditor(grund, false));
+    REQUIRE(panel.openEditor(reason, false));
     DrumEditor* editor = panel.editor();
     REQUIRE(editor != nullptr);
     auto* play = editor->findChild<QPushButton*>(QStringLiteral("drumPlay"));
 
     // der Haken: da, Vorgabe an, gemerkt
-    auto* mitlaufen = panel.findChild<QCheckBox*>(QStringLiteral("loopScrollWithPlayhead"));
-    REQUIRE(mitlaufen != nullptr);
-    CHECK(mitlaufen->isChecked());
-    mitlaufen->setChecked(false);
+    auto* followPlayhead = panel.findChild<QCheckBox*>(QStringLiteral("loopScrollWithPlayhead"));
+    REQUIRE(followPlayhead != nullptr);
+    CHECK(followPlayhead->isChecked());
+    followPlayhead->setChecked(false);
     CHECK_FALSE(QSettings().value(QStringLiteral("loop/scrollWithPlayhead")).toBool());
-    mitlaufen->setChecked(true);
+    followPlayhead->setChecked(true);
 
     // nichts spielt: keine Marke
     panel.showStatusNow();
@@ -1426,10 +1426,10 @@ TEST_CASE("S127 W1 W3 Loop Panel: die Marke in den Editoren beim Play des Arrang
 
     // Play des ganzen Loops, die Stelle in Takt 10, Schritt 4: im zweiten Clip Grund
     REQUIRE(panel.play());
-    const int stelle = (zweiterGrund.startBar + 1) * spt + 3;
-    panel.setStartPosition(stelle);
+    const int position = (secondBase.startBar + 1) * spt + 3;
+    panel.setStartPosition(position);
     panel.showStatusNow();
-    CHECK(panel.loopPlayer().positionSteps() == doctest::Approx(stelle));
+    CHECK(panel.loopPlayer().positionSteps() == doctest::Approx(position));
     CHECK(panel.barRuler()->isPlaying());
     // die Kaskade (W1 a, Zusatz Patrik): der Editor zeigt die Stelle im Muster, ohne Play pattern
     CHECK(editor->grid()->marker() == doctest::Approx(spt + 3));
@@ -1440,7 +1440,7 @@ TEST_CASE("S127 W1 W3 Loop Panel: die Marke in den Editoren beim Play des Arrang
     panel.showStatusNow();
     CHECK(editor->grid()->marker() < 0.0);
     // ohne Haken rollt die Achse nicht mit
-    mitlaufen->setChecked(false);
+    followPlayhead->setChecked(false);
     panel.showStatusNow();
     CHECK(panel.barRuler()->followPlayhead() == lumi::ui::Axis::FollowPlayhead::Off);
     panel.stop();
@@ -1448,48 +1448,48 @@ TEST_CASE("S127 W1 W3 Loop Panel: die Marke in den Editoren beim Play des Arrang
     CHECK(editor->grid()->marker() < 0.0);
 }
 
-TEST_CASE("S130 W8 a Loop Panel: spielt der Composer denselben Loop mehrfach, die leiseren Clips blasser — in Achse und Editor")
+TEST_CASE("S130 W8 a Loop panel: if the Composer plays the same loop several times the softer clips are paler — in axis and editor")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
+    LoopSettings settings;
 
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString beispiel = wurzel.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
-    REQUIRE(QFileInfo::exists(beispiel));
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString example = rootFolder.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
+    REQUIRE(QFileInfo::exists(example));
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
 
-    LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
-    REQUIRE(panel.load(beispiel));
+    LoopPanel panel(services);  // nicht gezeigt: kein Fenster
+    REQUIRE(panel.load(example));
     const Loop& loop = panel.loop();
     const int spt = loop.stepsPerBar();
     // drums_demo: in Drums Grund (Takt 1–4), Fill (5–8), Grund (9–12), Break (13–16)
-    const QString grund = loop.channels[0].clips[0].pattern;
-    REQUIRE(loop.channels[0].clips[2].pattern == grund);
-    REQUIRE(panel.openEditor(grund, false));
+    const QString reason = loop.channels[0].clips[0].pattern;
+    REQUIRE(loop.channels[0].clips[2].pattern == reason);
+    REQUIRE(panel.openEditor(reason, false));
     DrumEditor* editor = panel.editor();
     REQUIRE(editor != nullptr);
 
     // der Composer spielt diesen Loop dreimal zugleich: der lauteste in Takt 10, Schritt 4
     // (zweiter Grund), leiser in Takt 2, Schritt 2 (erster Grund) und in Takt 6 (Fill)
-    const double msJeSchritt = 1000.0 / loop.stepsFromMs(1000.0);
-    const double lautester = 9 * spt + 3;
-    const double leiserGrund = 1 * spt + 1;
-    const double leiserFill = 5 * spt;
-    const QString datei = panel.file();
+    const double msPerStep = 1000.0 / loop.stepsFromMs(1000.0);
+    const double loudest = 9 * spt + 3;
+    const double softBase = 1 * spt + 1;
+    const double softFill = 5 * spt;
+    const QString file = panel.file();
     lumi::loop::setComposerQueries(
         {[] { return true; },
-         [&](const QString& gefragt) {
-             return gefragt == datei ? std::vector<double>{lautester * msJeSchritt, leiserGrund * msJeSchritt,
-                                                           leiserFill * msJeSchritt}
+         [&](const QString& asked) {
+             return asked == file ? std::vector<double>{loudest * msPerStep, softBase * msPerStep,
+                                                           softFill * msPerStep}
                                      : std::vector<double>{};
          },
          [] { return false; }});
@@ -1497,29 +1497,29 @@ TEST_CASE("S130 W8 a Loop Panel: spielt der Composer denselben Loop mehrfach, di
 
     // die Achse: die Marke beim lautesten, die beiden anderen blasser
     CHECK(panel.barRuler()->isPlaying());
-    const std::vector<double>& neben = panel.barRuler()->secondaryPositionSteps();
-    REQUIRE(neben.size() == 2);
-    CHECK(neben[0] == doctest::Approx(leiserGrund));
-    CHECK(neben[1] == doctest::Approx(leiserFill));
+    const std::vector<double>& beside = panel.barRuler()->secondaryPositionSteps();
+    REQUIRE(beside.size() == 2);
+    CHECK(beside[0] == doctest::Approx(softBase));
+    CHECK(beside[1] == doctest::Approx(softFill));
     // der Editor (Grund): die Marke im zweiten Clip Grund, blass die Stelle im ersten — Fill liegt nicht in Grund
     CHECK(editor->grid()->marker() == doctest::Approx(spt + 3));
     REQUIRE(editor->grid()->secondaryMarkers().size() == 1);
     CHECK(editor->grid()->secondaryMarkers()[0] == doctest::Approx(spt + 1));
 
-    const QString bild = qEnvironmentVariable("LUMIVIZ_LOOP_W8_BILD");
-    if (!bild.isEmpty())
+    const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_W8_BILD");
+    if (!image.isEmpty())
     {
         panel.barRuler()->resize(900, 220);
-        CHECK(panel.barRuler()->grab().save(bild));
+        CHECK(panel.barRuler()->grab().save(image));
         editor->resize(900, 360);
-        CHECK(editor->grab().save(QFileInfo(bild).path() + QLatin1Char('/') + QFileInfo(bild).completeBaseName() +
+        CHECK(editor->grab().save(QFileInfo(image).path() + QLatin1Char('/') + QFileInfo(image).completeBaseName() +
                                   QStringLiteral("_editor.png")));
     }
 
     // spielt er ihn nur noch einmal: keine blassen Marken mehr
     lumi::loop::setComposerQueries(
         {[] { return true; },
-         [&](const QString&) { return std::vector<double>{lautester * msJeSchritt}; },
+         [&](const QString&) { return std::vector<double>{loudest * msPerStep}; },
          [] { return false; }});
     panel.showStatusNow();
     CHECK(panel.barRuler()->secondaryPositionSteps().empty());
@@ -1533,42 +1533,42 @@ TEST_CASE("S130 W8 a Loop Panel: spielt der Composer denselben Loop mehrfach, di
     CHECK(editor->grid()->secondaryMarkers().empty());
 }
 
-TEST_CASE("S130 W8-2 a Loop Panel: liegt ein Muster zugleich in zwei Kanaelen, zeigt der Editor beide Stellen — der zuletzt begonnene Clip voll")
+TEST_CASE("S130 W8-2 a Loop panel: if a pattern lies in two channels at once the editor shows both positions — the clip begun last at full strength")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
+    LoopSettings settings;
     lumi::loop::setComposerQueries({});  // der Composer spielt nicht
 
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString beispiel = wurzel.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
-    REQUIRE(QFileInfo::exists(beispiel));
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString example = rootFolder.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
+    REQUIRE(QFileInfo::exists(example));
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
 
     // wie im Sichttest 11 (beat_A): Grund in Drums ab Takt 1, dazu in Percussion ab Takt 2
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    Loop vorlage;
-    REQUIRE(lumi::loop::loadLoop(beispiel, vorlage));
-    const QString grund = vorlage.channels[0].clips[0].pattern;
-    REQUIRE(vorlage.channels.size() >= 2);
-    vorlage.channels[1].clips.push_back({grund, 1, 1});
-    vorlage.sanitize();
-    const QString datei = ordner.filePath(QStringLiteral("doppelt.lvloop"));
-    REQUIRE(lumi::loop::saveLoop(vorlage, datei));
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    Loop templateValue;
+    REQUIRE(lumi::loop::loadLoop(example, templateValue));
+    const QString reason = templateValue.channels[0].clips[0].pattern;
+    REQUIRE(templateValue.channels.size() >= 2);
+    templateValue.channels[1].clips.push_back({reason, 1, 1});
+    templateValue.sanitize();
+    const QString file = folder.filePath(QStringLiteral("doppelt.lvloop"));
+    REQUIRE(lumi::loop::saveLoop(templateValue, file));
 
-    LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
-    REQUIRE(panel.load(datei));
+    LoopPanel panel(services);  // nicht gezeigt: kein Fenster
+    REQUIRE(panel.load(file));
     const int spt = panel.loop().stepsPerBar();
-    REQUIRE(panel.openEditor(grund, false));
+    REQUIRE(panel.openEditor(reason, false));
     DrumEditor* editor = panel.editor();
     REQUIRE(editor != nullptr);
 
@@ -1591,11 +1591,11 @@ TEST_CASE("S130 W8-2 a Loop Panel: liegt ein Muster zugleich in zwei Kanaelen, z
     CHECK(editor->grid()->secondaryMarkers().empty());
 }
 
-TEST_CASE("Loop im Composer: ein Loop-Clip hat kein Ende — die Komposition laesst ihm seine Laenge")
+TEST_CASE("Loop in the Composer: a loop clip has no end — the composition leaves it its length")
 {
     using namespace lumi::composer;
     // ein Loop und ein Song, beide laenger als ihre Quelle (2000 ms)
-    Composition k = mitClip(QStringLiteral("C:/x/beat.lvloop"), 0, 9000);
+    Composition k = withClip(QStringLiteral("C:/x/beat.lvloop"), 0, 9000);
     Clip song;
     song.file = QStringLiteral("C:/x/lied.mp3");
     song.startMs = 10000;
@@ -1613,9 +1613,9 @@ TEST_CASE("Loop im Composer: ein Loop-Clip hat kein Ende — die Komposition lae
     CHECK(k.channels[0].clips[1].quellMs == 2000);
 
     // ein neuer Loop-Clip ist einen Durchlauf lang und laesst sich beliebig laenger ziehen
-    lumi::composer::Channel leer;
-    leer.art = ChannelKind::Audio;
-    k.channels.push_back(leer);
+    lumi::composer::Channel empty;
+    empty.art = ChannelKind::Audio;
+    k.channels.push_back(empty);
     REQUIRE(insertSong(k, 1, QStringLiteral("C:/x/beat.lvloop"), 3000, 2000) == 0);
     CHECK(k.channels[1].clips[0].startMs == 3000);
     CHECK(k.channels[1].clips[0].endMs == 5000);
@@ -1630,163 +1630,163 @@ TEST_CASE("Loop im Composer: ein Loop-Clip hat kein Ende — die Komposition lae
 
     // ueber die Datei: dasselbe
     const QJsonObject json = alsJson(k);
-    Composition gelesen;
-    REQUIRE(fromJson(json, gelesen, {}, nullptr, [](const QString&) -> std::int64_t { return 2000; }));
-    REQUIRE(gelesen.channels.size() == 1);
-    REQUIRE(gelesen.channels[0].clips.size() == 2);
-    CHECK(gelesen.channels[0].clips[0].endMs == 9000);
-    CHECK(gelesen.channels[0].clips[0].quellMs == 0);
+    Composition loaded;
+    REQUIRE(fromJson(json, loaded, {}, nullptr, [](const QString&) -> std::int64_t { return 2000; }));
+    REQUIRE(loaded.channels.size() == 1);
+    REQUIRE(loaded.channels[0].clips.size() == 2);
+    CHECK(loaded.channels[0].clips[0].endMs == 9000);
+    CHECK(loaded.channels[0].clips[0].quellMs == 0);
 }
 
 // =============================================================================
 // Stufe 29d: Play wartet auf die Toene (H2 a, TV5 a, TV6 a)
 // =============================================================================
 
-TEST_CASE("Loop Spieler 29d: Play wartet still, bis die Toene da sind — Stop bricht ab")
+TEST_CASE("Loop player 29d: Play waits silently until the tones are there — Stop cancels")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
-    engine.halten = true;
-    REQUIRE(spieler.start(engine, player));
-    CHECK(spieler.isPlaying());
-    CHECK(spieler.isWaiting());
-    CHECK(spieler.isPreparing());
-    CHECK(spieler.toPrepare() == 1);
-    CHECK(spieler.prepared() == 0);
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+    engine.hold = true;
+    REQUIRE(loopPlayer.start(engine, player));
+    CHECK(loopPlayer.isPlaying());
+    CHECK(loopPlayer.isWaiting());
+    CHECK(loopPlayer.isPreparing());
+    CHECK(loopPlayer.toPrepare() == 1);
+    CHECK(loopPlayer.prepared() == 0);
     REQUIRE(engine.generator != nullptr);
-    CHECK(ersterWert(engine.generator) == 0.0f);  // still, solange gerechnet wird
-    CHECK(spieler.jumpTo(2.0));                  // gemerkt: dort beginnt er
-    spieler.bar();
-    CHECK(spieler.isWaiting());
+    CHECK(firstValue(engine.generator) == 0.0f);  // still, solange gerechnet wird
+    CHECK(loopPlayer.jumpTo(2.0));                  // gemerkt: dort beginnt er
+    loopPlayer.bar();
+    CHECK(loopPlayer.isWaiting());
 
-    engine.halten = false;
-    spieler.waitForTones();
-    CHECK_FALSE(spieler.isWaiting());
-    CHECK_FALSE(spieler.isPreparing());
-    CHECK(spieler.positionSteps() == doctest::Approx(2.0));
-    REQUIRE(spieler.start(engine, player));  // von vorn
-    CHECK(ersterWert(engine.generator) == 0.5f);
-    spieler.stop();
+    engine.hold = false;
+    loopPlayer.waitForTones();
+    CHECK_FALSE(loopPlayer.isWaiting());
+    CHECK_FALSE(loopPlayer.isPreparing());
+    CHECK(loopPlayer.positionSteps() == doctest::Approx(2.0));
+    REQUIRE(loopPlayer.start(engine, player));  // von vorn
+    CHECK(firstValue(engine.generator) == 0.5f);
+    loopPlayer.stop();
 
     // Stop, waehrend gerechnet wird: nichts spielt, nichts wartet
-    spieler.setLoop(spielLoop({1, 0, 0, 0}, QStringLiteral("C:/s/c.wav")));
-    engine.halten = true;
-    REQUIRE(spieler.start(engine, player));
-    CHECK(spieler.isWaiting());
-    spieler.stop();
-    CHECK_FALSE(spieler.isPlaying());
-    CHECK_FALSE(spieler.isWaiting());
-    CHECK_FALSE(spieler.isPreparing());
-    engine.halten = false;  // der verworfene Auftrag laeuft aus — der Spieler wartet am Ende auf ihn
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}, QStringLiteral("C:/s/c.wav")));
+    engine.hold = true;
+    REQUIRE(loopPlayer.start(engine, player));
+    CHECK(loopPlayer.isWaiting());
+    loopPlayer.stop();
+    CHECK_FALSE(loopPlayer.isPlaying());
+    CHECK_FALSE(loopPlayer.isWaiting());
+    CHECK_FALSE(loopPlayer.isPreparing());
+    engine.hold = false;  // der verworfene Auftrag laeuft aus — der Spieler wartet am Ende auf ihn
 }
 
-TEST_CASE("Loop Spieler 29d: eine Bearbeitung waehrend des Spielens — die alten Toene klingen, bis die neuen da sind")
+TEST_CASE("Loop player 29d: an edit during playback — the old tones sound until the new ones are there")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
-    LoopPlayer spieler;
-    spieler.setLoop(spielLoop({1, 0, 0, 0}));
-    REQUIRE(spieler.start(engine, player));
-    spieler.waitForTones();
-    CHECK(ersterWert(engine.generator) == 0.5f);
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    LoopPlayer loopPlayer;
+    loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+    REQUIRE(loopPlayer.start(engine, player));
+    loopPlayer.waitForTones();
+    CHECK(firstValue(engine.generator) == 0.5f);
 
-    engine.halten = true;
-    spieler.setLoop(spielLoop({0.5, 0, 0, 0}, QStringLiteral("C:/s/b.wav")));
-    CHECK(spieler.isPreparing());
-    CHECK_FALSE(spieler.isWaiting());
-    REQUIRE(spieler.start(engine, player));  // von vorn: noch das bisherige Programm
-    CHECK(ersterWert(engine.generator) == 0.5f);
+    engine.hold = true;
+    loopPlayer.setLoop(playLoop({0.5, 0, 0, 0}, QStringLiteral("C:/s/b.wav")));
+    CHECK(loopPlayer.isPreparing());
+    CHECK_FALSE(loopPlayer.isWaiting());
+    REQUIRE(loopPlayer.start(engine, player));  // von vorn: noch das bisherige Programm
+    CHECK(firstValue(engine.generator) == 0.5f);
 
-    engine.halten = false;
-    spieler.waitForTones();
-    CHECK_FALSE(spieler.isPreparing());
-    REQUIRE(spieler.start(engine, player));
-    CHECK(ersterWert(engine.generator) == 0.25f);  // jetzt die Bearbeitung
+    engine.hold = false;
+    loopPlayer.waitForTones();
+    CHECK_FALSE(loopPlayer.isPreparing());
+    REQUIRE(loopPlayer.start(engine, player));
+    CHECK(firstValue(engine.generator) == 0.25f);  // jetzt die Bearbeitung
 }
 
-TEST_CASE("Loop Spieler 29d: ladeVor — Play findet die Toene fertig, oder uebernimmt den Auftrag")
+TEST_CASE("Loop player 29d: preload — Play finds the tones ready or takes over the job")
 {
-    LoopPappEngine engine;
-    SpielPlayer player;
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
     {
-        LoopPlayer spieler;
-        spieler.setLoop(spielLoop({1, 0, 0, 0}));
-        spieler.preload(engine);
-        CHECK(spieler.isPreloading());
-        for (int i = 0; i < 2000 && spieler.isPreloading(); ++i)
+        LoopPlayer loopPlayer;
+        loopPlayer.setLoop(playLoop({1, 0, 0, 0}));
+        loopPlayer.preload(engine);
+        CHECK(loopPlayer.isPreloading());
+        for (int i = 0; i < 2000 && loopPlayer.isPreloading(); ++i)
         {
-            spieler.bar();
+            loopPlayer.bar();
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
-        REQUIRE_FALSE(spieler.isPreloading());
-        CHECK(engine.dekodiert.size() == 1);
-        REQUIRE(spieler.start(engine, player));
-        CHECK_FALSE(spieler.isWaiting());  // nichts zu rechnen: er spielt sofort
-        CHECK(ersterWert(engine.generator) == 0.5f);
-        CHECK(engine.dekodiert.size() == 1);
+        REQUIRE_FALSE(loopPlayer.isPreloading());
+        CHECK(engine.decoded.size() == 1);
+        REQUIRE(loopPlayer.start(engine, player));
+        CHECK_FALSE(loopPlayer.isWaiting());  // nichts zu rechnen: er spielt sofort
+        CHECK(firstValue(engine.generator) == 0.5f);
+        CHECK(engine.decoded.size() == 1);
     }
     {
         // Play mitten im Vorladen: derselbe Auftrag rechnet weiter, nichts doppelt
-        LoopPlayer spieler;
-        spieler.setLoop(spielLoop({1, 0, 0, 0}, QStringLiteral("C:/s/d.wav")));
-        engine.halten = true;
-        spieler.preload(engine);
-        REQUIRE(spieler.start(engine, player));
-        CHECK(spieler.isWaiting());
-        CHECK_FALSE(spieler.isPreloading());
-        engine.halten = false;
-        spieler.waitForTones();
-        CHECK(engine.dekodiert.count(QStringLiteral("C:/s/d.wav")) == 1);
-        CHECK(ersterWert(engine.generator) == 0.5f);
+        LoopPlayer loopPlayer;
+        loopPlayer.setLoop(playLoop({1, 0, 0, 0}, QStringLiteral("C:/s/d.wav")));
+        engine.hold = true;
+        loopPlayer.preload(engine);
+        REQUIRE(loopPlayer.start(engine, player));
+        CHECK(loopPlayer.isWaiting());
+        CHECK_FALSE(loopPlayer.isPreloading());
+        engine.hold = false;
+        loopPlayer.waitForTones();
+        CHECK(engine.decoded.count(QStringLiteral("C:/s/d.wav")) == 1);
+        CHECK(firstValue(engine.generator) == 0.5f);
     }
 }
 
-TEST_CASE("Loop Panel 29d: an der Stelle von Bar · Step steht, was vorbereitet wird")
+TEST_CASE("Loop panel 29d: in the place of Bar · Step it says what is being prepared")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    LoopEinstellungen einstellungen;
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QString beispiel = wurzel.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
+    LoopSettings settings;
+    QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) rootFolder.cdUp();
+    const QString example = rootFolder.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
 
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new LoopPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>(
-        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new SpielPlayer); });
-    auto* engine = dynamic_cast<LoopPappEngine*>(dienste.tryResolve<IAudioEngine>());
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeLoopEngine); });
+    services.registerSingleton<IAudioPlayer>(
+        [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PlaybackPlayer); });
+    auto* engine = dynamic_cast<FakeLoopEngine*>(services.tryResolve<IAudioEngine>());
     REQUIRE(engine != nullptr);
     toneCache().clear();  // die Kit-Klaenge sollen noch nicht im Speicher liegen
     {
-        LoopPanel panel(dienste);
+        LoopPanel panel(services);
         auto* play = panel.findChild<QPushButton*>(QStringLiteral("loopPlay"));
-        auto* stelle = panel.findChild<QLabel*>(QStringLiteral("loopPosition"));
+        auto* position = panel.findChild<QLabel*>(QStringLiteral("loopPosition"));
         REQUIRE(play != nullptr);
-        REQUIRE(stelle != nullptr);
+        REQUIRE(position != nullptr);
 
-        engine->halten = true;
-        REQUIRE(panel.load(beispiel));
+        engine->hold = true;
+        REQUIRE(panel.load(example));
         CHECK(panel.loopPlayer().isPreloading());  // H1 a: beim Oeffnen vorab
         play->click();
         CHECK(play->text() == QStringLiteral("Stop"));
         CHECK(panel.loopPlayer().isWaiting());
         CHECK_FALSE(panel.loopPlayer().isPreloading());  // Play hat den Auftrag uebernommen
         // LS1 a (S253): der Anteil nach der Rechenzeit; ohne fertigen Klang keine Restzeit
-        CHECK(stelle->text() == QStringLiteral("Preparing sounds… 0 %"));
-        auto* balken = panel.findChild<QProgressBar*>(QStringLiteral("loopSoundProgress"));
-        REQUIRE(balken != nullptr);
-        CHECK(balken->isVisibleTo(&panel));
+        CHECK(position->text() == QStringLiteral("Preparing sounds… 0 %"));
+        auto* beam = panel.findChild<QProgressBar*>(QStringLiteral("loopSoundProgress"));
+        REQUIRE(beam != nullptr);
+        CHECK(beam->isVisibleTo(&panel));
 
-        engine->halten = false;
+        engine->hold = false;
         panel.waitForTones();
         CHECK_FALSE(panel.loopPlayer().isWaiting());
-        CHECK(stelle->text() == QStringLiteral("Bar 1 · Step 1"));
-        CHECK_FALSE(balken->isVisibleTo(&panel));
+        CHECK(position->text() == QStringLiteral("Bar 1 · Step 1"));
+        CHECK_FALSE(beam->isVisibleTo(&panel));
         play->click();
         CHECK(play->text() == QStringLiteral("Play"));
 
@@ -1795,18 +1795,18 @@ TEST_CASE("Loop Panel 29d: an der Stelle von Bar · Step steht, was vorbereitet 
         REQUIRE(panel.openEditor(basis, false));
         DrumEditor* editor = panel.editor();
         REQUIRE(editor != nullptr);
-        auto* hinweis = editor->findChild<QLabel*>(QStringLiteral("drumHint"));
-        REQUIRE(hinweis != nullptr);
-        CHECK(hinweis->text().isEmpty());
+        auto* hint = editor->findChild<QLabel*>(QStringLiteral("drumHint"));
+        REQUIRE(hint != nullptr);
+        CHECK(hint->text().isEmpty());
         toneCache().clear();  // sonst laege alles schon im Speicher
-        engine->halten = true;
+        engine->hold = true;
         REQUIRE(panel.playPattern(basis));
         CHECK(panel.loopPlayer().isWaiting());
-        CHECK(hinweis->text().startsWith(QStringLiteral("Preparing sounds… 0 %")));
-        CHECK(stelle->text().isEmpty());  // ein Muster allein: im Arrangement keine Stelle
-        engine->halten = false;
+        CHECK(hint->text().startsWith(QStringLiteral("Preparing sounds… 0 %")));
+        CHECK(position->text().isEmpty());  // ein Muster allein: im Arrangement keine Stelle
+        engine->hold = false;
         panel.waitForTones();
-        CHECK(hinweis->text().isEmpty());
+        CHECK(hint->text().isEmpty());
         panel.stop();
     }
     toneCache().clear();  // Klaenge der Engine aus Pappe zu echten Dateien: nicht liegen lassen
@@ -1816,16 +1816,16 @@ namespace
 {
 
 /// Ein Wegwerf-Ordner `frozen` und ein leerer Tonspeicher fuer einen Fall (Stufe 30f).
-struct FrozenOrdner
+struct FrozenFolder
 {
-    QTemporaryDir ordner;
-    FrozenOrdner()
+    QTemporaryDir folder;
+    FrozenFolder()
     {
-        REQUIRE(ordner.isValid());
-        setFrozenFolderForTests(ordner.path());
+        REQUIRE(folder.isValid());
+        setFrozenFolderForTests(folder.path());
         toneCache().clear();
     }
-    ~FrozenOrdner()
+    ~FrozenFolder()
     {
         setFrozenFolderForTests({});
         toneCache().clear();
@@ -1833,88 +1833,88 @@ struct FrozenOrdner
 };
 
 /// Der Loop des Spielers mit eingefrorenem Clip; `abdruck` = sein jetziger Abdruck.
-Loop eingefrorenerLoop(QByteArray& abdruck)
+Loop frozenLoop(QByteArray& fingerprint)
 {
-    Loop loop = spielLoop({1, 0, 0, 0});
+    Loop loop = playLoop({1, 0, 0, 0});
     loop.sanitize();
-    abdruck = clipFingerprint(loop, ClipPlace{0, 0}, 44100, instrumentInfo());
-    REQUIRE(abdruck.size() == 40);
-    loop.channels[0].clips[0].frozen = QString::fromLatin1(abdruck);
+    fingerprint = clipFingerprint(loop, ClipPlace{0, 0}, 44100, instrumentInfo());
+    REQUIRE(fingerprint.size() == 40);
+    loop.channels[0].clips[0].frozen = QString::fromLatin1(fingerprint);
     return loop;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Spieler 30f: ein eingefrorener Clip spielt seine Wellenform — ohne Datei live, eine unlesbare geht")
+TEST_CASE("Loop player 30f: a frozen clip plays its waveform — live without a file; an unreadable one goes away")
 {
-    FrozenOrdner frozen;
-    LoopPappEngine engine;
-    SpielPlayer player;
-    QByteArray abdruck;
-    const Loop loop = eingefrorenerLoop(abdruck);
+    FrozenFolder frozen;
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    QByteArray fingerprint;
+    const Loop loop = frozenLoop(fingerprint);
 
-    SUBCASE("die Datei liegt vor: die Wellenform, nichts dekodiert, nichts gerechnet")
+    SUBCASE("the file is present: the waveform; nothing decoded and nothing computed")
     {
-        REQUIRE(storeFrozen(abdruck, std::vector<float>(200, 0.25f), 44100));
+        REQUIRE(storeFrozen(fingerprint, std::vector<float>(200, 0.25f), 44100));
         CHECK(frozenOf(loop, 44100, instrumentInfo()).size() == 1);
-        LoopPlayer spieler;
-        spieler.setLoop(loop);
-        REQUIRE(spieler.start(engine, player));
-        spieler.waitForTones();
-        CHECK(ersterWert(engine.generator) == 0.25f);
-        CHECK(engine.dekodiert.isEmpty());  // das Muster liegt nur im eingefrorenen Clip
-        CHECK(spieler.report().isEmpty());
-        spieler.stop();
+        LoopPlayer loopPlayer;
+        loopPlayer.setLoop(loop);
+        REQUIRE(loopPlayer.start(engine, player));
+        loopPlayer.waitForTones();
+        CHECK(firstValue(engine.generator) == 0.25f);
+        CHECK(engine.decoded.isEmpty());  // das Muster liegt nur im eingefrorenen Clip
+        CHECK(loopPlayer.report().isEmpty());
+        loopPlayer.stop();
         // ein zweites Mal: aus dem Tonspeicher, sofort
-        LoopPlayer wieder;
-        wieder.setLoop(loop);
-        REQUIRE(wieder.start(engine, player));
-        CHECK_FALSE(wieder.isWaiting());
-        CHECK(ersterWert(engine.generator) == 0.25f);
-        wieder.stop();
+        LoopPlayer again;
+        again.setLoop(loop);
+        REQUIRE(again.start(engine, player));
+        CHECK_FALSE(again.isWaiting());
+        CHECK(firstValue(engine.generator) == 0.25f);
+        again.stop();
     }
-    SUBCASE("keine Datei zum jetzigen Abdruck: live, wie ohne Marke")
+    SUBCASE("no file for the present fingerprint: live as without the marker")
     {
         CHECK(frozenOf(loop, 44100, instrumentInfo()).empty());
-        LoopPlayer spieler;
-        spieler.setLoop(loop);
-        REQUIRE(spieler.start(engine, player));
-        spieler.waitForTones();
-        CHECK(ersterWert(engine.generator) == 0.5f);
-        CHECK(engine.dekodiert == QStringList{QStringLiteral("C:/s/a.wav")});
-        spieler.stop();
+        LoopPlayer loopPlayer;
+        loopPlayer.setLoop(loop);
+        REQUIRE(loopPlayer.start(engine, player));
+        loopPlayer.waitForTones();
+        CHECK(firstValue(engine.generator) == 0.5f);
+        CHECK(engine.decoded == QStringList{QStringLiteral("C:/s/a.wav")});
+        loopPlayer.stop();
     }
-    SUBCASE("verändert seit dem Einfrieren: die Datei zum gespeicherten Abdruck spielt nicht (FV2 a)")
+    SUBCASE("changed since freezing: the file for the saved fingerprint does not play (FV2 a)")
     {
-        REQUIRE(storeFrozen(abdruck, std::vector<float>(200, 0.25f), 44100));
-        Loop geaendert = loop;
-        geaendert.pattern[0].rows[0][0] = 0.8;  // ein Schlag leiser: ein anderer Abdruck
-        CHECK(frozenOf(geaendert, 44100, instrumentInfo()).empty());
-        LoopPlayer spieler;
-        spieler.setLoop(geaendert);
-        REQUIRE(spieler.start(engine, player));
-        spieler.waitForTones();
-        CHECK(ersterWert(engine.generator) == doctest::Approx(0.4f));  // live: 0.5 mal 0.8
-        spieler.stop();
+        REQUIRE(storeFrozen(fingerprint, std::vector<float>(200, 0.25f), 44100));
+        Loop changed = loop;
+        changed.pattern[0].rows[0][0] = 0.8;  // ein Schlag leiser: ein anderer Abdruck
+        CHECK(frozenOf(changed, 44100, instrumentInfo()).empty());
+        LoopPlayer loopPlayer;
+        loopPlayer.setLoop(changed);
+        REQUIRE(loopPlayer.start(engine, player));
+        loopPlayer.waitForTones();
+        CHECK(firstValue(engine.generator) == doctest::Approx(0.4f));  // live: 0.5 mal 0.8
+        loopPlayer.stop();
     }
-    SUBCASE("eine Datei, die sich nicht lesen laesst: sie geht, der Clip spielt live")
+    SUBCASE("a file that cannot be read: it goes away and the clip plays live")
     {
         {
-            QFile kaputt(frozenFile(abdruck));
-            REQUIRE(kaputt.open(QIODevice::WriteOnly));
-            kaputt.write("keine WAV");
+            QFile broken(frozenFile(fingerprint));
+            REQUIRE(broken.open(QIODevice::WriteOnly));
+            broken.write("keine WAV");
         }
-        LoopPlayer spieler;
-        spieler.setLoop(loop);
-        REQUIRE(spieler.start(engine, player));
-        spieler.waitForTones();  // die Wellenform fehlt: er plant neu
-        CHECK_FALSE(QFileInfo::exists(frozenFile(abdruck)));
+        LoopPlayer loopPlayer;
+        loopPlayer.setLoop(loop);
+        REQUIRE(loopPlayer.start(engine, player));
+        loopPlayer.waitForTones();  // die Wellenform fehlt: er plant neu
+        CHECK_FALSE(QFileInfo::exists(frozenFile(fingerprint)));
         CHECK(frozenOf(loop, 44100, instrumentInfo()).empty());
-        spieler.waitForTones();  // die Toene fuer live
-        CHECK(ersterWert(engine.generator) == 0.5f);
-        spieler.stop();
+        loopPlayer.waitForTones();  // die Toene fuer live
+        CHECK(firstValue(engine.generator) == 0.5f);
+        loopPlayer.stop();
         // neu abgelegt, zaehlt sie wieder
-        REQUIRE(storeFrozen(abdruck, std::vector<float>(200, 0.25f), 44100));
+        REQUIRE(storeFrozen(fingerprint, std::vector<float>(200, 0.25f), 44100));
         CHECK(frozenOf(loop, 44100, instrumentInfo()).size() == 1);
     }
 }
@@ -1924,86 +1924,86 @@ namespace
 
 /// Wie `LoopPappEngine`, aber jede Datei klingt anders und zwei Sekunden lang: `a` 0.5, `b` 0.25,
 /// jede andere 0.125 — so hoert man, welcher Klang an welcher Stimme liegt.
-class KlangPappEngine : public LoopPappEngine
+class FakeSoundEngine : public FakeLoopEngine
 {
 public:
-    [[nodiscard]] std::vector<float> decodeStereo(const QString& filePath, int rate, double maxSekunden) override
+    [[nodiscard]] std::vector<float> decodeStereo(const QString& filePath, int rate, double maxSeconds) override
     {
-        (void)LoopPappEngine::decodeStereo(filePath, rate, maxSekunden);  // mitschreiben, halten
-        const float wert = filePath.endsWith(QStringLiteral("a.wav"))   ? 0.5f
+        (void)FakeLoopEngine::decodeStereo(filePath, rate, maxSeconds);  // mitschreiben, halten
+        const float value = filePath.endsWith(QStringLiteral("a.wav"))   ? 0.5f
                            : filePath.endsWith(QStringLiteral("b.wav")) ? 0.25f
                                                                         : 0.125f;
-        return std::vector<float>(2 * 88200, wert);
+        return std::vector<float>(2 * 88200, value);
     }
 };
 
 }  // namespace
 
-TEST_CASE("Loop im Composer S144: nach einer Aenderung klingt bis zu den neuen Toenen das Bisherige (C) — auch wenn sich die Namen verschieben")
+TEST_CASE("Loop in the Composer S144: after a change the previous version sounds until the new tones arrive (C) — even when the names shift")
 {
     using lumi::composer::AudioRouting;
     toneCache().clear();
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
     // jeder Schritt schlaegt a an: es klingt die ganze Zeit 0.5
-    const Loop loop = spielLoop({1, 1, 1, 1});
-    const QString pfad = ordner.filePath(QStringLiteral("namen.lvloop"));
-    REQUIRE(saveLoop(loop, pfad));
+    const Loop loop = playLoop({1, 1, 1, 1});
+    const QString filePath = folder.filePath(QStringLiteral("namen.lvloop"));
+    REQUIRE(saveLoop(loop, filePath));
 
-    KlangPappEngine engine;
-    SpielPlayer player;
-    AudioRouting fuehrung;
-    REQUIRE(fuehrung.apply(engine, player));
-    const lumi::composer::Composition k = mitClip(pfad, 0, 60000);
-    (void)fuehrung.bar(k, 0, true);
-    fuehrung.waitForTones();
-    (void)fuehrung.bar(k, 33, true);
+    FakeSoundEngine engine;
+    PlaybackPlayer player;
+    AudioRouting routing;
+    REQUIRE(routing.apply(engine, player));
+    const lumi::composer::Composition k = withClip(filePath, 0, 60000);
+    (void)routing.bar(k, 0, true);
+    routing.waitForTones();
+    (void)routing.bar(k, 33, true);
     REQUIRE(engine.generator != nullptr);
-    CHECK(ersterWert(engine.generator) == 0.5f);
+    CHECK(firstValue(engine.generator) == 0.5f);
 
     // das Panel meldet eine Fassung mit einer neuen Spur vorn (b, ohne Schlag): die Namen sind jetzt
     // [b, a] statt [a] — b wird noch dekodiert
-    Loop offen = loop;
-    offen.pattern[0].lanes.insert(offen.pattern[0].lanes.begin(),
+    Loop open = loop;
+    open.pattern[0].lanes.insert(open.pattern[0].lanes.begin(),
                                   Track{QStringLiteral("B"), QStringLiteral("C:/s/b.wav"), 1.0, 0.0, false});
-    offen.pattern[0].rows.insert(offen.pattern[0].rows.begin(), std::vector<double>(4, 0.0));
-    engine.halten = true;
-    reportOpen(pfad, offen);
-    (void)fuehrung.bar(k, 66, true);
-    CHECK(fuehrung.preparation().total == 2);  // b und a — a liegt nicht im Speicher (die Datei gibt es nicht)
+    open.pattern[0].rows.insert(open.pattern[0].rows.begin(), std::vector<double>(4, 0.0));
+    engine.hold = true;
+    reportOpen(filePath, open);
+    (void)routing.bar(k, 66, true);
+    CHECK(routing.preparation().total == 2);  // b und a — a liegt nicht im Speicher (die Datei gibt es nicht)
     // C: bis b da ist, klingt das bisherige Programm — a auf jedem Schritt
-    CHECK(ersterWert(engine.generator) == 0.5f);
+    CHECK(firstValue(engine.generator) == 0.5f);
 
-    engine.halten = false;
-    fuehrung.waitForTones();
-    (void)fuehrung.bar(k, 99, true);
-    CHECK(fuehrung.preparation().total == 0);
-    CHECK(ersterWert(engine.generator) == 0.5f);  // die neue Fassung: a schlaegt weiter, b schweigt
+    engine.hold = false;
+    routing.waitForTones();
+    (void)routing.bar(k, 99, true);
+    CHECK(routing.preparation().total == 0);
+    CHECK(firstValue(engine.generator) == 0.5f);  // die neue Fassung: a schlaegt weiter, b schweigt
     reportOpen({}, {});
-    fuehrung.releaseHold();
+    routing.releaseHold();
     toneCache().clear();
 }
 
-TEST_CASE("Loop im Composer 30f: ein eingefrorener Clip im Loop-Clip spielt seine Wellenform")
+TEST_CASE("Loop in the Composer 30f: a frozen clip in the loop clip plays its waveform")
 {
-    FrozenOrdner frozen;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    QByteArray abdruck;
-    const Loop loop = eingefrorenerLoop(abdruck);
-    const QString pfad = ordner.filePath(QStringLiteral("frozen.lvloop"));
-    REQUIRE(saveLoop(loop, pfad));
-    REQUIRE(storeFrozen(abdruck, std::vector<float>(200, 0.25f), 44100));
+    FrozenFolder frozen;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    QByteArray fingerprint;
+    const Loop loop = frozenLoop(fingerprint);
+    const QString filePath = folder.filePath(QStringLiteral("frozen.lvloop"));
+    REQUIRE(saveLoop(loop, filePath));
+    REQUIRE(storeFrozen(fingerprint, std::vector<float>(200, 0.25f), 44100));
 
-    LoopPappEngine engine;
-    SpielPlayer player;
-    lumi::composer::AudioRouting fuehrung;
-    REQUIRE(fuehrung.apply(engine, player));
-    const lumi::composer::Composition k = mitClip(pfad, 1000, 6000);
-    (void)fuehrung.bar(k, 0, true);
-    fuehrung.waitForTones();
+    FakeLoopEngine engine;
+    PlaybackPlayer player;
+    lumi::composer::AudioRouting routing;
+    REQUIRE(routing.apply(engine, player));
+    const lumi::composer::Composition k = withClip(filePath, 1000, 6000);
+    (void)routing.bar(k, 0, true);
+    routing.waitForTones();
     REQUIRE(engine.generator != nullptr);
-    CHECK(engine.dekodiert.isEmpty());  // nichts dekodiert: die Wellenform kommt aus `frozen`
-    CHECK(ersterWert(engine.generator) == 0.25f);
-    fuehrung.releaseHold();
+    CHECK(engine.decoded.isEmpty());  // nichts dekodiert: die Wellenform kommt aus `frozen`
+    CHECK(firstValue(engine.generator) == 0.25f);
+    routing.releaseHold();
 }

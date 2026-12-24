@@ -47,25 +47,25 @@ namespace looptest
 {
 
 /// .../projects/apps/LumiViz/tests/common/TestSupport -> Wurzel des Repos
-inline QDir repoWurzel()
+inline QDir repoRoot()
 {
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    return wurzel;
+    QDir root = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) root.cdUp();
+    return root;
 }
 
 /// Die mitgelieferten Loops, sortiert, als volle Pfade: was `asset/Asset.cmake` im Block
 /// `lumi_asset(loop ...)` nennt — dieselbe Liste, nach der der Bau neben die Exe kopiert
 /// (Entscheid Patrik S129, W1 a). Arbeitsdateien unter `asset/loop` (test.lvloop, DDdemo.lvloop,
 /// ...) gehoeren nicht dazu. Leer = Block nicht gefunden; der Aufrufer prueft die Zahl.
-inline QStringList mitgelieferteLoops()
+inline QStringList bundledLoops()
 {
-    QFile datei(repoWurzel().filePath(QStringLiteral("asset/Asset.cmake")));
-    if (!datei.open(QIODevice::ReadOnly)) return {};
-    const QString text = QString::fromUtf8(datei.readAll());
+    QFile file(repoRoot().filePath(QStringLiteral("asset/Asset.cmake")));
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    const QString text = QString::fromUtf8(file.readAll());
 
     // Woerter, Klammern und Zeichenketten; Kommentare (# bis Zeilenende) fallen weg
-    QStringList teile;
+    QStringList parts;
     for (qsizetype i = 0; i < text.size();)
     {
         const QChar z = text[i];
@@ -75,14 +75,14 @@ inline QStringList mitgelieferteLoops()
         }
         else if (z == QLatin1Char('"'))
         {
-            const qsizetype ende = text.indexOf(QLatin1Char('"'), i + 1);
-            if (ende < 0) return {};
-            teile << text.mid(i + 1, ende - i - 1);
-            i = ende + 1;
+            const qsizetype end = text.indexOf(QLatin1Char('"'), i + 1);
+            if (end < 0) return {};
+            parts << text.mid(i + 1, end - i - 1);
+            i = end + 1;
         }
         else if (z == QLatin1Char('(') || z == QLatin1Char(')'))
         {
-            teile << QString(z);
+            parts << QString(z);
             ++i;
         }
         else if (z.isSpace())
@@ -91,52 +91,52 @@ inline QStringList mitgelieferteLoops()
         }
         else
         {
-            const qsizetype anfang = i;
+            const qsizetype start = i;
             while (i < text.size() && !text[i].isSpace() && text[i] != QLatin1Char('(') && text[i] != QLatin1Char(')') &&
                    text[i] != QLatin1Char('"') && text[i] != QLatin1Char('#'))
                 ++i;
-            teile << text.mid(anfang, i - anfang);
+            parts << text.mid(start, i - start);
         }
     }
 
     // lumi_asset ( loop [NUR <Muster>...] [OHNE <Name>...] )
-    QStringList muster;
-    QStringList ohne;
-    bool gefunden = false;
-    for (qsizetype i = 0; i + 2 < teile.size() && !gefunden; ++i)
+    QStringList pattern;
+    QStringList without;
+    bool found = false;
+    for (qsizetype i = 0; i + 2 < parts.size() && !found; ++i)
     {
-        if (teile[i] != QLatin1String("lumi_asset") || teile[i + 1] != QLatin1String("(") || teile[i + 2] != QLatin1String("loop"))
+        if (parts[i] != QLatin1String("lumi_asset") || parts[i + 1] != QLatin1String("(") || parts[i + 2] != QLatin1String("loop"))
             continue;
-        gefunden = true;
-        QStringList* ziel = nullptr;
-        for (qsizetype j = i + 3; j < teile.size() && teile[j] != QLatin1String(")"); ++j)
+        found = true;
+        QStringList* target = nullptr;
+        for (qsizetype j = i + 3; j < parts.size() && parts[j] != QLatin1String(")"); ++j)
         {
-            if (teile[j] == QLatin1String("NUR")) ziel = &muster;
-            else if (teile[j] == QLatin1String("OHNE")) ziel = &ohne;
-            else if (teile[j] == QLatin1String("NACH")) ziel = nullptr;
-            else if (ziel != nullptr) *ziel << teile[j];
+            if (parts[j] == QLatin1String("NUR")) target = &pattern;
+            else if (parts[j] == QLatin1String("OHNE")) target = &without;
+            else if (parts[j] == QLatin1String("NACH")) target = nullptr;
+            else if (target != nullptr) *target << parts[j];
         }
     }
-    if (!gefunden) return {};
+    if (!found) return {};
 
-    const QDir bereich(repoWurzel().filePath(QStringLiteral("asset/loop")));
+    const QDir range(repoRoot().filePath(QStringLiteral("asset/loop")));
     QStringList loops;
-    if (muster.isEmpty())  // ohne NUR: alles, mit allen Unterordnern
+    if (pattern.isEmpty())  // ohne NUR: alles, mit allen Unterordnern
     {
-        QDirIterator lauf(bereich.path(), {QStringLiteral("*.lvloop")}, QDir::Files, QDirIterator::Subdirectories);
-        while (lauf.hasNext()) loops << lauf.next();
+        QDirIterator run(range.path(), {QStringLiteral("*.lvloop")}, QDir::Files, QDirIterator::Subdirectories);
+        while (run.hasNext()) loops << run.next();
     }
     else  // je Muster EIN Ordner
     {
-        for (const QString& eines : muster)
+        for (const QString& single : pattern)
         {
-            if (!eines.endsWith(QLatin1String(".lvloop"))) continue;
-            const qsizetype schnitt = eines.lastIndexOf(QLatin1Char('/'));
-            const QDir ordner(schnitt < 0 ? bereich.path() : bereich.filePath(eines.left(schnitt)));
-            for (const QString& name : ordner.entryList({eines.mid(schnitt + 1)}, QDir::Files)) loops << ordner.filePath(name);
+            if (!single.endsWith(QLatin1String(".lvloop"))) continue;
+            const qsizetype cut = single.lastIndexOf(QLatin1Char('/'));
+            const QDir folder(cut < 0 ? range.path() : range.filePath(single.left(cut)));
+            for (const QString& name : folder.entryList({single.mid(cut + 1)}, QDir::Files)) loops << folder.filePath(name);
         }
     }
-    loops.removeIf([&](const QString& pfad) { return ohne.contains(QFileInfo(pfad).fileName()); });
+    loops.removeIf([&](const QString& filePath) { return without.contains(QFileInfo(filePath).fileName()); });
     loops.removeDuplicates();
     loops.sort();
     return loops;
@@ -147,125 +147,125 @@ inline QStringList mitgelieferteLoops()
 /// `LUMIVIZ_GANZE_STUECKE=1`. Gefahren werden sie nach einer Aenderung an einem Kern, den ein ganzes Stueck spielt —
 /// Loop Werte und LV1 a, nur die betroffenen Stuecke, nur Release-clang — und vor einer Auslieferung; nicht im Lauf am
 /// Ende einer Stufe (Patrik S304: der Aufwand stand in keinem Verhaeltnis zu den Funden).
-inline bool ganzeStueckeRechnen()
+inline bool computeWholePieces()
 {
     return qEnvironmentVariableIntValue("LUMIVIZ_GANZE_STUECKE") == 1;
 }
 
-inline bool istGanzesStueck(const QString& pfad)
+inline bool isWholePiece(const QString& filePath)
 {
-    return pfad.contains(QStringLiteral("modelled_instruments/full/"));
+    return filePath.contains(QStringLiteral("modelled_instruments/full/"));
 }
 
 /// Die mitgelieferten Loops zum Durchrechnen: ohne die ganzen Stuecke, ausser mit dem Schalter. `ausgelassen` nimmt
 /// die Namen der ausgelassenen auf — der Aufrufer meldet sie.
-inline QStringList mitgelieferteLoopsZumRechnen(QStringList* ausgelassen = nullptr)
+inline QStringList bundledLoopsToCompute(QStringList* omitted = nullptr)
 {
-    QStringList loops = mitgelieferteLoops();
-    if (ganzeStueckeRechnen()) return loops;
-    for (const QString& pfad : loops)
-        if (istGanzesStueck(pfad) && ausgelassen) *ausgelassen << QFileInfo(pfad).completeBaseName();
-    loops.removeIf([](const QString& pfad) { return istGanzesStueck(pfad); });
+    QStringList loops = bundledLoops();
+    if (computeWholePieces()) return loops;
+    for (const QString& filePath : loops)
+        if (isWholePiece(filePath) && omitted) *omitted << QFileInfo(filePath).completeBaseName();
+    loops.removeIf([](const QString& filePath) { return isWholePiece(filePath); });
     return loops;
 }
 
 /// Eine WAV-Datei mit 16 Bit lesen, Stereo (eine Mono-Datei auf beide Seiten).
 /// Leer = nicht zu lesen.
-inline lumi::loop::Sound liesWav(const QString& pfad)
+inline lumi::loop::Sound readWav(const QString& filePath)
 {
-    lumi::loop::Sound klang;
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return klang;
-    const QByteArray roh = datei.readAll();
-    if (roh.size() < 44 || !roh.startsWith("RIFF")) return klang;
-    int kanaele = 1;
-    qsizetype stelle = 12;
-    while (stelle + 8 <= roh.size())
+    lumi::loop::Sound sound;
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return sound;
+    const QByteArray raw = file.readAll();
+    if (raw.size() < 44 || !raw.startsWith("RIFF")) return sound;
+    int channels = 1;
+    qsizetype position = 12;
+    while (position + 8 <= raw.size())
     {
-        const QByteArray kennung = roh.mid(stelle, 4);
-        std::uint32_t groesse = 0;
-        std::memcpy(&groesse, roh.constData() + stelle + 4, 4);
-        const char* inhalt = roh.constData() + stelle + 8;
-        if (kennung == "fmt ")
+        const QByteArray id = raw.mid(position, 4);
+        std::uint32_t size = 0;
+        std::memcpy(&size, raw.constData() + position + 4, 4);
+        const char* content = raw.constData() + position + 8;
+        if (id == "fmt ")
         {
             std::uint16_t k = 1;
-            std::memcpy(&k, inhalt + 2, 2);
-            kanaele = k;
+            std::memcpy(&k, content + 2, 2);
+            channels = k;
         }
-        else if (kennung == "data")
+        else if (id == "data")
         {
-            const auto werte = static_cast<qsizetype>(groesse) / 2;
-            for (qsizetype i = 0; i + kanaele <= werte; i += kanaele)
+            const auto values = static_cast<qsizetype>(size) / 2;
+            for (qsizetype i = 0; i + channels <= values; i += channels)
             {
-                std::int16_t links = 0;
-                std::int16_t rechts = 0;
-                std::memcpy(&links, inhalt + 2 * i, 2);
-                std::memcpy(&rechts, inhalt + 2 * (i + kanaele - 1), 2);
-                klang.data.push_back(static_cast<float>(links) / 32768.0f);
-                klang.data.push_back(static_cast<float>(rechts) / 32768.0f);
+                std::int16_t left = 0;
+                std::int16_t right = 0;
+                std::memcpy(&left, content + 2 * i, 2);
+                std::memcpy(&right, content + 2 * (i + channels - 1), 2);
+                sound.data.push_back(static_cast<float>(left) / 32768.0f);
+                sound.data.push_back(static_cast<float>(right) / 32768.0f);
             }
             break;
         }
-        stelle += 8 + static_cast<qsizetype>(groesse) + (groesse % 2);
+        position += 8 + static_cast<qsizetype>(size) + (size % 2);
     }
-    return klang;
+    return sound;
 }
 
 /// Die WAV-Datei eines mitgelieferten Klangs im Repo: `kit:` unter
 /// `asset/loop/kit`, `lib:` unter `asset/loop/samples` (S123). Leer = keiner.
-inline QString mitgelieferteWav(const QString& klang)
+inline QString bundledWav(const QString& sound)
 {
     using namespace lumi::loop;
-    if (isKitSound(klang)) return repoWurzel().filePath(QStringLiteral("asset/loop/kit/") + klang.mid(4) + QStringLiteral(".wav"));
-    if (isNoiseSound(klang))
-        return repoWurzel().filePath(QStringLiteral("asset/loop/samples/noises/") + noiseName(klang) + QStringLiteral(".wav"));
-    if (isLibrarySound(klang))
-        return repoWurzel().filePath(QStringLiteral("asset/loop/samples/") + klang.mid(4) + QStringLiteral(".wav"));
+    if (isKitSound(sound)) return repoRoot().filePath(QStringLiteral("asset/loop/kit/") + sound.mid(4) + QStringLiteral(".wav"));
+    if (isNoiseSound(sound))
+        return repoRoot().filePath(QStringLiteral("asset/loop/samples/noises/") + noiseName(sound) + QStringLiteral(".wav"));
+    if (isLibrarySound(sound))
+        return repoRoot().filePath(QStringLiteral("asset/loop/samples/") + sound.mid(4) + QStringLiteral(".wav"));
     return {};
 }
 
 /// Die Aufnahmen der Sample-Schichten eines Instruments merken, aus den WAV-Dateien
 /// im Repo — ohne Engine (S123: Instrumente aus mitgelieferten Samples). Die Dateien
 /// haben 44100 Hz; so werden sie gemerkt, das Programm rechnet von dort um.
-inline void merkeSamplesOhneEngine(const lumi::loop::Instrument& instrument)
+inline void rememberSamplesWithoutEngine(const lumi::loop::Instrument& instrument)
 {
     using namespace lumi::loop;
-    for (const Layer& schicht : instrument.layers)
+    for (const Layer& layer : instrument.layers)
     {
-        if (schicht.oscillation != Oscillation::Sample || schicht.sample.isEmpty()) continue;
-        if (sampleData(schicht.sample) != nullptr) continue;
-        const QString wav = mitgelieferteWav(schicht.sample);
-        Sound klang = liesWav(wav.isEmpty() ? sampleFile(schicht.sample) : wav);
-        if (!klang.data.empty()) rememberSampleData(schicht.sample, 44100, std::move(klang.data));
+        if (layer.oscillation != Oscillation::Sample || layer.sample.isEmpty()) continue;
+        if (sampleData(layer.sample) != nullptr) continue;
+        const QString wav = bundledWav(layer.sample);
+        Sound sound = readWav(wav.isEmpty() ? sampleFile(layer.sample) : wav);
+        if (!sound.data.empty()) rememberSampleData(layer.sample, 44100, std::move(sound.data));
     }
 }
 
 /// Klaenge als Werte in die geteilte Form des Rechenkerns (Stufe 29b, TV4 a):
 /// ein leerer wird `nullptr`.
-inline lumi::loop::Sounds geteilt(std::vector<lumi::loop::Sound> werte)
+inline lumi::loop::Sounds shared(std::vector<lumi::loop::Sound> values)
 {
-    lumi::loop::Sounds klaenge;
-    klaenge.reserve(werte.size());
-    for (lumi::loop::Sound& klang : werte)
-        klaenge.push_back(klang.data.empty() ? nullptr : std::make_shared<const lumi::loop::Sound>(std::move(klang)));
-    return klaenge;
+    lumi::loop::Sounds sounds;
+    sounds.reserve(values.size());
+    for (lumi::loop::Sound& sound : values)
+        sounds.push_back(sound.data.empty() ? nullptr : std::make_shared<const lumi::loop::Sound>(std::move(sound)));
+    return sounds;
 }
 
 namespace detail
 {
 /// S259 (GS19 a): gemerkte Klaenge ueber Faelle hinweg (nur auf Wunsch, `merken`), je Name und Rate, bis zur Grenze.
-struct KlangMerker
+struct SoundMemo
 {
-    std::mutex sperre;
-    std::map<std::pair<QString, int>, std::shared_ptr<const lumi::loop::Sound>> klaenge;
+    std::mutex lock;
+    std::map<std::pair<QString, int>, std::shared_ptr<const lumi::loop::Sound>> sounds;
     std::size_t bytes = 0;
 };
-inline KlangMerker& klangMerker()
+inline SoundMemo& soundMemo()
 {
-    static KlangMerker merker;
-    return merker;
+    static SoundMemo memo;
+    return memo;
 }
-inline constexpr std::size_t kKlangMerkerGrenze = std::size_t{8} << 30;
+inline constexpr std::size_t kSoundMemoLimit = std::size_t{8} << 30;
 }  // namespace detail
 
 /// Die Klaenge eines Ablaufs ohne Audio-Engine: Toene gerechnet, das Kit und
@@ -277,113 +277,113 @@ inline constexpr std::size_t kKlangMerkerGrenze = std::size_t{8} << 30;
 /// merken bleibt auf dem rufenden Thread (nicht threadsicher). `merken` behaelt die Klaenge fuer spaetere Aufrufe im selben
 /// Lauf (bis 8 GB) — nur, wo sich mitgelieferte Instrumente nicht aendern (`test_LoopWerte`: *Loop Werte* und LV1 a
 /// rechnen dieselben Loops; ein ganzes Stueck kostet sonst je Fall Stunden).
-inline lumi::loop::Sounds klaengeOhneEngine(const lumi::loop::Procedure& ablauf, bool merken = false)
+inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& procedure, bool remember = false)
 {
     using namespace lumi::loop;
-    const qsizetype anzahl = ablauf.soundNames.size();
-    Sounds ergebnis(static_cast<std::size_t>(anzahl));
-    struct Aufgabe
+    const qsizetype count = procedure.soundNames.size();
+    Sounds result(static_cast<std::size_t>(count));
+    struct Task
     {
-        ToneSpec ton;
+        ToneSpec tone;
         std::shared_ptr<const Instrument> instrument;
-        std::vector<qsizetype> plaetze;  ///< alle Stellen dieses Namens
-        std::shared_ptr<const Sound> klang;
-        std::optional<SympatheticWindow> fenster;  ///< 31e-2: ein Fenster des Mitschwingens (nach den Toenen gerechnet)
+        std::vector<qsizetype> slotList;  ///< alle Stellen dieses Namens
+        std::shared_ptr<const Sound> sound;
+        std::optional<SympatheticWindow> window;  ///< 31e-2: ein Fenster des Mitschwingens (nach den Toenen gerechnet)
     };
-    std::vector<Aufgabe> aufgaben;
-    std::map<QString, std::size_t> aufgabeVon;
-    std::map<QString, std::shared_ptr<const Instrument>> instrumente;
-    detail::KlangMerker& merker = detail::klangMerker();
-    for (qsizetype i = 0; i < anzahl; ++i)
+    std::vector<Task> tasks;
+    std::map<QString, std::size_t> taskOf;
+    std::map<QString, std::shared_ptr<const Instrument>> instruments;
+    detail::SoundMemo& memo = detail::soundMemo();
+    for (qsizetype i = 0; i < count; ++i)
     {
-        const QString& name = ablauf.soundNames[i];
-        if (merken)
+        const QString& name = procedure.soundNames[i];
+        if (remember)
         {
-            const std::lock_guard<std::mutex> sperre(merker.sperre);
-            if (const auto ort = merker.klaenge.find({name, ablauf.rate}); ort != merker.klaenge.end())
+            const std::lock_guard<std::mutex> lock(memo.lock);
+            if (const auto place = memo.sounds.find({name, procedure.rate}); place != memo.sounds.end())
             {
-                ergebnis[static_cast<std::size_t>(i)] = ort->second;
+                result[static_cast<std::size_t>(i)] = place->second;
                 continue;
             }
         }
-        if (const auto ort = aufgabeVon.find(name); ort != aufgabeVon.end())
+        if (const auto place = taskOf.find(name); place != taskOf.end())
         {
-            aufgaben[ort->second].plaetze.push_back(i);
+            tasks[place->second].slotList.push_back(i);
             continue;
         }
-        ToneSpec ton;  // seit Stufe 23b mit Saite und Ende
-        SympatheticWindow fenster;
-        const bool mitschwingen = parseSympatheticSound(name, fenster);
-        if (mitschwingen) ton.instrument = fenster.instrument;
-        if (mitschwingen || parseTone(name, ton))
+        ToneSpec tone;  // seit Stufe 23b mit Saite und Ende
+        SympatheticWindow window;
+        const bool sympatheticResonance = parseSympatheticSound(name, window);
+        if (sympatheticResonance) tone.instrument = window.instrument;
+        if (sympatheticResonance || parseTone(name, tone))
         {
             // mitgeliefert, eigen (`user:`) oder eine Datei neben dem Loop — je Instrument einmal geholt
-            auto inst = instrumente.find(ton.instrument);
-            if (inst == instrumente.end())
+            auto inst = instruments.find(tone.instrument);
+            if (inst == instruments.end())
             {
-                Instrument gefunden;
-                const bool da = holeInstrument(ton.instrument, gefunden);
-                if (da) merkeSamplesOhneEngine(gefunden);
-                inst = instrumente.emplace(ton.instrument, da ? std::make_shared<const Instrument>(std::move(gefunden)) : nullptr).first;
+                Instrument found;
+                const bool da = holeInstrument(tone.instrument, found);
+                if (da) rememberSamplesWithoutEngine(found);
+                inst = instruments.emplace(tone.instrument, da ? std::make_shared<const Instrument>(std::move(found)) : nullptr).first;
             }
             if (inst->second == nullptr) continue;  // bleibt nullptr
-            aufgabeVon.emplace(name, aufgaben.size());
-            aufgaben.push_back({ton, inst->second, {i}, nullptr, mitschwingen ? std::optional(fenster) : std::nullopt});
+            taskOf.emplace(name, tasks.size());
+            tasks.push_back({tone, inst->second, {i}, nullptr, sympatheticResonance ? std::optional(window) : std::nullopt});
         }
         else if (isBundledSound(name) || isNoiseSound(name))
         {
-            Sound klang = liesWav(mitgelieferteWav(name));
-            aufgabeVon.emplace(name, aufgaben.size());
-            aufgaben.push_back({{}, nullptr, {i}, klang.data.empty() ? nullptr : std::make_shared<const Sound>(std::move(klang))});
+            Sound sound = readWav(bundledWav(name));
+            taskOf.emplace(name, tasks.size());
+            tasks.push_back({{}, nullptr, {i}, sound.data.empty() ? nullptr : std::make_shared<const Sound>(std::move(sound))});
         }
     }
     // die Toene parallel; jeder Thread nimmt die naechste offene Aufgabe. 31e-2: danach die Fenster des Mitschwingens — sie
     // finden die Kraft der Toene im Tonspeicher (`legeKraftAb`)
-    for (const bool fensterRunde : {false, true})
+    for (const bool windowRound : {false, true})
     {
-        std::atomic<std::size_t> naechste{0};
-        std::mutex abdruckSperre;
-        std::map<const Instrument*, QByteArray> abdruecke;
-        const auto arbeite = [&] {
-            for (std::size_t a = naechste++; a < aufgaben.size(); a = naechste++)
+        std::atomic<std::size_t> next{0};
+        std::mutex fingerprintLock;
+        std::map<const Instrument*, QByteArray> fingerprints;
+        const auto work = [&] {
+            for (std::size_t a = next++; a < tasks.size(); a = next++)
             {
-                Aufgabe& aufgabe = aufgaben[a];
-                if (aufgabe.instrument == nullptr || aufgabe.fenster.has_value() != fensterRunde) continue;
-                Sound klang;
-                QByteArray abdruck;
+                Task& task = tasks[a];
+                if (task.instrument == nullptr || task.window.has_value() != windowRound) continue;
+                Sound sound;
+                QByteArray fingerprint;
                 {
-                    const std::lock_guard<std::mutex> sperre(abdruckSperre);
-                    auto ort = abdruecke.find(aufgabe.instrument.get());
-                    if (ort == abdruecke.end()) ort = abdruecke.emplace(aufgabe.instrument.get(), instrumentFingerprint(*aufgabe.instrument)).first;
-                    abdruck = ort->second;
+                    const std::lock_guard<std::mutex> lock(fingerprintLock);
+                    auto place = fingerprints.find(task.instrument.get());
+                    if (place == fingerprints.end()) place = fingerprints.emplace(task.instrument.get(), instrumentFingerprint(*task.instrument)).first;
+                    fingerprint = place->second;
                 }
-                if (aufgabe.fenster)
-                    klang = renderSympatheticResonance(*aufgabe.instrument, abdruck, *aufgabe.fenster, ablauf.rate);
+                if (task.window)
+                    sound = renderSympatheticResonance(*task.instrument, fingerprint, *task.window, procedure.rate);
                 else
                 {
-                    const ForceFingerprintOnThread amThread(abdruck);  // 31e-2: die Kraft des Tons unter diesem Abdruck
-                    klang = renderTone(*aufgabe.instrument, aufgabe.ton, ablauf.rate);
+                    const ForceFingerprintOnThread amThread(fingerprint);  // 31e-2: die Kraft des Tons unter diesem Abdruck
+                    sound = renderTone(*task.instrument, task.tone, procedure.rate);
                 }
-                if (!klang.data.empty()) aufgabe.klang = std::make_shared<const Sound>(std::move(klang));
+                if (!sound.data.empty()) task.sound = std::make_shared<const Sound>(std::move(sound));
             }
         };
-        const int threads = std::max(1, std::min<int>(ToneJob::computeThreads(), static_cast<int>(aufgaben.size())));
+        const int threads = std::max(1, std::min<int>(ToneJob::computeThreads(), static_cast<int>(tasks.size())));
         std::vector<std::thread> pool;
-        for (int t = 1; t < threads; ++t) pool.emplace_back(arbeite);
-        arbeite();
+        for (int t = 1; t < threads; ++t) pool.emplace_back(work);
+        work();
         for (std::thread& t : pool) t.join();
     }
-    for (const Aufgabe& aufgabe : aufgaben)
+    for (const Task& task : tasks)
     {
-        for (const qsizetype platz : aufgabe.plaetze) ergebnis[static_cast<std::size_t>(platz)] = aufgabe.klang;
-        if (!merken || aufgabe.klang == nullptr) continue;
-        const std::lock_guard<std::mutex> sperre(merker.sperre);
-        const std::size_t groesse = aufgabe.klang->data.size() * sizeof(float);
-        if (merker.bytes + groesse > detail::kKlangMerkerGrenze) continue;
-        merker.klaenge.emplace(std::make_pair(ablauf.soundNames[aufgabe.plaetze.front()], ablauf.rate), aufgabe.klang);
-        merker.bytes += groesse;
+        for (const qsizetype slot : task.slotList) result[static_cast<std::size_t>(slot)] = task.sound;
+        if (!remember || task.sound == nullptr) continue;
+        const std::lock_guard<std::mutex> lock(memo.lock);
+        const std::size_t size = task.sound->data.size() * sizeof(float);
+        if (memo.bytes + size > detail::kSoundMemoLimit) continue;
+        memo.sounds.emplace(std::make_pair(procedure.soundNames[task.slotList.front()], procedure.rate), task.sound);
+        memo.bytes += size;
     }
-    return ergebnis;
+    return result;
 }
 
 }  // namespace looptest

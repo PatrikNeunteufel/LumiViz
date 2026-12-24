@@ -24,7 +24,7 @@
 
 TEST_SUITE("Screenshot")
 {
-    TEST_CASE("Ordnername eines Laufs sortiert sich chronologisch")
+    TEST_CASE("Folder name of a run sorts itself chronologically")
     {
         const QDateTime t(QDate(2026, 7, 27), QTime(11, 47, 57));
         CHECK(ScreenshotManager::sessionFolderName(t) ==
@@ -38,7 +38,7 @@ TEST_SUITE("Screenshot")
         CHECK_FALSE(ScreenshotManager::sessionFolderName(t).contains(QLatin1Char(':')));
     }
 
-    TEST_CASE("Dateiname behaelt die Endung als Namensteil")
+    TEST_CASE("File name keeps the extension as part of the name")
     {
         // S45: .avs und sein .lvfx-Zwilling teilen den Basisnamen — ohne die
         // Endung im Namen ueberschreibt der zweite den Screenshot des ersten.
@@ -55,7 +55,7 @@ TEST_SUITE("Screenshot")
         CHECK(ScreenshotManager::shotBaseName(QString()) == QStringLiteral("visual"));
     }
 
-    TEST_CASE("Dateiname ist auch bei rohen Presetnamen schreibbar")
+    TEST_CASE("File name can be written even with raw preset names")
     {
         // AVS-Presetnamen tragen regelmaessig Zeichen, die Windows in
         // Dateinamen ablehnt — ohne Ersetzung schluege das Speichern still fehl.
@@ -69,20 +69,20 @@ TEST_SUITE("Screenshot")
         CHECK(name.endsWith(QStringLiteral("_avs")));
     }
 
-    TEST_CASE("Zweite Aufnahme desselben Presets ueberschreibt nicht")
+    TEST_CASE("A second capture of the same preset does not overwrite")
     {
-        std::set<QString> vorhanden;
-        const auto exists = [&vorhanden](const QString& n) {
-            return vorhanden.count(n) != 0;
+        std::set<QString> present;
+        const auto exists = [&present](const QString& n) {
+            return present.count(n) != 0;
         };
 
         const QString base = QStringLiteral("Alien Alloy_avs");
         CHECK(ScreenshotManager::uniqueBaseName(base, exists) == base);
 
-        vorhanden.insert(base);
+        present.insert(base);
         CHECK(ScreenshotManager::uniqueBaseName(base, exists) == base + "_2");
 
-        vorhanden.insert(base + "_2");
+        present.insert(base + "_2");
         CHECK(ScreenshotManager::uniqueBaseName(base, exists) == base + "_3");
 
         // Ein anderes Preset bleibt vom Zaehler unberuehrt.

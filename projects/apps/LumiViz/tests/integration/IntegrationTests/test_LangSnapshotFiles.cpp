@@ -321,7 +321,7 @@ TEST_SUITE("Lang snapshot")
             CHECK_MESSAGE(written[QString::fromLatin1(suffix)] > 0, suffix);
     }
 
-    TEST_CASE("Lang snapshot V2: playlist, package and data export")
+    TEST_CASE("Lang snapshot V2: playlist and package and data export")
     {
         if (!langsnapshot::wanted()) return;
         const Program program("Packages");
@@ -349,9 +349,9 @@ TEST_SUITE("Lang snapshot")
             }
         }
         {
-            const Bestand stock;
+            const Inventory stock;
             writer.hide(stock.tmp.path(), QStringLiteral("<stock>"));
-            writeArchive(writer, QStringLiteral("package"), packeTitan(stock));
+            writeArchive(writer, QStringLiteral("package"), packTitan(stock));
         }
         {
             // One file in each area of the user folder.

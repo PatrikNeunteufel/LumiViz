@@ -40,26 +40,26 @@ namespace
 {
 
 /// Ein Aufruf, wie er beim Zeichengeraet ankam — der Pfad schon an seiner Stelle.
-struct Gezeichnet
+struct Drawn
 {
-    QPainterPath pfad;
-    QColor fuellung;  ///< ungueltig = nicht gefuellt
-    QColor strich;    ///< ungueltig = ohne Strich
-    std::string weg;  ///< ueber welchen Aufruf er kam
+    QPainterPath filePath;
+    QColor fillColor;  ///< ungueltig = nicht gefuellt
+    QColor tick;    ///< ungueltig = ohne Strich
+    std::string path;  ///< ueber welchen Aufruf er kam
 };
 
-bool hatKurve(const QPainterPath& pfad)
+bool hasCurve(const QPainterPath& filePath)
 {
-    for (int i = 0; i < pfad.elementCount(); ++i)
-        if (pfad.elementAt(i).type == QPainterPath::CurveToElement) return true;
+    for (int i = 0; i < filePath.elementCount(); ++i)
+        if (filePath.elementAt(i).type == QPainterPath::CurveToElement) return true;
     return false;
 }
 
 /// Malt nichts: schreibt mit, was gezeichnet werden soll.
-class Schreiber : public QPaintEngine
+class Writer : public QPaintEngine
 {
 public:
-    Schreiber() : QPaintEngine(QPaintEngine::AllFeatures) {}
+    Writer() : QPaintEngine(QPaintEngine::AllFeatures) {}
 
     using QPaintEngine::drawEllipse;
     using QPaintEngine::drawPolygon;
@@ -72,59 +72,59 @@ public:
     void updateState(const QPaintEngineState& status) override
     {
         const QPaintEngine::DirtyFlags was = status.state();
-        if (was.testFlag(QPaintEngine::DirtyTransform)) m_lage = status.transform();
-        if (was.testFlag(QPaintEngine::DirtyBrush)) m_pinsel = status.brush();
-        if (was.testFlag(QPaintEngine::DirtyPen)) m_stift = status.pen();
+        if (was.testFlag(QPaintEngine::DirtyTransform)) m_placement = status.transform();
+        if (was.testFlag(QPaintEngine::DirtyBrush)) m_brush = status.brush();
+        if (was.testFlag(QPaintEngine::DirtyPen)) m_pen = status.pen();
     }
 
-    void drawPath(const QPainterPath& path) override { merke(path, "drawPath"); }
+    void drawPath(const QPainterPath& path) override { remember(path, "drawPath"); }
     void drawRects(const QRectF* rectangles, int number) override
     {
         for (int i = 0; i < number; ++i)
         {
-            QPainterPath pfad;
-            pfad.addRect(rectangles[i]);
-            merke(pfad, "drawRects");
+            QPainterPath filePath;
+            filePath.addRect(rectangles[i]);
+            remember(filePath, "drawRects");
         }
     }
     void drawEllipse(const QRectF& frame) override
     {
-        QPainterPath pfad;
-        pfad.addEllipse(frame);
-        merke(pfad, "drawEllipse");
+        QPainterPath filePath;
+        filePath.addEllipse(frame);
+        remember(filePath, "drawEllipse");
     }
     void drawPolygon(const QPointF* points, int number, PolygonDrawMode mode) override
     {
-        QPainterPath pfad;
-        pfad.addPolygon(QPolygonF(QList<QPointF>(points, points + number)));
-        if (mode != QPaintEngine::PolylineMode) pfad.closeSubpath();
-        merke(pfad, "drawPolygon");
+        QPainterPath filePath;
+        filePath.addPolygon(QPolygonF(QList<QPointF>(points, points + number)));
+        if (mode != QPaintEngine::PolylineMode) filePath.closeSubpath();
+        remember(filePath, "drawPolygon");
     }
     void drawPixmap(const QRectF&, const QPixmap&, const QRectF&) override {}
 
-    std::vector<Gezeichnet> alles;
+    std::vector<Drawn> all;
 
 private:
-    void merke(const QPainterPath& pfad, const char* weg)
+    void remember(const QPainterPath& filePath, const char* path)
     {
-        Gezeichnet eintrag;
-        eintrag.pfad = m_lage.map(pfad);
-        if (m_pinsel.style() != Qt::NoBrush) eintrag.fuellung = m_pinsel.color();
-        if (m_stift.style() != Qt::NoPen) eintrag.strich = m_stift.color();
-        eintrag.weg = weg;
-        alles.push_back(eintrag);
+        Drawn entry;
+        entry.filePath = m_placement.map(filePath);
+        if (m_brush.style() != Qt::NoBrush) entry.fillColor = m_brush.color();
+        if (m_pen.style() != Qt::NoPen) entry.tick = m_pen.color();
+        entry.path = path;
+        all.push_back(entry);
     }
 
-    QTransform m_lage;
-    QBrush m_pinsel{Qt::NoBrush};
-    QPen m_stift{Qt::NoPen};
+    QTransform m_placement;
+    QBrush m_brush{Qt::NoBrush};
+    QPen m_pen{Qt::NoPen};
 };
 
-class Geraet : public QPaintDevice
+class Device : public QPaintDevice
 {
 public:
-    QPaintEngine* paintEngine() const override { return &schreiber; }
-    mutable Schreiber schreiber;
+    QPaintEngine* paintEngine() const override { return &writer; }
+    mutable Writer writer;
 
 protected:
     int metric(PaintDeviceMetric mass) const override
@@ -148,16 +148,16 @@ protected:
     }
 };
 
-const Gezeichnet* mitFarbe(const std::vector<Gezeichnet>& alles, const QColor& farbe)
+const Drawn* withColor(const std::vector<Drawn>& all, const QColor& color)
 {
-    for (const Gezeichnet& eintrag : alles)
-        if (eintrag.fuellung == farbe || (!eintrag.fuellung.isValid() && eintrag.strich == farbe)) return &eintrag;
+    for (const Drawn& entry : all)
+        if (entry.fillColor == color || (!entry.fillColor.isValid() && entry.tick == color)) return &entry;
     return nullptr;
 }
 
 }  // namespace
 
-TEST_CASE("Shape Beleg SVG: Qt Svg zeichnet auf ein mitschreibendes Geraet — Kurven, Lage und Farbe kommen an")
+TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; placement and color arrive")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -173,119 +173,119 @@ TEST_CASE("Shape Beleg SVG: Qt Svg zeichnet auf ein mitschreibendes Geraet — K
   <path d="M 10 80 L 60 80 L 60 95" stroke="#ffff00" fill="none"/>
 </svg>)svg";
 
-    QSvgRenderer leser(svg);
-    REQUIRE(leser.isValid());
-    Geraet geraet;
+    QSvgRenderer reader(svg);
+    REQUIRE(reader.isValid());
+    Device device;
     {
-        QPainter maler(&geraet);
-        REQUIRE(maler.isActive());
-        leser.render(&maler, QRectF(0, 0, 200, 100));
+        QPainter painter(&device);
+        REQUIRE(painter.isActive());
+        reader.render(&painter, QRectF(0, 0, 200, 100));
     }
-    const std::vector<Gezeichnet>& alles = geraet.schreiber.alles;
+    const std::vector<Drawn>& all = device.writer.all;
 
     // was ankam, in Zahlen — der Beleg soll es nennen, nicht nur bestehen
-    std::map<std::string, int> wege;
-    for (const Gezeichnet& eintrag : alles) ++wege[eintrag.weg];
-    std::string bericht = std::to_string(alles.size()) + " Aufrufe:";
-    for (const auto& [weg, zahl] : wege) bericht += " " + weg + " x" + std::to_string(zahl);
-    MESSAGE(bericht);
-    REQUIRE(alles.size() >= 4);
+    std::map<std::string, int> paths;
+    for (const Drawn& entry : all) ++paths[entry.path];
+    std::string report = std::to_string(all.size()) + " Aufrufe:";
+    for (const auto& [path, number] : paths) report += " " + path + " x" + std::to_string(number);
+    MESSAGE(report);
+    REQUIRE(all.size() >= 4);
 
     // der Pfad: seine Kurve ist eine Kurve geblieben, er liegt, wo er steht, und ist geschlossen
-    const Gezeichnet* rot = mitFarbe(alles, QColor(0xff, 0x00, 0x00));
+    const Drawn* rot = withColor(all, QColor(0xff, 0x00, 0x00));
     REQUIRE(rot != nullptr);
-    CHECK(hatKurve(rot->pfad));
-    CHECK(rot->pfad.elementCount() <= 8);  // nicht in viele Strecken zerlegt
-    CHECK(rot->pfad.elementAt(0).x == doctest::Approx(10.0));
-    CHECK(rot->pfad.elementAt(0).y == doctest::Approx(10.0));
-    CHECK(rot->pfad.boundingRect().right() == doctest::Approx(90.0).epsilon(0.01));
-    CHECK(rot->pfad.boundingRect().bottom() == doctest::Approx(50.0).epsilon(0.01));
+    CHECK(hasCurve(rot->filePath));
+    CHECK(rot->filePath.elementCount() <= 8);  // nicht in viele Strecken zerlegt
+    CHECK(rot->filePath.elementAt(0).x == doctest::Approx(10.0));
+    CHECK(rot->filePath.elementAt(0).y == doctest::Approx(10.0));
+    CHECK(rot->filePath.boundingRect().right() == doctest::Approx(90.0).epsilon(0.01));
+    CHECK(rot->filePath.boundingRect().bottom() == doctest::Approx(50.0).epsilon(0.01));
     {
-        const QPainterPath::Element ende = rot->pfad.elementAt(rot->pfad.elementCount() - 1);
-        CHECK(ende.x == doctest::Approx(10.0));
-        CHECK(ende.y == doctest::Approx(10.0));
+        const QPainterPath::Element end = rot->filePath.elementAt(rot->filePath.elementCount() - 1);
+        CHECK(end.x == doctest::Approx(10.0));
+        CHECK(end.y == doctest::Approx(10.0));
     }
-    CHECK_FALSE(rot->strich.isValid());
+    CHECK_FALSE(rot->tick.isValid());
 
     // das Rechteck: an seiner verschobenen Stelle
-    const Gezeichnet* gruen = mitFarbe(alles, QColor(0x00, 0xff, 0x00));
-    REQUIRE(gruen != nullptr);
-    CHECK(gruen->pfad.boundingRect().left() == doctest::Approx(100.0));
-    CHECK(gruen->pfad.boundingRect().top() == doctest::Approx(20.0));
-    CHECK(gruen->pfad.boundingRect().width() == doctest::Approx(20.0));
-    CHECK(gruen->pfad.boundingRect().height() == doctest::Approx(10.0));
+    const Drawn* green = withColor(all, QColor(0x00, 0xff, 0x00));
+    REQUIRE(green != nullptr);
+    CHECK(green->filePath.boundingRect().left() == doctest::Approx(100.0));
+    CHECK(green->filePath.boundingRect().top() == doctest::Approx(20.0));
+    CHECK(green->filePath.boundingRect().width() == doctest::Approx(20.0));
+    CHECK(green->filePath.boundingRect().height() == doctest::Approx(10.0));
 
     // der Kreis: Verschiebung und Vergroesserung der Gruppe sind angewandt, und er ist rund
-    const Gezeichnet* blau = mitFarbe(alles, QColor(0x00, 0x00, 0xff));
-    REQUIRE(blau != nullptr);
-    CHECK(hatKurve(blau->pfad));
-    CHECK(blau->pfad.boundingRect().left() == doctest::Approx(130.0).epsilon(0.01));
-    CHECK(blau->pfad.boundingRect().top() == doctest::Approx(30.0).epsilon(0.01));
-    CHECK(blau->pfad.boundingRect().width() == doctest::Approx(40.0).epsilon(0.01));
-    CHECK(blau->pfad.boundingRect().height() == doctest::Approx(40.0).epsilon(0.01));
+    const Drawn* blue = withColor(all, QColor(0x00, 0x00, 0xff));
+    REQUIRE(blue != nullptr);
+    CHECK(hasCurve(blue->filePath));
+    CHECK(blue->filePath.boundingRect().left() == doctest::Approx(130.0).epsilon(0.01));
+    CHECK(blue->filePath.boundingRect().top() == doctest::Approx(30.0).epsilon(0.01));
+    CHECK(blue->filePath.boundingRect().width() == doctest::Approx(40.0).epsilon(0.01));
+    CHECK(blue->filePath.boundingRect().height() == doctest::Approx(40.0).epsilon(0.01));
 
     // die offene Linie: ohne Fuellung, mit ihrem Strich, und nicht geschlossen
-    const Gezeichnet* gelb = mitFarbe(alles, QColor(0xff, 0xff, 0x00));
-    REQUIRE(gelb != nullptr);
-    CHECK_FALSE(gelb->fuellung.isValid());
-    CHECK(gelb->strich == QColor(0xff, 0xff, 0x00));
+    const Drawn* yellow = withColor(all, QColor(0xff, 0xff, 0x00));
+    REQUIRE(yellow != nullptr);
+    CHECK_FALSE(yellow->fillColor.isValid());
+    CHECK(yellow->tick == QColor(0xff, 0xff, 0x00));
     {
-        const QPainterPath::Element anfang = gelb->pfad.elementAt(0);
-        const QPainterPath::Element ende = gelb->pfad.elementAt(gelb->pfad.elementCount() - 1);
-        CHECK(anfang.x == doctest::Approx(10.0));
-        CHECK(anfang.y == doctest::Approx(80.0));
-        CHECK(ende.x == doctest::Approx(60.0));
-        CHECK(ende.y == doctest::Approx(95.0));
+        const QPainterPath::Element start = yellow->filePath.elementAt(0);
+        const QPainterPath::Element end = yellow->filePath.elementAt(yellow->filePath.elementCount() - 1);
+        CHECK(start.x == doctest::Approx(10.0));
+        CHECK(start.y == doctest::Approx(80.0));
+        CHECK(end.x == doctest::Approx(60.0));
+        CHECK(end.y == doctest::Approx(95.0));
     }
-    for (const Gezeichnet& eintrag : alles)
-        MESSAGE(eintrag.weg << ": " << eintrag.pfad.elementCount() << " Elemente, Kurve "
-                            << std::string(hatKurve(eintrag.pfad) ? "ja" : "nein") << ", Fuellung "
-                            << eintrag.fuellung.name().toStdString() << ", Strich "
-                            << eintrag.strich.name().toStdString());
+    for (const Drawn& entry : all)
+        MESSAGE(entry.path << ": " << entry.filePath.elementCount() << " elements, curve "
+                            << std::string(hasCurve(entry.filePath) ? "yes" : "no") << ", fill "
+                            << entry.fillColor.name().toStdString() << ", stroke "
+                            << entry.tick.name().toStdString());
 }
 
-TEST_CASE("Shape Beleg Pfad: QPainterPath traegt Strecken und Kurven und wird zu Punkten, ohne Qt-Anwendung")
+TEST_CASE("Shape evidence path: QPainterPath carries lines and curves and becomes points without a Qt application")
 {
     REQUIRE(QCoreApplication::instance() == nullptr);  // hier laeuft keine
 
-    QPainterPath pfad;
-    pfad.moveTo(0.0, 0.0);
-    pfad.lineTo(100.0, 0.0);
-    pfad.cubicTo(150.0, 0.0, 150.0, 100.0, 100.0, 100.0);  // ein Bogen nach rechts
-    pfad.lineTo(0.0, 100.0);
-    pfad.closeSubpath();
+    QPainterPath filePath;
+    filePath.moveTo(0.0, 0.0);
+    filePath.lineTo(100.0, 0.0);
+    filePath.cubicTo(150.0, 0.0, 150.0, 100.0, 100.0, 100.0);  // ein Bogen nach rechts
+    filePath.lineTo(0.0, 100.0);
+    filePath.closeSubpath();
 
     // die Stuecke stehen im Pfad, wie sie hineinkamen: so liest und schreibt sie die Datei
-    int strecken = 0;
-    int kurven = 0;
-    for (int i = 0; i < pfad.elementCount(); ++i)
+    int stretches = 0;
+    int curves = 0;
+    for (int i = 0; i < filePath.elementCount(); ++i)
     {
-        if (pfad.elementAt(i).type == QPainterPath::LineToElement) ++strecken;
-        if (pfad.elementAt(i).type == QPainterPath::CurveToElement) ++kurven;
+        if (filePath.elementAt(i).type == QPainterPath::LineToElement) ++stretches;
+        if (filePath.elementAt(i).type == QPainterPath::CurveToElement) ++curves;
     }
-    CHECK(strecken == 3);  // zwei eigene und die schliessende
-    CHECK(kurven == 1);
+    CHECK(stretches == 3);  // zwei eigene und die schliessende
+    CHECK(curves == 1);
 
     // zu Punkten: ein geschlossener Zug, der Bogen in mehrere Strecken zerlegt
-    const QList<QPolygonF> zuege = pfad.toSubpathPolygons();
-    REQUIRE(zuege.size() == 1);
-    CHECK(zuege[0].size() > 6);
-    CHECK(zuege[0].isClosed());
-    double rechts = 0.0;
-    for (const QPointF& punkt : zuege[0]) rechts = std::max(rechts, punkt.x());
-    CHECK(rechts == doctest::Approx(137.5).epsilon(0.01));  // der Scheitel des Bogens
+    const QList<QPolygonF> tensions = filePath.toSubpathPolygons();
+    REQUIRE(tensions.size() == 1);
+    CHECK(tensions[0].size() > 6);
+    CHECK(tensions[0].isClosed());
+    double right = 0.0;
+    for (const QPointF& point : tensions[0]) right = std::max(right, point.x());
+    CHECK(right == doctest::Approx(137.5).epsilon(0.01));  // der Scheitel des Bogens
 
     // gleich weit entfernte Punkte entlang des Pfads — die Abtastung nach Bogenlaenge
-    const double laenge = pfad.length();
-    CHECK(laenge > 400.0);  // drei Strecken zu 100 und der Bogen
-    CHECK(laenge < 470.0);
-    const QPointF anfang = pfad.pointAtPercent(0.0);
-    const QPointF ende = pfad.pointAtPercent(1.0);
-    CHECK(anfang.x() == doctest::Approx(0.0));
-    CHECK(anfang.y() == doctest::Approx(0.0));
-    CHECK(ende.x() == doctest::Approx(0.0).epsilon(0.001));
-    CHECK(ende.y() == doctest::Approx(0.0).epsilon(0.001));
-    const QPointF nachStrecke = pfad.pointAtPercent(pfad.percentAtLength(50.0));
-    CHECK(nachStrecke.x() == doctest::Approx(50.0).epsilon(0.01));
-    CHECK(nachStrecke.y() == doctest::Approx(0.0).epsilon(0.01));
+    const double length = filePath.length();
+    CHECK(length > 400.0);  // drei Strecken zu 100 und der Bogen
+    CHECK(length < 470.0);
+    const QPointF start = filePath.pointAtPercent(0.0);
+    const QPointF end = filePath.pointAtPercent(1.0);
+    CHECK(start.x() == doctest::Approx(0.0));
+    CHECK(start.y() == doctest::Approx(0.0));
+    CHECK(end.x() == doctest::Approx(0.0).epsilon(0.001));
+    CHECK(end.y() == doctest::Approx(0.0).epsilon(0.001));
+    const QPointF afterStretch = filePath.pointAtPercent(filePath.percentAtLength(50.0));
+    CHECK(afterStretch.x() == doctest::Approx(50.0).epsilon(0.01));
+    CHECK(afterStretch.y() == doctest::Approx(0.0).epsilon(0.01));
 }

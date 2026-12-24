@@ -48,58 +48,58 @@ struct LoopApp
 
 }  // namespace
 
-TEST_SUITE("LoopDurchlauf")
+TEST_SUITE("LoopPass")
 {
-    TEST_CASE("Beleg L3b: gleicht ein Durchlauf jedes mitgelieferten Loops dem naechsten?")
+    TEST_CASE("Evidence L3b: is one pass of every bundled loop equal to the next?")
     {
         const LoopApp app;
         constexpr int rate = 44100;
-        const QDir wurzel(looptest::repoWurzel().filePath(QStringLiteral("asset/loop")));
-        int geprueft = 0;
-        int bitgleich = 0;
+        const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
+        int checked = 0;
+        int bitIdentical = 0;
         // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W2 a); ganze Stuecke nur mit
         // `LUMIVIZ_GANZE_STUECKE=1` (GS19-1 a, S259)
-        QStringList ausgelassen;
-        const QStringList loops = looptest::mitgelieferteLoopsZumRechnen(&ausgelassen);
-        if (!ausgelassen.isEmpty())
-            MESSAGE("ganze Stuecke ausgelassen (GS19-1 a): " << ausgelassen.join(QStringLiteral(", ")).toStdString());
-        for (const QString& pfad : loops)
+        QStringList omitted;
+        const QStringList loops = looptest::bundledLoopsToCompute(&omitted);
+        if (!omitted.isEmpty())
+            MESSAGE("whole pieces skipped (GS19-1 a): " << omitted.join(QStringLiteral(", ")).toStdString());
+        for (const QString& filePath : loops)
         {
-            CAPTURE(wurzel.relativeFilePath(pfad).toStdString());
+            CAPTURE(root.relativeFilePath(filePath).toStdString());
             lumi::loop::Loop loop;
-            if (!lumi::loop::loadLoop(pfad, loop)) continue;
-            const lumi::loop::Procedure ablauf = lumi::loop::plane(loop, rate);
-            const auto klaenge =
-                std::make_shared<const lumi::loop::Sounds>(looptest::klaengeOhneEngine(ablauf));
-            lumi::loop::SoundGenerator erzeuger;
-            erzeuger.setProgram(lumi::loop::buildProgram(loop, rate, klaenge));
-            const auto frames = static_cast<std::size_t>(ablauf.passFrames);
+            if (!lumi::loop::loadLoop(filePath, loop)) continue;
+            const lumi::loop::Procedure procedure = lumi::loop::plane(loop, rate);
+            const auto sounds =
+                std::make_shared<const lumi::loop::Sounds>(looptest::soundsWithoutEngine(procedure));
+            lumi::loop::SoundGenerator generator;
+            generator.setProgram(lumi::loop::buildProgram(loop, rate, sounds));
+            const auto frames = static_cast<std::size_t>(procedure.passFrames);
             if (frames == 0) continue;
-            std::vector<float> drei(frames * 2 * 3);
-            for (std::size_t stelle = 0; stelle < 3 * frames; stelle += 441)
-                erzeuger.render(drei.data() + 2 * stelle, static_cast<int>(std::min<std::size_t>(441, 3 * frames - stelle)));
-            const auto durchlauf = [&](std::size_t i) {
-                return std::vector<float>(drei.begin() + static_cast<std::ptrdiff_t>(2 * frames * i),
-                                          drei.begin() + static_cast<std::ptrdiff_t>(2 * frames * (i + 1)));
+            std::vector<float> three(frames * 2 * 3);
+            for (std::size_t position = 0; position < 3 * frames; position += 441)
+                generator.render(three.data() + 2 * position, static_cast<int>(std::min<std::size_t>(441, 3 * frames - position)));
+            const auto pass = [&](std::size_t i) {
+                return std::vector<float>(three.begin() + static_cast<std::ptrdiff_t>(2 * frames * i),
+                                          three.begin() + static_cast<std::ptrdiff_t>(2 * frames * (i + 1)));
             };
-            const std::vector<float> erster = durchlauf(0);
-            const std::vector<float> zweiter = durchlauf(1);
-            const std::vector<float> dritter = durchlauf(2);
-            float abweichung = 0.0f;
-            for (std::size_t i = 0; i < zweiter.size(); ++i)
-                abweichung = std::max(abweichung, std::abs(zweiter[i] - dritter[i]));
-            const Loudness l1 = measureLoudness(erster, rate);
-            const Loudness l2 = measureLoudness(zweiter, rate);
-            const Loudness l3 = measureLoudness(dritter, rate);
-            MESSAGE(wurzel.relativeFilePath(pfad).toStdString()
+            const std::vector<float> first = pass(0);
+            const std::vector<float> second = pass(1);
+            const std::vector<float> third = pass(2);
+            float deviation = 0.0f;
+            for (std::size_t i = 0; i < second.size(); ++i)
+                deviation = std::max(deviation, std::abs(second[i] - third[i]));
+            const Loudness l1 = measureLoudness(first, rate);
+            const Loudness l2 = measureLoudness(second, rate);
+            const Loudness l3 = measureLoudness(third, rate);
+            MESSAGE(root.relativeFilePath(filePath).toStdString()
                     << ": 1. " << l1.lufs << ", 2. " << l2.lufs << ", 3. " << l3.lufs
-                    << " LUFS; groesste Abweichung 2./3. " << abweichung);
-            ++geprueft;
-            if (abweichung == 0.0f) ++bitgleich;
+                    << " LUFS; largest deviation 2nd/3rd " << deviation);
+            ++checked;
+            if (deviation == 0.0f) ++bitIdentical;
             // fuer den Abgleich genuegt: zweiter und dritter messen gleich laut
             if (!l2.silence) CHECK(std::abs(l2.lufs - l3.lufs) <= 0.05);
         }
-        MESSAGE(geprueft << " Loops, davon " << bitgleich << " mit bitgleichem 2. und 3. Durchlauf");
-        CHECK(geprueft > 10);
+        MESSAGE(checked << " Loops, davon " << bitIdentical << " with bit-identical 2nd and 3rd pass");
+        CHECK(checked > 10);
     }
 }

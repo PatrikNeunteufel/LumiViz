@@ -44,7 +44,7 @@ namespace
 constexpr int kRate = 44100;
 
 /// Ein Takt Drums auf einem Kanal mit Fader `gainDb`; mit Distortion am Clip, wenn verlangt.
-Loop drumLoop(double gainDb, bool mitVerzerrung = false)
+Loop drumLoop(double gainDb, bool withDistortion = false)
 {
     Loop loop;
     loop.loudness = 1.0;
@@ -58,7 +58,7 @@ Loop drumLoop(double gainDb, bool mitVerzerrung = false)
     m.rows[0][8] = 0.8;
     loop.pattern = {m};
     ClipEffects fx;
-    if (mitVerzerrung) fx.series = {ClipDistortion{true, 0.8, 0.5, 1.0}};
+    if (withDistortion) fx.series = {ClipDistortion{true, 0.8, 0.5, 1.0}};
     Channel k{QStringLiteral("K"), true, {LoopClip(QStringLiteral("D"), 0, 1, fx)}, gainDb};
     loop.channels = {k};
     loop.sanitize();
@@ -66,7 +66,7 @@ Loop drumLoop(double gainDb, bool mitVerzerrung = false)
 }
 
 /// Je Klangname des Ablaufs ein Sinus von 50 ms bei 220 Hz, Spitze 0,5.
-Sounds sinusKlaenge(const Procedure& ablauf)
+Sounds sineSounds(const Procedure& procedure)
 {
     Sound k;
     const int frames = kRate / 20;
@@ -76,35 +76,35 @@ Sounds sinusKlaenge(const Procedure& ablauf)
         k.data.push_back(x);
         k.data.push_back(x);
     }
-    return Sounds(static_cast<std::size_t>(ablauf.soundNames.size()), std::make_shared<const Sound>(std::move(k)));
+    return Sounds(static_cast<std::size_t>(procedure.soundNames.size()), std::make_shared<const Sound>(std::move(k)));
 }
 
-std::vector<float> rechneOhneEffekte(const Loop& loop)
+std::vector<float> computeWithoutEffects(const Loop& loop)
 {
-    const Procedure ablauf = plane(loop, kRate);
-    std::vector<float> aus(static_cast<std::size_t>(ablauf.passFrames) * 2);
-    compute(ablauf, sinusKlaenge(ablauf), 0, static_cast<int>(ablauf.passFrames), aus.data());
-    return aus;
+    const Procedure procedure = plane(loop, kRate);
+    std::vector<float> out(static_cast<std::size_t>(procedure.passFrames) * 2);
+    compute(procedure, sineSounds(procedure), 0, static_cast<int>(procedure.passFrames), out.data());
+    return out;
 }
 
 /// Durch den Klangerzeuger, mit den Effekten der Clips.
-std::vector<float> rechneMitEffekten(const Loop& loop)
+std::vector<float> computeWithEffects(const Loop& loop)
 {
-    const Procedure ablauf = plane(loop, kRate);
-    const auto klaenge = std::make_shared<const Sounds>(sinusKlaenge(ablauf));
-    SoundGenerator erzeuger;
-    erzeuger.setProgram(buildProgram(loop, kRate, klaenge));
-    const int frames = static_cast<int>(ablauf.passFrames);
-    std::vector<float> aus(static_cast<std::size_t>(frames) * 2);
-    for (int stelle = 0; stelle < frames; stelle += 441)
-        erzeuger.render(aus.data() + 2 * static_cast<std::ptrdiff_t>(stelle), std::min(441, frames - stelle));
-    return aus;
+    const Procedure procedure = plane(loop, kRate);
+    const auto sounds = std::make_shared<const Sounds>(sineSounds(procedure));
+    SoundGenerator generator;
+    generator.setProgram(buildProgram(loop, kRate, sounds));
+    const int frames = static_cast<int>(procedure.passFrames);
+    std::vector<float> out(static_cast<std::size_t>(frames) * 2);
+    for (int position = 0; position < frames; position += 441)
+        generator.render(out.data() + 2 * static_cast<std::ptrdiff_t>(position), std::min(441, frames - position));
+    return out;
 }
 
-float spitze(const std::vector<float>& werte)
+float peak(const std::vector<float>& values)
 {
     float s = 0.0f;
-    for (const float w : werte) s = std::max(s, std::abs(w));
+    for (const float w : values) s = std::max(s, std::abs(w));
     return s;
 }
 
@@ -112,40 +112,40 @@ float spitze(const std::vector<float>& werte)
 
 TEST_SUITE("LoopFader")
 {
-    TEST_CASE("Loop Fader 27e-1: gain in der Datei — immer geschrieben, gelesen, begrenzt, fehlt = 0 dB, Fassung 11")
+    TEST_CASE("Loop fader 27e-1: gain in the file — always written; read; clamped; missing = 0 dB; version 11")
     {
         const Loop null = drumLoop(0.0);
         const QJsonObject json = alsJson(null);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // der Fader seit 11; geschrieben wird die juengste
-        const QJsonObject kanal = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
-        REQUIRE(kanal.contains(QStringLiteral("gain")));  // auch bei 0 dB (Memory „Datei-Felder immer schreiben")
-        CHECK(kanal.value(QStringLiteral("gain")).toDouble() == 0.0);
+        const QJsonObject channel = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
+        REQUIRE(channel.contains(QStringLiteral("gain")));  // auch bei 0 dB (Memory „Datei-Felder immer schreiben")
+        CHECK(channel.value(QStringLiteral("gain")).toDouble() == 0.0);
 
-        Loop gelesen;
-        REQUIRE(fromJson(alsJson(drumLoop(4.5)), gelesen));
-        CHECK(gelesen.channels.front().gainDb == doctest::Approx(4.5));
-        CHECK(gelesen == drumLoop(4.5));
+        Loop loaded;
+        REQUIRE(fromJson(alsJson(drumLoop(4.5)), loaded));
+        CHECK(loaded.channels.front().gainDb == doctest::Approx(4.5));
+        CHECK(loaded == drumLoop(4.5));
 
         // ausserhalb der Grenzen wird begrenzt, ein fehlendes Feld ist 0 dB
-        QJsonObject zuViel = alsJson(drumLoop(0.0));
-        QJsonArray kanaele = zuViel.value(QStringLiteral("channels")).toArray();
-        QJsonObject k = kanaele.at(0).toObject();
+        QJsonObject tooMuch = alsJson(drumLoop(0.0));
+        QJsonArray channels = tooMuch.value(QStringLiteral("channels")).toArray();
+        QJsonObject k = channels.at(0).toObject();
         k[QStringLiteral("gain")] = 99.0;
-        kanaele[0] = k;
-        zuViel[QStringLiteral("channels")] = kanaele;
-        REQUIRE(fromJson(zuViel, gelesen));
-        CHECK(gelesen.channels.front().gainDb == kChannelGainMaxDb);
+        channels[0] = k;
+        tooMuch[QStringLiteral("channels")] = channels;
+        REQUIRE(fromJson(tooMuch, loaded));
+        CHECK(loaded.channels.front().gainDb == kChannelGainMaxDb);
         k[QStringLiteral("gain")] = -1000.0;
-        kanaele[0] = k;
-        zuViel[QStringLiteral("channels")] = kanaele;
-        REQUIRE(fromJson(zuViel, gelesen));
-        CHECK(gelesen.channels.front().gainDb == kChannelGainMinDb);
+        channels[0] = k;
+        tooMuch[QStringLiteral("channels")] = channels;
+        REQUIRE(fromJson(tooMuch, loaded));
+        CHECK(loaded.channels.front().gainDb == kChannelGainMinDb);
         k.remove(QStringLiteral("gain"));
-        kanaele[0] = k;
-        zuViel[QStringLiteral("channels")] = kanaele;
-        zuViel[QStringLiteral("version")] = 10;
-        REQUIRE(fromJson(zuViel, gelesen));
-        CHECK(gelesen.channels.front().gainDb == 0.0);
+        channels[0] = k;
+        tooMuch[QStringLiteral("channels")] = channels;
+        tooMuch[QStringLiteral("version")] = 10;
+        REQUIRE(fromJson(tooMuch, loaded));
+        CHECK(loaded.channels.front().gainDb == 0.0);
 
         // der Faktor
         Channel f;
@@ -158,35 +158,35 @@ TEST_SUITE("LoopFader")
         CHECK(f.gainFactor() == doctest::Approx(std::pow(10.0, 24.0 / 20.0)));
     }
 
-    TEST_CASE("Loop Limiter 27e-3: limiter in der Datei — immer geschrieben, fehlt = an, aus bleibt aus")
+    TEST_CASE("Loop limiter 27e-3: limiter in the file — always written; missing = on; off stays off")
     {
         Loop an = drumLoop(0.0);
         CHECK(an.limiter);
         const QJsonObject json = alsJson(an);
         REQUIRE(json.contains(QStringLiteral("limiter")));
         CHECK(json.value(QStringLiteral("limiter")).toBool());
-        Loop aus = an;
-        aus.limiter = false;
-        Loop gelesen;
-        REQUIRE(fromJson(alsJson(aus), gelesen));
-        CHECK_FALSE(gelesen.limiter);
-        CHECK(gelesen == aus);
-        QJsonObject ohne = alsJson(aus);
-        ohne.remove(QStringLiteral("limiter"));
-        REQUIRE(fromJson(ohne, gelesen));
-        CHECK(gelesen.limiter);
+        Loop out = an;
+        out.limiter = false;
+        Loop loaded;
+        REQUIRE(fromJson(alsJson(out), loaded));
+        CHECK_FALSE(loaded.limiter);
+        CHECK(loaded == out);
+        QJsonObject without = alsJson(out);
+        without.remove(QStringLiteral("limiter"));
+        REQUIRE(fromJson(without, loaded));
+        CHECK(loaded.limiter);
     }
 
-    TEST_CASE("Loop Fader 27e-1: der Fader am Klang — doppelt, still, bei 0 dB Bit fuer Bit")
+    TEST_CASE("Loop fader 27e-1: the fader on the sound — double; silent; at 0 dB bit for bit")
     {
-        const std::vector<float> null = rechneOhneEffekte(drumLoop(0.0));
-        REQUIRE(spitze(null) > 0.1f);
-        const std::vector<float> doppelt = rechneOhneEffekte(drumLoop(20.0 * std::log10(2.0)));
-        REQUIRE(doppelt.size() == null.size());
-        float abweichung = 0.0f;
-        for (std::size_t i = 0; i < null.size(); ++i) abweichung = std::max(abweichung, std::abs(doppelt[i] - 2.0f * null[i]));
-        CHECK(abweichung <= 1e-6f);
-        CHECK(spitze(rechneOhneEffekte(drumLoop(kChannelGainMinDb))) == 0.0f);
+        const std::vector<float> null = computeWithoutEffects(drumLoop(0.0));
+        REQUIRE(peak(null) > 0.1f);
+        const std::vector<float> doubled = computeWithoutEffects(drumLoop(20.0 * std::log10(2.0)));
+        REQUIRE(doubled.size() == null.size());
+        float deviation = 0.0f;
+        for (std::size_t i = 0; i < null.size(); ++i) deviation = std::max(deviation, std::abs(doubled[i] - 2.0f * null[i]));
+        CHECK(deviation <= 1e-6f);
+        CHECK(peak(computeWithoutEffects(drumLoop(kChannelGainMinDb))) == 0.0f);
 
         // 0 dB: dieselben Schlaege wie ein Kanal, der den Fader nie kannte
         const Procedure a = plane(drumLoop(0.0), kRate);
@@ -194,48 +194,48 @@ TEST_SUITE("LoopFader")
         CHECK(a.voices.front().strikes.front().left == 1.0f);
 
         // zwei Kanaele, je mit eigenem Fader: jeder Kanal fuer sich
-        Loop zwei = drumLoop(0.0);
-        Channel zweiter = zwei.channels.front();
-        zweiter.name = QStringLiteral("K2");
-        zweiter.gainDb = 20.0 * std::log10(0.5);
-        zwei.channels.push_back(zweiter);
-        zwei.sanitize();
-        const std::vector<float> summe = rechneOhneEffekte(zwei);
-        abweichung = 0.0f;
-        for (std::size_t i = 0; i < null.size(); ++i) abweichung = std::max(abweichung, std::abs(summe[i] - 1.5f * null[i]));
-        CHECK(abweichung <= 1e-6f);
+        Loop two = drumLoop(0.0);
+        Channel second = two.channels.front();
+        second.name = QStringLiteral("K2");
+        second.gainDb = 20.0 * std::log10(0.5);
+        two.channels.push_back(second);
+        two.sanitize();
+        const std::vector<float> sum = computeWithoutEffects(two);
+        deviation = 0.0f;
+        for (std::size_t i = 0; i < null.size(); ++i) deviation = std::max(deviation, std::abs(sum[i] - 1.5f * null[i]));
+        CHECK(deviation <= 1e-6f);
     }
 
-    TEST_CASE("Loop Fader 27e-1: der Fader wirkt nach den Effekten des Clips")
+    TEST_CASE("Loop fader 27e-1: the fader acts after the effects of the clip")
     {
-        const std::vector<float> null = rechneMitEffekten(drumLoop(0.0, true));
-        REQUIRE(spitze(null) > 0.05f);
-        const std::vector<float> doppelt = rechneMitEffekten(drumLoop(20.0 * std::log10(2.0), true));
-        REQUIRE(doppelt.size() == null.size());
-        float abweichung = 0.0f;
-        for (std::size_t i = 0; i < null.size(); ++i) abweichung = std::max(abweichung, std::abs(doppelt[i] - 2.0f * null[i]));
-        MESSAGE("groesste Abweichung vom Doppelten: " << abweichung << " bei Spitze " << spitze(null));
-        CHECK(abweichung <= 1e-5f);
+        const std::vector<float> null = computeWithEffects(drumLoop(0.0, true));
+        REQUIRE(peak(null) > 0.05f);
+        const std::vector<float> doubled = computeWithEffects(drumLoop(20.0 * std::log10(2.0), true));
+        REQUIRE(doubled.size() == null.size());
+        float deviation = 0.0f;
+        for (std::size_t i = 0; i < null.size(); ++i) deviation = std::max(deviation, std::abs(doubled[i] - 2.0f * null[i]));
+        MESSAGE("largest deviation from the double: " << deviation << " at peak " << peak(null));
+        CHECK(deviation <= 1e-5f);
 
         // zum Vergleich: der Verzerrer veraendert den Klang — derselbe Clip doppelt so laut
         // in den Verzerrer gegeben waere nicht das Doppelte
-        Loop lauterHinein = drumLoop(0.0, true);
-        lauterHinein.pattern.front().lanes.front().loudness = 1.0;
-        lauterHinein.pattern.front().rows[0][0] = 1.0;
-        Loop leiserHinein = lauterHinein;
-        leiserHinein.pattern.front().lanes.front().loudness = 0.5;
-        const std::vector<float> laut = rechneMitEffekten(lauterHinein);
-        const std::vector<float> leise = rechneMitEffekten(leiserHinein);
-        float unterschied = 0.0f;
-        for (std::size_t i = 0; i < laut.size(); ++i) unterschied = std::max(unterschied, std::abs(laut[i] - 2.0f * leise[i]));
-        CHECK(unterschied > 1e-3f);
+        Loop louderIn = drumLoop(0.0, true);
+        louderIn.pattern.front().lanes.front().loudness = 1.0;
+        louderIn.pattern.front().rows[0][0] = 1.0;
+        Loop softerIn = louderIn;
+        softerIn.pattern.front().lanes.front().loudness = 0.5;
+        const std::vector<float> loudness = computeWithEffects(louderIn);
+        const std::vector<float> soft = computeWithEffects(softerIn);
+        float difference = 0.0f;
+        for (std::size_t i = 0; i < loudness.size(); ++i) difference = std::max(difference, std::abs(loudness[i] - 2.0f * soft[i]));
+        CHECK(difference > 1e-3f);
 
         // ohne Busse (`rechne` ohne `busAus`) traegt ein Schlag mit Effekten den Fader selbst
-        const std::vector<float> trocken = rechneOhneEffekte(drumLoop(0.0, true));
-        const std::vector<float> trockenDoppelt = rechneOhneEffekte(drumLoop(20.0 * std::log10(2.0), true));
-        abweichung = 0.0f;
-        for (std::size_t i = 0; i < trocken.size(); ++i)
-            abweichung = std::max(abweichung, std::abs(trockenDoppelt[i] - 2.0f * trocken[i]));
-        CHECK(abweichung <= 1e-6f);
+        const std::vector<float> dry = computeWithoutEffects(drumLoop(0.0, true));
+        const std::vector<float> dryDoubled = computeWithoutEffects(drumLoop(20.0 * std::log10(2.0), true));
+        deviation = 0.0f;
+        for (std::size_t i = 0; i < dry.size(); ++i)
+            deviation = std::max(deviation, std::abs(dryDoubled[i] - 2.0f * dry[i]));
+        CHECK(deviation <= 1e-6f);
     }
 }

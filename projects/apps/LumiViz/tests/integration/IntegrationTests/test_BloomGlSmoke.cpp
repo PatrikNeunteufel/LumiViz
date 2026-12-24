@@ -47,7 +47,7 @@ double lumaSum(const QImage& img)
 
 }  // namespace
 
-TEST_CASE("BloomGlSmoke: Impuls -> Glow (Nachbarn > 0, Peak bleibt, Summe ~2x)")
+TEST_CASE("BloomGlSmoke: impulse -> glow (neighbors > 0 and the peak stays and the sum is ~2x)")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -62,7 +62,7 @@ TEST_CASE("BloomGlSmoke: Impuls -> Glow (Nachbarn > 0, Peak bleibt, Summe ~2x)")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;

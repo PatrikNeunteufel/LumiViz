@@ -619,16 +619,16 @@ TEST_SUITE("Lang snapshot")
                 simple([&] { return DialogRegistry::instance().create(dialog.id, services); }, dialog.id.c_str());
         }
         {
-            const Bestand stock;
+            const Inventory stock;
             writer.hide(stock.tmp.path(), QStringLiteral("<stock>"));
             simple(
                 [&]
                 {
-                    return std::make_unique<lumi::ui::PublishDialog>(lumi::package::collect(stock.loopDatei), nullptr,
+                    return std::make_unique<lumi::ui::PublishDialog>(lumi::package::collect(stock.loopFile), nullptr,
                                                                      &settings);
                 },
                 "publish");
-            simple([&] { return std::make_unique<lumi::ui::ImportPackageDialog>(packeTitan(stock), nullptr, &settings); },
+            simple([&] { return std::make_unique<lumi::ui::ImportPackageDialog>(packTitan(stock), nullptr, &settings); },
                    "import package");
         }
         {

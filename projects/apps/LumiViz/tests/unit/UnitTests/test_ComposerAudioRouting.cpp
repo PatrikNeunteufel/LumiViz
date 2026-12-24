@@ -35,59 +35,59 @@
 #include <limits>
 
 using namespace lumi::composer;
-using papp::PappEngine;
-using papp::PappMischEngine;
-using papp::PappPlayer;
+using fake::FakeEngine;
+using fake::FakeMixEngine;
+using fake::FakePlayer;
 
 namespace
 {
 
-const QString kEins = QStringLiteral("C:/musik/eins.mp3");
-const QString kZwei = QStringLiteral("C:/musik/zwei.mp3");
-const QString kFehlt = QStringLiteral("C:/musik/fehlt.mp3");
+const QString kOne = QStringLiteral("C:/musik/eins.mp3");
+const QString kTwo = QStringLiteral("C:/musik/zwei.mp3");
+const QString kMissing = QStringLiteral("C:/musik/fehlt.mp3");
 
 /// CH1 leer · A1: eins 10–70 s (ab 5 s im Song), zwei 80–100 s.
 Composition probe()
 {
     Composition k = newComposition();
     (void)insertChannel(k, {}, ChannelKind::Audio);
-    REQUIRE(insertSong(k, 1, kEins, 10000, 65000) == 0);
+    REQUIRE(insertSong(k, 1, kOne, 10000, 65000) == 0);
     k.channels[1].clips[0].onsetMs = 5000;
     k.channels[1].clips[0].endMs = 70000;
-    REQUIRE(insertSong(k, 1, kZwei, 80000, 20000) == 1);
+    REQUIRE(insertSong(k, 1, kTwo, 80000, 20000) == 1);
     return k;
 }
 
 /// Uhr und Mixer laufen `ms` weiter — in Takten von 33 ms, wie die Sitzung taktet.
-AudioRouting::Result laufe(AudioRouting& f, PappMischEngine& e, const Composition& k, std::int64_t& stelle,
+AudioRouting::Result run(AudioRouting& f, FakeMixEngine& e, const Composition& k, std::int64_t& position,
                             int ms)
 {
-    AudioRouting::Result letztes;
+    AudioRouting::Result lastResult;
     for (int rest = ms; rest > 0; rest -= 33)
     {
-        const int schritt = std::min(33, rest);
-        stelle += schritt;
-        e.vor(schritt);
-        letztes = f.bar(k, stelle, true);
+        const int step = std::min(33, rest);
+        position += step;
+        e.before(step);
+        lastResult = f.bar(k, position, true);
     }
-    return letztes;
+    return lastResult;
 }
 
 }  // namespace
 
-TEST_SUITE("ComposerTonfuehrung")
+TEST_SUITE("ComposerAudioRouting")
 {
-    TEST_CASE("Uebernehmen: ein Mixer, der Player schweigt, die Playlist ruht — Freigeben haengt sie wieder ein")
+    TEST_CASE("Take over: one mixer; the Player is silent; the playlist rests — releasing hooks it in again")
     {
-        PappPlayer p;
-        p.laengen = {{kEins, 300000}};
+        FakePlayer p;
+        p.lengths = {{kOne, 300000}};
         // nie benutzt, nur weitergereicht: irgendeine Adresse genuegt als Playlist
-        int platz = 0;
-        auto* liste = reinterpret_cast<IPlaylist*>(&platz);
-        p.setPlaylist(liste);
-        REQUIRE(p.load(kEins));
+        int slot = 0;
+        auto* list = reinterpret_cast<IPlaylist*>(&slot);
+        p.setPlaylist(list);
+        REQUIRE(p.load(kOne));
         p.play();
-        PappMischEngine e;
+        FakeMixEngine e;
         {
             AudioRouting f;
             CHECK_FALSE(f.isLeading());
@@ -100,12 +100,12 @@ TEST_SUITE("ComposerTonfuehrung")
             CHECK(p.playlist() == nullptr);
             CHECK(p.isPaused());  // der Player schweigt
             CHECK(f.apply(e, p));  // noch einmal: kein zweiter Mixer, die gemerkte Playlist bleibt die echte
-            CHECK(e.zahl(QStringLiteral("mixer")) == 1);
+            CHECK(e.number(QStringLiteral("mixer")) == 1);
             const AudioStreamHandle mixer = f.mixer();
             f.releaseHold();
             CHECK_FALSE(f.isLeading());
-            CHECK(p.playlist() == liste);
-            CHECK(e.stream(mixer).frei);
+            CHECK(p.playlist() == list);
+            CHECK(e.stream(mixer).free);
             CHECK(p.isPaused());  // ohne den Wunsch bleibt er angehalten
             // mit dem Wunsch spielt er weiter — wenn er beim Uebernehmen spielte
             p.play();
@@ -120,118 +120,118 @@ TEST_SUITE("ComposerTonfuehrung")
             REQUIRE(f.apply(e, p));
             CHECK(p.playlist() == nullptr);
         }
-        CHECK(p.playlist() == liste);  // auch wenn die Fuehrung einfach verschwindet
-        CHECK(e.zahl(QStringLiteral("free mixer")) == 4);
+        CHECK(p.playlist() == list);  // auch wenn die Fuehrung einfach verschwindet
+        CHECK(e.number(QStringLiteral("free mixer")) == 4);
         CHECK(p.isPaused());  // verschwindet die Fuehrung einfach, startet sie den Player nicht
 
         // eine Engine ohne Mixer: die Fuehrung uebernimmt nichts, alles bleibt
-        PappEngine ohne;
+        FakeEngine without;
         AudioRouting g;
-        CHECK_FALSE(g.apply(ohne, p));
+        CHECK_FALSE(g.apply(without, p));
         CHECK_FALSE(g.isLeading());
-        CHECK(p.playlist() == liste);
+        CHECK(p.playlist() == list);
     }
 
-    TEST_CASE("Luecke, Vorlauf, Einstieg in einen Song, die Uhr fuehrt, Ende des Clips")
+    TEST_CASE("Gap; pre-roll; entry into a song; the clock leads; end of the clip")
     {
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         const Composition k = probe();
         AudioRouting f;
         REQUIRE(f.apply(e, p));
-        std::int64_t stelle = 0;
+        std::int64_t position = 0;
 
         // vor dem ersten Song: der Mixer laeuft und spielt Stille
-        CHECK_FALSE(f.bar(k, stelle, true).hasSong);
-        CHECK(e.stream(e.mixer).spielt);
-        CHECK_FALSE(laufe(f, e, k, stelle, 5000).hasSong);
+        CHECK_FALSE(f.bar(k, position, true).hasSong);
+        CHECK(e.stream(e.mixer).isPlaying);
+        CHECK_FALSE(run(f, e, k, position, 5000).hasSong);
         CHECK(f.sources() == 0);
-        CHECK(e.protokoll == QStringList{QStringLiteral("mixer")});
+        CHECK(e.log == QStringList{QStringLiteral("mixer")});
 
         // zwei Sekunden vor dem Clip: die Datei ist geoeffnet, steht am Einsatz und haelt
-        CHECK_FALSE(laufe(f, e, k, stelle, 3100).hasSong);
+        CHECK_FALSE(run(f, e, k, position, 3100).hasSong);
         REQUIRE(f.sources() == 1);
-        const AudioStreamHandle a = e.quelle(kEins);
+        const AudioStreamHandle a = e.source(kOne);
         REQUIRE(a != INVALID_STREAM);
-        CHECK(e.stream(a).haelt);
+        CHECK(e.stream(a).holds);
         CHECK(e.stream(a).pos == 5000);
 
         // am Anfang des Clips: an die Stelle der Uhr gesetzt, und sie laeuft
-        CHECK(laufe(f, e, k, stelle, 1933).hasSong);
-        CHECK_FALSE(e.stream(a).haelt);
-        CHECK(e.stream(a).pos == 5000 + (stelle - 10000));
-        CHECK(e.zahl(QStringLiteral("add")) == 1);
-        CHECK(e.zahl(QStringLiteral("run")) == 1);
-        const int gesetzt = e.zahl(QStringLiteral("seek"));
+        CHECK(run(f, e, k, position, 1933).hasSong);
+        CHECK_FALSE(e.stream(a).holds);
+        CHECK(e.stream(a).pos == 5000 + (position - 10000));
+        CHECK(e.number(QStringLiteral("add")) == 1);
+        CHECK(e.number(QStringLiteral("run")) == 1);
+        const int isSet = e.number(QStringLiteral("seek"));
 
         // beide laufen gleich schnell: nichts wird nachgesetzt
-        (void)laufe(f, e, k, stelle, 10000);
-        CHECK(e.zahl(QStringLiteral("seek")) == gesetzt);
+        (void)run(f, e, k, position, 10000);
+        CHECK(e.number(QStringLiteral("seek")) == isSet);
         CHECK(f.repositionCount() == 0);
 
         // die Quelle laeuft der Uhr davon: die QUELLE wird nachgesetzt, die Uhr bleibt
-        e.verschiebe(a, 200);
-        const std::int64_t davor = stelle;
-        (void)laufe(f, e, k, stelle, 33);
-        CHECK(stelle == davor + 33);
+        e.move(a, 200);
+        const std::int64_t before = position;
+        (void)run(f, e, k, position, 33);
+        CHECK(position == before + 33);
         CHECK(f.repositionCount() == 1);
-        CHECK(e.stream(a).pos == 5000 + (stelle - 10000));
+        CHECK(e.stream(a).pos == 5000 + (position - 10000));
         // Ein stetiger Abstand gleich nach dem Setzen ist die Latenz der Ausgabe (was die Engine
         // als „zu hoeren" meldet, liegt hinter der Uhr) — er gilt als Grundabstand, kein Nachsetzen
-        e.verschiebe(a, -45);
-        (void)laufe(f, e, k, stelle, 66);
+        e.move(a, -45);
+        (void)run(f, e, k, position, 66);
         CHECK(f.repositionCount() == 1);  // in der Schonfrist wird nicht geprueft
-        (void)laufe(f, e, k, stelle, 2000);
+        (void)run(f, e, k, position, 2000);
         CHECK(f.repositionCount() == 1);
-        CHECK(e.stream(a).pos == 5000 + (stelle - 10000) - 45);
+        CHECK(e.stream(a).pos == 5000 + (position - 10000) - 45);
         // eine kleine Abweichung davon bleibt
-        e.verschiebe(a, 50);
-        (void)laufe(f, e, k, stelle, 1000);
+        e.move(a, 50);
+        (void)run(f, e, k, position, 1000);
         CHECK(f.repositionCount() == 1);
         // eine grosse wird nachgesetzt — gemessen am Grundabstand, nicht an null
-        e.verschiebe(a, -140);  // jetzt 90 ms hinter dem Grundabstand von -45
-        (void)laufe(f, e, k, stelle, 33);
+        e.move(a, -140);  // jetzt 90 ms hinter dem Grundabstand von -45
+        (void)run(f, e, k, position, 33);
         CHECK(f.repositionCount() == 2);
-        CHECK(e.stream(a).pos == 5000 + (stelle - 10000));
+        CHECK(e.stream(a).pos == 5000 + (position - 10000));
 
         // am Ende des Clips geht die Quelle aus dem Mixer, obwohl der Song weiterginge
-        CHECK_FALSE(laufe(f, e, k, stelle, static_cast<int>(70000 - stelle) + 40).hasSong);
-        CHECK(e.quelle(kEins) == INVALID_STREAM);
-        CHECK(e.zahl(QStringLiteral("remove ") + kEins) == 1);
-        CHECK(e.stream(e.mixer).spielt);  // der Mixer laeuft in der Luecke weiter
-        (void)laufe(f, e, k, stelle, 5000);
+        CHECK_FALSE(run(f, e, k, position, static_cast<int>(70000 - position) + 40).hasSong);
+        CHECK(e.source(kOne) == INVALID_STREAM);
+        CHECK(e.number(QStringLiteral("remove ") + kOne) == 1);
+        CHECK(e.stream(e.mixer).isPlaying);  // der Mixer laeuft in der Luecke weiter
+        (void)run(f, e, k, position, 5000);
         CHECK(f.sources() == 0);
 
         // der zweite Song: von vorn
-        CHECK(laufe(f, e, k, stelle, static_cast<int>(80000 - stelle) + 40).hasSong);
-        const AudioStreamHandle b = e.quelle(kZwei);
+        CHECK(run(f, e, k, position, static_cast<int>(80000 - position) + 40).hasSong);
+        const AudioStreamHandle b = e.source(kTwo);
         REQUIRE(b != INVALID_STREAM);
-        CHECK_FALSE(e.stream(b).haelt);
-        CHECK(e.stream(b).pos == stelle - 80000);
+        CHECK_FALSE(e.stream(b).holds);
+        CHECK(e.stream(b).pos == position - 80000);
         // der Player wurde bei alledem nicht angefasst
-        CHECK(p.protokoll.isEmpty());
+        CHECK(p.log.isEmpty());
     }
 
-    TEST_CASE("Springt die Uhr, folgen die Quellen — haelt sie, haelt der Mixer")
+    TEST_CASE("If the clock jumps the sources follow — if it holds the mixer holds")
     {
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         const Composition k = probe();
         AudioRouting f;
         REQUIRE(f.apply(e, p));
-        std::int64_t stelle = 20000;
+        std::int64_t position = 20000;
         CHECK(f.positionInRunning(k, 0.5) == -1);  // noch kein laufender Song
-        AudioRouting::Result r = f.bar(k, stelle, true);  // mitten hinein: der Song steht bei 15 s
-        const AudioStreamHandle a = e.quelle(kEins);
+        AudioRouting::Result r = f.bar(k, position, true);  // mitten hinein: der Song steht bei 15 s
+        const AudioStreamHandle a = e.source(kOne);
         REQUIRE(a != INVALID_STREAM);
         CHECK(e.stream(a).pos == 15000);
-        CHECK_FALSE(e.stream(a).haelt);
+        CHECK_FALSE(e.stream(a).holds);
         // der laufende Song: gemeldet mit seinen Tags (ohne Tag der Dateiname)
         CHECK(r.hasSong);
         CHECK(r.songChanged);
-        CHECK(r.song.filePath == kEins);
+        CHECK(r.song.filePath == kOne);
         CHECK(r.song.title == QStringLiteral("eins"));
         CHECK(r.song.durationMs == 300000);
         CHECK(r.songPositionMs == 15000);
@@ -243,310 +243,310 @@ TEST_SUITE("ComposerTonfuehrung")
         CHECK(f.positionInRunning(k, 0.0) == 10000);   // vor dem Einsatz: der Clip-Anfang
         CHECK(f.positionInRunning(k, 0.9) == 69999);   // hinter dem Clip: sein Ende
         {
-            Composition ohne = k;  // der Clip ist nicht mehr da
-            ohne.channels[1].clips.clear();
-            CHECK(f.positionInRunning(ohne, 0.1) == -1);
+            Composition without = k;  // der Clip ist nicht mehr da
+            without.channels[1].clips.clear();
+            CHECK(f.positionInRunning(without, 0.1) == -1);
         }
-        r = laufe(f, e, k, stelle, 1000);
+        r = run(f, e, k, position, 1000);
         CHECK_FALSE(r.songChanged);  // derselbe Song wird nicht noch einmal gemeldet
-        CHECK(r.songPositionMs == 5000 + (stelle - 10000));
+        CHECK(r.songPositionMs == 5000 + (position - 10000));
 
         // ein Klick ins Lineal des Composers: die Uhr springt, die Quelle wird gesetzt
-        stelle = 30000;
-        (void)f.bar(k, stelle, true);
+        position = 30000;
+        (void)f.bar(k, position, true);
         CHECK(e.stream(a).pos == 25000);
-        CHECK(e.stream(e.mixer).spielt);
+        CHECK(e.stream(e.mixer).isPlaying);
         // ... auch rueckwaerts um ein kleines Stueck (Schleife, Stop)
-        (void)laufe(f, e, k, stelle, 500);
-        stelle -= 400;
-        (void)f.bar(k, stelle, true);
-        CHECK(e.stream(a).pos == stelle - 10000 + 5000);
+        (void)run(f, e, k, position, 500);
+        position -= 400;
+        (void)f.bar(k, position, true);
+        CHECK(e.stream(a).pos == position - 10000 + 5000);
         CHECK(f.repositionCount() == 0);  // ein Sprung der Uhr ist kein Davonlaufen
 
         // die Uhr haelt: der Mixer haelt — und mit ihm alles, was in ihm laeuft
-        r = f.bar(k, stelle, false);
-        CHECK_FALSE(e.stream(e.mixer).spielt);
+        r = f.bar(k, position, false);
+        CHECK_FALSE(e.stream(e.mixer).isPlaying);
         CHECK(r.hasSong);
         CHECK_FALSE(r.songRunning);
-        const int stand = e.stream(a).pos;
-        e.vor(1000);
-        CHECK(e.stream(a).pos == stand);
+        const int status = e.stream(a).pos;
+        e.before(1000);
+        CHECK(e.stream(a).pos == status);
         // ein Klick ins Lineal bei stehender Uhr: gesetzt, weiter gehalten
-        stelle = 50000;
-        (void)f.bar(k, stelle, false);
+        position = 50000;
+        (void)f.bar(k, position, false);
         CHECK(e.stream(a).pos == 45000);
-        CHECK_FALSE(e.stream(e.mixer).spielt);
+        CHECK_FALSE(e.stream(e.mixer).isPlaying);
 
         // die Uhr laeuft wieder: der Mixer spielt weiter, von dort
-        r = f.bar(k, stelle, true);
-        CHECK(e.stream(e.mixer).spielt);
+        r = f.bar(k, position, true);
+        CHECK(e.stream(e.mixer).isPlaying);
         CHECK(e.stream(a).pos == 45000);
         CHECK(r.songRunning);
 
         // vom Song in die Luecke gesprungen und zurueck in denselben Song
-        stelle = 75000;
-        CHECK_FALSE(f.bar(k, stelle, true).hasSong);
+        position = 75000;
+        CHECK_FALSE(f.bar(k, position, true).hasSong);
         CHECK(f.sources() == 0);
-        stelle = 15000;
-        r = f.bar(k, stelle, true);
-        REQUIRE(e.quelle(kEins) != INVALID_STREAM);
-        CHECK(e.stream(e.quelle(kEins)).pos == 10000);
+        position = 15000;
+        r = f.bar(k, position, true);
+        REQUIRE(e.source(kOne) != INVALID_STREAM);
+        CHECK(e.stream(e.source(kOne)).pos == 10000);
         CHECK(r.hasSong);
         CHECK_FALSE(r.songChanged);  // es ist derselbe Song wie vor der Luecke
     }
 
-    TEST_CASE("Schleife S99: im Fenster spielen die Songs beider Stellen — ein Song in beiden bekommt eine zweite Quelle")
+    TEST_CASE("Loop S99: inside the window the songs of both positions play — a song in both gets a second source")
     {
         // Die Uhr der Schleife, wie `Uhr` sie rechnet: Laenge 60 s, Ueberlappung 10 s, Umlauf 50 s.
-        constexpr std::int64_t kUmlauf = 50000;
-        constexpr std::int64_t kFenster = 10000;
-        struct Lage
+        constexpr std::int64_t kCycle = 50000;
+        constexpr std::int64_t kWindow = 10000;
+        struct Placement
         {
-            std::int64_t stelle;
-            LoopPlacement schleife;
+            std::int64_t position;
+            LoopPlacement loop;
         };
-        const auto lage = [&](std::int64_t roh) {
-            const std::int64_t stelle = roh % kUmlauf;
-            Lage l{stelle, {}};
-            l.schleife.secondMs = roh >= kUmlauf && stelle < kFenster ? stelle + kUmlauf : -1;
-            l.schleife.wrapInMs = kUmlauf - stelle;
+        const auto placement = [&](std::int64_t raw) {
+            const std::int64_t position = raw % kCycle;
+            Placement l{position, {}};
+            l.loop.secondMs = raw >= kCycle && position < kWindow ? position + kCycle : -1;
+            l.loop.wrapInMs = kCycle - position;
             return l;
         };
-        const auto laufeRund = [&](AudioRouting& f, PappMischEngine& e, const Composition& k, std::int64_t& roh,
-                                   std::int64_t bis) {
-            AudioRouting::Result letztes;
-            while (roh < bis)
+        const auto runCycles = [&](AudioRouting& f, FakeMixEngine& e, const Composition& k, std::int64_t& raw,
+                                   std::int64_t to) {
+            AudioRouting::Result lastResult;
+            while (raw < to)
             {
-                const int schritt = static_cast<int>(std::min<std::int64_t>(33, bis - roh));
-                roh += schritt;
-                e.vor(schritt);
-                const Lage l = lage(roh);
-                letztes = f.bar(k, l.stelle, true, l.schleife);
+                const int step = static_cast<int>(std::min<std::int64_t>(33, to - raw));
+                raw += step;
+                e.before(step);
+                const Placement l = placement(raw);
+                lastResult = f.bar(k, l.position, true, l.loop);
             }
-            return letztes;
+            return lastResult;
         };
-        const auto nah = [](double ist, double soll) { return std::abs(ist - soll) < 0.02; };
+        const auto nearest = [](double actual, double target) { return std::abs(actual - target) < 0.02; };
 
         // --- ein Song ueber die ganze Laenge, 10 s ein- und ausgeblendet
         Composition k = newComposition();
         (void)insertChannel(k, {}, ChannelKind::Audio);
-        REQUIRE(insertSong(k, 1, kEins, 0, 60000) == 0);
+        REQUIRE(insertSong(k, 1, kOne, 0, 60000) == 0);
         k.channels[1].clips[0].setFades(10000, 10000);
-        k.overlapMs = kFenster;
-        REQUIRE(k.roundTripMs() == kUmlauf);
+        k.overlapMs = kWindow;
+        REQUIRE(k.roundTripMs() == kCycle);
         REQUIRE(k.songsOverlap);
 
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         AudioRouting f;
         REQUIRE(f.apply(e, p));
-        std::int64_t roh = 40000;  // erste Runde, mitten im Song
-        Lage l = lage(roh);
-        AudioRouting::Result r = f.bar(k, l.stelle, true, l.schleife);
+        std::int64_t raw = 40000;  // erste Runde, mitten im Song
+        Placement l = placement(raw);
+        AudioRouting::Result r = f.bar(k, l.position, true, l.loop);
         CHECK(r.songChanged);
-        REQUIRE(e.quellenVon(kEins).size() == 1);
-        const AudioStreamHandle erste = e.quellenVon(kEins)[0];
-        CHECK(e.stream(erste).pos == 40000);
+        REQUIRE(e.sourcesOf(kOne).size() == 1);
+        const AudioStreamHandle first = e.sourcesOf(kOne)[0];
+        CHECK(e.stream(first).pos == 40000);
 
         // weit vor dem Umschlag bleibt es bei einer Quelle
-        (void)laufeRund(f, e, k, roh, 47000);
-        CHECK(e.quellenVon(kEins).size() == 1);
+        (void)runCycles(f, e, k, raw, 47000);
+        CHECK(e.sourcesOf(kOne).size() == 1);
         // im Vorlauf vor dem Umschlag: die zweite ist geoeffnet, steht am Anfang und haelt
-        (void)laufeRund(f, e, k, roh, 49000);
-        REQUIRE(e.quellenVon(kEins).size() == 2);
-        const AudioStreamHandle zweite = e.quellenVon(kEins)[1];
-        CHECK(zweite != erste);
-        CHECK(e.stream(zweite).haelt);
-        CHECK(e.stream(zweite).pos == 0);
-        CHECK(e.stream(erste).pos == 49000);
-        const int gesetztVorher = e.zahl(QStringLiteral("seek"));
+        (void)runCycles(f, e, k, raw, 49000);
+        REQUIRE(e.sourcesOf(kOne).size() == 2);
+        const AudioStreamHandle second = e.sourcesOf(kOne)[1];
+        CHECK(second != first);
+        CHECK(e.stream(second).holds);
+        CHECK(e.stream(second).pos == 0);
+        CHECK(e.stream(first).pos == 49000);
+        const int setBefore = e.number(QStringLiteral("seek"));
 
         // der Umschlag: die erste spielt ihr Ende weiter — ohne gesetzt zu werden —, die zweite beginnt
-        r = laufeRund(f, e, k, roh, 55000);
-        REQUIRE(e.quellenVon(kEins).size() == 2);
-        CHECK(e.stream(erste).pos == 55000);
-        CHECK_FALSE(e.stream(erste).haelt);
-        CHECK(e.stream(zweite).pos == 5000);
-        CHECK_FALSE(e.stream(zweite).haelt);
+        r = runCycles(f, e, k, raw, 55000);
+        REQUIRE(e.sourcesOf(kOne).size() == 2);
+        CHECK(e.stream(first).pos == 55000);
+        CHECK_FALSE(e.stream(first).holds);
+        CHECK(e.stream(second).pos == 5000);
+        CHECK_FALSE(e.stream(second).holds);
         // gesetzt wurde nur die zweite, einmal, bei ihrem Einsatz
-        CHECK(e.zahl(QStringLiteral("seek")) == gesetztVorher + 1);
+        CHECK(e.number(QStringLiteral("seek")) == setBefore + 1);
         CHECK(f.repositionCount() == 0);
         // jede mit ihrem Pegel aus der Kurve: das Ende blendet aus, der Anfang ein
-        CHECK(nah(e.stream(erste).lautstaerke, 0.5));
-        CHECK(nah(e.stream(zweite).lautstaerke, 0.5));
+        CHECK(nearest(e.stream(first).volume, 0.5));
+        CHECK(nearest(e.stream(second).volume, 0.5));
         // derselbe Song laeuft weiter: kein Songwechsel am Umschlag
         CHECK(r.hasSong);
         CHECK_FALSE(r.songChanged);
         // der laufende ist die Stimme mit dem hoeheren Pegel: spaeter im Fenster der Anfang
-        r = laufeRund(f, e, k, roh, 58000);
-        CHECK(nah(e.stream(erste).lautstaerke, 0.2));
-        CHECK(nah(e.stream(zweite).lautstaerke, 0.8));
+        r = runCycles(f, e, k, raw, 58000);
+        CHECK(nearest(e.stream(first).volume, 0.2));
+        CHECK(nearest(e.stream(second).volume, 0.8));
         CHECK(r.songPositionMs == 8000);
 
         // hinter dem Fenster: das Ende ist aus dem Mixer, der Anfang laeuft ungestoert weiter
-        const int gesetztImFenster = e.zahl(QStringLiteral("seek"));
-        r = laufeRund(f, e, k, roh, 62000);
-        REQUIRE(e.quellenVon(kEins).size() == 1);
-        CHECK(e.quellenVon(kEins)[0] == zweite);
-        CHECK(e.stream(zweite).pos == 12000);
-        CHECK(e.zahl(QStringLiteral("seek")) == gesetztImFenster);
-        CHECK(e.zahl(QStringLiteral("remove ") + kEins) == 1);
+        const int setInWindow = e.number(QStringLiteral("seek"));
+        r = runCycles(f, e, k, raw, 62000);
+        REQUIRE(e.sourcesOf(kOne).size() == 1);
+        CHECK(e.sourcesOf(kOne)[0] == second);
+        CHECK(e.stream(second).pos == 12000);
+        CHECK(e.number(QStringLiteral("seek")) == setInWindow);
+        CHECK(e.number(QStringLiteral("remove ") + kOne) == 1);
         CHECK_FALSE(r.songChanged);
 
         // --- derselbe Song OHNE zweite Quelle (Songs overlap themselves aus): er spielt sein
         //     Ende aus und springt hinter dem Fenster im Song zurueck
-        Composition einfach = k;
-        einfach.songsOverlap = false;
-        PappMischEngine e2;
-        e2.laengen = {{kEins, 300000}};
+        Composition simple = k;
+        simple.songsOverlap = false;
+        FakeMixEngine e2;
+        e2.lengths = {{kOne, 300000}};
         AudioRouting g;
         REQUIRE(g.apply(e2, p));
-        roh = 47000;
-        l = lage(roh);
-        (void)g.bar(einfach, l.stelle, true, l.schleife);
-        (void)laufeRund(g, e2, einfach, roh, 55000);
-        REQUIRE(e2.quellenVon(kEins).size() == 1);  // auch im Vorlauf und im Fenster nur eine
-        const AudioStreamHandle eine = e2.quellenVon(kEins)[0];
-        CHECK(e2.stream(eine).pos == 55000);         // sie spielt das Ende
-        CHECK(nah(e2.stream(eine).lautstaerke, 0.5));
-        (void)laufeRund(g, e2, einfach, roh, 60033);
-        CHECK(e2.stream(eine).pos == 10033);         // hinter dem Fenster: zurueck an die vordere Stelle
-        CHECK(e2.quellenVon(kEins).size() == 1);
+        raw = 47000;
+        l = placement(raw);
+        (void)g.bar(simple, l.position, true, l.loop);
+        (void)runCycles(g, e2, simple, raw, 55000);
+        REQUIRE(e2.sourcesOf(kOne).size() == 1);  // auch im Vorlauf und im Fenster nur eine
+        const AudioStreamHandle one = e2.sourcesOf(kOne)[0];
+        CHECK(e2.stream(one).pos == 55000);         // sie spielt das Ende
+        CHECK(nearest(e2.stream(one).volume, 0.5));
+        (void)runCycles(g, e2, simple, raw, 60033);
+        CHECK(e2.stream(one).pos == 10033);         // hinter dem Fenster: zurueck an die vordere Stelle
+        CHECK(e2.sourcesOf(kOne).size() == 1);
 
         // --- zwei verschiedene Songs: eins am Anfang (0–20 s), zwei am Ende (40–60 s)
-        Composition zwei = newComposition();
-        (void)insertChannel(zwei, {}, ChannelKind::Audio);
-        REQUIRE(insertSong(zwei, 1, kEins, 0, 20000) == 0);
-        REQUIRE(insertSong(zwei, 1, kZwei, 40000, 20000) == 1);
-        zwei.overlapMs = kFenster;
-        PappMischEngine e3;
-        e3.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        Composition two = newComposition();
+        (void)insertChannel(two, {}, ChannelKind::Audio);
+        REQUIRE(insertSong(two, 1, kOne, 0, 20000) == 0);
+        REQUIRE(insertSong(two, 1, kTwo, 40000, 20000) == 1);
+        two.overlapMs = kWindow;
+        FakeMixEngine e3;
+        e3.lengths = {{kOne, 300000}, {kTwo, 300000}};
         AudioRouting h;
         REQUIRE(h.apply(e3, p));
-        roh = 45000;
-        l = lage(roh);
-        r = h.bar(zwei, l.stelle, true, l.schleife);
-        CHECK(r.song.filePath == kZwei);
-        (void)laufeRund(h, e3, zwei, roh, 49000);
-        REQUIRE(e3.quelle(kEins) != INVALID_STREAM);  // der erste Song der naechsten Runde wartet
-        CHECK(e3.stream(e3.quelle(kEins)).haelt);
-        const int gesetztZwei = e3.zahl(QStringLiteral("seek ") + kZwei);
-        r = laufeRund(h, e3, zwei, roh, 55000);
-        CHECK(e3.stream(e3.quelle(kZwei)).pos == 15000);  // zwei spielt im Fenster weiter ...
-        CHECK(e3.zahl(QStringLiteral("seek ") + kZwei) == gesetztZwei);  // ... ohne neu gesetzt zu werden
-        CHECK(e3.stream(e3.quelle(kEins)).pos == 5000);   // ... und eins spielt daneben
-        CHECK_FALSE(e3.stream(e3.quelle(kEins)).haelt);
-        CHECK(e3.quellenZahl() == 2);
-        (void)laufeRund(h, e3, zwei, roh, 61000);
-        CHECK(e3.quelle(kZwei) == INVALID_STREAM);  // hinter dem Fenster ist zwei aus dem Mixer
-        CHECK(e3.quellenZahl() == 1);
+        raw = 45000;
+        l = placement(raw);
+        r = h.bar(two, l.position, true, l.loop);
+        CHECK(r.song.filePath == kTwo);
+        (void)runCycles(h, e3, two, raw, 49000);
+        REQUIRE(e3.source(kOne) != INVALID_STREAM);  // der erste Song der naechsten Runde wartet
+        CHECK(e3.stream(e3.source(kOne)).holds);
+        const int setTwo = e3.number(QStringLiteral("seek ") + kTwo);
+        r = runCycles(h, e3, two, raw, 55000);
+        CHECK(e3.stream(e3.source(kTwo)).pos == 15000);  // zwei spielt im Fenster weiter ...
+        CHECK(e3.number(QStringLiteral("seek ") + kTwo) == setTwo);  // ... ohne neu gesetzt zu werden
+        CHECK(e3.stream(e3.source(kOne)).pos == 5000);   // ... und eins spielt daneben
+        CHECK_FALSE(e3.stream(e3.source(kOne)).holds);
+        CHECK(e3.sourceCount() == 2);
+        (void)runCycles(h, e3, two, raw, 61000);
+        CHECK(e3.source(kTwo) == INVALID_STREAM);  // hinter dem Fenster ist zwei aus dem Mixer
+        CHECK(e3.sourceCount() == 1);
 
         // --- die Blende der GANZEN Komposition gilt auch fuer den Ton: dieselben zwei Songs auf
         //     vollem Pegel, die Komposition blendet 10 s ein und 10 s aus
-        Composition blende = zwei;
-        blende.fadeInMs = 10000;
-        blende.fadeOutMs = 10000;
-        PappMischEngine e4;
-        e4.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        Composition fade = two;
+        fade.fadeInMs = 10000;
+        fade.fadeOutMs = 10000;
+        FakeMixEngine e4;
+        e4.lengths = {{kOne, 300000}, {kTwo, 300000}};
         AudioRouting i;
         REQUIRE(i.apply(e4, p));
         // ohne Schleife: am Anfang herauf, in der Mitte voll, am Ende herunter
-        (void)i.bar(blende, 2500, true);
-        CHECK(nah(e4.stream(e4.quelle(kEins)).lautstaerke, 0.25));
-        (void)i.bar(blende, 15000, true);
-        CHECK(nah(e4.stream(e4.quelle(kEins)).lautstaerke, 1.0));
-        (void)i.bar(blende, 57500, true);
-        CHECK(nah(e4.stream(e4.quelle(kZwei)).lautstaerke, 0.25));
+        (void)i.bar(fade, 2500, true);
+        CHECK(nearest(e4.stream(e4.source(kOne)).volume, 0.25));
+        (void)i.bar(fade, 15000, true);
+        CHECK(nearest(e4.stream(e4.source(kOne)).volume, 1.0));
+        (void)i.bar(fade, 57500, true);
+        CHECK(nearest(e4.stream(e4.source(kTwo)).volume, 0.25));
         // im Fenster der Schleife ueberblenden sie: vorn 2,5 s (eins 0,25), hinten 52,5 s (zwei 0,75)
-        r = i.bar(blende, 2500, true, LoopPlacement{52500, kUmlauf - 2500});
-        CHECK(nah(e4.stream(e4.quelle(kEins)).lautstaerke, 0.25));
-        CHECK(nah(e4.stream(e4.quelle(kZwei)).lautstaerke, 0.75));
+        r = i.bar(fade, 2500, true, LoopPlacement{52500, kCycle - 2500});
+        CHECK(nearest(e4.stream(e4.source(kOne)).volume, 0.25));
+        CHECK(nearest(e4.stream(e4.source(kTwo)).volume, 0.75));
         CHECK(r.songPositionMs == 12500);  // der laufende Song ist noch zwei (der lautere), 12,5 s im Song
         // nach der Mitte des Fensters ist es eins
-        r = i.bar(blende, 7500, true, LoopPlacement{57500, kUmlauf - 7500});
+        r = i.bar(fade, 7500, true, LoopPlacement{57500, kCycle - 7500});
         CHECK(r.songChanged);
-        CHECK(r.song.filePath == kEins);
+        CHECK(r.song.filePath == kOne);
     }
 
-    TEST_CASE("Ein Song, der vor seinem Clip endet, und einer, der sich nicht oeffnen laesst")
+    TEST_CASE("A song that ends before its clip and one that cannot be opened")
     {
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 8000}};  // zwei ist kuerzer als sein Clip von 20 s
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 8000}};  // zwei ist kuerzer als sein Clip von 20 s
         Composition k = probe();
-        REQUIRE(insertSong(k, 1, kFehlt, 110000, 10000) == 2);
+        REQUIRE(insertSong(k, 1, kMissing, 110000, 10000) == 2);
         AudioRouting f;
         REQUIRE(f.apply(e, p));
-        std::int64_t stelle = 80000;
-        CHECK(f.bar(k, stelle, true).songRunning);
-        const AudioStreamHandle b = e.quelle(kZwei);
+        std::int64_t position = 80000;
+        CHECK(f.bar(k, position, true).songRunning);
+        const AudioStreamHandle b = e.source(kTwo);
         REQUIRE(b != INVALID_STREAM);
 
         // nach 8 s ist der Song aus: die Uhr laeuft weiter, die Quelle haelt an ihrem Ende
-        AudioRouting::Result r = laufe(f, e, k, stelle, 9000);
-        CHECK(stelle == 89000);
+        AudioRouting::Result r = run(f, e, k, position, 9000);
+        CHECK(position == 89000);
         CHECK(r.hasSong);
         CHECK_FALSE(r.songRunning);
-        CHECK(e.stream(b).haelt);
+        CHECK(e.stream(b).holds);
         CHECK(e.stream(b).pos == 8000);
-        const int gesetzt = e.zahl(QStringLiteral("seek"));
-        (void)laufe(f, e, k, stelle, 5000);
-        CHECK(e.zahl(QStringLiteral("seek")) == gesetzt);  // niemand setzt sie hinter ihr Ende
+        const int isSet = e.number(QStringLiteral("seek"));
+        (void)run(f, e, k, position, 5000);
+        CHECK(e.number(QStringLiteral("seek")) == isSet);  // niemand setzt sie hinter ihr Ende
         CHECK(f.repositionCount() == 0);
         // ein Sprung der Uhr zurueck in den Song: sie spielt wieder
-        stelle = 82000;
-        r = f.bar(k, stelle, true);
+        position = 82000;
+        r = f.bar(k, position, true);
         CHECK(r.songRunning);
         CHECK(e.stream(b).pos == 2000);
-        CHECK_FALSE(e.stream(b).haelt);
+        CHECK_FALSE(e.stream(b).holds);
 
         // eine Datei, die fehlt: ein Versuch, dann Stille bis zum Ende des Clips
-        stelle = 110000;
-        CHECK_FALSE(f.bar(k, stelle, true).hasSong);
-        CHECK_FALSE(laufe(f, e, k, stelle, 3000).hasSong);
-        CHECK(e.zahl(QStringLiteral("add ") + kFehlt) == 1);
+        position = 110000;
+        CHECK_FALSE(f.bar(k, position, true).hasSong);
+        CHECK_FALSE(run(f, e, k, position, 3000).hasSong);
+        CHECK(e.number(QStringLiteral("add ") + kMissing) == 1);
         CHECK(f.sources() == 0);
     }
 
-    TEST_CASE("Der Pegel des Clips ist die Lautstaerke seiner Quelle — die des Players gilt fuer den Mixer")
+    TEST_CASE("The level of the clip is the volume of its source — that of the Player applies to the mixer")
     {
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         Composition k = probe();
         k.channels[1].clips[0].setFades(2000, 4000);
         k.channels[1].clips[0].baseLevel = 0.8;
         AudioRouting f;
         REQUIRE(f.apply(e, p));
         (void)f.bar(k, 11000, true);  // eine von zwei Sekunden Einblendung
-        const AudioStreamHandle a = e.quelle(kEins);
+        const AudioStreamHandle a = e.source(kOne);
         REQUIRE(a != INVALID_STREAM);
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(0.4f));
+        CHECK(e.stream(a).volume == doctest::Approx(0.4f));
         (void)f.bar(k, 30000, true);
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(0.8f));
+        CHECK(e.stream(a).volume == doctest::Approx(0.8f));
         (void)f.bar(k, 68000, true);  // zwei Sekunden vor Schluss
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(0.4f));
+        CHECK(e.stream(a).volume == doctest::Approx(0.4f));
         (void)f.bar(k, 85000, true);  // der zweite Song: voller Pegel
-        REQUIRE(e.quelle(kZwei) != INVALID_STREAM);
-        CHECK(e.stream(e.quelle(kZwei)).lautstaerke == doctest::Approx(1.0f));
+        REQUIRE(e.source(kTwo) != INVALID_STREAM);
+        CHECK(e.stream(e.source(kTwo)).volume == doctest::Approx(1.0f));
 
         // Lautstaerke und Mute des Players wirken auf den ganzen Ton der Komposition
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(1.0f));
-        p.laut = 0.5f;
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(1.0f));
+        p.loudness = 0.5f;
         (void)f.bar(k, 85033, true);
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.5f));
-        CHECK(e.stream(e.quelle(kZwei)).lautstaerke == doctest::Approx(1.0f));  // der Pegel der Quelle bleibt
-        p.stumm = true;
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(0.5f));
+        CHECK(e.stream(e.source(kTwo)).volume == doctest::Approx(1.0f));  // der Pegel der Quelle bleibt
+        p.muted = true;
         (void)f.bar(k, 85066, true);
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.0f));
-        p.stumm = false;
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(0.0f));
+        p.muted = false;
         (void)f.bar(k, 85100, true);
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.5f));
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(0.5f));
 
         // spielt der Player doch (ein Doppelklick im Audio Browser), haelt ihn der naechste Takt an
-        p.laengen = {{kEins, 300000}};
-        REQUIRE(p.load(kEins));
+        p.lengths = {{kOne, 300000}};
+        REQUIRE(p.load(kOne));
         p.play();
         CHECK(f.bar(k, 85133, true).playerHalted);
         CHECK(p.isPaused());
@@ -555,55 +555,55 @@ TEST_SUITE("ComposerTonfuehrung")
         // S101: der Audio-Master ist ein weiterer Faktor am Pegel der Quelle — der Visual-Master nicht
         k.visualCurve.baseLevel = 0.1;
         (void)f.bar(k, 85200, true);
-        CHECK(e.stream(e.quelle(kZwei)).lautstaerke == doctest::Approx(1.0f));
+        CHECK(e.stream(e.source(kTwo)).volume == doctest::Approx(1.0f));
         k.audioCurve.baseLevel = 0.5;
         (void)f.bar(k, 85233, true);
-        CHECK(e.stream(e.quelle(kZwei)).lautstaerke == doctest::Approx(0.5f));
+        CHECK(e.stream(e.source(kTwo)).volume == doctest::Approx(0.5f));
         k.baseLevel = 0.5;  // MASTER dazu: malgenommen
         (void)f.bar(k, 85266, true);
-        CHECK(e.stream(e.quelle(kZwei)).lautstaerke == doctest::Approx(0.25f));
+        CHECK(e.stream(e.source(kTwo)).volume == doctest::Approx(0.25f));
     }
 
-    TEST_CASE("S101 Mute: der Pegel des Players (Naht N17) gilt am Mixer — die Quellen bleiben, wie sie sind")
+    TEST_CASE("S101 Mute: the level of the Player (seam N17) applies at the mixer — the sources stay as they are")
     {
         // ein Player mit dem zweiten Faktor neben der Lautstaerke, wie der echte
-        struct PegelPlayer : PappPlayer
+        struct LevelPlayer : FakePlayer
         {
             float p = 1.0f;
             [[nodiscard]] float level() const override { return p; }
-            void setLevel(float neu) override { p = neu; }
+            void setLevel(float fresh) override { p = fresh; }
         } p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         const Composition k = probe();
         AudioRouting f;
         REQUIRE(f.apply(e, p));
         (void)f.bar(k, 30000, true);
-        const AudioStreamHandle a = e.quelle(kEins);
+        const AudioStreamHandle a = e.source(kOne);
         REQUIRE(a != INVALID_STREAM);
-        const float quelle = e.stream(a).lautstaerke;
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(1.0f));
+        const float source = e.stream(a).volume;
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(1.0f));
 
         // der Mute senkt ab: der Mixer folgt je Takt, die Quelle nicht — das
         // Spektrum des Mixers (was die Visuals sehen) bleibt damit voll
         p.setLevel(0.2f);
         (void)f.bar(k, 30033, true);
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.2f));
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(quelle));
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(0.2f));
+        CHECK(e.stream(a).volume == doctest::Approx(source));
         // mit der Lautstaerke malgenommen; das harte Mute des Players gewinnt
-        p.laut = 0.5f;
+        p.loudness = 0.5f;
         (void)f.bar(k, 30066, true);
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.1f));
-        p.stumm = true;
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(0.1f));
+        p.muted = true;
         (void)f.bar(k, 30100, true);
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.0f));
-        p.stumm = false;
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(0.0f));
+        p.muted = false;
         p.setLevel(1.0f);
         (void)f.bar(k, 30133, true);
-        CHECK(e.stream(e.mixer).lautstaerke == doctest::Approx(0.5f));
+        CHECK(e.stream(e.mixer).volume == doctest::Approx(0.5f));
     }
 
-    TEST_CASE("Die Audio-Kanaele ueberlagern sich — der laufende Song ist der mit dem hoechsten Pegel")
+    TEST_CASE("The audio channels overlap — the current song is the one with the highest level")
     {
         // wie in composer_demo_audio.lvcomp: A1 leer, A2 ein Song 0–210 s, A3 einer 193–397 s;
         // dazu eine Ueberblendung ueber die 17 s, in denen beide liegen
@@ -611,18 +611,18 @@ TEST_SUITE("ComposerTonfuehrung")
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 2);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 3);
-        REQUIRE(insertSong(k, 2, kEins, 0, 210000) == 0);
-        REQUIRE(insertSong(k, 3, kZwei, 193000, 204000) == 0);
+        REQUIRE(insertSong(k, 2, kOne, 0, 210000) == 0);
+        REQUIRE(insertSong(k, 3, kTwo, 193000, 204000) == 0);
         k.channels[2].clips[0].setFades(0, 17000);
         k.channels[3].clips[0].setFades(17000, 0);
 
         // das Modell: an jeder Stelle alle Clips der eingeschalteten Audio-Kanaele, der obere zuerst
         // (Befund Patrik S96: ein leerer Kanal oben macht die anderen nicht stumm)
         REQUIRE(k.audioClipsAt(1000).size() == 1);
-        CHECK(k.audioClipsAt(1000)[0]->file == kEins);
+        CHECK(k.audioClipsAt(1000)[0]->file == kOne);
         REQUIRE(k.audioClipsAt(200000).size() == 2);
-        CHECK(k.audioClipsAt(200000)[0]->file == kEins);
-        CHECK(k.audioClipsAt(200000)[1]->file == kZwei);
+        CHECK(k.audioClipsAt(200000)[0]->file == kOne);
+        CHECK(k.audioClipsAt(200000)[1]->file == kTwo);
         REQUIRE(k.audioClipsAt(250000).size() == 1);
         CHECK(k.audioClipsAt(250000)[0]->songPosition(250000 - 193000) == 57000);
         CHECK(k.audioClipsAt(397000).empty());
@@ -630,30 +630,30 @@ TEST_SUITE("ComposerTonfuehrung")
         k.channels[2].an = false;
         CHECK(k.audioClipsAt(1000).empty());
         REQUIRE(k.audioClipsAt(200000).size() == 1);
-        CHECK(k.audioClipsAt(200000)[0]->file == kZwei);
+        CHECK(k.audioClipsAt(200000)[0]->file == kTwo);
         k.channels[2].an = true;
 
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 210000}, {kZwei, 204000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 210000}, {kTwo, 204000}};
         AudioRouting f;
         REQUIRE(f.apply(e, p));
         AudioRouting::Result r = f.bar(k, 0, true);
         CHECK(r.songChanged);
-        CHECK(r.song.filePath == kEins);
+        CHECK(r.song.filePath == kOne);
         CHECK(f.sources() == 1);
 
         // in der Ueberblendung spielen BEIDE, jeder an seiner Stelle und mit seinem Pegel
         r = f.bar(k, 200000, true);
         REQUIRE(f.sources() == 2);
-        const AudioStreamHandle a = e.quelle(kEins);
-        const AudioStreamHandle b = e.quelle(kZwei);
+        const AudioStreamHandle a = e.source(kOne);
+        const AudioStreamHandle b = e.source(kTwo);
         CHECK(e.stream(a).pos == 200000);
         CHECK(e.stream(b).pos == 7000);
-        CHECK_FALSE(e.stream(a).haelt);
-        CHECK_FALSE(e.stream(b).haelt);
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(10.0 / 17.0));
-        CHECK(e.stream(b).lautstaerke == doctest::Approx(7.0 / 17.0));
+        CHECK_FALSE(e.stream(a).holds);
+        CHECK_FALSE(e.stream(b).holds);
+        CHECK(e.stream(a).volume == doctest::Approx(10.0 / 17.0));
+        CHECK(e.stream(b).volume == doctest::Approx(7.0 / 17.0));
         // der laufende Song: noch der erste, sein Pegel ist der hoehere
         CHECK(r.hasSong);
         CHECK_FALSE(r.songChanged);
@@ -661,12 +661,12 @@ TEST_SUITE("ComposerTonfuehrung")
 
         // am Kreuzungspunkt Gleichstand: der bisherige bleibt
         r = f.bar(k, 201500, true);
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(e.stream(b).lautstaerke));
+        CHECK(e.stream(a).volume == doctest::Approx(e.stream(b).volume));
         CHECK_FALSE(r.songChanged);
         // dahinter wechselt alles auf den zweiten
         r = f.bar(k, 203000, true);
         CHECK(r.songChanged);
-        CHECK(r.song.filePath == kZwei);
+        CHECK(r.song.filePath == kTwo);
         CHECK(r.songPositionMs == 10000);
         // zurueck auf den Kreuzungspunkt: wieder Gleichstand, und wieder bleibt der bisherige — jetzt der zweite
         r = f.bar(k, 201500, true);
@@ -674,24 +674,24 @@ TEST_SUITE("ComposerTonfuehrung")
         CHECK(r.songPositionMs == 8500);
         // ohne bisherigen gilt bei Gleichstand der oberste Kanal
         {
-            PappMischEngine e2;
-            e2.laengen = e.laengen;
+            FakeMixEngine e2;
+            e2.lengths = e.lengths;
             AudioRouting g;
             REQUIRE(g.apply(e2, p));
             r = g.bar(k, 201500, true);
             CHECK(r.songChanged);
-            CHECK(r.song.filePath == kEins);
+            CHECK(r.song.filePath == kOne);
         }
 
         // nach dem Ende des ersten spielt der zweite allein weiter, ohne neu anzusetzen
         (void)f.bar(k, 209990, true);
-        const int gesetzt = e.zahl(QStringLiteral("seek ") + kZwei);
-        std::int64_t stelle = 209990;
-        (void)laufe(f, e, k, stelle, 300);
+        const int isSet = e.number(QStringLiteral("seek ") + kTwo);
+        std::int64_t position = 209990;
+        (void)run(f, e, k, position, 300);
         CHECK(f.sources() == 1);
-        CHECK(e.quelle(kEins) == INVALID_STREAM);
-        CHECK(e.zahl(QStringLiteral("seek ") + kZwei) == gesetzt);
-        CHECK(e.stream(b).pos == stelle - 193000);
+        CHECK(e.source(kOne) == INVALID_STREAM);
+        CHECK(e.number(QStringLiteral("seek ") + kTwo) == isSet);
+        CHECK(e.stream(b).pos == position - 193000);
 
         // Next und Previous gehen ueber alle Audio-Kanaele
         CHECK(AudioRouting::songStart(k, 1000, true) == 193000);
@@ -699,7 +699,7 @@ TEST_SUITE("ComposerTonfuehrung")
         CHECK(AudioRouting::songStart(k, 194000, false) == 0);
     }
 
-    TEST_CASE("S126 Gain je Ton-Clip: Datei, Grenzen, Lautstaerke der Quelle — der laufende Song bleibt Sache der Kurve")
+    TEST_CASE("S126 Gain per audio clip: file; limits; volume of the source — the current song remains a matter of the curve")
     {
         // der Faktor: 20·log10 der Amplitude
         Clip c;
@@ -713,17 +713,17 @@ TEST_SUITE("ComposerTonfuehrung")
         Composition k = probe();
         k.channels[1].clips[0].gainDb = 13.3;
         const QJsonObject json = alsJson(k);
-        const QJsonObject clipEins =
+        const QJsonObject clipOne =
             json.value(QStringLiteral("channels")).toArray().at(1).toObject().value(QStringLiteral("clips")).toArray().at(0).toObject();
-        const QJsonObject clipZwei =
+        const QJsonObject clipTwo =
             json.value(QStringLiteral("channels")).toArray().at(1).toObject().value(QStringLiteral("clips")).toArray().at(1).toObject();
-        CHECK(clipEins.value(QStringLiteral("gain")).toDouble() == doctest::Approx(13.3));
-        CHECK_FALSE(clipZwei.contains(QStringLiteral("gain")));
-        Composition gelesen;
-        REQUIRE(fromJson(json, gelesen));
-        CHECK(gelesen.channels[1].clips[0].gainDb == doctest::Approx(13.3));
-        CHECK(gelesen.channels[1].clips[1].gainDb == 0.0);
-        CHECK(same(k, gelesen));
+        CHECK(clipOne.value(QStringLiteral("gain")).toDouble() == doctest::Approx(13.3));
+        CHECK_FALSE(clipTwo.contains(QStringLiteral("gain")));
+        Composition loaded;
+        REQUIRE(fromJson(json, loaded));
+        CHECK(loaded.channels[1].clips[0].gainDb == doctest::Approx(13.3));
+        CHECK(loaded.channels[1].clips[1].gainDb == 0.0);
+        CHECK(same(k, loaded));
 
         // Grenzen: geklemmt auf ±24 dB, Unsinn wird 0; ein Bild-Clip hat kein Gain
         {
@@ -742,43 +742,43 @@ TEST_SUITE("ComposerTonfuehrung")
         }
 
         // die Quelle bekommt Pegelkurve × Gain, auch ueber 1 (BASS verstaerkt dann)
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         k.channels[1].clips[0].setFades(2000, 0);
         k.channels[1].clips[0].gainDb = 20.0 * std::log10(2.0);
         AudioRouting f;
         REQUIRE(f.apply(e, p));
         (void)f.bar(k, 11000, true);  // halb eingeblendet
-        const AudioStreamHandle a = e.quelle(kEins);
+        const AudioStreamHandle a = e.source(kOne);
         REQUIRE(a != INVALID_STREAM);
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(1.0f));
+        CHECK(e.stream(a).volume == doctest::Approx(1.0f));
         (void)f.bar(k, 30000, true);
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(2.0f));
+        CHECK(e.stream(a).volume == doctest::Approx(2.0f));
         k.audioCurve.baseLevel = 0.5;  // der Audio-Master kommt dazu
         (void)f.bar(k, 30033, true);
-        CHECK(e.stream(a).lautstaerke == doctest::Approx(1.0f));
+        CHECK(e.stream(a).volume == doctest::Approx(1.0f));
 
         // zwei Clips uebereinander: der laufende Song ist der mit der hoeheren
         // Kurve, auch wenn der andere mit seinem Gain lauter klingt
         Composition u = newComposition();
         REQUIRE(insertChannel(u, {}, ChannelKind::Audio) == 1);
         REQUIRE(insertChannel(u, {}, ChannelKind::Audio) == 2);
-        REQUIRE(insertSong(u, 1, kEins, 0, 100000) == 0);
-        REQUIRE(insertSong(u, 2, kZwei, 0, 100000) == 0);
+        REQUIRE(insertSong(u, 1, kOne, 0, 100000) == 0);
+        REQUIRE(insertSong(u, 2, kTwo, 0, 100000) == 0);
         u.channels[1].clips[0].baseLevel = 0.9;
         u.channels[2].clips[0].baseLevel = 0.5;
         u.channels[2].clips[0].gainDb = 12.0;
-        PappMischEngine e2;
-        e2.laengen = e.laengen;
+        FakeMixEngine e2;
+        e2.lengths = e.lengths;
         AudioRouting g;
         REQUIRE(g.apply(e2, p));
         const AudioRouting::Result r = g.bar(u, 5000, true);
-        CHECK(e2.stream(e2.quelle(kZwei)).lautstaerke > e2.stream(e2.quelle(kEins)).lautstaerke);
-        CHECK(r.song.filePath == kEins);
+        CHECK(e2.stream(e2.source(kTwo)).volume > e2.stream(e2.source(kOne)).volume);
+        CHECK(r.song.filePath == kOne);
     }
 
-    TEST_CASE("S126 D1 Clip aus: Datei, kein Ton, nicht laufender Song, nicht Next / Previous")
+    TEST_CASE("S126 D1 clip off: file; no audio; not the current song; not Next / Previous")
     {
         // Datei: nur geschrieben, wenn aus; fehlt es, ist der Clip an
         Composition k = probe();  // eins 10–70 s, zwei 80–100 s
@@ -788,11 +788,11 @@ TEST_SUITE("ComposerTonfuehrung")
             json.value(QStringLiteral("channels")).toArray().at(1).toObject().value(QStringLiteral("clips")).toArray();
         CHECK(clips.at(0).toObject().value(QStringLiteral("enabled")).toBool(true) == false);
         CHECK_FALSE(clips.at(1).toObject().contains(QStringLiteral("enabled")));
-        Composition gelesen;
-        REQUIRE(fromJson(json, gelesen));
-        CHECK_FALSE(gelesen.channels[1].clips[0].an);
-        CHECK(gelesen.channels[1].clips[1].an);
-        CHECK(same(k, gelesen));
+        Composition loaded;
+        REQUIRE(fromJson(json, loaded));
+        CHECK_FALSE(loaded.channels[1].clips[0].an);
+        CHECK(loaded.channels[1].clips[1].an);
+        CHECK(same(k, loaded));
 
         // das Modell: ein ausgeschalteter Clip ist kein Ton
         CHECK(k.audioClipsAt(30000).empty());
@@ -802,33 +802,33 @@ TEST_SUITE("ComposerTonfuehrung")
         CHECK(AudioRouting::songStart(k, 95000, false) == 80000);
 
         // die Fuehrung: keine Quelle, kein laufender Song; wieder an, spielt er
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         AudioRouting f;
         REQUIRE(f.apply(e, p));
         const AudioRouting::Result r = f.bar(k, 30000, true);
-        CHECK(e.quelle(kEins) == INVALID_STREAM);
+        CHECK(e.source(kOne) == INVALID_STREAM);
         CHECK(f.sources() == 0);
         CHECK_FALSE(r.hasSong);
         k.channels[1].clips[0].an = true;
-        const AudioRouting::Result wieder = f.bar(k, 30033, true);
-        CHECK(e.quelle(kEins) != INVALID_STREAM);
-        CHECK(wieder.hasSong);
-        CHECK(wieder.song.filePath == kEins);
+        const AudioRouting::Result again = f.bar(k, 30033, true);
+        CHECK(e.source(kOne) != INVALID_STREAM);
+        CHECK(again.hasSong);
+        CHECK(again.song.filePath == kOne);
         // waehrend er spielt ausgeschaltet: seine Quelle geht
         k.channels[1].clips[0].an = false;
         (void)f.bar(k, 30066, true);
         CHECK(f.sources() == 0);
     }
 
-    TEST_CASE("S130 C1 c: ein ausgeschalteter Clip an der Stelle wird gemeldet — kein laufender Song, keine Quelle")
+    TEST_CASE("S130 C1 c: a clip that is switched off at the position is reported — no current song and no source")
     {
         Composition k = probe();  // eins 10–70 s (ab 5 s im Song), zwei 80–100 s
         k.channels[1].clips[0].an = false;
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         AudioRouting f;
         REQUIRE(f.apply(e, p));
 
@@ -837,28 +837,28 @@ TEST_SUITE("ComposerTonfuehrung")
         CHECK_FALSE(r.hasSong);
         CHECK(r.hasDisabled);
         CHECK(r.disabledChanged);
-        CHECK(r.out.filePath == kEins);
+        CHECK(r.out.filePath == kOne);
         CHECK(r.out.title == QStringLiteral("eins"));
         CHECK(r.disabledDurationMs == 300000);
         CHECK(r.disabledPositionMs == 25000);  // 20 s im Clip, Einsatz bei 5 s
         // er kommt nicht in den Mixer — fuer die Tags wurde er nur kurz geoeffnet
         CHECK(f.sources() == 0);
-        CHECK(e.quelle(kEins) == INVALID_STREAM);
+        CHECK(e.source(kOne) == INVALID_STREAM);
         // der naechste Takt: derselbe, nicht noch einmal gelesen
-        const int geoeffnet = static_cast<int>(e.geoeffnet.size());
-        const AudioRouting::Result weiter = f.bar(k, 30033, true);
-        CHECK(weiter.hasDisabled);
-        CHECK_FALSE(weiter.disabledChanged);
-        CHECK(weiter.disabledPositionMs == 25033);
-        CHECK(e.geoeffnet.size() == geoeffnet);
+        const int opened = static_cast<int>(e.opened.size());
+        const AudioRouting::Result advance = f.bar(k, 30033, true);
+        CHECK(advance.hasDisabled);
+        CHECK_FALSE(advance.disabledChanged);
+        CHECK(advance.disabledPositionMs == 25033);
+        CHECK(e.opened.size() == opened);
         // ein Klick in den Balken bei einem Zehntel (30 s im Song): im Clip an 10 + (30 − 5) s
         CHECK(f.positionInDisabled(k, 0.1) == 35000);
         CHECK(f.positionInRunning(k, 0.1) == -1);  // einen laufenden Song gab es nie
 
         // in der Luecke danach: nichts gemeldet
-        const AudioRouting::Result luecke = f.bar(k, 75000, true);
-        CHECK_FALSE(luecke.hasDisabled);
-        CHECK_FALSE(luecke.hasSong);
+        const AudioRouting::Result gap = f.bar(k, 75000, true);
+        CHECK_FALSE(gap.hasDisabled);
+        CHECK_FALSE(gap.hasSong);
         CHECK(f.positionInDisabled(k, 0.1) == -1);
         // im gespielten Song danach: der Song, kein ausgeschalteter
         const AudioRouting::Result song = f.bar(k, 90000, true);
@@ -867,13 +867,13 @@ TEST_SUITE("ComposerTonfuehrung")
 
         // liegt an derselben Stelle ein gespielter Song, gilt der — der ausgeschaltete schweigt auch hier
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 2);
-        REQUIRE(insertSong(k, 2, kZwei, 20000, 20000) == 0);
-        const AudioRouting::Result darueber = f.bar(k, 30000, true);
-        CHECK(darueber.hasSong);
-        CHECK_FALSE(darueber.hasDisabled);
+        REQUIRE(insertSong(k, 2, kTwo, 20000, 20000) == 0);
+        const AudioRouting::Result above = f.bar(k, 30000, true);
+        CHECK(above.hasSong);
+        CHECK_FALSE(above.hasDisabled);
     }
 
-    TEST_CASE("S127 G4 Limiter: Datei, Vorgabe an, die Fuehrung schaltet ihn bei jedem Wechsel am Mixer")
+    TEST_CASE("S127 G4 Limiter: file; on by default; the routing switches it at the mixer on every change")
     {
         // Datei: nur geschrieben, wenn aus; fehlt es (bis S126), ist er an
         Composition k = probe();
@@ -882,35 +882,35 @@ TEST_SUITE("ComposerTonfuehrung")
         k.limiter = false;
         const QJsonObject json = alsJson(k);
         CHECK(json.value(QStringLiteral("limiter")).toBool(true) == false);
-        Composition gelesen;
-        REQUIRE(fromJson(json, gelesen));
-        CHECK_FALSE(gelesen.limiter);
-        CHECK(same(k, gelesen));
+        Composition loaded;
+        REQUIRE(fromJson(json, loaded));
+        CHECK_FALSE(loaded.limiter);
+        CHECK(same(k, loaded));
         CHECK_FALSE(same(k, probe()));  // der Haken zaehlt fuer Undo und „ungespeichert"
-        Composition alt;
-        REQUIRE(fromJson(alsJson(probe()), alt));
-        CHECK(alt.limiter);
+        Composition old;
+        REQUIRE(fromJson(alsJson(probe()), old));
+        CHECK(old.limiter);
 
         // die Fuehrung: im ersten Takt an den Mixer, danach nur bei einem Wechsel
-        PappPlayer p;
-        PappMischEngine e;
-        e.laengen = {{kEins, 300000}, {kZwei, 300000}};
+        FakePlayer p;
+        FakeMixEngine e;
+        e.lengths = {{kOne, 300000}, {kTwo, 300000}};
         AudioRouting f;
         REQUIRE(f.apply(e, p));
-        CHECK(e.limiterAufrufe.empty());  // erst der Takt kennt die Komposition
+        CHECK(e.limiterCalls.empty());  // erst der Takt kennt die Komposition
         k.limiter = true;
         (void)f.bar(k, 30000, true);
-        CHECK(e.limiterAufrufe == std::vector<bool>{true});
+        CHECK(e.limiterCalls == std::vector<bool>{true});
         CHECK(e.limiterAn);
         (void)f.bar(k, 30033, true);
         (void)f.bar(k, 30066, false);  // auch angehalten: der Mixer bleibt, der Limiter auch
-        CHECK(e.limiterAufrufe.size() == 1);
+        CHECK(e.limiterCalls.size() == 1);
         k.limiter = false;
         (void)f.bar(k, 30100, true);
-        CHECK(e.limiterAufrufe == std::vector<bool>{true, false});
+        CHECK(e.limiterCalls == std::vector<bool>{true, false});
         CHECK_FALSE(e.limiterAn);
         (void)f.bar(k, 30133, true);
-        CHECK(e.limiterAufrufe.size() == 2);
+        CHECK(e.limiterCalls.size() == 2);
 
         // freigegeben und neu uebernommen: ein neuer Mixer, der Limiter kommt wieder dran
         k.limiter = true;
@@ -920,25 +920,25 @@ TEST_SUITE("ComposerTonfuehrung")
         CHECK_FALSE(e.limiterAn);
         REQUIRE(f.apply(e, p));
         (void)f.bar(k, 30200, true);
-        CHECK(e.limiterAufrufe == std::vector<bool>{true, false, true, true});
+        CHECK(e.limiterCalls == std::vector<bool>{true, false, true, true});
         CHECK(e.limiterAn);
         f.releaseHold(false);
 
         // eine Engine ohne Limiter (die Vorgabe der Schnittstelle antwortet false): kein Fehler,
         // der Ton geht weiter
-        struct OhneLimiter : PappMischEngine
+        struct WithoutLimiter : FakeMixEngine
         {
             bool setMixerLimiter(AudioStreamHandle m, bool an) override { return IAudioEngine::setMixerLimiter(m, an); }
-        } ohne;
-        ohne.laengen = e.laengen;
+        } without;
+        without.lengths = e.lengths;
         AudioRouting g;
-        REQUIRE(g.apply(ohne, p));
+        REQUIRE(g.apply(without, p));
         const AudioRouting::Result r = g.bar(k, 30000, true);
         CHECK(r.hasSong);
-        CHECK(ohne.quelle(kEins) != INVALID_STREAM);
+        CHECK(without.source(kOne) != INVALID_STREAM);
     }
 
-    TEST_CASE("Next und Previous: die Anfaenge der Songs")
+    TEST_CASE("Next and Previous: the starts of the songs")
     {
         const Composition k = probe();  // eins 10–70 s, zwei 80–100 s
         CHECK(AudioRouting::songStart(k, 0, true) == 10000);
@@ -952,8 +952,8 @@ TEST_SUITE("ComposerTonfuehrung")
         CHECK(AudioRouting::songStart(k, 11000, false) == 10000);  // davor gibt es keinen
         CHECK(AudioRouting::songStart(k, 5000, false) == -1);
         // ohne eingeschalteten Audio-Kanal gibt es keine Songs
-        Composition stumm = k;
-        stumm.channels[1].an = false;
-        CHECK(AudioRouting::songStart(stumm, 0, true) == -1);
+        Composition muted = k;
+        muted.channels[1].an = false;
+        CHECK(AudioRouting::songStart(muted, 0, true) == -1);
     }
 }

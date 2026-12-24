@@ -28,49 +28,49 @@
 namespace
 {
 
-QByteArray inhalt(const QString& pfad)
+QByteArray content(const QString& filePath)
 {
-    QFile f(pfad);
+    QFile f(filePath);
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
 }  // namespace
 
-TEST_CASE("Hoerlisten AU3-1 a: die Liste im Repo und am Hoerort sind gleich")
+TEST_CASE("Listening lists AU3-1 a: the list in the repo and the one at the listening point are the same")
 {
-    int listen = 0, verglichen = 0;
-    for (const auto& [gruppe, wurzel] : {std::pair{QStringLiteral("LumiViz"), QStringLiteral("hoertest/listen")},
+    int lists = 0, compared = 0;
+    for (const auto& [group, root] : {std::pair{QStringLiteral("LumiViz"), QStringLiteral("hoertest/listen")},
                                          std::pair{QStringLiteral("IC"), QStringLiteral("hoertest/listen/ic")}})
     {
-        const QDir dir(hoerliste::repo().absoluteFilePath(wurzel));
-        for (const QString& liste : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
+        const QDir dir(hoerliste::repo().absoluteFilePath(root));
+        for (const QString& list : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
         {
-            if (!QFile::exists(dir.filePath(liste + QStringLiteral("/liste.json")))) continue;
-            ++listen;
-            const QString ort = hoerliste::hoerort(gruppe, liste);
-            CAPTURE(ort.toStdString());
-            if (!QDir(ort).exists())
+            if (!QFile::exists(dir.filePath(list + QStringLiteral("/liste.json")))) continue;
+            ++lists;
+            const QString place = hoerliste::listeningPoint(group, list);
+            CAPTURE(place.toStdString());
+            if (!QDir(place).exists())
             {
-                MESSAGE("Hoerort fehlt (archiviert oder nicht hier): " << ort.toStdString());
+                MESSAGE("listening point missing (archived or not here): " << place.toStdString());
                 continue;
             }
             for (const char* name : {"liste.json", "klaenge.sha256"})
             {
-                const QByteArray a = inhalt(dir.filePath(liste + QLatin1Char('/') + QLatin1String(name)));
-                const QByteArray b = inhalt(QDir(ort).filePath(QLatin1String(name)));
+                const QByteArray a = content(dir.filePath(list + QLatin1Char('/') + QLatin1String(name)));
+                const QByteArray b = content(QDir(place).filePath(QLatin1String(name)));
                 CHECK_MESSAGE(!a.isEmpty(), name);
-                CHECK_MESSAGE(a == b, gruppe.toStdString() << "/" << liste.toStdString() << "/" << name);
+                CHECK_MESSAGE(a == b, group.toStdString() << "/" << list.toStdString() << "/" << name);
             }
-            ++verglichen;
+            ++compared;
         }
     }
-    MESSAGE(listen << " Listen im Repo, " << verglichen << " am Hoerort verglichen");
+    MESSAGE(lists << " lists in the repo, " << compared << " compared at the listening point");
     // S182: drei von LumiViz (stab_34g, membran_34h, klasse1_34i), elf aus IC; S186 (LG1 a): IC 01, 04, 05 durch die
     // drei von LumiViz abgeloest, aus dem Repo entfernt (am Hoerort mit `abgeloest.txt`) — bleiben acht aus IC; S192 (34j-9):
     // IC 10 durch `zunge_34j` abgeloest — vier von LumiViz, sieben aus IC; S299 (34l-3): IC 02 durch `zupf_34k`, IC 07 durch
     // `blech_34m` abgeloest — neun von LumiViz, fuenf aus IC
-    CHECK(listen >= 11);
-    for (const char* abgeloest : {"01_hammer_saite", "02_zupf_saite", "04_platte_stab", "05_membran", "07_lippe_rohr", "10_zunge"})
-        CHECK_MESSAGE(!QDir(hoerliste::repo().absoluteFilePath(QStringLiteral("hoertest/listen/ic/") + QLatin1String(abgeloest))).exists(),
-                      abgeloest << " ist abgeloest (LG1 a) — nicht wieder ins Repo legen");
+    CHECK(lists >= 11);
+    for (const char* replaced : {"01_hammer_saite", "02_zupf_saite", "04_platte_stab", "05_membran", "07_lippe_rohr", "10_zunge"})
+        CHECK_MESSAGE(!QDir(hoerliste::repo().absoluteFilePath(QStringLiteral("hoertest/listen/ic/") + QLatin1String(replaced))).exists(),
+                      replaced << " is replaced (LG1 a) — do not put it back into the repo");
 }

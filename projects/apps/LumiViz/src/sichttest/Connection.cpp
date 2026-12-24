@@ -112,7 +112,7 @@ struct Connector::Inner
     QObject context;  ///< for the timer that writes the state to the log
     int reported = -1;
 #ifdef SICHTTEST_VORHANDEN
-    std::unique_ptr<::sichttest::Steuerung> steuerung;  // ends first (named last)
+    std::unique_ptr<::sichttest::Steuerung> controller;  // ends first (named last)
 #endif
 };
 
@@ -129,15 +129,15 @@ std::unique_ptr<Connector> Connector::load(const QString& version, QString* reas
     const QString dll = QDir::toNativeSeparators(
         QDir(exeFolder).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)));
     QString why;
-    std::unique_ptr<::sichttest::Steuerung> steuerung =
+    std::unique_ptr<::sichttest::Steuerung> controller =
         ::sichttest::Steuerung::lade(QStringLiteral("LumiViz"), version, &why, dll);
-    if (!steuerung)
+    if (!controller)
     {
         if (reason != nullptr) *reason = why;
         return nullptr;
     }
     std::unique_ptr<Connector> fresh(new Connector);
-    fresh->m->steuerung = std::move(steuerung);
+    fresh->m->controller = std::move(controller);
     BasicLogger::logInfo("Sichttest: control DLL " + fresh->dllVersion().toStdString() + " loaded from " +
                          dll.toStdString());
     fresh->m->root = projectRoot(exeFolder);
@@ -163,7 +163,7 @@ bool Connector::action(const QString& name, const QString& description, const QS
                        Action action, unsigned flags)
 {
 #ifdef SICHTTEST_VORHANDEN
-    const bool registered = m->steuerung->aktion(
+    const bool registered = m->controller->aktion(
         name, description, parameter,
         [name, action = std::move(action)](const QJsonObject& arguments) -> ::sichttest::Ergebnis {
             const Result e = action(arguments);
@@ -207,7 +207,7 @@ QStringList Connector::actions() const
 bool Connector::connect()
 {
 #ifdef SICHTTEST_VORHANDEN
-    const bool ok = m->steuerung->verbinde();
+    const bool ok = m->controller->verbinde();
     if (!ok)
         BasicLogger::logWarning("Sichttest: cannot connect: " + lastError().toStdString());
     // How it turned out is known only later: log every change once
@@ -247,7 +247,7 @@ bool Connector::connect()
 Connector::State Connector::state() const
 {
 #ifdef SICHTTEST_VORHANDEN
-    switch (m->steuerung->zustand())
+    switch (m->controller->zustand())
     {
         case STS_VERBINDET:
             return State::Connecting;
@@ -265,7 +265,7 @@ Connector::State Connector::state() const
 QString Connector::lastError() const
 {
 #ifdef SICHTTEST_VORHANDEN
-    return m->steuerung->letzterFehler();
+    return m->controller->letzterFehler();
 #else
     return {};
 #endif
@@ -274,7 +274,7 @@ QString Connector::lastError() const
 QString Connector::dllVersion() const
 {
 #ifdef SICHTTEST_VORHANDEN
-    const ::sichttest::Fassung f = m->steuerung->fassung();
+    const ::sichttest::Fassung f = m->controller->fassung();
     return QStringLiteral("%1 (interface S %2.%3, protocol P %4 to %5)")
         .arg(QString::fromStdString(f.produkt))
         .arg(f.sMajor)

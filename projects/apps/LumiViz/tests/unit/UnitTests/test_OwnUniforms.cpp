@@ -15,7 +15,7 @@
 using lumi::multieffect::OwnUniform;
 using lumi::multieffect::ownUniforms;
 
-TEST_CASE("EigeneUniforms: Zahltypen werden erkannt, andere nicht")
+TEST_CASE("OwnUniforms: number types are detected and others are not")
 {
     const auto u = ownUniforms(
         "uniform float wobble;\n"
@@ -35,7 +35,7 @@ TEST_CASE("EigeneUniforms: Zahltypen werden erkannt, andere nicht")
     CHECK(u[3].components == 3);
 }
 
-TEST_CASE("EigeneUniforms: Listen, Praezision, Initialisierer, Doppelte")
+TEST_CASE("OwnUniforms: lists; precision; initializers; duplicates")
 {
     const auto u = ownUniforms(
         "uniform highp float a, b;\n"
@@ -47,7 +47,7 @@ TEST_CASE("EigeneUniforms: Listen, Praezision, Initialisierer, Doppelte")
     CHECK(u[2].name == "c");
 }
 
-TEST_CASE("EigeneUniforms: Kommentare belegen keinen Namen")
+TEST_CASE("OwnUniforms: comments do not occupy a name")
 {
     const auto u = ownUniforms(
         "// uniform float alt;\n"

@@ -53,52 +53,52 @@ using lumi::core_models::kVelocityLevelMin;
 namespace
 {
 
-lumi::core_models::Curve kurve(std::initializer_list<lumi::core_models::NoteValue> punkte)
+lumi::core_models::Curve curve(std::initializer_list<lumi::core_models::NoteValue> points)
 {
     lumi::core_models::Curve k;
-    k.points.assign(punkte.begin(), punkte.end());
+    k.points.assign(points.begin(), points.end());
     return k;
 }
 
 /// Ein Instrument mit einer Kern-Schicht des Fluegels und einer Tastatur.
-Instrument fluegel()
+Instrument modelledGrand()
 {
     Instrument instrument;
     instrument.title = QStringLiteral("Test grand");
-    instrument.layers[0] = fluegeltest::fluegelSchicht();
+    instrument.layers[0] = grandpianotest::grandPianoLayer();
     instrument.keyboard = Keyboard{};
     return instrument;
 }
 
-Instrument zurueck(const Instrument& instrument)
+Instrument back(const Instrument& instrument)
 {
-    Instrument gelesen;
-    REQUIRE(fromJson(alsJson(instrument), gelesen));
-    return gelesen;
+    Instrument loaded;
+    REQUIRE(fromJson(alsJson(instrument), loaded));
+    return loaded;
 }
 
 /// Die erste Schicht einer Datei und ihr `coreParams`.
-QJsonObject ersteSchicht(const QJsonObject& json)
+QJsonObject firstLayer(const QJsonObject& json)
 {
     return json.value(QStringLiteral("layers")).toArray().first().toObject();
 }
 
 /// Die erste Schicht in der Datei ersetzen.
-void setzeErsteSchicht(QJsonObject& json, const QJsonObject& schicht)
+void setFirstLayer(QJsonObject& json, const QJsonObject& layer)
 {
-    QJsonArray schichten = json.value(QStringLiteral("layers")).toArray();
-    schichten[0] = schicht;
-    json[QStringLiteral("layers")] = schichten;
+    QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
+    layers[0] = layer;
+    json[QStringLiteral("layers")] = layers;
 }
 
 /// Das mitgelieferte `grand_piano` (31d-8, SP1 a): die Vorgabe der Hammer-Saite mit dem Boden des
 /// Steinway D und der Tastatur der Vorgabe — wie es das Programm schreibt.
 Instrument grandPiano()
 {
-    Instrument instrument = fluegel();
+    Instrument instrument = modelledGrand();
     instrument.title = QStringLiteral("Grand Piano");
     instrument.keyboard->noises = KeyNoises::GrandPiano;  // S303 (GR2 a)
-    instrument.layers[0] = fluegeltest::fluegelSchicht(defaultHammerString(), QStringLiteral("lib:steinway_d"));
+    instrument.layers[0] = grandpianotest::grandPianoLayer(defaultHammerString(), QStringLiteral("lib:steinway_d"));
     instrument.layers[0].name = QStringLiteral("Hammer string");
     // wie in der Datei bis Fassung 20 (`waveform` `string`); eine Kern-Schicht rechnet ueber `Tonkern`, die Schwingung
     // aendert daran nichts
@@ -106,100 +106,100 @@ Instrument grandPiano()
     return instrument;
 }
 
-const QString kGrandPianoDatei = QStringLiteral("asset/loop/instruments/grand_piano.lvinst");
+const QString kGrandPianoFile = QStringLiteral("asset/loop/instruments/grand_piano.lvinst");
 
 }  // namespace
 
-TEST_CASE("Loop Hammer-Saite 31d-8 grand_piano traegt die Vorgabe")
+TEST_CASE("Loop hammer string 31d-8 grand_piano carries the default")
 {
     // Werkzeug: die Datei aus der Vorgabe neu schreiben (Titel, Schicht, Kurven, Tastatur); Art, Genres,
     // Beschreibung und Pegel setzt danach `instrument_katalog.py` — sie aendern Kurven und Tastatur nicht
-    const Instrument soll = grandPiano();
+    const Instrument target = grandPiano();
     if (qEnvironmentVariableIntValue("LUMIVIZ_GRAND_PIANO_SCHREIBEN") == 1)
     {
-        QFile aus(kGrandPianoDatei);
-        REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate),
-                        "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
-        REQUIRE(aus.write(QJsonDocument(alsJson(soll)).toJson(QJsonDocument::Indented)) > 0);
-        MESSAGE("grand_piano.lvinst geschrieben — danach python asset/loop/instrument_katalog.py");
+        QFile out(kGrandPianoFile);
+        REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate),
+                        "asset/loop/instruments not found — start from the project root");
+        REQUIRE(out.write(QJsonDocument(alsJson(target)).toJson(QJsonDocument::Indented)) > 0);
+        MESSAGE("grand_piano.lvinst written — then python asset/loop/instrument_catalog.py");
     }
 
-    QFile datei(kGrandPianoDatei);
-    REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), "grand_piano.lvinst nicht gefunden — aus dem Projekt-Root starten");
-    Instrument ist;
-    REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), ist),
-                    "grand_piano.lvinst nicht lesbar (Fassung 21?) — LUMIVIZ_GRAND_PIANO_SCHREIBEN=1, dann instrument_katalog.py");
-    CHECK(ist.title == soll.title);
-    CHECK(ist.art == QStringLiteral("keys"));
-    REQUIRE(ist.layers.size() == 1);
-    REQUIRE(isCoreLayer(ist.layers[0]));
-    CHECK(ist.layers[0].coreName == QStringLiteral("hammerString"));
-    CHECK(ist.layers[0].bodyRef == QStringLiteral("lib:steinway_d"));
-    CHECK_MESSAGE(fluegeltest::saiteVon(ist.layers[0]) == fluegeltest::saiteVon(soll.layers[0]),
-                  "grand_piano.lvinst ist veraltet — LUMIVIZ_GRAND_PIANO_SCHREIBEN=1, dann instrument_katalog.py");
-    CHECK(fluegeltest::pedaleVon(ist.layers[0]) == fluegeltest::pedaleVon(soll.layers[0]));
-    CHECK_MESSAGE(ist.keyboard == soll.keyboard, "Tastatur fehlt oder weicht ab — instrument_katalog.ergaenze traegt `keyboard`?");
+    QFile file(kGrandPianoFile);
+    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "grand_piano.lvinst not found — start from the project root");
+    Instrument actual;
+    REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
+                    "grand_piano.lvinst not readable (version 21?) — LUMIVIZ_GRAND_PIANO_SCHREIBEN=1, then instrument_catalog.py");
+    CHECK(actual.title == target.title);
+    CHECK(actual.art == QStringLiteral("keys"));
+    REQUIRE(actual.layers.size() == 1);
+    REQUIRE(isCoreLayer(actual.layers[0]));
+    CHECK(actual.layers[0].coreName == QStringLiteral("hammerString"));
+    CHECK(actual.layers[0].bodyRef == QStringLiteral("lib:steinway_d"));
+    CHECK_MESSAGE(grandpianotest::stringOf(actual.layers[0]) == grandpianotest::stringOf(target.layers[0]),
+                  "grand_piano.lvinst is stale — LUMIVIZ_GRAND_PIANO_SCHREIBEN=1, then instrument_catalog.py");
+    CHECK(grandpianotest::pedalsOf(actual.layers[0]) == grandpianotest::pedalsOf(target.layers[0]));
+    CHECK_MESSAGE(actual.keyboard == target.keyboard, "keyboard missing or different — does instrument_catalog.complete enter `keyboard`?");
 }
 
-TEST_CASE("Loop Hammer-Saite 31a Kurve")
+TEST_CASE("Loop hammer string 31a Curve")
 {
-    SUBCASE("Randwert, Abweichung, ohne Punkte")
+    SUBCASE("edge value; deviation; without points")
     {
-        const lumi::core_models::Curve k = kurve({{40, 2.0}, {80, 4.0}});
+        const lumi::core_models::Curve k = curve({{40, 2.0}, {80, 4.0}});
         CHECK(valueAtNote(k, 21, lumi::core_models::Scale::Linear) == doctest::Approx(2.0));
         CHECK(valueAtNote(k, 108, lumi::core_models::Scale::Linear) == doctest::Approx(4.0));
         CHECK(valueAtNote(k, 60, lumi::core_models::Scale::Linear) == doctest::Approx(3.0));  // zwei Punkte: die Gerade
-        lumi::core_models::Curve mit = k;
-        mit.deviations = {{60, 9.0}};
-        CHECK(valueAtNote(mit, 60, lumi::core_models::Scale::Linear) == doctest::Approx(9.0));
-        CHECK(valueAtNote(mit, 61, lumi::core_models::Scale::Linear) == doctest::Approx(3.05));
+        lumi::core_models::Curve with = k;
+        with.deviations = {{60, 9.0}};
+        CHECK(valueAtNote(with, 60, lumi::core_models::Scale::Linear) == doctest::Approx(9.0));
+        CHECK(valueAtNote(with, 61, lumi::core_models::Scale::Linear) == doctest::Approx(3.05));
         CHECK(valueAtNote(lumi::core_models::Curve{}, 60, lumi::core_models::Scale::Linear) == 0.0);
     }
-    SUBCASE("monoton kubisch: trifft die Punkte, schwingt nicht ueber")
+    SUBCASE("monotone cubic: hits the points and does not overshoot")
     {
         // ein Sprung mit flachen Stuecken davor und danach — ein gewoehnlicher Spline
         // schwaenge hier ueber 1 und unter 0
-        const lumi::core_models::Curve k = kurve({{21, 0.0}, {40, 0.0}, {45, 1.0}, {108, 1.0}});
+        const lumi::core_models::Curve k = curve({{21, 0.0}, {40, 0.0}, {45, 1.0}, {108, 1.0}});
         for (const lumi::core_models::NoteValue& p : k.points) CHECK(valueAtNote(k, p.note, lumi::core_models::Scale::Linear) == doctest::Approx(p.value));
-        double vorher = -1.0;
+        double previous = -1.0;
         for (int t = 21; t <= 108; ++t)
         {
             const double w = valueAtNote(k, t, lumi::core_models::Scale::Linear);
             CHECK(w >= 0.0);
             CHECK(w <= 1.0);
-            CHECK(w >= vorher - 1e-12);  // steigt nur
-            vorher = w;
+            CHECK(w >= previous - 1e-12);  // steigt nur
+            previous = w;
         }
         // glatt: zwischen 40 und 45 kein gerader Weg
         CHECK(valueAtNote(k, 41, lumi::core_models::Scale::Linear) < 0.2);
         CHECK(valueAtNote(k, 44, lumi::core_models::Scale::Linear) > 0.8);
     }
-    SUBCASE("logarithmisch: eine Exponentialfunktion aus wenigen Punkten genau")
+    SUBCASE("logarithmic: an exponential function exactly from a few points")
     {
         // eine Exponentialfunktion (wie Q0 bei Stulov) ist in ln eine Gerade — monoton kubisch gibt
         // sie genau wieder
-        const auto exponentiell = [](int n) { return 183.0 * std::exp(0.045 * n); };
-        const lumi::core_models::Curve k = kurve({{21, exponentiell(1)}, {69, exponentiell(49)}, {108, exponentiell(88)}});
+        const auto exponential = [](int n) { return 183.0 * std::exp(0.045 * n); };
+        const lumi::core_models::Curve k = curve({{21, exponential(1)}, {69, exponential(49)}, {108, exponential(88)}});
         for (int t = 21; t <= 108; t += 7)
-            CHECK(valueAtNote(k, t, lumi::core_models::Scale::Logarithmic) == doctest::Approx(exponentiell(t - 20)).epsilon(1e-9));
+            CHECK(valueAtNote(k, t, lumi::core_models::Scale::Logarithmic) == doctest::Approx(exponential(t - 20)).epsilon(1e-9));
         // in den Werten selbst dagegen laege sie dazwischen zu hoch (gemessen: gut 6 %)
-        CHECK(valueAtNote(k, 45, lumi::core_models::Scale::Linear) > exponentiell(25) * 1.05);
+        CHECK(valueAtNote(k, 45, lumi::core_models::Scale::Linear) > exponential(25) * 1.05);
     }
-    SUBCASE("richten: sortiert, je Taste einmal, Grenzen, Ersatz")
+    SUBCASE("sanitize: sorted; once per key; limits; fallback")
     {
-        lumi::core_models::Curve k = kurve({{80, 5.0}, {10, 1.0}, {80, 7.0}, {60, std::nan("")}, {200, 50.0}});
-        sanitizeCurve(k, 0.0, 10.0, kurve({{21, 3.0}}), kKeyMin, kKeyMax);  // der Umfang des Fluegels, nicht MIDI
+        lumi::core_models::Curve k = curve({{80, 5.0}, {10, 1.0}, {80, 7.0}, {60, std::nan("")}, {200, 50.0}});
+        sanitizeCurve(k, 0.0, 10.0, curve({{21, 3.0}}), kKeyMin, kKeyMax);  // der Umfang des Fluegels, nicht MIDI
         REQUIRE(k.points.size() == 3);
         CHECK(k.points[0] == lumi::core_models::NoteValue{21, 1.0});
         CHECK(k.points[1] == lumi::core_models::NoteValue{80, 5.0});  // der erste an 80 bleibt
         CHECK(k.points[2] == lumi::core_models::NoteValue{108, 10.0});
-        lumi::core_models::Curve leer;
-        sanitizeCurve(leer, 0.0, 10.0, kurve({{21, 3.0}}), kKeyMin, kKeyMax);
-        CHECK(leer.points == std::vector<lumi::core_models::NoteValue>{{21, 3.0}});
+        lumi::core_models::Curve empty;
+        sanitizeCurve(empty, 0.0, 10.0, curve({{21, 3.0}}), kKeyMin, kKeyMax);
+        CHECK(empty.points == std::vector<lumi::core_models::NoteValue>{{21, 3.0}});
     }
 }
 
-TEST_CASE("Loop Hammer-Saite 31a Vorgaben")
+TEST_CASE("Loop hammer string 31a Defaults")
 {
     // RT-0425 Gl. 2–4 gegen Anhang A (C1 = Taste 4, G6 = Taste 71, am Bild gelesen)
     CHECK(rtHammerMassG(4) == doctest::Approx(10.95).epsilon(1e-3));
@@ -230,43 +230,43 @@ TEST_CASE("Loop Hammer-Saite 31a Vorgaben")
     CHECK(stulovHammerStiffness(70) == doctest::Approx(4270.0).epsilon(0.01));
     CHECK(stulovHammerRelaxationUs(88) == doctest::Approx(1.66).epsilon(0.01));
     const HammerString& v = defaultHammerString();
-    for (const int taste : {21, 27, 33, 39, 45, 51, 57, 63, 69, 75, 81, 87, 93, 99, 105, 108})
+    for (const int key : {21, 27, 33, 39, 45, 51, 57, 63, 69, 75, 81, 87, 93, 99, 105, 108})
     {
-        CHECK(valueAtNote(v.hammerMassG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMassG(taste - 20)));
-        CHECK(valueAtNote(v.hammerExponent, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)));
-        CHECK(valueAtNote(v.hammerStiffness, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerStiffness(taste - 20)));
-        CHECK(valueAtNote(v.hammerHysteresis, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysteresis(taste - 20)));
-        CHECK(valueAtNote(v.hammerRelaxationUs, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)));
+        CHECK(valueAtNote(v.hammerMassG, key, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMassG(key - 20)));
+        CHECK(valueAtNote(v.hammerExponent, key, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(key - 20)));
+        CHECK(valueAtNote(v.hammerStiffness, key, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerStiffness(key - 20)));
+        CHECK(valueAtNote(v.hammerHysteresis, key, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysteresis(key - 20)));
+        CHECK(valueAtNote(v.hammerRelaxationUs, key, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(key - 20)));
     }
     // zwischen den Stuetzpunkten: p genau (eine Gerade), Q0 genau (eine Gerade in ln), Masse, ε und τ nah (Parabeln), B nah
-    for (int taste = 21; taste <= 108; ++taste)
+    for (int key = 21; key <= 108; ++key)
     {
-        CHECK(valueAtNote(v.hammerMassG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMassG(taste - 20)).epsilon(0.01));
-        CHECK(valueAtNote(v.hammerExponent, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)).epsilon(0.001));
-        CHECK(valueAtNote(v.hammerStiffness, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerStiffness(taste - 20)).epsilon(0.005));
-        CHECK(valueAtNote(v.hammerHysteresis, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysteresis(taste - 20)).epsilon(0.01));
-        CHECK(valueAtNote(v.hammerRelaxationUs, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)).epsilon(0.02));
-        CHECK(valueAtNote(v.inharmonicity, taste, lumi::core_models::Scale::Logarithmic) ==
-              doctest::Approx(rigaudB(taste, kRigaudBassSlope, kRigaudBassIntercept)).epsilon(0.1));
+        CHECK(valueAtNote(v.hammerMassG, key, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMassG(key - 20)).epsilon(0.01));
+        CHECK(valueAtNote(v.hammerExponent, key, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(key - 20)).epsilon(0.001));
+        CHECK(valueAtNote(v.hammerStiffness, key, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerStiffness(key - 20)).epsilon(0.005));
+        CHECK(valueAtNote(v.hammerHysteresis, key, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysteresis(key - 20)).epsilon(0.01));
+        CHECK(valueAtNote(v.hammerRelaxationUs, key, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(key - 20)).epsilon(0.02));
+        CHECK(valueAtNote(v.inharmonicity, key, lumi::core_models::Scale::Logarithmic) ==
+              doctest::Approx(rigaudB(key, kRigaudBassSlope, kRigaudBassIntercept)).epsilon(0.1));
     }
     // die Saiten an Tasten, die keine Stuetzpunkte sind, gegen RT-0425 Anhang A (L, d, ρ, T0):
     // µ = ρπd²/4, f_l0/f0 = √(EA/T0) mit E = 2,02·10¹¹ Pa — auf 2 %
-    struct Zeile
+    struct Row
     {
-        int taste;
-        double laenge, dMm, rho, t0;
+        int key;
+        double length, dMm, rho, t0;
     };
-    for (const Zeile& z : {Zeile{30, 1.879, 1.370, 33851.0, 1515.0}, Zeile{46, 1.403, 1.067, 7850.0, 754.0},
-                           Zeile{69, 0.404, 0.947, 7850.0, 701.0}, Zeile{72, 0.344, 0.932, 7850.0, 696.0},
-                           Zeile{100, 0.076, 0.802, 7850.0, 646.0}})
+    for (const Row& z : {Row{30, 1.879, 1.370, 33851.0, 1515.0}, Row{46, 1.403, 1.067, 7850.0, 754.0},
+                           Row{69, 0.404, 0.947, 7850.0, 701.0}, Row{72, 0.344, 0.932, 7850.0, 696.0},
+                           Row{100, 0.076, 0.802, 7850.0, 646.0}})
     {
-        CAPTURE(z.taste);
-        const double flaeche = 3.141592653589793 * std::pow(z.dMm * 1e-3, 2) / 4.0;
-        CHECK(valueAtNote(v.stringLengthM, z.taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(z.laenge).epsilon(0.02));
-        CHECK(valueAtNote(v.stringMassGm, z.taste, lumi::core_models::Scale::Logarithmic) ==
-              doctest::Approx(z.rho * flaeche * 1e3).epsilon(0.02));
-        CHECK(valueAtNote(v.longitudinalRatio, z.taste, lumi::core_models::Scale::Linear) ==
-              doctest::Approx(std::sqrt(2.02e11 * flaeche / z.t0)).epsilon(0.02));
+        CAPTURE(z.key);
+        const double area = 3.141592653589793 * std::pow(z.dMm * 1e-3, 2) / 4.0;
+        CHECK(valueAtNote(v.stringLengthM, z.key, lumi::core_models::Scale::Logarithmic) == doctest::Approx(z.length).epsilon(0.02));
+        CHECK(valueAtNote(v.stringMassGm, z.key, lumi::core_models::Scale::Logarithmic) ==
+              doctest::Approx(z.rho * area * 1e3).epsilon(0.02));
+        CHECK(valueAtNote(v.longitudinalRatio, z.key, lumi::core_models::Scale::Linear) ==
+              doctest::Approx(std::sqrt(2.02e11 * area / z.t0)).epsilon(0.02));
     }
     CHECK(valueAtNote(v.strikePosition, 60, lumi::core_models::Scale::Linear) == doctest::Approx(0.12));
     // der Chor (vorlaeufig): eine, zwei, drei Saiten
@@ -277,43 +277,43 @@ TEST_CASE("Loop Hammer-Saite 31a Vorgaben")
     CHECK(courseAt(v, 49) == 3);
     CHECK(courseAt(v, 108) == 3);
     // eine neue Kern-Schicht des Fluegels traegt die Vorgaben schon
-    CHECK(fluegeltest::saiteVon(fluegeltest::fluegelSchicht()) == v);
+    CHECK(grandpianotest::stringOf(grandpianotest::grandPianoLayer()) == v);
 }
 
-TEST_CASE("Loop Hammer-Saite 34d Datei")
+TEST_CASE("Loop hammer string 34d File")
 {
-    SUBCASE("Kern, Werte nach der Tafel, Koerper und Tastatur hin und zurueck, immer geschrieben")
+    SUBCASE("core; values by the table; body and keyboard there and back; always written")
     {
-        Instrument instrument = fluegel();
-        HammerString h = fluegeltest::saiteVon(instrument.layers[0]);
+        Instrument instrument = modelledGrand();
+        HammerString h = grandpianotest::stringOf(instrument.layers[0]);
         h.detuneCent.deviations = {{60, 3.5}};
-        h.course = kurve({{21, 2.0}, {108, 3.0}});
-        h.impulseSoft = kurve({{21, 0.1}, {108, 0.4}});  // hin und zurueck nicht die Vorgabe
-        h.impulseLoud = kurve({{21, 0.3}, {108, 0.2}});
-        fluegeltest::setzeSaite(instrument.layers[0], h);
-        fluegeltest::setzeUngedaempftAb(instrument.layers[0], 80);
+        h.course = curve({{21, 2.0}, {108, 3.0}});
+        h.impulseSoft = curve({{21, 0.1}, {108, 0.4}});  // hin und zurueck nicht die Vorgabe
+        h.impulseLoud = curve({{21, 0.3}, {108, 0.2}});
+        grandpianotest::setString(instrument.layers[0], h);
+        grandpianotest::setUndampedFrom(instrument.layers[0], 80);
         instrument.layers[0].bodyRef = QStringLiteral("lib:steinway_d");
         instrument.keyboard->left = PedalArt::Soft;
         instrument.keyboard->center = PedalArt::Moderator;
 
         const QJsonObject json = alsJson(instrument);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // seit KL4 a: kein `range` im Block `keyboard`; seit QM1 a: Quellen je Wert `coreSources`; seit 34f-1: Quellen je Kurve (WZ1 a); seit 34d: der Kern (IK2-4 a, FU1 a, FU2 a)
-        const QJsonObject schicht = ersteSchicht(json);
-        CHECK(schicht.value(QStringLiteral("core")).toString() == QStringLiteral("hammerString"));
-        CHECK(schicht.value(QStringLiteral("body")).toString() == QStringLiteral("lib:steinway_d"));
-        for (const char* weg : {"hammerString", "stringModel", "excitation", "pluckPosition"})
+        const QJsonObject layer = firstLayer(json);
+        CHECK(layer.value(QStringLiteral("core")).toString() == QStringLiteral("hammerString"));
+        CHECK(layer.value(QStringLiteral("body")).toString() == QStringLiteral("lib:steinway_d"));
+        for (const char* path : {"hammerString", "stringModel", "excitation", "pluckPosition"})
         {
-            CAPTURE(weg);
-            CHECK_FALSE(schicht.contains(QLatin1String(weg)));  // bis Fassung 20, oder nur an der gezupften Saite
+            CAPTURE(path);
+            CHECK_FALSE(layer.contains(QLatin1String(path)));  // bis Fassung 20, oder nur an der gezupften Saite
         }
         // jeder Wert der Tafel, in ihrer Reihenfolge; jede Kurve mit Belegkraft und Herkunft
-        const QJsonObject werte = schicht.value(QStringLiteral("coreParams")).toObject();
-        const lumi::core_models::ParameterTable& tafel = coreType().table;
-        CHECK(werte.size() == static_cast<qsizetype>(tafel.values.size()));
-        for (const lumi::core_models::ParameterSpec& a : tafel.values)
+        const QJsonObject values = layer.value(QStringLiteral("coreParams")).toObject();
+        const lumi::core_models::ParameterTable& table = coreType().table;
+        CHECK(values.size() == static_cast<qsizetype>(table.values.size()));
+        for (const lumi::core_models::ParameterSpec& a : table.values)
         {
             CAPTURE(a.name);
-            const QJsonValue w = werte.value(QString::fromStdString(a.name));
+            const QJsonValue w = values.value(QString::fromStdString(a.name));
             REQUIRE_FALSE(w.isUndefined());
             if (a.art != lumi::core_models::ValueKind::Curve) continue;
             const QJsonObject k = w.toObject();
@@ -322,84 +322,84 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
             CHECK(k.value(QStringLiteral("evidence")).isString());
             CHECK(k.value(QStringLiteral("source")).isString());
         }
-        CHECK(werte.value(QStringLiteral("undampedFrom")).toInt() == 80);  // seit FU2 a in der Tafel
-        const QJsonObject tastatur = json.value(QStringLiteral("keyboard")).toObject();
-        CHECK_FALSE(tastatur.contains(QStringLiteral("range")));  // seit KL4 a in der Tafel (noteMin, noteMax)
-        CHECK(werte.value(QStringLiteral("noteMin")).toInt() == 21);
-        CHECK(werte.value(QStringLiteral("noteMax")).toInt() == 108);
-        CHECK_FALSE(tastatur.contains(QStringLiteral("undampedFrom")));
-        const QJsonObject pedale = tastatur.value(QStringLiteral("pedals")).toObject();
-        CHECK(pedale.value(QStringLiteral("left")).toString() == QStringLiteral("soft"));
-        CHECK(pedale.value(QStringLiteral("middle")).toString() == QStringLiteral("practice"));
-        CHECK(pedale.value(QStringLiteral("right")).toString() == QStringLiteral("sustain"));
+        CHECK(values.value(QStringLiteral("undampedFrom")).toInt() == 80);  // seit FU2 a in der Tafel
+        const QJsonObject keyboard = json.value(QStringLiteral("keyboard")).toObject();
+        CHECK_FALSE(keyboard.contains(QStringLiteral("range")));  // seit KL4 a in der Tafel (noteMin, noteMax)
+        CHECK(values.value(QStringLiteral("noteMin")).toInt() == 21);
+        CHECK(values.value(QStringLiteral("noteMax")).toInt() == 108);
+        CHECK_FALSE(keyboard.contains(QStringLiteral("undampedFrom")));
+        const QJsonObject pedals = keyboard.value(QStringLiteral("pedals")).toObject();
+        CHECK(pedals.value(QStringLiteral("left")).toString() == QStringLiteral("soft"));
+        CHECK(pedals.value(QStringLiteral("middle")).toString() == QStringLiteral("practice"));
+        CHECK(pedals.value(QStringLiteral("right")).toString() == QStringLiteral("sustain"));
 
-        const Instrument gelesen = zurueck(instrument);
-        CHECK(fluegeltest::saiteVon(gelesen.layers[0]) == h);
-        CHECK(fluegeltest::pedaleVon(gelesen.layers[0]).undampedFrom == 80);
-        CHECK(gelesen.layers[0].bodyRef == QStringLiteral("lib:steinway_d"));
-        CHECK(gelesen.keyboard == instrument.keyboard);
-        CHECK(gelesen == instrument);
+        const Instrument loaded = back(instrument);
+        CHECK(grandpianotest::stringOf(loaded.layers[0]) == h);
+        CHECK(grandpianotest::pedalsOf(loaded.layers[0]).undampedFrom == 80);
+        CHECK(loaded.layers[0].bodyRef == QStringLiteral("lib:steinway_d"));
+        CHECK(loaded.keyboard == instrument.keyboard);
+        CHECK(loaded == instrument);
     }
-    SUBCASE("ein fehlender Wert macht die Datei unlesbar — kein stiller Ersatz (IK2-11 a)")
+    SUBCASE("a missing value makes the file unreadable — no silent fallback (IK2-11 a)")
     {
-        QJsonObject json = alsJson(fluegel());
-        QJsonObject schicht = ersteSchicht(json);
-        QJsonObject werte = schicht.value(QStringLiteral("coreParams")).toObject();
-        werte.remove(QStringLiteral("strikeUnevennessLoud"));
-        schicht[QStringLiteral("coreParams")] = werte;
-        setzeErsteSchicht(json, schicht);
-        Instrument gelesen;
-        CHECK_FALSE(fromJson(json, gelesen));
+        QJsonObject json = alsJson(modelledGrand());
+        QJsonObject layer = firstLayer(json);
+        QJsonObject values = layer.value(QStringLiteral("coreParams")).toObject();
+        values.remove(QStringLiteral("strikeUnevennessLoud"));
+        layer[QStringLiteral("coreParams")] = values;
+        setFirstLayer(json, layer);
+        Instrument loaded;
+        CHECK_FALSE(fromJson(json, loaded));
     }
-    SUBCASE("ein Kern, den dieses Programm nicht kennt, ebenso")
+    SUBCASE("a core that this program does not know does so too")
     {
-        QJsonObject json = alsJson(fluegel());
-        QJsonObject schicht = ersteSchicht(json);
-        schicht[QStringLiteral("core")] = QStringLiteral("gibtEsNicht");
-        setzeErsteSchicht(json, schicht);
-        Instrument gelesen;
-        CHECK_FALSE(fromJson(json, gelesen));
+        QJsonObject json = alsJson(modelledGrand());
+        QJsonObject layer = firstLayer(json);
+        layer[QStringLiteral("core")] = QStringLiteral("gibtEsNicht");
+        setFirstLayer(json, layer);
+        Instrument loaded;
+        CHECK_FALSE(fromJson(json, loaded));
     }
-    SUBCASE("Fassung 20 mit `modal` und `hammerString` liest dieses Programm nicht mehr als Fluegel")
+    SUBCASE("this program no longer reads version 20 with `modal` and `hammerString` as a grand piano")
     {
         // seit 34d ist der Fluegel der Kern `hammerString` (keine Rueckwaerts-Pflege, das Programm ist unveroeffentlicht);
         // eine alte Schicht wird eine Saite Classic, die mitgelieferten Dateien stehen in Fassung 21
-        QJsonObject json = alsJson(fluegel());
+        QJsonObject json = alsJson(modelledGrand());
         json[QStringLiteral("version")] = 20;
-        QJsonObject schicht = ersteSchicht(json);
-        schicht.remove(QStringLiteral("core"));
-        schicht.remove(QStringLiteral("coreParams"));
-        schicht[QStringLiteral("stringModel")] = QStringLiteral("modal");
-        schicht[QStringLiteral("excitation")] = QStringLiteral("hammer");
-        schicht[QStringLiteral("hammerString")] = QJsonObject{};
-        setzeErsteSchicht(json, schicht);
-        Instrument gelesen;
-        REQUIRE(fromJson(json, gelesen));
-        CHECK_FALSE(isCoreLayer(gelesen.layers[0]));
-        CHECK(gelesen.layers[0].stringModel == StringModel::Classic);
+        QJsonObject layer = firstLayer(json);
+        layer.remove(QStringLiteral("core"));
+        layer.remove(QStringLiteral("coreParams"));
+        layer[QStringLiteral("stringModel")] = QStringLiteral("modal");
+        layer[QStringLiteral("excitation")] = QStringLiteral("hammer");
+        layer[QStringLiteral("hammerString")] = QJsonObject{};
+        setFirstLayer(json, layer);
+        Instrument loaded;
+        REQUIRE(fromJson(json, loaded));
+        CHECK_FALSE(isCoreLayer(loaded.layers[0]));
+        CHECK(loaded.layers[0].stringModel == StringModel::Classic);
     }
-    SUBCASE("eine gezupfte Saite schreibt Pluck, ein Instrument ohne Tastatur keinen Block")
+    SUBCASE("a plucked string writes Pluck and an instrument without a keyboard writes no block")
     {
         Instrument instrument;
         instrument.layers[0].oscillation = Oscillation::String;
         instrument.layers[0].stringModel = StringModel::Waveguide;
         const QJsonObject json = alsJson(instrument);
-        const QJsonObject schicht = ersteSchicht(json);
-        CHECK(schicht.value(QStringLiteral("excitation")).toString() == QStringLiteral("pluck"));
-        CHECK_FALSE(schicht.contains(QStringLiteral("core")));
-        CHECK_FALSE(schicht.contains(QStringLiteral("coreParams")));
+        const QJsonObject layer = firstLayer(json);
+        CHECK(layer.value(QStringLiteral("excitation")).toString() == QStringLiteral("pluck"));
+        CHECK_FALSE(layer.contains(QStringLiteral("core")));
+        CHECK_FALSE(layer.contains(QStringLiteral("coreParams")));
         CHECK_FALSE(json.contains(QStringLiteral("keyboard")));
-        const Instrument gelesen = zurueck(instrument);
-        CHECK_FALSE(isCoreLayer(gelesen.layers[0]));
-        CHECK(gelesen.layers[0].stringModel == StringModel::Waveguide);
-        CHECK_FALSE(gelesen.keyboard.has_value());
+        const Instrument loaded = back(instrument);
+        CHECK_FALSE(isCoreLayer(loaded.layers[0]));
+        CHECK(loaded.layers[0].stringModel == StringModel::Waveguide);
+        CHECK_FALSE(loaded.keyboard.has_value());
         // Classic schreibt weiter nur `damping`, wie bis Fassung 15
-        Instrument klassisch;
-        klassisch.layers[0].oscillation = Oscillation::String;
-        const QJsonObject k = ersteSchicht(alsJson(klassisch));
+        Instrument classic;
+        classic.layers[0].oscillation = Oscillation::String;
+        const QJsonObject k = firstLayer(alsJson(classic));
         CHECK_FALSE(k.contains(QStringLiteral("excitation")));
     }
-    SUBCASE("die Tastatur in ihren Grenzen")
+    SUBCASE("the keyboard within its limits")
     {
         QJsonObject o = keyboardToJson(Keyboard{});
         o[QStringLiteral("range")] = QJsonArray{40, 30};  // bis Fassung 23: wird ueberlesen (KL4 a, der Umfang in der Tafel)
@@ -419,34 +419,34 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
         CHECK_FALSE(pedalAllowed(PedalSlot::Center, PedalArt::UnaCorda));
         CHECK(pedalAllowed(PedalSlot::Right, PedalArt::None));
     }
-    SUBCASE("die zweite Ebene und der Stoss je Saite in ihren Grenzen (P7 a, US4 a)")
+    SUBCASE("the second plane and the impulse per string within their limits (P7 a; US4 a)")
     {
         // ausserhalb der Grenzen: γ 0 … 90°, δ 0 … 20 Cent, h 0 … 1, u 0 … 1
         HammerString s = defaultHammerString();
-        s.polarizationAngleDegrees = kurve({{21, -5.0}, {108, 120.0}});
-        s.polarizationCent = kurve({{21, -1.0}, {108, 30.0}});
-        s.horizontalRatio = kurve({{21, -0.5}, {108, 2.0}});
-        s.impulseSoft = kurve({{21, -0.2}, {108, 1.5}});
-        s.impulseLoud = kurve({{21, 2.0}, {108, -1.0}});
+        s.polarizationAngleDegrees = curve({{21, -5.0}, {108, 120.0}});
+        s.polarizationCent = curve({{21, -1.0}, {108, 30.0}});
+        s.horizontalRatio = curve({{21, -0.5}, {108, 2.0}});
+        s.impulseSoft = curve({{21, -0.2}, {108, 1.5}});
+        s.impulseLoud = curve({{21, 2.0}, {108, -1.0}});
         sanitizeHammerString(s);
-        CHECK(s.polarizationAngleDegrees == kurve({{21, 0.0}, {108, 90.0}}));
-        CHECK(s.polarizationCent == kurve({{21, 0.0}, {108, 20.0}}));
-        CHECK(s.horizontalRatio == kurve({{21, 0.0}, {108, 1.0}}));
-        CHECK(s.impulseSoft == kurve({{21, 0.0}, {108, 1.0}}));
-        CHECK(s.impulseLoud == kurve({{21, 1.0}, {108, 0.0}}));
+        CHECK(s.polarizationAngleDegrees == curve({{21, 0.0}, {108, 90.0}}));
+        CHECK(s.polarizationCent == curve({{21, 0.0}, {108, 20.0}}));
+        CHECK(s.horizontalRatio == curve({{21, 0.0}, {108, 1.0}}));
+        CHECK(s.impulseSoft == curve({{21, 0.0}, {108, 1.0}}));
+        CHECK(s.impulseLoud == curve({{21, 1.0}, {108, 0.0}}));
     }
-    SUBCASE("eine Fassung von morgen liest dieses Programm nicht")
+    SUBCASE("this program does not read a version from tomorrow")
     {
-        QJsonObject json = alsJson(fluegel());
+        QJsonObject json = alsJson(modelledGrand());
         json[QStringLiteral("version")] = kInstrumentFormatVersion + 1;
-        Instrument gelesen;
-        bool zuNeu = false;
-        CHECK_FALSE(fromJson(json, gelesen, &zuNeu));
-        CHECK(zuNeu);
+        Instrument loaded;
+        bool tooNew = false;
+        CHECK_FALSE(fromJson(json, loaded, &tooNew));
+        CHECK(tooNew);
     }
 }
 
-TEST_CASE("Loop Hammer-Saite 31a Anschlag")
+TEST_CASE("Loop hammer string 31a Strike")
 {
     CHECK(velocityLevelOf(1.0) == 0);
     CHECK(velocityLevelOf(0.5) == -6);   // −6,02 dB
@@ -458,52 +458,52 @@ TEST_CASE("Loop Hammer-Saite 31a Anschlag")
     CHECK(hammerTempo(-20) == doctest::Approx(0.5));
     CHECK(hammerTempo(kVelocityLevelMin) == doctest::Approx(0.05));
     // der Rest gleicht genau aus: Stufe mal Rest ist die Lautstaerke der Note
-    for (const double laut : {1.0, 0.8, 0.5, 0.3, 0.07, 0.001})
+    for (const double loudness : {1.0, 0.8, 0.5, 0.3, 0.07, 0.001})
     {
-        CAPTURE(laut);
-        const int stufe = velocityLevelOf(laut);
-        CHECK(velocityRemainder(laut, stufe) * std::pow(10.0, stufe / 20.0) == doctest::Approx(laut));
-        if (laut >= 0.01) CHECK(std::abs(20.0 * std::log10(velocityRemainder(laut, stufe))) <= 0.5 + 1e-9);
+        CAPTURE(loudness);
+        const int velocityLevel = velocityLevelOf(loudness);
+        CHECK(velocityRemainder(loudness, velocityLevel) * std::pow(10.0, velocityLevel / 20.0) == doctest::Approx(loudness));
+        if (loudness >= 0.01) CHECK(std::abs(20.0 * std::log10(velocityRemainder(loudness, velocityLevel))) <= 0.5 + 1e-9);
     }
 
-    SUBCASE("im Namen des Tons")
+    SUBCASE("in the name of the tone")
     {
-        ToneSpec ton;
-        ton.instrument = QStringLiteral("grand_piano");
-        ton.height = 60;
-        ton.durationMs = 500;
-        CHECK(toneSound(ton) == QStringLiteral("inst:grand_piano:60:500"));  // Stufe 0: kein Zusatz
-        ton.velocityLevel = -6;
-        ton.part = TonePart::Own;
-        ton.endMs = 800;
-        const QString name = toneSound(ton);
+        ToneSpec tone;
+        tone.instrument = QStringLiteral("grand_piano");
+        tone.height = 60;
+        tone.durationMs = 500;
+        CHECK(toneSound(tone) == QStringLiteral("inst:grand_piano:60:500"));  // Stufe 0: kein Zusatz
+        tone.velocityLevel = -6;
+        tone.part = TonePart::Own;
+        tone.endMs = 800;
+        const QString name = toneSound(tone);
         CHECK(name == QStringLiteral("inst:grand_piano:60:500:p2:a-6:e800"));
-        ToneSpec zerlegt;
-        REQUIRE(parseTone(name, zerlegt));
-        CHECK(zerlegt == ton);
+        ToneSpec splitSpec;
+        REQUIRE(parseTone(name, splitSpec));
+        CHECK(splitSpec == tone);
         // ein Pfad mit Doppelpunkt davor stoert nicht
-        ton.instrument = QStringLiteral("C:/a-1/fluegel.lvinst");
-        REQUIRE(parseTone(toneSound(ton), zerlegt));
-        CHECK(zerlegt == ton);
+        tone.instrument = QStringLiteral("C:/a-1/fluegel.lvinst");
+        REQUIRE(parseTone(toneSound(tone), splitSpec));
+        CHECK(splitSpec == tone);
         // `:v` bleibt der Verlauf einer Kette
-        ton.contour = {ToneChange{240, 62, false}};
-        REQUIRE(parseTone(toneSound(ton), zerlegt));
-        CHECK(zerlegt == ton);
-        CHECK_FALSE(parseTone(QStringLiteral("inst:grand_piano:60:500:a-x"), zerlegt));
+        tone.contour = {ToneChange{240, 62, false}};
+        REQUIRE(parseTone(toneSound(tone), splitSpec));
+        CHECK(splitSpec == tone);
+        CHECK_FALSE(parseTone(QStringLiteral("inst:grand_piano:60:500:a-x"), splitSpec));
     }
 }
 
-TEST_CASE("Loop Hammer-Saite 31a keine gegriffene Saite, klingt seit 31b")
+TEST_CASE("Loop hammer string 31a No fretted string; sounds since 31b")
 {
-    const Instrument instrument = fluegel();
+    const Instrument instrument = modelledGrand();
     CHECK(velocityLevelInName(instrument));
     CHECK(isCoreLayer(instrument.layers[0]));
     CHECK_FALSE(isStringLayer(instrument.layers[0]));  // keine gegriffene Saite
     CHECK_FALSE(layerFollowsString(instrument.layers[0]));
-    const Sound klang = renderTone(instrument, 60, 300.0, 48000);
-    REQUIRE_FALSE(klang.data.empty());
-    CHECK(std::any_of(klang.data.begin(), klang.data.end(), [](float w) { return w != 0.0f; }));
-    Instrument aus = instrument;
-    aus.layers[0].an = false;
-    CHECK_FALSE(velocityLevelInName(aus));
+    const Sound sound = renderTone(instrument, 60, 300.0, 48000);
+    REQUIRE_FALSE(sound.data.empty());
+    CHECK(std::any_of(sound.data.begin(), sound.data.end(), [](float w) { return w != 0.0f; }));
+    Instrument out = instrument;
+    out.layers[0].an = false;
+    CHECK_FALSE(velocityLevelInName(out));
 }

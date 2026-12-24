@@ -55,7 +55,7 @@ std::filesystem::path corpusDir()
 
 TEST_SUITE("AvsChainTranslator")
 {
-    TEST_CASE("nicht-ok ParseResult ergibt leere Liste + Report")
+    TEST_CASE("not-ok ParseResult gives an empty list + report")
     {
         ParseResult bad;
         bad.ok = false;
@@ -67,7 +67,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.report[0].find("kaputt") != std::string::npos);
     }
 
-    TEST_CASE("dekodierte Kern-Effekte werden auf ihre Params gemappt")
+    TEST_CASE("decoded core effects are mapped to their params")
     {
         EffectNode fade = builtin(3);
         fade.fields = {{"fadelen", 20}, {"color", 0x0000FF /* FB-RGB: blau */}};
@@ -90,7 +90,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(std::holds_alternative<InvertParams>(t.root.children[1].params));
     }
 
-    TEST_CASE("nicht dekodierter Effekt wird als Passthrough konserviert")
+    TEST_CASE("an effect that is not decoded is preserved as passthrough")
     {
         EffectNode unknown;
         unknown.id = 20;  // Water — kein Decoder
@@ -105,7 +105,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.report.size() >= 1);
     }
 
-    TEST_CASE("Set Render Mode wird ein Live-Node (kein Passthrough)")
+    TEST_CASE("Set Render Mode becomes a live node (no passthrough)")
     {
         EffectNode srm = builtin(40);
         srm.fields = {{"newmode", 5 << 16}};  // line width 5 (bits 16-23), not enabled
@@ -130,7 +130,7 @@ TEST_SUITE("AvsChainTranslator")
             CHECK(note.find("Set Render Mode") == std::string::npos);
     }
 
-    TEST_CASE("Set Render Mode: Blend-Bits werden korrekt auf den Knoten gemappt")
+    TEST_CASE("Set Render Mode: blend bits are mapped correctly to the node")
     {
         EffectNode srm = builtin(40);
         // enabled (bit 31) | line width 6 (bits 16-23) | alpha 128 (bits 8-15) | blend 3 = 50/50
@@ -147,7 +147,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.adjustAlpha == 128);
     }
 
-    TEST_CASE("Movement-Builtin-Formel -> MovementParams mit AVS-Point-Code")
+    TEST_CASE("Movement builtin formula -> MovementParams with AVS point code")
     {
         EffectNode move = builtin(15);
         move.fields = {{"effect", 3}, {"blend", 0}, {"wrap", 1}};  // 3 = big swirl out
@@ -162,7 +162,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.wrap);
     }
 
-    TEST_CASE("Movement rect-Builtin (gridley) setzt rectCoords")
+    TEST_CASE("Movement rect builtin (gridley) sets rectCoords")
     {
         EffectNode move = builtin(15);
         move.fields = {{"effect", 20}};  // 20 = gridley (uses_rect)
@@ -197,7 +197,7 @@ TEST_SUITE("AvsChainTranslator")
         }
     }
 
-    TEST_CASE("Dynamic Shift (id 42) -> DynamicShiftParams mit Code + Flags")
+    TEST_CASE("Dynamic Shift (id 42) -> DynamicShiftParams with code + flags")
     {
         EffectNode shift = builtin(42);
         shift.code = {{"init", "d=0"}, {"frame", "x=sin(d);y=cos(d)"}, {"beat", "d=d+2"}};
@@ -213,7 +213,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK_FALSE(p.subpixel);
     }
 
-    TEST_CASE("Dynamic Distance Modifier (id 35) -> Params mit Pixel-Code")
+    TEST_CASE("Dynamic Distance Modifier (id 35) -> params with pixel code")
     {
         EffectNode ddm = builtin(35);
         ddm.code = {{"point", "d=d*0.9"}, {"frame", "t=t+1"}, {"beat", ""}, {"init", "t=0"}};
@@ -227,7 +227,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.subpixel);
     }
 
-    TEST_CASE("Moving Particle (id 8) -> Params; enabled-Bits gemappt")
+    TEST_CASE("Moving Particle (id 8) -> params; enabled bits mapped")
     {
         EffectNode mp = builtin(8);
         mp.fields = {{"enabled", 1 | 2}, {"colors", 0x0000FF /* FB-RGB: blau */},
@@ -243,7 +243,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.root.children[0].enabled);  // enabled bit 0
     }
 
-    TEST_CASE("Comment (id 21) -> stiller no-op ohne Report-Notiz")
+    TEST_CASE("Comment (id 21) -> silent no-op without a report note")
     {
         EffectNode comment;
         comment.id = 21;
@@ -255,7 +255,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.report.empty());         // no warning line
     }
 
-    TEST_CASE("Color Map (APE) -> ColorMapParams mit Gradient-Stops")
+    TEST_CASE("Color Map (APE) -> ColorMapParams with gradient stops")
     {
         EffectNode cm;
         cm.id = lumi::avs::kApeIdBase;
@@ -292,7 +292,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.root.children[0].enabled);
     }
 
-    TEST_CASE("FyrewurX (APE) -> FyrewurXParams (Nachbau, enabled gemappt)")
+    TEST_CASE("FyrewurX (APE) -> FyrewurXParams (rebuild; enabled mapped)")
     {
         EffectNode fw;
         fw.id = lumi::avs::kApeIdBase;
@@ -311,7 +311,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(std::string(effectTypeName(t.root.children[0].params)) == "FyrewurX");
     }
 
-    TEST_CASE("Jheriko: Global (APE) -> JherikoGlobalParams mit Code")
+    TEST_CASE("Jheriko: Global (APE) -> JherikoGlobalParams with code")
     {
         EffectNode jg;
         jg.id = lumi::avs::kApeIdBase;
@@ -327,7 +327,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.frameCode == "reg00=reg00+1");
     }
 
-    TEST_CASE("Color Clip (id 12): Modus + Farben; enabled=0 -> disabled")
+    TEST_CASE("Color Clip (id 12): mode + colors; enabled=0 -> disabled")
     {
         EffectNode cc = builtin(12);
         cc.fields = {{"enabled", 2}, {"color_clip", 0x0000FF /* FB-RGB blau */},
@@ -342,7 +342,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.root.children[0].enabled);
     }
 
-    TEST_CASE("Unique Tone (id 38) + Interleave (id 23) mappen Blend/Color")
+    TEST_CASE("Unique Tone (id 38) + Interleave (id 23) map blend/color")
     {
         EffectNode ut = builtin(38);
         ut.fields = {{"enabled", 1}, {"color", 0x00FFFF}, {"blend", 0},
@@ -364,7 +364,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(i.beatDuration == 6);
     }
 
-    TEST_CASE("Convolution (APE) -> Kernel + Flags gemappt")
+    TEST_CASE("Convolution (APE) -> kernel + flags mapped")
     {
         EffectNode cv;
         cv.id = lumi::avs::kApeIdBase;
@@ -382,7 +382,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.kernel[24] == 4);  // center weight
     }
 
-    TEST_CASE("MultiFilter + Add Borders (APEs) gemappt")
+    TEST_CASE("MultiFilter + Add Borders (APEs) mapped")
     {
         EffectNode mf;
         mf.id = lumi::avs::kApeIdBase;
@@ -403,7 +403,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(b.size == 7);
     }
 
-    TEST_CASE("Framerate Limiter (APE) -> stiller no-op mit Notiz")
+    TEST_CASE("Framerate Limiter (APE) -> silent no-op with a note")
     {
         EffectNode fl;
         fl.id = lumi::avs::kApeIdBase;
@@ -420,7 +420,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.notes[0].find("Framerate Limiter") != std::string::npos);
     }
 
-    TEST_CASE("Simple (id 0): effect-Bitfeld -> Mode/Channel/Position")
+    TEST_CASE("Simple (id 0): effect bit field -> mode/channel/position")
     {
         EffectNode s = builtin(0);
         s.fields = {{"effect", 2 | (1 << 2) | (2 << 4) | (1 << 6)}};
@@ -445,7 +445,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p2.position == 0); // top
     }
 
-    TEST_CASE("Bass Spin (id 7): enabled-Bits + Farben")
+    TEST_CASE("Bass Spin (id 7): enabled bits + colors")
     {
         EffectNode b = builtin(7);
         b.fields = {{"enabled", 2}, {"color0", 0x00FF00}, {"color1", 0x123456},
@@ -459,7 +459,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.colorRight == 0x123456u);  // FB-RGB 1:1 (S46 Befund C)
     }
 
-    TEST_CASE("Oscilliscope Star / Ring / Rotating Stars gemappt")
+    TEST_CASE("Oscilliscope Star / Ring / Rotating Stars mapped")
     {
         EffectNode os = builtin(2);
         os.fields = {{"effect", (1 << 2) | (0 << 4)}, {"size", 10}, {"rot", 5}};
@@ -483,7 +483,7 @@ TEST_SUITE("AvsChainTranslator")
         REQUIRE(c.colors.size() == 2);
     }
 
-    TEST_CASE("Texer / Texer II / Triangle (APEs) + Text-no-op")
+    TEST_CASE("Texer / Texer II / Triangle (APEs) + text no-op")
     {
         auto ape = [](const char* id) {
             EffectNode n;
@@ -514,7 +514,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(std::holds_alternative<PassthroughParams>(t.root.children[3].params));  // Text
     }
 
-    TEST_CASE("Text (id 28) + AVI (id 32) -> Params (S44); Comment traegt Text")
+    TEST_CASE("Text (id 28) + AVI (id 32) -> params (S44); Comment carries text")
     {
         EffectNode txt = builtin(28);
         txt.fields = {{"enabled", 1}, {"color", 0x0000FF /* FB-RGB blau */},
@@ -555,7 +555,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.root.children[2].description.empty());  // Tabelle bleibt sauber
     }
 
-    TEST_CASE("Picture II (APE): Dateiname + Blend")
+    TEST_CASE("Picture II (APE): file name + blend")
     {
         EffectNode pic;
         pic.id = lumi::avs::kApeIdBase;
@@ -571,7 +571,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.imageData.empty());
     }
 
-    TEST_CASE("Picture (id 34): Dateiname + Blend/Aspect, kein Embed im Translator")
+    TEST_CASE("Picture (id 34): file name + blend/aspect and no embed in the translator")
     {
         EffectNode pic = builtin(34);
         pic.code = {{"filename", "bg.bmp"}};
@@ -585,7 +585,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.imageData.empty());   // embed happens app-side, not here
     }
 
-    TEST_CASE("verschachtelte Liste mit Blend wird uebernommen")
+    TEST_CASE("nested list with blend is taken over")
     {
         EffectNode inner;
         inner.isList = true;
@@ -609,7 +609,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.root.children[0].children.size() == 1);
     }
 
-    TEST_CASE("Buffer-Blend: Index + Invert werden uebernommen und geklammert")
+    TEST_CASE("Buffer blend: index + invert are taken over and clamped")
     {
         EffectNode inner;
         inner.isList = true;
@@ -632,7 +632,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK_FALSE(lp.bufferOutInvert);
     }
 
-    TEST_CASE("Mosaic: Felder gemappt, Blend-Flags -> Modus, Werte geklammert")
+    TEST_CASE("Mosaic: fields mapped; blend flags -> mode; values clamped")
     {
         EffectNode mos = builtin(30);
         mos.fields = {{"enabled", 1}, {"quality", 200}, {"quality2", 0},
@@ -649,7 +649,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.blend == 2);       // blendavg set -> 50/50
     }
 
-    TEST_CASE("Mosaic: additiver Blend hat Vorrang vor blendavg")
+    TEST_CASE("Mosaic: additive blend has priority over blendavg")
     {
         EffectNode mos = builtin(30);
         mos.fields = {{"quality", 50}, {"blend", 1}, {"blendavg", 1}};
@@ -658,7 +658,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.blend == 1);  // additive wins
     }
 
-    TEST_CASE("SuperScope: AVS-Farbtabelle -> colors (FB-RGB 1:1) + Table-Modus")
+    TEST_CASE("SuperScope: AVS color table -> colors (FB RGB 1:1) + table mode")
     {
         EffectNode ss = builtin(36);
         ss.colors = {0x000000FFu, 0x00FF0000u};  // FB-RGB blau, rot (S46 Befund C)
@@ -672,7 +672,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.colors[1] == 0xFF0000u);  // rot bleibt rot
     }
 
-    TEST_CASE("SuperScope ohne AVS-Farben bekommt das AVS-Default-Weiss")
+    TEST_CASE("SuperScope without AVS colors gets the AVS default white")
     {
         // r_sscope-Konstruktor: num_colors=1, RGB(255,255,255). Kanäle, die der
         // Point-Code nicht anfasst, muessen bei 1.0 starten (Session 38, B4).
@@ -684,7 +684,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.pointCount == 100);  // AVS-Default *var_n=100
     }
 
-    TEST_CASE("Grain: Felder + Blend-Flags gemappt")
+    TEST_CASE("Grain: fields + blend flags mapped")
     {
         EffectNode g = builtin(24);
         g.fields = {{"enabled", 1}, {"blend", 0}, {"blendavg", 1},
@@ -697,21 +697,21 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.blend == 2);  // blendavg -> 50/50
     }
 
-    TEST_CASE("Scatter -> ScatterParams (parameterlos)")
+    TEST_CASE("Scatter -> ScatterParams (without parameters)")
     {
         const TranslationResult t = translateAvsTree(makeParsed({builtin(16)}));
         REQUIRE(t.root.children.size() == 1);
         CHECK(std::holds_alternative<ScatterParams>(t.root.children[0].params));
     }
 
-    TEST_CASE("Water -> WaterParams (parameterlos)")
+    TEST_CASE("Water -> WaterParams (without parameters)")
     {
         const TranslationResult t = translateAvsTree(makeParsed({builtin(20)}));
         REQUIRE(t.root.children.size() == 1);
         CHECK(std::holds_alternative<WaterParams>(t.root.children[0].params));
     }
 
-    TEST_CASE("APE-Dispatch: Channel Shift / Color Reduction / Multiplier")
+    TEST_CASE("APE dispatch: Channel Shift / Color Reduction / Multiplier")
     {
         auto ape = [](const char* id) {
             EffectNode n;
@@ -770,7 +770,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(pmd.delay == 45);
     }
 
-    TEST_CASE("Dot Grid: Farbtabelle (FB-RGB 1:1) + Felder gemappt")
+    TEST_CASE("Dot Grid: color table (FB RGB 1:1) + fields mapped")
     {
         EffectNode dg = builtin(17);
         dg.colors = {0x000000FF, 0x00FF0000};  // FB-RGB blau, rot
@@ -793,7 +793,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(std::get<DotGridParams>(t2.root.children[0].params).blend == 3);
     }
 
-    TEST_CASE("Dot Plane / Fountain: 5 Farben (FB-RGB 1:1) + rotVel/angle")
+    TEST_CASE("Dot Plane / Fountain: 5 colors (FB RGB 1:1) + rotVel/angle")
     {
         EffectNode dp = builtin(1);
         dp.colors = {0x000000FF, 0x0000FF00, 0x00FF0000, 0x00FFFFFF, 0x00000000};
@@ -812,7 +812,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(std::holds_alternative<DotFountainParams>(t2.root.children[0].params));
     }
 
-    TEST_CASE("Timescope: Felder + Color-Swap gemappt")
+    TEST_CASE("Timescope: fields + color swap mapped")
     {
         EffectNode ts = builtin(39);
         ts.fields = {{"color", 0x0000FF00},  // COLORREF -> RRGGBB gruen
@@ -834,7 +834,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p2.blend == 3);
     }
 
-    TEST_CASE("Starfield: Felder, Color-Swap + float-Bits gemappt")
+    TEST_CASE("Starfield: fields; color swap + float bits mapped")
     {
         std::int32_t warpBits = 0, beatBits = 0;
         const float warp = 8.0f, beat = 3.0f;
@@ -857,7 +857,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.beatSpeed == doctest::Approx(3.0f));
     }
 
-    TEST_CASE("Water Bump: Felder gemappt + geklammert")
+    TEST_CASE("Water Bump: fields mapped + clamped")
     {
         EffectNode wb = builtin(31);
         wb.fields = {{"density", 20},  {"depth", 800},   {"random_drop", 0},
@@ -874,7 +874,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.dropRadius == 1);     // 0 -> max 1
     }
 
-    TEST_CASE("Bump: Felder + Licht-Code-Slots gemappt")
+    TEST_CASE("Bump: fields + light code slots mapped")
     {
         EffectNode b = builtin(29);
         b.fields = {{"depth", 40},  {"depth2", 90}, {"onbeat", 1}, {"durFrames", 10},
@@ -896,7 +896,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.initCode == "t=0");
     }
 
-    TEST_CASE("Interferences: Felder + speed-Bitmuster (float) gemappt")
+    TEST_CASE("Interferences: fields + speed bit pattern (float) mapped")
     {
         std::int32_t speedBits = 0;
         const float sp = 0.5f;
@@ -922,12 +922,12 @@ TEST_SUITE("AvsChainTranslator")
     }
 
     // Korpus-Smoke: alle Referenz-Presets uebersetzen ohne Absturz (umgebungsabh.)
-    TEST_CASE("Korpus: 35 Referenz-Presets uebersetzen ohne Absturz")
+    TEST_CASE("Corpus: 35 reference presets translate without a crash")
     {
         const std::filesystem::path dir = corpusDir();
         if (!std::filesystem::exists(dir))
         {
-            MESSAGE("Referenz-Korpus nicht vorhanden - synthetischer Teil genuegt");
+            MESSAGE("Reference corpus not present - the synthetic part is enough");
             return;
         }
 
@@ -945,10 +945,10 @@ TEST_SUITE("AvsChainTranslator")
             totalEffects += t.effectCount + t.passthroughCount;
         }
         CHECK(files >= 1);
-        MESSAGE("Korpus: " << files << " Presets, " << totalEffects << " Knoten uebersetzt");
+        MESSAGE("Corpus: " << files << " Presets, " << totalEffects << " nodes translated");
     }
 
-    TEST_CASE("Buffer Save (id 18): dir + r_stack-Blend-Codes (1=50/50, 2=additiv)")
+    TEST_CASE("Buffer Save (id 18): dir + r_stack blend codes (1=50/50; 2=additive)")
     {
         EffectNode save = builtin(18);
         save.fields = {{"dir", 2}, {"which", 3}, {"blend", 1}, {"adjblend_val", 77}};
@@ -972,7 +972,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(r.adjustAlpha == 255);                   // geklammert
     }
 
-    TEST_CASE("Dynamic Movement: xres+1-Semantik + subpixel/buffern (Session 38 R2)")
+    TEST_CASE("Dynamic Movement: xres+1 semantics + subpixel/buffern (Session 38 R2)")
     {
         EffectNode dm = builtin(43);
         // r_dmove wertet xres+1 Gitterpunkte aus; gespeicherte 0 = 2er-Gitter.
@@ -989,7 +989,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.wrap);
     }
 
-    TEST_CASE("Movement: subpixel + sourcemapped-Bits gemappt")
+    TEST_CASE("Movement: subpixel + sourcemapped bits mapped")
     {
         EffectNode mv = builtin(15);
         mv.code = {{"point", "d=d*1.1"}};
@@ -1002,14 +1002,14 @@ TEST_SUITE("AvsChainTranslator")
         CHECK_FALSE(p.subpixel);
     }
 
-    TEST_CASE("SuperScope-Import: Line-Blend-Default ist Replace (AVS g_line_blend_mode)")
+    TEST_CASE("SuperScope import: line blend default is Replace (AVS g_line_blend_mode)")
     {
         const TranslationResult t = translateAvsTree(makeParsed({builtin(36)}));
         const auto& p = std::get<SuperScopeParams>(t.root.children[0].params);
         CHECK(p.lineBlend == 0);
     }
 
-    TEST_CASE("SuperScope which_ch: Bit 4 = Spektrum-Quelle, Bits 0-1 = Kanal (S44)")
+    TEST_CASE("SuperScope which_ch: bit 4 = spectrum source; bits 0-1 = channel (S44)")
     {
         {
             EffectNode sc = builtin(36);
@@ -1037,7 +1037,7 @@ TEST_SUITE("AvsChainTranslator")
         }
     }
 
-    TEST_CASE("Clear Screen (id 25): blend/blendavg -> Modus (r_clear-Vorrang)")
+    TEST_CASE("Clear Screen (id 25): blend/blendavg -> mode (r_clear priority)")
     {
         EffectNode line = builtin(25);
         line.fields = {{"enabled", 1}, {"color", 0}, {"blend", 2}, {"blendavg", 1}};
@@ -1056,7 +1056,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(std::get<ClearParams>(t.root.children[3].params).blend == 0);
     }
 
-    TEST_CASE("Import-Kollisionsregel D2: Lumi-Keys ohne AVS-Builtin -> _p")
+    TEST_CASE("Import collision rule D2: Lumi keys without an AVS builtin -> _p")
     {
         // "Alien Alloy" fuehrt in `vol` einen Tiefpass, der die Swirl-Staerke der
         // Dynamic Movement treibt. `vol` ist in KEINEM AVS-Effekt registriert
@@ -1091,7 +1091,7 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(t.report.empty());  // eine saubere Uebersetzung meldet KEIN Problem
     }
 
-    TEST_CASE("D2: _p2 bei belegtem Ziel, EEL case-insensitiv, Nicht-Code intakt")
+    TEST_CASE("D2: _p2 when the target is taken; EEL case-insensitive; non-code intact")
     {
         // Ist `vol_p` im Preset schon vergeben, darf nicht dorthin umbenannt
         // werden — sonst verschmelzen zwei Variablen.

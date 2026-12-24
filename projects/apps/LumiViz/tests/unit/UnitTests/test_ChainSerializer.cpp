@@ -92,7 +92,7 @@ ChainNode buildRichChain()
 
 TEST_SUITE("ChainSerializer")
 {
-    TEST_CASE("typeKey ist stabil und eindeutig fuer die Kern-Typen")
+    TEST_CASE("typeKey is stable and unique for the core types")
     {
         CHECK(effectTypeKey(EffectParams{ListParams{}}) == "list");
         CHECK(effectTypeKey(EffectParams{SuperScopeParams{}}) == "superScope");
@@ -101,7 +101,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{PassthroughParams{}}) == "passthrough");
     }
 
-    TEST_CASE("Host-Gruppe ueberlebt den Round-Trip (HG1, .lvfx2-Kennzeichen)")
+    TEST_CASE("Host group survives the round trip (HG1; .lvfx2 marker)")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -136,7 +136,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::holds_alternative<SuperScopeParams>(g.children[0].params));
     }
 
-    TEST_CASE("Tiefenregel: verschachtelte Host-Gruppe wird zur Liste degradiert")
+    TEST_CASE("Depth rule: a nested host group is degraded to a list")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -166,7 +166,7 @@ TEST_SUITE("ChainSerializer")
         REQUIRE(restoredInner.children.size() == 1);   // Kinder bleiben
     }
 
-    TEST_CASE("SuperScope-Farbfelder ueberleben den Round-Trip")
+    TEST_CASE("SuperScope color fields survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -190,7 +190,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(p.colors[2] == 0x778899u);
     }
 
-    TEST_CASE("Grain/Scatter ueberleben den Round-Trip")
+    TEST_CASE("Grain/Scatter survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -217,7 +217,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::holds_alternative<WaterParams>(wrestored.children[0].params));
     }
 
-    TEST_CASE("APE-Effekte ueberleben den Round-Trip")
+    TEST_CASE("APE effects survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode cs; cs.params = ChannelShiftParams{4, true};
@@ -257,7 +257,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{MultiDelayParams{}}) == "multiDelay");
     }
 
-    TEST_CASE("Dot-Renderer ueberleben den Round-Trip")
+    TEST_CASE("Dot renderers survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode g; DotGridParams gp; gp.colors = {0x112233u, 0x445566u};
@@ -285,7 +285,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{DotFountainParams{}}) == "dotFountain");
     }
 
-    TEST_CASE("S53-Regler der Scope-Renderer ueberleben den Round-Trip")
+    TEST_CASE("S53 controls of the scope renderers survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode rs; RotatingStarsParams rp;
@@ -322,7 +322,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(c.audioScale == doctest::Approx(2.0f));
     }
 
-    TEST_CASE("Default-Vertrag: ein Preset OHNE die S53-Schluessel bleibt beim Alten")
+    TEST_CASE("Default contract: a preset WITHOUT the S53 keys stays as it was")
     {
         // Knoten_Parameter_Konzept §2: ein neuer Parameter darf bei Default das
         // Bild nicht bewegen. S60: die Vorgaben der drei Zeichner sind BEWUSST
@@ -364,7 +364,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(c.audioScale == doctest::Approx(0.9f));
     }
 
-    TEST_CASE("Default-Vertrag: auch die Nachbau-Knoten bleiben beim Alten")
+    TEST_CASE("Default contract: the rebuilt nodes stay as they were too")
     {
         QJsonObject doc;
         QJsonObject rootObj;
@@ -398,7 +398,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(tri.lineWidth == doctest::Approx(1.0f));
     }
 
-    TEST_CASE("Strang D: die Parameter-Skripte ueberleben den Round-Trip")
+    TEST_CASE("Strand D: the parameter scripts survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode rs; RotatingStarsParams rp;
@@ -445,7 +445,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(b.beatCode.empty());
     }
 
-    TEST_CASE("Strang D: auch die Nachbau-Knoten tragen ihr Skript")
+    TEST_CASE("Strand D: the rebuilt nodes carry their script too")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode mb; Metaballs3DParams mp;
@@ -473,7 +473,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(f.frameCode == "dotsize=2+vol*6");
     }
 
-    TEST_CASE("Strang D: die uebrigen Render-Knoten tragen ihr Skript")
+    TEST_CASE("Strand D: the remaining render nodes carry their script")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode sf; StarfieldParams sp;
@@ -504,7 +504,7 @@ TEST_SUITE("ChainSerializer")
               "rotvel=16+treb*30");
     }
 
-    TEST_CASE("Strang D: die Trans-Effekte tragen ihr Skript")
+    TEST_CASE("Strand D: the trans effects carry their script")
     {
         ChainNode root; root.params = ListParams{};
         auto push = [&root](EffectParams p) {
@@ -552,7 +552,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::get<VideoDelayParams>(r.children[10].params).delay == 10);
     }
 
-    TEST_CASE("Strang D: JEDER Knoten mit Skriptfeldern haelt sie im Round-Trip")
+    TEST_CASE("Strand D: EVERY node with script fields keeps them in the round trip")
     {
         // Block 2 (S53) — die restlichen Trans-/Bild-Effekte. `Movement`
         // fehlt bewusst: es baut eine statische Tabelle, ein Skript koennte
@@ -609,7 +609,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(seen == 22);
     }
 
-    TEST_CASE("Default-Vertrag KLASSE A: die Vorgaben sind die Referenz-Werte")
+    TEST_CASE("Default contract CLASS A: the defaults are the reference values")
     {
         // Diese drei Knoten bilden Referenz-Quelltext zeilengenau nach; ihre
         // Vorgaben MUESSEN die Originalwerte sein (r_dotpln/r_bspin/r_parts),
@@ -648,7 +648,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(mp.frameCode.empty());
     }
 
-    TEST_CASE("Strang D: auch die Klasse-A-Knoten tragen ihr Skript")
+    TEST_CASE("Strand D: the class A nodes carry their script too")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode dp; DotPlaneParams dpp;
@@ -674,7 +674,7 @@ TEST_SUITE("ChainSerializer")
               "damping=0.99-treb*0.05");
     }
 
-    TEST_CASE("Timescope-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Timescope parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -692,7 +692,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{TimescopeParams{}}) == "timescope");
     }
 
-    TEST_CASE("Movement-builtinRemap ueberlebt den Round-Trip (S44: fuzzify/blocky)")
+    TEST_CASE("Movement builtinRemap survives the round trip (S44: fuzzify/blocky)")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -715,7 +715,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(p.code.empty());
     }
 
-    TEST_CASE("Text- und AVI-Parameter ueberleben den Round-Trip (S44)")
+    TEST_CASE("Text and AVI parameters survive the round trip (S44)")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -784,7 +784,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{AviParams{}}) == "avi");
     }
 
-    TEST_CASE("videoSource-Parameter ueberleben den Round-Trip (S70)")
+    TEST_CASE("videoSource parameters survive the round trip (S70)")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -825,8 +825,8 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{VideoSourceParams{}}) == "videoSource");
     }
 
-    TEST_CASE("videoSource: Leser klemmt Quelle, Tempo, Einpassung, Blend, "
-              "Deckkraft (S70)")
+    TEST_CASE("videoSource: reader clamps source; tempo; fit; blend and "
+              "opacity (S70)")
     {
         namespace vs = lumi::multieffect::videosource;
         ChainNode root;
@@ -850,7 +850,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(v.opacity == doctest::Approx(1.0));
     }
 
-    TEST_CASE("Starfield-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Starfield parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -872,7 +872,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{StarfieldParams{}}) == "starfield");
     }
 
-    TEST_CASE("Starfield-Blend + FyrewurX ueberleben den Round-Trip")
+    TEST_CASE("Starfield blend + FyrewurX survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -898,7 +898,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{FyrewurXParams{}}) == "fyrewurx");
     }
 
-    TEST_CASE("Water-Bump-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Water Bump parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -921,7 +921,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{WaterBumpParams{}}) == "waterBump");
     }
 
-    TEST_CASE("Bump-Parameter + Licht-Code ueberleben den Round-Trip")
+    TEST_CASE("Bump parameters + light code survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -945,7 +945,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{BumpParams{}}) == "bump");
     }
 
-    TEST_CASE("Dynamic-Shift-Parameter + Code ueberleben den Round-Trip")
+    TEST_CASE("Dynamic Shift parameters + code survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -970,7 +970,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{DynamicShiftParams{}}) == "dynamicShift");
     }
 
-    TEST_CASE("Dynamic-Distance-Modifier-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Dynamic Distance Modifier parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -995,7 +995,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{DynamicDistanceModifierParams{}}) == "dynamicDistanceModifier");
     }
 
-    TEST_CASE("Moving-Particle-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Moving Particle parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1021,7 +1021,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{MovingParticleParams{}}) == "movingParticle");
     }
 
-    TEST_CASE("Color-Map-Parameter + Gradient ueberleben den Round-Trip")
+    TEST_CASE("Color Map parameters + gradient survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1047,7 +1047,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{ColorMapParams{}}) == "colorMap");
     }
 
-    TEST_CASE("Buffer-Blend-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Buffer Blend parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1064,7 +1064,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{BufferBlendParams{}}) == "bufferBlend");
     }
 
-    TEST_CASE("Jheriko-Global-Parameter + Code ueberleben den Round-Trip")
+    TEST_CASE("Jheriko Global parameters + code survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1087,7 +1087,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{JherikoGlobalParams{}}) == "jherikoGlobal");
     }
 
-    TEST_CASE("Color-Clip / Unique-Tone / Interleave ueberleben den Round-Trip")
+    TEST_CASE("Color Clip / Unique Tone / Interleave survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1124,7 +1124,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{InterleaveParams{}}) == "interleave");
     }
 
-    TEST_CASE("Convolution / MultiFilter / Add Borders ueberleben den Round-Trip")
+    TEST_CASE("Convolution / MultiFilter / Add Borders survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1161,7 +1161,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{AddBordersParams{}}) == "addBorders");
     }
 
-    TEST_CASE("Simple-Scope / Bass-Spin ueberleben den Round-Trip")
+    TEST_CASE("Simple Scope / Bass Spin survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1209,7 +1209,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{BassSpinParams{}}) == "bassSpin");
     }
 
-    TEST_CASE("OscStar / Ring / Rotating Stars ueberleben den Round-Trip")
+    TEST_CASE("OscStar / Ring / Rotating Stars survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1244,7 +1244,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{RotatingStarsParams{}}) == "rotatingStars");
     }
 
-    TEST_CASE("Texer II / Triangle ueberleben den Round-Trip")
+    TEST_CASE("Texer II / Triangle survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1273,7 +1273,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{TriangleParams{}}) == "triangle");
     }
 
-    TEST_CASE("Picture-II-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Picture II parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1294,7 +1294,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{PictureIIParams{}}) == "pictureII");
     }
 
-    TEST_CASE("Picture-Parameter + eingebettetes Bild ueberleben den Round-Trip")
+    TEST_CASE("Picture parameters + embedded image survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1317,7 +1317,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{PictureParams{}}) == "picture");
     }
 
-    TEST_CASE("Interferences-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Interferences parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1343,7 +1343,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{InterferencesParams{}}) == "interferences");
     }
 
-    TEST_CASE("Mosaic-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Mosaic parameters survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1361,7 +1361,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(p.blend == 2);
     }
 
-    TEST_CASE("Fractal-2D-Parameter + Code ueberleben den Round-Trip")
+    TEST_CASE("Fractal 2D parameters + code survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1412,7 +1412,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{Fractal2DParams{}}) == "fractal2D");
     }
 
-    TEST_CASE("Domain-Warp-Parameter + Code ueberleben den Round-Trip")
+    TEST_CASE("Domain Warp parameters + code survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1455,7 +1455,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{DomainWarpParams{}}) == "domainWarp");
     }
 
-    TEST_CASE("Set-Render-Mode-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Set Render Mode parameters survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf;
@@ -1477,7 +1477,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{SetRenderModeParams{}}) == "setRenderMode");
     }
 
-    TEST_CASE("Import-Notes-Knoten ueberlebt den Round-Trip (S51)")
+    TEST_CASE("Import Notes node survives the round trip (S51)")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1499,7 +1499,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{CommentParams{}}) != "importNotes");
     }
 
-    TEST_CASE("Set Render Mode: Knoten-Schalter und Override sind unabhaengig")
+    TEST_CASE("Set Render Mode: node switch and override are independent")
     {
         // Bis S51 schrieb der Params-Visitor sein Override-Flag unter denselben
         // Schluessel "enabled" wie der Knoten und ueberschrieb ihn dabei — der
@@ -1557,7 +1557,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::get<SetRenderModeParams>(old.children[0].params).enabled == false);
     }
 
-    TEST_CASE("Render-Scale-Parameter ueberleben den Round-Trip (S47)")
+    TEST_CASE("Render Scale parameters survive the round trip (S47)")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf;
@@ -1575,7 +1575,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{RenderScaleParams{}}) == "renderScale");
     }
 
-    TEST_CASE("Bloom-Parameter ueberleben den Round-Trip (S48, Lights-Etappe 1)")
+    TEST_CASE("Bloom parameters survive the round trip (S48; Lights stage 1)")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf;
@@ -1604,7 +1604,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{BloomParams{}}) == "bloom");
     }
 
-    TEST_CASE("Camera3D-Parameter ueberleben den Round-Trip (S48, Lights-Etappe 1)")
+    TEST_CASE("Camera3D parameters survive the round trip (S48; Lights stage 1)")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf;
@@ -1642,7 +1642,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{Camera3DParams{}}) == "camera3d");
     }
 
-    TEST_CASE("SuperScope3D-Parameter ueberleben den Round-Trip (S48, Lights-Etappe 1)")
+    TEST_CASE("SuperScope3D parameters survive the round trip (S48; Lights stage 1)")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf;
@@ -1676,7 +1676,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{SuperScope3DParams{}}) == "superScope3d");
     }
 
-    TEST_CASE("Terrain3D-Parameter ueberleben den Round-Trip (S48, Lights-Etappe 2)")
+    TEST_CASE("Terrain3D parameters survive the round trip (S48; Lights stage 2)")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf;
@@ -1726,7 +1726,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{Terrain3DParams{}}) == "terrain3d");
     }
 
-    TEST_CASE("GlowOrbs-Parameter ueberleben den Round-Trip (S48, Lights-Etappe 2)")
+    TEST_CASE("GlowOrbs parameters survive the round trip (S48; Lights stage 2)")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf;
@@ -1756,7 +1756,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{GlowOrbsParams{}}) == "glowOrbs");
     }
 
-    TEST_CASE("Batch-H Modul-Typkeys sind stabil und eindeutig")
+    TEST_CASE("Batch H module type keys are stable and unique")
     {
         CHECK(effectTypeKey(EffectParams{Fractal3DParams{}}) == "fractal3D");
         CHECK(effectTypeKey(EffectParams{LyapunovParams{}}) == "lyapunov");
@@ -1767,7 +1767,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(effectTypeKey(EffectParams{ReactionDiffusionParams{}}) == "reactionDiffusion");
     }
 
-    TEST_CASE("Fractal-3D-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Fractal 3D parameters survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode leaf; Fractal3DParams fp;
@@ -1787,7 +1787,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(p.frameCode == "yaw=yaw+treble");
     }
 
-    TEST_CASE("Lyapunov/Kleinian-Parameter ueberleben den Round-Trip")
+    TEST_CASE("Lyapunov/Kleinian parameters survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode a; LyapunovParams lp;
@@ -1810,7 +1810,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(ko.frameCode == "morph=morph+0.01");
     }
 
-    TEST_CASE("Zoomer/Attractor/Flame/ReactionDiffusion ueberleben den Round-Trip")
+    TEST_CASE("Zoomer/Attractor/Flame/ReactionDiffusion survive the round trip")
     {
         ChainNode root; root.params = ListParams{};
         ChainNode z; FractalZoomerParams zp;
@@ -1842,7 +1842,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::get<ReactionDiffusionParams>(r.children[3].params).frameCode == "feed=0.03+bass*0.02");
     }
 
-    TEST_CASE("Round-Trip erhaelt Struktur und Parameter")
+    TEST_CASE("Round trip keeps structure and parameters")
     {
         const ChainNode original = buildRichChain();
         const QJsonObject json = chainToJson(original);
@@ -1892,7 +1892,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(cm.recompute == false);
     }
 
-    TEST_CASE("enabled-Flag und displayName ueberleben den Round-Trip")
+    TEST_CASE("enabled flag and displayName survive the round trip")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -1909,7 +1909,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(restored.children[0].displayName == "Mein Invert");
     }
 
-    TEST_CASE("unbekannter Typ-Key laedt als Passthrough (Vorwaertskompat)")
+    TEST_CASE("unknown type key loads as passthrough (forward compatibility)")
     {
         QJsonObject node;
         node["type"] = "someFutureEffect";
@@ -1928,7 +1928,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::holds_alternative<PassthroughParams>(restored.children[0].params));
     }
 
-    TEST_CASE("nicht-Listen-Root wird in eine Liste verpackt")
+    TEST_CASE("non-list root is wrapped into a list")
     {
         QJsonObject root;
         root["type"] = "invert";
@@ -1948,7 +1948,7 @@ TEST_SUITE("ChainSerializer")
 
 TEST_SUITE("MilkdropNode")
 {
-    TEST_CASE("Roundtrip: eingebettetes Preset + Node-Parameter")
+    TEST_CASE("Round trip: embedded preset + node parameters")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -2004,7 +2004,7 @@ TEST_SUITE("MilkdropNode")
         CHECK(rp->revision >= 1);
     }
 
-    TEST_CASE("Bild-Einbettung (S43): referenzierte bleiben, verwaiste entfallen")
+    TEST_CASE("Image embedding (S43): referenced ones stay and orphaned ones are dropped")
     {
         // Entscheid Patrik S43: beim Speichern werden genau die aktuell
         // referenzierten Bilder eingebettet (Datei bevorzugt, sonst die
@@ -2043,7 +2043,7 @@ TEST_SUITE("MilkdropNode")
         CHECK(rp->embeddedImages.at("lines2") == "VGV4dHVy");
     }
 
-    TEST_CASE("compileChain clampt Mesh und stellt eine Revision sicher")
+    TEST_CASE("compileChain clamps the mesh and ensures a revision")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -2064,7 +2064,7 @@ TEST_SUITE("MilkdropNode")
         CHECK(root.children[0].displayName == "Milkdrop");
     }
 
-    TEST_CASE("MultiEffectVisualizer::loadMilkFile installiert einen Milkdrop-Node")
+    TEST_CASE("MultiEffectVisualizer::loadMilkFile installs a Milkdrop node")
     {
         const std::filesystem::path preset = repoRoot() / "asset" / "calibration" /
                                              "milkdrop" / "c1" / "01_warp_drift.milk";
@@ -2094,7 +2094,7 @@ TEST_SUITE("MilkdropNode")
         CHECK(hasTranspileNote);
     }
 
-    TEST_CASE("Puffer-Wechsel (S66): Roundtrip + Migration + transiente Felder")
+    TEST_CASE("Buffer swap (S66): round trip + migration + transient fields")
     {
         ChainNode root;
         root.params = ListParams{};
@@ -2156,7 +2156,7 @@ TEST_SUITE("MilkdropNode")
         CHECK(lp->pufferFading == doctest::Approx(0.5));
     }
 
-    TEST_CASE("Puffer-Wechsel (S66): In-Place-Tausch loest den Erbe-Anteil auf")
+    TEST_CASE("Buffer swap (S66): in-place swap dissolves the inherited share")
     {
         const std::filesystem::path preset = repoRoot() / "asset" / "calibration" /
                                              "milkdrop" / "c1" / "01_warp_drift.milk";
@@ -2252,106 +2252,106 @@ TEST_SUITE("MilkdropNode")
 
 // „Preset as Group" (S82): Preset-Datei → Baum ohne die laufende Kette, und
 // daraus der Inhalt einer Host-Gruppe (Entscheid Patrik S82: Kopie, 1a/2a)
-TEST_SUITE("PresetAlsGruppe")
+TEST_SUITE("PresetAsGroup")
 {
     namespace
     {
-    bool alleIdsNull(const ChainNode& n)
+    bool allIdsZero(const ChainNode& n)
     {
         if (n.nodeId != 0) return false;
         for (const ChainNode& c : n.children)
-            if (!alleIdsNull(c)) return false;
+            if (!allIdsZero(c)) return false;
         return true;
     }
 
-    bool hatRenderScale(const ChainNode& n)
+    bool hasRenderScale(const ChainNode& n)
     {
         if (std::holds_alternative<RenderScaleParams>(n.params)) return true;
         for (const ChainNode& c : n.children)
-            if (hatRenderScale(c)) return true;
+            if (hasRenderScale(c)) return true;
         return false;
     }
     }  // namespace
 
-    TEST_CASE(".milk: ein Milkdrop-Node, neutrale Wurzel faellt weg")
+    TEST_CASE(".milk: one Milkdrop node and the neutral root is dropped")
     {
         const std::filesystem::path preset = repoRoot() / "asset" / "calibration" /
                                              "milkdrop" / "c1" / "01_warp_drift.milk";
         REQUIRE(std::filesystem::exists(preset));
 
-        ChainNode baum;
+        ChainNode tree;
         QStringList report;
         REQUIRE(MultiEffectVisualizer::buildPresetTree(
-            QString::fromStdWString(preset.wstring()), baum, &report));
-        REQUIRE(baum.isList());
-        REQUIRE(baum.children.size() == 1);
-        CHECK(std::holds_alternative<MilkdropNodeParams>(baum.children[0].params));
+            QString::fromStdWString(preset.wstring()), tree, &report));
+        REQUIRE(tree.isList());
+        REQUIRE(tree.children.size() == 1);
+        CHECK(std::holds_alternative<MilkdropNodeParams>(tree.children[0].params));
 
-        const auto inhalt = MultiEffectVisualizer::presetGroupChildren(std::move(baum));
-        REQUIRE(inhalt.size() == 1);
-        CHECK(std::holds_alternative<MilkdropNodeParams>(inhalt[0].params));
+        const auto content = MultiEffectVisualizer::presetGroupChildren(std::move(tree));
+        REQUIRE(content.size() == 1);
+        CHECK(std::holds_alternative<MilkdropNodeParams>(content[0].params));
     }
 
-    TEST_CASE(".avs: wie loadAvsFile, aber ohne Render-Scale-Knoten")
+    TEST_CASE(".avs: like loadAvsFile but without a Render Scale node")
     {
         const std::filesystem::path preset = repoRoot() / "asset" / "avs" /
                                              "Community Picks" /
                                              "amphirion - Ex Deux Mechanica.avs";
         REQUIRE(std::filesystem::exists(preset));
-        const QString pfad = QString::fromStdWString(preset.wstring());
+        const QString filePath = QString::fromStdWString(preset.wstring());
 
-        ChainNode baum;
-        REQUIRE(MultiEffectVisualizer::buildPresetTree(pfad, baum));
-        CHECK_FALSE(hatRenderScale(baum));  // wirkt global — nicht in eine Gruppe
+        ChainNode tree;
+        REQUIRE(MultiEffectVisualizer::buildPresetTree(filePath, tree));
+        CHECK_FALSE(hasRenderScale(tree));  // wirkt global — nicht in eine Gruppe
 
         // Paritaet: loadAvsFile = derselbe Baum + genau ein Render-Scale vorn
         MultiEffectVisualizer host;
-        (void)host.loadAvsFile(pfad);
-        REQUIRE(host.chain().children.size() == baum.children.size() + 1);
+        (void)host.loadAvsFile(filePath);
+        REQUIRE(host.chain().children.size() == tree.children.size() + 1);
         CHECK(std::holds_alternative<RenderScaleParams>(host.chain().children[0].params));
-        for (std::size_t i = 0; i < baum.children.size(); ++i)
+        for (std::size_t i = 0; i < tree.children.size(); ++i)
         {
-            CHECK(effectTypeKey(baum.children[i].params) ==
+            CHECK(effectTypeKey(tree.children[i].params) ==
                   effectTypeKey(host.chain().children[i + 1].params));
         }
     }
 
-    TEST_CASE(".lvfx: Wurzel mit eigenen Einstellungen bleibt als innere Liste")
+    TEST_CASE(".lvfx: a root with its own settings stays as an inner list")
     {
-        const ChainNode quelle = buildRichChain();  // clearEveryFrame, kompiliert
-        const std::filesystem::path datei =
+        const ChainNode source = buildRichChain();  // clearEveryFrame, kompiliert
+        const std::filesystem::path file =
             std::filesystem::temp_directory_path() / "lumiviz_preset_als_gruppe.lvfx";
-        const QString pfad = QString::fromStdWString(datei.wstring());
-        REQUIRE(saveChainToFile(quelle, pfad));
+        const QString filePath = QString::fromStdWString(file.wstring());
+        REQUIRE(saveChainToFile(source, filePath));
 
-        ChainNode baum;
-        REQUIRE(MultiEffectVisualizer::buildPresetTree(pfad, baum));
-        std::filesystem::remove(datei);
+        ChainNode tree;
+        REQUIRE(MultiEffectVisualizer::buildPresetTree(filePath, tree));
+        std::filesystem::remove(file);
 
-        const auto inhalt = MultiEffectVisualizer::presetGroupChildren(std::move(baum));
-        REQUIRE(inhalt.size() == 1);  // die Wurzel als EINE Liste
-        const auto* lp = std::get_if<ListParams>(&inhalt[0].params);
+        const auto content = MultiEffectVisualizer::presetGroupChildren(std::move(tree));
+        REQUIRE(content.size() == 1);  // die Wurzel als EINE Liste
+        const auto* lp = std::get_if<ListParams>(&content[0].params);
         REQUIRE(lp != nullptr);
         CHECK(lp->clearEveryFrame);
-        CHECK(inhalt[0].children.size() == quelle.children.size());
-        CHECK(alleIdsNull(inhalt[0]));  // compileChain vergibt neue
+        CHECK(content[0].children.size() == source.children.size());
+        CHECK(allIdsZero(content[0]));  // compileChain vergibt neue
     }
 
-    TEST_CASE("Unbekannte Endung oder fehlende Datei: false, Ziel unveraendert")
+    TEST_CASE("Unknown extension or missing file: false and the target unchanged")
     {
-        ChainNode baum;
-        baum.displayName = "unberuehrt";
-        CHECK_FALSE(MultiEffectVisualizer::buildPresetTree(QStringLiteral("x.txt"), baum));
+        ChainNode tree;
+        tree.displayName = "unberuehrt";
+        CHECK_FALSE(MultiEffectVisualizer::buildPresetTree(QStringLiteral("x.txt"), tree));
         CHECK_FALSE(MultiEffectVisualizer::buildPresetTree(
-            QStringLiteral("gibt/es/nicht.lvfx"), baum));
-        CHECK(baum.displayName == "unberuehrt");
+            QStringLiteral("gibt/es/nicht.lvfx"), tree));
+        CHECK(tree.displayName == "unberuehrt");
     }
 }
 
 // Block F, F4 (S85): Modulationen am Knoten — nur wenn belegt in der Datei
 TEST_SUITE("Modulation F4")
 {
-    TEST_CASE("Rundlauf: Quelle, Tiefe, Rate, Glaettung, Haekchen, Knotenschalter")
+    TEST_CASE("Round trip: source; depth; rate; smoothing; check mark; node switch")
     {
         ChainNode n;
         n.params = BloomParams{};
@@ -2389,7 +2389,7 @@ TEST_SUITE("Modulation F4")
         CHECK_FALSE(r.mods[1].active);
     }
 
-    TEST_CASE("Ohne Modulation bleibt die Datei wie bisher; unbekannte Quelle wird gemeldet")
+    TEST_CASE("Without modulation the file stays as before; an unknown source is reported")
     {
         ChainNode n;
         n.params = BloomParams{};
@@ -2397,19 +2397,19 @@ TEST_SUITE("Modulation F4")
         CHECK_FALSE(j.contains("mods"));
         CHECK_FALSE(j.contains("modulationActive"));
 
-        QJsonObject kaputt = j;
+        QJsonObject broken = j;
         QJsonObject m;
         m["field"] = QStringLiteral("intensity");
         m["source"] = QStringLiteral("gibtEsNicht");
-        kaputt["mods"] = QJsonArray{m};
+        broken["mods"] = QJsonArray{m};
         QStringList report;
-        const ChainNode r = nodeFromJson(kaputt, &report);
+        const ChainNode r = nodeFromJson(broken, &report);
         REQUIRE(r.mods.size() == 1);
         CHECK(r.mods[0].source == ModSource::LfoSinus);  // Vorgabe bleibt
         CHECK(report.join(QStringLiteral(" | ")).contains(QStringLiteral("unknown source")));
     }
 
-    TEST_CASE("Jede Quelle hat einen eindeutigen Schluessel und kommt zurueck")
+    TEST_CASE("Every source has a unique key and comes back")
     {
         std::set<std::string> keys;
         for (std::size_t i = 0; i < kModSourceKeys.size(); ++i)
@@ -2425,30 +2425,30 @@ TEST_SUITE("Modulation F4")
 
 // Presetverweis (S82): Host-Gruppe mit `verweis` — die Kette speichert nur
 // den Pfad, der Inhalt kommt beim Laden frisch aus der Datei
-TEST_SUITE("Presetverweis")
+TEST_SUITE("PresetReference")
 {
     namespace
     {
-    std::filesystem::path tempDatei(const char* name)
+    std::filesystem::path tempFile(const char* name)
     {
         return std::filesystem::temp_directory_path() / "lumiviz_verweis_test" / name;
     }
 
-    ChainNode verweisAuf(const std::string& pfad)
+    ChainNode linkTo(const std::string& filePath)
     {
         ChainNode g;
         HostGroupParams hp;
         hp.verweis = true;
-        hp.sourceFile = pfad;
+        hp.sourceFile = filePath;
         g.params = hp;
         return g;
     }
 
-    ChainNode kette(std::vector<ChainNode> kinder)
+    ChainNode chain(std::vector<ChainNode> children)
     {
         ChainNode root;
         root.params = ListParams{};
-        root.children = std::move(kinder);
+        root.children = std::move(children);
         compileChain(root);
         return root;
     }
@@ -2456,13 +2456,13 @@ TEST_SUITE("Presetverweis")
     QString q(const std::filesystem::path& p) { return QString::fromStdWString(p.wstring()); }
     }  // namespace
 
-    TEST_CASE("Speichern: Verweis traegt Pfad und Schalter, aber keinen Inhalt")
+    TEST_CASE("Save: a reference carries path and switch but no content")
     {
-        ChainNode g = verweisAuf("irgendwo/intro.lvfx");
+        ChainNode g = linkTo("irgendwo/intro.lvfx");
         ChainNode clear;
         clear.params = ClearParams{};
         g.children.push_back(std::move(clear));  // geladener Inhalt
-        const ChainNode root = kette({std::move(g)});
+        const ChainNode root = chain({std::move(g)});
 
         const QJsonObject json = nodeToJson(root.children[0]);
         CHECK(json.value("verweis").toBool());
@@ -2470,29 +2470,29 @@ TEST_SUITE("Presetverweis")
         CHECK_FALSE(json.contains("children"));
     }
 
-    TEST_CASE("Laden: relativer Verweis holt den Inhalt aus der Nachbardatei")
+    TEST_CASE("Load: a relative reference gets its content from the neighboring file")
     {
-        std::filesystem::create_directories(tempDatei(""));
+        std::filesystem::create_directories(tempFile(""));
         // Quelle: zwei Knoten, neutrale Wurzel
         ChainNode fade;
         fade.params = FadeoutParams{};
         ChainNode clear;
         clear.params = ClearParams{};
-        const ChainNode quelle = kette({std::move(fade), std::move(clear)});
-        REQUIRE(saveChainToFile(quelle, q(tempDatei("intro.lvfx"))));
+        const ChainNode source = chain({std::move(fade), std::move(clear)});
+        REQUIRE(saveChainToFile(source, q(tempFile("intro.lvfx"))));
         // Kette mit Verweis per RELATIVEM Pfad
-        const ChainNode mitVerweis = kette({verweisAuf("intro.lvfx")});
-        REQUIRE(saveChainToFile(mitVerweis, q(tempDatei("show.lvfx"))));
+        const ChainNode withLink = chain({linkTo("intro.lvfx")});
+        REQUIRE(saveChainToFile(withLink, q(tempFile("show.lvfx"))));
 
-        ChainNode geladen;
+        ChainNode loaded;
         QStringList report;
-        REQUIRE(MultiEffectVisualizer::buildPresetTree(q(tempDatei("show.lvfx")), geladen,
+        REQUIRE(MultiEffectVisualizer::buildPresetTree(q(tempFile("show.lvfx")), loaded,
                                                        &report));
-        REQUIRE(geladen.children.size() == 1);
-        CHECK(geladen.children[0].isReference());
-        CHECK(geladen.children[0].children.size() == 2);  // frisch aus intro.lvfx
+        REQUIRE(loaded.children.size() == 1);
+        CHECK(loaded.children[0].isReference());
+        CHECK(loaded.children[0].children.size() == 2);  // frisch aus intro.lvfx
         CHECK(report.isEmpty());
-        std::filesystem::remove_all(tempDatei(""));
+        std::filesystem::remove_all(tempFile(""));
     }
 
     // S85: loadChainFromFile vergab die IDs VOR dem Aufloesen — der Inhalt der
@@ -2500,94 +2500,94 @@ TEST_SUITE("Presetverweis")
     // Laufzeit (Presets liefen zu schnell/zu langsam, bis ein Panel-Klick
     // recompileChain ausloeste). Zwei Verweise auf dieselbe Datei wie in
     // asset/effectchain/list.lvfx2.
-    TEST_CASE("Laden: aufgeloeste Verweise tragen eindeutige IDs ungleich 0")
+    TEST_CASE("Load: resolved references carry unique ids other than 0")
     {
-        std::filesystem::create_directories(tempDatei(""));
+        std::filesystem::create_directories(tempFile(""));
         ChainNode fade;
         fade.params = FadeoutParams{};
         ChainNode clear;
         clear.params = ClearParams{};
-        REQUIRE(saveChainToFile(kette({std::move(fade), std::move(clear)}),
-                                q(tempDatei("szene.lvfx"))));
-        ChainNode a = verweisAuf("szene.lvfx");
+        REQUIRE(saveChainToFile(chain({std::move(fade), std::move(clear)}),
+                                q(tempFile("szene.lvfx"))));
+        ChainNode a = linkTo("szene.lvfx");
         a.displayName = "A";
-        ChainNode b = verweisAuf("szene.lvfx");
+        ChainNode b = linkTo("szene.lvfx");
         b.displayName = "B";
-        REQUIRE(saveChainToFile(kette({std::move(a), std::move(b)}), q(tempDatei("show.lvfx2"))));
+        REQUIRE(saveChainToFile(chain({std::move(a), std::move(b)}), q(tempFile("show.lvfx2"))));
 
-        ChainNode geladen;
-        REQUIRE(MultiEffectVisualizer::buildPresetTree(q(tempDatei("show.lvfx2")), geladen));
+        ChainNode loaded;
+        REQUIRE(MultiEffectVisualizer::buildPresetTree(q(tempFile("show.lvfx2")), loaded));
         std::set<std::uint64_t> ids;
-        int knoten = 0;
-        std::function<void(const ChainNode&)> sammle = [&](const ChainNode& n) {
-            ++knoten;
+        int nodes = 0;
+        std::function<void(const ChainNode&)> collect = [&](const ChainNode& n) {
+            ++nodes;
             CHECK(n.nodeId != 0);
             ids.insert(n.nodeId);
-            for (const ChainNode& c : n.children) sammle(c);
+            for (const ChainNode& c : n.children) collect(c);
         };
-        sammle(geladen);
-        CHECK(knoten == 7);  // Wurzel + 2 Gruppen + je 2 Knoten
-        CHECK(ids.size() == static_cast<std::size_t>(knoten));
-        std::filesystem::remove_all(tempDatei(""));
+        collect(loaded);
+        CHECK(nodes == 7);  // Wurzel + 2 Gruppen + je 2 Knoten
+        CHECK(ids.size() == static_cast<std::size_t>(nodes));
+        std::filesystem::remove_all(tempFile(""));
     }
 
     // S87, Befund Patrik: einen Verweis entfernt, einen neuen an die Stelle
     // gezogen — gezeigt wurde weiter das alte Preset. Die Ids wurden als
     // `max + 1` vergeben, der neue Knoten erbte also die Id des entfernten
     // und damit dessen Laufzeit.
-    TEST_CASE("Entfernen + Einfuegen: ein neuer Knoten bekommt nie die Id eines entfernten")
+    TEST_CASE("Remove + insert: a new node never gets the id of a removed one")
     {
         ChainNode a;
         a.params = ClearParams{};
         ChainNode b;
         b.params = FadeoutParams{};
         MultiEffectVisualizer vis;
-        vis.setChain(kette({std::move(a), std::move(b)}));
-        const std::uint64_t alt = vis.chain().children[1].nodeId;
-        REQUIRE(alt != 0);
+        vis.setChain(chain({std::move(a), std::move(b)}));
+        const std::uint64_t old = vis.chain().children[1].nodeId;
+        REQUIRE(old != 0);
 
         // entfernen, kompilieren, einfuegen (wie zwei Panel-Schritte)
         vis.chain().children.pop_back();
         vis.recompileChain();
-        ChainNode neu;
-        neu.params = FadeoutParams{};
-        vis.chain().children.push_back(std::move(neu));
+        ChainNode fresh;
+        fresh.params = FadeoutParams{};
+        vis.chain().children.push_back(std::move(fresh));
         vis.recompileChain();
-        const std::uint64_t zweite = vis.chain().children[1].nodeId;
-        CHECK(zweite != 0);
-        CHECK(zweite != alt);
+        const std::uint64_t second = vis.chain().children[1].nodeId;
+        CHECK(second != 0);
+        CHECK(second != old);
 
         // und noch einmal: auch die zweite Id kommt nicht wieder
         vis.chain().children.pop_back();
-        ChainNode dritte;
-        dritte.params = FadeoutParams{};
-        vis.chain().children.push_back(std::move(dritte));
+        ChainNode third;
+        third.params = FadeoutParams{};
+        vis.chain().children.push_back(std::move(third));
         vis.recompileChain();
-        CHECK(vis.chain().children[1].nodeId != alt);
-        CHECK(vis.chain().children[1].nodeId != zweite);
+        CHECK(vis.chain().children[1].nodeId != old);
+        CHECK(vis.chain().children[1].nodeId != second);
         CHECK(vis.chain().children[0].nodeId != vis.chain().children[1].nodeId);
     }
 
-    TEST_CASE("Zyklus und fehlende Datei: Meldung statt Endlosschleife, Gruppe leer")
+    TEST_CASE("Cycle and missing file: a message instead of an endless loop and the group is empty")
     {
-        std::filesystem::create_directories(tempDatei(""));
-        const ChainNode selbst = kette({verweisAuf("selbst.lvfx")});
-        REQUIRE(saveChainToFile(selbst, q(tempDatei("selbst.lvfx"))));
-        ChainNode geladen;
+        std::filesystem::create_directories(tempFile(""));
+        const ChainNode self = chain({linkTo("selbst.lvfx")});
+        REQUIRE(saveChainToFile(self, q(tempFile("selbst.lvfx"))));
+        ChainNode loaded;
         QStringList report;
-        REQUIRE(MultiEffectVisualizer::buildPresetTree(q(tempDatei("selbst.lvfx")), geladen,
+        REQUIRE(MultiEffectVisualizer::buildPresetTree(q(tempFile("selbst.lvfx")), loaded,
                                                        &report));
         CHECK(report.join(QStringLiteral(" | ")).contains(QStringLiteral("Zyklus")));
 
-        ChainNode fehlt = verweisAuf("gibt/es/nicht.milk");
+        ChainNode missing = linkTo("gibt/es/nicht.milk");
         QStringList r2;
-        MultiEffectVisualizer::resolvePresetReferences(fehlt, QString(), &r2);
-        CHECK(fehlt.children.empty());
+        MultiEffectVisualizer::resolvePresetReferences(missing, QString(), &r2);
+        CHECK(missing.children.empty());
         CHECK(r2.join(QStringLiteral(" | ")).contains(QStringLiteral("nicht ladbar")));
-        std::filesystem::remove_all(tempDatei(""));
+        std::filesystem::remove_all(tempFile(""));
     }
 
-    TEST_CASE("Ein Verweis nimmt im Editor keine Kinder an, eine Gruppe schon")
+    TEST_CASE("A reference accepts no children in the editor but a group does")
     {
         ChainNode g;
         g.params = HostGroupParams{};
@@ -2602,9 +2602,9 @@ TEST_SUITE("Presetverweis")
 // S89 (Auftrag Patrik): vor jedem Laden und beim Schliessen wird gefragt, ob
 // ungespeicherte Aenderungen verloren gehen duerfen. Grundlage ist der
 // Vergleich „wie wuerde es gespeichert" gegen den gemerkten Stand.
-TEST_SUITE("Ungespeicherte Aenderungen")
+TEST_SUITE("Unsaved changes")
 {
-    TEST_CASE("Kette: frisch gesetzt ungeaendert, Edit geaendert, hin und zurueck ungeaendert")
+    TEST_CASE("Chain: freshly set is unchanged; an edit is changed; there and back is unchanged")
     {
         MultiEffectVisualizer vis;
         CHECK_FALSE(vis.chainChanged());  // die eingebaute Startkette
@@ -2659,68 +2659,68 @@ TEST_SUITE("Ungespeicherte Aenderungen")
         CHECK(vis.chainChanged());
     }
 
-    TEST_CASE("Kette: speichern, laden — die geladene Kette gilt als ungeaendert")
+    TEST_CASE("Chain: save and load — the loaded chain counts as unchanged")
     {
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        const QString datei = tmp.filePath(QStringLiteral("k.lvfx"));
+        const QString file = tmp.filePath(QStringLiteral("k.lvfx"));
         MultiEffectVisualizer a;
         a.chain().children.clear();
         (void)a.recompileChain();
         CHECK(a.chainChanged());
-        REQUIRE(a.saveChainFile(datei));
+        REQUIRE(a.saveChainFile(file));
         CHECK(a.chainChanged());  // saveChainFile ist const — der Aufrufer merkt
         a.rememberChainRevision();
         CHECK_FALSE(a.chainChanged());
 
         MultiEffectVisualizer b;
-        REQUIRE(b.loadChainFile(datei));
+        REQUIRE(b.loadChainFile(file));
         (void)b.recompileChain();
         CHECK_FALSE(b.chainChanged());
     }
 
     // Entscheid Patrik S89 (3a): Save ueberschreibt still nur eine EIGENE
     // .lvfx/.lvfx2 — sonst verhaelt es sich wie Save As.
-    TEST_CASE("Save gegen Save As: still nur in die eigene Datei mit passender Endung")
+    TEST_CASE("Save against Save As: silent only into the own file with a matching extension")
     {
         using lumi::ui::silentlySavable;
-        QTemporaryDir eigen;
-        QTemporaryDir mitgeliefert;
-        REQUIRE(eigen.isValid());
-        REQUIRE(mitgeliefert.isValid());
-        const auto lege = [](const QString& pfad) {
-            QFile f(pfad);
+        QTemporaryDir own;
+        QTemporaryDir bundled;
+        REQUIRE(own.isValid());
+        REQUIRE(bundled.isValid());
+        const auto place = [](const QString& filePath) {
+            QFile f(filePath);
             REQUIRE(f.open(QIODevice::WriteOnly));
             f.write("{}");
-            return pfad;
+            return filePath;
         };
-        const QStringList geschuetzt{mitgeliefert.path()};
-        const QString flach = lege(eigen.filePath(QStringLiteral("a.lvfx")));
-        const QString stapel = lege(eigen.filePath(QStringLiteral("b.lvfx2")));
-        const QString avs = lege(eigen.filePath(QStringLiteral("c.avs")));
-        const QString milk = lege(eigen.filePath(QStringLiteral("d.milk")));
-        const QString beispiel = lege(mitgeliefert.filePath(QStringLiteral("demo.lvfx")));
-        QDir(mitgeliefert.path()).mkpath(QStringLiteral("unter/ordner"));
-        const QString tief = lege(mitgeliefert.filePath(QStringLiteral("unter/ordner/x.lvfx")));
+        const QStringList protectedFolders{bundled.path()};
+        const QString flat = place(own.filePath(QStringLiteral("a.lvfx")));
+        const QString stack = place(own.filePath(QStringLiteral("b.lvfx2")));
+        const QString avs = place(own.filePath(QStringLiteral("c.avs")));
+        const QString milk = place(own.filePath(QStringLiteral("d.milk")));
+        const QString example = place(bundled.filePath(QStringLiteral("demo.lvfx")));
+        QDir(bundled.path()).mkpath(QStringLiteral("unter/ordner"));
+        const QString low = place(bundled.filePath(QStringLiteral("unter/ordner/x.lvfx")));
 
-        CHECK(silentlySavable(flach, false, geschuetzt));
-        CHECK(silentlySavable(stapel, true, geschuetzt));
+        CHECK(silentlySavable(flat, false, protectedFolders));
+        CHECK(silentlySavable(stack, true, protectedFolders));
         // neue Kette: kein laufendes Preset
-        CHECK_FALSE(silentlySavable(QString(), false, geschuetzt));
+        CHECK_FALSE(silentlySavable(QString(), false, protectedFolders));
         // importiert: keine eigene Kette
-        CHECK_FALSE(silentlySavable(avs, false, geschuetzt));
-        CHECK_FALSE(silentlySavable(milk, false, geschuetzt));
+        CHECK_FALSE(silentlySavable(avs, false, protectedFolders));
+        CHECK_FALSE(silentlySavable(milk, false, protectedFolders));
         // die Endung muesste wechseln (Host-Gruppe dazu / weg)
-        CHECK_FALSE(silentlySavable(flach, true, geschuetzt));
-        CHECK_FALSE(silentlySavable(stapel, false, geschuetzt));
+        CHECK_FALSE(silentlySavable(flat, true, protectedFolders));
+        CHECK_FALSE(silentlySavable(stack, false, protectedFolders));
         // mitgeliefert: nie still, auch nicht in Unterordnern und bei anderer Schreibweise
-        CHECK_FALSE(silentlySavable(beispiel, false, geschuetzt));
-        CHECK_FALSE(silentlySavable(tief, false, geschuetzt));
-        CHECK_FALSE(silentlySavable(beispiel.toUpper(), false, geschuetzt));
+        CHECK_FALSE(silentlySavable(example, false, protectedFolders));
+        CHECK_FALSE(silentlySavable(low, false, protectedFolders));
+        CHECK_FALSE(silentlySavable(example.toUpper(), false, protectedFolders));
         // ein Ordner mit gleichem Namensanfang ist NICHT geschuetzt
-        CHECK(silentlySavable(flach, false, {eigen.path().chopped(1)}));
+        CHECK(silentlySavable(flat, false, {own.path().chopped(1)}));
         // die Datei gibt es nicht mehr: lieber fragen
-        CHECK_FALSE(silentlySavable(eigen.filePath(QStringLiteral("weg.lvfx")), false, geschuetzt));
+        CHECK_FALSE(silentlySavable(own.filePath(QStringLiteral("weg.lvfx")), false, protectedFolders));
 
         CHECK(lumi::ui::chainExtension(true) == QStringLiteral(".lvfx2"));
         CHECK(lumi::ui::chainExtension(false) == QStringLiteral(".lvfx"));
@@ -2728,26 +2728,26 @@ TEST_SUITE("Ungespeicherte Aenderungen")
         CHECK(lumi::ui::bundledFolders().contains(QCoreApplication::applicationDirPath()));
     }
 
-    TEST_CASE("Karaoke-Ebene: Vorgabe und geladenes Preset ungeaendert, Edit geaendert")
+    TEST_CASE("Karaoke layer: default and loaded preset are unchanged and an edit is changed")
     {
         MultiEffectVisualizer::setKaraokeStore(QString());
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        const QString datei = tmp.filePath(QStringLiteral("abend.lvkar"));
+        const QString file = tmp.filePath(QStringLiteral("abend.lvkar"));
         MultiEffectVisualizer vis;
         CHECK_FALSE(vis.karaokeChanged());
         std::get<LyricsParams>(vis.karaokeChain().children[0].params).yShift = -40;
         (void)vis.recompileKaraoke();
         CHECK(vis.karaokeChanged());
         // das selbsttaetige Schreiben der Ablage ist KEIN Speichern
-        REQUIRE(vis.saveKaraokeFile(datei));
+        REQUIRE(vis.saveKaraokeFile(file));
         CHECK(vis.karaokeChanged());
         vis.rememberKaraokeRevision();  // unter einem Namen gespeichert
         CHECK_FALSE(vis.karaokeChanged());
 
         vis.setKaraokeDefaults();
         CHECK_FALSE(vis.karaokeChanged());
-        REQUIRE(vis.loadKaraokeFile(datei));
+        REQUIRE(vis.loadKaraokeFile(file));
         CHECK_FALSE(vis.karaokeChanged());
         CHECK(std::get<LyricsParams>(vis.karaokeChain().children[0].params).yShift == -40);
         // die Kette bleibt von alledem unberuehrt

@@ -128,23 +128,23 @@ std::vector<Rgb> dmoveReference(const std::vector<Rgb>& in, int w, int h,
 
         while (yseek-- > 0)
         {
-            int stab = 0, l = w, lpos = 0, xcPos = 0;
+            int tableIndex = 0, l = w, lpos = 0, xcPos = 0;
             while (l > 0)
             {
                 xcPos += xcDpos;
                 int seek = (xcPos >> 16) - lpos;
                 if (seek == 0) return out;
                 lpos = xcPos >> 16;
-                int xp = interp[stab + 0];
-                int yp = interp[stab + 1];
-                int ap = interp[stab + 4];
-                const int dA = (interp[stab + 10] - ap) / seek;
-                int dX = (interp[stab + 6] - xp) / seek;
-                int dY = (interp[stab + 7] - yp) / seek;
-                interp[stab + 0] += interp[stab + 2];
-                interp[stab + 1] += interp[stab + 3];
-                interp[stab + 4] += interp[stab + 5];
-                stab += 6;
+                int xp = interp[tableIndex + 0];
+                int yp = interp[tableIndex + 1];
+                int ap = interp[tableIndex + 4];
+                const int dA = (interp[tableIndex + 10] - ap) / seek;
+                int dX = (interp[tableIndex + 6] - xp) / seek;
+                int dY = (interp[tableIndex + 7] - yp) / seek;
+                interp[tableIndex + 0] += interp[tableIndex + 2];
+                interp[tableIndex + 1] += interp[tableIndex + 3];
+                interp[tableIndex + 4] += interp[tableIndex + 5];
+                tableIndex += 6;
 
                 if (seek > l) seek = l;
                 l -= seek;
@@ -193,9 +193,9 @@ std::vector<Rgb> dmoveReference(const std::vector<Rgb>& in, int w, int h,
                     ap += dA;
                 }
             }
-            interp[stab + 0] += interp[stab + 2];
-            interp[stab + 1] += interp[stab + 3];
-            interp[stab + 4] += interp[stab + 5];
+            interp[tableIndex + 0] += interp[tableIndex + 2];
+            interp[tableIndex + 1] += interp[tableIndex + 3];
+            interp[tableIndex + 4] += interp[tableIndex + 5];
         }
     }
     return out;
@@ -292,7 +292,7 @@ std::vector<Rgb> toAvs(const QImage& img)
 
 }  // namespace
 
-TEST_CASE("MovementTabelle: r_trans-Packung (Offset + 5-Bit-Subpixel) je Pixel")
+TEST_CASE("MovementTable: r_trans packing (offset + 5-bit subpixel) per pixel")
 {
     // r_trans hat kein Gitter: die Tabelle haelt je PIXEL einen Eintrag. Geprueft
     // wird die Packung an einer Verschiebung, deren Ziel sich von Hand ausrechnen
@@ -324,12 +324,12 @@ TEST_CASE("MovementTabelle: r_trans-Packung (Offset + 5-Bit-Subpixel) je Pixel")
     CHECK(((probe >> 19) & (31 << 3)) == 0);
 
     // Ohne Punkt-Slot gibt es keine Tabelle (Aufrufer faellt zurueck).
-    lumi::modules::ScriptGridModule leer;
+    lumi::modules::ScriptGridModule empty;
     std::vector<int> none;
-    CHECK_FALSE(leer.buildTransTable(w, h, false, true, none));
+    CHECK_FALSE(empty.buildTransTable(w, h, false, true, none));
 }
 
-TEST_CASE("DmoveFixpunkt: Shader deckt sich mit der r_dmove-Originalschleife")
+TEST_CASE("DmoveFixedPoint: shader matches the original r_dmove loop")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -343,7 +343,7 @@ TEST_CASE("DmoveFixpunkt: Shader deckt sich mit der r_dmove-Originalschleife")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Gate uebersprungen");
+        MESSAGE("No GL context possible (headless?) — gate skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -447,9 +447,9 @@ TEST_CASE("DmoveFixpunkt: Shader deckt sich mit der r_dmove-Originalschleife")
             }
         CHECK(bestOx == kW / 8);
         CHECK(bestOy == kH / 8);
-        MESSAGE("Translations-Diagnose: beste Verschiebung (" << bestOx << ","
-                << bestOy << "), Treffer " << best << " von "
-                << (kW - 24) * (kH - 24) << " (erwartet " << kW / 8 << ","
+        MESSAGE("Translation diagnosis: best shift (" << bestOx << ","
+                << bestOy << "), matches " << best << " of "
+                << (kW - 24) * (kH - 24) << " (expected " << kW / 8 << ","
                 << kH / 8 << ")");
         p.rectCoords = false;
         p.pointCode = kPoint;

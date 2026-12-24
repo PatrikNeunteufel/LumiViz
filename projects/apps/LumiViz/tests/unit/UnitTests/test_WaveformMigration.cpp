@@ -58,7 +58,7 @@ VisualizerPreset makeLegacyPreset()
 
 } // namespace
 
-TEST_CASE("Waveform 5.3: Alias-Map wird bei Instanziierung registriert")
+TEST_CASE("Waveform 5.3: alias map is registered on instantiation")
 {
     WaveformVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
 
@@ -90,7 +90,7 @@ TEST_CASE("Waveform 5.3: Alias-Map wird bei Instanziierung registriert")
           == "audio.gain");
 }
 
-TEST_CASE("Waveform 5.3: E3-Wert-Konverter smoothing -> audio.smooth.timeMs")
+TEST_CASE("Waveform 5.3: E3 value converter smoothing -> audio.smooth.timeMs")
 {
     WaveformVisualizer viz;
 
@@ -109,7 +109,7 @@ TEST_CASE("Waveform 5.3: E3-Wert-Konverter smoothing -> audio.smooth.timeMs")
     CHECK(std::get<float>(v1) > 0.0f);
 }
 
-TEST_CASE("Waveform 5.3: SmoothingModule glaettet Arrays mit unabhaengigem per-Index-Zustand")
+TEST_CASE("Waveform 5.3: SmoothingModule smooths arrays with an independent state per index")
 {
     using lumi::modules::SmoothingAlgorithm;
     using lumi::modules::SmoothingModule;
@@ -139,7 +139,7 @@ TEST_CASE("Waveform 5.3: SmoothingModule glaettet Arrays mit unabhaengigem per-I
     CHECK(out[1] == doctest::Approx(0.0f));
 }
 
-TEST_CASE("Waveform 5.3: paramDescs nur Soll-Keys, jede Stufe gesetzt, kein smoothing")
+TEST_CASE("Waveform 5.3: paramDescs only target keys and every stage set and no smoothing")
 {
     WaveformVisualizer viz;
 
@@ -163,7 +163,7 @@ TEST_CASE("Waveform 5.3: paramDescs nur Soll-Keys, jede Stufe gesetzt, kein smoo
     CHECK(sawLeftColor);
 }
 
-TEST_CASE("Waveform 5.3: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
+TEST_CASE("Waveform 5.3: old preset (formatVersion 1) lands on target keys")
 {
     WaveformVisualizer viz;
     VisualizerPresetManager mgr;
@@ -205,7 +205,7 @@ TEST_CASE("Waveform 5.3: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     CHECK(std::get<float>(v) == doctest::Approx(3.0f));
 }
 
-TEST_CASE("Waveform 5.3: Capture/Save/Load-Roundtrip nur im neuen Schema")
+TEST_CASE("Waveform 5.3: capture/save/load round trip only in the new schema")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());

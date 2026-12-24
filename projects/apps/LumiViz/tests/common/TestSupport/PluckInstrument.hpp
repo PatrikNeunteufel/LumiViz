@@ -31,11 +31,11 @@
 #include <filesystem>
 #include <string>
 
-namespace zupftest
+namespace plucktest
 {
 
 /// Eine Tafel nur mit der gestimmten Liste (bis 34k-7d-4 die Tafel des Kerns sie traegt).
-inline lumi::core_models::ParameterTable tafelDerListe()
+inline lumi::core_models::ParameterTable tableOfList()
 {
     lumi::core_models::ParameterTable t;
     t.core = "pluckedString";
@@ -51,51 +51,51 @@ inline lumi::core_models::ParameterTable tafelDerListe()
 }
 
 /// Die Datei der gestimmten Tafel aller fuenf Instrumente.
-inline std::filesystem::path umlaufDatei()
+inline std::filesystem::path roundTripFile()
 {
-    return testpfade::ordner() / "werte" / "zupf_umlauf.json";
+    return testpaths::folder() / "werte" / "zupf_umlauf.json";
 }
 
 /// Die Tafeln je Instrument aus `umlaufDatei` (der Block `instruments`).
-inline QJsonObject gestimmteInstrumente()
+inline QJsonObject tunedInstruments()
 {
-    QFile datei(QString::fromStdString(umlaufDatei().string()));
-    REQUIRE(datei.open(QIODevice::ReadOnly));
-    return QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    QFile file(QString::fromStdString(roundTripFile().string()));
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    return QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
 }
 
 /// Das Spiel der Vorlage `koerper` mit der gestimmten Tafel aus `werte/zupf_umlauf.json` (der Weg des Kerns).
-inline lumi::core_models::pluck::PluckPerformance spielMitTafel(const std::string& koerper, const QJsonObject& instrumente)
+inline lumi::core_models::pluck::PluckPerformance performanceWithTable(const std::string& body, const QJsonObject& instruments)
 {
     namespace kz = lumi::core_models::pluck;
     const kz::Preset* v = nullptr;
     for (const kz::Preset& x : kz::templates())
-        if (x.name == koerper) v = &x;
+        if (x.name == body) v = &x;
     REQUIRE(v != nullptr);
     kz::PluckPerformance s = v->performance;
     s.roundTrip = kz::roundTripTableEntries(
-        lumi::loop::valuesFromJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).list(kz::kRoundTripTable));
+        lumi::loop::valuesFromJson(tableOfList(), instruments.value(QString::fromStdString(body)).toObject()).list(kz::kRoundTripTable));
     // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
-    if (const QString vier = QString::fromStdString(koerper) + QStringLiteral("_four_foot"); s.hasRegisters && instrumente.contains(vier))
+    if (const QString four = QString::fromStdString(body) + QStringLiteral("_four_foot"); s.hasRegisters && instruments.contains(four))
         s.fourRoundTrip = kz::roundTripTableEntries(
-            lumi::loop::valuesFromJson(tafelDerListe(), instrumente.value(vier).toObject()).list(kz::kRoundTripTable));
+            lumi::loop::valuesFromJson(tableOfList(), instruments.value(four).toObject()).list(kz::kRoundTripTable));
     return s;
 }
 
 /// Ein Instrument mit einer Kern-Schicht `pluckedString` aus der Vorlage mit gestimmter Tafel und Bezug. Den Saitensatz
 /// uebernimmt es nicht (das tut `lumi::loop::uebernimmKernSaiten`, seit 34k-8e).
-inline lumi::loop::Instrument zupfInstrument(const std::string& name, const QJsonObject& inst, const QString& koerper)
+inline lumi::loop::Instrument pluckInstrument(const std::string& name, const QJsonObject& inst, const QString& body)
 {
     namespace kz = lumi::core_models::pluck;
     lumi::loop::Instrument i;
     i.layers.resize(1);
     lumi::loop::Layer& s = i.layers.front();
     s.coreName = QStringLiteral("pluckedString");
-    kz::PluckPerformance spiel = spielMitTafel(name, inst);
-    const lumi::core_models::Values w = kz::valuesFrom(spiel);
-    spiel.outputReference = lumi::core_models::normalizeByTable(lumi::core_models::cores(), "pluckedString", w);
-    s.coreValues = kz::valuesFrom(spiel);
-    s.bodyRef = koerper;
+    kz::PluckPerformance performance = performanceWithTable(name, inst);
+    const lumi::core_models::Values w = kz::valuesFrom(performance);
+    performance.outputReference = lumi::core_models::normalizeByTable(lumi::core_models::cores(), "pluckedString", w);
+    s.coreValues = kz::valuesFrom(performance);
+    s.bodyRef = body;
     lumi::loop::sanitizeLayer(s);
     return i;
 }

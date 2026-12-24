@@ -62,7 +62,7 @@ namespace
 
 constexpr int kRate = 44100;
 
-struct WerteApp
+struct ValuesApp
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -70,42 +70,42 @@ struct WerteApp
     QCoreApplication app{argc, argv};
 };
 
-struct Wert
+struct Value
 {
     std::int64_t frames = 0;
-    double spitze = 0.0;
-    double summe = 0.0;
-    std::uint64_t pruefsumme = 0;  ///< FNV-1a ueber die Bytes aller Abtastwerte
+    double peak = 0.0;
+    double sum = 0.0;
+    std::uint64_t checksum = 0;  ///< FNV-1a ueber die Bytes aller Abtastwerte
 };
 
-Wert messe(const std::vector<float>& daten)
+Value measure(const std::vector<float>& data)
 {
-    Wert wert;
-    wert.frames = static_cast<std::int64_t>(daten.size() / 2);
-    std::uint64_t summe = 1469598103934665603ull;
-    for (const float abtastwert : daten)
+    Value value;
+    value.frames = static_cast<std::int64_t>(data.size() / 2);
+    std::uint64_t sum = 1469598103934665603ull;
+    for (const float sampleValue : data)
     {
-        wert.spitze = std::max(wert.spitze, static_cast<double>(std::abs(abtastwert)));
-        wert.summe += std::abs(abtastwert);
+        value.peak = std::max(value.peak, static_cast<double>(std::abs(sampleValue)));
+        value.sum += std::abs(sampleValue);
         unsigned char bytes[sizeof(float)];
-        std::memcpy(bytes, &abtastwert, sizeof(float));
+        std::memcpy(bytes, &sampleValue, sizeof(float));
         for (const unsigned char byte : bytes)
         {
-            summe ^= byte;
-            summe *= 1099511628211ull;
+            sum ^= byte;
+            sum *= 1099511628211ull;
         }
     }
-    wert.pruefsumme = summe;
-    return wert;
+    value.checksum = sum;
+    return value;
 }
 
 /// Je Instrument drei Toene: tief und kurz, in der Mitte, hoch und sehr kurz.
 struct Probe
 {
-    int hoehe;
-    int dauerMs;
+    int height;
+    int durationMs;
 };
-constexpr Probe kProben[] = {{36, 250}, {60, 500}, {81, 120}};
+constexpr Probe kProbes[] = {{36, 250}, {60, 500}, {81, 120}};
 
 /// Ein Durchlauf eines Loops durch den Klangerzeuger (mit den Effekten der Clips); leer = nicht zu laden.
 /// Geplant wie im Programm — mit der Auskunft ueber die Saiten der Instrumente (seit S134; bis dahin
@@ -113,85 +113,85 @@ constexpr Probe kProben[] = {{36, 250}, {60, 500}, {81, 120}};
 /// Akkorde — fuer Hoerproben „vor Strum" (`LUMIVIZ_LOOP_WAV_OHNE_STRUM=1`, Stufe 24b).
 /// `durchlaeufe` > 1 rechnet den Loop so oft hintereinander, wie das Programm ihn wiederholt (der
 /// Nachklang eines Durchlaufs liegt im naechsten).
-std::vector<float> rechneLoop(const QString& pfad, bool ohneStrum = false, int durchlaeufe = 1)
+std::vector<float> computeLoop(const QString& filePath, bool withoutStrum = false, int passes = 1)
 {
     Loop loop;
-    if (!loadLoop(pfad, loop)) return {};
-    if (ohneStrum)
+    if (!loadLoop(filePath, loop)) return {};
+    if (withoutStrum)
         for (Pattern& m : loop.pattern)
         {
             m.strum.spreadMs = 0.0;
             m.strokes.clear();
         }
-    const InstrumentLookup saiten = instrumentInfo();
-    const Procedure ablauf = plane(loop, kRate, saiten);
+    const InstrumentLookup strings = instrumentInfo();
+    const Procedure procedure = plane(loop, kRate, strings);
     // S259 (GS19 a): parallel und ueber die Faelle gemerkt — *Loop Werte* und LV1 a rechnen dieselben Klaenge
-    const auto klaenge = std::make_shared<const Sounds>(looptest::klaengeOhneEngine(ablauf, true));
-    SoundGenerator erzeuger;
-    erzeuger.setProgram(buildProgram(loop, kRate, klaenge, saiten));
-    const int frames = static_cast<int>(ablauf.passFrames) * durchlaeufe;
-    std::vector<float> durchlauf(static_cast<std::size_t>(frames) * 2);
-    for (int stelle = 0; stelle < frames; stelle += 441)
-        erzeuger.render(durchlauf.data() + 2 * static_cast<std::ptrdiff_t>(stelle), std::min(441, frames - stelle));
-    return durchlauf;
+    const auto sounds = std::make_shared<const Sounds>(looptest::soundsWithoutEngine(procedure, true));
+    SoundGenerator generator;
+    generator.setProgram(buildProgram(loop, kRate, sounds, strings));
+    const int frames = static_cast<int>(procedure.passFrames) * passes;
+    std::vector<float> pass(static_cast<std::size_t>(frames) * 2);
+    for (int position = 0; position < frames; position += 441)
+        generator.render(pass.data() + 2 * static_cast<std::ptrdiff_t>(position), std::min(441, frames - position));
+    return pass;
 }
 
-using looptest::ganzeStueckeRechnen;
-using looptest::istGanzesStueck;
+using looptest::computeWholePieces;
+using looptest::isWholePiece;
 
 // die mitgelieferten Loops nach GS19-1 a (`LoopOhneEngine.hpp`); meldet, was ausgelassen ist
-QStringList loopsDerWerte()
+QStringList loopsOfValues()
 {
-    QStringList ausgelassen;
-    QStringList loops = looptest::mitgelieferteLoopsZumRechnen(&ausgelassen);
-    if (!ausgelassen.isEmpty())
-        MESSAGE("ganze Stuecke ausgelassen (GS19-1 a, LUMIVIZ_GANZE_STUECKE=1 rechnet sie): "
-                << ausgelassen.join(QStringLiteral(", ")).toStdString());
+    QStringList omitted;
+    QStringList loops = looptest::bundledLoopsToCompute(&omitted);
+    if (!omitted.isEmpty())
+        MESSAGE("whole pieces skipped (GS19-1 a, LUMIVIZ_GANZE_STUECKE=1 computes them): "
+                << omitted.join(QStringLiteral(", ")).toStdString());
     return loops;
 }
 
 /// `LUMIVIZ_LOOP_WERTE_NUR=<teil des namens>,...` (S302): nur diese Eintraege rechnen, vergleichen und schreiben — ein neues
 /// Instrument oder ein ganzes Stueck allein; die uebrigen Zeilen der Datei bleiben, wie sie sind.
-QStringList werteNur()
+QStringList valuesOnly()
 {
     return qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
 }
-bool gewaehlt(const QString& name)
+bool selected(const QString& name)
 {
-    const QStringList nur = werteNur();
-    return nur.isEmpty() || std::any_of(nur.begin(), nur.end(), [&](const QString& teil) { return name.contains(teil); });
+    const QStringList only = valuesOnly();
+    return only.isEmpty() || std::any_of(only.begin(), only.end(), [&](const QString& part) { return name.contains(part); });
 }
 
-std::map<QString, Wert> rechneAlles()
+std::map<QString, Value> computeAll()
 {
-    std::map<QString, Wert> alles;
+    std::map<QString, Value> all;
     for (const Instrument& instrument : instruments())
     {
-        if (!gewaehlt(QStringLiteral("inst:%1:").arg(instrument.name))) continue;
-        looptest::merkeSamplesOhneEngine(instrument);  // Sample-Schichten (S123)
-        for (const Probe& probe : kProben)
-            alles[QStringLiteral("inst:%1:%2:%3").arg(instrument.name).arg(probe.hoehe).arg(probe.dauerMs)] =
-                messe(renderTone(instrument, probe.hoehe, probe.dauerMs, kRate).data);
+        if (!selected(QStringLiteral("inst:%1:").arg(instrument.name))) continue;
+        looptest::rememberSamplesWithoutEngine(instrument);  // Sample-Schichten (S123)
+        for (const Probe& probe : kProbes)
+            all[QStringLiteral("inst:%1:%2:%3").arg(instrument.name).arg(probe.height).arg(probe.durationMs)] =
+                measure(renderTone(instrument, probe.height, probe.durationMs, kRate).data);
     }
 
     // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W1 a, W2 a)
-    const QDir wurzel(looptest::repoWurzel().filePath(QStringLiteral("asset/loop")));
-    const QStringList loops = loopsDerWerte();
+    const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
+    const QStringList loops = loopsOfValues();
     REQUIRE(loops.size() >= 20);
-    for (const QString& pfad : loops)
+    for (const QString& filePath : loops)
     {
-        if (!gewaehlt(QStringLiteral("loop:") + wurzel.relativeFilePath(pfad))) continue;
+        if (!selected(QStringLiteral("loop:") + root.relativeFilePath(filePath))) continue;
         Loop loop;
-        if (!loadLoop(pfad, loop)) continue;
+        if (!loadLoop(filePath, loop)) continue;
         // durch den Klangerzeuger: dort sitzen die Effekte der Clips
-        alles[QStringLiteral("loop:") + wurzel.relativeFilePath(pfad)] = messe(rechneLoop(pfad));
+        all[QStringLiteral("loop:") + root.relativeFilePath(filePath)] = measure(computeLoop(filePath));
     }
-    return alles;
+    return all;
 }
 
-QString werteDatei()
+QString valuesFile()
 {
-    return testpfade::qOrdner().filePath(QStringLiteral("werte/loop_werte.txt"));
+    return testpaths::qFolder().filePath(QStringLiteral("werte/loop_werte.txt"));
 }
 
 }  // namespace
@@ -200,147 +200,147 @@ QString werteDatei()
 // im Ordner — einmal durch und legt ihn als WAV nach `LUMIVIZ_LOOP_WAV_ZIEL=<Ordner>`. Instrumente als
 // Datei neben dem Loop und eigene (`user:`) gehen mit; ohne die Variable prueft der Fall nichts.
 // `LUMIVIZ_LOOP_WAV_OHNE_STRUM=1` rechnet ohne Strum (Spread 0, keine Abweichungen der Akkorde).
-TEST_CASE("Loop Werte: ein Loop als WAV (LUMIVIZ_LOOP_WAV)")
+TEST_CASE("Loop values: a loop as WAV (LUMIVIZ_LOOP_WAV)")
 {
-    const QString quelle = qEnvironmentVariable("LUMIVIZ_LOOP_WAV");
-    if (quelle.isEmpty())
+    const QString source = qEnvironmentVariable("LUMIVIZ_LOOP_WAV");
+    if (source.isEmpty())
     {
-        MESSAGE("LUMIVIZ_LOOP_WAV nicht gesetzt — keine Hoerproben");
+        MESSAGE("LUMIVIZ_LOOP_WAV not set — no listening samples");
         return;
     }
-    const WerteApp app;
-    const QString ziel = qEnvironmentVariable("LUMIVIZ_LOOP_WAV_ZIEL");
-    REQUIRE_FALSE(ziel.isEmpty());
-    REQUIRE(QDir().mkpath(ziel));
-    QStringList dateien;
-    if (QFileInfo(quelle).isDir())
-        for (const QString& name : QDir(quelle).entryList({QStringLiteral("*.lvloop")}, QDir::Files, QDir::Name))
-            dateien << QDir(quelle).filePath(name);
+    const ValuesApp app;
+    const QString target = qEnvironmentVariable("LUMIVIZ_LOOP_WAV_ZIEL");
+    REQUIRE_FALSE(target.isEmpty());
+    REQUIRE(QDir().mkpath(target));
+    QStringList files;
+    if (QFileInfo(source).isDir())
+        for (const QString& name : QDir(source).entryList({QStringLiteral("*.lvloop")}, QDir::Files, QDir::Name))
+            files << QDir(source).filePath(name);
     else
-        dateien << quelle;
-    REQUIRE_FALSE(dateien.isEmpty());
-    const bool ohneStrum = qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WAV_OHNE_STRUM") == 1;
-    for (const QString& pfad : dateien)
+        files << source;
+    REQUIRE_FALSE(files.isEmpty());
+    const bool withoutStrum = qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WAV_OHNE_STRUM") == 1;
+    for (const QString& filePath : files)
     {
-        CAPTURE(pfad.toStdString());
-        const std::vector<float> durchlauf = rechneLoop(pfad, ohneStrum);
-        REQUIRE_FALSE(durchlauf.empty());
-        const QString wav = QDir(ziel).filePath(QFileInfo(pfad).completeBaseName() + QStringLiteral(".wav"));
-        CHECK(writeWav(wav, durchlauf, kRate));
-        MESSAGE(QFileInfo(wav).fileName().toStdString() << ": " << durchlauf.size() / 2 / kRate << " s, groesster Betrag "
-                                                       << messe(durchlauf).spitze);
+        CAPTURE(filePath.toStdString());
+        const std::vector<float> pass = computeLoop(filePath, withoutStrum);
+        REQUIRE_FALSE(pass.empty());
+        const QString wav = QDir(target).filePath(QFileInfo(filePath).completeBaseName() + QStringLiteral(".wav"));
+        CHECK(writeWav(wav, pass, kRate));
+        MESSAGE(QFileInfo(wav).fileName().toStdString() << ": " << pass.size() / 2 / kRate << " s, largest magnitude "
+                                                       << measure(pass).peak);
     }
 }
 
-TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet, was festgehalten ist")
+TEST_CASE("Loop values: every bundled instrument and every example computes what is recorded")
 {
-    const WerteApp app;
-    const std::map<QString, Wert> alles = rechneAlles();
-    REQUIRE(alles.size() > (werteNur().isEmpty() ? 150u : 0u));
+    const ValuesApp app;
+    const std::map<QString, Value> all = computeAll();
+    REQUIRE(all.size() > (valuesOnly().isEmpty() ? 150u : 0u));
 
-    const auto liesFestgehalten = [] {
-        std::map<QString, Wert> werte;
-        QFile datei(werteDatei());
-        REQUIRE(datei.open(QIODevice::ReadOnly));
-        QTextStream ein(&datei);
-        while (!ein.atEnd())
+    const auto readRecorded = [] {
+        std::map<QString, Value> values;
+        QFile file(valuesFile());
+        REQUIRE(file.open(QIODevice::ReadOnly));
+        QTextStream in(&file);
+        while (!in.atEnd())
         {
-            const QString zeile = ein.readLine();
-            if (zeile.startsWith(QLatin1Char('#')) || zeile.trimmed().isEmpty()) continue;
-            const QStringList teile = zeile.split(QLatin1Char('\t'));
-            REQUIRE(teile.size() == 4);
-            werte[teile[0]] = {teile[1].toLongLong(), teile[2].toDouble(), teile[3].toDouble(), 0};
+            const QString row = in.readLine();
+            if (row.startsWith(QLatin1Char('#')) || row.trimmed().isEmpty()) continue;
+            const QStringList parts = row.split(QLatin1Char('\t'));
+            REQUIRE(parts.size() == 4);
+            values[parts[0]] = {parts[1].toLongLong(), parts[2].toDouble(), parts[3].toDouble(), 0};
         }
-        return werte;
+        return values;
     };
 
     // --- neu festhalten: nur auf Wunsch; ohne den Schalter bleiben die Zeilen der ganzen Stuecke, wie sie sind
     if (qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WERTE_SCHREIBEN") == 1)
     {
-        std::map<QString, Wert> schreiben = alles;
-        if (!ganzeStueckeRechnen())
-            for (const auto& [name, wert] : liesFestgehalten())
-                if (istGanzesStueck(name)) schreiben.emplace(name, wert);
-        if (!werteNur().isEmpty())
-            for (const auto& [name, wert] : liesFestgehalten())
-                if (!gewaehlt(name)) schreiben.emplace(name, wert);
-        REQUIRE(QDir().mkpath(QFileInfo(werteDatei()).absolutePath()));
-        QFile datei(werteDatei());
-        REQUIRE(datei.open(QIODevice::WriteOnly));
-        QTextStream aus(&datei);
-        aus << "# Loop: gerechnete Werte, festgehalten von test_LoopWerte.cpp (LUMIVIZ_LOOP_WERTE_SCHREIBEN=1)\n";
-        aus << "# Eintrag <Tab> Abtastwerte <Tab> groesster Betrag <Tab> Summe der Betraege\n";
-        for (const auto& [name, wert] : schreiben)
-            aus << name << '\t' << wert.frames << '\t' << QString::number(wert.spitze, 'g', 9) << '\t'
-                << QString::number(wert.summe, 'g', 9) << '\n';
-        MESSAGE("festgehalten: " << schreiben.size() << " Eintraege in " << werteDatei().toStdString());
+        std::map<QString, Value> write = all;
+        if (!computeWholePieces())
+            for (const auto& [name, value] : readRecorded())
+                if (isWholePiece(name)) write.emplace(name, value);
+        if (!valuesOnly().isEmpty())
+            for (const auto& [name, value] : readRecorded())
+                if (!selected(name)) write.emplace(name, value);
+        REQUIRE(QDir().mkpath(QFileInfo(valuesFile()).absolutePath()));
+        QFile file(valuesFile());
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        QTextStream out(&file);
+        out << "# Loop: gerechnete Werte, festgehalten von test_LoopWerte.cpp (LUMIVIZ_LOOP_WERTE_SCHREIBEN=1)\n";
+        out << "# Eintrag <Tab> Abtastwerte <Tab> groesster Betrag <Tab> Summe der Betraege\n";
+        for (const auto& [name, value] : write)
+            out << name << '\t' << value.frames << '\t' << QString::number(value.peak, 'g', 9) << '\t'
+                << QString::number(value.sum, 'g', 9) << '\n';
+        MESSAGE("recorded: " << write.size() << " entries in " << valuesFile().toStdString());
     }
 
     // --- der Vergleich mit dem Festgehaltenen
-    std::map<QString, Wert> festgehalten = liesFestgehalten();
-    if (!ganzeStueckeRechnen())
-        for (auto it = festgehalten.begin(); it != festgehalten.end();)
-            it = istGanzesStueck(it->first) ? festgehalten.erase(it) : std::next(it);
-    for (auto it = festgehalten.begin(); it != festgehalten.end();)
-        it = gewaehlt(it->first) ? std::next(it) : festgehalten.erase(it);
-    int verglichen = 0;
-    QStringList neu;
-    for (const auto& [name, wert] : alles)
+    std::map<QString, Value> recorded = readRecorded();
+    if (!computeWholePieces())
+        for (auto it = recorded.begin(); it != recorded.end();)
+            it = isWholePiece(it->first) ? recorded.erase(it) : std::next(it);
+    for (auto it = recorded.begin(); it != recorded.end();)
+        it = selected(it->first) ? std::next(it) : recorded.erase(it);
+    int compared = 0;
+    QStringList fresh;
+    for (const auto& [name, value] : all)
     {
-        const auto alt = festgehalten.find(name);
-        if (alt == festgehalten.end())
+        const auto old = recorded.find(name);
+        if (old == recorded.end())
         {
-            neu << name;
+            fresh << name;
             continue;
         }
         CAPTURE(name.toStdString());
-        CHECK(wert.frames == alt->second.frames);
-        CHECK(wert.spitze == doctest::Approx(alt->second.spitze).epsilon(0.001));
-        CHECK(wert.summe == doctest::Approx(alt->second.summe).epsilon(0.001));
-        ++verglichen;
+        CHECK(value.frames == old->second.frames);
+        CHECK(value.peak == doctest::Approx(old->second.peak).epsilon(0.001));
+        CHECK(value.sum == doctest::Approx(old->second.sum).epsilon(0.001));
+        ++compared;
     }
-    QStringList fehlt;
-    for (const auto& [name, wert] : festgehalten)
-        if (alles.find(name) == alles.end()) fehlt << name;
-    MESSAGE(verglichen << " Eintraege verglichen; nicht festgehalten: " << neu.size() << "; festgehalten, aber nicht mehr da: "
-                       << fehlt.size());
-    if (!neu.isEmpty()) MESSAGE("nicht festgehalten: " << neu.join(QStringLiteral(", ")).toStdString());
-    if (!fehlt.isEmpty()) MESSAGE("nicht mehr da: " << fehlt.join(QStringLiteral(", ")).toStdString());
-    if (werteNur().isEmpty()) CHECK(verglichen > 150);
+    QStringList missing;
+    for (const auto& [name, value] : recorded)
+        if (all.find(name) == all.end()) missing << name;
+    MESSAGE(compared << " entries compared; not recorded: " << fresh.size() << "; recorded but no longer there: "
+                       << missing.size());
+    if (!fresh.isEmpty()) MESSAGE("not recorded: " << fresh.join(QStringLiteral(", ")).toStdString());
+    if (!missing.isEmpty()) MESSAGE("no longer there: " << missing.join(QStringLiteral(", ")).toStdString());
+    if (valuesOnly().isEmpty()) CHECK(compared > 150);
 
     // --- Bit fuer Bit gegen eine eigene Datei: der Beleg fuer einen Umbau, der nichts aendern darf
-    if (const QString genau = qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_GENAU"); !genau.isEmpty())
+    if (const QString precision = qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_GENAU"); !precision.isEmpty())
     {
-        QFile datei(genau);
-        if (!datei.exists())
+        QFile file(precision);
+        if (!file.exists())
         {
-            REQUIRE(datei.open(QIODevice::WriteOnly));
-            QTextStream aus(&datei);
-            for (const auto& [name, wert] : alles) aus << name << '\t' << wert.frames << '\t' << wert.pruefsumme << '\n';
-            MESSAGE("Pruefsummen abgelegt: " << alles.size() << " Eintraege in " << genau.toStdString());
+            REQUIRE(file.open(QIODevice::WriteOnly));
+            QTextStream out(&file);
+            for (const auto& [name, value] : all) out << name << '\t' << value.frames << '\t' << value.checksum << '\n';
+            MESSAGE("Checksums stored: " << all.size() << " entries in " << precision.toStdString());
         }
         else
         {
-            REQUIRE(datei.open(QIODevice::ReadOnly));
-            QTextStream ein(&datei);
-            int gleich = 0;
-            QStringList anders;
-            while (!ein.atEnd())
+            REQUIRE(file.open(QIODevice::ReadOnly));
+            QTextStream in(&file);
+            int same = 0;
+            QStringList different;
+            while (!in.atEnd())
             {
-                const QStringList teile = ein.readLine().split(QLatin1Char('\t'));
-                if (teile.size() != 3) continue;
-                if (!ganzeStueckeRechnen() && istGanzesStueck(teile[0])) continue;
-                const auto wert = alles.find(teile[0]);
-                if (wert != alles.end() && wert->second.frames == teile[1].toLongLong() &&
-                    wert->second.pruefsumme == teile[2].toULongLong())
-                    ++gleich;
+                const QStringList parts = in.readLine().split(QLatin1Char('\t'));
+                if (parts.size() != 3) continue;
+                if (!computeWholePieces() && isWholePiece(parts[0])) continue;
+                const auto value = all.find(parts[0]);
+                if (value != all.end() && value->second.frames == parts[1].toLongLong() &&
+                    value->second.checksum == parts[2].toULongLong())
+                    ++same;
                 else
-                    anders << teile[0];
+                    different << parts[0];
             }
-            MESSAGE("Bit fuer Bit gleich: " << gleich << " von " << alles.size() << "; anders: " << anders.size());
-            if (!anders.isEmpty()) MESSAGE("anders: " << anders.join(QStringLiteral(", ")).toStdString());
-            CHECK(anders.isEmpty());
-            CHECK(gleich == static_cast<int>(alles.size()));
+            MESSAGE("Bit for bit the same: " << same << " of " << all.size() << "; different: " << different.size());
+            if (!different.isEmpty()) MESSAGE("different: " << different.join(QStringLiteral(", ")).toStdString());
+            CHECK(different.isEmpty());
+            CHECK(same == static_cast<int>(all.size()));
         }
     }
 }
@@ -351,64 +351,64 @@ TEST_CASE("Loop Werte: jedes mitgelieferte Instrument und jedes Beispiel rechnet
 // Begrenzer. Die Gesamtlautstärke der Loops mit Kern steht als gemessene Tafel in
 // `asset/loop/loop_lautstaerke.py`: `LUMIVIZ_LOOP_SPITZEN_DATEI=<datei.tsv>` schreibt je Loop die Spitze, dann
 // `python asset/loop/loop_lautstaerke.py --messung <datei.tsv>`.
-TEST_CASE("Loop Spitze LV1 a: kein mitgelieferter Loop ueber -1 dBFS")
+TEST_CASE("Loop peak LV1 a: no bundled loop above -1 dBFS")
 {
-    const WerteApp app;
+    const ValuesApp app;
     // Ausnahmen mit Grund; eine Ausnahme braucht den Begrenzer an
-    const std::map<QString, const char*> ausnahmen = {
+    const std::map<QString, const char*> exceptions = {
         {QStringLiteral("modelled_instruments/full/nocturne_demo.lvloop"),
          "NP2 a: Fader +7 dB, der Begrenzer faengt die lauten Stellen"},
     };
-    constexpr double kGrenzeDb = -1.0;
-    const QDir wurzel(looptest::repoWurzel().filePath(QStringLiteral("asset/loop")));
+    constexpr double kLimitDb = -1.0;
+    const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
     // S259 (GS-7): `LUMIVIZ_LOOP_SPITZEN_NUR=<teil des pfads>,...` misst nur diese Loops (ein ganzes Stueck allein,
     // auch ohne `LUMIVIZ_GANZE_STUECKE`); ohne die Liste die Loops nach GS19-1 a
-    const QStringList nur = qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    QStringList loops = nur.isEmpty() ? loopsDerWerte() : looptest::mitgelieferteLoops();
+    const QStringList only = qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
+    QStringList loops = only.isEmpty() ? loopsOfValues() : looptest::bundledLoops();
     REQUIRE(loops.size() >= 20);
-    if (!nur.isEmpty())
+    if (!only.isEmpty())
     {
         loops.erase(std::remove_if(loops.begin(), loops.end(),
-                                   [&](const QString& p) { return std::none_of(nur.begin(), nur.end(), [&](const QString& n) { return p.contains(n); }); }),
+                                   [&](const QString& p) { return std::none_of(only.begin(), only.end(), [&](const QString& n) { return p.contains(n); }); }),
                     loops.end());
         REQUIRE_FALSE(loops.isEmpty());
     }
 
-    QFile tafel(qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_DATEI"));
-    const bool schreiben = !tafel.fileName().isEmpty();
-    QTextStream aus;
-    if (schreiben)
+    QFile table(qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_DATEI"));
+    const bool write = !table.fileName().isEmpty();
+    QTextStream out;
+    if (write)
     {
-        REQUIRE(tafel.open(QIODevice::WriteOnly));
-        aus.setDevice(&tafel);
-        aus << "# Loop <Tab> Spitze in dBFS ueber zwei Durchlaeufe <Tab> Lautstaerke des Loops (test_LoopWerte.cpp)\n";
+        REQUIRE(table.open(QIODevice::WriteOnly));
+        out.setDevice(&table);
+        out << "# Loop <Tab> Spitze in dBFS ueber zwei Durchlaeufe <Tab> Lautstaerke des Loops (test_LoopWerte.cpp)\n";
     }
-    int geprueft = 0;
-    double hoechste = -1000.0;
-    QString lautester;
-    for (const QString& pfad : loops)
+    int checked = 0;
+    double highest = -1000.0;
+    QString loudest;
+    for (const QString& filePath : loops)
     {
-        const QString name = wurzel.relativeFilePath(pfad);
+        const QString name = root.relativeFilePath(filePath);
         CAPTURE(name.toStdString());
         Loop loop;
-        REQUIRE(loadLoop(pfad, loop));
-        const Wert wert = messe(rechneLoop(pfad, false, 2));
-        const double db = wert.spitze > 0.0 ? 20.0 * std::log10(wert.spitze) : -1000.0;
-        if (schreiben) aus << name << '\t' << QString::number(db, 'f', 3) << '\t' << QString::number(loop.loudness, 'g', 6) << '\n';
-        ++geprueft;
-        if (const auto ausnahme = ausnahmen.find(name); ausnahme != ausnahmen.end())
+        REQUIRE(loadLoop(filePath, loop));
+        const Value value = measure(computeLoop(filePath, false, 2));
+        const double db = value.peak > 0.0 ? 20.0 * std::log10(value.peak) : -1000.0;
+        if (write) out << name << '\t' << QString::number(db, 'f', 3) << '\t' << QString::number(loop.loudness, 'g', 6) << '\n';
+        ++checked;
+        if (const auto exception = exceptions.find(name); exception != exceptions.end())
         {
-            MESSAGE(name.toStdString() << ": " << db << " dBFS, Ausnahme (" << std::string(ausnahme->second) << ")");
+            MESSAGE(name.toStdString() << ": " << db << " dBFS, exception (" << std::string(exception->second) << ")");
             CHECK(loop.limiter);
             continue;
         }
-        if (db > hoechste)
+        if (db > highest)
         {
-            hoechste = db;
-            lautester = name;
+            highest = db;
+            loudest = name;
         }
-        CHECK(db <= kGrenzeDb);
+        CHECK(db <= kLimitDb);
     }
-    MESSAGE(geprueft << " Loops; hoechste Spitze " << hoechste << " dBFS (" << lautester.toStdString() << ")");
-    CHECK(geprueft == loops.size());
+    MESSAGE(checked << " loops; highest peak " << highest << " dBFS (" << loudest.toStdString() << ")");
+    CHECK(checked == loops.size());
 }

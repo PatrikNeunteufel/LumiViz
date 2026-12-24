@@ -46,44 +46,44 @@ using namespace lumi::loop;
 namespace
 {
 
-using looptest::mitgelieferteLoops;
-using looptest::repoWurzel;
+using looptest::bundledLoops;
+using looptest::repoRoot;
 
-QJsonObject liesJson(const QString& pfad)
+QJsonObject readJson(const QString& filePath)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return {};
-    return QJsonDocument::fromJson(datei.readAll()).object();
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return QJsonDocument::fromJson(file.readAll()).object();
 }
 
 template <class Art>
-bool ist(const LayerEffectBlock& baustein)
+bool actual(const LayerEffectBlock& effectBlock)
 {
-    return std::holds_alternative<Art>(baustein);
+    return std::holds_alternative<Art>(effectBlock);
 }
 
 /// Die Reihe, die eine Schicht bis Fassung 6 fest hatte: Filter (wenn Cutoff
 /// ueber 0), Drive (wenn ueber 0), Envelope — aus den flachen Feldern.
-std::vector<LayerEffectBlock> festeReihe(const QJsonObject& schicht)
+std::vector<LayerEffectBlock> fixedChain(const QJsonObject& layer)
 {
-    std::vector<LayerEffectBlock> reihe;
-    const double cutoff = schicht.value(QStringLiteral("filterCutoff")).toDouble(0.0);
+    std::vector<LayerEffectBlock> series;
+    const double cutoff = layer.value(QStringLiteral("filterCutoff")).toDouble(0.0);
     if (cutoff > 0.0)
     {
-        const QString art = schicht.value(QStringLiteral("filterType")).toString();
-        reihe.emplace_back(LayerFilter{art == QStringLiteral("highpass")   ? FilterArt::HighPass
+        const QString art = layer.value(QStringLiteral("filterType")).toString();
+        series.emplace_back(LayerFilter{art == QStringLiteral("highpass")   ? FilterArt::HighPass
                                          : art == QStringLiteral("bandpass") ? FilterArt::Bandpass
                                                                              : FilterArt::LowPass,
-                                         cutoff, schicht.value(QStringLiteral("filterEnvelope")).toDouble(0.0),
-                                         schicht.value(QStringLiteral("filterResonance")).toDouble(0.0)});
+                                         cutoff, layer.value(QStringLiteral("filterEnvelope")).toDouble(0.0),
+                                         layer.value(QStringLiteral("filterResonance")).toDouble(0.0)});
     }
-    const double drive = schicht.value(QStringLiteral("drive")).toDouble(0.0);
-    if (drive > 0.0) reihe.emplace_back(LayerDrive{drive});
-    reihe.emplace_back(LayerEnvelope{});
-    return reihe;
+    const double drive = layer.value(QStringLiteral("drive")).toDouble(0.0);
+    if (drive > 0.0) series.emplace_back(LayerDrive{drive});
+    series.emplace_back(LayerEnvelope{});
+    return series;
 }
 
-EchoTime echoZeit(const QString& name)
+EchoTime echoTime(const QString& name)
 {
     if (name == QStringLiteral("1/16")) return EchoTime::Sixteenth;
     if (name == QStringLiteral("1/8")) return EchoTime::Eighth;
@@ -94,12 +94,12 @@ EchoTime echoZeit(const QString& name)
 
 /// Die Reihe, die ein Clip bis Fassung 4 fest hatte: was in `effects` stand,
 /// in der Folge Distortion, Echo, Reverb.
-ClipEffects festeEffekte(const QJsonObject& effekte)
+ClipEffects fixedEffects(const QJsonObject& effects)
 {
     ClipEffects e;
-    if (const QJsonValue wert = effekte.value(QStringLiteral("distortion")); wert.isObject())
+    if (const QJsonValue value = effects.value(QStringLiteral("distortion")); value.isObject())
     {
-        const QJsonObject v = wert.toObject();
+        const QJsonObject v = value.toObject();
         ClipDistortion w;
         w.an = v.value(QStringLiteral("on")).toBool(false);
         w.drive = v.value(QStringLiteral("drive")).toDouble(w.drive);
@@ -107,20 +107,20 @@ ClipEffects festeEffekte(const QJsonObject& effekte)
         w.mix = v.value(QStringLiteral("mix")).toDouble(w.mix);
         e.series.emplace_back(w);
     }
-    if (const QJsonValue wert = effekte.value(QStringLiteral("echo")); wert.isObject())
+    if (const QJsonValue value = effects.value(QStringLiteral("echo")); value.isObject())
     {
-        const QJsonObject v = wert.toObject();
+        const QJsonObject v = value.toObject();
         ClipEcho w;
         w.an = v.value(QStringLiteral("on")).toBool(false);
-        if (v.contains(QStringLiteral("time"))) w.time = echoZeit(v.value(QStringLiteral("time")).toString());
+        if (v.contains(QStringLiteral("time"))) w.time = echoTime(v.value(QStringLiteral("time")).toString());
         w.feedback = v.value(QStringLiteral("feedback")).toDouble(w.feedback);
         w.damping = v.value(QStringLiteral("damping")).toDouble(w.damping);
         w.mix = v.value(QStringLiteral("mix")).toDouble(w.mix);
         e.series.emplace_back(w);
     }
-    if (const QJsonValue wert = effekte.value(QStringLiteral("reverb")); wert.isObject())
+    if (const QJsonValue value = effects.value(QStringLiteral("reverb")); value.isObject())
     {
-        const QJsonObject v = wert.toObject();
+        const QJsonObject v = value.toObject();
         ClipHall w;
         w.an = v.value(QStringLiteral("on")).toBool(false);
         w.size = v.value(QStringLiteral("size")).toDouble(w.size);
@@ -133,7 +133,7 @@ ClipEffects festeEffekte(const QJsonObject& effekte)
 }
 
 /// Ein Loop mit einem Muster und einem Clip darin.
-Loop einClip()
+Loop oneClip()
 {
     Loop loop;
     Pattern m;
@@ -144,60 +144,60 @@ Loop einClip()
     return loop;
 }
 
-QStringList arten(const QJsonArray& reihe)
+QStringList kinds(const QJsonArray& series)
 {
-    QStringList namen;
-    for (const QJsonValue& baustein : reihe) namen << baustein.toObject().value(QStringLiteral("type")).toString();
-    return namen;
+    QStringList names;
+    for (const QJsonValue& effectBlock : series) names << effectBlock.toObject().value(QStringLiteral("type")).toString();
+    return names;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Signal path: eine Schicht traegt eine Reihe — neu nur Envelope, genau eine, hoechstens acht Bausteine")
+TEST_CASE("Loop Signal path: a layer carries a chain — new only Envelope; exactly one; at most eight effect blocks")
 {
     // Entscheide Patrik S117: K2 a (Filter und Drive beliebig oft, Envelope genau einmal), K4 a (acht)
     CHECK(kEffectBlocksMax == 8);
-    Layer neu;
-    REQUIRE(neu.series.size() == 1);
-    CHECK(ist<LayerEnvelope>(neu.series[0]));
-    CHECK(neu.filter() == LayerFilter{});  // kein Filter: die Vorgabe, offen
-    CHECK(neu.filter().partial == 0.0);
-    CHECK(neu.drive().value == 0.0);
-    CHECK(neu.series.size() == 1);  // lesen legt nichts an
+    Layer fresh;
+    REQUIRE(fresh.series.size() == 1);
+    CHECK(actual<LayerEnvelope>(fresh.series[0]));
+    CHECK(fresh.filter() == LayerFilter{});  // kein Filter: die Vorgabe, offen
+    CHECK(fresh.filter().partial == 0.0);
+    CHECK(fresh.drive().value == 0.0);
+    CHECK(fresh.series.size() == 1);  // lesen legt nichts an
 
     // --- der erste Filter und der erste Drive kommen an ihren Platz der alten Folge
-    neu.holeDrive().value = 0.4;
-    neu.holeFilter().partial = 3.0;
-    REQUIRE(neu.series.size() == 3);
-    CHECK(ist<LayerFilter>(neu.series[0]));
-    CHECK(ist<LayerDrive>(neu.series[1]));
-    CHECK(ist<LayerEnvelope>(neu.series[2]));
-    neu.holeFilter().resonance = 0.2;  // noch einmal holen ist derselbe
-    neu.holeDrive().value = 0.5;
-    CHECK(neu.series.size() == 3);
-    CHECK(neu.filter() == LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.2});
-    CHECK(neu.drive().value == 0.5);
+    fresh.holeDrive().value = 0.4;
+    fresh.holeFilter().partial = 3.0;
+    REQUIRE(fresh.series.size() == 3);
+    CHECK(actual<LayerFilter>(fresh.series[0]));
+    CHECK(actual<LayerDrive>(fresh.series[1]));
+    CHECK(actual<LayerEnvelope>(fresh.series[2]));
+    fresh.holeFilter().resonance = 0.2;  // noch einmal holen ist derselbe
+    fresh.holeDrive().value = 0.5;
+    CHECK(fresh.series.size() == 3);
+    CHECK(fresh.filter() == LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.2});
+    CHECK(fresh.drive().value == 0.5);
 
     // --- richten: mehr als acht fallen weg, die Envelope nie
-    std::vector<LayerEffectBlock> viele;
-    for (int i = 0; i < 12; ++i) viele.emplace_back(LayerDrive{0.05 * i});
-    viele.emplace_back(LayerEnvelope{});
-    sanitizeChain(viele);
-    REQUIRE(viele.size() == 8);
-    CHECK(ist<LayerEnvelope>(viele[7]));
-    CHECK(std::count_if(viele.begin(), viele.end(), ist<LayerDrive>) == 7);
-    CHECK(std::get<LayerDrive>(viele[6]).value == doctest::Approx(0.3));  // die ersten sieben bleiben
+    std::vector<LayerEffectBlock> many;
+    for (int i = 0; i < 12; ++i) many.emplace_back(LayerDrive{0.05 * i});
+    many.emplace_back(LayerEnvelope{});
+    sanitizeChain(many);
+    REQUIRE(many.size() == 8);
+    CHECK(actual<LayerEnvelope>(many[7]));
+    CHECK(std::count_if(many.begin(), many.end(), actual<LayerDrive>) == 7);
+    CHECK(std::get<LayerDrive>(many[6]).value == doctest::Approx(0.3));  // die ersten sieben bleiben
 
     // --- von mehreren Envelopes bleibt die erste; fehlt sie, kommt sie ans Ende
-    std::vector<LayerEffectBlock> doppelt = {LayerEnvelope{}, LayerDrive{0.1}, LayerEnvelope{}, LayerFilter{}};
-    sanitizeChain(doppelt);
-    REQUIRE(doppelt.size() == 3);
-    CHECK(ist<LayerEnvelope>(doppelt[0]));
-    CHECK(ist<LayerDrive>(doppelt[1]));
-    CHECK(ist<LayerFilter>(doppelt[2]));
-    std::vector<LayerEffectBlock> leer;
-    sanitizeChain(leer);
-    CHECK(leer == std::vector<LayerEffectBlock>{LayerEnvelope{}});
+    std::vector<LayerEffectBlock> doubled = {LayerEnvelope{}, LayerDrive{0.1}, LayerEnvelope{}, LayerFilter{}};
+    sanitizeChain(doubled);
+    REQUIRE(doubled.size() == 3);
+    CHECK(actual<LayerEnvelope>(doubled[0]));
+    CHECK(actual<LayerDrive>(doubled[1]));
+    CHECK(actual<LayerFilter>(doubled[2]));
+    std::vector<LayerEffectBlock> emptyLoop;
+    sanitizeChain(emptyLoop);
+    CHECK(emptyLoop == std::vector<LayerEffectBlock>{LayerEnvelope{}});
 
     // --- Werte in ihren Grenzen
     std::vector<LayerEffectBlock> wild = {LayerFilter{static_cast<FilterArt>(9), 999.0, -1.0, 5.0}, LayerDrive{7.0}};
@@ -207,10 +207,10 @@ TEST_CASE("Loop Signal path: eine Schicht traegt eine Reihe — neu nur Envelope
     CHECK(std::get<LayerDrive>(wild[1]).value == 1.0);
 }
 
-TEST_CASE("Loop Signal path: .lvinst Fassung 7 — die Reihe steht in der Datei, in jeder Reihenfolge")
+TEST_CASE("Loop Signal path: .lvinst version 7 — the chain is in the file in any order")
 {
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
     Instrument instrument;
     instrument.title = QStringLiteral("Path");
     // zwei Filter, Drive hinter der Envelope: was die feste Folge nicht konnte
@@ -221,305 +221,305 @@ TEST_CASE("Loop Signal path: .lvinst Fassung 7 — die Reihe steht in der Datei,
     const QJsonObject json = alsJson(instrument);
     CHECK(kInstrumentFormatVersion >= 7);  // die Reihe gibt es seit Fassung 7; geschrieben wird die juengste (seit Stufe 18: 8)
     CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
-    const QJsonArray schichten = json.value(QStringLiteral("layers")).toArray();
-    REQUIRE(schichten.size() == 2);
-    const QJsonObject erste = schichten.at(0).toObject();
+    const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
+    REQUIRE(layers.size() == 2);
+    const QJsonObject first = layers.at(0).toObject();
     // die flachen Felder bis Fassung 6 gibt es nicht mehr; die Huellkurve bleibt an der Schicht
-    for (const char* feld : {"drive", "filterCutoff", "filterEnvelope", "filterType", "filterResonance"})
-        CHECK_FALSE(erste.contains(QLatin1String(feld)));
-    for (const char* feld : {"attack", "decay", "sustain", "release"}) CHECK(erste.contains(QLatin1String(feld)));
-    const QJsonArray weg = erste.value(QStringLiteral("path")).toArray();
-    CHECK(arten(weg) == QStringList{QStringLiteral("filter"), QStringLiteral("envelope"), QStringLiteral("drive"),
+    for (const char* field : {"drive", "filterCutoff", "filterEnvelope", "filterType", "filterResonance"})
+        CHECK_FALSE(first.contains(QLatin1String(field)));
+    for (const char* field : {"attack", "decay", "sustain", "release"}) CHECK(first.contains(QLatin1String(field)));
+    const QJsonArray path = first.value(QStringLiteral("path")).toArray();
+    CHECK(kinds(path) == QStringList{QStringLiteral("filter"), QStringLiteral("envelope"), QStringLiteral("drive"),
                                     QStringLiteral("filter")});
-    CHECK(weg.at(0).toObject().value(QStringLiteral("filterType")).toString() == QStringLiteral("highpass"));
-    CHECK(weg.at(0).toObject().value(QStringLiteral("cutoff")).toDouble() == 2.5);
-    CHECK(weg.at(0).toObject().value(QStringLiteral("envelope")).toDouble() == 1.0);
-    CHECK(weg.at(0).toObject().value(QStringLiteral("resonance")).toDouble() == 0.3);
-    CHECK(weg.at(2).toObject().value(QStringLiteral("amount")).toDouble() == 0.4);
-    CHECK(arten(schichten.at(1).toObject().value(QStringLiteral("path")).toArray()) == QStringList{QStringLiteral("envelope")});
+    CHECK(path.at(0).toObject().value(QStringLiteral("filterType")).toString() == QStringLiteral("highpass"));
+    CHECK(path.at(0).toObject().value(QStringLiteral("cutoff")).toDouble() == 2.5);
+    CHECK(path.at(0).toObject().value(QStringLiteral("envelope")).toDouble() == 1.0);
+    CHECK(path.at(0).toObject().value(QStringLiteral("resonance")).toDouble() == 0.3);
+    CHECK(path.at(2).toObject().value(QStringLiteral("amount")).toDouble() == 0.4);
+    CHECK(kinds(layers.at(1).toObject().value(QStringLiteral("path")).toArray()) == QStringList{QStringLiteral("envelope")});
 
     // --- hin und zurueck, als JSON und als Datei
-    Instrument gelesen;
-    REQUIRE(fromJson(json, gelesen));
-    CHECK(gelesen == instrument);
-    const QString pfad = ordner.filePath(QStringLiteral("path.lvinst"));
-    REQUIRE(saveInstrument(instrument, pfad));
-    Instrument ausDatei;
-    REQUIRE(loadInstrument(pfad, ausDatei));
-    ausDatei.name = instrument.name;
-    CHECK(ausDatei == instrument);
+    Instrument loaded;
+    REQUIRE(fromJson(json, loaded));
+    CHECK(loaded == instrument);
+    const QString filePath = folder.filePath(QStringLiteral("path.lvinst"));
+    REQUIRE(saveInstrument(instrument, filePath));
+    Instrument fromFile;
+    REQUIRE(loadInstrument(filePath, fromFile));
+    fromFile.name = instrument.name;
+    CHECK(fromFile == instrument);
 
     // --- ein Baustein, den das Programm nicht kennt, faellt weg; der Rest bleibt
-    const auto mitReihe = [&](const QJsonArray& reihe) {
-        QJsonObject schicht = erste;
-        schicht[QStringLiteral("path")] = reihe;
-        QJsonObject wurzel = json;
-        wurzel[QStringLiteral("layers")] = QJsonArray{schicht};
-        Instrument neu;
-        REQUIRE(fromJson(wurzel, neu));
-        return neu.layers[0].series;
+    const auto withChain = [&](const QJsonArray& series) {
+        QJsonObject layer = first;
+        layer[QStringLiteral("path")] = series;
+        QJsonObject root = json;
+        root[QStringLiteral("layers")] = QJsonArray{layer};
+        Instrument fresh;
+        REQUIRE(fromJson(root, fresh));
+        return fresh.layers[0].series;
     };
-    QJsonArray fremd = weg;
-    fremd.insert(1, QJsonObject{{QStringLiteral("type"), QStringLiteral("chorus")}});
-    CHECK(mitReihe(fremd) == instrument.layers[0].series);
+    QJsonArray foreign = path;
+    foreign.insert(1, QJsonObject{{QStringLiteral("type"), QStringLiteral("chorus")}});
+    CHECK(withChain(foreign) == instrument.layers[0].series);
     // --- mehr als acht: nach dem achten abgeschnitten — die Envelope bleibt
-    QJsonArray lang;
+    QJsonArray longLength;
     for (int i = 0; i < 10; ++i)
-        lang.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("drive")}, {QStringLiteral("amount"), 0.1}});
-    lang.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("envelope")}});
-    const std::vector<LayerEffectBlock> gekuerzt = mitReihe(lang);
-    REQUIRE(gekuerzt.size() == 8);
-    CHECK(ist<LayerEnvelope>(gekuerzt[7]));
+        longLength.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("drive")}, {QStringLiteral("amount"), 0.1}});
+    longLength.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("envelope")}});
+    const std::vector<LayerEffectBlock> shortened = withChain(longLength);
+    REQUIRE(shortened.size() == 8);
+    CHECK(actual<LayerEnvelope>(shortened[7]));
     // --- eine leere Reihe oder eine ohne Envelope bekommt sie
-    CHECK(mitReihe(QJsonArray{}) == std::vector<LayerEffectBlock>{LayerEnvelope{}});
+    CHECK(withChain(QJsonArray{}) == std::vector<LayerEffectBlock>{LayerEnvelope{}});
     // --- eine Fassung von morgen liest das Programm nicht
-    QJsonObject morgen = json;
-    morgen[QStringLiteral("version")] = kInstrumentFormatVersion + 1;
-    bool zuNeu = false;
-    CHECK_FALSE(fromJson(morgen, gelesen, &zuNeu));
-    CHECK(zuNeu);
+    QJsonObject tomorrow = json;
+    tomorrow[QStringLiteral("version")] = kInstrumentFormatVersion + 1;
+    bool tooNew = false;
+    CHECK_FALSE(fromJson(tomorrow, loaded, &tooNew));
+    CHECK(tooNew);
 }
 
-TEST_CASE("Loop Signal path: eine .lvinst bis Fassung 6 liest sich als Filter, Drive, Envelope — jede mitgelieferte")
+TEST_CASE("Loop Signal path: a .lvinst up to version 6 reads as Filter; Drive; Envelope — every bundled one")
 {
     // --- von Hand: die flachen Felder der Fassung 6
-    QJsonObject schicht{{QStringLiteral("waveform"), QStringLiteral("saw")},
+    QJsonObject layer{{QStringLiteral("waveform"), QStringLiteral("saw")},
                         {QStringLiteral("filterCutoff"), 4.0},
                         {QStringLiteral("filterEnvelope"), 2.0},
                         {QStringLiteral("filterType"), QStringLiteral("highpass")},
                         {QStringLiteral("filterResonance"), 0.25},
                         {QStringLiteral("drive"), 0.3}};
-    QJsonObject wurzel{{QStringLiteral("format"), QStringLiteral("lumiviz-instrument")},
+    QJsonObject root{{QStringLiteral("format"), QStringLiteral("lumiviz-instrument")},
                        {QStringLiteral("version"), 6},
-                       {QStringLiteral("layers"), QJsonArray{schicht}}};
-    Instrument alt;
-    REQUIRE(fromJson(wurzel, alt));
-    CHECK(alt.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterArt::HighPass, 4.0, 2.0, 0.25},
+                       {QStringLiteral("layers"), QJsonArray{layer}}};
+    Instrument old;
+    REQUIRE(fromJson(root, old));
+    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterArt::HighPass, 4.0, 2.0, 0.25},
                                                                  LayerDrive{0.3}, LayerEnvelope{}});
     // ein Filter mit Cutoff 0 und ein Drive mit 0 taten nichts: sie werden kein Baustein (K2 a)
-    schicht[QStringLiteral("filterCutoff")] = 0.0;
-    schicht[QStringLiteral("drive")] = 0.0;
-    wurzel[QStringLiteral("layers")] = QJsonArray{schicht};
-    REQUIRE(fromJson(wurzel, alt));
-    CHECK(alt.layers[0].series == std::vector<LayerEffectBlock>{LayerEnvelope{}});
+    layer[QStringLiteral("filterCutoff")] = 0.0;
+    layer[QStringLiteral("drive")] = 0.0;
+    root[QStringLiteral("layers")] = QJsonArray{layer};
+    REQUIRE(fromJson(root, old));
+    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerEnvelope{}});
     // nur Drive
-    schicht[QStringLiteral("drive")] = 0.6;
-    wurzel[QStringLiteral("layers")] = QJsonArray{schicht};
-    REQUIRE(fromJson(wurzel, alt));
-    CHECK(alt.layers[0].series == std::vector<LayerEffectBlock>{LayerDrive{0.6}, LayerEnvelope{}});
+    layer[QStringLiteral("drive")] = 0.6;
+    root[QStringLiteral("layers")] = QJsonArray{layer};
+    REQUIRE(fromJson(root, old));
+    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerDrive{0.6}, LayerEnvelope{}});
     // Fassung 1 ist flach: dieselben Felder an der Wurzel
-    QJsonObject flach{{QStringLiteral("format"), QStringLiteral("lumiviz-instrument")},
+    QJsonObject flat{{QStringLiteral("format"), QStringLiteral("lumiviz-instrument")},
                       {QStringLiteral("version"), 1},
                       {QStringLiteral("filterCutoff"), 3.0},
                       {QStringLiteral("drive"), 0.2}};
-    REQUIRE(fromJson(flach, alt));
-    CHECK(alt.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0},
+    REQUIRE(fromJson(flat, old));
+    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0},
                                                                  LayerDrive{0.2}, LayerEnvelope{}});
 
     // --- jede mitgelieferte Datei: dieselbe Reihe, die sie bis Fassung 6 fest hatte
-    const QDir ordner(repoWurzel().filePath(QStringLiteral("asset/loop/instruments")));
-    const QStringList dateien = ordner.entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
-    REQUIRE(dateien.size() >= 55);
-    int schichtenGeprueft = 0;
-    int mitFilter = 0;
-    int mitDrive = 0;
-    for (const QString& datei : dateien)
+    const QDir folder(repoRoot().filePath(QStringLiteral("asset/loop/instruments")));
+    const QStringList files = folder.entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
+    REQUIRE(files.size() >= 55);
+    int layersChecked = 0;
+    int withFilter = 0;
+    int withDrive = 0;
+    for (const QString& file : files)
     {
-        CAPTURE(datei.toStdString());
-        const QJsonObject json = liesJson(ordner.filePath(datei));
+        CAPTURE(file.toStdString());
+        const QJsonObject json = readJson(folder.filePath(file));
         REQUIRE(!json.isEmpty());
         Instrument instrument;
-        REQUIRE(loadInstrument(ordner.filePath(datei), instrument));
-        const int fassung = json.value(QStringLiteral("version")).toInt(1);
-        QJsonArray schichten = json.value(QStringLiteral("layers")).toArray();
-        if (fassung < 2) schichten = QJsonArray{json};
-        REQUIRE(static_cast<int>(instrument.layers.size()) == schichten.size());
-        for (int i = 0; i < schichten.size(); ++i)
+        REQUIRE(loadInstrument(folder.filePath(file), instrument));
+        const int version = json.value(QStringLiteral("version")).toInt(1);
+        QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
+        if (version < 2) layers = QJsonArray{json};
+        REQUIRE(static_cast<int>(instrument.layers.size()) == layers.size());
+        for (int i = 0; i < layers.size(); ++i)
         {
             CAPTURE(i);
-            const QJsonObject s = schichten.at(i).toObject();
-            const std::vector<LayerEffectBlock>& reihe = instrument.layers[static_cast<std::size_t>(i)].series;
-            CHECK(std::count_if(reihe.begin(), reihe.end(), ist<LayerEnvelope>) == 1);
+            const QJsonObject s = layers.at(i).toObject();
+            const std::vector<LayerEffectBlock>& series = instrument.layers[static_cast<std::size_t>(i)].series;
+            CHECK(std::count_if(series.begin(), series.end(), actual<LayerEnvelope>) == 1);
             if (s.contains(QStringLiteral("path"))) continue;  // schon Fassung 7: sie traegt ihre Reihe selbst
-            CHECK(reihe == festeReihe(s));
-            ++schichtenGeprueft;
-            if (ist<LayerFilter>(reihe[0])) ++mitFilter;
-            if (std::any_of(reihe.begin(), reihe.end(), ist<LayerDrive>)) ++mitDrive;
+            CHECK(series == fixedChain(s));
+            ++layersChecked;
+            if (actual<LayerFilter>(series[0])) ++withFilter;
+            if (std::any_of(series.begin(), series.end(), actual<LayerDrive>)) ++withDrive;
         }
         // schreiben und lesen ergeben dasselbe
-        Instrument nochmal;
-        nochmal.name = instrument.name;
-        REQUIRE(fromJson(alsJson(instrument), nochmal));
-        CHECK(nochmal == instrument);
+        Instrument again;
+        again.name = instrument.name;
+        REQUIRE(fromJson(alsJson(instrument), again));
+        CHECK(again == instrument);
     }
-    MESSAGE(dateien.size() << " Instrumente, " << schichtenGeprueft << " Schichten bis Fassung 6 geprueft, davon " << mitFilter
-                           << " mit Filter, " << mitDrive << " mit Drive");
-    CHECK(mitFilter > 0);
-    CHECK(mitDrive > 0);
+    MESSAGE(files.size() << " instruments, " << layersChecked << " layers up to version 6 checked, of these " << withFilter
+                           << " with Filter, " << withDrive << " with Drive");
+    CHECK(withFilter > 0);
+    CHECK(withDrive > 0);
 }
 
-TEST_CASE("Loop Signal path: ein Clip traegt eine Reihe — .lvloop Fassung 5 mit dem Filter als viertem Baustein")
+TEST_CASE("Loop Signal path: a clip carries a chain — .lvloop version 5 with the filter as the fourth effect block")
 {
     // Entscheide Patrik S117: K3 a (Filter, Distortion, Echo, Reverb, beliebig oft, freie Folge), K4 a (acht)
-    ClipEffects leer;
-    CHECK(leer.series.empty());
-    CHECK_FALSE(leer.anyOn());
-    CHECK(leer.first<ClipHall>() == nullptr);
-    CHECK(leer.value<ClipHall>() == ClipHall{});  // die Vorgabe, ausgeschaltet
-    CHECK(leer.series.empty());                   // lesen legt nichts an
+    ClipEffects emptyLoop;
+    CHECK(emptyLoop.series.empty());
+    CHECK_FALSE(emptyLoop.anyOn());
+    CHECK(emptyLoop.first<ClipHall>() == nullptr);
+    CHECK(emptyLoop.value<ClipHall>() == ClipHall{});  // die Vorgabe, ausgeschaltet
+    CHECK(emptyLoop.series.empty());                   // lesen legt nichts an
 
     // --- der erste je Art kommt an seinen Platz der alten Folge, der Filter davor
-    ClipEffects geholt;
-    geholt.hole<ClipHall>().an = true;
-    geholt.hole<ClipDistortion>().drive = 0.8;
-    geholt.hole<ClipFilter>().hz = 500.0;
-    geholt.hole<ClipEcho>().mix = 0.1;
-    geholt.hole<ClipHall>().mix = 0.5;  // noch einmal holen ist derselbe
-    REQUIRE(geholt.series.size() == 4);
-    CHECK(std::holds_alternative<ClipFilter>(geholt.series[0]));
-    CHECK(std::holds_alternative<ClipDistortion>(geholt.series[1]));
-    CHECK(std::holds_alternative<ClipEcho>(geholt.series[2]));
-    CHECK(std::holds_alternative<ClipHall>(geholt.series[3]));
-    CHECK(geholt.anyOn());  // nur der Hall ist an
+    ClipEffects fetched;
+    fetched.hole<ClipHall>().an = true;
+    fetched.hole<ClipDistortion>().drive = 0.8;
+    fetched.hole<ClipFilter>().hz = 500.0;
+    fetched.hole<ClipEcho>().mix = 0.1;
+    fetched.hole<ClipHall>().mix = 0.5;  // noch einmal holen ist derselbe
+    REQUIRE(fetched.series.size() == 4);
+    CHECK(std::holds_alternative<ClipFilter>(fetched.series[0]));
+    CHECK(std::holds_alternative<ClipDistortion>(fetched.series[1]));
+    CHECK(std::holds_alternative<ClipEcho>(fetched.series[2]));
+    CHECK(std::holds_alternative<ClipHall>(fetched.series[3]));
+    CHECK(fetched.anyOn());  // nur der Hall ist an
 
     // --- die Datei: eine freie Folge, zwei Echos, ein ausgeschalteter Baustein
-    Loop loop = einClip();
-    const ClipEffects reihe{{ClipEcho{true, EchoTime::Quarter, 0.5, 0.2, 0.4}, ClipFilter{true, FilterArt::HighPass, 300.0, 0.4},
+    Loop loop = oneClip();
+    const ClipEffects series{{ClipEcho{true, EchoTime::Quarter, 0.5, 0.2, 0.4}, ClipFilter{true, FilterArt::HighPass, 300.0, 0.4},
                              ClipDistortion{false, 0.6, 0.5, 1.0}, ClipEcho{true, EchoTime::Eighth, 0.3, 0.1, 0.2},
                              ClipHall{true, 0.5, 2.0, 0.4, 0.3}}};
-    loop.channels[0].clips[0].effects = reihe;
+    loop.channels[0].clips[0].effects = series;
     const QJsonObject json = alsJson(loop);
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // seit S144: frozen am Clip (13); seit S140: die Spuren ueber der Zeit (12); seit S139: der Fader je Kanal (11); seit S136: Legato, Slide, Bend (10); S134: Strum und Artikulationen (9); S132: die Saite einer Note (8); S124: Muster ab 1 Takt (6), fxOn am Clip (7)
-    const auto clipIn = [](const QJsonObject& wurzel) {
-        return wurzel.value(QStringLiteral("channels")).toArray().at(0).toObject().value(QStringLiteral("clips")).toArray().at(0).toObject();
+    const auto clipIn = [](const QJsonObject& root) {
+        return root.value(QStringLiteral("channels")).toArray().at(0).toObject().value(QStringLiteral("clips")).toArray().at(0).toObject();
     };
     CHECK_FALSE(clipIn(json).contains(QStringLiteral("effects")));
-    const QJsonArray weg = clipIn(json).value(QStringLiteral("path")).toArray();
-    CHECK(arten(weg) == QStringList{QStringLiteral("echo"), QStringLiteral("filter"), QStringLiteral("distortion"),
+    const QJsonArray path = clipIn(json).value(QStringLiteral("path")).toArray();
+    CHECK(kinds(path) == QStringList{QStringLiteral("echo"), QStringLiteral("filter"), QStringLiteral("distortion"),
                                     QStringLiteral("echo"), QStringLiteral("reverb")});
-    CHECK(weg.at(1).toObject().value(QStringLiteral("filterType")).toString() == QStringLiteral("highpass"));
-    CHECK(weg.at(1).toObject().value(QStringLiteral("cutoff")).toDouble() == 300.0);  // in Hertz
-    CHECK(weg.at(1).toObject().value(QStringLiteral("resonance")).toDouble() == 0.4);
-    CHECK(weg.at(2).toObject().value(QStringLiteral("on")).toBool(true) == false);
-    Loop gelesen;
-    QStringList bericht;
-    REQUIRE(fromJson(json, gelesen, {}, &bericht));
-    CHECK(bericht.isEmpty());
-    CHECK(gelesen == loop);
-    CHECK(gelesen.channels[0].clips[0].effects == reihe);
+    CHECK(path.at(1).toObject().value(QStringLiteral("filterType")).toString() == QStringLiteral("highpass"));
+    CHECK(path.at(1).toObject().value(QStringLiteral("cutoff")).toDouble() == 300.0);  // in Hertz
+    CHECK(path.at(1).toObject().value(QStringLiteral("resonance")).toDouble() == 0.4);
+    CHECK(path.at(2).toObject().value(QStringLiteral("on")).toBool(true) == false);
+    Loop loaded;
+    QStringList report;
+    REQUIRE(fromJson(json, loaded, {}, &report));
+    CHECK(report.isEmpty());
+    CHECK(loaded == loop);
+    CHECK(loaded.channels[0].clips[0].effects == series);
     // jeder Baustein, der nachklingt, zaehlt: zwei Echos und der Hall
-    ClipEffects einEcho = reihe;
-    einEcho.series.erase(einEcho.series.begin() + 3);
-    CHECK(tailSeconds(reihe, 120.0) > tailSeconds(einEcho, 120.0));
+    ClipEffects oneEcho = series;
+    oneEcho.series.erase(oneEcho.series.begin() + 3);
+    CHECK(tailSeconds(series, 120.0) > tailSeconds(oneEcho, 120.0));
 
     // --- ein Baustein, den das Programm nicht kennt, faellt weg und steht im Bericht
-    const auto mitReihe = [&](const QJsonArray& neueReihe, QStringList* meldung = nullptr) {
+    const auto withChain = [&](const QJsonArray& newChain, QStringList* message = nullptr) {
         QJsonObject clip = clipIn(json);
-        clip[QStringLiteral("path")] = neueReihe;
-        QJsonObject kanal = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
-        kanal[QStringLiteral("clips")] = QJsonArray{clip};
-        QJsonObject wurzel = json;
-        wurzel[QStringLiteral("channels")] = QJsonArray{kanal};
-        Loop neu;
-        REQUIRE(fromJson(wurzel, neu, {}, meldung));
-        return neu.channels[0].clips[0].effects;
+        clip[QStringLiteral("path")] = newChain;
+        QJsonObject channel = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
+        channel[QStringLiteral("clips")] = QJsonArray{clip};
+        QJsonObject root = json;
+        root[QStringLiteral("channels")] = QJsonArray{channel};
+        Loop fresh;
+        REQUIRE(fromJson(root, fresh, {}, message));
+        return fresh.channels[0].clips[0].effects;
     };
-    QJsonArray fremd = weg;
-    fremd.insert(2, QJsonObject{{QStringLiteral("type"), QStringLiteral("autotune")}});
-    bericht.clear();
-    CHECK(mitReihe(fremd, &bericht) == reihe);
-    CHECK(bericht == QStringList{QStringLiteral("Unknown effect 'autotune'")});
+    QJsonArray foreign = path;
+    foreign.insert(2, QJsonObject{{QStringLiteral("type"), QStringLiteral("autotune")}});
+    report.clear();
+    CHECK(withChain(foreign, &report) == series);
+    CHECK(report == QStringList{QStringLiteral("Unknown effect 'autotune'")});
 
     // --- mehr als acht: nach dem achten abgeschnitten; Werte in ihren Grenzen
-    QJsonArray lang;
-    for (int i = 0; i < 11; ++i) lang.append(weg.at(i % weg.size()));
-    CHECK(mitReihe(lang).series.size() == 8);
-    QJsonObject tief = weg.at(1).toObject();
-    tief[QStringLiteral("cutoff")] = 5.0;
-    tief[QStringLiteral("resonance")] = 3.0;
-    QJsonObject hoch = tief;
-    hoch[QStringLiteral("cutoff")] = 99999.0;
-    hoch[QStringLiteral("filterType")] = QStringLiteral("notch");  // unbekannt: der Tiefpass
-    const ClipEffects grenzen = mitReihe(QJsonArray{tief, hoch});
-    REQUIRE(grenzen.series.size() == 2);
-    CHECK(std::get<ClipFilter>(grenzen.series[0]) == ClipFilter{true, FilterArt::HighPass, kClipFilterHzMin, 1.0});
-    CHECK(std::get<ClipFilter>(grenzen.series[1]) == ClipFilter{true, FilterArt::LowPass, kClipFilterHzMax, 1.0});
+    QJsonArray longLength;
+    for (int i = 0; i < 11; ++i) longLength.append(path.at(i % path.size()));
+    CHECK(withChain(longLength).series.size() == 8);
+    QJsonObject low = path.at(1).toObject();
+    low[QStringLiteral("cutoff")] = 5.0;
+    low[QStringLiteral("resonance")] = 3.0;
+    QJsonObject high = low;
+    high[QStringLiteral("cutoff")] = 99999.0;
+    high[QStringLiteral("filterType")] = QStringLiteral("notch");  // unbekannt: der Tiefpass
+    const ClipEffects limits = withChain(QJsonArray{low, high});
+    REQUIRE(limits.series.size() == 2);
+    CHECK(std::get<ClipFilter>(limits.series[0]) == ClipFilter{true, FilterArt::HighPass, kClipFilterHzMin, 1.0});
+    CHECK(std::get<ClipFilter>(limits.series[1]) == ClipFilter{true, FilterArt::LowPass, kClipFilterHzMax, 1.0});
     CHECK(kClipFilterHzMin == 40.0);
     CHECK(kClipFilterHzMax == 18000.0);
 }
 
-TEST_CASE("Loop Signal path: eine .lvloop bis Fassung 4 liest ihre Effekte als Distortion, Echo, Reverb — jede mitgelieferte")
+TEST_CASE("Loop Signal path: a .lvloop up to version 4 reads its effects as Distortion; Echo; Reverb — every bundled one")
 {
     // --- von Hand: das Feld `effects` der Fassungen 3 und 4 trug nur, was von der Vorgabe abwich
-    Loop loop = einClip();
+    Loop loop = oneClip();
     QJsonObject json = alsJson(loop);
     json[QStringLiteral("version")] = 4;
     {
-        QJsonObject kanal = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
-        QJsonObject clip = kanal.value(QStringLiteral("clips")).toArray().at(0).toObject();
+        QJsonObject channel = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
+        QJsonObject clip = channel.value(QStringLiteral("clips")).toArray().at(0).toObject();
         clip[QStringLiteral("effects")] =
             QJsonObject{{QStringLiteral("reverb"), QJsonObject{{QStringLiteral("on"), true}, {QStringLiteral("decay"), 3.0}}},
                         {QStringLiteral("distortion"), QJsonObject{{QStringLiteral("on"), false}, {QStringLiteral("drive"), 0.8}}}};
-        kanal[QStringLiteral("clips")] = QJsonArray{clip};
-        json[QStringLiteral("channels")] = QJsonArray{kanal};
+        channel[QStringLiteral("clips")] = QJsonArray{clip};
+        json[QStringLiteral("channels")] = QJsonArray{channel};
     }
-    Loop alt;
-    QStringList bericht;
-    REQUIRE(fromJson(json, alt, {}, &bericht));
-    CHECK(bericht.isEmpty());
-    ClipDistortion verzerrung;  // aus, aber eingestellt: er steht in der Reihe
-    verzerrung.drive = 0.8;
+    Loop old;
+    QStringList report;
+    REQUIRE(fromJson(json, old, {}, &report));
+    CHECK(report.isEmpty());
+    ClipDistortion distortion;  // aus, aber eingestellt: er steht in der Reihe
+    distortion.drive = 0.8;
     ClipHall hall;
     hall.an = true;
     hall.seconds = 3.0;
     // kein Echo in der Datei: kein Baustein
-    CHECK(alt.channels[0].clips[0].effects == ClipEffects{{verzerrung, hall}});
+    CHECK(old.channels[0].clips[0].effects == ClipEffects{{distortion, hall}});
 
     // --- jede mitgelieferte Datei: dieselbe Reihe, die ihre Clips bis Fassung 4 fest hatten
-    int dateien = 0;
-    int clipsGeprueft = 0;
-    int mitEffekten = 0;
+    int files = 0;
+    int clipsChecked = 0;
+    int withEffects = 0;
     // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W2 a)
-    for (const QString& pfad : mitgelieferteLoops())
+    for (const QString& filePath : bundledLoops())
     {
-        CAPTURE(pfad.toStdString());
-        const QJsonObject wurzel = liesJson(pfad);
-        REQUIRE(!wurzel.isEmpty());
-        Loop geladen;
-        REQUIRE(loadLoop(pfad, geladen));
-        ++dateien;
-        const QJsonArray kanaele = wurzel.value(QStringLiteral("channels")).toArray();
-        REQUIRE(static_cast<int>(geladen.channels.size()) == kanaele.size());
-        for (int k = 0; k < kanaele.size(); ++k)
+        CAPTURE(filePath.toStdString());
+        const QJsonObject root = readJson(filePath);
+        REQUIRE(!root.isEmpty());
+        Loop loaded;
+        REQUIRE(loadLoop(filePath, loaded));
+        ++files;
+        const QJsonArray channels = root.value(QStringLiteral("channels")).toArray();
+        REQUIRE(static_cast<int>(loaded.channels.size()) == channels.size());
+        for (int k = 0; k < channels.size(); ++k)
         {
-            const std::vector<LoopClip>& clips = geladen.channels[static_cast<std::size_t>(k)].clips;
-            for (const QJsonValue& eintrag : kanaele.at(k).toObject().value(QStringLiteral("clips")).toArray())
+            const std::vector<LoopClip>& clips = loaded.channels[static_cast<std::size_t>(k)].clips;
+            for (const QJsonValue& entry : channels.at(k).toObject().value(QStringLiteral("clips")).toArray())
             {
-                const QJsonObject c = eintrag.toObject();
+                const QJsonObject c = entry.toObject();
                 if (c.contains(QStringLiteral("path"))) continue;  // schon Fassung 5: er traegt seine Reihe selbst
-                const QString muster = c.value(QStringLiteral("pattern")).toString();
+                const QString pattern = c.value(QStringLiteral("pattern")).toString();
                 const int start = c.value(QStringLiteral("start")).toInt(0);
                 CAPTURE(k);
                 CAPTURE(start);
-                const auto clip = std::find_if(clips.begin(), clips.end(), [&](const LoopClip& einer) {
-                    return einer.pattern == muster && einer.startBar == start;
+                const auto clip = std::find_if(clips.begin(), clips.end(), [&](const LoopClip& single) {
+                    return single.pattern == pattern && single.startBar == start;
                 });
                 REQUIRE(clip != clips.end());
-                const ClipEffects erwartet = festeEffekte(c.value(QStringLiteral("effects")).toObject());
-                CHECK(clip->effects == erwartet);
-                ++clipsGeprueft;
-                if (!erwartet.series.empty()) ++mitEffekten;
+                const ClipEffects expected = fixedEffects(c.value(QStringLiteral("effects")).toObject());
+                CHECK(clip->effects == expected);
+                ++clipsChecked;
+                if (!expected.series.empty()) ++withEffects;
             }
         }
         // schreiben und lesen ergeben dasselbe
-        const QString basis = QFileInfo(pfad).absolutePath();
-        Loop nochmal;
-        REQUIRE(fromJson(alsJson(geladen, basis), nochmal, basis));
-        CHECK(nochmal == geladen);
+        const QString basis = QFileInfo(filePath).absolutePath();
+        Loop again;
+        REQUIRE(fromJson(alsJson(loaded, basis), again, basis));
+        CHECK(again == loaded);
     }
-    MESSAGE(dateien << " Loops, " << clipsGeprueft << " Clips bis Fassung 4 geprueft, davon " << mitEffekten << " mit Effekten");
-    CHECK(dateien >= 20);
-    CHECK(mitEffekten >= 5);  // die fuenf aus effects_demo.lvloop
+    MESSAGE(files << " Loops, " << clipsChecked << " clips up to version 4 checked, of these " << withEffects << " with effects");
+    CHECK(files >= 20);
+    CHECK(withEffects >= 5);  // die fuenf aus effects_demo.lvloop
 }
 
 // =============================================================================
@@ -535,341 +535,341 @@ namespace
 constexpr int kRate = 44100;
 
 /// Der groesste Betrag der linken Seite in einem Stueck des Tons.
-double spitzeIn(const Sound& klang, double vonMs, double bisMs)
+double peakIn(const Sound& sound, double fromMs, double toMs)
 {
-    const auto von = static_cast<std::size_t>(vonMs * kRate / 1000.0);
-    const auto bis = std::min(static_cast<std::size_t>(bisMs * kRate / 1000.0), klang.data.size() / 2);
-    double groesster = 0.0;
-    for (std::size_t f = von; f < bis; ++f) groesster = std::max(groesster, static_cast<double>(std::abs(klang.data[2 * f])));
-    return groesster;
+    const auto from = static_cast<std::size_t>(fromMs * kRate / 1000.0);
+    const auto to = std::min(static_cast<std::size_t>(toMs * kRate / 1000.0), sound.data.size() / 2);
+    double largest = 0.0;
+    for (std::size_t f = from; f < to; ++f) largest = std::max(largest, static_cast<double>(std::abs(sound.data[2 * f])));
+    return largest;
 }
 
-double summeBetraege(const std::vector<float>& daten)
+double sumOfMagnitudes(const std::vector<float>& data)
 {
-    double summe = 0.0;
-    for (const float wert : daten) summe += std::abs(wert);
-    return summe;
+    double sum = 0.0;
+    for (const float value : data) sum += std::abs(value);
+    return sum;
 }
 
 /// Ein Instrument mit einer Schicht und dieser Reihe.
-Instrument mitReihe(Oscillation schwingung, std::vector<LayerEffectBlock> reihe)
+Instrument withChain(Oscillation oscillation, std::vector<LayerEffectBlock> series)
 {
     Instrument instrument;
-    Layer& schicht = instrument.layers[0];
-    schicht.oscillation = schwingung;
-    schicht.attackMs = 5.0;
-    schicht.decayMs = 60.0;
-    schicht.hold = 0.2;
-    schicht.releaseMs = 100.0;
-    schicht.series = std::move(reihe);
+    Layer& layer = instrument.layers[0];
+    layer.oscillation = oscillation;
+    layer.attackMs = 5.0;
+    layer.decayMs = 60.0;
+    layer.hold = 0.2;
+    layer.releaseMs = 100.0;
+    layer.series = std::move(series);
     return instrument;
 }
 
 /// Ein Sinus von `hz` auf beiden Seiten.
-std::vector<float> sinusTon(double hz, int frames, float spitze = 0.5f)
+std::vector<float> sineTone(double hz, int frames, float peak = 0.5f)
 {
-    std::vector<float> werte(2 * static_cast<std::size_t>(frames));
+    std::vector<float> values(2 * static_cast<std::size_t>(frames));
     for (int f = 0; f < frames; ++f)
     {
-        const auto wert = static_cast<float>(spitze * std::sin(2.0 * 3.14159265358979323846 * hz * f / kRate));
-        werte[static_cast<std::size_t>(2 * f)] = wert;
-        werte[static_cast<std::size_t>(2 * f + 1)] = wert;
+        const auto value = static_cast<float>(peak * std::sin(2.0 * 3.14159265358979323846 * hz * f / kRate));
+        values[static_cast<std::size_t>(2 * f)] = value;
+        values[static_cast<std::size_t>(2 * f + 1)] = value;
     }
-    return werte;
+    return values;
 }
 
 /// Eine Kette ueber einen Ton rechnen, in Bloecken von `block` Abtastwerten.
-std::vector<float> durchKette(const ClipEffects& effekte, std::vector<float> werte, int block = 441)
+std::vector<float> throughChain(const ClipEffects& effects, std::vector<float> values, int block = 441)
 {
-    ClipEffectChain kette;
-    kette.setUp(effekte, kRate, 120.0);
-    const int frames = static_cast<int>(werte.size() / 2);
-    for (int stelle = 0; stelle < frames; stelle += block)
-        kette.compute(werte.data() + 2 * static_cast<std::ptrdiff_t>(stelle), std::min(block, frames - stelle));
-    return werte;
+    ClipEffectChain chain;
+    chain.setUp(effects, kRate, 120.0);
+    const int frames = static_cast<int>(values.size() / 2);
+    for (int position = 0; position < frames; position += block)
+        chain.compute(values.data() + 2 * static_cast<std::ptrdiff_t>(position), std::min(block, frames - position));
+    return values;
 }
 
 /// Eine feste Rechenarbeit, gegen die sich eine Messung vergleichen laesst:
 /// drosselt der Rechner, dauert auch sie laenger (S106).
-double taktprobeMs()
+double clockProbeMs()
 {
     const auto start = std::chrono::steady_clock::now();
-    volatile double summe = 0.0;
-    for (int i = 1; i <= 4'000'000; ++i) summe = summe + std::sqrt(static_cast<double>(i));
+    volatile double sum = 0.0;
+    for (int i = 1; i <= 4'000'000; ++i) sum = sum + std::sqrt(static_cast<double>(i));
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 }
 
 }  // namespace
 
-TEST_CASE("Loop Signal path: die Schicht rechnet ihre Reihe — die Reihenfolge ist zu hoeren, zwei Filter filtern zweimal")
+TEST_CASE("Loop Signal path: the layer computes its chain — the order can be heard; two filters filter twice")
 {
     // --- Drive vor oder hinter der Envelope (K2 a): hinter ihr verzerrt er den schon leisen
     //     Ton weniger hart, hebt ihn aber an — im gehaltenen Teil ist der Ton viel lauter
-    const Instrument davor = mitReihe(Oscillation::Sinus, {LayerDrive{0.8}, LayerEnvelope{}});
-    const Instrument dahinter = mitReihe(Oscillation::Sinus, {LayerEnvelope{}, LayerDrive{0.8}});
-    const Sound tonDavor = renderTone(davor, 57, 600.0, kRate);
-    const Sound tonDahinter = renderTone(dahinter, 57, 600.0, kRate);
-    REQUIRE(tonDavor.frames() == tonDahinter.frames());
+    const Instrument before = withChain(Oscillation::Sinus, {LayerDrive{0.8}, LayerEnvelope{}});
+    const Instrument behind = withChain(Oscillation::Sinus, {LayerEnvelope{}, LayerDrive{0.8}});
+    const Sound toneBefore = renderTone(before, 57, 600.0, kRate);
+    const Sound toneAfter = renderTone(behind, 57, 600.0, kRate);
+    REQUIRE(toneBefore.frames() == toneAfter.frames());
     // gehalten wird bei 0,2: davor 0,5 * 0,2 = 0,1; dahinter 0,5 * tanh(6,4 * 0,2) / tanh(6,4) = 0,43
-    CHECK(spitzeIn(tonDavor, 400.0, 600.0) == doctest::Approx(0.1).epsilon(0.02));
-    CHECK(spitzeIn(tonDahinter, 400.0, 600.0) == doctest::Approx(0.428).epsilon(0.02));
+    CHECK(peakIn(toneBefore, 400.0, 600.0) == doctest::Approx(0.1).epsilon(0.02));
+    CHECK(peakIn(toneAfter, 400.0, 600.0) == doctest::Approx(0.428).epsilon(0.02));
     // der Ton endet, wo die Envelope auch steht: ihr letzter Wert ist winzig, Drive hebt ihn kaum
-    CHECK(std::abs(tonDahinter.data.back()) < 1.0e-5f);
+    CHECK(std::abs(toneAfter.data.back()) < 1.0e-5f);
 
     // --- ein offener Filter und ein Drive mit 0 tun nichts: dieselben Werte wie ohne sie
-    const Instrument schlicht = mitReihe(Oscillation::Sawtooth, {LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0}, LayerEnvelope{}});
-    const Instrument mitNichts =
-        mitReihe(Oscillation::Sawtooth, {LayerDrive{0.0}, LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0},
+    const Instrument simple = withChain(Oscillation::Sawtooth, {LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0}, LayerEnvelope{}});
+    const Instrument withNothing =
+        withChain(Oscillation::Sawtooth, {LayerDrive{0.0}, LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0},
                                      LayerFilter{FilterArt::HighPass, 0.0, 5.0, 0.7}, LayerEnvelope{}, LayerDrive{0.0}});
-    CHECK(renderTone(mitNichts, 60, 300.0, kRate).data == renderTone(schlicht, 60, 300.0, kRate).data);
+    CHECK(renderTone(withNothing, 60, 300.0, kRate).data == renderTone(simple, 60, 300.0, kRate).data);
 
     // --- zwei Filter (der Clap aus §4h): Rauschen durch Hochpass und Tiefpass ist ein Band —
     //     weniger als durch einen der beiden allein, und zweimal derselbe filtert steiler
-    const LayerFilter hoch{FilterArt::HighPass, 4.0, 0.0, 0.0};
-    const LayerFilter tief{FilterArt::LowPass, 8.0, 0.0, 0.0};
-    const auto rausch = [&](std::vector<LayerEffectBlock> reihe) {
-        return summeBetraege(renderTone(mitReihe(Oscillation::WhiteNoise, std::move(reihe)), 69, 300.0, kRate).data);
+    const LayerFilter high{FilterArt::HighPass, 4.0, 0.0, 0.0};
+    const LayerFilter low{FilterArt::LowPass, 8.0, 0.0, 0.0};
+    const auto noise = [&](std::vector<LayerEffectBlock> series) {
+        return sumOfMagnitudes(renderTone(withChain(Oscillation::WhiteNoise, std::move(series)), 69, 300.0, kRate).data);
     };
-    const double nurHoch = rausch({hoch, LayerEnvelope{}});
-    const double nurTief = rausch({tief, LayerEnvelope{}});
-    const double band = rausch({hoch, tief, LayerEnvelope{}});
-    const double zweimalTief = rausch({tief, tief, LayerEnvelope{}});
-    CHECK(band < nurHoch * 0.9);
-    CHECK(band < nurTief * 0.9);
-    CHECK(zweimalTief < nurTief * 0.95);
+    const double highOnly = noise({high, LayerEnvelope{}});
+    const double lowOnly = noise({low, LayerEnvelope{}});
+    const double band = noise({high, low, LayerEnvelope{}});
+    const double twiceLow = noise({low, low, LayerEnvelope{}});
+    CHECK(band < highOnly * 0.9);
+    CHECK(band < lowOnly * 0.9);
+    CHECK(twiceLow < lowOnly * 0.95);
     CHECK(band > 0.0);
 
     // --- ein Filter hinter der Envelope schwingt nach: der Ton endet trotzdem bei null
-    const Instrument filterHinten =
-        mitReihe(Oscillation::Sawtooth, {LayerEnvelope{}, LayerFilter{FilterArt::Bandpass, 2.0, 0.0, 0.9}});
-    const Sound hinten = renderTone(filterHinten, 45, 200.0, kRate);
-    CHECK(hinten.data.back() == 0.0f);
-    CHECK(hinten.data[hinten.data.size() - 2] == 0.0f);
-    CHECK(spitzeIn(hinten, 0.0, 200.0) > 0.01);
-    const Instrument filterVorn =
-        mitReihe(Oscillation::Sawtooth, {LayerFilter{FilterArt::Bandpass, 2.0, 0.0, 0.9}, LayerEnvelope{}});
-    CHECK(renderTone(filterVorn, 45, 200.0, kRate).data != hinten.data);
+    const Instrument filterLast =
+        withChain(Oscillation::Sawtooth, {LayerEnvelope{}, LayerFilter{FilterArt::Bandpass, 2.0, 0.0, 0.9}});
+    const Sound rear = renderTone(filterLast, 45, 200.0, kRate);
+    CHECK(rear.data.back() == 0.0f);
+    CHECK(rear.data[rear.data.size() - 2] == 0.0f);
+    CHECK(peakIn(rear, 0.0, 200.0) > 0.01);
+    const Instrument filterFirst =
+        withChain(Oscillation::Sawtooth, {LayerFilter{FilterArt::Bandpass, 2.0, 0.0, 0.9}, LayerEnvelope{}});
+    CHECK(renderTone(filterFirst, 45, 200.0, kRate).data != rear.data);
 
     // --- die Saite hatte nie einen Filter: sie ueberspringt die der Reihe weiter; Drive wirkt
-    const Instrument saite = mitReihe(Oscillation::String, {LayerEnvelope{}});
-    const Instrument saiteFilter = mitReihe(Oscillation::String, {LayerFilter{FilterArt::LowPass, 1.0, 0.0, 0.5}, LayerEnvelope{}});
-    const Instrument saiteDrive = mitReihe(Oscillation::String, {LayerDrive{0.6}, LayerEnvelope{}});
-    CHECK(renderTone(saiteFilter, 52, 300.0, kRate).data == renderTone(saite, 52, 300.0, kRate).data);
-    CHECK(renderTone(saiteDrive, 52, 300.0, kRate).data != renderTone(saite, 52, 300.0, kRate).data);
+    const Instrument stringIndex = withChain(Oscillation::String, {LayerEnvelope{}});
+    const Instrument stringFilter = withChain(Oscillation::String, {LayerFilter{FilterArt::LowPass, 1.0, 0.0, 0.5}, LayerEnvelope{}});
+    const Instrument stringDrive = withChain(Oscillation::String, {LayerDrive{0.6}, LayerEnvelope{}});
+    CHECK(renderTone(stringFilter, 52, 300.0, kRate).data == renderTone(stringIndex, 52, 300.0, kRate).data);
+    CHECK(renderTone(stringDrive, 52, 300.0, kRate).data != renderTone(stringIndex, 52, 300.0, kRate).data);
 
     // --- eine Aufnahme hat zwei Seiten: jeder Filter der Reihe fuehrt je Seite sein Gedaechtnis —
     //     das belegt test_LoopSample.cpp am Filter; hier nur: derselbe Aufruf, dieselben Werte
-    const Instrument voll = mitReihe(Oscillation::Square, {hoch, LayerDrive{0.5}, tief, LayerEnvelope{}, LayerDrive{0.2},
-                                                           LayerFilter{FilterArt::Bandpass, 3.0, 2.0, 0.4}, tief, hoch});
-    CHECK(voll.layers[0].series.size() == static_cast<std::size_t>(kEffectBlocksMax));
-    CHECK(renderTone(voll, 60, 250.0, kRate).data == renderTone(voll, 60, 250.0, kRate).data);
-    CHECK(renderTone(voll, 60, 250.0, kRate).data.back() == 0.0f);
+    const Instrument full = withChain(Oscillation::Square, {high, LayerDrive{0.5}, low, LayerEnvelope{}, LayerDrive{0.2},
+                                                           LayerFilter{FilterArt::Bandpass, 3.0, 2.0, 0.4}, low, high});
+    CHECK(full.layers[0].series.size() == static_cast<std::size_t>(kEffectBlocksMax));
+    CHECK(renderTone(full, 60, 250.0, kRate).data == renderTone(full, 60, 250.0, kRate).data);
+    CHECK(renderTone(full, 60, 250.0, kRate).data.back() == 0.0f);
 }
 
-TEST_CASE("Loop Signal path: die Kette am Clip rechnet in freier Reihenfolge — und den Filter in Hertz")
+TEST_CASE("Loop Signal path: the chain on the clip computes in free order — and the filter in hertz")
 {
     const int frames = 2 * kRate;  // zwei Sekunden: bei 120 BPM vier Viertel
-    std::vector<float> schlag(2 * static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> strike(2 * static_cast<std::size_t>(frames), 0.0f);
     for (int f = 0; f < 2000; ++f)  // ein kurzer Ton am Anfang, danach Stille
     {
-        const auto wert = static_cast<float>(0.4 * std::sin(2.0 * 3.14159265358979323846 * 330.0 * f / kRate));
-        schlag[static_cast<std::size_t>(2 * f)] = wert;
-        schlag[static_cast<std::size_t>(2 * f + 1)] = wert;
+        const auto value = static_cast<float>(0.4 * std::sin(2.0 * 3.14159265358979323846 * 330.0 * f / kRate));
+        strike[static_cast<std::size_t>(2 * f)] = value;
+        strike[static_cast<std::size_t>(2 * f + 1)] = value;
     }
-    const ClipDistortion verzerrung{true, 0.8, 1.0, 1.0};
-    const ClipEcho viertel{true, EchoTime::Quarter, 0.5, 0.0, 0.5};
-    const ClipEcho sechzehntel{true, EchoTime::Sixteenth, 0.4, 0.0, 0.5};
+    const ClipDistortion distortion{true, 0.8, 1.0, 1.0};
+    const ClipEcho quarter{true, EchoTime::Quarter, 0.5, 0.0, 0.5};
+    const ClipEcho sixteenth{true, EchoTime::Sixteenth, 0.4, 0.0, 0.5};
 
     // --- die Reihenfolge: Distortion vor dem Echo verzerrt nur den Schlag, dahinter auch jede
     //     Wiederholung — die leisen Wiederholungen werden dann angehoben
-    const std::vector<float> erstVerzerrt = durchKette({{verzerrung, viertel}}, schlag);
-    const std::vector<float> erstEcho = durchKette({{viertel, verzerrung}}, schlag);
-    CHECK(erstVerzerrt != erstEcho);
-    const auto spaet = [&](const std::vector<float>& werte) {
+    const std::vector<float> distortionFirst = throughChain({{distortion, quarter}}, strike);
+    const std::vector<float> echoFirst = throughChain({{quarter, distortion}}, strike);
+    CHECK(distortionFirst != echoFirst);
+    const auto late = [&](const std::vector<float>& values) {
         // ab der zweiten Wiederholung (sie liegt bei 1 s, die dritte bei 1,5 s)
-        return summeBetraege(std::vector<float>(werte.begin() + 2 * static_cast<std::ptrdiff_t>(0.9 * kRate), werte.end()));
+        return sumOfMagnitudes(std::vector<float>(values.begin() + 2 * static_cast<std::ptrdiff_t>(0.9 * kRate), values.end()));
     };
-    CHECK(spaet(erstEcho) > spaet(erstVerzerrt) * 1.5);
+    CHECK(late(echoFirst) > late(distortionFirst) * 1.5);
 
     // --- jeder Baustein beliebig oft: zwei Echos rechnen beide
-    const std::vector<float> einEcho = durchKette({{viertel}}, schlag);
-    const std::vector<float> zweiEchos = durchKette({{viertel, sechzehntel}}, schlag);
-    CHECK(zweiEchos != einEcho);
+    const std::vector<float> oneEcho = throughChain({{quarter}}, strike);
+    const std::vector<float> twoEchoes = throughChain({{quarter, sixteenth}}, strike);
+    CHECK(twoEchoes != oneEcho);
     // zwischen Schlag und erster Viertel-Wiederholung (0,5 s) ist mit einem Echo Stille, mit zweien nicht
-    const auto luecke = [&](const std::vector<float>& werte) {
-        return summeBetraege(std::vector<float>(werte.begin() + 2 * static_cast<std::ptrdiff_t>(0.1 * kRate),
-                                                werte.begin() + 2 * static_cast<std::ptrdiff_t>(0.45 * kRate)));
+    const auto gap = [&](const std::vector<float>& values) {
+        return sumOfMagnitudes(std::vector<float>(values.begin() + 2 * static_cast<std::ptrdiff_t>(0.1 * kRate),
+                                                values.begin() + 2 * static_cast<std::ptrdiff_t>(0.45 * kRate)));
     };
-    CHECK(luecke(einEcho) == 0.0);
-    CHECK(luecke(zweiEchos) > 1.0);
+    CHECK(gap(oneEcho) == 0.0);
+    CHECK(gap(twoEchoes) > 1.0);
 
     // --- ein ausgeschalteter Baustein steht in der Reihe und wird uebersprungen
-    ClipDistortion aus = verzerrung;
-    aus.an = false;
-    ClipFilter filterAus{false, FilterArt::HighPass, 5000.0, 0.5};
-    CHECK(durchKette({{aus, viertel, filterAus}}, schlag) == einEcho);
+    ClipDistortion out = distortion;
+    out.an = false;
+    ClipFilter filterOff{false, FilterArt::HighPass, 5000.0, 0.5};
+    CHECK(throughChain({{out, quarter, filterOff}}, strike) == oneEcho);
 
     // --- der Filter: die Grenze in Hertz, gleich welche Note gespielt wird
-    const std::vector<float> tiefTon = sinusTon(200.0, frames);
-    const auto pegel = [&](const ClipFilter& filter, const std::vector<float>& ton) {
-        const std::vector<float> aus = durchKette({{filter}}, ton);
+    const std::vector<float> lowTone = sineTone(200.0, frames);
+    const auto level = [&](const ClipFilter& filter, const std::vector<float>& tone) {
+        const std::vector<float> out = throughChain({{filter}}, tone);
         // die zweite Haelfte: der Filter ist eingeschwungen
-        return summeBetraege(std::vector<float>(aus.begin() + frames, aus.end())) /
-               summeBetraege(std::vector<float>(ton.begin() + frames, ton.end()));
+        return sumOfMagnitudes(std::vector<float>(out.begin() + frames, out.end())) /
+               sumOfMagnitudes(std::vector<float>(tone.begin() + frames, tone.end()));
     };
-    CHECK(pegel({true, FilterArt::HighPass, 2000.0, 0.0}, tiefTon) < 0.02);  // 200 Hz unter 2 kHz: 40 dB weg
-    CHECK(pegel({true, FilterArt::LowPass, 2000.0, 0.0}, tiefTon) == doctest::Approx(1.0).epsilon(0.02));
-    CHECK(pegel({true, FilterArt::Bandpass, 200.0, 0.5}, tiefTon) == doctest::Approx(1.0).epsilon(0.02));
-    CHECK(pegel({true, FilterArt::Bandpass, 4000.0, 0.5}, tiefTon) < 0.05);
-    CHECK(pegel({true, FilterArt::LowPass, 100.0, 0.0}, sinusTon(1000.0, frames)) < 0.02);
+    CHECK(level({true, FilterArt::HighPass, 2000.0, 0.0}, lowTone) < 0.02);  // 200 Hz unter 2 kHz: 40 dB weg
+    CHECK(level({true, FilterArt::LowPass, 2000.0, 0.0}, lowTone) == doctest::Approx(1.0).epsilon(0.02));
+    CHECK(level({true, FilterArt::Bandpass, 200.0, 0.5}, lowTone) == doctest::Approx(1.0).epsilon(0.02));
+    CHECK(level({true, FilterArt::Bandpass, 4000.0, 0.5}, lowTone) < 0.05);
+    CHECK(level({true, FilterArt::LowPass, 100.0, 0.0}, sineTone(1000.0, frames)) < 0.02);
     // Resonance betont die Grenze: ein Ton genau dort kommt mit ihr lauter heraus als ohne
-    const std::vector<float> anDerGrenze = sinusTon(1000.0, frames, 0.2f);
-    CHECK(pegel({true, FilterArt::LowPass, 1000.0, 0.8}, anDerGrenze) > pegel({true, FilterArt::LowPass, 1000.0, 0.0}, anDerGrenze) * 1.5);
+    const std::vector<float> atLimit = sineTone(1000.0, frames, 0.2f);
+    CHECK(level({true, FilterArt::LowPass, 1000.0, 0.8}, atLimit) > level({true, FilterArt::LowPass, 1000.0, 0.0}, atLimit) * 1.5);
     // gleich in welchen Bloecken gerechnet wird
-    const ClipEffects alle{{ClipFilter{true, FilterArt::Bandpass, 800.0, 0.6}, sechzehntel, verzerrung,
+    const ClipEffects all{{ClipFilter{true, FilterArt::Bandpass, 800.0, 0.6}, sixteenth, distortion,
                             ClipFilter{true, FilterArt::LowPass, 3000.0, 0.2}, ClipHall{true, 0.5, 1.0, 0.4, 0.3}}};
-    CHECK(durchKette(alle, schlag, 441) == durchKette(alle, schlag, 64));
-    CHECK(durchKette(alle, schlag, 441) == durchKette(alle, schlag, frames));
+    CHECK(throughChain(all, strike, 441) == throughChain(all, strike, 64));
+    CHECK(throughChain(all, strike, 441) == throughChain(all, strike, frames));
 
     // --- der Nachklang ueberlebt, wenn ein Baustein anderer Art dazukommt: der erste Echo hier
     //     gehoert zum ersten Echo dort
-    ClipEffectChain alt;
-    alt.setUp({{viertel}}, kRate, 120.0);
-    std::vector<float> anfang(schlag.begin(), schlag.begin() + 2 * 4410);
-    alt.compute(anfang.data(), 4410);
-    ClipEffectChain neu;
-    neu.setUp({{filterAus, viertel}}, kRate, 120.0);
-    neu.apply(alt);
-    std::vector<float> stille(2 * static_cast<std::size_t>(frames), 0.0f);
-    neu.compute(stille.data(), frames);
-    CHECK(summeBetraege(stille) > 1.0);  // das Echo des Schlags kommt noch
-    ClipEffectChain leer;
-    leer.setUp({{filterAus, viertel}}, kRate, 120.0);
-    std::vector<float> nichts(2 * static_cast<std::size_t>(frames), 0.0f);
-    leer.compute(nichts.data(), frames);
-    CHECK(summeBetraege(nichts) < 1.0e-6);  // ohne uebernommenes Gedaechtnis: Stille (bis auf den Schutz vor Denormalen)
+    ClipEffectChain old;
+    old.setUp({{quarter}}, kRate, 120.0);
+    std::vector<float> start(strike.begin(), strike.begin() + 2 * 4410);
+    old.compute(start.data(), 4410);
+    ClipEffectChain fresh;
+    fresh.setUp({{filterOff, quarter}}, kRate, 120.0);
+    fresh.apply(old);
+    std::vector<float> silence(2 * static_cast<std::size_t>(frames), 0.0f);
+    fresh.compute(silence.data(), frames);
+    CHECK(sumOfMagnitudes(silence) > 1.0);  // das Echo des Schlags kommt noch
+    ClipEffectChain emptyLoop;
+    emptyLoop.setUp({{filterOff, quarter}}, kRate, 120.0);
+    std::vector<float> nothing(2 * static_cast<std::size_t>(frames), 0.0f);
+    emptyLoop.compute(nothing.data(), frames);
+    CHECK(sumOfMagnitudes(nothing) < 1.0e-6);  // ohne uebernommenes Gedaechtnis: Stille (bis auf den Schutz vor Denormalen)
 
     // --- der Clip klingt mit einem Filter mit Resonanz etwas laenger nach
     CHECK(tailSeconds({{ClipFilter{true, FilterArt::LowPass, 40.0, 1.0}}}, 120.0) > 0.3);
     CHECK(tailSeconds({{ClipFilter{true, FilterArt::LowPass, 5000.0, 0.0}}}, 120.0) < 0.01);
-    CHECK(tailSeconds({{filterAus}}, 120.0) == 0.0);
+    CHECK(tailSeconds({{filterOff}}, 120.0) == 0.0);
 }
 
-TEST_CASE("Loop Signal path Messung: acht Bausteine an der Schicht und am Clip — die Rechenzeit")
+TEST_CASE("Loop Signal path measurement: eight effect blocks on the layer and on the clip — the compute time")
 {
     // Drei Laeufe je Stellung, davor und danach die Taktprobe: dauert sie laenger als sonst,
     // hat der Rechner gedrosselt und die Zahl gilt nicht. Geprueft wird nur, dass es traegt.
     const LayerFilter filter{FilterArt::Bandpass, 3.0, 2.0, 0.4};
-    Instrument eins = mitReihe(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, LayerEnvelope{}});
-    Instrument acht = mitReihe(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, filter, LayerDrive{0.3}, filter, LayerEnvelope{},
+    Instrument one = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, LayerEnvelope{}});
+    Instrument acht = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, filter, LayerDrive{0.3}, filter, LayerEnvelope{},
                                                    filter, LayerDrive{0.3}});
-    for (Instrument* instrument : {&eins, &acht})
+    for (Instrument* instrument : {&one, &acht})
     {
         instrument->layers[0].voices = 3;
         instrument->layers[0].releaseMs = 1000.0;
     }
-    const auto messeTon = [&](const std::string& name, const Instrument& instrument) {
-        double bester = 1.0e30;
-        for (int lauf = 1; lauf <= 3; ++lauf)
+    const auto measureTone = [&](const std::string& name, const Instrument& instrument) {
+        double best = 1.0e30;
+        for (int run = 1; run <= 3; ++run)
         {
-            const double davor = taktprobeMs();
+            const double before = clockProbeMs();
             const auto start = std::chrono::steady_clock::now();
-            const Sound klang = renderTone(instrument, 60, 1000.0, kRate);  // zwei Sekunden Ton
+            const Sound sound = renderTone(instrument, 60, 1000.0, kRate);  // zwei Sekunden Ton
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-            const double danach = taktprobeMs();
-            const double sekunden = static_cast<double>(klang.frames()) / kRate;
-            bester = std::min(bester, ms / sekunden);
-            MESSAGE(name << ", Lauf " << lauf << ": " << ms << " ms fuer " << sekunden << " s Ton = " << ms / sekunden
-                         << " ms je Sekunde; Taktprobe davor " << davor << " ms, danach " << danach << " ms");
+            const double after = clockProbeMs();
+            const double seconds = static_cast<double>(sound.frames()) / kRate;
+            best = std::min(best, ms / seconds);
+            MESSAGE(name << ", run " << run << ": " << ms << " ms for " << seconds << " s tone = " << ms / seconds
+                         << " ms per second; clock probe before " << before << " ms, after " << after << " ms");
         }
-        return bester;
+        return best;
     };
-    const double schichtEins = messeTon("Schicht mit Filter, Drive, Envelope", eins);
-    const double schichtAcht = messeTon("Schicht mit acht Bausteinen (vier Filter, drei Drive)", acht);
+    const double layerOne = measureTone("Schicht mit Filter, Drive, Envelope", one);
+    const double layerEight = measureTone("Schicht mit acht Bausteinen (vier Filter, drei Drive)", acht);
     // ein Ton wird vorab gerechnet, nicht im Ton-Thread: er darf dauern, aber nicht ewig
-    CHECK(schichtAcht < 1000.0);
-    MESSAGE("Schicht: acht Bausteine kosten das " << schichtAcht / schichtEins << "-fache der alten Reihe");
+    CHECK(layerEight < 1000.0);
+    MESSAGE("Layer: eight effect blocks cost " << layerEight / layerOne << "x the old chain");
 
-    const int sekunden = 5;
-    const int frames = sekunden * kRate;
-    std::vector<float> ton(2 * static_cast<std::size_t>(frames));
-    std::uint32_t folge = 12345u;
-    for (float& wert : ton)
+    const int seconds = 5;
+    const int frames = seconds * kRate;
+    std::vector<float> tone(2 * static_cast<std::size_t>(frames));
+    std::uint32_t sequence = 12345u;
+    for (float& value : tone)
     {
-        folge = folge * 1664525u + 1013904223u;
-        wert = (static_cast<float>(folge >> 8) / 8388608.0f - 1.0f) * 0.5f;
+        sequence = sequence * 1664525u + 1013904223u;
+        value = (static_cast<float>(sequence >> 8) / 8388608.0f - 1.0f) * 0.5f;
     }
     const ClipHall hall{true, 0.5, 1.8, 0.4, 0.25};
-    const ClipEffects alteReihe{{ClipDistortion{true, 0.3, 0.5, 1.0}, ClipEcho{true, EchoTime::DottedEighth, 0.4, 0.3, 0.35}, hall}};
+    const ClipEffects oldChain{{ClipDistortion{true, 0.3, 0.5, 1.0}, ClipEcho{true, EchoTime::DottedEighth, 0.4, 0.3, 0.35}, hall}};
     const ClipEffects achtHall{{hall, hall, hall, hall, hall, hall, hall, hall}};
     const ClipFilter clipFilter{true, FilterArt::LowPass, 2000.0, 0.3};
     const ClipEffects achtFilter{{clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter}};
-    const auto messeKette = [&](const std::string& name, const ClipEffects& effekte) {
-        double bester = 1.0e30;
-        for (int lauf = 1; lauf <= 3; ++lauf)
+    const auto measureChain = [&](const std::string& name, const ClipEffects& effects) {
+        double best = 1.0e30;
+        for (int run = 1; run <= 3; ++run)
         {
-            ClipEffectChain kette;
-            kette.setUp(effekte, kRate, 120.0);
-            std::vector<float> werte = ton;
-            const double davor = taktprobeMs();
+            ClipEffectChain chain;
+            chain.setUp(effects, kRate, 120.0);
+            std::vector<float> values = tone;
+            const double before = clockProbeMs();
             const auto start = std::chrono::steady_clock::now();
-            for (int stelle = 0; stelle < frames; stelle += 441)
-                kette.compute(werte.data() + 2 * static_cast<std::ptrdiff_t>(stelle), std::min(441, frames - stelle));
+            for (int position = 0; position < frames; position += 441)
+                chain.compute(values.data() + 2 * static_cast<std::ptrdiff_t>(position), std::min(441, frames - position));
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-            const double danach = taktprobeMs();
-            bester = std::min(bester, ms / sekunden);
-            MESSAGE(name << ", Lauf " << lauf << ": " << ms / sekunden << " ms je Sekunde Ton (" << ms / sekunden / 10.0
-                         << " % eines Kerns); Taktprobe davor " << davor << " ms, danach " << danach << " ms");
+            const double after = clockProbeMs();
+            best = std::min(best, ms / seconds);
+            MESSAGE(name << ", run " << run << ": " << ms / seconds << " ms per second of tone (" << ms / seconds / 10.0
+                         << " % of a core); clock probe before " << before << " ms, after " << after << " ms");
         }
-        return bester;
+        return best;
     };
-    const double alt = messeKette("Clip mit Distortion, Echo, Reverb", alteReihe);
-    const double halle = messeKette("Clip mit acht Reverb", achtHall);
-    const double filterKette = messeKette("Clip mit acht Filtern", achtFilter);
+    const double old = measureChain("Clip mit Distortion, Echo, Reverb", oldChain);
+    const double reverbs = measureChain("Clip mit acht Reverb", achtHall);
+    const double filterChain = measureChain("Clip mit acht Filtern", achtFilter);
     // die Kette rechnet im Ton-Thread: sie muss schneller sein, als der Ton laeuft
-    CHECK(alt < 1000.0);
-    CHECK(halle < 1000.0);
-    CHECK(filterKette < 1000.0);
+    CHECK(old < 1000.0);
+    CHECK(reverbs < 1000.0);
+    CHECK(filterChain < 1000.0);
 }
 
-TEST_CASE("Loop Instrument Messung: ein Ton mit einer, vier, sechs und acht Schichten — Rechenzeit und Spitze")
+TEST_CASE("Loop instrument measurement: a tone with one; four; six and eight layers — compute time and peak")
 {
     // Frage Patrik (S114, S120): kann ein Instrument mehr als vier Schichten tragen? `rendereTon`
     // rechnet, was im Instrument steht — die Grenze `kSchichtenMax` setzen die Datei und der
     // Creator. Jede Schicht hier ist eine teure: Saege, drei Stimmen, Filter, Drive, ein langer
     // Ausklang. Drei Laeufe je Zahl mit der Taktprobe; geprueft wird nur, dass es traegt.
     const LayerFilter filter{FilterArt::LowPass, 6.0, 2.0, 0.2};
-    Instrument vorlage = mitReihe(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, LayerEnvelope{}});
-    vorlage.layers[0].voices = 3;
-    vorlage.layers[0].detuneCent = 8.0;
-    vorlage.layers[0].releaseMs = 1000.0;
-    const int versatz[8] = {0, 12, 7, -12, 19, 4, 24, -5};
-    double eine = 0.0;
-    for (const int zahl : {1, 4, 6, 8})
+    Instrument templateValue = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, LayerEnvelope{}});
+    templateValue.layers[0].voices = 3;
+    templateValue.layers[0].detuneCent = 8.0;
+    templateValue.layers[0].releaseMs = 1000.0;
+    const int offset[8] = {0, 12, 7, -12, 19, 4, 24, -5};
+    double one = 0.0;
+    for (const int number : {1, 4, 6, 8})
     {
-        Instrument instrument = vorlage;
-        instrument.layers.resize(static_cast<std::size_t>(zahl), vorlage.layers[0]);
-        for (int i = 0; i < zahl; ++i) instrument.layers[static_cast<std::size_t>(i)].offsetSemitones = versatz[i];
-        double bester = 1.0e30;
-        float spitze = 0.0f;
-        for (int lauf = 1; lauf <= 3; ++lauf)
+        Instrument instrument = templateValue;
+        instrument.layers.resize(static_cast<std::size_t>(number), templateValue.layers[0]);
+        for (int i = 0; i < number; ++i) instrument.layers[static_cast<std::size_t>(i)].offsetSemitones = offset[i];
+        double best = 1.0e30;
+        float peak = 0.0f;
+        for (int run = 1; run <= 3; ++run)
         {
-            const double davor = taktprobeMs();
+            const double before = clockProbeMs();
             const auto start = std::chrono::steady_clock::now();
-            const Sound klang = renderTone(instrument, 60, 1000.0, kRate);  // zwei Sekunden Ton
+            const Sound sound = renderTone(instrument, 60, 1000.0, kRate);  // zwei Sekunden Ton
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-            const double danach = taktprobeMs();
-            const double sekunden = static_cast<double>(klang.frames()) / kRate;
-            bester = std::min(bester, ms / sekunden);
-            for (const float wert : klang.data) spitze = std::max(spitze, std::abs(wert));
-            MESSAGE(zahl << " Schichten, Lauf " << lauf << ": " << ms << " ms fuer " << sekunden << " s Ton = " << ms / sekunden
-                         << " ms je Sekunde; Taktprobe davor " << davor << " ms, danach " << danach << " ms");
+            const double after = clockProbeMs();
+            const double seconds = static_cast<double>(sound.frames()) / kRate;
+            best = std::min(best, ms / seconds);
+            for (const float value : sound.data) peak = std::max(peak, std::abs(value));
+            MESSAGE(number << " layers, run " << run << ": " << ms << " ms for " << seconds << " s tone = " << ms / seconds
+                         << " ms per second; clock probe before " << before << " ms, after " << after << " ms");
         }
-        if (zahl == 1) eine = bester;
+        if (number == 1) one = best;
         // ein Ton wird vorab gerechnet, nicht im Ton-Thread: er darf dauern, aber nicht ewig
-        CHECK(bester < 1000.0);
+        CHECK(best < 1000.0);
         // die Schichten werden addiert: mit jeder waechst die Spitze, wenn keiner die Level zuruecknimmt
-        MESSAGE(zahl << " Schichten: " << bester << " ms je Sekunde Ton, das " << bester / eine
-                     << "-fache einer Schicht; Spitze des Tons " << spitze << " (alle Level auf 1)");
+        MESSAGE(number << " layers: " << best << " ms per second of tone, that is " << best / one
+                     << "x one layer; peak of the tone " << peak << " (every Level at 1)");
     }
 }

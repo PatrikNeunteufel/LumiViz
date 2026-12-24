@@ -74,7 +74,7 @@ int brightestColumn(const QImage& img)
 
 }  // namespace
 
-TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
+TEST_CASE("Scope3DGlSmoke: fixed point; 1/z attenuation; camera beat slot")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -89,7 +89,7 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -234,7 +234,7 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     ctx.doneCurrent();
 }
 
-TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
+TEST_CASE("Lights3DGlSmoke: terrain visible + orb occlusion (depth RT)")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -249,7 +249,7 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;

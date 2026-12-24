@@ -27,7 +27,7 @@ using Slot = ScriptSlotHost::Slot;
 // ScriptContext pur
 // =============================================================================
 
-TEST_CASE("ScriptContext: reg/q Grenzen und Defaults")
+TEST_CASE("ScriptContext: reg/q limits and defaults")
 {
     ScriptContext ctx;
     CHECK(ctx.reg(0) == 0.0);
@@ -49,7 +49,7 @@ TEST_CASE("ScriptContext: reg/q Grenzen und Defaults")
     CHECK(ctx.q(65) == 0.0);
 }
 
-TEST_CASE("ScriptContext: q-Snapshot-Semantik (MilkDrop-Modell)")
+TEST_CASE("ScriptContext: q snapshot semantics (MilkDrop model)")
 {
     ScriptContext ctx;
 
@@ -76,7 +76,7 @@ TEST_CASE("ScriptContext: q-Snapshot-Semantik (MilkDrop-Modell)")
 // gmegabuf-Teilung ueber Engines
 // =============================================================================
 
-TEST_CASE("ScriptContext: zwei Engines teilen gmegabuf ueber den Kontext")
+TEST_CASE("ScriptContext: two engines share gmegabuf through the context")
 {
     auto ctx = std::make_shared<ScriptContext>();
     LuaScriptEngine writer(ctx);
@@ -98,7 +98,7 @@ TEST_CASE("ScriptContext: zwei Engines teilen gmegabuf ueber den Kontext")
     CHECK(out == 0.0);
 }
 
-TEST_CASE("ScriptContext: ohne expliziten Kontext bleiben Engines isoliert")
+TEST_CASE("ScriptContext: without an explicit context engines stay isolated")
 {
     LuaScriptEngine a;
     LuaScriptEngine b;
@@ -115,7 +115,7 @@ TEST_CASE("ScriptContext: ohne expliziten Kontext bleiben Engines isoliert")
 // ScriptSlotHost: EEL-Quartett + reg/q-Sync
 // =============================================================================
 
-TEST_CASE("ScriptSlotHost: EEL kompiliert und laeuft, Ergebnis in der Env")
+TEST_CASE("ScriptSlotHost: EEL compiles and runs and the result is in the env")
 {
     ScriptSlotHost host("test");
     host.setSource(Slot::Frame, "x=1+2; y=x*2");
@@ -125,7 +125,7 @@ TEST_CASE("ScriptSlotHost: EEL kompiliert und laeuft, Ergebnis in der Env")
     CHECK(host.engine().number("y") == doctest::Approx(6.0));
 }
 
-TEST_CASE("ScriptSlotHost: reg-Variablen wandern ueber den geteilten Kontext")
+TEST_CASE("ScriptSlotHost: reg variables travel through the shared context")
 {
     auto ctx = std::make_shared<ScriptContext>();
     ScriptSlotHost producer("producer", ctx);
@@ -144,7 +144,7 @@ TEST_CASE("ScriptSlotHost: reg-Variablen wandern ueber den geteilten Kontext")
     CHECK(consumer.engine().number("r") == doctest::Approx(37.5));
 }
 
-TEST_CASE("ScriptSlotHost: q-Variablen synchronisieren mit dem Kontext")
+TEST_CASE("ScriptSlotHost: q variables synchronize with the context")
 {
     auto ctx = std::make_shared<ScriptContext>();
     ScriptSlotHost frameHost("frame", ctx);
@@ -163,7 +163,7 @@ TEST_CASE("ScriptSlotHost: q-Variablen synchronisieren mit dem Kontext")
     CHECK(pointHost.engine().number("r") == doctest::Approx(43.0));
 }
 
-TEST_CASE("ScriptSlotHost: Skripte ohne reg/q lassen den Kontext unberuehrt")
+TEST_CASE("ScriptSlotHost: scripts without reg/q leave the context untouched")
 {
     auto ctx = std::make_shared<ScriptContext>();
     ctx->setReg(0, 5.0);
@@ -174,7 +174,7 @@ TEST_CASE("ScriptSlotHost: Skripte ohne reg/q lassen den Kontext unberuehrt")
     CHECK(ctx->reg(0) == 5.0);
 }
 
-TEST_CASE("ScriptSlotHost: Transpile-Fehler leert den Slot, andere laufen")
+TEST_CASE("ScriptSlotHost: a transpile error clears the slot and others run")
 {
     ScriptSlotHost host("err");
     host.setSource(Slot::Init, "x=1");
@@ -187,7 +187,7 @@ TEST_CASE("ScriptSlotHost: Transpile-Fehler leert den Slot, andere laufen")
     CHECK(host.engine().number("x") == doctest::Approx(1.0));
 }
 
-TEST_CASE("ScriptSlotHost: sourceMentions ist wortgenau und case-insensitiv")
+TEST_CASE("ScriptSlotHost: sourceMentions matches whole words and is case-insensitive")
 {
     ScriptSlotHost host("mention");
     host.setSource(Slot::Point, "RED=i; shredder=2; bored=3");
@@ -198,7 +198,7 @@ TEST_CASE("ScriptSlotHost: sourceMentions ist wortgenau und case-insensitiv")
     CHECK_FALSE(host.sourceMentions(Slot::Point, "hred"));   // Teilwort zaehlt nicht
 }
 
-TEST_CASE("ScriptSlotHost: Superscope-artiger Ablauf ueber geteilten Kontext")
+TEST_CASE("ScriptSlotHost: Superscope-like procedure through a shared context")
 {
     // Zwei Skript-Traeger eines Presets: Frame-Traeger rechnet, Punkt-Traeger
     // konsumiert — das Muster der kommenden Grid-/LUT-Module.

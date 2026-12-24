@@ -32,112 +32,112 @@ namespace
 constexpr int kRate = 44100;
 
 /// Stereo-Sinus, links mit `amplitudeL`, rechts mit `amplitudeR`.
-std::vector<float> sinus(double sekunden, double amplitudeL, double amplitudeR, double hz = 440.0)
+std::vector<float> sinus(double seconds, double amplitudeL, double amplitudeR, double hz = 440.0)
 {
-    const auto frames = static_cast<std::size_t>(sekunden * kRate);
-    std::vector<float> aus(frames * 2);
+    const auto frames = static_cast<std::size_t>(seconds * kRate);
+    std::vector<float> out(frames * 2);
     for (std::size_t i = 0; i < frames; ++i)
     {
         const double s = std::sin(2.0 * std::numbers::pi * hz * static_cast<double>(i) / kRate);
-        aus[2 * i] = static_cast<float>(amplitudeL * s);
-        aus[2 * i + 1] = static_cast<float>(amplitudeR * s);
+        out[2 * i] = static_cast<float>(amplitudeL * s);
+        out[2 * i + 1] = static_cast<float>(amplitudeR * s);
     }
-    return aus;
+    return out;
 }
 
-float spitze(const std::vector<float>& werte, std::size_t ab = 0)
+float peak(const std::vector<float>& values, std::size_t ab = 0)
 {
     float s = 0.0f;
-    for (std::size_t i = ab; i < werte.size(); ++i) s = std::max(s, std::abs(werte[i]));
+    for (std::size_t i = ab; i < values.size(); ++i) s = std::max(s, std::abs(values[i]));
     return s;
 }
 
 }  // namespace
 
-TEST_SUITE("ComposerBegrenzer")
+TEST_SUITE("ComposerLimiter")
 {
-    TEST_CASE("Begrenzer: unter der Decke Bit fuer Bit gleich, nur rund 5 ms spaeter")
+    TEST_CASE("Limiter: below the ceiling the same bit for bit and only about 5 ms later")
     {
-        std::vector<float> ton = sinus(2.0, 0.9, 0.7);
-        ton[1000] = MasterLimiter::kCeiling;  // genau auf der Decke greift er nicht
-        const std::vector<float> vorher = ton;
+        std::vector<float> tone = sinus(2.0, 0.9, 0.7);
+        tone[1000] = MasterLimiter::kCeiling;  // genau auf der Decke greift er nicht
+        const std::vector<float> previous = tone;
         MasterLimiter b(kRate);
         const std::size_t v = b.delayFrames();
         CHECK(v >= static_cast<std::size_t>(0.004 * kRate));
         CHECK(v <= static_cast<std::size_t>(0.006 * kRate));
-        b.process(ton.data(), ton.size() / 2);
+        b.process(tone.data(), tone.size() / 2);
         // vorn Stille, danach der Ton um v Frames versetzt, Bit fuer Bit
-        CHECK(spitze(std::vector<float>(ton.begin(), ton.begin() + static_cast<std::ptrdiff_t>(2 * v))) == 0.0f);
-        CHECK(std::memcmp(ton.data() + 2 * v, vorher.data(), (ton.size() - 2 * v) * sizeof(float)) == 0);
+        CHECK(peak(std::vector<float>(tone.begin(), tone.begin() + static_cast<std::ptrdiff_t>(2 * v))) == 0.0f);
+        CHECK(std::memcmp(tone.data() + 2 * v, previous.data(), (tone.size() - 2 * v) * sizeof(float)) == 0);
         CHECK(b.gain() == 1.0);
         CHECK(b.limitedFrames() == 0);
     }
 
-    TEST_CASE("Begrenzer: darueber nie ueber der Decke, beide Kanaele gleich, danach zurueck auf genau 1")
+    TEST_CASE("Limiter: above it never over the ceiling; both channels equal; then back to exactly 1")
     {
         // eine Sekunde +6 dB (Amplitude 2), dann drei Sekunden −6 dB (0,5) — der
         // Rueckweg auf genau 1 dauert bei 80 ms rund 1,1 s (ln 10⁶ · 80 ms)
-        std::vector<float> laut = sinus(1.0, 2.0, 1.0);
-        const std::vector<float> leise = sinus(3.0, 0.5, 0.5);
-        std::vector<float> ton = laut;
-        ton.insert(ton.end(), leise.begin(), leise.end());
-        const std::vector<float> vorher = ton;
+        std::vector<float> loudness = sinus(1.0, 2.0, 1.0);
+        const std::vector<float> soft = sinus(3.0, 0.5, 0.5);
+        std::vector<float> tone = loudness;
+        tone.insert(tone.end(), soft.begin(), soft.end());
+        const std::vector<float> previous = tone;
         MasterLimiter b(kRate);
         const std::size_t v = b.delayFrames();
-        b.process(ton.data(), ton.size() / 2);
+        b.process(tone.data(), tone.size() / 2);
 
-        CHECK(spitze(ton) <= MasterLimiter::kCeiling + 1e-6f);
+        CHECK(peak(tone) <= MasterLimiter::kCeiling + 1e-6f);
         CHECK(b.limitedFrames() > 0);
         // beide Kanaele mit demselben Faktor: das Verhaeltnis links zu rechts bleibt
-        for (std::size_t i = 0; i < laut.size() / 2; i += 997)
-            if (std::abs(vorher[2 * i]) > 0.1f)
-                CHECK(ton[2 * (i + v) + 1] / ton[2 * (i + v)] == doctest::Approx(0.5).epsilon(1e-5));
+        for (std::size_t i = 0; i < loudness.size() / 2; i += 997)
+            if (std::abs(previous[2 * i]) > 0.1f)
+                CHECK(tone[2 * (i + v) + 1] / tone[2 * (i + v)] == doctest::Approx(0.5).epsilon(1e-5));
         // die letzte Sekunde (je Frame zwei Werte): wieder Bit fuer Bit gleich, die Verstaerkung genau 1
-        const std::size_t ab = vorher.size() - static_cast<std::size_t>(kRate) * 2;
-        CHECK(std::memcmp(ton.data() + ab, vorher.data() + ab - 2 * v, (vorher.size() - ab) * sizeof(float)) == 0);
+        const std::size_t ab = previous.size() - static_cast<std::size_t>(kRate) * 2;
+        CHECK(std::memcmp(tone.data() + ab, previous.data() + ab - 2 * v, (previous.size() - ab) * sizeof(float)) == 0);
         CHECK(b.gain() == 1.0);
-        MESSAGE("begrenzte Frames: " << b.limitedFrames() << " von " << ton.size() / 2);
+        MESSAGE("limited frames: " << b.limitedFrames() << " of " << tone.size() / 2);
     }
 
-    TEST_CASE("Begrenzer: die Verstaerkung springt nicht (Sichttest 11, L2)")
+    TEST_CASE("Limiter: the gain does not jump (sichttest 11; L2)")
     {
         // Stille, dann schlagartig +12 dB (Amplitude 4) bei 100 Hz, dann wieder Stille:
         // ohne Vorschau sprang die Verstaerkung in einem Frame von 1 auf rund 0,25 —
         // das knackte. Jetzt sinkt sie ueber die Vorschau.
-        std::vector<float> ton(static_cast<std::size_t>(kRate) / 10 * 2, 0.0f);
-        const std::vector<float> schlag = sinus(0.5, 4.0, 4.0, 100.0);
-        ton.insert(ton.end(), schlag.begin(), schlag.end());
-        ton.resize(ton.size() + static_cast<std::size_t>(kRate) * 2 * 2, 0.0f);  // zwei Sekunden Stille
+        std::vector<float> tone(static_cast<std::size_t>(kRate) / 10 * 2, 0.0f);
+        const std::vector<float> strike = sinus(0.5, 4.0, 4.0, 100.0);
+        tone.insert(tone.end(), strike.begin(), strike.end());
+        tone.resize(tone.size() + static_cast<std::size_t>(kRate) * 2 * 2, 0.0f);  // zwei Sekunden Stille
         MasterLimiter b(kRate);
-        double vorher = 1.0;
-        double groessterSprung = 0.0;
-        for (std::size_t i = 0; i < ton.size() / 2; ++i)
+        double previous = 1.0;
+        double largestJump = 0.0;
+        for (std::size_t i = 0; i < tone.size() / 2; ++i)
         {
-            b.process(ton.data() + 2 * i, 1);
-            groessterSprung = std::max(groessterSprung, std::abs(b.gain() - vorher));
-            vorher = b.gain();
+            b.process(tone.data() + 2 * i, 1);
+            largestJump = std::max(largestJump, std::abs(b.gain() - previous));
+            previous = b.gain();
         }
-        MESSAGE("groesster Sprung der Verstaerkung je Frame: " << groessterSprung);
-        CHECK(spitze(ton) <= MasterLimiter::kCeiling + 1e-6f);
-        CHECK(groessterSprung < 0.01);
+        MESSAGE("largest jump of the gain per frame: " << largestJump);
+        CHECK(peak(tone) <= MasterLimiter::kCeiling + 1e-6f);
+        CHECK(largestJump < 0.01);
         CHECK(b.gain() == 1.0);
     }
 
-    TEST_CASE("Begrenzer: stueckweise wie am Stueck, zuruecksetzen")
+    TEST_CASE("Limiter: piecewise as in one go; reset")
     {
-        std::vector<float> ganz = sinus(1.5, 1.6, 1.2, 100.0);
-        std::vector<float> stueckweise = ganz;
+        std::vector<float> whole = sinus(1.5, 1.6, 1.2, 100.0);
+        std::vector<float> piecewise = whole;
         MasterLimiter a(kRate);
-        a.process(ganz.data(), ganz.size() / 2);
+        a.process(whole.data(), whole.size() / 2);
         MasterLimiter b(kRate);
         std::size_t frame = 0;
-        for (std::size_t happen = 7; frame < stueckweise.size() / 2; happen = happen * 5 % 3001 + 1)
+        for (std::size_t happen = 7; frame < piecewise.size() / 2; happen = happen * 5 % 3001 + 1)
         {
-            const std::size_t n = std::min(happen, stueckweise.size() / 2 - frame);
-            b.process(stueckweise.data() + 2 * frame, n);
+            const std::size_t n = std::min(happen, piecewise.size() / 2 - frame);
+            b.process(piecewise.data() + 2 * frame, n);
             frame += n;
         }
-        CHECK(std::memcmp(ganz.data(), stueckweise.data(), ganz.size() * sizeof(float)) == 0);
+        CHECK(std::memcmp(whole.data(), piecewise.data(), whole.size() * sizeof(float)) == 0);
         CHECK(a.limitedFrames() == b.limitedFrames());
         b.reset();
         CHECK(b.gain() == 1.0);

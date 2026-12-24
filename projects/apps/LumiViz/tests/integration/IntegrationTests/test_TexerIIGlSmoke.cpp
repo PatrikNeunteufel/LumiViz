@@ -66,7 +66,7 @@ int litWidth(const QImage& img, int y, double threshold = 8.0 / 255.0)
 
 }  // namespace
 
-TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
+TEST_CASE("TexerIIGlSmoke: default sprite 20 px and blend follows the render mode")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -81,7 +81,7 @@ TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -159,7 +159,7 @@ TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
     CHECK(sumAdd > sumFirst * 1.2);
 }
 
-TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
+TEST_CASE("TexerIIGlSmoke: w/h in the script and size from the frame slot")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -174,7 +174,7 @@ TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -219,12 +219,12 @@ TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
     // identisch sein. Gepinnt an AvsRef (Sonde 5_vars/texer2_n_aus_w: 6526 px,
     // genau wie das Literal n=32 bei 320x240).
     const char* spread = "x=(i-0.5)*1.6; y=0;";
-    const QImage ausW = shot("", "n=w*0.1", spread);
+    const QImage fromW = shot("", "n=w*0.1", spread);
     const QImage literal = shot("", "n=12", spread);
-    REQUIRE(!ausW.isNull());
-    const double sumAusW = lumaSum(ausW);
-    CHECK(sumAusW > 0.0);
-    CHECK(sumAusW == doctest::Approx(lumaSum(literal)).epsilon(0.001));
+    REQUIRE(!fromW.isNull());
+    const double sumFromW = lumaSum(fromW);
+    CHECK(sumFromW > 0.0);
+    CHECK(sumFromW == doctest::Approx(lumaSum(literal)).epsilon(0.001));
 
     // Gate 2: `h` ebenso — sizey aus h gerechnet muss dasselbe ergeben wie das
     // Literal (128/64 = 2).

@@ -55,7 +55,7 @@ VisualizerPreset makeLegacyPreset()
 
 } // namespace
 
-TEST_CASE("Superscope 5.5: Alias-Map wird bei Instanziierung registriert")
+TEST_CASE("Superscope 5.5: alias map is registered on instantiation")
 {
     SuperscopeVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
 
@@ -83,7 +83,7 @@ TEST_CASE("Superscope 5.5: Alias-Map wird bei Instanziierung registriert")
           == "audio.gain");
 }
 
-TEST_CASE("Superscope 5.5: Alias-Maps strikt pro Visualizer trotz 'scope.'-Praefix (§7.5)")
+TEST_CASE("Superscope 5.5: alias maps strictly per visualizer despite the 'scope.' prefix (§7.5)")
 {
     SuperscopeVisualizer superscope;
     OscilloscopeVisualizer oscilloscope;  // registriert seine eigene Map
@@ -104,7 +104,7 @@ TEST_CASE("Superscope 5.5: Alias-Maps strikt pro Visualizer trotz 'scope.'-Praef
           == "render.ch1.lineWidth");
 }
 
-TEST_CASE("Superscope 5.5: paramDescs nur Soll-Keys, jede Stufe gesetzt")
+TEST_CASE("Superscope 5.5: paramDescs only target keys and every stage set")
 {
     SuperscopeVisualizer viz;
 
@@ -129,7 +129,7 @@ TEST_CASE("Superscope 5.5: paramDescs nur Soll-Keys, jede Stufe gesetzt")
     CHECK(sawColorMain);
 }
 
-TEST_CASE("Superscope 5.5: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
+TEST_CASE("Superscope 5.5: old preset (formatVersion 1) lands on target keys")
 {
     SuperscopeVisualizer viz;
     VisualizerPresetManager mgr;
@@ -165,7 +165,7 @@ TEST_CASE("Superscope 5.5: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     CHECK(std::get<float>(v) == doctest::Approx(45.0f));
 }
 
-TEST_CASE("Superscope 5.5: Capture/Save/Load-Roundtrip nur im neuen Schema")
+TEST_CASE("Superscope 5.5: capture/save/load round trip only in the new schema")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());

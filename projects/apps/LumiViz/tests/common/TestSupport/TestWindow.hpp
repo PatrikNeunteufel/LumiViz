@@ -19,20 +19,20 @@
 #include <QWidget>
 #include <QWindow>
 
-namespace testfenster
+namespace testwindow
 {
 
 /// Der gewuenschte Bildschirm, nullptr = keine Vorgabe.
-inline QScreen* bildschirm()
+inline QScreen* screen()
 {
-    const QString wunsch = qEnvironmentVariable("LUMIVIZ_REF_BILDSCHIRM").trimmed();
-    if (wunsch.isEmpty()) return nullptr;
-    const QList<QScreen*> alle = QGuiApplication::screens();
-    for (QScreen* s : alle)
-        if (s->name().contains(wunsch, Qt::CaseInsensitive)) return s;
-    bool zahl = false;
-    const int index = wunsch.toInt(&zahl);
-    if (zahl && index >= 0 && index < alle.size()) return alle[index];
+    const QString request = qEnvironmentVariable("LUMIVIZ_REF_BILDSCHIRM").trimmed();
+    if (request.isEmpty()) return nullptr;
+    const QList<QScreen*> all = QGuiApplication::screens();
+    for (QScreen* s : all)
+        if (s->name().contains(request, Qt::CaseInsensitive)) return s;
+    bool number = false;
+    const int index = request.toInt(&number);
+    if (number && index >= 0 && index < all.size()) return all[index];
     return nullptr;
 }
 
@@ -40,20 +40,20 @@ inline QScreen* bildschirm()
 /// und ohne den Fokus zu nehmen (Entscheid Patrik S129, F1 a — ein Lauf soll die
 /// Arbeit am anderen Bildschirm nicht stoeren). Ein Fenster der Tests nimmt
 /// keine Tasten von Hand an; Tests schicken ihre Ereignisse direkt.
-inline void platziere(QWindow& fenster)
+inline void placeWindow(QWindow& window)
 {
-    if (QScreen* s = bildschirm())
+    if (QScreen* s = screen())
     {
-        fenster.setScreen(s);
-        fenster.setPosition(s->geometry().topLeft());
-        fenster.setFlag(Qt::WindowDoesNotAcceptFocus);
+        window.setScreen(s);
+        window.setPosition(s->geometry().topLeft());
+        window.setFlag(Qt::WindowDoesNotAcceptFocus);
     }
 }
 
 /// Wie oben; ein Widget erscheint nur ohne Aktivierung, ein Klick aktiviert es.
-inline void platziere(QWidget& widget)
+inline void placeWindow(QWidget& widget)
 {
-    if (QScreen* s = bildschirm())
+    if (QScreen* s = screen())
     {
         widget.setScreen(s);
         widget.move(s->geometry().topLeft());

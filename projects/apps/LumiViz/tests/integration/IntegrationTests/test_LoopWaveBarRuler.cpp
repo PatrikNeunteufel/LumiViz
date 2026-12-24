@@ -53,7 +53,7 @@ using namespace lumi::loop;
 namespace
 {
 
-struct Anwendung
+struct Application
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -61,17 +61,17 @@ struct Anwendung
     QApplication app{argc, argv};
 };
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
-        QCoreApplication::setApplicationName(QStringLiteral("LoopWaveTaktachse"));
+        QCoreApplication::setApplicationName(QStringLiteral("LoopWaveBarRuler"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -80,24 +80,24 @@ struct EigeneEinstellungen
 };
 
 /// Drei Sekunden gleichmaessiger Ton, gleich in welcher Rate.
-std::vector<float> dreiSekunden(const QString&, int rate, double)
+std::vector<float> threeSeconds(const QString&, int rate, double)
 {
     return std::vector<float>(static_cast<std::size_t>(2 * 3 * rate), 0.5f);
 }
 
 /// Eine Datei mit Inhalt (gelesen wird ueber den Dekodierer).
-QString schreibe(const QString& ordner, const QString& name)
+QString write(const QString& folder, const QString& name)
 {
-    REQUIRE(QDir().mkpath(ordner));
-    const QString pfad = QDir(ordner).filePath(name);
-    QFile f(pfad);
+    REQUIRE(QDir().mkpath(folder));
+    const QString filePath = QDir(folder).filePath(name);
+    QFile f(filePath);
     REQUIRE(f.open(QIODevice::WriteOnly));
     f.write("RIFF");
-    return pfad;
+    return filePath;
 }
 
 /// 120 BPM, 4/4 (ein Takt = 2 s); im Kanal K ein Drum-Clip D (4 Takte) ab Takt 8.
-Loop mitDrums()
+Loop withDrums()
 {
     Loop loop;
     Pattern d;
@@ -110,26 +110,26 @@ Loop mitDrums()
 }
 
 /// Die Engine aus Pappe, die dekodiert.
-class WavePappEngine : public papp::PappMischEngine
+class FakeWaveEngine : public fake::FakeMixEngine
 {
 public:
-    [[nodiscard]] std::vector<float> decodeStereo(const QString& datei, int rate, double sekunden) override
+    [[nodiscard]] std::vector<float> decodeStereo(const QString& file, int rate, double seconds) override
     {
-        return dreiSekunden(datei, rate, sekunden);
+        return threeSeconds(file, rate, seconds);
     }
 };
 
 }  // namespace
 
-TEST_SUITE("LoopWaveTaktachse")
+TEST_SUITE("LoopWaveBarRuler")
 {
-    TEST_CASE("Loop Wave 15e: neuerWaveClip im Modell")
+    TEST_CASE("Loop Wave 15e: newWaveClip in the model")
     {
-        Loop loop = mitDrums();
+        Loop loop = withDrums();
         // 5 s bei 2 s je Takt: 3 Takte, vor dem Drum-Clip ist Platz
-        const std::optional<ClipPlace> eins = newWaveClip(loop, 0, 0, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 5.0);
-        REQUIRE(eins.has_value());
-        CHECK(*eins == ClipPlace{0, 0});
+        const std::optional<ClipPlace> one = newWaveClip(loop, 0, 0, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 5.0);
+        REQUIRE(one.has_value());
+        CHECK(*one == ClipPlace{0, 0});
         const Pattern* voc = loop.findPattern(QStringLiteral("voc"));
         REQUIRE(voc != nullptr);
         CHECK(voc->art == PatternKind::Wave);
@@ -137,13 +137,13 @@ TEST_SUITE("LoopWaveTaktachse")
         CHECK(voc->wave.file == QStringLiteral("/a/voc.wav"));
         CHECK(voc->wave.referenceBpm == 120.0);
         // derselbe Titel noch einmal: ein neuer Name; ohne Laenge vier Takte
-        const std::optional<ClipPlace> zwei = newWaveClip(loop, 0, 12, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 0.0);
-        REQUIRE(zwei.has_value());
+        const std::optional<ClipPlace> two = newWaveClip(loop, 0, 12, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 0.0);
+        REQUIRE(two.has_value());
         CHECK(loop.findPattern(QStringLiteral("voc 1"))->bars == kBarsNew);
         // kein Platz (3 Takte ab Takt 6 reichen in den Drum-Clip): ein neuer Kanal
-        const std::optional<ClipPlace> drei = newWaveClip(loop, 0, 6, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 5.0);
-        REQUIRE(drei.has_value());
-        CHECK(drei->channel == 1);
+        const std::optional<ClipPlace> three = newWaveClip(loop, 0, 6, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 5.0);
+        REQUIRE(three.has_value());
+        CHECK(three->channel == 1);
         CHECK(loop.channels[1].name == QStringLiteral("voc 2"));
         CHECK(loop.channels[1].clips[0].startBar == 6);
         // nichts zu tun
@@ -151,60 +151,60 @@ TEST_SUITE("LoopWaveTaktachse")
         CHECK_FALSE(newWaveClip(loop, 9, 0, QStringLiteral("/a/voc.wav"), QStringLiteral("x"), 1.0).has_value());
     }
 
-    TEST_CASE("Loop Wave 15e: Taktachse — New wave clip..., Welle und Marken")
+    TEST_CASE("Loop Wave 15e: bar ruler — New wave clip...; wave and markers")
     {
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        const QString datei = schreibe(QDir(ordner.path()).filePath(QStringLiteral("aufnahmen")), QStringLiteral("voc.wav"));
+        Application application;
+        OwnSettings settings;
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        const QString file = write(QDir(folder.path()).filePath(QStringLiteral("aufnahmen")), QStringLiteral("voc.wav"));
         setSampleCopyChoice(SampleCopy::InPlace);  // S2 a gemerkt: keine Frage
 
-        BarRuler achse;  // nicht gezeigt
-        achse.resize(900, 260);
-        achse.setLoop(mitDrums(), true);
-        achse.setDecoder(&dreiSekunden);
-        Loop letzter;
-        QStringList gemeldet;
-        QObject::connect(&achse, &BarRuler::edited, [&](const Loop& neu, const QString& was) {
-            letzter = neu;
-            gemeldet << was;
+        BarRuler axis;  // nicht gezeigt
+        axis.resize(900, 260);
+        axis.setLoop(withDrums(), true);
+        axis.setDecoder(&threeSeconds);
+        Loop last;
+        QStringList reported;
+        QObject::connect(&axis, &BarRuler::edited, [&](const Loop& fresh, const QString& was) {
+            last = fresh;
+            reported << was;
         });
-        QString titel;
+        QString title;
         BarRuler::setFileChoiceForTests([&](bool, const QString& t, const QString&, const QString&) {
-            titel = t;
-            return datei;
+            title = t;
+            return file;
         });
 
         // das Menue eines freien Takts: New wave clip... hinter New instrument clip
-        QStringList texte;
-        lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
+        QStringList texts;
+        lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
             QAction* wave = nullptr;
-            for (QAction* a : menue.actions())
+            for (QAction* a : menu.actions())
             {
                 if (a->isSeparator()) continue;
-                texte << a->text();
+                texts << a->text();
                 if (a->text() == QStringLiteral("New wave clip...")) wave = a;
             }
             return wave;
         });
-        const QPoint frei(achse.xOfBar(0) + 4, achse.clipRectangle(0, 0).center().y());
-        QContextMenuEvent rechts(QContextMenuEvent::Mouse, frei, achse.mapToGlobal(frei));
-        QCoreApplication::sendEvent(&achse, &rechts);
+        const QPoint free(axis.xOfBar(0) + 4, axis.clipRectangle(0, 0).center().y());
+        QContextMenuEvent right(QContextMenuEvent::Mouse, free, axis.mapToGlobal(free));
+        QCoreApplication::sendEvent(&axis, &right);
         lumi::ui::setMenuObserverForTests({});
-        const qsizetype instrument = texte.indexOf(QStringLiteral("New instrument clip"));
+        const qsizetype instrument = texts.indexOf(QStringLiteral("New instrument clip"));
         REQUIRE(instrument >= 0);
-        CHECK(texte.value(instrument + 1) == QStringLiteral("New wave clip..."));
-        CHECK(titel == QStringLiteral("New wave clip"));
-        CHECK(gemeldet == QStringList{QStringLiteral("New wave clip")});
-        const Pattern* voc = letzter.findPattern(QStringLiteral("voc"));
+        CHECK(texts.value(instrument + 1) == QStringLiteral("New wave clip..."));
+        CHECK(title == QStringLiteral("New wave clip"));
+        CHECK(reported == QStringList{QStringLiteral("New wave clip")});
+        const Pattern* voc = last.findPattern(QStringLiteral("voc"));
         REQUIRE(voc != nullptr);
         CHECK(voc->art == PatternKind::Wave);
         CHECK(voc->bars == 2);  // 3 s bei 2 s je Takt
-        CHECK(voc->wave.file == datei);
-        REQUIRE(achse.selection() != nullptr);
-        CHECK(achse.selection()->pattern == QStringLiteral("voc"));
-        CHECK(achse.waveImage(datei).seconds == doctest::Approx(3.0));
+        CHECK(voc->wave.file == file);
+        REQUIRE(axis.selection() != nullptr);
+        CHECK(axis.selection()->pattern == QStringLiteral("voc"));
+        CHECK(axis.waveImage(file).seconds == doctest::Approx(3.0));
 
         // die Marken
         Pattern m = *voc;
@@ -214,53 +214,53 @@ TEST_SUITE("LoopWaveTaktachse")
         m.wave.autotune.sections = {{0.0, 1.0, 60, 0, 1.0, 0.0}};
         CHECK(BarRuler::waveMarker(m) == QStringLiteral("~♪"));
 
-        SUBCASE("zu den eigenen Samples kopiert: user:<name>")
+        SUBCASE("copied to your own samples: user:<name>")
         {
             QTemporaryDir samples;
             REQUIRE(samples.isValid());
             setOwnSampleFolderForTests(samples.path());
             setSampleCopyChoice(SampleCopy::Copy);
-            achse.setLoop(letzter, true);
-            REQUIRE(achse.newWaveClip(0, 12));
+            axis.setLoop(last, true);
+            REQUIRE(axis.newWaveClip(0, 12));
             setOwnSampleFolderForTests(QString());
-            CHECK(letzter.findPattern(QStringLiteral("voc 1"))->wave.file == QStringLiteral("user:voc"));
+            CHECK(last.findPattern(QStringLiteral("voc 1"))->wave.file == QStringLiteral("user:voc"));
         }
-        SUBCASE("abgebrochen: nichts")
+        SUBCASE("cancelled: nothing")
         {
             BarRuler::setFileChoiceForTests([](bool, const QString&, const QString&, const QString&) { return QString(); });
-            CHECK_FALSE(achse.newWaveClip(0, 12));
-            CHECK(gemeldet.size() == 1);
+            CHECK_FALSE(axis.newWaveClip(0, 12));
+            CHECK(reported.size() == 1);
         }
         BarRuler::setFileChoiceForTests({});
 
-        const QString bild = qEnvironmentVariable("LUMIVIZ_WAVE_ACHSE_BILD");
-        if (!bild.isEmpty())
+        const QString image = qEnvironmentVariable("LUMIVIZ_WAVE_ACHSE_BILD");
+        if (!image.isEmpty())
         {
-            Loop zeigen = letzter;
-            Pattern* w = patternIn(zeigen, QStringLiteral("voc"));
+            Loop showWindow = last;
+            Pattern* w = patternIn(showWindow, QStringLiteral("voc"));
             w->wave.followsTempo = true;
             w->wave.autotune.sections = {{0.5, 1.0, 62, 0, 1.0, 20.0}};
-            zeigen.channels[0].clips[0].repeats = 3;
-            zeigen.sanitize();
-            achse.setLoop(zeigen, true);
-            CHECK(achse.grab().save(bild));
+            showWindow.channels[0].clips[0].repeats = 3;
+            showWindow.sanitize();
+            axis.setLoop(showWindow, true);
+            CHECK(axis.grab().save(image));
         }
     }
 
-    TEST_CASE("Loop Wave 15e: das Loop-Panel oeffnet den Wave editor")
+    TEST_CASE("Loop Wave 15e: the Loop panel opens the Wave editor")
     {
-        TonhoehenOrdner tonhoehe;  // Stufe 15i: der Editor misst im Hintergrund
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        const QString datei = schreibe(ordner.path(), QStringLiteral("voc.wav"));
-        ServiceContainer dienste;
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new WavePappEngine); });
-        LoopPanel panel(dienste);  // nicht gezeigt
+        PitchFolder pitch;  // Stufe 15i: der Editor misst im Hintergrund
+        Application application;
+        OwnSettings settings;
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        const QString file = write(folder.path(), QStringLiteral("voc.wav"));
+        ServiceContainer services;
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeWaveEngine); });
+        LoopPanel panel(services);  // nicht gezeigt
         panel.fresh();
-        REQUIRE(panel.barRuler()->insertWaveClip(0, 0, datei));
+        REQUIRE(panel.barRuler()->insertWaveClip(0, 0, file));
         const Pattern* voc = panel.loop().findPattern(QStringLiteral("voc"));
         REQUIRE(voc != nullptr);
         CHECK(voc->bars == 2);  // die Taktachse liest die Laenge ueber die Engine
@@ -277,21 +277,21 @@ TEST_SUITE("LoopWaveTaktachse")
         editor->findChild<QDoubleSpinBox*>(QStringLiteral("waveGain"))->setValue(-3.0);
         CHECK(panel.loop().findPattern(QStringLiteral("voc"))->wave.gainDb == -3.0);
         // die Basis heisst jetzt anders: der Editor folgt ihr
-        Loop umbenannt = panel.loop();
-        REQUIRE(renameBase(umbenannt, QStringLiteral("voc"), QStringLiteral("Lead")));
-        panel.setLoop(umbenannt);
+        Loop renamed = panel.loop();
+        REQUIRE(renameBase(renamed, QStringLiteral("voc"), QStringLiteral("Lead")));
+        panel.setLoop(renamed);
         CHECK(editor->pattern() == QStringLiteral("Lead"));
     }
 
-    TEST_CASE("Loop Wave 15e: Publish packt die Datei als Sample mit, dazu die Herkunft")
+    TEST_CASE("Loop Wave 15e: Publish packs the file as a sample together with its origin")
     {
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        const QString aufnahmen = QDir(ordner.path()).filePath(QStringLiteral("aufnahmen"));
-        const QString voc = schreibe(aufnahmen, QStringLiteral("voc.wav"));
-        const QString kick = schreibe(aufnahmen, QStringLiteral("kick_rec.wav"));
+        Application application;
+        OwnSettings settings;
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        const QString recordings = QDir(folder.path()).filePath(QStringLiteral("aufnahmen"));
+        const QString voc = write(recordings, QStringLiteral("voc.wav"));
+        const QString kick = write(recordings, QStringLiteral("kick_rec.wav"));
 
         // die Herkunft: ein Drum-Clip, der ein Sample auf der Platte nennt
         Loop clip;
@@ -310,25 +310,25 @@ TEST_SUITE("LoopWaveTaktachse")
         loop.pattern = {w};
         loop.channels = {{QStringLiteral("V"), true, {{QStringLiteral("Voc"), 0, 1}}}};
         loop.sanitize();
-        const QString loopDatei = QDir(ordner.path()).filePath(QStringLiteral("loops/w.lvloop"));
-        REQUIRE(QDir().mkpath(QFileInfo(loopDatei).absolutePath()));
-        REQUIRE(saveLoop(loop, loopDatei));
+        const QString loopFile = QDir(folder.path()).filePath(QStringLiteral("loops/w.lvloop"));
+        REQUIRE(QDir().mkpath(QFileInfo(loopFile).absolutePath()));
+        REQUIRE(saveLoop(loop, loopFile));
 
-        const lumi::package::FoundItem fund = lumi::package::collect(loopDatei);
-        REQUIRE_MESSAGE(fund.ok, fund.errorText.toStdString());
-        CHECK(fund.find(lumi::package::Art::Sample, QStringLiteral("voc")) != nullptr);
-        CHECK(fund.find(lumi::package::Art::Sample, QStringLiteral("kick_rec")) != nullptr);
+        const lumi::package::FoundItem foundItem = lumi::package::collect(loopFile);
+        REQUIRE_MESSAGE(foundItem.ok, foundItem.errorText.toStdString());
+        CHECK(foundItem.find(lumi::package::Art::Sample, QStringLiteral("voc")) != nullptr);
+        CHECK(foundItem.find(lumi::package::Art::Sample, QStringLiteral("kick_rec")) != nullptr);
 
-        const QString paket = QDir(ordner.path()).filePath(lumi::package::packageName(fund));
-        REQUIRE(lumi::package::pack(fund, paket, QStringLiteral("1.2.3")).ok);
-        const lumi::package::PackageContent inhalt = lumi::package::openPackage(paket);
-        REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
-        const QJsonObject gepackt = QJsonDocument::fromJson(lumi::package::packageData(paket, inhalt.mainPath)).object();
-        const QJsonObject muster = gepackt.value(QStringLiteral("patterns")).toArray()[0].toObject();
-        CHECK(muster.value(QStringLiteral("file")).toString() == QStringLiteral("user:voc"));
-        const QJsonObject herkunft = muster.value(QStringLiteral("origin")).toObject().value(QStringLiteral("loop")).toObject();
-        const QJsonObject spur =
-            herkunft.value(QStringLiteral("patterns")).toArray()[0].toObject().value(QStringLiteral("tracks")).toArray()[0].toObject();
-        CHECK(spur.value(QStringLiteral("sound")).toString() == QStringLiteral("user:kick_rec"));
+        const QString package = QDir(folder.path()).filePath(lumi::package::packageName(foundItem));
+        REQUIRE(lumi::package::pack(foundItem, package, QStringLiteral("1.2.3")).ok);
+        const lumi::package::PackageContent content = lumi::package::openPackage(package);
+        REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
+        const QJsonObject packed = QJsonDocument::fromJson(lumi::package::packageData(package, content.mainPath)).object();
+        const QJsonObject pattern = packed.value(QStringLiteral("patterns")).toArray()[0].toObject();
+        CHECK(pattern.value(QStringLiteral("file")).toString() == QStringLiteral("user:voc"));
+        const QJsonObject origin = pattern.value(QStringLiteral("origin")).toObject().value(QStringLiteral("loop")).toObject();
+        const QJsonObject lane =
+            origin.value(QStringLiteral("patterns")).toArray()[0].toObject().value(QStringLiteral("tracks")).toArray()[0].toObject();
+        CHECK(lane.value(QStringLiteral("sound")).toString() == QStringLiteral("user:kick_rec"));
     }
 }

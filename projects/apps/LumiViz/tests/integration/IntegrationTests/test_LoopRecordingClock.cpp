@@ -43,12 +43,12 @@
 #include <vector>
 
 using namespace lumi::loop;
-using Marke = IAudioEngine::RecordClockMark;
+using Marker = IAudioEngine::RecordClockMark;
 
 namespace
 {
 
-struct Anwendung
+struct Application
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -56,17 +56,17 @@ struct Anwendung
     QApplication app{argc, argv};
 };
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
-        QCoreApplication::setApplicationName(QStringLiteral("LoopAufnahmeUhr"));
+        QCoreApplication::setApplicationName(QStringLiteral("LoopRecordingClock"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -78,7 +78,7 @@ constexpr int kRate = 48000;
 constexpr int kBlock = 480;
 
 /// 120 BPM, 4/4, vier Schritte je Schlag: ein Takt = 2 s = 96 000 Abtastwerte bei 48 kHz.
-Loop vierTakte()
+Loop fourBars()
 {
     Loop loop;
     Pattern d;
@@ -92,48 +92,48 @@ Loop vierTakte()
 
 }  // namespace
 
-TEST_SUITE("LoopAufnahmeUhr")
+TEST_SUITE("LoopRecordingClock")
 {
-    TEST_CASE("Loop Aufnahme 15k-1: Uhr, Latenz, Take, Fassung")
+    TEST_CASE("Loop recording 15k-1: clock; latency; take; version")
     {
-        SUBCASE("uhrVersatz: der Median, nur waehrend die Uhr lief")
+        SUBCASE("clockOffset: the median only while the clock was running")
         {
-            const std::vector<Marke> marken{{480, 0},     {960, 0},      // vor der Wiedergabe: steht still
+            const std::vector<Marker> markers{{480, 0},     {960, 0},      // vor der Wiedergabe: steht still
                                             {1440, 1940}, {1920, 2420}, {2400, 2905}, {2880, 3380}, {3360, 3860}};
-            CHECK(clockOffset(marken) == 500);
+            CHECK(clockOffset(markers) == 500);
             CHECK_FALSE(clockOffset({}).has_value());
             CHECK_FALSE(clockOffset({{480, 7}, {960, 7}}).has_value());
         }
-        SUBCASE("messeLatenz: die Klicks mit 37,5 ms Latenz wiedergefunden")
+        SUBCASE("measureLatency: the clicks found again with 37.5 ms latency")
         {
-            const std::int64_t versatz = 1000;
-            const std::int64_t latenz = 1800;  // 37,5 ms
-            const std::vector<std::int64_t> klicks = clickPositions(kRate);
+            const std::int64_t offset = 1000;
+            const std::int64_t latency = 1800;  // 37,5 ms
+            const std::vector<std::int64_t> clicks = clickPositions(kRate);
             const auto n = static_cast<std::size_t>(measurementFrames(kRate));
-            std::vector<float> aufnahme(2 * n, 0.0f);
+            std::vector<float> recording(2 * n, 0.0f);
             for (std::size_t k = 0; k < n; ++k)
             {
                 // ein wenig Rauschen und jeder Klick, wo er ankommt: k = Klick − versatz + latenz
-                float wert = (k % 7 == 0) ? 0.002f : 0.0f;
-                for (const std::int64_t c : klicks) wert += clickValue(static_cast<std::int64_t>(k) - (c - versatz + latenz), kRate);
-                aufnahme[2 * k] = wert;
-                aufnahme[2 * k + 1] = wert;
+                float value = (k % 7 == 0) ? 0.002f : 0.0f;
+                for (const std::int64_t c : clicks) value += clickValue(static_cast<std::int64_t>(k) - (c - offset + latency), kRate);
+                recording[2 * k] = value;
+                recording[2 * k + 1] = value;
             }
-            const LatencyMeasurement m = measureLatency(aufnahme, versatz, klicks, kRate);
+            const LatencyMeasurement m = measureLatency(recording, offset, clicks, kRate);
             REQUIRE(m.ms.has_value());
             CHECK(*m.ms == doctest::Approx(37.5).epsilon(0.005));
             CHECK(m.found == kLatencyClicks);
             CHECK(m.expected == kLatencyClicks);
             CHECK(m.spreadMs < 0.1);
             // nur zwei Klicks kommen an (ein leises Mikrofon): keine Messung
-            std::vector<float> leise = aufnahme;
-            for (std::size_t k = static_cast<std::size_t>(klicks[2] - versatz); k < n; ++k)
-                leise[2 * k] = leise[2 * k + 1] = 0.0f;
-            const LatencyMeasurement zuWenig = measureLatency(leise, versatz, klicks, kRate);
-            CHECK_FALSE(zuWenig.ms.has_value());
-            CHECK(zuWenig.found == 2);
+            std::vector<float> soft = recording;
+            for (std::size_t k = static_cast<std::size_t>(clicks[2] - offset); k < n; ++k)
+                soft[2 * k] = soft[2 * k + 1] = 0.0f;
+            const LatencyMeasurement tooLittle = measureLatency(soft, offset, clicks, kRate);
+            CHECK_FALSE(tooLittle.ms.has_value());
+            CHECK(tooLittle.found == 2);
         }
-        SUBCASE("schneideTake: an seiner Stelle, vorn still, was fehlt")
+        SUBCASE("cutTake: at its position; silent at the front; what is missing")
         {
             // Abtastwert k traegt den Wert k; die Aufnahme liegt mit versatz 100 an der Uhr, Latenz 30
             std::vector<float> stereo;
@@ -144,29 +144,29 @@ TEST_SUITE("LoopAufnahmeUhr")
             CHECK(take[1] == -130.0f);
             CHECK(take[2 * 59] == 189.0f);
             // die Aufnahme begann zu spaet: vorn still
-            const std::vector<float> spaet = cutTake(stereo, 100, 30, 50, 80);
-            CHECK(spaet[0] == 0.0f);
-            CHECK(spaet[2 * 20] == 0.0f);   // k = −20 + 20 = 0 → Wert 0
-            CHECK(spaet[2 * 21] == 1.0f);
+            const std::vector<float> late = cutTake(stereo, 100, 30, 50, 80);
+            CHECK(late[0] == 0.0f);
+            CHECK(late[2 * 20] == 0.0f);   // k = −20 + 20 = 0 → Wert 0
+            CHECK(late[2 * 21] == 1.0f);
             CHECK(cutTake(stereo, 0, 0, 10, 10).empty());
         }
-        SUBCASE("aufnahmeFassung: Einzaehlen, Klick, verschobene Clips")
+        SUBCASE("recordingVersion: count-in; click; moved clips")
         {
-            const Loop loop = vierTakte();
+            const Loop loop = fourBars();
             // ab Takt 0 mit einem Takt Einzaehlen: alles rueckt um einen Takt
             const RecordingVersion f = recordingVersion(loop, {0, 1, 2, Monitor::LoopAndClick});
             CHECK(f.playbackBar == 0);
             CHECK(f.recordingBar == 1);
             CHECK(f.loop.channels[0].clips[0].startBar == 1);
             REQUIRE(f.loop.channels.size() == 2);
-            const LoopClip& klick = f.loop.channels[1].clips[0];
-            CHECK(klick.startBar == 0);
-            CHECK(klick.repeats == 3);  // Einzaehlen und zwei Takte Aufnahme
-            const Pattern* klickMuster = f.loop.findPattern(klick.pattern);
-            REQUIRE(klickMuster != nullptr);
-            CHECK(klickMuster->lanes[0].sound == QStringLiteral("kit:hat_closed"));
-            CHECK(klickMuster->rows[0][0] == 1.0);  // die Eins lauter
-            CHECK(klickMuster->rows[0][4] == 0.6);
+            const LoopClip& click = f.loop.channels[1].clips[0];
+            CHECK(click.startBar == 0);
+            CHECK(click.repeats == 3);  // Einzaehlen und zwei Takte Aufnahme
+            const Pattern* clickPattern = f.loop.findPattern(click.pattern);
+            REQUIRE(clickPattern != nullptr);
+            CHECK(clickPattern->lanes[0].sound == QStringLiteral("kit:hat_closed"));
+            CHECK(clickPattern->rows[0][0] == 1.0);  // die Eins lauter
+            CHECK(clickPattern->rows[0][4] == 0.6);
             // ab Takt 3 mit zwei Takten Einzaehlen, Click only bis Stop (MH1 a): nichts rueckt, der Loop
             // endet an Takt 3, der Klick reicht bis zur hoechsten Laenge des Takes
             const RecordingVersion g = recordingVersion(loop, {3, 2, 0, Monitor::ClickOnly});
@@ -174,10 +174,10 @@ TEST_SUITE("LoopAufnahmeUhr")
             CHECK(g.recordingBar == 3);
             REQUIRE(g.loop.channels.size() == 2);
             REQUIRE(g.loop.channels[0].clips.size() == 1);
-            const LoopClip& kurz = g.loop.channels[0].clips[0];
-            CHECK(kurz.startBar == 0);
-            CHECK(kurz.pattern == QStringLiteral("D (count-in)"));
-            CHECK(g.loop.clipBars(kurz) == 3);
+            const LoopClip& brief = g.loop.channels[0].clips[0];
+            CHECK(brief.startBar == 0);
+            CHECK(brief.pattern == QStringLiteral("D (count-in)"));
+            CHECK(g.loop.clipBars(brief) == 3);
             REQUIRE(g.loop.channels[1].clips.size() == 1);
             CHECK(g.loop.channels[1].clips[0].startBar == 1);
             CHECK(g.loop.channels[1].clips[0].repeats == 2 + 301);  // Einzaehlen, 600 s bei 2 s je Takt und einer
@@ -195,9 +195,9 @@ TEST_SUITE("LoopAufnahmeUhr")
             CHECK(k.loop.channels[1].clips[0].repeats == 1);
             CHECK(barFrames(loop, kRate) == doctest::Approx(96000.0));
         }
-        SUBCASE("schneideAb: ganze Wiederholungen bleiben, die angeschnittene wird gekuerzt")
+        SUBCASE("cutFrom: whole repeats stay and the partial one is shortened")
         {
-            Loop loop = vierTakte();
+            Loop loop = fourBars();
             loop.pattern[0].rows[0][0] = 1.0;                       // Takt 1 des Musters
             loop.pattern[0].rows[0][3 * loop.stepsPerBar()] = 1.0;  // Takt 4 des Musters
             loop.channels[0].clips[0].repeats = 3;               // Takte 0 … 11
@@ -209,21 +209,21 @@ TEST_SUITE("LoopAufnahmeUhr")
             REQUIRE(loop.channels[0].clips.size() == 2);
             CHECK(loop.channels[0].clips[0].repeats == 1);
             CHECK(loop.channels[0].clips[0].frozen == QString(40, QLatin1Char('a')));  // unveraendert: bleibt eingefroren
-            const LoopClip& kurz = loop.channels[0].clips[1];
-            CHECK(kurz.startBar == 4);
-            CHECK(loop.clipBars(kurz) == 2);
-            CHECK(kurz.frozen.isEmpty());
-            CHECK(kurz.expression == std::vector<LanePoint>{{1.0, 0.5}, {3.0, 1.0}});
-            const Pattern* kurzMuster = loop.findPattern(kurz.pattern);
-            REQUIRE(kurzMuster != nullptr);
-            CHECK(kurzMuster->rows[0].size() == static_cast<std::size_t>(2 * loop.stepsPerBar()));
-            CHECK(kurzMuster->rows[0][0] == 1.0);
+            const LoopClip& brief = loop.channels[0].clips[1];
+            CHECK(brief.startBar == 4);
+            CHECK(loop.clipBars(brief) == 2);
+            CHECK(brief.frozen.isEmpty());
+            CHECK(brief.expression == std::vector<LanePoint>{{1.0, 0.5}, {3.0, 1.0}});
+            const Pattern* shortPattern = loop.findPattern(brief.pattern);
+            REQUIRE(shortPattern != nullptr);
+            CHECK(shortPattern->rows[0].size() == static_cast<std::size_t>(2 * loop.stepsPerBar()));
+            CHECK(shortPattern->rows[0][0] == 1.0);
             CHECK(loop.channels[1].clips.empty());
             CHECK(loop.passBars() == 6);
         }
-        SUBCASE("die Leuchte (LD1 a): je Schlag kurz an, auf der Eins hell")
+        SUBCASE("the indicator light (LD1 a): on briefly per beat; bright on the one")
         {
-            const Loop loop = vierTakte();  // 120 BPM, 4/4: ein Schlag 24 000, ein Takt 96 000
+            const Loop loop = fourBars();  // 120 BPM, 4/4: ein Schlag 24 000, ein Takt 96 000
             const auto an = static_cast<std::int64_t>(kIndicatorLightS * kRate);  // 5760
             CHECK(indicatorLightAt(-1, loop, kRate) == IndicatorLight::Off);
             CHECK(indicatorLightAt(0, loop, kRate) == IndicatorLight::One);
@@ -233,26 +233,26 @@ TEST_SUITE("LoopAufnahmeUhr")
             CHECK(indicatorLightAt(72000 + 100, loop, kRate) == IndicatorLight::Beat);
             CHECK(indicatorLightAt(96000, loop, kRate) == IndicatorLight::One);
             CHECK(indicatorLightAt(5 * 96000 + 3 * 24000, loop, kRate) == IndicatorLight::Beat);
-            Loop dreiViertel = loop;
-            dreiViertel.beatsPerBar = 3;
-            CHECK(indicatorLightAt(72000, dreiViertel, kRate) == IndicatorLight::One);
+            Loop threeQuarter = loop;
+            threeQuarter.beatsPerBar = 3;
+            CHECK(indicatorLightAt(72000, threeQuarter, kRate) == IndicatorLight::One);
         }
-        SUBCASE("GlatteUhr: zwischen den Bloecken fortgeschrieben, hoechstens 50 ms voraus")
+        SUBCASE("SmoothClock: continued between the blocks; at most 50 ms ahead")
         {
-            SmoothClock uhr;
-            CHECK(uhr.now(0, kRate) == 0);
-            uhr.read(1000, 0);
-            CHECK(uhr.now(10, kRate) == 1480);
-            uhr.read(1000, 20);  // derselbe Stand: die Zeit bleibt die des Wechsels
-            CHECK(uhr.now(20, kRate) == 1960);
-            CHECK(uhr.now(100, kRate) == 1000 + 2400);
-            uhr.read(2200, 30);
-            CHECK(uhr.now(30, kRate) == 2200);
+            SmoothClock clock;
+            CHECK(clock.now(0, kRate) == 0);
+            clock.read(1000, 0);
+            CHECK(clock.now(10, kRate) == 1480);
+            clock.read(1000, 20);  // derselbe Stand: die Zeit bleibt die des Wechsels
+            CHECK(clock.now(20, kRate) == 1960);
+            CHECK(clock.now(100, kRate) == 1000 + 2400);
+            clock.read(2200, 30);
+            CHECK(clock.now(30, kRate) == 2200);
         }
-        SUBCASE("die Latenz je Paar aus Eingang und Ausgang")
+        SUBCASE("the latency per pair of input and output")
         {
-            Anwendung anwendung;
-            EigeneEinstellungen einstellungen;
+            Application application;
+            OwnSettings settings;
             CHECK_FALSE(rememberedLatencyMs(QStringLiteral("Mic"), QStringLiteral("Speakers")).has_value());
             rememberLatencyMs(QStringLiteral("Mic"), QStringLiteral("Speakers"), 38.0);
             rememberLatencyMs(QStringLiteral("USB/In"), QStringLiteral("Speakers"), 12.0);
@@ -262,298 +262,298 @@ TEST_SUITE("LoopAufnahmeUhr")
         }
     }
 
-    TEST_CASE("Loop Aufnahme 15k-1: Measure latency gegen ein ideales Geraet")
+    TEST_CASE("Loop recording 15k-1: Measure latency against an ideal device")
     {
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
-        papp::AufnahmeEngine engine;
-        engine.eingaenge = {papp::eingang(3, QStringLiteral("Mic"), true)};
-        LatencyWindow fenster;
-        fenster.set(&engine, 3, QStringLiteral("Mic"), QStringLiteral("Speakers"));
-        REQUIRE(fenster.startMeasurement());
-        REQUIRE(fenster.isMeasuring());
-        REQUIRE(engine.generator == fenster.provider());
+        Application application;
+        OwnSettings settings;
+        fake::RecordingEngine engine;
+        engine.inputs = {fake::input(3, QStringLiteral("Mic"), true)};
+        LatencyWindow window;
+        window.set(&engine, 3, QStringLiteral("Mic"), QStringLiteral("Speakers"));
+        REQUIRE(window.startMeasurement());
+        REQUIRE(window.isMeasuring());
+        REQUIRE(engine.generator == window.provider());
         // das ideale Geraet: was der Klickgeber spielt, kommt nach 1800 Abtastwerten (37,5 ms) an
-        const std::int64_t latenz = 1800;
-        std::vector<float> gespielt;
+        const std::int64_t latency = 1800;
+        std::vector<float> played;
         std::vector<float> block(2 * kBlock);
         // bis das Fenster selbst beendet: danach gibt es keinen Klickgeber mehr
-        while (fenster.isMeasuring())
+        while (window.isMeasuring())
         {
             engine.generator->render(block.data(), kBlock);
-            gespielt.insert(gespielt.end(), block.begin(), block.end());
+            played.insert(played.end(), block.begin(), block.end());
             std::vector<float> an(2 * kBlock, 0.0f);
-            const auto ab = static_cast<std::int64_t>(engine.aufnahme.size() / 2);
+            const auto ab = static_cast<std::int64_t>(engine.recording.size() / 2);
             for (int i = 0; i < kBlock; ++i)
             {
-                const std::int64_t quelle = ab + i - latenz;
-                if (quelle >= 0) an[2 * i] = an[2 * i + 1] = gespielt[static_cast<std::size_t>(2 * quelle)];
+                const std::int64_t source = ab + i - latency;
+                if (source >= 0) an[2 * i] = an[2 * i + 1] = played[static_cast<std::size_t>(2 * source)];
             }
             engine.block(an);
-            fenster.bar();
+            window.bar();
         }
-        CHECK_FALSE(fenster.isMeasuring());
-        REQUIRE(fenster.result().ms.has_value());
-        CHECK(*fenster.result().ms == doctest::Approx(37.5).epsilon(0.005));
-        CHECK(fenster.resultText().startsWith(QStringLiteral("Result: 38 ms (5 of 5 clicks found")));
-        double gemeldet = -1.0;
-        QObject::connect(&fenster, &LatencyWindow::latencySelected, [&gemeldet](double ms) { gemeldet = ms; });
-        REQUIRE(fenster.take());
-        CHECK(gemeldet == doctest::Approx(37.5).epsilon(0.005));
+        CHECK_FALSE(window.isMeasuring());
+        REQUIRE(window.result().ms.has_value());
+        CHECK(*window.result().ms == doctest::Approx(37.5).epsilon(0.005));
+        CHECK(window.resultText().startsWith(QStringLiteral("Result: 38 ms (5 of 5 clicks found")));
+        double reported = -1.0;
+        QObject::connect(&window, &LatencyWindow::latencySelected, [&reported](double ms) { reported = ms; });
+        REQUIRE(window.take());
+        CHECK(reported == doctest::Approx(37.5).epsilon(0.005));
         CHECK(rememberedLatencyMs(QStringLiteral("Mic"), QStringLiteral("Speakers")).value_or(0.0) == doctest::Approx(37.5).epsilon(0.005));
     }
 
-    TEST_CASE("Loop Aufnahme 15k-1: Record sample fuer Wave-Clips — der Take sitzt im Takt")
+    TEST_CASE("Loop recording 15k-1: Record sample for wave clips — the take sits in time")
     {
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
+        Application application;
+        OwnSettings settings;
         QTemporaryDir samples;
         REQUIRE(samples.isValid());
         setOwnSampleFolderForTests(samples.path());
-        papp::AufnahmeEngine engine;
-        engine.eingaenge = {papp::eingang(3, QStringLiteral("Mic"), true)};
+        fake::RecordingEngine engine;
+        engine.inputs = {fake::input(3, QStringLiteral("Mic"), true)};
         rememberLatencyMs(QStringLiteral("Mic"), QStringLiteral("Speakers"), 25.0);  // 1200 Abtastwerte
 
         // die Wiedergabe aus Pappe: die Uhr laeuft, wenn der Test sie stellt
-        std::int64_t uhr = 0;
-        bool bereit = false;
-        Loop gespielt;
-        int abspielTakt = -1;
-        int gehalten = 0;
-        RecordingWindow fenster;
-        fenster.setEngine(&engine);
-        RecordingWindow::WaveRecording auftrag;
-        auftrag.loop = vierTakte();
-        auftrag.plan = {2, 1, 0, Monitor::LoopAndClick};  // ab Takt 3, ein Takt Einzaehlen, bis Stop
-        auftrag.output = QStringLiteral("Speakers");
-        auftrag.rate = kRate;
-        auftrag.play = [&](const Loop& fassung, int takt) {
-            gespielt = fassung;
-            abspielTakt = takt;
+        std::int64_t clock = 0;
+        bool ready = false;
+        Loop played;
+        int playbackBar = -1;
+        int held = 0;
+        RecordingWindow window;
+        window.setEngine(&engine);
+        RecordingWindow::WaveRecording job;
+        job.loop = fourBars();
+        job.plan = {2, 1, 0, Monitor::LoopAndClick};  // ab Takt 3, ein Takt Einzaehlen, bis Stop
+        job.output = QStringLiteral("Speakers");
+        job.rate = kRate;
+        job.play = [&](const Loop& version, int bar) {
+            played = version;
+            playbackBar = bar;
             return true;
         };
-        auftrag.ready = [&] { return bereit; };
-        auftrag.stop = [&] { ++gehalten; };
-        auftrag.clock = [&] { return uhr; };
-        fenster.beginWaveClip(auftrag);
-        CHECK(fenster.waveMode());
-        CHECK(fenster.windowTitle() == QStringLiteral("Record wave clip"));
-        CHECK(fenster.latencyMs() == 25.0);  // gemerkt fuer Mic und Speakers
-        CHECK(fenster.plan() == WaveRecordingPlan{2, 1, 0, Monitor::LoopAndClick});
-        CHECK(fenster.stripText() == QStringLiteral("bar 2 · count-in | from bar 3 · recording until Stop, to the end of that bar"));
+        job.ready = [&] { return ready; };
+        job.stop = [&] { ++held; };
+        job.clock = [&] { return clock; };
+        window.beginWaveClip(job);
+        CHECK(window.waveMode());
+        CHECK(window.windowTitle() == QStringLiteral("Record wave clip"));
+        CHECK(window.latencyMs() == 25.0);  // gemerkt fuer Mic und Speakers
+        CHECK(window.plan() == WaveRecordingPlan{2, 1, 0, Monitor::LoopAndClick});
+        CHECK(window.stripText() == QStringLiteral("bar 2 · count-in | from bar 3 · recording until Stop, to the end of that bar"));
 
-        REQUIRE(fenster.startRecording());
-        CHECK(abspielTakt == 1);  // ab dem Einzaehltakt
-        fenster.bar();           // der Loop laedt noch: keine Aufnahme
-        CHECK(engine.rufe.isEmpty());
-        uhr = 96000;  // dort beginnt die Wiedergabe (Takt 2)
-        bereit = true;
-        fenster.bar();
-        REQUIRE(engine.rufe == QStringList{QStringLiteral("start 3 48000 600")});
+        REQUIRE(window.startRecording());
+        CHECK(playbackBar == 1);  // ab dem Einzaehltakt
+        window.bar();           // der Loop laedt noch: keine Aufnahme
+        CHECK(engine.calls.isEmpty());
+        clock = 96000;  // dort beginnt die Wiedergabe (Takt 2)
+        ready = true;
+        window.bar();
+        REQUIRE(engine.calls == QStringList{QStringLiteral("start 3 48000 600")});
         // das ideale Geraet: der Abtastwert, der zur gespielten Stelle s gehoert, kommt mit der
         // Latenz an — sein Wert ist s / 1 000 000, so ist zu sehen, ob der Take im Takt sitzt
-        const std::int64_t latenz = 1200;
-        const auto spiele = [&](int bloecke) {
-            for (int b = 0; b < bloecke; ++b)
+        const std::int64_t latency = 1200;
+        const auto play = [&](int blocks) {
+            for (int b = 0; b < blocks; ++b)
             {
                 std::vector<float> an(2 * kBlock);
                 for (int i = 0; i < kBlock; ++i)
                 {
-                    const auto wert = static_cast<float>(static_cast<double>(uhr + i - latenz) / 1.0e6);
-                    an[2 * i] = an[2 * i + 1] = wert;
+                    const auto value = static_cast<float>(static_cast<double>(clock + i - latency) / 1.0e6);
+                    an[2 * i] = an[2 * i + 1] = value;
                 }
-                uhr += kBlock;
+                clock += kBlock;
                 engine.block(an);
-                fenster.bar();
+                window.bar();
             }
         };
-        spiele(250);  // 2,5 s: Takt 2 und die Haelfte von Takt 3 gehoert
-        CHECK(fenster.stripText().contains(QStringLiteral("recording bar 3")));
-        REQUIRE(fenster.stopRecording());  // Stop in Takt 3: der Take endet am Ende von Takt 3
-        CHECK(fenster.stripText().contains(QStringLiteral("ends at the end of the bar")));
-        spiele(300);
-        REQUIRE(engine.rufe.contains(QStringLiteral("stop")));
-        CHECK(gehalten == 1);
-        CHECK(fenster.takeBars() == 1);
-        REQUIRE(fenster.frames() == 96000);
+        play(250);  // 2,5 s: Takt 2 und die Haelfte von Takt 3 gehoert
+        CHECK(window.stripText().contains(QStringLiteral("recording bar 3")));
+        REQUIRE(window.stopRecording());  // Stop in Takt 3: der Take endet am Ende von Takt 3
+        CHECK(window.stripText().contains(QStringLiteral("ends at the end of the bar")));
+        play(300);
+        REQUIRE(engine.calls.contains(QStringLiteral("stop")));
+        CHECK(held == 1);
+        CHECK(window.takeBars() == 1);
+        REQUIRE(window.frames() == 96000);
         // der Take beginnt genau an Takt 3 (Uhr 192 000) und endet an Takt 4
-        const std::vector<float> take = fenster.result();
+        const std::vector<float> take = window.result();
         CHECK(take[0] == doctest::Approx(0.192));
         CHECK(take[2 * 95999] == doctest::Approx(0.287999));
         // die Fassung: Einzaehlen ab Takt 2, der Klick dazu
-        CHECK(gespielt.channels.size() == 2);
+        CHECK(played.channels.size() == 2);
 
-        QString nennung;
+        QString soundRef;
         int start = -1;
-        int takte = -1;
-        QObject::connect(&fenster, &RecordingWindow::waveTakeKept, [&](const QString& n, int s, int t) {
-            nennung = n;
+        int bars = -1;
+        QObject::connect(&window, &RecordingWindow::waveTakeKept, [&](const QString& n, int s, int t) {
+            soundRef = n;
             start = s;
-            takte = t;
+            bars = t;
         });
-        const QString behalten = fenster.keepTake();
+        const QString keep = window.keepTake();
         setOwnSampleFolderForTests(QString());
-        CHECK(behalten == QStringLiteral("user:take_1"));
-        CHECK(nennung == behalten);
+        CHECK(keep == QStringLiteral("user:take_1"));
+        CHECK(soundRef == keep);
         CHECK(start == 2);
-        CHECK(takte == 1);
+        CHECK(bars == 1);
     }
 
-    TEST_CASE("Loop Aufnahme 15k-1: Play while recording — gemerkt, mit Hinweis (MH1 a, MH2 a)")
+    TEST_CASE("Loop recording 15k-1: Play while recording — remembered; with hint (MH1 a; MH2 a)")
     {
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
-        papp::AufnahmeEngine engine;
-        engine.eingaenge = {papp::eingang(3, QStringLiteral("Mic"), true)};
-        Loop gespielt;
-        RecordingWindow fenster;
-        fenster.setEngine(&engine);
-        RecordingWindow::WaveRecording auftrag;
-        auftrag.loop = vierTakte();
-        auftrag.plan = {2, 1, 2};  // mit der Vorgabe, wie das Panel ihn schickt
-        auftrag.rate = kRate;
-        auftrag.play = [&](const Loop& fassung, int) {
-            gespielt = fassung;
+        Application application;
+        OwnSettings settings;
+        fake::RecordingEngine engine;
+        engine.inputs = {fake::input(3, QStringLiteral("Mic"), true)};
+        Loop played;
+        RecordingWindow window;
+        window.setEngine(&engine);
+        RecordingWindow::WaveRecording job;
+        job.loop = fourBars();
+        job.plan = {2, 1, 2};  // mit der Vorgabe, wie das Panel ihn schickt
+        job.rate = kRate;
+        job.play = [&](const Loop& version, int) {
+            played = version;
             return true;
         };
-        auftrag.clock = [] { return std::int64_t{0}; };
-        fenster.beginWaveClip(auftrag);
-        auto* wahl = fenster.findChild<QComboBox*>(QStringLiteral("recordPlayWhile"));
-        REQUIRE(wahl != nullptr);
-        CHECK(wahl->count() == 3);
-        CHECK(wahl->currentText() == QStringLiteral("Nothing — record right away"));  // MH2 a: die Vorgabe
-        auto* hinweis = fenster.findChild<QLabel*>(QStringLiteral("recordHeadphonesHint"));
-        REQUIRE(hinweis != nullptr);
-        CHECK(hinweis->text().startsWith(QStringLiteral("Without headphones the microphone hears the speakers")));
+        job.clock = [] { return std::int64_t{0}; };
+        window.beginWaveClip(job);
+        auto* choice = window.findChild<QComboBox*>(QStringLiteral("recordPlayWhile"));
+        REQUIRE(choice != nullptr);
+        CHECK(choice->count() == 3);
+        CHECK(choice->currentText() == QStringLiteral("Nothing — record right away"));  // MH2 a: die Vorgabe
+        auto* hint = window.findChild<QLabel*>(QStringLiteral("recordHeadphonesHint"));
+        REQUIRE(hint != nullptr);
+        CHECK(hint->text().startsWith(QStringLiteral("Without headphones the microphone hears the speakers")));
         // frei: die Leuchte zaehlt still ein (LD1 a), keine Latenz
-        auto* einzaehlen = fenster.findChild<QComboBox*>(QStringLiteral("recordCountIn"));
-        auto* latenz = fenster.findChild<QSpinBox*>(QStringLiteral("recordLatency"));
-        REQUIRE(einzaehlen != nullptr);
-        REQUIRE(latenz != nullptr);
-        CHECK(einzaehlen->isEnabled());
-        CHECK_FALSE(latenz->isEnabled());
-        CHECK(fenster.stripText() ==
+        auto* countIn = window.findChild<QComboBox*>(QStringLiteral("recordCountIn"));
+        auto* latency = window.findChild<QSpinBox*>(QStringLiteral("recordLatency"));
+        REQUIRE(countIn != nullptr);
+        REQUIRE(latency != nullptr);
+        CHECK(countIn->isEnabled());
+        CHECK_FALSE(latency->isEnabled());
+        CHECK(window.stripText() ==
               QStringLiteral("the light counts in 1 bar | bar 3 – 4 · recording | nothing plays"));
         // Click only waehlen, wie mit der Maus: gemerkt, im Streifen gesagt, der Loop schweigt ab dem Take
-        wahl->setCurrentIndex(1);
-        Q_EMIT wahl->activated(1);
-        CHECK(fenster.plan().monitor == Monitor::ClickOnly);
-        CHECK(latenz->isEnabled());
-        CHECK(fenster.stripText().endsWith(QStringLiteral("only the click plays")));
-        REQUIRE(fenster.startRecording());
-        REQUIRE(gespielt.channels.size() == 2);
-        CHECK(gespielt.channels[0].clips[0].pattern == QStringLiteral("D (count-in)"));
-        CHECK(gespielt.channels[1].clips[0].repeats == 3);  // Einzaehlen und zwei Takte Klick
-        REQUIRE(fenster.stopRecording());  // noch beim Vorbereiten: nichts behalten
-        CHECK_FALSE(fenster.stopRecording());  // wieder bereit
+        choice->setCurrentIndex(1);
+        Q_EMIT choice->activated(1);
+        CHECK(window.plan().monitor == Monitor::ClickOnly);
+        CHECK(latency->isEnabled());
+        CHECK(window.stripText().endsWith(QStringLiteral("only the click plays")));
+        REQUIRE(window.startRecording());
+        REQUIRE(played.channels.size() == 2);
+        CHECK(played.channels[0].clips[0].pattern == QStringLiteral("D (count-in)"));
+        CHECK(played.channels[1].clips[0].repeats == 3);  // Einzaehlen und zwei Takte Klick
+        REQUIRE(window.stopRecording());  // noch beim Vorbereiten: nichts behalten
+        CHECK_FALSE(window.stopRecording());  // wieder bereit
 
         // ein neuer Auftrag mit der Vorgabe: es bleibt bei Click only
-        RecordingWindow zweites;
-        zweites.setEngine(&engine);
-        zweites.beginWaveClip(auftrag);
-        CHECK(zweites.plan().monitor == Monitor::ClickOnly);
+        RecordingWindow second;
+        second.setEngine(&engine);
+        second.beginWaveClip(job);
+        CHECK(second.plan().monitor == Monitor::ClickOnly);
     }
 
-    TEST_CASE("Loop Aufnahme MH2 a: Nothing — frei aufgenommen wie ein Sample, auf ganze Takte")
+    TEST_CASE("Loop recording MH2 a: Nothing — recorded freely like a sample; to whole bars")
     {
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
+        Application application;
+        OwnSettings settings;
         QTemporaryDir samples;
         REQUIRE(samples.isValid());
         setOwnSampleFolderForTests(samples.path());
-        papp::AufnahmeEngine engine;
-        engine.eingaenge = {papp::eingang(3, QStringLiteral("Mic"), true)};
-        bool gespielt = false;
-        RecordingWindow fenster;
-        fenster.setEngine(&engine);
-        RecordingWindow::WaveRecording auftrag;
-        auftrag.loop = vierTakte();  // 2 s je Takt
-        auftrag.plan = {4, 1, 0};
-        auftrag.rate = kRate;
-        auftrag.play = [&](const Loop&, int) {
-            gespielt = true;
+        fake::RecordingEngine engine;
+        engine.inputs = {fake::input(3, QStringLiteral("Mic"), true)};
+        bool played = false;
+        RecordingWindow window;
+        window.setEngine(&engine);
+        RecordingWindow::WaveRecording job;
+        job.loop = fourBars();  // 2 s je Takt
+        job.plan = {4, 1, 0};
+        job.rate = kRate;
+        job.play = [&](const Loop&, int) {
+            played = true;
             return true;
         };
-        auftrag.clock = [] { return std::int64_t{0}; };
-        fenster.beginWaveClip(auftrag);
-        REQUIRE(fenster.plan().monitor == Monitor::Free);
-        REQUIRE(fenster.startRecording());
-        CHECK_FALSE(gespielt);  // nichts spielt
-        REQUIRE(engine.rufe == QStringList{QStringLiteral("start 3 48000 600")});
-        CHECK(fenster.stripText() == QStringLiteral("counting in with the light… | nothing plays"));
-        const auto haenge = [&engine](int frames, bool ton) {
+        job.clock = [] { return std::int64_t{0}; };
+        window.beginWaveClip(job);
+        REQUIRE(window.plan().monitor == Monitor::Free);
+        REQUIRE(window.startRecording());
+        CHECK_FALSE(played);  // nichts spielt
+        REQUIRE(engine.calls == QStringList{QStringLiteral("start 3 48000 600")});
+        CHECK(window.stripText() == QStringLiteral("counting in with the light… | nothing plays"));
+        const auto append = [&engine](int frames, bool tone) {
             std::vector<float> an;
             for (int k = 0; k < frames; ++k)
             {
-                const float wert = ton ? 0.5f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * k / kRate)) : 0.0f;
-                an.insert(an.end(), {wert, wert});
+                const float value = tone ? 0.5f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * k / kRate)) : 0.0f;
+                an.insert(an.end(), {value, value});
             }
             engine.block(an);
         };
         // LD1 a: die Aufnahme ist die Uhr — Abtastwert 0 ist die Eins des Einzaehltakts
-        haenge(1000, false);
-        fenster.indicatorLightTick();
-        CHECK(fenster.indicatorLight() == IndicatorLight::One);
-        haenge(kRate / 2 - 1000 + 100, false);  // knapp hinter Schlag 2
-        fenster.indicatorLightTick();
-        CHECK(fenster.indicatorLight() == IndicatorLight::Beat);
+        append(1000, false);
+        window.indicatorLightTick();
+        CHECK(window.indicatorLight() == IndicatorLight::One);
+        append(kRate / 2 - 1000 + 100, false);  // knapp hinter Schlag 2
+        window.indicatorLightTick();
+        CHECK(window.indicatorLight() == IndicatorLight::Beat);
         // der Rest des Einzaehlens, dann 0,5 s Stille und 2,5 s Ton — der Einsatz liegt auf Schlag 2
-        haenge(2 * kRate - kRate / 2 - 100, false);
-        haenge(kRate / 2, false);
-        haenge(kRate * 5 / 2, true);
-        fenster.bar();
-        CHECK(fenster.stripText().startsWith(QStringLiteral("recording bar 6")));
+        append(2 * kRate - kRate / 2 - 100, false);
+        append(kRate / 2, false);
+        append(kRate * 5 / 2, true);
+        window.bar();
+        CHECK(window.stripText().startsWith(QStringLiteral("recording bar 6")));
         // Stop in Takt 6: die Aufnahme laeuft bis zum Ende des Takts
-        REQUIRE(fenster.stopRecording());
-        CHECK_FALSE(engine.rufe.contains(QStringLiteral("stop")));
-        CHECK(fenster.stripText().contains(QStringLiteral("ends at the end of the bar")));
-        haenge(kRate + kRate / 20, false);  // bis hinter das Ende von Takt 6
-        fenster.bar();
-        CHECK(engine.rufe.contains(QStringLiteral("stop")));
+        REQUIRE(window.stopRecording());
+        CHECK_FALSE(engine.calls.contains(QStringLiteral("stop")));
+        CHECK(window.stripText().contains(QStringLiteral("ends at the end of the bar")));
+        append(kRate + kRate / 20, false);  // bis hinter das Ende von Takt 6
+        window.bar();
+        CHECK(engine.calls.contains(QStringLiteral("stop")));
         // der Take: zwei ganze Takte ab der Eins nach dem Einzaehlen; Trim silence nur hinten —
         // die halbe Sekunde vor dem Einsatz bleibt, sonst rueckte er auf die Eins
-        CHECK(fenster.frames() == 4 * kRate);
-        const std::vector<float> take = fenster.result();
-        const auto bleibt = static_cast<double>(take.size() / 2) / kRate;
-        CHECK(bleibt > 3.0);
-        CHECK(bleibt < 3.2);
+        CHECK(window.frames() == 4 * kRate);
+        const std::vector<float> take = window.result();
+        const auto stays = static_cast<double>(take.size() / 2) / kRate;
+        CHECK(stays > 3.0);
+        CHECK(stays < 3.2);
         CHECK(take[2 * (kRate / 4)] == 0.0f);                  // vor dem Einsatz still
         CHECK(std::abs(take[2 * (kRate / 2 + 60)]) > 0.01f);   // der Ton beginnt nach 0,5 s
-        CHECK(fenster.takeBars() == 2);
-        CHECK(fenster.stripText() == QStringLiteral("take: bar 5 – 6 (2 bars) | nothing plays"));
+        CHECK(window.takeBars() == 2);
+        CHECK(window.stripText() == QStringLiteral("take: bar 5 – 6 (2 bars) | nothing plays"));
 
-        QString nennung;
+        QString soundRef;
         int start = -1;
-        int takte = -1;
-        QObject::connect(&fenster, &RecordingWindow::waveTakeKept, [&](const QString& n, int s, int t) {
-            nennung = n;
+        int bars = -1;
+        QObject::connect(&window, &RecordingWindow::waveTakeKept, [&](const QString& n, int s, int t) {
+            soundRef = n;
             start = s;
-            takte = t;
+            bars = t;
         });
-        const QString behalten = fenster.keepTake();
+        const QString keep = window.keepTake();
         setOwnSampleFolderForTests(QString());
-        CHECK(behalten == QStringLiteral("user:take_1"));
+        CHECK(keep == QStringLiteral("user:take_1"));
         CHECK(start == 4);
-        CHECK(takte == 2);
+        CHECK(bars == 2);
     }
 
-    TEST_CASE("Loop Aufnahme 15k-1: das Panel — Record wave clip... und Keep take")
+    TEST_CASE("Loop recording 15k-1: the panel — Record wave clip... and Keep take")
     {
-        Anwendung anwendung;
-        EigeneEinstellungen einstellungen;
-        ServiceContainer dienste;
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new papp::AufnahmeEngine); });
-        LoopPanel panel(dienste);  // nicht gezeigt
+        Application application;
+        OwnSettings settings;
+        ServiceContainer services;
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new fake::RecordingEngine); });
+        LoopPanel panel(services);  // nicht gezeigt
         panel.fresh();
         REQUIRE(panel.recordWaveClip(0, 2, {}, false));
-        RecordingWindow* fenster = panel.waveRecording();
-        REQUIRE(fenster != nullptr);
-        CHECK(fenster->waveMode());
-        CHECK(fenster->plan().startBar == 2);
-        CHECK(fenster->plan().bars == 0);
+        RecordingWindow* window = panel.waveRecording();
+        REQUIRE(window != nullptr);
+        CHECK(window->waveMode());
+        CHECK(window->plan().startBar == 2);
+        CHECK(window->plan().bars == 0);
         // Keep take meldet: ein Wave-Clip ab Takt 3, zwei Takte lang
-        Q_EMIT fenster->waveTakeKept(QStringLiteral("user:take_1"), 2, 2);
+        Q_EMIT window->waveTakeKept(QStringLiteral("user:take_1"), 2, 2);
         const Pattern* take = panel.loop().findPattern(QStringLiteral("take_1"));
         REQUIRE(take != nullptr);
         CHECK(take->art == PatternKind::Wave);
@@ -561,17 +561,17 @@ TEST_SUITE("LoopAufnahmeUhr")
         CHECK(take->wave.file == QStringLiteral("user:take_1"));
         CHECK(panel.loop().channels[0].clips.back().startBar == 2);
 
-        SUBCASE("Record... im Wave editor: der Take ersetzt die Datei des Musters")
+        SUBCASE("Record... in the Wave editor: the take replaces the file of the pattern")
         {
             REQUIRE(panel.recordWaveClip(-1, 0, QStringLiteral("take_1"), false));
-            CHECK(fenster->plan().startBar == 2);  // der erste Clip des Musters
-            CHECK(fenster->plan().bars == 2);      // so lang wie das Muster
-            Q_EMIT fenster->waveTakeKept(QStringLiteral("user:take_2"), 2, 2);
-            const Pattern* neu = panel.loop().findPattern(QStringLiteral("take_1"));
-            REQUIRE(neu != nullptr);
-            CHECK(neu->wave.file == QStringLiteral("user:take_2"));
-            CHECK(neu->wave.start == 0.0);
-            CHECK(neu->wave.offset == 0.0);
+            CHECK(window->plan().startBar == 2);  // der erste Clip des Musters
+            CHECK(window->plan().bars == 2);      // so lang wie das Muster
+            Q_EMIT window->waveTakeKept(QStringLiteral("user:take_2"), 2, 2);
+            const Pattern* fresh = panel.loop().findPattern(QStringLiteral("take_1"));
+            REQUIRE(fresh != nullptr);
+            CHECK(fresh->wave.file == QStringLiteral("user:take_2"));
+            CHECK(fresh->wave.start == 0.0);
+            CHECK(fresh->wave.offset == 0.0);
         }
     }
 }

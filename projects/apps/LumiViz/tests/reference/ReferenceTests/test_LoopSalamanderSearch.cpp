@@ -88,10 +88,10 @@ using namespace lumi::measure;
 namespace
 {
 
-const std::filesystem::path kStrukturDatei = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt";
-const std::filesystem::path kZielDatei = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_ziel.txt";
-const std::filesystem::path kHoerschwellenDatei = "projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt";
-const std::filesystem::path kProbenOrdner = "projects/apps/LumiViz/docs/modellierung/hammer-saite/proben";
+const std::filesystem::path kStructureFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt";
+const std::filesystem::path kTargetFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_ziel.txt";
+const std::filesystem::path kHearingThresholdsFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt";
+const std::filesystem::path kProbesFolder = "projects/apps/LumiViz/docs/modellierung/hammer-saite/proben";
 
 const char* compilerName()
 {
@@ -104,138 +104,138 @@ const char* compilerName()
 #endif
 }
 
-double sekundenSeit(std::chrono::steady_clock::time_point t)
+double secondsSince(std::chrono::steady_clock::time_point t)
 {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
 }
 
 /// Die Aufgabe an den `tasten` um die Vorgabe, mit Struktur und Ziel aus den mitgelieferten Dateien; die Optionen des
 /// Suchraums nach 7.5.11 (`deltaImChor` in den Werkzeugen der Probe) und 7.5.12.
-modelltest::SuchAufgabe aufgabe(const std::vector<int>& tasten, const modelltest::SuchOptionen& optionen = {})
+modeltest::SearchTask task(const std::vector<int>& keys, const modeltest::SearchOptions& options = {})
 {
-    const std::optional<Structures> strukturen = readStructure(kStrukturDatei);
-    const std::optional<Targets> ziele = readTargets(kZielDatei);
-    REQUIRE(strukturen.has_value());
-    REQUIRE(ziele.has_value());
-    modelltest::SuchAufgabe a;
-    a.tasten = tasten;
-    a.strukturen = *strukturen;
-    a.ziele = *ziele;
-    a.raum = modelltest::suchraum(lumi::core_models::hammer::defaultHammerString(), tasten, a.strukturen, optionen);
+    const std::optional<Structures> structures = readStructure(kStructureFile);
+    const std::optional<Targets> targets = readTargets(kTargetFile);
+    REQUIRE(structures.has_value());
+    REQUIRE(targets.has_value());
+    modeltest::SearchTask a;
+    a.keys = keys;
+    a.structures = *structures;
+    a.targets = *targets;
+    a.space = modeltest::searchSpace(lumi::core_models::hammer::defaultHammerString(), keys, a.structures, options);
     return a;
 }
 
 /// `LUMIVIZ_75_DELTA_CHOR=1` (Probe 7.5.11): δ auch im Chor frei.
-bool deltaImChorVerlangt()
+bool deltaInCourseRequested()
 {
     return qEnvironmentVariable("LUMIVIZ_75_DELTA_CHOR") == QStringLiteral("1");
 }
 
 /// Die Tasten der Probe nach ZF8 a, oder die aus `variable` („33,60,84“).
-std::vector<int> probeTasten(const char* variable)
+std::vector<int> probeKeys(const char* variable)
 {
-    std::vector<int> tasten{33, 48, 60, 66, 81, 84};
+    std::vector<int> keys{33, 48, 60, 66, 81, 84};
     if (const QString t = qEnvironmentVariable(variable); !t.isEmpty())
     {
-        tasten.clear();
+        keys.clear();
         std::istringstream s(t.toStdString());
-        std::string teil;
-        while (std::getline(s, teil, ',')) tasten.push_back(std::stoi(teil));
+        std::string part;
+        while (std::getline(s, part, ',')) keys.push_back(std::stoi(part));
     }
-    return tasten;
+    return keys;
 }
 
 /// Die Residuen vieler Punkte am Ton (zaehlt die Auswertungen).
-LmResidualsMany vieleAmTon(const modelltest::SuchAufgabe& a, int& auswertungen)
+LmResidualsMany manyAtTone(const modeltest::SearchTask& a, int& evaluations)
 {
-    return [&a, &auswertungen](const std::vector<std::vector<double>>& punkte) {
+    return [&a, &evaluations](const std::vector<std::vector<double>>& points) {
         std::vector<std::vector<double>> rs;
-        for (const modelltest::Bewertet& b : modelltest::bewerte(a, punkte)) rs.push_back(b.r);
-        auswertungen += static_cast<int>(punkte.size());
+        for (const modeltest::Rated& b : modeltest::rate(a, points)) rs.push_back(b.r);
+        evaluations += static_cast<int>(points.size());
         return rs;
     };
 }
 
 /// Eine Suche am Ton mit der Jacobi-Matrix je Kurve.
-struct TonSuche
+struct ToneSearch
 {
-    LmResult ergebnis;
-    std::vector<KeySum> tasten;  ///< am Ende
-    int auswertungen = 0;             ///< alle, mit denen der Jacobi-Matrix
-    double sekunden = 0.0;
+    LmResult result;
+    std::vector<KeySum> keys;  ///< am Ende
+    int evaluations = 0;             ///< alle, mit denen der Jacobi-Matrix
+    double seconds = 0.0;
 };
 
-using TonBeobachter = std::function<void(const LmIteration&, const std::vector<KeySum>&, double dauerS)>;
+using ToneObserver = std::function<void(const LmIteration&, const std::vector<KeySum>&, double durationS)>;
 
-TonSuche sucheAmTon(const modelltest::SuchAufgabe& a, const LmStart& start, const LmSettings& einst, const TonBeobachter& beobachter = {})
+ToneSearch searchAtTone(const modeltest::SearchTask& a, const LmStart& start, const LmSettings& settings, const ToneObserver& observer = {})
 {
-    TonSuche s;
-    const auto anfang = std::chrono::steady_clock::now();
-    auto letzte = anfang;
-    const LmSpace raum = modelltest::lmRaum(a.raum);
-    const auto gruppen = modelltest::gruppenJeKurve(a.raum);
-    const auto zeilen = modelltest::zeilenJeParameter(a);
-    std::map<std::vector<double>, std::vector<KeySum>> gemerkt;  // die Summen je ausgewertetem Punkt
-    const LmResiduals residuen = [&](const std::vector<double>& x) {
-        const std::vector<modelltest::Bewertet> b = modelltest::bewerte(a, {x});
-        ++s.auswertungen;
-        gemerkt[x] = b.front().tasten;
+    ToneSearch s;
+    const auto startTime = std::chrono::steady_clock::now();
+    auto last = startTime;
+    const LmSpace space = modeltest::lmSpace(a.space);
+    const auto groups = modeltest::groupsPerCurve(a.space);
+    const auto rows = modeltest::rowsPerParameter(a);
+    std::map<std::vector<double>, std::vector<KeySum>> remembered;  // die Summen je ausgewertetem Punkt
+    const LmResiduals residuals = [&](const std::vector<double>& x) {
+        const std::vector<modeltest::Rated> b = modeltest::rate(a, {x});
+        ++s.evaluations;
+        remembered[x] = b.front().keys;
         return b.front().r;
     };
-    const LmResidualsMany viele = vieleAmTon(a, s.auswertungen);
+    const LmResidualsMany many = manyAtTone(a, s.evaluations);
     const LmJacobi jacobi = [&](const std::vector<double>& x, const std::vector<double>& r) {
-        return jacobiPerGroup(viele, x, r, gruppen, differenceSteps(raum, x, raum.end), zeilen);
+        return jacobiPerGroup(many, x, r, groups, differenceSteps(space, x, space.end), rows);
     };
     const LmObserver jeIteration = [&](const LmIteration& it) {
-        const std::vector<KeySum> tasten = gemerkt.count(it.x) ? gemerkt.at(it.x) : std::vector<KeySum>{};
-        if (beobachter) beobachter(it, tasten, sekundenSeit(letzte));
-        letzte = std::chrono::steady_clock::now();
-        for (auto i = gemerkt.begin(); i != gemerkt.end();) i = i->first == it.x ? std::next(i) : gemerkt.erase(i);
+        const std::vector<KeySum> keys = remembered.count(it.x) ? remembered.at(it.x) : std::vector<KeySum>{};
+        if (observer) observer(it, keys, secondsSince(last));
+        last = std::chrono::steady_clock::now();
+        for (auto i = remembered.begin(); i != remembered.end();) i = i->first == it.x ? std::next(i) : remembered.erase(i);
     };
-    s.ergebnis = levenbergMarquardt(residuen, jacobi, start, raum, einst, jeIteration);
-    if (gemerkt.count(s.ergebnis.x)) s.tasten = gemerkt.at(s.ergebnis.x);
-    s.sekunden = sekundenSeit(anfang);
+    s.result = levenbergMarquardt(residuals, jacobi, start, space, settings, jeIteration);
+    if (remembered.count(s.result.x)) s.keys = remembered.at(s.result.x);
+    s.seconds = secondsSince(startTime);
     return s;
 }
 
-std::string zahl(double v, int stellen = 3)
+std::string number(double v, int positions = 3)
 {
     std::ostringstream s;
-    s << std::fixed << std::setprecision(stellen) << v;
+    s << std::fixed << std::setprecision(positions) << v;
     return s.str();
 }
 
 }  // namespace
 
-TEST_CASE("Loop Salamander 7.5.10 Suche: Levenberg-Marquardt an Aufgaben von Hand")
+TEST_CASE("Loop Salamander 7.5.10 search: Levenberg-Marquardt on tasks by hand")
 {
     // ein Abklingen y = a·exp(−t/b) an 51 Punkten mit fest gezogenem Rauschen (SplitMix64, σ = 0,01)
     {
-        lumi::body::Random zufall(7);
+        lumi::body::Random random(7);
         std::vector<double> t, y;
         for (int i = 0; i <= 50; ++i)
         {
             t.push_back(0.1 * i);
-            y.push_back(2.0 * std::exp(-t.back() / 1.5) + 0.01 * zufall.normal());
+            y.push_back(2.0 * std::exp(-t.back() / 1.5) + 0.01 * random.normal());
         }
         const auto f = [&](const std::vector<double>& x) {
             std::vector<double> r;
             for (std::size_t i = 0; i < t.size(); ++i) r.push_back((x[0] * std::exp(-t[i] / x[1]) - y[i]) / 0.01);
             return r;
         };
-        const LmResidualsMany viele = [&](const std::vector<std::vector<double>>& p) {
+        const LmResidualsMany many = [&](const std::vector<std::vector<double>>& p) {
             std::vector<std::vector<double>> rs;
             for (const auto& x : p) rs.push_back(f(x));
             return rs;
         };
-        const LmSpace raum{{0.1, 0.1}, {10.0, 10.0}, {1e-8, 1e-8}};
+        const LmSpace space{{0.1, 0.1}, {10.0, 10.0}, {1e-8, 1e-8}};
         const LmJacobi jacobi = [&](const std::vector<double>& x, const std::vector<double>& r) {
-            return jacobiSingly(viele, x, r, differenceSteps(raum, x, {1e-7, 1e-7}));
+            return jacobiSingly(many, x, r, differenceSteps(space, x, {1e-7, 1e-7}));
         };
-        LmSettings einst;
-        einst.maxIterations = 100;
-        const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{1.0, 1.0}}, raum, einst);
-        MESSAGE("Abklingen: a " << e.x[0] << ", b " << e.x[1] << ", Rest " << e.rest << " nach " << e.iterations << " Iterationen (" << e.end << ")");
+        LmSettings settings;
+        settings.maxIterations = 100;
+        const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{1.0, 1.0}}, space, settings);
+        MESSAGE("Decay: a " << e.x[0] << ", b " << e.x[1] << ", Rest " << e.rest << " after " << e.iterations << " iterations (" << e.end << ")");
         CHECK(e.x[0] == doctest::Approx(2.0).epsilon(0.01));
         CHECK(e.x[1] == doctest::Approx(1.5).epsilon(0.01));
         CHECK(e.atLimit.empty());
@@ -252,11 +252,11 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Levenberg-Marquardt an Aufgaben von Han
             j(1, 0) = -1.0;
             return j;
         };
-        const LmSpace raum{{-2.0, -2.0}, {0.5, 2.0}, {1e-9, 1e-9}};
-        LmSettings einst;
-        einst.maxIterations = 200;
-        const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{-1.2, 1.0}}, raum, einst);
-        MESSAGE("Rosenbrock mit Grenze: x " << e.x[0] << ", " << e.x[1] << ", Rest " << e.rest << " nach " << e.iterations << " Iterationen ("
+        const LmSpace space{{-2.0, -2.0}, {0.5, 2.0}, {1e-9, 1e-9}};
+        LmSettings settings;
+        settings.maxIterations = 200;
+        const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{-1.2, 1.0}}, space, settings);
+        MESSAGE("Rosenbrock with a limit: x " << e.x[0] << ", " << e.x[1] << ", Rest " << e.rest << " after " << e.iterations << " iterations ("
                                             << e.end << ")");
         CHECK(e.x[0] == doctest::Approx(0.5));
         CHECK(e.x[1] == doctest::Approx(0.25).epsilon(1e-3));
@@ -277,7 +277,7 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Levenberg-Marquardt an Aufgaben von Han
     }
 }
 
-TEST_CASE("Loop Salamander 7.5.10 Suche: Marquardt-Daempfung und Ende")
+TEST_CASE("Loop Salamander 7.5.10 search: Marquardt damping and end")
 {
     // r = atan(x) ab x = 3: der volle Gauss-Newton-Schritt schiesst ueber das Minimum hinaus (der Rest steigt), erst ein
     // groesseres λ gibt einen besseren Schritt
@@ -287,13 +287,13 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Marquardt-Daempfung und Ende")
         j(0, 0) = 1.0 / (1.0 + x[0] * x[0]);
         return j;
     };
-    const LmSpace raum{{-100.0}, {100.0}, {1e-10}};
-    std::vector<LmIteration> iterationen;
-    const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, raum, {}, [&](const LmIteration& it) { iterationen.push_back(it); });
-    REQUIRE_FALSE(iterationen.empty());
-    CHECK(iterationen.front().discarded >= 1);
-    CHECK(iterationen.front().accepted);
-    for (const LmIteration& it : iterationen)
+    const LmSpace space{{-100.0}, {100.0}, {1e-10}};
+    std::vector<LmIteration> iterations;
+    const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, space, {}, [&](const LmIteration& it) { iterations.push_back(it); });
+    REQUIRE_FALSE(iterations.empty());
+    CHECK(iterations.front().discarded >= 1);
+    CHECK(iterations.front().accepted);
+    for (const LmIteration& it : iterations)
     {
         CAPTURE(it.index);
         // jeder verworfene Schritt hebt λ um den Faktor, ein angenommener senkt es um ihn
@@ -303,27 +303,27 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Marquardt-Daempfung und Ende")
     }
     CHECK(e.end == "Schritte klein");
     CHECK(std::abs(e.x[0]) < 1e-6);
-    CHECK(e.iterations == static_cast<int>(iterationen.size()));
-    CHECK(iterationen.back().end == e.end);
-    MESSAGE("atan: " << e.iterations << " Iterationen, im ersten " << iterationen.front().discarded << " Schritte verworfen, x " << e.x[0]);
+    CHECK(e.iterations == static_cast<int>(iterations.size()));
+    CHECK(iterations.back().end == e.end);
+    MESSAGE("atan: " << e.iterations << " iterations, in the first " << iterations.front().discarded << " steps discarded, x " << e.x[0]);
 
     // Ende nach der Zahl der Iterationen; ein neuer Start mit Iteration und λ nimmt dort auf
-    LmSettings zwei;
-    zwei.maxIterations = 2;
-    const LmResult kurz = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, raum, zwei);
-    CHECK(kurz.end == "Iterationen");
-    CHECK(kurz.iterations == 2);
-    const LmResult weiter = levenbergMarquardt(f, jacobi, LmStart{kurz.x, kurz.lambda, kurz.iterations}, raum, {});
-    CHECK(weiter.end == "Schritte klein");
-    CHECK(std::abs(weiter.x[0]) < 1e-6);
-    CHECK(weiter.iterations > 2);
+    LmSettings two;
+    two.maxIterations = 2;
+    const LmResult brief = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, space, two);
+    CHECK(brief.end == "Iterationen");
+    CHECK(brief.iterations == 2);
+    const LmResult advance = levenbergMarquardt(f, jacobi, LmStart{brief.x, brief.lambda, brief.iterations}, space, {});
+    CHECK(advance.end == "Schritte klein");
+    CHECK(std::abs(advance.x[0]) < 1e-6);
+    CHECK(advance.iterations > 2);
 }
 
-TEST_CASE("Loop Salamander 7.5.10 Suche: Jacobi je Kurve gegen einzeln")
+TEST_CASE("Loop Salamander 7.5.10 search: Jacobian per curve against single")
 {
     // synthetisch: drei „Tasten“, zwei „Kurven“ — die Zeilen einer Taste haengen nur an ihren zwei Parametern
     {
-        const LmResidualsMany viele = [](const std::vector<std::vector<double>>& p) {
+        const LmResidualsMany many = [](const std::vector<std::vector<double>>& p) {
             std::vector<std::vector<double>> rs;
             for (const auto& x : p)
             {
@@ -338,387 +338,387 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Jacobi je Kurve gegen einzeln")
             return rs;
         };
         const std::vector<double> x{0.3, -0.7, 1.1, 2.0, 0.5, -1.2};
-        const std::vector<double> r = viele({x}).front();
-        std::vector<std::vector<std::size_t>> zeilen;
-        for (std::size_t j = 0; j < 6; ++j) zeilen.push_back({2 * (j % 3), 2 * (j % 3) + 1});
+        const std::vector<double> r = many({x}).front();
+        std::vector<std::vector<std::size_t>> rows;
+        for (std::size_t j = 0; j < 6; ++j) rows.push_back({2 * (j % 3), 2 * (j % 3) + 1});
         const std::vector<double> h(6, 1e-6);
-        const Matrix gruppe = jacobiPerGroup(viele, x, r, {{0, 1, 2}, {3, 4, 5}}, h, zeilen);
-        const Matrix einzeln = jacobiSingly(viele, x, r, h);
-        CHECK(gruppe == einzeln);  // bitgleich
-        CHECK(gruppe(0, 0) == doctest::Approx(std::cos(0.3) * 2.0).epsilon(1e-4));
+        const Matrix group = jacobiPerGroup(many, x, r, {{0, 1, 2}, {3, 4, 5}}, h, rows);
+        const Matrix single = jacobiSingly(many, x, r, h);
+        CHECK(group == single);  // bitgleich
+        CHECK(group(0, 0) == doctest::Approx(std::cos(0.3) * 2.0).epsilon(1e-4));
     }
 
     // die Gruppen und Zeilen der Suche: eine Gruppe je Kurve, die Zeilen eines Stuetzpunkts sind die seiner Taste
-    const modelltest::SuchAufgabe a = aufgabe({33, 60});
-    const auto gruppen = modelltest::gruppenJeKurve(a.raum);
-    CHECK(gruppen.size() == 9);
-    const auto zeilen = modelltest::zeilenJeParameter(a);
-    REQUIRE(zeilen.size() == a.raum.zahl());
-    const std::size_t z33 = a.ziele.at(33).size();
-    const std::size_t z60 = a.ziele.at(60).size();
-    CHECK(zeilen.front().size() == z33);  // decay an 33
-    CHECK(zeilen.front().front() == 0);
-    CHECK(zeilen[1].front() == z33);  // decay an 60
-    CHECK(zeilen[1].size() == z60);
+    const modeltest::SearchTask a = task({33, 60});
+    const auto groups = modeltest::groupsPerCurve(a.space);
+    CHECK(groups.size() == 9);
+    const auto rows = modeltest::rowsPerParameter(a);
+    REQUIRE(rows.size() == a.space.number());
+    const std::size_t z33 = a.targets.at(33).size();
+    const std::size_t z60 = a.targets.at(60).size();
+    CHECK(rows.front().size() == z33);  // decay an 33
+    CHECK(rows.front().front() == 0);
+    CHECK(rows[1].front() == z33);  // decay an 60
+    CHECK(rows[1].size() == z60);
 
     if (qEnvironmentVariable("LUMIVIZ_75_JACOBI") != QStringLiteral("1"))
     {
-        MESSAGE("LUMIVIZ_75_JACOBI=1 vergleicht die Ableitungen je Kurve mit den einzeln ausgelenkten am Ton an 33 und 60 (rund 1 min)");
+        MESSAGE("LUMIVIZ_75_JACOBI=1 compares the derivatives per curve with those displaced one by one on the tone at 33 and 60 (about 1 min)");
         return;
     }
-    const auto anfang = std::chrono::steady_clock::now();
-    int auswertungen = 0;
-    const LmResidualsMany viele = vieleAmTon(a, auswertungen);
-    const std::vector<double> x = modelltest::startpunkt(a.raum, 1);
-    const std::vector<double> r = viele({x}).front();
-    const LmSpace raum = modelltest::lmRaum(a.raum);
-    const std::vector<double> h = differenceSteps(raum, x, raum.end);
-    const Matrix gruppe = jacobiPerGroup(viele, x, r, gruppen, h, zeilen);
-    const Matrix einzeln = jacobiSingly(viele, x, r, h);
-    double groesst = 0.0, abstand = 0.0;
-    int verschieden = 0;
-    for (std::size_t i = 0; i < gruppe.values.size(); ++i)
+    const auto startTime = std::chrono::steady_clock::now();
+    int evaluations = 0;
+    const LmResidualsMany many = manyAtTone(a, evaluations);
+    const std::vector<double> x = modeltest::startPoint(a.space, 1);
+    const std::vector<double> r = many({x}).front();
+    const LmSpace space = modeltest::lmSpace(a.space);
+    const std::vector<double> h = differenceSteps(space, x, space.end);
+    const Matrix group = jacobiPerGroup(many, x, r, groups, h, rows);
+    const Matrix single = jacobiSingly(many, x, r, h);
+    double largest = 0.0, distance = 0.0;
+    int different = 0;
+    for (std::size_t i = 0; i < group.values.size(); ++i)
     {
-        groesst = std::max(groesst, std::abs(einzeln.values[i]));
-        abstand = std::max(abstand, std::abs(gruppe.values[i] - einzeln.values[i]));
-        verschieden += gruppe.values[i] != einzeln.values[i] ? 1 : 0;
+        largest = std::max(largest, std::abs(single.values[i]));
+        distance = std::max(distance, std::abs(group.values[i] - single.values[i]));
+        different += group.values[i] != single.values[i] ? 1 : 0;
     }
-    MESSAGE("Jacobi am Ton an 33 und 60: " << auswertungen << " Auswertungen in " << sekundenSeit(anfang) << " s; " << verschieden << " von "
-                                           << gruppe.values.size() << " Eintraegen verschieden, groesster Abstand " << abstand << " bei groesstem Eintrag "
-                                           << groesst);
-    CHECK(abstand <= 1e-9 * std::max(1.0, groesst));
+    MESSAGE("Jacobian on the tone at 33 and 60: " << evaluations << " evaluations in " << secondsSince(startTime) << " s; " << different << " of "
+                                           << group.values.size() << " entries different, largest distance " << distance << " with the largest entry "
+                                           << largest);
+    CHECK(distance <= 1e-9 * std::max(1.0, largest));
 }
 
-TEST_CASE("Loop Salamander 7.5.10 Suche: eine Iteration am Ton an Taste 60")
+TEST_CASE("Loop Salamander 7.5.10 search: one iteration on the tone at key 60")
 {
-    const modelltest::SuchAufgabe a = aufgabe({60});
-    REQUIRE(a.raum.zahl() == 8);  // decay, lateDecay, highDecay, detune, u leise, u laut, gamma, h
-    LmSettings einst;
-    einst.maxIterations = 1;
-    const LmStart start{modelltest::startpunkt(a.raum, 1), einst.lambdaStart};
+    const modeltest::SearchTask a = task({60});
+    REQUIRE(a.space.number() == 8);  // decay, lateDecay, highDecay, detune, u leise, u laut, gamma, h
+    LmSettings settings;
+    settings.maxIterations = 1;
+    const LmStart start{modeltest::startPoint(a.space, 1), settings.lambdaStart};
     std::optional<LmIteration> iteration;
-    std::vector<KeySum> summen;
-    double dauer = 0.0;
-    const TonSuche s = sucheAmTon(a, start, einst, [&](const LmIteration& it, const std::vector<KeySum>& tasten, double d) {
+    std::vector<KeySum> sums;
+    double duration = 0.0;
+    const ToneSearch s = searchAtTone(a, start, settings, [&](const LmIteration& it, const std::vector<KeySum>& keys, double d) {
         iteration = it;
-        summen = tasten;
-        dauer = d;
+        sums = keys;
+        duration = d;
     });
     REQUIRE(iteration.has_value());
-    CHECK(summen.size() == 1);
+    CHECK(sums.size() == 1);
 
     // die Datei der Iteration und die Wiederaufnahme daraus: x voll genau, λ, Nummer, Ende
     {
-        const std::filesystem::path ordner = std::filesystem::temp_directory_path() / "lumiviz_test_suche_7510";
-        std::filesystem::remove_all(ordner);
-        std::filesystem::create_directories(ordner);
-        REQUIRE(modelltest::schreibeIteration(ordner, 1, *iteration, a, summen, dauer));
-        const std::optional<modelltest::LetzteIteration> l = modelltest::liesLetzteIteration(ordner, 1);
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "lumiviz_test_suche_7510";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        REQUIRE(modeltest::writeIteration(folder, 1, *iteration, a, sums, duration));
+        const std::optional<modeltest::LastIteration> l = modeltest::readLastIteration(folder, 1);
         REQUIRE(l.has_value());
-        CHECK(l->nummer == 1);
+        CHECK(l->number == 1);
         CHECK(l->x == iteration->x);  // bitgleich
         CHECK(l->lambda == iteration->lambda);
-        CHECK(l->ende == iteration->end);
-        CHECK_FALSE(modelltest::liesLetzteIteration(ordner, 2).has_value());
-        std::ifstream ein(modelltest::iterationsDatei(ordner, 1, 1));
-        const std::string text((std::istreambuf_iterator<char>(ein)), std::istreambuf_iterator<char>());
+        CHECK(l->end == iteration->end);
+        CHECK_FALSE(modeltest::readLastIteration(folder, 2).has_value());
+        std::ifstream in(modeltest::iterationFile(folder, 1, 1));
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         CHECK(text.find("s.abklingS = kurveAusPunkten({{60, ") != std::string::npos);
         CHECK(text.find("## Diagonale") != std::string::npos);
-        ein.close();
-        std::filesystem::remove_all(ordner);
+        in.close();
+        std::filesystem::remove_all(folder);
     }
     CHECK((iteration->rest < iteration->residualBefore || iteration->lambda > iteration->lambdaBefore));
     CHECK(iteration->diagonal.size() == 8);
-    MESSAGE("Iteration an 60: Rest " << iteration->residualBefore << " -> " << iteration->rest << ", lambda " << iteration->lambdaBefore << " -> "
-                                     << iteration->lambda << ", " << iteration->attempts << " Versuche, " << s.auswertungen << " Auswertungen in "
-                                     << dauer << " s (" << s.ergebnis.end << ")");
+    MESSAGE("Iteration at 60: residual " << iteration->residualBefore << " -> " << iteration->rest << ", lambda " << iteration->lambdaBefore << " -> "
+                                     << iteration->lambda << ", " << iteration->attempts << " attempts, " << s.evaluations << " evaluations in "
+                                     << duration << " s (" << s.result.end << ")");
     std::ostringstream d;
-    d << modelltest::diagonaleText(a.raum, iteration->diagonal);
-    MESSAGE("Diagonale von J^T J an 60:\n" << d.str());
+    d << modeltest::diagonalText(a.space, iteration->diagonal);
+    MESSAGE("Diagonal of J^T J at 60:\n" << d.str());
 }
 
-TEST_CASE("Loop Salamander 7.5.10 Suche (LUMIVIZ_75_SUCHE)")
+TEST_CASE("Loop Salamander 7.5.10 search (LUMIVIZ_75_SUCHE)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_SUCHE");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SUCHE=<Ordner> sucht an allen 30 Tasten von Startpunkt 1 und 2 aus (LUMIVIZ_75_SUCHE_START=1|2 nur einen); "
-                "laeuft Stunden");
+        MESSAGE("LUMIVIZ_75_SUCHE=<folder> searches at all 30 keys from start point 1 and 2 (LUMIVIZ_75_SUCHE_START=1|2 only one); "
+                "runs for hours");
         return;
     }
-    const std::filesystem::path ordner = variable.toStdU16String();
-    std::filesystem::create_directories(ordner);
-    const modelltest::SuchAufgabe a = aufgabe(modelltest::salamanderMidi());
+    const std::filesystem::path folder = variable.toStdU16String();
+    std::filesystem::create_directories(folder);
+    const modeltest::SearchTask a = task(modeltest::salamanderMidi());
     std::vector<int> starts{1, 2};
-    if (const QString nur = qEnvironmentVariable("LUMIVIZ_75_SUCHE_START"); !nur.isEmpty()) starts = {nur.toInt()};
-    const auto fortschritt = [&ordner](const std::string& zeile) {
-        std::ofstream aus(ordner / "fortschritt.txt", std::ios::binary | std::ios::app);
-        aus << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << zeile << '\n';
+    if (const QString only = qEnvironmentVariable("LUMIVIZ_75_SUCHE_START"); !only.isEmpty()) starts = {only.toInt()};
+    const auto progress = [&folder](const std::string& row) {
+        std::ofstream out(folder / "fortschritt.txt", std::ios::binary | std::ios::app);
+        out << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << row << '\n';
     };
 
     // die Dauer ansagen: eine Auswertung gemessen, je Iteration rund zehn, hoechstens 20 Iterationen je Startpunkt
     {
-        double sekunden = 0.0;
-        (void)modelltest::bewerte(a, {modelltest::startpunkt(a.raum, 1)}, &sekunden);
-        const double schaetzung = sekunden * 10.0 * 20.0 * static_cast<double>(starts.size());
-        fortschritt("Start, " + std::string(compilerName()) + ", " + std::to_string(modelltest::poolThreads()) + " Threads, " +
-                    std::to_string(a.raum.zahl()) + " Parameter; eine Auswertung " + zahl(sekunden, 1) + " s, geschaetzt hoechstens " +
-                    zahl(schaetzung / 3600.0, 2) + " h");
-        MESSAGE("Eine Auswertung " << sekunden << " s; die Suche dauert hoechstens rund " << schaetzung / 3600.0 << " h");
+        double seconds = 0.0;
+        (void)modeltest::rate(a, {modeltest::startPoint(a.space, 1)}, &seconds);
+        const double estimate = seconds * 10.0 * 20.0 * static_cast<double>(starts.size());
+        progress("Start, " + std::string(compilerName()) + ", " + std::to_string(modeltest::poolThreads()) + " Threads, " +
+                    std::to_string(a.space.number()) + " Parameter; eine Auswertung " + number(seconds, 1) + " s, geschaetzt hoechstens " +
+                    number(estimate / 3600.0, 2) + " h");
+        MESSAGE("One evaluation " << seconds << " s; the search takes at most about " << estimate / 3600.0 << " h");
     }
 
-    LmSettings einst;
+    LmSettings settings;
     for (const int start : starts)
     {
-        const auto anfang = std::chrono::steady_clock::now();
-        LmStart s{modelltest::startpunkt(a.raum, start), einst.lambdaStart};
-        if (const std::optional<modelltest::LetzteIteration> l = modelltest::liesLetzteIteration(ordner, start); l.has_value())
+        const auto startTime = std::chrono::steady_clock::now();
+        LmStart s{modeltest::startPoint(a.space, start), settings.lambdaStart};
+        if (const std::optional<modeltest::LastIteration> l = modeltest::readLastIteration(folder, start); l.has_value())
         {
-            if (!l->ende.empty() && std::filesystem::exists(ordner / ("ergebnis_" + std::to_string(start) + ".txt")))
+            if (!l->end.empty() && std::filesystem::exists(folder / ("ergebnis_" + std::to_string(start) + ".txt")))
             {
-                fortschritt("Startpunkt " + std::to_string(start) + " schon fertig (" + l->ende + ")");
+                progress("Start point " + std::to_string(start) + " schon fertig (" + l->end + ")");
                 continue;
             }
-            s = LmStart{l->x, l->lambda, l->nummer};
-            fortschritt("Startpunkt " + std::to_string(start) + " nimmt Iteration " + std::to_string(l->nummer) + " auf");
+            s = LmStart{l->x, l->lambda, l->number};
+            progress("Start point " + std::to_string(start) + " nimmt Iteration " + std::to_string(l->number) + " auf");
         }
-        const TonSuche t = sucheAmTon(a, s, einst, [&](const LmIteration& it, const std::vector<KeySum>& tasten, double dauer) {
-            REQUIRE(modelltest::schreibeIteration(ordner, start, it, a, tasten, dauer));
-            const Total g = total(tasten);
-            fortschritt("Startpunkt " + std::to_string(start) + " Iteration " + std::to_string(it.index) + ": Rest " + zahl(it.residualBefore, 1) +
-                        " -> " + zahl(it.rest, 1) + ", getroffen " + std::to_string(g.hit) + " / " + std::to_string(g.quantities) + ", lambda " +
-                        zahl(it.lambda, 6) + ", " + std::to_string(it.discarded) + " verworfen, " + zahl(dauer, 0) + " s" +
+        const ToneSearch t = searchAtTone(a, s, settings, [&](const LmIteration& it, const std::vector<KeySum>& keys, double duration) {
+            REQUIRE(modeltest::writeIteration(folder, start, it, a, keys, duration));
+            const Total g = total(keys);
+            progress("Start point " + std::to_string(start) + " Iteration " + std::to_string(it.index) + ": Rest " + number(it.residualBefore, 1) +
+                        " -> " + number(it.rest, 1) + ", hit " + std::to_string(g.hit) + " / " + std::to_string(g.quantities) + ", lambda " +
+                        number(it.lambda, 6) + ", " + std::to_string(it.discarded) + " verworfen, " + number(duration, 0) + " s" +
                         (it.end.empty() ? "" : ", Ende: " + it.end));
         });
-        std::ofstream aus(ordner / ("ergebnis_" + std::to_string(start) + ".txt"), std::ios::binary);
-        aus << "# Ergebnis der Suche 7.5.10, Startpunkt " << start << ", " << compilerName() << ", " << t.ergebnis.iterations << " Iterationen, "
-            << t.auswertungen << " Auswertungen in diesem Lauf, " << zahl(sekundenSeit(anfang), 0) << " s; Ende: " << t.ergebnis.end << "\nrest\t"
-            << t.ergebnis.rest << "\nan der Grenze\t" << modelltest::grenzenText(a.raum, modelltest::lmRaum(a.raum), t.ergebnis.x) << "\nx"
+        std::ofstream out(folder / ("ergebnis_" + std::to_string(start) + ".txt"), std::ios::binary);
+        out << "# Ergebnis der Suche 7.5.10, Startpunkt " << start << ", " << compilerName() << ", " << t.result.iterations << " iterations, "
+            << t.evaluations << " Auswertungen in diesem Lauf, " << number(secondsSince(startTime), 0) << " s; Ende: " << t.result.end << "\nrest\t"
+            << t.result.rest << "\nan der Grenze\t" << modeltest::limitText(a.space, modeltest::lmSpace(a.space), t.result.x) << "\nx"
             << std::setprecision(17);
-        for (const double v : t.ergebnis.x) aus << '\t' << v;
-        aus << std::setprecision(6) << "\n\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n" << modelltest::kurvenText(a.raum, t.ergebnis.x)
-            << "\n## Je Taste und Groesse\n" << formatReport(t.tasten, true);
-        REQUIRE(static_cast<bool>(aus));
-        fortschritt("Startpunkt " + std::to_string(start) + " fertig: " + t.ergebnis.end + ", Rest " + zahl(t.ergebnis.rest, 1));
+        for (const double v : t.result.x) out << '\t' << v;
+        out << std::setprecision(6) << "\n\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n" << modeltest::curveText(a.space, t.result.x)
+            << "\n## Je Taste und Groesse\n" << formatReport(t.keys, true);
+        REQUIRE(static_cast<bool>(out));
+        progress("Start point " + std::to_string(start) + " fertig: " + t.result.end + ", Rest " + number(t.result.rest, 1));
     }
 
     // beide fertig: der Vergleich je Stuetzpunkt und je Messgroesse (SP3 a: eindeutig, wenn beide an jeder Messgroesse
     // innerhalb der Toleranz enden)
-    const std::optional<modelltest::LetzteIteration> e1 = modelltest::liesLetzteIteration(ordner, 1);
-    const std::optional<modelltest::LetzteIteration> e2 = modelltest::liesLetzteIteration(ordner, 2);
-    if (!e1 || !e2 || e1->ende.empty() || e2->ende.empty())
+    const std::optional<modeltest::LastIteration> e1 = modeltest::readLastIteration(folder, 1);
+    const std::optional<modeltest::LastIteration> e2 = modeltest::readLastIteration(folder, 2);
+    if (!e1 || !e2 || e1->end.empty() || e2->end.empty())
     {
-        MESSAGE("Vergleich erst, wenn beide Startpunkte fertig sind");
+        MESSAGE("Comparison only when both start points are done");
         return;
     }
-    const std::vector<modelltest::Bewertet> beide = modelltest::bewerte(a, {e1->x, e2->x});
+    const std::vector<modeltest::Rated> both = modeltest::rate(a, {e1->x, e2->x});
     std::ostringstream v;
     v << std::fixed << std::setprecision(2) << "# Vergleich der Startpunkte 1 und 2 (SP3 a)\n## Je Stuetzpunkt: Kurve, Taste, Wert 1, Wert 2, "
       << "Abstand (log: %, linear: % des Bereichs)\n";
     std::size_t j = 0;
-    double groesst = 0.0;
-    for (const modelltest::SuchKurve& k : a.raum.kurven)
-        for (std::size_t i = 0; i < k.tasten.size(); ++i, ++j)
+    double largest = 0.0;
+    for (const modeltest::SearchCurve& k : a.space.curves)
+        for (std::size_t i = 0; i < k.keys.size(); ++i, ++j)
         {
-            const double abstand = k.log ? 100.0 * (std::exp(std::abs(e1->x[j] - e2->x[j])) - 1.0)
-                                         : 100.0 * std::abs(e1->x[j] - e2->x[j]) / (k.oben[i] - k.unten[i]);
-            groesst = std::max(groesst, abstand);
-            v << k.name << '\t' << k.tasten[i] << '\t' << std::setprecision(4) << k.wert(e1->x[j]) << '\t' << k.wert(e2->x[j]) << '\t'
-              << std::setprecision(2) << abstand << '\n';
+            const double distance = k.log ? 100.0 * (std::exp(std::abs(e1->x[j] - e2->x[j])) - 1.0)
+                                         : 100.0 * std::abs(e1->x[j] - e2->x[j]) / (k.top[i] - k.bottom[i]);
+            largest = std::max(largest, distance);
+            v << k.name << '\t' << k.keys[i] << '\t' << std::setprecision(4) << k.value(e1->x[j]) << '\t' << k.value(e2->x[j]) << '\t'
+              << std::setprecision(2) << distance << '\n';
         }
     v << "\n## Je Messgroesse: Taste, Groesse, r 1, r 2, beide getroffen\n";
-    int beideGetroffen = 0, alle = 0;
-    for (std::size_t t = 0; t < beide[0].tasten.size(); ++t)
-        for (std::size_t g = 0; g < beide[0].tasten[t].quantities.size(); ++g)
+    int bothHit = 0, all = 0;
+    for (std::size_t t = 0; t < both[0].keys.size(); ++t)
+        for (std::size_t g = 0; g < both[0].keys[t].quantities.size(); ++g)
         {
-            const Deviation& a1 = beide[0].tasten[t].quantities[g];
-            const Deviation& a2 = beide[1].tasten[t].quantities[g];
+            const Deviation& a1 = both[0].keys[t].quantities[g];
+            const Deviation& a2 = both[1].keys[t].quantities[g];
             const bool ja = a1.hit && a2.hit;
-            beideGetroffen += ja ? 1 : 0;
-            ++alle;
-            v << beide[0].tasten[t].midi << '\t' << a1.size << '\t' << a1.ratio << '\t' << a2.ratio << (ja ? "\tja" : "") << '\n';
+            bothHit += ja ? 1 : 0;
+            ++all;
+            v << both[0].keys[t].midi << '\t' << a1.size << '\t' << a1.ratio << '\t' << a2.ratio << (ja ? "\tja" : "") << '\n';
         }
-    std::ofstream(ordner / "vergleich.txt", std::ios::binary) << v.str();
-    std::ofstream kurz(ordner / "kurzfassung.txt", std::ios::binary);
-    kurz << std::fixed << std::setprecision(1) << "# Suche 7.5.10 (S162) — Kurzfassung\nStartpunkt 1: Rest " << sumOfSquares(beide[0].r) << ", Ende "
-         << e1->ende << ", " << e1->nummer << " Iterationen\nStartpunkt 2: Rest " << sumOfSquares(beide[1].r) << ", Ende " << e2->ende << ", "
-         << e2->nummer << " Iterationen\nbeide getroffen an " << beideGetroffen << " von " << alle << " Messgroessen (eindeutig nach SP3 a: "
-         << (beideGetroffen == alle ? "ja" : "nein") << ")\ngroesster Abstand der Stuetzpunkte " << groesst << " %\n";
-    MESSAGE("Vergleich: beide getroffen an " << beideGetroffen << " von " << alle << ", groesster Abstand " << groesst << " %");
+    std::ofstream(folder / "vergleich.txt", std::ios::binary) << v.str();
+    std::ofstream brief(folder / "kurzfassung.txt", std::ios::binary);
+    brief << std::fixed << std::setprecision(1) << "# Suche 7.5.10 (S162) — Kurzfassung\nStartpunkt 1: Rest " << sumOfSquares(both[0].r) << ", Ende "
+         << e1->end << ", " << e1->number << " Iterationen\nStartpunkt 2: Rest " << sumOfSquares(both[1].r) << ", Ende " << e2->end << ", "
+         << e2->number << " Iterationen\nbeide getroffen an " << bothHit << " of " << all << " Messgroessen (eindeutig nach SP3 a: "
+         << (bothHit == all ? "ja" : "nein") << ")\ngroesster Abstand der Stuetzpunkte " << largest << " %\n";
+    MESSAGE("Comparison: both hit at " << bothHit << " of " << all << ", largest distance " << largest << " %");
 }
 
-TEST_CASE("Loop Salamander 7.5.10 Nelder-Mead gegen Levenberg-Marquardt (LUMIVIZ_75_NM)")
+TEST_CASE("Loop Salamander 7.5.10 Nelder-Mead against Levenberg-Marquardt (LUMIVIZ_75_NM)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_NM");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_NM=<Ordner> vergleicht Nelder-Mead und Levenberg-Marquardt an 33, 60, 84 je allein");
+        MESSAGE("LUMIVIZ_75_NM=<folder> compares Nelder-Mead and Levenberg-Marquardt at 33, 60, 84 each alone");
         return;
     }
-    const std::filesystem::path ordner = variable.toStdU16String();
-    std::filesystem::create_directories(ordner);
+    const std::filesystem::path folder = variable.toStdU16String();
+    std::filesystem::create_directories(folder);
     std::ostringstream b;
     b << std::fixed << std::setprecision(3) << "# Nelder-Mead gegen Levenberg-Marquardt (ZF6 a, ZF9 a), " << compilerName() << ", "
       << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# je Taste allein, nur ihre Stuetzpunkte frei, ab Startpunkt 1; "
       << "Nelder-Mead hoechstens 150 Auswertungen, Anfangsschritt log ln 1,6, linear 0,25 des Bereichs\n"
       << "Taste | Parameter | Rest Start | NM Rest | NM Auswertungen | NM s | LM Rest | LM Auswertungen | LM Iterationen | LM s | LM Ende\n";
-    for (const int taste : {33, 60, 84})
+    for (const int key : {33, 60, 84})
     {
-        const modelltest::SuchAufgabe a = aufgabe({taste});
-        const std::vector<double> x0 = modelltest::startpunkt(a.raum, 1);
-        const auto f = [&a](const std::vector<double>& x) { return sumOfSquares(modelltest::bewerte(a, {x}).front().r); };
+        const modeltest::SearchTask a = task({key});
+        const std::vector<double> x0 = modeltest::startPoint(a.space, 1);
+        const auto f = [&a](const std::vector<double>& x) { return sumOfSquares(modeltest::rate(a, {x}).front().r); };
         const double restStart = f(x0);
-        std::vector<double> schritte;
-        for (const modelltest::SuchKurve& k : a.raum.kurven)
-            for (std::size_t i = 0; i < k.tasten.size(); ++i) schritte.push_back(k.log ? std::log(1.6) : 0.25 * (k.oben[i] - k.unten[i]));
+        std::vector<double> steps;
+        for (const modeltest::SearchCurve& k : a.space.curves)
+            for (std::size_t i = 0; i < k.keys.size(); ++i) steps.push_back(k.log ? std::log(1.6) : 0.25 * (k.top[i] - k.bottom[i]));
         auto t0 = std::chrono::steady_clock::now();
-        const NelderMead nm = nelderMead(f, x0, schritte, 150);
-        const double nmS = sekundenSeit(t0);
+        const NelderMead nm = nelderMead(f, x0, steps, 150);
+        const double nmS = secondsSince(t0);
         t0 = std::chrono::steady_clock::now();
-        const TonSuche lm = sucheAmTon(a, LmStart{x0, LmSettings{}.lambdaStart}, LmSettings{});
-        const double lmS = sekundenSeit(t0);
-        b << taste << " | " << x0.size() << " | " << restStart << " | " << nm.rest << " | " << nm.evaluations << " | " << nmS << " | " << lm.ergebnis.rest
-          << " | " << lm.auswertungen << " | " << lm.ergebnis.iterations << " | " << lmS << " | " << lm.ergebnis.end << '\n';
-        MESSAGE("Taste " << taste << ": Start " << restStart << ", NM " << nm.rest << " (" << nm.evaluations << ", " << nmS << " s), LM " << lm.ergebnis.rest
-                         << " (" << lm.auswertungen << ", " << lmS << " s)");
+        const ToneSearch lm = searchAtTone(a, LmStart{x0, LmSettings{}.lambdaStart}, LmSettings{});
+        const double lmS = secondsSince(t0);
+        b << key << " | " << x0.size() << " | " << restStart << " | " << nm.rest << " | " << nm.evaluations << " | " << nmS << " | " << lm.result.rest
+          << " | " << lm.evaluations << " | " << lm.result.iterations << " | " << lmS << " | " << lm.result.end << '\n';
+        MESSAGE("Key " << key << ": Start " << restStart << ", NM " << nm.rest << " (" << nm.evaluations << ", " << nmS << " s), LM " << lm.result.rest
+                         << " (" << lm.evaluations << ", " << lmS << " s)");
     }
-    std::ofstream aus(ordner / "nm.txt", std::ios::binary);
-    aus << b.str();
-    REQUIRE(static_cast<bool>(aus));
+    std::ofstream out(folder / "nm.txt", std::ios::binary);
+    out << b.str();
+    REQUIRE(static_cast<bool>(out));
 }
 
-TEST_CASE("Loop Salamander 7.5.11 Probe: Schnitt je Parameter (LUMIVIZ_75_SCHNITT)")
+TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_SCHNITT");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SCHNITT=<Ordner> legt je Parameter einen Schnitt mit 15 Punkten an 33, 48, 60, 66, 81, 84 (ZF8 a (2)); "
-                "LUMIVIZ_75_SCHNITT_VON=<Suchordner> nimmt die letzte Iteration von Startpunkt 1 als Punkt, LUMIVIZ_75_SCHNITT_X=<Datei> die Zeile x "
-                "einer Ergebnisdatei der Suche 7.5.12 (rund 5 min)");
+        MESSAGE("LUMIVIZ_75_SCHNITT=<folder> places one cut with 15 points per parameter at 33, 48, 60, 66, 81, 84 (ZF8 a (2)); "
+                "LUMIVIZ_75_SCHNITT_VON=<search folder> takes the last iteration of start point 1 as the point, LUMIVIZ_75_SCHNITT_X=<file> the line x "
+                "of a result file of the search 7.5.12 (about 5 min)");
         return;
     }
-    const std::filesystem::path ordner = variable.toStdU16String();
-    std::filesystem::create_directories(ordner);
-    const bool deltaChor = deltaImChorVerlangt();
-    const QString vonX = qEnvironmentVariable("LUMIVIZ_75_SCHNITT_X");
+    const std::filesystem::path folder = variable.toStdU16String();
+    std::filesystem::create_directories(folder);
+    const bool deltaCourse = deltaInCourseRequested();
+    const QString fromX = qEnvironmentVariable("LUMIVIZ_75_SCHNITT_X");
     // mit LUMIVIZ_75_SCHNITT_X die Tasten und Optionen aus der Datei (die A4-Wege, S165), sonst die von 7.5.12
-    std::vector<int> suchTasten = modelltest::salamanderMidi();
-    if (!vonX.isEmpty())
+    std::vector<int> searchKeys = modeltest::salamanderMidi();
+    if (!fromX.isEmpty())
     {
-        suchTasten.clear();
-        for (const KeySum& t : readReport(vonX.toStdU16String())) suchTasten.push_back(t.midi);
+        searchKeys.clear();
+        for (const KeySum& t : readReport(fromX.toStdU16String())) searchKeys.push_back(t.midi);
     }
-    modelltest::SuchAufgabe alle = aufgabe(suchTasten, vonX.isEmpty() ? modelltest::SuchOptionen{deltaChor}
-                                                                      : modelltest::liesSuchOptionen(vonX.toStdU16String())
-                                                                            .value_or(modelltest::suchOptionen7512()));
+    modeltest::SearchTask all = task(searchKeys, fromX.isEmpty() ? modeltest::SearchOptions{deltaCourse}
+                                                                      : modeltest::readSearchOptions(fromX.toStdU16String())
+                                                                            .value_or(modeltest::searchOptions7512()));
 
     // der Punkt: Startpunkt 1, die letzte Iteration von Startpunkt 1 einer Suche oder (7.5.12) die Zeile x einer
     // Ergebnisdatei mit dem Suchraum 7.5.12 — detune ist dort fest und wird nicht geschnitten
-    std::vector<double> x = modelltest::startpunkt(alle.raum, 1);
-    std::string punkt = "Startpunkt 1";
-    if (!vonX.isEmpty())
+    std::vector<double> x = modeltest::startPoint(all.space, 1);
+    std::string point = "Startpunkt 1";
+    if (!fromX.isEmpty())
     {
-        const std::filesystem::path pfad = vonX.toStdU16String();
-        REQUIRE(modelltest::setzeDetuneAus(pfad, alle.raum));
-        (void)modelltest::setzeFestAus(pfad, alle.raum, "delta");
-        x = modelltest::liesX(pfad);
-        REQUIRE(x.size() == alle.raum.zahl());
+        const std::filesystem::path filePath = fromX.toStdU16String();
+        REQUIRE(modeltest::setDetuneFrom(filePath, all.space));
+        (void)modeltest::setFixedFrom(filePath, all.space, "delta");
+        x = modeltest::readX(filePath);
+        REQUIRE(x.size() == all.space.number());
         std::ostringstream d;
-        d << "Zeile x aus " << vonX.toStdString() << "; " << modelltest::optionenZeile(modelltest::liesSuchOptionen(pfad).value_or(modelltest::suchOptionen7512()))
+        d << "Zeile x aus " << fromX.toStdString() << "; " << modeltest::optionsLine(modeltest::readSearchOptions(filePath).value_or(modeltest::searchOptions7512()))
           << " (detune fest, wo nicht frei:";
-        for (const int t : probeTasten("LUMIVIZ_75_SCHNITT_TASTEN")) d << ' ' << t << '=' << modelltest::festWert(alle.raum, "detune", t).value_or(0.0);
+        for (const int t : probeKeys("LUMIVIZ_75_SCHNITT_TASTEN")) d << ' ' << t << '=' << modeltest::fixedValue(all.space, "detune", t).value_or(0.0);
         d << " Cent)";
-        punkt = d.str();
+        point = d.str();
     }
-    else if (const QString von = qEnvironmentVariable("LUMIVIZ_75_SCHNITT_VON"); !von.isEmpty())
+    else if (const QString from = qEnvironmentVariable("LUMIVIZ_75_SCHNITT_VON"); !from.isEmpty())
     {
-        const std::optional<modelltest::LetzteIteration> l = modelltest::liesLetzteIteration(std::filesystem::path(von.toStdU16String()), 1);
+        const std::optional<modeltest::LastIteration> l = modeltest::readLastIteration(std::filesystem::path(from.toStdU16String()), 1);
         REQUIRE(l.has_value());
-        REQUIRE(l->x.size() == alle.raum.zahl());
+        REQUIRE(l->x.size() == all.space.number());
         x = l->x;
-        punkt = "Iteration " + std::to_string(l->nummer) + " von Startpunkt 1 aus " + von.toStdString();
+        point = "Iteration " + std::to_string(l->number) + " von Startpunkt 1 aus " + from.toStdString();
     }
 
-    constexpr int kPunkte = 15;
-    const std::vector<int> tasten = probeTasten("LUMIVIZ_75_SCHNITT_TASTEN");
+    constexpr int kPoints = 15;
+    const std::vector<int> keys = probeKeys("LUMIVIZ_75_SCHNITT_TASTEN");
     std::ostringstream b;
-    b << std::fixed << std::setprecision(3) << "# Probe 7.5.11, ZF8 a (2): Schnitt je Parameter mit " << kPunkte
+    b << std::fixed << std::setprecision(3) << "# Probe 7.5.11, ZF8 a (2): Schnitt je Parameter mit " << kPoints
       << " Punkten ueber seinen Bereich (die uebrigen Parameter am Punkt), " << compilerName() << ", "
-      << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# Punkt: " << punkt << (deltaChor ? "; delta auch im Chor frei" : "")
-      << "\n# Je Taste und Parameter: Wert am Punkt | die " << kPunkte << " Summen r^2 der Taste von unten nach oben | Spanne (groesste - kleinste) | "
+      << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# Punkt: " << point << (deltaCourse ? "; delta auch im Chor frei" : "")
+      << "\n# Je Taste und Parameter: Wert am Punkt | die " << kPoints << " Summen r^2 der Taste von unten nach oben | Spanne (groesste - kleinste) | "
       << "Minima (Rand zaehlt) | groesster Sprung zwischen Nachbarn gegen das Dreifache des mittleren | Residuen mit Kante (groesster Nachbarsprung "
       << "ueber 1 Toleranz und ueber dem Dreifachen ihres mittleren) | Wechsel fehlt/da\n# Glatt (ZF8 a (2)): hoechstens ein Minimum, Sprung <= 1\n";
-    int glatt = 0;
+    int smooth = 0;
     int parameter = 0;
-    for (const int taste : tasten)
+    for (const int key : keys)
     {
-        modelltest::SuchAufgabe a = alle;
-        a.tasten = {taste};
-        std::vector<std::vector<double>> punkte;
-        std::vector<std::pair<std::size_t, std::size_t>> wer;  // Kurve, Parameter
+        modeltest::SearchTask a = all;
+        a.keys = {key};
+        std::vector<std::vector<double>> points;
+        std::vector<std::pair<std::size_t, std::size_t>> who;  // Kurve, Parameter
         std::size_t j = 0;
-        for (std::size_t k = 0; k < a.raum.kurven.size(); ++k)
+        for (std::size_t k = 0; k < a.space.curves.size(); ++k)
         {
-            const modelltest::SuchKurve& kurve = a.raum.kurven[k];
-            for (std::size_t i = 0; i < kurve.tasten.size(); ++i, ++j)
+            const modeltest::SearchCurve& curve = a.space.curves[k];
+            for (std::size_t i = 0; i < curve.keys.size(); ++i, ++j)
             {
-                if (kurve.tasten[i] != taste) continue;
-                wer.emplace_back(k, j);
-                const double u = kurve.koordinate(kurve.unten[i]);
-                const double o = kurve.koordinate(kurve.oben[i]);
-                for (int m = 0; m < kPunkte; ++m)
+                if (curve.keys[i] != key) continue;
+                who.emplace_back(k, j);
+                const double u = curve.coordinate(curve.bottom[i]);
+                const double o = curve.coordinate(curve.top[i]);
+                for (int m = 0; m < kPoints; ++m)
                 {
                     std::vector<double> p = x;
-                    p[j] = u + (o - u) * static_cast<double>(m) / (kPunkte - 1);
-                    punkte.push_back(std::move(p));
+                    p[j] = u + (o - u) * static_cast<double>(m) / (kPoints - 1);
+                    points.push_back(std::move(p));
                 }
             }
         }
-        punkte.push_back(x);
+        points.push_back(x);
         const auto t0 = std::chrono::steady_clock::now();
-        const std::vector<modelltest::Bewertet> bew = modelltest::bewerte(a, punkte);
-        const double sekunden = sekundenSeit(t0);
-        const modelltest::Bewertet& amPunkt = bew.back();
-        const double summeAmPunkt = sumOfSquares(amPunkt.r);
-        b << "\n## Taste " << taste << ": Summe r^2 am Punkt " << summeAmPunkt << ", getroffen " << amPunkt.tasten.front().hit << " / " << amPunkt.r.size()
-          << ", " << wer.size() << " Parameter, " << std::setprecision(0) << sekunden << " s\n" << std::setprecision(3);
-        for (std::size_t w = 0; w < wer.size(); ++w)
+        const std::vector<modeltest::Rated> ratings = modeltest::rate(a, points);
+        const double seconds = secondsSince(t0);
+        const modeltest::Rated& atPoint = ratings.back();
+        const double sumAtPoint = sumOfSquares(atPoint.r);
+        b << "\n## Taste " << key << ": Summe r^2 am Punkt " << sumAtPoint << ", hit " << atPoint.keys.front().hit << " / " << atPoint.r.size()
+          << ", " << who.size() << " Parameter, " << std::setprecision(0) << seconds << " s\n" << std::setprecision(3);
+        for (std::size_t w = 0; w < who.size(); ++w)
         {
-            const modelltest::SuchKurve& kurve = a.raum.kurven[wer[w].first];
-            const auto bei = [&](int m) -> const modelltest::Bewertet& { return bew[w * kPunkte + static_cast<std::size_t>(m)]; };
+            const modeltest::SearchCurve& curve = a.space.curves[who[w].first];
+            const auto at = [&](int m) -> const modeltest::Rated& { return ratings[w * kPoints + static_cast<std::size_t>(m)]; };
             std::vector<double> s;
-            for (int m = 0; m < kPunkte; ++m) s.push_back(sumOfSquares(bei(m).r));
+            for (int m = 0; m < kPoints; ++m) s.push_back(sumOfSquares(at(m).r));
             int minima = 0;
-            for (int m = 0; m < kPunkte; ++m)
+            for (int m = 0; m < kPoints; ++m)
             {
-                const bool links = m == 0 || s[static_cast<std::size_t>(m)] < s[static_cast<std::size_t>(m - 1)];
-                const bool rechts = m == kPunkte - 1 || s[static_cast<std::size_t>(m)] < s[static_cast<std::size_t>(m + 1)];
-                if (links && rechts) ++minima;
+                const bool left = m == 0 || s[static_cast<std::size_t>(m)] < s[static_cast<std::size_t>(m - 1)];
+                const bool right = m == kPoints - 1 || s[static_cast<std::size_t>(m)] < s[static_cast<std::size_t>(m + 1)];
+                if (left && right) ++minima;
             }
-            double mittel = 0.0;
-            double groesst = 0.0;
-            for (int m = 0; m + 1 < kPunkte; ++m)
+            double mean = 0.0;
+            double largest = 0.0;
+            for (int m = 0; m + 1 < kPoints; ++m)
             {
                 const double d = std::abs(s[static_cast<std::size_t>(m + 1)] - s[static_cast<std::size_t>(m)]);
-                mittel += d;
-                groesst = std::max(groesst, d);
+                mean += d;
+                largest = std::max(largest, d);
             }
-            mittel /= kPunkte - 1;
-            const double sprung = mittel > 0.0 ? groesst / (3.0 * mittel) : 0.0;
-            int kanten = 0;
-            int wechsel = 0;
-            for (std::size_t i = 0; i < amPunkt.r.size(); ++i)
+            mean /= kPoints - 1;
+            const double jump = mean > 0.0 ? largest / (3.0 * mean) : 0.0;
+            int edges = 0;
+            int changes = 0;
+            for (std::size_t i = 0; i < atPoint.r.size(); ++i)
             {
                 double gr = 0.0;
                 double mi = 0.0;
                 int n = 0;
-                for (int m = 0; m + 1 < kPunkte; ++m)
+                for (int m = 0; m + 1 < kPoints; ++m)
                 {
-                    const Deviation& a1 = bei(m).tasten.front().quantities[i];
-                    const Deviation& a2 = bei(m + 1).tasten.front().quantities[i];
+                    const Deviation& a1 = at(m).keys.front().quantities[i];
+                    const Deviation& a2 = at(m + 1).keys.front().quantities[i];
                     if (a1.missing != a2.missing)
                     {
-                        ++wechsel;
+                        ++changes;
                         continue;
                     }
                     const double d = std::abs(a2.residual - a1.residual);
@@ -726,193 +726,193 @@ TEST_CASE("Loop Salamander 7.5.11 Probe: Schnitt je Parameter (LUMIVIZ_75_SCHNIT
                     mi += d;
                     ++n;
                 }
-                if (n > 0 && gr > 1.0 && gr > 3.0 * mi / n) ++kanten;
+                if (n > 0 && gr > 1.0 && gr > 3.0 * mi / n) ++edges;
             }
-            const bool istGlatt = minima <= 1 && sprung <= 1.0;
-            glatt += istGlatt ? 1 : 0;
+            const bool isSmooth = minima <= 1 && jump <= 1.0;
+            smooth += isSmooth ? 1 : 0;
             ++parameter;
-            b << kurve.name << '\t' << kurve.wert(x[wer[w].second]) << "\t|";
+            b << curve.name << '\t' << curve.value(x[who[w].second]) << "\t|";
             for (const double v : s) b << ' ' << v;
-            b << "\t| Spanne " << *std::max_element(s.begin(), s.end()) - *std::min_element(s.begin(), s.end()) << " | Minima " << minima << " | Sprung " << sprung
-              << " | Kanten " << kanten << " | Wechsel " << wechsel << (istGlatt ? " | glatt" : " | NICHT glatt") << '\n';
+            b << "\t| Spanne " << *std::max_element(s.begin(), s.end()) - *std::min_element(s.begin(), s.end()) << " | Minima " << minima << " | Sprung " << jump
+              << " | Kanten " << edges << " | Wechsel " << changes << (isSmooth ? " | glatt" : " | NICHT glatt") << '\n';
         }
-        MESSAGE("Taste " << taste << ": " << wer.size() << " Parameter in " << sekunden << " s");
+        MESSAGE("Key " << key << ": " << who.size() << " Parameter in " << seconds << " s");
     }
-    b << "\nGlatt nach ZF8 a (2): " << glatt << " / " << parameter << " Parameter\n";
-    std::ofstream aus(ordner / "schnitt.txt", std::ios::binary);
-    aus << b.str();
-    REQUIRE(static_cast<bool>(aus));
-    MESSAGE("Glatt " << glatt << " / " << parameter << ", Bericht " << (ordner / "schnitt.txt").string());
+    b << "\nGlatt nach ZF8 a (2): " << smooth << " / " << parameter << " Parameter\n";
+    std::ofstream out(folder / "schnitt.txt", std::ios::binary);
+    out << b.str();
+    REQUIRE(static_cast<bool>(out));
+    MESSAGE("Smooth " << smooth << " / " << parameter << ", report " << (folder / "schnitt.txt").string());
 }
 
-TEST_CASE("Loop Salamander 7.5.11 Probe: Levenberg-Marquardt je Taste allein (LUMIVIZ_75_TASTE)")
+TEST_CASE("Loop Salamander 7.5.11 probe: Levenberg-Marquardt per key alone (LUMIVIZ_75_TASTE)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_TASTE");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_TASTE=<Ordner> sucht je Taste allein an 33, 48, 60, 66, 81, 84 (LUMIVIZ_75_TASTE_TASTEN), ab Startpunkt 1 "
-                "(LUMIVIZ_75_TASTE_START=2); mit LUMIVIZ_75_DELTA_CHOR=1 delta auch im Chor frei (rund 10 min)");
+        MESSAGE("LUMIVIZ_75_TASTE=<folder> searches per key alone at 33, 48, 60, 66, 81, 84 (LUMIVIZ_75_TASTE_TASTEN), from start point 1 "
+                "(LUMIVIZ_75_TASTE_START=2); with LUMIVIZ_75_DELTA_CHOR=1 delta free in the course too (about 10 min)");
         return;
     }
-    const std::filesystem::path ordner = variable.toStdU16String();
-    std::filesystem::create_directories(ordner);
-    const bool deltaChor = deltaImChorVerlangt();
+    const std::filesystem::path folder = variable.toStdU16String();
+    std::filesystem::create_directories(folder);
+    const bool deltaCourse = deltaInCourseRequested();
     const int start = qEnvironmentVariable("LUMIVIZ_75_TASTE_START") == QStringLiteral("2") ? 2 : 1;
     std::ostringstream b;
     b << std::fixed << std::setprecision(3) << "# Probe 7.5.11: Levenberg-Marquardt je Taste allein (nur ihre Stuetzpunkte frei), " << compilerName() << ", "
-      << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# Startpunkt " << start << (deltaChor ? "; delta auch im Chor frei" : "")
+      << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# Startpunkt " << start << (deltaCourse ? "; delta auch im Chor frei" : "")
       << "\n# Taste | Parameter | Rest Start | Rest Ende | getroffen / alle | Iterationen | Auswertungen | s | Ende | an der Grenze\n";
-    std::ostringstream einzeln;
-    einzeln << std::setprecision(4);
-    for (const int taste : probeTasten("LUMIVIZ_75_TASTE_TASTEN"))
+    std::ostringstream single;
+    single << std::setprecision(4);
+    for (const int key : probeKeys("LUMIVIZ_75_TASTE_TASTEN"))
     {
-        const modelltest::SuchAufgabe a = aufgabe({taste}, modelltest::SuchOptionen{deltaChor});
-        const std::vector<double> x0 = modelltest::startpunkt(a.raum, start);
-        const double restStart = sumOfSquares(modelltest::bewerte(a, {x0}).front().r);
-        std::vector<double> diagonale;
-        const TonSuche lm = sucheAmTon(a, LmStart{x0, LmSettings{}.lambdaStart}, LmSettings{},
-                                       [&diagonale](const LmIteration& it, const std::vector<KeySum>&, double) { diagonale = it.diagonal; });
-        const KeySum& t = lm.tasten.front();
-        b << taste << " | " << x0.size() << " | " << restStart << " | " << lm.ergebnis.rest << " | " << t.hit << " / " << t.quantities.size() << " | "
-          << lm.ergebnis.iterations << " | " << lm.auswertungen << " | " << std::setprecision(0) << lm.sekunden << std::setprecision(3) << " | " << lm.ergebnis.end
-          << " | " << modelltest::grenzenText(a.raum, modelltest::lmRaum(a.raum), lm.ergebnis.x) << '\n';
-        einzeln << "\n## Taste " << taste << " — Parameter am Ende (Kurve, Wert) und Wirkung (sqrt(diag) x Bereich, Toleranzen)\n";
+        const modeltest::SearchTask a = task({key}, modeltest::SearchOptions{deltaCourse});
+        const std::vector<double> x0 = modeltest::startPoint(a.space, start);
+        const double restStart = sumOfSquares(modeltest::rate(a, {x0}).front().r);
+        std::vector<double> diagonal;
+        const ToneSearch lm = searchAtTone(a, LmStart{x0, LmSettings{}.lambdaStart}, LmSettings{},
+                                       [&diagonal](const LmIteration& it, const std::vector<KeySum>&, double) { diagonal = it.diagonal; });
+        const KeySum& t = lm.keys.front();
+        b << key << " | " << x0.size() << " | " << restStart << " | " << lm.result.rest << " | " << t.hit << " / " << t.quantities.size() << " | "
+          << lm.result.iterations << " | " << lm.evaluations << " | " << std::setprecision(0) << lm.seconds << std::setprecision(3) << " | " << lm.result.end
+          << " | " << modeltest::limitText(a.space, modeltest::lmSpace(a.space), lm.result.x) << '\n';
+        single << "\n## Taste " << key << " — Parameter am Ende (Kurve, Wert) und Wirkung (sqrt(diag) x Bereich, Toleranzen)\n";
         std::size_t j = 0;
-        for (const modelltest::SuchKurve& k : a.raum.kurven)
-            for (std::size_t i = 0; i < k.tasten.size(); ++i, ++j)
-                einzeln << k.name << '\t' << k.wert(lm.ergebnis.x[j]) << '\t' << (j < diagonale.size() ? std::sqrt(diagonale[j]) * k.bereich(i) : 0.0) << '\n';
-        einzeln << formatReport(lm.tasten, true);
-        MESSAGE("Taste " << taste << ": Rest " << restStart << " -> " << lm.ergebnis.rest << ", getroffen " << t.hit << " / " << t.quantities.size() << " ("
-                         << lm.ergebnis.iterations << " Iterationen, " << lm.sekunden << " s, " << lm.ergebnis.end << ")");
+        for (const modeltest::SearchCurve& k : a.space.curves)
+            for (std::size_t i = 0; i < k.keys.size(); ++i, ++j)
+                single << k.name << '\t' << k.value(lm.result.x[j]) << '\t' << (j < diagonal.size() ? std::sqrt(diagonal[j]) * k.range(i) : 0.0) << '\n';
+        single << formatReport(lm.keys, true);
+        MESSAGE("Key " << key << ": Rest " << restStart << " -> " << lm.result.rest << ", hit " << t.hit << " / " << t.quantities.size() << " ("
+                         << lm.result.iterations << " iterations, " << lm.seconds << " s, " << lm.result.end << ")");
     }
-    std::ofstream aus(ordner / "taste.txt", std::ios::binary);
-    aus << b.str() << einzeln.str();
-    REQUIRE(static_cast<bool>(aus));
+    std::ofstream out(folder / "taste.txt", std::ios::binary);
+    out << b.str() << single.str();
+    REQUIRE(static_cast<bool>(out));
 }
 
 namespace
 {
 
 /// Aufgaben von Hand fuer die Suche je Block: je Block eine Funktion seiner Parameter.
-struct HandBloecke
+struct HandBlocks
 {
-    std::vector<LmBlock> bloecke;
+    std::vector<LmBlock> blocks;
     std::vector<std::function<std::vector<double>(const std::vector<double>&)>> f;
-    std::vector<int> aufrufe;  ///< je Block, wie oft er ausgewertet wurde (Punkte)
+    std::vector<int> calls;  ///< je Block, wie oft er ausgewertet wurde (Punkte)
 
-    LmResidualsBlocks residuen()
+    LmResidualsBlocks residuals()
     {
-        return [this](const std::vector<std::vector<double>>& punkte, const std::vector<std::size_t>& welche) {
+        return [this](const std::vector<std::vector<double>>& points, const std::vector<std::size_t>& which) {
             std::vector<std::vector<double>> rs;
-            for (const std::vector<double>& x : punkte)
-                for (const std::size_t b : welche)
+            for (const std::vector<double>& x : points)
+                for (const std::size_t b : which)
                 {
                     std::vector<double> xb;
-                    for (const std::size_t j : bloecke[b].parameter) xb.push_back(x[j]);
+                    for (const std::size_t j : blocks[b].parameter) xb.push_back(x[j]);
                     rs.push_back(f[b](xb));
-                    ++aufrufe[b];
+                    ++calls[b];
                 }
             return rs;
         };
     }
-    void dazu(std::vector<std::size_t> parameter, std::function<std::vector<double>(const std::vector<double>&)> funktion)
+    void add(std::vector<std::size_t> parameter, std::function<std::vector<double>(const std::vector<double>&)> function)
     {
-        bloecke.push_back({std::move(parameter)});
-        f.push_back(std::move(funktion));
-        aufrufe.push_back(0);
+        blocks.push_back({std::move(parameter)});
+        f.push_back(std::move(function));
+        calls.push_back(0);
     }
 };
 
 /// Der Teil von `v` an den Stellen `j`.
-std::vector<double> teil(const std::vector<double>& v, const std::vector<std::size_t>& j)
+std::vector<double> part(const std::vector<double>& v, const std::vector<std::size_t>& j)
 {
     std::vector<double> t;
     for (const std::size_t i : j) t.push_back(v[i]);
     return t;
 }
 
-LmSpace teilRaum(const LmSpace& raum, const std::vector<std::size_t>& j)
+LmSpace subspace(const LmSpace& space, const std::vector<std::size_t>& j)
 {
-    return {teil(raum.bottom, j), teil(raum.top, j), teil(raum.end, j)};
+    return {part(space.bottom, j), part(space.top, j), part(space.end, j)};
 }
 
 }  // namespace
 
-TEST_CASE("Loop Salamander 7.5.12 Suche je Block: gleich der Suche je Block allein")
+TEST_CASE("Loop Salamander 7.5.12 search per block: equal to the search per block alone")
 {
     // drei unabhaengige Bloecke: das Abklingen mit Rauschen, atan ab 3 (Marquardt-Daempfung), Rosenbrock mit Grenze
-    lumi::body::Random zufall(7);
+    lumi::body::Random random(7);
     std::vector<double> t, y;
     for (int i = 0; i <= 50; ++i)
     {
         t.push_back(0.1 * i);
-        y.push_back(2.0 * std::exp(-t.back() / 1.5) + 0.01 * zufall.normal());
+        y.push_back(2.0 * std::exp(-t.back() / 1.5) + 0.01 * random.normal());
     }
-    HandBloecke h;
-    h.dazu({0, 1}, [&](const std::vector<double>& x) {
+    HandBlocks h;
+    h.add({0, 1}, [&](const std::vector<double>& x) {
         std::vector<double> r;
         for (std::size_t i = 0; i < t.size(); ++i) r.push_back((x[0] * std::exp(-t[i] / x[1]) - y[i]) / 0.01);
         return r;
     });
-    h.dazu({2}, [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; });
-    h.dazu({3, 4}, [](const std::vector<double>& x) { return std::vector<double>{10.0 * (x[1] - x[0] * x[0]), 1.0 - x[0]}; });
-    const LmSpace raum{{0.1, 0.1, -100.0, -2.0, -2.0}, {10.0, 10.0, 100.0, 0.5, 2.0}, {1e-8, 1e-8, 1e-10, 1e-9, 1e-9}};
-    const std::vector<double> differenz(5, 1e-7);
+    h.add({2}, [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; });
+    h.add({3, 4}, [](const std::vector<double>& x) { return std::vector<double>{10.0 * (x[1] - x[0] * x[0]), 1.0 - x[0]}; });
+    const LmSpace space{{0.1, 0.1, -100.0, -2.0, -2.0}, {10.0, 10.0, 100.0, 0.5, 2.0}, {1e-8, 1e-8, 1e-10, 1e-9, 1e-9}};
+    const std::vector<double> difference(5, 1e-7);
     const std::vector<double> x0{1.0, 1.0, 3.0, -1.2, 1.0};
-    LmSettings einst;
-    einst.maxIterations = 200;
-    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0, 2, 3}, {1, 4}}, differenz, LmStartBlocks{x0}, raum, einst);
+    LmSettings settings;
+    settings.maxIterations = 200;
+    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuals(), h.blocks, {{0, 2, 3}, {1, 4}}, difference, LmStartBlocks{x0}, space, settings);
 
-    for (std::size_t b = 0; b < h.bloecke.size(); ++b)
+    for (std::size_t b = 0; b < h.blocks.size(); ++b)
     {
         CAPTURE(b);
-        const std::vector<std::size_t>& p = h.bloecke[b].parameter;
-        const LmSpace rb = teilRaum(raum, p);
-        const LmResidualsMany viele = [&](const std::vector<std::vector<double>>& punkte) {
+        const std::vector<std::size_t>& p = h.blocks[b].parameter;
+        const LmSpace rb = subspace(space, p);
+        const LmResidualsMany many = [&](const std::vector<std::vector<double>>& points) {
             std::vector<std::vector<double>> rs;
-            for (const auto& x : punkte) rs.push_back(h.f[b](x));
+            for (const auto& x : points) rs.push_back(h.f[b](x));
             return rs;
         };
         const LmJacobi jacobi = [&](const std::vector<double>& x, const std::vector<double>& r) {
-            return jacobiSingly(viele, x, r, differenceSteps(rb, x, teil(differenz, p)));
+            return jacobiSingly(many, x, r, differenceSteps(rb, x, part(difference, p)));
         };
-        const LmResult allein = levenbergMarquardt(h.f[b], jacobi, LmStart{teil(x0, p)}, rb, einst);
+        const LmResult alone = levenbergMarquardt(h.f[b], jacobi, LmStart{part(x0, p)}, rb, settings);
         const LmBlockStatus& st = e.blocks[b];
-        CHECK(teil(e.x, p) == allein.x);  // bitgleich
-        CHECK(st.rest == allein.rest);
-        CHECK(st.lambda == allein.lambda);
-        CHECK(st.iterations == allein.iterations);
-        CHECK(st.end == allein.end);
-        CHECK(st.evaluations == allein.evaluations);
-        MESSAGE("Block " << b << ": " << st.iterations << " Iterationen, Rest " << st.rest << " (" << st.end << ")");
+        CHECK(part(e.x, p) == alone.x);  // bitgleich
+        CHECK(st.rest == alone.rest);
+        CHECK(st.lambda == alone.lambda);
+        CHECK(st.iterations == alone.iterations);
+        CHECK(st.end == alone.end);
+        CHECK(st.evaluations == alone.evaluations);
+        MESSAGE("Block " << b << ": " << st.iterations << " iterations, rest " << st.rest << " (" << st.end << ")");
     }
     CHECK(e.iterations == std::max({e.blocks[0].iterations, e.blocks[1].iterations, e.blocks[2].iterations}));
     REQUIRE(e.atLimit.size() == 1);
     CHECK(e.atLimit.front() == 3);  // Rosenbrock x0 an der Grenze 0,5
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Suche je Block: eigenes lambda und Ende je Block")
+TEST_CASE("Loop Salamander 7.5.12 search per block: own lambda and end per block")
 {
     // atan ab 3 verwirft im ersten Schritt viermal (λ steigt), die Gerade r = x − 0,5 nimmt gleich an (λ faellt) und
     // endet in der zweiten Iteration mit „Schritte klein“ (Ende 0,01)
-    HandBloecke h;
-    h.dazu({0}, [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; });
-    h.dazu({1}, [](const std::vector<double>& x) { return std::vector<double>{x[0] - 0.5}; });
-    const LmSpace raum{{-100.0, -10.0}, {100.0, 10.0}, {1e-10, 0.01}};
-    std::vector<LmIterationBlocks> iterationen;
-    std::vector<std::vector<int>> aufrufeNach;
-    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0, 1}}, {1e-7, 1e-7}, LmStartBlocks{{3.0, 0.0}}, raum, {},
+    HandBlocks h;
+    h.add({0}, [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; });
+    h.add({1}, [](const std::vector<double>& x) { return std::vector<double>{x[0] - 0.5}; });
+    const LmSpace space{{-100.0, -10.0}, {100.0, 10.0}, {1e-10, 0.01}};
+    std::vector<LmIterationBlocks> iterations;
+    std::vector<std::vector<int>> callsAfter;
+    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuals(), h.blocks, {{0, 1}}, {1e-7, 1e-7}, LmStartBlocks{{3.0, 0.0}}, space, {},
                                                           [&](const LmIterationBlocks& it) {
-                                                              iterationen.push_back(it);
-                                                              aufrufeNach.push_back(h.aufrufe);
+                                                              iterations.push_back(it);
+                                                              callsAfter.push_back(h.calls);
                                                           });
-    REQUIRE(iterationen.size() >= 3);
-    const LmIterationBlocks& erste = iterationen.front();
-    CHECK(erste.blocks[0].discarded >= 2);
-    CHECK(erste.blocks[0].lambda > erste.blocks[0].lambdaBefore);
-    CHECK(erste.blocks[1].discarded == 0);
-    CHECK(erste.blocks[1].lambda < erste.blocks[1].lambdaBefore);
-    for (const LmIterationBlocks& it : iterationen)
+    REQUIRE(iterations.size() >= 3);
+    const LmIterationBlocks& first = iterations.front();
+    CHECK(first.blocks[0].discarded >= 2);
+    CHECK(first.blocks[0].lambda > first.blocks[0].lambdaBefore);
+    CHECK(first.blocks[1].discarded == 0);
+    CHECK(first.blocks[1].lambda < first.blocks[1].lambdaBefore);
+    for (const LmIterationBlocks& it : iterations)
         for (std::size_t b = 0; b < 2; ++b)
         {
             CAPTURE(it.index);
@@ -927,33 +927,33 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Block: eigenes lambda und Ende je Blo
     // die Gerade endet in Iteration 2 und wird danach nicht mehr ausgewertet; atan laeuft weiter
     CHECK(e.blocks[1].end == "Schritte klein");
     CHECK(e.blocks[1].iterations == 2);
-    CHECK(iterationen[1].blocks[1].end == "Schritte klein");
-    for (std::size_t i = 2; i < iterationen.size(); ++i)
+    CHECK(iterations[1].blocks[1].end == "Schritte klein");
+    for (std::size_t i = 2; i < iterations.size(); ++i)
     {
-        CHECK_FALSE(iterationen[i].blocks[1].active);
-        CHECK(aufrufeNach[i][1] == aufrufeNach[1][1]);
-        CHECK(aufrufeNach[i][0] > aufrufeNach[i - 1][0]);
+        CHECK_FALSE(iterations[i].blocks[1].active);
+        CHECK(callsAfter[i][1] == callsAfter[1][1]);
+        CHECK(callsAfter[i][0] > callsAfter[i - 1][0]);
     }
     CHECK(e.blocks[0].iterations > 2);
     CHECK(e.blocks[0].end == "Schritte klein");
     CHECK(std::abs(e.x[0]) < 1e-6);
-    MESSAGE("atan " << e.blocks[0].iterations << " Iterationen, Gerade " << e.blocks[1].iterations << "; Aufrufe " << h.aufrufe[0] << " / " << h.aufrufe[1]);
+    MESSAGE("atan " << e.blocks[0].iterations << " iterations, straight line " << e.blocks[1].iterations << "; calls " << h.calls[0] << " / " << h.calls[1]);
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Suche je Block: kein Schritt ohne Wirkung (A3)")
+TEST_CASE("Loop Salamander 7.5.12 search per block: no step without effect (A3)")
 {
     // drei Parameter im Bereich 0…1: p0 wirkt nicht, p1 wirkt 0,05 Toleranzen, p2 0,5 — nur p2 bewegt sich
-    HandBloecke h;
-    h.dazu({0, 1, 2}, [](const std::vector<double>& x) { return std::vector<double>{0.05 * (x[1] - 0.9), 0.5 * (x[2] - 0.9)}; });
-    const LmSpace raum{{0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {1e-6, 1e-6, 1e-6}};
-    std::vector<LmIterationBlocks> iterationen;
-    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0}, {1}, {2}}, {1e-6, 1e-6, 1e-6}, LmStartBlocks{{0.2, 0.2, 0.2}},
-                                                          raum, {}, [&](const LmIterationBlocks& it) { iterationen.push_back(it); });
+    HandBlocks h;
+    h.add({0, 1, 2}, [](const std::vector<double>& x) { return std::vector<double>{0.05 * (x[1] - 0.9), 0.5 * (x[2] - 0.9)}; });
+    const LmSpace space{{0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {1e-6, 1e-6, 1e-6}};
+    std::vector<LmIterationBlocks> iterations;
+    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuals(), h.blocks, {{0}, {1}, {2}}, {1e-6, 1e-6, 1e-6}, LmStartBlocks{{0.2, 0.2, 0.2}},
+                                                          space, {}, [&](const LmIterationBlocks& it) { iterations.push_back(it); });
     CHECK(e.x[0] == 0.2);  // bitgleich am Start
     CHECK(e.x[1] == 0.2);
     CHECK(e.x[2] == doctest::Approx(0.9).epsilon(1e-6));
-    REQUIRE_FALSE(iterationen.empty());
-    for (const LmIterationBlocks& it : iterationen)
+    REQUIRE_FALSE(iterations.empty());
+    for (const LmIterationBlocks& it : iterations)
     {
         CAPTURE(it.index);
         CHECK(it.blocks[0].withoutEffect == std::vector<std::size_t>{0, 1});
@@ -974,390 +974,390 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Block: kein Schritt ohne Wirkung (A3)
     CHECK(lmStep(j, r, 0.01, {true, true}) == lmStep(j, r, 0.01));
     Matrix j1(3, 1);
     for (std::size_t i = 0; i < 3; ++i) j1(i, 0) = j(i, 1);
-    const std::vector<double> nurZweite = lmStep(j, r, 0.01, {false, true});
-    CHECK(nurZweite[0] == 0.0);
-    CHECK(nurZweite[1] == lmStep(j1, r, 0.01)[0]);
+    const std::vector<double> secondOnly = lmStep(j, r, 0.01, {false, true});
+    CHECK(secondOnly[0] == 0.0);
+    CHECK(secondOnly[1] == lmStep(j1, r, 0.01)[0]);
     CHECK(lmStep(j, r, 0.01, {false, false}) == std::vector<double>{0.0, 0.0});
 }
 
 namespace
 {
 
-const modelltest::SuchKurve& kurveNamens(const modelltest::Suchraum& raum, const std::string& name)
+const modeltest::SearchCurve& curveNamed(const modeltest::SearchSpace& space, const std::string& name)
 {
-    for (const modelltest::SuchKurve& k : raum.kurven)
+    for (const modeltest::SearchCurve& k : space.curves)
         if (k.name == name) return k;
-    FAIL("keine Kurve " << name);
-    return raum.kurven.front();
+    FAIL("no curve " << name);
+    return space.curves.front();
 }
 
 /// Der Index des Stuetzpunkts der Kurve `name` an `taste` in x.
-std::size_t parameterIndex(const modelltest::Suchraum& raum, const std::string& name, int taste)
+std::size_t parameterIndex(const modeltest::SearchSpace& space, const std::string& name, int key)
 {
-    for (std::size_t k = 0; k < raum.kurven.size(); ++k)
-        if (raum.kurven[k].name == name)
-            for (std::size_t i = 0; i < raum.kurven[k].tasten.size(); ++i)
-                if (raum.kurven[k].tasten[i] == taste) return raum.ab(k) + i;
-    FAIL("kein Stuetzpunkt " << name << " an " << taste);
+    for (std::size_t k = 0; k < space.curves.size(); ++k)
+        if (space.curves[k].name == name)
+            for (std::size_t i = 0; i < space.curves[k].keys.size(); ++i)
+                if (space.curves[k].keys[i] == key) return space.ab(k) + i;
+    FAIL("no support point " << name << " at " << key);
     return 0;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Salamander 7.5.12 Suchraum: delta an allen Tasten frei, detune fest, Startpunkt 3")
+TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune fixed; start point 3")
 {
-    const std::vector<int> tasten = modelltest::salamanderMidi();
-    const modelltest::SuchAufgabe alt = aufgabe(tasten);
-    const modelltest::SuchAufgabe neu = aufgabe(tasten, modelltest::suchOptionen7512());
-    const lumi::core_models::hammer::HammerString& vorgabe = lumi::core_models::hammer::defaultHammerString();
+    const std::vector<int> keys = modeltest::salamanderMidi();
+    const modeltest::SearchTask old = task(keys);
+    const modeltest::SearchTask fresh = task(keys, modeltest::searchOptions7512());
+    const lumi::core_models::hammer::HammerString& defaultValue = lumi::core_models::hammer::defaultHammerString();
 
     // die Vorgabe {} ist der Raum von 7.5.9 (im Einzelnen prueft ihn „7.5.9 Ziel: Kurven der Suche“)
-    CHECK(alt.raum.zahl() == 5 * 30 + 3 * 26 + 4);
-    CHECK(kurveNamens(alt.raum, "delta").unten == std::vector<double>(4, 0.0));
+    CHECK(old.space.number() == 5 * 30 + 3 * 26 + 4);
+    CHECK(curveNamed(old.space, "delta").bottom == std::vector<double>(4, 0.0));
     // A1: δ an allen 30 Tasten frei, unten 0,01 Cent, der Start in den Grenzen; A4: detune nicht frei
-    const modelltest::SuchKurve& delta = kurveNamens(neu.raum, "delta");
-    CHECK(delta.tasten.size() == 30);
-    CHECK(delta.festTasten.empty());
-    for (std::size_t i = 0; i < delta.tasten.size(); ++i)
+    const modeltest::SearchCurve& delta = curveNamed(fresh.space, "delta");
+    CHECK(delta.keys.size() == 30);
+    CHECK(delta.fixedKeys.empty());
+    for (std::size_t i = 0; i < delta.keys.size(); ++i)
     {
-        CAPTURE(delta.tasten[i]);
-        CHECK(delta.unten[i] == 0.01);
-        CHECK(delta.oben[i] == 8.0);
+        CAPTURE(delta.keys[i]);
+        CHECK(delta.bottom[i] == 0.01);
+        CHECK(delta.top[i] == 8.0);
         CHECK(delta.start[i] >= 0.01);
         CHECK(delta.start[i] <= 8.0);
     }
-    const modelltest::SuchKurve& detune = kurveNamens(neu.raum, "detune");
-    const modelltest::SuchKurve& detuneAlt = kurveNamens(alt.raum, "detune");
-    CHECK(detune.tasten.empty());
-    REQUIRE(detune.festTasten.size() == 30);
-    CHECK(neu.raum.zahl() == 5 * 30 + 2 * 26 + 30);
-    for (std::size_t i = 0; i < detune.festTasten.size(); ++i)
+    const modeltest::SearchCurve& detune = curveNamed(fresh.space, "detune");
+    const modeltest::SearchCurve& detuneOld = curveNamed(old.space, "detune");
+    CHECK(detune.keys.empty());
+    REQUIRE(detune.fixedKeys.size() == 30);
+    CHECK(fresh.space.number() == 5 * 30 + 2 * 26 + 30);
+    for (std::size_t i = 0; i < detune.fixedKeys.size(); ++i)
     {
-        const int t = detune.festTasten[i];
+        const int t = detune.fixedKeys[i];
         CAPTURE(t);
-        const auto frei = std::find(detuneAlt.tasten.begin(), detuneAlt.tasten.end(), t);
-        if (frei != detuneAlt.tasten.end())
-            CHECK(detune.festWerte[i] == detuneAlt.start[static_cast<std::size_t>(frei - detuneAlt.tasten.begin())]);  // Start nach SG3 a
+        const auto free = std::find(detuneOld.keys.begin(), detuneOld.keys.end(), t);
+        if (free != detuneOld.keys.end())
+            CHECK(detune.fixedValues[i] == detuneOld.start[static_cast<std::size_t>(free - detuneOld.keys.begin())]);  // Start nach SG3 a
         else
-            CHECK(detune.festWerte[i] == lumi::core_models::valueAtNote(vorgabe.detuneCent, t, lumi::core_models::Scale::Linear));
+            CHECK(detune.fixedValues[i] == lumi::core_models::valueAtNote(defaultValue.detuneCent, t, lumi::core_models::Scale::Linear));
     }
     // die uebrigen Kurven gleich
-    for (std::size_t k = 0; k < alt.raum.kurven.size(); ++k)
+    for (std::size_t k = 0; k < old.space.curves.size(); ++k)
     {
-        const modelltest::SuchKurve& a = alt.raum.kurven[k];
-        const modelltest::SuchKurve& n = neu.raum.kurven[k];
+        const modeltest::SearchCurve& a = old.space.curves[k];
+        const modeltest::SearchCurve& n = fresh.space.curves[k];
         CAPTURE(a.name);
         CHECK(a.name == n.name);
         if (a.name == "delta" || a.name == "detune") continue;
-        CHECK(a.tasten == n.tasten);
-        CHECK(a.unten == n.unten);
-        CHECK(a.oben == n.oben);
+        CHECK(a.keys == n.keys);
+        CHECK(a.bottom == n.bottom);
+        CHECK(a.top == n.top);
         CHECK(a.start == n.start);
-        CHECK(a.festWerte == n.festWerte);
+        CHECK(a.fixedValues == n.fixedValues);
     }
     // die Saite aus Startpunkt 1 traegt detune am Start nach SG3 a
-    CHECK(lumi::core_models::valueAtNote(modelltest::saiteAus(neu.raum, modelltest::startpunkt(neu.raum, 1)).detuneCent, 60, lumi::core_models::Scale::Linear) ==
-          doctest::Approx(*modelltest::festWert(neu.raum, "detune", 60)));
+    CHECK(lumi::core_models::valueAtNote(modeltest::stringFrom(fresh.space, modeltest::startPoint(fresh.space, 1)).detuneCent, 60, lumi::core_models::Scale::Linear) ==
+          doctest::Approx(*modeltest::fixedValue(fresh.space, "detune", 60)));
     // die A4-Wege (S165): δ fest mit dem Start, δ startet unten, der Start von detune setzbar, die Zeile der Optionen
     {
-        modelltest::SuchOptionen o = modelltest::suchOptionen7512();
-        o.deltaFest = true;
-        o.deltaStartUnten = true;
-        const modelltest::Suchraum r = aufgabe(tasten, o).raum;
-        CHECK(kurveNamens(r, "delta").tasten.empty());
-        CHECK(*modelltest::festWert(r, "delta", 60) == 0.01);
-        CHECK(r.zahl() == 5 * 30 + 2 * 26);
-        modelltest::SuchOptionen frei = modelltest::suchOptionen7512();
-        frei.detuneFest = false;
-        modelltest::Suchraum rf = aufgabe(tasten, frei).raum;
-        CHECK(modelltest::setzeStart(rf, "detune", 60, 2.5));
-        CHECK(modelltest::startpunkt(rf, 1)[parameterIndex(rf, "detune", 60)] == 2.5);
-        CHECK_FALSE(modelltest::setzeStart(rf, "detune", 21, 2.5));
-        const std::filesystem::path pfad = std::filesystem::temp_directory_path() / "lumiviz_test_optionen_7512.txt";
-        std::ofstream(pfad, std::ios::binary) << "kopf\n" << modelltest::optionenZeile(o) << '\n' << modelltest::festZeile(r, "delta") << '\n';
-        const std::optional<modelltest::SuchOptionen> gelesen = modelltest::liesSuchOptionen(pfad);
-        REQUIRE(gelesen.has_value());
-        CHECK(gelesen->deltaFest);
-        CHECK(gelesen->deltaStartUnten);
-        CHECK(gelesen->detuneFest);
-        CHECK(gelesen->deltaUntenCent == 0.01);
-        modelltest::Suchraum r2 = r;
-        REQUIRE(modelltest::setzeFest(r2, "delta", 60, 3.0));
-        CHECK(modelltest::setzeFestAus(pfad, r2, "delta"));
-        CHECK(*modelltest::festWert(r2, "delta", 60) == 0.01);
-        std::filesystem::remove(pfad);
+        modeltest::SearchOptions o = modeltest::searchOptions7512();
+        o.deltaFixed = true;
+        o.deltaStartLower = true;
+        const modeltest::SearchSpace r = task(keys, o).space;
+        CHECK(curveNamed(r, "delta").keys.empty());
+        CHECK(*modeltest::fixedValue(r, "delta", 60) == 0.01);
+        CHECK(r.number() == 5 * 30 + 2 * 26);
+        modeltest::SearchOptions free = modeltest::searchOptions7512();
+        free.detuneFixed = false;
+        modeltest::SearchSpace rf = task(keys, free).space;
+        CHECK(modeltest::setStart(rf, "detune", 60, 2.5));
+        CHECK(modeltest::startPoint(rf, 1)[parameterIndex(rf, "detune", 60)] == 2.5);
+        CHECK_FALSE(modeltest::setStart(rf, "detune", 21, 2.5));
+        const std::filesystem::path filePath = std::filesystem::temp_directory_path() / "lumiviz_test_optionen_7512.txt";
+        std::ofstream(filePath, std::ios::binary) << "kopf\n" << modeltest::optionsLine(o) << '\n' << modeltest::fixedLine(r, "delta") << '\n';
+        const std::optional<modeltest::SearchOptions> loaded = modeltest::readSearchOptions(filePath);
+        REQUIRE(loaded.has_value());
+        CHECK(loaded->deltaFixed);
+        CHECK(loaded->deltaStartLower);
+        CHECK(loaded->detuneFixed);
+        CHECK(loaded->deltaLowerCent == 0.01);
+        modeltest::SearchSpace r2 = r;
+        REQUIRE(modeltest::setFixed(r2, "delta", 60, 3.0));
+        CHECK(modeltest::setFixedFrom(filePath, r2, "delta"));
+        CHECK(*modeltest::fixedValue(r2, "delta", 60) == 0.01);
+        std::filesystem::remove(filePath);
     }
     // setzeFest aendert den festen Wert, nur wo die Taste fest ist
     {
-        modelltest::Suchraum r = neu.raum;
-        CHECK(modelltest::setzeFest(r, "detune", 60, 1.25));
-        CHECK(*modelltest::festWert(r, "detune", 60) == 1.25);
-        CHECK_FALSE(modelltest::setzeFest(r, "decay", 60, 1.0));
+        modeltest::SearchSpace r = fresh.space;
+        CHECK(modeltest::setFixed(r, "detune", 60, 1.25));
+        CHECK(*modeltest::fixedValue(r, "detune", 60) == 1.25);
+        CHECK_FALSE(modeltest::setFixed(r, "decay", 60, 1.0));
     }
 
     // A5: Startpunkt 3 ist das Spiegelbild von 2 um 1 (vor dem Klemmen), in den Grenzen; 1 und 2 wie bisher
-    for (const modelltest::SuchAufgabe* a : {&alt, &neu})
+    for (const modeltest::SearchTask* a : {&old, &fresh})
     {
-        const std::vector<double> x1 = modelltest::startpunkt(a->raum, 1);
-        const std::vector<double> x2 = modelltest::startpunkt(a->raum, 2);
-        const std::vector<double> x3 = modelltest::startpunkt(a->raum, 3);
-        REQUIRE(x3.size() == a->raum.zahl());
-        CHECK(x3 == modelltest::klemme(a->raum, x3));
+        const std::vector<double> x1 = modeltest::startPoint(a->space, 1);
+        const std::vector<double> x2 = modeltest::startPoint(a->space, 2);
+        const std::vector<double> x3 = modeltest::startPoint(a->space, 3);
+        REQUIRE(x3.size() == a->space.number());
+        CHECK(x3 == modeltest::clamp(a->space, x3));
         std::size_t j = 0;
-        int geklemmt = 0;
-        for (const modelltest::SuchKurve& k : a->raum.kurven)
-            for (std::size_t i = 0; i < k.tasten.size(); ++i, ++j)
+        int clampedCount = 0;
+        for (const modeltest::SearchCurve& k : a->space.curves)
+            for (std::size_t i = 0; i < k.keys.size(); ++i, ++j)
             {
                 CAPTURE(k.name);
-                CAPTURE(k.tasten[i]);
-                const double c = k.koordinate(k.start[i]);
-                const double d = k.log ? std::log(1.6) : 0.25 * (k.oben[i] - k.unten[i]);
-                const double u = k.koordinate(k.unten[i]);
-                const double o = k.koordinate(k.oben[i]);
+                CAPTURE(k.keys[i]);
+                const double c = k.coordinate(k.start[i]);
+                const double d = k.log ? std::log(1.6) : 0.25 * (k.top[i] - k.bottom[i]);
+                const double u = k.coordinate(k.bottom[i]);
+                const double o = k.coordinate(k.top[i]);
                 CHECK(x1[j] == std::clamp(c, u, o));
                 CHECK(x2[j] == std::clamp(c + d, u, o));
                 CHECK(x3[j] == std::clamp(c - d, u, o));
-                geklemmt += x3[j] != c - d ? 1 : 0;
+                clampedCount += x3[j] != c - d ? 1 : 0;
             }
-        MESSAGE("Startpunkt 3: " << geklemmt << " von " << j << " Parametern an einer Grenze");
+        MESSAGE("Start point 3: " << clampedCount << " of " << j << " parameters at a limit");
     }
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Suchraum: keine Entartung an 84 mit delta 0,01 Cent")
+TEST_CASE("Loop Salamander 7.5.12 search space: no degeneracy at 84 with delta 0.01 cents")
 {
     // A1: mit δ = 0,01 Cent haengt Σ r² stetig an h (S163: bei δ = 0 und h = 1 rauscht die entartete Eigenzerlegung)
-    const modelltest::SuchAufgabe a = aufgabe({84}, modelltest::suchOptionen7512());
-    modelltest::SuchOptionen ohne = modelltest::suchOptionen7512();
-    ohne.deltaUntenCent = 0.0;
-    const modelltest::SuchAufgabe b = aufgabe({84}, ohne);
-    const std::size_t jd = parameterIndex(a.raum, "delta", 84);
-    const std::size_t jh = parameterIndex(a.raum, "h", 84);
-    const std::vector<double> x = modelltest::startpunkt(a.raum, 1);
-    const auto punkt = [&](double delta, double h) {
+    const modeltest::SearchTask a = task({84}, modeltest::searchOptions7512());
+    modeltest::SearchOptions without = modeltest::searchOptions7512();
+    without.deltaLowerCent = 0.0;
+    const modeltest::SearchTask b = task({84}, without);
+    const std::size_t jd = parameterIndex(a.space, "delta", 84);
+    const std::size_t jh = parameterIndex(a.space, "h", 84);
+    const std::vector<double> x = modeltest::startPoint(a.space, 1);
+    const auto point = [&](double delta, double h) {
         std::vector<double> p = x;
         p[jd] = delta;
         p[jh] = h;
         return p;
     };
-    const auto anfang = std::chrono::steady_clock::now();
-    const std::vector<modelltest::Bewertet> mit = modelltest::bewerte(a, {punkt(0.01, 1.0), punkt(0.01, 1.0 - 1e-6)});
-    const std::vector<modelltest::Bewertet> null = modelltest::bewerte(b, {punkt(0.0, 1.0), punkt(0.0, 1.0 - 1e-6)});
-    const auto relativ = [](const std::vector<modelltest::Bewertet>& v) {
+    const auto startTime = std::chrono::steady_clock::now();
+    const std::vector<modeltest::Rated> with = modeltest::rate(a, {point(0.01, 1.0), point(0.01, 1.0 - 1e-6)});
+    const std::vector<modeltest::Rated> null = modeltest::rate(b, {point(0.0, 1.0), point(0.0, 1.0 - 1e-6)});
+    const auto relative = [](const std::vector<modeltest::Rated>& v) {
         const double s1 = sumOfSquares(v[0].r);
         const double s2 = sumOfSquares(v[1].r);
         return std::abs(s1 - s2) / std::max({s1, s2, 1e-300});
     };
-    MESSAGE("an 84, Summe r^2 bei h = 1 und 1 - 1e-6: delta 0,01 Cent " << sumOfSquares(mit[0].r) << " / " << sumOfSquares(mit[1].r) << " (relativ "
-                                                                     << relativ(mit) << "); delta 0 " << sumOfSquares(null[0].r) << " / "
-                                                                     << sumOfSquares(null[1].r) << " (relativ " << relativ(null) << "), "
-                                                                     << sekundenSeit(anfang) << " s");
-    CHECK(relativ(mit) < 0.01);
+    MESSAGE("at 84, sum r^2 at h = 1 and 1 - 1e-6: delta 0.01 cents " << sumOfSquares(with[0].r) << " / " << sumOfSquares(with[1].r) << " (relative "
+                                                                     << relative(with) << "); delta 0 " << sumOfSquares(null[0].r) << " / "
+                                                                     << sumOfSquares(null[1].r) << " (relative " << relative(null) << "), "
+                                                                     << secondsSince(startTime) << " s");
+    CHECK(relative(with) < 0.01);
 
     // die Rechnung: der Abstand der Eigenwerte beider Ebenen gegen die Schwelle des Nachschaerfens in `zerlegeKlein`
     // (abstand > 1e-8 · ‖a‖_F, Eigenzerlegung.cpp). `a` ist in `ebenenModen` (HammerTon.cpp) die 2N × 2N-Matrix des
     // Chors um die mittlere Kreisfrequenz verschoben: Diagonale −σ_Saite + i(ω − Mitte), die zweite Ebene um δ hoeher,
     // dazu −σ_V·s·sᵀ − σ_H·w·wᵀ am Steg. ‖a‖_F ist hier aus den Eigenwerten geschaetzt (√Σ|λ − i·Mitte|², fuer eine
     // nahezu normale Matrix gleich, sonst eine untere Grenze — der Faktor also eher zu gross).
-    const double relativDelta = std::exp2(0.01 / 1200.0) - 1.0;
-    lumi::core_models::hammer::HammerStrike anschlag;
-    anschlag.key = 84;
-    anschlag.hz = keyFrequency(84);
-    const lumi::core_models::hammer::HammerString saite = modelltest::saiteAus(a.raum, punkt(0.01, 1.0));
-    double kleinsterFaktor = std::numeric_limits<double>::infinity();
-    for (const lumi::core_models::hammer::PartialModes& t : lumi::core_models::hammer::hammerPartialModes(saite, anschlag))
+    const double relativeDelta = std::exp2(0.01 / 1200.0) - 1.0;
+    lumi::core_models::hammer::HammerStrike stroke;
+    stroke.key = 84;
+    stroke.hz = keyFrequency(84);
+    const lumi::core_models::hammer::HammerString stringIndex = modeltest::stringFrom(a.space, point(0.01, 1.0));
+    double smallestFactor = std::numeric_limits<double>::infinity();
+    for (const lumi::core_models::hammer::PartialModes& t : lumi::core_models::hammer::hammerPartialModes(stringIndex, stroke))
     {
         if (t.partial > 3 || t.modes.size() < 2) continue;
-        double mitte = 0.0;
-        for (const lumi::core_models::hammer::PlaneMode& m : t.modes) mitte += m.lambda.imag();
-        mitte /= static_cast<double>(t.modes.size());
+        double center = 0.0;
+        for (const lumi::core_models::hammer::PlaneMode& m : t.modes) center += m.lambda.imag();
+        center /= static_cast<double>(t.modes.size());
         double norm = 0.0;
-        double abstand = std::numeric_limits<double>::infinity();
+        double distance = std::numeric_limits<double>::infinity();
         for (std::size_t i = 0; i < t.modes.size(); ++i)
         {
-            norm += std::norm(t.modes[i].lambda - std::complex<double>(0.0, mitte));
-            for (std::size_t j = i + 1; j < t.modes.size(); ++j) abstand = std::min(abstand, std::abs(t.modes[i].lambda - t.modes[j].lambda));
+            norm += std::norm(t.modes[i].lambda - std::complex<double>(0.0, center));
+            for (std::size_t j = i + 1; j < t.modes.size(); ++j) distance = std::min(distance, std::abs(t.modes[i].lambda - t.modes[j].lambda));
         }
         norm = std::sqrt(norm);
-        const double faktor = abstand / (1e-8 * norm);
-        kleinsterFaktor = std::min(kleinsterFaktor, faktor);
-        MESSAGE("Teilton " << t.partial << " (" << t.hz << " Hz, " << t.modes.size() << " Moden): delta 0,01 Cent relativ " << relativDelta << ", also "
-                           << 2.0 * std::numbers::pi * t.hz * relativDelta << " 1/s; kleinster Abstand der Eigenwerte " << abstand << " 1/s, ||a||_F ~ "
-                           << norm << " 1/s, Schwelle " << 1e-8 * norm << " 1/s — Faktor " << faktor);
+        const double factor = distance / (1e-8 * norm);
+        smallestFactor = std::min(smallestFactor, factor);
+        MESSAGE("Partial " << t.partial << " (" << t.hz << " Hz, " << t.modes.size() << " modes): delta 0.01 cents relative " << relativeDelta << ", also "
+                           << 2.0 * std::numbers::pi * t.hz * relativeDelta << " 1/s; smallest distance of the eigenvalues " << distance << " 1/s, ||a||_F ~ "
+                           << norm << " 1/s, threshold " << 1e-8 * norm << " 1/s — factor " << factor);
     }
-    MESSAGE("kleinster Faktor zur Schwelle " << kleinsterFaktor << std::string(kleinsterFaktor < 10.0 ? " (unter 10: Frage fuers Handover)" : ""));
+    MESSAGE("smallest factor to the threshold " << smallestFactor << std::string(smallestFactor < 10.0 ? " (below 10: a question for the handover)" : ""));
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Suchraum: der beste Lauf je Taste")
+TEST_CASE("Loop Salamander 7.5.12 search space: the best run per key")
 {
     // zwei „Laeufe“ an 33 und 60: Startpunkt 1, und Startpunkt 2 mit anderem festem detune (wie nach A4); zusammengesetzt
     // gibt die Auswertung je Taste bitgleich die Summe des Laufs, aus dem die Taste kommt
-    const std::vector<int> tasten{33, 60};
-    modelltest::SuchAufgabe a1 = aufgabe(tasten, modelltest::suchOptionen7512());
-    modelltest::SuchAufgabe a2 = a1;
-    REQUIRE(modelltest::setzeFest(a2.raum, "detune", 33, 1.0));
-    REQUIRE(modelltest::setzeFest(a2.raum, "detune", 60, 2.5));
-    const std::vector<double> x1 = modelltest::startpunkt(a1.raum, 1);
-    const std::vector<double> x2 = modelltest::startpunkt(a2.raum, 2);
-    const modelltest::Bewertet b1 = modelltest::bewerte(a1, {x1}).front();
-    const modelltest::Bewertet b2 = modelltest::bewerte(a2, {x2}).front();
-    const auto summen = [](const modelltest::Bewertet& b) {
+    const std::vector<int> keys{33, 60};
+    modeltest::SearchTask a1 = task(keys, modeltest::searchOptions7512());
+    modeltest::SearchTask a2 = a1;
+    REQUIRE(modeltest::setFixed(a2.space, "detune", 33, 1.0));
+    REQUIRE(modeltest::setFixed(a2.space, "detune", 60, 2.5));
+    const std::vector<double> x1 = modeltest::startPoint(a1.space, 1);
+    const std::vector<double> x2 = modeltest::startPoint(a2.space, 2);
+    const modeltest::Rated b1 = modeltest::rate(a1, {x1}).front();
+    const modeltest::Rated b2 = modeltest::rate(a2, {x2}).front();
+    const auto sums = [](const modeltest::Rated& b) {
         std::vector<double> s;
-        for (const KeySum& t : b.tasten) s.push_back(t.sum);
+        for (const KeySum& t : b.keys) s.push_back(t.sum);
         return s;
     };
-    const std::vector<modelltest::SuchLauf> laeufe{{a1.raum, x1, summen(b1)}, {a2.raum, x2, summen(b2)}};
-    const auto pruefe = [&](const modelltest::BesterJeTaste& best, const std::vector<std::size_t>& herkunft) {
-        CHECK(best.herkunft == herkunft);
-        modelltest::SuchAufgabe ab = a1;
-        ab.raum = best.raum;
-        const modelltest::Bewertet bb = modelltest::bewerte(ab, {best.x}).front();
-        for (std::size_t t = 0; t < tasten.size(); ++t)
+    const std::vector<modeltest::SearchRun> runs{{a1.space, x1, sums(b1)}, {a2.space, x2, sums(b2)}};
+    const auto check = [&](const modeltest::BestPerKey& best, const std::vector<std::size_t>& origin) {
+        CHECK(best.origin == origin);
+        modeltest::SearchTask ab = a1;
+        ab.space = best.space;
+        const modeltest::Rated bb = modeltest::rate(ab, {best.x}).front();
+        for (std::size_t t = 0; t < keys.size(); ++t)
         {
-            CAPTURE(tasten[t]);
-            const modelltest::Bewertet& quelle = herkunft[t] == 0 ? b1 : b2;
-            CHECK(bb.tasten[t].sum == quelle.tasten[t].sum);  // bitgleich
-            CHECK(*modelltest::festWert(best.raum, "detune", tasten[t]) == *modelltest::festWert(laeufe[herkunft[t]].raum, "detune", tasten[t]));
+            CAPTURE(keys[t]);
+            const modeltest::Rated& source = origin[t] == 0 ? b1 : b2;
+            CHECK(bb.keys[t].sum == source.keys[t].sum);  // bitgleich
+            CHECK(*modeltest::fixedValue(best.space, "detune", keys[t]) == *modeltest::fixedValue(runs[origin[t]].space, "detune", keys[t]));
         }
     };
     // nach den echten Summen
-    std::vector<std::size_t> erwartet;
-    for (std::size_t t = 0; t < tasten.size(); ++t) erwartet.push_back(b2.tasten[t].sum < b1.tasten[t].sum ? 1 : 0);
-    pruefe(modelltest::besterJeTaste(laeufe, tasten), erwartet);
+    std::vector<std::size_t> expected;
+    for (std::size_t t = 0; t < keys.size(); ++t) expected.push_back(b2.keys[t].sum < b1.keys[t].sum ? 1 : 0);
+    check(modeltest::bestPerKey(runs, keys), expected);
     // gemischt erzwungen: 33 aus dem ersten, 60 aus dem zweiten (die Summen nur zur Wahl vertauscht)
-    std::vector<modelltest::SuchLauf> gemischt = laeufe;
-    gemischt[0].summeJeTaste = {0.0, 1.0};
-    gemischt[1].summeJeTaste = {1.0, 0.0};
-    pruefe(modelltest::besterJeTaste(gemischt, tasten), {0, 1});
+    std::vector<modeltest::SearchRun> mixed = runs;
+    mixed[0].sumPerKey = {0.0, 1.0};
+    mixed[1].sumPerKey = {1.0, 0.0};
+    check(modeltest::bestPerKey(mixed, keys), {0, 1});
     // Gleichstand: der fruehere
-    gemischt[1].summeJeTaste = {0.0, 1.0};
-    CHECK(modelltest::besterJeTaste(gemischt, tasten).herkunft == std::vector<std::size_t>{0, 0});
-    MESSAGE("Summen Lauf 1: " << b1.tasten[0].sum << " / " << b1.tasten[1].sum << ", Lauf 2: " << b2.tasten[0].sum << " / " << b2.tasten[1].sum);
+    mixed[1].sumPerKey = {0.0, 1.0};
+    CHECK(modeltest::bestPerKey(mixed, keys).origin == std::vector<std::size_t>{0, 0});
+    MESSAGE("Sums run 1: " << b1.keys[0].sum << " / " << b1.keys[1].sum << ", run 2: " << b2.keys[0].sum << " / " << b2.keys[1].sum);
 }
 
-TEST_CASE("Loop Salamander 7.5.12 detune: Raster und Goldener Schnitt, Abstand der Schwebung, Datei")
+TEST_CASE("Loop Salamander 7.5.12 detune: grid and golden section; distance of the beating; file")
 {
     // drei Aufgaben zugleich: zwei Minima (das globale bei 4,37, das oertliche bei 1,3 mit 0,5), eines am Rand (0), eines
     // nahe dem oberen Rand eines laengeren Bereichs (7,2 von 7,5)
-    const std::vector<double> unten{0.0, 0.0, 0.0};
-    const std::vector<double> oben{6.0, 6.0, 7.5};
+    const std::vector<double> bottom{0.0, 0.0, 0.0};
+    const std::vector<double> top{6.0, 6.0, 7.5};
     const std::vector<std::function<double(double)>> f{
         [](double x) { return std::min((x - 1.3) * (x - 1.3) + 0.5, 2.0 * (x - 4.37) * (x - 4.37)); },
         [](double x) { return 0.3 * x + 0.2 * std::sin(3.0 * x) * std::sin(3.0 * x); },
         [](double x) { return std::abs(x - 7.2) + 0.1 * std::cos(5.0 * x); },
     };
-    std::vector<std::size_t> spaltenJeAufruf;
-    const modelltest::Ziel1DSpalten ziel = [&](const std::vector<std::vector<double>>& spalten) {
-        spaltenJeAufruf.push_back(spalten.size());
+    std::vector<std::size_t> columnsPerCall;
+    const modeltest::Target1DColumns target = [&](const std::vector<std::vector<double>>& columns) {
+        columnsPerCall.push_back(columns.size());
         std::vector<std::vector<double>> g;
-        for (const std::vector<double>& s : spalten)
+        for (const std::vector<double>& s : columns)
         {
             g.emplace_back();
             for (std::size_t i = 0; i < s.size(); ++i) g.back().push_back(f[i](s[i]));
         }
         return g;
     };
-    int aufrufe = 0;
-    const std::vector<modelltest::Minimum1D> m = modelltest::minimiere1D(unten, oben, ziel, 15, 0.01, 8, &aufrufe);
+    int calls = 0;
+    const std::vector<modeltest::Minimum1D> m = modeltest::minimize1D(bottom, top, target, 15, 0.01, 8, &calls);
     REQUIRE(m.size() == 3);
     CHECK(std::abs(m[0].x - 4.37) <= 0.01);
     CHECK(m[0].g == doctest::Approx(f[0](m[0].x)));
     CHECK(m[1].x == 0.0);
     // das dritte: |x − 7,2| + 0,1·cos 5x hat sein Minimum bei 7,2 ± wenige Hundertstel; das Gefundene ist nicht schlechter
     // als jeder Punkt eines feinen Rasters um 7,2 bis auf 0,01
-    double feinBest = 1e9;
-    for (int i = -100; i <= 100; ++i) feinBest = std::min(feinBest, f[2](7.2 + 0.001 * i));
-    CHECK(m[2].g <= feinBest + 0.01);
-    CHECK(aufrufe == static_cast<int>(spaltenJeAufruf.size()));
-    CHECK(spaltenJeAufruf.front() == 15);
-    CHECK(spaltenJeAufruf[1] == 2);
-    CHECK(aufrufe <= 1 + 1 + 8 + 1);
-    CHECK(m[0].auswertungen == static_cast<int>(std::accumulate(spaltenJeAufruf.begin(), spaltenJeAufruf.end(), std::size_t{0})));
-    MESSAGE("1D: " << m[0].x << " (g " << m[0].g << "), " << m[1].x << ", " << m[2].x << "; " << aufrufe << " Aufrufe, " << m[0].auswertungen
-                   << " Auswertungen je Aufgabe");
+    double fineBest = 1e9;
+    for (int i = -100; i <= 100; ++i) fineBest = std::min(fineBest, f[2](7.2 + 0.001 * i));
+    CHECK(m[2].g <= fineBest + 0.01);
+    CHECK(calls == static_cast<int>(columnsPerCall.size()));
+    CHECK(columnsPerCall.front() == 15);
+    CHECK(columnsPerCall[1] == 2);
+    CHECK(calls <= 1 + 1 + 8 + 1);
+    CHECK(m[0].evaluations == static_cast<int>(std::accumulate(columnsPerCall.begin(), columnsPerCall.end(), std::size_t{0})));
+    MESSAGE("1D: " << m[0].x << " (g " << m[0].g << "), " << m[1].x << ", " << m[2].x << "; " << calls << " calls, " << m[0].evaluations
+                   << " evaluations per task");
 
     // der Abstand der Schwebung: Teilton 1 im Ziel 2 Hz, im Modell 2,2; Teilton 2 schwebt im Ziel nicht (zaehlt nicht);
     // Teilton 3 im Ziel 3 Hz, im Modell keine — (ln 1,1)² + (ln 3)²
-    ToneStructure zielS{};
-    ToneStructure modellS{};
-    for (std::size_t k = 0; k < 3; ++k) zielS[k].da = modellS[k].da = true;
-    zielS[0].isBeating = true;
-    zielS[0].beatingHz = 2.0;
-    zielS[2].isBeating = true;
-    zielS[2].beatingHz = 3.0;
-    modellS[0].isBeating = true;
-    modellS[0].beatingHz = 2.2;
-    modellS[1].isBeating = true;
-    modellS[1].beatingHz = 5.0;
-    CHECK(modelltest::schwebungsAbstand(modellS, zielS) == doctest::Approx(std::log(1.1) * std::log(1.1) + std::log(3.0) * std::log(3.0)));
-    CHECK(modelltest::schwebtImZiel(zielS));
-    CHECK_FALSE(modelltest::schwebtImZiel(ToneStructure{}));
+    ToneStructure targetS{};
+    ToneStructure modelS{};
+    for (std::size_t k = 0; k < 3; ++k) targetS[k].da = modelS[k].da = true;
+    targetS[0].isBeating = true;
+    targetS[0].beatingHz = 2.0;
+    targetS[2].isBeating = true;
+    targetS[2].beatingHz = 3.0;
+    modelS[0].isBeating = true;
+    modelS[0].beatingHz = 2.2;
+    modelS[1].isBeating = true;
+    modelS[1].beatingHz = 5.0;
+    CHECK(modeltest::beatingDistance(modelS, targetS) == doctest::Approx(std::log(1.1) * std::log(1.1) + std::log(3.0) * std::log(3.0)));
+    CHECK(modeltest::beatsInTarget(targetS));
+    CHECK_FALSE(modeltest::beatsInTarget(ToneStructure{}));
 
     // die Datei a4_<start>.txt hin und zurueck
-    std::vector<modelltest::DetuneTaste> tasten(2);
-    tasten[0].taste = 60;
-    tasten[0].gesetzt = true;
-    tasten[0].vorher = 1.234567890123;
-    tasten[0].nachher = 0.5;
-    tasten[0].gVorher = 0.25;
-    tasten[0].gNachher = 0.01;
-    tasten[0].zielHz = {1.5, 0.0, 2.25};
-    tasten[0].modellNachherHz = {1.49, 0.0, 2.3};
-    tasten[1].taste = 21;
-    tasten[1].grund = "eine Saite";
-    const std::filesystem::path pfad = std::filesystem::temp_directory_path() / "lumiviz_test_a4_7512.txt";
-    std::ofstream(pfad, std::ios::binary) << modelltest::stufeText(tasten);
-    const std::optional<std::vector<modelltest::DetuneTaste>> zurueck = modelltest::liesStufe(pfad);
-    std::filesystem::remove(pfad);
-    REQUIRE(zurueck.has_value());
-    REQUIRE(zurueck->size() == 2);
-    CHECK((*zurueck)[0].vorher == tasten[0].vorher);
-    CHECK((*zurueck)[0].nachher == 0.5);
-    CHECK((*zurueck)[0].zielHz == tasten[0].zielHz);
-    CHECK((*zurueck)[0].modellNachherHz == tasten[0].modellNachherHz);
-    CHECK((*zurueck)[0].gesetzt);
-    CHECK_FALSE((*zurueck)[1].gesetzt);
-    CHECK((*zurueck)[1].grund == "eine Saite");
-    CHECK((*zurueck)[0].grund.empty());
+    std::vector<modeltest::DetuneKey> keys(2);
+    keys[0].key = 60;
+    keys[0].isSet = true;
+    keys[0].previous = 1.234567890123;
+    keys[0].after = 0.5;
+    keys[0].gBefore = 0.25;
+    keys[0].gAfter = 0.01;
+    keys[0].targetHz = {1.5, 0.0, 2.25};
+    keys[0].modelAfterHz = {1.49, 0.0, 2.3};
+    keys[1].key = 21;
+    keys[1].reason = "eine Saite";
+    const std::filesystem::path filePath = std::filesystem::temp_directory_path() / "lumiviz_test_a4_7512.txt";
+    std::ofstream(filePath, std::ios::binary) << modeltest::stepText(keys);
+    const std::optional<std::vector<modeltest::DetuneKey>> back = modeltest::readStep(filePath);
+    std::filesystem::remove(filePath);
+    REQUIRE(back.has_value());
+    REQUIRE(back->size() == 2);
+    CHECK((*back)[0].previous == keys[0].previous);
+    CHECK((*back)[0].after == 0.5);
+    CHECK((*back)[0].targetHz == keys[0].targetHz);
+    CHECK((*back)[0].modelAfterHz == keys[0].modelAfterHz);
+    CHECK((*back)[0].isSet);
+    CHECK_FALSE((*back)[1].isSet);
+    CHECK((*back)[1].reason == "eine Saite");
+    CHECK((*back)[0].reason.empty());
 }
 
-TEST_CASE("Loop Salamander 7.5.12 detune: an Taste 60 am Ton (LUMIVIZ_75_A4)")
+TEST_CASE("Loop Salamander 7.5.12 detune: at key 60 on the tone (LUMIVIZ_75_A4)")
 {
     if (qEnvironmentVariable("LUMIVIZ_75_A4") != QStringLiteral("1"))
     {
-        MESSAGE("LUMIVIZ_75_A4=1 setzt detune an Taste 60 am Ton an die Schwebung von Salamander (rund 1-2 min)");
+        MESSAGE("LUMIVIZ_75_A4=1 fits detune at key 60 on the tone to the beating of Salamander (about 1-2 min)");
         return;
     }
-    const modelltest::SuchAufgabe a = aufgabe({60}, modelltest::suchOptionen7512());
-    const std::vector<double> x = modelltest::startpunkt(a.raum, 1);
-    const modelltest::DetuneStufe st = modelltest::stufeDetune(a, x);
-    REQUIRE(st.tasten.size() == 1);
-    const modelltest::DetuneTaste& d = st.tasten.front();
-    REQUIRE(d.gesetzt);
-    CHECK(d.gNachher <= d.gVorher);
-    CHECK(*modelltest::festWert(st.raum, "detune", 60) == d.nachher);
+    const modeltest::SearchTask a = task({60}, modeltest::searchOptions7512());
+    const std::vector<double> x = modeltest::startPoint(a.space, 1);
+    const modeltest::DetuneStep st = modeltest::stepDetune(a, x);
+    REQUIRE(st.keys.size() == 1);
+    const modeltest::DetuneKey& d = st.keys.front();
+    REQUIRE(d.isSet);
+    CHECK(d.gAfter <= d.gBefore);
+    CHECK(*modeltest::fixedValue(st.space, "detune", 60) == d.after);
     std::ostringstream hz;
     for (std::size_t k = 0; k < 3; ++k)
-        hz << " | k" << k + 1 << ": Ziel " << d.zielHz[k] << ", Modell vorher " << d.modellVorherHz[k] << ", nachher " << d.modellNachherHz[k];
-    MESSAGE("Taste 60: detune " << d.vorher << " -> " << d.nachher << " Cent, g " << d.gVorher << " -> " << d.gNachher << hz.str() << "; " << st.aufrufe
-                                << " Aufrufe, " << st.auswertungen << " Auswertungen, " << st.sekunden << " s");
+        hz << " | k" << k + 1 << ": Ziel " << d.targetHz[k] << ", Modell vorher " << d.modelBeforeHz[k] << ", nachher " << d.modelAfterHz[k];
+    MESSAGE("Key 60: detune " << d.previous << " -> " << d.after << " Cent, g " << d.gBefore << " -> " << d.gAfter << hz.str() << "; " << st.callCount
+                                << " calls, " << st.evaluations << " evaluations, " << st.seconds << " s");
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Hoerschwellen: lesen und anwenden (HW1 a, HW2 a)")
+TEST_CASE("Loop Salamander 7.5.12 hearing thresholds: read and apply (HW1 a; HW2 a)")
 {
-    const LoadedHearingThresholds g = readHearingThresholds(kHoerschwellenDatei);
+    const LoadedHearingThresholds g = readHearingThresholds(kHearingThresholdsFile);
     INFO(g.errorText);
     REQUIRE(g.values.has_value());
     const HearingThresholds& h = *g.values;
     CHECK(h.rows.size() == 7);
-    const auto muster = [&h](const std::string& groesse) { return h.findFor(groesse) != nullptr ? h.findFor(groesse)->pattern : std::string("-"); };
-    CHECK(muster("t60_spaet_2") == "t60_spaet");
-    CHECK(muster("vorwaerts_t60_3") == "vorwaerts_t60");
-    CHECK(muster("huelle_30_s") == "huelle_");
-    CHECK(muster("knick_tiefe_db_2") == "knick_tiefe_db");
-    CHECK(muster("tiefe_db_3") == "tiefe_db");
-    CHECK(muster("schwebung_db_2") == "schwebung_db");
-    CHECK(muster("schwebung_hz") == "schwebung_hz");
-    CHECK(muster("unbekannt") == "-");
+    const auto pattern = [&h](const std::string& size) { return h.findFor(size) != nullptr ? h.findFor(size)->pattern : std::string("-"); };
+    CHECK(pattern("t60_spaet_2") == "t60_spaet");
+    CHECK(pattern("vorwaerts_t60_3") == "vorwaerts_t60");
+    CHECK(pattern("huelle_30_s") == "huelle_");
+    CHECK(pattern("knick_tiefe_db_2") == "knick_tiefe_db");
+    CHECK(pattern("tiefe_db_3") == "tiefe_db");
+    CHECK(pattern("schwebung_db_2") == "schwebung_db");
+    CHECK(pattern("schwebung_hz") == "schwebung_hz");
+    CHECK(pattern("unbekannt") == "-");
     CHECK(h.findFor("t60_spaet")->scale == HearingScale::Factor);
     CHECK(h.findFor("tiefe_db_2")->scale == HearingScale::Ewert);
     CHECK(h.findFor("knick_tiefe_db")->bottom == 0.5);
@@ -1365,10 +1365,10 @@ TEST_CASE("Loop Salamander 7.5.12 Hoerschwellen: lesen und anwenden (HW1 a, HW2 
     CHECK_FALSE(readHearingThresholds("gibt_es_nicht.txt").values.has_value());
     CHECK_FALSE(readHearingThresholds("gibt_es_nicht.txt").errorText.empty());
     {
-        const std::filesystem::path pfad = std::filesystem::temp_directory_path() / "lumiviz_test_hoerschwellen_kaputt.txt";
-        std::ofstream(pfad, std::ios::binary) << "# Kopf\nt60\tfaktor\tx\t0.3\tQuelle\n";
-        const LoadedHearingThresholds k = readHearingThresholds(pfad);
-        std::filesystem::remove(pfad);
+        const std::filesystem::path filePath = std::filesystem::temp_directory_path() / "lumiviz_test_hoerschwellen_kaputt.txt";
+        std::ofstream(filePath, std::ios::binary) << "# Kopf\nt60\tfaktor\tx\t0.3\tQuelle\n";
+        const LoadedHearingThresholds k = readHearingThresholds(filePath);
+        std::filesystem::remove(filePath);
         CHECK_FALSE(k.values.has_value());
         CHECK(k.errorText.find("Zeile 2") != std::string::npos);
     }
@@ -1419,7 +1419,7 @@ TEST_CASE("Loop Salamander 7.5.12 Hoerschwellen: lesen und anwenden (HW1 a, HW2 
     CHECK_FALSE(uniqueByHw2(h, {&s1, &s2, &s3}));
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Probe: Vorzeichentest, Holm, S162 gegengerechnet (HW2 a, HW4 a)")
+TEST_CASE("Loop Salamander 7.5.12 probe: sign test; Holm; S162 cross-checked (HW2 a; HW4 a)")
 {
     CHECK(signTestP(0, 15) == doctest::Approx(6.1035e-5).epsilon(1e-4));
     CHECK(signTestP(15, 15) == doctest::Approx(6.1035e-5).epsilon(1e-4));
@@ -1433,24 +1433,24 @@ TEST_CASE("Loop Salamander 7.5.12 Probe: Vorzeichentest, Holm, S162 gegengerechn
     // S162, Startpunkt 1 (S164 gerechnet): hoerbar gleich 164 / 456, hoerbar getroffen nach HW2 a 215, ZF1 a 149;
     // systematisch nur t60_spaet_2 (0 von 15 zu lang) und t60_spaet_3 (1 von 14 — im Konzept steht 1 von 13, gerechnet
     // mit den Schwellen 75–140 % der Option b von HW1; nach HW1 a liegt Taste 48 mit 0,784 unter 0,7923, Befund S165)
-    const LoadedHearingThresholds g = readHearingThresholds(kHoerschwellenDatei);
+    const LoadedHearingThresholds g = readHearingThresholds(kHearingThresholdsFile);
     REQUIRE(g.values.has_value());
-    const std::vector<KeySum> s162 = readReport(kProbenOrdner / "S162_suche" / "ergebnis_1.txt");
+    const std::vector<KeySum> s162 = readReport(kProbesFolder / "S162_suche" / "ergebnis_1.txt");
     REQUIRE(s162.size() == 30);
     const HearingCounts z = hearingCounts(*g.values, s162);
     CHECK(z.quantities == 456);
     CHECK(z.hit == 149);
     CHECK(z.audiblySame == 164);
     CHECK(z.audiblyHit == 215);
-    double summe = 0.0;
-    for (const KeySum& t : s162) summe += t.sum;
-    CHECK(summe == doctest::Approx(11290.1).epsilon(1e-3));
+    double sum = 0.0;
+    for (const KeySum& t : s162) sum += t.sum;
+    CHECK(sum == doctest::Approx(11290.1).epsilon(1e-3));
     const std::vector<QuantityFinding> b = findSystematic(*g.values, s162);
-    std::vector<std::string> systematisch;
+    std::vector<std::string> systematic;
     std::ostringstream text;
     for (const QuantityFinding& f : b)
     {
-        if (f.systematic) systematisch.push_back(f.size);
+        if (f.systematic) systematic.push_back(f.size);
         text << f.size << ' ' << f.tooLarge << '/' << f.notHit << " p " << f.p << (f.systematic ? " systematisch" : "") << "; ";
         if (f.size == "t60_spaet_2")
         {
@@ -1463,7 +1463,7 @@ TEST_CASE("Loop Salamander 7.5.12 Probe: Vorzeichentest, Holm, S162 gegengerechn
             CHECK(f.notHit == 14);
         }
     }
-    CHECK(systematisch == std::vector<std::string>{"t60_spaet_2", "t60_spaet_3"});
+    CHECK(systematic == std::vector<std::string>{"t60_spaet_2", "t60_spaet_3"});
     MESSAGE("S162 Start 1: " << text.str());
 }
 
@@ -1472,108 +1472,108 @@ namespace
 
 /// Eine Suche je Taste am Ton (7.5.12, A2/A3): die Bloecke sind die Tasten, die Gruppen der finiten Differenz die
 /// Kurven (`detune` ist fest und hat keine Stuetzpunkte).
-struct TonSucheBloecke
+struct ToneSearchBlocks
 {
-    LmResultBlocks ergebnis;
-    std::vector<KeySum> tasten;  ///< am Ende, in der Reihenfolge der Aufgabe
-    int auswertungen = 0;             ///< Toene je Ebene gezaehlt als Punkte × Tasten, mit denen der Jacobi-Matrix
-    double sekunden = 0.0;
+    LmResultBlocks result;
+    std::vector<KeySum> keys;  ///< am Ende, in der Reihenfolge der Aufgabe
+    int evaluations = 0;             ///< Toene je Ebene gezaehlt als Punkte × Tasten, mit denen der Jacobi-Matrix
+    double seconds = 0.0;
 };
 
 /// Je Iteration: die Iteration, der Stand je Taste (λ, Ende, Iterationen, Rest), die Summen je Taste am Punkt danach,
 /// die Diagonale ueber alle Parameter (je Taste aus ihrer letzten Iteration) und die Dauer.
-using TonBeobachterBloecke = std::function<void(const LmIterationBlocks&, const LmResultBlocks&, const std::vector<KeySum>&,
+using ToneObserverBlocks = std::function<void(const LmIterationBlocks&, const LmResultBlocks&, const std::vector<KeySum>&,
                                                 const std::vector<double>&, double)>;
 
-TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBlocks& start, const LmSettings& einst,
-                             const TonBeobachterBloecke& beobachter = {})
+ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlocks& start, const LmSettings& settings,
+                             const ToneObserverBlocks& observer = {})
 {
     // 34e-4 (ME3 a): die Suche laeuft ueber `setzen` (InstrumentMeasure) — je Taste eine Gruppe, ihre Parameter die
     // Stuetzpunkte der Taste; innen dasselbe LM je Block (A2/A3). Schritt und Ende je Parameter sind die der Suche
     // (`lmRaum`: 1 % der Groesse), in den normierten Raum von `setzen` umgerechnet; die Ziele mit der wirksamen Toleranz
     // wie `vergleiche` (UG1 a) — die Residuen sind dieselben Zahlen. Nach aussen bleibt alles, wie es war: dieselben
     // Dateien je Iteration, dieselbe Wiederaufnahme (`LmStartBloecke`), dasselbe Ergebnis (`LmErgebnisBloecke`).
-    TonSucheBloecke s;
-    const auto anfang = std::chrono::steady_clock::now();
-    auto letzte = anfang;
-    const LmSpace raum = modelltest::lmRaum(a.raum);
-    std::vector<LmBlock> bloecke;
-    for (const int t : a.tasten) bloecke.push_back({modelltest::parameterDerTaste(a.raum, t)});
-    const std::size_t nb = bloecke.size();
+    ToneSearchBlocks s;
+    const auto startTime = std::chrono::steady_clock::now();
+    auto last = startTime;
+    const LmSpace space = modeltest::lmSpace(a.space);
+    std::vector<LmBlock> blocks;
+    for (const int t : a.keys) blocks.push_back({modeltest::parametersOfKey(a.space, t)});
+    const std::size_t nb = blocks.size();
     // je Parameter (Index in x) seine Kurve und Stelle
-    std::vector<std::pair<const modelltest::SuchKurve*, std::size_t>> wo;
-    for (const modelltest::SuchKurve& k : a.raum.kurven)
-        for (std::size_t i = 0; i < k.tasten.size(); ++i) wo.push_back({&k, i});
-    const std::vector<double> x0 = clampInto(raum, start.x);
-    std::vector<fitting::Group> gruppen;
+    std::vector<std::pair<const modeltest::SearchCurve*, std::size_t>> wo;
+    for (const modeltest::SearchCurve& k : a.space.curves)
+        for (std::size_t i = 0; i < k.keys.size(); ++i) wo.push_back({&k, i});
+    const std::vector<double> x0 = clampInto(space, start.x);
+    std::vector<fitting::Group> groups;
     for (std::size_t b = 0; b < nb; ++b)
     {
         fitting::Group g;
-        g.name = std::to_string(a.tasten[b]);
-        for (const std::size_t j : bloecke[b].parameter)
+        g.name = std::to_string(a.keys[b]);
+        for (const std::size_t j : blocks[b].parameter)
         {
             const auto& [k, i] = wo[j];
             fitting::Parameter p;
-            p.name = k->name + " " + std::to_string(k->tasten[i]);
-            p.value = k->wert(x0[j]);
-            p.bottom = k->unten[i];
-            p.top = k->oben[i];
+            p.name = k->name + " " + std::to_string(k->keys[i]);
+            p.value = k->value(x0[j]);
+            p.bottom = k->bottom[i];
+            p.top = k->top[i];
             p.scale = k->log ? fitting::Scale::Log : fitting::Scale::Linear;
-            p.step = p.end = raum.end[j] / (raum.top[j] - raum.bottom[j]);
+            p.step = p.end = space.end[j] / (space.top[j] - space.bottom[j]);
             g.parameter.push_back(std::move(p));
         }
-        if (const auto z = a.ziele.find(a.tasten[b]); z != a.ziele.end())
-            for (const auto& [name, ziel] : z->second)
-                g.targets.push_back({name, ziel.target.value, std::max(ziel.tolerance.value(), lowerLimit(ziel.scale, ziel.target.value)), ziel.scale});
-        gruppen.push_back(std::move(g));
+        if (const auto z = a.targets.find(a.keys[b]); z != a.targets.end())
+            for (const auto& [name, target] : z->second)
+                g.targets.push_back({name, target.target.value, std::max(target.tolerance.value(), lowerLimit(target.scale, target.target.value)), target.scale});
+        groups.push_back(std::move(g));
     }
-    const auto xAus = [&](std::vector<double> x, std::size_t b, const std::vector<double>& werte) {
-        for (std::size_t q = 0; q < werte.size(); ++q)
+    const auto xFrom = [&](std::vector<double> x, std::size_t b, const std::vector<double>& values) {
+        for (std::size_t q = 0; q < values.size(); ++q)
         {
-            const std::size_t j = bloecke[b].parameter[q];
-            x[j] = wo[j].first->koordinate(werte[q]);
+            const std::size_t j = blocks[b].parameter[q];
+            x[j] = wo[j].first->coordinate(values[q]);
         }
         return x;
     };
     // je Taste die Summen der ausgewerteten Punkte, nach den Werten ihrer Parameter (das Modell laeuft auf dem Pool von
     // `setzen` — daher die Sperre)
-    std::mutex sperre;
-    std::vector<std::map<std::vector<double>, KeySum>> gemerkt(nb);
-    std::atomic<int> auswertungen{0};
-    const fitting::Model amTon = [&](std::size_t b, const std::vector<double>& werte) {
-        const std::vector<modelltest::Auswertung> aus =
-            modelltest::werteAus({modelltest::saiteAus(a.raum, xAus(x0, b, werte))}, {a.tasten[b]}, a.strukturen, a.ziele, nullptr, 1);
-        const KeySum& t = aus.front().tasten.front();
+    std::mutex lock;
+    std::vector<std::map<std::vector<double>, KeySum>> remembered(nb);
+    std::atomic<int> evaluations{0};
+    const fitting::Model atTone = [&](std::size_t b, const std::vector<double>& values) {
+        const std::vector<modeltest::Evaluation> out =
+            modeltest::valuesFrom({modeltest::stringFrom(a.space, xFrom(x0, b, values))}, {a.keys[b]}, a.structures, a.targets, nullptr, 1);
+        const KeySum& t = out.front().keys.front();
         std::vector<double> m;
         for (const Deviation& g : t.quantities) m.push_back(g.missing ? std::numeric_limits<double>::quiet_NaN() : g.model);
         {
-            const std::lock_guard<std::mutex> l(sperre);
-            gemerkt[b][werte] = t;
+            const std::lock_guard<std::mutex> l(lock);
+            remembered[b][values] = t;
         }
-        ++auswertungen;
+        ++evaluations;
         return m;
     };
-    LmResultBlocks stand;
-    stand.blocks.resize(nb);
+    LmResultBlocks status;
+    status.blocks.resize(nb);
     for (std::size_t b = 0; b < nb; ++b)
     {
-        stand.blocks[b].lambda = start.lambda.empty() ? einst.lambdaStart : start.lambda[b];
-        stand.blocks[b].iterations = start.iteration.empty() ? 0 : start.iteration[b];
-        stand.blocks[b].end = start.end.empty() ? std::string() : start.end[b];
+        status.blocks[b].lambda = start.lambda.empty() ? settings.lambdaStart : start.lambda[b];
+        status.blocks[b].iterations = start.iteration.empty() ? 0 : start.iteration[b];
+        status.blocks[b].end = start.end.empty() ? std::string() : start.end[b];
     }
-    stand.x = x0;
-    stand.iterations = start.index;
-    std::vector<std::vector<double>> werteJetzt(nb);
+    status.x = x0;
+    status.iterations = start.index;
+    std::vector<std::vector<double>> valuesNow(nb);
     for (std::size_t b = 0; b < nb; ++b)
-        for (const fitting::Parameter& p : gruppen[b].parameter) werteJetzt[b].push_back(p.value);
-    std::vector<double> diagonale(a.raum.zahl(), 0.0);
+        for (const fitting::Parameter& p : groups[b].parameter) valuesNow[b].push_back(p.value);
+    std::vector<double> diagonal(a.space.number(), 0.0);
 
     fitting::Settings e;
-    e.maxIterations = einst.maxIterations;
-    e.maxAttempts = einst.maxAttempts;
-    e.lambdaStart = einst.lambdaStart;
-    e.lambdaFactor = einst.lambdaFactor;
-    e.minEffect = einst.minEffect;
+    e.maxIterations = settings.maxIterations;
+    e.maxAttempts = settings.maxAttempts;
+    e.lambdaStart = settings.lambdaStart;
+    e.lambdaFactor = settings.lambdaFactor;
+    e.minEffect = settings.minEffect;
     e.resume = false;
     e.start = fitting::Start{start.index, start.lambda, start.iteration, start.end};
     e.observer = [&](const fitting::Iteration& it) {
@@ -1581,12 +1581,12 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloc
         li.index = it.number;
         li.evaluations = it.evaluations;
         li.blocks.resize(nb);
-        std::vector<KeySum> tasten;
+        std::vector<KeySum> keys;
         for (std::size_t b = 0; b < nb; ++b)
         {
             const fitting::GroupStep& gs = it.groups[b];
-            werteJetzt[b] = gs.values;
-            stand.x = xAus(stand.x, b, gs.values);
+            valuesNow[b] = gs.values;
+            status.x = xFrom(status.x, b, gs.values);
             LmBlockStep& sb = li.blocks[b];
             sb.active = gs.active;
             sb.accepted = gs.accepted;
@@ -1600,20 +1600,20 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloc
             if (gs.active)
             {
                 // die Diagonale in der Koordinate der Suche: im normierten Raum ist sie um den Bereich² groesser
-                for (std::size_t q = 0; q < bloecke[b].parameter.size(); ++q)
+                for (std::size_t q = 0; q < blocks[b].parameter.size(); ++q)
                 {
-                    const std::size_t j = bloecke[b].parameter[q];
-                    const double bereich = raum.top[j] - raum.bottom[j];
-                    sb.diagonal.push_back(gs.diagonal[q] / (bereich * bereich));
+                    const std::size_t j = blocks[b].parameter[q];
+                    const double range = space.top[j] - space.bottom[j];
+                    sb.diagonal.push_back(gs.diagonal[q] / (range * range));
                 }
-                for (const std::size_t q : gs.withoutEffect) sb.withoutEffect.push_back(bloecke[b].parameter[q]);
+                for (const std::size_t q : gs.withoutEffect) sb.withoutEffect.push_back(blocks[b].parameter[q]);
             }
             {
-                const std::lock_guard<std::mutex> l(sperre);
-                tasten.push_back(gemerkt[b].at(gs.values));
+                const std::lock_guard<std::mutex> l(lock);
+                keys.push_back(remembered[b].at(gs.values));
             }
-            LmBlockStatus& st = stand.blocks[b];
-            st.rest = tasten[b].sum;
+            LmBlockStatus& st = status.blocks[b];
+            st.rest = keys[b].sum;
             if (!gs.active) continue;
             st.lambda = gs.lambda;
             st.end = gs.end;
@@ -1621,84 +1621,84 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloc
             st.diagonal = sb.diagonal;
             ++st.iterations;
         }
-        li.x = stand.x;
-        stand.iterations = it.number;
-        modelltest::diagonaleAusBloecken(bloecke, li, diagonale);
-        if (beobachter) beobachter(li, stand, tasten, diagonale, sekundenSeit(letzte));
-        letzte = std::chrono::steady_clock::now();
-        const std::lock_guard<std::mutex> l(sperre);
+        li.x = status.x;
+        status.iterations = it.number;
+        modeltest::diagonalFromBlocks(blocks, li, diagonal);
+        if (observer) observer(li, status, keys, diagonal, secondsSince(last));
+        last = std::chrono::steady_clock::now();
+        const std::lock_guard<std::mutex> l(lock);
         for (std::size_t b = 0; b < nb; ++b)
-            for (auto i = gemerkt[b].begin(); i != gemerkt[b].end();) i = i->first == werteJetzt[b] ? std::next(i) : gemerkt[b].erase(i);
+            for (auto i = remembered[b].begin(); i != remembered[b].end();) i = i->first == valuesNow[b] ? std::next(i) : remembered[b].erase(i);
     };
-    const fitting::Report bericht = fitting::set(gruppen, amTon, e);
+    const fitting::Report report = fitting::set(groups, atTone, e);
 
-    s.ergebnis.x = stand.x;
-    s.ergebnis.blocks.resize(nb);
+    s.result.x = status.x;
+    s.result.blocks.resize(nb);
     for (std::size_t b = 0; b < nb; ++b)
     {
-        const fitting::GroupReport& g = bericht.groups[b];
-        s.ergebnis.x = xAus(s.ergebnis.x, b, g.values);
-        LmBlockStatus& st = s.ergebnis.blocks[b];
-        st = stand.blocks[b];
+        const fitting::GroupReport& g = report.groups[b];
+        s.result.x = xFrom(s.result.x, b, g.values);
+        LmBlockStatus& st = s.result.blocks[b];
+        st = status.blocks[b];
         st.rest = g.rest;
         st.lambda = g.lambda;
         st.end = g.end;
-        s.tasten.push_back(gemerkt[b].at(g.values));
+        s.keys.push_back(remembered[b].at(g.values));
     }
-    s.ergebnis.iterations = stand.iterations;
-    s.ergebnis.evaluations = auswertungen.load();
-    s.ergebnis.atLimit = atLimitIn(raum, s.ergebnis.x);
-    s.auswertungen = auswertungen.load();
-    s.sekunden = sekundenSeit(anfang);
+    s.result.iterations = status.iterations;
+    s.result.evaluations = evaluations.load();
+    s.result.atLimit = atLimitIn(space, s.result.x);
+    s.evaluations = evaluations.load();
+    s.seconds = secondsSince(startTime);
     return s;
 }
 
 /// Die Tasten aus `variable` („33,60“) oder alle 30.
-std::vector<int> tastenAus(const char* variable)
+std::vector<int> keysFrom(const char* variable)
 {
-    std::vector<int> tasten = modelltest::salamanderMidi();
+    std::vector<int> keys = modeltest::salamanderMidi();
     if (const QString t = qEnvironmentVariable(variable); !t.isEmpty())
     {
-        tasten.clear();
+        keys.clear();
         std::istringstream s(t.toStdString());
-        std::string teilText;
-        while (std::getline(s, teilText, ',')) tasten.push_back(std::stoi(teilText));
+        std::string partText;
+        while (std::getline(s, partText, ',')) keys.push_back(std::stoi(partText));
     }
-    return tasten;
+    return keys;
 }
 
-std::filesystem::path datei(const std::filesystem::path& ordner, const std::string& name, int start)
+std::filesystem::path file(const std::filesystem::path& folder, const std::string& name, int start)
 {
-    return ordner / (name + "_" + std::to_string(start) + ".txt");
+    return folder / (name + "_" + std::to_string(start) + ".txt");
 }
 
-double summeG(const std::vector<modelltest::DetuneTaste>& tasten, bool nachher)
+double sumG(const std::vector<modeltest::DetuneKey>& keys, bool after)
 {
     double g = 0.0;
-    for (const modelltest::DetuneTaste& d : tasten)
-        if (d.gesetzt) g += nachher ? d.gNachher : d.gVorher;
+    for (const modeltest::DetuneKey& d : keys)
+        if (d.isSet) g += after ? d.gAfter : d.gBefore;
     return g;
 }
 
 /// Die Schwebung nach A4 und am Ende je Taste als Tabelle (fuer die Ergebnisdateien).
-std::string schwebungTabelle(const std::vector<modelltest::DetuneTaste>& nachA4, const std::vector<modelltest::DetuneTaste>& amEnde)
+std::string beatingTable(const std::vector<modeltest::DetuneKey>& afterA4, const std::vector<modeltest::DetuneKey>& atEnd)
 {
     std::ostringstream s;
     s << std::fixed << std::setprecision(4) << "Taste | detune Start -> nach A4 (Cent) | g vor A4 | g nach A4 | g am Ende | Ziel Hz k1-3 | Modell am Ende Hz k1-3\n";
-    for (std::size_t i = 0; i < nachA4.size(); ++i)
+    for (std::size_t i = 0; i < afterA4.size(); ++i)
     {
-        const modelltest::DetuneTaste& d = nachA4[i];
-        s << d.taste << " | " << d.vorher << " -> " << d.nachher << " | ";
-        if (!d.gesetzt)
+        const modeltest::DetuneKey& d = afterA4[i];
+        s << d.key << " | " << d.previous << " -> " << d.after << " | ";
+        if (!d.isSet)
         {
-            s << "nicht gesetzt (" << d.grund << ")\n";
+            s << "nicht gesetzt (" << d.reason << ")\n";
             continue;
         }
-        const modelltest::DetuneTaste& e = i < amEnde.size() ? amEnde[i] : d;
-        s << d.gVorher << " | " << d.gNachher << " | " << e.gNachher << " |";
-        for (const double v : d.zielHz) s << ' ' << v;
+        const modeltest::DetuneKey& e = i < atEnd.size() ? atEnd[i] : d;
+        s << d.gBefore << " | " << d.gAfter << " | " << e.gAfter << " |";
+        for (const double v : d.targetHz) s << ' ' << v;
         s << " |";
-        for (const double v : e.modellNachherHz) s << ' ' << v;
+        for (const double v : e.modelAfterHz) s << ' ' << v;
         s << '\n';
     }
     return s.str();
@@ -1706,382 +1706,382 @@ std::string schwebungTabelle(const std::vector<modelltest::DetuneTaste>& nachA4,
 
 }  // namespace
 
-TEST_CASE("Loop Salamander 7.5.12 Suche je Block: Datei der Iteration und Wiederaufnahme")
+TEST_CASE("Loop Salamander 7.5.12 search per block: file of the iteration and resume")
 {
     // eine Iteration von Hand an 33 und 60: die Datei traegt λ, Ende und Iterationen je Taste und detune_fest; die
     // Wiederaufnahme liest sie zurueck (alte Dateien ohne diese Zeilen bleiben lesbar: Fall „eine Iteration an 60“)
-    modelltest::SuchAufgabe a = aufgabe({33, 60}, modelltest::suchOptionen7512());
-    REQUIRE(modelltest::setzeFest(a.raum, "detune", 33, 0.123456789012345));
-    std::vector<LmBlock> bloecke;
-    for (const int t : a.tasten) bloecke.push_back({modelltest::parameterDerTaste(a.raum, t)});
-    CHECK(bloecke[0].parameter.size() + bloecke[1].parameter.size() == a.raum.zahl());
+    modeltest::SearchTask a = task({33, 60}, modeltest::searchOptions7512());
+    REQUIRE(modeltest::setFixed(a.space, "detune", 33, 0.123456789012345));
+    std::vector<LmBlock> blocks;
+    for (const int t : a.keys) blocks.push_back({modeltest::parametersOfKey(a.space, t)});
+    CHECK(blocks[0].parameter.size() + blocks[1].parameter.size() == a.space.number());
     LmIterationBlocks it;
     it.index = 1;
-    it.x = modelltest::startpunkt(a.raum, 2);
+    it.x = modeltest::startPoint(a.space, 2);
     it.blocks.resize(2);
     it.blocks[0].active = true;
     it.blocks[0].lambda = 1e-4;
-    it.blocks[0].diagonal.assign(bloecke[0].parameter.size(), 4.0);
-    LmResultBlocks stand;
-    stand.blocks.resize(2);
-    stand.blocks[0].lambda = 1e-4;
-    stand.blocks[0].iterations = 3;
-    stand.blocks[1].lambda = 0.1;
-    stand.blocks[1].iterations = 2;
-    stand.blocks[1].end = "Schritte klein";
-    stand.blocks[1].withoutEffect = {bloecke[1].parameter.back()};
-    std::vector<KeySum> summen(2);
-    summen[0].midi = 33;
-    summen[1].midi = 60;
-    std::vector<double> diagonale(a.raum.zahl(), 0.0);
-    modelltest::diagonaleAusBloecken(bloecke, it, diagonale);
-    CHECK(diagonale[bloecke[0].parameter.front()] == 4.0);
-    CHECK(diagonale[bloecke[1].parameter.front()] == 0.0);
-    const std::filesystem::path ordner = std::filesystem::temp_directory_path() / "lumiviz_test_suche_7512";
-    std::filesystem::remove_all(ordner);
-    std::filesystem::create_directories(ordner);
-    REQUIRE(modelltest::schreibeIterationBloecke(ordner, 2, it, stand, a, summen, diagonale, 1.5));
-    const std::optional<modelltest::LetzteIteration> l = modelltest::liesLetzteIteration(ordner, 2);
+    it.blocks[0].diagonal.assign(blocks[0].parameter.size(), 4.0);
+    LmResultBlocks status;
+    status.blocks.resize(2);
+    status.blocks[0].lambda = 1e-4;
+    status.blocks[0].iterations = 3;
+    status.blocks[1].lambda = 0.1;
+    status.blocks[1].iterations = 2;
+    status.blocks[1].end = "Schritte klein";
+    status.blocks[1].withoutEffect = {blocks[1].parameter.back()};
+    std::vector<KeySum> sums(2);
+    sums[0].midi = 33;
+    sums[1].midi = 60;
+    std::vector<double> diagonal(a.space.number(), 0.0);
+    modeltest::diagonalFromBlocks(blocks, it, diagonal);
+    CHECK(diagonal[blocks[0].parameter.front()] == 4.0);
+    CHECK(diagonal[blocks[1].parameter.front()] == 0.0);
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "lumiviz_test_suche_7512";
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    REQUIRE(modeltest::writeIterationBlocks(folder, 2, it, status, a, sums, diagonal, 1.5));
+    const std::optional<modeltest::LastIteration> l = modeltest::readLastIteration(folder, 2);
     REQUIRE(l.has_value());
-    CHECK(l->nummer == 1);
+    CHECK(l->number == 1);
     CHECK(l->x == it.x);
-    CHECK(l->lambdaJeTaste == std::vector<double>{1e-4, 0.1});
-    CHECK(l->endeJeTaste == std::vector<std::string>{"", "Schritte klein"});
-    CHECK(l->iterationenJeTaste == std::vector<int>{3, 2});
-    CHECK(l->ende.empty());
-    modelltest::Suchraum r = aufgabe({33, 60}, modelltest::suchOptionen7512()).raum;
-    REQUIRE(modelltest::setzeDetuneAus(modelltest::iterationsDatei(ordner, 2, 1), r));
-    CHECK(*modelltest::festWert(r, "detune", 33) == 0.123456789012345);
-    CHECK(modelltest::liesX(modelltest::iterationsDatei(ordner, 2, 1)) == it.x);
-    std::ifstream ein(modelltest::iterationsDatei(ordner, 2, 1));
-    const std::string text((std::istreambuf_iterator<char>(ein)), std::istreambuf_iterator<char>());
+    CHECK(l->lambdaPerKey == std::vector<double>{1e-4, 0.1});
+    CHECK(l->endPerKey == std::vector<std::string>{"", "Schritte klein"});
+    CHECK(l->iterationsPerKey == std::vector<int>{3, 2});
+    CHECK(l->end.empty());
+    modeltest::SearchSpace r = task({33, 60}, modeltest::searchOptions7512()).space;
+    REQUIRE(modeltest::setDetuneFrom(modeltest::iterationFile(folder, 2, 1), r));
+    CHECK(*modeltest::fixedValue(r, "detune", 33) == 0.123456789012345);
+    CHECK(modeltest::readX(modeltest::iterationFile(folder, 2, 1)) == it.x);
+    std::ifstream in(modeltest::iterationFile(folder, 2, 1));
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     CHECK(text.find("## Ohne Wirkung (A3, kein Schritt)\n1: h 60;") != std::string::npos);
-    ein.close();
-    std::filesystem::remove_all(ordner);
+    in.close();
+    std::filesystem::remove_all(folder);
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
+TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_SUCHE2");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SUCHE2=<Ordner> sucht je Taste (A1-A5) an allen 30 Tasten (LUMIVIZ_75_SUCHE2_TASTEN=33,60) von Startpunkt 1, 2 und 3 "
-                "aus (LUMIVIZ_75_SUCHE2_START=1|2|3 nur einen); laeuft Stunden");
+        MESSAGE("LUMIVIZ_75_SUCHE2=<folder> searches per key (A1-A5) at all 30 keys (LUMIVIZ_75_SUCHE2_TASTEN=33,60) from start point 1, 2 and 3 "
+                "(LUMIVIZ_75_SUCHE2_START=1|2|3 only one); runs for hours");
         return;
     }
-    const std::filesystem::path ordner = variable.toStdU16String();
-    std::filesystem::create_directories(ordner);
+    const std::filesystem::path folder = variable.toStdU16String();
+    std::filesystem::create_directories(folder);
     // die Wege von A4 (S165): „fest“ wie gebaut, „aus“ (detune frei in der Suche; auch LUMIVIZ_75_SUCHE2_OHNE_A4=1),
     // „start“ (A4 gibt nur den Start von detune, frei in der Suche), „gemeinsam“ (detune und δ zusammen gesetzt, dann
     // beide fest); LUMIVIZ_75_SUCHE2_DELTA_START=unten laesst δ an der Untergrenze starten
-    std::string weg = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_A4", QStringLiteral("fest")).toStdString();
-    if (qEnvironmentVariable("LUMIVIZ_75_SUCHE2_OHNE_A4") == QStringLiteral("1")) weg = "aus";
-    REQUIRE((weg == "fest" || weg == "aus" || weg == "start" || weg == "gemeinsam"));
-    modelltest::SuchOptionen optionen = modelltest::suchOptionen7512();
-    optionen.detuneFest = weg == "fest" || weg == "gemeinsam";
-    optionen.deltaFest = weg == "gemeinsam";
-    optionen.deltaStartUnten = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_DELTA_START") == QStringLiteral("unten");
-    const modelltest::SuchAufgabe basis = aufgabe(tastenAus("LUMIVIZ_75_SUCHE2_TASTEN"), optionen);
-    modelltest::SuchOptionen stufeOptionen = optionen;
-    stufeOptionen.detuneFest = true;
-    const modelltest::SuchAufgabe stufeBasis = aufgabe(basis.tasten, stufeOptionen);
+    std::string path = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_A4", QStringLiteral("fest")).toStdString();
+    if (qEnvironmentVariable("LUMIVIZ_75_SUCHE2_OHNE_A4") == QStringLiteral("1")) path = "aus";
+    REQUIRE((path == "fest" || path == "aus" || path == "start" || path == "gemeinsam"));
+    modeltest::SearchOptions options = modeltest::searchOptions7512();
+    options.detuneFixed = path == "fest" || path == "gemeinsam";
+    options.deltaFixed = path == "gemeinsam";
+    options.deltaStartLower = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_DELTA_START") == QStringLiteral("unten");
+    const modeltest::SearchTask basis = task(keysFrom("LUMIVIZ_75_SUCHE2_TASTEN"), options);
+    modeltest::SearchOptions stepOptions = options;
+    stepOptions.detuneFixed = true;
+    const modeltest::SearchTask stepBase = task(basis.keys, stepOptions);
     std::vector<int> starts{1, 2, 3};
-    if (const QString nur = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_START"); !nur.isEmpty()) starts = {nur.toInt()};
-    const LoadedHearingThresholds schwellen = readHearingThresholds(kHoerschwellenDatei);
-    INFO(schwellen.errorText);
-    REQUIRE(schwellen.values.has_value());
-    const auto fortschritt = [&ordner](const std::string& zeile) {
-        std::ofstream aus(ordner / "fortschritt.txt", std::ios::binary | std::ios::app);
-        aus << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << zeile << '\n';
+    if (const QString only = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_START"); !only.isEmpty()) starts = {only.toInt()};
+    const LoadedHearingThresholds thresholds = readHearingThresholds(kHearingThresholdsFile);
+    INFO(thresholds.errorText);
+    REQUIRE(thresholds.values.has_value());
+    const auto progress = [&folder](const std::string& row) {
+        std::ofstream out(folder / "fortschritt.txt", std::ios::binary | std::ios::app);
+        out << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << row << '\n';
     };
-    LmSettings einst;
+    LmSettings settings;
     // 34e-4: LUMIVIZ_75_SUCHE2_ITERATIONEN=<n> begrenzt die Iterationen (die Probe vorher/nachher am Umzug auf `setzen`)
-    if (const QString n = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_ITERATIONEN"); !n.isEmpty()) einst.maxIterations = n.toInt();
+    if (const QString n = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_ITERATIONEN"); !n.isEmpty()) settings.maxIterations = n.toInt();
 
     // die Dauer ansagen: eine Auswertung aller Tasten gemessen; je Iteration die Gruppen und rund zwei Versuche, hoechstens
     // 20 Iterationen; A4 rund 28 Auswertungen (Raster mit Start 16, Goldener Schnitt 2 + 8, Mitte, Bericht)
-    int gruppen = 0;
-    for (const auto& g : modelltest::gruppenJeKurve(basis.raum)) gruppen += g.empty() ? 0 : 1;
+    int groups = 0;
+    for (const auto& g : modeltest::groupsPerCurve(basis.space)) groups += g.empty() ? 0 : 1;
     {
-        double sekunden = 0.0;
-        (void)modelltest::bewerte(basis, {modelltest::startpunkt(basis.raum, 1)}, &sekunden);
-        const double schaetzung = sekunden * ((gruppen + 2.0) * einst.maxIterations + 28.0) * static_cast<double>(starts.size());
-        fortschritt("Start 7.5.12, " + std::string(compilerName()) + ", " + std::to_string(modelltest::poolThreads()) + " Threads, " +
-                    std::to_string(basis.tasten.size()) + " Tasten, " + std::to_string(basis.raum.zahl()) + " Parameter in " + std::to_string(gruppen) +
-                    " Gruppen; eine Auswertung " + zahl(sekunden, 1) + " s, geschaetzt hoechstens " + zahl(schaetzung / 3600.0, 2) + " h");
-        MESSAGE("Eine Auswertung " << sekunden << " s; die Suche dauert hoechstens rund " << schaetzung / 3600.0 << " h");
+        double seconds = 0.0;
+        (void)modeltest::rate(basis, {modeltest::startPoint(basis.space, 1)}, &seconds);
+        const double estimate = seconds * ((groups + 2.0) * settings.maxIterations + 28.0) * static_cast<double>(starts.size());
+        progress("Start 7.5.12, " + std::string(compilerName()) + ", " + std::to_string(modeltest::poolThreads()) + " Threads, " +
+                    std::to_string(basis.keys.size()) + " Tasten, " + std::to_string(basis.space.number()) + " Parameter in " + std::to_string(groups) +
+                    " Gruppen; eine Auswertung " + number(seconds, 1) + " s, geschaetzt hoechstens " + number(estimate / 3600.0, 2) + " h");
+        MESSAGE("One evaluation " << seconds << " s; the search takes at most about " << estimate / 3600.0 << " h");
     }
 
     for (const int start : starts)
     {
-        const auto anfang = std::chrono::steady_clock::now();
+        const auto startTime = std::chrono::steady_clock::now();
         const std::string s = std::to_string(start);
-        const std::optional<modelltest::LetzteIteration> letzte = modelltest::liesLetzteIteration(ordner, start);
-        if (letzte && !letzte->ende.empty() && std::filesystem::exists(datei(ordner, "ergebnis", start)))
+        const std::optional<modeltest::LastIteration> last = modeltest::readLastIteration(folder, start);
+        if (last && !last->end.empty() && std::filesystem::exists(file(folder, "ergebnis", start)))
         {
-            fortschritt("Startpunkt " + s + " schon fertig");
+            progress("Start point " + s + " schon fertig");
             continue;
         }
-        modelltest::SuchAufgabe a = basis;
+        modeltest::SearchTask a = basis;
         // die Stufe rechnet im Raum mit festem detune (beim Weg „start“ nur fuer die Stufe), am Startpunkt dort
-        const modelltest::SuchAufgabe& stufe = weg == "start" ? stufeBasis : basis;
-        const std::vector<double> xStufe = modelltest::startpunkt(stufe.raum, start);
+        const modeltest::SearchTask& velocityLevel = path == "start" ? stepBase : basis;
+        const std::vector<double> xStep = modeltest::startPoint(velocityLevel.space, start);
 
         // A4: detune (beim Weg „gemeinsam“ mit δ) je Taste an die Schwebung (bei der Wiederaufnahme aus der Datei)
-        std::vector<modelltest::DetuneTaste> a4;
-        if (const auto gelesen = modelltest::liesStufe(datei(ordner, "a4", start)); gelesen)
+        std::vector<modeltest::DetuneKey> a4;
+        if (const auto loaded = modeltest::readStep(file(folder, "a4", start)); loaded)
         {
-            a4 = *gelesen;
-            fortschritt("Startpunkt " + s + ": A4 aus " + datei(ordner, "a4", start).filename().string());
+            a4 = *loaded;
+            progress("Start point " + s + ": A4 aus " + file(folder, "a4", start).filename().string());
         }
         else
         {
-            const modelltest::DetuneStufe st = weg == "gemeinsam" ? modelltest::stufeDetuneDelta(stufe, xStufe) : modelltest::stufeDetune(stufe, xStufe);
-            a4 = st.tasten;
-            std::ofstream aus(datei(ordner, "a4", start), std::ios::binary);
-            aus << "# A4 (7.5.12, Weg " << weg << "): detune je Taste an die Schwebung von Salamander, Startpunkt " << start << ", " << st.aufrufe
-                << " Aufrufe, " << st.auswertungen << " Auswertungen (Saite x Taste), " << zahl(st.sekunden, 0) << " s\n"
-                << modelltest::stufeText(a4);
-            REQUIRE(static_cast<bool>(aus));
-            int gesetzt = 0;
-            for (const modelltest::DetuneTaste& d : a4) gesetzt += d.gesetzt ? 1 : 0;
-            fortschritt("Startpunkt " + s + ": A4 (" + weg + ") an " + std::to_string(gesetzt) + " Tasten, Summe g " + zahl(summeG(a4, false), 4) + " -> " +
-                        zahl(summeG(a4, true), 4) + ", " + zahl(st.sekunden, 0) + " s");
+            const modeltest::DetuneStep st = path == "gemeinsam" ? modeltest::stepDetuneDelta(velocityLevel, xStep) : modeltest::stepDetune(velocityLevel, xStep);
+            a4 = st.keys;
+            std::ofstream out(file(folder, "a4", start), std::ios::binary);
+            out << "# A4 (7.5.12, Weg " << path << "): detune je Taste an die Schwebung von Salamander, Startpunkt " << start << ", " << st.callCount
+                << " calls, " << st.evaluations << " Auswertungen (Saite x Taste), " << number(st.seconds, 0) << " s\n"
+                << modeltest::stepText(a4);
+            REQUIRE(static_cast<bool>(out));
+            int isSet = 0;
+            for (const modeltest::DetuneKey& d : a4) isSet += d.isSet ? 1 : 0;
+            progress("Start point " + s + ": A4 (" + path + ") an " + std::to_string(isSet) + " Tasten, Summe g " + number(sumG(a4, false), 4) + " -> " +
+                        number(sumG(a4, true), 4) + ", " + number(st.seconds, 0) + " s");
         }
-        a.raum = weg == "start" ? modelltest::raumMitStartAusStufe(a.raum, a4) : modelltest::raumNachStufe(a.raum, a4);
-        const std::vector<double> x0 = modelltest::startpunkt(a.raum, start);
+        a.space = path == "start" ? modeltest::spaceWithStartFromStep(a.space, a4) : modeltest::spaceAfterStep(a.space, a4);
+        const std::vector<double> x0 = modeltest::startPoint(a.space, start);
 
         // A2/A3: Levenberg-Marquardt je Taste
         LmStartBlocks lmStart(x0);
-        if (letzte)
+        if (last)
         {
-            lmStart.x = letzte->x;
-            lmStart.index = letzte->nummer;
-            lmStart.lambda = letzte->lambdaJeTaste;
-            lmStart.end = letzte->endeJeTaste;
-            lmStart.iteration = letzte->iterationenJeTaste;
-            REQUIRE(lmStart.lambda.size() == a.tasten.size());
-            fortschritt("Startpunkt " + s + " nimmt Iteration " + std::to_string(letzte->nummer) + " auf");
+            lmStart.x = last->x;
+            lmStart.index = last->number;
+            lmStart.lambda = last->lambdaPerKey;
+            lmStart.end = last->endPerKey;
+            lmStart.iteration = last->iterationsPerKey;
+            REQUIRE(lmStart.lambda.size() == a.keys.size());
+            progress("Start point " + s + " nimmt Iteration " + std::to_string(last->number) + " auf");
         }
-        const TonSucheBloecke t =
-            sucheJeTaste(a, lmStart, einst,
-                         [&](const LmIterationBlocks& it, const LmResultBlocks& stand, const std::vector<KeySum>& tasten,
-                             const std::vector<double>& diagonale, double dauer) {
-                             REQUIRE(modelltest::schreibeIterationBloecke(ordner, start, it, stand, a, tasten, diagonale, dauer));
-                             const Total g = total(tasten);
-                             int aktiv = 0, angenommen = 0, ohne = 0;
-                             double vorher = 0.0;
+        const ToneSearchBlocks t =
+            searchPerKey(a, lmStart, settings,
+                         [&](const LmIterationBlocks& it, const LmResultBlocks& status, const std::vector<KeySum>& keys,
+                             const std::vector<double>& diagonal, double duration) {
+                             REQUIRE(modeltest::writeIterationBlocks(folder, start, it, status, a, keys, diagonal, duration));
+                             const Total g = total(keys);
+                             int active = 0, accepted = 0, without = 0;
+                             double previous = 0.0;
                              for (std::size_t b = 0; b < it.blocks.size(); ++b)
                              {
-                                 aktiv += it.blocks[b].active ? 1 : 0;
-                                 angenommen += it.blocks[b].accepted ? 1 : 0;
-                                 ohne += static_cast<int>(stand.blocks[b].withoutEffect.size());
-                                 vorher += it.blocks[b].active ? it.blocks[b].residualBefore : tasten[b].sum;
+                                 active += it.blocks[b].active ? 1 : 0;
+                                 accepted += it.blocks[b].accepted ? 1 : 0;
+                                 without += static_cast<int>(status.blocks[b].withoutEffect.size());
+                                 previous += it.blocks[b].active ? it.blocks[b].residualBefore : keys[b].sum;
                              }
-                             fortschritt("Startpunkt " + s + " Iteration " + std::to_string(it.index) + ": Rest " + zahl(vorher, 1) + " -> " +
-                                         zahl(g.sum, 1) + ", aktive Tasten " + std::to_string(aktiv) + " / " + std::to_string(it.blocks.size()) +
-                                         ", angenommen " + std::to_string(angenommen) + ", getroffen " + std::to_string(g.hit) + " / " +
-                                         std::to_string(g.quantities) + ", ohne Wirkung " + std::to_string(ohne) + ", " + std::to_string(it.evaluations) +
-                                         " Auswertungen, " + zahl(dauer, 0) + " s");
+                             progress("Start point " + s + " Iteration " + std::to_string(it.index) + ": Rest " + number(previous, 1) + " -> " +
+                                         number(g.sum, 1) + ", aktive Tasten " + std::to_string(active) + " / " + std::to_string(it.blocks.size()) +
+                                         ", angenommen " + std::to_string(accepted) + ", hit " + std::to_string(g.hit) + " / " +
+                                         std::to_string(g.quantities) + ", ohne Wirkung " + std::to_string(without) + ", " + std::to_string(it.evaluations) +
+                                         " evaluations, " + number(duration, 0) + " s");
                          });
 
         // die Schwebung am Ende (nur Bericht) und das Ergebnis
-        const std::vector<modelltest::DetuneTaste> amEnde = modelltest::schwebungAm(a, t.ergebnis.x, a4);
-        std::ofstream(datei(ordner, "a4_ende", start), std::ios::binary)
-            << "# g am Ende der Suche 7.5.12, Startpunkt " << start << " (g_nachher = am Ende)\n" << modelltest::stufeText(amEnde);
-        std::map<std::string, int> enden;
-        std::vector<std::size_t> ohne;
-        for (const LmBlockStatus& b : t.ergebnis.blocks)
+        const std::vector<modeltest::DetuneKey> atEnd = modeltest::beatingAt(a, t.result.x, a4);
+        std::ofstream(file(folder, "a4_ende", start), std::ios::binary)
+            << "# g am Ende der Suche 7.5.12, Startpunkt " << start << " (g_nachher = am Ende)\n" << modeltest::stepText(atEnd);
+        std::map<std::string, int> ends;
+        std::vector<std::size_t> without;
+        for (const LmBlockStatus& b : t.result.blocks)
         {
-            ++enden[b.end];
-            ohne.insert(ohne.end(), b.withoutEffect.begin(), b.withoutEffect.end());
+            ++ends[b.end];
+            without.insert(without.end(), b.withoutEffect.begin(), b.withoutEffect.end());
         }
-        std::sort(ohne.begin(), ohne.end());
-        std::ostringstream endenText;
-        for (const auto& [ende, n] : enden) endenText << (endenText.tellp() > 0 ? ", " : "") << ende << ' ' << n;
-        const Total g = total(t.tasten);
-        std::ofstream aus(datei(ordner, "ergebnis", start), std::ios::binary);
-        aus << "# Ergebnis der Suche 7.5.12 (V2 a: A1-A5, A4-Weg " << weg << (optionen.deltaStartUnten ? ", delta startet unten" : "") << "), Startpunkt "
-            << start << ", " << compilerName() << ", " << t.ergebnis.iterations
-            << " Iterationen, " << t.auswertungen << " Auswertungen (Punkt x Taste) in diesem Lauf, " << zahl(sekundenSeit(anfang), 0)
-            << " s; Enden: " << endenText.str() << "\nrest\t" << g.sum << "\ngetroffen\t" << g.hit << " / " << g.quantities
-            << "\nhoerbar_getroffen\t" << hearingCounts(*schwellen.values, t.tasten).audiblyHit << " / " << g.quantities << "\nan der Grenze\t"
-            << modelltest::grenzenText(a.raum, modelltest::lmRaum(a.raum), t.ergebnis.x) << "\nohne_wirkung\t" << modelltest::ohneWirkungText(a.raum, ohne)
-            << "\ng_nach_a4\t" << summeG(a4, true) << "\ng_am_ende\t" << summeG(amEnde, true) << '\n'
-            << modelltest::optionenZeile(optionen) << '\n' << modelltest::detuneZeile(a.raum) << '\n' << modelltest::festZeile(a.raum, "delta") << "\nx"
+        std::sort(without.begin(), without.end());
+        std::ostringstream endsText;
+        for (const auto& [end, n] : ends) endsText << (endsText.tellp() > 0 ? ", " : "") << end << ' ' << n;
+        const Total g = total(t.keys);
+        std::ofstream out(file(folder, "ergebnis", start), std::ios::binary);
+        out << "# Ergebnis der Suche 7.5.12 (V2 a: A1-A5, A4-Weg " << path << (options.deltaStartLower ? ", delta startet unten" : "") << "), Startpunkt "
+            << start << ", " << compilerName() << ", " << t.result.iterations
+            << " iterations, " << t.evaluations << " Auswertungen (Punkt x Taste) in diesem Lauf, " << number(secondsSince(startTime), 0)
+            << " s; Enden: " << endsText.str() << "\nrest\t" << g.sum << "\ngetroffen\t" << g.hit << " / " << g.quantities
+            << "\nhoerbar_getroffen\t" << hearingCounts(*thresholds.values, t.keys).audiblyHit << " / " << g.quantities << "\nan der Grenze\t"
+            << modeltest::limitText(a.space, modeltest::lmSpace(a.space), t.result.x) << "\nohne_wirkung\t" << modeltest::withoutEffectText(a.space, without)
+            << "\ng_nach_a4\t" << sumG(a4, true) << "\ng_am_ende\t" << sumG(atEnd, true) << '\n'
+            << modeltest::optionsLine(options) << '\n' << modeltest::detuneLine(a.space) << '\n' << modeltest::fixedLine(a.space, "delta") << "\nx"
             << std::setprecision(17);
-        for (const double v : t.ergebnis.x) aus << '\t' << v;
-        aus << std::setprecision(6) << "\n\n## Je Taste: Iterationen, lambda, Ende, Stuetzpunkte ohne Wirkung\n";
-        for (std::size_t b = 0; b < t.ergebnis.blocks.size(); ++b)
+        for (const double v : t.result.x) out << '\t' << v;
+        out << std::setprecision(6) << "\n\n## Je Taste: Iterationen, lambda, Ende, Stuetzpunkte ohne Wirkung\n";
+        for (std::size_t b = 0; b < t.result.blocks.size(); ++b)
         {
-            const LmBlockStatus& st = t.ergebnis.blocks[b];
-            aus << a.tasten[b] << '\t' << st.iterations << '\t' << st.lambda << '\t' << st.end << '\t' << modelltest::ohneWirkungText(a.raum, st.withoutEffect)
+            const LmBlockStatus& st = t.result.blocks[b];
+            out << a.keys[b] << '\t' << st.iterations << '\t' << st.lambda << '\t' << st.end << '\t' << modeltest::withoutEffectText(a.space, st.withoutEffect)
                 << '\n';
         }
-        aus << "\n## Schwebung nach A4 und am Ende\n" << schwebungTabelle(a4, amEnde) << "\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n"
-            << modelltest::kurvenText(a.raum, t.ergebnis.x) << "\n## Je Taste und Groesse\n" << formatReport(t.tasten, true);
-        REQUIRE(static_cast<bool>(aus));
-        fortschritt("Startpunkt " + s + " fertig: Rest " + zahl(g.sum, 1) + ", getroffen " + std::to_string(g.hit) + " / " +
-                    std::to_string(g.quantities) + ", Enden " + endenText.str() + ", " + zahl(sekundenSeit(anfang), 0) + " s");
-        MESSAGE("Startpunkt " << start << ": Rest " << g.sum << ", getroffen " << g.hit << " / " << g.quantities << ", " << endenText.str() << ", "
-                              << sekundenSeit(anfang) << " s");
+        out << "\n## Schwebung nach A4 und am Ende\n" << beatingTable(a4, atEnd) << "\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n"
+            << modeltest::curveText(a.space, t.result.x) << "\n## Je Taste und Groesse\n" << formatReport(t.keys, true);
+        REQUIRE(static_cast<bool>(out));
+        progress("Start point " + s + " fertig: Rest " + number(g.sum, 1) + ", hit " + std::to_string(g.hit) + " / " +
+                    std::to_string(g.quantities) + ", Enden " + endsText.str() + ", " + number(secondsSince(startTime), 0) + " s");
+        MESSAGE("Start point " << start << ": Rest " << g.sum << ", hit " << g.hit << " / " << g.quantities << ", " << endsText.str() << ", "
+                              << secondsSince(startTime) << " s");
     }
 
     // nach allen verlangten Startpunkten: der beste je Taste ueber alle fertigen (A5), Vergleich und Kurzfassung
     for (const int start : starts)
-        if (!std::filesystem::exists(datei(ordner, "ergebnis", start)))
+        if (!std::filesystem::exists(file(folder, "ergebnis", start)))
         {
-            MESSAGE("Startpunkt " << start << " nicht fertig — kein bester Punkt");
+            MESSAGE("Start point " << start << " not done — no best point");
             return;
         }
-    std::vector<int> fertig;
-    std::vector<modelltest::SuchLauf> laeufe;
-    std::vector<std::vector<KeySum>> berichteJeStart;
+    std::vector<int> done;
+    std::vector<modeltest::SearchRun> runs;
+    std::vector<std::vector<KeySum>> reportsPerStart;
     for (const int start : {1, 2, 3})
     {
-        if (!std::filesystem::exists(datei(ordner, "ergebnis", start))) continue;
-        modelltest::SuchLauf l;
-        l.raum = basis.raum;
-        REQUIRE(modelltest::setzeDetuneAus(datei(ordner, "ergebnis", start), l.raum));
-        (void)modelltest::setzeFestAus(datei(ordner, "ergebnis", start), l.raum, "delta");
-        l.x = modelltest::liesX(datei(ordner, "ergebnis", start));
-        REQUIRE(l.x.size() == basis.raum.zahl());
-        std::vector<KeySum> b = readReport(datei(ordner, "ergebnis", start));
-        REQUIRE(b.size() == basis.tasten.size());
-        for (const KeySum& ts : b) l.summeJeTaste.push_back(ts.sum);
-        fertig.push_back(start);
-        laeufe.push_back(std::move(l));
-        berichteJeStart.push_back(std::move(b));
+        if (!std::filesystem::exists(file(folder, "ergebnis", start))) continue;
+        modeltest::SearchRun l;
+        l.space = basis.space;
+        REQUIRE(modeltest::setDetuneFrom(file(folder, "ergebnis", start), l.space));
+        (void)modeltest::setFixedFrom(file(folder, "ergebnis", start), l.space, "delta");
+        l.x = modeltest::readX(file(folder, "ergebnis", start));
+        REQUIRE(l.x.size() == basis.space.number());
+        std::vector<KeySum> b = readReport(file(folder, "ergebnis", start));
+        REQUIRE(b.size() == basis.keys.size());
+        for (const KeySum& ts : b) l.sumPerKey.push_back(ts.sum);
+        done.push_back(start);
+        runs.push_back(std::move(l));
+        reportsPerStart.push_back(std::move(b));
     }
-    const modelltest::BesterJeTaste bester = modelltest::besterJeTaste(laeufe, basis.tasten);
-    modelltest::SuchAufgabe ab = basis;
-    ab.raum = bester.raum;
-    const modelltest::Bewertet bb = modelltest::bewerte(ab, {bester.x}).front();
+    const modeltest::BestPerKey best = modeltest::bestPerKey(runs, basis.keys);
+    modeltest::SearchTask ab = basis;
+    ab.space = best.space;
+    const modeltest::Rated bb = modeltest::rate(ab, {best.x}).front();
     {
-        const Total g = total(bb.tasten);
-        std::ofstream aus(ordner / "ergebnis_bester.txt", std::ios::binary);
-        aus << "# Der beste Startpunkt je Taste (7.5.12, A5) aus den Startpunkten";
-        for (const int f : fertig) aus << ' ' << f;
-        aus << ", " << compilerName() << "\nrest\t" << g.sum << "\ngetroffen\t" << g.hit << " / " << g.quantities << "\nhoerbar_getroffen\t"
-            << hearingCounts(*schwellen.values, bb.tasten).audiblyHit << " / " << g.quantities << "\nan der Grenze\t"
-            << modelltest::grenzenText(bester.raum, modelltest::lmRaum(bester.raum), bester.x) << "\nherkunft";
-        double abweichung = 0.0;
-        for (std::size_t t = 0; t < basis.tasten.size(); ++t)
+        const Total g = total(bb.keys);
+        std::ofstream out(folder / "ergebnis_bester.txt", std::ios::binary);
+        out << "# Der beste Startpunkt je Taste (7.5.12, A5) aus den Startpunkten";
+        for (const int f : done) out << ' ' << f;
+        out << ", " << compilerName() << "\nrest\t" << g.sum << "\ngetroffen\t" << g.hit << " / " << g.quantities << "\nhoerbar_getroffen\t"
+            << hearingCounts(*thresholds.values, bb.keys).audiblyHit << " / " << g.quantities << "\nan der Grenze\t"
+            << modeltest::limitText(best.space, modeltest::lmSpace(best.space), best.x) << "\nherkunft";
+        double deviation = 0.0;
+        for (std::size_t t = 0; t < basis.keys.size(); ++t)
         {
-            aus << '\t' << basis.tasten[t] << '=' << fertig[bester.herkunft[t]];
-            abweichung = std::max(abweichung, std::abs(bb.tasten[t].sum - laeufe[bester.herkunft[t]].summeJeTaste[t]));
+            out << '\t' << basis.keys[t] << '=' << done[best.origin[t]];
+            deviation = std::max(deviation, std::abs(bb.keys[t].sum - runs[best.origin[t]].sumPerKey[t]));
         }
         // die Summen der Quelle stehen in der Ergebnisdatei auf drei Stellen
-        aus << "\nabweichung_zur_quelle\t" << abweichung << '\n' << modelltest::optionenZeile(optionen) << '\n' << modelltest::detuneZeile(bester.raum) << '\n'
-            << modelltest::festZeile(bester.raum, "delta") << "\nx" << std::setprecision(17);
-        for (const double v : bester.x) aus << '\t' << v;
-        aus << std::setprecision(6) << "\n\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n" << modelltest::kurvenText(bester.raum, bester.x)
-            << "\n## Je Taste und Groesse\n" << formatReport(bb.tasten, true);
-        REQUIRE(static_cast<bool>(aus));
-        CHECK(abweichung < 1e-3);
+        out << "\nabweichung_zur_quelle\t" << deviation << '\n' << modeltest::optionsLine(options) << '\n' << modeltest::detuneLine(best.space) << '\n'
+            << modeltest::fixedLine(best.space, "delta") << "\nx" << std::setprecision(17);
+        for (const double v : best.x) out << '\t' << v;
+        out << std::setprecision(6) << "\n\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n" << modeltest::curveText(best.space, best.x)
+            << "\n## Je Taste und Groesse\n" << formatReport(bb.keys, true);
+        REQUIRE(static_cast<bool>(out));
+        CHECK(deviation < 1e-3);
     }
 
     // der Vergleich der Startpunkte je Groesse (HW2 a) und je Stuetzpunkt
-    int eindeutig = 0, alleGroessen = 0, tastenEindeutig = 0;
-    if (fertig.size() >= 2)
+    int unique = 0, allQuantities = 0, keysUnique = 0;
+    if (done.size() >= 2)
     {
         std::ostringstream v;
         v << std::setprecision(4) << "# Vergleich der Startpunkte";
-        for (const int f : fertig) v << ' ' << f;
+        for (const int f : done) v << ' ' << f;
         v << " (7.5.12, HW2 a: eindeutig bei einem Abstand <= max(tau, S), in beide Richtungen)\n"
           << "## Je Taste und Groesse: Taste, Groesse, Skala, Ziel, Toleranz, je Startpunkt Modell / r / getroffen, groesster Abstand in der Skala, "
              "in Toleranzen, eindeutig\n";
-        for (std::size_t t = 0; t < basis.tasten.size(); ++t)
+        for (std::size_t t = 0; t < basis.keys.size(); ++t)
         {
-            bool alle = true;
-            for (std::size_t g = 0; g < berichteJeStart[0][t].quantities.size(); ++g)
+            bool all = true;
+            for (std::size_t g = 0; g < reportsPerStart[0][t].quantities.size(); ++g)
             {
                 std::vector<const Deviation*> je;
-                for (const auto& b : berichteJeStart) je.push_back(&b[t].quantities[g]);
+                for (const auto& b : reportsPerStart) je.push_back(&b[t].quantities[g]);
                 const Deviation& a0 = *je.front();
-                v << basis.tasten[t] << '\t' << a0.size << '\t' << scaleName(a0.scale) << '\t' << a0.target << '\t' << a0.tolerance;
-                double klein = 0.0, gross = 0.0;
-                bool fehlt = false;
+                v << basis.keys[t] << '\t' << a0.size << '\t' << scaleName(a0.scale) << '\t' << a0.target << '\t' << a0.tolerance;
+                double tiny = 0.0, large = 0.0;
+                bool missing = false;
                 for (std::size_t i = 0; i < je.size(); ++i)
                 {
-                    v << '\t' << (je[i]->missing ? std::string("-") : zahl(je[i]->model, 4)) << " / " << zahl(je[i]->ratio, 2) << (je[i]->hit ? " / ja" : " / -");
-                    fehlt = fehlt || je[i]->missing;
-                    klein = i == 0 ? je[i]->model : std::min(klein, je[i]->model);
-                    gross = i == 0 ? je[i]->model : std::max(gross, je[i]->model);
+                    v << '\t' << (je[i]->missing ? std::string("-") : number(je[i]->model, 4)) << " / " << number(je[i]->ratio, 2) << (je[i]->hit ? " / ja" : " / -");
+                    missing = missing || je[i]->missing;
+                    tiny = i == 0 ? je[i]->model : std::min(tiny, je[i]->model);
+                    large = i == 0 ? je[i]->model : std::max(large, je[i]->model);
                 }
-                const bool ja = uniqueByHw2(*schwellen.values, je);
-                if (fehlt)
+                const bool ja = uniqueByHw2(*thresholds.values, je);
+                if (missing)
                     v << "\tfehlt\t-";
                 else
                 {
-                    const double d = a0.scale == Scale::Factor ? std::log(gross / klein) : gross - klein;
+                    const double d = a0.scale == Scale::Factor ? std::log(large / tiny) : large - tiny;
                     v << '\t' << d << '\t' << (a0.tolerance > 0.0 ? d / a0.tolerance : 0.0);
                 }
                 v << (ja ? "\teindeutig" : "\t-") << '\n';
-                eindeutig += ja ? 1 : 0;
-                ++alleGroessen;
-                alle = alle && ja;
+                unique += ja ? 1 : 0;
+                ++allQuantities;
+                all = all && ja;
             }
-            tastenEindeutig += alle ? 1 : 0;
+            keysUnique += all ? 1 : 0;
         }
         v << "\n## Je Stuetzpunkt: Kurve, Taste, Wert je Startpunkt, groesster Abstand (log: %, linear: % des Bereichs)\n";
         std::size_t j = 0;
-        for (const modelltest::SuchKurve& k : basis.raum.kurven)
-            for (std::size_t i = 0; i < k.tasten.size(); ++i, ++j)
+        for (const modeltest::SearchCurve& k : basis.space.curves)
+            for (std::size_t i = 0; i < k.keys.size(); ++i, ++j)
             {
-                double klein = laeufe[0].x[j], gross = laeufe[0].x[j];
-                v << k.name << '\t' << k.tasten[i];
-                for (const modelltest::SuchLauf& l : laeufe)
+                double tiny = runs[0].x[j], large = runs[0].x[j];
+                v << k.name << '\t' << k.keys[i];
+                for (const modeltest::SearchRun& l : runs)
                 {
-                    v << '\t' << k.wert(l.x[j]);
-                    klein = std::min(klein, l.x[j]);
-                    gross = std::max(gross, l.x[j]);
+                    v << '\t' << k.value(l.x[j]);
+                    tiny = std::min(tiny, l.x[j]);
+                    large = std::max(large, l.x[j]);
                 }
-                v << '\t' << (k.log ? 100.0 * (std::exp(gross - klein) - 1.0) : 100.0 * (gross - klein) / (k.oben[i] - k.unten[i])) << '\n';
+                v << '\t' << (k.log ? 100.0 * (std::exp(large - tiny) - 1.0) : 100.0 * (large - tiny) / (k.top[i] - k.bottom[i])) << '\n';
             }
         v << "\n## detune je Taste (fest nach A4) je Startpunkt\n";
-        for (const int t : basis.tasten)
+        for (const int t : basis.keys)
         {
             v << t;
-            for (const modelltest::SuchLauf& l : laeufe) v << '\t' << modelltest::festWert(l.raum, "detune", t).value_or(0.0);
+            for (const modeltest::SearchRun& l : runs) v << '\t' << modeltest::fixedValue(l.space, "detune", t).value_or(0.0);
             v << '\n';
         }
-        v << "\neindeutig nach HW2 a: " << eindeutig << " / " << alleGroessen << " Groessen, Tasten mit allen Groessen eindeutig " << tastenEindeutig << " / "
-          << basis.tasten.size() << '\n';
-        std::ofstream(ordner / "vergleich.txt", std::ios::binary) << v.str();
+        v << "\neindeutig nach HW2 a: " << unique << " / " << allQuantities << " Groessen, Tasten mit allen Groessen eindeutig " << keysUnique << " / "
+          << basis.keys.size() << '\n';
+        std::ofstream(folder / "vergleich.txt", std::ios::binary) << v.str();
     }
 
     // die Kurzfassung
     std::ostringstream k;
-    k << std::fixed << std::setprecision(1) << "# Suche 7.5.12 (V2 a) — Kurzfassung, " << basis.tasten.size() << " Tasten\n";
-    for (std::size_t i = 0; i < fertig.size(); ++i)
+    k << std::fixed << std::setprecision(1) << "# Suche 7.5.12 (V2 a) — Kurzfassung, " << basis.keys.size() << " Tasten\n";
+    for (std::size_t i = 0; i < done.size(); ++i)
     {
-        const std::optional<modelltest::LetzteIteration> l = modelltest::liesLetzteIteration(ordner, fertig[i]);
-        std::map<std::string, int> enden;
+        const std::optional<modeltest::LastIteration> l = modeltest::readLastIteration(folder, done[i]);
+        std::map<std::string, int> ends;
         if (l)
-            for (const std::string& e : l->endeJeTaste) ++enden[e.empty() ? "aktiv" : e];
-        const HearingCounts z = hearingCounts(*schwellen.values, berichteJeStart[i]);
+            for (const std::string& e : l->endPerKey) ++ends[e.empty() ? "aktiv" : e];
+        const HearingCounts z = hearingCounts(*thresholds.values, reportsPerStart[i]);
         double rest = 0.0;
-        for (const KeySum& t : berichteJeStart[i]) rest += t.sum;
-        const auto a4 = modelltest::liesStufe(datei(ordner, "a4", fertig[i]));
-        const auto ende = modelltest::liesStufe(datei(ordner, "a4_ende", fertig[i]));
-        const modelltest::Suchraum& raum = laeufe[i].raum;
-        k << "Startpunkt " << fertig[i] << ": Rest " << rest << ", getroffen (ZF1 a) " << z.hit << " / " << z.quantities << ", hoerbar getroffen (HW2 a) "
-          << z.audiblyHit << ", " << (l ? l->nummer : 0) << " Iterationen, Enden";
-        for (const auto& [e, n] : enden) k << ' ' << e << ' ' << n << ';';
-        k << " an der Grenze " << atLimitIn(modelltest::lmRaum(raum), laeufe[i].x).size() << ", g nach A4 " << std::setprecision(3)
-          << (a4 ? summeG(*a4, true) : 0.0) << ", g am Ende " << (ende ? summeG(*ende, true) : 0.0) << std::setprecision(1) << '\n';
+        for (const KeySum& t : reportsPerStart[i]) rest += t.sum;
+        const auto a4 = modeltest::readStep(file(folder, "a4", done[i]));
+        const auto end = modeltest::readStep(file(folder, "a4_ende", done[i]));
+        const modeltest::SearchSpace& space = runs[i].space;
+        k << "Start point " << done[i] << ": Rest " << rest << ", getroffen (ZF1 a) " << z.hit << " / " << z.quantities << ", hoerbar getroffen (HW2 a) "
+          << z.audiblyHit << ", " << (l ? l->number : 0) << " Iterationen, Enden";
+        for (const auto& [e, n] : ends) k << ' ' << e << ' ' << n << ';';
+        k << " an der Grenze " << atLimitIn(modeltest::lmSpace(space), runs[i].x).size() << ", g nach A4 " << std::setprecision(3)
+          << (a4 ? sumG(*a4, true) : 0.0) << ", g am Ende " << (end ? sumG(*end, true) : 0.0) << std::setprecision(1) << '\n';
     }
     {
-        const Total g = total(bb.tasten);
+        const Total g = total(bb.keys);
         k << "bester je Taste: Rest " << g.sum << ", getroffen (ZF1 a) " << g.hit << " / " << g.quantities << ", hoerbar getroffen (HW2 a) "
-          << hearingCounts(*schwellen.values, bb.tasten).audiblyHit << ", herkunft";
-        for (std::size_t t = 0; t < basis.tasten.size(); ++t) k << ' ' << basis.tasten[t] << '=' << fertig[bester.herkunft[t]];
+          << hearingCounts(*thresholds.values, bb.keys).audiblyHit << ", herkunft";
+        for (std::size_t t = 0; t < basis.keys.size(); ++t) k << ' ' << basis.keys[t] << '=' << done[best.origin[t]];
         k << '\n';
     }
-    if (fertig.size() >= 2) k << "eindeutig nach HW2 a: " << eindeutig << " / " << alleGroessen << ", Tasten ganz eindeutig " << tastenEindeutig << '\n';
+    if (done.size() >= 2) k << "eindeutig nach HW2 a: " << unique << " / " << allQuantities << ", Tasten ganz eindeutig " << keysUnique << '\n';
     // Stuetzpunkte ohne Wirkung je Startpunkt stehen in ergebnis_<start>.txt (Zeile ohne_wirkung)
-    std::ofstream(ordner / "kurzfassung.txt", std::ios::binary) << k.str();
+    std::ofstream(folder / "kurzfassung.txt", std::ios::binary) << k.str();
     MESSAGE(k.str());
 }
 
@@ -2090,53 +2090,53 @@ namespace
 
 /// Je Taste aus `schnitt.txt`: ob jeder ihrer Parameter ohne `detune` glatt ist (ZF8 a (2), HW3 a); `detune`, wo es
 /// geschnitten ist (A4-Wege mit freiem detune, S165), als eigene Zeile. Leer ohne Datei.
-struct GlattTaste
+struct SmoothKey
 {
-    bool glatt = true;        ///< alle Parameter ohne detune
-    bool mitDetune = false;   ///< detune geschnitten
-    bool detuneGlatt = false;
+    bool smooth = true;        ///< alle Parameter ohne detune
+    bool withDetune = false;   ///< detune geschnitten
+    bool detuneSmooth = false;
 };
 
-std::map<int, GlattTaste> glattJeTaste(const std::filesystem::path& pfad)
+std::map<int, SmoothKey> smoothPerKey(const std::filesystem::path& filePath)
 {
-    std::map<int, GlattTaste> glatt;
-    std::ifstream ein(pfad, std::ios::binary);
-    std::string zeile;
-    int taste = 0;
-    while (std::getline(ein, zeile))
+    std::map<int, SmoothKey> smooth;
+    std::ifstream in(filePath, std::ios::binary);
+    std::string row;
+    int key = 0;
+    while (std::getline(in, row))
     {
-        if (!zeile.empty() && zeile.back() == '\r') zeile.pop_back();
-        if (zeile.rfind("## Taste ", 0) == 0)
+        if (!row.empty() && row.back() == '\r') row.pop_back();
+        if (row.rfind("## Taste ", 0) == 0)
         {
-            taste = std::stoi(zeile.substr(9));
-            glatt[taste] = GlattTaste{};
+            key = std::stoi(row.substr(9));
+            smooth[key] = SmoothKey{};
             continue;
         }
-        if (taste == 0 || zeile.find("glatt") == std::string::npos) continue;
-        const bool nicht = zeile.find("| NICHT glatt") != std::string::npos;
-        if (zeile.rfind("detune\t", 0) == 0)
+        if (key == 0 || row.find("glatt") == std::string::npos) continue;
+        const bool rejected = row.find("| NICHT glatt") != std::string::npos;
+        if (row.rfind("detune\t", 0) == 0)
         {
-            glatt[taste].mitDetune = true;
-            glatt[taste].detuneGlatt = !nicht;
+            smooth[key].withDetune = true;
+            smooth[key].detuneSmooth = !rejected;
         }
-        else if (nicht)
-            glatt[taste].glatt = false;
+        else if (rejected)
+            smooth[key].smooth = false;
     }
-    return glatt;
+    return smooth;
 }
 
 /// Nach ZF1 a nicht erreichbar (HW3 a (3)): ein Stuetzpunkt der Taste endet an einer belegten Grenze — Lesart S165:
 /// belegt sind die Grenzen mit Quelle, also `highDecay` (Bensa-Band, unten und oben) und `delta` oben (8 Cent, Tan,
 /// Mori); die Untergrenze 0,01 Cent von δ ist numerisch, die uebrigen Grenzen sind ohne Quelle.
-std::string belegteGrenze(const modelltest::Suchraum& raum, const std::vector<double>& x, int taste)
+std::string occupiedLimit(const modeltest::SearchSpace& space, const std::vector<double>& x, int key)
 {
     std::size_t j = 0;
-    for (const modelltest::SuchKurve& k : raum.kurven)
-        for (std::size_t i = 0; i < k.tasten.size(); ++i, ++j)
+    for (const modeltest::SearchCurve& k : space.curves)
+        for (std::size_t i = 0; i < k.keys.size(); ++i, ++j)
         {
-            if (k.tasten[i] != taste) continue;
-            const double u = k.koordinate(k.unten[i]);
-            const double o = k.koordinate(k.oben[i]);
+            if (k.keys[i] != key) continue;
+            const double u = k.coordinate(k.bottom[i]);
+            const double o = k.coordinate(k.top[i]);
             if (k.name == "highDecay" && (x[j] <= u || x[j] >= o)) return k.name + (x[j] <= u ? " unten" : " oben");
             if (k.name == "delta" && x[j] >= o) return "delta oben";
         }
@@ -2145,241 +2145,241 @@ std::string belegteGrenze(const modelltest::Suchraum& raum, const std::vector<do
 
 }  // namespace
 
-TEST_CASE("Loop Salamander 7.5.12 Schwebung am Ergebnis (LUMIVIZ_75_G_AM)")
+TEST_CASE("Loop Salamander 7.5.12 beating at the result (LUMIVIZ_75_G_AM)")
 {
     // S165, A4-Wege: g (Abstand der Schwebungsfrequenz, Schwebungsstufe.hpp) an einem Ergebnis messen — auch dort, wo A4
     // nichts gesetzt hat (Weg „aus“); an den Tasten mit Chor ab zwei Saiten und Schwebung im Ziel
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_G_AM");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_G_AM=<ergebnis_*.txt> misst g je Taste am Punkt der Datei und schreibt g_am_<name>.txt daneben (rund 15 s)");
+        MESSAGE("LUMIVIZ_75_G_AM=<ergebnis_*.txt> measures g per key at the point of the file and writes g_am_<name>.txt beside it (about 15 s)");
         return;
     }
-    const std::filesystem::path pfad = variable.toStdU16String();
-    std::vector<int> tasten;
-    for (const KeySum& t : readReport(pfad)) tasten.push_back(t.midi);
-    modelltest::SuchAufgabe a = aufgabe(tasten, modelltest::liesSuchOptionen(pfad).value_or(modelltest::suchOptionen7512()));
-    REQUIRE(modelltest::setzeDetuneAus(pfad, a.raum));
-    (void)modelltest::setzeFestAus(pfad, a.raum, "delta");
-    const std::vector<double> x = modelltest::liesX(pfad);
-    REQUIRE(x.size() == a.raum.zahl());
-    std::vector<modelltest::DetuneTaste> liste;
-    for (const int t : tasten)
+    const std::filesystem::path filePath = variable.toStdU16String();
+    std::vector<int> keys;
+    for (const KeySum& t : readReport(filePath)) keys.push_back(t.midi);
+    modeltest::SearchTask a = task(keys, modeltest::readSearchOptions(filePath).value_or(modeltest::searchOptions7512()));
+    REQUIRE(modeltest::setDetuneFrom(filePath, a.space));
+    (void)modeltest::setFixedFrom(filePath, a.space, "delta");
+    const std::vector<double> x = modeltest::readX(filePath);
+    REQUIRE(x.size() == a.space.number());
+    std::vector<modeltest::DetuneKey> list;
+    for (const int t : keys)
     {
-        modelltest::DetuneTaste d;
-        d.taste = t;
-        const auto z = a.strukturen.find(t);
-        d.gesetzt = lumi::core_models::hammer::courseAt(a.raum.basis, t) >= 2 && z != a.strukturen.end() && modelltest::schwebtImZiel(z->second);
-        if (z != a.strukturen.end()) d.zielHz = modelltest::schwebungsHz(z->second);
-        liste.push_back(d);
+        modeltest::DetuneKey d;
+        d.key = t;
+        const auto z = a.structures.find(t);
+        d.isSet = lumi::core_models::hammer::courseAt(a.space.basis, t) >= 2 && z != a.structures.end() && modeltest::beatsInTarget(z->second);
+        if (z != a.structures.end()) d.targetHz = modeltest::beatingHz(z->second);
+        list.push_back(d);
     }
-    const std::vector<modelltest::DetuneTaste> am = modelltest::schwebungAm(a, x, liste);
-    std::ofstream aus(pfad.parent_path() / ("g_am_" + pfad.stem().string() + ".txt"), std::ios::binary);
-    aus << "# g am Punkt von " << pfad.filename().string() << " (g_nachher), S165\n" << modelltest::stufeText(am);
-    REQUIRE(static_cast<bool>(aus));
-    MESSAGE("Summe g " << summeG(am, true));
+    const std::vector<modeltest::DetuneKey> am = modeltest::beatingAt(a, x, list);
+    std::ofstream out(filePath.parent_path() / ("g_am_" + filePath.stem().string() + ".txt"), std::ios::binary);
+    out << "# g am Punkt von " << filePath.filename().string() << " (g_nachher), S165\n" << modeltest::stepText(am);
+    REQUIRE(static_cast<bool>(out));
+    MESSAGE("Sum g " << sumG(am, true));
 }
 
-TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
+TEST_CASE("Loop Salamander 31i keys in between (LUMIVIZ_31I_ZWISCHEN)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_31I_ZWISCHEN");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt> misst die Tasten zwischen den Stuetzpunkten (interpoliert) gegen Salamander (rund 2 min)");
+        MESSAGE("LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt> measures the keys between the support points (interpolated) against Salamander (about 2 min)");
         return;
     }
-    const std::filesystem::path pfad = variable.toStdU16String();
-    std::vector<int> tasten;
-    for (const KeySum& t : readReport(pfad)) tasten.push_back(t.midi);
-    REQUIRE(tasten.size() >= 3);
-    modelltest::SuchAufgabe a = aufgabe(tasten, modelltest::liesSuchOptionen(pfad).value_or(modelltest::suchOptionen7512()));
-    REQUIRE(modelltest::setzeDetuneAus(pfad, a.raum));
-    (void)modelltest::setzeFestAus(pfad, a.raum, "delta");
-    const std::vector<double> x = modelltest::liesX(pfad);
-    REQUIRE(x.size() == a.raum.zahl());
+    const std::filesystem::path filePath = variable.toStdU16String();
+    std::vector<int> keys;
+    for (const KeySum& t : readReport(filePath)) keys.push_back(t.midi);
+    REQUIRE(keys.size() >= 3);
+    modeltest::SearchTask a = task(keys, modeltest::readSearchOptions(filePath).value_or(modeltest::searchOptions7512()));
+    REQUIRE(modeltest::setDetuneFrom(filePath, a.space));
+    (void)modeltest::setFixedFrom(filePath, a.space, "delta");
+    const std::vector<double> x = modeltest::readX(filePath);
+    REQUIRE(x.size() == a.space.number());
 
     // je Saite: mit allen Punkten, ohne die geraden, ohne die ungeraden Stuetztasten (in den Kurven der Suche)
     using lumi::core_models::hammer::HammerString;
-    const auto ohne = [&](HammerString s, std::size_t rest) {
-        for (const modelltest::SuchKurve& k : a.raum.kurven)
-            std::erase_if((s.*k.feld).points, [&](const lumi::core_models::NoteValue& p) {
-                const auto it = std::find(tasten.begin(), tasten.end(), p.note);
-                const auto i = static_cast<std::size_t>(it - tasten.begin());
-                return it != tasten.end() && i > 0 && i + 1 < tasten.size() && i % 2 == rest;
+    const auto without = [&](HammerString s, std::size_t rest) {
+        for (const modeltest::SearchCurve& k : a.space.curves)
+            std::erase_if((s.*k.field).points, [&](const lumi::core_models::NoteValue& p) {
+                const auto it = std::find(keys.begin(), keys.end(), p.note);
+                const auto i = static_cast<std::size_t>(it - keys.begin());
+                return it != keys.end() && i > 0 && i + 1 < keys.size() && i % 2 == rest;
             });
         return s;
     };
-    const HammerString neu = modelltest::saiteAus(a.raum, x);
-    const HammerString& heute = lumi::core_models::hammer::defaultHammerString();
-    const std::vector<modelltest::Auswertung> w =
-        modelltest::werteAus({heute, neu, ohne(heute, 0), ohne(heute, 1), ohne(neu, 0), ohne(neu, 1)}, tasten, a.strukturen, a.ziele);
-    const LoadedHearingThresholds schwellen = readHearingThresholds(kHoerschwellenDatei);
-    REQUIRE(schwellen.values.has_value());
-    const auto hoerbar = [&](const KeySum& t) {
-        return static_cast<int>(std::count_if(t.quantities.begin(), t.quantities.end(), [&](const Deviation& g) { return audiblyHit(*schwellen.values, g); }));
+    const HammerString fresh = modeltest::stringFrom(a.space, x);
+    const HammerString& today = lumi::core_models::hammer::defaultHammerString();
+    const std::vector<modeltest::Evaluation> w =
+        modeltest::valuesFrom({today, fresh, without(today, 0), without(today, 1), without(fresh, 0), without(fresh, 1)}, keys, a.structures, a.targets);
+    const LoadedHearingThresholds thresholds = readHearingThresholds(kHearingThresholdsFile);
+    REQUIRE(thresholds.values.has_value());
+    const auto audible = [&](const KeySum& t) {
+        return static_cast<int>(std::count_if(t.quantities.begin(), t.quantities.end(), [&](const Deviation& g) { return audiblyHit(*thresholds.values, g); }));
     };
     std::ostringstream s;
-    s << std::fixed << std::setprecision(0) << "# Zwischentasten (31i-1, FW1 a): " << pfad.filename().string()
+    s << std::fixed << std::setprecision(0) << "# Zwischentasten (31i-1, FW1 a): " << filePath.filename().string()
       << "\n# je Taste Summe r^2 und hoerbar getroffen; interpoliert = der Stuetzpunkt der Taste fehlt, die Nachbarn liegen sechs Halbtoene auseinander\n"
       << "Taste | Groessen | heute | neu | heute interpoliert | neu interpoliert\n";
-    double summe[4] = {};
-    int trifft[4] = {};
-    int alle = 0, schlechter = 0;
-    for (std::size_t i = 1; i + 1 < tasten.size(); ++i)
+    double sum[4] = {};
+    int hits[4] = {};
+    int all = 0, worse = 0;
+    for (std::size_t i = 1; i + 1 < keys.size(); ++i)
     {
-        const KeySum* t[4] = {&w[0].tasten[i], &w[1].tasten[i], &w[2 + i % 2].tasten[i], &w[4 + i % 2].tasten[i]};
-        s << tasten[i] << " | " << t[0]->quantities.size();
+        const KeySum* t[4] = {&w[0].keys[i], &w[1].keys[i], &w[2 + i % 2].keys[i], &w[4 + i % 2].keys[i]};
+        s << keys[i] << " | " << t[0]->quantities.size();
         for (int f = 0; f < 4; ++f)
         {
-            s << " | " << t[f]->sum << " (" << hoerbar(*t[f]) << ")";
-            summe[f] += t[f]->sum;
-            trifft[f] += hoerbar(*t[f]);
+            s << " | " << t[f]->sum << " (" << audible(*t[f]) << ")";
+            sum[f] += t[f]->sum;
+            hits[f] += audible(*t[f]);
         }
-        alle += static_cast<int>(t[0]->quantities.size());
-        const bool schlecht = t[3]->sum > t[2]->sum;
-        schlechter += schlecht ? 1 : 0;
-        s << (schlecht ? " | schlechter als heute interpoliert\n" : "\n");
+        all += static_cast<int>(t[0]->quantities.size());
+        const bool bad = t[3]->sum > t[2]->sum;
+        worse += bad ? 1 : 0;
+        s << (bad ? " | schlechter als heute interpoliert\n" : "\n");
     }
-    s << "Summe | " << alle;
-    for (int f = 0; f < 4; ++f) s << " | " << summe[f] << " (" << trifft[f] << ")";
-    s << "\nneu interpoliert schlechter als heute interpoliert: " << schlechter << " von " << tasten.size() - 2 << " Tasten\n";
-    std::ofstream aus(pfad.parent_path() / "zwischentasten.txt", std::ios::binary);
-    aus << s.str();
-    REQUIRE(static_cast<bool>(aus));
+    s << "Summe | " << all;
+    for (int f = 0; f < 4; ++f) s << " | " << sum[f] << " (" << hits[f] << ")";
+    s << "\nneu interpoliert schlechter als heute interpoliert: " << worse << " of " << keys.size() - 2 << " Tasten\n";
+    std::ofstream out(filePath.parent_path() / "zwischentasten.txt", std::ios::binary);
+    out << s.str();
+    REQUIRE(static_cast<bool>(out));
     MESSAGE(s.str());
 }
 
-TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
+TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_PROBE12");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_PROBE12=<Suchordner> urteilt nach HW3 a ueber eine fertige Suche 7.5.12 (ergebnis_*.txt, schnitt.txt) und schreibt "
-                "probe.txt (rund 15 s fuer die Nullprobe der Vorgabe)");
+        MESSAGE("LUMIVIZ_75_PROBE12=<search folder> judges after HW3 a over a finished search 7.5.12 (ergebnis_*.txt, schnitt.txt) and writes "
+                "probe.txt (about 15 s for the null probe of the default)");
         return;
     }
-    const std::filesystem::path ordner = variable.toStdU16String();
-    const LoadedHearingThresholds schwellen = readHearingThresholds(kHoerschwellenDatei);
-    INFO(schwellen.errorText);
-    REQUIRE(schwellen.values.has_value());
-    const HearingThresholds& h = *schwellen.values;
-    REQUIRE(std::filesystem::exists(ordner / "ergebnis_bester.txt"));
-    std::vector<int> fertig;
+    const std::filesystem::path folder = variable.toStdU16String();
+    const LoadedHearingThresholds thresholds = readHearingThresholds(kHearingThresholdsFile);
+    INFO(thresholds.errorText);
+    REQUIRE(thresholds.values.has_value());
+    const HearingThresholds& h = *thresholds.values;
+    REQUIRE(std::filesystem::exists(folder / "ergebnis_bester.txt"));
+    std::vector<int> done;
     std::vector<std::vector<KeySum>> jeStart;
     for (const int start : {1, 2, 3})
-        if (std::filesystem::exists(datei(ordner, "ergebnis", start)))
+        if (std::filesystem::exists(file(folder, "ergebnis", start)))
         {
-            fertig.push_back(start);
-            jeStart.push_back(readReport(datei(ordner, "ergebnis", start)));
+            done.push_back(start);
+            jeStart.push_back(readReport(file(folder, "ergebnis", start)));
         }
-    const std::vector<KeySum> bester = readReport(ordner / "ergebnis_bester.txt");
-    REQUIRE_FALSE(bester.empty());
-    std::vector<int> tasten;
-    for (const KeySum& t : bester) tasten.push_back(t.midi);
-    modelltest::SuchAufgabe a =
-        aufgabe(tasten, modelltest::liesSuchOptionen(ordner / "ergebnis_bester.txt").value_or(modelltest::suchOptionen7512()));
-    REQUIRE(modelltest::setzeDetuneAus(ordner / "ergebnis_bester.txt", a.raum));
-    (void)modelltest::setzeFestAus(ordner / "ergebnis_bester.txt", a.raum, "delta");
-    const std::vector<double> xBester = modelltest::liesX(ordner / "ergebnis_bester.txt");
-    REQUIRE(xBester.size() == a.raum.zahl());
+    const std::vector<KeySum> best = readReport(folder / "ergebnis_bester.txt");
+    REQUIRE_FALSE(best.empty());
+    std::vector<int> keys;
+    for (const KeySum& t : best) keys.push_back(t.midi);
+    modeltest::SearchTask a =
+        task(keys, modeltest::readSearchOptions(folder / "ergebnis_bester.txt").value_or(modeltest::searchOptions7512()));
+    REQUIRE(modeltest::setDetuneFrom(folder / "ergebnis_bester.txt", a.space));
+    (void)modeltest::setFixedFrom(folder / "ergebnis_bester.txt", a.space, "delta");
+    const std::vector<double> xBest = modeltest::readX(folder / "ergebnis_bester.txt");
+    REQUIRE(xBest.size() == a.space.number());
 
     // die Nullprobe der Vorgabe an denselben Tasten
-    double sekunden = 0.0;
-    const std::vector<modelltest::Auswertung> null =
-        modelltest::werteAus({lumi::core_models::hammer::defaultHammerString()}, tasten, a.strukturen, a.ziele, &sekunden);
-    const HearingCounts zVorgabe = hearingCounts(h, null.front().tasten);
-    const HearingCounts zBester = hearingCounts(h, bester);
+    double seconds = 0.0;
+    const std::vector<modeltest::Evaluation> null =
+        modeltest::valuesFrom({lumi::core_models::hammer::defaultHammerString()}, keys, a.structures, a.targets, &seconds);
+    const HearingCounts zDefault = hearingCounts(h, null.front().keys);
+    const HearingCounts zBest = hearingCounts(h, best);
 
     std::ostringstream b;
     b << std::fixed << std::setprecision(3) << "# Probe 7.5.12 nach HW3 a (Spielweisen_Konzept §4.1), " << compilerName() << ", "
-      << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# Suchordner " << ordner.string() << ", Startpunkte";
-    for (const int f : fertig) b << ' ' << f;
-    b << ", " << tasten.size() << " Tasten; Nullprobe der Vorgabe " << zahl(sekunden, 0) << " s\n\n";
+      << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << "\n# Suchordner " << folder.string() << ", Startpunkte";
+    for (const int f : done) b << ' ' << f;
+    b << ", " << keys.size() << " Tasten; Nullprobe der Vorgabe " << number(seconds, 0) << " s\n\n";
 
     // (2) Glaette an den Probetasten
     const std::vector<int> probe{33, 48, 60, 66, 81, 84};
-    const std::map<int, GlattTaste> glatt = glattJeTaste(ordner / "schnitt.txt");
-    int glattTasten = 0, glattGeprueft = 0, detuneGeschnitten = 0, detuneGlatt = 0;
+    const std::map<int, SmoothKey> smooth = smoothPerKey(folder / "schnitt.txt");
+    int smoothKeys = 0, smoothChecked = 0, detuneCut = 0, detuneSmooth = 0;
     for (const int t : probe)
-        if (const auto it = glatt.find(t); it != glatt.end())
+        if (const auto it = smooth.find(t); it != smooth.end())
         {
-            ++glattGeprueft;
-            glattTasten += it->second.glatt ? 1 : 0;
-            detuneGeschnitten += it->second.mitDetune ? 1 : 0;
-            detuneGlatt += it->second.mitDetune && it->second.detuneGlatt ? 1 : 0;
+            ++smoothChecked;
+            smoothKeys += it->second.smooth ? 1 : 0;
+            detuneCut += it->second.withDetune ? 1 : 0;
+            detuneSmooth += it->second.withDetune && it->second.detuneSmooth ? 1 : 0;
         }
-    const bool zwei = glattGeprueft == 6 && glattTasten >= 5;
+    const bool two = smoothChecked == 6 && smoothKeys >= 5;
     b << "(2) Glaette (alle Parameter einer Taste glatt, ohne detune): ";
-    if (glatt.empty())
+    if (smooth.empty())
         b << "nicht geprueft — schnitt.txt fehlt (LUMIVIZ_75_SCHNITT mit LUMIVIZ_75_SCHNITT_X=ergebnis_bester.txt)\n";
     else
     {
-        b << glattTasten << " / " << glattGeprueft << " Probetasten glatt —";
+        b << smoothKeys << " / " << smoothChecked << " Probetasten glatt —";
         for (const int t : probe)
-            if (glatt.count(t)) b << ' ' << t << (glatt.at(t).glatt ? " glatt" : " nicht");
-        b << (zwei ? " — erfuellt (>= 5 / 6)\n" : " — verfehlt\n");
-        if (detuneGeschnitten > 0)
+            if (smooth.count(t)) b << ' ' << t << (smooth.at(t).smooth ? " glatt" : " nicht");
+        b << (two ? " — erfuellt (>= 5 / 6)\n" : " — verfehlt\n");
+        if (detuneCut > 0)
         {
-            b << "    detune (frei, eigene Zeile): glatt an " << detuneGlatt << " / " << detuneGeschnitten << " —";
+            b << "    detune (frei, eigene Zeile): glatt an " << detuneSmooth << " / " << detuneCut << " —";
             for (const int t : probe)
-                if (glatt.count(t) && glatt.at(t).mitDetune) b << ' ' << t << (glatt.at(t).detuneGlatt ? " glatt" : " nicht");
+                if (smooth.count(t) && smooth.at(t).withDetune) b << ' ' << t << (smooth.at(t).detuneSmooth ? " glatt" : " nicht");
             b << '\n';
         }
     }
 
     // (3) eindeutig nach HW2 a an den Probetasten ueber die Startpunkte
-    int eindeutig = 0, gezaehlt = 0;
-    std::ostringstream ausgenommen;
+    int unique = 0, counted = 0;
+    std::ostringstream excluded;
     for (const int t : probe)
     {
-        const auto pos = std::find(tasten.begin(), tasten.end(), t);
-        if (pos == tasten.end()) continue;
-        const auto ti = static_cast<std::size_t>(pos - tasten.begin());
-        if (const std::string grenze = belegteGrenze(a.raum, xBester, t); !grenze.empty())
+        const auto pos = std::find(keys.begin(), keys.end(), t);
+        if (pos == keys.end()) continue;
+        const auto ti = static_cast<std::size_t>(pos - keys.begin());
+        if (const std::string limit = occupiedLimit(a.space, xBest, t); !limit.empty())
         {
-            ausgenommen << ' ' << t << " (" << grenze << ")";
+            excluded << ' ' << t << " (" << limit << ")";
             continue;
         }
-        for (std::size_t g = 0; g < bester[ti].quantities.size(); ++g)
+        for (std::size_t g = 0; g < best[ti].quantities.size(); ++g)
         {
             std::vector<const Deviation*> je;
             for (const auto& s : jeStart) je.push_back(&s[ti].quantities[g]);
-            eindeutig += uniqueByHw2(h, je) ? 1 : 0;
-            ++gezaehlt;
+            unique += uniqueByHw2(h, je) ? 1 : 0;
+            ++counted;
         }
     }
-    const bool drei = fertig.size() >= 2 && gezaehlt > 0 && 6 * eindeutig >= 5 * gezaehlt;
+    const bool three = done.size() >= 2 && counted > 0 && 6 * unique >= 5 * counted;
     b << "(3) eindeutig nach HW2 a ueber die Startpunkte: ";
-    if (fertig.size() < 2)
+    if (done.size() < 2)
         b << "nicht pruefbar — nur ein Startpunkt\n";
     else
-        b << eindeutig << " / " << gezaehlt << " Groessen der Probetasten" << (drei ? " — erfuellt (>= 5/6)" : " — verfehlt") << "; ausgenommen (ZF1 a nicht erreichbar):"
-          << (ausgenommen.str().empty() ? std::string(" keine") : ausgenommen.str()) << '\n';
+        b << unique << " / " << counted << " Groessen der Probetasten" << (three ? " — erfuellt (>= 5/6)" : " — verfehlt") << "; ausgenommen (ZF1 a nicht erreichbar):"
+          << (excluded.str().empty() ? std::string(" keine") : excluded.str()) << '\n';
 
     // (9') hoerbar getroffen am besten Punkt gegen die Vorgabe
-    const bool neun = zBester.audiblyHit > zVorgabe.audiblyHit;
-    b << "(9') hoerbar getroffen (HW2 a): bester Punkt " << zBester.audiblyHit << " / " << zBester.quantities << ", Vorgabe " << zVorgabe.audiblyHit
-      << " / " << zVorgabe.quantities << (neun ? " — erfuellt\n" : " — verfehlt\n");
-    const bool pruefbar = !glatt.empty() && fertig.size() >= 2;
-    const std::string urteil = !pruefbar ? "offen (nicht alle Teile pruefbar)" : (zwei && drei && neun ? "bestanden" : "verfehlt");
-    b << "\nErgebnis nach HW3 a: " << urteil << "\n\n";
+    const bool nine = zBest.audiblyHit > zDefault.audiblyHit;
+    b << "(9') hoerbar getroffen (HW2 a): bester Punkt " << zBest.audiblyHit << " / " << zBest.quantities << ", Vorgabe " << zDefault.audiblyHit
+      << " / " << zDefault.quantities << (nine ? " — erfuellt\n" : " — verfehlt\n");
+    const bool checkable = !smooth.empty() && done.size() >= 2;
+    const std::string verdict = !checkable ? "offen (nicht alle Teile pruefbar)" : (two && three && nine ? "bestanden" : "verfehlt");
+    b << "\nErgebnis nach HW3 a: " << verdict << "\n\n";
 
     // Bericht: Treffer je Taste
-    b << "## Treffer am besten Punkt: ZF1 a " << zBester.hit << ", hoerbar gleich allein " << zBester.audiblySame << ", hoerbar getroffen (HW2 a) "
-      << zBester.audiblyHit << " von " << zBester.quantities << "; Vorgabe: ZF1 a " << zVorgabe.hit << ", hoerbar getroffen " << zVorgabe.audiblyHit
+    b << "## Treffer am besten Punkt: ZF1 a " << zBest.hit << ", hoerbar gleich allein " << zBest.audiblySame << ", hoerbar getroffen (HW2 a) "
+      << zBest.audiblyHit << " of " << zBest.quantities << "; Vorgabe: ZF1 a " << zDefault.hit << ", hoerbar getroffen " << zDefault.audiblyHit
       << "\nTaste | ZF1 a | hoerbar getroffen | alle | Vorgabe hoerbar getroffen\n";
-    for (std::size_t t = 0; t < bester.size(); ++t)
+    for (std::size_t t = 0; t < best.size(); ++t)
     {
-        const HearingCounts zt = hearingCounts(h, {bester[t]});
-        const HearingCounts zv = hearingCounts(h, {null.front().tasten[t]});
-        b << bester[t].midi << " | " << zt.hit << " | " << zt.audiblyHit << " | " << zt.quantities << " | " << zv.audiblyHit << '\n';
+        const HearingCounts zt = hearingCounts(h, {best[t]});
+        const HearingCounts zv = hearingCounts(h, {null.front().keys[t]});
+        b << best[t].midi << " | " << zt.hit << " | " << zt.audiblyHit << " | " << zt.quantities << " | " << zv.audiblyHit << '\n';
     }
 
     // Bericht: HW4 a je Groesse, Ausloeser C1
     bool c1 = false;
     b << "\n## HW4 a je Groesse (bester Punkt): nicht hoerbar getroffen mit Vorzeichen, davon Modell zu gross, p (zweiseitig, exakt), Holm alpha 0,05, "
          "fehlend, Ausreisser (|r| > 3 x Median)\n";
-    for (const QuantityFinding& f : findSystematic(h, bester))
+    for (const QuantityFinding& f : findSystematic(h, best))
     {
         b << f.size << " | " << f.notHit << " | " << f.tooLarge << " | " << std::setprecision(5) << f.p << std::setprecision(3) << " | "
           << (f.systematic ? "systematisch" : "-") << " | " << f.missingCount << " |";
@@ -2392,29 +2392,29 @@ TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
     // Bericht: g nach A4 und am Ende je Taste, „gleich“ nach schwebung_hz (6 %)
     const HearingThreshold* sh = h.findFor("schwebung_hz");
     b << "\n## Schwebungsfrequenz je Startpunkt: Taste | g nach A4 | g am Ende | Teiltoene mit Schwebung im Ziel gleich nach schwebung_hz (Ende)\n";
-    for (const int start : fertig)
+    for (const int start : done)
     {
-        const auto a4 = modelltest::liesStufe(datei(ordner, "a4", start));
-        const auto ende = modelltest::liesStufe(datei(ordner, "a4_ende", start));
-        if (!a4 || !ende) continue;
-        b << "Startpunkt " << start << '\n';
-        for (std::size_t i = 0; i < a4->size() && i < ende->size(); ++i)
+        const auto a4 = modeltest::readStep(file(folder, "a4", start));
+        const auto end = modeltest::readStep(file(folder, "a4_ende", start));
+        if (!a4 || !end) continue;
+        b << "Start point " << start << '\n';
+        for (std::size_t i = 0; i < a4->size() && i < end->size(); ++i)
         {
-            const modelltest::DetuneTaste& d = (*a4)[i];
-            if (!d.gesetzt) continue;
-            int gleich = 0, mit = 0;
+            const modeltest::DetuneKey& d = (*a4)[i];
+            if (!d.isSet) continue;
+            int same = 0, with = 0;
             for (std::size_t k = 0; k < 3; ++k)
             {
-                if (d.zielHz[k] <= 0.0) continue;
-                ++mit;
-                const double m = (*ende)[i].modellNachherHz[k];
-                gleich += sh != nullptr && m > 0.0 && std::abs(std::log(m / d.zielHz[k])) <= std::min(sh->bottom, sh->top) ? 1 : 0;
+                if (d.targetHz[k] <= 0.0) continue;
+                ++with;
+                const double m = (*end)[i].modelAfterHz[k];
+                same += sh != nullptr && m > 0.0 && std::abs(std::log(m / d.targetHz[k])) <= std::min(sh->bottom, sh->top) ? 1 : 0;
             }
-            b << d.taste << " | " << d.gNachher << " | " << (*ende)[i].gNachher << " | " << gleich << " / " << mit << '\n';
+            b << d.key << " | " << d.gAfter << " | " << (*end)[i].gAfter << " | " << same << " / " << with << '\n';
         }
     }
-    std::ofstream aus(ordner / "probe.txt", std::ios::binary);
-    aus << b.str();
-    REQUIRE(static_cast<bool>(aus));
+    std::ofstream out(folder / "probe.txt", std::ios::binary);
+    out << b.str();
+    REQUIRE(static_cast<bool>(out));
     MESSAGE(b.str());
 }

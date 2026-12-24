@@ -55,40 +55,40 @@ constexpr int kRate = 48000;
 double cent(double a, double b) { return a > 0.0 && b > 0.0 ? 1200.0 * std::log2(a / b) : 1e9; }
 
 /// Die gestimmten Kurven aus `werte/blech_ic.txt` (Zeilen `kurve <instrument> <wert> <note> <hex> …`).
-const std::map<std::string, std::map<std::string, Curve>>& gestimmteKurven()
+const std::map<std::string, std::map<std::string, Curve>>& tunedCurves()
 {
-    static const auto alle = [] {
+    static const auto all = [] {
         std::map<std::string, std::map<std::string, Curve>> r;
-        std::ifstream f(testpfade::ordner() / "werte" / "blech_ic.txt");
-        std::string zeile;
-        while (std::getline(f, zeile))
+        std::ifstream f(testpaths::folder() / "werte" / "blech_ic.txt");
+        std::string row;
+        while (std::getline(f, row))
         {
-            std::istringstream z(zeile);
-            std::string art, name, welche, hex;
+            std::istringstream z(row);
+            std::string art, name, which, hex;
             int note = 0;
-            if (!(z >> art >> name >> welche >> note >> hex) || art != "kurve") continue;
+            if (!(z >> art >> name >> which >> note >> hex) || art != "kurve") continue;
             const std::uint64_t bits = std::stoull(hex, nullptr, 16);
-            double wert = 0.0;
-            std::memcpy(&wert, &bits, sizeof wert);
-            Curve& k = r[name][welche];
+            double value = 0.0;
+            std::memcpy(&value, &bits, sizeof value);
+            Curve& k = r[name][which];
             k.evidenceLevel = EvidenceLevel::Calculation;
             k.origin = "werte/blech_ic.txt";
-            k.points.push_back(NoteValue{note, wert});
+            k.points.push_back(NoteValue{note, value});
         }
         return r;
     }();
-    return alle;
+    return all;
 }
 
 /// Ein Instrument gestimmt, Bezug 1 (der Ausgang in Pa).
-const BrassPerformance& gestimmt(const std::string& name)
+const BrassPerformance& tuned(const std::string& name)
 {
-    static const std::map<std::string, BrassPerformance> alle = [] {
+    static const std::map<std::string, BrassPerformance> all = [] {
         std::map<std::string, BrassPerformance> r;
         for (const Preset& v : presets())
         {
             Values w = valuesOf(v);
-            for (const auto& [welche, kurve] : gestimmteKurven().at(v.name)) w.set(welche, kurve);
+            for (const auto& [which, curve] : tunedCurves().at(v.name)) w.set(which, curve);
             w.set(std::string(kReference), 1.0);
             const std::vector<std::string> f = sanitizeValues(coreType().table, w);
             REQUIRE_MESSAGE(f.empty(), v.name << ": " << (f.empty() ? std::string() : f.front()));
@@ -96,57 +96,57 @@ const BrassPerformance& gestimmt(const std::string& name)
         }
         return r;
     }();
-    return alle.at(name);
+    return all.at(name);
 }
 
-struct Ton
+struct Audio
 {
-    std::vector<double> schall, kessel;
+    std::vector<double> soundPressure, cup;
 };
 
-Ton rechne(const BrassPerformance& s, const BrassStroke& a, double dauerS)
+Audio compute(const BrassPerformance& s, const BrassStroke& a, double durationS)
 {
-    BrassInner innen;
-    innen.rememberCup = true;
+    BrassInner inner;
+    inner.rememberCup = true;
     std::vector<float> mono;
-    computeBrassTone(s, a, mono, static_cast<std::int64_t>(std::llround(dauerS * kRate)), &innen);
-    return {std::vector<double>(mono.begin(), mono.end()), std::move(innen.cup)};
+    computeBrassTone(s, a, mono, static_cast<std::int64_t>(std::llround(durationS * kRate)), &inner);
+    return {std::vector<double>(mono.begin(), mono.end()), std::move(inner.cup)};
 }
 
 Frames frames(double s) { return static_cast<Frames>(std::llround(s * kRate)); }
 
 /// Ein Auftrag aus Noten (Beginn in s, Taste, Stufe der Note oder ohne), jede bis zum Beginn der naechsten, die letzte bis `endeS`.
-struct AuftragNote
+struct JobNote
 {
     double abS;
     int note;
-    std::optional<int> stufe;
+    std::optional<int> velocityLevel;
 };
-ToneJob ketteAus(const BrassPerformance& s, const std::vector<AuftragNote>& noten, double endeS, int stufe, double dauerS)
+ToneJob chainFrom(const BrassPerformance& s, const std::vector<JobNote>& notes, double endS, int velocityLevel, double durationS)
 {
     ToneJob a;
     a.rate = kRate;
-    a.velocityLevel = stufe;
-    a.frames = frames(dauerS);
-    for (std::size_t i = 0; i < noten.size(); ++i)
+    a.velocityLevel = velocityLevel;
+    a.frames = frames(durationS);
+    for (std::size_t i = 0; i < notes.size(); ++i)
     {
         ChainNote n;
-        n.start = frames(noten[i].abS);
-        n.end = frames(i + 1 < noten.size() ? noten[i + 1].abS : endeS);
-        n.note = noten[i].note;
-        n.hz = targetToneHz(s, noten[i].note);
+        n.start = frames(notes[i].abS);
+        n.end = frames(i + 1 < notes.size() ? notes[i + 1].abS : endS);
+        n.note = notes[i].note;
+        n.hz = targetToneHz(s, notes[i].note);
         n.slur = i == 0 ? Slur::New : Slur::Legato;
-        n.velocityLevel = noten[i].stufe;
+        n.velocityLevel = notes[i].velocityLevel;
         a.notes.push_back(n);
     }
     REQUIRE(checkJob(a).empty());
     return a;
 }
 
-Ton rechneAuftrag(const BrassPerformance& s, const ToneJob& a) { return rechne(s, strokeFrom(a, s), static_cast<double>(a.frames) / kRate); }
+Audio computeJob(const BrassPerformance& s, const ToneJob& a) { return compute(s, strokeFrom(a, s), static_cast<double>(a.frames) / kRate); }
 
 /// Die Paare der Herleitung S294 (§4): je Instrument, beide Richtungen je Zeile `a>b`.
-const std::map<std::string, std::string>& paareText()
+const std::map<std::string, std::string>& pairsText()
 {
     static const std::map<std::string, std::string> p = {
         {"trombone", "46>53,53>46,53>58,58>53,58>62,62>58,62>65,65>62,65>68,68>65,58>65,65>58,46>58,58>46,58>57,57>58,58>56,56>58,58>54,54>58,"
@@ -159,7 +159,7 @@ const std::map<std::string, std::string>& paareText()
     return p;
 }
 
-std::vector<std::pair<int, int>> paareAus(const std::string& text)
+std::vector<std::pair<int, int>> pairsFrom(const std::string& text)
 {
     std::vector<std::pair<int, int>> r;
     std::istringstream z(text);
@@ -168,207 +168,207 @@ std::vector<std::pair<int, int>> paareAus(const std::string& text)
     return r;
 }
 
-double medianVon(std::vector<double> v)
+double medianOf(std::vector<double> v)
 {
     std::sort(v.begin(), v.end());
     return v.empty() ? 0.0 : v[v.size() / 2];
 }
 
 /// Ein Lauf ueber den Wechsel und die zweite Note allein.
-struct Lauf
+struct Run
 {
     int n1 = 0, n2 = 0;
     double e = 0.0;
     lumi::measure::SlurMeasure m;
-    lumi::measure::EndTone allein;
-    [[nodiscard]] double ton() const { return cent(m.hz2, allein.hz); }
-    [[nodiscard]] double pegel() const { return m.level2Db - allein.levelDb; }
+    lumi::measure::EndTone alone;
+    [[nodiscard]] double tone() const { return cent(m.hz2, alone.hz); }
+    [[nodiscard]] double level() const { return m.level2Db - alone.levelDb; }
 };
 
-constexpr double kStaerken[] = {0.2, 0.5, 0.9};
+constexpr double kStrengths[] = {0.2, 0.5, 0.9};
 
 /// Jedes Paar mal drei Staerken mit dieser Bindung; die zweite Note gegen dieselbe Note allein (gleich lang).
-std::vector<Lauf> rechnePaare(const BrassPerformance& s, const std::vector<std::pair<int, int>>& paare, Slur bindung)
+std::vector<Run> computePairs(const BrassPerformance& s, const std::vector<std::pair<int, int>>& pairs, Slur slur)
 {
     const bool modal = s.resonator == Resonator::Modal;
-    const double ab = modal ? 2.5 : 1.5, dauer = modal ? 5.0 : 3.0;
-    std::vector<Lauf> laeufe;
-    std::map<std::pair<int, double>, Ton> allein;
-    for (const auto& [n1, n2] : paare)
-        for (const double e : kStaerken)
+    const double ab = modal ? 2.5 : 1.5, duration = modal ? 5.0 : 3.0;
+    std::vector<Run> runs;
+    std::map<std::pair<int, double>, Audio> alone;
+    for (const auto& [n1, n2] : pairs)
+        for (const double e : kStrengths)
         {
-            laeufe.push_back({n1, n2, e, {}, {}});
-            allein[{n2, e}];
+            runs.push_back({n1, n2, e, {}, {}});
+            alone[{n2, e}];
         }
-    std::vector<std::map<std::pair<int, double>, Ton>::iterator> offen;
-    for (auto it = allein.begin(); it != allein.end(); ++it) offen.push_back(it);
-    const auto anschlag = [&](std::vector<ChainLink> kette, double e) {
+    std::vector<std::map<std::pair<int, double>, Audio>::iterator> open;
+    for (auto it = alone.begin(); it != alone.end(); ++it) open.push_back(it);
+    const auto stroke = [&](std::vector<ChainLink> chain, double e) {
         BrassStroke a;
-        a.chain = std::move(kette);
+        a.chain = std::move(chain);
         a.expression = e;
-        a.holdS = dauer + 1.0;
+        a.holdS = duration + 1.0;
         a.rate = kRate;
         return a;
     };
-    parallelJe(offen.size(), [&](std::size_t i) {
-        const auto& [note, e] = offen[i]->first;
-        offen[i]->second = rechne(s, anschlag({{0.0, note, targetToneHz(s, note)}}, e), dauer);
+    parallelJe(open.size(), [&](std::size_t i) {
+        const auto& [note, e] = open[i]->first;
+        open[i]->second = compute(s, stroke({{0.0, note, targetToneHz(s, note)}}, e), duration);
     });
-    parallelJe(laeufe.size(), [&](std::size_t i) {
-        Lauf& l = laeufe[i];
+    parallelJe(runs.size(), [&](std::size_t i) {
+        Run& l = runs[i];
         const double f1 = targetToneHz(s, l.n1), f2 = targetToneHz(s, l.n2);
-        const Ton t = rechne(s, anschlag({{0.0, l.n1, f1}, {ab, l.n2, f2, false, bindung}}, l.e), dauer);
-        l.m = lumi::measure::measureSlur(t.schall, t.kessel, kRate, ab, f1, f2);
-        const Ton& a = allein.at({l.n2, l.e});
-        l.allein = lumi::measure::measureEnd(a.schall, a.kessel, kRate, f1, f2);
+        const Audio t = compute(s, stroke({{0.0, l.n1, f1}, {ab, l.n2, f2, false, slur}}, l.e), duration);
+        l.m = lumi::measure::measureSlur(t.soundPressure, t.cup, kRate, ab, f1, f2);
+        const Audio& a = alone.at({l.n2, l.e});
+        l.alone = lumi::measure::measureEnd(a.soundPressure, a.cup, kRate, f1, f2);
     });
-    return laeufe;
+    return runs;
 }
 
 /// Alle Laeufe als Tabelle in die Datei aus `LUMIVIZ_34M10H_MESSUNG` (angehaengt, eine Ueberschrift je Satz).
-void schreibe(const std::string& satz, const std::string& instrument, const std::vector<Lauf>& laeufe)
+void write(const std::string& preparedSet, const std::string& instrument, const std::vector<Run>& runs)
 {
-    const char* ziel = std::getenv("LUMIVIZ_34M10H_MESSUNG");
-    if (!ziel || !*ziel) return;
-    std::ofstream f(ziel, std::ios::binary | std::ios::app);
-    f << "\n### " << satz << ", " << instrument << "\n\n"
+    const char* target = std::getenv("LUMIVIZ_34M10H_MESSUNG");
+    if (!target || !*target) return;
+    std::ofstream f(target, std::ios::binary | std::ios::app);
+    f << "\n### " << preparedSet << ", " << instrument << "\n\n"
       << "| Paar | e | Mulde dB | u-10 ms | u-20 ms | an ms | steht ms | Spitze dB | Sprung dB | Ton gegen allein, Cent | Pegel gegen allein, dB |\n"
          "|---|---|---|---|---|---|---|---|---|---|---|\n";
-    for (const Lauf& l : laeufe)
+    for (const Run& l : runs)
     {
         char z[300];
         std::snprintf(z, sizeof z, "| %d→%d | %.1f | %.1f | %.0f | %.0f | %.0f | %.0f | %+.1f | %+.1f | %+.1f | %+.2f |\n", l.n1, l.n2, l.e, l.m.dipDb,
-                      l.m.below10Ms, l.m.below20Ms, l.m.anMs, l.m.settledMs, l.m.peakDb, l.m.jumpDb, l.ton(), l.pegel());
+                      l.m.below10Ms, l.m.below20Ms, l.m.anMs, l.m.settledMs, l.m.peakDb, l.m.jumpDb, l.tone(), l.level());
         f << z;
     }
     REQUIRE(f.good());
 }
 
 /// Mulde (Median, tiefste) und Abrisse einer Auswahl.
-struct Uebersicht
+struct Overview
 {
-    std::size_t laeufe = 0, abriss = 0;
-    double median = 0.0, tiefste = 0.0;
+    std::size_t runs = 0, breaksOff = 0;
+    double median = 0.0, lowest = 0.0;
 };
 template <typename F>
-Uebersicht uebersicht(const std::vector<Lauf>& laeufe, const F& nimm)
+Overview overview(const std::vector<Run>& runs, const F& take)
 {
-    Uebersicht u;
+    Overview u;
     std::vector<double> m;
-    for (const Lauf& l : laeufe)
-        if (nimm(l))
+    for (const Run& l : runs)
+        if (take(l))
         {
             m.push_back(l.m.dipDb);
-            u.abriss += l.m.breaksOff() ? 1 : 0;
+            u.breaksOff += l.m.breaksOff() ? 1 : 0;
         }
-    u.laeufe = m.size();
-    u.tiefste = m.empty() ? 0.0 : *std::min_element(m.begin(), m.end());
-    u.median = medianVon(std::move(m));
+    u.runs = m.size();
+    u.lowest = m.empty() ? 0.0 : *std::min_element(m.begin(), m.end());
+    u.median = medianOf(std::move(m));
     return u;
 }
-bool aufwaerts(const Lauf& l) { return l.n2 > l.n1; }
-bool abwaerts(const Lauf& l) { return l.n2 < l.n1; }
+bool upward(const Run& l) { return l.n2 > l.n1; }
+bool isDownward(const Run& l) { return l.n2 < l.n1; }
 
-std::string text(const Uebersicht& u)
+std::string text(const Overview& u)
 {
     char z[160];
-    std::snprintf(z, sizeof z, "%zu Laeufe, Mulde Median %.1f / tiefste %.1f dB, Abriss %zu", u.laeufe, u.median, u.tiefste, u.abriss);
+    std::snprintf(z, sizeof z, "%zu Laeufe, Mulde Median %.1f / tiefste %.1f dB, Abriss %zu", u.runs, u.median, u.lowest, u.breaksOff);
     return z;
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 34m-10h-1 Kern lipReed: Staerke und Rest je Note einer Kette, jede wie die Note allein (KettenNote::stufe)")
+TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: strength and rest per note of a chain — each like the note alone (ChainNote::velocityLevel)")
 {
     const struct
     {
         const char* name;
         int n1, n2;
-        double ab, dauer;
-    } faelle[] = {{"trombone", 58, 62, 1.2, 2.8}, {"trumpet", 65, 70, 1.0, 2.4}, {"alphorn", 61, 66, 2.0, 4.6}};
-    for (const auto& f : faelle)
+        double ab, duration;
+    } cases[] = {{"trombone", 58, 62, 1.2, 2.8}, {"trumpet", 65, 70, 1.0, 2.4}, {"alphorn", 61, 66, 2.0, 4.6}};
+    for (const auto& f : cases)
     {
         CAPTURE(f.name);
-        const BrassPerformance& s = gestimmt(f.name);
+        const BrassPerformance& s = tuned(f.name);
         // ohne Angabe gilt die Stufe des Auftrags: Abtastwert fuer Abtastwert wie ausdruecklich angegeben
-        const Ton ohne = rechneAuftrag(s, ketteAus(s, {{0.0, f.n1, {}}, {f.ab, f.n2, {}}}, f.dauer, -6, 0.6));
-        const Ton mit = rechneAuftrag(s, ketteAus(s, {{0.0, f.n1, -6}, {f.ab, f.n2, -6}}, f.dauer, 0, 0.6));
-        CHECK(ohne.schall == mit.schall);
+        const Audio without = computeJob(s, chainFrom(s, {{0.0, f.n1, {}}, {f.ab, f.n2, {}}}, f.duration, -6, 0.6));
+        const Audio with = computeJob(s, chainFrom(s, {{0.0, f.n1, -6}, {f.ab, f.n2, -6}}, f.duration, 0, 0.6));
+        CHECK(without.soundPressure == with.soundPressure);
         // leise → laut, laut → leise, und unter die Dynamik der Taste (der Rest als Pegel, BD3 a)
         for (const auto& [st1, st2] : std::vector<std::pair<int, int>>{{-14, -2}, {-2, -14}, {-4, -34}})
         {
             CAPTURE(st1);
             CAPTURE(st2);
-            const Ton k = rechneAuftrag(s, ketteAus(s, {{0.0, f.n1, st1}, {f.ab, f.n2, st2}}, f.dauer, 0, f.dauer));
-            const Ton allein = rechneAuftrag(s, ketteAus(s, {{0.0, f.n2, st2}}, f.dauer, 0, f.dauer));
+            const Audio k = computeJob(s, chainFrom(s, {{0.0, f.n1, st1}, {f.ab, f.n2, st2}}, f.duration, 0, f.duration));
+            const Audio alone = computeJob(s, chainFrom(s, {{0.0, f.n2, st2}}, f.duration, 0, f.duration));
             const double f1 = targetToneHz(s, f.n1), f2 = targetToneHz(s, f.n2);
-            const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.schall, k.kessel, kRate, f.ab, f1, f2);
-            const lumi::measure::EndTone e = lumi::measure::measureEnd(allein.schall, allein.kessel, kRate, f1, f2);
-            MESSAGE(std::string(f.name) << " " << f.n1 << " → " << f.n2 << ", Stufe " << st1 << " → " << st2 << " dB: Pegel gegen die Note allein "
-                                        << m.level2Db - e.levelDb << " dB, Ton " << cent(m.hz2, e.hz) << " Cent, Mulde " << m.dipDb << " dB");
+            const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.soundPressure, k.cup, kRate, f.ab, f1, f2);
+            const lumi::measure::EndTone e = lumi::measure::measureEnd(alone.soundPressure, alone.cup, kRate, f1, f2);
+            MESSAGE(std::string(f.name) << " " << f.n1 << " → " << f.n2 << ", velocity level " << st1 << " → " << st2 << " dB: level against the note alone "
+                                        << m.level2Db - e.levelDb << " dB, tone " << cent(m.hz2, e.hz) << " cents, dip " << m.dipDb << " dB");
             CHECK(std::abs(m.level2Db - e.levelDb) <= 1.0);
             CHECK(std::abs(cent(m.hz2, e.hz)) <= 15.0);
         }
     }
 }
 
-TEST_CASE("InstrumentModels 34m-10h-1 Kern lipReed: Expression und Atem laufen ueber die Kette, ein Schub an der Kurve jeder Taste")
+TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: expression and breath run over the chain and a push along the curve of every key")
 {
-    const BrassPerformance& s = gestimmt("trumpet");
-    const double ab = 1.0, dauer = 2.4;
-    const auto mitSpuren = [&](ToneJob a, const std::vector<std::pair<double, double>>& expression, const std::vector<std::pair<double, double>>& atem) {
-        for (const auto& [name, punkte] : {std::pair{std::string(lane::kExpression), expression}, std::pair{std::string(kLaneBreath), atem}})
+    const BrassPerformance& s = tuned("trumpet");
+    const double ab = 1.0, duration = 2.4;
+    const auto withLanes = [&](ToneJob a, const std::vector<std::pair<double, double>>& expression, const std::vector<std::pair<double, double>>& breath) {
+        for (const auto& [name, points] : {std::pair{std::string(lane::kExpression), expression}, std::pair{std::string(kLaneBreath), breath}})
         {
-            if (punkte.empty()) continue;
+            if (points.empty()) continue;
             Lane sp{name, {}};
-            for (const auto& [t, w] : punkte) sp.points.push_back({frames(t), w});
+            for (const auto& [t, w] : points) sp.points.push_back({frames(t), w});
             a.lanes.push_back(std::move(sp));
         }
         return a;
     };
     // die Stufen ueber der Dynamik der Tasten (4,7 und 5,2 dB) — darunter waere die Staerke 0 und die Spuren ohne Wirkung
-    const ToneJob kette = ketteAus(s, {{0.0, 65, 0}, {ab, 70, -2}}, dauer, 0, dauer);
-    const ToneJob allein = ketteAus(s, {{0.0, 70, -2}}, dauer, 0, dauer);
+    const ToneJob chain = chainFrom(s, {{0.0, 65, 0}, {ab, 70, -2}}, duration, 0, duration);
+    const ToneJob alone = chainFrom(s, {{0.0, 70, -2}}, duration, 0, duration);
     const struct
     {
         const char* name;
-        std::vector<std::pair<double, double>> expression, atem;
-    } faelle[] = {{"Expression laeuft 1 → 0,5", {{0.2, 1.0}, {1.8, 0.5}}, {}},
+        std::vector<std::pair<double, double>> expression, breath;
+    } cases[] = {{"Expression laeuft 1 → 0,5", {{0.2, 1.0}, {1.8, 0.5}}, {}},
                   {"Atem laeuft 0,6 → 1", {}, {{0.2, 0.6}, {1.8, 1.0}}},
                   {"Schub 1 → 1,8", {}, {{0.2, 1.0}, {1.8, 1.8}}},
                   {"Schub fest 1,5", {}, {{0.0, 1.5}}}};
-    std::vector<double> pegel;
-    for (const auto& f : faelle)
+    std::vector<double> level;
+    for (const auto& f : cases)
     {
         CAPTURE(f.name);
-        const Ton k = rechneAuftrag(s, mitSpuren(kette, f.expression, f.atem));
-        const Ton a = rechneAuftrag(s, mitSpuren(allein, f.expression, f.atem));
+        const Audio k = computeJob(s, withLanes(chain, f.expression, f.breath));
+        const Audio a = computeJob(s, withLanes(alone, f.expression, f.breath));
         const double f1 = targetToneHz(s, 65), f2 = targetToneHz(s, 70);
-        const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.schall, k.kessel, kRate, ab, f1, f2);
-        const lumi::measure::EndTone e = lumi::measure::measureEnd(a.schall, a.kessel, kRate, f1, f2);
-        MESSAGE(std::string(f.name) << ": Pegel " << m.level2Db << " dB, gegen die Note allein " << m.level2Db - e.levelDb << " dB, Ton " << cent(m.hz2, e.hz) << " Cent");
-        pegel.push_back(m.level2Db);
+        const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.soundPressure, k.cup, kRate, ab, f1, f2);
+        const lumi::measure::EndTone e = lumi::measure::measureEnd(a.soundPressure, a.cup, kRate, f1, f2);
+        MESSAGE(std::string(f.name) << ": level " << m.level2Db << " dB, against the note alone " << m.level2Db - e.levelDb << " dB, tone " << cent(m.hz2, e.hz) << " Cent");
+        level.push_back(m.level2Db);
         CHECK(std::abs(m.level2Db - e.levelDb) <= 1.0);
         CHECK(std::abs(cent(m.hz2, e.hz)) <= 15.0);
     }
-    CHECK(pegel[1] > pegel[0] + 1.0);  // der volle Atem lauter als die halbe Expression, der Schub darueber
-    CHECK(pegel[2] > pegel[1] + 0.5);
+    CHECK(level[1] > level[0] + 1.0);  // der volle Atem lauter als die halbe Expression, der Schub darueber
+    CHECK(level[2] > level[1] + 0.5);
     // ein Verlauf, der ueber die ganze Kette gleich bleibt, klingt wie der feste Wert
-    const Ton fest = rechneAuftrag(s, mitSpuren(kette, {{0.0, 0.7}}, {}));
-    const Ton gleich = rechneAuftrag(s, mitSpuren(kette, {{0.0, 0.7}, {2.0, 0.7}}, {}));
-    double groesste = 0.0, betrag = 0.0;
-    for (std::size_t i = 0; i < fest.schall.size(); ++i)
+    const Audio fixed = computeJob(s, withLanes(chain, {{0.0, 0.7}}, {}));
+    const Audio same = computeJob(s, withLanes(chain, {{0.0, 0.7}, {2.0, 0.7}}, {}));
+    double largest = 0.0, magnitude = 0.0;
+    for (std::size_t i = 0; i < fixed.soundPressure.size(); ++i)
     {
-        groesste = std::max(groesste, std::abs(fest.schall[i] - gleich.schall[i]));
-        betrag = std::max(betrag, std::abs(fest.schall[i]));
+        largest = std::max(largest, std::abs(fixed.soundPressure[i] - same.soundPressure[i]));
+        magnitude = std::max(magnitude, std::abs(fixed.soundPressure[i]));
     }
-    CHECK(groesste <= 1e-6 * betrag);
+    CHECK(largest <= 1e-6 * magnitude);
 }
 
-TEST_CASE("InstrumentModels 34m-10h-1 Kern lipReed: ein Triller aus kurzen gebundenen Noten bleibt stehen, Zug und Ventile folgen")
+TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred notes keeps standing and slide and valves follow")
 {
     // die Zeit der Hand an den abgelesenen Wegen (Ekdahl 2001 Abb. 5.4: 0,43 m; Kemp u. a. 2015 Abb. 2: 0,30 m)
-    const BrassPerformance& p = gestimmt("trombone");
+    const BrassPerformance& p = tuned("trombone");
     CHECK(handTimeS(p, 0.86) == doctest::Approx(0.364).epsilon(0.01));
     CHECK(handTimeS(p, -0.60) == doctest::Approx(0.304).epsilon(0.01));
     CHECK(handTimeS(p, 0.0) == 0.0);
@@ -377,252 +377,252 @@ TEST_CASE("InstrumentModels 34m-10h-1 Kern lipReed: ein Triller aus kurzen gebun
     {
         const char* name;
         int n1, n2;
-        double notenS;
-    } faelle[] = {{"trumpet", 70, 72, 0.08}, {"trombone", 70, 72, 0.10}, {"alphorn", 70, 72, 0.10}};
-    for (const auto& f : faelle)
+        double noteS;
+    } cases[] = {{"trumpet", 70, 72, 0.08}, {"trombone", 70, 72, 0.10}, {"alphorn", 70, 72, 0.10}};
+    for (const auto& f : cases)
     {
         CAPTURE(f.name);
-        const BrassPerformance& s = gestimmt(f.name);
-        std::vector<AuftragNote> noten;
-        const int anzahl = 12;
-        const double vorlauf = 0.8;
-        for (int k = 0; k <= anzahl; ++k) noten.push_back({k == 0 ? 0.0 : vorlauf + f.notenS * (k - 1), k % 2 == 0 ? f.n1 : f.n2, {}});
-        const double letzte = noten.back().abS, dauer = letzte + 1.2;
-        const Ton t = rechneAuftrag(s, ketteAus(s, noten, dauer, -8, dauer));
-        const Ton allein = rechneAuftrag(s, ketteAus(s, {{0.0, f.n1, {}}}, dauer, -8, dauer));
+        const BrassPerformance& s = tuned(f.name);
+        std::vector<JobNote> notes;
+        const int count = 12;
+        const double preRoll = 0.8;
+        for (int k = 0; k <= count; ++k) notes.push_back({k == 0 ? 0.0 : preRoll + f.noteS * (k - 1), k % 2 == 0 ? f.n1 : f.n2, {}});
+        const double last = notes.back().abS, duration = last + 1.2;
+        const Audio t = computeJob(s, chainFrom(s, notes, duration, -8, duration));
+        const Audio alone = computeJob(s, chainFrom(s, {{0.0, f.n1, {}}}, duration, -8, duration));
         const double f1 = targetToneHz(s, f.n1), f2 = targetToneHz(s, f.n2);
-        const lumi::measure::EndTone a = lumi::measure::measureEnd(t.schall, t.kessel, kRate, f1, f2);
-        const lumi::measure::EndTone b = lumi::measure::measureEnd(allein.schall, allein.kessel, kRate, f1, f2);
+        const lumi::measure::EndTone a = lumi::measure::measureEnd(t.soundPressure, t.cup, kRate, f1, f2);
+        const lumi::measure::EndTone b = lumi::measure::measureEnd(alone.soundPressure, alone.cup, kRate, f1, f2);
         // der leiseste Abschnitt von 30 ms im Triller gegen den Dauerton
-        double leisester = 1e9;
-        for (double ab = vorlauf; ab + 0.03 < letzte; ab += 0.01)
+        double softest = 1e9;
+        for (double ab = preRoll; ab + 0.03 < last; ab += 0.01)
         {
             double e = 0.0;
-            for (Frames i = frames(ab); i < frames(ab + 0.03); ++i) e += t.schall[static_cast<std::size_t>(i)] * t.schall[static_cast<std::size_t>(i)];
-            leisester = std::min(leisester, 10.0 * std::log10(e / static_cast<double>(frames(0.03)) + 1e-30) - b.levelDb);
+            for (Frames i = frames(ab); i < frames(ab + 0.03); ++i) e += t.soundPressure[static_cast<std::size_t>(i)] * t.soundPressure[static_cast<std::size_t>(i)];
+            softest = std::min(softest, 10.0 * std::log10(e / static_cast<double>(frames(0.03)) + 1e-30) - b.levelDb);
         }
-        MESSAGE(std::string(f.name) << " Triller " << f.n1 << " / " << f.n2 << " je " << f.notenS * 1e3 << " ms: leisester Abschnitt " << leisester
-                                    << " dB, Ende " << a.levelDb - b.levelDb << " dB, " << cent(a.hz, b.hz) << " Cent");
-        CHECK(leisester > -23.0);
+        MESSAGE(std::string(f.name) << " Triller " << f.n1 << " / " << f.n2 << " per " << f.noteS * 1e3 << " ms: softest section " << softest
+                                    << " dB, end " << a.levelDb - b.levelDb << " dB, " << cent(a.hz, b.hz) << " Cent");
+        CHECK(softest > -23.0);
         CHECK(std::abs(a.levelDb - b.levelDb) <= 1.0);
         CHECK(std::abs(cent(a.hz, b.hz)) <= 15.0);
     }
 }
 
-TEST_CASE("InstrumentModels 34m-10h-1 Waechter: die 87 Paare der Herleitung S294 binden ohne falschen Ton und ohne Abriss (LUMIVIZ_34M10H_MESSUNG=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294 slur without a wrong tone and without a break (LUMIVIZ_34M10H_MESSUNG=<datei.md>)")
 {
     for (const std::string name : {"trombone", "trumpet", "alphorn"})
     {
         CAPTURE(name);
-        BrassPerformance s = gestimmt(name);
+        BrassPerformance s = tuned(name);
         s.legatoTonguingDepth = 0.0;  // die Schwellen der Herleitung §9 gelten dem Wechsel ohne Zunge; den Stoss der Posaune prueft 34m-10h-2
         const bool modal = s.resonator == Resonator::Modal;
-        const std::vector<Lauf> laeufe = rechnePaare(s, paareAus(paareText().at(name)), Slur::Legato);
-        schreibe("Legato ohne Stoss", name, laeufe);
-        std::vector<double> anAuf, anAb;
-        double anMax = 0.0, sprungMax = -1e9, tonMax = 0.0, pegelMax = 0.0;
-        for (const Lauf& l : laeufe)
+        const std::vector<Run> runs = computePairs(s, pairsFrom(pairsText().at(name)), Slur::Legato);
+        write("Legato ohne Stoss", name, runs);
+        std::vector<double> onsetUp, anAb;
+        double anMax = 0.0, jumpMax = -1e9, toneMax = 0.0, levelMax = 0.0;
+        for (const Run& l : runs)
         {
             CAPTURE(l.n1);
             CAPTURE(l.n2);
             CAPTURE(l.e);
-            CHECK(std::abs(l.ton()) <= 15.0);
+            CHECK(std::abs(l.tone()) <= 15.0);
             CHECK_FALSE(l.m.breaksOff());
             CHECK(l.m.dipDb >= -23.0);
-            CHECK(std::abs(l.pegel()) <= 1.0);
-            sprungMax = std::max(sprungMax, l.m.jumpDb);
-            tonMax = std::max(tonMax, std::abs(l.ton()));
-            pegelMax = std::max(pegelMax, std::abs(l.pegel()));
+            CHECK(std::abs(l.level()) <= 1.0);
+            jumpMax = std::max(jumpMax, l.m.jumpDb);
+            toneMax = std::max(toneMax, std::abs(l.tone()));
+            levelMax = std::max(levelMax, std::abs(l.level()));
             // bekannte Abweichung: der 2. Naturton des Alphorns (Taste 42) schwingt langsam ein — gemessen S294 bis 1,2 s auf ihn,
             // 0,19 s von ihm
-            const bool zweiter = modal && (l.n1 == 42 || l.n2 == 42);
+            const bool second = modal && (l.n1 == 42 || l.n2 == 42);
             CHECK(l.m.anMs >= 0.0);
-            if (zweiter)
+            if (second)
                 CHECK(l.m.anMs <= (l.n2 == 42 ? 1300.0 : 200.0));
             else
             {
                 CHECK(l.m.anMs <= (name == "trumpet" ? 40.0 : 150.0));
                 anMax = std::max(anMax, l.m.anMs);
-                (aufwaerts(l) ? anAuf : anAb).push_back(l.m.anMs);
+                (upward(l) ? onsetUp : anAb).push_back(l.m.anMs);
             }
             CHECK(l.m.jumpDb <= 20.0);
         }
-        const Uebersicht u = uebersicht(laeufe, [](const Lauf&) { return true; });
+        const Overview u = overview(runs, [](const Run&) { return true; });
         CHECK(u.median >= -10.0);
-        MESSAGE(name << ": " << text(u) << ", an Median auf " << medianVon(anAuf) << " / ab " << medianVon(anAb) << " / groesste " << anMax
-                     << " ms, Sprung groesster " << sprungMax << " dB, Ton hoechstens " << tonMax << " Cent, Pegel hoechstens " << pegelMax
-                     << " dB neben der Note allein");
+        MESSAGE(name << ": " << text(u) << ", on median up " << medianOf(onsetUp) << " / down " << medianOf(anAb) << " / largest " << anMax
+                     << " ms, jump largest " << jumpMax << " dB, tone at most " << toneMax << " cents, level at most " << levelMax
+                     << " dB beside the note alone");
     }
 }
 
-TEST_CASE("InstrumentModels 34m-10h-5 Waechter: leise Ventilbindungen der Trompete brechen nicht ein (BH4 a)")
+TEST_CASE("InstrumentModels 34m-10h-5 guard: soft valve slurs of the trumpet do not collapse (BH4 a)")
 {
     // S297: im Arban verloren 29 von 336 gebundenen Noten mehr als 6 dB; Ursache war die Ventilzeit von 20 ms (Protokoll
     // `proben/2026-12-20_S297_boegen_messung.md` §3). Ein Einbruch: mehr als 60 ms nach dem Wechsel noch mehr als 6 dB unter dem
     // stehenden Ton der zweiten Note. Bekannte Abweichung mit 10 ms: hoechstens 6 von 192 Paaren, hoechstens 110 ms.
-    const BrassPerformance& s = gestimmt("trumpet");
-    std::vector<std::pair<int, int>> paare;
+    const BrassPerformance& s = tuned("trumpet");
+    std::vector<std::pair<int, int>> pairs;
     for (int a = 55; a <= 80; ++a)
         for (const int i : {-4, -3, -2, -1, 1, 2, 3, 4})
-            if (a + i >= 54 && a + i <= 80) paare.emplace_back(a, a + i);
-    REQUIRE(paare.size() == 192);
-    const double ab = 0.6, dauer = 1.1;
-    std::vector<double> mulde(paare.size()), unterMs(paare.size());
-    std::vector<ToneJob> auftraege;
-    for (const auto& [a, b] : paare) auftraege.push_back(ketteAus(s, {{0.0, a, {}}, {ab, b, {}}}, dauer, velocityLevelOf(0.3), dauer));
-    parallelJe(paare.size(), [&](std::size_t i) {
-        const Ton t = rechneAuftrag(s, auftraege[i]);
-        const auto pegel = [&](double von, double bis) {
+            if (a + i >= 54 && a + i <= 80) pairs.emplace_back(a, a + i);
+    REQUIRE(pairs.size() == 192);
+    const double ab = 0.6, duration = 1.1;
+    std::vector<double> dip(pairs.size()), belowMs(pairs.size());
+    std::vector<ToneJob> jobs;
+    for (const auto& [a, b] : pairs) jobs.push_back(chainFrom(s, {{0.0, a, {}}, {ab, b, {}}}, duration, velocityLevelOf(0.3), duration));
+    parallelJe(pairs.size(), [&](std::size_t i) {
+        const Audio t = computeJob(s, jobs[i]);
+        const auto level = [&](double from, double to) {
             double e = 0.0;
-            for (Frames n = frames(von); n < frames(bis); ++n) e += t.schall[static_cast<std::size_t>(n)] * t.schall[static_cast<std::size_t>(n)];
-            return 10.0 * std::log10(e / static_cast<double>(frames(bis) - frames(von)) + 1e-30);
+            for (Frames n = frames(from); n < frames(to); ++n) e += t.soundPressure[static_cast<std::size_t>(n)] * t.soundPressure[static_cast<std::size_t>(n)];
+            return 10.0 * std::log10(e / static_cast<double>(frames(to) - frames(from)) + 1e-30);
         };
-        const double steht = pegel(ab + 0.3, ab + 0.47);
+        const double isSteady = level(ab + 0.3, ab + 0.47);
         for (int k = 0; k < 60; ++k)
         {
-            const double h = pegel(ab + 0.005 * k, ab + 0.005 * k + 0.01) - steht;
-            mulde[i] = std::min(mulde[i], h);
-            if (h < -6.0) unterMs[i] = 5.0 * (k + 1);
+            const double h = level(ab + 0.005 * k, ab + 0.005 * k + 0.01) - isSteady;
+            dip[i] = std::min(dip[i], h);
+            if (h < -6.0) belowMs[i] = 5.0 * (k + 1);
         }
     });
-    std::size_t bricht = 0;
-    std::ostringstream wer;
-    for (std::size_t i = 0; i < paare.size(); ++i)
+    std::size_t breaks = 0;
+    std::ostringstream who;
+    for (std::size_t i = 0; i < pairs.size(); ++i)
     {
-        CAPTURE(paare[i].first);
-        CAPTURE(paare[i].second);
-        CHECK(mulde[i] >= -23.0);
-        CHECK(unterMs[i] <= 110.0);
-        if (unterMs[i] <= 60.0) continue;
-        ++bricht;
-        wer << " " << paare[i].first << ">" << paare[i].second << " (" << unterMs[i] << " ms, " << mulde[i] << " dB)";
+        CAPTURE(pairs[i].first);
+        CAPTURE(pairs[i].second);
+        CHECK(dip[i] >= -23.0);
+        CHECK(belowMs[i] <= 110.0);
+        if (belowMs[i] <= 60.0) continue;
+        ++breaks;
+        who << " " << pairs[i].first << ">" << pairs[i].second << " (" << belowMs[i] << " ms, " << dip[i] << " dB)";
     }
-    MESSAGE("trumpet, " << s.valveTimeS * 1e3 << " ms: " << bricht << " von " << paare.size() << " Paaren brechen ein:" << wer.str() << "; Mulde Median "
-                        << medianVon(mulde) << ", tiefste " << *std::min_element(mulde.begin(), mulde.end()) << " dB");
-    CHECK(bricht <= 6);
+    MESSAGE("trumpet, " << s.valveTimeS * 1e3 << " ms: " << breaks << " of " << pairs.size() << " pairs collapse:" << who.str() << "; dip median "
+                        << medianOf(dip) << ", deepest " << *std::min_element(dip.begin(), dip.end()) << " dB");
+    CHECK(breaks <= 6);
 }
 
-TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Soft tongue senkt den Pegel am Wechsel wie hergeleitet, die Posaune stoesst im Legato, wo der Zug laeuft (BH1 a)")
+TEST_CASE("InstrumentModels 34m-10h-2 guard: Soft tongue lowers the level at the change as derived and the trombone tongues in the legato where the slide moves (BH1 a)")
 {
     // Herleitung S294 §7: Mulde Median auf / ab bei 50 % ueber 60 ms
     const struct
     {
         const char* name;
-        double auf, ab;
-    } faelle[] = {{"trombone", -12.4, -15.2}, {"trumpet", -12.4, -10.6}, {"alphorn", -10.3, -9.3}};
-    for (const auto& f : faelle)
+        double isOpen, ab;
+    } cases[] = {{"trombone", -12.4, -15.2}, {"trumpet", -12.4, -10.6}, {"alphorn", -10.3, -9.3}};
+    for (const auto& f : cases)
     {
         CAPTURE(f.name);
-        const std::vector<Lauf> laeufe = rechnePaare(gestimmt(f.name), paareAus(paareText().at(f.name)), Slur::Soft);
-        schreibe("Soft tongue", f.name, laeufe);
-        for (const Lauf& l : laeufe)
+        const std::vector<Run> runs = computePairs(tuned(f.name), pairsFrom(pairsText().at(f.name)), Slur::Soft);
+        write("Soft tongue", f.name, runs);
+        for (const Run& l : runs)
         {
             CAPTURE(l.n1);
             CAPTURE(l.n2);
             CAPTURE(l.e);
-            CHECK(std::abs(l.ton()) <= 15.0);
-            CHECK(std::abs(l.pegel()) <= 1.0);
+            CHECK(std::abs(l.tone()) <= 15.0);
+            CHECK(std::abs(l.level()) <= 1.0);
         }
-        const Uebersicht auf = uebersicht(laeufe, aufwaerts), ab = uebersicht(laeufe, abwaerts);
-        MESSAGE(std::string(f.name) << " Soft tongue auf: " << text(auf) << "; ab: " << text(ab));
-        CHECK(std::abs(auf.median - f.auf) <= 1.5);
+        const Overview isOpen = overview(runs, upward), ab = overview(runs, isDownward);
+        MESSAGE(std::string(f.name) << " Soft tongue up: " << text(isOpen) << "; down: " << text(ab));
+        CHECK(std::abs(isOpen.median - f.isOpen) <= 1.5);
         CHECK(std::abs(ab.median - f.ab) <= 1.5);
     }
     // die Posaune im Legato: der Stoss nur, wo der Zug laeuft
-    const BrassPerformance& s = gestimmt("trombone");
-    const auto stossVon = [&](int n1, int n2, Slur b) {
+    const BrassPerformance& s = tuned("trombone");
+    const auto tonguingOf = [&](int n1, int n2, Slur b) {
         BrassStroke a;
         a.chain = {{0.0, n1, targetToneHz(s, n1)}, {1.0, n2, targetToneHz(s, n2), false, b}};
         return controllerFrom(s, a).changes.at(1).tonguing;
     };
-    CHECK(stossVon(58, 54, Slur::Legato) == 0.3);
-    CHECK(stossVon(58, 54, Slur::Soft) == 0.5);
-    CHECK(stossVon(58, 62, Slur::Legato) == 0.0);  // 1 cm Zug
-    CHECK(stossVon(58, 62, Slur::Soft) == 0.5);
-    const std::vector<Lauf> legato = rechnePaare(s, paareAus(paareText().at("trombone")), Slur::Legato);
-    schreibe("Legato der Posaune mit Stoss", "trombone", legato);
-    for (const Lauf& l : legato)
+    CHECK(tonguingOf(58, 54, Slur::Legato) == 0.3);
+    CHECK(tonguingOf(58, 54, Slur::Soft) == 0.5);
+    CHECK(tonguingOf(58, 62, Slur::Legato) == 0.0);  // 1 cm Zug
+    CHECK(tonguingOf(58, 62, Slur::Soft) == 0.5);
+    const std::vector<Run> legato = computePairs(s, pairsFrom(pairsText().at("trombone")), Slur::Legato);
+    write("Legato der Posaune mit Stoss", "trombone", legato);
+    for (const Run& l : legato)
     {
         CAPTURE(l.n1);
         CAPTURE(l.n2);
         CAPTURE(l.e);
-        CHECK(std::abs(l.ton()) <= 15.0);
-        CHECK(std::abs(l.pegel()) <= 1.0);
+        CHECK(std::abs(l.tone()) <= 15.0);
+        CHECK(std::abs(l.level()) <= 1.0);
         CHECK_FALSE(l.m.breaksOff());
         CHECK(l.m.dipDb >= -26.0);  // Herleitung §7: −25,5 dB
     }
-    MESSAGE("trombone Legato auf: " << text(uebersicht(legato, aufwaerts)) << "; ab: " << text(uebersicht(legato, abwaerts)));
+    MESSAGE("trombone Legato up: " << text(overview(legato, upward)) << "; down: " << text(overview(legato, isDownward)));
 }
 
-TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide der Posaune gleitet ueber den Zug ohne Mulde, gestimmte Lage, Ausweichlage, sonst Legato (BH3 a)")
+TEST_CASE("InstrumentModels 34m-10h-2 guard: Slide of the trombone glides over the slide without a dip; tuned position; alternate position; otherwise Legato (BH3 a)")
 {
-    const BrassPerformance& s = gestimmt("trombone");
-    const auto steuerung = [&](int n1, int n2) {
+    const BrassPerformance& s = tuned("trombone");
+    const auto controller = [&](int n1, int n2) {
         BrassStroke a;
         a.chain = {{0.0, n1, targetToneHz(s, n1)}, {1.5, n2, targetToneHz(s, n2), false, Slur::Slide}};
         return controllerFrom(s, a);
     };
-    const auto paare = paareAus("58>54,54>58,53>48,48>53,58>56,56>58,62>59,59>62,65>62,62>65,46>41,41>46");
-    const std::vector<Lauf> laeufe = rechnePaare(s, paare, Slur::Slide);
-    schreibe("Slide ueber den Zug", "trombone", laeufe);
-    double tief = 0.0, tonGestimmt = 0.0, tonAus = 0.0;
-    int ausweichlagen = 0, legato = 0;
-    for (const Lauf& l : laeufe)
+    const auto pairs = pairsFrom("58>54,54>58,53>48,48>53,58>56,56>58,62>59,59>62,65>62,62>65,46>41,41>46");
+    const std::vector<Run> runs = computePairs(s, pairs, Slur::Slide);
+    write("Slide ueber den Zug", "trombone", runs);
+    double low = 0.0, toneTuned = 0.0, toneOff = 0.0;
+    int alternatePositions = 0, legato = 0;
+    for (const Run& l : runs)
     {
         CAPTURE(l.n1);
         CAPTURE(l.n2);
         CAPTURE(l.e);
-        const BrassController st = steuerung(l.n1, l.n2);
+        const BrassController st = controller(l.n1, l.n2);
         const LinkChange& w = st.changes.at(1);
-        CHECK(std::abs(l.pegel()) <= 2.0);
+        CHECK(std::abs(l.level()) <= 2.0);
         CHECK_FALSE(l.m.breaksOff());
         if (w.glideS <= 0.0)
         {
             ++legato;  // der Zug reicht nicht
-            CHECK(std::abs(l.ton()) <= 15.0);
+            CHECK(std::abs(l.tone()) <= 15.0);
             continue;
         }
         CHECK(l.m.dipDb >= -3.0);
-        tief = std::min(tief, l.m.dipDb);
+        low = std::min(low, l.m.dipDb);
         CHECK(w.glideS >= handTimeS(s, st.extra[1] - st.extra[0]) - 1e-12);  // nie schneller als die Hand
-        const bool aus = w.lipNote != l.n2;
-        ausweichlagen += aus ? 1 : 0;
-        CHECK(std::abs(l.ton()) <= (aus ? 20.0 : 5.0));
-        (aus ? tonAus : tonGestimmt) = std::max(aus ? tonAus : tonGestimmt, std::abs(l.ton()));
+        const bool out = w.lipNote != l.n2;
+        alternatePositions += out ? 1 : 0;
+        CHECK(std::abs(l.tone()) <= (out ? 20.0 : 5.0));
+        (out ? toneOff : toneTuned) = std::max(out ? toneOff : toneTuned, std::abs(l.tone()));
     }
-    MESSAGE("Slide der Posaune: " << laeufe.size() << " Laeufe, davon Ausweichlage " << ausweichlagen << ", Zug reicht nicht " << legato
-                                  << "; Mulde tiefste " << tief << " dB, Ton gestimmt " << tonGestimmt << " / Ausweichlage " << tonAus << " Cent");
-    CHECK(steuerung(65, 62).changes[1].lipNote == 65);  // 5. Teilton gestimmt, gespielt auf dem 6.
-    CHECK(steuerung(62, 65).changes[1].glideS == 0.0);   // kuerzer als geschlossen
+    MESSAGE("Slide of the trombone: " << runs.size() << " runs, of these alternate position " << alternatePositions << ", slide not long enough " << legato
+                                  << "; dip deepest " << low << " dB, tone tuned " << toneTuned << " / alternate position " << toneOff << " Cent");
+    CHECK(controller(65, 62).changes[1].lipNote == 65);  // 5. Teilton gestimmt, gespielt auf dem 6.
+    CHECK(controller(62, 65).changes[1].glideS == 0.0);   // kuerzer als geschlossen
     // die Dauer: 50 ms je Halbton, am Zug wenigstens die Zeit der Hand, hoechstens die Note davor
-    CHECK(steuerung(58, 54).changes[1].glideS > 0.2);
-    BrassStroke kurz;
-    kurz.chain = {{0.0, 58, targetToneHz(s, 58)}, {0.1, 54, targetToneHz(s, 54), false, Slur::Slide}};
-    CHECK(controllerFrom(s, kurz).changes[1].glideS == doctest::Approx(0.1));
+    CHECK(controller(58, 54).changes[1].glideS > 0.2);
+    BrassStroke brief;
+    brief.chain = {{0.0, 58, targetToneHz(s, 58)}, {0.1, 54, targetToneHz(s, 54), false, Slur::Slide}};
+    CHECK(controllerFrom(s, brief).changes[1].glideS == doctest::Approx(0.1));
 }
 
-TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide an fester Bohrung ist das Lippenglissando, der Abriss in der Tiefe mit Wert (BH3 a)")
+TEST_CASE("InstrumentModels 34m-10h-2 guard: Slide on a fixed bore is the lip glissando and the break in the low range with its value (BH3 a)")
 {
-    const BrassPerformance& tr = gestimmt("trumpet");
-    const std::vector<Lauf> t = rechnePaare(tr, paareAus("58>70,70>58,65>74,74>65,58>62,62>58,60>62,62>60,62>67,67>62,65>69,69>65,72>74,74>72"), Slur::Slide);
-    schreibe("Slide ueber die Lippe", "trumpet", t);
-    for (const Lauf& l : t)
+    const BrassPerformance& tr = tuned("trumpet");
+    const std::vector<Run> t = computePairs(tr, pairsFrom("58>70,70>58,65>74,74>65,58>62,62>58,60>62,62>60,62>67,67>62,65>69,69>65,72>74,74>72"), Slur::Slide);
+    write("Slide ueber die Lippe", "trumpet", t);
+    for (const Run& l : t)
     {
         CAPTURE(l.n1);
         CAPTURE(l.n2);
         CAPTURE(l.e);
-        CHECK(std::abs(l.ton()) <= 15.0);
-        CHECK(std::abs(l.pegel()) <= 1.0);
+        CHECK(std::abs(l.tone()) <= 15.0);
+        CHECK(std::abs(l.level()) <= 1.0);
         CHECK_FALSE(l.m.breaksOff());
         CHECK(l.m.dipDb >= -27.0);  // gemessen −26,0 dB (74 → 65 im pp), im mf und ff −16 dB
         if (l.e > 0.3) CHECK(l.m.dipDb >= -16.0);
         CHECK(l.m.jumpDb <= 20.0);
     }
-    MESSAGE("trumpet Slide auf: " << text(uebersicht(t, aufwaerts)) << "; ab: " << text(uebersicht(t, abwaerts)));
-    const BrassPerformance& al = gestimmt("alphorn");
-    const std::vector<Lauf> a = rechnePaare(al, paareAus("54>66,66>54,61>70,70>61,49>58,58>49,42>54,54>42,66>68,68>66,70>72,72>70"), Slur::Slide);
-    schreibe("Slide ueber die Lippe", "alphorn", a);
-    for (const Lauf& l : a)
+    MESSAGE("trumpet Slide up: " << text(overview(t, upward)) << "; down: " << text(overview(t, isDownward)));
+    const BrassPerformance& al = tuned("alphorn");
+    const std::vector<Run> a = computePairs(al, pairsFrom("54>66,66>54,61>70,70>61,49>58,58>49,42>54,54>42,66>68,68>66,70>72,72>70"), Slur::Slide);
+    write("Slide ueber die Lippe", "alphorn", a);
+    for (const Run& l : a)
     {
         CAPTURE(l.n1);
         CAPTURE(l.n2);
@@ -630,51 +630,51 @@ TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide an fester Bohrung ist das 
         // bekannte Abweichung: hinab auf den 2. Naturton (54 → 42) steht die Note nach 2,5 s noch nicht (im pp 45 dB zu leise)
         if (l.n2 != 42)
         {
-            CHECK(std::abs(l.ton()) <= 15.0);  // sonst kommt sie ueberall an, auch nach einem Abriss
-            CHECK(std::abs(l.pegel()) <= 1.0);
+            CHECK(std::abs(l.tone()) <= 15.0);  // sonst kommt sie ueberall an, auch nach einem Abriss
+            CHECK(std::abs(l.level()) <= 1.0);
         }
         // aufwaerts und abwaerts bis zum 6. Naturton (Taste 61) ohne Abriss
-        if (aufwaerts(l) || l.n2 >= 61) CHECK_FALSE(l.m.breaksOff());
+        if (upward(l) || l.n2 >= 61) CHECK_FALSE(l.m.breaksOff());
     }
     // bekannte Abweichung: hinab unter den 6. Naturton (Herleitung §8: bei 600 ms 5 von 12, tiefste −42 dB)
-    const Uebersicht tiefe = uebersicht(a, [](const Lauf& l) { return abwaerts(l) && l.n2 < 61; });
-    MESSAGE("alphorn Slide auf: " << text(uebersicht(a, aufwaerts)) << "; ab: " << text(uebersicht(a, abwaerts)) << "; davon unter den 6. Naturton: " << text(tiefe));
-    CHECK(tiefe.abriss <= 5);
-    CHECK(tiefe.tiefste >= -50.0);
+    const Overview depth = overview(a, [](const Run& l) { return isDownward(l) && l.n2 < 61; });
+    MESSAGE("alphorn Slide up: " << text(overview(a, upward)) << "; down: " << text(overview(a, isDownward)) << "; of these below the 6th natural tone: " << text(depth));
+    CHECK(depth.breaksOff <= 5);
+    CHECK(depth.lowest >= -50.0);
 }
 
-TEST_CASE("InstrumentModels 34m-10h-2 Rechenzeit: eine Kette gegen den gehaltenen Ton, Anteil an der Echtzeit (nur Zahlen)")
+TEST_CASE("InstrumentModels 34m-10h-2 compute time: a chain against the held tone — share of real time (numbers only)")
 {
-    const double dauer = 4.0;
+    const double duration = 4.0;
     for (const std::string name : {"trombone", "trumpet", "alphorn"})
     {
-        const BrassPerformance& s = gestimmt(name);
+        const BrassPerformance& s = tuned(name);
         const int n1 = name == "alphorn" ? 66 : 58, n2 = name == "alphorn" ? 68 : name == "trombone" ? 54 : 60;
         // die Expression laeuft wie ueber die App; vier Noten je Sekunde
-        const auto auftrag = [&](bool kette, Slur b) {
-            std::vector<AuftragNote> noten;
-            for (int k = 0; k < (kette ? 16 : 1); ++k) noten.push_back({0.25 * k, k % 2 == 0 ? n1 : n2, {}});
-            ToneJob a = ketteAus(s, noten, dauer, -3, dauer);
+        const auto job = [&](bool chain, Slur b) {
+            std::vector<JobNote> notes;
+            for (int k = 0; k < (chain ? 16 : 1); ++k) notes.push_back({0.25 * k, k % 2 == 0 ? n1 : n2, {}});
+            ToneJob a = chainFrom(s, notes, duration, -3, duration);
             for (std::size_t i = 1; i < a.notes.size(); ++i) a.notes[i].slur = b;
-            a.lanes.push_back(Lane{std::string(lane::kExpression), {{0, 0.6}, {frames(dauer), 1.0}}});
+            a.lanes.push_back(Lane{std::string(lane::kExpression), {{0, 0.6}, {frames(duration), 1.0}}});
             return a;
         };
         // zum Vergleich ein einzelner Ton mit laufendem Pitch: am bewegten Zug rechnet die Schleife zwei Filtersaetze je Takt
-        ToneJob pitch = auftrag(false, Slur::New);
+        ToneJob pitch = job(false, Slur::New);
         pitch.lanes.push_back(Lane{std::string(lane::kPitch), {}});
         for (int k = 0; k <= 16; ++k) pitch.lanes.back().points.push_back({frames(0.25 * k), k % 2 == 0 ? 0.0 : -200.0});
-        const ToneJob faelle[] = {auftrag(false, Slur::New), auftrag(true, Slur::Legato), auftrag(true, Slur::Slide), pitch};
-        double beste[4] = {1e9, 1e9, 1e9, 1e9};
-        for (int runde = 0; runde < 3; ++runde)
+        const ToneJob cases[] = {job(false, Slur::New), job(true, Slur::Legato), job(true, Slur::Slide), pitch};
+        double best[4] = {1e9, 1e9, 1e9, 1e9};
+        for (int round = 0; round < 3; ++round)
             for (std::size_t i = 0; i < 4; ++i)
             {
                 std::vector<float> t;
-                const auto beginn = std::chrono::steady_clock::now();
-                computeBrassTone(s, strokeFrom(faelle[i], s), t, faelle[i].frames);
-                beste[i] = std::min(beste[i], std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count());
+                const auto start = std::chrono::steady_clock::now();
+                computeBrassTone(s, strokeFrom(cases[i], s), t, cases[i].frames);
+                best[i] = std::min(best[i], std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
             }
-        MESSAGE(name << ": gehalten " << 100.0 * beste[0] / dauer << " %, Legato " << 100.0 * beste[1] / dauer << " %, Slide " << 100.0 * beste[2] / dauer
-                     << " %, ein Ton mit laufendem Pitch " << 100.0 * beste[3] / dauer << " % der Echtzeit");
-        CHECK(beste[1] > 0.0);
+        MESSAGE(name << ": held " << 100.0 * best[0] / duration << " %, Legato " << 100.0 * best[1] / duration << " %, Slide " << 100.0 * best[2] / duration
+                     << " %, a tone with running Pitch " << 100.0 * best[3] / duration << " % of real time");
+        CHECK(best[1] > 0.0);
     }
 }

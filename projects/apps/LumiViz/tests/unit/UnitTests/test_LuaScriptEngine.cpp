@@ -44,7 +44,7 @@ double evalOrFail(LuaScriptEngine& lua, const char* expr)
 // Audio analysis (getspec/getosc/gettime, AVS-faithful)
 // =============================================================================
 
-TEST_CASE("LuaEngine: Audio — getspec/getosc/gettime lesen die VisData (AVS-treu)")
+TEST_CASE("LuaEngine: audio — getspec/getosc/gettime read the VisData (true to AVS)")
 {
     LuaScriptEngine lua;
 
@@ -77,7 +77,7 @@ TEST_CASE("LuaEngine: Audio — getspec/getosc/gettime lesen die VisData (AVS-tr
     CHECK(evalOrFail(lua, "gettime(2.5)") == doctest::Approx(10.0));
 }
 
-TEST_CASE("LuaEngine: getspecdb — WebAudio-dB-Skala der Shadertoy-Audio-Textur (S67)")
+TEST_CASE("LuaEngine: getspecdb — WebAudio dB scale of the Shadertoy audio texture (S67)")
 {
     LuaScriptEngine lua;
 
@@ -110,7 +110,7 @@ TEST_CASE("LuaEngine: getspecdb — WebAudio-dB-Skala der Shadertoy-Audio-Textur
 // Sandbox
 // =============================================================================
 
-TEST_CASE("LuaEngine: Sandbox — Whitelist, keine Stdlib, unbekannte Variablen = 0")
+TEST_CASE("LuaEngine: sandbox — whitelist; no stdlib; unknown variables = 0")
 {
     LuaScriptEngine lua;
 
@@ -138,7 +138,7 @@ TEST_CASE("LuaEngine: Sandbox — Whitelist, keine Stdlib, unbekannte Variablen 
 // EEL-Prelude — Golden-Tests (Semantik-Vertrag Import-Analyse §7.2)
 // =============================================================================
 
-TEST_CASE("LuaEngine: eel-Prelude — Integer-Modulo (nseel_asm_mod, S48)")
+TEST_CASE("LuaEngine: eel prelude — integer modulo (nseel_asm_mod; S48)")
 {
     LuaScriptEngine lua;
     CHECK(evalOrFail(lua, "eel.mod(7, 3)") == doctest::Approx(1.0));
@@ -150,7 +150,7 @@ TEST_CASE("LuaEngine: eel-Prelude — Integer-Modulo (nseel_asm_mod, S48)")
     CHECK(evalOrFail(lua, "eel.mod(7.4, 3.2)") == doctest::Approx(1.0)); // round: 7 % 3
 }
 
-TEST_CASE("LuaEngine: eel-Prelude — Epsilon-Logik (1e-5)")
+TEST_CASE("LuaEngine: eel prelude — epsilon logic (1e-5)")
 {
     LuaScriptEngine lua;
     CHECK(evalOrFail(lua, "eel.equal(1, 1.000001)") == doctest::Approx(1.0));
@@ -163,7 +163,7 @@ TEST_CASE("LuaEngine: eel-Prelude — Epsilon-Logik (1e-5)")
     CHECK(evalOrFail(lua, "eel.below(2, 1)") == doctest::Approx(0.0));
 }
 
-TEST_CASE("LuaEngine: eel-Prelude — sqrt/sign/sigmoid/toint/Bit-Ops")
+TEST_CASE("LuaEngine: eel prelude — sqrt/sign/sigmoid/toint/bit ops")
 {
     LuaScriptEngine lua;
     CHECK(evalOrFail(lua, "eel.sqrt(-4)") == doctest::Approx(2.0));  // sqrt(|x|), nie NaN
@@ -175,7 +175,7 @@ TEST_CASE("LuaEngine: eel-Prelude — sqrt/sign/sigmoid/toint/Bit-Ops")
     CHECK(evalOrFail(lua, "eel.bitor(5, 2)") == doctest::Approx(7.0));
 }
 
-TEST_CASE("LuaEngine: eel-Prelude — rand ist Integer, deterministisch seedbar")
+TEST_CASE("LuaEngine: eel prelude — rand is an integer and can be seeded deterministically")
 {
     LuaScriptEngine luaA;
     LuaScriptEngine luaB;
@@ -198,7 +198,7 @@ TEST_CASE("LuaEngine: eel-Prelude — rand ist Integer, deterministisch seedbar"
     }
 }
 
-TEST_CASE("LuaEngine: eel-Prelude — megabuf engine-lokal, Index-Regeln")
+TEST_CASE("LuaEngine: eel prelude — megabuf local to the engine; index rules")
 {
     LuaScriptEngine lua;
     CHECK(evalOrFail(lua, "eel.mbwrite(5, 3.5)") == doctest::Approx(3.5)); // assign-Semantik
@@ -213,7 +213,7 @@ TEST_CASE("LuaEngine: eel-Prelude — megabuf engine-lokal, Index-Regeln")
     CHECK(evalOrFail(other, "eel.mbread(5)") == doctest::Approx(0.0));
 }
 
-TEST_CASE("LuaEngine: app-globales Atomic-Register-Set (Entscheid §10.3)")
+TEST_CASE("LuaEngine: app-global atomic register set (decision §10.3)")
 {
     LuaScriptEngine luaA;
     LuaScriptEngine luaB;
@@ -227,7 +227,7 @@ TEST_CASE("LuaEngine: app-globales Atomic-Register-Set (Entscheid §10.3)")
 // Slot-Modell
 // =============================================================================
 
-TEST_CASE("LuaEngine: Slots — Init einmal, Frame kumuliert, Env geteilt")
+TEST_CASE("LuaEngine: slots — Init once; Frame accumulates; env shared")
 {
     LuaScriptEngine lua;
     REQUIRE(lua.compile(Slot::Init, "counter = 10", "t.init"));
@@ -246,7 +246,7 @@ TEST_CASE("LuaEngine: Slots — Init einmal, Frame kumuliert, Env geteilt")
     CHECK_FALSE(lua.has(Slot::Frame));
 }
 
-TEST_CASE("LuaEngine: Fehlerbehandlung — Compile-Fehler und Laufzeit-Abschaltung")
+TEST_CASE("LuaEngine: error handling — compile errors and switch-off at runtime")
 {
     LuaScriptEngine lua;
 
@@ -284,7 +284,7 @@ std::vector<lumi::modules::SuperscopePoint> runScope(lumi::modules::SuperscopeMo
 
 } // namespace
 
-TEST_CASE("Superscope-Lua: Point-Skript liefert Geometrie, Frame-Skript setzt n")
+TEST_CASE("Superscope Lua: Point script delivers geometry and Frame script sets n")
 {
     lumi::modules::SuperscopeModule scope;
     scope.setPointCount(32);
@@ -307,7 +307,7 @@ TEST_CASE("Superscope-Lua: Point-Skript liefert Geometrie, Frame-Skript setzt n"
     CHECK(scope.lastScriptError().empty());
 }
 
-TEST_CASE("Superscope-Lua: Skript-Farben überschreiben den Gradient")
+TEST_CASE("Superscope Lua: script colors override the gradient")
 {
     lumi::modules::SuperscopeModule scope;
     scope.setPointCount(8);
@@ -322,7 +322,7 @@ TEST_CASE("Superscope-Lua: Skript-Farben überschreiben den Gradient")
     CHECK(points.front().b == doctest::Approx(0.0f));
 }
 
-TEST_CASE("Superscope-Lua: v transportiert Audio, Variablen persistieren über Frames")
+TEST_CASE("Superscope Lua: v carries audio and variables persist across frames")
 {
     lumi::modules::SuperscopeModule scope;
     scope.setPointCount(8);
@@ -340,7 +340,7 @@ TEST_CASE("Superscope-Lua: v transportiert Audio, Variablen persistieren über F
     CHECK(scope.getVariable("frames") == doctest::Approx(2.0));
 }
 
-TEST_CASE("Superscope-Lua: ohne Point-Skript fällt der Preset-Pfad zurück")
+TEST_CASE("Superscope Lua: without a Point script the preset path takes over")
 {
     lumi::modules::SuperscopeModule scope;
     scope.setPreset(lumi::modules::SuperscopePreset::HorizontalScope);
@@ -357,7 +357,7 @@ TEST_CASE("Superscope-Lua: ohne Point-Skript fällt der Preset-Pfad zurück")
     CHECK(anyNonZero);
 }
 
-TEST_CASE("Superscope-Lua: Laufzeitfehler im Point-Skript -> Fallback statt Absturz")
+TEST_CASE("Superscope Lua: runtime error in the Point script -> fallback instead of a crash")
 {
     lumi::modules::SuperscopeModule scope;
     scope.setPointCount(8);
@@ -369,7 +369,7 @@ TEST_CASE("Superscope-Lua: Laufzeitfehler im Point-Skript -> Fallback statt Abst
     CHECK(scope.lastScriptError().find("kaputt") != std::string::npos);
 }
 
-TEST_CASE("Superscope-Lua: Builtin-Preset laeuft als EEL-Skript, t gehoert dem Skript")
+TEST_CASE("Superscope Lua: builtin preset runs as an EEL script and t belongs to the script")
 {
     // Regression (Session 32): der Host darf `t` nie ueberschreiben — die
     // Preset-Strings akkumulieren es selbst (Spiral: Frame "t=t+0.015").
@@ -385,7 +385,7 @@ TEST_CASE("Superscope-Lua: Builtin-Preset laeuft als EEL-Skript, t gehoert dem S
     CHECK(scope.getVariable("t") == doctest::Approx(0.03));
 }
 
-TEST_CASE("Superscope-Lua: Preset-Variablen kollidieren nicht mit Host-Namen")
+TEST_CASE("Superscope Lua: preset variables do not collide with host names")
 {
     // Regression (Session 32b): Lissajous nutzte `b` (= Host-Beat-Variable,
     // wird jeden Frame geklobbert) und Hypocycloid `R`+`r` (EEL/Lua sind
@@ -430,7 +430,7 @@ TEST_CASE("Superscope-Lua: Preset-Variablen kollidieren nicht mit Host-Namen")
     }
 }
 
-TEST_CASE("Superscope-Lua: DNA hat leere Slots und faellt auf C++ zurueck")
+TEST_CASE("Superscope Lua: DNA has empty slots and falls back to C++")
 {
     lumi::modules::SuperscopeModule scope;
     scope.setPreset(lumi::modules::SuperscopePreset::DNA);
@@ -441,7 +441,7 @@ TEST_CASE("Superscope-Lua: DNA hat leere Slots und faellt auf C++ zurueck")
     REQUIRE_FALSE(points.empty());  // native DNA-Geometrie rendert
 }
 
-TEST_CASE("Superscope-Lua: Param-Schnittstelle script.lua schaltet den Modus")
+TEST_CASE("Superscope Lua: param interface script.lua switches the mode")
 {
     lumi::modules::SuperscopeModule scope;
     lumi::modules::ParamValue value;
@@ -459,7 +459,7 @@ TEST_CASE("Superscope-Lua: Param-Schnittstelle script.lua schaltet den Modus")
 // Performance (Analyse-Versprechen: 1000 Punkte × 60 fps << Frame-Budget)
 // =============================================================================
 
-TEST_CASE("Superscope-Lua: Performance — 1000 Punkte Spiral-Skript")
+TEST_CASE("Superscope Lua: performance — 1000 points spiral script")
 {
     lumi::modules::SuperscopeModule scope;
     scope.setPointCount(1000);
@@ -480,7 +480,7 @@ TEST_CASE("Superscope-Lua: Performance — 1000 Punkte Spiral-Skript")
         std::chrono::duration<double, std::milli>(elapsed).count() / kFrames;
 
     CAPTURE(scope.lastScriptError());
-    MESSAGE("Superscope-Lua: 1000 Punkte -> " << msPerFrame << " ms/Frame");
+    MESSAGE("Superscope Lua: 1000 points -> " << msPerFrame << " ms/Frame");
     // 60-fps-Budget ist 16.7 ms; die Analyse erwartet <1 ms — 5 ms als robuste Schranke
     CHECK(msPerFrame < 5.0);
 }

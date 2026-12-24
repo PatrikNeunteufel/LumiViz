@@ -39,12 +39,12 @@ using namespace lumi::composer;
 namespace
 {
 
-Clip clipVon(const QString& name, std::int64_t start, std::int64_t ende)
+Clip clipOf(const QString& name, std::int64_t start, std::int64_t end)
 {
     Clip c;
     c.file = QStringLiteral("C:/lumiviz-test/") + name;
     c.startMs = start;
-    c.endMs = ende;
+    c.endMs = end;
     return c;
 }
 
@@ -55,23 +55,23 @@ Composition probe()
     Composition k;
     Channel ch1;
     ch1.name = QStringLiteral("CH1");
-    ch1.clips = {clipVon(QStringLiteral("Rot.lvfx"), 0, 20000), clipVon(QStringLiteral("Blau.lvfx"), 30000, 60000)};
+    ch1.clips = {clipOf(QStringLiteral("Rot.lvfx"), 0, 20000), clipOf(QStringLiteral("Blau.lvfx"), 30000, 60000)};
     ch1.clips[0].setFades(3000, 5000);
-    ClipSegment stueck;
-    stueck.placement = 0.5;
-    stueck.extentMs = 6000;
-    ch1.clips[1].pieces.push_back(stueck);
+    ClipSegment piece;
+    piece.placement = 0.5;
+    piece.extentMs = 6000;
+    ch1.clips[1].pieces.push_back(piece);
     ch1.clips[1].baseLevel = 0.8;
 
     Channel ch2;
     ch2.name = QStringLiteral("CH2");
-    ch2.clips = {clipVon(QStringLiteral("Ein langer Name fuer ein Preset.milk"), 15000, 35000)};
+    ch2.clips = {clipOf(QStringLiteral("Ein langer Name fuer ein Preset.milk"), 15000, 35000)};
     ch2.clips[0].mixMode = MixMode::Additive;
 
     Channel a1;
     a1.art = ChannelKind::Audio;
     a1.name = QStringLiteral("A1");
-    a1.clips = {clipVon(QStringLiteral("Song.mp3"), 5000, 50000)};
+    a1.clips = {clipOf(QStringLiteral("Song.mp3"), 5000, 50000)};
     a1.clips[0].onsetMs = 2000;
     a1.clips[0].quellMs = 60000;
     a1.clips[0].setFades(2000, 8000);
@@ -79,24 +79,24 @@ Composition probe()
     Channel ch3;
     ch3.name = QStringLiteral("CH3");
     ch3.an = false;
-    ch3.clips = {clipVon(QStringLiteral("Aus.avs"), 10000, 25000)};
+    ch3.clips = {clipOf(QStringLiteral("Aus.avs"), 10000, 25000)};
 
     k.channels = {ch1, ch2, a1, ch3};
     for (int i = 4; i < 10; ++i)
     {
-        Channel weiter;
-        weiter.name = QStringLiteral("CH%1").arg(i);
-        weiter.clips = {clipVon(QStringLiteral("Nr%1.lvfx").arg(i), i * 3000, i * 3000 + 12000)};
-        k.channels.push_back(weiter);
+        Channel advance;
+        advance.name = QStringLiteral("CH%1").arg(i);
+        advance.clips = {clipOf(QStringLiteral("Nr%1.lvfx").arg(i), i * 3000, i * 3000 + 12000)};
+        k.channels.push_back(advance);
     }
     k.assignColors();
 
     k.fadeInMs = 4000;
     k.fadeOutMs = 6000;
-    TotalSegment gesamt;
-    gesamt.centerMs = 20000;
-    gesamt.extentMs = 5000;
-    k.totalSegments.push_back(gesamt);
+    TotalSegment total;
+    total.centerMs = 20000;
+    total.extentMs = 5000;
+    k.totalSegments.push_back(total);
     k.visualCurve.baseLevel = 0.7;
     k.audioCurve.fadeInMs = 2000;
     TotalSegment karaoke;
@@ -108,45 +108,45 @@ Composition probe()
 }
 
 /// Eine gerechnete Huellkurve fuer den Song (60 s, ein Wert je 50 ms).
-std::vector<float> huelle()
+std::vector<float> envelope()
 {
-    std::vector<float> werte(1200);
-    for (std::size_t i = 0; i < werte.size(); ++i)
-        werte[i] = 0.15f + 0.8f * static_cast<float>(std::abs(std::sin(static_cast<double>(i) * 0.037)));
-    return werte;
+    std::vector<float> values(1200);
+    for (std::size_t i = 0; i < values.size(); ++i)
+        values[i] = 0.15f + 0.8f * static_cast<float>(std::abs(std::sin(static_cast<double>(i) * 0.037)));
+    return values;
 }
 
-void maus(QWidget& ziel, QEvent::Type art, QPoint ort, Qt::MouseButton taste, Qt::MouseButtons tasten)
+void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
 {
-    QMouseEvent ereignis(art, QPointF(ort), QPointF(ziel.mapToGlobal(ort)), taste, tasten, Qt::NoModifier);
-    QCoreApplication::sendEvent(&ziel, &ereignis);
+    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
+    QCoreApplication::sendEvent(&target, &event);
 }
 
-void klick(QWidget& ziel, QPoint ort)
+void click(QWidget& target, QPoint place)
 {
-    maus(ziel, QEvent::MouseButtonPress, ort, Qt::LeftButton, Qt::LeftButton);
-    maus(ziel, QEvent::MouseButtonRelease, ort, Qt::LeftButton, Qt::NoButton);
+    mouse(target, QEvent::MouseButtonPress, place, Qt::LeftButton, Qt::LeftButton);
+    mouse(target, QEvent::MouseButtonRelease, place, Qt::LeftButton, Qt::NoButton);
 }
 
-void rad(QWidget& ziel, QPoint ort, int raster, Qt::KeyboardModifiers tasten, bool quer = false)
+void rad(QWidget& target, QPoint place, int grid, Qt::KeyboardModifiers keys, bool transverse = false)
 {
-    QWheelEvent ereignis(QPointF(ort), QPointF(ziel.mapToGlobal(ort)), QPoint(),
-                         quer ? QPoint(raster, 0) : QPoint(0, raster), Qt::NoButton, tasten, Qt::NoScrollPhase,
+    QWheelEvent event(QPointF(place), QPointF(target.mapToGlobal(place)), QPoint(),
+                         transverse ? QPoint(grid, 0) : QPoint(0, grid), Qt::NoButton, keys, Qt::NoScrollPhase,
                          false);
-    QCoreApplication::sendEvent(&ziel, &ereignis);
+    QCoreApplication::sendEvent(&target, &event);
 }
 
-struct Zustand
+struct State
 {
     const char* name;
-    std::function<void(Timeline&)> stelleEin;
+    std::function<void(Timeline&)> adjustAxis;
 };
 
 }  // namespace
 
-TEST_SUITE("Achse")
+TEST_SUITE("Axis")
 {
-    TEST_CASE("Zeitachse des Composers: jeder Zustand ergibt ein Bild (Beleg fuer den Umbau auf die Basis)")
+    TEST_CASE("Timeline of the Composer: every state yields an image (evidence for the move to the base)")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
@@ -154,46 +154,46 @@ TEST_SUITE("Achse")
         QApplication app{argc, argv};
 
         const Composition k = probe();
-        const QString ordner = qEnvironmentVariable("LUMIVIZ_ACHSE_BILDER");
-        if (!ordner.isEmpty()) REQUIRE(QDir().mkpath(ordner));
-        QString zahlen;
-        QTextStream text(&zahlen);
+        const QString folder = qEnvironmentVariable("LUMIVIZ_ACHSE_BILDER");
+        if (!folder.isEmpty()) REQUIRE(QDir().mkpath(folder));
+        QString numbers;
+        QTextStream text(&numbers);
 
-        const auto frisch = [&](int breit = 900, int hoch = 320) {
-            auto achse = std::make_unique<Timeline>();
-            achse->resize(breit, hoch);
-            achse->setEnvelope(k.channels[2].clips[0].file, huelle(), 50);
-            achse->setComposition(k, true);
-            achse->setAn(true);
-            achse->setPosition(12000);
-            (void)achse->grab();  // ohne Fenster kommt das erste resizeEvent erst hier
-            return achse;
+        const auto fresh = [&](int wide = 900, int high = 320) {
+            auto axis = std::make_unique<Timeline>();
+            axis->resize(wide, high);
+            axis->setEnvelope(k.channels[2].clips[0].file, envelope(), 50);
+            axis->setComposition(k, true);
+            axis->setAn(true);
+            axis->setPosition(12000);
+            (void)axis->grab();  // ohne Fenster kommt das erste resizeEvent erst hier
+            return axis;
         };
 
-        const auto halteFest = [&](const char* name, Timeline& achse, QWidget& bild) {
-            const QImage gezeichnet = bild.grab().toImage();
-            CHECK_FALSE(gezeichnet.isNull());
-            text << name << ": rollX " << achse.rollX() << " / " << achse.rollXMax() << ", rollY " << achse.rollY()
-                 << " / " << achse.rollYMax() << ", msJePixel " << QString::number(achse.msJePixel(), 'g', 12)
-                 << ", ganz " << achse.showsWholeTime() << ", prozent " << achse.rowPercent() << ", verstellt "
-                 << achse.zoomChanged() << ", inhalt " << achse.contentHeight() << ", kanalHoch "
-                 << achse.channelHeight() << ", masterHoch " << achse.masterHeight() << ", xVon";
+        const auto capture = [&](const char* name, Timeline& axis, QWidget& image) {
+            const QImage drawn = image.grab().toImage();
+            CHECK_FALSE(drawn.isNull());
+            text << name << ": rollX " << axis.rollX() << " / " << axis.rollXMax() << ", rollY " << axis.rollY()
+                 << " / " << axis.rollYMax() << ", msJePixel " << QString::number(axis.msJePixel(), 'g', 12)
+                 << ", ganz " << axis.showsWholeTime() << ", prozent " << axis.rowPercent() << ", verstellt "
+                 << axis.zoomChanged() << ", inhalt " << axis.contentHeight() << ", kanalHoch "
+                 << axis.channelHeight() << ", masterHoch " << axis.masterHeight() << ", xVon";
             for (const std::int64_t ms : {std::int64_t{0}, std::int64_t{8000}, std::int64_t{30000}, std::int64_t{60000}})
-                text << ' ' << achse.xOf(ms);
+                text << ' ' << axis.xOf(ms);
             text << ", stelleVon";
-            for (const int x : {0, Timeline::kHeaderWidth, 300, 600, 899}) text << ' ' << achse.positionOf(x);
+            for (const int x : {0, Timeline::kHeaderWidth, 300, 600, 899}) text << ' ' << axis.positionOf(x);
             text << ", zeileBei";
-            for (const int y : {5, 30, 60, 100, 150, 250, 319}) text << ' ' << achse.rowAt(y);
+            for (const int y : {5, 30, 60, 100, 150, 250, 319}) text << ' ' << axis.rowAt(y);
             text << ", zeileOben";
-            for (const int zeile : {-4, -1, 0, 3, 9}) text << ' ' << achse.rowTop(zeile);
-            text << ", yVonZeile " << achse.yOfRow(0) << ' ' << achse.yOfRow(5) << ", kanalBei "
-                 << achse.channelAt(150) << ", auswahl " << achse.selectedChannel() << ' ' << achse.selectedClip()
-                 << ", stelle " << achse.positionMs() << '\n';
-            if (!ordner.isEmpty())
-                CHECK(gezeichnet.save(QDir(ordner).filePath(QString::fromLatin1(name) + QStringLiteral(".png"))));
+            for (const int row : {-4, -1, 0, 3, 9}) text << ' ' << axis.rowTop(row);
+            text << ", yVonZeile " << axis.yOfRow(0) << ' ' << axis.yOfRow(5) << ", kanalBei "
+                 << axis.channelAt(150) << ", auswahl " << axis.selectedChannel() << ' ' << axis.selectedClip()
+                 << ", stelle " << axis.positionMs() << '\n';
+            if (!folder.isEmpty())
+                CHECK(drawn.save(QDir(folder).filePath(QString::fromLatin1(name) + QStringLiteral(".png"))));
         };
 
-        const std::vector<Zustand> zustaende = {
+        const std::vector<State> states = {
             {"01_ganz", [](Timeline&) {}},
             {"02_composer_aus", [](Timeline& a) { a.setAn(false); }},
             {"03_zoom4", [](Timeline& a) { a.zoomTime(4.0, a.xOf(8000)); }},
@@ -216,7 +216,7 @@ TEST_SUITE("Achse")
             {"12_bearbeiten_gewaehlt",
              [](Timeline& a) {
                  a.setEditing(true);
-                 klick(a, QPoint(a.xOf(45000), a.yOfRow(0)));
+                 click(a, QPoint(a.xOf(45000), a.yOfRow(0)));
                  a.setPart(Part{PartKind::Segment, 0});
              }},
             {"13_master_gewaehlt",
@@ -267,9 +267,9 @@ TEST_SUITE("Achse")
              [](Timeline& a) {
                  a.zoomTime(4.0, a.xOf(0));
                  a.setRollX(200);
-                 maus(a, QEvent::MouseButtonPress, QPoint(500, 150), Qt::MiddleButton, Qt::MiddleButton);
-                 maus(a, QEvent::MouseMove, QPoint(430, 120), Qt::NoButton, Qt::MiddleButton);
-                 maus(a, QEvent::MouseButtonRelease, QPoint(430, 120), Qt::MiddleButton, Qt::NoButton);
+                 mouse(a, QEvent::MouseButtonPress, QPoint(500, 150), Qt::MiddleButton, Qt::MiddleButton);
+                 mouse(a, QEvent::MouseMove, QPoint(430, 120), Qt::NoButton, Qt::MiddleButton);
+                 mouse(a, QEvent::MouseButtonRelease, QPoint(430, 120), Qt::MiddleButton, Qt::NoButton);
              }},
             {"24_fit_nach_zoom",
              [](Timeline& a) {
@@ -281,81 +281,81 @@ TEST_SUITE("Achse")
              [](Timeline& a) {
                  QObject::connect(&a, &Timeline::jump, &a, [&a](qint64 ms) { a.setPosition(ms); });
                  a.zoomTime(3.0, 500);
-                 klick(a, QPoint(640, 10));
+                 click(a, QPoint(640, 10));
              }},
         };
-        for (const Zustand& zustand : zustaende)
+        for (const State& state : states)
         {
-            auto achse = frisch();
-            zustand.stelleEin(*achse);
-            halteFest(zustand.name, *achse, *achse);
+            auto axis = fresh();
+            state.adjustAxis(*axis);
+            capture(state.name, *axis, *axis);
         }
 
         // --- andere Kompositionen und Groessen
         {
-            auto achse = frisch();
-            Composition fest = k;
-            fest.lengthMs = 80000;
-            achse->setComposition(fest, true);
-            achse->setAn(true);
-            halteFest("30_festes_ende", *achse, *achse);
+            auto axis = fresh();
+            Composition fixed = k;
+            fixed.lengthMs = 80000;
+            axis->setComposition(fixed, true);
+            axis->setAn(true);
+            capture("30_festes_ende", *axis, *axis);
         }
         {
-            auto achse = frisch();
-            achse->setComposition({}, false);
-            halteFest("31_nichts_geladen", *achse, *achse);
+            auto axis = fresh();
+            axis->setComposition({}, false);
+            capture("31_nichts_geladen", *axis, *axis);
         }
         {
-            auto achse = frisch();
-            achse->setComposition({}, true);
-            achse->setEditing(true);
-            halteFest("32_leer_bearbeiten", *achse, *achse);
+            auto axis = fresh();
+            axis->setComposition({}, true);
+            axis->setEditing(true);
+            capture("32_leer_bearbeiten", *axis, *axis);
         }
         {
-            auto achse = frisch(420, 200);
-            achse->zoomTime(2.0, 200);
-            halteFest("33_schmal", *achse, *achse);
+            auto axis = fresh(420, 200);
+            axis->zoomTime(2.0, 200);
+            capture("33_schmal", *axis, *axis);
         }
         {
             // hineingezoomt, dann breiter: passt wieder alles, ist sie wieder ganz
-            auto achse = frisch(600, 320);
-            achse->zoomTime(1.2, achse->xOf(5000));
-            achse->resize(1100, 320);
-            halteFest("34_breiter", *achse, *achse);
+            auto axis = fresh(600, 320);
+            axis->zoomTime(1.2, axis->xOf(5000));
+            axis->resize(1100, 320);
+            capture("34_breiter", *axis, *axis);
         }
         {
             // am Anschlag gerollt, dann hoeher: das Rollen kommt in seine neuen Grenzen
-            auto achse = frisch(900, 320);
-            achse->setRollY(99999);
-            achse->resize(900, 420);
-            halteFest("35_hoeher", *achse, *achse);
+            auto axis = fresh(900, 320);
+            axis->setRollY(99999);
+            axis->resize(900, 420);
+            capture("35_hoeher", *axis, *axis);
         }
 
         // --- der Rahmen mit den Rollbalken
         {
-            auto* achse = frisch().release();  // der Rahmen uebernimmt sie
-            TimelineFrame rahmen(achse);
-            rahmen.resize(900, 320);
-            (void)rahmen.grab();
-            achse->zoomTime(4.0, achse->xOf(8000));
-            achse->setRollY(40);
-            halteFest("40_rahmen", *achse, rahmen);
-            text << "40_rahmen: senkrecht " << rahmen.verticalBar()->maximum() << ' '
-                 << rahmen.verticalBar()->value() << ' ' << rahmen.verticalBar()->pageStep()
-                 << ", waagrecht " << rahmen.horizontalBar()->maximum() << ' ' << rahmen.horizontalBar()->value()
-                 << ' ' << rahmen.horizontalBar()->pageStep() << '\n';
-            rahmen.horizontalBar()->setValue(120);
-            rahmen.verticalBar()->setValue(10);
-            halteFest("41_rahmen_balken", *achse, rahmen);
+            auto* axis = fresh().release();  // der Rahmen uebernimmt sie
+            TimelineFrame frame(axis);
+            frame.resize(900, 320);
+            (void)frame.grab();
+            axis->zoomTime(4.0, axis->xOf(8000));
+            axis->setRollY(40);
+            capture("40_rahmen", *axis, frame);
+            text << "40_rahmen: senkrecht " << frame.verticalBar()->maximum() << ' '
+                 << frame.verticalBar()->value() << ' ' << frame.verticalBar()->pageStep()
+                 << ", waagrecht " << frame.horizontalBar()->maximum() << ' ' << frame.horizontalBar()->value()
+                 << ' ' << frame.horizontalBar()->pageStep() << '\n';
+            frame.horizontalBar()->setValue(120);
+            frame.verticalBar()->setValue(10);
+            capture("41_rahmen_balken", *axis, frame);
         }
 
         text.flush();
-        if (!ordner.isEmpty())
+        if (!folder.isEmpty())
         {
-            QFile datei(QDir(ordner).filePath(QStringLiteral("zustand.txt")));
-            REQUIRE(datei.open(QIODevice::WriteOnly | QIODevice::Truncate));
-            datei.write(zahlen.toUtf8());
-            MESSAGE("Bilder der Achse abgelegt in " << ordner.toStdString());
+            QFile file(QDir(folder).filePath(QStringLiteral("zustand.txt")));
+            REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            file.write(numbers.toUtf8());
+            MESSAGE("Images of the axis stored in " << folder.toStdString());
         }
     }
 }

@@ -23,17 +23,17 @@
 namespace
 {
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
-        QCoreApplication::setApplicationName(QStringLiteral("Suchordner"));
+        QCoreApplication::setApplicationName(QStringLiteral("SearchFolders"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -41,24 +41,24 @@ struct EigeneEinstellungen
     }
 };
 
-QString datei(const QTemporaryDir& tmp, const QString& rel)
+QString file(const QTemporaryDir& tmp, const QString& rel)
 {
-    const QString pfad = QDir(tmp.path()).filePath(rel);
-    REQUIRE(QDir().mkpath(QFileInfo(pfad).absolutePath()));
-    QFile f(pfad);
+    const QString filePath = QDir(tmp.path()).filePath(rel);
+    REQUIRE(QDir().mkpath(QFileInfo(filePath).absolutePath()));
+    QFile f(filePath);
     REQUIRE(f.open(QIODevice::WriteOnly));
     f.write("x");
-    return QDir::cleanPath(pfad);
+    return QDir::cleanPath(filePath);
 }
 
 }  // namespace
 
-TEST_SUITE("Suchordner")
+TEST_SUITE("SearchFolders")
 {
-    TEST_CASE("Suchordner: die Liste in den Einstellungen — der alte einzelne Ordner gilt, bis sie geschrieben wird")
+    TEST_CASE("SearchFolders: the list in the settings — the old single folder applies until it is written")
     {
         namespace so = lumi::core::searchfolders;
-        const EigeneEinstellungen einstellungen;
+        const OwnSettings settings;
 
         CHECK(so::list().isEmpty());
         // der Ordner von frueher (`import/imageSearchDir`) ist der erste Eintrag
@@ -78,65 +78,65 @@ TEST_SUITE("Suchordner")
         CHECK(so::list().isEmpty());
     }
 
-    TEST_CASE("Suchordner: eine Datei finden — beim genannten Namen oder nur beim Dateinamen, der erste Ordner gewinnt")
+    TEST_CASE("SearchFolders: find a file — by the given name or only by the file name; the first folder wins")
     {
         namespace so = lumi::core::searchfolders;
-        const EigeneEinstellungen einstellungen;
+        const OwnSettings settings;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        const QString eins = QDir(tmp.path()).filePath(QStringLiteral("eins"));
-        const QString zwei = QDir(tmp.path()).filePath(QStringLiteral("zwei"));
-        const QString inZwei = datei(tmp, QStringLiteral("zwei/texer_circle.bmp"));
-        const QString tief = datei(tmp, QStringLiteral("zwei/pack/bild.jpg"));
-        REQUIRE(QDir().mkpath(eins));
+        const QString one = QDir(tmp.path()).filePath(QStringLiteral("eins"));
+        const QString two = QDir(tmp.path()).filePath(QStringLiteral("zwei"));
+        const QString inTwo = file(tmp, QStringLiteral("zwei/texer_circle.bmp"));
+        const QString low = file(tmp, QStringLiteral("zwei/pack/bild.jpg"));
+        REQUIRE(QDir().mkpath(one));
 
         CHECK(so::findFile(QStringLiteral("texer_circle.bmp")).isEmpty());  // die Liste ist leer
-        so::setList({eins, QStringLiteral("X:/gibt/es/nicht"), zwei});
-        CHECK(so::findFile(QStringLiteral("texer_circle.bmp")) == inZwei);
-        CHECK(so::findFile(QStringLiteral("pack/bild.jpg")) == tief);              // mit Unterordner, wie genannt
-        CHECK(so::findFile(QStringLiteral("C:\\Winamp\\avs\\texer_circle.bmp")) == inZwei);  // ein fremder Pfad: nur der Name
+        so::setList({one, QStringLiteral("X:/gibt/es/nicht"), two});
+        CHECK(so::findFile(QStringLiteral("texer_circle.bmp")) == inTwo);
+        CHECK(so::findFile(QStringLiteral("pack/bild.jpg")) == low);              // mit Unterordner, wie genannt
+        CHECK(so::findFile(QStringLiteral("C:\\Winamp\\avs\\texer_circle.bmp")) == inTwo);  // ein fremder Pfad: nur der Name
         CHECK(so::findFile(QStringLiteral("bild.jpg")).isEmpty());                 // nicht in Unterordnern gesucht
         CHECK(so::findFile(QStringLiteral("fehlt.bmp")).isEmpty());
         CHECK(so::findFile(QString()).isEmpty());
         CHECK(so::findFile(QStringLiteral("pack")).isEmpty());                     // ein Ordner ist keine Datei
         // dieselbe Datei in einem frueheren Ordner gewinnt
-        const QString inEins = datei(tmp, QStringLiteral("eins/texer_circle.bmp"));
-        CHECK(so::findFile(QStringLiteral("texer_circle.bmp")) == inEins);
+        const QString inOne = file(tmp, QStringLiteral("eins/texer_circle.bmp"));
+        CHECK(so::findFile(QStringLiteral("texer_circle.bmp")) == inOne);
     }
 
-    TEST_CASE("Suchordner: MilkDrop sucht Texturen und Sprites erst beim Preset, dann in der Liste")
+    TEST_CASE("SearchFolders: MilkDrop searches textures and sprites first beside the preset and then in the list")
     {
         namespace so = lumi::core::searchfolders;
-        const EigeneEinstellungen einstellungen;
+        const OwnSettings settings;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         const QString presets = QDir(tmp.path()).filePath(QStringLiteral("auswahl/presets"));
         REQUIRE(QDir().mkpath(presets));
-        const QString sammlung = QDir(tmp.path()).filePath(QStringLiteral("sammlung"));
-        const QString lines = datei(tmp, QStringLiteral("sammlung/textures/lines2.jpg"));
-        const QString stern = datei(tmp, QStringLiteral("sammlung/sprites/stern.png"));
-        const QString lose = datei(tmp, QStringLiteral("sammlung/wolke.png"));
+        const QString collection = QDir(tmp.path()).filePath(QStringLiteral("sammlung"));
+        const QString lines = file(tmp, QStringLiteral("sammlung/textures/lines2.jpg"));
+        const QString star = file(tmp, QStringLiteral("sammlung/sprites/stern.png"));
+        const QString lose = file(tmp, QStringLiteral("sammlung/wolke.png"));
 
         // ohne Liste: beim Preset liegt nichts
         CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("lines2")).isEmpty());
         CHECK(lumi::milkdrop::resolveSpriteFile(presets, QStringLiteral("stern.png")).isEmpty());
         CHECK(lumi::milkdrop::textureSearchDirs(QString()).isEmpty());
 
-        so::setList({sammlung});
+        so::setList({collection});
         CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("lines2")) == lines);
         CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("wolke")) == lose);
-        CHECK(lumi::milkdrop::resolveSpriteFile(presets, QStringLiteral("stern.png")) == stern);
+        CHECK(lumi::milkdrop::resolveSpriteFile(presets, QStringLiteral("stern.png")) == star);
         CHECK(lumi::milkdrop::resolveSpriteFile(presets, QStringLiteral("textures\\lines2.jpg")) == lines);
         // auch ein Knoten ohne Preset-Ordner findet es
         CHECK(lumi::milkdrop::resolveTextureFile(QString(), QStringLiteral("lines2")) == lines);
         // die Ordner der Liste stehen hinter denen des Presets
         const QStringList dirs = lumi::milkdrop::textureSearchDirs(presets);
         CHECK(dirs.first() == QDir(presets).absolutePath() + QStringLiteral("/textures"));
-        CHECK(dirs.mid(dirs.size() - 3) == QStringList{sammlung + QStringLiteral("/textures"),
-                                                       sammlung + QStringLiteral("/sprites"), sammlung});
+        CHECK(dirs.mid(dirs.size() - 3) == QStringList{collection + QStringLiteral("/textures"),
+                                                       collection + QStringLiteral("/sprites"), collection});
 
         // was beim Preset liegt, gilt zuerst
-        const QString beimPreset = datei(tmp, QStringLiteral("auswahl/textures/lines2.png"));
-        CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("lines2")) == beimPreset);
+        const QString besidePreset = file(tmp, QStringLiteral("auswahl/textures/lines2.png"));
+        CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("lines2")) == besidePreset);
     }
 }

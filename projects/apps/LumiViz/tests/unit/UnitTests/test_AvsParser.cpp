@@ -120,7 +120,7 @@ std::filesystem::path corpusDir()
 // Signatur
 // =============================================================================
 
-TEST_CASE("AvsParser: Signatur 0.2 wird akzeptiert, Version erkannt")
+TEST_CASE("AvsParser: signature 0.2 is accepted and the version detected")
 {
     Bytes b;
     b.signature('2').u8(0x01);   // Root-Mode: clear every frame
@@ -133,7 +133,7 @@ TEST_CASE("AvsParser: Signatur 0.2 wird akzeptiert, Version erkannt")
     CHECK(r.effectCount() == 0);
 }
 
-TEST_CASE("AvsParser: Signatur 0.1 wird akzeptiert")
+TEST_CASE("AvsParser: signature 0.1 is accepted")
 {
     Bytes b;
     b.signature('1').u8(0x00);
@@ -143,9 +143,9 @@ TEST_CASE("AvsParser: Signatur 0.1 wird akzeptiert")
     CHECK_FALSE(r.root.list.clearEveryFrame());
 }
 
-TEST_CASE("AvsParser: falsche Signatur und Kurz-Dateien -> ok=false")
+TEST_CASE("AvsParser: wrong signature and short files -> ok=false")
 {
-    SUBCASE("fremder Inhalt")
+    SUBCASE("foreign content")
     {
         const char* junk = "MilkDrop preset ... nicht AVS, aber lang genug ......";
         const ParseResult r =
@@ -153,19 +153,19 @@ TEST_CASE("AvsParser: falsche Signatur und Kurz-Dateien -> ok=false")
         CHECK_FALSE(r.ok);
         CHECK_FALSE(r.error.empty());
     }
-    SUBCASE("falsche Versionsziffer")
+    SUBCASE("wrong version digit")
     {
         Bytes b;
         b.signature('3').u8(0).i32(0).i32(0);
         CHECK_FALSE(parse(b.vec()).ok);
     }
-    SUBCASE("abgeschnittene Signatur")
+    SUBCASE("truncated signature")
     {
         const char* stub = "Nullsoft AVS Preset 0.2";   // ohne 0x1a-Terminator
         CHECK_FALSE(
             parse(reinterpret_cast<const std::uint8_t*>(stub), std::strlen(stub)).ok);
     }
-    SUBCASE("nur Signatur -> leeres Preset (tolerant)")
+    SUBCASE("signature only -> empty preset (tolerant)")
     {
         Bytes b;
         b.signature('2');
@@ -173,14 +173,14 @@ TEST_CASE("AvsParser: falsche Signatur und Kurz-Dateien -> ok=false")
         CHECK(r.ok);
         CHECK(r.effectCount() == 0);
     }
-    SUBCASE("leer") { CHECK_FALSE(parse(nullptr, 0).ok); }
+    SUBCASE("empty") { CHECK_FALSE(parse(nullptr, 0).ok); }
 }
 
 // =============================================================================
 // TLV-Grundformen
 // =============================================================================
 
-TEST_CASE("AvsParser: einzelner Builtin-Effekt (Invert)")
+TEST_CASE("AvsParser: single builtin effect (Invert)")
 {
     Bytes blob;
     blob.i32(1);   // enabled
@@ -198,7 +198,7 @@ TEST_CASE("AvsParser: einzelner Builtin-Effekt (Invert)")
     CHECK(r.warnings.empty());
 }
 
-TEST_CASE("AvsParser: mehrere Effekte in Reihenfolge")
+TEST_CASE("AvsParser: several effects in order")
 {
     Bytes clear;
     clear.i32(1).i32(0x123456).i32(0).i32(0).i32(1);
@@ -217,7 +217,7 @@ TEST_CASE("AvsParser: mehrere Effekte in Reihenfolge")
     CHECK(r.root.children[1].field("roundmode") == 2);
 }
 
-TEST_CASE("AvsParser: Picture (id 34) — NUL-Dateiname zwischen Feldern")
+TEST_CASE("AvsParser: Picture (id 34) — NUL file name between fields")
 {
     Bytes pic;
     pic.i32(1).i32(0).i32(1).i32(0).i32(6);  // enabled, blend, blendavg, adapt, persist
@@ -237,7 +237,7 @@ TEST_CASE("AvsParser: Picture (id 34) — NUL-Dateiname zwischen Feldern")
     CHECK(fx.field("ratio") == 1);
 }
 
-TEST_CASE("AvsParser: Jheriko Global APE — reserved-Skip + NUL-Codes")
+TEST_CASE("AvsParser: Jheriko Global APE — reserved skip + NUL codes")
 {
     Bytes jg;
     jg.i32(1);                          // load = once
@@ -261,7 +261,7 @@ TEST_CASE("AvsParser: Jheriko Global APE — reserved-Skip + NUL-Codes")
     CHECK(fx.slot("beat") == "");
 }
 
-TEST_CASE("AvsParser: Buffer blend APE — vier Felder")
+TEST_CASE("AvsParser: Buffer blend APE — four fields")
 {
     Bytes bb;
     bb.i32(1).i32(8).i32(3).i32(2);  // enabled, bufferB=current, bufferA=4, mode=max
@@ -277,7 +277,7 @@ TEST_CASE("AvsParser: Buffer blend APE — vier Felder")
     CHECK(fx.field("mode") == 2);
 }
 
-TEST_CASE("AvsParser: Color Map APE — Header + erste aktive Map dekodiert")
+TEST_CASE("AvsParser: Color Map APE — header + first active map decoded")
 {
     const char name48[48] = {};
     Bytes cm;
@@ -312,7 +312,7 @@ TEST_CASE("AvsParser: Color Map APE — Header + erste aktive Map dekodiert")
     CHECK(fx.field("cmpos1") == 255);
 }
 
-TEST_CASE("AvsParser: unbekannte Builtin-ID -> Roh-Blob + Warnung")
+TEST_CASE("AvsParser: unknown builtin ID -> raw blob + warning")
 {
     Bytes blob;
     blob.i32(42).i32(43);
@@ -332,7 +332,7 @@ TEST_CASE("AvsParser: unbekannte Builtin-ID -> Roh-Blob + Warnung")
 // EEL-Code-Formate (SuperScope als Traeger des Quartett-Musters)
 // =============================================================================
 
-TEST_CASE("AvsParser: SuperScope neues Format (laengen-praefixierte Slots)")
+TEST_CASE("AvsParser: SuperScope new format (length-prefixed slots)")
 {
     Bytes blob;
     blob.u8(1)                       // Versions-Byte
@@ -364,7 +364,7 @@ TEST_CASE("AvsParser: SuperScope neues Format (laengen-praefixierte Slots)")
     CHECK(fx.field("drawmode") == 1);
 }
 
-TEST_CASE("AvsParser: SuperScope Altformat (4x256-Byte-Bloecke)")
+TEST_CASE("AvsParser: SuperScope old format (4x256-byte blocks)")
 {
     char block[1024] = {};
     std::strcpy(block + 0, "x=i");       // Point
@@ -386,7 +386,7 @@ TEST_CASE("AvsParser: SuperScope Altformat (4x256-Byte-Bloecke)")
     CHECK(fx.colors.empty());
 }
 
-TEST_CASE("AvsParser: Movement mit !rect-Marker und Expression")
+TEST_CASE("AvsParser: Movement with !rect marker and expression")
 {
     Bytes blob;
     blob.i32(32767)             // User-Expression-Effekt
@@ -412,7 +412,7 @@ TEST_CASE("AvsParser: Movement mit !rect-Marker und Expression")
     CHECK(fx.field("subpixel") == 1);
 }
 
-TEST_CASE("AvsParser: Dynamic Movement + Color Modifier Slot-Namen")
+TEST_CASE("AvsParser: Dynamic Movement + Color Modifier slot names")
 {
     Bytes dmove;
     dmove.u8(1)
@@ -450,7 +450,7 @@ TEST_CASE("AvsParser: Dynamic Movement + Color Modifier Slot-Namen")
 // Verschachtelte Effektlisten
 // =============================================================================
 
-TEST_CASE("AvsParser: verschachtelte Liste mit Extended-Data und EEL-Code")
+TEST_CASE("AvsParser: nested list with extended data and EEL code")
 {
     // Listen-Mode: Extended-Size 36, blendin=2, blendout=3 (XOR-1-codiert)
     const std::int32_t mode = (36 << 24) | (2 << 8) | ((3 ^ 1) << 16);
@@ -493,7 +493,7 @@ TEST_CASE("AvsParser: verschachtelte Liste mit Extended-Data und EEL-Code")
     CHECK(r.effectCount() == 2);
 }
 
-TEST_CASE("AvsParser: APE-Alias wird auf Builtin gemappt (Nullsoft MIRROR v1)")
+TEST_CASE("AvsParser: APE alias is mapped to the builtin (Nullsoft MIRROR v1)")
 {
     Bytes mirror;
     mirror.i32(1).i32(3).i32(0).i32(1).i32(4);
@@ -511,7 +511,7 @@ TEST_CASE("AvsParser: APE-Alias wird auf Builtin gemappt (Nullsoft MIRROR v1)")
     CHECK(fx.apeId == "Nullsoft MIRROR v1");
 }
 
-TEST_CASE("AvsParser: Texer II APE — fester Namenspuffer, dann Flags + Skripte")
+TEST_CASE("AvsParser: Texer II APE — fixed name buffer then flags + scripts")
 {
     // Layout an 579 Blobs der Preset-Sammlung gepinnt (S50): der Bildname ist
     // ein FESTER MAX_PATH-Puffer mit NUL-Terminierung, KEIN laengenpraefixierter
@@ -550,7 +550,7 @@ TEST_CASE("AvsParser: Texer II APE — fester Namenspuffer, dann Flags + Skripte
     CHECK(fx.slot("point") == "x=i*2-1;y=0;");
 }
 
-TEST_CASE("AvsParser: unbekannter APE -> Roh-Blob + Warnung")
+TEST_CASE("AvsParser: unknown APE -> raw blob + warning")
 {
     Bytes blob;
     blob.i32(7).i32(8).i32(9);
@@ -571,7 +571,7 @@ TEST_CASE("AvsParser: unbekannter APE -> Roh-Blob + Warnung")
 // Fehlertoleranz (nie hart abbrechen)
 // =============================================================================
 
-TEST_CASE("AvsParser: abgeschnittener Blob -> Warnung, vorherige Effekte bleiben")
+TEST_CASE("AvsParser: truncated blob -> warning and previous effects stay")
 {
     Bytes invert;
     invert.i32(1);
@@ -588,7 +588,7 @@ TEST_CASE("AvsParser: abgeschnittener Blob -> Warnung, vorherige Effekte bleiben
     CHECK(r.warnings[0].find("abgeschnitten") != std::string::npos);
 }
 
-TEST_CASE("AvsParser: negative Blob-Laenge -> Warnung, kein Absturz")
+TEST_CASE("AvsParser: negative blob length -> warning and no crash")
 {
     Bytes b;
     b.signature().u8(0x00);
@@ -599,7 +599,7 @@ TEST_CASE("AvsParser: negative Blob-Laenge -> Warnung, kein Absturz")
     CHECK_FALSE(r.warnings.empty());
 }
 
-TEST_CASE("AvsParser: leerer Effekt-Blob dekodiert zu Default-Feldern")
+TEST_CASE("AvsParser: empty effect blob decodes to default fields")
 {
     Bytes empty;
     Bytes b;
@@ -615,13 +615,13 @@ TEST_CASE("AvsParser: leerer Effekt-Blob dekodiert zu Default-Feldern")
 // Korpus-Lauf (35 Referenz-Presets, lokal unter ../ref — Smoke, umgebungsabhaengig)
 // =============================================================================
 
-TEST_CASE("AvsParser: Referenz-Korpus parst ohne Fehler")
+TEST_CASE("AvsParser: reference corpus parses without errors")
 {
     const std::filesystem::path dir = corpusDir();
     if (!std::filesystem::exists(dir))
     {
-        MESSAGE("Korpus nicht vorhanden (", dir.string(),
-                ") — Smoke-Teil uebersprungen, synthetische Tests decken das Format");
+        MESSAGE("Corpus not present (", dir.string(),
+                ") — smoke part skipped, synthetic tests cover the format");
         return;
     }
 
@@ -660,7 +660,7 @@ TEST_CASE("AvsParser: Referenz-Korpus parst ohne Fehler")
 
     CHECK(files == 35);
     CHECK(effects > 0);
-    MESSAGE("Korpus: ", files, " Dateien, ", effects, " Effekte, ", undecodedNodes,
-            " nicht dekodierte Knoten, ", allWarnings.size(), " Warnungen");
+    MESSAGE("Corpus: ", files, " files, ", effects, " effects, ", undecodedNodes,
+            " nodes not decoded, ", allWarnings.size(), " warnings");
     for (const std::string& w : allWarnings) MESSAGE("  Report: ", w);
 }

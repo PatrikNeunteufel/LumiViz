@@ -40,23 +40,23 @@ using namespace lumi::multieffect;
 namespace {
 
 /// Schreibt eine Vorlagen-Datei von Hand (der Store schreibt nur in user/).
-void schreibe(const QString& pfad, const QString& text)
+void write(const QString& filePath, const QString& text)
 {
-    QDir().mkpath(QFileInfo(pfad).absolutePath());
-    QFile f(pfad);
+    QDir().mkpath(QFileInfo(filePath).absolutePath());
+    QFile f(filePath);
     REQUIRE(f.open(QIODevice::WriteOnly));
     f.write(text.toUtf8());
 }
 
-struct TestWurzel
+struct TestRoot
 {
     QTemporaryDir dir;
-    TestWurzel() { sv::setRootForTesting(dir.path()); }
-    ~TestWurzel() { sv::setRootForTesting(QString()); }
+    TestRoot() { sv::setRootForTesting(dir.path()); }
+    ~TestRoot() { sv::setRootForTesting(QString()); }
 };
 
 /// Knoten, dessen Shader-Feld den Vorlagen-Text traegt (nullopt = kein GLSL).
-std::optional<EffectParams> knotenMit(const QString& key, const std::string& code)
+std::optional<EffectParams> nodeWith(const QString& key, const std::string& code)
 {
     if (key == QLatin1String("shadertoy"))
     {
@@ -99,37 +99,37 @@ std::optional<EffectParams> knotenMit(const QString& key, const std::string& cod
 
 }  // namespace
 
-TEST_CASE("ShaderVorlagen: Empty steht vorn und nennt den Einstieg jedes Schluessels")
+TEST_CASE("ShaderTemplates: Empty stands first and names the entry point of every key")
 {
-    TestWurzel wurzel;
+    TestRoot root;
     for (const QString& key : sv::keys())
     {
         INFO(key.toStdString());
-        const auto eintraege = sv::list(key);
-        REQUIRE_FALSE(eintraege.empty());
-        CHECK(eintraege.front().name == QStringLiteral("Empty"));
-        CHECK(eintraege.front().text == sv::emptyBody(key));
-        const auto* vertrag =
+        const auto entries = sv::list(key);
+        REQUIRE_FALSE(entries.empty());
+        CHECK(entries.front().name == QStringLiteral("Empty"));
+        CHECK(entries.front().text == sv::emptyBody(key));
+        const auto* contract =
             lumi::scriptedit::shaderContract(key.section(QLatin1Char('/'), 0, 0));
-        REQUIRE(vertrag != nullptr);
-        CHECK(lumi::scriptedit::namesFunction(eintraege.front().text, vertrag->function));
+        REQUIRE(contract != nullptr);
+        CHECK(lumi::scriptedit::namesFunction(entries.front().text, contract->function));
     }
     CHECK(sv::list(QStringLiteral("gibtsnicht")).empty());
     CHECK(sv::emptyBody(QStringLiteral("gibtsnicht")).isEmpty());
 }
 
-TEST_CASE("ShaderVorlagen: eigene Vorlage verdraengt die gleichnamige mitgelieferte")
+TEST_CASE("ShaderTemplates: an own template displaces the bundled one of the same name")
 {
-    TestWurzel wurzel;
-    const QString asset = QDir(wurzel.dir.path()).filePath(QStringLiteral("asset/pixelfilter"));
-    schreibe(asset + QStringLiteral("/Grayscale.glsl"), QStringLiteral("// werk"));
-    schreibe(asset + QStringLiteral("/Posterize.glsl"), QStringLiteral("// werk"));
-    schreibe(asset + QStringLiteral("/falsch.hlsl"), QStringLiteral("// andere Endung"));
+    TestRoot root;
+    const QString asset = QDir(root.dir.path()).filePath(QStringLiteral("asset/pixelfilter"));
+    write(asset + QStringLiteral("/Grayscale.glsl"), QStringLiteral("// werk"));
+    write(asset + QStringLiteral("/Posterize.glsl"), QStringLiteral("// werk"));
+    write(asset + QStringLiteral("/falsch.hlsl"), QStringLiteral("// andere Endung"));
 
-    QString pfad;
+    QString filePath;
     REQUIRE(sv::save(QStringLiteral("pixelfilter"), QStringLiteral("Grayscale"),
-                          QStringLiteral("// eigen"), &pfad));
-    CHECK(pfad.endsWith(QStringLiteral("user/pixelfilter/Grayscale.glsl")));
+                          QStringLiteral("// eigen"), &filePath));
+    CHECK(filePath.endsWith(QStringLiteral("user/pixelfilter/Grayscale.glsl")));
 
     const auto e = sv::list(QStringLiteral("pixelfilter"));
     REQUIRE(e.size() == 3);  // Empty + Grayscale (eigen) + Posterize
@@ -141,25 +141,25 @@ TEST_CASE("ShaderVorlagen: eigene Vorlage verdraengt die gleichnamige mitgeliefe
 
     // Stufen-Schluessel sind eigene Unterordner mit eigener Endung.
     REQUIRE(sv::save(QStringLiteral("milkdrop/comp"), QStringLiteral("a/b:c"),
-                          QStringLiteral("shader_body { ret = 0; }"), &pfad));
-    CHECK(pfad.endsWith(QStringLiteral("user/milkdrop/comp/a_b_c.hlsl")));
+                          QStringLiteral("shader_body { ret = 0; }"), &filePath));
+    CHECK(filePath.endsWith(QStringLiteral("user/milkdrop/comp/a_b_c.hlsl")));
     CHECK_FALSE(sv::save(QStringLiteral("gibtsnicht"), QStringLiteral("x"),
                               QStringLiteral("x")));
 }
 
-TEST_CASE("ShaderVorlagen: jede mitgelieferte Vorlage nennt ihren Einstieg, HLSL uebersetzt")
+TEST_CASE("ShaderTemplates: every bundled template names its entry point and HLSL compiles")
 {
-    int geprueft = 0;
+    int checked = 0;
     for (const QString& key : sv::keys())
     {
-        REQUIRE_MESSAGE(!sv::assetDir(key).isEmpty(), "asset/shadertemplates nicht gefunden");
-        const auto* vertrag =
+        REQUIRE_MESSAGE(!sv::assetDir(key).isEmpty(), "asset/shadertemplates not found");
+        const auto* contract =
             lumi::scriptedit::shaderContract(key.section(QLatin1Char('/'), 0, 0));
-        REQUIRE(vertrag != nullptr);
+        REQUIRE(contract != nullptr);
         for (const sv::Entry& e : sv::list(key))
         {
             INFO(key.toStdString() << " / " << e.name.toStdString());
-            CHECK(lumi::scriptedit::namesFunction(e.text, vertrag->function));
+            CHECK(lumi::scriptedit::namesFunction(e.text, contract->function));
             // Eine Vorlage darf nie wie eine ISF-Datei aussehen, wenn sie keine ist.
             CHECK_FALSE(lumi::scriptedit::isIsfFile(e.text));
             if (key.startsWith(QLatin1String("milkdrop")))
@@ -171,13 +171,13 @@ TEST_CASE("ShaderVorlagen: jede mitgelieferte Vorlage nennt ihren Einstieg, HLSL
                 CHECK_MESSAGE(r.ok, r.error);
             }
             if (e.filePath.isEmpty()) continue;
-            ++geprueft;
+            ++checked;
         }
     }
-    CHECK(geprueft >= 16);  // Schutz gegen einen Test, der still nichts prueft
+    CHECK(checked >= 16);  // Schutz gegen einen Test, der still nichts prueft
 }
 
-TEST_CASE("ShaderVorlagen: jede GLSL-Vorlage kompiliert im echten Knoten")
+TEST_CASE("ShaderTemplates: every GLSL template compiles in the real node")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -192,7 +192,7 @@ TEST_CASE("ShaderVorlagen: jede GLSL-Vorlage kompiliert im echten Knoten")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Test uebersprungen");
+        MESSAGE("No GL context possible (headless?) — test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -202,12 +202,12 @@ TEST_CASE("ShaderVorlagen: jede GLSL-Vorlage kompiliert im echten Knoten")
     REQUIRE(ctx.makeCurrent(&surface));
 
     constexpr int kSize = 64;
-    int geprueft = 0;
+    int checked = 0;
     for (const QString& key : sv::keys())
     {
         for (const sv::Entry& e : sv::list(key))
         {
-            const auto params = knotenMit(key, e.text.toStdString());
+            const auto params = nodeWith(key, e.text.toStdString());
             if (!params) continue;  // HLSL: oben ueber den Transpiler
             INFO(key.toStdString() << " / " << e.name.toStdString());
             ChainNode root;
@@ -224,10 +224,10 @@ TEST_CASE("ShaderVorlagen: jede GLSL-Vorlage kompiliert im echten Knoten")
             vis.render(1.0f / 60.0f);
             const std::uint64_t nodeId = vis.chain().children.front().nodeId;
             REQUIRE(nodeId != 0);
-            const std::string fehler = vis.shadertoyError(nodeId);
-            CHECK_MESSAGE(fehler.empty(), fehler);
-            ++geprueft;
+            const std::string errorText = vis.shadertoyError(nodeId);
+            CHECK_MESSAGE(errorText.empty(), errorText);
+            ++checked;
         }
     }
-    CHECK(geprueft >= 18);  // 6 GLSL-Schluessel × (Leer + Dateien)
+    CHECK(checked >= 18);  // 6 GLSL-Schluessel × (Leer + Dateien)
 }

@@ -59,7 +59,7 @@ struct ManagerFixture
 // VERTRAG (dokumentiert in jsonToPreset): JSON unterscheidet int/float nicht — Zahlen
 // kommen IMMER als float zurueck. setParam-Implementierungen muessen float fuer
 // int-Parameter akzeptieren -> Anforderung an die Config-Pipeline (Phase 4)!
-TEST_CASE("PresetManager: savePreset/loadPreset-Roundtrip (Zahlen kommen als float zurueck)")
+TEST_CASE("PresetManager: savePreset/loadPreset round trip (numbers come back as float)")
 {
     ManagerFixture fx;
     REQUIRE(fx.mgr.savePreset(fx.makePreset()));
@@ -124,7 +124,7 @@ TEST_CASE("PresetManager: deletePreset")
     CHECK_FALSE(fx.mgr.deletePreset("equalizer", "UnitTestPreset")); // doppelt loeschen
 }
 
-TEST_CASE("PresetManager: Ueberschreiben aktualisiert den Inhalt")
+TEST_CASE("PresetManager: overwriting updates the content")
 {
     ManagerFixture fx;
     REQUIRE(fx.mgr.savePreset(fx.makePreset()));

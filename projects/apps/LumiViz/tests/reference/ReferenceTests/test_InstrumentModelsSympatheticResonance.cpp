@@ -46,7 +46,7 @@ namespace
 constexpr int kRate = 48000;
 constexpr int kR = kSympatheticRate;
 
-double energie(const std::vector<float>& x, std::size_t ab = 0)
+double energy(const std::vector<float>& x, std::size_t ab = 0)
 {
     double e = 0.0;
     for (std::size_t i = ab; i < x.size(); ++i) e += static_cast<double>(x[i]) * x[i];
@@ -57,100 +57,100 @@ double energie(const std::vector<float>& x, std::size_t ab = 0)
 const SympatheticBody& steinway()
 {
     static const SympatheticBody k = [] {
-        const std::shared_ptr<const lumi::loop::SoundboardInSound> boden = lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d"));
-        REQUIRE(boden != nullptr);
-        return lumi::loop::sympatheticBodyFrom(*boden);
+        const std::shared_ptr<const lumi::loop::SoundboardInSound> noiseFloor = lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d"));
+        REQUIRE(noiseFloor != nullptr);
+        return lumi::loop::sympatheticBodyFrom(*noiseFloor);
     }();
     return k;
 }
 
-const SympatheticResonance& modell()
+const SympatheticResonance& model()
 {
     static const SympatheticResonance m(defaultHammerString(), kDefaultUndampedFrom, steinway());
     return m;
 }
 
 /// Das Szenario des Vergleichs mit dem Prototyp (S302): an, los, gehalten bis (ms), Taste, Lautstaerke; Pedal 0–2000 ms.
-struct Szenario
+struct Scenario
 {
-    std::vector<SympatheticSource> quellen;
-    OpenStrings offen = OpenStrings(88);
-    std::int64_t laenge = 0;
+    std::vector<SympatheticSource> sources;
+    OpenStrings open = OpenStrings(88);
+    std::int64_t length = 0;
 };
 
-const Szenario& vierNoten()
+const Scenario& fourNotes()
 {
-    static const Szenario s = [] {
+    static const Scenario s = [] {
         struct N
         {
-            double an, los, bis;
-            int taste;
-            double laut;
+            double an, los, to;
+            int key;
+            double loudness;
         };
-        const std::vector<N> noten = {{0, 600, 2000, 48, 0.5}, {0, 600, 2000, 64, 0.5}, {500, 900, 2000, 67, 0.6}, {2500, 3000, 3000, 72, 0.5}};
-        const HammerString& saite = defaultHammerString();
-        Szenario z;
-        for (const N& n : noten)
+        const std::vector<N> notes = {{0, 600, 2000, 48, 0.5}, {0, 600, 2000, 64, 0.5}, {500, 900, 2000, 67, 0.6}, {2500, 3000, 3000, 72, 0.5}};
+        const HammerString& stringIndex = defaultHammerString();
+        Scenario z;
+        for (const N& n : notes)
         {
             HammerStrike a;
-            a.key = n.taste;
-            a.hz = 440.0 * std::exp2((n.taste - 69) / 12.0);
-            a.velocityLevel = velocityLevelOf(n.laut);
-            a.hold = std::max<std::int64_t>(1, std::llround(std::round(n.bis - n.an) / 1000.0 * kRate));
-            a.damped = n.taste < kDefaultUndampedFrom;
+            a.key = n.key;
+            a.hz = 440.0 * std::exp2((n.key - 69) / 12.0);
+            a.velocityLevel = velocityLevelOf(n.loudness);
+            a.hold = std::max<std::int64_t>(1, std::llround(std::round(n.to - n.an) / 1000.0 * kRate));
+            a.damped = n.key < kDefaultUndampedFrom;
             a.rate = kRate;
-            const std::int64_t frames = a.hold + hammerTail(saite, a, 30LL * kRate);
-            std::vector<float> kraft;
-            computeHammerTone(saite, a, kraft, frames);
-            for (float& v : kraft) v *= static_cast<float>(kHammerForceReference);
+            const std::int64_t frames = a.hold + hammerTail(stringIndex, a, 30LL * kRate);
+            std::vector<float> force;
+            computeHammerTone(stringIndex, a, force, frames);
+            for (float& v : force) v *= static_cast<float>(kHammerForceReference);
             SympatheticSource q;
-            q.key = n.taste;
+            q.key = n.key;
             q.start = std::llround(n.an / 1000.0 * kR);
-            q.force = resample(kraft, 1, kRate, kR);
-            z.laenge = std::max<std::int64_t>(z.laenge, q.start + static_cast<std::int64_t>(q.force.size()));
-            z.quellen.push_back(std::move(q));
+            q.force = resample(force, 1, kRate, kR);
+            z.length = std::max<std::int64_t>(z.length, q.start + static_cast<std::int64_t>(q.force.size()));
+            z.sources.push_back(std::move(q));
         }
         for (int j = 0; j < 88; ++j)
         {
             if (21 + j >= kDefaultUndampedFrom) continue;
-            std::vector<OpenStretch> roh{{0, 2 * kR}};
-            for (const N& n : noten)
-                if (n.taste == 21 + j) roh.push_back({std::llround(n.an / 1000.0 * kR), std::llround(n.los / 1000.0 * kR)});
-            std::sort(roh.begin(), roh.end(), [](const OpenStretch& a, const OpenStretch& b) { return a.from < b.from; });
-            for (const OpenStretch& x : roh)
-                if (!z.offen[static_cast<std::size_t>(j)].empty() && x.from <= z.offen[static_cast<std::size_t>(j)].back().to)
-                    z.offen[static_cast<std::size_t>(j)].back().to = std::max(z.offen[static_cast<std::size_t>(j)].back().to, x.to);
+            std::vector<OpenStretch> raw{{0, 2 * kR}};
+            for (const N& n : notes)
+                if (n.key == 21 + j) raw.push_back({std::llround(n.an / 1000.0 * kR), std::llround(n.los / 1000.0 * kR)});
+            std::sort(raw.begin(), raw.end(), [](const OpenStretch& a, const OpenStretch& b) { return a.from < b.from; });
+            for (const OpenStretch& x : raw)
+                if (!z.open[static_cast<std::size_t>(j)].empty() && x.from <= z.open[static_cast<std::size_t>(j)].back().to)
+                    z.open[static_cast<std::size_t>(j)].back().to = std::max(z.open[static_cast<std::size_t>(j)].back().to, x.to);
                 else
-                    z.offen[static_cast<std::size_t>(j)].push_back(x);
+                    z.open[static_cast<std::size_t>(j)].push_back(x);
         }
-        z.laenge += 4 * kR;
+        z.length += 4 * kR;
         return z;
     }();
     return s;
 }
 
 /// Die Strecken ab `a`, bei 0 abgeschnitten.
-OpenStrings ab(const OpenStrings& offen, std::int64_t a)
+OpenStrings ab(const OpenStrings& open, std::int64_t a)
 {
-    OpenStrings r(offen.size());
-    for (std::size_t j = 0; j < offen.size(); ++j)
-        for (const OpenStretch& s : offen[j])
+    OpenStrings r(open.size());
+    for (std::size_t j = 0; j < open.size(); ++j)
+        for (const OpenStretch& s : open[j])
             if (s.to > a) r[j].push_back({std::max<std::int64_t>(0, s.from - a), s.to - a});
     return r;
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 31e-2 Mitschwingen: Pegel und Kopplung gegen den Prototyp (MS2 a)")
+TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: level and coupling against the prototype (MS2 a)")
 {
-    const SympatheticResonance& m = modell();
+    const SympatheticResonance& m = model();
     CHECK(m.rate() == kR);
     CHECK(m.bodyModes() == 210);    // Prototyp: 210 Koerpermoden bis 2 kHz
     CHECK(m.stringModes() == 2023);    // … und 2023 Saitenmoden
     REQUIRE(m.coupling().size() == 1143);
-    const auto ueber = std::count_if(m.coupling().begin(), m.coupling().end(),
+    const auto oversampling = std::count_if(m.coupling().begin(), m.coupling().end(),
                                      [](const SympatheticCoupling& k) { return k.bridgeLoss > k.curveLoss; });
-    CHECK(static_cast<double>(ueber) / 1143.0 == doctest::Approx(0.20).epsilon(0.02));
+    CHECK(static_cast<double>(oversampling) / 1143.0 == doctest::Approx(0.20).epsilon(0.02));
     for (const SympatheticCoupling& k : m.coupling())
         if (k.key == 57 && k.partial == 1)
         {
@@ -159,103 +159,103 @@ TEST_CASE("InstrumentModels 31e-2 Mitschwingen: Pegel und Kopplung gegen den Pro
             CHECK(k.factor == doctest::Approx(1.726 / 1.824).epsilon(0.003));
         }
 
-    const Szenario& s = vierNoten();
+    const Scenario& s = fourNotes();
     const auto t0 = std::chrono::steady_clock::now();
-    const std::vector<float> mit = m.compute(s.quellen, s.offen, s.laenge);
-    const double sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    const std::vector<float> trocken = m.throughBody(s.quellen, s.laenge);
-    const double db = 10.0 * std::log10(energie(mit) / energie(trocken));
-    MESSAGE("Mitschwingen gegen die Kraefte durch den Koerper: " << db << " dB (Prototyp −8,1 dB); "
-                                                                  << static_cast<double>(mit.size() / 2) / kR << " s Klang in " << sekunden << " s");
+    const std::vector<float> with = m.compute(s.sources, s.open, s.length);
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    const std::vector<float> dry = m.throughBody(s.sources, s.length);
+    const double db = 10.0 * std::log10(energy(with) / energy(dry));
+    MESSAGE("Sympathetic resonance against the forces through the body: " << db << " dB (prototype −8.1 dB); "
+                                                                  << static_cast<double>(with.size() / 2) / kR << " s of sound in " << seconds << " s");
     CHECK(db == doctest::Approx(-8.1).epsilon(0.05));  // ±0,4 dB: Daempfer auf den Takt statt im Raster, Umsetzer
 }
 
-TEST_CASE("InstrumentModels 31e-2 Mitschwingen: Fenster summieren sich zum Ganzen (MS1 a)")
+TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: windows add up to the whole (MS1 a)")
 {
-    const SympatheticResonance& m = modell();
-    const Szenario& s = vierNoten();
+    const SympatheticResonance& m = model();
+    const Scenario& s = fourNotes();
     // am Stueck bis es still ist (die Fenster rechnen bis zu ihrer Reichweite)
-    const std::vector<float> ganz = m.compute(s.quellen, s.offen, s.laenge + 30 * kR);
-    REQUIRE(!ganz.empty());
+    const std::vector<float> whole = m.compute(s.sources, s.open, s.length + 30 * kR);
+    REQUIRE(!whole.empty());
     // drei Fenster, die Grenzen nicht auf dem Pedal: jedes nur mit den Strecken seiner Reichweite
-    const std::vector<std::int64_t> grenzen = {0, 7 * kR / 10, 12000, 15000};
-    std::vector<float> summe(ganz.size() + 2 * static_cast<std::size_t>(kR), 0.0f);
-    for (std::size_t w = 0; w < grenzen.size(); ++w)
+    const std::vector<std::int64_t> limits = {0, 7 * kR / 10, 12000, 15000};
+    std::vector<float> sum(whole.size() + 2 * static_cast<std::size_t>(kR), 0.0f);
+    for (std::size_t w = 0; w < limits.size(); ++w)
     {
-        const std::int64_t a = grenzen[w];
-        const std::int64_t b = w + 1 < grenzen.size() ? grenzen[w + 1] : std::numeric_limits<std::int64_t>::max();
-        std::vector<SympatheticSource> teil;
-        std::int64_t kraftEnde = 0;
-        for (const SympatheticSource& q : s.quellen)
+        const std::int64_t a = limits[w];
+        const std::int64_t b = w + 1 < limits.size() ? limits[w + 1] : std::numeric_limits<std::int64_t>::max();
+        std::vector<SympatheticSource> part;
+        std::int64_t forceEnd = 0;
+        for (const SympatheticSource& q : s.sources)
         {
-            const std::int64_t von = std::max(a, q.start), bis = std::min(b, q.start + static_cast<std::int64_t>(q.force.size()));
-            if (bis <= von) continue;
-            SympatheticSource t{q.key, von - a, std::vector<float>(q.force.begin() + (von - q.start), q.force.begin() + (bis - q.start))};
-            kraftEnde = std::max(kraftEnde, bis - a);
-            teil.push_back(std::move(t));
+            const std::int64_t from = std::max(a, q.start), to = std::min(b, q.start + static_cast<std::int64_t>(q.force.size()));
+            if (to <= from) continue;
+            SympatheticSource t{q.key, from - a, std::vector<float>(q.force.begin() + (from - q.start), q.force.begin() + (to - q.start))};
+            forceEnd = std::max(forceEnd, to - a);
+            part.push_back(std::move(t));
         }
-        if (teil.empty()) continue;
-        const OpenStrings relativ = ab(s.offen, a);
-        const SympatheticReach r = m.reach(relativ, kraftEnde);
+        if (part.empty()) continue;
+        const OpenStrings relative = ab(s.open, a);
+        const SympatheticReach r = m.reach(relative, forceEnd);
         // nur die Strecken der Reichweite, je Saite nur, bis sie still ist
-        OpenStrings knapp(88);
-        std::int64_t spaeteste = 0;
+        OpenStrings tight(88);
+        std::int64_t latest = 0;
         for (std::size_t i = 0; i < r.keys.size(); ++i)
         {
-            spaeteste = std::max(spaeteste, r.to[i]);
-            for (const OpenStretch& x : relativ[static_cast<std::size_t>(r.keys[i] - 21)])
-                if (x.from < r.to[i]) knapp[static_cast<std::size_t>(r.keys[i] - 21)].push_back({x.from, std::min(x.to, r.to[i])});
+            latest = std::max(latest, r.to[i]);
+            for (const OpenStretch& x : relative[static_cast<std::size_t>(r.keys[i] - 21)])
+                if (x.from < r.to[i]) tight[static_cast<std::size_t>(r.keys[i] - 21)].push_back({x.from, std::min(x.to, r.to[i])});
         }
-        const std::vector<float> fenster = m.compute(teil, knapp, r.end);
-        MESSAGE("Fenster " << w << ": " << teil.size() << " Kraefte, " << r.keys.size() << " Saiten mit Daempfer bis "
-                           << static_cast<double>(spaeteste) / kR << " s, reicht " << static_cast<double>(r.end) / kR << " s, gerechnet "
-                           << static_cast<double>(fenster.size() / 2) / kR << " s");
-        for (std::size_t i = 0; i < fenster.size() && 2 * static_cast<std::size_t>(a) + i < summe.size(); ++i)
-            summe[2 * static_cast<std::size_t>(a) + i] += fenster[i];
+        const std::vector<float> window = m.compute(part, tight, r.end);
+        MESSAGE("Window " << w << ": " << part.size() << " forces, " << r.keys.size() << " strings with dampers up to "
+                           << static_cast<double>(latest) / kR << " s, reaches " << static_cast<double>(r.end) / kR << " s, computed "
+                           << static_cast<double>(window.size() / 2) / kR << " s");
+        for (std::size_t i = 0; i < window.size() && 2 * static_cast<std::size_t>(a) + i < sum.size(); ++i)
+            sum[2 * static_cast<std::size_t>(a) + i] += window[i];
     }
-    double fehler = 0.0;
-    for (std::size_t i = 0; i < summe.size(); ++i)
+    double errorText = 0.0;
+    for (std::size_t i = 0; i < sum.size(); ++i)
     {
-        const double d = static_cast<double>(summe[i]) - (i < ganz.size() ? ganz[i] : 0.0f);
-        fehler += d * d;
+        const double d = static_cast<double>(sum[i]) - (i < whole.size() ? whole[i] : 0.0f);
+        errorText += d * d;
     }
-    const double db = 10.0 * std::log10(fehler / energie(ganz) + 1e-30);
-    MESSAGE("Summe der Fenster gegen das Ganze: " << db << " dB");
+    const double db = 10.0 * std::log10(errorText / energy(whole) + 1e-30);
+    MESSAGE("Sum of the windows against the whole: " << db << " dB");
     CHECK(db < -80.0);
 }
 
-TEST_CASE("InstrumentModels S306 Mitschwingen mit halbem Pedal: die Saiten klingen je Stufe schneller aus (HP7-4 a)")
+TEST_CASE("InstrumentModels S306 sympathetic resonance with half pedal: the strings die away faster per step (HP7-4 a)")
 {
-    const SympatheticResonance& m = modell();
+    const SympatheticResonance& m = model();
     // ein kurzer Stoss an C3, alle anderen Saiten 6 s auf einer Stufe
-    SympatheticSource q{48, 0, vierNoten().quellen.front().force};
+    SympatheticSource q{48, 0, fourNotes().sources.front().force};
     q.force.resize(static_cast<std::size_t>(kR / 2));
-    const auto mitStufe = [&](int stufe) {
-        OpenStrings offen(88);
+    const auto withVelocityLevel = [&](int velocityLevel) {
+        OpenStrings open(88);
         for (int j = 0; j < kDefaultUndampedFrom - 21; ++j)
-            if (stufe > 0) offen[static_cast<std::size_t>(j)] = {{0, 6 * kR, stufe}};
-        return offen;
+            if (velocityLevel > 0) open[static_cast<std::size_t>(j)] = {{0, 6 * kR, velocityLevel}};
+        return open;
     };
-    const auto spaet = [&](int stufe) {  // die Energie ab 2 s gegen die der ersten halben Sekunde, dB
-        const std::vector<float> x = m.compute({q}, mitStufe(stufe), 4 * kR, 200.0);
-        const std::vector<float> vorn(x.begin(), x.begin() + kR);
-        return 10.0 * std::log10((energie(x, 4 * static_cast<std::size_t>(kR)) + 1e-30) / energie(vorn));
+    const auto late = [&](int velocityLevel) {  // die Energie ab 2 s gegen die der ersten halben Sekunde, dB
+        const std::vector<float> x = m.compute({q}, withVelocityLevel(velocityLevel), 4 * kR, 200.0);
+        const std::vector<float> front(x.begin(), x.begin() + kR);
+        return 10.0 * std::log10((energy(x, 4 * static_cast<std::size_t>(kR)) + 1e-30) / energy(front));
     };
-    double vorige = -1e9;
-    std::int64_t vorigeWeite = 0;
-    for (const int stufe : {2, 8, 12, 16})
+    double previous = -1e9;
+    std::int64_t previousExtent = 0;
+    for (const int velocityLevel : {2, 8, 12, 16})
     {
-        CAPTURE(stufe);
-        const double db = spaet(stufe);
+        CAPTURE(velocityLevel);
+        const double db = late(velocityLevel);
         // je Saite mit Daempfer (`ende` tragen die Saiten ohne Daempfer, die auf keiner Stufe anders klingen)
-        const std::vector<std::int64_t> bis = m.reach(mitStufe(stufe), kR / 2).to;
-        REQUIRE_FALSE(bis.empty());
-        const std::int64_t weite = *std::max_element(bis.begin(), bis.end());
-        MESSAGE("Stufe " << stufe << ": ab 2 s " << db << " dB, reicht " << static_cast<double>(weite) / kR << " s");
-        CHECK(db > vorige + 1.0);
-        CHECK(weite > vorigeWeite);
-        vorige = db;
-        vorigeWeite = weite;
+        const std::vector<std::int64_t> to = m.reach(withVelocityLevel(velocityLevel), kR / 2).to;
+        REQUIRE_FALSE(to.empty());
+        const std::int64_t extent = *std::max_element(to.begin(), to.end());
+        MESSAGE("Step " << velocityLevel << ": from 2 s " << db << " dB, reaches " << static_cast<double>(extent) / kR << " s");
+        CHECK(db > previous + 1.0);
+        CHECK(extent > previousExtent);
+        previous = db;
+        previousExtent = extent;
     }
     // die Stufe steht nur in den Strecken: ohne Angabe ist eine frei
     CHECK(OpenStretch{0, 10} == OpenStretch{0, 10, kDamperSteps});
@@ -267,35 +267,35 @@ TEST_CASE("InstrumentModels S306 Mitschwingen mit halbem Pedal: die Saiten kling
     f.open = {{60, {{0, 10}, {10, 40, 8}}}};
     const QString name = lumi::loop::sympatheticSound(f);
     CHECK(name.endsWith(QStringLiteral("|O60:0-10,10-40s8")));
-    lumi::loop::SympatheticWindow zurueck;
-    REQUIRE(lumi::loop::parseSympatheticSound(name, zurueck));
-    CHECK(zurueck == f);
-    CHECK_FALSE(lumi::loop::parseSympatheticSound(QStringLiteral("mit:1|probe|100|O60:0-10s17"), zurueck));
+    lumi::loop::SympatheticWindow back;
+    REQUIRE(lumi::loop::parseSympatheticSound(name, back));
+    CHECK(back == f);
+    CHECK_FALSE(lumi::loop::parseSympatheticSound(QStringLiteral("mit:1|probe|100|O60:0-10s17"), back));
 }
 
-TEST_CASE("InstrumentModels 31e-2 Mitschwingen: linear, ohne Kraft still, ohne Stegpunkt keine Kopplung")
+TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: linear; silent without force; no coupling without a bridge point")
 {
-    const SympatheticResonance& m = modell();
-    const Szenario& s = vierNoten();
-    std::vector<SympatheticSource> doppelt = s.quellen;
-    for (SympatheticSource& q : doppelt)
+    const SympatheticResonance& m = model();
+    const Scenario& s = fourNotes();
+    std::vector<SympatheticSource> doubled = s.sources;
+    for (SympatheticSource& q : doubled)
         for (float& v : q.force) v *= 2.0f;
-    const std::vector<float> einfach = m.compute(s.quellen, s.offen, 3 * kR);
-    const std::vector<float> zwei = m.compute(doppelt, s.offen, 3 * kR);
-    REQUIRE(einfach.size() == zwei.size());
-    bool gleich = true;
-    for (std::size_t i = 0; i < einfach.size(); ++i) gleich = gleich && zwei[i] == 2.0f * einfach[i];
-    CHECK(gleich);
+    const std::vector<float> simple = m.compute(s.sources, s.open, 3 * kR);
+    const std::vector<float> two = m.compute(doubled, s.open, 3 * kR);
+    REQUIRE(simple.size() == two.size());
+    bool same = true;
+    for (std::size_t i = 0; i < simple.size(); ++i) same = same && two[i] == 2.0f * simple[i];
+    CHECK(same);
 
-    CHECK(m.compute({}, s.offen, kR).empty());
+    CHECK(m.compute({}, s.open, kR).empty());
 
     // ein Koerper ohne Stegpunkt an Taste 60: eine Kraft dort regt nichts an
-    SympatheticBody ohne = steinway();
-    const auto ort = std::find(ohne.bridgeKeys.begin(), ohne.bridgeKeys.end(), 60);
-    REQUIRE(ort != ohne.bridgeKeys.end());
-    *ort = 200;  // keine Taste
-    const SympatheticResonance m2(defaultHammerString(), kDefaultUndampedFrom, ohne);
+    SympatheticBody without = steinway();
+    const auto place = std::find(without.bridgeKeys.begin(), without.bridgeKeys.end(), 60);
+    REQUIRE(place != without.bridgeKeys.end());
+    *place = 200;  // keine Taste
+    const SympatheticResonance m2(defaultHammerString(), kDefaultUndampedFrom, without);
     SympatheticSource q{60, 0, std::vector<float>(kR / 10, 1.0f)};
-    const std::vector<float> still = m2.compute({q}, s.offen, kR);
-    CHECK(energie(still) == 0.0);
+    const std::vector<float> still = m2.compute({q}, s.open, kR);
+    CHECK(energy(still) == 0.0);
 }

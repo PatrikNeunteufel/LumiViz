@@ -28,64 +28,64 @@ using lumi::audio::findLyrics;
 
 namespace
 {
-void schreibe(const QString& pfad, const char* inhalt)
+void write(const QString& filePath, const char* content)
 {
-    QDir().mkpath(QFileInfo(pfad).absolutePath());
-    QFile f(pfad);
+    QDir().mkpath(QFileInfo(filePath).absolutePath());
+    QFile f(filePath);
     REQUIRE(f.open(QIODevice::WriteOnly));
-    f.write(inhalt);
+    f.write(content);
 }
 
 const char* kSync = "[00:01.00]synchron\n";
 const char* kPlain = "unsynchron\n";
 }  // namespace
 
-TEST_CASE("SongtextQuelle: Reihenfolge — synchron vor unsynchron, nah vor fern")
+TEST_CASE("LyricsSource: order — synced before unsynced; near before far")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString musik = tmp.path() + "/musik";
-    const QString nutzer = tmp.path() + "/nutzer";
-    QDir().mkpath(musik);
+    const QString music = tmp.path() + "/musik";
+    const QString userFolder = tmp.path() + "/nutzer";
+    QDir().mkpath(music);
 
     TrackInfo t;
-    t.filePath = musik + "/07 - Blue Monday.mp3";
+    t.filePath = music + "/07 - Blue Monday.mp3";
     t.title = "Blue Monday";
     t.artist = "New Order";
-    const QString neben = musik + "/07 - Blue Monday";
-    const QString fern = nutzer + "/New Order - Blue Monday";
+    const QString beside = music + "/07 - Blue Monday";
+    const QString remote = userFolder + "/New Order - Blue Monday";
 
     // nichts da
-    CHECK(findLyrics(t, nutzer).empty());
+    CHECK(findLyrics(t, userFolder).empty());
 
     // 6: .txt im Benutzerordner
-    schreibe(fern + ".txt", kPlain);
-    CHECK(findLyrics(t, nutzer).source == "user folder: New Order - Blue Monday.txt");
-    CHECK_FALSE(findLyrics(t, nutzer).synced);
+    write(remote + ".txt", kPlain);
+    CHECK(findLyrics(t, userFolder).source == "user folder: New Order - Blue Monday.txt");
+    CHECK_FALSE(findLyrics(t, userFolder).synced);
     // 5: .txt neben dem Song schlaegt 6
-    schreibe(neben + ".txt", kPlain);
-    CHECK(findLyrics(t, nutzer).source == "07 - Blue Monday.txt");
+    write(beside + ".txt", kPlain);
+    CHECK(findLyrics(t, userFolder).source == "07 - Blue Monday.txt");
     // 4: eingebettet unsynchron schlaegt 5
     t.lyricsPlain = "eingebettet\n";
-    CHECK(findLyrics(t, nutzer).source == "embedded");
+    CHECK(findLyrics(t, userFolder).source == "embedded");
     // 3: .lrc im Benutzerordner (mit Zeit) schlaegt alles Unsynchrone
-    schreibe(fern + ".lrc", kSync);
-    CHECK(findLyrics(t, nutzer).source == "user folder: New Order - Blue Monday.lrc");
-    CHECK(findLyrics(t, nutzer).synced);
+    write(remote + ".lrc", kSync);
+    CHECK(findLyrics(t, userFolder).source == "user folder: New Order - Blue Monday.lrc");
+    CHECK(findLyrics(t, userFolder).synced);
     // 2: .lrc neben dem Song schlaegt 3
-    schreibe(neben + ".lrc", kSync);
-    CHECK(findLyrics(t, nutzer).source == "07 - Blue Monday.lrc");
+    write(beside + ".lrc", kSync);
+    CHECK(findLyrics(t, userFolder).source == "07 - Blue Monday.lrc");
     // der Fund aus einer Datei nennt ihren Pfad (Knopf „Open folder" im Editor) …
-    CHECK(QString::fromStdString(findLyrics(t, nutzer).file) ==
-          QFileInfo(neben + ".lrc").absoluteFilePath());
+    CHECK(QString::fromStdString(findLyrics(t, userFolder).file) ==
+          QFileInfo(beside + ".lrc").absoluteFilePath());
     // 1: eingebettet synchron schlaegt 2
     t.lyricsSynced = "[00:02.00]sylt\n";
-    CHECK(findLyrics(t, nutzer).source == "embedded (synced)");
+    CHECK(findLyrics(t, userFolder).source == "embedded (synced)");
     // … eingebetteter Text hat keine Datei
-    CHECK(findLyrics(t, nutzer).file.empty());
+    CHECK(findLyrics(t, userFolder).file.empty());
 }
 
-TEST_CASE("SongtextQuelle: synchron ist, was Zeitmarken traegt — nicht die Endung")
+TEST_CASE("LyricsSource: synced is what carries timestamps — not the extension")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -94,7 +94,7 @@ TEST_CASE("SongtextQuelle: synchron ist, was Zeitmarken traegt — nicht die End
     t.title = "Lied";
 
     // eine .lrc OHNE Zeitmarken ist unsynchron und verliert gegen eingebetteten Text
-    schreibe(tmp.path() + "/lied.lrc", kPlain);
+    write(tmp.path() + "/lied.lrc", kPlain);
     t.lyricsPlain = "eingebettet\n";
     CHECK(findLyrics(t, QString()).source == "embedded");
     // ohne eingebetteten Text wird sie als unsynchroner Text genommen
@@ -107,7 +107,7 @@ TEST_CASE("SongtextQuelle: synchron ist, was Zeitmarken traegt — nicht die End
     CHECK(findLyrics(t, QString()).source == "embedded (synced)");
 }
 
-TEST_CASE("SongtextQuelle: Name im Benutzerordner und Speichern")
+TEST_CASE("LyricsSource: name in the user folder and saving")
 {
     TrackInfo t;
     t.title = "What/Ever: Now?";
@@ -122,22 +122,22 @@ TEST_CASE("SongtextQuelle: Name im Benutzerordner und Speichern")
     // und eines spaeteren Nachsynchronisierens)
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    TrackInfo lied;
-    lied.filePath = tmp.path() + "/x.mp3";
-    lied.title = "Titel";
-    lied.artist = "Wer";
+    TrackInfo song;
+    song.filePath = tmp.path() + "/x.mp3";
+    song.title = "Titel";
+    song.artist = "Wer";
     auto text = lumi::multieffect::lyrics::readLrc("[00:05.00]eins\n[00:09.50]zwei\n");
-    const QString ziel = tmp.path() + "/nutzer/" + lumi::audio::lyricsName(lied) + ".lrc";
-    REQUIRE(lumi::audio::saveLyrics(text, ziel));
-    const auto gefunden = findLyrics(lied, tmp.path() + "/nutzer");
-    REQUIRE(gefunden.rows.size() == 2);
-    CHECK(gefunden.synced);
-    CHECK(gefunden.rows[1].timeMs == 9500);
+    const QString target = tmp.path() + "/nutzer/" + lumi::audio::lyricsName(song) + ".lrc";
+    REQUIRE(lumi::audio::saveLyrics(text, target));
+    const auto found = findLyrics(song, tmp.path() + "/nutzer");
+    REQUIRE(found.rows.size() == 2);
+    CHECK(found.synced);
+    CHECK(found.rows[1].timeMs == 9500);
 }
 
 // --- Online-Abruf (Entscheide 3a/4a): Anfrage, Antwort, Speicherort — ohne Netz
 
-TEST_CASE("SongtextOnline: Anfrage nur mit Titel UND Interpret, Dauer in Sekunden")
+TEST_CASE("LyricsOnline: request only with title AND artist; duration in seconds")
 {
     TrackInfo t;
     t.title = "I Want to Live";
@@ -159,38 +159,38 @@ TEST_CASE("SongtextOnline: Anfrage nur mit Titel UND Interpret, Dauer in Sekunde
     CHECK_FALSE(lumi::audio::lrclibUrl(t).toString().contains("duration="));
 }
 
-TEST_CASE("SongtextOnline: Antwort — synchron vor unsynchron, instrumental leer")
+TEST_CASE("LyricsOnline: reply — synced before unsynced; instrumental is empty")
 {
     using lumi::audio::lyricsFromLrclib;
-    const auto beide = lyricsFromLrclib(
+    const auto both = lyricsFromLrclib(
         R"({"id":3396226,"instrumental":false,"plainLyrics":"eins\nzwei\n",)"
         R"("syncedLyrics":"[00:17.12] eins\n[00:21.00] zwei\n"})");
-    REQUIRE(beide.rows.size() == 2);
-    CHECK(beide.synced);
-    CHECK(beide.rows[0].timeMs == 17120);
-    CHECK(beide.rows[0].text == "eins");
-    CHECK(beide.source == "LRCLIB");
+    REQUIRE(both.rows.size() == 2);
+    CHECK(both.synced);
+    CHECK(both.rows[0].timeMs == 17120);
+    CHECK(both.rows[0].text == "eins");
+    CHECK(both.source == "LRCLIB");
     // Herkunft fuer die Datei: Dienst und Kennung (das Datum haengt der Abruf an)
-    CHECK(beide.origin == "LRCLIB id 3396226");
+    CHECK(both.origin == "LRCLIB id 3396226");
     // gespeichert und ueber die lokale Suche wiedergefunden, traegt der Text den
     // Vermerk weiter — auch nach einem Neustart ist die Herkunft bekannt
     {
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        TrackInfo lied;
-        lied.filePath = tmp.path() + "/x.mp3";
-        lied.title = "Titel";
-        lied.artist = "Wer";
-        REQUIRE(lumi::audio::saveLyrics(beide, tmp.path() + "/Wer - Titel.lrc"));
-        const auto gefunden = findLyrics(lied, tmp.path());
-        CHECK(gefunden.origin == "LRCLIB id 3396226");
-        CHECK(gefunden.rows.size() == 2);
+        TrackInfo song;
+        song.filePath = tmp.path() + "/x.mp3";
+        song.title = "Titel";
+        song.artist = "Wer";
+        REQUIRE(lumi::audio::saveLyrics(both, tmp.path() + "/Wer - Titel.lrc"));
+        const auto found = findLyrics(song, tmp.path());
+        CHECK(found.origin == "LRCLIB id 3396226");
+        CHECK(found.rows.size() == 2);
     }
 
-    const auto nurText = lyricsFromLrclib(
+    const auto textOnly = lyricsFromLrclib(
         R"({"instrumental":false,"plainLyrics":"eins\nzwei\n","syncedLyrics":null})");
-    CHECK_FALSE(nurText.synced);
-    CHECK(nurText.rows.size() == 2);
+    CHECK_FALSE(textOnly.synced);
+    CHECK(textOnly.rows.size() == 2);
 
     CHECK(lyricsFromLrclib(R"({"instrumental":true,"plainLyrics":null,"syncedLyrics":null})")
               .empty());
@@ -199,7 +199,7 @@ TEST_CASE("SongtextOnline: Antwort — synchron vor unsynchron, instrumental lee
     CHECK(lyricsFromLrclib("kein json").empty());
 }
 
-TEST_CASE("SongtextOnline: Speicherort nach Einstellung, Ausweichen bei gesperrtem Ordner")
+TEST_CASE("LyricsOnline: storage place by the setting; alternative when the folder is locked")
 {
     using lumi::audio::LyricsStore;
     using lumi::audio::lyricsTarget;
@@ -210,28 +210,28 @@ TEST_CASE("SongtextOnline: Speicherort nach Einstellung, Ausweichen bei gesperrt
     t.title = "Lied";
     t.artist = "Wer";
     QDir().mkpath(tmp.path() + "/musik");
-    const QString nutzer = tmp.path() + "/nutzer";
+    const QString userFolder = tmp.path() + "/nutzer";
 
     // Vorgabe Benutzerordner: Name aus Interpret und Titel; synchron .lrc, sonst .txt
-    CHECK(lyricsTarget(t, true, LyricsStore::UserFolder, nutzer) ==
-          nutzer + "/Wer - Lied.lrc");
-    CHECK(lyricsTarget(t, false, LyricsStore::UserFolder, nutzer) ==
-          nutzer + "/Wer - Lied.txt");
+    CHECK(lyricsTarget(t, true, LyricsStore::UserFolder, userFolder) ==
+          userFolder + "/Wer - Lied.lrc");
+    CHECK(lyricsTarget(t, false, LyricsStore::UserFolder, userFolder) ==
+          userFolder + "/Wer - Lied.txt");
     // neben dem Song: der Name des Songs
-    bool ausgewichen = true;
-    CHECK(lyricsTarget(t, true, LyricsStore::BesideSong, nutzer, &ausgewichen) ==
+    bool usedFallback = true;
+    CHECK(lyricsTarget(t, true, LyricsStore::BesideSong, userFolder, &usedFallback) ==
           tmp.path() + "/musik/07 - Lied.lrc");
-    CHECK_FALSE(ausgewichen);
+    CHECK_FALSE(usedFallback);
     // Ordner des Songs gibt es nicht (nicht beschreibbar): Benutzerordner, gemeldet
     t.filePath = tmp.path() + "/gibt-es-nicht/07 - Lied.mp3";
-    CHECK(lyricsTarget(t, true, LyricsStore::BesideSong, nutzer, &ausgewichen) ==
-          nutzer + "/Wer - Lied.lrc");
-    CHECK(ausgewichen);
+    CHECK(lyricsTarget(t, true, LyricsStore::BesideSong, userFolder, &usedFallback) ==
+          userFolder + "/Wer - Lied.lrc");
+    CHECK(usedFallback);
 }
 
 // --- S87: Alternativen, Uebernehmen, Sperrliste (Wunsch Patrik)
 
-TEST_CASE("SongtextOnline: Suche — freie Begriffe, Kandidaten mit Dauer und Text")
+TEST_CASE("LyricsOnline: search — free terms; candidates with duration and text")
 {
     using lumi::audio::lrclibSearchUrl;
     CHECK(lrclibSearchUrl("", "Wer").isEmpty());  // ohne Titel keine Suche
@@ -267,12 +267,12 @@ TEST_CASE("SongtextOnline: Suche — freie Begriffe, Kandidaten mit Dauer und Te
     CHECK(lumi::audio::lrclibId("") == 0);
 }
 
-TEST_CASE("SongtextOnline: Uebernehmen ersetzt die geholte Fassung, nie eine eigene Datei")
+TEST_CASE("LyricsOnline: applying replaces the fetched version but never an own file")
 {
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
+    const QString userFolder = tmp.path() + "/nutzer";
     TrackInfo t;
     t.filePath = tmp.path() + "/musik/07 - Lied.mp3";
     t.title = "Lied";
@@ -282,93 +282,93 @@ TEST_CASE("SongtextOnline: Uebernehmen ersetzt die geholte Fassung, nie eine eig
     // weg, sonst gewoenne sie in der Suchreihenfolge gegen die neue .txt
     ly::Lyrics sync = ly::readLrc("[00:01.00]falsch\n");
     sync.origin = "LRCLIB id 1";
-    const ly::Lyrics erster = lumi::audio::applyLyrics(t, sync, nutzer);
-    CHECK(QFile::exists(nutzer + "/Wer - Lied.lrc"));
-    CHECK(erster.file == (nutzer + "/Wer - Lied.lrc").toStdString());
-    CHECK(erster.origin.starts_with("LRCLIB id 1, fetched "));
+    const ly::Lyrics first = lumi::audio::applyLyrics(t, sync, userFolder);
+    CHECK(QFile::exists(userFolder + "/Wer - Lied.lrc"));
+    CHECK(first.file == (userFolder + "/Wer - Lied.lrc").toStdString());
+    CHECK(first.origin.starts_with("LRCLIB id 1, fetched "));
 
     ly::Lyrics plain = ly::readLrc("richtig\n");
     plain.origin = "LRCLIB id 2";
-    const ly::Lyrics zweiter = lumi::audio::applyLyrics(t, plain, nutzer);
-    CHECK(QFile::exists(nutzer + "/Wer - Lied.txt"));
-    CHECK_FALSE(QFile::exists(nutzer + "/Wer - Lied.lrc"));
-    CHECK(findLyrics(t, nutzer).rows.at(0).text == "richtig");
-    CHECK(zweiter.source == "LRCLIB, saved: Wer - Lied.txt");
+    const ly::Lyrics second = lumi::audio::applyLyrics(t, plain, userFolder);
+    CHECK(QFile::exists(userFolder + "/Wer - Lied.txt"));
+    CHECK_FALSE(QFile::exists(userFolder + "/Wer - Lied.lrc"));
+    CHECK(findLyrics(t, userFolder).rows.at(0).text == "richtig");
+    CHECK(second.source == "LRCLIB, saved: Wer - Lied.txt");
 
     // eine SELBST angelegte .lrc (ohne Vermerk) bleibt liegen
-    QFile::remove(nutzer + "/Wer - Lied.txt");
-    schreibe(nutzer + "/Wer - Lied.lrc", kSync);
-    (void)lumi::audio::applyLyrics(t, plain, nutzer);
-    CHECK(QFile::exists(nutzer + "/Wer - Lied.lrc"));
+    QFile::remove(userFolder + "/Wer - Lied.txt");
+    write(userFolder + "/Wer - Lied.lrc", kSync);
+    (void)lumi::audio::applyLyrics(t, plain, userFolder);
+    CHECK(QFile::exists(userFolder + "/Wer - Lied.lrc"));
 }
 
-TEST_CASE("SongtextOnline: Wrong lyrics — Datei weg, Kennung gesperrt, Abruf nimmt sie nicht mehr")
+TEST_CASE("LyricsOnline: Wrong lyrics — file gone; id blocked; the fetch no longer takes it")
 {
     namespace ly = lumi::multieffect::lyrics;
     using lumi::audio::LyricsFetch;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
+    const QString userFolder = tmp.path() + "/nutzer";
     TrackInfo t;
     t.filePath = tmp.path() + "/x.mp3";
     t.title = "Lied";
     t.artist = "Wer";
 
-    CHECK(lumi::audio::lyricsBlockList(nutzer).empty());
+    CHECK(lumi::audio::lyricsBlockList(userFolder).empty());
     ly::Lyrics s = ly::readLrc("[00:01.00]falsch\n");
     s.origin = "LRCLIB id 7";
-    const ly::Lyrics geholt = lumi::audio::applyLyrics(t, s, nutzer);
-    REQUIRE(QFile::exists(QString::fromStdString(geholt.file)));
+    const ly::Lyrics fetched = lumi::audio::applyLyrics(t, s, userFolder);
+    REQUIRE(QFile::exists(QString::fromStdString(fetched.file)));
 
-    REQUIRE(lumi::audio::discardLyrics(t, geholt.origin, geholt.file, nutzer));
-    CHECK_FALSE(QFile::exists(QString::fromStdString(geholt.file)));
-    CHECK(lumi::audio::lyricsBlocked(7, nutzer));
-    const auto liste = lumi::audio::lyricsBlockList(nutzer);
-    REQUIRE(liste.size() == 1);
-    CHECK(liste[0].id == 7);
-    CHECK(liste[0].title == "Wer - Lied");
-    lumi::audio::blockLyrics(7, "doppelt", nutzer);  // kein zweiter Eintrag
-    CHECK(lumi::audio::lyricsBlockList(nutzer).size() == 1);
+    REQUIRE(lumi::audio::discardLyrics(t, fetched.origin, fetched.file, userFolder));
+    CHECK_FALSE(QFile::exists(QString::fromStdString(fetched.file)));
+    CHECK(lumi::audio::lyricsBlocked(7, userFolder));
+    const auto list = lumi::audio::lyricsBlockList(userFolder);
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].id == 7);
+    CHECK(list[0].title == "Wer - Lied");
+    lumi::audio::blockLyrics(7, "doppelt", userFolder);  // kein zweiter Eintrag
+    CHECK(lumi::audio::lyricsBlockList(userFolder).size() == 1);
 
     // der selbsttaetige Abruf liefert denselben Eintrag: nicht wieder nehmen
     lumi::audio::LyricsOnline online;
-    online.setUserFolder(nutzer);
-    LyricsFetch stand = LyricsFetch::Idle;
-    int funde = 0;
+    online.setUserFolder(userFolder);
+    LyricsFetch status = LyricsFetch::Idle;
+    int findings = 0;
     QObject::connect(&online, &lumi::audio::LyricsOnline::state, &online,
-                     [&](const QString&, LyricsFetch z) { stand = z; });
+                     [&](const QString&, LyricsFetch z) { status = z; });
     QObject::connect(&online, &lumi::audio::LyricsOnline::found, &online,
-                     [&](const QString&, const ly::Lyrics&, const QString&) { ++funde; });
-    const QByteArray antwort =
+                     [&](const QString&, const ly::Lyrics&, const QString&) { ++findings; });
+    const QByteArray response =
         R"({"id":7,"instrumental":false,"plainLyrics":"falsch\n","syncedLyrics":null})";
-    online.response(t, 200, -1, antwort);
-    CHECK(funde == 0);
+    online.response(t, 200, -1, response);
+    CHECK(findings == 0);
     // gesperrt: die Suche koennte eine andere Fassung kennen — zweite Stufe
-    CHECK(stand == LyricsFetch::Loading);
+    CHECK(status == LyricsFetch::Loading);
     // … sie liefert nur denselben, gesperrten Eintrag: nichts
-    online.response(t, 200, -1, "[" + antwort + "]");
-    CHECK(funde == 0);
-    CHECK(stand == LyricsFetch::NotFound);
-    CHECK_FALSE(QFile::exists(nutzer + "/Wer - Lied.txt"));
+    online.response(t, 200, -1, "[" + response + "]");
+    CHECK(findings == 0);
+    CHECK(status == LyricsFetch::NotFound);
+    CHECK_FALSE(QFile::exists(userFolder + "/Wer - Lied.txt"));
 
     // freigegeben (Settings → Audio): er kommt wieder
-    lumi::audio::unblockLyrics(7, nutzer);
-    CHECK_FALSE(lumi::audio::lyricsBlocked(7, nutzer));
+    lumi::audio::unblockLyrics(7, userFolder);
+    CHECK_FALSE(lumi::audio::lyricsBlocked(7, userFolder));
     online.search(TrackInfo{});  // neuer Anlauf: wieder erste Stufe
-    online.response(t, 200, -1, antwort);
-    CHECK(funde == 1);
+    online.response(t, 200, -1, response);
+    CHECK(findings == 1);
 
     // eine eigene Datei (ohne Vermerk) wird nie verworfen
-    schreibe(nutzer + "/eigen.lrc", kSync);
-    CHECK_FALSE(lumi::audio::discardLyrics(t, "", (nutzer + "/eigen.lrc").toStdString(),
-                                              nutzer));
-    CHECK(QFile::exists(nutzer + "/eigen.lrc"));
+    write(userFolder + "/eigen.lrc", kSync);
+    CHECK_FALSE(lumi::audio::discardLyrics(t, "", (userFolder + "/eigen.lrc").toStdString(),
+                                              userFolder));
+    CHECK(QFile::exists(userFolder + "/eigen.lrc"));
 }
 
 // S87, Befund Patrik: „Try (Video Version)" von „Schiller feat. Nadia Ali" fand
 // der Dienst nie — ohne die Zusaetze schon. Zweite Stufe: Suche ohne sie,
 // uebernommen wird nur ein Eintrag mit passender Dauer.
-TEST_CASE("SongtextOnline: nicht gefunden -> Suche ohne Zusaetze, nur bei passender Dauer")
+TEST_CASE("LyricsOnline: not found -> search without additions; only with a matching duration")
 {
     using lumi::audio::LyricsFetch;
     using lumi::audio::lyricsArtistWithoutExtra;
@@ -387,7 +387,7 @@ TEST_CASE("SongtextOnline: nicht gefunden -> Suche ohne Zusaetze, nur bei passen
 
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
+    const QString userFolder = tmp.path() + "/nutzer";
     TrackInfo t;
     t.filePath = tmp.path() + "/x.mp3";
     t.title = "Try (Video Version)";
@@ -395,20 +395,20 @@ TEST_CASE("SongtextOnline: nicht gefunden -> Suche ohne Zusaetze, nur bei passen
     t.durationMs = 215000;
 
     lumi::audio::LyricsOnline online;
-    online.setUserFolder(nutzer);
-    LyricsFetch stand = LyricsFetch::Idle;
-    lumi::multieffect::lyrics::Lyrics fund;
-    int funde = 0;
+    online.setUserFolder(userFolder);
+    LyricsFetch status = LyricsFetch::Idle;
+    lumi::multieffect::lyrics::Lyrics foundItem;
+    int findings = 0;
     QObject::connect(&online, &lumi::audio::LyricsOnline::state, &online,
-                     [&](const QString&, LyricsFetch z) { stand = z; });
+                     [&](const QString&, LyricsFetch z) { status = z; });
     QObject::connect(&online, &lumi::audio::LyricsOnline::found, &online,
                      [&](const QString&, const lumi::multieffect::lyrics::Lyrics& s,
                          const QString&) {
-                         ++funde;
-                         fund = s;
+                         ++findings;
+                         foundItem = s;
                      });
 
-    const QByteArray suche =
+    const QByteArray search =
         R"([{"id":21,"trackName":"Try","artistName":"Schiller","albumName":"Remix","duration":420,)"
         R"("instrumental":false,"plainLyrics":"remix\n","syncedLyrics":null},)"
         R"({"id":22,"trackName":"Try","artistName":"Schiller","albumName":"Single","duration":214,)"
@@ -418,53 +418,53 @@ TEST_CASE("SongtextOnline: nicht gefunden -> Suche ohne Zusaetze, nur bei passen
 
     // 404 zum vollen Titel: nicht aufgeben, sondern ohne Zusaetze suchen
     online.response(t, 404, -1, QByteArray());
-    CHECK(stand == LyricsFetch::Loading);
-    CHECK(funde == 0);
+    CHECK(status == LyricsFetch::Loading);
+    CHECK(findings == 0);
     // die Suche: Remix (420 s) faellt durch, von den passenden gewinnt die synchrone
-    online.response(t, 200, -1, suche);
-    REQUIRE(funde == 1);
-    CHECK(stand == LyricsFetch::Found);
-    CHECK(lumi::audio::lrclibId(fund.origin) == 23);
-    CHECK(fund.synced);
+    online.response(t, 200, -1, search);
+    REQUIRE(findings == 1);
+    CHECK(status == LyricsFetch::Found);
+    CHECK(lumi::audio::lrclibId(foundItem.origin) == 23);
+    CHECK(foundItem.synced);
 
     // keine Fassung mit passender Dauer: nichts uebernehmen — das entscheidet der Mensch
-    TrackInfo lang = t;
-    lang.filePath = tmp.path() + "/y.mp3";
-    lang.durationMs = 300000;
+    TrackInfo longLength = t;
+    longLength.filePath = tmp.path() + "/y.mp3";
+    longLength.durationMs = 300000;
     online.search(TrackInfo{});
-    online.response(lang, 404, -1, QByteArray());
-    online.response(lang, 200, -1, suche);
-    CHECK(funde == 1);
-    CHECK(stand == LyricsFetch::NotFound);
+    online.response(longLength, 404, -1, QByteArray());
+    online.response(longLength, 200, -1, search);
+    CHECK(findings == 1);
+    CHECK(status == LyricsFetch::NotFound);
 
     // ein Titel OHNE Zusaetze: 404 bleibt 404, keine zweite Anfrage
-    TrackInfo schlicht = t;
-    schlicht.title = "Try";
-    schlicht.artist = "Schiller";
+    TrackInfo simple = t;
+    simple.title = "Try";
+    simple.artist = "Schiller";
     online.search(TrackInfo{});
-    online.response(schlicht, 404, -1, QByteArray());
-    CHECK(stand == LyricsFetch::NotFound);
+    online.response(simple, 404, -1, QByteArray());
+    CHECK(status == LyricsFetch::NotFound);
 }
 
 // S87, Befund Patrik: derselbe Song auf zwei Alben („feat." gegen „Feat." —
 // unter Windows derselbe Dateiname). Wer fuer die eine Fassung einen Text
 // waehlte, ueberschrieb den der anderen; beim naechsten Laden stand wieder
 // der alte da. Die Dauer in der Datei haelt die Fassungen auseinander.
-TEST_CASE("SongtextQuelle: zwei Fassungen eines Songs teilen sich den Namen nicht mehr")
+TEST_CASE("LyricsSource: two versions of a song no longer share the name")
 {
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
-    TrackInfo kurz;
-    kurz.filePath = tmp.path() + "/a/lied.mp3";
-    kurz.title = "Lied (feat. X)";
-    kurz.artist = "Wer";
-    kurz.durationMs = 181000;
-    TrackInfo lang = kurz;
-    lang.filePath = tmp.path() + "/b/lied.mp3";
-    lang.title = "Lied (Feat. X)";
-    lang.durationMs = 242000;
+    const QString userFolder = tmp.path() + "/nutzer";
+    TrackInfo brief;
+    brief.filePath = tmp.path() + "/a/lied.mp3";
+    brief.title = "Lied (feat. X)";
+    brief.artist = "Wer";
+    brief.durationMs = 181000;
+    TrackInfo longLength = brief;
+    longLength.filePath = tmp.path() + "/b/lied.mp3";
+    longLength.title = "Lied (Feat. X)";
+    longLength.durationMs = 242000;
 
     ly::Lyrics a = ly::readLrc("[00:01.00]kurze Fassung\n");
     a.origin = "LRCLIB id 1";
@@ -472,47 +472,47 @@ TEST_CASE("SongtextQuelle: zwei Fassungen eines Songs teilen sich den Namen nich
     b.origin = "LRCLIB id 2";
 
     // die erste bekommt den gemeinsamen Namen, mit ihrer Dauer in der Datei
-    const ly::Lyrics ersteDatei = lumi::audio::applyLyrics(kurz, a, nutzer);
-    CHECK(QFileInfo(QString::fromStdString(ersteDatei.file)).fileName() ==
+    const ly::Lyrics firstFile = lumi::audio::applyLyrics(brief, a, userFolder);
+    CHECK(QFileInfo(QString::fromStdString(firstFile.file)).fileName() ==
           "Wer - Lied (feat. X).lrc");
-    CHECK(findLyrics(kurz, nutzer).lengthMs == 181000);
+    CHECK(findLyrics(brief, userFolder).lengthMs == 181000);
     // fuer die zweite gilt diese Datei NICHT (61 s Unterschied) …
-    CHECK(findLyrics(lang, nutzer).empty());
+    CHECK(findLyrics(longLength, userFolder).empty());
     // … und ihr Text landet unter dem Namen der Fassung
-    const ly::Lyrics zweiteDatei = lumi::audio::applyLyrics(lang, b, nutzer);
-    CHECK(QFileInfo(QString::fromStdString(zweiteDatei.file)).fileName() ==
+    const ly::Lyrics secondFile = lumi::audio::applyLyrics(longLength, b, userFolder);
+    CHECK(QFileInfo(QString::fromStdString(secondFile.file)).fileName() ==
           "Wer - Lied (Feat. X) [4-02].lrc");
-    CHECK(findLyrics(kurz, nutzer).rows.at(0).text == "kurze Fassung");
-    CHECK(findLyrics(lang, nutzer).rows.at(0).text == "lange Fassung");
+    CHECK(findLyrics(brief, userFolder).rows.at(0).text == "kurze Fassung");
+    CHECK(findLyrics(longLength, userFolder).rows.at(0).text == "lange Fassung");
 
     // eine neue Wahl fuer die lange Fassung laesst die kurze unberuehrt
     ly::Lyrics c = ly::readLrc("[00:01.00]bessere lange Fassung\n");
     c.origin = "LRCLIB id 3";
-    (void)lumi::audio::applyLyrics(lang, c, nutzer);
-    CHECK(findLyrics(kurz, nutzer).rows.at(0).text == "kurze Fassung");
-    CHECK(findLyrics(lang, nutzer).rows.at(0).text == "bessere lange Fassung");
+    (void)lumi::audio::applyLyrics(longLength, c, userFolder);
+    CHECK(findLyrics(brief, userFolder).rows.at(0).text == "kurze Fassung");
+    CHECK(findLyrics(longLength, userFolder).rows.at(0).text == "bessere lange Fassung");
 
     // gleiche Dauer (±2,5 s) = dieselbe Aufnahme: sie teilen sich den Text
-    TrackInfo zwilling = kurz;
-    zwilling.filePath = tmp.path() + "/c/lied.mp3";
-    zwilling.durationMs = 182500;
-    CHECK(findLyrics(zwilling, nutzer).rows.at(0).text == "kurze Fassung");
+    TrackInfo twin = brief;
+    twin.filePath = tmp.path() + "/c/lied.mp3";
+    twin.durationMs = 182500;
+    CHECK(findLyrics(twin, userFolder).rows.at(0).text == "kurze Fassung");
 
     // eine Datei OHNE Dauerangabe (selbst angelegt, aelter) gilt fuer alle
-    schreibe(nutzer + "/Wer - Anderes.lrc", kSync);
+    write(userFolder + "/Wer - Anderes.lrc", kSync);
     TrackInfo x;
     x.filePath = tmp.path() + "/x.mp3";
     x.title = "Anderes";
     x.artist = "Wer";
     x.durationMs = 99000;
-    CHECK(lumi::audio::lyricsFit(findLyrics(x, nutzer), x));
-    CHECK_FALSE(findLyrics(x, nutzer).empty());
+    CHECK(lumi::audio::lyricsFit(findLyrics(x, userFolder), x));
+    CHECK_FALSE(findLyrics(x, userFolder).empty());
 }
 
 // --- S87: der Dienst antwortet oft mit 503 „gleich noch einmal" — ohne
 // Wiederholung erschien der Text erst beim naechsten Abspielen
 
-TEST_CASE("SongtextOnline: Wartezeit waechst, Retry-After geht vor, nach fuenf ist Schluss")
+TEST_CASE("LyricsOnline: the waiting time grows; Retry-After has priority; after five it is over")
 {
     using lumi::audio::lyricsWaitTimeMs;
     CHECK(lyricsWaitTimeMs(1, 1) == 2000);
@@ -524,7 +524,7 @@ TEST_CASE("SongtextOnline: Wartezeit waechst, Retry-After geht vor, nach fuenf i
     CHECK(lyricsWaitTimeMs(1, 600) == -1);    // so lange wartet niemand
 }
 
-TEST_CASE("SongtextOnline: 503 setzt die Wiederholung an, die naechste Antwort liefert den Text")
+TEST_CASE("LyricsOnline: 503 schedules the repeat and the next reply delivers the text")
 {
     using lumi::audio::LyricsFetch;
     QTemporaryDir tmp;
@@ -536,41 +536,41 @@ TEST_CASE("SongtextOnline: 503 setzt die Wiederholung an, die naechste Antwort l
 
     lumi::audio::LyricsOnline online;
     online.setUserFolder(tmp.path() + "/nutzer");
-    std::vector<LyricsFetch> staende;
-    int funde = 0;
-    QString fundPfad;
-    lumi::multieffect::lyrics::Lyrics fund;
+    std::vector<LyricsFetch> states;
+    int findings = 0;
+    QString foundPath;
+    lumi::multieffect::lyrics::Lyrics foundItem;
     QObject::connect(&online, &lumi::audio::LyricsOnline::state, &online,
-                     [&](const QString& pfad, LyricsFetch s) {
-                         CHECK(pfad == t.filePath);
-                         staende.push_back(s);
+                     [&](const QString& filePath, LyricsFetch s) {
+                         CHECK(filePath == t.filePath);
+                         states.push_back(s);
                      });
     QObject::connect(&online, &lumi::audio::LyricsOnline::found, &online,
-                     [&](const QString& pfad, const lumi::multieffect::lyrics::Lyrics& text,
+                     [&](const QString& filePath, const lumi::multieffect::lyrics::Lyrics& text,
                          const QString&) {
-                         ++funde;
-                         fundPfad = pfad;
-                         fund = text;
+                         ++findings;
+                         foundPath = filePath;
+                         foundItem = text;
                      });
 
     // beschaeftigt: kein Fund, aber auch kein Ende — es wird gewartet
     online.response(t, 503, 1, QByteArray());
-    REQUIRE(staende.size() == 1);
-    CHECK(staende.back() == LyricsFetch::Waiting);
-    CHECK(funde == 0);
+    REQUIRE(states.size() == 1);
+    CHECK(states.back() == LyricsFetch::Waiting);
+    CHECK(findings == 0);
 
     // die Wiederholung gelingt: Fund fuer DENSELBEN Titel, gespeichert, gemeldet
     online.response(t, 200, -1,
                    R"({"id":7,"instrumental":false,"plainLyrics":"eins\n",)"
                    R"("syncedLyrics":"[00:01.00] eins\n"})");
-    CHECK(funde == 1);
-    CHECK(fundPfad == t.filePath);
-    CHECK(fund.synced);
-    CHECK(staende.back() == LyricsFetch::Found);
+    CHECK(findings == 1);
+    CHECK(foundPath == t.filePath);
+    CHECK(foundItem.synced);
+    CHECK(states.back() == LyricsFetch::Found);
     CHECK(QFile::exists(tmp.path() + "/nutzer/Wer - Lied.lrc"));
 }
 
-TEST_CASE("SongtextOnline: 404 und instrumental = nicht gefunden; Dauer-503 gibt auf")
+TEST_CASE("LyricsOnline: 404 and instrumental = not found; permanent 503 gives up")
 {
     using lumi::audio::LyricsFetch;
     QTemporaryDir tmp;
@@ -582,42 +582,42 @@ TEST_CASE("SongtextOnline: 404 und instrumental = nicht gefunden; Dauer-503 gibt
 
     lumi::audio::LyricsOnline online;
     online.setUserFolder(tmp.path());
-    LyricsFetch stand = LyricsFetch::Idle;
-    int funde = 0;
+    LyricsFetch status = LyricsFetch::Idle;
+    int findings = 0;
     QObject::connect(&online, &lumi::audio::LyricsOnline::state, &online,
-                     [&](const QString&, LyricsFetch s) { stand = s; });
+                     [&](const QString&, LyricsFetch s) { status = s; });
     QObject::connect(&online, &lumi::audio::LyricsOnline::found, &online,
                      [&](const QString&, const lumi::multieffect::lyrics::Lyrics&,
-                         const QString&) { ++funde; });
+                         const QString&) { ++findings; });
 
     online.response(t, 404, -1, R"({"message":"Failed to find specified track","statusCode":404})");
-    CHECK(stand == LyricsFetch::NotFound);
+    CHECK(status == LyricsFetch::NotFound);
     online.response(t, 200, -1, R"({"instrumental":true,"plainLyrics":null,"syncedLyrics":null})");
-    CHECK(stand == LyricsFetch::NotFound);
+    CHECK(status == LyricsFetch::NotFound);
     online.response(t, 0, -1, QByteArray());  // kein Netz
-    CHECK(stand == LyricsFetch::Failed);
+    CHECK(status == LyricsFetch::Failed);
 
     // fuenf Wiederholungen werden angesetzt, die sechste Absage beendet die Suche
     for (int i = 0; i < 5; ++i)
     {
         online.response(t, 503, 1, QByteArray());
-        CHECK(stand == LyricsFetch::Waiting);
+        CHECK(status == LyricsFetch::Waiting);
     }
     online.response(t, 503, 1, QByteArray());
-    CHECK(stand == LyricsFetch::Failed);
-    CHECK(funde == 0);
+    CHECK(status == LyricsFetch::Failed);
+    CHECK(findings == 0);
     // kein Songtext gespeichert — nur der Merker „online nichts gefunden" (S88)
     CHECK(QDir(tmp.path()).entryList(QDir::Files) == QStringList{"notfound.json"});
 }
 
 // S88: bis S87 loeste ein Titel ohne Text bei jedem Abspielen eine Anfrage aus.
-TEST_CASE("SongtextOnline: Merker — nichts gefunden wird eine Weile nicht wieder gefragt")
+TEST_CASE("LyricsOnline: memo — nothing found is not asked again for a while")
 {
     using lumi::audio::LyricsFetch;
     using lumi::audio::lyricsMiss;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
+    const QString userFolder = tmp.path() + "/nutzer";
     const QDate tag(2026, 10, 2);
     TrackInfo t;
     t.filePath = tmp.path() + "/x.mp3";
@@ -627,85 +627,85 @@ TEST_CASE("SongtextOnline: Merker — nichts gefunden wird eine Weile nicht wied
     t.durationMs = 200000;
 
     // Gegenprobe: ohne Merker gilt nichts, und eine Datei gibt es nicht
-    CHECK_FALSE(lyricsMiss(t, nutzer, tag));
-    CHECK_FALSE(QFile::exists(nutzer + "/notfound.json"));
+    CHECK_FALSE(lyricsMiss(t, userFolder, tag));
+    CHECK_FALSE(QFile::exists(userFolder + "/notfound.json"));
 
     // nicht gefunden: 7 Tage; Schreibweise und Leerraum zaehlen nicht
-    lumi::audio::rememberLyricsMiss(t, false, nutzer, tag);
-    CHECK(lyricsMiss(t, nutzer, tag));
-    TrackInfo gross = t;
-    gross.title = " LIED ";
-    CHECK(lyricsMiss(gross, nutzer, tag));
-    CHECK(lyricsMiss(t, nutzer, tag.addDays(6)));
-    CHECK_FALSE(lyricsMiss(t, nutzer, tag.addDays(7)));
-    CHECK_FALSE(lyricsMiss(t, nutzer, tag.addDays(-1)));  // Uhr zurueckgestellt
+    lumi::audio::rememberLyricsMiss(t, false, userFolder, tag);
+    CHECK(lyricsMiss(t, userFolder, tag));
+    TrackInfo large = t;
+    large.title = " LIED ";
+    CHECK(lyricsMiss(large, userFolder, tag));
+    CHECK(lyricsMiss(t, userFolder, tag.addDays(6)));
+    CHECK_FALSE(lyricsMiss(t, userFolder, tag.addDays(7)));
+    CHECK_FALSE(lyricsMiss(t, userFolder, tag.addDays(-1)));  // Uhr zurueckgestellt
     // eine andere Fassung (Dauer, Album) ist ein anderer Titel
-    TrackInfo andere = t;
-    andere.durationMs = 260000;
-    CHECK_FALSE(lyricsMiss(andere, nutzer, tag));
-    andere = t;
-    andere.album = "Andere Platte";
-    CHECK_FALSE(lyricsMiss(andere, nutzer, tag));
+    TrackInfo other = t;
+    other.durationMs = 260000;
+    CHECK_FALSE(lyricsMiss(other, userFolder, tag));
+    other = t;
+    other.album = "Andere Platte";
+    CHECK_FALSE(lyricsMiss(other, userFolder, tag));
 
     // instrumental: 30 Tage; der neue Merker ersetzt den alten
-    lumi::audio::rememberLyricsMiss(t, true, nutzer, tag);
-    CHECK(lyricsMiss(t, nutzer, tag.addDays(29)));
-    CHECK_FALSE(lyricsMiss(t, nutzer, tag.addDays(30)));
+    lumi::audio::rememberLyricsMiss(t, true, userFolder, tag);
+    CHECK(lyricsMiss(t, userFolder, tag.addDays(29)));
+    CHECK_FALSE(lyricsMiss(t, userFolder, tag.addDays(30)));
 
     // Abgelaufenes faellt beim naechsten Schreiben aus der Datei
-    TrackInfo spaeter = t;
-    spaeter.title = "Spaeter";
-    lumi::audio::rememberLyricsMiss(spaeter, false, nutzer, tag.addDays(40));
-    CHECK(lumi::audio::forgetLyricsMisses(nutzer, tag.addDays(40)) == 1);
-    CHECK_FALSE(QFile::exists(nutzer + "/notfound.json"));
-    CHECK_FALSE(lyricsMiss(spaeter, nutzer, tag.addDays(40)));
+    TrackInfo later = t;
+    later.title = "Spaeter";
+    lumi::audio::rememberLyricsMiss(later, false, userFolder, tag.addDays(40));
+    CHECK(lumi::audio::forgetLyricsMisses(userFolder, tag.addDays(40)) == 1);
+    CHECK_FALSE(QFile::exists(userFolder + "/notfound.json"));
+    CHECK_FALSE(lyricsMiss(later, userFolder, tag.addDays(40)));
 
     // der Abruf setzt den Merker selbst: 404, instrumental, keine passende Dauer
     lumi::audio::LyricsOnline online;
-    online.setUserFolder(nutzer);
-    LyricsFetch stand = LyricsFetch::Idle;
+    online.setUserFolder(userFolder);
+    LyricsFetch status = LyricsFetch::Idle;
     QObject::connect(&online, &lumi::audio::LyricsOnline::state, &online,
-                     [&](const QString&, LyricsFetch s) { stand = s; });
+                     [&](const QString&, LyricsFetch s) { status = s; });
     online.response(t, 404, -1, QByteArray());
-    CHECK(lyricsMiss(t, nutzer));
-    CHECK_FALSE(lyricsMiss(t, nutzer, QDate::currentDate().addDays(7)));
-    (void)lumi::audio::forgetLyricsMisses(nutzer);
+    CHECK(lyricsMiss(t, userFolder));
+    CHECK_FALSE(lyricsMiss(t, userFolder, QDate::currentDate().addDays(7)));
+    (void)lumi::audio::forgetLyricsMisses(userFolder);
     online.response(t, 200, -1, R"({"instrumental":true,"plainLyrics":null,"syncedLyrics":null})");
-    CHECK(lyricsMiss(t, nutzer, QDate::currentDate().addDays(29)));
-    (void)lumi::audio::forgetLyricsMisses(nutzer);
-    TrackInfo zusatz = t;
-    zusatz.title = "Lied (Video Version)";
+    CHECK(lyricsMiss(t, userFolder, QDate::currentDate().addDays(29)));
+    (void)lumi::audio::forgetLyricsMisses(userFolder);
+    TrackInfo extra = t;
+    extra.title = "Lied (Video Version)";
     online.search(TrackInfo{});
-    online.response(zusatz, 404, -1, QByteArray());  // -> zweite Stufe
-    CHECK_FALSE(lyricsMiss(zusatz, nutzer));  // noch nicht entschieden
-    online.response(zusatz, 200, -1, "[]");
-    CHECK(stand == LyricsFetch::NotFound);
-    CHECK(lyricsMiss(zusatz, nutzer));
+    online.response(extra, 404, -1, QByteArray());  // -> zweite Stufe
+    CHECK_FALSE(lyricsMiss(extra, userFolder));  // noch nicht entschieden
+    online.response(extra, 200, -1, "[]");
+    CHECK(status == LyricsFetch::NotFound);
+    CHECK(lyricsMiss(extra, userFolder));
 
     // kein Merker bei „beschaeftigt" und bei Netzfehlern — das sagt nichts ueber den Titel
-    (void)lumi::audio::forgetLyricsMisses(nutzer);
+    (void)lumi::audio::forgetLyricsMisses(userFolder);
     online.search(TrackInfo{});
     online.response(t, 503, 1, QByteArray());
     online.response(t, 0, -1, QByteArray());
-    CHECK(stand == LyricsFetch::Failed);
-    CHECK_FALSE(lyricsMiss(t, nutzer));
+    CHECK(status == LyricsFetch::Failed);
+    CHECK_FALSE(lyricsMiss(t, userFolder));
 
     // eine Freigabe in der Sperrliste vergisst die Merker (sie soll sofort wirken)
-    lumi::audio::blockLyrics(7, "Wer - Lied", nutzer);
-    lumi::audio::rememberLyricsMiss(t, false, nutzer);
-    lumi::audio::unblockLyrics(7, nutzer);
-    CHECK_FALSE(lyricsMiss(t, nutzer));
+    lumi::audio::blockLyrics(7, "Wer - Lied", userFolder);
+    lumi::audio::rememberLyricsMiss(t, false, userFolder);
+    lumi::audio::unblockLyrics(7, userFolder);
+    CHECK_FALSE(lyricsMiss(t, userFolder));
 }
 
 // S88 (Entscheid Patrik a): Versatz je Titel in offsets.json — fuer jede
 // Quelle gleich, keine Songtext-Datei wird dafuer angefasst.
-TEST_CASE("SongtextQuelle: Versatz je Titel — festhalten, je Fassung getrennt, 0 entfernt")
+TEST_CASE("LyricsSource: offset per title — recorded; separate per version; 0 removes it")
 {
     using lumi::audio::setLyricsTitleOffset;
     using lumi::audio::lyricsTitleOffsetMs;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
+    const QString userFolder = tmp.path() + "/nutzer";
     TrackInfo t;
     t.filePath = tmp.path() + "/x.mp3";
     t.title = "Lied";
@@ -713,45 +713,45 @@ TEST_CASE("SongtextQuelle: Versatz je Titel — festhalten, je Fassung getrennt,
     t.durationMs = 200000;
 
     // Gegenprobe: ohne Ablage 0, und Lesen legt nichts an
-    CHECK(lyricsTitleOffsetMs(t, nutzer) == 0);
-    CHECK_FALSE(QDir(nutzer).exists());
+    CHECK(lyricsTitleOffsetMs(t, userFolder) == 0);
+    CHECK_FALSE(QDir(userFolder).exists());
 
-    REQUIRE(setLyricsTitleOffset(t, -350, nutzer));
-    CHECK(lyricsTitleOffsetMs(t, nutzer) == -350);
-    TrackInfo gross = t;
-    gross.artist = "WER";
-    gross.filePath = tmp.path() + "/anderswo/x.mp3";  // der Pfad zaehlt nicht
-    CHECK(lyricsTitleOffsetMs(gross, nutzer) == -350);
+    REQUIRE(setLyricsTitleOffset(t, -350, userFolder));
+    CHECK(lyricsTitleOffsetMs(t, userFolder) == -350);
+    TrackInfo large = t;
+    large.artist = "WER";
+    large.filePath = tmp.path() + "/anderswo/x.mp3";  // der Pfad zaehlt nicht
+    CHECK(lyricsTitleOffsetMs(large, userFolder) == -350);
     // eine andere Fassung (Dauer) hat ihren eigenen Versatz
-    TrackInfo lang = t;
-    lang.durationMs = 260000;
-    CHECK(lyricsTitleOffsetMs(lang, nutzer) == 0);
-    REQUIRE(setLyricsTitleOffset(lang, 500, nutzer));
-    CHECK(lyricsTitleOffsetMs(t, nutzer) == -350);
-    CHECK(lyricsTitleOffsetMs(lang, nutzer) == 500);
+    TrackInfo longLength = t;
+    longLength.durationMs = 260000;
+    CHECK(lyricsTitleOffsetMs(longLength, userFolder) == 0);
+    REQUIRE(setLyricsTitleOffset(longLength, 500, userFolder));
+    CHECK(lyricsTitleOffsetMs(t, userFolder) == -350);
+    CHECK(lyricsTitleOffsetMs(longLength, userFolder) == 500);
 
     // neu setzen ersetzt (kein zweiter Eintrag), 0 entfernt
-    REQUIRE(setLyricsTitleOffset(t, 120, nutzer));
-    CHECK(lyricsTitleOffsetMs(t, nutzer) == 120);
-    REQUIRE(setLyricsTitleOffset(t, 0, nutzer));
-    CHECK(lyricsTitleOffsetMs(t, nutzer) == 0);
-    CHECK(lyricsTitleOffsetMs(lang, nutzer) == 500);
-    REQUIRE(setLyricsTitleOffset(lang, 0, nutzer));
-    CHECK_FALSE(QFile::exists(nutzer + "/offsets.json"));  // nichts mehr festzuhalten
+    REQUIRE(setLyricsTitleOffset(t, 120, userFolder));
+    CHECK(lyricsTitleOffsetMs(t, userFolder) == 120);
+    REQUIRE(setLyricsTitleOffset(t, 0, userFolder));
+    CHECK(lyricsTitleOffsetMs(t, userFolder) == 0);
+    CHECK(lyricsTitleOffsetMs(longLength, userFolder) == 500);
+    REQUIRE(setLyricsTitleOffset(longLength, 0, userFolder));
+    CHECK_FALSE(QFile::exists(userFolder + "/offsets.json"));  // nichts mehr festzuhalten
 
     // ein Titel ohne Namen laesst sich nicht festhalten
-    CHECK_FALSE(setLyricsTitleOffset(TrackInfo{}, 100, nutzer));
+    CHECK_FALSE(setLyricsTitleOffset(TrackInfo{}, 100, userFolder));
 }
 
 // S88 („Lyrics file…", Entscheid Patrik: kopieren): die gewaehlte Datei liegt
 // danach unter dem Namen des Titels im Benutzerordner, das Original bleibt.
-TEST_CASE("SongtextQuelle: Lyrics file — Datei zuweisen = unveraendert in den Benutzerordner kopieren")
+TEST_CASE("LyricsSource: Lyrics file — assigning a file = copying it unchanged into the user folder")
 {
     using lumi::audio::assignLyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
-    const QString fremd = tmp.path() + "/sammlung";
+    const QString userFolder = tmp.path() + "/nutzer";
+    const QString foreign = tmp.path() + "/sammlung";
     TrackInfo t;
     t.filePath = tmp.path() + "/musik/x.mp3";
     t.title = "Lied";
@@ -759,78 +759,78 @@ TEST_CASE("SongtextQuelle: Lyrics file — Datei zuweisen = unveraendert in den 
     t.durationMs = 200000;
 
     // Gegenprobe: vorher gibt es fuer den Titel nichts
-    CHECK(findLyrics(t, nutzer).empty());
+    CHECK(findLyrics(t, userFolder).empty());
 
     // synchron -> .lrc, Byte fuer Byte (auch Kopfzeilen, die das Modell nicht kennt)
-    const char* inhalt = "[ar:Wer]\n[ti:Lied]\n[00:01.00]synchron\n";
-    schreibe(fremd + "/irgendein name.lrc", inhalt);
-    auto z = assignLyrics(t, fremd + "/irgendein name.lrc", nutzer);
+    const char* content = "[ar:Wer]\n[ti:Lied]\n[00:01.00]synchron\n";
+    write(foreign + "/irgendein name.lrc", content);
+    auto z = assignLyrics(t, foreign + "/irgendein name.lrc", userFolder);
     REQUIRE(z.ok);
     CHECK(QFileInfo(z.target).fileName() == "Wer - Lied.lrc");
     CHECK_FALSE(z.covered);
     CHECK(z.valid.synced);
     CHECK(z.valid.rows.at(0).text == "synchron");
-    CHECK(QFile::exists(fremd + "/irgendein name.lrc"));  // das Original bleibt
+    CHECK(QFile::exists(foreign + "/irgendein name.lrc"));  // das Original bleibt
     {
         QFile f(z.target);
         REQUIRE(f.open(QIODevice::ReadOnly));
-        CHECK(f.readAll() == QByteArray(inhalt));
+        CHECK(f.readAll() == QByteArray(content));
     }
 
     // noch einmal mit anderer Datei: die Kopie wird ersetzt
-    schreibe(fremd + "/besser.lrc", "[00:02.00]besser\n");
-    z = assignLyrics(t, fremd + "/besser.lrc", nutzer);
+    write(foreign + "/besser.lrc", "[00:02.00]besser\n");
+    z = assignLyrics(t, foreign + "/besser.lrc", userFolder);
     REQUIRE(z.ok);
     CHECK(z.valid.rows.at(0).text == "besser");
 
     // die Datei liegt schon an ihrem Platz: in Ordnung, nichts geht verloren
-    z = assignLyrics(t, nutzer + "/Wer - Lied.lrc", nutzer);
+    z = assignLyrics(t, userFolder + "/Wer - Lied.lrc", userFolder);
     REQUIRE(z.ok);
     CHECK(z.valid.rows.at(0).text == "besser");
 
     // unsynchron -> .txt; die eigene .lrc daneben bleibt liegen und gewinnt: verdeckt
-    schreibe(fremd + "/nur text.lrc", "nur Text\n");  // Endung .lrc, aber ohne Zeitmarken
-    z = assignLyrics(t, fremd + "/nur text.lrc", nutzer);
+    write(foreign + "/nur text.lrc", "nur Text\n");  // Endung .lrc, aber ohne Zeitmarken
+    z = assignLyrics(t, foreign + "/nur text.lrc", userFolder);
     REQUIRE(z.ok);
     CHECK(QFileInfo(z.target).fileName() == "Wer - Lied.txt");
     CHECK(z.covered);
     CHECK(z.valid.rows.at(0).text == "besser");
-    CHECK(QFile::exists(nutzer + "/Wer - Lied.lrc"));
+    CHECK(QFile::exists(userFolder + "/Wer - Lied.lrc"));
 
     // eine von LumiViz GEHOLTE .lrc weicht der zugewiesenen .txt
-    QFile::remove(nutzer + "/Wer - Lied.lrc");
-    QFile::remove(nutzer + "/Wer - Lied.txt");
-    schreibe(nutzer + "/Wer - Lied.lrc",
+    QFile::remove(userFolder + "/Wer - Lied.lrc");
+    QFile::remove(userFolder + "/Wer - Lied.txt");
+    write(userFolder + "/Wer - Lied.lrc",
              "[re:LumiViz]\n[source:LRCLIB id 7, fetched 2026-10-01]\n[00:01.00]geholt\n");
-    REQUIRE_FALSE(findLyrics(t, nutzer).origin.empty());  // der Vermerk wird gelesen
-    z = assignLyrics(t, fremd + "/nur text.lrc", nutzer);
+    REQUIRE_FALSE(findLyrics(t, userFolder).origin.empty());  // der Vermerk wird gelesen
+    z = assignLyrics(t, foreign + "/nur text.lrc", userFolder);
     REQUIRE(z.ok);
     CHECK_FALSE(z.covered);
-    CHECK_FALSE(QFile::exists(nutzer + "/Wer - Lied.lrc"));
+    CHECK_FALSE(QFile::exists(userFolder + "/Wer - Lied.lrc"));
     CHECK(z.valid.rows.at(0).text == "nur Text");
 
     // eingebetteter synchroner Text hat Vorrang: kopiert, aber verdeckt
-    TrackInfo eingebettet = t;
-    eingebettet.lyricsSynced = "[00:01.00]aus der Datei\n";
-    z = assignLyrics(eingebettet, fremd + "/besser.lrc", nutzer);
+    TrackInfo embedded = t;
+    embedded.lyricsSynced = "[00:01.00]aus der Datei\n";
+    z = assignLyrics(embedded, foreign + "/besser.lrc", userFolder);
     REQUIRE(z.ok);
     CHECK(z.covered);
     CHECK(z.valid.rows.at(0).text == "aus der Datei");
 
     // nichts Lesbares, fehlende Datei, Titel ohne Namen: nichts wird angefasst
-    schreibe(fremd + "/leer.txt", "   \n");
-    const QStringList vorher = QDir(nutzer).entryList(QDir::Files);
-    CHECK_FALSE(assignLyrics(t, fremd + "/leer.txt", nutzer).ok);
-    CHECK_FALSE(assignLyrics(t, fremd + "/gibt es nicht.lrc", nutzer).ok);
-    TrackInfo namenlos;
-    namenlos.filePath = t.filePath;
-    CHECK_FALSE(assignLyrics(namenlos, fremd + "/besser.lrc", nutzer).ok);
-    CHECK(QDir(nutzer).entryList(QDir::Files) == vorher);
+    write(foreign + "/leer.txt", "   \n");
+    const QStringList previous = QDir(userFolder).entryList(QDir::Files);
+    CHECK_FALSE(assignLyrics(t, foreign + "/leer.txt", userFolder).ok);
+    CHECK_FALSE(assignLyrics(t, foreign + "/gibt es nicht.lrc", userFolder).ok);
+    TrackInfo nameless;
+    nameless.filePath = t.filePath;
+    CHECK_FALSE(assignLyrics(nameless, foreign + "/besser.lrc", userFolder).ok);
+    CHECK(QDir(userFolder).entryList(QDir::Files) == previous);
 }
 
 // Der Weg ueber `suche` braucht die Einstellung „Search lyrics online" — in
 // abgeschotteten QSettings, die echten bleiben unberuehrt.
-TEST_CASE("SongtextOnline: Merker — suche() fragt den gemerkten Titel nicht an")
+TEST_CASE("LyricsOnline: memo — search() does not request the remembered title")
 {
     using lumi::audio::LyricsFetch;
     const QString org = QCoreApplication::organizationName();
@@ -849,19 +849,19 @@ TEST_CASE("SongtextOnline: Merker — suche() fragt den gemerkten Titel nicht an
 
         lumi::audio::LyricsOnline online;
         online.setUserFolder(tmp.path());
-        LyricsFetch stand = LyricsFetch::Idle;
+        LyricsFetch status = LyricsFetch::Idle;
         QObject::connect(&online, &lumi::audio::LyricsOnline::state, &online,
-                         [&](const QString&, LyricsFetch s) { stand = s; });
+                         [&](const QString&, LyricsFetch s) { status = s; });
 
         // Gegenprobe: ohne Merker setzt suche() die Anfrage an (Atempause laeuft)
         online.search(t);
-        CHECK(stand == LyricsFetch::Loading);
+        CHECK(status == LyricsFetch::Loading);
         online.search(TrackInfo{});  // abbrechen, bevor etwas hinausgeht
-        CHECK(stand == LyricsFetch::Idle);
+        CHECK(status == LyricsFetch::Idle);
 
         lumi::audio::rememberLyricsMiss(t, false, tmp.path());
         online.search(t);
-        CHECK(stand == LyricsFetch::NotFound);
+        CHECK(status == LyricsFetch::NotFound);
         online.search(TrackInfo{});
     }
     QSettings().clear();

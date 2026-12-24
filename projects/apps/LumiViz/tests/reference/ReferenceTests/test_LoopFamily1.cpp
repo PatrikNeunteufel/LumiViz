@@ -62,14 +62,14 @@ namespace struckstring = lumi::core_models::struckstring;
 namespace
 {
 
-QString dateiVon(const std::string& name)
+QString fileOf(const std::string& name)
 {
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(name) + QStringLiteral(".lvinst");
 }
 
 /// Die Tastatur nach IC: das Upright (und Honky-tonk) links *Soft*, Mitte *Practice*, rechts *Sustain* (F-2 a); der
 /// CP-70 nur *Sustain*; das Clavinet ohne Pedal (das Garn daempft, IC `daempfer = false`).
-Keyboard tastaturVon(const std::string& name)
+Keyboard keyboardOf(const std::string& name)
 {
     Keyboard t;
     if (name == "upright_piano" || name == "honky_tonk_piano")
@@ -95,29 +95,29 @@ Keyboard tastaturVon(const std::string& name)
 }
 
 /// Das Instrument einer Vorlage, wie es das Programm schreibt.
-Instrument instrumentVon(const std::string& titel, std::string_view kernName, const core_models::Values& werte, const std::string& name)
+Instrument instrumentOf(const std::string& title, std::string_view coreName, const core_models::Values& values, const std::string& name)
 {
     Instrument i;
-    i.title = QString::fromStdString(titel);
+    i.title = QString::fromStdString(title);
     Layer s;
-    s.name = QString::fromStdString(titel);
-    s.coreName = QString::fromUtf8(kernName.data(), static_cast<qsizetype>(kernName.size()));
-    s.coreValues = werte;  // mit den Quellen der Vorlage (QM1 a)
-    std::vector<std::string> fehler;
-    sanitizeLayer(s, &fehler);  // der Bezug des Clavinets fehlt noch — den setzt das Werkzeug
+    s.name = QString::fromStdString(title);
+    s.coreName = QString::fromUtf8(coreName.data(), static_cast<qsizetype>(coreName.size()));
+    s.coreValues = values;  // mit den Quellen der Vorlage (QM1 a)
+    std::vector<std::string> errorText;
+    sanitizeLayer(s, &errorText);  // der Bezug des Clavinets fehlt noch — den setzt das Werkzeug
     i.layers[0] = s;
-    i.keyboard = tastaturVon(name);
+    i.keyboard = keyboardOf(name);
     return i;
 }
 
-std::map<std::string, std::string> icAbdruecke()
+std::map<std::string, std::string> icFingerprints()
 {
     std::map<std::string, std::string> r;
-    std::ifstream f(testpfade::ordner() / "werte" / "klasse1_ic.txt");
-    std::string zeile;
-    while (std::getline(f, zeile))
+    std::ifstream f(testpaths::folder() / "werte" / "klasse1_ic.txt");
+    std::string row;
+    while (std::getline(f, row))
     {
-        std::istringstream z(zeile);
+        std::istringstream z(row);
         std::string art, name;
         z >> art >> name;
         if (art == "abdruck") z >> r[name];
@@ -126,7 +126,7 @@ std::map<std::string, std::string> icAbdruecke()
 }
 
 /// Der Bezug wie IC `SaitenVorgaben.cpp` `normiere` (siehe test_InstrumentModelsKlasse1.cpp).
-double icBezug(struckstring::StringPerformance s)
+double icReference(struckstring::StringPerformance s)
 {
     s.outputReference = 1.0;
     struckstring::StringStroke a;
@@ -134,68 +134,68 @@ double icBezug(struckstring::StringPerformance s)
     a.hz = 440.0 * std::exp2((a.note - 69) / 12.0);
     a.velocityLevel = 0;
     a.hold = a.rate / 2;
-    std::vector<float> ton;
-    struckstring::computeStringTone(s, a, ton, a.rate / 2);
+    std::vector<float> tone;
+    struckstring::computeStringTone(s, a, tone, a.rate / 2);
     double sp = 0.0;
-    for (const float x : ton) sp = std::max(sp, static_cast<double>(std::abs(x)));
+    for (const float x : tone) sp = std::max(sp, static_cast<double>(std::abs(x)));
     return sp > 0.0 ? sp / 0.5 : 1.0;
 }
 
-Instrument liesDatei(const std::string& name)
+Instrument readFile(const std::string& name)
 {
-    QFile datei(dateiVon(name));
-    Instrument ist;
-    REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), name << " nicht gefunden — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, dann InstrumentTuneTool");
-    REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), ist),
-                    name << " nicht lesbar (ohne Bezug?) — InstrumentTuneTool <datei> --reference");
-    return ist;
+    QFile file(fileOf(name));
+    Instrument actual;
+    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), name << " not found — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+    REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
+                    name << " not readable (without a reference?) — InstrumentTuneTool <file> --reference");
+    return actual;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen ihre Vorlage, der Ton wie IC")
+TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their preset and the tone is like IC")
 {
     if (qEnvironmentVariableIntValue("LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN") == 1)
     {
-        const auto schreib = [](const std::string& name, const Instrument& i) {
-            QFile aus(dateiVon(name));
-            REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
-            REQUIRE(aus.write(QJsonDocument(alsJson(i)).toJson(QJsonDocument::Indented)) > 0);
-            MESSAGE(name << ".lvinst geschrieben — danach InstrumentTuneTool (Clavinet --reference), dann instrument_katalog.py");
+        const auto writeIndex = [](const std::string& name, const Instrument& i) {
+            QFile out(fileOf(name));
+            REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
+            REQUIRE(out.write(QJsonDocument(alsJson(i)).toJson(QJsonDocument::Indented)) > 0);
+            MESSAGE(name << ".lvinst written — then InstrumentTuneTool (clavinet --reference), then instrument_catalog.py");
         };
         for (const hammer::Preset& v : hammer::templates())
-            if (v.shipped) schreib(v.name, instrumentVon(v.title, hammer::kCoreName, hammer::valuesOf(v), v.name));
+            if (v.shipped) writeIndex(v.name, instrumentOf(v.title, hammer::kCoreName, hammer::valuesOf(v), v.name));
         for (const struckstring::Preset& v : struckstring::templates())
-            if (v.shipped) schreib(v.name, instrumentVon(v.title, struckstring::kCoreName, struckstring::valuesOf(v), v.name));
+            if (v.shipped) writeIndex(v.name, instrumentOf(v.title, struckstring::kCoreName, struckstring::valuesOf(v), v.name));
     }
 
-    const std::map<std::string, std::string> ic = icAbdruecke();
-    REQUIRE_MESSAGE(ic.size() == 12, "werte/klasse1_ic.txt fehlt");
-    int geprueft = 0;
+    const std::map<std::string, std::string> ic = icFingerprints();
+    REQUIRE_MESSAGE(ic.size() == 12, "werte/klasse1_ic.txt missing");
+    int checked = 0;
 
     // die drei auf dem Kern des Fluegels: Werte wie die Vorlage, der Ton an Taste 60 Bit fuer Bit wie IC
-    const std::map<std::string, std::string> hammerNamen = {
+    const std::map<std::string, std::string> hammerNames = {
         {"upright_piano", "klasse1_Upright_m60_a-12"}, {"honky_tonk_piano", "klasse1_Honkytonk_m60_a-12"}, {"electric_grand_piano", "klasse1_CP70_m60_a-12"}};
     const core_models::ParameterTable& htafel = hammer::coreType().table;
     for (const hammer::Preset& v : hammer::templates())
     {
         CAPTURE(v.name);
-        const Instrument ist = liesDatei(v.name);
-        REQUIRE(ist.layers.size() == 1);
-        const Layer& s = ist.layers[0];
+        const Instrument actual = readFile(v.name);
+        REQUIRE(actual.layers.size() == 1);
+        const Layer& s = actual.layers[0];
         REQUIRE(isCoreLayer(s));
         CHECK(s.coreName == QStringLiteral("hammerString"));
-        REQUIRE(ist.keyboard.has_value());
-        CHECK(*ist.keyboard == tastaturVon(v.name));
+        REQUIRE(actual.keyboard.has_value());
+        CHECK(*actual.keyboard == keyboardOf(v.name));
         CHECK(core_models::isUnmeasured(htafel, s.coreValues));
-        core_models::Values soll = hammer::valuesOf(v);
-        REQUIRE(core_models::sanitizeValues(htafel, soll).empty());
+        core_models::Values target = hammer::valuesOf(v);
+        REQUIRE(core_models::sanitizeValues(htafel, target).empty());
         for (const core_models::ParameterSpec& a : htafel.values)
         {
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, instrument_catalog.py");
         }
         CHECK(core_models::keyRangeOf(htafel, s.coreValues) == v.keyRange);
         hammer::HammerStrike a;
@@ -204,56 +204,56 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
         a.velocityLevel = -12;
         a.hold = 24000;
         a.damped = 60 < hammer::pedalValuesFrom(s.coreValues).undampedFrom;
-        std::vector<float> ton;
-        hammer::computeHammerTone(hammer::stringFrom(s.coreValues), a, ton, 48000);
-        CHECK(core_models::fingerprint(ton) == ic.at(hammerNamen.at(v.name)));
-        ++geprueft;
+        std::vector<float> tone;
+        hammer::computeHammerTone(hammer::stringFrom(s.coreValues), a, tone, 48000);
+        CHECK(core_models::fingerprint(tone) == ic.at(hammerNames.at(v.name)));
+        ++checked;
     }
 
     // das Clavinet auf `struckString`: der Bezug der Datei gleich IC `normiere`, der Ton wie IC
-    const core_models::ParameterTable& stafel = struckstring::coreType().table;
+    const core_models::ParameterTable& stringTable = struckstring::coreType().table;
     for (const struckstring::Preset& v : struckstring::templates())
     {
         CAPTURE(v.name);
         if (!v.shipped)
         {
-            CHECK_FALSE(QFile::exists(dateiVon(v.name)));  // KL1 a: Hackbrett und Cimbalom gehen nicht mit
+            CHECK_FALSE(QFile::exists(fileOf(v.name)));  // KL1 a: Hackbrett und Cimbalom gehen nicht mit
             continue;
         }
-        const Instrument ist = liesDatei(v.name);
-        REQUIRE(ist.layers.size() == 1);
-        const Layer& s = ist.layers[0];
+        const Instrument actual = readFile(v.name);
+        REQUIRE(actual.layers.size() == 1);
+        const Layer& s = actual.layers[0];
         REQUIRE(isCoreLayer(s));
         CHECK(s.coreName == QStringLiteral("struckString"));
-        REQUIRE(ist.keyboard.has_value());
-        CHECK(*ist.keyboard == tastaturVon(v.name));
-        CHECK(core_models::isUnmeasured(stafel, s.coreValues));
-        core_models::Values soll = struckstring::valuesOf(v);
-        (void)core_models::sanitizeValues(stafel, soll);
-        for (const core_models::ParameterSpec& a : stafel.values)
+        REQUIRE(actual.keyboard.has_value());
+        CHECK(*actual.keyboard == keyboardOf(v.name));
+        CHECK(core_models::isUnmeasured(stringTable, s.coreValues));
+        core_models::Values target = struckstring::valuesOf(v);
+        (void)core_models::sanitizeValues(stringTable, target);
+        for (const core_models::ParameterSpec& a : stringTable.values)
         {
-            if (a.name == stafel.referenceValue) continue;
+            if (a.name == stringTable.referenceValue) continue;
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
         }
-        const struckstring::StringPerformance spiel = struckstring::performanceFrom(s.coreValues);
-        CHECK(spiel.outputReference == icBezug(v.performance));
+        const struckstring::StringPerformance performance = struckstring::performanceFrom(s.coreValues);
+        CHECK(performance.outputReference == icReference(v.performance));
         struckstring::StringStroke a;
         a.note = 60;
         a.hz = 440.0 * std::exp2((60 - 69) / 12.0);
         a.velocityLevel = -12;
         a.hold = 24000;
-        std::vector<float> ton;
-        struckstring::computeStringTone(spiel, a, ton, 48000);
-        CHECK(core_models::fingerprint(ton) == ic.at("klasse1_Clavinet_m60_a-12"));
-        ++geprueft;
+        std::vector<float> tone;
+        struckstring::computeStringTone(performance, a, tone, 48000);
+        CHECK(core_models::fingerprint(tone) == ic.at("klasse1_Clavinet_m60_a-12"));
+        ++checked;
     }
-    CHECK(geprueft == 4);
+    CHECK(checked == 4);
 }
 
-TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest_Helper: je Instrument drei Lagen und drei Staerken, Paare")
+TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; pairs")
 {
     // Werkzeug (Teilplan 34i-6, Muster `Loop Stab 34g Hoerproben`): schreibt die Liste im Format von HoerTest_Helper
     // (dessen Konzept §11, §12, Schema 1) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\klasse1_34i` (AU3, S182; Liste
@@ -264,123 +264,123 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
     // Practice am Upright (Spur `practice`), die Tonabnehmer des Clavinets (Steg gegen Mitte). Dazu Hackbrett und Cimbalom
     // ohne Datei (Deluxe, LG1 a: die Liste von LumiViz loest IC 01 ab). Ohne die Variable meldet er
     // das und prueft nichts. Pruefen: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
-    const QString ordner = qEnvironmentVariable("LUMIVIZ_34I_WAV");
-    if (ordner.isEmpty())
+    const QString folder = qEnvironmentVariable("LUMIVIZ_34I_WAV");
+    if (folder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_34I_WAV nicht gesetzt — keine Hoerproben");
+        MESSAGE("LUMIVIZ_34I_WAV not set — no listening samples");
         return;
     }
-    const QDir dir(ordner);
+    const QDir dir(folder);
     REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
     constexpr int kRate = 48000;
-    constexpr int kHaltenMs = 2000;
-    constexpr double kZielHoechstens = -23.0;
-    constexpr double kSpitzeHoechstens = 0.89;
-    const auto lies = [](const QString& name) {
-        Instrument i = liesDatei(name.toStdString());
+    constexpr int kHoldMs = 2000;
+    constexpr double kTargetMax = -23.0;
+    constexpr double kPeakMax = 0.89;
+    const auto read = [](const QString& name) {
+        Instrument i = readFile(name.toStdString());
         i.name = name;
         return i;
     };
-    struct Staerke
+    struct Strength
     {
         const char* name;
-        int stufe;
+        int velocityLevel;
     };
-    const Staerke staerken[] = {{"a-30", -30}, {"a-12", -12}, {"a0", 0}};
-    QJsonArray klaenge, messwerte, punkte;
+    const Strength strengths[] = {{"a-30", -30}, {"a-12", -12}, {"a0", 0}};
+    QJsonArray sounds, measuredValues, points;
     QStringList ids;
-    std::vector<hoerliste::Klang> gerechnet;
-    const auto eintragen = [&](const QString& id, std::vector<float> daten, const QJsonObject& achsen, const QString& fassung) {
-        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(daten, kRate);
-        const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
-        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
-        klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
-                                   {QStringLiteral("achsen"), achsen}});
-        messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
-                                     {QStringLiteral("fassung"), fassung},
+    std::vector<hoerliste::Sound> computed;
+    const auto addEntry = [&](const QString& id, std::vector<float> data, const QJsonObject& axes, const QString& version) {
+        const lumi::audio::Loudness previous = lumi::audio::measureLoudness(data, kRate);
+        const QString file = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
+        computed.push_back(hoerliste::Sound{id, file, std::move(data)});
+        sounds.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), file}, {QStringLiteral("fassung"), version},
+                                   {QStringLiteral("achsen"), axes}});
+        measuredValues.append(QJsonObject{{QStringLiteral("achsen"), axes},
+                                     {QStringLiteral("fassung"), version},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), previous.silence ? -300.0 : std::round(previous.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
     };
-    const auto ablegen = [&](const Instrument& inst, const QString& instrument, int hoehe, const Staerke& st, const QString& fassung,
-                             const QString& zusatz = {}, const std::vector<CoreLaneValue>& spuren = {}) {
-        const QString id = inst.name + QStringLiteral("_") + QString::number(hoehe) + QStringLiteral("_") + QString::fromLatin1(st.name) + zusatz;
+    const auto storeLine = [&](const Instrument& inst, const QString& instrument, int height, const Strength& st, const QString& version,
+                             const QString& extra = {}, const std::vector<CoreLaneValue>& lanes = {}) {
+        const QString id = inst.name + QStringLiteral("_") + QString::number(height) + QStringLiteral("_") + QString::fromLatin1(st.name) + extra;
         if (ids.contains(id)) return id;
         ids << id;
         ToneSpec t;
         t.instrument = inst.name;
-        t.height = hoehe;
-        t.durationMs = kHaltenMs;
-        t.velocityLevel = st.stufe;
-        t.coreTracks = spuren;
+        t.height = height;
+        t.durationMs = kHoldMs;
+        t.velocityLevel = st.velocityLevel;
+        t.coreTracks = lanes;
         Sound k = renderTone(inst, t, kRate);
-        eintragen(id, std::move(k.data),
+        addEntry(id, std::move(k.data),
                   QJsonObject{{QStringLiteral("instrument"), instrument},
-                              {QStringLiteral("taste"), hoehe},
-                              {QStringLiteral("ton"), toneName(hoehe)},
+                              {QStringLiteral("taste"), height},
+                              {QStringLiteral("ton"), toneName(height)},
                               {QStringLiteral("staerke"), QString::fromLatin1(st.name)}},
-                  fassung);
+                  version);
         return id;
     };
-    const auto punktId = [&] { return QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0')); };
-    const auto einzel = [&](const QString& id, const QString& titel) {
-        punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
+    const auto pointId = [&] { return QStringLiteral("p%1").arg(points.size() + 1, 3, 10, QLatin1Char('0')); };
+    const auto single = [&](const QString& id, const QString& title) {
+        points.append(QJsonObject{{QStringLiteral("id"), pointId()},
                                   {QStringLiteral("art"), QStringLiteral("einzel")},
                                   {QStringLiteral("klang"), id},
-                                  {QStringLiteral("frage"), QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(titel)},
+                                  {QStringLiteral("frage"), QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(title)},
                                   {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
     };
-    const auto paar = [&](const QString& a, const QString& b, const QString& frage) {
-        punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
+    const auto pair = [&](const QString& a, const QString& b, const QString& prompt) {
+        points.append(QJsonObject{{QStringLiteral("id"), pointId()},
                                   {QStringLiteral("art"), QStringLiteral("paar")},
                                   {QStringLiteral("klaenge"), QJsonArray{a, b}},
-                                  {QStringLiteral("vorzug"), frage}});
+                                  {QStringLiteral("vorzug"), prompt}});
     };
     // je Instrument drei Lagen und drei Staerken
-    std::map<QString, std::pair<int, int>> umfang;
-    for (const hammer::Preset& v : hammer::templates()) umfang[QString::fromStdString(v.name)] = v.keyRange;
+    std::map<QString, std::pair<int, int>> keyRange;
+    for (const hammer::Preset& v : hammer::templates()) keyRange[QString::fromStdString(v.name)] = v.keyRange;
     for (const struckstring::Preset& v : struckstring::templates())
-        if (v.shipped) umfang[QString::fromStdString(v.name)] = {v.performance.noteMin, v.performance.noteMax};
+        if (v.shipped) keyRange[QString::fromStdString(v.name)] = {v.performance.noteMin, v.performance.noteMax};
     for (const QString name : {QStringLiteral("upright_piano"), QStringLiteral("honky_tonk_piano"), QStringLiteral("electric_grand_piano"),
                                QStringLiteral("clavinet_modal")})
     {
-        const Instrument inst = lies(name);
-        const auto [von, bis] = umfang.at(name);
-        for (const int hoehe : {von + 5, (von + bis) / 2, bis - 5})
-            for (const Staerke& st : staerken) einzel(ablegen(inst, inst.title, hoehe, st, QStringLiteral("ic")), inst.title);
+        const Instrument inst = read(name);
+        const auto [from, to] = keyRange.at(name);
+        for (const int height : {from + 5, (from + to) / 2, to - 5})
+            for (const Strength& st : strengths) single(storeLine(inst, inst.title, height, st, QStringLiteral("ic")), inst.title);
     }
-    int paare = 0;
+    int pairs = 0;
     // blind: das Clavinet aus IC gegen das heutige (IK2-8 a) und das Upright gegen den Fluegel
-    const Instrument modal = lies(QStringLiteral("clavinet_modal"));
-    const Instrument waveguide = lies(QStringLiteral("clavinet"));
-    for (const int hoehe : {41, 58, 76})
+    const Instrument modal = read(QStringLiteral("clavinet_modal"));
+    const Instrument waveguide = read(QStringLiteral("clavinet"));
+    for (const int height : {41, 58, 76})
     {
-        paar(ablegen(modal, QStringLiteral("Clavinet"), hoehe, staerken[1], QStringLiteral("ic")),
-             ablegen(waveguide, QStringLiteral("Clavinet"), hoehe, staerken[1], QStringLiteral("waveguide")),
+        pair(storeLine(modal, QStringLiteral("Clavinet"), height, strengths[1], QStringLiteral("ic")),
+             storeLine(waveguide, QStringLiteral("Clavinet"), height, strengths[1], QStringLiteral("waveguide")),
              QStringLiteral("Welcher klingt mehr nach einem Clavinet?"));
-        ++paare;
+        ++pairs;
     }
-    const Instrument upright = lies(QStringLiteral("upright_piano"));
-    const Instrument fluegel = lies(QStringLiteral("grand_piano"));
-    for (const int hoehe : {33, 60, 84})
+    const Instrument upright = read(QStringLiteral("upright_piano"));
+    const Instrument grandPiano = read(QStringLiteral("grand_piano"));
+    for (const int height : {33, 60, 84})
     {
-        paar(ablegen(upright, QStringLiteral("Piano"), hoehe, staerken[1], QStringLiteral("ic")),
-             ablegen(fluegel, QStringLiteral("Piano"), hoehe, staerken[1], QStringLiteral("grand")),
+        pair(storeLine(upright, QStringLiteral("Piano"), height, strengths[1], QStringLiteral("ic")),
+             storeLine(grandPiano, QStringLiteral("Piano"), height, strengths[1], QStringLiteral("grand")),
              QStringLiteral("Welcher klingt mehr nach einem Upright (Klavier) als nach einem Fluegel?"));
-        ++paare;
+        ++pairs;
     }
     // Practice am Upright (der Filz des Moderators) und die Tonabnehmer des Clavinets
-    paar(ablegen(upright, upright.title, 60, staerken[1], QStringLiteral("ic")),
-         ablegen(upright, upright.title, 60, staerken[1], QStringLiteral("practice"), QStringLiteral("_practice"),
+    pair(storeLine(upright, upright.title, 60, strengths[1], QStringLiteral("ic")),
+         storeLine(upright, upright.title, 60, strengths[1], QStringLiteral("practice"), QStringLiteral("_practice"),
                  {CoreLaneValue{QStringLiteral("practice"), 1.0}}),
          QStringLiteral("Welcher klingt nach dem Moderator (Practice: gedaempft, dunkler)?"));
-    ++paare;
-    paar(ablegen(modal, modal.title, 41, staerken[1], QStringLiteral("steg"), QStringLiteral("_steg"),
+    ++pairs;
+    pair(storeLine(modal, modal.title, 41, strengths[1], QStringLiteral("steg"), QStringLiteral("_steg"),
                  {CoreLaneValue{QStringLiteral("pickupSelection"), 1.0}}),
-         ablegen(modal, modal.title, 41, staerken[1], QStringLiteral("mitte"), QStringLiteral("_mitte"),
+         storeLine(modal, modal.title, 41, strengths[1], QStringLiteral("mitte"), QStringLiteral("_mitte"),
                  {CoreLaneValue{QStringLiteral("pickupSelection"), 2.0}}),
          QStringLiteral("Welcher klingt heller (Tonabnehmer am Steg)?"));
-    ++paare;
+    ++pairs;
 
     // Deluxe (LG1 a, S186): Hackbrett und Cimbalom gehen nicht mit (KL1 a), werden aber gehoert (am Ende, damit die Kennungen der uebrigen Punkte bleiben) — aus dem Kern von
     // LumiViz, gestimmt wie vom Werkzeug; dazu je eine Folge je Clip mit und ohne Mitschwingen der anderen Choere (wie IC
@@ -389,11 +389,11 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
     for (const struckstring::Preset& v : struckstring::templates())
     {
         if (v.shipped) continue;
-        const Instrument inst = vorlage::wieAusDerDatei(instrumentVon(v.title, struckstring::kCoreName, struckstring::valuesOf(v), v.name),
+        const Instrument inst = preset::asFromFile(instrumentOf(v.title, struckstring::kCoreName, struckstring::valuesOf(v), v.name),
                                                         QString::fromStdString(v.name));
-        for (const int hoehe : {v.performance.noteMin + 5, (v.performance.noteMin + v.performance.noteMax) / 2, v.performance.noteMax - 5})
-            for (const Staerke& st : staerken) einzel(ablegen(inst, inst.title, hoehe, st, QStringLiteral("deluxe")), inst.title);
-        const struckstring::StringPerformance spiel = struckstring::performanceFrom(inst.layers[0].coreValues);
+        for (const int height : {v.performance.noteMin + 5, (v.performance.noteMin + v.performance.noteMax) / 2, v.performance.noteMax - 5})
+            for (const Strength& st : strengths) single(storeLine(inst, inst.title, height, st, QStringLiteral("deluxe")), inst.title);
+        const struckstring::StringPerformance performance = struckstring::performanceFrom(inst.layers[0].coreValues);
         std::vector<struckstring::StringClipNote> clip;
         for (const int d : {0, 4, 7, 12})
         {
@@ -405,24 +405,24 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
             a.damped = false;
             clip.push_back({0.25 * d / 4.0, a});
         }
-        std::vector<float> mit;
-        struckstring::computeStringClip(spiel, clip, mit, 4 * kRate);
-        std::vector<double> summe(mit.size(), 0.0);
+        std::vector<float> with;
+        struckstring::computeStringClip(performance, clip, with, 4 * kRate);
+        std::vector<double> sum(with.size(), 0.0);
         for (const struckstring::StringClipNote& cn : clip)
         {
             const auto ab = static_cast<std::size_t>(std::llround(cn.abS * kRate));
             std::vector<float> t;
-            struckstring::computeStringTone(spiel, cn.stroke, t, static_cast<std::int64_t>(mit.size() - ab));
-            for (std::size_t i = 0; i < t.size(); ++i) summe[ab + i] += t[i];
+            struckstring::computeStringTone(performance, cn.stroke, t, static_cast<std::int64_t>(with.size() - ab));
+            for (std::size_t i = 0; i < t.size(); ++i) sum[ab + i] += t[i];
         }
         const auto stereo = [](const auto& mono) {
             std::vector<float> s(2 * mono.size());
             for (std::size_t i = 0; i < mono.size(); ++i) s[2 * i] = s[2 * i + 1] = static_cast<float>(mono[i]);
             return s;
         };
-        const auto folge = [&](const char* art, const auto& mono) {
+        const auto sequence = [&](const char* art, const auto& mono) {
             const QString id = inst.name + QStringLiteral("_60_folge_clip_") + QString::fromLatin1(art);
-            eintragen(id, stereo(mono),
+            addEntry(id, stereo(mono),
                       QJsonObject{{QStringLiteral("instrument"), inst.title},
                                   {QStringLiteral("taste"), 60},
                                   {QStringLiteral("ton"), toneName(60)},
@@ -431,28 +431,28 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
                       QStringLiteral("deluxe"));
             return id;
         };
-        paar(folge("mitschwingen", mit), folge("ohne", summe),
+        pair(sequence("mitschwingen", with), sequence("ohne", sum),
              QStringLiteral("Welcher klingt glaubhafter (Mitschwingen der anderen Choere, Kopplung offen)?"));
-        ++paare;
+        ++pairs;
         ++deluxe;
     }
     // LV6-2 a (S186): das Honky-tonk auch an der ersten verstimmten Saite (MIDI 41, `hammer/Vorgaben.cpp`) — an seiner
     // tiefen Lage 26 ist es nach Vorgabe das Upright (dort faellt es nach LV6-1 a heraus); am Ende, damit die Kennungen bleiben
     {
-        const Instrument honky = lies(QStringLiteral("honky_tonk_piano"));
-        for (const Staerke& st : staerken) einzel(ablegen(honky, honky.title, 41, st, QStringLiteral("ic")), honky.title);
+        const Instrument honky = read(QStringLiteral("honky_tonk_piano"));
+        for (const Strength& st : strengths) single(storeLine(honky, honky.title, 41, st, QStringLiteral("ic")), honky.title);
     }
 
     // der gemeinsame Pegel, jeder Klang nachgeregelt, stille nicht in der Liste (wie 34g; PN1 a, PN2 a, KZ1 a); vorher
     // ohne Ton und gleich klingend heraus (LV6-3 a, LV6-1 a)
-    const qsizetype punkteGeplant = punkte.size();
-    const hoerliste::Bereinigt bereinigt = hoerliste::bereinige(klaenge, messwerte, punkte, gerechnet, kRate);
-    const hoerliste::Pegel pegel = hoerliste::gleicheAn(gerechnet, kRate, kZielHoechstens, kSpitzeHoechstens);
-    const double ziel = pegel.ziel;
-    const QStringList& stille = pegel.stille;
-    hoerliste::ohneKlaenge(klaenge, messwerte, punkte, stille);
-    const QStringList summen = hoerliste::schreibeKlaenge(dir, gerechnet, kRate);
-    const QJsonObject liste{
+    const qsizetype pointsPlanned = points.size();
+    const hoerliste::Cleaned cleaned = hoerliste::clean(sounds, measuredValues, points, computed, kRate);
+    const hoerliste::Level level = hoerliste::match(computed, kRate, kTargetMax, kPeakMax);
+    const double target = level.target;
+    const QStringList& silence = level.muted;
+    hoerliste::withoutSounds(sounds, measuredValues, points, silence);
+    const QStringList sums = hoerliste::writeSounds(dir, computed, kRate);
+    const QJsonObject list{
         {QStringLiteral("schema"), 1},
         {QStringLiteral("titel"), QStringLiteral("LumiViz 34i: Klasse 1 ohne Fluegel — Upright, Honky-tonk, CP-70, Clavinet; Deluxe Hackbrett, Cimbalom")},
         {QStringLiteral("ziel"), QStringLiteral("Erstes Hoeren der vier Instrumente aus IC (ungemessen, Z2 a); welches Clavinet den Namen behaelt "
@@ -460,7 +460,7 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
                                                 "KL1 a) als Beleg fuer Deluxe (LG1 a)")},
         {QStringLiteral("katalog"), QJsonValue::Null},
         {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
-        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), ziel}, {QStringLiteral("toleranz_lu"), 1}}},
+        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), target}, {QStringLiteral("toleranz_lu"), 1}}},
         {QStringLiteral("dauer_s"), QJsonValue::Null},
         {QStringLiteral("gruppe_nach"), QJsonArray{QStringLiteral("instrument")}},
         {QStringLiteral("fassungen"),
@@ -471,32 +471,32 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
                      {QStringLiteral("steg"), QStringLiteral("Clavinet modal, nur der Tonabnehmer am Steg")},
                      {QStringLiteral("mitte"), QStringLiteral("Clavinet modal, nur der mittlere Tonabnehmer")},
                      {QStringLiteral("deluxe"), QStringLiteral("Vorgabe des Kerns struckString ohne mitgelieferte Datei (Deluxe, KL1 a), ungemessen")}}},
-        {QStringLiteral("klaenge"), klaenge},
-        {QStringLiteral("messwerte"), messwerte},
-        {QStringLiteral("punkte"), punkte}};
-    QFile aus(dir.filePath(QStringLiteral("liste.json")));
-    REQUIRE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    REQUIRE(aus.write(QJsonDocument(liste).toJson(QJsonDocument::Indented)) > 0);
-    aus.close();
-    QFile summenDatei(dir.filePath(QStringLiteral("klaenge.sha256")));
-    REQUIRE(summenDatei.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        {QStringLiteral("klaenge"), sounds},
+        {QStringLiteral("messwerte"), measuredValues},
+        {QStringLiteral("punkte"), points}};
+    QFile out(dir.filePath(QStringLiteral("liste.json")));
+    REQUIRE(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(out.write(QJsonDocument(list).toJson(QJsonDocument::Indented)) > 0);
+    out.close();
+    QFile checksumFile(dir.filePath(QStringLiteral("klaenge.sha256")));
+    REQUIRE(checksumFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
     QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_34I_WAV=<dieser Ordner> LumiViz.ReferenceTests "
                       "--test-case=\"Loop Klasse1 34i Hoerproben*\"\n";
-    for (const QString& z : summen) text += z.toUtf8() + '\n';
-    REQUIRE(summenDatei.write(text) > 0);
-    summenDatei.close();
-    hoerliste::legeInsRepo(dir);  // AU3-1 a: Liste und Abdruecke auch versioniert unter hoertest/listen/<liste>
-    MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Punkte (davon " << paare << " Paare) unter " << ordner.toStdString());
-    MESSAGE("Pegel " << ziel << " LUFS; " << stille.size() << " still (unter −70 LUFS, nicht in der Liste, PN2 a): "
-                     << stille.join(QStringLiteral(", ")).toStdString());
-    MESSAGE("ohne Ton (LV6-3 a): " << bereinigt.ohneTon.join(QStringLiteral(", ")).toStdString()
-                                   << "; gleich klingend, nicht in der Liste (LV6-1 a): " << bereinigt.gleich.join(QStringLiteral(", ")).toStdString());
+    for (const QString& z : sums) text += z.toUtf8() + '\n';
+    REQUIRE(checksumFile.write(text) > 0);
+    checksumFile.close();
+    hoerliste::storeInRepo(dir);  // AU3-1 a: Liste und Abdruecke auch versioniert unter hoertest/listen/<liste>
+    MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs) under " << folder.toStdString());
+    MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
+                     << silence.join(QStringLiteral(", ")).toStdString());
+    MESSAGE("without a tone (LV6-3 a): " << cleaned.withoutTone.join(QStringLiteral(", ")).toStdString()
+                                   << "; sounding the same, not in the list (LV6-1 a): " << cleaned.same.join(QStringLiteral(", ")).toStdString());
     CHECK(deluxe == 2);
-    CHECK(paare == 8 + 2);
-    CHECK(punkteGeplant == 36 + 18 + 8 + 2 + 3);
+    CHECK(pairs == 8 + 2);
+    CHECK(pointsPlanned == 36 + 18 + 8 + 2 + 3);
     // LV6-3 a: bis HS-3 a kam im Diskant bei a-30 nur ein Puls (Upright und Honky-tonk 103, CP-70 95); mit dem Hammer
     // nach Kartofelev & Stulov 2014 (S187) klingen sie. LV6-1 a: das Honky-tonk 26 ist das Upright 26
-    CHECK(bereinigt.ohneTon.isEmpty());
-    CHECK(bereinigt.gleich == QStringList{QStringLiteral("honky_tonk_piano_26_a-30"), QStringLiteral("honky_tonk_piano_26_a-12"),
+    CHECK(cleaned.withoutTone.isEmpty());
+    CHECK(cleaned.same == QStringList{QStringLiteral("honky_tonk_piano_26_a-30"), QStringLiteral("honky_tonk_piano_26_a-12"),
                                           QStringLiteral("honky_tonk_piano_26_a0")});
 }

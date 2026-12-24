@@ -38,7 +38,7 @@ using namespace lumi::loop;
 namespace
 {
 
-struct Anwendung
+struct Application
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -63,163 +63,163 @@ Loop probe(const QString& instrument)
     return loop;
 }
 
-int platzVon(const Pattern& muster, int schritt, int hoehe)
+int slotOf(const Pattern& pattern, int step, int height)
 {
-    for (std::size_t i = 0; i < muster.notes.size(); ++i)
-        if (muster.notes[i].step == schritt && muster.notes[i].height == hoehe) return static_cast<int>(i);
+    for (std::size_t i = 0; i < pattern.notes.size(); ++i)
+        if (pattern.notes[i].step == step && pattern.notes[i].height == height) return static_cast<int>(i);
     return -1;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Instrument Editor Saiten: String choice, die Nummern, Nadel, nicht greifbar, das Menue String")
+TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out of reach; the menu String")
 {
-    Anwendung anwendung;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    Instrument gitarre;
-    gitarre.title = QStringLiteral("Nylon");
-    gitarre.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 650.0};
-    gitarre.layers[0].oscillation = Oscillation::String;
-    const QString datei = QDir(ordner.path()).filePath(QStringLiteral("nylon.lvinst"));
-    REQUIRE(saveInstrument(gitarre, datei));
+    Application application;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    Instrument guitar;
+    guitar.title = QStringLiteral("Nylon");
+    guitar.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 650.0};
+    guitar.layers[0].oscillation = Oscillation::String;
+    const QString file = QDir(folder.path()).filePath(QStringLiteral("nylon.lvinst"));
+    REQUIRE(saveInstrument(guitar, file));
 
     InstrumentEditor editor;  // nicht gezeigt: kein Fenster
-    Loop loop = probe(datei);
-    QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
-        gemeldet << was;
-        loop = neu;
+    Loop loop = probe(file);
+    QStringList reported;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+        reported << was;
+        loop = fresh;
         editor.setLoop(loop);
     });
     REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
-    NoteGrid* raster = editor.grid();
-    auto* wahl = editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"));
-    auto* hinweis = editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"));
-    REQUIRE(wahl != nullptr);
-    REQUIRE(hinweis != nullptr);
+    NoteGrid* grid = editor.grid();
+    auto* choice = editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"));
+    auto* hint = editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"));
+    REQUIRE(choice != nullptr);
+    REQUIRE(hint != nullptr);
 
     // A und G: mit Saiten stehen String choice und die Hinweiszeile da
-    CHECK_FALSE(wahl->isHidden());
-    CHECK_FALSE(hinweis->isHidden());
-    CHECK(wahl->currentText() == QStringLiteral("Per chord"));
-    CHECK(raster->strings().count() == 6);
+    CHECK_FALSE(choice->isHidden());
+    CHECK_FALSE(hint->isHidden());
+    CHECK(choice->currentText() == QStringLiteral("Per chord"));
+    CHECK(grid->strings().count() == 6);
 
     // C: die Nummern — gezaehlt wie am Instrument, die hohe E-Saite ist 1 (S-U2b a)
-    CHECK(NoteGrid::stringNumber(raster->strings(), 5) == 1);
-    CHECK(NoteGrid::stringNumber(raster->strings(), 0) == 6);
+    CHECK(NoteGrid::stringNumber(grid->strings(), 5) == 1);
+    CHECK(NoteGrid::stringNumber(grid->strings(), 0) == 6);
     const Pattern& mel = *loop.findPattern(QStringLiteral("Mel"));
-    std::vector<Handle> griffe = raster->grips();
-    REQUIRE(griffe.size() == mel.notes.size());
+    std::vector<Handle> grips = grid->grips();
+    REQUIRE(grips.size() == mel.notes.size());
     // der Akkord E2 A2 D3: drei leere Saiten 6, 5, 4
-    CHECK(NoteGrid::stringNumber(raster->strings(), griffe[static_cast<std::size_t>(platzVon(mel, 0, 40))].stringIndex) == 6);
-    CHECK(NoteGrid::stringNumber(raster->strings(), griffe[static_cast<std::size_t>(platzVon(mel, 0, 45))].stringIndex) == 5);
+    CHECK(NoteGrid::stringNumber(grid->strings(), grips[static_cast<std::size_t>(slotOf(mel, 0, 40))].stringIndex) == 6);
+    CHECK(NoteGrid::stringNumber(grid->strings(), grips[static_cast<std::size_t>(slotOf(mel, 0, 45))].stringIndex) == 5);
     // E: C2 liegt unter der tiefsten Saite — nicht greifbar
-    CHECK_FALSE(griffe[static_cast<std::size_t>(platzVon(mel, 4, 36))].playable);
+    CHECK_FALSE(grips[static_cast<std::size_t>(slotOf(mel, 4, 36))].playable);
     // D: E3 auf der D-Saite (Stelle 2), selbst gesetzt: Saite 4, Bund 2
-    const Handle gesetzt = griffe[static_cast<std::size_t>(platzVon(mel, 8, 52))];
-    CHECK(gesetzt.playable);
-    CHECK(gesetzt.stringIndex == 2);
-    CHECK(gesetzt.fret == 2);
+    const Handle isSet = grips[static_cast<std::size_t>(slotOf(mel, 8, 52))];
+    CHECK(isSet.playable);
+    CHECK(isSet.stringIndex == 2);
+    CHECK(isSet.fret == 2);
 
     // A: String choice stellt die Regel dieses Musters (mit Undo)
-    wahl->setCurrentIndex(wahl->findData(static_cast<int>(StringChoice::Hand)));
-    Q_EMIT wahl->activated(wahl->currentIndex());
+    choice->setCurrentIndex(choice->findData(static_cast<int>(StringChoice::Hand)));
+    Q_EMIT choice->activated(choice->currentIndex());
     CHECK(loop.findPattern(QStringLiteral("Mel"))->stringChoice == StringChoice::Hand);
-    CHECK(gemeldet.back() == QStringLiteral("Change string choice"));
+    CHECK(reported.back() == QStringLiteral("Change string choice"));
 
     // F: das Menue String an der einzelnen E2 (Schritt 12)
-    raster->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
+    grid->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
                    NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
-    raster->showPitch(45);
-    raster->mark({NotePlace{12, 40}});
-    QStringList eintraege;
-    bool autoGehakt = false;
-    int gesperrt = 0;
-    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
-        auto* saite = menue.findChild<QMenu*>(QStringLiteral("instrumentStringMenu"));
-        if (saite == nullptr) return nullptr;
-        QAction* wahlE2 = nullptr;
-        for (QAction* a : saite->actions())
+    grid->showPitch(45);
+    grid->mark({NotePlace{12, 40}});
+    QStringList entries;
+    bool autoChecked = false;
+    int locked = 0;
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        auto* stringIndex = menu.findChild<QMenu*>(QStringLiteral("instrumentStringMenu"));
+        if (stringIndex == nullptr) return nullptr;
+        QAction* choiceE2 = nullptr;
+        for (QAction* a : stringIndex->actions())
         {
-            eintraege << a->text();
-            if (a->text().startsWith(QStringLiteral("Auto"))) autoGehakt = a->isChecked();
-            if (!a->isEnabled()) ++gesperrt;
-            if (a->text() == QString::fromUtf8("6 · E2")) wahlE2 = a;
+            entries << a->text();
+            if (a->text().startsWith(QStringLiteral("Auto"))) autoChecked = a->isChecked();
+            if (!a->isEnabled()) ++locked;
+            if (a->text() == QString::fromUtf8("6 · E2")) choiceE2 = a;
         }
-        return wahlE2;
+        return choiceE2;
     });
-    const QPoint aufNote(raster->xFromStep(12) + 4, raster->yOfPitch(40) + NoteGrid::kRowHeight / 2);
-    QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufNote, raster->mapToGlobal(aufNote));
-    QCoreApplication::sendEvent(raster, &rechts);
+    const QPoint onNote(grid->xFromStep(12) + 4, grid->yOfPitch(40) + NoteGrid::kRowHeight / 2);
+    QContextMenuEvent right(QContextMenuEvent::Mouse, onNote, grid->mapToGlobal(onNote));
+    QCoreApplication::sendEvent(grid, &right);
     lumi::ui::setMenuObserverForTests({});
-    MESSAGE("Menue String: " << eintraege.join(QStringLiteral(" | ")).toStdString());
-    REQUIRE(eintraege.size() == 7);
-    CHECK(eintraege.front() == QStringLiteral("Auto (now 6)"));
-    CHECK(autoGehakt);
-    CHECK(eintraege[1] == QString::fromUtf8("1 · E4 (not playable)"));
-    CHECK(gesperrt == 5);  // E2 geht nur auf der tiefen E-Saite
+    MESSAGE("Menu String: " << entries.join(QStringLiteral(" | ")).toStdString());
+    REQUIRE(entries.size() == 7);
+    CHECK(entries.front() == QStringLiteral("Auto (now 6)"));
+    CHECK(autoChecked);
+    CHECK(entries[1] == QString::fromUtf8("1 · E4 (not playable)"));
+    CHECK(locked == 5);  // E2 geht nur auf der tiefen E-Saite
     // gewaehlt: Saite 6 — die Note traegt sie jetzt selbst
-    const auto saiteDerE2 = [&] {
-        const Pattern& jetzt = *loop.findPattern(QStringLiteral("Mel"));
-        return jetzt.notes[static_cast<std::size_t>(platzVon(jetzt, 12, 40))].stringIndex;
+    const auto stringOfE2 = [&] {
+        const Pattern& now = *loop.findPattern(QStringLiteral("Mel"));
+        return now.notes[static_cast<std::size_t>(slotOf(now, 12, 40))].stringIndex;
     };
-    CHECK(saiteDerE2() == 0);
-    CHECK(gemeldet.back() == QStringLiteral("String 6"));
+    CHECK(stringOfE2() == 0);
+    CHECK(reported.back() == QStringLiteral("String 6"));
     // und zurueck auf Auto
-    CHECK(raster->setString(-1));
-    CHECK(saiteDerE2() == -1);
+    CHECK(grid->setString(-1));
+    CHECK(stringOfE2() == -1);
 
-    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_EDITOR_SAITEN_BILD"); !ziel.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_SAITEN_BILD"); !target.isEmpty())
     {
-        InstrumentEditor gezeigt;
-        REQUIRE(gezeigt.showState(probe(datei), QStringLiteral("Mel")));
-        gezeigt.setAttribute(Qt::WA_DontShowOnScreen);
-        gezeigt.resize(1280, 520);
-        gezeigt.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+        InstrumentEditor shown;
+        REQUIRE(shown.showState(probe(file), QStringLiteral("Mel")));
+        shown.setAttribute(Qt::WA_DontShowOnScreen);
+        shown.resize(1280, 520);
+        shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
         QCoreApplication::processEvents();
-        gezeigt.grid()->showPitch(46);
+        shown.grid()->showPitch(46);
         QCoreApplication::processEvents();
-        CHECK(gezeigt.grab().save(ziel));
+        CHECK(shown.grab().save(target));
     }
 }
 
-TEST_CASE("Loop Instrument Editor Saiten: ohne Saiten bleibt alles wie bisher — und die Zeile Tuning nennt die Saiten")
+TEST_CASE("Loop instrument editor strings: without strings everything stays as before — and the row Tuning names the strings")
 {
-    Anwendung anwendung;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    Instrument klavier;
-    klavier.title = QStringLiteral("Keys");
-    const QString datei = QDir(ordner.path()).filePath(QStringLiteral("keys.lvinst"));
-    REQUIRE(saveInstrument(klavier, datei));
+    Application application;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    Instrument piano;
+    piano.title = QStringLiteral("Keys");
+    const QString file = QDir(folder.path()).filePath(QStringLiteral("keys.lvinst"));
+    REQUIRE(saveInstrument(piano, file));
 
     InstrumentEditor editor;
-    REQUIRE(editor.showState(probe(datei), QStringLiteral("Mel")));
+    REQUIRE(editor.showState(probe(file), QStringLiteral("Mel")));
     CHECK(editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"))->isHidden());
     CHECK(editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"))->isHidden());
     CHECK_FALSE(editor.grid()->strings().isStringInstrument());
     // im Menue kein String
-    NoteGrid* raster = editor.grid();
-    raster->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
+    NoteGrid* grid = editor.grid();
+    grid->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
                    NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
-    raster->showPitch(45);
-    raster->mark({NotePlace{12, 40}});
-    bool hatString = true;
-    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
-        hatString = menue.findChild<QMenu*>(QStringLiteral("instrumentStringMenu")) != nullptr;
+    grid->showPitch(45);
+    grid->mark({NotePlace{12, 40}});
+    bool hasString = true;
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        hasString = menu.findChild<QMenu*>(QStringLiteral("instrumentStringMenu")) != nullptr;
         return nullptr;
     });
-    const QPoint aufNote(raster->xFromStep(12) + 4, raster->yOfPitch(40) + NoteGrid::kRowHeight / 2);
-    QContextMenuEvent rechts(QContextMenuEvent::Mouse, aufNote, raster->mapToGlobal(aufNote));
-    QCoreApplication::sendEvent(raster, &rechts);
+    const QPoint onNote(grid->xFromStep(12) + 4, grid->yOfPitch(40) + NoteGrid::kRowHeight / 2);
+    QContextMenuEvent right(QContextMenuEvent::Mouse, onNote, grid->mapToGlobal(onNote));
+    QCoreApplication::sendEvent(grid, &right);
     lumi::ui::setMenuObserverForTests({});
-    CHECK_FALSE(hatString);
-    CHECK_FALSE(raster->setString(0));
+    CHECK_FALSE(hasString);
+    CHECK_FALSE(grid->setString(0));
 
     // die Zeile Tuning: jedes Feld nennt seine Nummer, die erste Saite der Liste ist die hoechste Nummer
-    StringRow zeile;
-    zeile.showState(StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 648.0});
-    CHECK(zeile.findChild<ToneField*>(QStringLiteral("creatorString1"))->toolTip().startsWith(QStringLiteral("String 6")));
-    CHECK(zeile.findChild<ToneField*>(QStringLiteral("creatorString6"))->toolTip().startsWith(QStringLiteral("String 1")));
+    StringRow row;
+    row.showState(StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 648.0});
+    CHECK(row.findChild<ToneField*>(QStringLiteral("creatorString1"))->toolTip().startsWith(QStringLiteral("String 6")));
+    CHECK(row.findChild<ToneField*>(QStringLiteral("creatorString6"))->toolTip().startsWith(QStringLiteral("String 1")));
 }

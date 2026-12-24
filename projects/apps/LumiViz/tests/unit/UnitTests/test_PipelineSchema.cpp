@@ -81,13 +81,13 @@ public:
 // PipelineStage im Parameter-Schema
 // =============================================================================
 
-TEST_CASE("Schema: ModuleParamDesc hat default PipelineStage::None (unmigriert)")
+TEST_CASE("Schema: ModuleParamDesc has PipelineStage::None by default (not migrated)")
 {
     ModuleParamDesc desc;
     CHECK(desc.stage == PipelineStage::None);
 }
 
-TEST_CASE("Schema: ParamBuilder setzt die Pipeline-Stufe")
+TEST_CASE("Schema: ParamBuilder sets the pipeline stage")
 {
     auto desc = ParamBuilder("bands", ParamType::Int)
                     .displayName("Bands")
@@ -98,7 +98,7 @@ TEST_CASE("Schema: ParamBuilder setzt die Pipeline-Stufe")
     CHECK(desc.id == "bands");
 }
 
-TEST_CASE("Schema: PipelineStage-Werte folgen der Datenfluss-Reihenfolge 1..6")
+TEST_CASE("Schema: PipelineStage values follow the data flow order 1..6")
 {
     CHECK(static_cast<int>(PipelineStage::AudioSource) == 1);
     CHECK(static_cast<int>(PipelineStage::Mapping) == 2);
@@ -112,7 +112,7 @@ TEST_CASE("Schema: PipelineStage-Werte folgen der Datenfluss-Reihenfolge 1..6")
 // GradientHandles & TapPoints
 // =============================================================================
 
-TEST_CASE("Schema: IVisualizer liefert default keine Handles/TapPoints")
+TEST_CASE("Schema: IVisualizer returns no handles/TapPoints by default")
 {
     class Minimal : public FakeVisualizer
     {
@@ -132,7 +132,7 @@ TEST_CASE("Schema: IVisualizer liefert default keine Handles/TapPoints")
     CHECK(viz.tapPoints().empty());
 }
 
-TEST_CASE("Schema: GradientHandle liefert benannten Zugriff auf das Gradient-Modul")
+TEST_CASE("Schema: GradientHandle gives named access to the gradient module")
 {
     FakeVisualizer viz;
     auto handles = viz.gradients();
@@ -143,7 +143,7 @@ TEST_CASE("Schema: GradientHandle liefert benannten Zugriff auf das Gradient-Mod
     CHECK(handles[0].gradient == &viz.gradient);
 }
 
-TEST_CASE("Schema: TapPoint sampelt die Stufen-Ausgangsdaten (pull-basiert)")
+TEST_CASE("Schema: TapPoint samples the output data of the stages (pull-based)")
 {
     FakeVisualizer viz;
     auto taps = viz.tapPoints();
@@ -165,7 +165,7 @@ TEST_CASE("Schema: TapPoint sampelt die Stufen-Ausgangsdaten (pull-basiert)")
 // Shared-Module-Helfer (5.6): AudioUtil + JsonPresetParser
 // =============================================================================
 
-TEST_CASE("AudioUtil: splitStereoData + resampleNearest (eine Implementierung, N3)")
+TEST_CASE("AudioUtil: splitStereoData + resampleNearest (one implementation; N3)")
 {
     using lumi::modules::resampleNearest;
     using lumi::modules::splitStereoData;
@@ -189,7 +189,7 @@ TEST_CASE("AudioUtil: splitStereoData + resampleNearest (eine Implementierung, N
     CHECK(resampled.size() == 6);
 }
 
-TEST_CASE("JsonPresetParser: Skalar- und Array-Extraktion (Modul-Preset-Format)")
+TEST_CASE("JsonPresetParser: scalar and array extraction (module preset format)")
 {
     using lumi::modules::JsonPresetParser;
 
@@ -220,7 +220,7 @@ TEST_CASE("JsonPresetParser: Skalar- und Array-Extraktion (Modul-Preset-Format)"
 // Legacy-Key-Migration (Alias-Map + formatVersion)
 // =============================================================================
 
-TEST_CASE("PresetManager: translateLegacyKey uebersetzt registrierte Keys, Rest passthrough")
+TEST_CASE("PresetManager: translateLegacyKey translates registered keys and passes the rest through")
 {
     using lumi::VisualizerPresetManager;
     VisualizerPresetManager::clearKeyAliases();
@@ -238,7 +238,7 @@ TEST_CASE("PresetManager: translateLegacyKey uebersetzt registrierte Keys, Rest 
     VisualizerPresetManager::clearKeyAliases();
 }
 
-TEST_CASE("PresetManager: applyPreset uebersetzt Keys NUR bei altem formatVersion")
+TEST_CASE("PresetManager: applyPreset translates keys ONLY with an old formatVersion")
 {
     using lumi::VisualizerPreset;
     using lumi::VisualizerPresetManager;
@@ -290,7 +290,7 @@ ParamValue smoothingToTimeMs(const ParamValue& value)
 
 } // namespace
 
-TEST_CASE("PresetManager: translateLegacyParam wendet registrierten Wert-Konverter an")
+TEST_CASE("PresetManager: translateLegacyParam applies the registered value converter")
 {
     using lumi::VisualizerPresetManager;
     VisualizerPresetManager::clearKeyAliases();
@@ -327,7 +327,7 @@ TEST_CASE("PresetManager: translateLegacyParam wendet registrierten Wert-Konvert
     VisualizerPresetManager::clearKeyAliases();
 }
 
-TEST_CASE("PresetManager: applyPreset konvertiert Werte NUR bei altem formatVersion")
+TEST_CASE("PresetManager: applyPreset converts values ONLY with an old formatVersion")
 {
     using lumi::VisualizerPreset;
     using lumi::VisualizerPresetManager;

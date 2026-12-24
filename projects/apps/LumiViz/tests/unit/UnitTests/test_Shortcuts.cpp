@@ -31,7 +31,7 @@ using namespace lumi::services;
 
 TEST_SUITE("Shortcuts")
 {
-    TEST_CASE("Registry: Bezeichner und Vorbelegungen sind eindeutig")
+    TEST_CASE("Registry: identifiers and default bindings are unique")
     {
         std::set<std::string> ids;
         std::set<std::string> sequences;
@@ -51,7 +51,7 @@ TEST_SUITE("Shortcuts")
         }
     }
 
-    TEST_CASE("Registry: jede Vorbelegung ist fuer Qt lesbar")
+    TEST_CASE("Registry: every default binding can be read by Qt")
     {
         // Der Fund aus Session 52: "PageDown" SIEHT richtig aus, ist aber kein
         // QKeySequence-Name (Qt kennt "PgDown"). Ein solcher Text ergibt
@@ -73,7 +73,7 @@ TEST_SUITE("Shortcuts")
         }
     }
 
-    TEST_CASE("Registry: Transport ist reserviert, Presets meiden Space")
+    TEST_CASE("Registry: Transport is reserved and Presets avoid Space")
     {
         bool sawTransport = false;
         for (const ShortcutAction& a : shortcutActions())
@@ -104,7 +104,7 @@ TEST_SUITE("Shortcuts")
         CHECK(shortcutAction("gibtsnicht") == nullptr);
     }
 
-    TEST_CASE("Reservierungs-Regel: fremde Kategorie wird abgewiesen")
+    TEST_CASE("Reservation rule: a foreign category is turned away")
     {
         // Space haelt transport.playPause und ist reserviert.
         CHECK(shortcutSequenceReservedFor("Space", "preset.next"));
@@ -117,7 +117,7 @@ TEST_SUITE("Shortcuts")
         CHECK_FALSE(shortcutSequenceReservedFor("", "preset.next"));
     }
 
-    TEST_CASE("Import-Browser: naechste Preset-Zeile ueberspringt Ordner")
+    TEST_CASE("Import browser: the next preset row skips folders")
     {
         using P = ImportBrowserPanel;
         // ".." , Ordner, Ordner, AVS, LVFX, MilkDrop
@@ -146,23 +146,23 @@ TEST_SUITE("Shortcuts")
         CHECK(P::nextPresetRow(types, 3, 5) == 4);
     }
 
-    TEST_CASE("Import-Browser: Verzeichnis ohne Presets")
+    TEST_CASE("Import browser: folder without presets")
     {
         using P = ImportBrowserPanel;
-        const QList<int> nurOrdner{P::Type_Up, P::Type_Dir, P::Type_Dir};
-        CHECK(P::nextPresetRow(nurOrdner, -1, 1) == -1);
-        CHECK(P::nextPresetRow(nurOrdner, -1, -1) == -1);
-        CHECK(P::nextPresetRow(nurOrdner, 1, 1) == -1);
+        const QList<int> foldersOnly{P::Type_Up, P::Type_Dir, P::Type_Dir};
+        CHECK(P::nextPresetRow(foldersOnly, -1, 1) == -1);
+        CHECK(P::nextPresetRow(foldersOnly, -1, -1) == -1);
+        CHECK(P::nextPresetRow(foldersOnly, 1, 1) == -1);
 
         // Auswahl ausserhalb des Bereichs (Liste hat sich geaendert) darf nicht
         // abstuerzen, sondern faengt am Ende an.
-        const QList<int> mitPreset{P::Type_Up, P::Type_Avs};
-        CHECK(P::nextPresetRow(mitPreset, 99, -1) == 1);
-        CHECK(P::nextPresetRow(mitPreset, 99, 1) == 1);
+        const QList<int> withPreset{P::Type_Up, P::Type_Avs};
+        CHECK(P::nextPresetRow(withPreset, 99, -1) == 1);
+        CHECK(P::nextPresetRow(withPreset, 99, 1) == 1);
 
         // Das einzige Preset ist schon gewaehlt: kein Umlauf auf sich selbst —
         // es wird nicht noch einmal geladen.
-        CHECK(P::nextPresetRow(mitPreset, 1, 1) == -1);
-        CHECK(P::nextPresetRow(mitPreset, 1, -1) == -1);
+        CHECK(P::nextPresetRow(withPreset, 1, 1) == -1);
+        CHECK(P::nextPresetRow(withPreset, 1, -1) == -1);
     }
 }

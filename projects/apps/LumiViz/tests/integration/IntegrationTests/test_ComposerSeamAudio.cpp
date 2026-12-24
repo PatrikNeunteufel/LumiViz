@@ -62,29 +62,29 @@
 
 using namespace lumi::multieffect;
 using namespace lumi::composer;
-using papp::PappEngine;
-using papp::PappMischEngine;
-using papp::PappPlayer;
+using fake::FakeEngine;
+using fake::FakeMixEngine;
+using fake::FakePlayer;
 
 namespace
 {
 
-const QString kEins = QStringLiteral("C:/musik/eins.mp3");
-const QString kZwei = QStringLiteral("C:/musik/zwei.mp3");
-const QString kListe = QStringLiteral("C:/musik/aus_der_playlist.mp3");
+const QString kOne = QStringLiteral("C:/musik/eins.mp3");
+const QString kTwo = QStringLiteral("C:/musik/zwei.mp3");
+const QString kPlaylistFile = QStringLiteral("C:/musik/aus_der_playlist.mp3");
 
 /// Eigener QSettings-Bereich fuer die Dauer des Tests, danach leer.
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
-        QCoreApplication::setApplicationName(QStringLiteral("ComposerNahtTon"));
+        QCoreApplication::setApplicationName(QStringLiteral("ComposerSeamAudio"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -92,13 +92,13 @@ struct EigeneEinstellungen
     }
 };
 
-bool warte(const std::function<bool()>& bedingung, int hoechstensMs = 8000)
+bool wait(const std::function<bool()>& condition, int maxMs = 8000)
 {
-    QElapsedTimer uhr;
-    uhr.start();
-    while (!bedingung())
+    QElapsedTimer clock;
+    clock.start();
+    while (!condition())
     {
-        if (uhr.elapsed() > hoechstensMs) return false;
+        if (clock.elapsed() > maxMs) return false;
         QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         QThread::msleep(2);
     }
@@ -107,122 +107,122 @@ bool warte(const std::function<bool()>& bedingung, int hoechstensMs = 8000)
 
 }  // namespace
 
-TEST_SUITE("ComposerNahtTon")
+TEST_SUITE("ComposerSeamAudio")
 {
-    TEST_CASE("Die Playlist ruht ohne Naht: ohne Playlist spielt der echte Player am Titelende nichts weiter")
+    TEST_CASE("The playlist rests without the seam: without a playlist the real player plays nothing more at the end of the title")
     {
         // die Playlist nimmt nur Dateien, die es gibt — leere genuegen, gespielt wird aus Pappe
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString kEins = dir.filePath(QStringLiteral("eins.mp3"));
-        const QString kZwei = dir.filePath(QStringLiteral("zwei.mp3"));
-        for (const QString& pfad : {kEins, kZwei})
+        const QString kOne = dir.filePath(QStringLiteral("eins.mp3"));
+        const QString kTwo = dir.filePath(QStringLiteral("zwei.mp3"));
+        for (const QString& filePath : {kOne, kTwo})
         {
-            QFile f(pfad);
+            QFile f(filePath);
             REQUIRE(f.open(QIODevice::WriteOnly));
         }
         EventBus bus;
-        PappEngine engine;
-        engine.laengen = {{kEins, 60000}, {kZwei, 60000}};
+        FakeEngine engine;
+        engine.lengths = {{kOne, 60000}, {kTwo, 60000}};
         AudioPlayer player(engine, bus);
-        Playlist liste(bus);
-        liste.addTrack(kEins);
-        liste.addTrack(kZwei);
-        REQUIRE(liste.count() == 2);
-        player.setPlaylist(&liste);
+        Playlist list(bus);
+        list.addTrack(kOne);
+        list.addTrack(kTwo);
+        REQUIRE(list.count() == 2);
+        player.setPlaylist(&list);
 
         // wie immer: am Ende des ersten Songs spielt der zweite
         REQUIRE(player.playIndex(0));
         REQUIRE(player.isPlaying());
-        engine.beende(engine.letzter());
+        engine.finish(engine.last());
         player.update();
-        CHECK(player.currentTrack().filePath == kZwei);
+        CHECK(player.currentTrack().filePath == kTwo);
         CHECK(player.isPlaying());
-        CHECK(engine.geoeffnet.size() == 2);
+        CHECK(engine.opened.size() == 2);
 
         // ausgehaengt: am Ende haelt der Player, nichts wird geladen
         player.setPlaylist(nullptr);
         CHECK(player.playlist() == nullptr);
-        engine.beende(engine.letzter());
+        engine.finish(engine.last());
         player.update();
         CHECK_FALSE(player.isPlaying());
         CHECK(player.isStopped());
-        CHECK(player.currentTrack().filePath == kZwei);
-        CHECK(engine.geoeffnet.size() == 2);
+        CHECK(player.currentTrack().filePath == kTwo);
+        CHECK(engine.opened.size() == 2);
         // und weder Next, Previous noch ein Doppelklick in der Liste tun etwas
         CHECK_FALSE(player.next());
         CHECK_FALSE(player.previous());
         CHECK_FALSE(player.playIndex(0));
-        CHECK(engine.geoeffnet.size() == 2);
+        CHECK(engine.opened.size() == 2);
         // der Composer kann den Player dabei selbst laden und spielen
-        REQUIRE(player.load(kEins));
+        REQUIRE(player.load(kOne));
         player.seek(5000);
         player.play();
         CHECK(player.isPlaying());
         CHECK(player.positionMs() == 5000);
 
         // wieder eingehaengt: wie zuvor
-        player.setPlaylist(&liste);
+        player.setPlaylist(&list);
         CHECK(player.playIndex(1));
-        CHECK(player.currentTrack().filePath == kZwei);
+        CHECK(player.currentTrack().filePath == kTwo);
     }
 
-    TEST_CASE("Naht N17: der Pegel des echten Players — ein zweiter Faktor neben der Lautstaerke (Mute fuer Durchsagen)")
+    TEST_CASE("Seam N17: the level of the real player — a second factor beside the volume (mute for announcements)")
     {
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString kEins = dir.filePath(QStringLiteral("eins.mp3"));
-        const QString kZwei = dir.filePath(QStringLiteral("zwei.mp3"));
-        for (const QString& pfad : {kEins, kZwei})
+        const QString kOne = dir.filePath(QStringLiteral("eins.mp3"));
+        const QString kTwo = dir.filePath(QStringLiteral("zwei.mp3"));
+        for (const QString& filePath : {kOne, kTwo})
         {
-            QFile f(pfad);
+            QFile f(filePath);
             REQUIRE(f.open(QIODevice::WriteOnly));
         }
         EventBus bus;
-        PappEngine engine;
-        engine.laengen = {{kEins, 60000}, {kZwei, 60000}};
+        FakeEngine engine;
+        engine.lengths = {{kOne, 60000}, {kTwo, 60000}};
         AudioPlayer player(engine, bus);
-        int lautstaerkeGemeldet = 0;
-        bus.subscribe<VolumeChangedEvent>([&](const VolumeChangedEvent&) { ++lautstaerkeGemeldet; });
+        int volumeReported = 0;
+        bus.subscribe<VolumeChangedEvent>([&](const VolumeChangedEvent&) { ++volumeReported; });
 
         // Vorgabe 1: die Lautstaerke geht an die Engine wie immer
         CHECK(player.level() == doctest::Approx(1.0f));
         player.setVolume(0.8f);
-        REQUIRE(player.load(kEins));
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.8f));
-        const int gemeldet = lautstaerkeGemeldet;
+        REQUIRE(player.load(kOne));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.8f));
+        const int reported = volumeReported;
 
         // der Pegel: zu hoeren ist Lautstaerke mal Pegel — der Regler bleibt, kein Ereignis
         player.setLevel(0.25f);
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.2f));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.2f));
         CHECK(player.volume() == doctest::Approx(0.8f));
-        CHECK(lautstaerkeGemeldet == gemeldet);
+        CHECK(volumeReported == reported);
         // die Lautstaerke aendern, waehrend abgesenkt ist: beides zusammen
         player.setVolume(0.4f);
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.1f));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.1f));
         // das harte Mute gewinnt — und gibt beim Aufheben den abgesenkten Stand zurueck
         player.setMuted(true);
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.0f));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.0f));
         player.setLevel(0.5f);  // im harten Mute: nichts zu hoeren, gemerkt wird er
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.0f));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.0f));
         player.setMuted(false);
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.2f));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.2f));
         // ein neu geladener Titel beginnt mit dem Pegel, der gilt
-        REQUIRE(player.load(kZwei));
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.2f));
+        REQUIRE(player.load(kTwo));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.2f));
         // geklemmt
         player.setLevel(7.0f);
         CHECK(player.level() == doctest::Approx(1.0f));
-        CHECK(engine.getVolume(engine.letzter()) == doctest::Approx(0.4f));
+        CHECK(engine.getVolume(engine.last()) == doctest::Approx(0.4f));
     }
 
-    TEST_CASE("C5b Sitzung: die Audio-Kanaele im Mixer — Zugang (N7b), die Uhr fuehrt, laufender Song, Transport (N5)")
+    TEST_CASE("C5b Session: the audio channels in the mixer — access (N7b); the clock leads; current song; transport (N5)")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
@@ -239,288 +239,288 @@ TEST_SUITE("ComposerNahtTon")
         Composition k = newComposition();
         REQUIRE(insertClip(k, 0, preset, 0, 90000) == 0);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
-        REQUIRE(insertSong(k, 1, kEins, 0, 60000) == 0);
+        REQUIRE(insertSong(k, 1, kOne, 0, 60000) == 0);
         k.channels[1].clips[0].setFades(2000, 0);
-        REQUIRE(insertSong(k, 1, kZwei, 70000, 20000) == 1);
-        const QString datei = dir.filePath(QStringLiteral("mitTon.lvcomp"));
-        REQUIRE(saveComposition(k, datei));
+        REQUIRE(insertSong(k, 1, kTwo, 70000, 20000) == 1);
+        const QString file = dir.filePath(QStringLiteral("mitTon.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-        dienste.registerSingleton<IAudioPlayer>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PappPlayer); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new PappMischEngine); });
-        IEventBus* bus = dienste.tryResolve<IEventBus>();
-        auto* player = dynamic_cast<PappPlayer*>(dienste.tryResolve<IAudioPlayer>());
-        auto* engine = dynamic_cast<PappMischEngine*>(dienste.tryResolve<IAudioEngine>());
+        ServiceContainer services;
+        services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
+        services.registerSingleton<IAudioPlayer>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new FakePlayer); });
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeMixEngine); });
+        IEventBus* bus = services.tryResolve<IEventBus>();
+        auto* player = dynamic_cast<FakePlayer*>(services.tryResolve<IAudioPlayer>());
+        auto* engine = dynamic_cast<FakeMixEngine*>(services.tryResolve<IAudioEngine>());
         REQUIRE(bus != nullptr);
         REQUIRE(player != nullptr);
         REQUIRE(engine != nullptr);
-        engine->laengen = {{kEins, 300000}, {kZwei, 300000}};
-        player->laengen = {{kListe, 300000}};
-        int platz = 0;  // nie benutzt, nur weitergereicht: irgendeine Adresse genuegt als Playlist
-        auto* liste = reinterpret_cast<IPlaylist*>(&platz);
-        player->setPlaylist(liste);
+        engine->lengths = {{kOne, 300000}, {kTwo, 300000}};
+        player->lengths = {{kPlaylistFile, 300000}};
+        int slot = 0;  // nie benutzt, nur weitergereicht: irgendeine Adresse genuegt als Playlist
+        auto* list = reinterpret_cast<IPlaylist*>(&slot);
+        player->setPlaylist(list);
         // der laufende Song, wie ihn Karaoke, Tag View und Audio Browser erfahren
-        QString gemeldet;
-        const auto abo =
-            bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) { gemeldet = e.track.filePath; });
+        QString reported;
+        const auto subscription =
+            bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) { reported = e.track.filePath; });
         // ... und Stelle und „laeuft", wie sie das Player-Panel erfaehrt
-        int stelleGemeldet = -1;
-        int dauerGemeldet = 0;
-        PlaybackState zustand = PlaybackState::Stopped;
-        const auto aboStelle = bus->subscribeScoped<PlaybackPositionEvent>([&](const PlaybackPositionEvent& e) {
-            stelleGemeldet = e.positionMs;
-            dauerGemeldet = e.durationMs;
+        int positionReported = -1;
+        int durationReported = 0;
+        PlaybackState state = PlaybackState::Stopped;
+        const auto positionSubscription = bus->subscribeScoped<PlaybackPositionEvent>([&](const PlaybackPositionEvent& e) {
+            positionReported = e.positionMs;
+            durationReported = e.durationMs;
         });
-        const auto aboZustand =
-            bus->subscribeScoped<PlaybackStateEvent>([&](const PlaybackStateEvent& e) { zustand = e.state; });
-        const auto quelle = [&](const QString& datei) -> const PappEngine::Stream* {
-            const AudioStreamHandle h = engine->quelle(datei);
+        const auto stateSubscription =
+            bus->subscribeScoped<PlaybackStateEvent>([&](const PlaybackStateEvent& e) { state = e.state; });
+        const auto source = [&](const QString& file) -> const FakeEngine::Stream* {
+            const AudioStreamHandle h = engine->source(file);
             return h != INVALID_STREAM ? &engine->stream(h) : nullptr;
         };
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
         // N7b: das Fenster gibt die Dienste heraus, die es bekam
-        CHECK(&widget.serviceContainer() == &dienste);
+        CHECK(&widget.serviceContainer() == &services);
 
-        Session& sitzung = Session::forWidget(widget);
-        REQUIRE(sitzung.load(datei));
+        Session& session = Session::forWidget(widget);
+        REQUIRE(session.load(file));
         // geladen ist nicht an: der Player gehoert der Playlist, Befehle gehen an ihn
-        CHECK_FALSE(sitzung.leadsAudio());
+        CHECK_FALSE(session.leadsAudio());
         CHECK(Session::leadingSession() == nullptr);
-        CHECK(player->playlist() == liste);
+        CHECK(player->playlist() == list);
         CHECK_FALSE(transport(TransportCommandEvent::Action::PlayPause));
         CHECK(lumi::composer::audioMixer() == INVALID_STREAM);  // N13: der Stream des Players wie immer
         // die Playlist spielt gerade einen Titel
-        REQUIRE(player->load(kListe));
+        REQUIRE(player->load(kPlaylistFile));
         player->play();
 
         // Composer on: die Sitzung uebernimmt den Ton — ein Mixer entsteht, der
         // Player schweigt, die Playlist ruht
-        sitzung.setAn(true);
-        REQUIRE(sitzung.an());
-        REQUIRE(warte([&] { return sitzung.leadsAudio(); }));
-        CHECK(Session::leadingSession() == &sitzung);
+        session.setAn(true);
+        REQUIRE(session.an());
+        REQUIRE(wait([&] { return session.leadsAudio(); }));
+        CHECK(Session::leadingSession() == &session);
         CHECK(player->playlist() == nullptr);
         CHECK(player->isPaused());
-        CHECK(sitzung.audioMixer() == engine->mixer);
-        CHECK(sitzung.audioMixer() != INVALID_STREAM);
+        CHECK(session.audioMixer() == engine->mixer);
+        CHECK(session.audioMixer() != INVALID_STREAM);
         // Naht N13: daher nehmen Spektrum und Wellenform jetzt ihren Stream
         CHECK(lumi::composer::audioMixer() == engine->mixer);
 
         // Play: der erste Song laeuft als Quelle im Mixer und ist als laufender Song gemeldet
         // (die Quelle steht schon bei stehender Uhr bereit — zu hoeren ist sie erst, wenn der Mixer spielt)
-        sitzung.play();
-        REQUIRE(warte([&] { return quelle(kEins) != nullptr && !quelle(kEins)->haelt; }));
-        REQUIRE(warte([&] { return engine->stream(engine->mixer).spielt; }));
-        REQUIRE(warte([&] { return gemeldet == kEins; }));
+        session.play();
+        REQUIRE(wait([&] { return source(kOne) != nullptr && !source(kOne)->holds; }));
+        REQUIRE(wait([&] { return engine->stream(engine->mixer).isPlaying; }));
+        REQUIRE(wait([&] { return reported == kOne; }));
         // die Uhr fuehrt: die Engine aus Pappe rueckt nicht vor — die Uhr laeuft trotzdem,
         // und die Quelle wird ihr nachgesetzt
         QThread::msleep(700);
         QCoreApplication::processEvents();
-        CHECK(sitzung.running());
-        CHECK(sitzung.positionMs() > 500);
-        REQUIRE(warte([&] { return quelle(kEins)->pos > 400; }));
+        CHECK(session.running());
+        CHECK(session.positionMs() > 500);
+        REQUIRE(wait([&] { return source(kOne)->pos > 400; }));
         // der Player bleibt, wie er ist: er spielt nicht und laedt nichts
         CHECK(player->isPaused());
-        CHECK(player->currentTrack().filePath == kListe);
+        CHECK(player->currentTrack().filePath == kPlaylistFile);
         // der Pegel des Clips ist die Lautstaerke der Quelle: nach der Einblendung voll ...
-        sitzung.jumpTo(30000);
-        REQUIRE(warte([&] { return std::abs(quelle(kEins)->lautstaerke - 1.0f) < 0.01f; }));
-        CHECK(std::abs(quelle(kEins)->pos - 30000) < 700);
+        session.jumpTo(30000);
+        REQUIRE(wait([&] { return std::abs(source(kOne)->volume - 1.0f) < 0.01f; }));
+        CHECK(std::abs(source(kOne)->pos - 30000) < 700);
         // ... und ein Sprung im Composer setzt die Quelle: mitten in die Einblendung
         // (die Uhr laeuft — die Quelle landet ein paar Millisekunden hinter der Sekunde)
-        sitzung.jumpTo(1000);
-        REQUIRE(warte([&] { return std::abs(quelle(kEins)->pos - 1000) < 150; }));
-        REQUIRE(warte([&] { return std::abs(quelle(kEins)->lautstaerke - 0.5f) < 0.05f; }));
+        session.jumpTo(1000);
+        REQUIRE(wait([&] { return std::abs(source(kOne)->pos - 1000) < 150; }));
+        REQUIRE(wait([&] { return std::abs(source(kOne)->volume - 0.5f) < 0.05f; }));
         // Stelle im Song und „laeuft" gehen ueber den Bus, wie beim Player
-        REQUIRE(warte([&] { return zustand == PlaybackState::Playing; }));
-        REQUIRE(warte([&] { return stelleGemeldet >= 1000 && stelleGemeldet < 3000; }));
-        CHECK(dauerGemeldet == 300000);
+        REQUIRE(wait([&] { return state == PlaybackState::Playing; }));
+        REQUIRE(wait([&] { return positionReported >= 1000 && positionReported < 3000; }));
+        CHECK(durationReported == 300000);
         // spielt der Player doch (jemand hat ihn gestartet), haelt ihn der naechste Takt an —
         // und der laufende Song der Komposition wird noch einmal gemeldet
-        gemeldet.clear();
+        reported.clear();
         player->play();
-        REQUIRE(warte([&] { return player->isPaused() && gemeldet == kEins; }));
+        REQUIRE(wait([&] { return player->isPaused() && reported == kOne; }));
 
         // --- Naht N5, Anzeige: das Player-Panel zeigt den laufenden Song als „Composer - <Song>"
-        PlayerPanel panel(dienste);
-        const auto titel = [&]() -> QString {
+        PlayerPanel panel(services);
+        const auto title = [&]() -> QString {
             for (const QLabel* l : panel.findChildren<QLabel*>())
                 if (l->text().startsWith(QStringLiteral("Composer - "))) return l->text();
             return {};
         };
-        const auto loopKnopf = [&]() -> QPushButton* {
+        const auto loopButton = [&]() -> QPushButton* {
             for (QPushButton* b : panel.findChildren<QPushButton*>())
                 if (b->toolTip().startsWith(QStringLiteral("Repeat current track")) ||
                     b->toolTip().contains(QStringLiteral("Composer panel")))
                     return b;
             return nullptr;
         };
-        QSlider* balken = nullptr;
+        QSlider* beam = nullptr;
         for (QSlider* s : panel.findChildren<QSlider*>())
-            if (s->maximum() == 1000) balken = s;
-        REQUIRE(balken != nullptr);
+            if (s->maximum() == 1000) beam = s;
+        REQUIRE(beam != nullptr);
         // das Panel wird erst jetzt sichtbar: es nimmt den Stand vom Composer, nicht vom Player
         panel.show();
         QCoreApplication::processEvents();
-        CHECK(titel() == QStringLiteral("Composer - eins"));
-        REQUIRE(loopKnopf() != nullptr);
-        CHECK_FALSE(loopKnopf()->isEnabled());  // die Schleife steht im Composer-Panel
-        REQUIRE(warte([&] { return balken->value() > 0; }));  // der Balken laeuft mit dem Song
+        CHECK(title() == QStringLiteral("Composer - eins"));
+        REQUIRE(loopButton() != nullptr);
+        CHECK_FALSE(loopButton()->isEnabled());  // die Schleife steht im Composer-Panel
+        REQUIRE(wait([&] { return beam->value() > 0; }));  // der Balken laeuft mit dem Song
         // --- Naht N15 (Befund Patrik S98): auch Tag View zeigt beim Einblenden den laufenden
         //     Song der Komposition — nicht den Titel des angehaltenen Players
         {
-            TagViewPanel tagView(dienste);
+            TagViewPanel tagView(services);
             tagView.show();
             QCoreApplication::processEvents();
-            QStringList texte;
-            for (const QLabel* l : tagView.findChildren<QLabel*>()) texte << l->text();
-            CHECK(texte.contains(QStringLiteral("eins")));                                       // Titel
-            CHECK(texte.contains(QDir::toNativeSeparators(kEins)));                              // Datei
-            CHECK_FALSE(texte.contains(QDir::toNativeSeparators(kListe)));
+            QStringList texts;
+            for (const QLabel* l : tagView.findChildren<QLabel*>()) texts << l->text();
+            CHECK(texts.contains(QStringLiteral("eins")));                                       // Titel
+            CHECK(texts.contains(QDir::toNativeSeparators(kOne)));                              // Datei
+            CHECK_FALSE(texts.contains(QDir::toNativeSeparators(kPlaylistFile)));
         }
         // ein Klick in den Balken bei einem Zehntel des Songs (30 s): die Komposition springt dorthin
-        balken->setValue(100);
-        Q_EMIT balken->sliderReleased();
-        REQUIRE(warte([&] { return std::llabs(sitzung.positionMs() - 30000) < 300; }));
-        REQUIRE(warte([&] { return std::abs(quelle(kEins)->pos - 30000) < 700; }));
+        beam->setValue(100);
+        Q_EMIT beam->sliderReleased();
+        REQUIRE(wait([&] { return std::llabs(session.positionMs() - 30000) < 300; }));
+        REQUIRE(wait([&] { return std::abs(source(kOne)->pos - 30000) < 700; }));
         CHECK(player->isPaused());  // der Player wurde dafuer nicht bewegt
         CHECK(player->positionMs() == 0);
 
         // --- Naht N5, Transport: die Befehle des Player-Panels steuern den ganzen Composer
-        player->protokoll.clear();
-        const auto befehl = [&](TransportCommandEvent::Action a) { bus->publish(TransportCommandEvent{a}); };
-        befehl(TransportCommandEvent::Action::PlayPause);
-        CHECK_FALSE(sitzung.running());
-        REQUIRE(warte([&] { return !engine->stream(engine->mixer).spielt; }));
-        REQUIRE(warte([&] { return zustand == PlaybackState::Paused; }));
-        befehl(TransportCommandEvent::Action::PlayPause);
-        CHECK(sitzung.running());
-        REQUIRE(warte([&] { return engine->stream(engine->mixer).spielt; }));
-        REQUIRE(warte([&] { return zustand == PlaybackState::Playing; }));
+        player->log.clear();
+        const auto command = [&](TransportCommandEvent::Action a) { bus->publish(TransportCommandEvent{a}); };
+        command(TransportCommandEvent::Action::PlayPause);
+        CHECK_FALSE(session.running());
+        REQUIRE(wait([&] { return !engine->stream(engine->mixer).isPlaying; }));
+        REQUIRE(wait([&] { return state == PlaybackState::Paused; }));
+        command(TransportCommandEvent::Action::PlayPause);
+        CHECK(session.running());
+        REQUIRE(wait([&] { return engine->stream(engine->mixer).isPlaying; }));
+        REQUIRE(wait([&] { return state == PlaybackState::Playing; }));
         // eine Luecke (60–70 s): die Komposition laeuft, kein Song — der zuletzt gezeigte
         // Song bleibt stehen, der Balken haelt, und „laeuft" bleibt (der Play-Knopf zeigt Pause)
-        sitzung.jumpTo(63000);
-        REQUIRE(warte([&] { return quelle(kEins) == nullptr; }));
+        session.jumpTo(63000);
+        REQUIRE(wait([&] { return source(kOne) == nullptr; }));
         QCoreApplication::processEvents();
-        const int gehalten = stelleGemeldet;
+        const int held = positionReported;
         QThread::msleep(300);
         QCoreApplication::processEvents();
-        CHECK(stelleGemeldet == gehalten);
-        CHECK(zustand == PlaybackState::Playing);
-        CHECK(titel() == QStringLiteral("Composer - eins"));
-        CHECK(sitzung.running());
-        sitzung.jumpTo(1000);
-        REQUIRE(warte([&] { return quelle(kEins) != nullptr; }));
+        CHECK(positionReported == held);
+        CHECK(state == PlaybackState::Playing);
+        CHECK(title() == QStringLiteral("Composer - eins"));
+        CHECK(session.running());
+        session.jumpTo(1000);
+        REQUIRE(wait([&] { return source(kOne) != nullptr; }));
         // Next: zum Anfang des zweiten Songs
-        befehl(TransportCommandEvent::Action::Next);
-        REQUIRE(warte([&] { return gemeldet == kZwei && quelle(kZwei) != nullptr && !quelle(kZwei)->haelt; }));
-        CHECK(std::llabs(sitzung.positionMs() - 70000) < 150);
-        CHECK(quelle(kEins) == nullptr);  // der erste Song ist aus dem Mixer
-        CHECK(titel() == QStringLiteral("Composer - zwei"));
+        command(TransportCommandEvent::Action::Next);
+        REQUIRE(wait([&] { return reported == kTwo && source(kTwo) != nullptr && !source(kTwo)->holds; }));
+        CHECK(std::llabs(session.positionMs() - 70000) < 150);
+        CHECK(source(kOne) == nullptr);  // der erste Song ist aus dem Mixer
+        CHECK(title() == QStringLiteral("Composer - zwei"));
         // Previous in den ersten Sekunden eines Songs: zum Song davor
-        befehl(TransportCommandEvent::Action::Previous);
-        REQUIRE(warte([&] { return gemeldet == kEins; }));
-        CHECK(sitzung.positionMs() < 150);
+        command(TransportCommandEvent::Action::Previous);
+        REQUIRE(wait([&] { return reported == kOne; }));
+        CHECK(session.positionMs() < 150);
         // Stop: die Komposition haelt am Anfang
-        befehl(TransportCommandEvent::Action::Next);
-        REQUIRE(warte([&] { return gemeldet == kZwei; }));
-        befehl(TransportCommandEvent::Action::Stop);
-        CHECK_FALSE(sitzung.running());
-        CHECK(sitzung.positionMs() == 0);
-        REQUIRE(warte([&] { return !engine->stream(engine->mixer).spielt; }));
+        command(TransportCommandEvent::Action::Next);
+        REQUIRE(wait([&] { return reported == kTwo; }));
+        command(TransportCommandEvent::Action::Stop);
+        CHECK_FALSE(session.running());
+        CHECK(session.positionMs() == 0);
+        REQUIRE(wait([&] { return !engine->stream(engine->mixer).isPlaying; }));
         // keiner dieser Befehle ging am Composer vorbei an den Player
-        CHECK(player->zahl(QStringLiteral("toggle")) == 0);
-        CHECK(player->zahl(QStringLiteral("stop")) == 0);
-        CHECK(player->zahl(QStringLiteral("next")) == 0);
-        CHECK(player->zahl(QStringLiteral("previous")) == 0);
+        CHECK(player->number(QStringLiteral("toggle")) == 0);
+        CHECK(player->number(QStringLiteral("stop")) == 0);
+        CHECK(player->number(QStringLiteral("next")) == 0);
+        CHECK(player->number(QStringLiteral("previous")) == 0);
         // Lautstaerke und Mute bleiben beim Player
-        befehl(TransportCommandEvent::Action::ToggleMute);
-        befehl(TransportCommandEvent::Action::VolumeUp);
-        CHECK(player->zahl(QStringLiteral("mute")) == 1);
-        CHECK(player->zahl(QStringLiteral("volume")) == 1);
+        command(TransportCommandEvent::Action::ToggleMute);
+        command(TransportCommandEvent::Action::VolumeUp);
+        CHECK(player->number(QStringLiteral("mute")) == 1);
+        CHECK(player->number(QStringLiteral("volume")) == 1);
 
         // der Audio-Kanal aus: die Sitzung gibt den Ton frei — der Mixer geht,
         // und der Titel des Players gilt wieder als laufender Song
-        const AudioStreamHandle ersterMixer = engine->mixer;
-        Composition stumm = sitzung.composition();
-        stumm.channels[1].an = false;
-        sitzung.applyComposition(stumm);
-        REQUIRE(warte([&] { return !sitzung.leadsAudio(); }));
-        CHECK(player->playlist() == liste);
-        CHECK(engine->stream(ersterMixer).frei);
-        CHECK(engine->quellenZahl() == 0);
-        CHECK(sitzung.audioMixer() == INVALID_STREAM);
-        CHECK(gemeldet == kListe);
+        const AudioStreamHandle firstMixer = engine->mixer;
+        Composition muted = session.composition();
+        muted.channels[1].an = false;
+        session.applyComposition(muted);
+        REQUIRE(wait([&] { return !session.leadsAudio(); }));
+        CHECK(player->playlist() == list);
+        CHECK(engine->stream(firstMixer).free);
+        CHECK(engine->sourceCount() == 0);
+        CHECK(session.audioMixer() == INVALID_STREAM);
+        CHECK(reported == kPlaylistFile);
         // das Panel zeigt wieder den Titel des Players, ohne Vorsatz, und der Loop-Knopf geht wieder
-        CHECK(titel().isEmpty());
-        CHECK(loopKnopf()->isEnabled());
+        CHECK(title().isEmpty());
+        CHECK(loopButton()->isEnabled());
         // der Player spielte, als der Composer uebernahm: er spielt von selbst weiter
         // (Einstellung „Player resumes…", Vorgabe an — Wunsch Patrik S98)
         CHECK(player->isPlaying());
-        CHECK(zustand == PlaybackState::Playing);
-        stumm.channels[1].an = true;
-        sitzung.applyComposition(stumm);
-        REQUIRE(warte([&] { return sitzung.leadsAudio(); }));
-        CHECK(engine->mixer != ersterMixer);
+        CHECK(state == PlaybackState::Playing);
+        muted.channels[1].an = true;
+        session.applyComposition(muted);
+        REQUIRE(wait([&] { return session.leadsAudio(); }));
+        CHECK(engine->mixer != firstMixer);
 
         // Composer aus, die Einstellung diesmal aus: der Player gehoert wieder der Playlist und
         // bleibt angehalten, und die Befehle gehen wie immer an ihn
         CHECK(player->isPaused());  // der Composer hat ihn wieder angehalten
         Session::setPlayerResumesPlaying(false);
-        sitzung.jumpTo(1000);
-        REQUIRE(warte([&] { return gemeldet == kEins; }));
-        CHECK(titel() == QStringLiteral("Composer - eins"));
-        CHECK_FALSE(loopKnopf()->isEnabled());
-        sitzung.setAn(false);
-        CHECK(titel().isEmpty());
-        CHECK(loopKnopf()->isEnabled());
-        CHECK_FALSE(sitzung.leadsAudio());
+        session.jumpTo(1000);
+        REQUIRE(wait([&] { return reported == kOne; }));
+        CHECK(title() == QStringLiteral("Composer - eins"));
+        CHECK_FALSE(loopButton()->isEnabled());
+        session.setAn(false);
+        CHECK(title().isEmpty());
+        CHECK(loopButton()->isEnabled());
+        CHECK_FALSE(session.leadsAudio());
         CHECK(Session::leadingSession() == nullptr);
-        CHECK(player->playlist() == liste);
+        CHECK(player->playlist() == list);
         CHECK(player->isPaused());
-        CHECK(gemeldet == kListe);
-        CHECK(engine->quellenZahl() == 0);
+        CHECK(reported == kPlaylistFile);
+        CHECK(engine->sourceCount() == 0);
         CHECK(lumi::composer::audioMixer() == INVALID_STREAM);  // N13: wieder der Stream des Players
-        player->protokoll.clear();
-        befehl(TransportCommandEvent::Action::PlayPause);
-        befehl(TransportCommandEvent::Action::Next);
-        CHECK(player->zahl(QStringLiteral("toggle")) == 1);
-        CHECK(player->zahl(QStringLiteral("next")) == 1);
+        player->log.clear();
+        command(TransportCommandEvent::Action::PlayPause);
+        command(TransportCommandEvent::Action::Next);
+        CHECK(player->number(QStringLiteral("toggle")) == 1);
+        CHECK(player->number(QStringLiteral("next")) == 1);
 
         // --- Composer on laeuft weiter, wenn die Komposition beim Ausschalten lief
         //     (Einstellung „Composition continues…", Vorgabe an — Wunsch Patrik S98)
-        sitzung.play();
-        REQUIRE(warte([&] { return sitzung.running(); }));
-        sitzung.setAn(false);
-        sitzung.setAn(true);
-        CHECK(sitzung.running());
+        session.play();
+        REQUIRE(wait([&] { return session.running(); }));
+        session.setAn(false);
+        session.setAn(true);
+        CHECK(session.running());
         // hielt sie beim Ausschalten, haelt sie auch danach
-        sitzung.pause();
-        REQUIRE(warte([&] { return !sitzung.running(); }));
-        sitzung.setAn(false);
-        sitzung.setAn(true);
-        CHECK_FALSE(sitzung.running());
+        session.pause();
+        REQUIRE(wait([&] { return !session.running(); }));
+        session.setAn(false);
+        session.setAn(true);
+        CHECK_FALSE(session.running());
         // mit ausgeschalteter Einstellung wartet Composer on an der gemerkten Stelle
         Session::setResumesWhenSwitchedOn(false);
-        sitzung.play();
-        REQUIRE(warte([&] { return sitzung.running(); }));
-        sitzung.setAn(false);
-        sitzung.setAn(true);
-        CHECK_FALSE(sitzung.running());
-        sitzung.setAn(false);
+        session.play();
+        REQUIRE(wait([&] { return session.running(); }));
+        session.setAn(false);
+        session.setAn(true);
+        CHECK_FALSE(session.running());
+        session.setAn(false);
     }
 
     // Die Luecke aus S98, geschlossen in S99 (Entscheid Patrik: a): der Player
@@ -528,13 +528,13 @@ TEST_SUITE("ComposerNahtTon")
     // Sitzung meldet einen leeren Songwechsel, und das Player-Panel geht in
     // seinen Ruhezustand (Naht N5, Anzeige — die fuenfte Stelle). Vor dem Bau
     // gezaehlt: kein Songwechsel, beide Panels zeigten weiter den letzten Song.
-    TEST_CASE("C5b Sitzung: Composer off ohne Titel im Player — leerer Songwechsel, die Panels im Ruhezustand")
+    TEST_CASE("C5b Session: Composer off without a title in the player — empty song change and the panels at rest")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
@@ -545,76 +545,76 @@ TEST_SUITE("ComposerNahtTon")
         Composition k = newComposition();
         REQUIRE(insertClip(k, 0, preset, 0, 90000) == 0);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
-        REQUIRE(insertSong(k, 1, kEins, 0, 60000) == 0);
-        const QString datei = dir.filePath(QStringLiteral("mitTon.lvcomp"));
-        REQUIRE(saveComposition(k, datei));
+        REQUIRE(insertSong(k, 1, kOne, 0, 60000) == 0);
+        const QString file = dir.filePath(QStringLiteral("mitTon.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-        dienste.registerSingleton<IAudioPlayer>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PappPlayer); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new PappMischEngine); });
-        IEventBus* bus = dienste.tryResolve<IEventBus>();
-        auto* player = dynamic_cast<PappPlayer*>(dienste.tryResolve<IAudioPlayer>());
-        auto* engine = dynamic_cast<PappMischEngine*>(dienste.tryResolve<IAudioEngine>());
+        ServiceContainer services;
+        services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
+        services.registerSingleton<IAudioPlayer>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new FakePlayer); });
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeMixEngine); });
+        IEventBus* bus = services.tryResolve<IEventBus>();
+        auto* player = dynamic_cast<FakePlayer*>(services.tryResolve<IAudioPlayer>());
+        auto* engine = dynamic_cast<FakeMixEngine*>(services.tryResolve<IAudioEngine>());
         REQUIRE(bus != nullptr);
         REQUIRE(player != nullptr);
         REQUIRE(engine != nullptr);
-        engine->laengen = {{kEins, 300000}};
+        engine->lengths = {{kOne, 300000}};
         REQUIRE_FALSE(player->hasTrack());  // der Player hat nichts geladen
 
-        int songwechsel = 0;
-        QString gemeldet;
-        const auto abo = bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) {
-            ++songwechsel;
-            gemeldet = e.track.filePath;
+        int songChanges = 0;
+        QString reported;
+        const auto subscription = bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) {
+            ++songChanges;
+            reported = e.track.filePath;
         });
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
 
-        const auto texte = [](const QWidget& w) {
-            QStringList alle;
-            for (const QLabel* l : w.findChildren<QLabel*>()) alle << l->text();
-            return alle;
+        const auto texts = [](const QWidget& w) {
+            QStringList all;
+            for (const QLabel* l : w.findChildren<QLabel*>()) all << l->text();
+            return all;
         };
-        PlayerPanel panel(dienste);
-        TagViewPanel tagView(dienste);
+        PlayerPanel panel(services);
+        TagViewPanel tagView(services);
         panel.show();
         tagView.show();
         QCoreApplication::processEvents();
         // vor dem Composer: beide Panels im Ruhezustand
-        CHECK(texte(panel).contains(QStringLiteral("No track loaded")));
-        CHECK(texte(tagView).contains(QStringLiteral("No track loaded")));
+        CHECK(texts(panel).contains(QStringLiteral("No track loaded")));
+        CHECK(texts(tagView).contains(QStringLiteral("No track loaded")));
 
-        Session& sitzung = Session::forWidget(widget);
-        REQUIRE(sitzung.load(datei));
-        sitzung.setAn(true);
-        REQUIRE(warte([&] { return sitzung.leadsAudio(); }));
-        sitzung.play();
-        REQUIRE(warte([&] { return gemeldet == kEins; }));
+        Session& session = Session::forWidget(widget);
+        REQUIRE(session.load(file));
+        session.setAn(true);
+        REQUIRE(wait([&] { return session.leadsAudio(); }));
+        session.play();
+        REQUIRE(wait([&] { return reported == kOne; }));
         QCoreApplication::processEvents();
-        CHECK(texte(panel).contains(QStringLiteral("Composer - eins")));
-        CHECK(texte(tagView).contains(QDir::toNativeSeparators(kEins)));
-        const int vorher = songwechsel;
+        CHECK(texts(panel).contains(QStringLiteral("Composer - eins")));
+        CHECK(texts(tagView).contains(QDir::toNativeSeparators(kOne)));
+        const int previous = songChanges;
 
-        sitzung.setAn(false);
+        session.setAn(false);
         QCoreApplication::processEvents();
-        REQUIRE_FALSE(sitzung.leadsAudio());
-        const QStringList imPlayer = texte(panel);
-        const QStringList imTagView = texte(tagView);
+        REQUIRE_FALSE(session.leadsAudio());
+        const QStringList imPlayer = texts(panel);
+        const QStringList imTagView = texts(tagView);
         // genau ein Songwechsel, und er ist leer
-        CHECK(songwechsel == vorher + 1);
-        CHECK(gemeldet.isEmpty());
+        CHECK(songChanges == previous + 1);
+        CHECK(reported.isEmpty());
         // das Player-Panel: Ruhezustand, kein Vorsatz, kein „Unknown Title"
         CHECK(imPlayer.contains(QStringLiteral("No track loaded")));
         CHECK(imPlayer.contains(QStringLiteral("00:00 / 00:00")));
@@ -625,25 +625,25 @@ TEST_SUITE("ComposerNahtTon")
             if (s->maximum() == 1000) CHECK(s->value() == 0);
         // Tag View: kein Titel mehr
         CHECK(imTagView.contains(QStringLiteral("No track loaded")));
-        CHECK_FALSE(imTagView.contains(QDir::toNativeSeparators(kEins)));
+        CHECK_FALSE(imTagView.contains(QDir::toNativeSeparators(kOne)));
 
         // Composer on, ohne dass ein Song gemeldet wurde (die Uhr steht hinter dem
         // letzten Song), und wieder aus: kein zweiter leerer Songwechsel
-        sitzung.pause();
-        sitzung.jumpTo(80000);
-        sitzung.setAn(true);
-        REQUIRE(warte([&] { return sitzung.leadsAudio(); }));
+        session.pause();
+        session.jumpTo(80000);
+        session.setAn(true);
+        REQUIRE(wait([&] { return session.leadsAudio(); }));
         QCoreApplication::processEvents();
-        const int dazwischen = songwechsel;
-        if (gemeldet.isEmpty())
+        const int between = songChanges;
+        if (reported.isEmpty())
         {
-            sitzung.setAn(false);
+            session.setAn(false);
             QCoreApplication::processEvents();
-            CHECK(songwechsel == dazwischen);
+            CHECK(songChanges == between);
         }
         else
         {
-            sitzung.setAn(false);
+            session.setAn(false);
         }
 
         // Sichttest S99, A2: das Player-Panel ist nicht zu sehen (ein anderer
@@ -651,37 +651,37 @@ TEST_SUITE("ComposerNahtTon")
         // Abo verpasst es den leeren Songwechsel. Beim Einblenden darf es nicht
         // weiter den letzten Song der Komposition zeigen.
         QCoreApplication::processEvents();
-        gemeldet.clear();
-        sitzung.jumpTo(0);
-        sitzung.setAn(true);
-        REQUIRE(warte([&] { return sitzung.leadsAudio(); }));
-        sitzung.play();
-        REQUIRE(warte([&] { return gemeldet == kEins; }));
+        reported.clear();
+        session.jumpTo(0);
+        session.setAn(true);
+        REQUIRE(wait([&] { return session.leadsAudio(); }));
+        session.play();
+        REQUIRE(wait([&] { return reported == kOne; }));
         QCoreApplication::processEvents();
-        REQUIRE(texte(panel).contains(QStringLiteral("Composer - eins")));
+        REQUIRE(texts(panel).contains(QStringLiteral("Composer - eins")));
         panel.hide();
         QCoreApplication::processEvents();
-        sitzung.setAn(false);
+        session.setAn(false);
         QCoreApplication::processEvents();
-        REQUIRE_FALSE(sitzung.leadsAudio());
-        CHECK(gemeldet.isEmpty());  // der leere Songwechsel kam — nur nicht beim Panel
+        REQUIRE_FALSE(session.leadsAudio());
+        CHECK(reported.isEmpty());  // der leere Songwechsel kam — nur nicht beim Panel
         panel.show();
         QCoreApplication::processEvents();
-        const QStringList nachEinblenden = texte(panel);
-        CHECK(nachEinblenden.contains(QStringLiteral("No track loaded")));
-        CHECK(nachEinblenden.contains(QStringLiteral("00:00 / 00:00")));
-        CHECK_FALSE(nachEinblenden.contains(QStringLiteral("Composer - eins")));
+        const QStringList afterFadeIn = texts(panel);
+        CHECK(afterFadeIn.contains(QStringLiteral("No track loaded")));
+        CHECK(afterFadeIn.contains(QStringLiteral("00:00 / 00:00")));
+        CHECK_FALSE(afterFadeIn.contains(QStringLiteral("Composer - eins")));
         for (const QSlider* s : panel.findChildren<QSlider*>())
             if (s->maximum() == 1000) CHECK(s->value() == 0);
     }
 
-    TEST_CASE("S130 C1 c: das Player-Panel zeigt einen ausgeschalteten Clip mit (off) — Tag View und Stelle bleiben beim Song")
+    TEST_CASE("S130 C1 c: the player panel shows a clip that is switched off with (off) — Tag View and position stay with the song")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
@@ -693,102 +693,102 @@ TEST_SUITE("ComposerNahtTon")
         Composition k = newComposition();
         REQUIRE(insertClip(k, 0, preset, 0, 60000) == 0);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
-        REQUIRE(insertSong(k, 1, kEins, 0, 20000) == 0);
+        REQUIRE(insertSong(k, 1, kOne, 0, 20000) == 0);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 2);
-        REQUIRE(insertSong(k, 2, kZwei, 20000, 20000) == 0);
+        REQUIRE(insertSong(k, 2, kTwo, 20000, 20000) == 0);
         k.channels[2].clips[0].an = false;
-        const QString datei = dir.filePath(QStringLiteral("aus.lvcomp"));
-        REQUIRE(saveComposition(k, datei));
+        const QString file = dir.filePath(QStringLiteral("aus.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-        dienste.registerSingleton<IAudioPlayer>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new PappPlayer); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new PappMischEngine); });
-        IEventBus* bus = dienste.tryResolve<IEventBus>();
-        auto* engine = dynamic_cast<PappMischEngine*>(dienste.tryResolve<IAudioEngine>());
+        ServiceContainer services;
+        services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
+        services.registerSingleton<IAudioPlayer>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new FakePlayer); });
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeMixEngine); });
+        IEventBus* bus = services.tryResolve<IEventBus>();
+        auto* engine = dynamic_cast<FakeMixEngine*>(services.tryResolve<IAudioEngine>());
         REQUIRE(bus != nullptr);
         REQUIRE(engine != nullptr);
-        engine->laengen = {{kEins, 300000}, {kZwei, 300000}};
+        engine->lengths = {{kOne, 300000}, {kTwo, 300000}};
         // was Karaoke, Tag View und die Visuals erfahren
-        QString gemeldet;
-        int stelleGemeldet = -1;
-        const auto abo =
-            bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) { gemeldet = e.track.filePath; });
-        const auto aboStelle = bus->subscribeScoped<PlaybackPositionEvent>(
-            [&](const PlaybackPositionEvent& e) { stelleGemeldet = e.positionMs; });
+        QString reported;
+        int positionReported = -1;
+        const auto subscription =
+            bus->subscribeScoped<TrackChangedEvent>([&](const TrackChangedEvent& e) { reported = e.track.filePath; });
+        const auto positionSubscription = bus->subscribeScoped<PlaybackPositionEvent>(
+            [&](const PlaybackPositionEvent& e) { positionReported = e.positionMs; });
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        PlayerPanel panel(dienste);
-        testfenster::platziere(panel);
+        PlayerPanel panel(services);
+        testwindow::placeWindow(panel);
         panel.show();
-        const auto titel = [&]() -> QString {
+        const auto title = [&]() -> QString {
             for (const QLabel* l : panel.findChildren<QLabel*>())
                 if (l->text().startsWith(QStringLiteral("Composer - "))) return l->text();
             return {};
         };
-        QSlider* balken = nullptr;
+        QSlider* beam = nullptr;
         for (QSlider* s : panel.findChildren<QSlider*>())
-            if (s->maximum() == 1000) balken = s;
-        REQUIRE(balken != nullptr);
+            if (s->maximum() == 1000) beam = s;
+        REQUIRE(beam != nullptr);
 
-        Session& sitzung = Session::forWidget(widget);
-        REQUIRE(sitzung.load(datei));
-        sitzung.setAn(true);
-        REQUIRE(warte([&] { return sitzung.leadsAudio(); }));
-        sitzung.jumpTo(5000);
-        sitzung.play();
-        REQUIRE(warte([&] { return titel() == QStringLiteral("Composer - eins"); }));
-        REQUIRE(warte([&] { return stelleGemeldet >= 5000; }));
+        Session& session = Session::forWidget(widget);
+        REQUIRE(session.load(file));
+        session.setAn(true);
+        REQUIRE(wait([&] { return session.leadsAudio(); }));
+        session.jumpTo(5000);
+        session.play();
+        REQUIRE(wait([&] { return title() == QStringLiteral("Composer - eins"); }));
+        REQUIRE(wait([&] { return positionReported >= 5000; }));
 
         // im ausgeschalteten Clip: das Panel nennt ihn mit (off), der Balken laeuft durch ihn
-        sitzung.jumpTo(25000);
-        REQUIRE(warte([&] { return titel() == QStringLiteral("Composer - zwei (off)"); }));
-        REQUIRE(warte([&] { return balken->value() >= 16; }));  // 5 s von 300 s
-        const int balkenVorher = balken->value();
+        session.jumpTo(25000);
+        REQUIRE(wait([&] { return title() == QStringLiteral("Composer - zwei (off)"); }));
+        REQUIRE(wait([&] { return beam->value() >= 16; }));  // 5 s von 300 s
+        const int barBefore = beam->value();
         QThread::msleep(400);
-        REQUIRE(warte([&] { return balken->value() > balkenVorher; }));
+        REQUIRE(wait([&] { return beam->value() > barBefore; }));
         // nichts davon ging an Karaoke, Tag View oder die Stelle der Visuals
-        CHECK(gemeldet == kEins);
-        CHECK(stelleGemeldet < 20000);
-        CHECK(engine->quelle(kZwei) == INVALID_STREAM);  // er klingt nicht
+        CHECK(reported == kOne);
+        CHECK(positionReported < 20000);
+        CHECK(engine->source(kTwo) == INVALID_STREAM);  // er klingt nicht
         // ein Panel, das erst jetzt sichtbar wird, zeigt ihn ebenso
         panel.hide();
         QCoreApplication::processEvents();
         panel.show();
         QCoreApplication::processEvents();
-        CHECK(titel() == QStringLiteral("Composer - zwei (off)"));
+        CHECK(title() == QStringLiteral("Composer - zwei (off)"));
         // ein Klick in den Balken springt in ihm: ein Hundertstel (3 s im Song) = 23 s
-        balken->setValue(10);
-        Q_EMIT balken->sliderReleased();
-        REQUIRE(warte([&] { return std::llabs(sitzung.positionMs() - 23000) < 300; }));
+        beam->setValue(10);
+        Q_EMIT beam->sliderReleased();
+        REQUIRE(wait([&] { return std::llabs(session.positionMs() - 23000) < 300; }));
 
         // in der Luecke danach: wieder der letzte gespielte Song, wie in jeder Luecke (S98)
-        sitzung.jumpTo(45000);
-        REQUIRE(warte([&] { return titel() == QStringLiteral("Composer - eins"); }));
-        CHECK(gemeldet == kEins);
+        session.jumpTo(45000);
+        REQUIRE(wait([&] { return title() == QStringLiteral("Composer - eins"); }));
+        CHECK(reported == kOne);
         // und zurueck in den gespielten Song
-        sitzung.jumpTo(25000);
-        REQUIRE(warte([&] { return titel() == QStringLiteral("Composer - zwei (off)"); }));
-        sitzung.jumpTo(2000);
-        REQUIRE(warte([&] { return titel() == QStringLiteral("Composer - eins"); }));
-        REQUIRE(warte([&] { return stelleGemeldet >= 2000 && stelleGemeldet < 4000; }));
+        session.jumpTo(25000);
+        REQUIRE(wait([&] { return title() == QStringLiteral("Composer - zwei (off)"); }));
+        session.jumpTo(2000);
+        REQUIRE(wait([&] { return title() == QStringLiteral("Composer - eins"); }));
+        REQUIRE(wait([&] { return positionReported >= 2000 && positionReported < 4000; }));
 
         // Composer aus waehrend des ausgeschalteten Clips: das Panel faellt nicht auf ihn zurueck
-        sitzung.jumpTo(25000);
-        REQUIRE(warte([&] { return titel() == QStringLiteral("Composer - zwei (off)"); }));
-        sitzung.setAn(false);
+        session.jumpTo(25000);
+        REQUIRE(wait([&] { return title() == QStringLiteral("Composer - zwei (off)"); }));
+        session.setAn(false);
         QCoreApplication::processEvents();
-        CHECK(titel().isEmpty());
+        CHECK(title().isEmpty());
     }
 }

@@ -55,19 +55,19 @@ namespace
 {
 
 /// Die erste Taste ohne Daempfer in IC (`HammerSaite.hpp:239`, `kUngedaempftAbVorgabe`); in LumiViz `undampedFrom`.
-constexpr int kIcUngedaempftAb = 89;
+constexpr int kIcUndampedFrom = 89;
 
 /// Die Abdruecke aus IC (`werte/klasse1_ic.txt`).
-const std::map<std::string, std::string>& icAbdruecke()
+const std::map<std::string, std::string>& icFingerprints()
 {
     static const std::map<std::string, std::string> m = [] {
         std::map<std::string, std::string> r;
-        const std::filesystem::path pfad = testpfade::ordner() / "werte" / "klasse1_ic.txt";
-        std::ifstream f(pfad);
-        std::string zeile;
-        while (std::getline(f, zeile))
+        const std::filesystem::path filePath = testpaths::folder() / "werte" / "klasse1_ic.txt";
+        std::ifstream f(filePath);
+        std::string row;
+        while (std::getline(f, row))
         {
-            std::istringstream z(zeile);
+            std::istringstream z(row);
             std::string art, name;
             z >> art >> name;
             if (art == "abdruck") z >> r[name];
@@ -78,15 +78,15 @@ const std::map<std::string, std::string>& icAbdruecke()
 }
 
 /// Der Anschlag wie IC `test_hammer_ton.cpp` (`anschlag`) und `test_hammer_rest.cpp` (`hammerAnschlag`).
-HammerStrike icAnschlag(int taste, int stufe, double haltenS)
+HammerStrike icStrike(int key, int velocityLevel, double holdS)
 {
     HammerStrike a;
-    a.key = taste;
-    a.hz = 440.0 * std::exp2((taste - 69) / 12.0);
-    a.velocityLevel = stufe;
+    a.key = key;
+    a.hz = 440.0 * std::exp2((key - 69) / 12.0);
+    a.velocityLevel = velocityLevel;
     a.rate = 48000;
-    a.hold = std::llround(haltenS * a.rate);
-    a.damped = taste < kIcUngedaempftAb;
+    a.hold = std::llround(holdS * a.rate);
+    a.damped = key < kIcUndampedFrom;
     return a;
 }
 
@@ -98,7 +98,7 @@ double rms(const std::vector<float>& t)
 }
 
 /// Der spektrale Schwerpunkt der ersten `n` Werte in Hz (wie IC `test_hammer_rest.cpp`).
-double schwerpunkt(const std::vector<float>& t, std::size_t n)
+double centroid(const std::vector<float>& t, std::size_t n)
 {
     std::vector<double> x(n, 0.0);
     for (std::size_t i = 0; i < n && i < t.size(); ++i) x[i] = t[i];
@@ -121,38 +121,38 @@ double rmsAb(const std::vector<float>& t, std::size_t ab, std::size_t n)
 }
 
 /// Die staerkste Frequenz zwischen `von` und `bis` in einem Ausschnitt (Hann, Nullen auf 2^18; wie IC).
-double staerksteHz(const std::vector<float>& x, std::size_t ab, std::size_t n, double von, double bis)
+double strongestHz(const std::vector<float>& x, std::size_t ab, std::size_t n, double from, double to)
 {
-    const std::size_t lang = 1u << 18;
-    std::vector<double> z(lang, 0.0);
+    const std::size_t longLength = 1u << 18;
+    std::vector<double> z(longLength, 0.0);
     for (std::size_t i = 0; i < n && ab + i < x.size(); ++i)
         z[i] = x[ab + i] * (0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(n)));
-    std::vector<std::complex<double>> s(lang / 2 + 1);
+    std::vector<std::complex<double>> s(longLength / 2 + 1);
     fft().forward(z, s);
-    std::size_t beste = 0;
+    std::size_t best = 0;
     for (std::size_t k = 1; k < s.size(); ++k)
     {
-        const double f = static_cast<double>(k) * 48000.0 / static_cast<double>(lang);
-        if (f < von || f > bis) continue;
-        if (beste == 0 || std::abs(s[k]) > std::abs(s[beste])) beste = k;
+        const double f = static_cast<double>(k) * 48000.0 / static_cast<double>(longLength);
+        if (f < from || f > to) continue;
+        if (best == 0 || std::abs(s[k]) > std::abs(s[best])) best = k;
     }
-    return static_cast<double>(beste) * 48000.0 / static_cast<double>(lang);
+    return static_cast<double>(best) * 48000.0 / static_cast<double>(longLength);
 }
 
 /// Der Anschlag wie IC `test_hammer_rest.cpp` (`saitenAnschlag`).
-struckstring::StringStroke icSaitenAnschlag(int note, int stufe, double haltenS = 0.5)
+struckstring::StringStroke icStringStrike(int note, int velocityLevel, double holdS = 0.5)
 {
     struckstring::StringStroke a;
     a.note = note;
     a.hz = 440.0 * std::exp2((note - 69) / 12.0);
-    a.velocityLevel = stufe;
-    a.hold = std::llround(haltenS * a.rate);
+    a.velocityLevel = velocityLevel;
+    a.hold = std::llround(holdS * a.rate);
     return a;
 }
 
 /// Der Bezug wie IC `SaitenVorgaben.cpp` `normiere`: Spitze 0,5 an der mittleren Taste, Stufe 0, 0,5 s gehalten und
 /// gerechnet.
-double icBezug(struckstring::StringPerformance s)
+double icReference(struckstring::StringPerformance s)
 {
     s.outputReference = 1.0;
     struckstring::StringStroke a;
@@ -160,44 +160,44 @@ double icBezug(struckstring::StringPerformance s)
     a.hz = 440.0 * std::exp2((a.note - 69) / 12.0);
     a.velocityLevel = 0;
     a.hold = a.rate / 2;
-    std::vector<float> ton;
-    struckstring::computeStringTone(s, a, ton, a.rate / 2);
+    std::vector<float> tone;
+    struckstring::computeStringTone(s, a, tone, a.rate / 2);
     double sp = 0.0;
-    for (const float x : ton) sp = std::max(sp, static_cast<double>(std::abs(x)));
+    for (const float x : tone) sp = std::max(sp, static_cast<double>(std::abs(x)));
     return sp > 0.0 ? sp / 0.5 : 1.0;
 }
 
 /// Das Spiel einer Vorlage mit dem Bezug wie in IC (fuer die Abdruecke).
-struckstring::StringPerformance mitIcBezug(const struckstring::Preset& v)
+struckstring::StringPerformance withIcReference(const struckstring::Preset& v)
 {
     struckstring::StringPerformance s = v.performance;
-    s.outputReference = icBezug(s);
+    s.outputReference = icReference(s);
     return s;
 }
 
-const struckstring::Preset& saitenVorlage(std::string_view name)
+const struckstring::Preset& stringPreset(std::string_view name)
 {
     for (const struckstring::Preset& v : struckstring::templates())
         if (v.name == name) return v;
-    FAIL("keine Vorlage " << name);
+    FAIL("no preset " << name);
     return struckstring::templates().front();
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 34i-3 Kern struckString: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
+TEST_CASE("InstrumentModels 34i-3 core struckString: table; factory; presets; values there and back")
 {
-    const std::vector<std::string> namen = cores().names();
-    CHECK(std::find(namen.begin(), namen.end(), std::string(struckstring::kCoreName)) != namen.end());
+    const std::vector<std::string> names = cores().names();
+    CHECK(std::find(names.begin(), names.end(), std::string(struckstring::kCoreName)) != names.end());
     const CoreType& t = struckstring::coreType();
     CHECK(checkTable(t.table).empty());
     CHECK(t.table.keyRangeFrom == "noteMin");
     CHECK(t.table.referenceValue == std::string(struckstring::kReference));
-    std::vector<std::string> mit;
+    std::vector<std::string> with;
     for (const struckstring::Preset& v : struckstring::templates())
-        if (v.shipped) mit.push_back(v.name);
+        if (v.shipped) with.push_back(v.name);
     CHECK(struckstring::templates().size() == 3);
-    CHECK(mit == std::vector<std::string>{"clavinet_modal"});  // KL1 a: Hackbrett und Cimbalom ohne Datei
+    CHECK(with == std::vector<std::string>{"clavinet_modal"});  // KL1 a: Hackbrett und Cimbalom ohne Datei
     for (const struckstring::Preset& v : struckstring::templates())
     {
         CAPTURE(v.name);
@@ -205,155 +205,155 @@ TEST_CASE("InstrumentModels 34i-3 Kern struckString: Tafel, Fabrik, Vorlagen, We
         CHECK(sanitizeValues(t.table, w).empty());
         CHECK(keyRangeOf(t.table, w) == std::pair<int, int>{v.performance.noteMin, v.performance.noteMax});
         // hin und zurueck: Werte → Spiel → Werte
-        Values zurueck = struckstring::valuesFrom(struckstring::performanceFrom(w));
-        CHECK(sanitizeValues(t.table, zurueck).empty());
-        for (const auto& [n, wert] : w.fields)
-            if (const Value* z = zurueck.find(n); z == nullptr || !(*z == wert)) CHECK_MESSAGE(false, "anders: " << n);
+        Values back = struckstring::valuesFrom(struckstring::performanceFrom(w));
+        CHECK(sanitizeValues(t.table, back).empty());
+        for (const auto& [n, value] : w.fields)
+            if (const Value* z = back.find(n); z == nullptr || !(*z == value)) CHECK_MESSAGE(false, "different: " << n);
         // jede Kurve traegt eine Quelle (WZ1 a)
-        for (const auto& [n, wert] : w.fields)
-            if (const Curve* k = std::get_if<Curve>(&wert); k != nullptr && !k->points.empty()) CHECK_MESSAGE(!k->sources.empty(), n);
+        for (const auto& [n, value] : w.fields)
+            if (const Curve* k = std::get_if<Curve>(&value); k != nullptr && !k->points.empty()) CHECK_MESSAGE(!k->sources.empty(), n);
         CHECK(isUnmeasured(t.table, w));
     }
 }
 
-TEST_CASE("InstrumentModels 34i-3: Clavinet, Hackbrett, Cimbalom Bit fuer Bit wie IC; der Bezug ueber die Tafel wie IC normiere")
+TEST_CASE("InstrumentModels 34i-3: clavinet; hammered dulcimer; cimbalom bit for bit like IC; the reference through the table like IC normiere")
 {
-    const auto& ic = icAbdruecke();
-    const std::pair<const char*, const char*> namen[] = {
+    const auto& ic = icFingerprints();
+    const std::pair<const char*, const char*> names[] = {
         {"clavinet_modal", "klasse1_Clavinet_m60_a-12"}, {"hammered_dulcimer", "klasse1_Hackbrett_m60_a-12"}, {"cimbalom", "klasse1_Cimbalom_m60_a-12"}};
-    for (const auto& [name, abdruckName] : namen)
+    for (const auto& [name, fingerprintName] : names)
     {
         CAPTURE(name);
-        const struckstring::Preset& v = saitenVorlage(name);
-        const struckstring::StringPerformance s = mitIcBezug(v);
+        const struckstring::Preset& v = stringPreset(name);
+        const struckstring::StringPerformance s = withIcReference(v);
         // wie IC: Taste 60, Stufe −12, 0,5 s gehalten, 1 s gerechnet
-        const struckstring::StringStroke a = icSaitenAnschlag(60, -12);
-        std::vector<float> direkt;
-        struckstring::computeStringTone(s, a, direkt, 48000);
-        CHECK(fingerprint(direkt) == ic.at(abdruckName));
+        const struckstring::StringStroke a = icStringStrike(60, -12);
+        std::vector<float> direct;
+        struckstring::computeStringTone(s, a, direct, 48000);
+        CHECK(fingerprint(direct) == ic.at(fingerprintName));
         // der Bezug ueber die Tafel (IK2-10 a) gleich dem aus IC
         Values w = struckstring::valuesOf(v);
         REQUIRE(sanitizeValues(struckstring::coreType().table, w).empty());
-        std::vector<std::string> fehler;
-        const double bezug = normalizeByTable(cores(), struckstring::kCoreName, w, &fehler);
-        CHECK(fehler.empty());
-        CHECK(bezug == s.outputReference);
+        std::vector<std::string> errorText;
+        const double reference = normalizeByTable(cores(), struckstring::kCoreName, w, &errorText);
+        CHECK(errorText.empty());
+        CHECK(reference == s.outputReference);
         // ueber den Kern aus den Werten mit diesem Bezug
-        w.set(std::string(struckstring::kReference), bezug);
-        const std::shared_ptr<const ToneCore> kern = cores().create(struckstring::kCoreName, w);
-        REQUIRE(kern);
-        std::vector<float> ueberKern;
-        kern->compute(singleNote(60, a.hz, -12, a.hold, 48000, 48000.0), ueberKern);
-        CHECK(ueberKern == direkt);
+        w.set(std::string(struckstring::kReference), reference);
+        const std::shared_ptr<const ToneCore> core = cores().create(struckstring::kCoreName, w);
+        REQUIRE(core);
+        std::vector<float> viaCore;
+        core->compute(singleNote(60, a.hz, -12, a.hold, 48000, 48000.0), viaCore);
+        CHECK(viaCore == direct);
     }
 }
 
-TEST_CASE("InstrumentModels 34i-3: Hackbrett je Clip — die anderen Choere schwingen mit, der Clip ist die Summe (IC-Abdruck)")
+TEST_CASE("InstrumentModels 34i-3: hammered dulcimer per clip — the other courses resonate and the clip is the sum (IC fingerprint)")
 {
-    const struckstring::StringPerformance h = mitIcBezug(saitenVorlage("hammered_dulcimer"));
+    const struckstring::StringPerformance h = withIcReference(stringPreset("hammered_dulcimer"));
     REQUIRE(h.sympatheticResonance);
-    const struckstring::StringStroke a = icSaitenAnschlag(60, -6, 4.0);
+    const struckstring::StringStroke a = icStringStrike(60, -6, 4.0);
     std::vector<float> je, clip;
     struckstring::computeStringTone(h, a, je, 4 * 48000);
     struckstring::computeStringClip(h, {{0.0, a}}, clip, 4 * 48000);
     CHECK(je != clip);
-    std::vector<float> zwei, c1, c2;
-    const struckstring::StringStroke b = icSaitenAnschlag(67, -6, 4.0);
-    struckstring::computeStringClip(h, {{0.0, a}, {0.5, b}}, zwei, 2 * 48000);
+    std::vector<float> two, c1, c2;
+    const struckstring::StringStroke b = icStringStrike(67, -6, 4.0);
+    struckstring::computeStringClip(h, {{0.0, a}, {0.5, b}}, two, 2 * 48000);
     struckstring::computeStringClip(h, {{0.0, a}}, c1, 2 * 48000);
     struckstring::computeStringClip(h, {{0.5, b}}, c2, 2 * 48000);
-    double abw = 0.0;
-    for (std::size_t i = 0; i < zwei.size(); ++i) abw = std::max(abw, std::abs(double(zwei[i]) - (double(c1[i]) + c2[i])));
-    CHECK(abw < 1e-6);
-    CHECK(fingerprint(zwei) == icAbdruecke().at("saite_Hackbrett_clip_C4_G4"));
+    double deviation = 0.0;
+    for (std::size_t i = 0; i < two.size(); ++i) deviation = std::max(deviation, std::abs(double(two[i]) - (double(c1[i]) + c2[i])));
+    CHECK(deviation < 1e-6);
+    CHECK(fingerprint(two) == icFingerprints().at("saite_Hackbrett_clip_C4_G4"));
     // Cimbalom ohne Pedal: die Daempferleiste liegt auf allen Choeren — der Clip ist der Ton
-    const struckstring::StringPerformance c = mitIcBezug(saitenVorlage("cimbalom"));
+    const struckstring::StringPerformance c = withIcReference(stringPreset("cimbalom"));
     std::vector<float> cj, cc;
     struckstring::computeStringTone(c, a, cj, 48000);
     struckstring::computeStringClip(c, {{0.0, a}}, cc, 48000);
     CHECK(cj == cc);
 }
 
-TEST_CASE("InstrumentModels 34i-3: Clavinet — drei Halbtoene nach dem Loslassen, Tastendruck mit Grenze 0, Schieber, Tonabnehmer (IC)")
+TEST_CASE("InstrumentModels 34i-3: clavinet — three semitones after the release; key pressure with limit 0; sliders; pickup (IC)")
 {
-    const struckstring::StringPerformance c = mitIcBezug(saitenVorlage("clavinet_modal"));
-    struckstring::StringStroke a = icSaitenAnschlag(57, -6, 0.3);
-    std::vector<float> ton;
+    const struckstring::StringPerformance c = withIcReference(stringPreset("clavinet_modal"));
+    struckstring::StringStroke a = icStringStrike(57, -6, 0.3);
+    std::vector<float> tone;
     struckstring::StringMeasurement m;
-    struckstring::computeStringTone(c, a, ton, a.rate, &m);
+    struckstring::computeStringTone(c, a, tone, a.rate, &m);
     const double f = a.hz;
     CHECK(m.hzAfterRelease == doctest::Approx(f * std::exp2(-3.0 / 12.0)).epsilon(2e-3));
-    CHECK(staerksteHz(ton, 2400, 9600, 0.8 * f, 1.2 * f) == doctest::Approx(f).epsilon(0.005));
-    CHECK(staerksteHz(ton, static_cast<std::size_t>(a.hold) + 480, 4800, 0.7 * f, 0.95 * f) == doctest::Approx(f * std::exp2(-0.25)).epsilon(0.01));
+    CHECK(strongestHz(tone, 2400, 9600, 0.8 * f, 1.2 * f) == doctest::Approx(f).epsilon(0.005));
+    CHECK(strongestHz(tone, static_cast<std::size_t>(a.hold) + 480, 4800, 0.7 * f, 0.95 * f) == doctest::Approx(f * std::exp2(-0.25)).epsilon(0.01));
     struckstring::StringStroke d = a;
     d.keyPressureCent = 30.0;
-    std::vector<float> gedrueckt;
-    struckstring::computeStringTone(c, d, gedrueckt, a.rate);
-    CHECK(gedrueckt == ton);
+    std::vector<float> pressed;
+    struckstring::computeStringTone(c, d, pressed, a.rate);
+    CHECK(pressed == tone);
     struckstring::StringStroke s = a;
     s.slider = 1.0;
     s.hold = a.rate;
     a.hold = a.rate;
-    std::vector<float> mit, ohne;
-    struckstring::computeStringTone(c, s, mit, a.rate);
-    struckstring::computeStringTone(c, a, ohne, a.rate);
-    CHECK(rmsAb(mit, 24000, 12000) < 0.1 * rmsAb(ohne, 24000, 12000));
-    std::vector<float> leise, laut;
-    struckstring::computeStringTone(c, icSaitenAnschlag(45, -20), leise, 16384);
-    struckstring::computeStringTone(c, icSaitenAnschlag(45, 0), laut, 16384);
-    CHECK(schwerpunkt(laut, 16384) > schwerpunkt(leise, 16384));
+    std::vector<float> with, without;
+    struckstring::computeStringTone(c, s, with, a.rate);
+    struckstring::computeStringTone(c, a, without, a.rate);
+    CHECK(rmsAb(with, 24000, 12000) < 0.1 * rmsAb(without, 24000, 12000));
+    std::vector<float> soft, loudness;
+    struckstring::computeStringTone(c, icStringStrike(45, -20), soft, 16384);
+    struckstring::computeStringTone(c, icStringStrike(45, 0), loudness, 16384);
+    CHECK(centroid(loudness, 16384) > centroid(soft, 16384));
     // die Wahl der Tonabnehmer: beide = Steg + Mitte, Gegenphase = Steg − Mitte
-    struckstring::StringStroke p = icSaitenAnschlag(29, -6, 1.0);
+    struckstring::StringStroke p = icStringStrike(29, -6, 1.0);
     std::array<std::vector<float>, 4> t;
     for (int i = 0; i < 4; ++i)
     {
         p.pickupSelection = struckstring::pickupSelectionFrom(i);
         struckstring::computeStringTone(c, p, t[static_cast<std::size_t>(i)], 48000);
     }
-    double abwSumme = 0.0, abwDiff = 0.0, sp = 0.0;
+    double deviationSum = 0.0, deviationDiff = 0.0, sp = 0.0;
     for (std::size_t i = 0; i < t[0].size(); ++i)
     {
-        abwSumme = std::max(abwSumme, std::abs(double(t[0][i]) - (double(t[1][i]) + t[2][i])));
-        abwDiff = std::max(abwDiff, std::abs(double(t[3][i]) - (double(t[1][i]) - t[2][i])));
+        deviationSum = std::max(deviationSum, std::abs(double(t[0][i]) - (double(t[1][i]) + t[2][i])));
+        deviationDiff = std::max(deviationDiff, std::abs(double(t[3][i]) - (double(t[1][i]) - t[2][i])));
         sp = std::max(sp, std::abs(double(t[0][i])));
     }
-    CHECK(abwSumme < 1e-5 * sp);
-    CHECK(abwDiff < 1e-5 * sp);
+    CHECK(deviationSum < 1e-5 * sp);
+    CHECK(deviationDiff < 1e-5 * sp);
     CHECK(t[1] != t[2]);
     // die Spuren am Kern: Schieber, Tastendruck, Tonabnehmer am Beginn der Note
-    Values w = struckstring::valuesOf(saitenVorlage("clavinet_modal"));
+    Values w = struckstring::valuesOf(stringPreset("clavinet_modal"));
     REQUIRE(sanitizeValues(struckstring::coreType().table, w).empty());
     w.set(std::string(struckstring::kReference), c.outputReference);
-    const std::shared_ptr<const ToneCore> kern = cores().create(struckstring::kCoreName, w);
-    REQUIRE(kern);
-    ToneJob auftrag = singleNote(29, p.hz, -6, p.hold, 48000, 48000.0);
-    auftrag.lanes.push_back(Lane{std::string(struckstring::kLanePickup), {{0, 3.0}}});
-    std::vector<float> ueberKern;
-    kern->compute(auftrag, ueberKern);
-    CHECK(ueberKern == t[3]);
+    const std::shared_ptr<const ToneCore> core = cores().create(struckstring::kCoreName, w);
+    REQUIRE(core);
+    ToneJob job = singleNote(29, p.hz, -6, p.hold, 48000, 48000.0);
+    job.lanes.push_back(Lane{std::string(struckstring::kLanePickup), {{0, 3.0}}});
+    std::vector<float> viaCore;
+    core->compute(job, viaCore);
+    CHECK(viaCore == t[3]);
 }
 
-TEST_CASE("InstrumentModels 34i-1: die Vorgabe des Fluegels Bit fuer Bit wie IC (hammer_vorgabe, fuenf Tasten)")
+TEST_CASE("InstrumentModels 34i-1: the default of the grand piano bit for bit like IC (hammer_vorgabe; five keys)")
 {
-    const auto& ic = icAbdruecke();
-    REQUIRE_MESSAGE(ic.size() == 12, "werte/klasse1_ic.txt fehlt oder ist unvollstaendig");
+    const auto& ic = icFingerprints();
+    REQUIRE_MESSAGE(ic.size() == 12, "werte/klasse1_ic.txt is missing or incomplete");
     const HammerString& s = defaultHammerString();
-    for (const int taste : {21, 40, 60, 84, 100})
+    for (const int key : {21, 40, 60, 84, 100})
     {
-        const HammerStrike a = icAnschlag(taste, -12, 0.5);
-        std::vector<float> ton;
-        computeHammerTone(s, a, ton, a.hold + hammerTail(s, a, 48000 * 4));
-        const std::string name = "hammer_vorgabe_m" + std::to_string(taste) + "_a-12_d500";
+        const HammerStrike a = icStrike(key, -12, 0.5);
+        std::vector<float> tone;
+        computeHammerTone(s, a, tone, a.hold + hammerTail(s, a, 48000 * 4));
+        const std::string name = "hammer_vorgabe_m" + std::to_string(key) + "_a-12_d500";
         CAPTURE(name);
-        CHECK(fingerprint(ton) == ic.at(name));
+        CHECK(fingerprint(tone) == ic.at(name));
     }
 }
 
-TEST_CASE("InstrumentModels 34i-1: Upright, Honky-tonk, CP-70 Bit fuer Bit wie IC, direkt und ueber den Kern")
+TEST_CASE("InstrumentModels 34i-1: upright; honky-tonk; CP-70 bit for bit like IC — directly and through the core")
 {
-    const auto& ic = icAbdruecke();
+    const auto& ic = icFingerprints();
     // die Namen in IC (`test_hammer_rest.cpp`, „Klasse 1 Rest: Determinismus, Abdruck, Rechenzeit“) zu den Vorlagen
-    const std::pair<const char*, const char*> namen[] = {
+    const std::pair<const char*, const char*> names[] = {
         {"upright_piano", "klasse1_Upright_m60_a-12"},
         {"honky_tonk_piano", "klasse1_Honkytonk_m60_a-12"},
         {"electric_grand_piano", "klasse1_CP70_m60_a-12"},
@@ -363,29 +363,29 @@ TEST_CASE("InstrumentModels 34i-1: Upright, Honky-tonk, CP-70 Bit fuer Bit wie I
     {
         const Preset& v = templates()[i];
         CAPTURE(v.name);
-        CHECK(v.name == namen[i].first);
+        CHECK(v.name == names[i].first);
         // wie IC: Taste 60, Stufe −12, 0,5 s gehalten, 1 s gerechnet
-        const HammerStrike a = icAnschlag(60, -12, 0.5);
-        std::vector<float> direkt;
-        computeHammerTone(v.stringIndex, a, direkt, 48000);
-        CHECK(fingerprint(direkt) == ic.at(namen[i].second));
+        const HammerStrike a = icStrike(60, -12, 0.5);
+        std::vector<float> direct;
+        computeHammerTone(v.stringIndex, a, direct, 48000);
+        CHECK(fingerprint(direct) == ic.at(names[i].second));
         // ueber den Kern aus den Werten der Vorlage (gerichtet wie aus der Datei)
         Values w = valuesOf(v);
         CHECK(sanitizeValues(coreType().table, w).empty());
         // KL4 a: der Umfang in der Tafel (der CP-70 28–100); KL4-1 a: gerichtet bleiben die Kurven, wie sie sind
         CHECK(keyRangeOf(coreType().table, w) == v.keyRange);
         for (const CurveSpec& k : curveSpecs()) CHECK(w.curve(k.name).points == (v.stringIndex.*k.field).points);
-        const std::shared_ptr<const ToneCore> kern = cores().create(kCoreName, w);
-        REQUIRE(kern);
-        std::vector<float> ueberKern;
-        kern->compute(singleNote(60, a.hz, -12, a.hold, 48000, 48000.0), ueberKern);
-        CHECK(ueberKern == direkt);
+        const std::shared_ptr<const ToneCore> core = cores().create(kCoreName, w);
+        REQUIRE(core);
+        std::vector<float> viaCore;
+        core->compute(singleNote(60, a.hz, -12, a.hold, 48000, 48000.0), viaCore);
+        CHECK(viaCore == direct);
         // ungemessen: jede Kurve ist hoechstens Rechnung (IK2-9)
         CHECK(isUnmeasured(coreType().table, w));
     }
 }
 
-TEST_CASE("InstrumentModels 34i-1: Upright — Bass gekappt auf 1,189 m bei gleicher Spannung (IC test_hammer_rest)")
+TEST_CASE("InstrumentModels 34i-1: upright — bass truncated to 1.189 m at the same tension (IC test_hammer_rest)")
 {
     const HammerString& f = defaultHammerString();
     const HammerString u = buildDefaultUpright();
@@ -395,9 +395,9 @@ TEST_CASE("InstrumentModels 34i-1: Upright — Bass gekappt auf 1,189 m bei glei
         const double lf = valueAtNote(f.stringLengthM, t, Scale::Logarithmic);
         const double lu = valueAtNote(u.stringLengthM, t, Scale::Logarithmic);
         CHECK(lu == doctest::Approx(std::min(lf, 46.8 * 0.0254)).epsilon(1e-9));
-        const double faktor = (lf / lu) * (lf / lu);
+        const double factor = (lf / lu) * (lf / lu);
         CHECK(valueAtNote(u.inharmonicity, t, Scale::Logarithmic) ==
-              doctest::Approx(valueAtNote(f.inharmonicity, t, Scale::Logarithmic) * faktor).epsilon(1e-9));
+              doctest::Approx(valueAtNote(f.inharmonicity, t, Scale::Logarithmic) * factor).epsilon(1e-9));
         // T0 = 4L²f0²µ bleibt gleich
         const double tf = lf * lf * valueAtNote(f.stringMassGm, t, Scale::Logarithmic);
         const double tu = lu * lu * valueAtNote(u.stringMassGm, t, Scale::Logarithmic);
@@ -409,32 +409,32 @@ TEST_CASE("InstrumentModels 34i-1: Upright — Bass gekappt auf 1,189 m bei glei
     CHECK(u.strikePosition.sources == std::vector<std::string>{"lumiviz"});
 }
 
-TEST_CASE("InstrumentModels 34i-1: Upright — Practice leiser und dunkler, Soft mit Faktor 1 Bit fuer Bit wie ohne")
+TEST_CASE("InstrumentModels 34i-1: upright — Practice softer and darker; Soft with factor 1 bit for bit as without")
 {
     const HammerString u = buildDefaultUpright();
     const PedalValues k = templates()[0].pedals;
-    const HammerStrike a = icAnschlag(60, -6, 0.5);
-    std::vector<float> ohne, mit, soft;
+    const HammerStrike a = icStrike(60, -6, 0.5);
+    std::vector<float> without, with, soft;
     const auto frames = a.hold + hammerTail(u, a, 96000);
-    computeHammerTone(u, a, ohne, frames);
+    computeHammerTone(u, a, without, frames);
     HammerStrike m = a;
     m.moderatorStiffness = k.moderatorStiffness;
     m.moderatorExponent = k.moderatorExponent;
-    computeHammerTone(u, m, mit, frames);
-    CHECK(rms(mit) < rms(ohne));
-    CHECK(schwerpunkt(mit, 16384) < schwerpunkt(ohne, 16384));
+    computeHammerTone(u, m, with, frames);
+    CHECK(rms(with) < rms(without));
+    CHECK(centroid(with, 16384) < centroid(without, 16384));
     HammerStrike s = a;
     s.tempoFactor = k.softFactor;
     computeHammerTone(u, s, soft, frames);
-    CHECK(soft == ohne);
+    CHECK(soft == without);
 }
 
-TEST_CASE("InstrumentModels 34i-2 MESSUNG Kurven des CP-70 auf 28-100 geklemmt (LUMIVIZ_34I_KLEMMEN, meldet nur Zahlen)")
+TEST_CASE("InstrumentModels 34i-2 MEASUREMENT curves of the CP-70 clamped to 28-100 (LUMIVIZ_34I_KLEMMEN; reports numbers only)")
 {
     // der Befund vor KL4-1 a: was das Klemmen der Stuetzpunkte auf den Umfang des Instruments am CP-70 aenderte (Journal J55)
     if (std::getenv("LUMIVIZ_34I_KLEMMEN") == nullptr)
     {
-        MESSAGE("LUMIVIZ_34I_KLEMMEN nicht gesetzt — keine Messung");
+        MESSAGE("LUMIVIZ_34I_KLEMMEN not set — no measurement");
         return;
     }
     const HammerString c = buildDefaultCp70();
@@ -442,45 +442,45 @@ TEST_CASE("InstrumentModels 34i-2 MESSUNG Kurven des CP-70 auf 28-100 geklemmt (
     {
         Curve g = c.*k.field;
         sanitizeCurve(g, k.from, k.to, g, 28, 100);
-        double groesste = 0.0;
-        int beiTaste = 0;
-        int anders = 0;
+        double largest = 0.0;
+        int atKey = 0;
+        int different = 0;
         for (int t = 28; t <= 100; ++t)
         {
             const double a = valueAtNote(c.*k.field, t, k.scale);
             const double b = valueAtNote(g, t, k.scale);
-            if (a != b) ++anders;
+            if (a != b) ++different;
             const double rel = a != 0.0 ? std::abs(b - a) / std::abs(a) : std::abs(b - a);
-            if (rel > groesste)
+            if (rel > largest)
             {
-                groesste = rel;
-                beiTaste = t;
+                largest = rel;
+                atKey = t;
             }
         }
-        MESSAGE(k.name << ": Tasten anders " << anders << " von 73, groesste Abweichung " << 100.0 * groesste << " % bei Taste " << beiTaste);
+        MESSAGE(k.name << ": keys different " << different << " of 73, largest deviation " << 100.0 * largest << " % at key " << atKey);
     }
     // der Ton: ungeklemmt (wie IC) gegen geklemmt, je Taste gleich oder der Unterschied in dB (RMS der Differenz gegen den Ton)
     HammerString g = c;
     for (const CurveSpec& k : curveSpecs()) sanitizeCurve(g.*k.field, k.from, k.to, g.*k.field, 28, 100);
     for (const int t : {28, 30, 33, 36, 40, 45, 50, 60, 70, 85, 93, 96, 100})
     {
-        const HammerStrike a = icAnschlag(t, -12, 0.5);
+        const HammerStrike a = icStrike(t, -12, 0.5);
         std::vector<float> x, y;
         computeHammerTone(c, a, x, 48000);
         computeHammerTone(g, a, y, 48000);
         std::vector<float> d(x.size());
         for (std::size_t i = 0; i < x.size(); ++i) d[i] = x[i] - y[i];
-        MESSAGE("Taste " << t << ": " << (x == y ? std::string("Bit fuer Bit gleich") : "Differenz " + std::to_string(20.0 * std::log10(rms(d) / rms(x))) + " dB"));
+        MESSAGE("Key " << t << ": " << (x == y ? std::string("bit for bit the same") : "difference " + std::to_string(20.0 * std::log10(rms(d) / rms(x))) + " dB"));
     }
 }
 
-TEST_CASE("InstrumentModels 34i-1: Honky-tonk ±1 Hz bei A4, CP-70 eine Saite bis MIDI 42 (IC test_hammer_rest)")
+TEST_CASE("InstrumentModels 34i-1: honky-tonk ±1 Hz at A4; CP-70 one string up to MIDI 42 (IC test_hammer_rest)")
 {
     const HammerString h = buildDefaultHonkytonk();
     const double cent = valueAtNote(h.detuneCent, 69, Scale::Linear);
     CHECK(440.0 * (std::exp2(cent / 2400.0) - std::exp2(-cent / 2400.0)) == doctest::Approx(2.0).epsilon(1e-3));
     // die Moden des Chors an A4: zwei Frequenzen 2 Hz auseinander (die Eigenwerte des Chors, Bank 2010)
-    const auto t = hammerPartialModes(h, icAnschlag(69, -12, 0.5));
+    const auto t = hammerPartialModes(h, icStrike(69, -12, 0.5));
     REQUIRE_FALSE(t.empty());
     double lo = 1e9, hi = 0.0;
     for (const PlaneMode& m : t[0].modes)
@@ -495,14 +495,14 @@ TEST_CASE("InstrumentModels 34i-1: Honky-tonk ±1 Hz bei A4, CP-70 eine Saite bi
     CHECK(courseAt(c, 43) == 2);
 }
 
-TEST_CASE("InstrumentModels 34i Rechenzeit: der tiefste Ton je Instrument und das Verhaeltnis zum Fluegel (meldet nur Zahlen)")
+TEST_CASE("InstrumentModels 34i compute time: the lowest tone per instrument and the ratio to the grand piano (reports numbers only)")
 {
     // IK2-6 a, Muster `InstrumentModels 34g Rechenzeit`: zwei Zahlen ohne Urteil — der Anteil an der Echtzeit und das
     // Verhaeltnis zum Fluegel-Kern auf derselben Maschine; die Grenze 4,6 % prueft Claude von Hand (RZ1-1 a: dreimal allein
     // nach der Taktprobe, Release-clang) — **ausgesetzt bis zum Tausch der Kuehlung** (Patrik S181). Wie IC
     // `test_hammer_rest.cpp`: der tiefste Ton, Stufe 0, 2 s (in IC 0,5 s gehalten), ohne Mitschwingen. Je Ton das Beste aus
     // drei Laeufen.
-    const auto zeit = [](const std::function<void()>& f) {
+    const auto time = [](const std::function<void()>& f) {
         double best = 1e300;
         for (int i = 0; i < 3; ++i)
         {
@@ -512,31 +512,31 @@ TEST_CASE("InstrumentModels 34i Rechenzeit: der tiefste Ton je Instrument und da
         }
         return best;
     };
-    constexpr double kDauerS = 2.0;
-    const auto frames = static_cast<std::int64_t>(kDauerS * 48000);
+    constexpr double kDurationS = 2.0;
+    const auto frames = static_cast<std::int64_t>(kDurationS * 48000);
     // der Fluegel-Kern wie der Bezug der Grenze (`*31b-3 Rechenzeit*`): Taste 21, Stufe 0, 4 s gehalten, 4,8 s Ton
-    const std::shared_ptr<const ToneCore> fluegel = cores().create("hammerString", defaults(cores().type("hammerString")->table));
-    REQUIRE(fluegel);
+    const std::shared_ptr<const ToneCore> grandPiano = cores().create("hammerString", defaults(cores().type("hammerString")->table));
+    REQUIRE(grandPiano);
     std::vector<float> f;
-    constexpr double kFluegelS = 4.8;
-    const double tFluegelGanz = zeit([&] { fluegel->compute(singleNote(21, 27.5, 0, 4 * 48000, static_cast<Frames>(kFluegelS * 48000), 48000.0), f); });
-    const double tFluegel = tFluegelGanz / kFluegelS * kDauerS;
-    MESSAGE("Fluegel-Kern A0, 4 s gehalten, 4,8 s Ton: " << 100.0 * tFluegelGanz / kFluegelS << " % der Echtzeit");
+    constexpr double kGrandPianoS = 4.8;
+    const double tGrandPianoWhole = time([&] { grandPiano->compute(singleNote(21, 27.5, 0, 4 * 48000, static_cast<Frames>(kGrandPianoS * 48000), 48000.0), f); });
+    const double tGrandPiano = tGrandPianoWhole / kGrandPianoS * kDurationS;
+    MESSAGE("Grand piano core A0, 4 s held, 4.8 s tone: " << 100.0 * tGrandPianoWhole / kGrandPianoS << " % of real time");
     for (const Preset& v : templates())
     {
-        const HammerStrike a = icAnschlag(v.keyRange.first, 0, 0.5);
-        std::vector<float> aus;
-        const double t = zeit([&] { computeHammerTone(v.stringIndex, a, aus, frames); });
-        MESSAGE(v.name << " tiefster Ton " << v.keyRange.first << ": " << 100.0 * t / kDauerS << " % der Echtzeit, " << t / tFluegel << " × Fluegel");
+        const HammerStrike a = icStrike(v.keyRange.first, 0, 0.5);
+        std::vector<float> out;
+        const double t = time([&] { computeHammerTone(v.stringIndex, a, out, frames); });
+        MESSAGE(v.name << " lowest tone " << v.keyRange.first << ": " << 100.0 * t / kDurationS << " % of real time, " << t / tGrandPiano << " × grand piano");
     }
     for (const struckstring::Preset& v : struckstring::templates())
     {
-        const struckstring::StringPerformance s = mitIcBezug(v);
-        const struckstring::StringStroke a = icSaitenAnschlag(s.noteMin, 0);
-        std::vector<float> aus;
-        const double t = zeit([&] { struckstring::computeStringTone(s, a, aus, frames); });
-        MESSAGE(v.name << (v.shipped ? "" : " (nicht ausgeliefert)") << " tiefster Ton " << s.noteMin << ": " << 100.0 * t / kDauerS
-                       << " % der Echtzeit, " << t / tFluegel << " × Fluegel");
+        const struckstring::StringPerformance s = withIcReference(v);
+        const struckstring::StringStroke a = icStringStrike(s.noteMin, 0);
+        std::vector<float> out;
+        const double t = time([&] { struckstring::computeStringTone(s, a, out, frames); });
+        MESSAGE(v.name << (v.shipped ? "" : " (not shipped)") << " lowest tone " << s.noteMin << ": " << 100.0 * t / kDurationS
+                       << " % of real time, " << t / tGrandPiano << " × grand piano");
     }
-    CHECK(tFluegel > 0.0);
+    CHECK(tGrandPiano > 0.0);
 }

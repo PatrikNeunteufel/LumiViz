@@ -2,7 +2,7 @@
 // Quelle: MilkdropRef (Original-Kern), Preset Spektrum_spektrum.milk,
 // synthetisches Signal "klassisch", Frame 59, MILKDROPREF_AUDIO_DUMP=59,
 // PCM im Zweierkomplement (Host-Fix S80). m_sound.fWaveform[0] / fSpectrum[0].
-static const float kSollWelle[576] = {
+static const float kExpectedWave[576] = {
     30, 28, 26, 24, 21, 18, 15, 12, 9, 6, 2, -1, -5, -8, -11, -14,
     -17, -20, -23, -25, -28, -30, -31, -33, -34, -34, -35, -35, -35, -34, -33, -32,
     -30, -28, -26, -24, -21, -18, -15, -12, -9, -6, -2, 1, 5, 8, 11, 14,
@@ -40,7 +40,7 @@ static const float kSollWelle[576] = {
     -30, -28, -26, -24, -21, -18, -15, -12, -9, -6, -2, 1, 5, 8, 11, 14,
     17, 20, 23, 25, 28, 30, 31, 33, 34, 34, 35, 35, 35, 34, 33, 32
 };
-static const float kSollSpektrum[512] = {
+static const float kExpectedSpectrum[512] = {
     -0.000000f, 0.000085f, 0.000082f, 0.000348f, 0.000526f, 0.000698f, 0.001915f, 0.000665f,
     0.005684f, 0.001910f, 0.016472f, 0.019745f, 0.058458f, 0.218737f, 1.132771f, 2.419963f,
     3.182372f, 2.747920f, 1.462362f, 0.321831f, 0.098411f, 0.038246f, 0.036993f, 0.005025f,

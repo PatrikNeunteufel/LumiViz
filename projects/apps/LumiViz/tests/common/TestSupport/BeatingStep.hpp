@@ -42,35 +42,35 @@
 #include <string>
 #include <vector>
 
-namespace modelltest
+namespace modeltest
 {
 
 // ---- der eindimensionale Loeser (ohne Ton) ------------------------------------------------------------------------
 
 /// Viele Aufgaben zugleich: `spalten[s][i]` ist der Wert fuer Aufgabe i in der Spalte s; zurueck g in derselben Form.
-using Ziel1DSpalten = std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>& spalten)>;
+using Target1DColumns = std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>& columns)>;
 
 struct Minimum1D
 {
     double x = 0.0;
     double g = 0.0;
-    int auswertungen = 0;
+    int evaluations = 0;
 };
 
 /// Je Aufgabe i das Minimum von g ueber [unten[i], oben[i]] (s. Dateikopf). `aufrufe` (wenn gegeben) zaehlt die
 /// Aufrufe von `ziel`.
-inline std::vector<Minimum1D> minimiere1D(const std::vector<double>& unten, const std::vector<double>& oben, const Ziel1DSpalten& ziel,
-                                          int rasterPunkte = 15, double genau = 0.01, int schritteHoechstens = 8, int* aufrufe = nullptr)
+inline std::vector<Minimum1D> minimize1D(const std::vector<double>& bottom, const std::vector<double>& top, const Target1DColumns& target,
+                                          int gridPoints = 15, double precision = 0.01, int maxSteps = 8, int* callCount = nullptr)
 {
-    const std::size_t n = unten.size();
+    const std::size_t n = bottom.size();
     std::vector<Minimum1D> m(n);
     if (n == 0) return m;
-    const auto rufe = [&](const std::vector<std::vector<double>>& spalten) {
-        if (aufrufe != nullptr) ++*aufrufe;
-        for (Minimum1D& e : m) e.auswertungen += static_cast<int>(spalten.size());
-        return ziel(spalten);
+    const auto callTarget = [&](const std::vector<std::vector<double>>& columns) {
+        if (callCount != nullptr) ++*callCount;
+        for (Minimum1D& e : m) e.evaluations += static_cast<int>(columns.size());
+        return target(columns);
     };
-    const auto merke = [&m](std::size_t i, double x, double g) {
+    const auto remember = [&m](std::size_t i, double x, double g) {
         if (g < m[i].g)
         {
             m[i].x = x;
@@ -79,21 +79,21 @@ inline std::vector<Minimum1D> minimiere1D(const std::vector<double>& unten, cons
     };
 
     // das Raster
-    std::vector<std::vector<double>> raster(static_cast<std::size_t>(rasterPunkte), std::vector<double>(n));
-    for (int s = 0; s < rasterPunkte; ++s)
+    std::vector<std::vector<double>> grid(static_cast<std::size_t>(gridPoints), std::vector<double>(n));
+    for (int s = 0; s < gridPoints; ++s)
         for (std::size_t i = 0; i < n; ++i)
-            raster[static_cast<std::size_t>(s)][i] = unten[i] + (oben[i] - unten[i]) * static_cast<double>(s) / (rasterPunkte - 1);
-    const std::vector<std::vector<double>> gr = rufe(raster);
+            grid[static_cast<std::size_t>(s)][i] = bottom[i] + (top[i] - bottom[i]) * static_cast<double>(s) / (gridPoints - 1);
+    const std::vector<std::vector<double>> gr = callTarget(grid);
     std::vector<double> a(n), b(n);
     for (std::size_t i = 0; i < n; ++i)
     {
         std::size_t best = 0;
-        for (std::size_t s = 1; s < raster.size(); ++s)
+        for (std::size_t s = 1; s < grid.size(); ++s)
             if (gr[s][i] < gr[best][i]) best = s;
-        m[i].x = raster[best][i];
+        m[i].x = grid[best][i];
         m[i].g = gr[best][i];
-        a[i] = raster[best > 0 ? best - 1 : 0][i];
-        b[i] = raster[std::min(best + 1, raster.size() - 1)][i];
+        a[i] = grid[best > 0 ? best - 1 : 0][i];
+        b[i] = grid[std::min(best + 1, grid.size() - 1)][i];
     }
 
     // der Goldene Schnitt in [a, b]
@@ -105,32 +105,32 @@ inline std::vector<Minimum1D> minimiere1D(const std::vector<double>& unten, cons
         d[i] = a[i] + phi * (b[i] - a[i]);
     }
     {
-        const std::vector<std::vector<double>> g = rufe({c, d});
+        const std::vector<std::vector<double>> g = callTarget({c, d});
         for (std::size_t i = 0; i < n; ++i)
         {
             gc[i] = g[0][i];
             gd[i] = g[1][i];
-            merke(i, c[i], gc[i]);
-            merke(i, d[i], gd[i]);
+            remember(i, c[i], gc[i]);
+            remember(i, d[i], gd[i]);
         }
     }
-    for (int schritt = 0; schritt < schritteHoechstens; ++schritt)
+    for (int step = 0; step < maxSteps; ++step)
     {
-        bool weiter = false;
-        for (std::size_t i = 0; i < n; ++i) weiter = weiter || (b[i] - a[i]) / 2.0 >= genau;
-        if (!weiter) break;
-        std::vector<double> neu(n);
-        std::vector<bool> links(n);
+        bool advance = false;
+        for (std::size_t i = 0; i < n; ++i) advance = advance || (b[i] - a[i]) / 2.0 >= precision;
+        if (!advance) break;
+        std::vector<double> fresh(n);
+        std::vector<bool> left(n);
         for (std::size_t i = 0; i < n; ++i)
         {
-            links[i] = gc[i] < gd[i];
-            if (links[i])
+            left[i] = gc[i] < gd[i];
+            if (left[i])
             {
                 b[i] = d[i];
                 d[i] = c[i];
                 gd[i] = gc[i];
                 c[i] = b[i] - phi * (b[i] - a[i]);
-                neu[i] = c[i];
+                fresh[i] = c[i];
             }
             else
             {
@@ -138,22 +138,22 @@ inline std::vector<Minimum1D> minimiere1D(const std::vector<double>& unten, cons
                 c[i] = d[i];
                 gc[i] = gd[i];
                 d[i] = a[i] + phi * (b[i] - a[i]);
-                neu[i] = d[i];
+                fresh[i] = d[i];
             }
         }
-        const std::vector<double> g = rufe({neu}).front();
+        const std::vector<double> g = callTarget({fresh}).front();
         for (std::size_t i = 0; i < n; ++i)
         {
-            (links[i] ? gc[i] : gd[i]) = g[i];
-            merke(i, neu[i], g[i]);
+            (left[i] ? gc[i] : gd[i]) = g[i];
+            remember(i, fresh[i], g[i]);
         }
     }
 
     // die Mitte des letzten Intervalls
-    std::vector<double> mitte(n);
-    for (std::size_t i = 0; i < n; ++i) mitte[i] = (a[i] + b[i]) / 2.0;
-    const std::vector<double> g = rufe({mitte}).front();
-    for (std::size_t i = 0; i < n; ++i) merke(i, mitte[i], g[i]);
+    std::vector<double> center(n);
+    for (std::size_t i = 0; i < n; ++i) center[i] = (a[i] + b[i]) / 2.0;
+    const std::vector<double> g = callTarget({center}).front();
+    for (std::size_t i = 0; i < n; ++i) remember(i, center[i], g[i]);
     return m;
 }
 
@@ -161,69 +161,69 @@ inline std::vector<Minimum1D> minimiere1D(const std::vector<double>& unten, cons
 
 /// Je Saite und Taste die Struktur des Modells (Teiltoene 1–3), gemessen wie das Ziel: `strukturAus` je Ebene der
 /// Suche am Kanalmittel, `verdichteStruktur` ueber die Ebenen. Alle Toene auf einem Pool, die laengsten zuerst.
-inline std::vector<std::vector<lumi::measure::ToneStructure>> strukturenDesModells(const std::vector<lumi::core_models::hammer::HammerString>& saiten,
-                                                                                 const std::vector<int>& tasten,
-                                                                                 const lumi::measure::Structures& strukturen)
+inline std::vector<std::vector<lumi::measure::ToneStructure>> structuresOfModel(const std::vector<lumi::core_models::hammer::HammerString>& strings,
+                                                                                 const std::vector<int>& keys,
+                                                                                 const lumi::measure::Structures& structures)
 {
-    std::vector<lumi::loop::Instrument> instrumente;
-    for (const lumi::core_models::hammer::HammerString& s : saiten) instrumente.push_back(fluegelMit(s));
-    std::vector<int> dauer;
-    for (const int m : tasten)
+    std::vector<lumi::loop::Instrument> instruments;
+    for (const lumi::core_models::hammer::HammerString& s : strings) instruments.push_back(grandPianoWith(s));
+    std::vector<int> duration;
+    for (const int m : keys)
     {
-        const auto it = strukturen.find(m);
-        dauer.push_back(dauerMsAus(it != strukturen.end() ? it->second : lumi::measure::ToneStructure{}));
+        const auto it = structures.find(m);
+        duration.push_back(durationMsFrom(it != structures.end() ? it->second : lumi::measure::ToneStructure{}));
     }
-    const std::size_t je = kSuchEbenen.size();
-    const std::size_t zahl = saiten.size() * tasten.size() * je;
-    std::vector<std::size_t> reihe(zahl);
-    std::iota(reihe.begin(), reihe.end(), std::size_t{0});
-    std::stable_sort(reihe.begin(), reihe.end(), [&](std::size_t a, std::size_t b) { return dauer[(a / je) % tasten.size()] > dauer[(b / je) % tasten.size()]; });
-    std::vector<lumi::measure::ToneEnvelopes> huellen(zahl);
-    parallelJe(zahl, [&](std::size_t i) {
-        const std::size_t auftrag = reihe[i];
-        const std::size_t taste = (auftrag / je) % tasten.size();
-        const std::size_t saite = auftrag / (je * tasten.size());
-        huellen[auftrag] = messeEbene(instrumente[saite], tasten[taste], kSuchEbenen[auftrag % je], dauer[taste]).huellen;
+    const std::size_t je = kSearchLayers.size();
+    const std::size_t number = strings.size() * keys.size() * je;
+    std::vector<std::size_t> series(number);
+    std::iota(series.begin(), series.end(), std::size_t{0});
+    std::stable_sort(series.begin(), series.end(), [&](std::size_t a, std::size_t b) { return duration[(a / je) % keys.size()] > duration[(b / je) % keys.size()]; });
+    std::vector<lumi::measure::ToneEnvelopes> envelopes(number);
+    parallelJe(number, [&](std::size_t i) {
+        const std::size_t job = series[i];
+        const std::size_t key = (job / je) % keys.size();
+        const std::size_t stringIndex = job / (je * keys.size());
+        envelopes[job] = measureLayer(instruments[stringIndex], keys[key], kSearchLayers[job % je], duration[key]).envelopes;
     }, poolThreads());
-    std::vector<std::vector<lumi::measure::ToneStructure>> alle(saiten.size(), std::vector<lumi::measure::ToneStructure>(tasten.size()));
-    for (std::size_t s = 0; s < saiten.size(); ++s)
-        for (std::size_t t = 0; t < tasten.size(); ++t)
+    std::vector<std::vector<lumi::measure::ToneStructure>> all(strings.size(), std::vector<lumi::measure::ToneStructure>(keys.size()));
+    for (std::size_t s = 0; s < strings.size(); ++s)
+        for (std::size_t t = 0; t < keys.size(); ++t)
             for (int k = 1; k <= lumi::measure::kCurvePartials; ++k)
             {
-                std::vector<lumi::measure::PartialStructure> jeEbene;
+                std::vector<lumi::measure::PartialStructure> perLayer;
                 for (std::size_t e = 0; e < je; ++e)
-                    if (const lumi::measure::Partial* tt = lumi::measure::partialK(huellen[(s * tasten.size() + t) * je + e].mean, k); tt != nullptr)
-                        jeEbene.push_back(lumi::measure::structureFrom(*tt, lumi::measure::keyFrequency(tasten[t])));
-                alle[s][t][static_cast<std::size_t>(k - 1)] = lumi::measure::condenseStructure(jeEbene);
+                    if (const lumi::measure::Partial* tt = lumi::measure::partialK(envelopes[(s * keys.size() + t) * je + e].mean, k); tt != nullptr)
+                        perLayer.push_back(lumi::measure::structureFrom(*tt, lumi::measure::keyFrequency(keys[t])));
+                all[s][t][static_cast<std::size_t>(k - 1)] = lumi::measure::condenseStructure(perLayer);
             }
-    return alle;
+    return all;
 }
 
 /// Hat das Ziel an der Taste Schwebung (mindestens ein Teilton 1–3)?
-inline bool schwebtImZiel(const lumi::measure::ToneStructure& ziel)
+inline bool beatsInTarget(const lumi::measure::ToneStructure& target)
 {
-    for (const lumi::measure::PartialStructure& s : ziel)
+    for (const lumi::measure::PartialStructure& s : target)
         if (s.da && s.isBeating && s.beatingHz > 0.0) return true;
     return false;
 }
 
 /// Der Fehlbetrag eines Teiltons, der im Ziel schwebt und im Modell nicht (Lesart S164, wie r = 10 in 7.5.9).
-inline const double kSchwebungFehlt = std::log(3.0) * std::log(3.0);
+inline const double kBeatingMissing = std::log(3.0) * std::log(3.0);
 
 /// g = Σ_k (ln f_Modell,k / f_Ziel,k)² ueber die Teiltoene mit Schwebung im Ziel (s. Dateikopf).
-inline double schwebungsAbstand(const lumi::measure::ToneStructure& modell, const lumi::measure::ToneStructure& ziel)
+inline double beatingDistance(const lumi::measure::ToneStructure& model, const lumi::measure::ToneStructure& target)
 {
     double g = 0.0;
-    for (std::size_t k = 0; k < ziel.size(); ++k)
+    for (std::size_t k = 0; k < target.size(); ++k)
     {
-        if (!(ziel[k].da && ziel[k].isBeating && ziel[k].beatingHz > 0.0)) continue;
-        if (modell[k].da && modell[k].isBeating && modell[k].beatingHz > 0.0)
+        if (!(target[k].da && target[k].isBeating && target[k].beatingHz > 0.0)) continue;
+        if (model[k].da && model[k].isBeating && model[k].beatingHz > 0.0)
         {
-            const double l = std::log(modell[k].beatingHz / ziel[k].beatingHz);
+            const double l = std::log(model[k].beatingHz / target[k].beatingHz);
             g += l * l;
         }
         else
-            g += kSchwebungFehlt;
+            g += kBeatingMissing;
     }
     return g;
 }
@@ -231,33 +231,33 @@ inline double schwebungsAbstand(const lumi::measure::ToneStructure& modell, cons
 // ---- die Stufe ------------------------------------------------------------------------------------------------
 
 /// Je Taste, was die Stufe getan hat; die Frequenzen je Teilton 1–3 (0 = keine Schwebung).
-struct DetuneTaste
+struct DetuneKey
 {
-    int taste = 0;
-    bool gesetzt = false;   ///< Chor ab zwei Saiten und Schwebung im Ziel
-    std::string grund;      ///< warum nicht gesetzt
-    double vorher = 0.0;    ///< Cent, am Start nach SG3 a
-    double nachher = 0.0;   ///< Cent
-    double gVorher = 0.0;
-    double gNachher = 0.0;
-    std::array<double, lumi::measure::kCurvePartials> zielHz{};
-    std::array<double, lumi::measure::kCurvePartials> modellVorherHz{};
-    std::array<double, lumi::measure::kCurvePartials> modellNachherHz{};
-    bool mitDelta = false;  ///< A4-Weg 2 (S165): δ gemeinsam mit detune gesetzt
-    double deltaVorher = 0.0;
-    double deltaNachher = 0.0;
+    int key = 0;
+    bool isSet = false;   ///< Chor ab zwei Saiten und Schwebung im Ziel
+    std::string reason;      ///< warum nicht gesetzt
+    double previous = 0.0;    ///< Cent, am Start nach SG3 a
+    double after = 0.0;   ///< Cent
+    double gBefore = 0.0;
+    double gAfter = 0.0;
+    std::array<double, lumi::measure::kCurvePartials> targetHz{};
+    std::array<double, lumi::measure::kCurvePartials> modelBeforeHz{};
+    std::array<double, lumi::measure::kCurvePartials> modelAfterHz{};
+    bool withDelta = false;  ///< A4-Weg 2 (S165): δ gemeinsam mit detune gesetzt
+    double deltaBefore = 0.0;
+    double deltaAfter = 0.0;
 };
 
-struct DetuneStufe
+struct DetuneStep
 {
-    Suchraum raum;  ///< mit `detune` je Taste gesetzt
-    std::vector<DetuneTaste> tasten;
-    int aufrufe = 0;
-    int auswertungen = 0;  ///< Saiten × gesetzte Tasten
-    double sekunden = 0.0;
+    SearchSpace space;  ///< mit `detune` je Taste gesetzt
+    std::vector<DetuneKey> keys;
+    int callCount = 0;
+    int evaluations = 0;  ///< Saiten × gesetzte Tasten
+    double seconds = 0.0;
 };
 
-inline std::array<double, lumi::measure::kCurvePartials> schwebungsHz(const lumi::measure::ToneStructure& s)
+inline std::array<double, lumi::measure::kCurvePartials> beatingHz(const lumi::measure::ToneStructure& s)
 {
     std::array<double, lumi::measure::kCurvePartials> hz{};
     for (std::size_t k = 0; k < s.size(); ++k) hz[k] = s[k].da && s[k].isBeating ? s[k].beatingHz : 0.0;
@@ -265,194 +265,194 @@ inline std::array<double, lumi::measure::kCurvePartials> schwebungsHz(const lumi
 }
 
 /// Die Saite zu `x` im Raum `raum` mit `detune` an den Tasten `tasten` auf `werte` gesetzt.
-inline lumi::core_models::hammer::HammerString saiteMitDetune(Suchraum raum, const std::vector<double>& x, const std::vector<int>& tasten, const std::vector<double>& werte)
+inline lumi::core_models::hammer::HammerString stringWithDetune(SearchSpace space, const std::vector<double>& x, const std::vector<int>& keys, const std::vector<double>& values)
 {
-    for (std::size_t i = 0; i < tasten.size(); ++i) setzeFest(raum, "detune", tasten[i], werte[i]);
-    return saiteAus(raum, x);
+    for (std::size_t i = 0; i < keys.size(); ++i) setFixed(space, "detune", keys[i], values[i]);
+    return stringFrom(space, x);
 }
 
 /// A4: `detune` je Taste der Aufgabe gesetzt, die uebrigen Parameter am Punkt `x` (Startpunkt der Suche). Der Raum der
 /// Aufgabe muss `detune` fest tragen (`SuchOptionen::detuneFest`).
-inline DetuneStufe stufeDetune(const SuchAufgabe& a, const std::vector<double>& x)
+inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
 {
-    const auto anfang = std::chrono::steady_clock::now();
-    DetuneStufe st;
-    st.raum = a.raum;
-    std::vector<int> gesetzt;
-    std::vector<double> unten, oben, start;
-    std::vector<lumi::measure::ToneStructure> ziel;
-    for (const int t : a.tasten)
+    const auto startTime = std::chrono::steady_clock::now();
+    DetuneStep st;
+    st.space = a.space;
+    std::vector<int> isSet;
+    std::vector<double> bottom, top, start;
+    std::vector<lumi::measure::ToneStructure> target;
+    for (const int t : a.keys)
     {
-        DetuneTaste d;
-        d.taste = t;
-        d.vorher = festWert(a.raum, "detune", t).value_or(0.0);
-        d.nachher = d.vorher;
-        const auto z = a.strukturen.find(t);
-        if (z != a.strukturen.end()) d.zielHz = schwebungsHz(z->second);
-        if (lumi::core_models::hammer::courseAt(a.raum.basis, t) < 2) d.grund = "eine Saite";
-        else if (z == a.strukturen.end() || !schwebtImZiel(z->second)) d.grund = "keine Schwebung im Ziel";
-        else if (!festWert(a.raum, "detune", t)) d.grund = "detune nicht fest";
+        DetuneKey d;
+        d.key = t;
+        d.previous = fixedValue(a.space, "detune", t).value_or(0.0);
+        d.after = d.previous;
+        const auto z = a.structures.find(t);
+        if (z != a.structures.end()) d.targetHz = beatingHz(z->second);
+        if (lumi::core_models::hammer::courseAt(a.space.basis, t) < 2) d.reason = "eine Saite";
+        else if (z == a.structures.end() || !beatsInTarget(z->second)) d.reason = "keine Schwebung im Ziel";
+        else if (!fixedValue(a.space, "detune", t)) d.reason = "detune nicht fest";
         else
         {
-            d.gesetzt = true;
-            gesetzt.push_back(t);
-            unten.push_back(0.0);
-            oben.push_back(detuneObenCent(t));
-            start.push_back(d.vorher);
-            ziel.push_back(z->second);
+            d.isSet = true;
+            isSet.push_back(t);
+            bottom.push_back(0.0);
+            top.push_back(detuneUpperCent(t));
+            start.push_back(d.previous);
+            target.push_back(z->second);
         }
-        st.tasten.push_back(d);
+        st.keys.push_back(d);
     }
-    if (!gesetzt.empty())
+    if (!isSet.empty())
     {
         // je Spalte eine Saite; die erste Spalte des Rasteraufrufs ist zugleich der Start (g vorher)
         std::vector<lumi::measure::ToneStructure> amStart;
-        bool startOffen = true;
-        const Ziel1DSpalten g = [&](const std::vector<std::vector<double>>& spalten) {
-            std::vector<lumi::core_models::hammer::HammerString> saiten;
-            if (startOffen) saiten.push_back(saiteMitDetune(a.raum, x, gesetzt, start));
-            for (const std::vector<double>& s : spalten) saiten.push_back(saiteMitDetune(a.raum, x, gesetzt, s));
-            const auto m = strukturenDesModells(saiten, gesetzt, a.strukturen);
-            st.auswertungen += static_cast<int>(saiten.size() * gesetzt.size());
+        bool startOpen = true;
+        const Target1DColumns g = [&](const std::vector<std::vector<double>>& columns) {
+            std::vector<lumi::core_models::hammer::HammerString> strings;
+            if (startOpen) strings.push_back(stringWithDetune(a.space, x, isSet, start));
+            for (const std::vector<double>& s : columns) strings.push_back(stringWithDetune(a.space, x, isSet, s));
+            const auto m = structuresOfModel(strings, isSet, a.structures);
+            st.evaluations += static_cast<int>(strings.size() * isSet.size());
             std::size_t ab = 0;
-            if (startOffen)
+            if (startOpen)
             {
                 amStart = m.front();
-                startOffen = false;
+                startOpen = false;
                 ab = 1;
             }
-            std::vector<std::vector<double>> werte;
+            std::vector<std::vector<double>> values;
             for (std::size_t s = ab; s < m.size(); ++s)
             {
-                werte.emplace_back();
-                for (std::size_t i = 0; i < gesetzt.size(); ++i) werte.back().push_back(schwebungsAbstand(m[s][i], ziel[i]));
+                values.emplace_back();
+                for (std::size_t i = 0; i < isSet.size(); ++i) values.back().push_back(beatingDistance(m[s][i], target[i]));
             }
-            return werte;
+            return values;
         };
-        const std::vector<Minimum1D> min = minimiere1D(unten, oben, g, 15, 0.01, 8, &st.aufrufe);
+        const std::vector<Minimum1D> min = minimize1D(bottom, top, g, 15, 0.01, 8, &st.callCount);
         std::size_t i = 0;
-        for (DetuneTaste& d : st.tasten)
+        for (DetuneKey& d : st.keys)
         {
-            if (!d.gesetzt) continue;
-            d.gVorher = schwebungsAbstand(amStart[i], ziel[i]);
-            d.modellVorherHz = schwebungsHz(amStart[i]);
+            if (!d.isSet) continue;
+            d.gBefore = beatingDistance(amStart[i], target[i]);
+            d.modelBeforeHz = beatingHz(amStart[i]);
             // der Start bleibt, wenn er nicht schlechter ist als das Gefundene
-            if (min[i].g < d.gVorher) d.nachher = min[i].x;
-            d.gNachher = std::min(min[i].g, d.gVorher);
-            setzeFest(st.raum, "detune", d.taste, d.nachher);
+            if (min[i].g < d.gBefore) d.after = min[i].x;
+            d.gAfter = std::min(min[i].g, d.gBefore);
+            setFixed(st.space, "detune", d.key, d.after);
             ++i;
         }
         // die Frequenzen des Modells am Ergebnis (fuer den Bericht)
-        const auto m = strukturenDesModells({saiteAus(st.raum, x)}, gesetzt, a.strukturen);
-        st.auswertungen += static_cast<int>(gesetzt.size());
-        ++st.aufrufe;
+        const auto m = structuresOfModel({stringFrom(st.space, x)}, isSet, a.structures);
+        st.evaluations += static_cast<int>(isSet.size());
+        ++st.callCount;
         i = 0;
-        for (DetuneTaste& d : st.tasten)
-            if (d.gesetzt) d.modellNachherHz = schwebungsHz(m.front()[i++]);
+        for (DetuneKey& d : st.keys)
+            if (d.isSet) d.modelAfterHz = beatingHz(m.front()[i++]);
     }
-    st.sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - anfang).count();
+    st.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - startTime).count();
     return st;
 }
 
 /// Die Schwebung am Punkt `x` je Taste der Aufgabe gemessen (nach der Suche, nur Bericht): g und die Frequenzen.
-inline std::vector<DetuneTaste> schwebungAm(const SuchAufgabe& a, const std::vector<double>& x, const std::vector<DetuneTaste>& nachStufe)
+inline std::vector<DetuneKey> beatingAt(const SearchTask& a, const std::vector<double>& x, const std::vector<DetuneKey>& afterStep)
 {
-    std::vector<int> gesetzt;
-    for (const DetuneTaste& d : nachStufe)
-        if (d.gesetzt) gesetzt.push_back(d.taste);
-    std::vector<DetuneTaste> ende = nachStufe;
-    if (gesetzt.empty()) return ende;
-    const auto m = strukturenDesModells({saiteAus(a.raum, x)}, gesetzt, a.strukturen);
+    std::vector<int> isSet;
+    for (const DetuneKey& d : afterStep)
+        if (d.isSet) isSet.push_back(d.key);
+    std::vector<DetuneKey> end = afterStep;
+    if (isSet.empty()) return end;
+    const auto m = structuresOfModel({stringFrom(a.space, x)}, isSet, a.structures);
     std::size_t i = 0;
-    for (DetuneTaste& d : ende)
+    for (DetuneKey& d : end)
     {
-        if (!d.gesetzt) continue;
-        d.gNachher = schwebungsAbstand(m.front()[i], a.strukturen.at(d.taste));
-        d.modellNachherHz = schwebungsHz(m.front()[i]);
+        if (!d.isSet) continue;
+        d.gAfter = beatingDistance(m.front()[i], a.structures.at(d.key));
+        d.modelAfterHz = beatingHz(m.front()[i]);
         ++i;
     }
-    return ende;
+    return end;
 }
 
 // ---- die Datei a4_<start>.txt ---------------------------------------------------------------------------------
 
-inline std::string stufeText(const std::vector<DetuneTaste>& tasten)
+inline std::string stepText(const std::vector<DetuneKey>& keys)
 {
     std::ostringstream s;
     s << std::setprecision(17)
       << "# taste\tgesetzt\tdetune_vorher\tdetune_nachher\tg_vorher\tg_nachher\tziel_hz_1..3\tmodell_vorher_hz_1..3\tmodell_nachher_hz_1..3\tgrund"
          "\tmit_delta\tdelta_vorher\tdelta_nachher\n";
-    for (const DetuneTaste& d : tasten)
+    for (const DetuneKey& d : keys)
     {
-        s << d.taste << '\t' << (d.gesetzt ? 1 : 0) << '\t' << d.vorher << '\t' << d.nachher << '\t' << d.gVorher << '\t' << d.gNachher;
-        for (const auto* hz : {&d.zielHz, &d.modellVorherHz, &d.modellNachherHz})
+        s << d.key << '\t' << (d.isSet ? 1 : 0) << '\t' << d.previous << '\t' << d.after << '\t' << d.gBefore << '\t' << d.gAfter;
+        for (const auto* hz : {&d.targetHz, &d.modelBeforeHz, &d.modelAfterHz})
             for (const double v : *hz) s << '\t' << v;
-        s << '\t' << (d.grund.empty() ? "-" : d.grund) << '\t' << (d.mitDelta ? 1 : 0) << '\t' << d.deltaVorher << '\t' << d.deltaNachher << '\n';
+        s << '\t' << (d.reason.empty() ? "-" : d.reason) << '\t' << (d.withDelta ? 1 : 0) << '\t' << d.deltaBefore << '\t' << d.deltaAfter << '\n';
     }
     return s.str();
 }
 
 /// Liest, was `stufeText` geschrieben hat (Wiederaufnahme: A4 wird nicht neu gerechnet).
-inline std::optional<std::vector<DetuneTaste>> liesStufe(const std::filesystem::path& pfad)
+inline std::optional<std::vector<DetuneKey>> readStep(const std::filesystem::path& filePath)
 {
-    std::ifstream ein(pfad, std::ios::binary);
-    if (!ein) return std::nullopt;
-    std::vector<DetuneTaste> tasten;
-    std::string zeile;
-    while (std::getline(ein, zeile))
+    std::ifstream in(filePath, std::ios::binary);
+    if (!in) return std::nullopt;
+    std::vector<DetuneKey> keys;
+    std::string row;
+    while (std::getline(in, row))
     {
-        if (!zeile.empty() && zeile.back() == '\r') zeile.pop_back();
-        if (zeile.empty() || zeile.front() == '#') continue;
-        std::istringstream s(zeile);
+        if (!row.empty() && row.back() == '\r') row.pop_back();
+        if (row.empty() || row.front() == '#') continue;
+        std::istringstream s(row);
         std::vector<std::string> f;
-        std::string teil;
-        while (std::getline(s, teil, '\t')) f.push_back(teil);
+        std::string part;
+        while (std::getline(s, part, '\t')) f.push_back(part);
         if (f.size() < 16) continue;
-        DetuneTaste d;
-        d.taste = std::stoi(f[0]);
-        d.gesetzt = f[1] == "1";
-        d.vorher = std::stod(f[2]);
-        d.nachher = std::stod(f[3]);
-        d.gVorher = std::stod(f[4]);
-        d.gNachher = std::stod(f[5]);
+        DetuneKey d;
+        d.key = std::stoi(f[0]);
+        d.isSet = f[1] == "1";
+        d.previous = std::stod(f[2]);
+        d.after = std::stod(f[3]);
+        d.gBefore = std::stod(f[4]);
+        d.gAfter = std::stod(f[5]);
         for (std::size_t k = 0; k < 3; ++k)
         {
-            d.zielHz[k] = std::stod(f[6 + k]);
-            d.modellVorherHz[k] = std::stod(f[9 + k]);
-            d.modellNachherHz[k] = std::stod(f[12 + k]);
+            d.targetHz[k] = std::stod(f[6 + k]);
+            d.modelBeforeHz[k] = std::stod(f[9 + k]);
+            d.modelAfterHz[k] = std::stod(f[12 + k]);
         }
-        d.grund = f[15] == "-" ? std::string() : f[15];
+        d.reason = f[15] == "-" ? std::string() : f[15];
         if (f.size() >= 19)
         {
-            d.mitDelta = f[16] == "1";
-            d.deltaVorher = std::stod(f[17]);
-            d.deltaNachher = std::stod(f[18]);
+            d.withDelta = f[16] == "1";
+            d.deltaBefore = std::stod(f[17]);
+            d.deltaAfter = std::stod(f[18]);
         }
-        tasten.push_back(d);
+        keys.push_back(d);
     }
-    if (tasten.empty()) return std::nullopt;
-    return tasten;
+    if (keys.empty()) return std::nullopt;
+    return keys;
 }
 
 /// Der Raum mit `detune` (und δ, wo gemeinsam gesetzt) wie in der Stufe.
-inline Suchraum raumNachStufe(Suchraum raum, const std::vector<DetuneTaste>& tasten)
+inline SearchSpace spaceAfterStep(SearchSpace space, const std::vector<DetuneKey>& keys)
 {
-    for (const DetuneTaste& d : tasten)
-        if (d.gesetzt)
+    for (const DetuneKey& d : keys)
+        if (d.isSet)
         {
-            setzeFest(raum, "detune", d.taste, d.nachher);
-            if (d.mitDelta) setzeFest(raum, "delta", d.taste, d.deltaNachher);
+            setFixed(space, "detune", d.key, d.after);
+            if (d.withDelta) setFixed(space, "delta", d.key, d.deltaAfter);
         }
-    return raum;
+    return space;
 }
 
 /// A4-Weg 1 (S165): `detune` startet am Ergebnis der Stufe und bleibt frei — der Raum `frei` (detune frei) bekommt die
 /// Starts.
-inline Suchraum raumMitStartAusStufe(Suchraum frei, const std::vector<DetuneTaste>& tasten)
+inline SearchSpace spaceWithStartFromStep(SearchSpace free, const std::vector<DetuneKey>& keys)
 {
-    for (const DetuneTaste& d : tasten)
-        if (d.gesetzt) setzeStart(frei, "detune", d.taste, d.nachher);
-    return frei;
+    for (const DetuneKey& d : keys)
+        if (d.isSet) setStart(free, "detune", d.key, d.after);
+    return free;
 }
 
 /// A4-Weg 2 (S165): `detune` und δ je Taste gemeinsam an die Schwebung, dann beide fest. Lesart S165: ein Raster 7 × 7
@@ -460,92 +460,92 @@ inline Suchraum raumMitStartAusStufe(Suchraum frei, const std::vector<DetuneTast
 /// abwechselnd je Koordinate `minimiere1D` (5 Rasterpunkte, Goldener Schnitt) im Intervall ± einem Rasterschritt um den
 /// besten Punkt, in der zweiten Runde ± einem Viertel; der Start bleibt, wenn er nicht schlechter ist. Der Raum muss
 /// `detune` und δ fest tragen (`SuchOptionen::detuneFest`, `deltaFest`).
-inline DetuneStufe stufeDetuneDelta(const SuchAufgabe& a, const std::vector<double>& x)
+inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>& x)
 {
-    const auto anfang = std::chrono::steady_clock::now();
-    DetuneStufe st;
-    st.raum = a.raum;
-    std::vector<int> gesetzt;
-    std::vector<double> dUnten, dOben, pUnten, pOben;
-    std::vector<lumi::measure::ToneStructure> ziel;
-    for (const int t : a.tasten)
+    const auto startTime = std::chrono::steady_clock::now();
+    DetuneStep st;
+    st.space = a.space;
+    std::vector<int> isSet;
+    std::vector<double> dLower, dUpper, pLower, pUpper;
+    std::vector<lumi::measure::ToneStructure> target;
+    for (const int t : a.keys)
     {
-        DetuneTaste d;
-        d.taste = t;
-        d.vorher = festWert(a.raum, "detune", t).value_or(0.0);
-        d.nachher = d.vorher;
-        d.deltaVorher = festWert(a.raum, "delta", t).value_or(0.0);
-        d.deltaNachher = d.deltaVorher;
-        const auto z = a.strukturen.find(t);
-        if (z != a.strukturen.end()) d.zielHz = schwebungsHz(z->second);
-        if (lumi::core_models::hammer::courseAt(a.raum.basis, t) < 2) d.grund = "eine Saite";
-        else if (z == a.strukturen.end() || !schwebtImZiel(z->second)) d.grund = "keine Schwebung im Ziel";
-        else if (!festWert(a.raum, "detune", t) || !festWert(a.raum, "delta", t)) d.grund = "detune oder delta nicht fest";
+        DetuneKey d;
+        d.key = t;
+        d.previous = fixedValue(a.space, "detune", t).value_or(0.0);
+        d.after = d.previous;
+        d.deltaBefore = fixedValue(a.space, "delta", t).value_or(0.0);
+        d.deltaAfter = d.deltaBefore;
+        const auto z = a.structures.find(t);
+        if (z != a.structures.end()) d.targetHz = beatingHz(z->second);
+        if (lumi::core_models::hammer::courseAt(a.space.basis, t) < 2) d.reason = "eine Saite";
+        else if (z == a.structures.end() || !beatsInTarget(z->second)) d.reason = "keine Schwebung im Ziel";
+        else if (!fixedValue(a.space, "detune", t) || !fixedValue(a.space, "delta", t)) d.reason = "detune oder delta nicht fest";
         else
         {
-            d.gesetzt = true;
-            d.mitDelta = true;
-            gesetzt.push_back(t);
-            dUnten.push_back(0.0);
-            dOben.push_back(detuneObenCent(t));
-            pUnten.push_back(0.01);  // die Untergrenze von A1
-            pOben.push_back(8.0);
-            ziel.push_back(z->second);
+            d.isSet = true;
+            d.withDelta = true;
+            isSet.push_back(t);
+            dLower.push_back(0.0);
+            dUpper.push_back(detuneUpperCent(t));
+            pLower.push_back(0.01);  // die Untergrenze von A1
+            pUpper.push_back(8.0);
+            target.push_back(z->second);
         }
-        st.tasten.push_back(d);
+        st.keys.push_back(d);
     }
-    if (gesetzt.empty())
+    if (isSet.empty())
     {
-        st.sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - anfang).count();
+        st.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - startTime).count();
         return st;
     }
-    const std::size_t n = gesetzt.size();
-    const auto saite = [&](const std::vector<double>& detune, const std::vector<double>& delta) {
-        Suchraum r = a.raum;
+    const std::size_t n = isSet.size();
+    const auto stringIndex = [&](const std::vector<double>& detune, const std::vector<double>& delta) {
+        SearchSpace r = a.space;
         for (std::size_t i = 0; i < n; ++i)
         {
-            setzeFest(r, "detune", gesetzt[i], detune[i]);
-            setzeFest(r, "delta", gesetzt[i], delta[i]);
+            setFixed(r, "detune", isSet[i], detune[i]);
+            setFixed(r, "delta", isSet[i], delta[i]);
         }
-        return saiteAus(r, x);
+        return stringFrom(r, x);
     };
     // je Spalte ein Paar (detune, δ) je Taste; zurueck g je Spalte und Taste
-    const auto werte = [&](const std::vector<std::vector<double>>& detune, const std::vector<std::vector<double>>& delta) {
-        std::vector<lumi::core_models::hammer::HammerString> saiten;
-        for (std::size_t s = 0; s < detune.size(); ++s) saiten.push_back(saite(detune[s], delta[s]));
-        const auto m = strukturenDesModells(saiten, gesetzt, a.strukturen);
-        ++st.aufrufe;
-        st.auswertungen += static_cast<int>(saiten.size() * n);
+    const auto values = [&](const std::vector<std::vector<double>>& detune, const std::vector<std::vector<double>>& delta) {
+        std::vector<lumi::core_models::hammer::HammerString> strings;
+        for (std::size_t s = 0; s < detune.size(); ++s) strings.push_back(stringIndex(detune[s], delta[s]));
+        const auto m = structuresOfModel(strings, isSet, a.structures);
+        ++st.callCount;
+        st.evaluations += static_cast<int>(strings.size() * n);
         std::vector<std::vector<double>> g(m.size(), std::vector<double>(n));
         for (std::size_t s = 0; s < m.size(); ++s)
-            for (std::size_t i = 0; i < n; ++i) g[s][i] = schwebungsAbstand(m[s][i], ziel[i]);
+            for (std::size_t i = 0; i < n; ++i) g[s][i] = beatingDistance(m[s][i], target[i]);
         return g;
     };
     std::vector<double> startD, startP;
-    for (const DetuneTaste& d : st.tasten)
-        if (d.gesetzt)
+    for (const DetuneKey& d : st.keys)
+        if (d.isSet)
         {
-            startD.push_back(d.vorher);
-            startP.push_back(d.deltaVorher);
+            startD.push_back(d.previous);
+            startP.push_back(d.deltaBefore);
         }
 
     // das Raster 7 × 7 und der Start in einem Aufruf
-    constexpr int kRaster = 7;
+    constexpr int kGrid = 7;
     std::vector<std::vector<double>> rd, rp;
     rd.push_back(startD);
     rp.push_back(startP);
-    for (int u = 0; u < kRaster; ++u)
-        for (int v = 0; v < kRaster; ++v)
+    for (int u = 0; u < kGrid; ++u)
+        for (int v = 0; v < kGrid; ++v)
         {
             rd.emplace_back(n);
             rp.emplace_back(n);
             for (std::size_t i = 0; i < n; ++i)
             {
-                rd.back()[i] = dUnten[i] + (dOben[i] - dUnten[i]) * u / (kRaster - 1);
-                rp.back()[i] = pUnten[i] + (pOben[i] - pUnten[i]) * v / (kRaster - 1);
+                rd.back()[i] = dLower[i] + (dUpper[i] - dLower[i]) * u / (kGrid - 1);
+                rp.back()[i] = pLower[i] + (pUpper[i] - pLower[i]) * v / (kGrid - 1);
             }
         }
-    const std::vector<std::vector<double>> gr = werte(rd, rp);
+    const std::vector<std::vector<double>> gr = values(rd, rp);
     std::vector<double> gStart(n), bestD(n), bestP(n), bestG(n);
     for (std::size_t i = 0; i < n; ++i)
     {
@@ -558,74 +558,74 @@ inline DetuneStufe stufeDetuneDelta(const SuchAufgabe& a, const std::vector<doub
         bestG[i] = gr[b][i];
     }
     // zwei Runden je Koordinate
-    for (int runde = 0; runde < 2; ++runde)
+    for (int round = 0; round < 2; ++round)
     {
-        const double anteil = runde == 0 ? 1.0 : 0.25;
-        for (int koordinate = 0; koordinate < 2; ++koordinate)
+        const double share = round == 0 ? 1.0 : 0.25;
+        for (int coordinate = 0; coordinate < 2; ++coordinate)
         {
-            std::vector<double> unten(n), oben(n);
+            std::vector<double> bottom(n), top(n);
             for (std::size_t i = 0; i < n; ++i)
             {
-                const double schritt = anteil * (koordinate == 0 ? (dOben[i] - dUnten[i]) : (pOben[i] - pUnten[i])) / (kRaster - 1);
-                const double mitte = koordinate == 0 ? bestD[i] : bestP[i];
-                unten[i] = std::max(koordinate == 0 ? dUnten[i] : pUnten[i], mitte - schritt);
-                oben[i] = std::min(koordinate == 0 ? dOben[i] : pOben[i], mitte + schritt);
+                const double step = share * (coordinate == 0 ? (dUpper[i] - dLower[i]) : (pUpper[i] - pLower[i])) / (kGrid - 1);
+                const double center = coordinate == 0 ? bestD[i] : bestP[i];
+                bottom[i] = std::max(coordinate == 0 ? dLower[i] : pLower[i], center - step);
+                top[i] = std::min(coordinate == 0 ? dUpper[i] : pUpper[i], center + step);
             }
-            const Ziel1DSpalten g = [&](const std::vector<std::vector<double>>& spalten) {
+            const Target1DColumns g = [&](const std::vector<std::vector<double>>& columns) {
                 std::vector<std::vector<double>> d, p;
-                for (const std::vector<double>& s : spalten)
+                for (const std::vector<double>& s : columns)
                 {
-                    d.push_back(koordinate == 0 ? s : bestD);
-                    p.push_back(koordinate == 0 ? bestP : s);
+                    d.push_back(coordinate == 0 ? s : bestD);
+                    p.push_back(coordinate == 0 ? bestP : s);
                 }
-                return werte(d, p);
+                return values(d, p);
             };
-            const std::vector<Minimum1D> m = minimiere1D(unten, oben, g, 5, 0.01, 8);
+            const std::vector<Minimum1D> m = minimize1D(bottom, top, g, 5, 0.01, 8);
             for (std::size_t i = 0; i < n; ++i)
                 if (m[i].g < bestG[i])
                 {
-                    (koordinate == 0 ? bestD[i] : bestP[i]) = m[i].x;
+                    (coordinate == 0 ? bestD[i] : bestP[i]) = m[i].x;
                     bestG[i] = m[i].g;
                 }
         }
     }
     std::size_t i = 0;
-    for (DetuneTaste& d : st.tasten)
+    for (DetuneKey& d : st.keys)
     {
-        if (!d.gesetzt) continue;
-        d.gVorher = gStart[i];
+        if (!d.isSet) continue;
+        d.gBefore = gStart[i];
         if (bestG[i] < gStart[i])
         {
-            d.nachher = bestD[i];
-            d.deltaNachher = bestP[i];
+            d.after = bestD[i];
+            d.deltaAfter = bestP[i];
         }
-        d.gNachher = std::min(bestG[i], gStart[i]);
-        setzeFest(st.raum, "detune", d.taste, d.nachher);
-        setzeFest(st.raum, "delta", d.taste, d.deltaNachher);
+        d.gAfter = std::min(bestG[i], gStart[i]);
+        setFixed(st.space, "detune", d.key, d.after);
+        setFixed(st.space, "delta", d.key, d.deltaAfter);
         ++i;
     }
     // die Frequenzen am Start und am Ergebnis (fuer den Bericht)
     {
         std::vector<double> nd, np;
-        for (const DetuneTaste& d : st.tasten)
-            if (d.gesetzt)
+        for (const DetuneKey& d : st.keys)
+            if (d.isSet)
             {
-                nd.push_back(d.nachher);
-                np.push_back(d.deltaNachher);
+                nd.push_back(d.after);
+                np.push_back(d.deltaAfter);
             }
-        const auto m = strukturenDesModells({saite(startD, startP), saite(nd, np)}, gesetzt, a.strukturen);
-        ++st.aufrufe;
-        st.auswertungen += static_cast<int>(2 * n);
+        const auto m = structuresOfModel({stringIndex(startD, startP), stringIndex(nd, np)}, isSet, a.structures);
+        ++st.callCount;
+        st.evaluations += static_cast<int>(2 * n);
         i = 0;
-        for (DetuneTaste& d : st.tasten)
-            if (d.gesetzt)
+        for (DetuneKey& d : st.keys)
+            if (d.isSet)
             {
-                d.modellVorherHz = schwebungsHz(m[0][i]);
-                d.modellNachherHz = schwebungsHz(m[1][i]);
+                d.modelBeforeHz = beatingHz(m[0][i]);
+                d.modelAfterHz = beatingHz(m[1][i]);
                 ++i;
             }
     }
-    st.sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - anfang).count();
+    st.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - startTime).count();
     return st;
 }
 

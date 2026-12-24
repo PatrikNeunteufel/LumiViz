@@ -79,7 +79,7 @@ double renderCenter(ChainNode chain)
 
 }  // namespace
 
-TEST_CASE("ListEnabledGlSmoke: EEL-Code ueberstimmt den gespeicherten Schalter")
+TEST_CASE("ListEnabledGlSmoke: EEL code overrides the saved switch")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -94,7 +94,7 @@ TEST_CASE("ListEnabledGlSmoke: EEL-Code ueberstimmt den gespeicherten Schalter")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;

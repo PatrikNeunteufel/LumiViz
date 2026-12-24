@@ -29,17 +29,17 @@ using namespace lumi::loop;
 namespace
 {
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopNachImport"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -47,70 +47,70 @@ struct EigeneEinstellungen
     }
 };
 
-struct KitOrdner
+struct KitFolder
 {
     QTemporaryDir tmp;
-    QString ordner;
-    KitOrdner()
+    QString folder;
+    KitFolder()
     {
         REQUIRE(tmp.isValid());
-        ordner = QDir(tmp.path()).filePath(QStringLiteral("kits"));
-        setOwnKitFolderForTests(ordner);
+        folder = QDir(tmp.path()).filePath(QStringLiteral("kits"));
+        setOwnKitFolderForTests(folder);
     }
-    ~KitOrdner() { setOwnKitFolderForTests(QString()); }
+    ~KitFolder() { setOwnKitFolderForTests(QString()); }
 };
 
 }  // namespace
 
-TEST_SUITE("Loop nach Import")
+TEST_SUITE("Loop after import")
 {
-    TEST_CASE("Loop nach Import: das Fenster Kits liest die Liste neu, das offene Kit und seine Aenderungen bleiben")
+    TEST_CASE("Loop after import: the window Kits reads the list anew; the open kit and its changes stay")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
-        KitOrdner kits;
+        OwnSettings settings;
+        KitFolder kits;
 
-        KitWindow fenster;  // nicht gezeigt
-        fenster.openFile(QStringLiteral("808"));
-        const QString eigenes = fenster.duplicate();
-        REQUIRE_FALSE(eigenes.isEmpty());
-        REQUIRE(fenster.setLoudness(0, 0.25));
-        REQUIRE(fenster.changed());
+        KitWindow window;  // nicht gezeigt
+        window.openFile(QStringLiteral("808"));
+        const QString own = window.duplicate();
+        REQUIRE_FALSE(own.isEmpty());
+        REQUIRE(window.setLoudness(0, 0.25));
+        REQUIRE(window.changed());
 
         // ein Import legt ein Kit in den Ordner — die Liste kennt es noch nicht
-        DrumKit fremd;
-        fremd.title = QStringLiteral("Aus dem Import");
-        REQUIRE(QDir().mkpath(kits.ordner));
-        REQUIRE(saveKit(ownKitFile(QStringLiteral("aus_dem_import")), fremd));
-        CHECK_FALSE(fenster.listRows().contains(QStringLiteral("user:aus_dem_import")));
+        DrumKit foreign;
+        foreign.title = QStringLiteral("Aus dem Import");
+        REQUIRE(QDir().mkpath(kits.folder));
+        REQUIRE(saveKit(ownKitFile(QStringLiteral("aus_dem_import")), foreign));
+        CHECK_FALSE(window.listRows().contains(QStringLiteral("user:aus_dem_import")));
 
-        fenster.reloadList();
-        CHECK(fenster.listRows().contains(QStringLiteral("user:aus_dem_import")));
-        CHECK(fenster.soundRef() == eigenes);  // das offene Kit bleibt offen
-        CHECK(fenster.changed());           // mit seiner ungesicherten Aenderung
+        window.reloadList();
+        CHECK(window.listRows().contains(QStringLiteral("user:aus_dem_import")));
+        CHECK(window.soundRef() == own);  // das offene Kit bleibt offen
+        CHECK(window.changed());           // mit seiner ungesicherten Aenderung
     }
 
-    TEST_CASE("Loop nach Import: das Panel Loop vergisst auf UserDataImportedEvent, was es gerechnet hat")
+    TEST_CASE("Loop after import: on UserDataImportedEvent the Loop panel forgets what it has computed")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-        IEventBus* bus = dienste.tryResolve<IEventBus>();
+        ServiceContainer services;
+        services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
+        IEventBus* bus = services.tryResolve<IEventBus>();
         REQUIRE(bus != nullptr);
-        LoopPanel panel(dienste);  // nicht gezeigt
+        LoopPanel panel(services);  // nicht gezeigt
 
-        const std::uint64_t toene = instrumentRevision();
-        const std::uint64_t formen = lumi::shape::drawingVersion();
+        const std::uint64_t tones = instrumentRevision();
+        const std::uint64_t shapes = lumi::shape::drawingVersion();
         bus->publish(UserDataImportedEvent{});
-        CHECK(instrumentRevision() > toene);              // gerechnete Toene gelten nicht mehr
-        CHECK(lumi::shape::drawingVersion() > formen);  // gelesene Formen auch nicht
+        CHECK(instrumentRevision() > tones);              // gerechnete Toene gelten nicht mehr
+        CHECK(lumi::shape::drawingVersion() > shapes);  // gelesene Formen auch nicht
     }
 }

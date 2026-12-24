@@ -16,21 +16,21 @@
 
 #include <doctest.h>
 
-struct TonhoehenOrdner
+struct PitchFolder
 {
-    QTemporaryDir ordner;
+    QTemporaryDir folder;
 
-    TonhoehenOrdner()
+    PitchFolder()
     {
-        REQUIRE(ordner.isValid());
-        lumi::loop::setPitchFolderForTests(ordner.path());
+        REQUIRE(folder.isValid());
+        lumi::loop::setPitchFolderForTests(folder.path());
         lumi::loop::forgetPitchContours();
     }
-    ~TonhoehenOrdner()
+    ~PitchFolder()
     {
         lumi::loop::forgetPitchContours();
         lumi::loop::setPitchFolderForTests({});
     }
-    TonhoehenOrdner(const TonhoehenOrdner&) = delete;
-    TonhoehenOrdner& operator=(const TonhoehenOrdner&) = delete;
+    PitchFolder(const PitchFolder&) = delete;
+    PitchFolder& operator=(const PitchFolder&) = delete;
 };

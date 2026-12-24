@@ -21,127 +21,127 @@ namespace
 using lumi::core::bundled::Origin;
 using lumi::core::bundled::search;
 
-void lege(const QString& pfad)
+void place(const QString& filePath)
 {
-    REQUIRE(QDir().mkpath(QFileInfo(pfad).absolutePath()));
-    QFile datei(pfad);
-    REQUIRE(datei.open(QIODevice::WriteOnly));
-    datei.write("x");
+    REQUIRE(QDir().mkpath(QFileInfo(filePath).absolutePath()));
+    QFile file(filePath);
+    REQUIRE(file.open(QIODevice::WriteOnly));
+    file.write("x");
 }
 
 /// Ein Baum wie im Repo: `<wurzel>/asset/<bereich>/README.md` und die Exe
 /// vier Ebenen tiefer unter `out`.
-struct Baum
+struct Tree
 {
     QTemporaryDir tmp;
-    QString wurzel;
+    QString root;
     QString exe;
 
-    Baum()
+    Tree()
     {
         REQUIRE(tmp.isValid());
-        wurzel = QDir(tmp.path()).filePath(QStringLiteral("repo"));
-        exe = QDir(wurzel).filePath(QStringLiteral("out/build/x/bin"));
+        root = QDir(tmp.path()).filePath(QStringLiteral("repo"));
+        exe = QDir(root).filePath(QStringLiteral("out/build/x/bin"));
         REQUIRE(QDir().mkpath(exe));
     }
-    [[nodiscard]] QString imProjekt(const QString& bereich) const
+    [[nodiscard]] QString inProject(const QString& area) const
     {
-        return QDir(wurzel).filePath(QStringLiteral("asset/") + bereich);
+        return QDir(root).filePath(QStringLiteral("asset/") + area);
     }
-    [[nodiscard]] QString nebenExe(const QString& bereich) const
+    [[nodiscard]] QString besideExe(const QString& area) const
     {
-        return QDir(exe).filePath(QStringLiteral("asset/") + bereich);
+        return QDir(exe).filePath(QStringLiteral("asset/") + area);
     }
 };
 
-const QString kAnker = QStringLiteral("README.md");
+const QString kAnchor = QStringLiteral("README.md");
 
 }  // namespace
 
-TEST_CASE("Mitgeliefert: nirgends etwas — kein Fund")
+TEST_CASE("Bundled: nothing anywhere — no match")
 {
-    const Baum baum;
-    const auto fund = search(baum.exe, QStringLiteral("loop"), kAnker, false);
-    CHECK(fund.folder.isEmpty());
-    CHECK(fund.origin == Origin::None);
-    CHECK(search(baum.exe, QString(), kAnker, false).folder.isEmpty());
+    const Tree tree;
+    const auto foundItem = search(tree.exe, QStringLiteral("loop"), kAnchor, false);
+    CHECK(foundItem.folder.isEmpty());
+    CHECK(foundItem.origin == Origin::None);
+    CHECK(search(tree.exe, QString(), kAnchor, false).folder.isEmpty());
 }
 
-TEST_CASE("Mitgeliefert: nur im Projekt — aufwaerts gefunden, der Anker entscheidet")
+TEST_CASE("Bundled: only in the project — found upward and the anchor decides")
 {
-    const Baum baum;
-    REQUIRE(QDir().mkpath(baum.imProjekt(QStringLiteral("loop"))));
+    const Tree tree;
+    REQUIRE(QDir().mkpath(tree.inProject(QStringLiteral("loop"))));
     // ohne Anker ist es kein Fund: irgendein Ordner `asset/loop` ueber der Exe genuegt nicht
-    CHECK(search(baum.exe, QStringLiteral("loop"), kAnker, false).folder.isEmpty());
+    CHECK(search(tree.exe, QStringLiteral("loop"), kAnchor, false).folder.isEmpty());
 
-    lege(baum.imProjekt(QStringLiteral("loop")) + QStringLiteral("/README.md"));
-    for (const bool projektZuerst : {false, true})
+    place(tree.inProject(QStringLiteral("loop")) + QStringLiteral("/README.md"));
+    for (const bool projectFirst : {false, true})
     {
-        const auto fund = search(baum.exe, QStringLiteral("loop"), kAnker, projektZuerst);
-        CHECK(QDir(fund.folder) == QDir(baum.imProjekt(QStringLiteral("loop"))));
-        CHECK(fund.origin == Origin::Project);
+        const auto foundItem = search(tree.exe, QStringLiteral("loop"), kAnchor, projectFirst);
+        CHECK(QDir(foundItem.folder) == QDir(tree.inProject(QStringLiteral("loop"))));
+        CHECK(foundItem.origin == Origin::Project);
     }
 }
 
-TEST_CASE("Mitgeliefert: nur neben der Exe — die Kopie gilt ohne Anker (weitergegebene Exe)")
+TEST_CASE("Bundled: only beside the exe — the copy is valid without an anchor (exe passed on)")
 {
-    const Baum baum;
-    REQUIRE(QDir().mkpath(baum.nebenExe(QStringLiteral("karaoke/trails"))));
-    for (const bool projektZuerst : {false, true})
+    const Tree tree;
+    REQUIRE(QDir().mkpath(tree.besideExe(QStringLiteral("karaoke/trails"))));
+    for (const bool projectFirst : {false, true})
     {
-        const auto fund = search(baum.exe, QStringLiteral("karaoke/trails"), kAnker, projektZuerst);
-        CHECK(QDir(fund.folder) == QDir(baum.nebenExe(QStringLiteral("karaoke/trails"))));
-        CHECK(fund.origin == Origin::BesideExe);
+        const auto foundItem = search(tree.exe, QStringLiteral("karaoke/trails"), kAnchor, projectFirst);
+        CHECK(QDir(foundItem.folder) == QDir(tree.besideExe(QStringLiteral("karaoke/trails"))));
+        CHECK(foundItem.origin == Origin::BesideExe);
     }
 }
 
-TEST_CASE("Mitgeliefert: beides da — die Kopie zuerst, mit Schalter das Projekt (D9 a)")
+TEST_CASE("Bundled: both there — the copy first; with the switch the project (D9 a)")
 {
-    const Baum baum;
-    REQUIRE(QDir().mkpath(baum.nebenExe(QStringLiteral("nodepresets"))));
-    lege(baum.imProjekt(QStringLiteral("nodepresets")) + QStringLiteral("/README.md"));
+    const Tree tree;
+    REQUIRE(QDir().mkpath(tree.besideExe(QStringLiteral("nodepresets"))));
+    place(tree.inProject(QStringLiteral("nodepresets")) + QStringLiteral("/README.md"));
 
-    const auto vorgabe = search(baum.exe, QStringLiteral("nodepresets"), kAnker, false);
-    CHECK(vorgabe.origin == Origin::BesideExe);
-    CHECK(QDir(vorgabe.folder) == QDir(baum.nebenExe(QStringLiteral("nodepresets"))));
+    const auto defaultValue = search(tree.exe, QStringLiteral("nodepresets"), kAnchor, false);
+    CHECK(defaultValue.origin == Origin::BesideExe);
+    CHECK(QDir(defaultValue.folder) == QDir(tree.besideExe(QStringLiteral("nodepresets"))));
 
-    const auto geschaltet = search(baum.exe, QStringLiteral("nodepresets"), kAnker, true);
-    CHECK(geschaltet.origin == Origin::Project);
-    CHECK(QDir(geschaltet.folder) == QDir(baum.imProjekt(QStringLiteral("nodepresets"))));
+    const auto toggled = search(tree.exe, QStringLiteral("nodepresets"), kAnchor, true);
+    CHECK(toggled.origin == Origin::Project);
+    CHECK(QDir(toggled.folder) == QDir(tree.inProject(QStringLiteral("nodepresets"))));
 }
 
-TEST_CASE("Mitgeliefert: eine Kopie, deren Anker mitkopiert ist, zaehlt nicht als Projekt")
+TEST_CASE("Bundled: a copy whose anchor was copied along does not count as the project")
 {
     // die Format-Icons: ihr Anker `lumiviz.ico` liegt auch neben der Exe
-    const Baum baum;
-    const QString bereich = QStringLiteral("img/logo/icons");
-    const QString anker = QStringLiteral("lumiviz.ico");
-    lege(baum.nebenExe(bereich) + QLatin1Char('/') + anker);
+    const Tree tree;
+    const QString area = QStringLiteral("img/logo/icons");
+    const QString anchor = QStringLiteral("lumiviz.ico");
+    place(tree.besideExe(area) + QLatin1Char('/') + anchor);
 
-    const auto fund = search(baum.exe, bereich, anker, true);
-    CHECK(fund.origin == Origin::BesideExe);
+    const auto foundItem = search(tree.exe, area, anchor, true);
+    CHECK(foundItem.origin == Origin::BesideExe);
 }
 
-TEST_CASE("Mitgeliefert: zwoelf Ordner aufwaerts, den Programmordner mitgezaehlt")
+TEST_CASE("Bundled: twelve folders upward counting the program folder")
 {
-    const Baum baum;
-    lege(baum.imProjekt(QStringLiteral("loop")) + QStringLiteral("/README.md"));
+    const Tree tree;
+    place(tree.inProject(QStringLiteral("loop")) + QStringLiteral("/README.md"));
     // zwoelf Ordner unter der Wurzel: sie waere der dreizehnte
-    QString tief = baum.wurzel;
-    for (int i = 0; i < lumi::core::bundled::kLevelsUpward; ++i) tief += QStringLiteral("/e");
-    REQUIRE(QDir().mkpath(tief));
-    CHECK(search(tief, QStringLiteral("loop"), kAnker, false).folder.isEmpty());
+    QString low = tree.root;
+    for (int i = 0; i < lumi::core::bundled::kLevelsUpward; ++i) low += QStringLiteral("/e");
+    REQUIRE(QDir().mkpath(low));
+    CHECK(search(low, QStringLiteral("loop"), kAnchor, false).folder.isEmpty());
 
     // elf darunter: die Wurzel ist der zwoelfte
-    QString grenze = baum.wurzel;
-    for (int i = 0; i < lumi::core::bundled::kLevelsUpward - 1; ++i) grenze += QStringLiteral("/e");
-    REQUIRE(QDir().mkpath(grenze));
-    CHECK(search(grenze, QStringLiteral("loop"), kAnker, false).origin == Origin::Project);
+    QString limit = tree.root;
+    for (int i = 0; i < lumi::core::bundled::kLevelsUpward - 1; ++i) limit += QStringLiteral("/e");
+    REQUIRE(QDir().mkpath(limit));
+    CHECK(search(limit, QStringLiteral("loop"), kAnchor, false).origin == Origin::Project);
 
     // der Programmordner selbst zaehlt mit: beginnt die Suche im Projekt-Root
     // (ein Test ohne App im Arbeitsordner), ist `asset/loop` dort der Fund —
     // er gilt dann als der Ordner neben der Exe
-    const auto imRoot = search(baum.wurzel, QStringLiteral("loop"), kAnker, true);
-    CHECK(QDir(imRoot.folder) == QDir(baum.imProjekt(QStringLiteral("loop"))));
+    const auto imRoot = search(tree.root, QStringLiteral("loop"), kAnchor, true);
+    CHECK(QDir(imRoot.folder) == QDir(tree.inProject(QStringLiteral("loop"))));
     CHECK(imRoot.origin == Origin::BesideExe);
 }

@@ -46,7 +46,7 @@ namespace kp = lumi::body;
 namespace
 {
 
-kp::Body kleinerKoerper()
+kp::Body smallBody()
 {
     kp::Body k;
     k.title = "Pruefkoerper";
@@ -92,58 +92,58 @@ kp::Body kleinerKoerper()
 
 }  // namespace
 
-TEST_CASE("Loop Koerper 31c-5d Datei")
+TEST_CASE("Loop body 31c-5d File")
 {
-    const kp::Body k = kleinerKoerper();
+    const kp::Body k = smallBody();
     const QJsonObject json = alsJson(k);
     CHECK(json.value(QStringLiteral("format")).toString() == QLatin1String(kBodyFormat));
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBodyVersion);
-    for (const char* feld : {"title", "description", "units", "origin", "plan", "measurement", "computation", "bridgePoints",
+    for (const char* field : {"title", "description", "units", "origin", "plan", "measurement", "computation", "bridgePoints",
                              "listeningPoints", "air", "damping", "materials", "modes", "statistical"})
-        CHECK_MESSAGE(json.contains(QLatin1String(feld)), feld);
+        CHECK_MESSAGE(json.contains(QLatin1String(field)), field);
     // S304 (RG1 a, Fassung 9): der Steg je Stegpunkt; ohne Angabe der Hauptsteg
     {
         CHECK(k.bridgeOf(1) == 0);
-        kp::Body zwei = k;
-        zwei.bridgeKeys = {60, 61, 60};
-        zwei.bridgeIndices = {0, 0, 1};
-        kp::Body gelesen;
-        REQUIRE(fromJson(alsJson(zwei), gelesen));
-        CHECK(gelesen == zwei);
-        CHECK(gelesen.bridgeOf(2) == 1);
-        CHECK(bridgePointOf(gelesen, 60) == 0);
-        CHECK(bridgePointOf(gelesen, 60, 1) == 2);
+        kp::Body two = k;
+        two.bridgeKeys = {60, 61, 60};
+        two.bridgeIndices = {0, 0, 1};
+        kp::Body loaded;
+        REQUIRE(fromJson(alsJson(two), loaded));
+        CHECK(loaded == two);
+        CHECK(loaded.bridgeOf(2) == 1);
+        CHECK(bridgePointOf(loaded, 60) == 0);
+        CHECK(bridgePointOf(loaded, 60, 1) == 2);
     }
     // KQ25 a (Fassung 4): die Herkunft steht immer in der Datei; ein gerechneter Koerper nennt `plan`
     CHECK(json.value(QStringLiteral("origin")).toString() == QStringLiteral("plan"));
     {
-        kp::Body gemessen = k;
-        gemessen.origin = kp::Origin::Measurement;
-        gemessen.buildPlan.clear();
-        gemessen.buildPlanFingerprint.clear();
-        gemessen.measurement = "pruef.lvinstbodyfit";
-        gemessen.measurementFingerprint = std::string(64, 'b');
-        gemessen.fitVersion = kp::kFitVersion;
-        const QJsonObject mj = alsJson(gemessen);
+        kp::Body measured = k;
+        measured.origin = kp::Origin::Measurement;
+        measured.buildPlan.clear();
+        measured.buildPlanFingerprint.clear();
+        measured.measurement = "pruef.lvinstbodyfit";
+        measured.measurementFingerprint = std::string(64, 'b');
+        measured.fitVersion = kp::kFitVersion;
+        const QJsonObject mj = alsJson(measured);
         CHECK(mj.value(QStringLiteral("origin")).toString() == QStringLiteral("measurement"));
         CHECK(mj.value(QStringLiteral("measurement")).toObject().value(QStringLiteral("fitVersion")).toInt() == kp::kFitVersion);
         CHECK(mj.value(QStringLiteral("units")).toString().contains(QStringLiteral("measured")));
         kp::Body mz;
         REQUIRE(fromJson(mj, mz));
-        CHECK(mz == gemessen);
+        CHECK(mz == measured);
         CHECK(mz.origin == kp::Origin::Measurement);
         // eine unbekannte Herkunft macht die Datei unlesbar
-        QJsonObject fremdeHerkunft = mj;
-        fremdeHerkunft[QStringLiteral("origin")] = QStringLiteral("guess");
-        CHECK_FALSE(fromJson(fremdeHerkunft, mz));
+        QJsonObject foreignOrigin = mj;
+        foreignOrigin[QStringLiteral("origin")] = QStringLiteral("guess");
+        CHECK_FALSE(fromJson(foreignOrigin, mz));
         // Fassung 3 (vor KQ25 a): ohne `origin` und `measurement` — ein Koerper aus einem Bauplan
-        QJsonObject drei = json;
-        drei[QStringLiteral("version")] = 3;
-        drei.remove(QStringLiteral("origin"));
-        drei.remove(QStringLiteral("measurement"));
-        kp::Body ausDrei;
-        REQUIRE(fromJson(drei, ausDrei));
-        CHECK(ausDrei == k);
+        QJsonObject three = json;
+        three[QStringLiteral("version")] = 3;
+        three.remove(QStringLiteral("origin"));
+        three.remove(QStringLiteral("measurement"));
+        kp::Body fromThree;
+        REQUIRE(fromJson(three, fromThree));
+        CHECK(fromThree == k);
         // der Abdruck einer Beschreibung haengt nicht an den Zeilenenden
         CHECK(measurementFingerprint(QByteArray("{\n \"a\": 1\n}\n")) == measurementFingerprint(QByteArray("{\r\n \"a\": 1\r\n}\r\n")));
         CHECK(measurementFingerprint(QByteArray("{\n \"a\": 1\n}\n")) != measurementFingerprint(QByteArray("{\n \"a\": 2\n}\n")));
@@ -151,162 +151,162 @@ TEST_CASE("Loop Koerper 31c-5d Datei")
     CHECK(json.value(QStringLiteral("statistical")).toObject().value(QStringLiteral("seed")).toString() ==
           QStringLiteral("9223372036854775813"));
 
-    kp::Body zurueck;
-    REQUIRE(fromJson(json, zurueck));
-    CHECK(zurueck == k);
+    kp::Body back;
+    REQUIRE(fromJson(json, back));
+    CHECK(back == k);
 
     // KQ35-2 a (Fassung 5): die Richtung am Steg steht immer in der Datei, je Mode und im statistischen Teil
     {
         const QJsonObject stJson = json.value(QStringLiteral("statistical")).toObject();
         CHECK(stJson.contains(QStringLiteral("bridgeAngle")));
         CHECK(stJson.contains(QStringLiteral("parallelFactor")));
-        QJsonArray ohne;
+        QJsonArray without;
         for (const QJsonValue& e : json.value(QStringLiteral("modes")).toArray())
         {
             QJsonObject o = e.toObject();
             CHECK(o.contains(QStringLiteral("bridgeAngle")));
             o.remove(QStringLiteral("bridgeAngle"));
-            ohne.append(o);
+            without.append(o);
         }
         // Fassung 4: ohne die Felder — jede Mode senkrecht, keine Moden parallel zur Decke
-        QJsonObject vier = json;
-        vier[QStringLiteral("version")] = 4;
-        vier[QStringLiteral("modes")] = ohne;
-        QJsonObject stOhne = stJson;
-        stOhne.remove(QStringLiteral("bridgeAngle"));
-        stOhne.remove(QStringLiteral("parallelFactor"));
-        vier[QStringLiteral("statistical")] = stOhne;
-        kp::Body ausVier;
-        REQUIRE(fromJson(vier, ausVier));
-        kp::Body senkrecht = k;
-        for (kp::ModeInBody& m : senkrecht.modes) m.bridgeAngleDegrees = 0.0;
-        senkrecht.statistics.bridgeAngleDegrees = 0.0;
-        senkrecht.statistics.parallelShare = 0.0;
-        CHECK(ausVier == senkrecht);
+        QJsonObject four = json;
+        four[QStringLiteral("version")] = 4;
+        four[QStringLiteral("modes")] = without;
+        QJsonObject stWithout = stJson;
+        stWithout.remove(QStringLiteral("bridgeAngle"));
+        stWithout.remove(QStringLiteral("parallelFactor"));
+        four[QStringLiteral("statistical")] = stWithout;
+        kp::Body fromFour;
+        REQUIRE(fromJson(four, fromFour));
+        kp::Body vertical = k;
+        for (kp::ModeInBody& m : vertical.modes) m.bridgeAngleDegrees = 0.0;
+        vertical.statistics.bridgeAngleDegrees = 0.0;
+        vertical.statistics.parallelShare = 0.0;
+        CHECK(fromFour == vertical);
         // ein Winkel ueber 90 Grad macht die Datei unlesbar
-        QJsonArray schief = json.value(QStringLiteral("modes")).toArray();
-        QJsonObject erste = schief[0].toObject();
-        erste[QStringLiteral("bridgeAngle")] = 91.0;
-        schief[0] = erste;
-        QJsonObject kaputterWinkel = json;
-        kaputterWinkel[QStringLiteral("modes")] = schief;
-        kp::Body nicht;
-        CHECK_FALSE(fromJson(kaputterWinkel, nicht));
+        QJsonArray skewed = json.value(QStringLiteral("modes")).toArray();
+        QJsonObject first = skewed[0].toObject();
+        first[QStringLiteral("bridgeAngle")] = 91.0;
+        skewed[0] = first;
+        QJsonObject brokenAngle = json;
+        brokenAngle[QStringLiteral("modes")] = skewed;
+        kp::Body rejected;
+        CHECK_FALSE(fromJson(brokenAngle, rejected));
     }
 
     // KQ53 a (Fassung 6): der Anteil der Federn steht immer in der Datei, je Mode
     {
-        QJsonArray ohne;
+        QJsonArray without;
         for (const QJsonValue& e : json.value(QStringLiteral("modes")).toArray())
         {
             QJsonObject o = e.toObject();
             CHECK(o.contains(QStringLiteral("springShare")));
             o.remove(QStringLiteral("springShare"));
-            ohne.append(o);
+            without.append(o);
         }
         // Fassung 5: ohne das Feld — keine Federn
-        QJsonObject fuenf = json;
-        fuenf[QStringLiteral("version")] = 5;
-        fuenf[QStringLiteral("modes")] = ohne;
-        kp::Body ausFuenf;
-        REQUIRE(fromJson(fuenf, ausFuenf));
-        kp::Body ohneFedern = k;
-        for (kp::ModeInBody& m : ohneFedern.modes) m.springShare = 0.0;
-        CHECK(ausFuenf == ohneFedern);
+        QJsonObject five = json;
+        five[QStringLiteral("version")] = 5;
+        five[QStringLiteral("modes")] = without;
+        kp::Body fromFive;
+        REQUIRE(fromJson(five, fromFive));
+        kp::Body withoutSprings = k;
+        for (kp::ModeInBody& m : withoutSprings.modes) m.springShare = 0.0;
+        CHECK(fromFive == withoutSprings);
         // ein Anteil ueber 1 macht die Datei unlesbar
-        QJsonArray zuViel = json.value(QStringLiteral("modes")).toArray();
-        QJsonObject erste = zuViel[0].toObject();
-        erste[QStringLiteral("springShare")] = 1.5;
-        zuViel[0] = erste;
-        QJsonObject kaputterAnteil = json;
-        kaputterAnteil[QStringLiteral("modes")] = zuViel;
-        kp::Body nicht;
-        CHECK_FALSE(fromJson(kaputterAnteil, nicht));
+        QJsonArray tooMuch = json.value(QStringLiteral("modes")).toArray();
+        QJsonObject first = tooMuch[0].toObject();
+        first[QStringLiteral("springShare")] = 1.5;
+        tooMuch[0] = first;
+        QJsonObject brokenShare = json;
+        brokenShare[QStringLiteral("modes")] = tooMuch;
+        kp::Body rejected;
+        CHECK_FALSE(fromJson(brokenShare, rejected));
     }
 
     // ein leerer Koerper geht auch hin und zurueck
-    kp::Body leer;
-    REQUIRE(fromJson(alsJson(kp::Body{}), leer));
-    CHECK(leer == kp::Body{});
+    kp::Body empty;
+    REQUIRE(fromJson(alsJson(kp::Body{}), empty));
+    CHECK(empty == kp::Body{});
 
-    bool zuNeu = true;
-    kp::Body bleibt = kleinerKoerper();
-    QJsonObject fremd = json;
-    fremd[QStringLiteral("format")] = QLatin1String(kBuildPlanFormat);
-    CHECK_FALSE(fromJson(fremd, bleibt, &zuNeu));
-    CHECK_FALSE(zuNeu);
-    QJsonObject neuer = json;
-    neuer[QStringLiteral("version")] = kp::kBodyVersion + 1;
-    CHECK_FALSE(fromJson(neuer, bleibt, &zuNeu));
-    CHECK(zuNeu);
+    bool tooNew = true;
+    kp::Body stays = smallBody();
+    QJsonObject foreign = json;
+    foreign[QStringLiteral("format")] = QLatin1String(kBuildPlanFormat);
+    CHECK_FALSE(fromJson(foreign, stays, &tooNew));
+    CHECK_FALSE(tooNew);
+    QJsonObject newer = json;
+    newer[QStringLiteral("version")] = kp::kBodyVersion + 1;
+    CHECK_FALSE(fromJson(newer, stays, &tooNew));
+    CHECK(tooNew);
     // eine Mode mit zu wenigen Werten am Steg
-    QJsonObject kaputt = json;
-    QJsonArray moden = json.value(QStringLiteral("modes")).toArray();
-    QJsonObject mode = moden[0].toObject();
+    QJsonObject broken = json;
+    QJsonArray modes = json.value(QStringLiteral("modes")).toArray();
+    QJsonObject mode = modes[0].toObject();
     mode[QStringLiteral("bridge")] = QJsonArray{1.0};
-    moden[0] = mode;
-    kaputt[QStringLiteral("modes")] = moden;
-    CHECK_FALSE(fromJson(kaputt, bleibt));
-    CHECK(bleibt == kleinerKoerper());
+    modes[0] = mode;
+    broken[QStringLiteral("modes")] = modes;
+    CHECK_FALSE(fromJson(broken, stays));
+    CHECK(stays == smallBody());
     // Anteile, die nicht zu den Werkstoffen passen
-    QJsonObject kaputtAnteil = json;
-    moden = json.value(QStringLiteral("modes")).toArray();
-    mode = moden[0].toObject();
+    QJsonObject brokenShareStat = json;
+    modes = json.value(QStringLiteral("modes")).toArray();
+    mode = modes[0].toObject();
     mode[QStringLiteral("materialShares")] = QJsonArray{1.0};
-    moden[0] = mode;
-    kaputtAnteil[QStringLiteral("modes")] = moden;
-    CHECK_FALSE(fromJson(kaputtAnteil, bleibt));
+    modes[0] = mode;
+    brokenShareStat[QStringLiteral("modes")] = modes;
+    CHECK_FALSE(fromJson(brokenShareStat, stays));
 
     // Fassung 1 (vor DM1 a): ohne Werkstoffe und Anteile — bleibt lesbar
-    QJsonObject alt = json;
-    alt[QStringLiteral("version")] = 1;
-    alt.remove(QStringLiteral("materials"));
-    moden = json.value(QStringLiteral("modes")).toArray();
-    for (int i = 0; i < moden.size(); ++i)
+    QJsonObject old = json;
+    old[QStringLiteral("version")] = 1;
+    old.remove(QStringLiteral("materials"));
+    modes = json.value(QStringLiteral("modes")).toArray();
+    for (int i = 0; i < modes.size(); ++i)
     {
-        QJsonObject o = moden[i].toObject();
+        QJsonObject o = modes[i].toObject();
         o.remove(QStringLiteral("materialShares"));
-        moden[i] = o;
+        modes[i] = o;
     }
-    alt[QStringLiteral("modes")] = moden;
-    QJsonObject altStat = alt.value(QStringLiteral("statistical")).toObject();
-    altStat.remove(QStringLiteral("materialShares"));
-    alt[QStringLiteral("statistical")] = altStat;
-    kp::Body ausAlt;
-    REQUIRE(fromJson(alt, ausAlt));
-    CHECK(ausAlt.materialNames.empty());
-    CHECK(ausAlt.modes.size() == 2);
-    CHECK(ausAlt.modes[0].materialShare.empty());
-    CHECK(ausAlt.modes[0].lossFactor == k.modes[0].lossFactor);
-    CHECK(ausAlt.statistics.materialShare.empty());
+    old[QStringLiteral("modes")] = modes;
+    QJsonObject oldStat = old.value(QStringLiteral("statistical")).toObject();
+    oldStat.remove(QStringLiteral("materialShares"));
+    old[QStringLiteral("statistical")] = oldStat;
+    kp::Body fromOld;
+    REQUIRE(fromJson(old, fromOld));
+    CHECK(fromOld.materialNames.empty());
+    CHECK(fromOld.modes.size() == 2);
+    CHECK(fromOld.modes[0].materialShare.empty());
+    CHECK(fromOld.modes[0].lossFactor == k.modes[0].lossFactor);
+    CHECK(fromOld.statistics.materialShare.empty());
 
     // Fassung 2 (vor F-K1 a): ohne den Anteil der Luft — bleibt lesbar, der Anteil ist 0
     for (const QJsonValue& e : json.value(QStringLiteral("modes")).toArray()) CHECK(e.toObject().contains(QStringLiteral("airShare")));
-    QJsonObject zwei = json;
-    zwei[QStringLiteral("version")] = 2;
-    moden = json.value(QStringLiteral("modes")).toArray();
-    for (int i = 0; i < moden.size(); ++i)
+    QJsonObject two = json;
+    two[QStringLiteral("version")] = 2;
+    modes = json.value(QStringLiteral("modes")).toArray();
+    for (int i = 0; i < modes.size(); ++i)
     {
-        QJsonObject o = moden[i].toObject();
+        QJsonObject o = modes[i].toObject();
         o.remove(QStringLiteral("airShare"));
-        moden[i] = o;
+        modes[i] = o;
     }
-    zwei[QStringLiteral("modes")] = moden;
-    kp::Body ausZwei;
-    REQUIRE(fromJson(zwei, ausZwei));
-    CHECK(ausZwei.modes[0].airShare == 0.0);
-    CHECK(ausZwei.modes[0].lossFactor == k.modes[0].lossFactor);
+    two[QStringLiteral("modes")] = modes;
+    kp::Body fromTwo;
+    REQUIRE(fromJson(two, fromTwo));
+    CHECK(fromTwo.modes[0].airShare == 0.0);
+    CHECK(fromTwo.modes[0].lossFactor == k.modes[0].lossFactor);
 
     // ueber eine Datei
-    const QString pfad = QDir::temp().filePath(QStringLiteral("lumiviz_test_koerper") + QLatin1String(kBodyExtension));
-    REQUIRE(saveBody(k, pfad));
-    kp::Body geladen;
-    REQUIRE(loadBody(pfad, geladen));
-    CHECK(geladen == k);
-    QFile::remove(pfad);
+    const QString filePath = QDir::temp().filePath(QStringLiteral("lumiviz_test_koerper") + QLatin1String(kBodyExtension));
+    REQUIRE(saveBody(k, filePath));
+    kp::Body loaded;
+    REQUIRE(loadBody(filePath, loaded));
+    CHECK(loaded == k);
+    QFile::remove(filePath);
 }
 
-TEST_CASE("Loop Koerper 31c-5d Abdruck")
+TEST_CASE("Loop body 31c-5d Fingerprint")
 {
     kp::BuildPlan plan;
     plan.title = "Pruefplatte";
@@ -316,73 +316,73 @@ TEST_CASE("Loop Koerper 31c-5d Abdruck")
     const QString a = buildPlanFingerprint(plan);
     CHECK(a.size() == 64);
     CHECK(a == buildPlanFingerprint(plan));
-    kp::BuildPlan anders = plan;
-    anders.plate.thickness = 0.009;
-    CHECK(buildPlanFingerprint(anders) != a);
-    anders = plan;
-    anders.listeningPoints.push_back({"left", {0.5, 0.2}, 0.15, "von Hand"});
-    CHECK(buildPlanFingerprint(anders) != a);
+    kp::BuildPlan different = plan;
+    different.plate.thickness = 0.009;
+    CHECK(buildPlanFingerprint(different) != a);
+    different = plan;
+    different.listeningPoints.push_back({"left", {0.5, 0.2}, 0.15, "von Hand"});
+    CHECK(buildPlanFingerprint(different) != a);
 }
 
-TEST_CASE("Loop Koerper 31c-5d Waechter")
+TEST_CASE("Loop body 31c-5d Guard")
 {
-    const QDir ordner(QStringLiteral("asset/loop/instrument_bodies"));
-    REQUIRE_MESSAGE(ordner.exists(), "die Test-Exe aus dem Projekt-Root starten");
-    const QStringList koerper = ordner.entryList({QStringLiteral("*") + QLatin1String(kBodyExtension)}, QDir::Files, QDir::Name);
-    CHECK(koerper.contains(QStringLiteral("steinway_d") + QLatin1String(kBodyExtension)));
-    CHECK(koerper.contains(QStringLiteral("oud") + QLatin1String(kBodyExtension)));
-    CHECK(koerper.contains(QStringLiteral("lute") + QLatin1String(kBodyExtension)));
-    CHECK(koerper.contains(QStringLiteral("harpsichord") + QLatin1String(kBodyExtension)));
-    CHECK(koerper.contains(QStringLiteral("concert_harp") + QLatin1String(kBodyExtension)));
-    CHECK(koerper.contains(QStringLiteral("classical_guitar") + QLatin1String(kBodyExtension)));  // gemessen (KQ25 a)
-    for (const QString& name : koerper)
+    const QDir folder(QStringLiteral("asset/loop/instrument_bodies"));
+    REQUIRE_MESSAGE(folder.exists(), "start the test exe from the project root");
+    const QStringList body = folder.entryList({QStringLiteral("*") + QLatin1String(kBodyExtension)}, QDir::Files, QDir::Name);
+    CHECK(body.contains(QStringLiteral("steinway_d") + QLatin1String(kBodyExtension)));
+    CHECK(body.contains(QStringLiteral("oud") + QLatin1String(kBodyExtension)));
+    CHECK(body.contains(QStringLiteral("lute") + QLatin1String(kBodyExtension)));
+    CHECK(body.contains(QStringLiteral("harpsichord") + QLatin1String(kBodyExtension)));
+    CHECK(body.contains(QStringLiteral("concert_harp") + QLatin1String(kBodyExtension)));
+    CHECK(body.contains(QStringLiteral("classical_guitar") + QLatin1String(kBodyExtension)));  // gemessen (KQ25 a)
+    for (const QString& name : body)
     {
         CAPTURE(name.toStdString());
-        const QString pfad = ordner.filePath(name);
+        const QString filePath = folder.filePath(name);
         kp::Body k;
-        REQUIRE(loadBody(pfad, k));
+        REQUIRE(loadBody(filePath, k));
         if (k.origin == kp::Origin::Measurement)
         {
             // KQ25 a: ein gemessener Koerper haengt an seiner Beschreibung `.lvinstbodyfit` und an der Fassung des
             // Fits. Sonst neu schreiben: python asset/loop/instrument_bodies/make_gitarre.py <Messdatei>
-            QFile fitDatei(ordner.filePath(QString::fromStdString(k.measurement)));
-            REQUIRE_MESSAGE(fitDatei.open(QIODevice::ReadOnly), "Beschreibung ", k.measurement, " fehlt");
-            const QByteArray inhalt = fitDatei.readAll();
-            CHECK_MESSAGE(k.measurementFingerprint == measurementFingerprint(inhalt).toStdString(),
-                          "die Beschreibung hat sich geaendert — make_gitarre.py neu laufen lassen");
-            CHECK_MESSAGE(k.fitVersion == kp::kFitVersion, "der Fit hat sich geaendert (kFitFassung) — make_gitarre.py neu laufen lassen");
-            const QJsonObject fit = QJsonDocument::fromJson(inhalt).object();
+            QFile fitFile(folder.filePath(QString::fromStdString(k.measurement)));
+            REQUIRE_MESSAGE(fitFile.open(QIODevice::ReadOnly), "description ", k.measurement, " missing");
+            const QByteArray content = fitFile.readAll();
+            CHECK_MESSAGE(k.measurementFingerprint == measurementFingerprint(content).toStdString(),
+                          "the description has changed — run make_guitar.py again");
+            CHECK_MESSAGE(k.fitVersion == kp::kFitVersion, "the fit has changed (kFitVersion) — run make_guitar.py again");
+            const QJsonObject fit = QJsonDocument::fromJson(content).object();
             CHECK(fit.value(QStringLiteral("format")).toString() == QLatin1String(kFitFormat));
             CHECK(fit.value(QStringLiteral("fitVersion")).toInt() == kp::kFitVersion);
             CHECK_FALSE(fit.value(QStringLiteral("source")).toString().isEmpty());
-            const QJsonArray punkte = fit.value(QStringLiteral("bridgePoints")).toArray();
-            REQUIRE(static_cast<std::size_t>(punkte.size()) == k.bridgeKeys.size());
-            for (int i = 0; i < punkte.size(); ++i)
+            const QJsonArray points = fit.value(QStringLiteral("bridgePoints")).toArray();
+            REQUIRE(static_cast<std::size_t>(points.size()) == k.bridgeKeys.size());
+            for (int i = 0; i < points.size(); ++i)
             {
-                CHECK(punkte[i].toObject().value(QStringLiteral("key")).toInt() == k.bridgeKeys[static_cast<std::size_t>(i)]);
-                CHECK_FALSE(punkte[i].toObject().value(QStringLiteral("source")).toString().isEmpty());
+                CHECK(points[i].toObject().value(QStringLiteral("key")).toInt() == k.bridgeKeys[static_cast<std::size_t>(i)]);
+                CHECK_FALSE(points[i].toObject().value(QStringLiteral("source")).toString().isEmpty());
             }
-            const QJsonArray orte = fit.value(QStringLiteral("listeningPoints")).toArray();
-            REQUIRE(static_cast<std::size_t>(orte.size()) == k.listeningPoints.size());
-            for (int i = 0; i < orte.size(); ++i)
-                CHECK(orte[i].toObject().value(QStringLiteral("name")).toString().toStdString() == k.listeningPoints[static_cast<std::size_t>(i)]);
+            const QJsonArray places = fit.value(QStringLiteral("listeningPoints")).toArray();
+            REQUIRE(static_cast<std::size_t>(places.size()) == k.listeningPoints.size());
+            for (int i = 0; i < places.size(); ++i)
+                CHECK(places[i].toObject().value(QStringLiteral("name")).toString().toStdString() == k.listeningPoints[static_cast<std::size_t>(i)]);
             // kein Bauplan, keine Werkstoffe: die Daempfung ist je Mode gemessen
             CHECK(k.buildPlan.empty());
             CHECK(k.materialNames.empty());
             REQUIRE_FALSE(k.modes.empty());
-            int falsch = 0;
+            int wrong = 0;
             for (std::size_t i = 0; i < k.modes.size(); ++i)
             {
                 const kp::ModeInBody& m = k.modes[i];
-                falsch += (m.frequencyHz >= k.calculation.fromHz && m.frequencyHz < k.calculation.toHz) ? 0 : 1;
-                falsch += (i == 0 || m.frequencyHz >= k.modes[i - 1].frequencyHz) ? 0 : 1;
-                falsch += (m.lossFactor > 0.0 && m.lossFactor < 0.5) ? 0 : 1;
-                falsch += (m.materialShare.empty() && m.airShare == 0.0) ? 0 : 1;
+                wrong += (m.frequencyHz >= k.calculation.fromHz && m.frequencyHz < k.calculation.toHz) ? 0 : 1;
+                wrong += (i == 0 || m.frequencyHz >= k.modes[i - 1].frequencyHz) ? 0 : 1;
+                wrong += (m.lossFactor > 0.0 && m.lossFactor < 0.5) ? 0 : 1;
+                wrong += (m.materialShare.empty() && m.airShare == 0.0) ? 0 : 1;
                 // KQ35-1 a: eine Mode nur parallel zur Decke strahlt nicht ab
                 if (std::abs(m.bridgeAngleDegrees) == 90.0)
-                    for (const std::complex<double>& g : m.radiation) falsch += g == std::complex<double>{0.0, 0.0} ? 0 : 1;
+                    for (const std::complex<double>& g : m.radiation) wrong += g == std::complex<double>{0.0, 0.0} ? 0 : 1;
             }
-            CHECK(falsch == 0);
+            CHECK(wrong == 0);
             // KQ26 a: ein statistischer Teil schliesst an, seine Groessen stammen aus der Messung. Die Beschreibung
             // nennt die Moden, mit denen das Skript den Pegel gestellt hat — es muessen die von `ziehe` sein.
             if (k.statistics.density > 0.0)
@@ -393,30 +393,30 @@ TEST_CASE("Loop Koerper 31c-5d Waechter")
                 CHECK(k.statistics.listeningMagnitude.size() == k.listeningPoints.size());
                 CHECK(k.statistics.materialShare.empty());
                 CHECK(k.statistics.damping.lossFactor(k.statistics.fromHz) > 0.0);
-                const std::vector<kp::ModeInBody> gezogen = kp::drawModes(k.statistics);
+                const std::vector<kp::ModeInBody> dragged = kp::drawModes(k.statistics);
                 const QJsonObject st = fit.value(QStringLiteral("check")).toObject().value(QStringLiteral("statistical")).toObject();
-                REQUIRE(static_cast<int>(gezogen.size()) == st.value(QStringLiteral("drawnModes")).toInt());
-                const QJsonArray erste = st.value(QStringLiteral("drawnFirstHz")).toArray();
-                REQUIRE(static_cast<std::size_t>(erste.size()) <= gezogen.size());
-                for (int i = 0; i < erste.size(); ++i)
-                    CHECK(gezogen[static_cast<std::size_t>(i)].frequencyHz == doctest::Approx(erste[i].toDouble()).epsilon(1e-9));
-                CHECK(gezogen.back().frequencyHz == doctest::Approx(st.value(QStringLiteral("drawnLastHz")).toDouble()).epsilon(1e-9));
-                int daneben = 0;
-                for (const kp::ModeInBody& m : gezogen) daneben += (m.lossFactor > 0.0 && m.lossFactor < 0.5) ? 0 : 1;
-                CHECK(daneben == 0);
+                REQUIRE(static_cast<int>(dragged.size()) == st.value(QStringLiteral("drawnModes")).toInt());
+                const QJsonArray first = st.value(QStringLiteral("drawnFirstHz")).toArray();
+                REQUIRE(static_cast<std::size_t>(first.size()) <= dragged.size());
+                for (int i = 0; i < first.size(); ++i)
+                    CHECK(dragged[static_cast<std::size_t>(i)].frequencyHz == doctest::Approx(first[i].toDouble()).epsilon(1e-9));
+                CHECK(dragged.back().frequencyHz == doctest::Approx(st.value(QStringLiteral("drawnLastHz")).toDouble()).epsilon(1e-9));
+                int beside = 0;
+                for (const kp::ModeInBody& m : dragged) beside += (m.lossFactor > 0.0 && m.lossFactor < 0.5) ? 0 : 1;
+                CHECK(beside == 0);
             }
-            MESSAGE(name.toStdString(), ": ", k.modes.size(), " gemessene Moden bis ", k.calculation.toHz, " Hz, statistisch bis ",
+            MESSAGE(name.toStdString(), ": ", k.modes.size(), " measured modes up to ", k.calculation.toHz, " Hz, statistical up to ",
                     k.statistics.toHz, " Hz");
             continue;
         }
         kp::BuildPlan plan;
-        REQUIRE_MESSAGE(loadBuildPlan(ordner.filePath(QString::fromStdString(k.buildPlan)), plan), "Bauplan ", k.buildPlan, " fehlt");
+        REQUIRE_MESSAGE(loadBuildPlan(folder.filePath(QString::fromStdString(k.buildPlan)), plan), "build plan ", k.buildPlan, " missing");
 
         // passt der Koerper zu seinem Bauplan und zur Rechnung? Sonst neu rechnen:
         //   InstrumentBodyTool asset/loop/instrument_bodies/<name>.lvinstbodyplan --to <bis>
         CHECK_MESSAGE(k.buildPlanFingerprint == buildPlanFingerprint(plan).toStdString(),
-                      "der Bauplan hat sich geaendert — InstrumentBodyTool neu laufen lassen");
-        CHECK_MESSAGE(k.calculation.version == kp::kAlgorithmVersion, "die Rechnung hat sich geaendert (kRechenFassung) — InstrumentBodyTool neu laufen lassen");
+                      "the build plan has changed — run InstrumentBodyTool again");
+        CHECK_MESSAGE(k.calculation.version == kp::kAlgorithmVersion, "the calculation has changed (kAlgorithmVersion) — run InstrumentBodyTool again");
 
         // Stegpunkte und Hoerorte wie im Bauplan
         REQUIRE(k.bridgeKeys.size() == plan.bridgePoints.size());
@@ -438,64 +438,64 @@ TEST_CASE("Loop Koerper 31c-5d Waechter")
         REQUIRE_FALSE(k.modes.empty());
         // KQ49 a, KQ53 a: mit Federn an Punkten traegt jede Mode den Anteil der Federn; deren Verlust liegt zwischen
         // dem kleinsten und dem groessten Verlustfaktor der Federn (genau, wenn alle denselben tragen)
-        double federVerlustVon = 0.0, federVerlustBis = 0.0;
+        double springLossFrom = 0.0, springLossTo = 0.0;
         for (std::size_t f = 0; f < plan.pointSprings.size(); ++f)
         {
             const double v = plan.pointSprings[f].lossFactor;
-            federVerlustVon = f == 0 ? v : std::min(federVerlustVon, v);
-            federVerlustBis = f == 0 ? v : std::max(federVerlustBis, v);
+            springLossFrom = f == 0 ? v : std::min(springLossFrom, v);
+            springLossTo = f == 0 ? v : std::max(springLossTo, v);
         }
-        int falsch = 0, mitFedern = 0;
-        double luftSumme = 0.0;
+        int wrong = 0, withSprings = 0;
+        double airSum = 0.0;
         for (std::size_t i = 0; i < k.modes.size(); ++i)
         {
             const kp::ModeInBody& m = k.modes[i];
-            falsch += (m.frequencyHz >= k.calculation.fromHz && m.frequencyHz < k.calculation.toHz) ? 0 : 1;
-            falsch += (i == 0 || m.frequencyHz >= k.modes[i - 1].frequencyHz) ? 0 : 1;
-            double summe = 0.0;
-            for (const double a : m.materialShare) summe += a;
-            falsch += m.materialShare.size() == k.materialNames.size() && std::abs(summe - 1.0) < 1e-9 ? 0 : 1;
-            const double etaPlatte = kp::lossFactorFromShares(k.damping, m.frequencyHz, m.materialShare, k.materialLoss);
-            falsch += m.springShare >= 0.0 && m.springShare < 1.0 && (!plan.pointSprings.empty() || m.springShare == 0.0) ? 0 : 1;
-            mitFedern += m.springShare > 0.0 ? 1 : 0;
+            wrong += (m.frequencyHz >= k.calculation.fromHz && m.frequencyHz < k.calculation.toHz) ? 0 : 1;
+            wrong += (i == 0 || m.frequencyHz >= k.modes[i - 1].frequencyHz) ? 0 : 1;
+            double sum = 0.0;
+            for (const double a : m.materialShare) sum += a;
+            wrong += m.materialShare.size() == k.materialNames.size() && std::abs(sum - 1.0) < 1e-9 ? 0 : 1;
+            const double etaPlate = kp::lossFactorFromShares(k.damping, m.frequencyHz, m.materialShare, k.materialLoss);
+            wrong += m.springShare >= 0.0 && m.springShare < 1.0 && (!plan.pointSprings.empty() || m.springShare == 0.0) ? 0 : 1;
+            withSprings += m.springShare > 0.0 ? 1 : 0;
             // mit Federn (KQ49 a): die Platte mal ihrem Anteil plus der Verlust der Federn; mit Hohlraum (F-K1 a): das
             // mal dem Anteil der Platte plus Anteil der Luft / Guete
-            double etaVon = (1.0 - m.springShare) * etaPlatte + m.springShare * federVerlustVon;
-            double etaBis = (1.0 - m.springShare) * etaPlatte + m.springShare * federVerlustBis;
-            falsch += m.airShare >= 0.0 && m.airShare <= 1.0 && (plan.cavity.an() || m.airShare == 0.0) ? 0 : 1;
+            double etaFrom = (1.0 - m.springShare) * etaPlate + m.springShare * springLossFrom;
+            double etaTo = (1.0 - m.springShare) * etaPlate + m.springShare * springLossTo;
+            wrong += m.airShare >= 0.0 && m.airShare <= 1.0 && (plan.cavity.an() || m.airShare == 0.0) ? 0 : 1;
             // KQ59 a, KQ63 a: im Rohr ist ein Teil der Luft laengs, mit eigener Guete; sonst 0
-            falsch += m.tubeShare >= 0.0 && m.tubeShare <= m.airShare + 1e-12 && (plan.cavity.asTube() || m.tubeShare == 0.0) ? 0 : 1;
+            wrong += m.tubeShare >= 0.0 && m.tubeShare <= m.airShare + 1e-12 && (plan.cavity.asTube() || m.tubeShare == 0.0) ? 0 : 1;
             // KQ71 a (Fassung 8): der Verlust der Luft steht je Mode in der Datei; mit Muendungskorrektur und Gueten
             // (KQ63 a) muss er zu den Anteilen passen, mit den Oeffnungen aus ihrer Geometrie mindestens den inneren
             // Verlust tragen (positiv mit Luft)
-            falsch += plan.cavity.an() || m.airLoss == 0.0 ? 0 : 1;
+            wrong += plan.cavity.an() || m.airLoss == 0.0 ? 0 : 1;
             if (plan.cavity.an())
             {
                 if (!plan.cavity.fromGeometry())
                 {
-                    const double luftVerlust = (m.airShare - m.tubeShare) / plan.cavity.qFactor +
+                    const double airLoss = (m.airShare - m.tubeShare) / plan.cavity.qFactor +
                                                (plan.cavity.asTube() ? m.tubeShare / plan.cavity.tube.qFactor : 0.0);
-                    falsch += std::abs(m.airLoss - luftVerlust) <= 1e-12 + 1e-9 * luftVerlust ? 0 : 1;
+                    wrong += std::abs(m.airLoss - airLoss) <= 1e-12 + 1e-9 * airLoss ? 0 : 1;
                 }
                 else
-                    falsch += m.airShare <= 1e-9 || m.airLoss > 0.0 ? 0 : 1;
-                etaVon = (1.0 - m.airShare) * etaVon + m.airLoss;
-                etaBis = (1.0 - m.airShare) * etaBis + m.airLoss;
+                    wrong += m.airShare <= 1e-9 || m.airLoss > 0.0 ? 0 : 1;
+                etaFrom = (1.0 - m.airShare) * etaFrom + m.airLoss;
+                etaTo = (1.0 - m.airShare) * etaTo + m.airLoss;
             }
-            luftSumme += m.airShare - m.tubeShare;
-            falsch += m.lossFactor > etaVon - 1e-12 && m.lossFactor < etaBis + 1e-12 ? 0 : 1;
+            airSum += m.airShare - m.tubeShare;
+            wrong += m.lossFactor > etaFrom - 1e-12 && m.lossFactor < etaTo + 1e-12 ? 0 : 1;
         }
-        CHECK(falsch == 0);
+        CHECK(wrong == 0);
         // ein Bauplan mit Federn gibt (fast) jeder Mode einen Anteil — sonst ist der Koerper ohne sie gerechnet
-        if (!plan.pointSprings.empty()) CHECK(mitFedern > static_cast<int>(k.modes.size()) / 2);
+        if (!plan.pointSprings.empty()) CHECK(withSprings > static_cast<int>(k.modes.size()) / 2);
         // die Luft in den Loechern ist ein Freiheitsgrad: ueber alle Moden hoechstens 1, im Fenster fast alles; im Rohr
         // (KQ59 a) ist es einer je Loch und Oeffnung, ohne die Moden der Frequenz 0 (Durchfluss ohne Druck)
         if (plan.cavity.an())
         {
-            const double grenze =
+            const double limit =
                 plan.cavity.asTube() ? static_cast<double>(plan.plate.holes.size() + plan.cavity.openings.size()) : 1.0;
-            CHECK(luftSumme <= grenze + 1e-9);
-            CHECK(luftSumme > 0.9);
+            CHECK(airSum <= limit + 1e-9);
+            CHECK(airSum > 0.9);
         }
         if (k.statistics.density > 0.0)
         {
@@ -503,9 +503,9 @@ TEST_CASE("Loop Koerper 31c-5d Waechter")
             CHECK(k.statistics.bridgeSpread.size() == k.bridgeKeys.size());
             CHECK(k.statistics.listeningMagnitude.size() == k.listeningPoints.size());
         }
-        const double mb = static_cast<double>(QFileInfo(pfad).size()) / 1048576.0;
-        MESSAGE(name.toStdString(), ": ", k.modes.size(), " Moden bis ", k.calculation.toHz, " Hz, statistisch bis ", k.statistics.toHz,
+        const double mb = static_cast<double>(QFileInfo(filePath).size()) / 1048576.0;
+        MESSAGE(name.toStdString(), ": ", k.modes.size(), " modes up to ", k.calculation.toHz, " Hz, statistical up to ", k.statistics.toHz,
                 " Hz, ", mb, " MB");
-        CHECK_MESSAGE(mb < 10.0, "der Koerper waechst ueber rund 10 MB — Kipppunkt von BM3 c (binaer)");
+        CHECK_MESSAGE(mb < 10.0, "the body grows past about 10 MB — tipping point of BM3 c (binary)");
     }
 }

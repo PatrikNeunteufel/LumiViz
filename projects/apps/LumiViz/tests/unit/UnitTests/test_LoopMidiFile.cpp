@@ -29,235 +29,235 @@ using namespace lumi::loop::midi;
 namespace
 {
 
-std::string bytes(std::initializer_list<int> werte)
+std::string bytes(std::initializer_list<int> values)
 {
-    std::string aus;
-    for (const int wert : werte) aus += static_cast<char>(wert);
-    return aus;
+    std::string out;
+    for (const int value : values) out += static_cast<char>(value);
+    return out;
 }
 
-std::string gross(std::uint32_t wert, int laenge)
+std::string large(std::uint32_t value, int length)
 {
-    std::string aus;
-    for (int i = laenge - 1; i >= 0; --i) aus += static_cast<char>((wert >> (8 * i)) & 0xFF);
-    return aus;
+    std::string out;
+    for (int i = length - 1; i >= 0; --i) out += static_cast<char>((value >> (8 * i)) & 0xFF);
+    return out;
 }
 
-std::string kopf(int format, int spuren, int teilung = 480)
+std::string header(int format, int lanes, int division = 480)
 {
-    return "MThd" + gross(6, 4) + gross(static_cast<std::uint32_t>(format), 2) + gross(static_cast<std::uint32_t>(spuren), 2) +
-           gross(static_cast<std::uint32_t>(teilung), 2);
+    return "MThd" + large(6, 4) + large(static_cast<std::uint32_t>(format), 2) + large(static_cast<std::uint32_t>(lanes), 2) +
+           large(static_cast<std::uint32_t>(division), 2);
 }
 
 /// Eine Spur mit ihrem Ende.
-std::string spur(const std::string& inhalt)
+std::string track(const std::string& content)
 {
-    const std::string ganz = inhalt + bytes({0x00, 0xFF, 0x2F, 0x00});
-    return "MTrk" + gross(static_cast<std::uint32_t>(ganz.size()), 4) + ganz;
+    const std::string whole = content + bytes({0x00, 0xFF, 0x2F, 0x00});
+    return "MTrk" + large(static_cast<std::uint32_t>(whole.size()), 4) + whole;
 }
 
-std::string text(int art, const std::string& wort)
+std::string text(int art, const std::string& word)
 {
-    return bytes({0x00, 0xFF, art, static_cast<int>(wort.size())}) + wort;
+    return bytes({0x00, 0xFF, art, static_cast<int>(word.size())}) + word;
 }
 
 /// Zwei Viertel C4 und E4 auf Kanal 1, davor Tempo 100 und 3/4.
-std::string einfache()
+std::string simpleFile()
 {
-    return kopf(0, 1) + spur(bytes({0x00, 0xFF, 0x51, 0x03, 0x09, 0x27, 0xC0}) + bytes({0x00, 0xFF, 0x58, 0x04, 0x03, 0x02, 0x18, 0x08}) +
+    return header(0, 1) + track(bytes({0x00, 0xFF, 0x51, 0x03, 0x09, 0x27, 0xC0}) + bytes({0x00, 0xFF, 0x58, 0x04, 0x03, 0x02, 0x18, 0x08}) +
                              bytes({0x00, 0x90, 60, 80}) + bytes({0x83, 0x60, 0x80, 60, 0}) + bytes({0x00, 0x90, 64, 100}) +
                              bytes({0x83, 0x60, 0x80, 64, 0}));
 }
 
 }  // namespace
 
-TEST_CASE("Loop MIDI 35b: Noten, Tempo und Taktart einer einfachen Datei")
+TEST_CASE("Loop MIDI 35b: notes; tempo and time signature of a simple file")
 {
-    MidiError fehler = MidiError::NoNotes;
-    const auto datei = readMidi(einfache(), &fehler);
-    REQUIRE(datei);
-    CHECK(fehler == MidiError::None);
-    CHECK(datei->format == 0);
-    CHECK(datei->ticksPerQuarter == 480.0);
-    REQUIRE(datei->voices.size() == 1);
-    CHECK(datei->voices[0].channel == 0);
-    CHECK(datei->voices[0].notes == std::vector<MidiNote>{{0, 480, 60, 80}, {480, 960, 64, 100}});
-    CHECK(datei->tempo == std::vector<MidiTempo>{{0, 100.0}});
-    CHECK(datei->timeSignatures == std::vector<MidiTimeSignature>{{0, 3, 4}});
-    CHECK(datei->end == 960);
-    CHECK(datei->withoutEnd == 0);
-    CHECK_FALSE(datei->damaged);
+    MidiError errorText = MidiError::NoNotes;
+    const auto file = readMidi(simpleFile(), &errorText);
+    REQUIRE(file);
+    CHECK(errorText == MidiError::None);
+    CHECK(file->format == 0);
+    CHECK(file->ticksPerQuarter == 480.0);
+    REQUIRE(file->voices.size() == 1);
+    CHECK(file->voices[0].channel == 0);
+    CHECK(file->voices[0].notes == std::vector<MidiNote>{{0, 480, 60, 80}, {480, 960, 64, 100}});
+    CHECK(file->tempo == std::vector<MidiTempo>{{0, 100.0}});
+    CHECK(file->timeSignatures == std::vector<MidiTimeSignature>{{0, 3, 4}});
+    CHECK(file->end == 960);
+    CHECK(file->withoutEnd == 0);
+    CHECK_FALSE(file->damaged);
 }
 
-TEST_CASE("Loop MIDI 35b: laufender Status, Note-On mit Staerke 0 und dieselbe Taste zweimal")
+TEST_CASE("Loop MIDI 35b: running status; Note-On with velocity 0 and the same key twice")
 {
     // laufender Status auch ueber ein Meta-Ereignis hinweg; zwei offene C4: das erste Note-Off gilt der aelteren
-    const auto datei = readMidi(kopf(0, 1) + spur(bytes({0x00, 0x90, 60, 80, 10, 60, 90}) + text(0x01, "x") +
+    const auto file = readMidi(header(0, 1) + track(bytes({0x00, 0x90, 60, 80, 10, 60, 90}) + text(0x01, "x") +
                                                   bytes({10, 60, 0, 10, 60, 0}) + bytes({5, 62, 70})));
-    REQUIRE(datei);
-    REQUIRE(datei->voices.size() == 1);
-    CHECK(datei->voices[0].notes == std::vector<MidiNote>{{0, 20, 60, 80}, {10, 30, 60, 90}, {35, 35, 62, 70}});
-    CHECK(datei->withoutEnd == 1);
-    CHECK_FALSE(datei->damaged);
+    REQUIRE(file);
+    REQUIRE(file->voices.size() == 1);
+    CHECK(file->voices[0].notes == std::vector<MidiNote>{{0, 20, 60, 80}, {10, 30, 60, 90}, {35, 35, 62, 70}});
+    CHECK(file->withoutEnd == 1);
+    CHECK_FALSE(file->damaged);
 }
 
-TEST_CASE("Loop MIDI 35b: Stimmen je Spur und Kanal, Regler je Kanal aus jeder Spur")
+TEST_CASE("Loop MIDI 35b: voices per track and channel; controllers per channel from every track")
 {
-    const std::string dirigent = spur(text(0x03, "Mein St\xFC" "ck") + bytes({0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20}) +
+    const std::string conductor = track(text(0x03, "Mein St\xFC" "ck") + bytes({0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20}) +
                                       bytes({0x00, 0xFF, 0x51, 0x03, 0x09, 0x27, 0xC0}));
     // zwei Kanaele in einer Spur; das Pedal von Kanal 1 steht in der dritten Spur
-    const std::string zwei = spur(text(0x03, "Klavier \xC3\xA4") + bytes({0x00, 0xC0, 0, 0x00, 0xC1, 33}) +
+    const std::string two = track(text(0x03, "Klavier \xC3\xA4") + bytes({0x00, 0xC0, 0, 0x00, 0xC1, 33}) +
                                   bytes({0x00, 0x90, 60, 80, 0x00, 0x91, 36, 90, 20, 0x80, 60, 0, 0x00, 0x81, 36, 0}));
-    const std::string regler = spur(bytes({5, 0xB0, 64, 127, 5, 64, 0, 0x00, 0xE1, 0, 0x60}) +
+    const std::string control = track(bytes({5, 0xB0, 64, 127, 5, 64, 0, 0x00, 0xE1, 0, 0x60}) +
                                     bytes({0x00, 0x99, 38, 100, 5, 38, 0}));
-    const auto datei = readMidi(kopf(1, 3) + dirigent + zwei + regler);
-    REQUIRE(datei);
-    CHECK(datei->lanes == 3);
-    CHECK(datei->title == "Mein St\xC3\xBC" "ck");  // Latin-1 wird UTF-8
-    REQUIRE(datei->voices.size() == 3);
-    CHECK(datei->voices[0].name == "Klavier \xC3\xA4");
-    CHECK(datei->voices[0].track == 1);
-    CHECK(datei->voices[1].channel == 1);
-    CHECK(datei->voices[2].channel == kDrumChannel);
-    CHECK(datei->tempo == std::vector<MidiTempo>{{0, 100.0}});  // zwei zur selben Zeit: der letzte gilt
-    REQUIRE(datei->findChannel(0, 0) != nullptr);
-    CHECK(datei->findChannel(0, 0)->controllers == std::vector<MidiValue>{{5, 64, 127}, {10, 64, 0}});
-    CHECK(datei->findChannel(0, 0)->programme == std::vector<MidiValue>{{0, 0, 0}});
-    REQUIRE(datei->findChannel(0, 1) != nullptr);
-    CHECK(datei->findChannel(0, 1)->bend == std::vector<MidiValue>{{10, 0, 4096}});
-    CHECK(datei->findChannel(0, 1)->programme == std::vector<MidiValue>{{0, 0, 33}});
-    CHECK(datei->findChannel(0, 5) == nullptr);
-    CHECK(datei->noteCount() == 3);
+    const auto file = readMidi(header(1, 3) + conductor + two + control);
+    REQUIRE(file);
+    CHECK(file->lanes == 3);
+    CHECK(file->title == "Mein St\xC3\xBC" "ck");  // Latin-1 wird UTF-8
+    REQUIRE(file->voices.size() == 3);
+    CHECK(file->voices[0].name == "Klavier \xC3\xA4");
+    CHECK(file->voices[0].track == 1);
+    CHECK(file->voices[1].channel == 1);
+    CHECK(file->voices[2].channel == kDrumChannel);
+    CHECK(file->tempo == std::vector<MidiTempo>{{0, 100.0}});  // zwei zur selben Zeit: der letzte gilt
+    REQUIRE(file->findChannel(0, 0) != nullptr);
+    CHECK(file->findChannel(0, 0)->controllers == std::vector<MidiValue>{{5, 64, 127}, {10, 64, 0}});
+    CHECK(file->findChannel(0, 0)->programme == std::vector<MidiValue>{{0, 0, 0}});
+    REQUIRE(file->findChannel(0, 1) != nullptr);
+    CHECK(file->findChannel(0, 1)->bend == std::vector<MidiValue>{{10, 0, 4096}});
+    CHECK(file->findChannel(0, 1)->programme == std::vector<MidiValue>{{0, 0, 33}});
+    CHECK(file->findChannel(0, 5) == nullptr);
+    CHECK(file->noteCount() == 3);
 }
 
-TEST_CASE("Loop MIDI 35b: zwei Ausgaenge trennen denselben Kanal")
+TEST_CASE("Loop MIDI 35b: two outputs separate the same channel")
 {
     const std::string note = bytes({0x00, 0x90, 60, 80, 10, 60, 0});
-    const auto datei = readMidi(kopf(1, 2) + spur(bytes({0x00, 0xB0, 7, 50}) + note) +
-                                spur(bytes({0x00, 0xFF, 0x21, 0x01, 0x01, 0x00, 0xB0, 7, 90}) + note));
-    REQUIRE(datei);
-    REQUIRE(datei->voices.size() == 2);
-    CHECK(datei->voices[1].port == 1);
-    REQUIRE(datei->findChannel(1, 0) != nullptr);
-    CHECK(datei->findChannel(1, 0)->controllers == std::vector<MidiValue>{{0, 7, 90}});
-    CHECK(datei->findChannel(0, 0)->controllers == std::vector<MidiValue>{{0, 7, 50}});
+    const auto file = readMidi(header(1, 2) + track(bytes({0x00, 0xB0, 7, 50}) + note) +
+                                track(bytes({0x00, 0xFF, 0x21, 0x01, 0x01, 0x00, 0xB0, 7, 90}) + note));
+    REQUIRE(file);
+    REQUIRE(file->voices.size() == 2);
+    CHECK(file->voices[1].port == 1);
+    REQUIRE(file->findChannel(1, 0) != nullptr);
+    CHECK(file->findChannel(1, 0)->controllers == std::vector<MidiValue>{{0, 7, 90}});
+    CHECK(file->findChannel(0, 0)->controllers == std::vector<MidiValue>{{0, 7, 50}});
 }
 
-TEST_CASE("Loop MIDI 35b: Zeit in Sekunden (SMPTE) und die RIFF-Huelle")
+TEST_CASE("Loop MIDI 35b: time in seconds (SMPTE) and the RIFF wrapper")
 {
     // 25 Bilder mal 40 Ticks = 1000 Ticks je Sekunde, bei 120 BPM 500 je Viertel; ein Tempo der Datei gilt nicht
-    const std::string inhalt = kopf(0, 1, 0xE728) + spur(bytes({0x00, 0xFF, 0x51, 0x03, 0x09, 0x27, 0xC0, 0x00, 0x90, 60, 80, 0x83, 0x74, 60, 0}));
-    const auto datei = readMidi(inhalt);
-    REQUIRE(datei);
-    CHECK(datei->ticksPerQuarter == doctest::Approx(500.0));
-    CHECK(datei->tempo == std::vector<MidiTempo>{{0, 120.0}});
-    CHECK(datei->end == 500);
+    const std::string content = header(0, 1, 0xE728) + track(bytes({0x00, 0xFF, 0x51, 0x03, 0x09, 0x27, 0xC0, 0x00, 0x90, 60, 80, 0x83, 0x74, 60, 0}));
+    const auto file = readMidi(content);
+    REQUIRE(file);
+    CHECK(file->ticksPerQuarter == doctest::Approx(500.0));
+    CHECK(file->tempo == std::vector<MidiTempo>{{0, 120.0}});
+    CHECK(file->end == 500);
 
-    const std::string roh = einfache();
-    const auto klein = [](std::size_t n)
+    const std::string raw = simpleFile();
+    const auto tiny = [](std::size_t n)
     {
-        std::string aus;
-        for (int i = 0; i < 4; ++i) aus += static_cast<char>((n >> (8 * i)) & 0xFF);
-        return aus;
+        std::string out;
+        for (int i = 0; i < 4; ++i) out += static_cast<char>((n >> (8 * i)) & 0xFF);
+        return out;
     };
-    const auto huelle = readMidi("RIFF" + klein(roh.size() + 12) + "RMIDdata" + klein(roh.size()) + roh);
-    REQUIRE(huelle);
-    CHECK(huelle->voices == readMidi(roh)->voices);
+    const auto envelope = readMidi("RIFF" + tiny(raw.size() + 12) + "RMIDdata" + tiny(raw.size()) + raw);
+    REQUIRE(envelope);
+    CHECK(envelope->voices == readMidi(raw)->voices);
 }
 
-TEST_CASE("Loop MIDI 35b: was keine MIDI-Datei ist, wird mit Grund abgelehnt")
+TEST_CASE("Loop MIDI 35b: what is no MIDI file is rejected with a reason")
 {
-    const auto grund = [](const std::string& inhalt)
+    const auto reason = [](const std::string& content)
     {
-        MidiError fehler = MidiError::None;
-        CHECK_FALSE(readMidi(inhalt, &fehler));
-        return fehler;
+        MidiError errorText = MidiError::None;
+        CHECK_FALSE(readMidi(content, &errorText));
+        return errorText;
     };
-    CHECK(grund("") == MidiError::NoMidiFile);
-    CHECK(grund("{\"format\": \"lumiviz-loop\"}") == MidiError::NoMidiFile);
-    CHECK(grund(kopf(0, 1, 0)) == MidiError::NoMidiFile);
-    CHECK(grund(kopf(7, 1)) == MidiError::NoMidiFile);
-    CHECK(grund(kopf(2, 1) + spur(bytes({0x00, 0x90, 60, 80, 10, 60, 0}))) == MidiError::Format2);
-    CHECK(grund(kopf(0, 1) + spur({})) == MidiError::NoNotes);
+    CHECK(reason("") == MidiError::NoMidiFile);
+    CHECK(reason("{\"format\": \"lumiviz-loop\"}") == MidiError::NoMidiFile);
+    CHECK(reason(header(0, 1, 0)) == MidiError::NoMidiFile);
+    CHECK(reason(header(7, 1)) == MidiError::NoMidiFile);
+    CHECK(reason(header(2, 1) + track(bytes({0x00, 0x90, 60, 80, 10, 60, 0}))) == MidiError::Format2);
+    CHECK(reason(header(0, 1) + track({})) == MidiError::NoNotes);
 }
 
-TEST_CASE("Loop MIDI 35b: ein Schaden kostet nur den Rest seiner Spur")
+TEST_CASE("Loop MIDI 35b: damage costs only the rest of its track")
 {
-    const std::string gut = spur(bytes({0x00, 0x91, 50, 80, 10, 50, 0}));
+    const std::string good = track(bytes({0x00, 0x91, 50, 80, 10, 50, 0}));
     // ein Datenbyte ueber 127 hinter der ersten Note
-    const auto datei = readMidi(kopf(1, 2) + spur(bytes({0x00, 0x90, 60, 80, 10, 60, 0, 0x00, 61, 200, 5, 62, 80})) + gut);
-    REQUIRE(datei);
-    CHECK(datei->damaged);
-    REQUIRE(datei->voices.size() == 2);
-    CHECK(datei->voices[0].notes == std::vector<MidiNote>{{0, 10, 60, 80}});
-    CHECK(datei->voices[1].notes == std::vector<MidiNote>{{0, 10, 50, 80}});
+    const auto file = readMidi(header(1, 2) + track(bytes({0x00, 0x90, 60, 80, 10, 60, 0, 0x00, 61, 200, 5, 62, 80})) + good);
+    REQUIRE(file);
+    CHECK(file->damaged);
+    REQUIRE(file->voices.size() == 2);
+    CHECK(file->voices[0].notes == std::vector<MidiNote>{{0, 10, 60, 80}});
+    CHECK(file->voices[1].notes == std::vector<MidiNote>{{0, 10, 50, 80}});
 }
 
-TEST_CASE("Loop MIDI 35b: jede Kuerzung und jedes veraenderte Byte bleibt ohne Absturz und in den Grenzen")
+TEST_CASE("Loop MIDI 35b: every truncation and every changed byte stays without a crash and within the limits")
 {
-    const std::string ganz = einfache();
-    const auto pruefe = [](const std::string& inhalt)
+    const std::string whole = simpleFile();
+    const auto check = [](const std::string& content)
     {
-        const auto datei = readMidi(inhalt);
-        if (!datei) return true;
-        bool gut = datei->ticksPerQuarter > 0.0 && datei->noteCount() > 0;
-        for (const MidiVoice& stimme : datei->voices)
-            for (const MidiNote& note : stimme.notes)
-                gut = gut && note.start >= 0 && note.end >= note.start && note.end <= datei->end && note.height >= 0 &&
+        const auto file = readMidi(content);
+        if (!file) return true;
+        bool good = file->ticksPerQuarter > 0.0 && file->noteCount() > 0;
+        for (const MidiVoice& voice : file->voices)
+            for (const MidiNote& note : voice.notes)
+                good = good && note.start >= 0 && note.end >= note.start && note.end <= file->end && note.height >= 0 &&
                       note.height <= 127 && note.strength >= 1 && note.strength <= 127;
-        for (const MidiTempo& tempo : datei->tempo) gut = gut && tempo.bpm > 0.0;
-        for (const MidiTimeSignature& takt : datei->timeSignatures) gut = gut && takt.numerator > 0 && takt.denominator > 0;
-        return gut;
+        for (const MidiTempo& tempo : file->tempo) good = good && tempo.bpm > 0.0;
+        for (const MidiTimeSignature& bar : file->timeSignatures) good = good && bar.numerator > 0 && bar.denominator > 0;
+        return good;
     };
-    bool alleGut = true;
-    for (std::size_t n = 0; n <= ganz.size(); ++n) alleGut = alleGut && pruefe(ganz.substr(0, n));
-    for (std::size_t i = 0; i < ganz.size(); ++i)
-        for (int wert = 0; wert < 256; ++wert)
+    bool allGood = true;
+    for (std::size_t n = 0; n <= whole.size(); ++n) allGood = allGood && check(whole.substr(0, n));
+    for (std::size_t i = 0; i < whole.size(); ++i)
+        for (int value = 0; value < 256; ++value)
         {
-            std::string anders = ganz;
-            anders[i] = static_cast<char>(wert);
-            alleGut = alleGut && pruefe(anders);
+            std::string different = whole;
+            different[i] = static_cast<char>(value);
+            allGood = allGood && check(different);
         }
-    CHECK(alleGut);
+    CHECK(allGood);
     // mitten in der Spur abgeschnitten: die erste Note bleibt, die Datei gilt als beschaedigt
-    const auto halb = readMidi(ganz.substr(0, ganz.size() - 10));
-    REQUIRE(halb);
-    CHECK(halb->damaged);
-    CHECK(halb->voices[0].notes[0] == MidiNote{0, 480, 60, 80});
+    const auto half = readMidi(whole.substr(0, whole.size() - 10));
+    REQUIRE(half);
+    CHECK(half->damaged);
+    CHECK(half->voices[0].notes[0] == MidiNote{0, 480, 60, 80});
 }
 
-TEST_CASE("Loop MIDI 35b Messfall: echte Dateien, je Datei Zahlen zum Vergleich")
+TEST_CASE("Loop MIDI 35b Measurement case: real files; per file numbers for comparison")
 {
-    const char* ordner = std::getenv("LUMIVIZ_MIDI_ORDNER");
-    const char* bericht = std::getenv("LUMIVIZ_MIDI_BERICHT");
-    if (ordner == nullptr || bericht == nullptr)
+    const char* folder = std::getenv("LUMIVIZ_MIDI_ORDNER");
+    const char* report = std::getenv("LUMIVIZ_MIDI_BERICHT");
+    if (folder == nullptr || report == nullptr)
     {
-        MESSAGE("LUMIVIZ_MIDI_ORDNER und LUMIVIZ_MIDI_BERICHT nicht gesetzt - nichts gelesen");
+        MESSAGE("LUMIVIZ_MIDI_ORDNER and LUMIVIZ_MIDI_BERICHT not set - nothing read");
         return;
     }
-    std::ofstream aus(bericht, std::ios::binary);
-    REQUIRE(aus.good());
-    int zahl = 0;
-    for (const auto& eintrag : std::filesystem::recursive_directory_iterator(ordner))
+    std::ofstream out(report, std::ios::binary);
+    REQUIRE(out.good());
+    int number = 0;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(folder))
     {
-        if (eintrag.path().extension() != ".mid") continue;
-        std::ifstream ein(eintrag.path(), std::ios::binary);
-        const std::string inhalt{std::istreambuf_iterator<char>(ein), std::istreambuf_iterator<char>()};
-        const auto datei = readMidi(inhalt);
-        INFO(eintrag.path().filename().string());
-        REQUIRE(datei);
-        CHECK_FALSE(datei->damaged);
+        if (entry.path().extension() != ".mid") continue;
+        std::ifstream in(entry.path(), std::ios::binary);
+        const std::string content{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        const auto file = readMidi(content);
+        INFO(entry.path().filename().string());
+        REQUIRE(file);
+        CHECK_FALSE(file->damaged);
         // eine Quersumme, die an jeder Zeit, Hoehe und Staerke haengt
-        std::uint64_t summe = 0;
-        for (const MidiVoice& stimme : datei->voices)
-            for (const MidiNote& note : stimme.notes)
-                summe += static_cast<std::uint64_t>(note.start * 3 + note.end * 5 + 1) *
-                         static_cast<std::uint64_t>(note.height * 128 + note.strength) * static_cast<std::uint64_t>(stimme.channel + 1);
-        std::size_t regler = 0;
-        for (const MidiChannel& kanal : datei->channels) regler += kanal.controllers.size();
-        aus << eintrag.path().filename().string() << '\t' << datei->lanes << '\t' << datei->noteCount() << '\t' << datei->withoutEnd
-            << '\t' << summe << '\t' << regler << '\t' << datei->tempo.size() << '\n';
-        ++zahl;
+        std::uint64_t sum = 0;
+        for (const MidiVoice& voice : file->voices)
+            for (const MidiNote& note : voice.notes)
+                sum += static_cast<std::uint64_t>(note.start * 3 + note.end * 5 + 1) *
+                         static_cast<std::uint64_t>(note.height * 128 + note.strength) * static_cast<std::uint64_t>(voice.channel + 1);
+        std::size_t control = 0;
+        for (const MidiChannel& channel : file->channels) control += channel.controllers.size();
+        out << entry.path().filename().string() << '\t' << file->lanes << '\t' << file->noteCount() << '\t' << file->withoutEnd
+            << '\t' << sum << '\t' << control << '\t' << file->tempo.size() << '\n';
+        ++number;
     }
-    CHECK(zahl > 0);
+    CHECK(number > 0);
 }

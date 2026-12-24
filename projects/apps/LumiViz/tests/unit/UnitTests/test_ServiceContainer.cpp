@@ -89,7 +89,7 @@ private:
 // Singleton
 // =============================================================================
 
-TEST_CASE("ServiceContainer: Singleton liefert bei jeder Aufloesung dieselbe Instanz")
+TEST_CASE("ServiceContainer: singleton returns the same instance on every resolution")
 {
     ServiceContainer c;
     c.registerSingleton<ICounter, Counter>();
@@ -102,7 +102,7 @@ TEST_CASE("ServiceContainer: Singleton liefert bei jeder Aufloesung dieselbe Ins
     CHECK(second.next() == 2); // gleicher Zustand -> gleiche Instanz
 }
 
-TEST_CASE("ServiceContainer: Interface-zu-Implementierung-Mapping")
+TEST_CASE("ServiceContainer: interface to implementation mapping")
 {
     ServiceContainer c;
     c.registerSingleton<IGreeter, GermanGreeter>();
@@ -110,7 +110,7 @@ TEST_CASE("ServiceContainer: Interface-zu-Implementierung-Mapping")
     CHECK(c.resolve<IGreeter>().greet() == "Hallo");
 }
 
-TEST_CASE("ServiceContainer: Re-Registrierung ersetzt die Implementierung")
+TEST_CASE("ServiceContainer: registering again replaces the implementation")
 {
     ServiceContainer c;
     c.registerSingleton<IGreeter, GermanGreeter>();
@@ -124,7 +124,7 @@ TEST_CASE("ServiceContainer: Re-Registrierung ersetzt die Implementierung")
 // Factory & Instanz
 // =============================================================================
 
-TEST_CASE("ServiceContainer: Factory-Singleton mit Abhaengigkeits-Aufloesung")
+TEST_CASE("ServiceContainer: factory singleton with dependency resolution")
 {
     ServiceContainer c;
     c.registerSingleton<IGreeter, GermanGreeter>();
@@ -135,7 +135,7 @@ TEST_CASE("ServiceContainer: Factory-Singleton mit Abhaengigkeits-Aufloesung")
     CHECK(c.resolve<IComposite>().greetTwice() == "Hallo Hallo");
 }
 
-TEST_CASE("ServiceContainer: registerInstance behaelt die uebergebene Instanz")
+TEST_CASE("ServiceContainer: registerInstance keeps the instance that is passed")
 {
     ServiceContainer c;
     auto greeter = std::make_unique<EnglishGreeter>();
@@ -150,7 +150,7 @@ TEST_CASE("ServiceContainer: registerInstance behaelt die uebergebene Instanz")
 // Transient
 // =============================================================================
 
-TEST_CASE("ServiceContainer: createTransient erzeugt jedes Mal eine neue Instanz")
+TEST_CASE("ServiceContainer: createTransient creates a new instance every time")
 {
     ServiceContainer c;
     c.registerTransient<ICounter, Counter>();
@@ -163,7 +163,7 @@ TEST_CASE("ServiceContainer: createTransient erzeugt jedes Mal eine neue Instanz
     CHECK(b->next() == 1); // unabhaengiger Zustand
 }
 
-TEST_CASE("ServiceContainer: createTransient auf Unregistriertes wirft"
+TEST_CASE("ServiceContainer: createTransient on something unregistered throws"
           )
 {
     ServiceContainer c;
@@ -175,7 +175,7 @@ TEST_CASE("ServiceContainer: createTransient auf Unregistriertes wirft"
 // (Dangling/UB). Neue Semantik: Transients sind ueber resolve/tryResolve NICHT
 // beziehbar (tryResolve -> nullptr, resolve -> wirft) — Ownership nur ueber
 // createTransient().
-TEST_CASE("ServiceContainer: resolve/tryResolve auf Transient liefert nullptr bzw. wirft")
+TEST_CASE("ServiceContainer: resolve/tryResolve on a transient returns nullptr or throws")
 {
     ServiceContainer c;
     c.registerTransient<ICounter, Counter>();
@@ -211,7 +211,7 @@ TEST_CASE("ServiceContainer: has/unregister/clear")
     CHECK_FALSE(c.has<ICounter>());
 }
 
-TEST_CASE("ServiceContainer: resolve auf Unregistriertes wirft, tryResolve liefert nullptr")
+TEST_CASE("ServiceContainer: resolve on something unregistered throws and tryResolve returns nullptr")
 {
     ServiceContainer c;
     CHECK_THROWS_AS((void)c.resolve<IGreeter>(), std::runtime_error);

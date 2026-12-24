@@ -25,144 +25,144 @@ namespace
 
 namespace ds = lumi::core::databackup;
 
-QByteArray liesBytes(const QString& pfad)
+QByteArray readBytes(const QString& filePath)
 {
-    QFile datei(pfad);
-    return datei.open(QIODevice::ReadOnly) ? datei.readAll() : QByteArray("<fehlt>");
+    QFile file(filePath);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("<fehlt>");
 }
 
-const pb::PackageFile* findeDatei(const pb::PackageContent& inhalt, const QString& pfad)
+const pb::PackageFile* findFile(const pb::PackageContent& content, const QString& filePath)
 {
-    for (const pb::PackageFile& d : inhalt.files)
-        if (d.filePath == pfad) return &d;
+    for (const pb::PackageFile& d : content.files)
+        if (d.filePath == filePath) return &d;
     return nullptr;
 }
 
 /// Das Manifest eines Pakets aendern und das Paket neu schreiben.
-void aendereManifest(const QString& paket, const std::function<void(QJsonObject&)>& aendere)
+void changeManifest(const QString& package, const std::function<void(QJsonObject&)>& change)
 {
-    std::vector<lumi::core::ZipEntry> eintraege;
-    REQUIRE(lumi::core::readZip(paket, eintraege));
-    for (auto& e : eintraege)
+    std::vector<lumi::core::ZipEntry> entries;
+    REQUIRE(lumi::core::readZip(package, entries));
+    for (auto& e : entries)
     {
         if (e.name != QStringLiteral("manifest.json")) continue;
         QJsonObject m = QJsonDocument::fromJson(e.data).object();
-        aendere(m);
+        change(m);
         e.data = QJsonDocument(m).toJson();
     }
-    REQUIRE(lumi::core::writeZip(paket, eintraege));
+    REQUIRE(lumi::core::writeZip(package, entries));
 }
 
 }  // namespace
 
 TEST_SUITE("Publish")
 {
-    TEST_CASE("Publish Import: ein Loop in einen leeren Benutzerordner — alles kommt an und klingt, wie es soll")
+    TEST_CASE("Publish Import: a loop into an empty user folder — everything arrives and sounds as it should")
     {
         const PublishApp app;
-        const Bestand b;
-        const QString paket = packeTitan(b);
-        CHECK(pb::isPackage(paket));
-        const Empfaenger e(b.tmp.path());
+        const Inventory b;
+        const QString package = packTitan(b);
+        CHECK(pb::isPackage(package));
+        const Receiver e(b.tmp.path());
 
-        const pb::PackageContent inhalt = pb::openPackage(paket);
-        REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
-        CHECK(inhalt.art == pb::Art::Loop);
-        CHECK(inhalt.needsTarget());
-        CHECK(inhalt.fileName() == QStringLiteral("titan.lvloop"));
-        CHECK(inhalt.appVersion == QStringLiteral("1.2.3"));
-        CHECK(inhalt.files.size() == 7);
-        CHECK(inhalt.taken() == 0);
-        CHECK(inhalt.bundled.size() == 4);
-        CHECK(inhalt.bundledMissingHere.empty());
-        REQUIRE(inhalt.missing.size() == 1);
-        CHECK(inhalt.missing.front().ref == QStringLiteral("user:gibt_es_nicht"));
-        const pb::PackageFile* pump = findeDatei(inhalt, QStringLiteral("data/instruments/pump_bass.lvinst"));
+        const pb::PackageContent content = pb::openPackage(package);
+        REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
+        CHECK(content.art == pb::Art::Loop);
+        CHECK(content.needsTarget());
+        CHECK(content.fileName() == QStringLiteral("titan.lvloop"));
+        CHECK(content.appVersion == QStringLiteral("1.2.3"));
+        CHECK(content.files.size() == 7);
+        CHECK(content.taken() == 0);
+        CHECK(content.bundled.size() == 4);
+        CHECK(content.bundledMissingHere.empty());
+        REQUIRE(content.missing.size() == 1);
+        CHECK(content.missing.front().ref == QStringLiteral("user:gibt_es_nicht"));
+        const pb::PackageFile* pump = findFile(content, QStringLiteral("data/instruments/pump_bass.lvinst"));
         REQUIRE(pump != nullptr);
         CHECK_FALSE(pump->ownAtSender);
         CHECK(pump->namedBy == QStringList{QStringLiteral("titan")});
 
         // ohne Ablageort fuer den Loop geht nichts
-        const pb::PackageResult ohneZiel = pb::importPackage(paket, {});
-        CHECK_FALSE(ohneZiel.ok);
-        CHECK(QDir(e.instrumente).isEmpty());
+        const pb::PackageResult withoutTarget = pb::importPackage(package, {});
+        CHECK_FALSE(withoutTarget.ok);
+        CHECK(QDir(e.instruments).isEmpty());
 
-        const QString loopZiel = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
-        const pb::PackageResult ergebnis = pb::importPackage(paket, {{}, loopZiel});
-        REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
-        CHECK(ergebnis.fresh == 7);
-        CHECK(ergebnis.renamed + ergebnis.replaced + ergebnis.same + ergebnis.ownTaken == 0);
-        CHECK(ergebnis.mainFile == loopZiel);
+        const QString loopTarget = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
+        const pb::PackageResult result = pb::importPackage(package, {{}, loopTarget});
+        REQUIRE_MESSAGE(result.ok, result.errorText.toStdString());
+        CHECK(result.fresh == 7);
+        CHECK(result.renamed + result.replaced + result.same + result.ownTaken == 0);
+        CHECK(result.mainFile == loopTarget);
 
         // der Loop nennt nur noch eigene Dinge des Empfaengers — und die gibt es
         lp::Loop loop;
-        REQUIRE(lp::loadLoop(loopZiel, loop));
+        REQUIRE(lp::loadLoop(loopTarget, loop));
         CHECK(loop.pattern.at(0).kit == QStringLiteral("user:mein"));
         CHECK(loop.pattern.at(0).lanes.at(1).instrument == QStringLiteral("user:pump_bass"));
         CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
         lp::Instrument pumpInstrument;
         REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pumpInstrument));
         CHECK(pumpInstrument.layers.at(0).sample == QStringLiteral("user:snare_hit"));
-        CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
-        CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:kick_2"))) == "ein anderer kick");
+        CHECK(readBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
+        CHECK(readBytes(lp::sampleFile(QStringLiteral("user:kick_2"))) == "ein anderer kick");
         lp::DrumKit kit;
         REQUIRE(lp::holeKit(QStringLiteral("user:mein"), kit));
         CHECK(kit.sounds.at(1).instrument == QStringLiteral("user:bass"));
-        lumi::shape::Drawing herz;
-        CHECK(lumi::shape::getDrawing(QStringLiteral("user:herz"), herz));
+        lumi::shape::Drawing heart;
+        CHECK(lumi::shape::getDrawing(QStringLiteral("user:herz"), heart));
 
         // ein zweiter Import: alles ist gleich, nichts wird geschrieben
-        const pb::PackageContent nochmal = pb::openPackage(paket);
-        REQUIRE(nochmal.ok);
-        CHECK(nochmal.taken() == 0);
-        const pb::PackageResult zweiter = pb::importPackage(paket, {{}, loopZiel});
-        REQUIRE(zweiter.ok);
-        CHECK(zweiter.same == 7);
-        CHECK(zweiter.renamed == 0);
+        const pb::PackageContent again = pb::openPackage(package);
+        REQUIRE(again.ok);
+        CHECK(again.taken() == 0);
+        const pb::PackageResult second = pb::importPackage(package, {{}, loopTarget});
+        REQUIRE(second.ok);
+        CHECK(second.same == 7);
+        CHECK(second.renamed == 0);
     }
 
-    TEST_CASE("Publish Import: gleiche Namen — Keep both benennt um und schreibt mit, Use mine und Replace mine (P6 a)")
+    TEST_CASE("Publish Import: same names — Keep both renames and rewrites the references; Use mine and Replace mine (P6 a)")
     {
         const PublishApp app;
-        const Bestand b;
-        const QString paket = packeTitan(b);
-        const Empfaenger e(b.tmp.path());
+        const Inventory b;
+        const QString package = packTitan(b);
+        const Receiver e(b.tmp.path());
         // beim Empfaenger: ein anderer bass, derselbe kick, eine andere snare_hit unter anderer Endung
-        lp::Instrument seiner;
-        seiner.title = QStringLiteral("Empfaenger Bass");
-        REQUIRE(lp::saveInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
-        lege(QDir(e.samples).filePath(QStringLiteral("kick.wav")), "eigener kick");
-        lege(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac")), "andere snare");
+        lp::Instrument theirs;
+        theirs.title = QStringLiteral("Empfaenger Bass");
+        REQUIRE(lp::saveInstrument(theirs, QDir(e.instruments).filePath(QStringLiteral("bass.lvinst"))));
+        place(QDir(e.samples).filePath(QStringLiteral("kick.wav")), "eigener kick");
+        place(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac")), "andere snare");
 
-        const pb::PackageContent inhalt = pb::openPackage(paket);
-        REQUIRE(inhalt.ok);
-        CHECK(inhalt.taken() == 2);
-        CHECK(findeDatei(inhalt, QStringLiteral("data/samples/kick.wav"))->state == ds::State::Same);
-        const pb::PackageFile* snare = findeDatei(inhalt, QStringLiteral("data/samples/snare_hit.wav"));
+        const pb::PackageContent content = pb::openPackage(package);
+        REQUIRE(content.ok);
+        CHECK(content.taken() == 2);
+        CHECK(findFile(content, QStringLiteral("data/samples/kick.wav"))->state == ds::State::Same);
+        const pb::PackageFile* snare = findFile(content, QStringLiteral("data/samples/snare_hit.wav"));
         REQUIRE(snare != nullptr);
         CHECK(snare->state == ds::State::NameTaken);
         CHECK(QFileInfo(snare->ownFile).fileName() == QStringLiteral("snare_hit.flac"));
 
-        const QString loopZiel = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
-        SUBCASE("Keep both (Vorgabe): bass_2 und snare_hit_2, das Paket nennt sie")
+        const QString loopTarget = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
+        SUBCASE("Keep both (default): bass_2 and snare_hit_2 and the package names them")
         {
-            const pb::PackageResult ergebnis = pb::importPackage(paket, {{}, loopZiel});
-            REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
-            CHECK(ergebnis.renamed == 2);
-            CHECK(ergebnis.same == 1);
-            CHECK(ergebnis.fresh == 4);
-            CHECK(ergebnis.renamings.contains(QStringLiteral("bass → bass_2")));
+            const pb::PackageResult result = pb::importPackage(package, {{}, loopTarget});
+            REQUIRE_MESSAGE(result.ok, result.errorText.toStdString());
+            CHECK(result.renamed == 2);
+            CHECK(result.same == 1);
+            CHECK(result.fresh == 4);
+            CHECK(result.renamings.contains(QStringLiteral("bass → bass_2")));
 
-            lp::Instrument eigener;
-            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), eigener));
-            CHECK(eigener.title == QStringLiteral("Empfaenger Bass"));  // die eigene bleibt
-            lp::Instrument mitgebracht;
-            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass_2"), mitgebracht));
-            CHECK(mitgebracht.title == QStringLiteral("Mein Bass"));
-            CHECK(mitgebracht.layers.at(0).sample == QStringLiteral("user:kick"));  // gleich: die eigene
+            lp::Instrument own;
+            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), own));
+            CHECK(own.title == QStringLiteral("Empfaenger Bass"));  // die eigene bleibt
+            lp::Instrument broughtAlong;
+            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass_2"), broughtAlong));
+            CHECK(broughtAlong.title == QStringLiteral("Mein Bass"));
+            CHECK(broughtAlong.layers.at(0).sample == QStringLiteral("user:kick"));  // gleich: die eigene
 
             lp::Loop loop;
-            REQUIRE(lp::loadLoop(loopZiel, loop));
+            REQUIRE(lp::loadLoop(loopTarget, loop));
             CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass_2"));
             lp::DrumKit kit;
             REQUIRE(lp::holeKit(QStringLiteral("user:mein"), kit));
@@ -170,87 +170,87 @@ TEST_SUITE("Publish")
             lp::Instrument pump;
             REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pump));
             CHECK(pump.layers.at(0).sample == QStringLiteral("user:snare_hit_2"));
-            CHECK(liesBytes(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac"))) == "andere snare");
-            CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:snare_hit_2"))) == "snare");
+            CHECK(readBytes(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac"))) == "andere snare");
+            CHECK(readBytes(lp::sampleFile(QStringLiteral("user:snare_hit_2"))) == "snare");
         }
-        SUBCASE("Use mine fuer bass, Replace mine fuer snare_hit")
+        SUBCASE("Use mine for bass; Replace mine for snare_hit")
         {
-            pb::PackageSelection wahl{{}, loopZiel};
-            wahl.perFile[QStringLiteral("data/instruments/bass.lvinst")] = ds::Choice::Mine;
-            wahl.perFile[QStringLiteral("data/samples/snare_hit.wav")] = ds::Choice::Imported;
-            const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-            REQUIRE(ergebnis.ok);
-            CHECK(ergebnis.ownTaken == 1);
-            CHECK(ergebnis.replaced == 1);
-            CHECK(ergebnis.renamed == 0);
+            pb::PackageSelection choice{{}, loopTarget};
+            choice.perFile[QStringLiteral("data/instruments/bass.lvinst")] = ds::Choice::Mine;
+            choice.perFile[QStringLiteral("data/samples/snare_hit.wav")] = ds::Choice::Imported;
+            const pb::PackageResult result = pb::importPackage(package, choice);
+            REQUIRE(result.ok);
+            CHECK(result.ownTaken == 1);
+            CHECK(result.replaced == 1);
+            CHECK(result.renamed == 0);
 
             lp::Loop loop;
-            REQUIRE(lp::loadLoop(loopZiel, loop));
+            REQUIRE(lp::loadLoop(loopTarget, loop));
             CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
-            lp::Instrument eigener;
-            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), eigener));
-            CHECK(eigener.title == QStringLiteral("Empfaenger Bass"));
+            lp::Instrument own;
+            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), own));
+            CHECK(own.title == QStringLiteral("Empfaenger Bass"));
             CHECK_FALSE(QFileInfo::exists(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac"))));
-            CHECK(liesBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
+            CHECK(readBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
         }
     }
 
-    TEST_CASE("Publish Import: abgewiesen — eine Datensicherung, ein verdorbener Pfad; Mitgeliefertes, das hier fehlt")
+    TEST_CASE("Publish Import: rejected — a data backup; a corrupted path; bundled content that is missing here")
     {
         const PublishApp app;
-        const Bestand b;
-        const QString paket = packeTitan(b);
-        const Empfaenger e(b.tmp.path());
+        const Inventory b;
+        const QString package = packTitan(b);
+        const Receiver e(b.tmp.path());
 
         // eine Datensicherung (Fassung 1) ist kein Paket
-        const QString sicherung = QDir(b.tmp.path()).filePath(QStringLiteral("sicherung.lvdata"));
+        const QString backup = QDir(b.tmp.path()).filePath(QStringLiteral("sicherung.lvdata"));
         REQUIRE(ds::exportData(QDir(b.tmp.path()).filePath(QStringLiteral("user")), {{QStringLiteral("samples")}, false},
-                               {}, sicherung, QStringLiteral("1.2.3"))
+                               {}, backup, QStringLiteral("1.2.3"))
                     .ok);
-        CHECK_FALSE(pb::isPackage(sicherung));
-        const pb::PackageContent keins = pb::openPackage(sicherung);
-        CHECK_FALSE(keins.ok);
-        CHECK(keins.errorText.contains(QStringLiteral("backup")));
+        CHECK_FALSE(pb::isPackage(backup));
+        const pb::PackageContent none = pb::openPackage(backup);
+        CHECK_FALSE(none.ok);
+        CHECK(none.errorText.contains(QStringLiteral("backup")));
 
-        SUBCASE("ein Pfad, der hinausfuehrt")
+        SUBCASE("a path that leads outside")
         {
-            aendereManifest(paket, [](QJsonObject& m) {
+            changeManifest(package, [](QJsonObject& m) {
                 QJsonObject p = m.value(QStringLiteral("package")).toObject();
-                QJsonArray dateien = p.value(QStringLiteral("files")).toArray();
-                QJsonObject erste = dateien.at(0).toObject();
-                erste.insert(QStringLiteral("path"), QStringLiteral("data/instruments/../../raus.lvinst"));
-                dateien.replace(0, erste);
-                p.insert(QStringLiteral("files"), dateien);
+                QJsonArray files = p.value(QStringLiteral("files")).toArray();
+                QJsonObject first = files.at(0).toObject();
+                first.insert(QStringLiteral("path"), QStringLiteral("data/instruments/../../raus.lvinst"));
+                files.replace(0, first);
+                p.insert(QStringLiteral("files"), files);
                 m.insert(QStringLiteral("package"), p);
             });
-            const pb::PackageContent inhalt = pb::openPackage(paket);
-            CHECK_FALSE(inhalt.ok);
-            CHECK(inhalt.errorText.contains(QStringLiteral("damaged")));
-            CHECK_FALSE(pb::importPackage(paket, {{}, QDir(e.loops).filePath(QStringLiteral("t.lvloop"))}).ok);
-            CHECK(QDir(e.instrumente).isEmpty());
+            const pb::PackageContent content = pb::openPackage(package);
+            CHECK_FALSE(content.ok);
+            CHECK(content.errorText.contains(QStringLiteral("damaged")));
+            CHECK_FALSE(pb::importPackage(package, {{}, QDir(e.loops).filePath(QStringLiteral("t.lvloop"))}).ok);
+            CHECK(QDir(e.instruments).isEmpty());
         }
-        SUBCASE("eine neuere Fassung")
+        SUBCASE("a newer version")
         {
-            aendereManifest(paket, [](QJsonObject& m) { m.insert(QStringLiteral("version"), 3); });
-            const pb::PackageContent inhalt = pb::openPackage(paket);
-            CHECK_FALSE(inhalt.ok);
-            CHECK(inhalt.errorText.contains(QStringLiteral("newer")));
+            changeManifest(package, [](QJsonObject& m) { m.insert(QStringLiteral("version"), 3); });
+            const pb::PackageContent content = pb::openPackage(package);
+            CHECK_FALSE(content.ok);
+            CHECK(content.errorText.contains(QStringLiteral("newer")));
         }
-        SUBCASE("Mitgeliefertes, das es hier nicht gibt, wird genannt")
+        SUBCASE("bundled content that does not exist here is named")
         {
-            aendereManifest(paket, [](QJsonObject& m) {
+            changeManifest(package, [](QJsonObject& m) {
                 QJsonObject p = m.value(QStringLiteral("package")).toObject();
-                QJsonArray mit = p.value(QStringLiteral("bundled")).toArray();
-                mit.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("sample")},
+                QJsonArray with = p.value(QStringLiteral("bundled")).toArray();
+                with.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("sample")},
                                        {QStringLiteral("reference"), QStringLiteral("lib:gibt_es_hier_nicht")}});
-                mit.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("lvinst")},
+                with.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("lvinst")},
                                        {QStringLiteral("reference"), QStringLiteral("gibt_es_hier_nicht")}});
-                p.insert(QStringLiteral("bundled"), mit);
+                p.insert(QStringLiteral("bundled"), with);
                 m.insert(QStringLiteral("package"), p);
             });
-            const pb::PackageContent inhalt = pb::openPackage(paket);
-            REQUIRE(inhalt.ok);
-            CHECK(inhalt.bundledMissingHere ==
+            const pb::PackageContent content = pb::openPackage(package);
+            REQUIRE(content.ok);
+            CHECK(content.bundledMissingHere ==
                   std::vector<pb::Ref>{{pb::Art::Sample, QStringLiteral("lib:gibt_es_hier_nicht")},
                                            {pb::Art::Instrument, QStringLiteral("gibt_es_hier_nicht")}});
         }

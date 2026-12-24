@@ -64,23 +64,23 @@ namespace
 Loop probe()
 {
     Loop loop;
-    Pattern grund;
-    grund.name = QStringLiteral("Grund");
-    grund.bars = 4;
-    grund.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false},
+    Pattern reason;
+    reason.name = QStringLiteral("Grund");
+    reason.bars = 4;
+    reason.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false},
                     {QStringLiteral("Snare"), QStringLiteral("kit:snare"), 0.8, 0.0, false}};
-    grund.rows = {std::vector<double>(64, 0.0), std::vector<double>(64, 0.0)};
-    for (int takt = 0; takt < 4; ++takt)
+    reason.rows = {std::vector<double>(64, 0.0), std::vector<double>(64, 0.0)};
+    for (int bar = 0; bar < 4; ++bar)
     {
-        grund.rows[0][static_cast<std::size_t>(takt * 16)] = 1.0;       // Schlag 1
-        grund.rows[0][static_cast<std::size_t>(takt * 16 + 8)] = 0.5;   // Schlag 3
-        grund.rows[1][static_cast<std::size_t>(takt * 16 + 4)] = 1.0;   // Schlag 2
-        grund.rows[1][static_cast<std::size_t>(takt * 16 + 13)] = 0.7;  // im Schlag 4, zweites Sechzehntel
+        reason.rows[0][static_cast<std::size_t>(bar * 16)] = 1.0;       // Schlag 1
+        reason.rows[0][static_cast<std::size_t>(bar * 16 + 8)] = 0.5;   // Schlag 3
+        reason.rows[1][static_cast<std::size_t>(bar * 16 + 4)] = 1.0;   // Schlag 2
+        reason.rows[1][static_cast<std::size_t>(bar * 16 + 13)] = 0.7;  // im Schlag 4, zweites Sechzehntel
     }
     Pattern fill;
     fill.name = QStringLiteral("Fill");
     fill.bars = 4;
-    loop.pattern = {grund, fill};
+    loop.pattern = {reason, fill};
     loop.channels = {{QStringLiteral("Drums"),
                      true,
                      {{QStringLiteral("Grund"), 0, 1}, {QStringLiteral("Grund"), 4, 1}, {QStringLiteral("Fill"), 12, 1}}},
@@ -89,48 +89,48 @@ Loop probe()
     return loop;
 }
 
-bool inOrdnung(const Loop& loop)
+bool isInOrder(const Loop& loop)
 {
-    Loop gerichtet = loop;
-    QStringList bericht;
-    gerichtet.sanitize(&bericht);
-    return bericht.isEmpty() && gerichtet == loop;
+    Loop sanitized = loop;
+    QStringList report;
+    sanitized.sanitize(&report);
+    return report.isEmpty() && sanitized == loop;
 }
 
-void maus(QWidget& ziel, QEvent::Type art, QPoint ort, Qt::MouseButton taste, Qt::MouseButtons tasten)
+void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons keys)
 {
-    QMouseEvent ereignis(art, QPointF(ort), QPointF(ziel.mapToGlobal(ort)), taste, tasten, Qt::NoModifier);
-    QCoreApplication::sendEvent(&ziel, &ereignis);
+    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), pianoKey, keys, Qt::NoModifier);
+    QCoreApplication::sendEvent(&target, &event);
 }
 
-void klick(QWidget& ziel, QPoint ort)
+void click(QWidget& target, QPoint place)
 {
-    maus(ziel, QEvent::MouseButtonPress, ort, Qt::LeftButton, Qt::LeftButton);
-    maus(ziel, QEvent::MouseButtonRelease, ort, Qt::LeftButton, Qt::NoButton);
+    mouse(target, QEvent::MouseButtonPress, place, Qt::LeftButton, Qt::LeftButton);
+    mouse(target, QEvent::MouseButtonRelease, place, Qt::LeftButton, Qt::NoButton);
 }
 
 /// Ein Klick mit gedrueckter Shift-Taste (in der Zeile der Takte: die Einfuegemarke, B4 b).
-void shiftKlick(QWidget& ziel, QPoint ort)
+void shiftClick(QWidget& target, QPoint place)
 {
-    for (const auto& [art, tasten] : {std::pair{QEvent::MouseButtonPress, Qt::MouseButtons(Qt::LeftButton)},
+    for (const auto& [art, keys] : {std::pair{QEvent::MouseButtonPress, Qt::MouseButtons(Qt::LeftButton)},
                                       std::pair{QEvent::MouseButtonRelease, Qt::MouseButtons(Qt::NoButton)}})
     {
-        QMouseEvent ereignis(art, QPointF(ort), QPointF(ziel.mapToGlobal(ort)), Qt::LeftButton, tasten, Qt::ShiftModifier);
-        QCoreApplication::sendEvent(&ziel, &ereignis);
+        QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::ShiftModifier);
+        QCoreApplication::sendEvent(&target, &event);
     }
 }
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopDrumEditor"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -142,44 +142,44 @@ struct EigeneEinstellungen
 
 TEST_SUITE("LoopDrumEditor")
 {
-    TEST_CASE("Loop bearbeiten: einen Clip von seiner Basis loesen")
+    TEST_CASE("Loop editing: detach a clip from its base")
     {
         Loop loop = probe();
-        REQUIRE(inOrdnung(loop));
+        REQUIRE(isInOrder(loop));
         CHECK(baseUsers(loop, QStringLiteral("Grund")) == 3);
         CHECK(newBaseFrom(loop, 0, 1) == QStringLiteral("Grund 2"));
         CHECK(loop.channels[0].clips[1].pattern == QStringLiteral("Grund 2"));
         CHECK(baseUsers(loop, QStringLiteral("Grund")) == 2);
         REQUIRE(loop.findPattern(QStringLiteral("Grund 2")) != nullptr);
         // die Kopie traegt denselben Inhalt
-        Pattern kopie = *loop.findPattern(QStringLiteral("Grund 2"));
-        kopie.name = QStringLiteral("Grund");
-        CHECK(kopie == *loop.findPattern(QStringLiteral("Grund")));
+        Pattern copy = *loop.findPattern(QStringLiteral("Grund 2"));
+        copy.name = QStringLiteral("Grund");
+        CHECK(copy == *loop.findPattern(QStringLiteral("Grund")));
         // der naechste freie Name
         CHECK(newBaseFrom(loop, 1, 0) == QStringLiteral("Grund 3"));
         // der letzte Clip der Basis: das Original geht mit
         CHECK(newBaseFrom(loop, 0, 0) == QStringLiteral("Grund 4"));
         CHECK(loop.findPattern(QStringLiteral("Grund")) == nullptr);
         CHECK(newBaseFrom(loop, 0, 9).isEmpty());
-        CHECK(inOrdnung(loop));
+        CHECK(isInOrder(loop));
     }
 
-    TEST_CASE("Loop bearbeiten: die Laenge des Musters — seine Clips wachsen mit, Clips dahinter ruecken")
+    TEST_CASE("Loop editing: the length of the pattern — its clips grow along and clips behind move on")
     {
         Loop loop = probe();
         REQUIRE(setPatternBars(loop, QStringLiteral("Grund"), 6));
-        const Pattern* grund = loop.findPattern(QStringLiteral("Grund"));
-        REQUIRE(grund != nullptr);
-        CHECK(grund->bars == 6);
-        CHECK(grund->rows[0].size() == 96);
-        CHECK(grund->rows[0][48] == 1.0);  // was da war, bleibt
-        CHECK(grund->rows[0][64] == 0.0);  // angehaengt wird Stille
+        const Pattern* reason = loop.findPattern(QStringLiteral("Grund"));
+        REQUIRE(reason != nullptr);
+        CHECK(reason->bars == 6);
+        CHECK(reason->rows[0].size() == 96);
+        CHECK(reason->rows[0][48] == 1.0);  // was da war, bleibt
+        CHECK(reason->rows[0][64] == 0.0);  // angehaengt wird Stille
         // Drums: 0 bis 6, dann 6 bis 12 (rueckt von 4), Fill bleibt bei 12
         CHECK(loop.channels[0].clips[0].startBar == 0);
         CHECK(loop.channels[0].clips[1].startBar == 6);
         CHECK(loop.channels[0].clips[2].startBar == 12);
         CHECK(loop.channels[1].clips[0].startBar == 8);
-        CHECK(inOrdnung(loop));
+        CHECK(isInOrder(loop));
 
         // noch laenger: jetzt rueckt auch Fill
         REQUIRE(setPatternBars(loop, QStringLiteral("Grund"), 8));
@@ -195,167 +195,167 @@ TEST_SUITE("LoopDrumEditor")
         REQUIRE(setPatternBars(loop, QStringLiteral("Grund"), 999));
         CHECK(loop.findPattern(QStringLiteral("Grund"))->bars == kBarsMax);
         CHECK_FALSE(setPatternBars(loop, QStringLiteral("gibt es nicht"), 8));
-        CHECK(inOrdnung(loop));
+        CHECK(isInOrder(loop));
     }
 
-    TEST_CASE("Loop bearbeiten: das Raster — jeder Schritt bleibt an seiner Stelle im Takt, wo es sie noch gibt")
+    TEST_CASE("Loop editing: the grid — every step stays at its position in the bar where it still exists")
     {
         Loop loop = probe();
         CHECK_FALSE(setGrid(loop, 4, 4));  // schon so
         // groeber: zwei Schritte je Schlag — die Achtel bleiben, die Sechzehntel dazwischen gehen
         REQUIRE(setGrid(loop, 4, 2));
         CHECK(loop.stepsPerBar() == 8);
-        const Pattern* grund = loop.findPattern(QStringLiteral("Grund"));
-        REQUIRE(grund->rows[0].size() == 32);
-        CHECK(grund->rows[0][0] == 1.0);   // Schlag 1
-        CHECK(grund->rows[0][4] == 0.5);   // Schlag 3
-        CHECK(grund->rows[1][2] == 1.0);   // Schlag 2
-        CHECK(grund->rows[1][6] == 0.0);   // das zweite Sechzehntel im Schlag 4 gibt es nicht mehr
-        CHECK(grund->rows[1][7] == 0.0);
-        CHECK(inOrdnung(loop));
+        const Pattern* reason = loop.findPattern(QStringLiteral("Grund"));
+        REQUIRE(reason->rows[0].size() == 32);
+        CHECK(reason->rows[0][0] == 1.0);   // Schlag 1
+        CHECK(reason->rows[0][4] == 0.5);   // Schlag 3
+        CHECK(reason->rows[1][2] == 1.0);   // Schlag 2
+        CHECK(reason->rows[1][6] == 0.0);   // das zweite Sechzehntel im Schlag 4 gibt es nicht mehr
+        CHECK(reason->rows[1][7] == 0.0);
+        CHECK(isInOrder(loop));
 
         // feiner: jeder Schritt steht, wo er stand
-        Loop fein = probe();
-        REQUIRE(setGrid(fein, 4, 8));
-        const Pattern* f = fein.findPattern(QStringLiteral("Grund"));
+        Loop fine = probe();
+        REQUIRE(setGrid(fine, 4, 8));
+        const Pattern* f = fine.findPattern(QStringLiteral("Grund"));
         REQUIRE(f->rows[1].size() == 128);
         CHECK(f->rows[1][8] == 1.0);    // Schlag 2
         CHECK(f->rows[1][26] == 0.7);   // Schlag 4, zweites Sechzehntel = drittes Zweiunddreissigstel
         CHECK(f->rows[1][25] == 0.0);
-        CHECK(inOrdnung(fein));
+        CHECK(isInOrder(fine));
 
         // weniger Schlaege je Takt: der vierte Schlag faellt weg, die ersten drei bleiben
-        Loop drei = probe();
-        REQUIRE(setGrid(drei, 3, 4));
-        const Pattern* d = drei.findPattern(QStringLiteral("Grund"));
+        Loop three = probe();
+        REQUIRE(setGrid(three, 3, 4));
+        const Pattern* d = three.findPattern(QStringLiteral("Grund"));
         REQUIRE(d->rows[0].size() == 48);
         CHECK(d->rows[0][0] == 1.0);
         CHECK(d->rows[0][8] == 0.5);
         CHECK(d->rows[0][12] == 1.0);  // der naechste Takt beginnt jetzt hier
         CHECK(d->rows[1][4] == 1.0);
-        CHECK(inOrdnung(drei));
+        CHECK(isInOrder(three));
         // in ihren Grenzen
-        REQUIRE(setGrid(drei, 99, 0));
-        CHECK(drei.beatsPerBar == kGridMax);
-        CHECK(drei.stepsPerBeat == 1);
+        REQUIRE(setGrid(three, 99, 0));
+        CHECK(three.beatsPerBar == kGridMax);
+        CHECK(three.stepsPerBeat == 1);
     }
 
-    TEST_CASE("Loop bearbeiten: Spuren anhaengen und entfernen")
+    TEST_CASE("Loop editing: append and remove tracks")
     {
         Loop loop = probe();
         const QStringList kit = {QStringLiteral("kit:clap"), QStringLiteral("kit:kick"), QStringLiteral("kit:snare")};
         CHECK(addTrack(loop, QStringLiteral("Grund"), kit) == 2);
-        const Pattern* grund = loop.findPattern(QStringLiteral("Grund"));
-        CHECK(grund->lanes[2].name == QStringLiteral("Track 1"));
-        CHECK(grund->lanes[2].sound == QStringLiteral("kit:clap"));  // der erste, den das Muster noch nicht spielt
-        CHECK(grund->rows[2].size() == 64);
+        const Pattern* reason = loop.findPattern(QStringLiteral("Grund"));
+        CHECK(reason->lanes[2].name == QStringLiteral("Track 1"));
+        CHECK(reason->lanes[2].sound == QStringLiteral("kit:clap"));  // der erste, den das Muster noch nicht spielt
+        CHECK(reason->rows[2].size() == 64);
         CHECK(addTrack(loop, QStringLiteral("Grund"), kit) == 3);
-        grund = loop.findPattern(QStringLiteral("Grund"));
-        CHECK(grund->lanes[3].name == QStringLiteral("Track 2"));
-        CHECK(grund->lanes[3].sound.isEmpty());  // alle vergeben
+        reason = loop.findPattern(QStringLiteral("Grund"));
+        CHECK(reason->lanes[3].name == QStringLiteral("Track 2"));
+        CHECK(reason->lanes[3].sound.isEmpty());  // alle vergeben
         // ein leeres Muster bekommt seine erste Spur
         CHECK(addTrack(loop, QStringLiteral("Fill"), {}) == 0);
         CHECK(addTrack(loop, QStringLiteral("gibt es nicht"), kit) == -1);
-        CHECK(inOrdnung(loop));
+        CHECK(isInOrder(loop));
 
         CHECK(deleteTrack(loop, QStringLiteral("Grund"), 0));
-        grund = loop.findPattern(QStringLiteral("Grund"));
-        REQUIRE(grund->lanes.size() == 3);
-        CHECK(grund->lanes[0].name == QStringLiteral("Snare"));
-        CHECK(grund->rows[0][4] == 1.0);  // ihre Zeile ist mitgekommen
+        reason = loop.findPattern(QStringLiteral("Grund"));
+        REQUIRE(reason->lanes.size() == 3);
+        CHECK(reason->lanes[0].name == QStringLiteral("Snare"));
+        CHECK(reason->rows[0][4] == 1.0);  // ihre Zeile ist mitgekommen
         CHECK_FALSE(deleteTrack(loop, QStringLiteral("Grund"), 3));
-        CHECK(inOrdnung(loop));
+        CHECK(isInOrder(loop));
     }
 
-    TEST_CASE("Schritt-Raster: ein Klick schaltet, Ziehen malt, unten zieht man die Lautstaerke")
+    TEST_CASE("Step grid: a click toggles; dragging paints; at the bottom the volume is dragged")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        StepGrid raster;  // nicht gezeigt: kein Fenster
+        StepGrid grid;  // nicht gezeigt: kein Fenster
         const Loop loop = probe();
-        raster.setPattern(loop.pattern[0], 4, 4);
-        CHECK_FALSE(raster.grab().isNull());
+        grid.setPattern(loop.pattern[0], 4, 4);
+        CHECK_FALSE(grid.grab().isNull());
 
-        int aenderungen = 0;
-        QString zuletzt;
-        QObject::connect(&raster, &StepGrid::changed, &raster, [&](const Pattern&, const QString& was) {
-            ++aenderungen;
-            zuletzt = was;
+        int changes = 0;
+        QString mostRecent;
+        QObject::connect(&grid, &StepGrid::changed, &grid, [&](const Pattern&, const QString& was) {
+            ++changes;
+            mostRecent = was;
         });
-        int gewaehlt = -1;
-        QObject::connect(&raster, &StepGrid::trackSelected, &raster, [&](int spur) { gewaehlt = spur; });
+        int selected = -1;
+        QObject::connect(&grid, &StepGrid::trackSelected, &grid, [&](int track) { selected = track; });
 
         // Geometrie: 64 Schritte, zwischen den Schlaegen mehr Luft
-        const int breit = StepGrid::kStepWidth + StepGrid::kStepGap;
-        CHECK(raster.xFromStep(1) - raster.xFromStep(0) == breit);
-        CHECK(raster.xFromStep(4) - raster.xFromStep(3) == breit + StepGrid::kBeatGap);
-        CHECK(raster.stepAt(raster.xFromStep(13) + 3) == 13);
-        CHECK(raster.stepAt(raster.xFromStep(3) + StepGrid::kStepWidth + 1) == -1);  // die Luecke
-        CHECK(raster.stepAt(raster.xFromStep(63) + 3) == 63);
-        CHECK(raster.stepAt(raster.xFromStep(64) + 3) == -1);
-        CHECK(raster.sizeHint().width() > 64 * breit);
-        CHECK(raster.loudnessTop() == raster.yFromTrack(2) + StepGrid::kGapHeight);
-        CHECK(raster.track() == 0);  // die erste Spur ist angeklickt
+        const int wide = StepGrid::kStepWidth + StepGrid::kStepGap;
+        CHECK(grid.xFromStep(1) - grid.xFromStep(0) == wide);
+        CHECK(grid.xFromStep(4) - grid.xFromStep(3) == wide + StepGrid::kBeatGap);
+        CHECK(grid.stepAt(grid.xFromStep(13) + 3) == 13);
+        CHECK(grid.stepAt(grid.xFromStep(3) + StepGrid::kStepWidth + 1) == -1);  // die Luecke
+        CHECK(grid.stepAt(grid.xFromStep(63) + 3) == 63);
+        CHECK(grid.stepAt(grid.xFromStep(64) + 3) == -1);
+        CHECK(grid.sizeHint().width() > 64 * wide);
+        CHECK(grid.loudnessTop() == grid.yFromTrack(2) + StepGrid::kGapHeight);
+        CHECK(grid.track() == 0);  // die erste Spur ist angeklickt
 
-        const auto zelle = [&](int spur, int schritt) {
-            return QPoint(raster.xFromStep(schritt) + 4, raster.yFromTrack(spur) + StepGrid::kRowHeight / 2);
+        const auto cell = [&](int track, int step) {
+            return QPoint(grid.xFromStep(step) + 4, grid.yFromTrack(track) + StepGrid::kRowHeight / 2);
         };
 
         // ein freier Schritt geht an, mit voller Lautstaerke — und die Spur ist gewaehlt
-        klick(raster, zelle(1, 2));
-        CHECK(aenderungen == 1);
-        CHECK(zuletzt == QStringLiteral("Edit steps"));
-        CHECK(raster.pattern().rows[1][2] == 1.0);
-        CHECK(gewaehlt == 1);
-        CHECK(raster.track() == 1);
+        click(grid, cell(1, 2));
+        CHECK(changes == 1);
+        CHECK(mostRecent == QStringLiteral("Edit steps"));
+        CHECK(grid.pattern().rows[1][2] == 1.0);
+        CHECK(selected == 1);
+        CHECK(grid.track() == 1);
         // ein gesetzter geht aus
-        klick(raster, zelle(1, 4));
-        CHECK(raster.pattern().rows[1][4] == 0.0);
-        CHECK(aenderungen == 2);
+        click(grid, cell(1, 4));
+        CHECK(grid.pattern().rows[1][4] == 0.0);
+        CHECK(changes == 2);
 
         // ziehen malt: von einem freien Schritt aus gehen alle ueberfahrenen an, einmal gemeldet
-        maus(raster, QEvent::MouseButtonPress, zelle(0, 1), Qt::LeftButton, Qt::LeftButton);
-        maus(raster, QEvent::MouseMove, zelle(0, 2), Qt::NoButton, Qt::LeftButton);
-        maus(raster, QEvent::MouseMove, zelle(0, 3), Qt::NoButton, Qt::LeftButton);
-        maus(raster, QEvent::MouseMove, zelle(1, 3), Qt::NoButton, Qt::LeftButton);  // in die Zeile daneben: es bleibt bei der Spur
-        maus(raster, QEvent::MouseButtonRelease, zelle(0, 3), Qt::LeftButton, Qt::NoButton);
-        CHECK(aenderungen == 3);
-        CHECK(raster.pattern().rows[0][1] == 1.0);
-        CHECK(raster.pattern().rows[0][2] == 1.0);
-        CHECK(raster.pattern().rows[0][3] == 1.0);
-        CHECK(raster.pattern().rows[1][3] == 0.0);
+        mouse(grid, QEvent::MouseButtonPress, cell(0, 1), Qt::LeftButton, Qt::LeftButton);
+        mouse(grid, QEvent::MouseMove, cell(0, 2), Qt::NoButton, Qt::LeftButton);
+        mouse(grid, QEvent::MouseMove, cell(0, 3), Qt::NoButton, Qt::LeftButton);
+        mouse(grid, QEvent::MouseMove, cell(1, 3), Qt::NoButton, Qt::LeftButton);  // in die Zeile daneben: es bleibt bei der Spur
+        mouse(grid, QEvent::MouseButtonRelease, cell(0, 3), Qt::LeftButton, Qt::NoButton);
+        CHECK(changes == 3);
+        CHECK(grid.pattern().rows[0][1] == 1.0);
+        CHECK(grid.pattern().rows[0][2] == 1.0);
+        CHECK(grid.pattern().rows[0][3] == 1.0);
+        CHECK(grid.pattern().rows[1][3] == 0.0);
         // von einem gesetzten aus gehen sie aus; ein Schritt mit halber Lautstaerke auch
-        maus(raster, QEvent::MouseButtonPress, zelle(0, 8), Qt::LeftButton, Qt::LeftButton);
-        maus(raster, QEvent::MouseMove, zelle(0, 3), Qt::NoButton, Qt::LeftButton);
-        maus(raster, QEvent::MouseButtonRelease, zelle(0, 3), Qt::LeftButton, Qt::NoButton);
-        CHECK(raster.pattern().rows[0][8] == 0.0);
-        CHECK(raster.pattern().rows[0][3] == 0.0);
-        CHECK(raster.pattern().rows[0][2] == 1.0);  // nicht ueberfahren (die Maus sprang)
-        CHECK(aenderungen == 4);
+        mouse(grid, QEvent::MouseButtonPress, cell(0, 8), Qt::LeftButton, Qt::LeftButton);
+        mouse(grid, QEvent::MouseMove, cell(0, 3), Qt::NoButton, Qt::LeftButton);
+        mouse(grid, QEvent::MouseButtonRelease, cell(0, 3), Qt::LeftButton, Qt::NoButton);
+        CHECK(grid.pattern().rows[0][8] == 0.0);
+        CHECK(grid.pattern().rows[0][3] == 0.0);
+        CHECK(grid.pattern().rows[0][2] == 1.0);  // nicht ueberfahren (die Maus sprang)
+        CHECK(changes == 4);
 
         // die Lautstaerke je Schritt der angeklickten Spur (Kick): oben voll, in der Mitte halb, ganz unten aus
-        REQUIRE(raster.track() == 0);
-        const int oben = raster.loudnessTop();
-        const int hoch = StepGrid::kLoudnessHeight;
-        klick(raster, QPoint(raster.xFromStep(0) + 4, oben + 3 + (hoch - 6) / 2));
-        CHECK(zuletzt == QStringLiteral("Change step volume"));
-        CHECK(raster.pattern().rows[0][0] == doctest::Approx(0.5).epsilon(0.05));
-        klick(raster, QPoint(raster.xFromStep(5) + 4, oben + 3));  // ein freier Schritt: er geht an
-        CHECK(raster.pattern().rows[0][5] == doctest::Approx(1.0));
-        klick(raster, QPoint(raster.xFromStep(5) + 4, oben + hoch - 2));
-        CHECK(raster.pattern().rows[0][5] == 0.0);
-        const int vorher = aenderungen;
-        klick(raster, QPoint(raster.xFromStep(6) + 4, oben + hoch - 2));  // aus bleibt aus: nichts zu melden
-        CHECK(aenderungen == vorher);
+        REQUIRE(grid.track() == 0);
+        const int top = grid.loudnessTop();
+        const int high = StepGrid::kLoudnessHeight;
+        click(grid, QPoint(grid.xFromStep(0) + 4, top + 3 + (high - 6) / 2));
+        CHECK(mostRecent == QStringLiteral("Change step volume"));
+        CHECK(grid.pattern().rows[0][0] == doctest::Approx(0.5).epsilon(0.05));
+        click(grid, QPoint(grid.xFromStep(5) + 4, top + 3));  // ein freier Schritt: er geht an
+        CHECK(grid.pattern().rows[0][5] == doctest::Approx(1.0));
+        click(grid, QPoint(grid.xFromStep(5) + 4, top + high - 2));
+        CHECK(grid.pattern().rows[0][5] == 0.0);
+        const int previous = changes;
+        click(grid, QPoint(grid.xFromStep(6) + 4, top + high - 2));  // aus bleibt aus: nichts zu melden
+        CHECK(changes == previous);
 
-        raster.setMarker(17.5);
-        CHECK_FALSE(raster.grab().isNull());
+        grid.setMarker(17.5);
+        CHECK_FALSE(grid.grab().isNull());
     }
 
-    TEST_CASE("Drum-Editor: mehrere Schritte markieren, kopieren, einfuegen, versetzen und drehen")
+    TEST_CASE("Drum editor: mark; copy; insert; shift and rotate several steps")
     {
         // Stufe 13b (S113), Skizze §4i; Entscheide V1 a, V2 a, V3 a.
         // probe(): je Takt Kick auf Schritt 0 (1,0) und 8 (0,5), Snare auf 4 (1,0) und 13 (0,7)
@@ -363,474 +363,474 @@ TEST_SUITE("LoopDrumEditor")
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
         DrumEditor editor;  // nicht gezeigt: kein Fenster
-        int aenderungen = 0;
-        QString zuletzt;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
-            ++aenderungen;
-            zuletzt = was;
-            editor.setLoop(neu);  // wie das Panel: die Fassung kommt zurueck
+        int changes = 0;
+        QString mostRecent;
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+            ++changes;
+            mostRecent = was;
+            editor.setLoop(fresh);  // wie das Panel: die Fassung kommt zurueck
         });
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Grund")));
-        StepGrid& raster = *editor.grid();
-        auto* zeile = editor.findChild<QLabel*>(QStringLiteral("drumSelection"));
-        REQUIRE(zeile != nullptr);
-        const auto kick = [&editor](int schritt) {
-            return editor.loop().findPattern(QStringLiteral("Grund"))->rows[0][static_cast<std::size_t>(schritt)];
+        StepGrid& grid = *editor.grid();
+        auto* row = editor.findChild<QLabel*>(QStringLiteral("drumSelection"));
+        REQUIRE(row != nullptr);
+        const auto kick = [&editor](int step) {
+            return editor.loop().findPattern(QStringLiteral("Grund"))->rows[0][static_cast<std::size_t>(step)];
         };
-        const auto snare = [&editor](int schritt) {
-            return editor.loop().findPattern(QStringLiteral("Grund"))->rows[1][static_cast<std::size_t>(schritt)];
+        const auto snare = [&editor](int step) {
+            return editor.loop().findPattern(QStringLiteral("Grund"))->rows[1][static_cast<std::size_t>(step)];
         };
-        const auto ort = [&raster](int spur, int schritt) {
-            return QPoint(raster.xFromStep(schritt) + 3, raster.yFromTrack(spur) + 10);
+        const auto place = [&grid](int track, int step) {
+            return QPoint(grid.xFromStep(step) + 3, grid.yFromTrack(track) + 10);
         };
-        const auto mausMit = [&raster](QEvent::Type art, QPoint wo, Qt::MouseButtons tasten, Qt::KeyboardModifiers dazu) {
-            QMouseEvent ereignis(art, QPointF(wo), QPointF(raster.mapToGlobal(wo)),
-                                 art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, tasten, dazu);
-            QCoreApplication::sendEvent(&raster, &ereignis);
+        const auto mouseWith = [&grid](QEvent::Type art, QPoint wo, Qt::MouseButtons keys, Qt::KeyboardModifiers add) {
+            QMouseEvent event(art, QPointF(wo), QPointF(grid.mapToGlobal(wo)),
+                                 art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, keys, add);
+            QCoreApplication::sendEvent(&grid, &event);
         };
-        const auto taste = [&raster](int key, Qt::KeyboardModifiers dazu = Qt::NoModifier) {
-            QKeyEvent ereignis(QEvent::KeyPress, key, dazu);
-            QCoreApplication::sendEvent(&raster, &ereignis);
+        const auto pianoKey = [&grid](int key, Qt::KeyboardModifiers add = Qt::NoModifier) {
+            QKeyEvent event(QEvent::KeyPress, key, add);
+            QCoreApplication::sendEvent(&grid, &event);
         };
-        const auto rahmen = [&](int spurVon, int schrittVon, int spurBis, int schrittBis) {
-            mausMit(QEvent::MouseButtonPress, ort(spurVon, schrittVon), Qt::LeftButton, Qt::ShiftModifier);
-            mausMit(QEvent::MouseMove, ort(spurBis, schrittBis), Qt::LeftButton, Qt::ShiftModifier);
-            mausMit(QEvent::MouseButtonRelease, ort(spurBis, schrittBis), Qt::NoButton, Qt::ShiftModifier);
+        const auto frame = [&](int trackFrom, int stepFrom, int trackTo, int stepTo) {
+            mouseWith(QEvent::MouseButtonPress, place(trackFrom, stepFrom), Qt::LeftButton, Qt::ShiftModifier);
+            mouseWith(QEvent::MouseMove, place(trackTo, stepTo), Qt::LeftButton, Qt::ShiftModifier);
+            mouseWith(QEvent::MouseButtonRelease, place(trackTo, stepTo), Qt::NoButton, Qt::ShiftModifier);
         };
 
         // ohne Auswahl sagt die Zeile, wie man markiert
-        CHECK(zeile->text().startsWith(QStringLiteral("Shift+drag selects steps")));
-        CHECK(raster.insertMarker() == 0);
+        CHECK(row->text().startsWith(QStringLiteral("Shift+drag selects steps")));
+        CHECK(grid.insertMarker() == 0);
 
-        SUBCASE("Shift+Ziehen markiert einen Bereich, Ctrl+Klick einen Schritt, nichts davon aendert das Muster")
+        SUBCASE("Shift+drag marks a range and Ctrl+click a step; none of it changes the pattern")
         {
-            rahmen(0, 0, 1, 15);
-            CHECK(raster.marked().size() == 32u);  // der ganze Bereich, auch die leeren Schritte
-            CHECK(raster.isMarked(1, 7));
-            CHECK(zeile->text().startsWith(QStringLiteral("32 steps in 2 tracks selected")));
+            frame(0, 0, 1, 15);
+            CHECK(grid.marked().size() == 32u);  // der ganze Bereich, auch die leeren Schritte
+            CHECK(grid.isMarked(1, 7));
+            CHECK(row->text().startsWith(QStringLiteral("32 steps in 2 tracks selected")));
             // von rechts unten nach links oben gezogen ist es derselbe Bereich
-            rahmen(1, 15, 0, 0);
-            CHECK(raster.marked().size() == 32u);
+            frame(1, 15, 0, 0);
+            CHECK(grid.marked().size() == 32u);
             // Ctrl+Klick nimmt einen heraus und einen dazu
-            mausMit(QEvent::MouseButtonPress, ort(0, 3), Qt::LeftButton, Qt::ControlModifier);
-            mausMit(QEvent::MouseButtonRelease, ort(0, 3), Qt::NoButton, Qt::ControlModifier);
-            CHECK(raster.marked().size() == 31u);
-            CHECK_FALSE(raster.isMarked(0, 3));
-            mausMit(QEvent::MouseButtonPress, ort(1, 40), Qt::LeftButton, Qt::ControlModifier);
-            mausMit(QEvent::MouseButtonRelease, ort(1, 40), Qt::NoButton, Qt::ControlModifier);
-            CHECK(raster.isMarked(1, 40));
-            CHECK(aenderungen == 0);
+            mouseWith(QEvent::MouseButtonPress, place(0, 3), Qt::LeftButton, Qt::ControlModifier);
+            mouseWith(QEvent::MouseButtonRelease, place(0, 3), Qt::NoButton, Qt::ControlModifier);
+            CHECK(grid.marked().size() == 31u);
+            CHECK_FALSE(grid.isMarked(0, 3));
+            mouseWith(QEvent::MouseButtonPress, place(1, 40), Qt::LeftButton, Qt::ControlModifier);
+            mouseWith(QEvent::MouseButtonRelease, place(1, 40), Qt::NoButton, Qt::ControlModifier);
+            CHECK(grid.isMarked(1, 40));
+            CHECK(changes == 0);
             CHECK(kick(3) == 0.0);  // der Ctrl+Klick hat den Schritt nicht gesetzt
             // ein Klick ohne Taste setzt weiter einen Schritt — die Marken bleiben
-            klick(raster, ort(0, 3));
+            click(grid, place(0, 3));
             CHECK(kick(3) == 1.0);
-            CHECK(raster.marked().size() == 32u);
-            taste(Qt::Key_Escape);
-            CHECK(raster.marked().empty());
-            taste(Qt::Key_A, Qt::ControlModifier);
-            CHECK(raster.marked().size() == 128u);
+            CHECK(grid.marked().size() == 32u);
+            pianoKey(Qt::Key_Escape);
+            CHECK(grid.marked().empty());
+            pianoKey(Qt::Key_A, Qt::ControlModifier);
+            CHECK(grid.marked().size() == 128u);
         }
-        SUBCASE("Ctrl+C und Ctrl+V: die Kopie ersetzt den Bereich an der Einfuegemarke, die Marke rueckt weiter")
+        SUBCASE("Ctrl+C and Ctrl+V: the copy replaces the range at the insert marker and the marker moves on")
         {
-            klick(raster, ort(0, 33));  // im dritten Takt ein Schritt, den der erste nicht hat
+            click(grid, place(0, 33));  // im dritten Takt ein Schritt, den der erste nicht hat
             REQUIRE(kick(33) == 1.0);
-            rahmen(0, 0, 1, 15);
-            taste(Qt::Key_C, Qt::ControlModifier);
-            CHECK(raster.hasCopy());
+            frame(0, 0, 1, 15);
+            pianoKey(Qt::Key_C, Qt::ControlModifier);
+            CHECK(grid.hasCopy());
             // Shift+Klick in die Zeile der Takte setzt die Marke (B4 b; ein Klick setzt die Abspielstelle)
-            shiftKlick(raster, QPoint(raster.xFromStep(32) + 3, 5));
-            CHECK(raster.insertMarker() == 32);
-            const int vorher = aenderungen;
-            taste(Qt::Key_V, Qt::ControlModifier);
-            CHECK(aenderungen == vorher + 1);
-            CHECK(zuletzt == QStringLiteral("Paste steps"));
+            shiftClick(grid, QPoint(grid.xFromStep(32) + 3, 5));
+            CHECK(grid.insertMarker() == 32);
+            const int previous = changes;
+            pianoKey(Qt::Key_V, Qt::ControlModifier);
+            CHECK(changes == previous + 1);
+            CHECK(mostRecent == QStringLiteral("Paste steps"));
             CHECK(kick(33) == 0.0);  // V1 a: wo die Kopie leer ist, ist es danach leer
             CHECK(kick(32) == 1.0);
             CHECK(snare(45) == 0.7);
-            CHECK(raster.insertMarker() == 48);
-            CHECK(raster.marked().size() == 32u);  // markiert ist, was eingefuegt wurde
-            CHECK(raster.isMarked(0, 32));
-            CHECK(inOrdnung(editor.loop()));
+            CHECK(grid.insertMarker() == 48);
+            CHECK(grid.marked().size() == 32u);  // markiert ist, was eingefuegt wurde
+            CHECK(grid.isMarked(0, 32));
+            CHECK(isInOrder(editor.loop()));
             // hinter dem Ende passt nichts mehr: der Editor sagt es
-            shiftKlick(raster, QPoint(raster.xFromStep(63) + StepGrid::kStepWidth + 2, 5));
-            CHECK(raster.insertMarker() == 64);
-            taste(Qt::Key_V, Qt::ControlModifier);
-            CHECK(aenderungen == vorher + 1);
-            CHECK(raster.message() == QStringLiteral("4 step(s) did not fit into the pattern"));
-            CHECK(zeile->text().startsWith(QStringLiteral("4 step(s) did not fit into the pattern")));
+            shiftClick(grid, QPoint(grid.xFromStep(63) + StepGrid::kStepWidth + 2, 5));
+            CHECK(grid.insertMarker() == 64);
+            pianoKey(Qt::Key_V, Qt::ControlModifier);
+            CHECK(changes == previous + 1);
+            CHECK(grid.message() == QStringLiteral("4 step(s) did not fit into the pattern"));
+            CHECK(row->text().startsWith(QStringLiteral("4 step(s) did not fit into the pattern")));
             // halb ueber das Ende: der vordere Teil kommt, der Rest wird gezaehlt
-            raster.setInsertMarker(56);
-            taste(Qt::Key_V, Qt::ControlModifier);
+            grid.setInsertMarker(56);
+            pianoKey(Qt::Key_V, Qt::ControlModifier);
             CHECK(kick(56) == 1.0);
-            CHECK(raster.message() == QStringLiteral("2 step(s) did not fit into the pattern"));
+            CHECK(grid.message() == QStringLiteral("2 step(s) did not fit into the pattern"));
         }
-        SUBCASE("dazulegen laesst stehen, was am Ziel gesetzt ist; Ctrl+X leert die Quelle")
+        SUBCASE("adding leaves what is set at the target; Ctrl+X clears the source")
         {
-            klick(raster, ort(0, 33));
-            rahmen(0, 0, 0, 15);  // nur die Kick im ersten Takt
-            taste(Qt::Key_X, Qt::ControlModifier);
-            CHECK(zuletzt == QStringLiteral("Clear steps"));
+            click(grid, place(0, 33));
+            frame(0, 0, 0, 15);  // nur die Kick im ersten Takt
+            pianoKey(Qt::Key_X, Qt::ControlModifier);
+            CHECK(mostRecent == QStringLiteral("Clear steps"));
             CHECK(kick(0) == 0.0);
             CHECK(kick(8) == 0.0);
             // die Kopie (Kick auf 0 und 8) zwei Schritte hinter den Taktanfang: auf 34 und 42
-            raster.setInsertMarker(34);
-            taste(Qt::Key_V, Qt::ControlModifier | Qt::ShiftModifier);
-            CHECK(zuletzt == QStringLiteral("Paste steps, keep existing"));
+            grid.setInsertMarker(34);
+            pianoKey(Qt::Key_V, Qt::ControlModifier | Qt::ShiftModifier);
+            CHECK(mostRecent == QStringLiteral("Paste steps, keep existing"));
             CHECK(kick(34) == 1.0);
             CHECK(kick(42) == 0.5);
             CHECK(kick(33) == 1.0);  // lag im Bereich der Kopie auf einem leeren Schritt — und bleibt
             CHECK(kick(40) == 0.5);
             CHECK(snare(36) == 1.0); // die Snare war nicht in der Kopie
         }
-        SUBCASE("verstreute Schritte: nur ihre Stellen werden geschrieben (V2 a)")
+        SUBCASE("scattered steps: only their positions are written (V2 a)")
         {
-            raster.mark({{0, 0}, {0, 8}});
-            REQUIRE(raster.copy());
-            klick(raster, ort(0, 20));  // zwischen den Zielen ein Schritt
-            REQUIRE(raster.insertAt({0, 17}, true));
+            grid.mark({{0, 0}, {0, 8}});
+            REQUIRE(grid.copy());
+            click(grid, place(0, 20));  // zwischen den Zielen ein Schritt
+            REQUIRE(grid.insertAt({0, 17}, true));
             CHECK(kick(17) == 1.0);
             CHECK(kick(25) == 0.5);
             CHECK(kick(20) == 1.0);  // unberuehrt
-            CHECK(raster.marked() == std::vector<StepPlace>{{0, 17}, {0, 25}});
+            CHECK(grid.marked() == std::vector<StepPlace>{{0, 17}, {0, 25}});
             // Paste here in eine andere Spur
-            REQUIRE(raster.insertAt({1, 0}, true));
+            REQUIRE(grid.insertAt({1, 0}, true));
             CHECK(snare(0) == 1.0);
             CHECK(snare(8) == 0.5);
         }
-        SUBCASE("die Pfeiltasten versetzen — was unterwegs ueberfahren wird, bleibt; am Rand ist Schluss")
+        SUBCASE("the arrow keys shift — what is passed over on the way stays; at the edge it ends")
         {
-            raster.mark({{0, 0}});
-            for (int i = 0; i < 8; ++i) taste(Qt::Key_Right);
-            CHECK(zuletzt == QStringLiteral("Move steps"));
-            CHECK(aenderungen == 8);
+            grid.mark({{0, 0}});
+            for (int i = 0; i < 8; ++i) pianoKey(Qt::Key_Right);
+            CHECK(mostRecent == QStringLiteral("Move steps"));
+            CHECK(changes == 8);
             CHECK(kick(0) == 0.0);
             CHECK(kick(8) == 1.0);  // liegt jetzt auf der leisen Kick von Schritt 8
-            taste(Qt::Key_Right);
+            pianoKey(Qt::Key_Right);
             CHECK(kick(9) == 1.0);
             CHECK(kick(8) == 0.5);  // die ueberfahrene ist wieder da
-            CHECK(raster.marked() == std::vector<StepPlace>{{0, 9}});
-            taste(Qt::Key_Down);
+            CHECK(grid.marked() == std::vector<StepPlace>{{0, 9}});
+            pianoKey(Qt::Key_Down);
             CHECK(snare(9) == 1.0);
             CHECK(kick(9) == 0.0);
             // am Rand: unter der Snare ist keine Spur mehr (V3 a)
-            const int vorher = aenderungen;
-            taste(Qt::Key_Down);
-            CHECK(aenderungen == vorher);
+            const int previous = changes;
+            pianoKey(Qt::Key_Down);
+            CHECK(changes == previous);
             CHECK(snare(9) == 1.0);
             // links am Anfang ebenso, fuer die ganze Auswahl
-            raster.mark({{0, 16}, {1, 20}, {1, 0}});
-            taste(Qt::Key_Left);
-            CHECK(aenderungen == vorher);
+            grid.mark({{0, 16}, {1, 20}, {1, 0}});
+            pianoKey(Qt::Key_Left);
+            CHECK(changes == previous);
             CHECK(kick(16) == 1.0);
-            CHECK(inOrdnung(editor.loop()));
+            CHECK(isInOrder(editor.loop()));
         }
-        SUBCASE("Alt+Pfeil dreht im Kreis, Entf leert, Ctrl+D haengt die Auswahl noch einmal an")
+        SUBCASE("Alt+arrow rotates in a circle; Del clears; Ctrl+D appends the selection once more")
         {
-            raster.mark({{1, 61}});  // die leise Snare im letzten Takt
-            for (int i = 0; i < 3; ++i) taste(Qt::Key_Right, Qt::AltModifier);
-            CHECK(zuletzt == QStringLiteral("Rotate steps"));
+            grid.mark({{1, 61}});  // die leise Snare im letzten Takt
+            for (int i = 0; i < 3; ++i) pianoKey(Qt::Key_Right, Qt::AltModifier);
+            CHECK(mostRecent == QStringLiteral("Rotate steps"));
             CHECK(snare(61) == 0.0);
             CHECK(snare(0) == 0.7);  // hinten hinaus, vorn herein
-            taste(Qt::Key_Left, Qt::AltModifier);
+            pianoKey(Qt::Key_Left, Qt::AltModifier);
             CHECK(snare(63) == 0.7);
             CHECK(snare(0) == 0.0);
 
-            raster.mark({{0, 0}, {0, 8}});
-            taste(Qt::Key_Delete);
-            CHECK(zuletzt == QStringLiteral("Clear steps"));
+            grid.mark({{0, 0}, {0, 8}});
+            pianoKey(Qt::Key_Delete);
+            CHECK(mostRecent == QStringLiteral("Clear steps"));
             CHECK(kick(0) == 0.0);
             CHECK(kick(8) == 0.0);
 
-            rahmen(1, 0, 1, 7);  // die Snare, erste Takthaelfte (ein Schlag auf 4)
-            klick(raster, ort(1, 9));  // dahinter ein Schritt, den die Kopie ersetzt
-            taste(Qt::Key_D, Qt::ControlModifier);
-            CHECK(zuletzt == QStringLiteral("Duplicate steps"));
+            frame(1, 0, 1, 7);  // die Snare, erste Takthaelfte (ein Schlag auf 4)
+            click(grid, place(1, 9));  // dahinter ein Schritt, den die Kopie ersetzt
+            pianoKey(Qt::Key_D, Qt::ControlModifier);
+            CHECK(mostRecent == QStringLiteral("Duplicate steps"));
             CHECK(snare(12) == 1.0);
             CHECK(snare(9) == 0.0);
             CHECK(snare(13) == 0.0);  // die leise Snare auf 13 lag im Ziel und ist ersetzt
-            CHECK(raster.marked().size() == 8u);
-            CHECK(raster.isMarked(1, 8));
+            CHECK(grid.marked().size() == 8u);
+            CHECK(grid.isMarked(1, 8));
         }
-        SUBCASE("der Haken Right-click deletes: aus oeffnet der Rechtsklick das Menue, an leert er den Schritt")
+        SUBCASE("the check mark Right-click deletes: off the right-click opens the menu; on it clears the step")
         {
             // Wunsch Patrik S113; die App merkt die Stellung
-            auto* haken = editor.findChild<QCheckBox*>(QStringLiteral("drumRightClickDeletes"));
-            REQUIRE(haken != nullptr);
-            CHECK_FALSE(haken->isChecked());  // frische Einstellungen: aus
-            CHECK_FALSE(raster.rightClickDeletes());
-            const auto rechts = [&](QPoint wo) {
-                QMouseEvent ereignis(QEvent::MouseButtonPress, QPointF(wo), QPointF(raster.mapToGlobal(wo)),
+            auto* checkBox = editor.findChild<QCheckBox*>(QStringLiteral("drumRightClickDeletes"));
+            REQUIRE(checkBox != nullptr);
+            CHECK_FALSE(checkBox->isChecked());  // frische Einstellungen: aus
+            CHECK_FALSE(grid.rightClickDeletes());
+            const auto right = [&](QPoint wo) {
+                QMouseEvent event(QEvent::MouseButtonPress, QPointF(wo), QPointF(grid.mapToGlobal(wo)),
                                      Qt::RightButton, Qt::RightButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(&raster, &ereignis);
+                QCoreApplication::sendEvent(&grid, &event);
             };
-            rechts(ort(0, 0));
-            CHECK(aenderungen == 0);  // aus: der Rechtsklick leert nichts
+            right(place(0, 0));
+            CHECK(changes == 0);  // aus: der Rechtsklick leert nichts
             CHECK(kick(0) == 1.0);
             // was das Menue fuer den Schritt unter der Maus tut
-            REQUIRE(raster.clearStep({0, 0}));
-            CHECK(zuletzt == QStringLiteral("Clear step"));
+            REQUIRE(grid.clearStep({0, 0}));
+            CHECK(mostRecent == QStringLiteral("Clear step"));
             CHECK(kick(0) == 0.0);
-            CHECK_FALSE(raster.clearStep({0, 0}));  // schon aus
+            CHECK_FALSE(grid.clearStep({0, 0}));  // schon aus
 
-            haken->setChecked(true);
-            CHECK(raster.rightClickDeletes());
+            checkBox->setChecked(true);
+            CHECK(grid.rightClickDeletes());
             CHECK(QSettings().value(QStringLiteral("loop/drumRightClickDeletes")).toBool());
-            rechts(ort(0, 8));
+            right(place(0, 8));
             CHECK(kick(8) == 0.0);
-            CHECK(zuletzt == QStringLiteral("Clear step"));
-            const int vorher = aenderungen;
-            rechts(ort(0, 9));  // ein leerer Schritt: nichts zu leeren
-            CHECK(aenderungen == vorher);
+            CHECK(mostRecent == QStringLiteral("Clear step"));
+            const int previous = changes;
+            right(place(0, 9));  // ein leerer Schritt: nichts zu leeren
+            CHECK(changes == previous);
             // auf einem von mehreren markierten leert er nicht (dort oeffnet sich das Menue)
-            raster.mark({{1, 4}, {1, 13}});
-            rechts(ort(1, 4));
-            CHECK(aenderungen == vorher);
+            grid.mark({{1, 4}, {1, 13}});
+            right(place(1, 4));
+            CHECK(changes == previous);
             CHECK(snare(4) == 1.0);
             // ein neues Fenster kennt die Stellung
-            DrumEditor zweiter;
-            auto* zweiterHaken = zweiter.findChild<QCheckBox*>(QStringLiteral("drumRightClickDeletes"));
-            REQUIRE(zweiterHaken != nullptr);
-            CHECK(zweiterHaken->isChecked());
-            CHECK(zweiter.grid()->rightClickDeletes());
+            DrumEditor second;
+            auto* secondCheckBox = second.findChild<QCheckBox*>(QStringLiteral("drumRightClickDeletes"));
+            REQUIRE(secondCheckBox != nullptr);
+            CHECK(secondCheckBox->isChecked());
+            CHECK(second.grid()->rightClickDeletes());
         }
-        SUBCASE("das Bild: markierte Schritte tragen einen Rand, die Einfuegemarke steht im Kopf")
+        SUBCASE("the image: marked steps have a border and the insert marker is in the header")
         {
-            rahmen(0, 0, 1, 15);
-            raster.setInsertMarker(24);  // im sichtbaren Teil: Takt 2, dritter Schlag
-            const QImage bild = editor.grab().toImage();
-            CHECK_FALSE(bild.isNull());
-            if (const QString datei = qEnvironmentVariable("LUMIVIZ_DRUM_MARKEN_BILD"); !datei.isEmpty())
-                CHECK(bild.save(datei));
+            frame(0, 0, 1, 15);
+            grid.setInsertMarker(24);  // im sichtbaren Teil: Takt 2, dritter Schlag
+            const QImage image = editor.grab().toImage();
+            CHECK_FALSE(image.isNull());
+            if (const QString file = qEnvironmentVariable("LUMIVIZ_DRUM_MARKEN_BILD"); !file.isEmpty())
+                CHECK(image.save(file));
         }
     }
 
-    TEST_CASE("Drum-Editor: zeigt eine Basis, jede Aenderung ist eine neue Fassung des Loops")
+    TEST_CASE("Drum editor: shows a base; every change is a new version of the loop")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
         DrumEditor editor;  // nicht gezeigt: kein Fenster
         editor.setKitSounds({QStringLiteral("kit:clap"), QStringLiteral("kit:kick"), QStringLiteral("kit:snare")});
-        int aenderungen = 0;
-        QString zuletzt;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
-            ++aenderungen;
-            zuletzt = was;
-            editor.setLoop(neu);  // wie das Panel: die Fassung kommt zurueck
+        int changes = 0;
+        QString mostRecent;
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+            ++changes;
+            mostRecent = was;
+            editor.setLoop(fresh);  // wie das Panel: die Fassung kommt zurueck
         });
 
         CHECK_FALSE(editor.showPattern(probe(), QStringLiteral("gibt es nicht")));
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Grund")));
         CHECK(editor.windowTitle() == QStringLiteral("Drum pattern: Grund"));
         auto* basis = editor.findChild<QLabel*>(QStringLiteral("drumBase"));
-        auto* nutzer = editor.findChild<QLabel*>(QStringLiteral("drumUsers"));
-        auto* takte = editor.findChild<QSpinBox*>(QStringLiteral("drumBars"));
+        auto* users = editor.findChild<QLabel*>(QStringLiteral("drumUsers"));
+        auto* bars = editor.findChild<QSpinBox*>(QStringLiteral("drumBars"));
         // Stufe 15a (RS1 a): das Raster steht hier nur noch als Text — eingestellt wird es im Loop-Panel
-        auto* rasterText = editor.findChild<QLabel*>(QStringLiteral("drumGrid"));
+        auto* gridText = editor.findChild<QLabel*>(QStringLiteral("drumGrid"));
         auto* offset = editor.findChild<QDoubleSpinBox*>(QStringLiteral("drumSwingOffset"));
-        auto* spielt = editor.findChild<QLabel*>(QStringLiteral("drumSwingPlays"));
+        auto* isPlaying = editor.findChild<QLabel*>(QStringLiteral("drumSwingPlays"));
         CHECK(editor.findChild<QSpinBox*>(QStringLiteral("drumBeats")) == nullptr);
         CHECK(editor.findChild<QDoubleSpinBox*>(QStringLiteral("drumSwing")) == nullptr);
-        auto* laut = editor.findChild<QLabel*>(QStringLiteral("drumStepVolume"));
-        auto* spitze = editor.findChild<QLabel*>(QStringLiteral("drumPeak"));
+        auto* loudness = editor.findChild<QLabel*>(QStringLiteral("drumStepVolume"));
+        auto* peak = editor.findChild<QLabel*>(QStringLiteral("drumPeak"));
         auto* play = editor.findChild<QPushButton*>(QStringLiteral("drumPlay"));
         REQUIRE(basis != nullptr);
-        REQUIRE(nutzer != nullptr);
-        REQUIRE(takte != nullptr);
-        REQUIRE(rasterText != nullptr);
+        REQUIRE(users != nullptr);
+        REQUIRE(bars != nullptr);
+        REQUIRE(gridText != nullptr);
         REQUIRE(offset != nullptr);
-        REQUIRE(spielt != nullptr);
-        REQUIRE(laut != nullptr);
-        REQUIRE(spitze != nullptr);
+        REQUIRE(isPlaying != nullptr);
+        REQUIRE(loudness != nullptr);
+        REQUIRE(peak != nullptr);
         REQUIRE(play != nullptr);
         CHECK(basis->text() == QStringLiteral("Grund"));
-        CHECK(nutzer->text().contains(QStringLiteral("used by 3 clips")));
-        CHECK(takte->value() == 4);
-        CHECK(rasterText->text() == QStringLiteral("Grid of the loop: 4 beats per bar · 4 steps per beat · swing 0 %"));
-        CHECK_FALSE(rasterText->isEnabled());  // grau: eine Auskunft
+        CHECK(users->text().contains(QStringLiteral("used by 3 clips")));
+        CHECK(bars->value() == 4);
+        CHECK(gridText->text() == QStringLiteral("Grid of the loop: 4 beats per bar · 4 steps per beat · swing 0 %"));
+        CHECK_FALSE(gridText->isEnabled());  // grau: eine Auskunft
         CHECK(offset->value() == 0.0);
-        CHECK(spielt->text() == QStringLiteral("plays 0 %"));
-        CHECK(laut->text() == QStringLiteral("Step volume: Kick"));
+        CHECK(isPlaying->text() == QStringLiteral("plays 0 %"));
+        CHECK(loudness->text() == QStringLiteral("Step volume: Kick"));
         CHECK(editor.grid()->pattern() == probe().pattern[0]);
         CHECK_FALSE(editor.grab().isNull());
-        CHECK(aenderungen == 0);  // zeigen aendert nichts
+        CHECK(changes == 0);  // zeigen aendert nichts
 
         // die Takte: das Feld meldet, die Clips wachsen mit
-        takte->setValue(6);
-        CHECK(zuletzt == QStringLiteral("Change pattern length"));
+        bars->setValue(6);
+        CHECK(mostRecent == QStringLiteral("Change pattern length"));
         CHECK(editor.loop().findPattern(QStringLiteral("Grund"))->bars == 6);
         CHECK(editor.loop().channels[0].clips[1].startBar == 6);
         CHECK(editor.grid()->pattern().rows[0].size() == 96);
         // das Raster des ganzen Loops kommt vom Panel (setLoop) und steht dann da
         {
-            Loop anders = editor.loop();
-            REQUIRE(setGrid(anders, 3, 4));
-            anders.swing = 0.25;
-            editor.setLoop(anders);
+            Loop different = editor.loop();
+            REQUIRE(setGrid(different, 3, 4));
+            different.swing = 0.25;
+            editor.setLoop(different);
         }
-        CHECK(rasterText->text() == QStringLiteral("Grid of the loop: 3 beats per bar · 4 steps per beat · swing 25 %"));
-        CHECK(spielt->text() == QStringLiteral("plays 25 %"));
+        CHECK(gridText->text() == QStringLiteral("Grid of the loop: 3 beats per bar · 4 steps per beat · swing 25 %"));
+        CHECK(isPlaying->text() == QStringLiteral("plays 25 %"));
         // der Swing offset dieses Musters (RS1-1 a): das Feld meldet, gespielt wird Loop + Offset
         offset->setValue(-10.0);
-        CHECK(zuletzt == QStringLiteral("Change swing offset"));
+        CHECK(mostRecent == QStringLiteral("Change swing offset"));
         CHECK(editor.loop().findPattern(QStringLiteral("Grund"))->swingOffset == doctest::Approx(-0.1));
-        CHECK(spielt->text() == QStringLiteral("plays 15 %"));
-        const int vorher = aenderungen;
+        CHECK(isPlaying->text() == QStringLiteral("plays 15 %"));
+        const int previous = changes;
         editor.setSwingOffset(-0.1);  // derselbe Wert: kein Schritt fuer Undo
-        CHECK(aenderungen == vorher);
+        CHECK(changes == previous);
         editor.setSwingOffset(-0.5);  // mehr, als der Loop swingt: gespielt wird 0
-        CHECK(spielt->text() == QStringLiteral("plays 0 %"));
+        CHECK(isPlaying->text() == QStringLiteral("plays 0 %"));
         editor.setSwingOffset(0.0);
 
         // Spuren
         editor.addTrack();
-        CHECK(zuletzt == QStringLiteral("Add track"));
-        const Pattern* grund = editor.loop().findPattern(QStringLiteral("Grund"));
-        REQUIRE(grund->lanes.size() == 3);
-        CHECK(grund->lanes[2].sound == QStringLiteral("kit:clap"));
-        CHECK(laut->text() == QStringLiteral("Step volume: Track 1"));  // die neue Spur ist angeklickt
+        CHECK(mostRecent == QStringLiteral("Add track"));
+        const Pattern* reason = editor.loop().findPattern(QStringLiteral("Grund"));
+        REQUIRE(reason->lanes.size() == 3);
+        CHECK(reason->lanes[2].sound == QStringLiteral("kit:clap"));
+        CHECK(loudness->text() == QStringLiteral("Step volume: Track 1"));  // die neue Spur ist angeklickt
         editor.renameTrack(2, QStringLiteral(" Clap "));
         editor.setSound(2, QStringLiteral("C:/samples/hand.wav"));
         editor.setLoudness(2, 0.6);
         editor.setPan(2, -0.3);
         editor.setMuted(2, true);
-        grund = editor.loop().findPattern(QStringLiteral("Grund"));
-        CHECK(grund->lanes[2].name == QStringLiteral("Clap"));
-        CHECK(grund->lanes[2].sound == QStringLiteral("C:/samples/hand.wav"));
-        CHECK(grund->lanes[2].loudness == doctest::Approx(0.6));
-        CHECK(grund->lanes[2].pan == doctest::Approx(-0.3));
-        CHECK(grund->lanes[2].muted);
-        CHECK(zuletzt == QStringLiteral("Mute track"));
+        reason = editor.loop().findPattern(QStringLiteral("Grund"));
+        CHECK(reason->lanes[2].name == QStringLiteral("Clap"));
+        CHECK(reason->lanes[2].sound == QStringLiteral("C:/samples/hand.wav"));
+        CHECK(reason->lanes[2].loudness == doctest::Approx(0.6));
+        CHECK(reason->lanes[2].pan == doctest::Approx(-0.3));
+        CHECK(reason->lanes[2].muted);
+        CHECK(mostRecent == QStringLiteral("Mute track"));
         CHECK_FALSE(editor.grab().isNull());
         // `LUMIVIZ_DRUM_EDITOR_BILD=<datei.png>` legt ein Bild des Editors ab
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_BILD"); !image.isEmpty())
         {
             editor.grid()->setMarker(9.5);
             editor.setPeak(0.84);
-            CHECK(editor.grab().save(bild));
+            CHECK(editor.grab().save(image));
             editor.grid()->setMarker(-1.0);
             editor.setPeak(-1.0);
         }
 
         // ein Schritt im Raster wird eine Fassung des Loops
-        StepGrid* raster = editor.grid();
-        klick(*raster, QPoint(raster->xFromStep(2) + 4, raster->yFromTrack(2) + StepGrid::kRowHeight / 2));
-        CHECK(zuletzt == QStringLiteral("Edit steps"));
+        StepGrid* grid = editor.grid();
+        click(*grid, QPoint(grid->xFromStep(2) + 4, grid->yFromTrack(2) + StepGrid::kRowHeight / 2));
+        CHECK(mostRecent == QStringLiteral("Edit steps"));
         CHECK(editor.loop().findPattern(QStringLiteral("Grund"))->rows[2][2] == 1.0);
 
         editor.deleteTrack(2);
-        CHECK(zuletzt == QStringLiteral("Remove track"));
+        CHECK(mostRecent == QStringLiteral("Remove track"));
         CHECK(editor.loop().findPattern(QStringLiteral("Grund"))->lanes.size() == 2);
 
         // ein Muster ohne Spuren (Befund Patrik S111: der leere Editor sah zerrissen aus):
         // ein Hinweis steht da, und ein hohes Fenster laesst die Luft unten, nicht zwischen den Zeilen
         {
-            auto* hinweis = editor.findChild<QLabel*>(QStringLiteral("drumEmptyHint"));
-            REQUIRE(hinweis != nullptr);
-            CHECK(hinweis->isHidden());
-            Loop leerLoop;
-            Pattern leer;
-            leer.name = QStringLiteral("Leer");
-            leerLoop.pattern = {leer};
-            leerLoop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("Leer"), 0, 1}}}};
-            leerLoop.sanitize();
-            DrumEditor leerer;
-            REQUIRE(leerer.showPattern(leerLoop, QStringLiteral("Leer")));
-            auto* leerHinweis = leerer.findChild<QLabel*>(QStringLiteral("drumEmptyHint"));
-            REQUIRE(leerHinweis != nullptr);
-            CHECK_FALSE(leerHinweis->isHidden());
-            leerer.resize(1230, 900);
-            leerer.setAttribute(Qt::WA_DontShowOnScreen);
-            leerer.show();
+            auto* hint = editor.findChild<QLabel*>(QStringLiteral("drumEmptyHint"));
+            REQUIRE(hint != nullptr);
+            CHECK(hint->isHidden());
+            Loop emptyLoop;
+            Pattern empty;
+            empty.name = QStringLiteral("Leer");
+            emptyLoop.pattern = {empty};
+            emptyLoop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("Leer"), 0, 1}}}};
+            emptyLoop.sanitize();
+            DrumEditor emptyEditor;
+            REQUIRE(emptyEditor.showPattern(emptyLoop, QStringLiteral("Leer")));
+            auto* emptyHint = emptyEditor.findChild<QLabel*>(QStringLiteral("drumEmptyHint"));
+            REQUIRE(emptyHint != nullptr);
+            CHECK_FALSE(emptyHint->isHidden());
+            emptyEditor.resize(1230, 900);
+            emptyEditor.setAttribute(Qt::WA_DontShowOnScreen);
+            emptyEditor.show();
             QCoreApplication::processEvents();
-            auto* takteFeld = leerer.findChild<QSpinBox*>(QStringLiteral("drumBars"));
-            auto* neu = leerer.findChild<QPushButton*>(QStringLiteral("drumAddTrack"));
-            if (takteFeld != nullptr && neu != nullptr)
+            auto* barsField = emptyEditor.findChild<QSpinBox*>(QStringLiteral("drumBars"));
+            auto* fresh = emptyEditor.findChild<QPushButton*>(QStringLiteral("drumAddTrack"));
+            if (barsField != nullptr && fresh != nullptr)
             {
                 // Kopf, Raster-Zeile und Spuren stehen dicht untereinander, oben im Fenster
-                const int kopfY = takteFeld->mapTo(&leerer, QPoint(0, 0)).y();
-                const int neuY = neu->mapTo(&leerer, QPoint(0, 0)).y();
-                CHECK(kopfY < 40);
-                CHECK(neuY < 200);
-                CHECK(leerHinweis->mapTo(&leerer, QPoint(0, 0)).y() < 320);
+                const int headerY = barsField->mapTo(&emptyEditor, QPoint(0, 0)).y();
+                const int newY = fresh->mapTo(&emptyEditor, QPoint(0, 0)).y();
+                CHECK(headerY < 40);
+                CHECK(newY < 200);
+                CHECK(emptyHint->mapTo(&emptyEditor, QPoint(0, 0)).y() < 320);
             }
             else
-                MESSAGE("drumBars oder drumAddTrack nicht gefunden — Lage nicht geprueft");
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_BILD"); !bild.isEmpty())
-                CHECK(leerer.grab().save(bild + QStringLiteral(".leer.png")));
-            leerer.addTrack();
+                MESSAGE("drumBars or drumAddTrack not found — placement not checked");
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_EDITOR_BILD"); !image.isEmpty())
+                CHECK(emptyEditor.grab().save(image + QStringLiteral(".leer.png")));
+            emptyEditor.addTrack();
         }
 
         // Play pattern und die Spitze
-        int verlangt = 0;
-        bool spielen = false;
+        int requested = 0;
+        bool isPlayingNow = false;
         QObject::connect(&editor, &DrumEditor::playRequested, &editor, [&](bool an) {
-            ++verlangt;
-            spielen = an;
+            ++requested;
+            isPlayingNow = an;
         });
         play->click();
-        CHECK(verlangt == 1);
-        CHECK(spielen);
+        CHECK(requested == 1);
+        CHECK(isPlayingNow);
         editor.setPlaying(true, 5.5);
         CHECK(play->text() == QStringLiteral("Stop"));
         play->click();
-        CHECK_FALSE(spielen);
+        CHECK_FALSE(isPlayingNow);
         editor.setPlaying(false, 0.0);
         CHECK(play->text() == QStringLiteral("Play pattern"));
         editor.setPeak(0.84);
-        CHECK(spitze->text() == QStringLiteral("0.84"));
-        CHECK(spitze->styleSheet().isEmpty());
+        CHECK(peak->text() == QStringLiteral("0.84"));
+        CHECK(peak->styleSheet().isEmpty());
         editor.setPeak(1.21);
-        CHECK(spitze->text() == QStringLiteral("1.21"));
-        CHECK_FALSE(spitze->styleSheet().isEmpty());  // ueber 1: rot
+        CHECK(peak->text() == QStringLiteral("1.21"));
+        CHECK_FALSE(peak->styleSheet().isEmpty());  // ueber 1: rot
         editor.setPeak(-1.0);
-        CHECK(spitze->text() == QStringLiteral("–"));
+        CHECK(peak->text() == QStringLiteral("–"));
 
         // die Basis heisst jetzt anders: der Editor folgt ihr
-        Loop umbenannt = editor.loop();
-        REQUIRE(renameBase(umbenannt, QStringLiteral("Grund"), QStringLiteral("Beat")));
-        editor.setLoop(umbenannt);
+        Loop renamed = editor.loop();
+        REQUIRE(renameBase(renamed, QStringLiteral("Grund"), QStringLiteral("Beat")));
+        editor.setLoop(renamed);
         CHECK(editor.pattern() == QStringLiteral("Beat"));
         CHECK(basis->text() == QStringLiteral("Beat"));
         // die Basis gibt es nicht mehr: der Editor hat keine mehr
-        Loop ohne = editor.loop();
-        ohne.channels.clear();
-        ohne.pattern.clear();
-        editor.setLoop(ohne);
+        Loop without = editor.loop();
+        without.channels.clear();
+        without.pattern.clear();
+        editor.setLoop(without);
         CHECK(editor.pattern().isEmpty());
     }
 
-    TEST_CASE("Loop Panel: Edit base oeffnet den Editor, seine Aenderungen laufen ueber Undo")
+    TEST_CASE("Loop panel: Edit base opens the editor and its changes go through Undo")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
         REQUIRE(bus != nullptr);
 
-        LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
+        LoopPanel panel(services);  // nicht gezeigt: kein Fenster
         panel.fresh();
         panel.setLoop(probe());
-        BarRuler* achse = panel.barRuler();
+        BarRuler* axis = panel.barRuler();
         CHECK(panel.editor() == nullptr);
         CHECK_FALSE(panel.openEditor(QStringLiteral("gibt es nicht"), false));
 
         // die Achse verlangt den Editor der Basis des angeklickten Clips
-        QString verlangt;
-        QObject::connect(achse, &BarRuler::editorRequested, achse, [&](const QString& muster) { verlangt = muster; });
-        achse->blockSignals(false);
-        CHECK_FALSE(achse->editBase());  // nichts angeklickt
+        QString requested;
+        QObject::connect(axis, &BarRuler::editorRequested, axis, [&](const QString& pattern) { requested = pattern; });
+        axis->blockSignals(false);
+        CHECK_FALSE(axis->editBase());  // nichts angeklickt
 
         REQUIRE(panel.openEditor(QStringLiteral("Grund"), false));
         DrumEditor* editor = panel.editor();
@@ -839,36 +839,36 @@ TEST_SUITE("LoopDrumEditor")
         CHECK(editor->loop() == panel.loop());
 
         // eine Aenderung im Editor: das Panel fuehrt sie aus, die Achse zeigt sie, Undo nimmt sie zurueck
-        const Loop vorher = panel.loop();
+        const Loop previous = panel.loop();
         editor->setBars(6);
         CHECK(panel.loop().findPattern(QStringLiteral("Grund"))->bars == 6);
-        CHECK(achse->loop() == panel.loop());
+        CHECK(axis->loop() == panel.loop());
         CHECK(editor->loop() == panel.loop());
         CHECK(bus->undoDescription() == "Change pattern length");
         REQUIRE(bus->undo());
-        CHECK(panel.loop() == vorher);
-        CHECK(editor->loop() == vorher);
+        CHECK(panel.loop() == previous);
+        CHECK(editor->loop() == previous);
         CHECK(editor->grid()->pattern().rows[0].size() == 64);
         REQUIRE(bus->redo());
         CHECK(editor->grid()->pattern().rows[0].size() == 96);
         REQUIRE(bus->undo());
 
         // umbenennen im Arrangement: der Editor folgt
-        achse->select(0, 0);
-        REQUIRE(achse->renameBase(QStringLiteral("Beat")));
+        axis->select(0, 0);
+        REQUIRE(axis->renameBase(QStringLiteral("Beat")));
         CHECK(editor->pattern() == QStringLiteral("Beat"));
 
         // der Clip bekommt eine eigene Basis — die anderen zwei bleiben bei „Beat"
-        achse->select(0, 1);
-        const int basen = static_cast<int>(panel.loop().pattern.size());
+        axis->select(0, 1);
+        const int bases = static_cast<int>(panel.loop().pattern.size());
         REQUIRE(panel.barRuler()->selection() != nullptr);
-        Loop geloest = panel.loop();
-        const QString neu = newBaseFrom(geloest, 0, 1);
-        CHECK(neu == QStringLiteral("Beat 2"));
-        panel.edit(geloest, QStringLiteral("Make new base"));
-        CHECK(static_cast<int>(panel.loop().pattern.size()) == basen + 1);
+        Loop detached = panel.loop();
+        const QString fresh = newBaseFrom(detached, 0, 1);
+        CHECK(fresh == QStringLiteral("Beat 2"));
+        panel.edit(detached, QStringLiteral("Make new base"));
+        CHECK(static_cast<int>(panel.loop().pattern.size()) == bases + 1);
         CHECK(baseUsers(panel.loop(), QStringLiteral("Beat")) == 2);
-        REQUIRE(panel.openEditor(neu, false));
+        REQUIRE(panel.openEditor(fresh, false));
         CHECK(editor->pattern() == QStringLiteral("Beat 2"));  // dasselbe Fenster, die andere Basis
         editor->addTrack();
         CHECK(panel.loop().findPattern(QStringLiteral("Beat 2"))->lanes.size() == 3);
@@ -877,127 +877,127 @@ TEST_SUITE("LoopDrumEditor")
         // ein anderer Loop: die Basis des Editors gibt es nicht mehr
         panel.fresh();
         CHECK(editor->pattern().isEmpty());
-        (void)verlangt;
+        (void)requested;
     }
 
     // Stufe 11c, Schritt 2 (Entscheid K1 a, Skizze gebilligt S115): die Auswahl „Sound" einer
     // Spur nennt Kit, My samples und darunter Instrument..., Sample file..., Record sample...;
     // an einer Instrument-Spur der Knopf „…" mit Note, Length, Play, Browse..., Edit instrument...
-    TEST_CASE("Drum-Editor: der Klang einer Spur — Kit, eigene Samples, Instrument mit Note und Length, Datei, Aufnahme")
+    TEST_CASE("Drum editor: the sound of a track — kit; own samples; instrument with Note and Length; file; recording")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         setOwnSampleFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("samples")));
         setOwnInstrumentFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
         forgetSampleData();
-        struct Zurueck
+        struct Restore
         {
-            ~Zurueck()
+            ~Restore()
             {
                 setOwnSampleFolderForTests(QString());
                 setOwnInstrumentFolderForTests(QString());
                 forgetSampleData();
             }
-        } zurueck;
-        const auto datei = [&tmp](const QString& rel, const QByteArray& inhalt) {
-            const QString pfad = QDir(tmp.path()).filePath(rel);
-            REQUIRE(QDir().mkpath(QFileInfo(pfad).absolutePath()));
-            QFile f(pfad);
+        } back;
+        const auto file = [&tmp](const QString& rel, const QByteArray& content) {
+            const QString filePath = QDir(tmp.path()).filePath(rel);
+            REQUIRE(QDir().mkpath(QFileInfo(filePath).absolutePath()));
+            QFile f(filePath);
             REQUIRE(f.open(QIODevice::WriteOnly));
-            f.write(inhalt);
-            return pfad;
+            f.write(content);
+            return filePath;
         };
-        (void)datei(QStringLiteral("samples/knock.wav"), QByteArray("eins"));
+        (void)file(QStringLiteral("samples/knock.wav"), QByteArray("eins"));
 
         DrumEditor editor;  // nicht gezeigt: kein Fenster
         editor.setKitSounds({QStringLiteral("kit:clap"), QStringLiteral("kit:kick"), QStringLiteral("kit:snare")});
-        int aenderungen = 0;
-        QString zuletzt;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
-            ++aenderungen;
-            zuletzt = was;
-            editor.setLoop(neu);
+        int changes = 0;
+        QString mostRecent;
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+            ++changes;
+            mostRecent = was;
+            editor.setLoop(fresh);
         });
-        int neuGeladen = 0;
-        QObject::connect(&editor, &DrumEditor::soundsChanged, &editor, [&] { ++neuGeladen; });
+        int reloaded = 0;
+        QObject::connect(&editor, &DrumEditor::soundsChanged, &editor, [&] { ++reloaded; });
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Grund")));
-        const auto spur = [&editor](int nr) -> const Track& {
+        const auto track = [&editor](int nr) -> const Track& {
             return editor.loop().findPattern(editor.pattern())->lanes[static_cast<std::size_t>(nr)];
         };
-        auto* klang0 = editor.findChild<QComboBox*>(QStringLiteral("drumTrackSound0"));
-        auto* klang1 = editor.findChild<QComboBox*>(QStringLiteral("drumTrackSound1"));
-        auto* mehr0 = editor.findChild<QToolButton*>(QStringLiteral("drumTrackMore0"));
-        auto* mehr1 = editor.findChild<QToolButton*>(QStringLiteral("drumTrackMore1"));
-        REQUIRE(klang0 != nullptr);
-        REQUIRE(klang1 != nullptr);
-        REQUIRE(mehr0 != nullptr);
-        REQUIRE(mehr1 != nullptr);
+        auto* sound0 = editor.findChild<QComboBox*>(QStringLiteral("drumTrackSound0"));
+        auto* sound1 = editor.findChild<QComboBox*>(QStringLiteral("drumTrackSound1"));
+        auto* more0 = editor.findChild<QToolButton*>(QStringLiteral("drumTrackMore0"));
+        auto* more1 = editor.findChild<QToolButton*>(QStringLiteral("drumTrackMore1"));
+        REQUIRE(sound0 != nullptr);
+        REQUIRE(sound1 != nullptr);
+        REQUIRE(more0 != nullptr);
+        REQUIRE(more1 != nullptr);
 
         // --- die Auswahl: Kit, die mitgelieferten Samples (S123), My samples, darunter die drei Wege
-        const QStringList wege{QStringLiteral("Instrument..."), QStringLiteral("Sample file..."),
+        const QStringList paths{QStringLiteral("Instrument..."), QStringLiteral("Sample file..."),
                                QStringLiteral("Record sample...")};
-        const QStringList bibliothek = lumi::loop::librarySounds();
-        REQUIRE_FALSE(bibliothek.isEmpty());
+        const QStringList library = lumi::loop::librarySounds();
+        REQUIRE_FALSE(library.isEmpty());
         CHECK(editor.soundLines(0) == QStringList{QStringLiteral("[Kit]"), QStringLiteral("kit:clap"), QStringLiteral("kit:kick"),
                                                     QStringLiteral("kit:snare"), QStringLiteral("[Samples]")} +
-                                           bibliothek + QStringList{QStringLiteral("[My samples]"), QStringLiteral("user:knock")} +
-                                           wege);
-        CHECK(klang0->currentText() == QStringLiteral("kick"));
-        CHECK(mehr0->isHidden());  // „…" gibt es nur an einer Instrument-Spur
-        CHECK(mehr1->isHidden());
+                                           library + QStringList{QStringLiteral("[My samples]"), QStringLiteral("user:knock")} +
+                                           paths);
+        CHECK(sound0->currentText() == QStringLiteral("kick"));
+        CHECK(more0->isHidden());  // „…" gibt es nur an einer Instrument-Spur
+        CHECK(more1->isHidden());
         CHECK(editor.soundLines(7).isEmpty());
         // eine Ueberschrift laesst sich nicht waehlen
-        CHECK_FALSE(klang0->model()->index(0, 0).flags().testFlag(Qt::ItemIsEnabled));
-        CHECK(klang0->model()->index(1, 0).flags().testFlag(Qt::ItemIsEnabled));
+        CHECK_FALSE(sound0->model()->index(0, 0).flags().testFlag(Qt::ItemIsEnabled));
+        CHECK(sound0->model()->index(1, 0).flags().testFlag(Qt::ItemIsEnabled));
 
         // --- ein eigenes Sample als Klang
         editor.setSound(0, QStringLiteral("user:knock"));
-        CHECK(zuletzt == QStringLiteral("Change sound"));
-        CHECK(spur(0).sound == QStringLiteral("user:knock"));
-        CHECK(spur(0).isPlaying() == QStringLiteral("user:knock"));
-        CHECK(klang0->currentText() == QStringLiteral("knock"));
-        const int vorher = aenderungen;
+        CHECK(mostRecent == QStringLiteral("Change sound"));
+        CHECK(track(0).sound == QStringLiteral("user:knock"));
+        CHECK(track(0).isPlaying() == QStringLiteral("user:knock"));
+        CHECK(sound0->currentText() == QStringLiteral("knock"));
+        const int previous = changes;
         editor.setSound(0, QStringLiteral("user:knock"));  // dasselbe noch einmal: kein Schritt fuer Undo
-        CHECK(aenderungen == vorher);
+        CHECK(changes == previous);
         // ein eigenes, das es nicht mehr gibt, bleibt stehen und sagt es
         editor.setSound(0, QStringLiteral("user:weg"));
-        CHECK(klang0->currentText() == QStringLiteral("weg (not found)"));
+        CHECK(sound0->currentText() == QStringLiteral("weg (not found)"));
         CHECK(editor.soundLines(0).contains(QStringLiteral("user:weg")));
         // eine Datei an freiem Ort steht unter „File"
         editor.setSound(0, QStringLiteral("C:/samples/hand.wav"));
-        CHECK(klang0->currentText() == QStringLiteral("hand.wav"));
+        CHECK(sound0->currentText() == QStringLiteral("hand.wav"));
         CHECK(editor.soundLines(0).contains(QStringLiteral("[File]")));
         CHECK_FALSE(editor.soundLines(1).contains(QStringLiteral("[File]")));
 
         // --- Sample file...: kopiert zu den eigenen (S2 a) oder am Ort gelassen
-        const QString fremd = datei(QStringLiteral("fremd/Hand Clap.wav"), QByteArray("zwei"));
-        REQUIRE(editor.takeSampleFile(0, fremd, true));
-        CHECK(spur(0).sound == QStringLiteral("user:hand_clap"));
+        const QString foreign = file(QStringLiteral("fremd/Hand Clap.wav"), QByteArray("zwei"));
+        REQUIRE(editor.takeSampleFile(0, foreign, true));
+        CHECK(track(0).sound == QStringLiteral("user:hand_clap"));
         CHECK(QFileInfo::exists(QDir(ownSampleFolder()).filePath(QStringLiteral("hand_clap.wav"))));
         CHECK(editor.soundLines(0).contains(QStringLiteral("user:hand_clap")));  // steht gleich unter My samples
-        REQUIRE(editor.takeSampleFile(0, fremd, false));
-        CHECK(spur(0).sound == fremd);
+        REQUIRE(editor.takeSampleFile(0, foreign, false));
+        CHECK(track(0).sound == foreign);
         CHECK_FALSE(editor.takeSampleFile(0, QDir(tmp.path()).filePath(QStringLiteral("gibt/es/nicht.wav")), true));
-        CHECK(spur(0).sound == fremd);
+        CHECK(track(0).sound == foreign);
 
         // --- ein Instrument: die Note nach seiner Art, Length 250 ms; der Klang bleibt daneben stehen
         editor.setTrackInstrument(1, QStringLiteral("slap_bass"));
-        CHECK(zuletzt == QStringLiteral("Change sound"));
-        CHECK(spur(1).instrument == QStringLiteral("slap_bass"));
-        CHECK(spur(1).sound == QStringLiteral("kit:snare"));
-        CHECK(spur(1).height == 36);  // ein Bass: C2
-        CHECK(spur(1).durationMs == kTrackDurationMs);
-        CHECK(spur(1).isPlaying() == toneSound(QStringLiteral("slap_bass"), 36, 250));
-        CHECK(klang1->currentText() == QStringLiteral("Slap Bass"));
+        CHECK(mostRecent == QStringLiteral("Change sound"));
+        CHECK(track(1).instrument == QStringLiteral("slap_bass"));
+        CHECK(track(1).sound == QStringLiteral("kit:snare"));
+        CHECK(track(1).height == 36);  // ein Bass: C2
+        CHECK(track(1).durationMs == kTrackDurationMs);
+        CHECK(track(1).isPlaying() == toneSound(QStringLiteral("slap_bass"), 36, 250));
+        CHECK(sound1->currentText() == QStringLiteral("Slap Bass"));
         CHECK(editor.soundLines(1).first() == QStringLiteral("instrument:slap_bass"));
-        CHECK_FALSE(mehr1->isHidden());
-        CHECK(mehr0->isHidden());
-        CHECK(inOrdnung(editor.loop()));
+        CHECK_FALSE(more1->isHidden());
+        CHECK(more0->isHidden());
+        CHECK(isInOrder(editor.loop()));
 
         // --- „…": Note, Length, Play
         CHECK(editor.detail() == nullptr);
@@ -1006,53 +1006,53 @@ TEST_SUITE("LoopDrumEditor")
         REQUIRE(editor.detail() != nullptr);
         CHECK(editor.detailTrack() == 1);
         auto* note = editor.detail()->findChild<QComboBox*>(QStringLiteral("drumTrackNote"));
-        auto* dauer = editor.detail()->findChild<QSpinBox*>(QStringLiteral("drumTrackLength"));
+        auto* duration = editor.detail()->findChild<QSpinBox*>(QStringLiteral("drumTrackLength"));
         auto* play = editor.detail()->findChild<QPushButton*>(QStringLiteral("drumTrackPlay"));
-        auto* titel = editor.detail()->findChild<QLabel*>(QStringLiteral("drumTrackDetailTitle"));
+        auto* title = editor.detail()->findChild<QLabel*>(QStringLiteral("drumTrackDetailTitle"));
         REQUIRE(note != nullptr);
-        REQUIRE(dauer != nullptr);
+        REQUIRE(duration != nullptr);
         REQUIRE(play != nullptr);
-        REQUIRE(titel != nullptr);
+        REQUIRE(title != nullptr);
         CHECK(editor.detail()->findChild<QPushButton*>(QStringLiteral("drumTrackBrowse")) != nullptr);
         CHECK(editor.detail()->findChild<QPushButton*>(QStringLiteral("drumTrackEditInstrument")) != nullptr);
-        CHECK(titel->text() == QStringLiteral("Snare plays Slap Bass"));
+        CHECK(title->text() == QStringLiteral("Snare plays Slap Bass"));
         CHECK(note->currentText() == QStringLiteral("C2"));
         CHECK(note->count() == kPitchMax - kPitchMin + 1);
-        CHECK(dauer->value() == 250);
-        dauer->setValue(120);
-        CHECK(zuletzt == QStringLiteral("Change length"));
-        CHECK(spur(1).durationMs == 120);
+        CHECK(duration->value() == 250);
+        duration->setValue(120);
+        CHECK(mostRecent == QStringLiteral("Change length"));
+        CHECK(track(1).durationMs == 120);
         editor.setNote(1, 40);
-        CHECK(zuletzt == QStringLiteral("Change note"));
-        CHECK(spur(1).height == 40);
+        CHECK(mostRecent == QStringLiteral("Change note"));
+        CHECK(track(1).height == 40);
         CHECK(note->currentData().toInt() == 40);  // das Feld folgt
         editor.setDuration(1, 0);
-        CHECK(spur(1).durationMs == kTrackDurationMinMs);
+        CHECK(track(1).durationMs == kTrackDurationMinMs);
         editor.setDuration(1, 99999);
-        CHECK(spur(1).durationMs == kTrackDurationMaxMs);
+        CHECK(track(1).durationMs == kTrackDurationMaxMs);
         editor.setNote(1, 200);
-        CHECK(spur(1).height == kPitchMax);
+        CHECK(track(1).height == kPitchMax);
         editor.setNote(1, 40);
         editor.setDuration(1, 120);
         {
-            const int davor = aenderungen;
+            const int before = changes;
             editor.setNote(0, 50);  // keine Instrument-Spur: nichts
             editor.setDuration(0, 50);
-            CHECK(aenderungen == davor);
+            CHECK(changes == before);
         }
-        QStringList gespielt;
+        QStringList played;
         QObject::connect(&editor, &DrumEditor::trackToneRequested, &editor,
-                         [&](const QString& basis, int nr) { gespielt << QStringLiteral("%1 %2").arg(basis).arg(nr); });
+                         [&](const QString& basis, int nr) { played << QStringLiteral("%1 %2").arg(basis).arg(nr); });
         play->click();
-        CHECK(gespielt == QStringList{QStringLiteral("Grund 1")});
+        CHECK(played == QStringList{QStringLiteral("Grund 1")});
         CHECK_FALSE(editor.playTrack(0));
-        CHECK(gespielt.size() == 1);
+        CHECK(played.size() == 1);
         // `LUMIVIZ_DRUM_KLANG_BILD=<datei.png>` legt ein Bild des Editors und eines des Felds ab
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_DRUM_KLANG_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_KLANG_BILD"); !image.isEmpty())
         {
-            CHECK(editor.grab().save(bild));
+            CHECK(editor.grab().save(image));
             editor.detail()->adjustSize();
-            CHECK(editor.detail()->grab().save(bild + QStringLiteral(".feld.png")));
+            CHECK(editor.detail()->grab().save(image + QStringLiteral(".feld.png")));
         }
 
         // --- Browse... / Instrument...: das Fenster Instruments waehlt fuer die Spur
@@ -1061,34 +1061,34 @@ TEST_SUITE("LoopDrumEditor")
         REQUIRE(editor.openPalette(1, false));
         InstrumentPalette* palette = editor.palette();
         REQUIRE(palette != nullptr);
-        auto* ziel = palette->findChild<QLabel*>(QStringLiteral("instrumentPaletteTarget"));
-        REQUIRE(ziel != nullptr);
-        CHECK(ziel->text() == QStringLiteral("For track: Snare (Grund)"));
+        auto* target = palette->findChild<QLabel*>(QStringLiteral("instrumentPaletteTarget"));
+        REQUIRE(target != nullptr);
+        CHECK(target->text() == QStringLiteral("For track: Snare (Grund)"));
         CHECK(palette->selected() == QStringLiteral("slap_bass"));  // das Instrument der Spur ist gewaehlt
         REQUIRE(palette->select(QStringLiteral("piano")));
         REQUIRE(palette->useSelected());
-        CHECK(spur(1).instrument == QStringLiteral("piano"));
-        CHECK(spur(1).height == 40);    // ein anderes Instrument: Note und Length bleiben
-        CHECK(spur(1).durationMs == 120);
-        CHECK(titel->text() == QStringLiteral("Snare plays Piano"));
+        CHECK(track(1).instrument == QStringLiteral("piano"));
+        CHECK(track(1).height == 40);    // ein anderes Instrument: Note und Length bleiben
+        CHECK(track(1).durationMs == 120);
+        CHECK(title->text() == QStringLiteral("Snare plays Piano"));
         // ein Klick im Fenster spielt das Instrument an — der Editor reicht es weiter
-        QStringList toene;
+        QStringList tones;
         QObject::connect(&editor, &DrumEditor::instrumentToneRequested, &editor,
-                         [&](const QString& nennung, int hoehe) { toene << QStringLiteral("%1 %2").arg(nennung).arg(hoehe); });
+                         [&](const QString& soundRef, int height) { tones << QStringLiteral("%1 %2").arg(soundRef).arg(height); });
         REQUIRE(palette->audition());
-        CHECK(toene == QStringList{QStringLiteral("piano 60")});
+        CHECK(tones == QStringList{QStringLiteral("piano 60")});
         // fuer eine Spur ohne Instrument: Use macht sie zur Instrument-Spur
         REQUIRE(editor.openPalette(0, false));
-        CHECK(ziel->text() == QStringLiteral("For track: Kick (Grund)"));
+        CHECK(target->text() == QStringLiteral("For track: Kick (Grund)"));
         REQUIRE(palette->select(QStringLiteral("strings")));
         REQUIRE(palette->useSelected());
-        CHECK(spur(0).instrument == QStringLiteral("strings"));
-        CHECK(spur(0).height == 60);
-        CHECK(spur(0).sound == fremd);
-        CHECK_FALSE(mehr0->isHidden());
+        CHECK(track(0).instrument == QStringLiteral("strings"));
+        CHECK(track(0).height == 60);
+        CHECK(track(0).sound == foreign);
+        CHECK_FALSE(more0->isHidden());
         // die Spur heisst anders: die Zeile im Fenster folgt
         editor.renameTrack(0, QStringLiteral("Pad"));
-        CHECK(ziel->text() == QStringLiteral("For track: Pad (Grund)"));
+        CHECK(target->text() == QStringLiteral("For track: Pad (Grund)"));
 
         // --- Edit instrument...: der Creator; was er speichert, nennt die Spur danach
         CHECK(editor.creator() == nullptr);
@@ -1097,103 +1097,103 @@ TEST_SUITE("LoopDrumEditor")
         REQUIRE(creator != nullptr);
         CHECK(creator->instrument().title == QStringLiteral("Piano"));
         REQUIRE(creator->saveAsOwn(QStringLiteral("Mein Schlag")));
-        CHECK(spur(1).instrument == QStringLiteral("user:mein_schlag"));
-        CHECK(zuletzt == QStringLiteral("Change sound"));
-        CHECK(neuGeladen == 1);
-        CHECK(klang1->currentText() == QStringLiteral("Mein Schlag (My files)"));
-        CHECK(spur(1).height == 40);
+        CHECK(track(1).instrument == QStringLiteral("user:mein_schlag"));
+        CHECK(mostRecent == QStringLiteral("Change sound"));
+        CHECK(reloaded == 1);
+        CHECK(sound1->currentText() == QStringLiteral("Mein Schlag (My files)"));
+        CHECK(track(1).height == 40);
         // eine Spur, die inzwischen wieder einen Klang spielt, bleibt dabei
         editor.setSound(1, QStringLiteral("kit:snare"));
         REQUIRE(creator->save());
-        CHECK(spur(1).instrument.isEmpty());
-        CHECK(neuGeladen == 2);
+        CHECK(track(1).instrument.isEmpty());
+        CHECK(reloaded == 2);
         editor.setTrackInstrument(1, QStringLiteral("user:mein_schlag"));
 
         // --- ein Klang aus der Auswahl: die Spur spielt kein Instrument mehr, das Feld schliesst
         REQUIRE(editor.openDetail(1, false));
         editor.setSound(1, QStringLiteral("kit:kick"));
-        CHECK(spur(1).instrument.isEmpty());
-        CHECK(spur(1).sound == QStringLiteral("kit:kick"));
-        CHECK(spur(1).height == Track().height);
-        CHECK(spur(1).durationMs == kTrackDurationMs);
-        CHECK(spur(1).isPlaying() == QStringLiteral("kit:kick"));
-        CHECK(mehr1->isHidden());
+        CHECK(track(1).instrument.isEmpty());
+        CHECK(track(1).sound == QStringLiteral("kit:kick"));
+        CHECK(track(1).height == Track().height);
+        CHECK(track(1).durationMs == kTrackDurationMs);
+        CHECK(track(1).isPlaying() == QStringLiteral("kit:kick"));
+        CHECK(more1->isHidden());
         CHECK(editor.detailTrack() == -1);
         CHECK_FALSE(editor.openCreator(1, false));  // kein Instrument: nichts zu bearbeiten
 
         // --- Record sample...: Save and use setzt die Aufnahme als Klang der Spur
         CHECK(editor.recordingWindow() == nullptr);
         CHECK_FALSE(editor.openRecording(9, false));
-        papp::AufnahmeEngine aufnahmeEngine;
-        aufnahmeEngine.eingaenge = {papp::eingang(0, QStringLiteral("Default"), true)};
-        editor.setEngineProvider([&aufnahmeEngine]() -> IAudioEngine* { return &aufnahmeEngine; });
+        fake::RecordingEngine recordingEngine;
+        recordingEngine.inputs = {fake::input(0, QStringLiteral("Default"), true)};
+        editor.setEngineProvider([&recordingEngine]() -> IAudioEngine* { return &recordingEngine; });
         REQUIRE(editor.openRecording(0, false));
-        RecordingWindow* aufnahme = editor.recordingWindow();
-        REQUIRE(aufnahme != nullptr);
-        CHECK(aufnahme->findChild<QPushButton*>(QStringLiteral("recordStart"))->isEnabled());
-        aufnahme->setRecording(std::vector<float>(2 * 24000, 0.25f), 48000);
-        const int geladenVorher = neuGeladen;
-        CHECK(aufnahme->saveAs(QStringLiteral("Tisch")) == QStringLiteral("user:tisch"));
-        CHECK(spur(0).sound == QStringLiteral("user:tisch"));
-        CHECK(spur(0).instrument.isEmpty());  // die Spur spielte „strings": jetzt die Aufnahme
-        CHECK(mehr0->isHidden());
-        CHECK(klang0->currentText() == QStringLiteral("tisch"));
-        CHECK(neuGeladen == geladenVorher + 1);
+        RecordingWindow* recording = editor.recordingWindow();
+        REQUIRE(recording != nullptr);
+        CHECK(recording->findChild<QPushButton*>(QStringLiteral("recordStart"))->isEnabled());
+        recording->setRecording(std::vector<float>(2 * 24000, 0.25f), 48000);
+        const int reloadedBefore = reloaded;
+        CHECK(recording->saveAs(QStringLiteral("Tisch")) == QStringLiteral("user:tisch"));
+        CHECK(track(0).sound == QStringLiteral("user:tisch"));
+        CHECK(track(0).instrument.isEmpty());  // die Spur spielte „strings": jetzt die Aufnahme
+        CHECK(more0->isHidden());
+        CHECK(sound0->currentText() == QStringLiteral("tisch"));
+        CHECK(reloaded == reloadedBefore + 1);
         // dasselbe Sample ersetzt (seit Stufe 17 nur ueber Save an einem geoeffneten):
         // am Loop aendert sich nichts, aber wer spielt, laedt neu
         REQUIRE(editor.openRecording(0, false));
-        aufnahme->setRecording(std::vector<float>(2 * 12000, 0.5f), 48000);
-        CHECK(aufnahme->saveAs(QStringLiteral("tisch")).isEmpty());  // vergeben: Save as... nimmt den Namen nicht
-        aufnahme->edit(QStringLiteral("user:tisch"), std::vector<float>(2 * 12000, 0.5f), 48000);
-        const int schritte = aenderungen;
-        CHECK(aufnahme->save() == QStringLiteral("user:tisch"));
-        CHECK(aenderungen == schritte);
-        CHECK(neuGeladen == geladenVorher + 2);
+        recording->setRecording(std::vector<float>(2 * 12000, 0.5f), 48000);
+        CHECK(recording->saveAs(QStringLiteral("tisch")).isEmpty());  // vergeben: Save as... nimmt den Namen nicht
+        recording->edit(QStringLiteral("user:tisch"), std::vector<float>(2 * 12000, 0.5f), 48000);
+        const int steps = changes;
+        CHECK(recording->save() == QStringLiteral("user:tisch"));
+        CHECK(changes == steps);
+        CHECK(reloaded == reloadedBefore + 2);
         editor.setEngineProvider({});
-        aufnahme->setEngine(nullptr);  // die Engine aus Pappe geht vor dem Fenster
+        recording->setEngine(nullptr);  // die Engine aus Pappe geht vor dem Fenster
 
         // --- Edit sound... (Schritt 3, K1 a): aus dem Klang wird ein Instrument mit einer Sample-Schicht;
         //     am Loop aendert sich nichts, bis der Creator speichert
         {
             // wer die Audio-Engine hat, dekodiert — hier gibt der Test die Daten heraus: 100 ms
-            QObject::connect(&editor, &DrumEditor::sampleRequested, &editor, [](const QString& nennung) {
-                rememberSampleData(nennung, 48000, std::vector<float>(2 * 4800, 0.1f));
+            QObject::connect(&editor, &DrumEditor::sampleRequested, &editor, [](const QString& soundRef) {
+                rememberSampleData(soundRef, 48000, std::vector<float>(2 * 4800, 0.1f));
             });
-            const Instrument aus = DrumEditor::instrumentFromSound(QStringLiteral("user:knock"));
-            CHECK(aus.name.isEmpty());  // noch keine Datei
-            CHECK(aus.title == QStringLiteral("Knock"));
-            CHECK(aus.art == QStringLiteral("drums"));  // K3 a
-            REQUIRE(aus.layers.size() == 1);
-            CHECK(aus.layers[0].oscillation == Oscillation::Sample);
-            CHECK(aus.layers[0].sample == QStringLiteral("user:knock"));
-            CHECK(aus.layers[0].rootNote == 60);
-            CHECK(aus.layers[0].attackMs == 0.0);
-            CHECK(aus.layers[0].hold == 1.0);
+            const Instrument out = DrumEditor::instrumentFromSound(QStringLiteral("user:knock"));
+            CHECK(out.name.isEmpty());  // noch keine Datei
+            CHECK(out.title == QStringLiteral("Knock"));
+            CHECK(out.art == QStringLiteral("drums"));  // K3 a
+            REQUIRE(out.layers.size() == 1);
+            CHECK(out.layers[0].oscillation == Oscillation::Sample);
+            CHECK(out.layers[0].sample == QStringLiteral("user:knock"));
+            CHECK(out.layers[0].rootNote == 60);
+            CHECK(out.layers[0].attackMs == 0.0);
+            CHECK(out.layers[0].hold == 1.0);
             CHECK(DrumEditor::instrumentFromSound(QStringLiteral("kit:hat_closed")).title == QStringLiteral("Hat closed"));
             CHECK(DrumEditor::instrumentFromSound(QStringLiteral("C:/x/Big Tom.wav")).title == QStringLiteral("Big Tom"));
 
             editor.setSound(1, QStringLiteral("user:knock"));
-            const int davor = aenderungen;
+            const int before = changes;
             REQUIRE(editor.editSound(1, false));
-            CHECK(aenderungen == davor);  // nichts aendert sich vor Save
-            CHECK(spur(1).instrument.isEmpty());
+            CHECK(changes == before);  // nichts aendert sich vor Save
+            CHECK(track(1).instrument.isEmpty());
             CHECK(creator->instrument().title == QStringLiteral("Knock"));
             CHECK(creator->file().isEmpty());
             CHECK(creator->suggestedTitle() == QStringLiteral("Knock"));  // ein neues: sein Titel, keine Zahl dahinter
             creator->changeLayer([](Layer& s) { s.rootNote = 48; });
             REQUIRE(creator->saveAsOwn(QStringLiteral("Mein Knock")));
-            CHECK(zuletzt == QStringLiteral("Edit sound"));
-            CHECK(spur(1).instrument == QStringLiteral("user:mein_knock"));
-            CHECK(spur(1).sound == QStringLiteral("user:knock"));  // bleibt daneben stehen
-            CHECK(spur(1).height == 48);     // K2 a: der Root note der Schicht
-            CHECK(spur(1).durationMs == 100);  // und die Laenge der Aufnahme
-            CHECK(spur(1).isPlaying() == toneSound(QStringLiteral("user:mein_knock"), 48, 100));
-            CHECK(klang1->currentText() == QStringLiteral("Mein Knock (My files)"));
-            CHECK_FALSE(mehr1->isHidden());
+            CHECK(mostRecent == QStringLiteral("Edit sound"));
+            CHECK(track(1).instrument == QStringLiteral("user:mein_knock"));
+            CHECK(track(1).sound == QStringLiteral("user:knock"));  // bleibt daneben stehen
+            CHECK(track(1).height == 48);     // K2 a: der Root note der Schicht
+            CHECK(track(1).durationMs == 100);  // und die Laenge der Aufnahme
+            CHECK(track(1).isPlaying() == toneSound(QStringLiteral("user:mein_knock"), 48, 100));
+            CHECK(sound1->currentText() == QStringLiteral("Mein Knock (My files)"));
+            CHECK_FALSE(more1->isHidden());
             // noch einmal gespeichert: Note und Length bleiben, wie sie jetzt stehen
             editor.setNote(1, 50);
             REQUIRE(creator->save());
-            CHECK(spur(1).height == 50);
+            CHECK(track(1).height == 50);
             // an einer Instrument-Spur ist Edit sound... dasselbe wie Edit instrument...
             REQUIRE(editor.editSound(1, false));
             CHECK(creator->instrument().name == QStringLiteral("user:mein_knock"));
@@ -1203,8 +1203,8 @@ TEST_SUITE("LoopDrumEditor")
             CHECK(creator->instrument().title == QStringLiteral("Kick"));
             editor.setSound(1, QStringLiteral("kit:snare"));
             REQUIRE(creator->saveAsOwn(QStringLiteral("Kick eigen")));
-            CHECK(spur(1).instrument.isEmpty());
-            CHECK(spur(1).sound == QStringLiteral("kit:snare"));
+            CHECK(track(1).instrument.isEmpty());
+            CHECK(track(1).sound == QStringLiteral("kit:snare"));
             // eine Spur ohne Klang: nichts zu bearbeiten
             editor.setSound(1, QString());
             CHECK_FALSE(editor.editSound(1, false));
@@ -1214,35 +1214,35 @@ TEST_SUITE("LoopDrumEditor")
 
         // --- eine Spur weniger: die Nummern verrutschen — das Fenster Instruments waehlt fuer keine mehr
         REQUIRE(editor.openPalette(1, false));
-        CHECK(ziel->text() == QStringLiteral("For track: Snare (Grund)"));
+        CHECK(target->text() == QStringLiteral("For track: Snare (Grund)"));
         editor.deleteTrack(0);
         CHECK(palette->target().isEmpty());
         REQUIRE(palette->select(QStringLiteral("piano")));
         CHECK_FALSE(palette->useSelected());
-        CHECK(spur(0).instrument.isEmpty());
-        CHECK(inOrdnung(editor.loop()));
+        CHECK(track(0).instrument.isEmpty());
+        CHECK(isInOrder(editor.loop()));
     }
 
-    TEST_CASE("Loop Panel: der Klang einer Drum-Spur laeuft ueber Undo")
+    TEST_CASE("Loop panel: the sound of a drum track goes through Undo")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
         REQUIRE(bus != nullptr);
 
-        LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
+        LoopPanel panel(services);  // nicht gezeigt: kein Fenster
         panel.fresh();
         panel.setLoop(probe());
         REQUIRE(panel.openEditor(QStringLiteral("Grund"), false));
         DrumEditor* editor = panel.editor();
         REQUIRE(editor != nullptr);
-        const Loop vorher = panel.loop();
+        const Loop previous = panel.loop();
 
         editor->setTrackInstrument(1, QStringLiteral("slap_bass"));
         CHECK(panel.loop().findPattern(QStringLiteral("Grund"))->lanes[1].instrument == QStringLiteral("slap_bass"));
@@ -1252,8 +1252,8 @@ TEST_SUITE("LoopDrumEditor")
         REQUIRE(bus->undo());
         CHECK(panel.loop().findPattern(QStringLiteral("Grund"))->lanes[1].height == 36);
         REQUIRE(bus->undo());
-        CHECK(panel.loop() == vorher);
-        CHECK(editor->loop() == vorher);
+        CHECK(panel.loop() == previous);
+        CHECK(editor->loop() == previous);
         CHECK(editor->soundLines(1).first() == QStringLiteral("[Kit]"));  // die Auswahl zeigt wieder den Klang
         REQUIRE(bus->redo());
         CHECK(editor->soundLines(1).first() == QStringLiteral("instrument:slap_bass"));
@@ -1261,7 +1261,7 @@ TEST_SUITE("LoopDrumEditor")
         // Ctrl+Z im Fenster Instruments, geoeffnet aus dem Drum-Editor: derselbe Undo
         REQUIRE(editor->openPalette(1, false));
         editor->palette()->undo();
-        CHECK(panel.loop() == vorher);
+        CHECK(panel.loop() == previous);
         editor->palette()->redo();
         CHECK(panel.loop().findPattern(QStringLiteral("Grund"))->lanes[1].instrument == QStringLiteral("slap_bass"));
 
@@ -1271,69 +1271,69 @@ TEST_SUITE("LoopDrumEditor")
 
     // Stufe 21b (S123; Entscheide K1 a bis K5 a): der Knopf Kit, das Etikett Role, Add track mit den Rollen des
     // Kits, Save as kit.... Eigene Kits in einem Wegwerf-Ordner; die mitgelieferten aus dem Repo.
-    TEST_CASE("Drum-Editor 21b: Kit wechseln, Rollen, Add track aus dem Kit, Save as kit")
+    TEST_CASE("Drum editor 21b: change kit; roles; Add track from the kit; Save as kit")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         setOwnKitFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("kits")));
         DrumEditor::setKitOptions(KitOptions{});  // dieser Fall prueft K2 a: beide Haken aus (K10 a)
 
         DrumEditor editor;
-        int aenderungen = 0;
-        QString zuletzt;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
-            ++aenderungen;
-            zuletzt = was;
-            editor.setLoop(neu);
+        int changes = 0;
+        QString mostRecent;
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+            ++changes;
+            mostRecent = was;
+            editor.setLoop(fresh);
         });
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Grund")));
-        const auto grund = [&editor] { return *editor.loop().findPattern(QStringLiteral("Grund")); };
-        auto* knopf = editor.findChild<QPushButton*>(QStringLiteral("drumKit"));
-        auto* zeile = editor.findChild<QLabel*>(QStringLiteral("drumKitMessage"));
-        REQUIRE(knopf != nullptr);
-        REQUIRE(zeile != nullptr);
+        const auto reason = [&editor] { return *editor.loop().findPattern(QStringLiteral("Grund")); };
+        auto* button = editor.findChild<QPushButton*>(QStringLiteral("drumKit"));
+        auto* row = editor.findChild<QLabel*>(QStringLiteral("drumKitMessage"));
+        REQUIRE(button != nullptr);
+        REQUIRE(row != nullptr);
 
         // --- vor dem ersten Kit: kein Name, die Rollen geraten in Klammern
         CHECK(editor.kitText() == QStringLiteral("Kit"));
-        CHECK(knopf->text() == QStringLiteral("Kit"));  // den Pfeil des Menues zeichnet der Knopf selbst
+        CHECK(button->text() == QStringLiteral("Kit"));  // den Pfeil des Menues zeichnet der Knopf selbst
         CHECK(editor.roleLabel(0) == QStringLiteral("(kick)"));
         CHECK(editor.roleLabel(1) == QStringLiteral("(snare)"));
         CHECK(editor.missingRoles().isEmpty());
-        const QStringList menue = editor.kitLines();
-        CHECK(menue.first() == QStringLiteral("[Built-in kits]"));
-        CHECK(menue.contains(QStringLiteral("808")));
-        CHECK_FALSE(menue.contains(QStringLiteral("[My kits]")));  // noch keine eigenen
-        CHECK(menue.mid(menue.size() - 2) == QStringList{QStringLiteral("Save as kit..."), QStringLiteral("Edit kits...")});
-        CHECK(menue.contains(QStringLiteral("[ ] Add all roles of the kit")));
-        Q_EMIT knopf->menu()->aboutToShow();
-        const QList<QAction*> eintraege = knopf->menu()->actions();
-        const auto bearbeiten = std::find_if(eintraege.begin(), eintraege.end(),
+        const QStringList menu = editor.kitLines();
+        CHECK(menu.first() == QStringLiteral("[Built-in kits]"));
+        CHECK(menu.contains(QStringLiteral("808")));
+        CHECK_FALSE(menu.contains(QStringLiteral("[My kits]")));  // noch keine eigenen
+        CHECK(menu.mid(menu.size() - 2) == QStringList{QStringLiteral("Save as kit..."), QStringLiteral("Edit kits...")});
+        CHECK(menu.contains(QStringLiteral("[ ] Add all roles of the kit")));
+        Q_EMIT button->menu()->aboutToShow();
+        const QList<QAction*> entries = button->menu()->actions();
+        const auto edit = std::find_if(entries.begin(), entries.end(),
                                              [](QAction* a) { return a->text() == QStringLiteral("Edit kits..."); });
-        REQUIRE(bearbeiten != eintraege.end());
-        CHECK((*bearbeiten)->isEnabled());  // das Fenster Kits (21c, test_LoopKitFenster.cpp)
+        REQUIRE(edit != entries.end());
+        CHECK((*edit)->isEnabled());  // das Fenster Kits (21c, test_LoopKitFenster.cpp)
 
         // --- 808 anwenden: Klang je Rolle, die Schritte bleiben, Undo-Schritt „Kit: 808"
-        const Pattern vorher = grund();
+        const Pattern previous = reason();
         CHECK_FALSE(editor.applyKit(QStringLiteral("gibt_es_nicht")));
         REQUIRE(editor.applyKit(QStringLiteral("808")));
-        CHECK(aenderungen == 1);
-        CHECK(zuletzt == QStringLiteral("Kit: 808"));
-        CHECK(grund().rows == vorher.rows);
-        CHECK(grund().kit == QStringLiteral("808"));
-        CHECK(grund().lanes[0].instrument == QStringLiteral("drum_kick_808"));
-        CHECK(grund().lanes[1].sound == QStringLiteral("lib:snare_808"));
-        CHECK(grund().lanes[0].role == QStringLiteral("kick"));
+        CHECK(changes == 1);
+        CHECK(mostRecent == QStringLiteral("Kit: 808"));
+        CHECK(reason().rows == previous.rows);
+        CHECK(reason().kit == QStringLiteral("808"));
+        CHECK(reason().lanes[0].instrument == QStringLiteral("drum_kick_808"));
+        CHECK(reason().lanes[1].sound == QStringLiteral("lib:snare_808"));
+        CHECK(reason().lanes[0].role == QStringLiteral("kick"));
         CHECK(editor.roleLabel(0) == QStringLiteral("kick"));
         CHECK(editor.kitText() == QStringLiteral("Kit: 808"));
-        CHECK(knopf->text() == QStringLiteral("Kit: 808"));
+        CHECK(button->text() == QStringLiteral("Kit: 808"));
         CHECK(editor.kitLines().contains(QStringLiteral("*808")));
         CHECK(editor.kitMessage().startsWith(QStringLiteral("808: 2 of 2 tracks took a sound from the kit")));
-        CHECK(zeile->text() == editor.kitMessage());
+        CHECK(row->text() == editor.kitMessage());
         CHECK(editor.missingRoles() == QStringList{QStringLiteral("clap"), QStringLiteral("hat"), QStringLiteral("open hat"),
                                                      QStringLiteral("tom 1"), QStringLiteral("tom 2"), QStringLiteral("crash")});
 
@@ -1341,13 +1341,13 @@ TEST_SUITE("LoopDrumEditor")
         editor.setLoudness(0, 0.3);
         CHECK(editor.kitText() == QStringLiteral("Kit: 808 (changed)"));
         editor.setRole(1, QStringLiteral("Rim"));
-        CHECK(grund().lanes[1].role == QStringLiteral("rim"));
-        CHECK(zuletzt == QStringLiteral("Change role"));
+        CHECK(reason().lanes[1].role == QStringLiteral("rim"));
+        CHECK(mostRecent == QStringLiteral("Change role"));
         CHECK(editor.roleMissingInKit(1));
         CHECK_FALSE(editor.roleMissingInKit(0));
-        const int vorUngueltig = aenderungen;
+        const int beforeInvalid = changes;
         editor.setRole(1, QStringLiteral("cowbell"));  // keine Rolle: nichts
-        CHECK(aenderungen == vorUngueltig);
+        CHECK(changes == beforeInvalid);
         editor.setRole(1, QStringLiteral("snare"));
         CHECK_FALSE(editor.roleMissingInKit(1));
 
@@ -1355,18 +1355,18 @@ TEST_SUITE("LoopDrumEditor")
         CHECK(editor.trackFromKit(QStringLiteral("cowbell")) == -1);
         const int clap = editor.trackFromKit(QStringLiteral("clap"));
         REQUIRE(clap == 2);
-        CHECK(grund().lanes[2].name == QStringLiteral("Clap"));
-        CHECK(grund().lanes[2].role == QStringLiteral("clap"));
-        CHECK(grund().lanes[2].instrument == QStringLiteral("drum_clap"));
-        const std::vector<double> leer = grund().rows[2];
-        CHECK(std::all_of(leer.begin(), leer.end(), [](double w) { return w == 0.0; }));
+        CHECK(reason().lanes[2].name == QStringLiteral("Clap"));
+        CHECK(reason().lanes[2].role == QStringLiteral("clap"));
+        CHECK(reason().lanes[2].instrument == QStringLiteral("drum_clap"));
+        const std::vector<double> empty = reason().rows[2];
+        CHECK(std::all_of(empty.begin(), empty.end(), [](double w) { return w == 0.0; }));
         CHECK_FALSE(editor.missingRoles().contains(QStringLiteral("clap")));
 
         // --- ein anderes Kit: was eine Rolle hat, wechselt; die Spur ohne Gegenstueck bleibt
         REQUIRE(editor.applyKit(QStringLiteral("hand_drums")));
-        CHECK(grund().lanes[0].sound == QStringLiteral("lib:djembe_low"));
-        CHECK(grund().lanes[0].instrument.isEmpty());
-        CHECK(grund().lanes[2].instrument == QStringLiteral("drum_clap"));  // Hand drums hat keinen Clap
+        CHECK(reason().lanes[0].sound == QStringLiteral("lib:djembe_low"));
+        CHECK(reason().lanes[0].instrument.isEmpty());
+        CHECK(reason().lanes[2].instrument == QStringLiteral("drum_clap"));  // Hand drums hat keinen Clap
         CHECK(editor.roleMissingInKit(2));
         CHECK(editor.kitMessage().contains(QStringLiteral("not in the kit, kept: clap")));
         CHECK(editor.kitText() == QStringLiteral("Kit: Hand drums"));
@@ -1374,8 +1374,8 @@ TEST_SUITE("LoopDrumEditor")
         // --- Save as kit...: ein eigenes Kit, danach nennt das Muster es
         CHECK(editor.saveAsKit(QStringLiteral("  ")).isEmpty());
         CHECK(editor.saveAsKit(QStringLiteral("Mein Beat")) == QStringLiteral("user:mein_beat"));
-        CHECK(zuletzt == QStringLiteral("Save as kit"));
-        CHECK(grund().kit == QStringLiteral("user:mein_beat"));
+        CHECK(mostRecent == QStringLiteral("Save as kit"));
+        CHECK(reason().kit == QStringLiteral("user:mein_beat"));
         CHECK(editor.kitText() == QStringLiteral("Kit: Mein Beat"));
         REQUIRE(ownKits().size() == 1);
         CHECK(ownKits()[0].sounds.size() == 3);
@@ -1385,29 +1385,29 @@ TEST_SUITE("LoopDrumEditor")
         CHECK(editor.saveAsKit(QStringLiteral("Mein Beat"), true) == QStringLiteral("user:mein_beat"));
 
         // `LUMIVIZ_DRUM_KIT_BILD=<datei.png>` legt ein Bild des Editors mit Kit und Rollen ab
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_DRUM_KIT_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_KIT_BILD"); !image.isEmpty())
         {
             REQUIRE(editor.applyKit(QStringLiteral("808")));
             editor.resize(editor.sizeHint().expandedTo(QSize(944, 330)));
-            CHECK(editor.grab().save(bild));
+            CHECK(editor.grab().save(image));
         }
         setOwnKitFolderForTests(QString());
     }
 
     // Entscheide K10 a und K11 a (S124): die beiden Haken im Menue, das * im Etikett Role, die Zeile darunter
-    TEST_CASE("Drum-Editor K10/K11: Kit legt Spuren an, leere fremde fallen weg, * fuer fremde mit Schritten")
+    TEST_CASE("Drum editor K10/K11: kit creates tracks; empty foreign ones are dropped; * for foreign ones with steps")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;  // leer: beide Haken an (die Vorgabe)
+        OwnSettings settings;  // leer: beide Haken an (die Vorgabe)
 
         DrumEditor editor;
-        int aenderungen = 0;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& neu, const QString&) {
-            ++aenderungen;
-            editor.setLoop(neu);
+        int changes = 0;
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString&) {
+            ++changes;
+            editor.setLoop(fresh);
         });
         CHECK(DrumEditor::kitOptions().allRoles);
         CHECK(DrumEditor::kitOptions().removeEmpty);
@@ -1417,7 +1417,7 @@ TEST_SUITE("LoopDrumEditor")
         // --- ein leeres Muster („Fill"): 808 legt alle acht Rollen an, ein Schritt fuer Undo
         REQUIRE(editor.showPattern(probe(), QStringLiteral("Fill")));
         REQUIRE(editor.applyKit(QStringLiteral("808")));
-        CHECK(aenderungen == 1);
+        CHECK(changes == 1);
         const auto fill = [&editor] { return *editor.loop().findPattern(QStringLiteral("Fill")); };
         CHECK(fill().lanes.size() == 8);
         CHECK(editor.kitMessage().contains(QStringLiteral("8 tracks created")));
@@ -1437,55 +1437,55 @@ TEST_SUITE("LoopDrumEditor")
         editor.setRole(3, QStringLiteral("clap"));
         REQUIRE(editor.grid() != nullptr);
         {
-            Loop neu = editor.loop();
+            Loop fresh = editor.loop();
             Pattern* g = nullptr;
-            for (Pattern& m : neu.pattern)
+            for (Pattern& m : fresh.pattern)
                 if (m.name == QStringLiteral("Grund")) g = &m;
             REQUIRE(g != nullptr);
             g->rows[2][6] = 1.0;  // die Rim-Spur traegt einen Schritt
-            editor.setLoop(neu);
+            editor.setLoop(fresh);
         }
-        aenderungen = 0;
+        changes = 0;
         REQUIRE(editor.applyKit(QStringLiteral("hand_drums")));
-        CHECK(aenderungen == 1);
-        const auto grund = [&editor] { return *editor.loop().findPattern(QStringLiteral("Grund")); };
-        QStringList rollen;
-        for (const Track& s : grund().lanes) rollen << s.role;
-        CHECK_FALSE(rollen.contains(QStringLiteral("clap")));  // leer, nicht in Electro: weg
-        CHECK(rollen.contains(QStringLiteral("rim")));          // traegt einen Schritt: bleibt
+        CHECK(changes == 1);
+        const auto reason = [&editor] { return *editor.loop().findPattern(QStringLiteral("Grund")); };
+        QStringList roles;
+        for (const Track& s : reason().lanes) roles << s.role;
+        CHECK_FALSE(roles.contains(QStringLiteral("clap")));  // leer, nicht in Electro: weg
+        CHECK(roles.contains(QStringLiteral("rim")));          // traegt einen Schritt: bleibt
         CHECK(editor.kitMessage().contains(QStringLiteral("empty, not in the kit, removed: ")));
-        const int rim = static_cast<int>(rollen.indexOf(QStringLiteral("rim")));
+        const int rim = static_cast<int>(roles.indexOf(QStringLiteral("rim")));
         REQUIRE(rim >= 0);
         CHECK(editor.roleLabel(rim) == QStringLiteral("rim *"));
         CHECK(editor.roleMissingInKit(rim));
-        auto* etikett = editor.findChild<QToolButton*>(QStringLiteral("drumTrackRole%1").arg(rim));
-        REQUIRE(etikett != nullptr);
-        CHECK_FALSE(etikett->font().strikeOut());  // K11 a: keine Durchstreichung mehr
-        CHECK(etikett->palette().color(QPalette::ButtonText) == SignalPath::deviationColor(etikett->palette()));
+        auto* label = editor.findChild<QToolButton*>(QStringLiteral("drumTrackRole%1").arg(rim));
+        REQUIRE(label != nullptr);
+        CHECK_FALSE(label->font().strikeOut());  // K11 a: keine Durchstreichung mehr
+        CHECK(label->palette().color(QPalette::ButtonText) == SignalPath::deviationColor(label->palette()));
         CHECK(editor.foreignLine() == QStringLiteral("* not in the kit Hand drums — the track keeps its own sound"));
         CHECK_FALSE(editor.findChild<QLabel*>(QStringLiteral("drumNotInKit"))->isHidden());
-        CHECK(rollen.contains(QStringLiteral("perc 3")));  // Hand drums hat drei Percussions: angelegt
+        CHECK(roles.contains(QStringLiteral("perc 3")));  // Hand drums hat drei Percussions: angelegt
         CHECK(editor.missingRoles().isEmpty());
 
         // --- ein Kit mit rim: das * verschwindet, die Zeile auch
         REQUIRE(editor.applyKit(QStringLiteral("lo_fi")));
-        for (int s = 0; s < static_cast<int>(grund().lanes.size()); ++s) CHECK_FALSE(editor.roleMissingInKit(s));
+        for (int s = 0; s < static_cast<int>(reason().lanes.size()); ++s) CHECK_FALSE(editor.roleMissingInKit(s));
         CHECK(editor.foreignLine().isEmpty());
 
         // --- die Haken aus: wieder K2 a
         DrumEditor::setKitOptions(KitOptions{});
         CHECK(editor.kitLines().contains(QStringLiteral("[ ] Add all roles of the kit")));
-        const std::size_t vorher = grund().lanes.size();
+        const std::size_t previous = reason().lanes.size();
         REQUIRE(editor.applyKit(QStringLiteral("electro")));
-        CHECK(grund().lanes.size() == vorher);
+        CHECK(reason().lanes.size() == previous);
 
         // `LUMIVIZ_DRUM_K11_BILD=<datei.png>` legt ein Bild mit dem * und der Zeile ab
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_DRUM_K11_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_DRUM_K11_BILD"); !image.isEmpty())
         {
             DrumEditor::setKitOptions(KitOptions{true, true});
             REQUIRE(editor.applyKit(QStringLiteral("hand_drums")));
             editor.resize(editor.sizeHint().expandedTo(QSize(944, 420)));
-            CHECK(editor.grab().save(bild));
+            CHECK(editor.grab().save(image));
         }
     }
 }

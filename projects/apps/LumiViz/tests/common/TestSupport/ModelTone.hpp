@@ -41,7 +41,7 @@
 #include <thread>
 #include <vector>
 
-namespace modelltest
+namespace modeltest
 {
 
 // Der Pool (`parallelJe`, `poolThreads`, hoechstens 11 Threads) steht seit S175 in InstrumentCore/Pool.hpp (KN2 a).
@@ -49,124 +49,124 @@ using lumi::core_models::parallelJe;
 using lumi::core_models::poolThreads;
 
 /// Der Fluegel der Probe und der Suche mit der Saite `saite` (Boden `steinway_d`, ungedaempft ab 89 nach D1 a).
-inline lumi::loop::Instrument fluegelMit(const lumi::core_models::hammer::HammerString& saite)
+inline lumi::loop::Instrument grandPianoWith(const lumi::core_models::hammer::HammerString& stringIndex)
 {
-    lumi::loop::Instrument instrument = fluegel(QStringLiteral("lib:steinway_d"), &saite);
-    fluegeltest::setzeUngedaempftAb(instrument.layers[0], 89);  // D1 a
+    lumi::loop::Instrument instrument = grandPiano(QStringLiteral("lib:steinway_d"), &stringIndex);
+    grandpianotest::setUndampedFrom(instrument.layers[0], 89);  // D1 a
     return instrument;
 }
 
 /// Die Ebenen der Suche (SG1 a): v6, v10, v16.
-inline constexpr std::array<int, 3> kSuchEbenen{6, 10, 16};
+inline constexpr std::array<int, 3> kSearchLayers{6, 10, 16};
 
 /// So lange wird ein Ton der Suche gehalten (K5 a): das groesste Ende der Teilton-Strukturen und 1,5 s, mindestens 2 s.
-inline int dauerMsAus(const lumi::measure::ToneStructure& struktur)
+inline int durationMsFrom(const lumi::measure::ToneStructure& structure)
 {
-    std::size_t bis = 0;
-    for (const lumi::measure::PartialStructure& s : struktur)
-        if (s.da) bis = std::max(bis, s.to);
-    const int ms = static_cast<int>(static_cast<double>(bis) * lumi::measure::Settings{}.stepS * 1000.0) + 1500;
+    std::size_t to = 0;
+    for (const lumi::measure::PartialStructure& s : structure)
+        if (s.da) to = std::max(to, s.to);
+    const int ms = static_cast<int>(static_cast<double>(to) * lumi::measure::Settings{}.stepS * 1000.0) + 1500;
     return std::max(ms, 2000);
 }
 
 /// Ein Ton des Modells gemessen wie *Salamander* (Kanalmittel und Huellen, ohne Phantome).
-struct EbenenMessung
+struct LayerMeasurement
 {
-    lumi::measure::ToneEnvelopes huellen;
-    std::array<lumi::measure::ChannelMeasurement, 2> messung;
+    lumi::measure::ToneEnvelopes envelopes;
+    std::array<lumi::measure::ChannelMeasurement, 2> measurement;
 };
 
-inline EbenenMessung messeEbene(const lumi::loop::Instrument& instrument, int midi, int ebene, int dauerMs)
+inline LayerMeasurement measureLayer(const lumi::loop::Instrument& instrument, int midi, int layer, int durationMs)
 {
     lumi::loop::ToneSpec a;
     a.height = midi;
-    a.durationMs = dauerMs;
-    a.velocityLevel = stufeVonEbene(ebene);
-    const lumi::loop::Sound klang = lumi::loop::renderTone(instrument, a, kRate);
-    EbenenMessung m;
-    m.messung = lumi::measure::measureTone(klang.data, kRate, lumi::measure::keyFrequency(midi), lumi::core_models::fft(), false, nullptr, nullptr,
-                                        &m.huellen);
+    a.durationMs = durationMs;
+    a.velocityLevel = velocityLevelOfLayer(layer);
+    const lumi::loop::Sound sound = lumi::loop::renderTone(instrument, a, kRate);
+    LayerMeasurement m;
+    m.measurement = lumi::measure::measureTone(sound.data, kRate, lumi::measure::keyFrequency(midi), lumi::core_models::fft(), false, nullptr, nullptr,
+                                        &m.envelopes);
     return m;
 }
 
 /// Die Groessen des Modells an einer Taste aus ihren drei Ebenen.
-inline std::vector<lumi::measure::QuantityPerLayer> groessenAus(const std::vector<EbenenMessung>& ebenen, const lumi::measure::ToneStructure& struktur)
+inline std::vector<lumi::measure::QuantityPerLayer> quantitiesFrom(const std::vector<LayerMeasurement>& layers, const lumi::measure::ToneStructure& structure)
 {
     std::vector<lumi::measure::ToneEnvelopes> h;
     std::vector<std::array<lumi::measure::ChannelMeasurement, 2>> m;
-    for (const EbenenMessung& e : ebenen)
+    for (const LayerMeasurement& e : layers)
     {
-        h.push_back(e.huellen);
-        m.push_back(e.messung);
+        h.push_back(e.envelopes);
+        m.push_back(e.measurement);
     }
-    return lumi::measure::modelQuantities(h, m, struktur);
+    return lumi::measure::modelQuantities(h, m, structure);
 }
 
 /// Die Groessen des Modells mit der Saite `saite` an einer Taste (drei Ebenen auf dem Pool).
-inline std::vector<lumi::measure::QuantityPerLayer> modellAn(const lumi::core_models::hammer::HammerString& saite, int midi, const lumi::measure::ToneStructure& struktur)
+inline std::vector<lumi::measure::QuantityPerLayer> modelAt(const lumi::core_models::hammer::HammerString& stringIndex, int midi, const lumi::measure::ToneStructure& structure)
 {
-    const lumi::loop::Instrument instrument = fluegelMit(saite);
-    const int dauerMs = dauerMsAus(struktur);
-    std::vector<EbenenMessung> ebenen(kSuchEbenen.size());
-    parallelJe(kSuchEbenen.size(),
-               [&](std::size_t i) { ebenen[i] = messeEbene(instrument, midi, kSuchEbenen[i], dauerMs); }, poolThreads());
-    return groessenAus(ebenen, struktur);
+    const lumi::loop::Instrument instrument = grandPianoWith(stringIndex);
+    const int durationMs = durationMsFrom(structure);
+    std::vector<LayerMeasurement> layers(kSearchLayers.size());
+    parallelJe(kSearchLayers.size(),
+               [&](std::size_t i) { layers[i] = measureLayer(instrument, midi, kSearchLayers[i], durationMs); }, poolThreads());
+    return quantitiesFrom(layers, structure);
 }
 
 /// Eine Auswertung: je Taste die Summe, dazu Σ r² ueber alle Tasten.
-struct Auswertung
+struct Evaluation
 {
-    std::vector<lumi::measure::KeySum> tasten;
-    double summe = 0.0;
+    std::vector<lumi::measure::KeySum> keys;
+    double sum = 0.0;
 };
 
 /// Viele Auswertungen zugleich: je Saite alle `tasten` an den Ebenen der Suche, alle Toene auf einem Pool (die laengsten
 /// zuerst). `sekunden` (wenn gegeben) bekommt die Rechenzeit des ganzen Aufrufs. `threads` 0 = `poolThreads()`; 1 rechnet
 /// auf dem rufenden Thread — so, wenn der Aufruf selbst schon auf einem Pool laeuft (`setzen`, ME3 a: `parallelJe`
 /// verschachtelt sich nicht).
-inline std::vector<Auswertung> werteAus(const std::vector<lumi::core_models::hammer::HammerString>& saiten, const std::vector<int>& tasten,
-                                        const lumi::measure::Structures& strukturen, const lumi::measure::Targets& ziele, double* sekunden = nullptr,
+inline std::vector<Evaluation> valuesFrom(const std::vector<lumi::core_models::hammer::HammerString>& strings, const std::vector<int>& keys,
+                                        const lumi::measure::Structures& structures, const lumi::measure::Targets& targets, double* seconds = nullptr,
                                         unsigned threads = 0)
 {
     const auto start = std::chrono::steady_clock::now();
-    std::vector<lumi::loop::Instrument> instrumente;
-    for (const lumi::core_models::hammer::HammerString& s : saiten) instrumente.push_back(fluegelMit(s));
-    const auto strukturAn = [&strukturen](int midi) {
-        const auto it = strukturen.find(midi);
-        return it != strukturen.end() ? it->second : lumi::measure::ToneStructure{};
+    std::vector<lumi::loop::Instrument> instruments;
+    for (const lumi::core_models::hammer::HammerString& s : strings) instruments.push_back(grandPianoWith(s));
+    const auto structureAt = [&structures](int midi) {
+        const auto it = structures.find(midi);
+        return it != structures.end() ? it->second : lumi::measure::ToneStructure{};
     };
-    std::vector<int> dauer;
-    for (const int m : tasten) dauer.push_back(dauerMsAus(strukturAn(m)));
+    std::vector<int> duration;
+    for (const int m : keys) duration.push_back(durationMsFrom(structureAt(m)));
 
     // je Ton (Saite, Taste, Ebene) ein Auftrag; die laengsten zuerst, damit der Pool am Ende nicht auf einen wartet
-    const std::size_t je = kSuchEbenen.size();
-    const std::size_t zahl = saiten.size() * tasten.size() * je;
-    std::vector<std::size_t> reihe(zahl);
-    std::iota(reihe.begin(), reihe.end(), std::size_t{0});
-    std::stable_sort(reihe.begin(), reihe.end(), [&](std::size_t a, std::size_t b) { return dauer[(a / je) % tasten.size()] > dauer[(b / je) % tasten.size()]; });
-    std::vector<EbenenMessung> messungen(zahl);
-    parallelJe(zahl, [&](std::size_t i) {
-        const std::size_t auftrag = reihe[i];
-        const std::size_t taste = (auftrag / je) % tasten.size();
-        const std::size_t saite = auftrag / (je * tasten.size());
-        messungen[auftrag] = messeEbene(instrumente[saite], tasten[taste], kSuchEbenen[auftrag % je], dauer[taste]);
+    const std::size_t je = kSearchLayers.size();
+    const std::size_t number = strings.size() * keys.size() * je;
+    std::vector<std::size_t> series(number);
+    std::iota(series.begin(), series.end(), std::size_t{0});
+    std::stable_sort(series.begin(), series.end(), [&](std::size_t a, std::size_t b) { return duration[(a / je) % keys.size()] > duration[(b / je) % keys.size()]; });
+    std::vector<LayerMeasurement> measurements(number);
+    parallelJe(number, [&](std::size_t i) {
+        const std::size_t job = series[i];
+        const std::size_t key = (job / je) % keys.size();
+        const std::size_t stringIndex = job / (je * keys.size());
+        measurements[job] = measureLayer(instruments[stringIndex], keys[key], kSearchLayers[job % je], duration[key]);
     }, threads == 0 ? poolThreads() : threads);
 
-    std::vector<Auswertung> alle(saiten.size());
-    for (std::size_t s = 0; s < saiten.size(); ++s)
-        for (std::size_t t = 0; t < tasten.size(); ++t)
+    std::vector<Evaluation> all(strings.size());
+    for (std::size_t s = 0; s < strings.size(); ++s)
+        for (std::size_t t = 0; t < keys.size(); ++t)
         {
-            const auto ab = messungen.begin() + static_cast<std::ptrdiff_t>((s * tasten.size() + t) * je);
-            const std::vector<EbenenMessung> ebenen(ab, ab + static_cast<std::ptrdiff_t>(je));
-            const auto z = ziele.find(tasten[t]);
-            const lumi::measure::KeyTargets leer;
-            lumi::measure::KeySum summe =
-                lumi::measure::compare(tasten[t], z != ziele.end() ? z->second : leer, groessenAus(ebenen, strukturAn(tasten[t])));
-            alle[s].summe += summe.sum;
-            alle[s].tasten.push_back(std::move(summe));
+            const auto ab = measurements.begin() + static_cast<std::ptrdiff_t>((s * keys.size() + t) * je);
+            const std::vector<LayerMeasurement> layers(ab, ab + static_cast<std::ptrdiff_t>(je));
+            const auto z = targets.find(keys[t]);
+            const lumi::measure::KeyTargets empty;
+            lumi::measure::KeySum sum =
+                lumi::measure::compare(keys[t], z != targets.end() ? z->second : empty, quantitiesFrom(layers, structureAt(keys[t])));
+            all[s].sum += sum.sum;
+            all[s].keys.push_back(std::move(sum));
         }
-    if (sekunden != nullptr) *sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    return alle;
+    if (seconds != nullptr) *seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    return all;
 }
 
 /// Die 30 Tasten von *Salamander* als MIDI-Nummern.

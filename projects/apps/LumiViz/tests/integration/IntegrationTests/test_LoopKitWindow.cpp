@@ -46,17 +46,17 @@ using namespace lumi::loop;
 namespace
 {
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
-        QCoreApplication::setApplicationName(QStringLiteral("LoopKitFenster"));
+        QCoreApplication::setApplicationName(QStringLiteral("LoopKitWindow"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -65,402 +65,402 @@ struct EigeneEinstellungen
 };
 
 /// Ein Loop mit einem Drum-Muster „Grund" (Kick, Snare), das `kit` nennt.
-Loop loopMitKit(const QString& kit)
+Loop loopWithKit(const QString& kit)
 {
     Loop loop;
-    Pattern grund;
-    grund.name = QStringLiteral("Grund");
-    grund.bars = 4;
-    grund.kit = kit;
-    grund.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false},
+    Pattern reason;
+    reason.name = QStringLiteral("Grund");
+    reason.bars = 4;
+    reason.kit = kit;
+    reason.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false},
                     {QStringLiteral("Snare"), QStringLiteral("kit:snare"), 0.8, 0.0, false}};
-    grund.rows = {std::vector<double>(64, 0.0), std::vector<double>(64, 0.0)};
-    grund.rows[0][0] = 1.0;
-    grund.rows[1][4] = 1.0;
-    loop.pattern = {grund};
+    reason.rows = {std::vector<double>(64, 0.0), std::vector<double>(64, 0.0)};
+    reason.rows[0][0] = 1.0;
+    reason.rows[1][4] = 1.0;
+    loop.pattern = {reason};
     loop.channels = {{QStringLiteral("Drums"), true, {{QStringLiteral("Grund"), 0, 1}}}};
     return loop;
 }
 
 }  // namespace
 
-TEST_SUITE("LoopKitFenster")
+TEST_SUITE("LoopKitWindow")
 {
-    TEST_CASE("Kits 21c: Liste, mitgeliefert schreibgeschuetzt, Duplicate, Rename, Delete")
+    TEST_CASE("Kits 21c: list; bundled are read-only; Duplicate; Rename; Delete")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        const QString ordner = QDir(tmp.path()).filePath(QStringLiteral("kits"));
-        setOwnKitFolderForTests(ordner);
+        const QString folder = QDir(tmp.path()).filePath(QStringLiteral("kits"));
+        setOwnKitFolderForTests(folder);
 
-        KitWindow fenster;
-        int geschrieben = 0;
-        int geaendertListe = 0;
-        QObject::connect(&fenster, &KitWindow::saved, &fenster, [&] { ++geschrieben; });
-        QObject::connect(&fenster, &KitWindow::kitsChanged, &fenster, [&] { ++geaendertListe; });
+        KitWindow window;
+        int written = 0;
+        int listChanged = 0;
+        QObject::connect(&window, &KitWindow::saved, &window, [&] { ++written; });
+        QObject::connect(&window, &KitWindow::kitsChanged, &window, [&] { ++listChanged; });
 
         // --- ein mitgeliefertes Kit: offen, mit Schloss, nichts zu aendern
-        fenster.openFile(QStringLiteral("808"));
-        CHECK(fenster.soundRef() == QStringLiteral("808"));
-        CHECK(fenster.kit().title == QStringLiteral("808"));
-        CHECK(fenster.isWriteProtected());
-        CHECK(fenster.hintLine() == QStringLiteral("Built-in, read-only — Duplicate makes your own copy"));
-        const QStringList liste = fenster.listRows();
-        CHECK(liste.first() == QStringLiteral("[Built-in kits]"));
-        CHECK(liste.contains(QStringLiteral("*808")));
-        CHECK(liste.contains(QStringLiteral("classic")));
-        CHECK_FALSE(liste.contains(QStringLiteral("[My kits]")));  // noch keine eigenen
-        CHECK(liste.size() == 1 + static_cast<int>(bundledKits().size()));
-        CHECK_FALSE(fenster.list()->currentItem()->icon(0).isNull());  // das Schloss
-        REQUIRE(fenster.table()->rowCount() == 8);
-        CHECK(fenster.table()->item(0, 0)->text() == QStringLiteral("kick"));
-        CHECK(fenster.table()->item(7, 0)->text() == QStringLiteral("crash"));
-        CHECK_FALSE(fenster.soundSelection(1)->isEnabled());
-        CHECK_FALSE(fenster.setLoudness(1, 0.3));
-        CHECK_FALSE(fenster.setSound(1, QStringLiteral("kit:snare")));
-        CHECK(fenster.addRole(QStringLiteral("fx")) == -1);
-        CHECK_FALSE(fenster.removeRole(0));
-        CHECK_FALSE(fenster.openPalette(0, false));
-        CHECK(fenster.save().isEmpty());
-        CHECK_FALSE(fenster.renameTo(QStringLiteral("Mein 808")));
-        CHECK_FALSE(fenster.deleteKit());
-        CHECK_FALSE(fenster.changed());
-        CHECK_FALSE(fenster.findChild<QPushButton*>(QStringLiteral("kitsSave"))->isEnabled());
-        CHECK_FALSE(fenster.findChild<QPushButton*>(QStringLiteral("kitsRename"))->isEnabled());
-        CHECK(fenster.findChild<QPushButton*>(QStringLiteral("kitsDuplicate"))->isEnabled());
+        window.openFile(QStringLiteral("808"));
+        CHECK(window.soundRef() == QStringLiteral("808"));
+        CHECK(window.kit().title == QStringLiteral("808"));
+        CHECK(window.isWriteProtected());
+        CHECK(window.hintLine() == QStringLiteral("Built-in, read-only — Duplicate makes your own copy"));
+        const QStringList list = window.listRows();
+        CHECK(list.first() == QStringLiteral("[Built-in kits]"));
+        CHECK(list.contains(QStringLiteral("*808")));
+        CHECK(list.contains(QStringLiteral("classic")));
+        CHECK_FALSE(list.contains(QStringLiteral("[My kits]")));  // noch keine eigenen
+        CHECK(list.size() == 1 + static_cast<int>(bundledKits().size()));
+        CHECK_FALSE(window.list()->currentItem()->icon(0).isNull());  // das Schloss
+        REQUIRE(window.table()->rowCount() == 8);
+        CHECK(window.table()->item(0, 0)->text() == QStringLiteral("kick"));
+        CHECK(window.table()->item(7, 0)->text() == QStringLiteral("crash"));
+        CHECK_FALSE(window.soundSelection(1)->isEnabled());
+        CHECK_FALSE(window.setLoudness(1, 0.3));
+        CHECK_FALSE(window.setSound(1, QStringLiteral("kit:snare")));
+        CHECK(window.addRole(QStringLiteral("fx")) == -1);
+        CHECK_FALSE(window.removeRole(0));
+        CHECK_FALSE(window.openPalette(0, false));
+        CHECK(window.save().isEmpty());
+        CHECK_FALSE(window.renameTo(QStringLiteral("Mein 808")));
+        CHECK_FALSE(window.deleteKit());
+        CHECK_FALSE(window.changed());
+        CHECK_FALSE(window.findChild<QPushButton*>(QStringLiteral("kitsSave"))->isEnabled());
+        CHECK_FALSE(window.findChild<QPushButton*>(QStringLiteral("kitsRename"))->isEnabled());
+        CHECK(window.findChild<QPushButton*>(QStringLiteral("kitsDuplicate"))->isEnabled());
         // die Auswahl Sound nennt, was die Rolle spielt: ein Instrument bzw. ein Sample; kein Record sample...
-        CHECK(fenster.soundLines(0).first() == QStringLiteral("instrument:drum_kick_808"));
-        CHECK(fenster.soundSelection(1)->currentData().toString() == QStringLiteral("lib:snare_808"));
-        CHECK(fenster.soundLines(1).contains(QStringLiteral("[Samples]")));
-        CHECK(fenster.soundLines(1).contains(QStringLiteral("Sample file...")));
-        CHECK_FALSE(fenster.soundLines(1).contains(QStringLiteral("Record sample...")));
+        CHECK(window.soundLines(0).first() == QStringLiteral("instrument:drum_kick_808"));
+        CHECK(window.soundSelection(1)->currentData().toString() == QStringLiteral("lib:snare_808"));
+        CHECK(window.soundLines(1).contains(QStringLiteral("[Samples]")));
+        CHECK(window.soundLines(1).contains(QStringLiteral("Sample file...")));
+        CHECK_FALSE(window.soundLines(1).contains(QStringLiteral("Record sample...")));
 
         // ein Kit, das es nicht gibt: das erste der Liste
-        fenster.openFile(QStringLiteral("gibt_es_nicht"));
-        CHECK(fenster.soundRef() == bundledKits().front().name);
-        CHECK_FALSE(fenster.select(QStringLiteral("gibt_es_nicht")));
-        REQUIRE(fenster.select(QStringLiteral("808")));
+        window.openFile(QStringLiteral("gibt_es_nicht"));
+        CHECK(window.soundRef() == bundledKits().front().name);
+        CHECK_FALSE(window.select(QStringLiteral("gibt_es_nicht")));
+        REQUIRE(window.select(QStringLiteral("808")));
 
         // --- Duplicate: eine eigene Kopie, sofort geschrieben und offen
-        CHECK(fenster.duplicate() == QStringLiteral("user:808_copy"));
-        CHECK(geaendertListe == 1);
-        CHECK(QFileInfo::exists(QDir(ordner).filePath(QStringLiteral("808_copy.lvkit"))));
-        CHECK(fenster.soundRef() == QStringLiteral("user:808_copy"));
-        CHECK(fenster.kit().title == QStringLiteral("808 copy"));
-        CHECK_FALSE(fenster.isWriteProtected());
-        CHECK(fenster.hintLine().isEmpty());
-        CHECK(fenster.kit().sounds.size() == 8);
-        CHECK(fenster.listRows().contains(QStringLiteral("[My kits]")));
-        CHECK(fenster.listRows().last() == QStringLiteral("*user:808_copy"));
-        CHECK(fenster.list()->currentItem()->icon(0).isNull());  // ein eigenes: kein Schloss
-        CHECK(fenster.soundSelection(1)->isEnabled());
+        CHECK(window.duplicate() == QStringLiteral("user:808_copy"));
+        CHECK(listChanged == 1);
+        CHECK(QFileInfo::exists(QDir(folder).filePath(QStringLiteral("808_copy.lvkit"))));
+        CHECK(window.soundRef() == QStringLiteral("user:808_copy"));
+        CHECK(window.kit().title == QStringLiteral("808 copy"));
+        CHECK_FALSE(window.isWriteProtected());
+        CHECK(window.hintLine().isEmpty());
+        CHECK(window.kit().sounds.size() == 8);
+        CHECK(window.listRows().contains(QStringLiteral("[My kits]")));
+        CHECK(window.listRows().last() == QStringLiteral("*user:808_copy"));
+        CHECK(window.list()->currentItem()->icon(0).isNull());  // ein eigenes: kein Schloss
+        CHECK(window.soundSelection(1)->isEnabled());
         // noch einmal: die naechste Nummer
-        REQUIRE(fenster.select(QStringLiteral("808")));
-        CHECK(fenster.duplicate() == QStringLiteral("user:808_copy_2"));
-        CHECK(fenster.kit().title == QStringLiteral("808 copy 2"));
+        REQUIRE(window.select(QStringLiteral("808")));
+        CHECK(window.duplicate() == QStringLiteral("user:808_copy_2"));
+        CHECK(window.kit().title == QStringLiteral("808 copy 2"));
 
         // --- Rename: der Titel aendert sich, die Datei behaelt ihren Namen
-        REQUIRE(fenster.select(QStringLiteral("user:808_copy")));
-        CHECK_FALSE(fenster.renameTo(QStringLiteral("   ")));
-        REQUIRE(fenster.renameTo(QStringLiteral("Mein 808")));
-        CHECK(geschrieben == 1);
-        CHECK(fenster.soundRef() == QStringLiteral("user:808_copy"));
-        DrumKit gelesen;
-        REQUIRE(holeKit(QStringLiteral("user:808_copy"), gelesen));
-        CHECK(gelesen.title == QStringLiteral("Mein 808"));
-        CHECK(fenster.list()->currentItem()->text(0) == QStringLiteral("Mein 808"));
+        REQUIRE(window.select(QStringLiteral("user:808_copy")));
+        CHECK_FALSE(window.renameTo(QStringLiteral("   ")));
+        REQUIRE(window.renameTo(QStringLiteral("Mein 808")));
+        CHECK(written == 1);
+        CHECK(window.soundRef() == QStringLiteral("user:808_copy"));
+        DrumKit loaded;
+        REQUIRE(holeKit(QStringLiteral("user:808_copy"), loaded));
+        CHECK(loaded.title == QStringLiteral("Mein 808"));
+        CHECK(window.list()->currentItem()->text(0) == QStringLiteral("Mein 808"));
         // eine Aenderung von Hand bleibt beim Rename offen, ungespeichert
-        REQUIRE(fenster.setLoudness(0, 0.5));
-        REQUIRE(fenster.renameTo(QStringLiteral("Mein 808 neu")));
-        CHECK(fenster.changed());
-        REQUIRE(holeKit(QStringLiteral("user:808_copy"), gelesen));
-        CHECK(gelesen.title == QStringLiteral("Mein 808 neu"));
+        REQUIRE(window.setLoudness(0, 0.5));
+        REQUIRE(window.renameTo(QStringLiteral("Mein 808 neu")));
+        CHECK(window.changed());
+        REQUIRE(holeKit(QStringLiteral("user:808_copy"), loaded));
+        CHECK(loaded.title == QStringLiteral("Mein 808 neu"));
         DrumKit original;  // das Volume steht seit Stufe 27d aus der Messung (make_kits.py), nicht als Zahl hier
         REQUIRE(holeKit(QStringLiteral("808"), original));
-        CHECK(gelesen.sounds[0].loudness == doctest::Approx(original.sounds[0].loudness));  // geschrieben ist, was gespeichert war
-        REQUIRE(fenster.undo());  // Undo nimmt die Aenderung, nicht den Titel
-        CHECK(fenster.kit().title == QStringLiteral("Mein 808 neu"));
-        CHECK_FALSE(fenster.changed());
+        CHECK(loaded.sounds[0].loudness == doctest::Approx(original.sounds[0].loudness));  // geschrieben ist, was gespeichert war
+        REQUIRE(window.undo());  // Undo nimmt die Aenderung, nicht den Titel
+        CHECK(window.kit().title == QStringLiteral("Mein 808 neu"));
+        CHECK_FALSE(window.changed());
 
         // --- Delete: die Datei ist weg, das erste der Liste ist offen
-        REQUIRE(fenster.select(QStringLiteral("user:808_copy_2")));
-        REQUIRE(fenster.deleteKit());
-        CHECK_FALSE(QFileInfo::exists(QDir(ordner).filePath(QStringLiteral("808_copy_2.lvkit"))));
-        CHECK(fenster.soundRef() == bundledKits().front().name);
-        CHECK_FALSE(fenster.listRows().contains(QStringLiteral("user:808_copy_2")));
-        CHECK(fenster.listRows().contains(QStringLiteral("user:808_copy")));
+        REQUIRE(window.select(QStringLiteral("user:808_copy_2")));
+        REQUIRE(window.deleteKit());
+        CHECK_FALSE(QFileInfo::exists(QDir(folder).filePath(QStringLiteral("808_copy_2.lvkit"))));
+        CHECK(window.soundRef() == bundledKits().front().name);
+        CHECK_FALSE(window.listRows().contains(QStringLiteral("user:808_copy_2")));
+        CHECK(window.listRows().contains(QStringLiteral("user:808_copy")));
         setOwnKitFolderForTests(QString());
     }
 
-    TEST_CASE("Kits 21c: Rollen bearbeiten — Sound, Volume, Pan, Add role, Remove role, Undo, Save, anspielen")
+    TEST_CASE("Kits 21c: edit roles — Sound; Volume; Pan; Add role; Remove role; Undo; Save; audition")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         setOwnKitFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("kits")));
 
-        KitWindow fenster;
-        fenster.setKitSounds({QStringLiteral("kit:kick"), QStringLiteral("kit:snare"), QStringLiteral("kit:clap")});
-        std::vector<std::vector<Track>> angespielt;
-        QObject::connect(&fenster, &KitWindow::auditionRequested, &fenster,
-                         [&](const std::vector<Track>& spuren) { angespielt.push_back(spuren); });
-        int geschrieben = 0;
-        QObject::connect(&fenster, &KitWindow::saved, &fenster, [&] { ++geschrieben; });
-        fenster.openFile(QStringLiteral("classic"));
-        REQUIRE(fenster.duplicate() == QStringLiteral("user:classic_copy"));
-        const DrumKit start = fenster.kit();
+        KitWindow window;
+        window.setKitSounds({QStringLiteral("kit:kick"), QStringLiteral("kit:snare"), QStringLiteral("kit:clap")});
+        std::vector<std::vector<Track>> auditioned;
+        QObject::connect(&window, &KitWindow::auditionRequested, &window,
+                         [&](const std::vector<Track>& lanes) { auditioned.push_back(lanes); });
+        int written = 0;
+        QObject::connect(&window, &KitWindow::saved, &window, [&] { ++written; });
+        window.openFile(QStringLiteral("classic"));
+        REQUIRE(window.duplicate() == QStringLiteral("user:classic_copy"));
+        const DrumKit start = window.kit();
         REQUIRE(start.sounds.size() == 6);  // kick, snare, clap, hat, open hat, tom 1
-        CHECK_FALSE(fenster.canUndo());
+        CHECK_FALSE(window.canUndo());
 
         // --- Sound, Volume, Pan: je ein Schritt fuer Undo
-        REQUIRE(fenster.setSound(1, QStringLiteral("kit:clap")));
-        CHECK(fenster.kit().sounds[1].sound == QStringLiteral("kit:clap"));
-        CHECK(fenster.soundSelection(1)->currentData().toString() == QStringLiteral("kit:clap"));
-        CHECK_FALSE(fenster.setSound(1, QStringLiteral("kit:clap")));  // dasselbe noch einmal: kein Schritt
-        REQUIRE(fenster.setLoudness(1, 0.25));
-        REQUIRE(fenster.setPan(1, -0.5));
-        CHECK(fenster.kit().sounds[1].loudness == doctest::Approx(0.25));
-        CHECK(fenster.kit().sounds[1].pan == doctest::Approx(-0.5));
-        auto* tabelle = fenster.table();
-        CHECK(qobject_cast<QSlider*>(tabelle->cellWidget(1, 2))->value() == 25);
-        CHECK(qobject_cast<QSlider*>(tabelle->cellWidget(1, 3))->value() == -50);
-        REQUIRE(fenster.setLoudness(1, 7.0));  // in den Grenzen
-        CHECK(fenster.kit().sounds[1].loudness == doctest::Approx(1.0));
-        CHECK(fenster.changed());
-        CHECK(fenster.windowTitle().endsWith(QStringLiteral(" *")));
-        CHECK(fenster.findChild<QPushButton*>(QStringLiteral("kitsSave"))->isEnabled());
+        REQUIRE(window.setSound(1, QStringLiteral("kit:clap")));
+        CHECK(window.kit().sounds[1].sound == QStringLiteral("kit:clap"));
+        CHECK(window.soundSelection(1)->currentData().toString() == QStringLiteral("kit:clap"));
+        CHECK_FALSE(window.setSound(1, QStringLiteral("kit:clap")));  // dasselbe noch einmal: kein Schritt
+        REQUIRE(window.setLoudness(1, 0.25));
+        REQUIRE(window.setPan(1, -0.5));
+        CHECK(window.kit().sounds[1].loudness == doctest::Approx(0.25));
+        CHECK(window.kit().sounds[1].pan == doctest::Approx(-0.5));
+        auto* table = window.table();
+        CHECK(qobject_cast<QSlider*>(table->cellWidget(1, 2))->value() == 25);
+        CHECK(qobject_cast<QSlider*>(table->cellWidget(1, 3))->value() == -50);
+        REQUIRE(window.setLoudness(1, 7.0));  // in den Grenzen
+        CHECK(window.kit().sounds[1].loudness == doctest::Approx(1.0));
+        CHECK(window.changed());
+        CHECK(window.windowTitle().endsWith(QStringLiteral(" *")));
+        CHECK(window.findChild<QPushButton*>(QStringLiteral("kitsSave"))->isEnabled());
         // ein Instrument: Note nach seiner Art, Length 250 ms; ein Klang danach nimmt es wieder weg
-        REQUIRE(fenster.setInstrument(2, QStringLiteral("drum_clap")));
-        CHECK(fenster.kit().sounds[2].instrument == QStringLiteral("drum_clap"));
-        CHECK(fenster.kit().sounds[2].height == 36);
-        CHECK(fenster.kit().sounds[2].durationMs == kTrackDurationMs);
-        CHECK(fenster.soundLines(2).first() == QStringLiteral("instrument:drum_clap"));
+        REQUIRE(window.setInstrument(2, QStringLiteral("drum_clap")));
+        CHECK(window.kit().sounds[2].instrument == QStringLiteral("drum_clap"));
+        CHECK(window.kit().sounds[2].height == 36);
+        CHECK(window.kit().sounds[2].durationMs == kTrackDurationMs);
+        CHECK(window.soundLines(2).first() == QStringLiteral("instrument:drum_clap"));
         // die Auswahl ist ein und dieselbe Zeile geblieben (an Ort und Stelle nachgestellt)
-        SoundSelection* auswahl2 = fenster.soundSelection(2);
-        REQUIRE(fenster.setSound(2, QStringLiteral("kit:clap")));
-        CHECK(fenster.soundSelection(2) == auswahl2);
-        CHECK(fenster.kit().sounds[2].instrument.isEmpty());
+        SoundSelection* selection2 = window.soundSelection(2);
+        REQUIRE(window.setSound(2, QStringLiteral("kit:clap")));
+        CHECK(window.soundSelection(2) == selection2);
+        CHECK(window.kit().sounds[2].instrument.isEmpty());
 
         // --- Instrument... oeffnet das Fenster Instruments fuer die Rolle; Use setzt es
-        REQUIRE(fenster.openPalette(0, false));
-        InstrumentPalette* palette = fenster.instrumentWindow();
+        REQUIRE(window.openPalette(0, false));
+        InstrumentPalette* palette = window.instrumentWindow();
         REQUIRE(palette != nullptr);
         REQUIRE(palette->select(QStringLiteral("drum_kick_808")));
         REQUIRE(palette->useSelected());
-        CHECK(fenster.kit().sounds[0].instrument == QStringLiteral("drum_kick_808"));
+        CHECK(window.kit().sounds[0].instrument == QStringLiteral("drum_kick_808"));
         // Ctrl+Z im Fenster Instruments: das Undo des Kits
         palette->undo();
-        CHECK(fenster.kit().sounds[0].instrument == start.sounds[0].instrument);
+        CHECK(window.kit().sounds[0].instrument == start.sounds[0].instrument);
         palette->redo();
-        CHECK(fenster.kit().sounds[0].instrument == QStringLiteral("drum_kick_808"));
+        CHECK(window.kit().sounds[0].instrument == QStringLiteral("drum_kick_808"));
 
         // --- Add role: je Art die naechste Nummer, an ihren Platz
-        const QStringList frei = fenster.freeRoles();
-        CHECK(frei.contains(QStringLiteral("kick 2")));
-        CHECK(frei.contains(QStringLiteral("tom 2")));
-        CHECK(frei.contains(QStringLiteral("ride")));
-        CHECK(frei.contains(QStringLiteral("perc 1")));
-        CHECK_FALSE(frei.contains(QStringLiteral("tom 1")));
+        const QStringList free = window.freeRoles();
+        CHECK(free.contains(QStringLiteral("kick 2")));
+        CHECK(free.contains(QStringLiteral("tom 2")));
+        CHECK(free.contains(QStringLiteral("ride")));
+        CHECK(free.contains(QStringLiteral("perc 1")));
+        CHECK_FALSE(free.contains(QStringLiteral("tom 1")));
         // der Knopf Add role ▾: sein Menue nennt beim Aufklappen genau diese Rollen
-        auto* neuKnopf = fenster.findChild<QPushButton*>(QStringLiteral("kitsAddRole"));
-        REQUIRE(neuKnopf != nullptr);
-        REQUIRE(neuKnopf->menu() != nullptr);
-        Q_EMIT neuKnopf->menu()->aboutToShow();
-        QStringList imMenue;
-        for (const QAction* eintrag : neuKnopf->menu()->actions()) imMenue << eintrag->text();
-        CHECK(imMenue == frei);
-        CHECK(fenster.addRole(QStringLiteral("snare")) == -1);  // schon da
-        CHECK(fenster.addRole(QStringLiteral("cowbell")) == -1);  // keine Rolle
-        const int ride = fenster.addRole(QStringLiteral("ride"));
+        auto* newButton = window.findChild<QPushButton*>(QStringLiteral("kitsAddRole"));
+        REQUIRE(newButton != nullptr);
+        REQUIRE(newButton->menu() != nullptr);
+        Q_EMIT newButton->menu()->aboutToShow();
+        QStringList inMenu;
+        for (const QAction* entry : newButton->menu()->actions()) inMenu << entry->text();
+        CHECK(inMenu == free);
+        CHECK(window.addRole(QStringLiteral("snare")) == -1);  // schon da
+        CHECK(window.addRole(QStringLiteral("cowbell")) == -1);  // keine Rolle
+        const int ride = window.addRole(QStringLiteral("ride"));
         CHECK(ride == 5);  // nach open hat, vor tom 1 (die Reihenfolge der Arten)
-        CHECK(fenster.row() == ride);
-        CHECK(tabelle->item(ride, 0)->text() == QStringLiteral("ride"));
-        CHECK(fenster.kit().sounds[static_cast<std::size_t>(ride)].sound.isEmpty());
-        CHECK(fenster.soundLines(ride).first() == QStringLiteral("(none)"));
-        CHECK_FALSE(fenster.playRole(ride));  // spielt nichts
-        CHECK_FALSE(qobject_cast<QToolButton*>(tabelle->cellWidget(ride, 4))->isEnabled());
-        REQUIRE(fenster.setSound(ride, QStringLiteral("kit:hat_open")));
-        CHECK(fenster.addRole(QStringLiteral("perc 1")) == 7);  // ganz hinten nach tom 1
-        CHECK(fenster.kit().sounds.size() == 8);
+        CHECK(window.row() == ride);
+        CHECK(table->item(ride, 0)->text() == QStringLiteral("ride"));
+        CHECK(window.kit().sounds[static_cast<std::size_t>(ride)].sound.isEmpty());
+        CHECK(window.soundLines(ride).first() == QStringLiteral("(none)"));
+        CHECK_FALSE(window.playRole(ride));  // spielt nichts
+        CHECK_FALSE(qobject_cast<QToolButton*>(table->cellWidget(ride, 4))->isEnabled());
+        REQUIRE(window.setSound(ride, QStringLiteral("kit:hat_open")));
+        CHECK(window.addRole(QStringLiteral("perc 1")) == 7);  // ganz hinten nach tom 1
+        CHECK(window.kit().sounds.size() == 8);
         // --- Remove role
-        REQUIRE(fenster.removeRole(7));
-        CHECK(fenster.kit().sounds.size() == 7);
-        CHECK_FALSE(fenster.removeRole(9));
+        REQUIRE(window.removeRole(7));
+        CHECK(window.kit().sounds.size() == 7);
+        CHECK_FALSE(window.removeRole(9));
 
         // --- Undo bis zum Anfang, Redo bis zum Ende
-        const DrumKit ende = fenster.kit();
-        int schritte = 0;
-        while (fenster.undo()) ++schritte;
-        CHECK(fenster.kit() == start);
-        CHECK_FALSE(fenster.changed());
-        CHECK(tabelle->rowCount() == 6);
-        for (int n = 0; n < schritte; ++n) REQUIRE(fenster.redo());
-        CHECK(fenster.kit() == ende);
-        CHECK_FALSE(fenster.redo());
+        const DrumKit end = window.kit();
+        int steps = 0;
+        while (window.undo()) ++steps;
+        CHECK(window.kit() == start);
+        CHECK_FALSE(window.changed());
+        CHECK(table->rowCount() == 6);
+        for (int n = 0; n < steps; ++n) REQUIRE(window.redo());
+        CHECK(window.kit() == end);
+        CHECK_FALSE(window.redo());
         // eine neue Aenderung nimmt Redo weg
-        REQUIRE(fenster.undo());
-        REQUIRE(fenster.setPan(0, 0.1));
-        CHECK_FALSE(fenster.canRedo());
+        REQUIRE(window.undo());
+        REQUIRE(window.setPan(0, 0.1));
+        CHECK_FALSE(window.canRedo());
 
         // --- Save: die Datei traegt den Stand, Undo bleibt danach moeglich
-        const DrumKit gespeichert = fenster.kit();
-        CHECK(fenster.save() == QStringLiteral("user:classic_copy"));
-        CHECK(geschrieben == 1);
-        CHECK_FALSE(fenster.changed());
-        DrumKit gelesen;
-        REQUIRE(holeKit(QStringLiteral("user:classic_copy"), gelesen));
-        CHECK(gelesen == gespeichert);
-        CHECK(fenster.canUndo());
+        const DrumKit saved = window.kit();
+        CHECK(window.save() == QStringLiteral("user:classic_copy"));
+        CHECK(written == 1);
+        CHECK_FALSE(window.changed());
+        DrumKit loaded;
+        REQUIRE(holeKit(QStringLiteral("user:classic_copy"), loaded));
+        CHECK(loaded == saved);
+        CHECK(window.canUndo());
 
         // --- ▶ und Play all: Spuren mit Klang, Volume und Pan der Rolle
-        REQUIRE(fenster.playRole(1));
-        REQUIRE(angespielt.size() == 1);
-        REQUIRE(angespielt[0].size() == 1);
-        CHECK(angespielt[0][0].sound == QStringLiteral("kit:clap"));
-        CHECK(angespielt[0][0].role == QStringLiteral("snare"));
-        CHECK(angespielt[0][0].loudness == doctest::Approx(1.0));
-        CHECK(angespielt[0][0].pan == doctest::Approx(-0.5));
-        REQUIRE(fenster.playAll());
-        REQUIRE(angespielt.size() == 2);
+        REQUIRE(window.playRole(1));
+        REQUIRE(auditioned.size() == 1);
+        REQUIRE(auditioned[0].size() == 1);
+        CHECK(auditioned[0][0].sound == QStringLiteral("kit:clap"));
+        CHECK(auditioned[0][0].role == QStringLiteral("snare"));
+        CHECK(auditioned[0][0].loudness == doctest::Approx(1.0));
+        CHECK(auditioned[0][0].pan == doctest::Approx(-0.5));
+        REQUIRE(window.playAll());
+        REQUIRE(auditioned.size() == 2);
         // perc 1 kam mit dem Undo vor setzePan zurueck, ohne Klang: sie spielt nicht mit
-        REQUIRE(fenster.kit().sounds.size() == 8);
-        CHECK(fenster.kit().sounds[7].role == QStringLiteral("perc 1"));
-        CHECK(angespielt[1].size() == 7);
-        CHECK(angespielt[1][0].instrument == QStringLiteral("drum_kick_808"));
-        CHECK_FALSE(fenster.playRole(-1));
+        REQUIRE(window.kit().sounds.size() == 8);
+        CHECK(window.kit().sounds[7].role == QStringLiteral("perc 1"));
+        CHECK(auditioned[1].size() == 7);
+        CHECK(auditioned[1][0].instrument == QStringLiteral("drum_kick_808"));
+        CHECK_FALSE(window.playRole(-1));
         setOwnKitFolderForTests(QString());
     }
 
-    TEST_CASE("Kits 21c: Used by, Edit kits... im Drum-Editor, die Auswahl Sound kuerzt, Play all im Panel")
+    TEST_CASE("Kits 21c: Used by; Edit kits... in the drum editor; the selection Sound shortens; Play all in the panel")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
         // gezaehlt werden nur die mitgelieferten Loops aus asset/Asset.cmake — Arbeitsdateien
         // unter asset/loop nicht (KF1 a, S167, wie W1 a)
-        const QStringList geliefert = looptest::mitgelieferteLoops();
-        REQUIRE(geliefert.size() >= 40);
-        setBundledLoopsForTests(geliefert);
-        struct Zurueck
+        const QStringList delivered = looptest::bundledLoops();
+        REQUIRE(delivered.size() >= 40);
+        setBundledLoopsForTests(delivered);
+        struct Restore
         {
-            ~Zurueck() { setBundledLoopsForTests(std::nullopt); }
-        } zurueck;
+            ~Restore() { setBundledLoopsForTests(std::nullopt); }
+        } back;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         setOwnKitFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("kits")));
 
         // --- die zuletzt geoeffneten Loops: juengster zuerst, hoechstens zehn, nur vorhandene
         CHECK(recentlyOpenedLoops().isEmpty());
-        const QString mitKit = QDir(tmp.path()).filePath(QStringLiteral("mit_808.lvloop"));
-        const QString ohneKit = QDir(tmp.path()).filePath(QStringLiteral("ohne_kit.lvloop"));
-        REQUIRE(saveLoop(loopMitKit(QStringLiteral("808")), mitKit));
-        REQUIRE(saveLoop(loopMitKit(QString()), ohneKit));
-        rememberOpenedLoop(mitKit);
-        rememberOpenedLoop(ohneKit);
+        const QString withKit = QDir(tmp.path()).filePath(QStringLiteral("mit_808.lvloop"));
+        const QString withoutKit = QDir(tmp.path()).filePath(QStringLiteral("ohne_kit.lvloop"));
+        REQUIRE(saveLoop(loopWithKit(QStringLiteral("808")), withKit));
+        REQUIRE(saveLoop(loopWithKit(QString()), withoutKit));
+        rememberOpenedLoop(withKit);
+        rememberOpenedLoop(withoutKit);
         rememberOpenedLoop(QDir(tmp.path()).filePath(QStringLiteral("weg.lvloop")));  // gibt es nicht
-        CHECK(recentlyOpenedLoops() == QStringList{QFileInfo(ohneKit).absoluteFilePath(), QFileInfo(mitKit).absoluteFilePath()});
-        rememberOpenedLoop(mitKit);  // noch einmal: nach vorn, nicht doppelt
-        CHECK(recentlyOpenedLoops().first() == QFileInfo(mitKit).absoluteFilePath());
+        CHECK(recentlyOpenedLoops() == QStringList{QFileInfo(withoutKit).absoluteFilePath(), QFileInfo(withKit).absoluteFilePath()});
+        rememberOpenedLoop(withKit);  // noch einmal: nach vorn, nicht doppelt
+        CHECK(recentlyOpenedLoops().first() == QFileInfo(withKit).absoluteFilePath());
         CHECK(recentlyOpenedLoops().size() == 2);
         for (int n = 0; n < 15; ++n) rememberOpenedLoop(QDir(tmp.path()).filePath(QStringLiteral("x%1.lvloop").arg(n)));
         CHECK(QSettings().value(QStringLiteral("loop/recentFiles")).toStringList().size() == kRecentLoopsMax);
-        rememberOpenedLoop(mitKit);
-        CHECK(namesKit(loopMitKit(QStringLiteral("808")), QStringLiteral("808")));
-        CHECK_FALSE(namesKit(loopMitKit(QStringLiteral("808")), QStringLiteral("classic")));
-        CHECK(loopsWithKit(QStringLiteral("808"), {mitKit, ohneKit, mitKit}) == QStringList{QStringLiteral("mit_808")});
+        rememberOpenedLoop(withKit);
+        CHECK(namesKit(loopWithKit(QStringLiteral("808")), QStringLiteral("808")));
+        CHECK_FALSE(namesKit(loopWithKit(QStringLiteral("808")), QStringLiteral("classic")));
+        CHECK(loopsWithKit(QStringLiteral("808"), {withKit, withoutKit, withKit}) == QStringList{QStringLiteral("mit_808")});
         CHECK_FALSE(bundledLoopFiles().isEmpty());
         CHECK(bundledLoopFiles().filter(QStringLiteral("/genres/")).size() >= 9);
 
         // --- Edit kits... im Drum-Editor: das Fenster auf dem Kit des Musters
         DrumEditor editor;
-        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& neu, const QString&) { editor.setLoop(neu); });
-        REQUIRE(editor.showPattern(loopMitKit(QString()), QStringLiteral("Grund")));
+        QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString&) { editor.setLoop(fresh); });
+        REQUIRE(editor.showPattern(loopWithKit(QString()), QStringLiteral("Grund")));
         REQUIRE(editor.applyKit(QStringLiteral("808")));
         CHECK(editor.kitWindow() == nullptr);
         editor.openKits(false);
-        KitWindow* fenster = editor.kitWindow();
-        REQUIRE(fenster != nullptr);
-        CHECK(fenster->isHidden());
-        CHECK(fenster->soundRef() == QStringLiteral("808"));
+        KitWindow* window = editor.kitWindow();
+        REQUIRE(window != nullptr);
+        CHECK(window->isHidden());
+        CHECK(window->soundRef() == QStringLiteral("808"));
         // Used by: der offene Loop und die Datei unter den zuletzt geoeffneten
-        CHECK(fenster->userLine().startsWith(QStringLiteral("Used by: the open loop, mit_808 · counted: built-in loops")));
-        CHECK(fenster->findChild<QLabel*>(QStringLiteral("kitsUsedBy"))->text() == fenster->userLine());
-        REQUIRE(fenster->select(QStringLiteral("classic")));
-        CHECK(fenster->userLine().startsWith(QStringLiteral("Not used by any loop LumiViz knows")));
+        CHECK(window->userLine().startsWith(QStringLiteral("Used by: the open loop, mit_808 · counted: built-in loops")));
+        CHECK(window->findChild<QLabel*>(QStringLiteral("kitsUsedBy"))->text() == window->userLine());
+        REQUIRE(window->select(QStringLiteral("classic")));
+        CHECK(window->userLine().startsWith(QStringLiteral("Not used by any loop LumiViz knows")));
 
         // ▶ im Fenster geht ueber den Editor hinaus
-        int angespielt = 0;
-        QObject::connect(&editor, &DrumEditor::kitAuditionRequested, &editor, [&](const std::vector<Track>&) { ++angespielt; });
-        REQUIRE(fenster->playRole(0));
-        CHECK(angespielt == 1);
+        int auditioned = 0;
+        QObject::connect(&editor, &DrumEditor::kitAuditionRequested, &editor, [&](const std::vector<Track>&) { ++auditioned; });
+        REQUIRE(window->playRole(0));
+        CHECK(auditioned == 1);
 
         // ein eigenes Kit, im Fenster gespeichert: der Knopf Kit sagt danach „(changed)"
-        REQUIRE(fenster->select(QStringLiteral("808")));
-        REQUIRE(fenster->duplicate() == QStringLiteral("user:808_copy"));
+        REQUIRE(window->select(QStringLiteral("808")));
+        REQUIRE(window->duplicate() == QStringLiteral("user:808_copy"));
         CHECK(editor.kitLines().contains(QStringLiteral("user:808_copy")));  // gleich im Menue
         REQUIRE(editor.applyKit(QStringLiteral("user:808_copy")));
         CHECK(editor.kitText() == QStringLiteral("Kit: 808 copy"));
-        REQUIRE(fenster->setLoudness(1, 0.1));  // snare
+        REQUIRE(window->setLoudness(1, 0.1));  // snare
         CHECK(editor.kitText() == QStringLiteral("Kit: 808 copy"));  // erst nach Save
-        REQUIRE_FALSE(fenster->save().isEmpty());
+        REQUIRE_FALSE(window->save().isEmpty());
         CHECK(editor.kitText() == QStringLiteral("Kit: 808 copy (changed)"));
-        auto* knopf = editor.findChild<QPushButton*>(QStringLiteral("drumKit"));
-        REQUIRE(knopf != nullptr);
-        CHECK(knopf->text() == editor.kitText());
+        auto* button = editor.findChild<QPushButton*>(QStringLiteral("drumKit"));
+        REQUIRE(button != nullptr);
+        CHECK(button->text() == editor.kitText());
         // Edit kits... noch einmal, auf demselben Kit: nichts geht verloren
-        REQUIRE(fenster->setPan(1, 0.4));
+        REQUIRE(window->setPan(1, 0.4));
         editor.openKits(false);
-        CHECK(fenster->changed());
-        CHECK(fenster->kit().sounds[1].pan == doctest::Approx(0.4));
-        REQUIRE(fenster->undo());
-        CHECK_FALSE(fenster->changed());
+        CHECK(window->changed());
+        CHECK(window->kit().sounds[1].pan == doctest::Approx(0.4));
+        REQUIRE(window->undo());
+        CHECK_FALSE(window->changed());
 
         // --- die Auswahl Sound: ein langer Name endet im schmalen Feld mit „…" und steht ganz im Tooltip
-        SoundSelection auswahl;
-        Track lang;
-        lang.sound = QStringLiteral("C:/Proben/ein_sehr_langer_name_fuer_eine_aufnahme_mit_vielen_woertern.wav");
-        auswahl.fill(lang, {}, {}, {}, true);
-        auswahl.resize(110, auswahl.sizeHint().height());
-        CHECK(auswahl.currentText() == QStringLiteral("ein_sehr_langer_name_fuer_eine_aufnahme_mit_vielen_woertern.wav"));
-        CHECK(auswahl.visibleText().endsWith(QString::fromUtf8("\xE2\x80\xA6")));
-        CHECK(auswahl.visibleText().size() < auswahl.currentText().size());
-        CHECK(auswahl.toolTip().startsWith(auswahl.currentText()));
-        CHECK(auswahl.rows().contains(QStringLiteral("[File]")));
-        CHECK(auswahl.rows().last() == QStringLiteral("Record sample..."));
-        auswahl.resize(900, auswahl.height());
-        CHECK(auswahl.visibleText() == auswahl.currentText());
+        SoundSelection selection;
+        Track longLength;
+        longLength.sound = QStringLiteral("C:/Proben/ein_sehr_langer_name_fuer_eine_aufnahme_mit_vielen_woertern.wav");
+        selection.fill(longLength, {}, {}, {}, true);
+        selection.resize(110, selection.sizeHint().height());
+        CHECK(selection.currentText() == QStringLiteral("ein_sehr_langer_name_fuer_eine_aufnahme_mit_vielen_woertern.wav"));
+        CHECK(selection.visibleText().endsWith(QString::fromUtf8("\xE2\x80\xA6")));
+        CHECK(selection.visibleText().size() < selection.currentText().size());
+        CHECK(selection.toolTip().startsWith(selection.currentText()));
+        CHECK(selection.rows().contains(QStringLiteral("[File]")));
+        CHECK(selection.rows().last() == QStringLiteral("Record sample..."));
+        selection.resize(900, selection.height());
+        CHECK(selection.visibleText() == selection.currentText());
 
         // --- Play all im Panel: ohne Audio-Engine wird nichts gespielt, nichts bricht
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        LoopPanel panel(dienste);
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+        LoopPanel panel(services);
         CHECK_FALSE(panel.playStrikes({}));
         panel.fresh();
         CHECK_FALSE(panel.playStrikes({Track{}}));  // spielt nichts
-        CHECK_FALSE(panel.playStrikes(std::vector<Track>(3, loopMitKit(QString()).pattern[0].lanes[0])));
+        CHECK_FALSE(panel.playStrikes(std::vector<Track>(3, loopWithKit(QString()).pattern[0].lanes[0])));
 
         // `LUMIVIZ_KIT_FENSTER_BILD=<datei.png>` legt zwei Bilder ab: ein mitgeliefertes Kit, ein eigenes (`_mine`)
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_KIT_FENSTER_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_KIT_FENSTER_BILD"); !image.isEmpty())
         {
-            REQUIRE(fenster->select(QStringLiteral("808")));
-            fenster->resize(880, 520);
-            CHECK(fenster->grab().save(bild));
-            REQUIRE(fenster->select(QStringLiteral("user:808_copy")));
-            REQUIRE(fenster->addRole(QStringLiteral("perc 1")) >= 0);
-            REQUIRE(fenster->setSound(fenster->row(), QStringLiteral("lib:tambourine")));
-            const QFileInfo ziel(bild);
-            CHECK(fenster->grab().save(ziel.dir().filePath(ziel.completeBaseName() + QStringLiteral("_mine.") + ziel.suffix())));
+            REQUIRE(window->select(QStringLiteral("808")));
+            window->resize(880, 520);
+            CHECK(window->grab().save(image));
+            REQUIRE(window->select(QStringLiteral("user:808_copy")));
+            REQUIRE(window->addRole(QStringLiteral("perc 1")) >= 0);
+            REQUIRE(window->setSound(window->row(), QStringLiteral("lib:tambourine")));
+            const QFileInfo target(image);
+            CHECK(window->grab().save(target.dir().filePath(target.completeBaseName() + QStringLiteral("_mine.") + target.suffix())));
         }
         setOwnKitFolderForTests(QString());
     }

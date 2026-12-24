@@ -48,100 +48,100 @@ namespace
 {
 
 constexpr int kRate = 44100;
-constexpr int kDurchlauf = 88200;  ///< vier Takte zu einem Schlag bei 120 BPM
+constexpr int kPass = 88200;  ///< vier Takte zu einem Schlag bei 120 BPM
 constexpr int kKickFrames = 4410;  ///< 100 ms
 constexpr float kKick = 0.8f;
 constexpr float kPad = 0.5f;
 
-Pattern drumMuster(const QString& name, const QString& klang)
+Pattern drumPattern(const QString& name, const QString& sound)
 {
     Pattern m;
     m.name = name;
-    m.lanes = {{name.left(1), klang, 1.0, 0.0, false}};
+    m.lanes = {{name.left(1), sound, 1.0, 0.0, false}};
     m.rows = {{1.0}};
     return m;
 }
 
 /// Pad (Kanal 0) mit einem Sidechain, der Kick (Kanal 1) nennt; Lautstaerke des Loops 1.
-Loop steuerLoop(double tiefeDb = 12.0)
+Loop controlLoop(double depthDb = 12.0)
 {
     Loop loop;
     loop.loudness = 1.0;
     loop.beatsPerBar = 1;
-    loop.pattern = {drumMuster(QStringLiteral("Pad"), QStringLiteral("pad.wav")),
-                   drumMuster(QStringLiteral("Kick"), QStringLiteral("kick.wav")),
-                   drumMuster(QStringLiteral("Hat"), QStringLiteral("hat.wav"))};
+    loop.pattern = {drumPattern(QStringLiteral("Pad"), QStringLiteral("pad.wav")),
+                   drumPattern(QStringLiteral("Kick"), QStringLiteral("kick.wav")),
+                   drumPattern(QStringLiteral("Hat"), QStringLiteral("hat.wav"))};
     loop.channels = {{QStringLiteral("Pad"), true, {LoopClip{QStringLiteral("Pad"), 0, 1}}},
                     {QStringLiteral("Kick"), true, {LoopClip{QStringLiteral("Kick"), 0, 1}}}};
     loop.sanitize();
-    loop.channels[0].clips[0].effects.series = {ClipSidechain{true, loop.channels[1].id, tiefeDb, 0.1, 10.0}};
+    loop.channels[0].clips[0].effects.series = {ClipSidechain{true, loop.channels[1].id, depthDb, 0.1, 10.0}};
     loop.sanitize();
     return loop;
 }
 
-ClipSidechain& sidechainIn(Loop& loop, int kanal)
+ClipSidechain& sidechainIn(Loop& loop, int channel)
 {
-    return std::get<ClipSidechain>(loop.channels[static_cast<std::size_t>(kanal)].clips[0].effects.series[0]);
+    return std::get<ClipSidechain>(loop.channels[static_cast<std::size_t>(channel)].clips[0].effects.series[0]);
 }
 
-std::shared_ptr<const Sounds> klaengeFuer(const QStringList& namen)
+std::shared_ptr<const Sounds> soundsFor(const QStringList& names)
 {
-    Sounds alle;
-    for (const QString& name : namen)
+    Sounds all;
+    for (const QString& name : names)
     {
-        Sound klang;
+        Sound sound;
         if (name == QStringLiteral("kick.wav"))
-            klang.data.assign(2 * kKickFrames, kKick);
+            sound.data.assign(2 * kKickFrames, kKick);
         else if (name == QStringLiteral("pad.wav"))
-            klang.data.assign(2 * kDurchlauf, kPad);
+            sound.data.assign(2 * kPass, kPad);
         else
-            klang.data.assign(2 * 1000, 0.3f);
-        alle.push_back(std::make_shared<const Sound>(std::move(klang)));
+            sound.data.assign(2 * 1000, 0.3f);
+        all.push_back(std::make_shared<const Sound>(std::move(sound)));
     }
-    return std::make_shared<const Sounds>(std::move(alle));
+    return std::make_shared<const Sounds>(std::move(all));
 }
 
 /// Einen Durchlauf aus dem Klangerzeuger, in Bloecken wie der Mixer.
-std::vector<float> spiele(const Loop& loop, int block = 441, int frames = kDurchlauf)
+std::vector<float> play(const Loop& loop, int block = 441, int frames = kPass)
 {
-    SoundGenerator erzeuger;
-    erzeuger.setProgram(buildProgram(loop, kRate, klaengeFuer(loop.soundNames())));
-    std::vector<float> werte(2 * static_cast<std::size_t>(frames));
-    for (int stelle = 0; stelle < frames; stelle += block)
-        erzeuger.render(werte.data() + 2 * static_cast<std::ptrdiff_t>(stelle), std::min(block, frames - stelle));
-    return werte;
+    SoundGenerator generator;
+    generator.setProgram(buildProgram(loop, kRate, soundsFor(loop.soundNames())));
+    std::vector<float> values(2 * static_cast<std::size_t>(frames));
+    for (int position = 0; position < frames; position += block)
+        generator.render(values.data() + 2 * static_cast<std::ptrdiff_t>(position), std::min(block, frames - position));
+    return values;
 }
 
 /// Der Faktor des Sidechains je Abtastwert, von Hand: die Huelle folgt der Spitze des Kicks
 /// mit Attack und Release (Tiefpaesse erster Ordnung), der Ton faellt um Tiefe mal Huelle dB.
-std::vector<double> faktorVonHand(double tiefeDb, double attackMs, double releaseMs, int frames = kDurchlauf)
+std::vector<double> factorByHand(double depthDb, double attackMs, double releaseMs, int frames = kPass)
 {
     const double a = 1.0 - std::exp(-1000.0 / (attackMs * kRate));
     const double r = 1.0 - std::exp(-1000.0 / (releaseMs * kRate));
-    std::vector<double> faktor(static_cast<std::size_t>(frames));
-    double huelle = 0.0;
+    std::vector<double> factor(static_cast<std::size_t>(frames));
+    double envelope = 0.0;
     for (int f = 0; f < frames; ++f)
     {
-        const double spitze = f < kKickFrames ? kKick : 0.0;
-        huelle += (spitze > huelle ? a : r) * (spitze - huelle);
-        faktor[static_cast<std::size_t>(f)] = std::pow(10.0, -tiefeDb * std::min(huelle, 1.0) / 20.0);
+        const double peak = f < kKickFrames ? kKick : 0.0;
+        envelope += (peak > envelope ? a : r) * (peak - envelope);
+        factor[static_cast<std::size_t>(f)] = std::pow(10.0, -depthDb * std::min(envelope, 1.0) / 20.0);
     }
-    return faktor;
+    return factor;
 }
 
-double groessterAbstand(const std::vector<float>& a, const std::vector<float>& b, std::size_t bis)
+double largestDistance(const std::vector<float>& a, const std::vector<float>& b, std::size_t to)
 {
-    double abstand = 0.0;
-    for (std::size_t i = 0; i < std::min({bis, a.size(), b.size()}); ++i)
-        abstand = std::max(abstand, std::abs(static_cast<double>(a[i]) - b[i]));
-    return abstand;
+    double distance = 0.0;
+    for (std::size_t i = 0; i < std::min({to, a.size(), b.size()}); ++i)
+        distance = std::max(distance, std::abs(static_cast<double>(a[i]) - b[i]));
+    return distance;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Steuersignal 15l: Kennung je Kanal, Datei Fassung 17, der Baustein Sidechain")
+TEST_CASE("Loop control signal 15l: id per channel; file version 17; the effect block Sidechain")
 {
-    Loop loop = steuerLoop();
+    Loop loop = controlLoop();
     CHECK(loop.channels[0].id == 1);
     CHECK(loop.channels[1].id == 2);
     CHECK(channelWithId(loop, 2) == 1);
@@ -150,44 +150,44 @@ TEST_CASE("Loop Steuersignal 15l: Kennung je Kanal, Datei Fassung 17, der Bauste
     CHECK(controlId(loop.channels[0].clips[0].effects.series[0]) == 2);
     CHECK(controlId(ClipEffectBlock(ClipHall{})) == 0);
 
-    SUBCASE("die Datei: id je Kanal, sidechain mit allen Feldern, wieder gelesen gleich")
+    SUBCASE("the file: id per channel; sidechain with all fields; the same when read again")
     {
         const QJsonObject json = alsJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
-        const QJsonArray kanaele = json.value(QStringLiteral("channels")).toArray();
-        CHECK(kanaele[0].toObject().value(QStringLiteral("id")).toInt() == 1);
-        CHECK(kanaele[1].toObject().value(QStringLiteral("id")).toInt() == 2);
-        const QJsonObject baustein =
-            kanaele[0].toObject().value(QStringLiteral("clips")).toArray()[0].toObject().value(QStringLiteral("path")).toArray()[0].toObject();
-        CHECK(baustein.value(QStringLiteral("type")).toString() == QStringLiteral("sidechain"));
-        CHECK(baustein.value(QStringLiteral("on")).toBool());
-        CHECK(baustein.value(QStringLiteral("channel")).toInt() == 2);
-        CHECK(baustein.value(QStringLiteral("depth")).toDouble() == 12.0);
-        CHECK(baustein.value(QStringLiteral("attack")).toDouble() == 0.1);
-        CHECK(baustein.value(QStringLiteral("release")).toDouble() == 10.0);
-        Loop gelesen;
-        REQUIRE(fromJson(json, gelesen));
-        CHECK(gelesen == loop);
+        const QJsonArray channels = json.value(QStringLiteral("channels")).toArray();
+        CHECK(channels[0].toObject().value(QStringLiteral("id")).toInt() == 1);
+        CHECK(channels[1].toObject().value(QStringLiteral("id")).toInt() == 2);
+        const QJsonObject effectBlock =
+            channels[0].toObject().value(QStringLiteral("clips")).toArray()[0].toObject().value(QStringLiteral("path")).toArray()[0].toObject();
+        CHECK(effectBlock.value(QStringLiteral("type")).toString() == QStringLiteral("sidechain"));
+        CHECK(effectBlock.value(QStringLiteral("on")).toBool());
+        CHECK(effectBlock.value(QStringLiteral("channel")).toInt() == 2);
+        CHECK(effectBlock.value(QStringLiteral("depth")).toDouble() == 12.0);
+        CHECK(effectBlock.value(QStringLiteral("attack")).toDouble() == 0.1);
+        CHECK(effectBlock.value(QStringLiteral("release")).toDouble() == 10.0);
+        Loop loaded;
+        REQUIRE(fromJson(json, loaded));
+        CHECK(loaded == loop);
     }
-    SUBCASE("Fassung 16 ohne id: richte vergibt die Kennungen in der Folge der Kanaele")
+    SUBCASE("Version 16 without id: sanitize assigns the ids in the sequence of the channels")
     {
         QJsonObject json = alsJson(loop);
         json[QStringLiteral("version")] = 16;
-        QJsonArray kanaele = json.value(QStringLiteral("channels")).toArray();
-        for (int i = 0; i < kanaele.size(); ++i)
+        QJsonArray channels = json.value(QStringLiteral("channels")).toArray();
+        for (int i = 0; i < channels.size(); ++i)
         {
-            QJsonObject k = kanaele[i].toObject();
+            QJsonObject k = channels[i].toObject();
             k.remove(QStringLiteral("id"));
             k[QStringLiteral("clips")] = QJsonArray{QJsonObject{{QStringLiteral("pattern"), k.value(QStringLiteral("name"))}}};
-            kanaele[i] = k;
+            channels[i] = k;
         }
-        json[QStringLiteral("channels")] = kanaele;
-        Loop gelesen;
-        REQUIRE(fromJson(json, gelesen));
-        CHECK(gelesen.channels[0].id == 1);
-        CHECK(gelesen.channels[1].id == 2);
+        json[QStringLiteral("channels")] = channels;
+        Loop loaded;
+        REQUIRE(fromJson(json, loaded));
+        CHECK(loaded.channels[0].id == 1);
+        CHECK(loaded.channels[1].id == 2);
     }
-    SUBCASE("die Grenzen: Tiefe, Attack, Release; eine Kennung unter 0 wird keine")
+    SUBCASE("the limits: depth; attack; release; an id below 0 becomes none")
     {
         sidechainIn(loop, 0) = ClipSidechain{true, -3, 99.0, 0.0, 99999.0};
         loop.sanitize();
@@ -197,7 +197,7 @@ TEST_CASE("Loop Steuersignal 15l: Kennung je Kanal, Datei Fassung 17, der Bauste
         CHECK(s.attackMs == kSidechainAttackMinMs);
         CHECK(s.releaseMs == kSidechainReleaseMaxMs);
     }
-    SUBCASE("Umbenennen und Verschieben aendern die Kennung nicht")
+    SUBCASE("Renaming and moving do not change the id")
     {
         loop.channels[1].name = QStringLiteral("Bass drum");
         std::swap(loop.channels[0], loop.channels[1]);
@@ -206,14 +206,14 @@ TEST_CASE("Loop Steuersignal 15l: Kennung je Kanal, Datei Fassung 17, der Bauste
         CHECK(loop.channels[1].id == 1);
         CHECK(controlChannel(loop, 1, loop.channels[1].clips[0].effects.series[0]) == 0);
     }
-    SUBCASE("doppelte und fehlende Kennungen: die erste bleibt, die naechste liegt ueber jedem Verweis")
+    SUBCASE("duplicate and missing ids: the first one stays and the next one lies above every link")
     {
-        Channel kopie = loop.channels[1];
-        kopie.name = QStringLiteral("Kick 2");
-        loop.channels.push_back(kopie);  // dieselbe Kennung 2
-        Channel ohne;
-        ohne.name = QStringLiteral("Neu");
-        loop.channels.push_back(ohne);
+        Channel copy = loop.channels[1];
+        copy.name = QStringLiteral("Kick 2");
+        loop.channels.push_back(copy);  // dieselbe Kennung 2
+        Channel without;
+        without.name = QStringLiteral("Neu");
+        loop.channels.push_back(without);
         sidechainIn(loop, 0).channel = 7;  // ein Verweis auf einen geloeschten Kanal
         loop.sanitize();
         CHECK(loop.channels[1].id == 2);
@@ -223,274 +223,274 @@ TEST_CASE("Loop Steuersignal 15l: Kennung je Kanal, Datei Fassung 17, der Bauste
     }
 }
 
-TEST_CASE("Loop Steuersignal 15l: ein Kreis gibt kein Signal und steht im Bericht")
+TEST_CASE("Loop control signal 15l: a circle gives no signal and is in the report")
 {
-    Loop loop = steuerLoop();
-    const ClipEffectBlock padNenntKick = loop.channels[0].clips[0].effects.series[0];
-    CHECK(controlChannel(loop, 0, padNenntKick) == 1);
+    Loop loop = controlLoop();
+    const ClipEffectBlock padNamesKick = loop.channels[0].clips[0].effects.series[0];
+    CHECK(controlChannel(loop, 0, padNamesKick) == 1);
 
-    SUBCASE("der eigene Kanal ist ein Kreis")
+    SUBCASE("the own channel is a circle")
     {
         sidechainIn(loop, 0).channel = loop.channels[0].id;
         CHECK(controlChannel(loop, 0, loop.channels[0].clips[0].effects.series[0]) == -1);
-        QStringList bericht;
-        loop.sanitize(&bericht);
-        CHECK(bericht.contains(QStringLiteral("Sidechain in a loop: Pad from Pad")));
+        QStringList report;
+        loop.sanitize(&report);
+        CHECK(report.contains(QStringLiteral("Sidechain in a loop: Pad from Pad")));
     }
-    SUBCASE("zwei Kanaele, die einander nennen — auch ueber einen ausgeschalteten Baustein")
+    SUBCASE("two channels that name each other — also through an effect block that is switched off")
     {
         loop.channels[1].clips[0].effects.series = {ClipSidechain{false, loop.channels[0].id, 6.0, 5.0, 100.0}};
-        CHECK(controlChannel(loop, 0, padNenntKick) == -1);
+        CHECK(controlChannel(loop, 0, padNamesKick) == -1);
         CHECK(controlChannel(loop, 1, loop.channels[1].clips[0].effects.series[0]) == -1);
-        QStringList bericht;
-        loop.sanitize(&bericht);
-        CHECK(bericht.contains(QStringLiteral("Sidechain in a loop: Pad from Kick")));
-        CHECK(bericht.contains(QStringLiteral("Sidechain in a loop: Kick from Pad")));
+        QStringList report;
+        loop.sanitize(&report);
+        CHECK(report.contains(QStringLiteral("Sidechain in a loop: Pad from Kick")));
+        CHECK(report.contains(QStringLiteral("Sidechain in a loop: Kick from Pad")));
         // und es klingt wie ohne Sidechain
         CHECK(plane(loop, kRate).taps.empty());
     }
-    SUBCASE("ein Kanal, den es nicht gibt")
+    SUBCASE("a channel that does not exist")
     {
         sidechainIn(loop, 0).channel = 42;
         CHECK(controlChannel(loop, 0, loop.channels[0].clips[0].effects.series[0]) == -1);
-        QStringList bericht;
-        loop.sanitize(&bericht);
-        CHECK(bericht.contains(QStringLiteral("Sidechain channel not found: 42 (channel Pad)")));
+        QStringList report;
+        loop.sanitize(&report);
+        CHECK(report.contains(QStringLiteral("Sidechain channel not found: 42 (channel Pad)")));
     }
 }
 
-TEST_CASE("Loop Steuersignal 15l: der Klangerzeuger senkt den Pad mit dem Kick — vor Fader und Schalter")
+TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the kick — before fader and switch")
 {
-    const std::vector<double> faktor = faktorVonHand(12.0, 0.1, 10.0);
+    const std::vector<double> factor = factorByHand(12.0, 0.1, 10.0);
 
-    SUBCASE("ohne wirksamen Sidechain Bit fuer Bit wie ohne Baustein")
+    SUBCASE("without an effective sidechain bit for bit as without the effect block")
     {
-        Loop ohne = steuerLoop();
-        ohne.channels[0].clips[0].effects.series.clear();
-        Loop aus = steuerLoop();
-        sidechainIn(aus, 0).an = false;
-        CHECK(plane(aus, kRate).taps.empty());
-        const std::vector<float> a = spiele(ohne);
-        const std::vector<float> b = spiele(aus);
+        Loop without = controlLoop();
+        without.channels[0].clips[0].effects.series.clear();
+        Loop out = controlLoop();
+        sidechainIn(out, 0).an = false;
+        CHECK(plane(out, kRate).taps.empty());
+        const std::vector<float> a = play(without);
+        const std::vector<float> b = play(out);
         // ohne eingeschalteten Baustein hat der Clip keinen Bus und der Kick keinen Abgriff
-        CHECK(groessterAbstand(a, b, a.size()) == 0.0);
+        CHECK(largestDistance(a, b, a.size()) == 0.0);
         CHECK(a[2 * 1000] == kKick + kPad);
         CHECK(a[2 * 10000] == kPad);
     }
-    SUBCASE("der Kick ausgeschaltet: man hoert nur den Pad, gesenkt im Takt des Kicks")
+    SUBCASE("the kick switched off: only the pad is heard; lowered in time with the kick")
     {
-        Loop loop = steuerLoop();
+        Loop loop = controlLoop();
         loop.channels[1].an = false;
-        const Procedure ablauf = plane(loop, kRate);
-        REQUIRE(ablauf.taps.size() == 1u);
-        CHECK(ablauf.taps[0].channel == 1);
-        CHECK(ablauf.taps[0].factor == 0.0f);  // er klingt nicht, er steuert
-        REQUIRE(ablauf.buses.size() == 1u);
-        CHECK(ablauf.buses[0].controller == std::vector<int>{0});
-        const std::vector<float> gespielt = spiele(loop);
-        double abstand = 0.0;
-        for (int f = 0; f < kDurchlauf; ++f)
-            abstand = std::max(abstand, std::abs(gespielt[2 * static_cast<std::size_t>(f)] - kPad * faktor[static_cast<std::size_t>(f)]));
-        MESSAGE("groesster Abstand zur Huelle von Hand: " << abstand);
-        CHECK(abstand < 1.0e-5);
+        const Procedure procedure = plane(loop, kRate);
+        REQUIRE(procedure.taps.size() == 1u);
+        CHECK(procedure.taps[0].channel == 1);
+        CHECK(procedure.taps[0].factor == 0.0f);  // er klingt nicht, er steuert
+        REQUIRE(procedure.buses.size() == 1u);
+        CHECK(procedure.buses[0].controller == std::vector<int>{0});
+        const std::vector<float> played = play(loop);
+        double distance = 0.0;
+        for (int f = 0; f < kPass; ++f)
+            distance = std::max(distance, std::abs(played[2 * static_cast<std::size_t>(f)] - kPad * factor[static_cast<std::size_t>(f)]));
+        MESSAGE("largest distance to the envelope by hand: " << distance);
+        CHECK(distance < 1.0e-5);
         // auf dem Plateau: Huelle 0,8, also 12 · 0,8 = 9,6 dB leiser
-        CHECK(gespielt[2 * 3000] == doctest::Approx(kPad * std::pow(10.0, -9.6 / 20.0)).epsilon(1.0e-4));
-        CHECK(gespielt[2 * 30000] == doctest::Approx(kPad).epsilon(1.0e-6));
+        CHECK(played[2 * 3000] == doctest::Approx(kPad * std::pow(10.0, -9.6 / 20.0)).epsilon(1.0e-4));
+        CHECK(played[2 * 30000] == doctest::Approx(kPad).epsilon(1.0e-6));
 
-        SUBCASE("der Fader des Kicks zaehlt nicht — abgegriffen vor dem Fader")
+        SUBCASE("the fader of the kick does not count — tapped before the fader")
         {
-            Loop leiser = loop;
-            leiser.channels[1].gainDb = -20.0;
-            CHECK(spiele(leiser) == gespielt);
+            Loop softer = loop;
+            softer.channels[1].gainDb = -20.0;
+            CHECK(play(softer) == played);
         }
-        SUBCASE("in anderen Bloecken gerechnet: dieselben Werte")
+        SUBCASE("computed in other blocks: the same values")
         {
-            CHECK(spiele(loop, 4096) == gespielt);
-            CHECK(spiele(loop, 37) == gespielt);
+            CHECK(play(loop, 4096) == played);
+            CHECK(play(loop, 37) == played);
         }
-        SUBCASE("der Kick angeschaltet, mit Fader: dazu der Kick, mal Fader — der Pad bleibt gleich gesenkt")
+        SUBCASE("the kick switched on with fader: plus the kick times fader — the pad stays lowered the same")
         {
             Loop an = loop;
             an.channels[1].an = true;
             an.channels[1].gainDb = -6.0;
-            const std::vector<float> mitKick = spiele(an);
+            const std::vector<float> withKick = play(an);
             const double fader = std::pow(10.0, -6.0 / 20.0);
-            CHECK(mitKick[2 * 1000] - gespielt[2 * 1000] == doctest::Approx(kKick * fader).epsilon(1.0e-5));
-            CHECK(mitKick[2 * 30000] == gespielt[2 * 30000]);
+            CHECK(withKick[2 * 1000] - played[2 * 1000] == doctest::Approx(kKick * fader).epsilon(1.0e-5));
+            CHECK(withKick[2 * 30000] == played[2 * 30000]);
         }
     }
-    SUBCASE("die Folge: der genannte Kanal rechnet zuerst, auch wenn er weiter unten steht und selbst gesteuert ist")
+    SUBCASE("the sequence: the named channel computes first even when it stands further down and is controlled itself")
     {
-        Loop loop = steuerLoop();
+        Loop loop = controlLoop();
         // Hat (Kanal 2, aus) steuert Kick; Kick (Kanal 1) steuert Pad (Kanal 0)
         loop.channels.push_back({QStringLiteral("Hat"), false, {LoopClip{QStringLiteral("Hat"), 0, 1}}});
         loop.sanitize();
         loop.channels[1].clips[0].effects.series = {ClipSidechain{true, loop.channels[2].id, 0.0, 5.0, 100.0}};
         loop.sanitize();
         loop.channels[1].an = false;
-        const Procedure ablauf = plane(loop, kRate);
-        REQUIRE(ablauf.taps.size() == 2u);
-        CHECK(ablauf.taps[0].channel == 2);  // Hat zuerst — Kick braucht ihn
-        CHECK(ablauf.taps[1].channel == 1);
-        CHECK(ablauf.taps[1].buses.size() == 1u);
+        const Procedure procedure = plane(loop, kRate);
+        REQUIRE(procedure.taps.size() == 2u);
+        CHECK(procedure.taps[0].channel == 2);  // Hat zuerst — Kick braucht ihn
+        CHECK(procedure.taps[1].channel == 1);
+        CHECK(procedure.taps[1].buses.size() == 1u);
         // Tiefe 0: der Kick bleibt, wie er ist — der Pad wie im Fall oben
-        const std::vector<float> gespielt = spiele(loop);
-        CHECK(gespielt[2 * 3000] == doctest::Approx(kPad * std::pow(10.0, -9.6 / 20.0)).epsilon(1.0e-4));
+        const std::vector<float> played = play(loop);
+        CHECK(played[2 * 3000] == doctest::Approx(kPad * std::pow(10.0, -9.6 / 20.0)).epsilon(1.0e-4));
     }
 }
 
-TEST_CASE("Loop Steuersignal 15l: Freeze nimmt den genannten Kanal mit, der Abdruck folgt ihm")
+TEST_CASE("Loop control signal 15l: Freeze takes the named channel along and the fingerprint follows it")
 {
-    Loop loop = steuerLoop();
+    Loop loop = controlLoop();
     loop.channels[1].an = false;  // live: nur der Pad klingt
     const ClipPlace pad{0, 0};
 
-    SUBCASE("die Fassung: der genannte Kanal ausgeschaltet, ohne Fader; gerechnet wie live")
+    SUBCASE("the version: the named channel switched off without fader; computed as live")
     {
-        const std::optional<Loop> fassung = clipVersion(loop, pad, {});
-        REQUIRE(fassung.has_value());
-        REQUIRE(fassung->channels.size() == 3u);  // Pad, Kick, Platz fuer den Nachklang
-        CHECK(fassung->channels[1].name == QStringLiteral("Kick"));
-        CHECK_FALSE(fassung->channels[1].an);
-        CHECK(fassung->findPattern(QStringLiteral("Kick")) != nullptr);
-        const auto klaenge = klaengeFuer(fassung->soundNames());
-        const std::optional<Waveform> welle = computeClip(loop, pad, kRate, klaenge, {});
-        REQUIRE(welle.has_value());
-        const std::vector<float> live = spiele(loop);
-        CHECK(groessterAbstand(welle->sound.data, live, 2 * static_cast<std::size_t>(kDurchlauf)) == 0.0);
+        const std::optional<Loop> version = clipVersion(loop, pad, {});
+        REQUIRE(version.has_value());
+        REQUIRE(version->channels.size() == 3u);  // Pad, Kick, Platz fuer den Nachklang
+        CHECK(version->channels[1].name == QStringLiteral("Kick"));
+        CHECK_FALSE(version->channels[1].an);
+        CHECK(version->findPattern(QStringLiteral("Kick")) != nullptr);
+        const auto sounds = soundsFor(version->soundNames());
+        const std::optional<Waveform> waveform = computeClip(loop, pad, kRate, sounds, {});
+        REQUIRE(waveform.has_value());
+        const std::vector<float> live = play(loop);
+        CHECK(largestDistance(waveform->sound.data, live, 2 * static_cast<std::size_t>(kPass)) == 0.0);
     }
-    SUBCASE("der Abdruck")
+    SUBCASE("the fingerprint")
     {
-        const QByteArray grund = clipFingerprint(loop, pad, kRate, {});
-        REQUIRE_FALSE(grund.isEmpty());
-        const auto abdruck = [&](const Loop& anders) { return clipFingerprint(anders, pad, kRate, {}); };
+        const QByteArray reason = clipFingerprint(loop, pad, kRate, {});
+        REQUIRE_FALSE(reason.isEmpty());
+        const auto fingerprint = [&](const Loop& different) { return clipFingerprint(different, pad, kRate, {}); };
 
-        Loop umbenannt = loop;
-        umbenannt.channels[1].name = QStringLiteral("Bass drum");
-        umbenannt.pattern[1].name = QStringLiteral("Bum");
-        umbenannt.channels[1].clips[0].pattern = QStringLiteral("Bum");
-        umbenannt.sanitize();
-        CHECK(abdruck(umbenannt) == grund);  // Namen klingen nicht
-        Loop schalter = loop;
-        schalter.channels[1].an = true;
-        schalter.channels[1].gainDb = -9.0;
-        CHECK(abdruck(schalter) == grund);  // Schalter und Fader des genannten Kanals auch nicht
-        Loop kennung = loop;
-        kennung.channels[1].id = 40;
-        sidechainIn(kennung, 0).channel = 40;
-        CHECK(abdruck(kennung) == grund);  // die Kennung auch nicht
+        Loop renamed = loop;
+        renamed.channels[1].name = QStringLiteral("Bass drum");
+        renamed.pattern[1].name = QStringLiteral("Bum");
+        renamed.channels[1].clips[0].pattern = QStringLiteral("Bum");
+        renamed.sanitize();
+        CHECK(fingerprint(renamed) == reason);  // Namen klingen nicht
+        Loop switchControl = loop;
+        switchControl.channels[1].an = true;
+        switchControl.channels[1].gainDb = -9.0;
+        CHECK(fingerprint(switchControl) == reason);  // Schalter und Fader des genannten Kanals auch nicht
+        Loop id = loop;
+        id.channels[1].id = 40;
+        sidechainIn(id, 0).channel = 40;
+        CHECK(fingerprint(id) == reason);  // die Kennung auch nicht
 
-        Loop andererKick = loop;
-        andererKick.pattern[1].rows[0][8] = 1.0;  // ein zweiter Schlag
-        CHECK(abdruck(andererKick) != grund);
-        Loop tiefer = loop;
-        sidechainIn(tiefer, 0).depthDb = 6.0;
-        CHECK(abdruck(tiefer) != grund);
+        Loop otherKick = loop;
+        otherKick.pattern[1].rows[0][8] = 1.0;  // ein zweiter Schlag
+        CHECK(fingerprint(otherKick) != reason);
+        Loop lower = loop;
+        sidechainIn(lower, 0).depthDb = 6.0;
+        CHECK(fingerprint(lower) != reason);
         // mit Steuersignal klingt, wo der Clip zum Kick liegt
-        Loop spaeter = loop;
-        spaeter.channels[0].clips[0].startBar = 4;
-        spaeter.sanitize();
-        CHECK(clipFingerprint(spaeter, ClipPlace{0, 4}, kRate, {}) != grund);
+        Loop later = loop;
+        later.channels[0].clips[0].startBar = 4;
+        later.sanitize();
+        CHECK(clipFingerprint(later, ClipPlace{0, 4}, kRate, {}) != reason);
         // ohne wirksamen Sidechain nicht (der Clip allein auf Takt 0, wie bis 15k)
-        Loop ohne = loop;
-        sidechainIn(ohne, 0).an = false;
-        Loop ohneSpaeter = spaeter;
-        sidechainIn(ohneSpaeter, 0).an = false;
-        CHECK(abdruck(ohne) == clipFingerprint(ohneSpaeter, ClipPlace{0, 4}, kRate, {}));
+        Loop without = loop;
+        sidechainIn(without, 0).an = false;
+        Loop withoutLater = later;
+        sidechainIn(withoutLater, 0).an = false;
+        CHECK(fingerprint(without) == clipFingerprint(withoutLater, ClipPlace{0, 4}, kRate, {}));
     }
 }
 
-TEST_CASE("Loop Steuersignal 15l: Austausch — ein Verweis aus der Datei hinaus wird keiner")
+TEST_CASE("Loop control signal 15l: exchange — a link out of the file becomes none")
 {
-    const Loop loop = steuerLoop();
+    const Loop loop = controlLoop();
 
-    SUBCASE(".lvclip in einen anderen Loop, der zufaellig dieselbe Kennung hat")
+    SUBCASE(".lvclip into another loop that happens to have the same id")
     {
-        const std::optional<Loop> teil = clipFile(loop, 0, 0);
-        REQUIRE(teil.has_value());
-        Loop ziel = steuerLoop();  // Kanal 1 hat Kennung 2 — wie Kick in der Quelle, aber ein anderer Loop
-        const Insertion e = insertInto(ziel, *teil, ExchangeKind::Clip, -1, 8);
+        const std::optional<Loop> part = clipFile(loop, 0, 0);
+        REQUIRE(part.has_value());
+        Loop target = controlLoop();  // Kanal 1 hat Kennung 2 — wie Kick in der Quelle, aber ein anderer Loop
+        const Insertion e = insertInto(target, *part, ExchangeKind::Clip, -1, 8);
         CHECK(e.withoutControlSignal == 1);
         REQUIRE(e.channel >= 0);
-        const LoopClip& clip = ziel.channels[static_cast<std::size_t>(e.channel)].clips.back();
+        const LoopClip& clip = target.channels[static_cast<std::size_t>(e.channel)].clips.back();
         CHECK(std::get<ClipSidechain>(clip.effects.series[0]).channel == 0);
     }
-    SUBCASE(".lvtrack: der Kanal bekommt eine neue Kennung, ein Verweis auf sich selbst folgt ihm")
+    SUBCASE(".lvtrack: the channel gets a new id and a link to itself follows it")
     {
-        Loop quelle = loop;
-        quelle.channels[1].clips[0].effects.series = {ClipSidechain{true, quelle.channels[1].id, 6.0, 5.0, 100.0}};
-        const std::optional<Loop> teil = trackFile(quelle, 1);
-        REQUIRE(teil.has_value());
-        Loop ziel = loop;
-        const Insertion e = insertInto(ziel, *teil, ExchangeKind::Lane);
+        Loop source = loop;
+        source.channels[1].clips[0].effects.series = {ClipSidechain{true, source.channels[1].id, 6.0, 5.0, 100.0}};
+        const std::optional<Loop> part = trackFile(source, 1);
+        REQUIRE(part.has_value());
+        Loop target = loop;
+        const Insertion e = insertInto(target, *part, ExchangeKind::Lane);
         CHECK(e.withoutControlSignal == 0);
-        const Channel& neu = ziel.channels[static_cast<std::size_t>(e.channel)];
-        CHECK(neu.id == 3);
-        CHECK(std::get<ClipSidechain>(neu.clips[0].effects.series[0]).channel == 3);
+        const Channel& fresh = target.channels[static_cast<std::size_t>(e.channel)];
+        CHECK(fresh.id == 3);
+        CHECK(std::get<ClipSidechain>(fresh.clips[0].effects.series[0]).channel == 3);
         // der Pad nennt weiter den alten Kick
-        CHECK(controlChannel(ziel, 0, ziel.channels[0].clips[0].effects.series[0]) == 1);
+        CHECK(controlChannel(target, 0, target.channels[0].clips[0].effects.series[0]) == 1);
     }
 }
 
-TEST_CASE("Loop Steuersignal 15l: das Fenster Clip effects — Add Sidechain, Channel, Hinweis beim Kreis")
+TEST_CASE("Loop control signal 15l: the window Clip effects — Add Sidechain; Channel; hint for a circle")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    Loop loop = steuerLoop();
+    Loop loop = controlLoop();
     loop.channels[0].clips[0].effects.series.clear();
-    ClipEffectWindow fenster;  // nicht gezeigt
-    QObject::connect(&fenster, &ClipEffectWindow::edited, &fenster, [&](const Loop& neu, const QString&) {
-        loop = neu;
-        fenster.showState(loop, fenster.places());
+    ClipEffectWindow window;  // nicht gezeigt
+    QObject::connect(&window, &ClipEffectWindow::edited, &window, [&](const Loop& fresh, const QString&) {
+        loop = fresh;
+        window.showState(loop, window.places());
     });
-    fenster.signalPath()->resize(1200, 40);
-    auto* kanal = fenster.findChild<QComboBox*>(QStringLiteral("fxSidechainChannel"));
-    auto* hinweis = fenster.findChild<QLabel*>(QStringLiteral("fxSidechainHint"));
-    auto* tiefe = fenster.findChild<QSlider*>(QStringLiteral("fxSidechainDepth"));
-    auto* tiefeWert = fenster.findChild<QLabel*>(QStringLiteral("fxSidechainDepthValue"));
-    auto* seiten = fenster.findChild<QStackedWidget*>(QStringLiteral("fxPages"));
-    for (QObject* teil : std::initializer_list<QObject*>{kanal, hinweis, tiefe, tiefeWert, seiten}) REQUIRE(teil != nullptr);
+    window.signalPath()->resize(1200, 40);
+    auto* channel = window.findChild<QComboBox*>(QStringLiteral("fxSidechainChannel"));
+    auto* hint = window.findChild<QLabel*>(QStringLiteral("fxSidechainHint"));
+    auto* depth = window.findChild<QSlider*>(QStringLiteral("fxSidechainDepth"));
+    auto* depthValue = window.findChild<QLabel*>(QStringLiteral("fxSidechainDepthValue"));
+    auto* sides = window.findChild<QStackedWidget*>(QStringLiteral("fxPages"));
+    for (QObject* part : std::initializer_list<QObject*>{channel, hint, depth, depthValue, sides}) REQUIRE(part != nullptr);
 
-    fenster.showState(loop, {{0, 0}});
-    REQUIRE(fenster.newEffectBlock(ClipSidechain{}));
+    window.showState(loop, {{0, 0}});
+    REQUIRE(window.newEffectBlock(ClipSidechain{}));
     REQUIRE(loop.channels[0].clips[0].effects.series.size() == 1u);
-    CHECK(seiten->currentIndex() == 5);  // die Seite Sidechain
-    CHECK(fenster.signalPath()->boxes()[1].title == QStringLiteral("Sidechain"));
-    CHECK(fenster.signalPath()->boxes()[1].value == QString::fromUtf8("no channel · -12 dB"));
+    CHECK(sides->currentIndex() == 5);  // die Seite Sidechain
+    CHECK(window.signalPath()->boxes()[1].title == QStringLiteral("Sidechain"));
+    CHECK(window.signalPath()->boxes()[1].value == QString::fromUtf8("no channel · -12 dB"));
     // None und jeder Kanal ausser dem eigenen
-    REQUIRE(kanal->count() == 2);
-    CHECK(kanal->itemText(0) == QStringLiteral("None"));
-    CHECK(kanal->itemText(1) == QStringLiteral("Kick"));
-    CHECK(kanal->currentIndex() == 0);
-    CHECK(tiefeWert->text() == QStringLiteral("-12 dB"));
+    REQUIRE(channel->count() == 2);
+    CHECK(channel->itemText(0) == QStringLiteral("None"));
+    CHECK(channel->itemText(1) == QStringLiteral("Kick"));
+    CHECK(channel->currentIndex() == 0);
+    CHECK(depthValue->text() == QStringLiteral("-12 dB"));
 
-    kanal->setCurrentIndex(1);
-    Q_EMIT kanal->activated(1);
+    channel->setCurrentIndex(1);
+    Q_EMIT channel->activated(1);
     CHECK(std::get<ClipSidechain>(loop.channels[0].clips[0].effects.series[0]).channel == loop.channels[1].id);
-    CHECK(fenster.signalPath()->boxes()[1].value == QString::fromUtf8("Kick · -12 dB"));
-    CHECK(hinweis->isHidden());
-    tiefe->setValue(20);
+    CHECK(window.signalPath()->boxes()[1].value == QString::fromUtf8("Kick · -12 dB"));
+    CHECK(hint->isHidden());
+    depth->setValue(20);
     CHECK(std::get<ClipSidechain>(loop.channels[0].clips[0].effects.series[0]).depthDb == 20.0);
 
-    SUBCASE("ein Kreis: der Hinweis sagt, warum kein Signal kommt")
+    SUBCASE("a circle: the hint says why no signal arrives")
     {
         loop.channels[1].clips[0].effects.series = {ClipSidechain{true, loop.channels[0].id, 6.0, 5.0, 100.0}};
-        fenster.showState(loop, {{0, 0}});
-        fenster.selectPosition(0);
-        CHECK_FALSE(hinweis->isHidden());
-        CHECK(hinweis->text().startsWith(QStringLiteral("No signal")));
+        window.showState(loop, {{0, 0}});
+        window.selectPosition(0);
+        CHECK_FALSE(hint->isHidden());
+        CHECK(hint->text().startsWith(QStringLiteral("No signal")));
     }
-    SUBCASE("das Bild des Fensters")
+    SUBCASE("the image of the window")
     {
-        fenster.setAttribute(Qt::WA_DontShowOnScreen);
-        fenster.show();
+        window.setAttribute(Qt::WA_DontShowOnScreen);
+        window.show();
         QCoreApplication::processEvents();
-        const QImage bild = fenster.grab().toImage();
-        CHECK_FALSE(bild.isNull());
-        const QString datei = qEnvironmentVariable("LUMIVIZ_SIDECHAIN_BILD");
-        if (!datei.isEmpty()) CHECK(bild.save(datei));
+        const QImage image = window.grab().toImage();
+        CHECK_FALSE(image.isNull());
+        const QString file = qEnvironmentVariable("LUMIVIZ_SIDECHAIN_BILD");
+        if (!file.isEmpty()) CHECK(image.save(file));
     }
 }

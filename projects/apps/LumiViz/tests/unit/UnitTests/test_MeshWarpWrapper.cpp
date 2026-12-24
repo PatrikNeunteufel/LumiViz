@@ -28,7 +28,7 @@ using namespace lumi::meshwarp;
 // Vertex-Wrapper
 // =============================================================================
 
-TEST_CASE("MeshWarp: Wrapper traegt #line 1 vor dem Nutzer-Code")
+TEST_CASE("MeshWarp: wrapper carries #line 1 before the user code")
 {
     const std::string userCode = "vec2 warp(vec2 uv) { return uv + 0.1; }";
     const std::string wrapped = wrapVertex(userCode);
@@ -43,13 +43,13 @@ TEST_CASE("MeshWarp: Wrapper traegt #line 1 vor dem Nutzer-Code")
     CHECK(wrapped.rfind("#version 330 core", 0) == 0);
 }
 
-TEST_CASE("MeshWarp: leerer Code wird zur Identitaet")
+TEST_CASE("MeshWarp: empty code becomes the identity")
 {
     const std::string wrapped = wrapVertex("");
     CHECK(wrapped.find("vec2 warp(vec2 uv) { return uv; }") != std::string::npos);
 }
 
-TEST_CASE("MeshWarp: Uniform-Satz im Praeludium (Vertrag der Referenzseite)")
+TEST_CASE("MeshWarp: uniform set in the prelude (contract of the reference page)")
 {
     const std::string wrapped = wrapVertex("vec2 warp(vec2 uv) { return uv; }");
     for (const char* u : {"uniform vec2 uResolution", "uniform float uTime",
@@ -63,7 +63,7 @@ TEST_CASE("MeshWarp: Uniform-Satz im Praeludium (Vertrag der Referenzseite)")
     }
 }
 
-TEST_CASE("MeshWarp: Starter definiert warp() und nutzt Audio")
+TEST_CASE("MeshWarp: starter defines warp() and uses audio")
 {
     const std::string starter = starterWarp();
     CHECK(starter.find("vec2 warp(vec2 uv)") != std::string::npos);
@@ -74,7 +74,7 @@ TEST_CASE("MeshWarp: Starter definiert warp() und nutzt Audio")
 // Gitter-Erzeugung
 // =============================================================================
 
-TEST_CASE("MeshWarp: Gitter-Zahlen stimmen ((gx+1)*(gy+1) Punkte, 6*gx*gy Indizes)")
+TEST_CASE("MeshWarp: grid numbers are right ((gx+1)*(gy+1) points; 6*gx*gy indices)")
 {
     const int gx = 5, gy = 3;
     const std::vector<float> v = buildGridVertices(gx, gy);
@@ -91,7 +91,7 @@ TEST_CASE("MeshWarp: Gitter-Zahlen stimmen ((gx+1)*(gy+1) Punkte, 6*gx*gy Indize
     for (const unsigned int i : idx) CHECK(i < points);
 }
 
-TEST_CASE("MeshWarp: Minimal-Gitter und Ungueltiges")
+TEST_CASE("MeshWarp: minimal grid and invalid values")
 {
     CHECK(buildGridVertices(1, 1).size() == 8);   // 4 Punkte
     CHECK(buildGridIndices(1, 1).size() == 6);    // 2 Dreiecke
@@ -99,7 +99,7 @@ TEST_CASE("MeshWarp: Minimal-Gitter und Ungueltiges")
     CHECK(buildGridIndices(4, 0).empty());
 }
 
-TEST_CASE("MeshWarp: Dreiecks-Windung ist konsistent (erstes Quad)")
+TEST_CASE("MeshWarp: triangle winding is consistent (first quad)")
 {
     // Beide Dreiecke eines Quads muessen dieselbe Windung haben — sonst
     // wuerde Face-Culling (falls je aktiv) die Haelfte des Bilds fressen.
@@ -120,7 +120,7 @@ TEST_CASE("MeshWarp: Dreiecks-Windung ist konsistent (erstes Quad)")
 // Serializer-Roundtrip
 // =============================================================================
 
-TEST_CASE("MeshWarp: ChainSerializer-Roundtrip erhaelt alle Felder")
+TEST_CASE("MeshWarp: ChainSerializer round trip keeps all fields")
 {
     using namespace lumi::multieffect;
     MeshWarpParams p;
@@ -156,7 +156,7 @@ TEST_CASE("MeshWarp: ChainSerializer-Roundtrip erhaelt alle Felder")
     CHECK(effectTypeKey(back.children[0].params) == "meshWarp");
 }
 
-TEST_CASE("MeshWarp: Leser klemmt Gitter und Mix")
+TEST_CASE("MeshWarp: reader clamps grid and mix")
 {
     using namespace lumi::multieffect;
     ChainNode root;

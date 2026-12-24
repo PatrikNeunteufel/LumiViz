@@ -30,7 +30,7 @@
 using lumi::scripting::ScriptSlotHost;
 using Slot = ScriptSlotHost::Slot;
 
-TEST_CASE("Strang D: der Frame-Slot schreibt eine vorbelegte Variable zurueck")
+TEST_CASE("Strand D: the Frame slot writes a preset variable back")
 {
     ScriptSlotHost host("test", {}, ScriptSlotHost::Dialect::Avs);
     host.setSource(Slot::Frame, "quality = 3");
@@ -41,11 +41,11 @@ TEST_CASE("Strang D: der Frame-Slot schreibt eine vorbelegte Variable zurueck")
     host.engine().setNumber("quality", 1.0);
     CHECK(host.run(Slot::Frame));
     CHECK_MESSAGE(host.engine().number("quality") == doctest::Approx(3.0),
-                  "Slot lief, aber der Wert kam nicht zurueck — "
+                  "slot ran but the value did not come back — "
                       << host.lastError());
 }
 
-TEST_CASE("Strang D: der Slot LIEST die Vorbelegung")
+TEST_CASE("Strand D: the slot READS the preset value")
 {
     ScriptSlotHost host("test", {}, ScriptSlotHost::Dialect::Avs);
     host.setSource(Slot::Frame, "quality = quality * 2");
@@ -56,7 +56,7 @@ TEST_CASE("Strang D: der Slot LIEST die Vorbelegung")
     CHECK(host.engine().number("quality") == doctest::Approx(10.0));
 }
 
-TEST_CASE("Strang D: der Init-Slot setzt eine Startbelegung, die Frames fortschreiben")
+TEST_CASE("Strand D: the Init slot sets a start value that the frames carry on")
 {
     // Entscheid Patrik S54. Nachgebaut wird die Reihenfolge aus
     // runParamScript INKLUSIVE der Fortschreibung: Vorbelegung nur beim
@@ -66,23 +66,23 @@ TEST_CASE("Strang D: der Init-Slot setzt eine Startbelegung, die Frames fortschr
     host.setSource(Slot::Frame, "quality = quality + 1");
     REQUIRE_MESSAGE(host.compileAll(), "compileAll: " << host.lastError());
 
-    const double ausParams = 50.0;  // der Reglerwert
-    double stand = ausParams;
+    const double fromParams = 50.0;  // der Reglerwert
+    double status = fromParams;
 
     for (int frame = 0; frame < 3; ++frame)
     {
-        host.engine().setNumber("quality", stand);
+        host.engine().setNumber("quality", status);
         if (frame == 0) CHECK(host.run(Slot::Init));
         CHECK(host.run(Slot::Frame));
-        stand = host.engine().number("quality");
+        status = host.engine().number("quality");
     }
 
     // Init 50 -> 10, dann drei Frames +1. Ohne Fortschreibung stuende hier 51:
     // jeder Frame faenge wieder bei 50 an und Init waere wirkungslos.
-    CHECK(stand == doctest::Approx(13.0));
+    CHECK(status == doctest::Approx(13.0));
 }
 
-TEST_CASE("Import-Treue: ein Preset darf `pi` selbst definieren")
+TEST_CASE("Import fidelity: a preset may define `pi` itself")
 {
     // Befund Patrik S54: `$PI` kam in AVS erst spaeter — aeltere Presets
     // setzen `pi` von Hand. Im Korpus (…\VisualsPresets, 3586 .avs) tun das
@@ -99,11 +99,11 @@ TEST_CASE("Import-Treue: ein Preset darf `pi` selbst definieren")
     REQUIRE(host.run(Slot::Frame));
 
     CHECK_MESSAGE(host.engine().number("pi") == doctest::Approx(3.14159),
-                  "die Prelude-Konstante laesst sich nicht ueberschreiben");
+                  "the prelude constant cannot be overridden");
     CHECK(host.engine().number("x") == doctest::Approx(6.28318));
 }
 
-TEST_CASE("Import-Treue: ohne eigene Zuweisung bleibt `pi` die Kreiszahl")
+TEST_CASE("Import fidelity: without an own assignment `pi` stays the circle constant")
 {
     ScriptSlotHost host("test", {}, ScriptSlotHost::Dialect::Avs);
     host.setSource(Slot::Frame, "x = pi");
@@ -112,7 +112,7 @@ TEST_CASE("Import-Treue: ohne eigene Zuweisung bleibt `pi` die Kreiszahl")
     CHECK(host.engine().number("x") == doctest::Approx(3.14159265358979));
 }
 
-TEST_CASE("Strang D: ein kaputtes Skript meldet einen Fehler")
+TEST_CASE("Strand D: a broken script reports an error")
 {
     // Die Sonde mit absichtlichem Unsinn blieb im Betrieb still (S54). Ein
     // Fehler MUSS abfragbar sein, sonst faellt so etwas nie auf.
@@ -123,7 +123,7 @@ TEST_CASE("Strang D: ein kaputtes Skript meldet einen Fehler")
     CHECK_FALSE(host.lastError().empty());
 }
 
-TEST_CASE("Altname: `bilinear` in einer bestehenden .lvfx wird weiter gelesen")
+TEST_CASE("Old name: `bilinear` in an existing .lvfx is still read")
 {
     // `bilinear` hiess bis S54 so und war deshalb als einziges der sechs
     // subpixel-Felder nicht verdrahtet. Beim Umbenennen duerfen vorhandene
@@ -132,15 +132,15 @@ TEST_CASE("Altname: `bilinear` in einer bestehenden .lvfx wird weiter gelesen")
     using namespace lumi::multieffect;
     QStringList report;
 
-    QJsonObject alt;
-    alt["type"] = "dynamicDistanceModifier";
-    alt["bilinear"] = true;          // Altname, Wert abweichend von der Vorgabe
-    const ChainNode a = nodeFromJson(alt, &report);
+    QJsonObject old;
+    old["type"] = "dynamicDistanceModifier";
+    old["bilinear"] = true;          // Altname, Wert abweichend von der Vorgabe
+    const ChainNode a = nodeFromJson(old, &report);
     CHECK(std::get<DynamicDistanceModifierParams>(a.params).subpixel);
 
-    QJsonObject ohne;
-    ohne["type"] = "dynamicDistanceModifier";
-    const ChainNode b = nodeFromJson(ohne, &report);
+    QJsonObject without;
+    without["type"] = "dynamicDistanceModifier";
+    const ChainNode b = nodeFromJson(without, &report);
     CHECK_FALSE(std::get<DynamicDistanceModifierParams>(b.params).subpixel);
 
     QJsonObject shift;
@@ -149,12 +149,12 @@ TEST_CASE("Altname: `bilinear` in einer bestehenden .lvfx wird weiter gelesen")
     CHECK(std::get<DynamicShiftParams>(c.params).subpixel);
 
     // Neu geschrieben wird ausschliesslich der Originalname.
-    const QJsonObject raus = nodeToJson(b);
-    CHECK(raus.contains("subpixel"));
-    CHECK_FALSE(raus.contains("bilinear"));
+    const QJsonObject outputJson = nodeToJson(b);
+    CHECK(outputJson.contains("subpixel"));
+    CHECK_FALSE(outputJson.contains("bilinear"));
 }
 
-TEST_CASE("Set Render Mode: adjustAlpha und Skript ueberleben das Speichern")
+TEST_CASE("Set Render Mode: adjustAlpha and script survive saving")
 {
     // Bis S79 schrieb der Serializer `adjustAlpha` nicht — der Leser kannte den
     // Schluessel, ein gespeicherter Wert fiel still auf 128 zurueck. Mit der

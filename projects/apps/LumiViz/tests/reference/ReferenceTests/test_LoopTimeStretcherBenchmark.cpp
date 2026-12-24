@@ -68,19 +68,19 @@ namespace
 {
 
 constexpr int kRate = 48000;
-constexpr double kHuelleBisHz = 4500.0;
+constexpr double kEnvelopeToHz = 4500.0;
 
-struct Stimme
+struct Voice
 {
     const char* name;
     double f0;
-    std::array<double, 3> formanten;
+    std::array<double, 3> formants;
     double vibratoCent = 0.0;  ///< Ausschlag, 5,5 Hz
 };
 
 /// Peterson & Barney 1952, Tab. II (Mittelwerte): Maenner /a/ 730, 1090, 2440; /i/ 270, 2290,
 /// 3010; Frauen /a/ 850, 1220, 2810; /u/ 370, 950, 2670.
-const std::array<Stimme, 8> kStimmen{{
+const std::array<Voice, 8> kVoices{{
     {"man_a_110", 110.0, {730.0, 1090.0, 2440.0}},
     {"man_i_130", 130.0, {270.0, 2290.0, 3010.0}},
     {"woman_a_220", 220.0, {850.0, 1220.0, 2810.0}},
@@ -92,35 +92,35 @@ const std::array<Stimme, 8> kStimmen{{
 }};
 
 /// Der Anteil der Rahmen, die pYIN gesungen findet (die Stimme singt durchgehend).
-double gesungenProzent(const std::vector<float>& d)
+double sungPercent(const std::vector<float>& d)
 {
     const PitchContour v = measurePitchContour(d, kRate);
-    std::size_t gesungen = 0;
-    for (const float f : v.hz) gesungen += f > 0.0f ? 1 : 0;
-    return v.hz.empty() ? 0.0 : 100.0 * static_cast<double>(gesungen) / static_cast<double>(v.hz.size());
+    std::size_t sung = 0;
+    for (const float f : v.hz) sung += f > 0.0f ? 1 : 0;
+    return v.hz.empty() ? 0.0 : 100.0 * static_cast<double>(sung) / static_cast<double>(v.hz.size());
 }
 
 /// Die Stimme, `frames` lang, Mono auf beiden Seiten, Gipfel 0,5.
-std::vector<float> stimme(const Stimme& s, std::int64_t frames)
+std::vector<float> voice(const Voice& s, std::int64_t frames)
 {
     std::vector<double> x(static_cast<std::size_t>(frames));
     double phase = 0.0;  // in Perioden
-    double vorher = 0.0;
+    double previous = 0.0;
     for (std::int64_t i = 0; i < frames; ++i)
     {
         const double t = static_cast<double>(i) / kRate;
         const double f = s.f0 * std::pow(2.0, s.vibratoCent / 1200.0 * std::sin(2.0 * std::numbers::pi * 5.5 * t));
         phase += f / kRate;
         const double p = phase - std::floor(phase);
-        double fluss = 0.0;  // Rosenberg: oeffnen 0 … 0,4, schliessen 0,4 … 0,56
+        double flow = 0.0;  // Rosenberg: oeffnen 0 … 0,4, schliessen 0,4 … 0,56
         if (p < 0.4)
-            fluss = 0.5 * (1.0 - std::cos(std::numbers::pi * p / 0.4));
+            flow = 0.5 * (1.0 - std::cos(std::numbers::pi * p / 0.4));
         else if (p < 0.56)
-            fluss = std::cos(std::numbers::pi * (p - 0.4) / (2.0 * 0.16));
-        x[static_cast<std::size_t>(i)] = fluss - vorher;
-        vorher = fluss;
+            flow = std::cos(std::numbers::pi * (p - 0.4) / (2.0 * 0.16));
+        x[static_cast<std::size_t>(i)] = flow - previous;
+        previous = flow;
     }
-    for (const double fz : s.formanten)
+    for (const double fz : s.formants)
     {
         const double r = std::exp(-std::numbers::pi * (50.0 + 0.06 * fz) / kRate);
         const double c = 2.0 * r * std::cos(2.0 * std::numbers::pi * fz / kRate);
@@ -135,12 +135,12 @@ std::vector<float> stimme(const Stimme& s, std::int64_t frames)
             w = y;
         }
     }
-    double gipfel = 0.0;
-    for (const double w : x) gipfel = std::max(gipfel, std::abs(w));
+    double isPeak = 0.0;
+    for (const double w : x) isPeak = std::max(isPeak, std::abs(w));
     std::vector<float> d(static_cast<std::size_t>(2 * frames));
     for (std::int64_t i = 0; i < frames; ++i)
         d[static_cast<std::size_t>(2 * i)] = d[static_cast<std::size_t>(2 * i + 1)] =
-            static_cast<float>(0.5 * x[static_cast<std::size_t>(i)] / gipfel);
+            static_cast<float>(0.5 * x[static_cast<std::size_t>(i)] / isPeak);
     return d;
 }
 
@@ -153,83 +153,83 @@ double median(std::vector<double> w)
 
 /// Das Leistungsspektrum von `laenge` Abtastwerten ab `von` (links), Hann, aufgefuellt auf
 /// `punkte`; Bin k bei k · rate / punkte.
-struct Spektrum
+struct Spectrum
 {
-    std::vector<double> leistung;
+    std::vector<double> power;
     double binHz = 0.0;
 
     /// Die Leistung zwischen zwei Frequenzen (Bins einschliesslich).
-    [[nodiscard]] double band(double vonHz, double bisHz) const
+    [[nodiscard]] double band(double fromHz, double toHz) const
     {
-        const auto a = static_cast<std::size_t>(std::max(0.0, std::ceil(vonHz / binHz)));
-        const auto b = std::min(leistung.size() - 1, static_cast<std::size_t>(std::floor(bisHz / binHz)));
+        const auto a = static_cast<std::size_t>(std::max(0.0, std::ceil(fromHz / binHz)));
+        const auto b = std::min(power.size() - 1, static_cast<std::size_t>(std::floor(toHz / binHz)));
         double s = 0.0;
-        for (std::size_t k = a; k <= b; ++k) s += leistung[k];
+        for (std::size_t k = a; k <= b; ++k) s += power[k];
         return s;
     }
     /// Der Betrag an `hz`, zwischen den Bins linear (fuer die Suche nach dem Grundton).
-    [[nodiscard]] double betragBei(double hz) const
+    [[nodiscard]] double magnitudeAt(double hz) const
     {
         const double k = hz / binHz;
         const auto u = static_cast<std::size_t>(k);
-        if (u + 1 >= leistung.size()) return 0.0;
+        if (u + 1 >= power.size()) return 0.0;
         const double f = k - static_cast<double>(u);
-        return (1.0 - f) * std::sqrt(leistung[u]) + f * std::sqrt(leistung[u + 1]);
+        return (1.0 - f) * std::sqrt(power[u]) + f * std::sqrt(power[u + 1]);
     }
 };
 
-Spektrum spektrum(const std::vector<float>& d, std::int64_t von, std::int64_t laenge, std::size_t punkte)
+Spectrum spectrum(const std::vector<float>& d, std::int64_t from, std::int64_t length, std::size_t points)
 {
-    std::vector<double> x(punkte, 0.0);
-    for (std::int64_t i = 0; i < laenge; ++i)
+    std::vector<double> x(points, 0.0);
+    for (std::int64_t i = 0; i < length; ++i)
     {
-        const std::int64_t j = von + i;
+        const std::int64_t j = from + i;
         if (j < 0 || 2 * j >= static_cast<std::int64_t>(d.size())) continue;
-        const double w = 0.5 * (1.0 - std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(laenge)));
+        const double w = 0.5 * (1.0 - std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(length)));
         x[static_cast<std::size_t>(i)] = w * d[static_cast<std::size_t>(2 * j)];
     }
-    std::vector<std::complex<double>> s(punkte / 2 + 1);
+    std::vector<std::complex<double>> s(points / 2 + 1);
     lumi::core_models::fft().forward(x, s);
-    Spektrum sp;
-    sp.binHz = static_cast<double>(kRate) / static_cast<double>(punkte);
-    for (const auto& c : s) sp.leistung.push_back(std::norm(c));
+    Spectrum sp;
+    sp.binHz = static_cast<double>(kRate) / static_cast<double>(points);
+    for (const auto& c : s) sp.power.push_back(std::norm(c));
     return sp;
 }
 
 /// Der Grundton nahe `schaetzung`: die Summe der Betraege der Teiltoene bis 3 kHz, gesucht ±100
 /// Cent in Schritten von 0,5 Cent, parabolisch verfeinert. Unabhaengig von pYIN — der Pruefstein
 /// soll nicht messen, was er an PSOLA prueft.
-double grundtonBei(const Spektrum& sp, double schaetzung)
+double fundamentalAt(const Spectrum& sp, double estimate)
 {
-    const auto summe = [&sp](double f0) {
+    const auto sum = [&sp](double f0) {
         double s = 0.0;
-        for (int h = 1; h * f0 < 3000.0; ++h) s += sp.betragBei(h * f0);
+        for (int h = 1; h * f0 < 3000.0; ++h) s += sp.magnitudeAt(h * f0);
         return s;
     };
-    int beste = 0;
-    double besterWert = -1.0;
-    std::vector<double> werte;
+    int best = 0;
+    double bestValue = -1.0;
+    std::vector<double> values;
     for (int c = -200; c <= 200; ++c)
     {
-        werte.push_back(summe(schaetzung * std::pow(2.0, c / 2400.0)));
-        if (werte.back() > besterWert)
+        values.push_back(sum(estimate * std::pow(2.0, c / 2400.0)));
+        if (values.back() > bestValue)
         {
-            besterWert = werte.back();
-            beste = c;
+            bestValue = values.back();
+            best = c;
         }
     }
-    double versatz = 0.0;
-    const auto i = static_cast<std::size_t>(beste + 200);
-    if (i > 0 && i + 1 < werte.size())
+    double offset = 0.0;
+    const auto i = static_cast<std::size_t>(best + 200);
+    if (i > 0 && i + 1 < values.size())
     {
-        const double nenner = werte[i - 1] - 2.0 * werte[i] + werte[i + 1];
-        if (nenner < 0.0) versatz = std::clamp(0.5 * (werte[i - 1] - werte[i + 1]) / nenner, -0.5, 0.5);
+        const double denominator = values[i - 1] - 2.0 * values[i] + values[i + 1];
+        if (denominator < 0.0) offset = std::clamp(0.5 * (values[i - 1] - values[i + 1]) / denominator, -0.5, 0.5);
     }
-    return schaetzung * std::pow(2.0, (beste + versatz) / 2400.0);
+    return estimate * std::pow(2.0, (best + offset) / 2400.0);
 }
 
 /// Der Grundton der Stimme bei Abtastwert t des Klangs (bekannt, mit Vibrato).
-double sollF0(const Stimme& s, double t)
+double expectedF0(const Voice& s, double t)
 {
     return s.f0 * std::pow(2.0, s.vibratoCent / 1200.0 * std::sin(2.0 * std::numbers::pi * 5.5 * t / kRate));
 }
@@ -237,34 +237,34 @@ double sollF0(const Stimme& s, double t)
 /// Der Fehler der Zieltonhoehe in Cent: je 20 ms in der Mitte der Grundton am Ergebnis gegen den
 /// am Klang mal β (beide mit `grundtonBei` ueber 2048 Abtastwerte), Median des Betrags. Bei
 /// Dehnung liegt Abtastwert t des Ergebnisses bei t · Verhaeltnis im Klang.
-double centFehler(const Stimme& s, const std::vector<float>& ein, const std::vector<float>& aus, double beta)
+double centError(const Voice& s, const std::vector<float>& in, const std::vector<float>& out, double beta)
 {
-    const auto n = static_cast<std::int64_t>(ein.size() / 2);
-    const auto ausN = static_cast<std::int64_t>(aus.size() / 2);
-    const double verhaeltnis = static_cast<double>(n) / static_cast<double>(ausN);
-    std::vector<double> fehler;
-    for (std::int64_t t = ausN / 4; t < 3 * ausN / 4; t += kRate / 50)
+    const auto n = static_cast<std::int64_t>(in.size() / 2);
+    const auto outN = static_cast<std::int64_t>(out.size() / 2);
+    const double ratio = static_cast<double>(n) / static_cast<double>(outN);
+    std::vector<double> errorText;
+    for (std::int64_t t = outN / 4; t < 3 * outN / 4; t += kRate / 50)
     {
-        const double tEin = static_cast<double>(t) * verhaeltnis;
-        const double f0Ein = grundtonBei(spektrum(ein, std::llround(tEin) - 1024, 2048, 16384), sollF0(s, tEin));
-        const double f0Aus = grundtonBei(spektrum(aus, t - 1024, 2048, 16384), f0Ein * beta);
-        fehler.push_back(std::abs(1200.0 * std::log2(f0Aus / (f0Ein * beta))));
+        const double tIn = static_cast<double>(t) * ratio;
+        const double f0In = fundamentalAt(spectrum(in, std::llround(tIn) - 1024, 2048, 16384), expectedF0(s, tIn));
+        const double f0Out = fundamentalAt(spectrum(out, t - 1024, 2048, 16384), f0In * beta);
+        errorText.push_back(std::abs(1200.0 * std::log2(f0Out / (f0In * beta))));
     }
-    return median(fehler);
+    return median(errorText);
 }
 
 /// Die Teiltoene einer Sekunde ab `von`: je Teilton Frequenz und Amplitude aus der Leistung im Band
 /// ±f0/4 (unempfindlich gegen ein wenig Fehler im Grundton).
-struct Teilton
+struct Partial
 {
     double hz;
     double amplitude;
 };
 
-std::vector<Teilton> teiltoene(const Spektrum& sp, double f0, double bisHz)
+std::vector<Partial> partials(const Spectrum& sp, double f0, double toHz)
 {
-    std::vector<Teilton> t;
-    for (int h = 1; h * f0 < bisHz; ++h) t.push_back({h * f0, std::sqrt(sp.band((h - 0.25) * f0, (h + 0.25) * f0))});
+    std::vector<Partial> t;
+    for (int h = 1; h * f0 < toHz; ++h) t.push_back({h * f0, std::sqrt(sp.band((h - 0.25) * f0, (h + 0.25) * f0))});
     return t;
 }
 
@@ -274,7 +274,7 @@ double db(double a)
 }
 
 /// Die Huelle (dB) an `hz`, linear zwischen den Teiltoenen; ausserhalb NaN.
-double huelleBei(const std::vector<Teilton>& t, double hz)
+double envelopeAt(const std::vector<Partial>& t, double hz)
 {
     for (std::size_t i = 1; i < t.size(); ++i)
         if (hz >= t[i - 1].hz && hz <= t[i].hz)
@@ -288,220 +288,220 @@ double huelleBei(const std::vector<Teilton>& t, double hz)
 /// Wie weit der Pegel von dem abweicht, den die Huelle des Klangs vorhersagt: die Leistung der
 /// Teiltoene des Ergebnisses gegen die Leistung der Huelle an ihren Frequenzen, in dB. Bei 0 dB
 /// folgt ein Pegelverlust allein daraus, dass die neuen Teiltoene anders unter den Formanten liegen.
-double pegelGegenHuelle(const std::vector<Teilton>& ein, const std::vector<Teilton>& aus)
+double levelAgainstEnvelope(const std::vector<Partial>& in, const std::vector<Partial>& out)
 {
-    double ist = 0.0;
-    double soll = 0.0;
-    for (const Teilton& t : aus)
+    double actual = 0.0;
+    double target = 0.0;
+    for (const Partial& t : out)
     {
-        const double h = huelleBei(ein, t.hz);
+        const double h = envelopeAt(in, t.hz);
         if (std::isnan(h)) continue;
-        ist += t.amplitude * t.amplitude;
-        soll += std::pow(10.0, h / 10.0);
+        actual += t.amplitude * t.amplitude;
+        target += std::pow(10.0, h / 10.0);
     }
-    return soll > 0.0 ? 10.0 * std::log10(ist / soll) : std::nan("");
+    return target > 0.0 ? 10.0 * std::log10(actual / target) : std::nan("");
 }
 
 /// Der Fehler der Huelle in dB: Effektivwert ohne mittleren Versatz.
-double huellenFehler(const std::vector<Teilton>& ein, const std::vector<Teilton>& aus)
+double envelopeError(const std::vector<Partial>& in, const std::vector<Partial>& out)
 {
     std::vector<double> d;
-    for (const Teilton& t : aus)
+    for (const Partial& t : out)
     {
-        const double h = huelleBei(ein, t.hz);
+        const double h = envelopeAt(in, t.hz);
         if (!std::isnan(h)) d.push_back(db(t.amplitude) - h);
     }
     if (d.empty()) return 99.0;
-    double mittel = 0.0;
-    for (const double w : d) mittel += w;
-    mittel /= static_cast<double>(d.size());
-    double summe = 0.0;
-    for (const double w : d) summe += (w - mittel) * (w - mittel);
-    return std::sqrt(summe / static_cast<double>(d.size()));
+    double mean = 0.0;
+    for (const double w : d) mean += w;
+    mean /= static_cast<double>(d.size());
+    double sum = 0.0;
+    for (const double w : d) sum += (w - mean) * (w - mean);
+    return std::sqrt(sum / static_cast<double>(d.size()));
 }
 
 /// Die Lage des Formanten i: der hoechste Teilton zwischen den Mitten zu den Nachbarformanten
 /// (unter F1 ab 0,6 · F1), parabolisch in dB ueber seine Nachbarn. 0 = nicht zu messen (kein
 /// Gipfel: der hoechste ist kleiner als ein Nachbar ausserhalb des Bereichs, oder ohne Nachbarn).
-double formant(const std::vector<Teilton>& t, const std::array<double, 3>& f, std::size_t i)
+double formant(const std::vector<Partial>& t, const std::array<double, 3>& f, std::size_t i)
 {
-    const double unten = i == 0 ? 0.6 * f[0] : 0.5 * (f[i - 1] + f[i]);
-    const double oben = i + 1 < f.size() ? 0.5 * (f[i] + f[i + 1]) : 1.3 * f[i];
-    std::size_t beste = t.size();
+    const double bottom = i == 0 ? 0.6 * f[0] : 0.5 * (f[i - 1] + f[i]);
+    const double top = i + 1 < f.size() ? 0.5 * (f[i] + f[i + 1]) : 1.3 * f[i];
+    std::size_t best = t.size();
     for (std::size_t k = 0; k < t.size(); ++k)
-        if (t[k].hz >= unten && t[k].hz <= oben && (beste == t.size() || t[k].amplitude > t[beste].amplitude)) beste = k;
-    if (beste == t.size() || beste == 0 || beste + 1 >= t.size()) return 0.0;
-    if (t[beste - 1].amplitude > t[beste].amplitude || t[beste + 1].amplitude > t[beste].amplitude) return 0.0;
-    const double a = db(t[beste - 1].amplitude);
-    const double b = db(t[beste].amplitude);
-    const double c = db(t[beste + 1].amplitude);
-    const double nenner = a - 2.0 * b + c;
-    const double delta = nenner < 0.0 ? std::clamp(0.5 * (a - c) / nenner, -0.5, 0.5) : 0.0;
-    return t[beste].hz + delta * (t[beste + 1].hz - t[beste].hz);
+        if (t[k].hz >= bottom && t[k].hz <= top && (best == t.size() || t[k].amplitude > t[best].amplitude)) best = k;
+    if (best == t.size() || best == 0 || best + 1 >= t.size()) return 0.0;
+    if (t[best - 1].amplitude > t[best].amplitude || t[best + 1].amplitude > t[best].amplitude) return 0.0;
+    const double a = db(t[best - 1].amplitude);
+    const double b = db(t[best].amplitude);
+    const double c = db(t[best + 1].amplitude);
+    const double denominator = a - 2.0 * b + c;
+    const double delta = denominator < 0.0 ? std::clamp(0.5 * (a - c) / denominator, -0.5, 0.5) : 0.0;
+    return t[best].hz + delta * (t[best + 1].hz - t[best].hz);
 }
 
-double effektiv(const std::vector<float>& d, std::int64_t von, std::int64_t bis)
+double effective(const std::vector<float>& d, std::int64_t from, std::int64_t to)
 {
-    double summe = 0.0;
-    for (std::int64_t i = von; i < bis; ++i) summe += static_cast<double>(d[static_cast<std::size_t>(2 * i)]) * d[static_cast<std::size_t>(2 * i)];
-    return std::sqrt(summe / static_cast<double>(bis - von));
+    double sum = 0.0;
+    for (std::int64_t i = from; i < to; ++i) sum += static_cast<double>(d[static_cast<std::size_t>(2 * i)]) * d[static_cast<std::size_t>(2 * i)];
+    return std::sqrt(sum / static_cast<double>(to - from));
 }
 
 /// Leistung ausserhalb der Baender ±f0/4 um die Teiltoene gegen die ganze, in dB, bis 20 kHz.
-double nebengeraeusch(const Spektrum& sp, double f0)
+double sideNoise(const Spectrum& sp, double f0)
 {
-    double teil = 0.0;
-    for (const Teilton& t : teiltoene(sp, f0, 20000.0)) teil += t.amplitude * t.amplitude;
-    const double alle = sp.band(0.75 * f0, 20000.0);
-    return 10.0 * std::log10(std::max(alle - teil, alle * 1e-9) / alle);
+    double part = 0.0;
+    for (const Partial& t : partials(sp, f0, 20000.0)) part += t.amplitude * t.amplitude;
+    const double all = sp.band(0.75 * f0, 20000.0);
+    return 10.0 * std::log10(std::max(all - part, all * 1e-9) / all);
 }
 
 /// Ein Ergebnis des Pruefsteins.
-struct Messung
+struct Measurement
 {
     double cent = 0.0;
-    double huelleDb = 0.0;
-    double f1Prozent = std::nan("");
-    double f2Prozent = std::nan("");
+    double envelopeDb = 0.0;
+    double f1Percent = std::nan("");
+    double f2Percent = std::nan("");
     double f1Hz = 0.0;
     double f2Hz = 0.0;
-    double pegelDb = 0.0;
-    double pegelHuelleDb = std::nan("");  ///< `pegelGegenHuelle`
-    double nebenDb = 0.0;   ///< des Ergebnisses
-    double nebenEinDb = 0.0;  ///< des Klangs
+    double levelDb = 0.0;
+    double levelEnvelopeDb = std::nan("");  ///< `pegelGegenHuelle`
+    double secondaryDb = 0.0;   ///< des Ergebnisses
+    double sideInDb = 0.0;  ///< des Klangs
     double ms = 0.0;
 };
 
 /// Eine Stimme durch eine Umsetzung, `ht` Halbtoene, Laenge mal `dehnung`; gemessen in der Mitte.
-Messung miss(const TimeStretcher& u, const Stimme& s, const std::vector<float>& ein, double ht, double dehnung,
-             std::vector<float>* ausgabe = nullptr)
+Measurement miss(const TimeStretcher& u, const Voice& s, const std::vector<float>& in, double ht, double stretch,
+             std::vector<float>* output = nullptr)
 {
-    const auto n = static_cast<std::int64_t>(ein.size() / 2);
-    const auto ausN = static_cast<std::int64_t>(std::llround(static_cast<double>(n) * dehnung));
-    const auto anfang = std::chrono::steady_clock::now();
-    std::vector<float> aus = u.compute(ein, kRate, ausN, [ht](std::int64_t) { return ht; });
-    Messung m;
-    m.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
+    const auto n = static_cast<std::int64_t>(in.size() / 2);
+    const auto outN = static_cast<std::int64_t>(std::llround(static_cast<double>(n) * stretch));
+    const auto start = std::chrono::steady_clock::now();
+    std::vector<float> out = u.compute(in, kRate, outN, [ht](std::int64_t) { return ht; });
+    Measurement m;
+    m.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
     const double beta = std::pow(2.0, ht / 12.0);
-    m.cent = centFehler(s, ein, aus, beta);
-    const std::int64_t mitteEin = n / 2 - kRate / 2;
-    const std::int64_t mitteAus = ausN / 2 - kRate / 2;
+    m.cent = centError(s, in, out, beta);
+    const std::int64_t centerIn = n / 2 - kRate / 2;
+    const std::int64_t centerOut = outN / 2 - kRate / 2;
     if (s.vibratoCent == 0.0)
     {
-        const Spektrum se = spektrum(ein, mitteEin, kRate, 65536);
-        const Spektrum sa = spektrum(aus, mitteAus, kRate, 65536);
-        const double f0Ein = grundtonBei(se, s.f0);
-        const double f0Aus = grundtonBei(sa, f0Ein * beta);
-        const std::vector<Teilton> te = teiltoene(se, f0Ein, kHuelleBisHz);
-        const std::vector<Teilton> ta = teiltoene(sa, f0Aus, kHuelleBisHz);
-        m.huelleDb = huellenFehler(te, ta);
-        m.pegelHuelleDb = pegelGegenHuelle(te, ta);
-        const double f1e = formant(te, s.formanten, 0);
-        const double f1a = formant(ta, s.formanten, 0);
-        const double f2e = formant(te, s.formanten, 1);
-        const double f2a = formant(ta, s.formanten, 1);
+        const Spectrum se = spectrum(in, centerIn, kRate, 65536);
+        const Spectrum sa = spectrum(out, centerOut, kRate, 65536);
+        const double f0In = fundamentalAt(se, s.f0);
+        const double f0Out = fundamentalAt(sa, f0In * beta);
+        const std::vector<Partial> te = partials(se, f0In, kEnvelopeToHz);
+        const std::vector<Partial> ta = partials(sa, f0Out, kEnvelopeToHz);
+        m.envelopeDb = envelopeError(te, ta);
+        m.levelEnvelopeDb = levelAgainstEnvelope(te, ta);
+        const double f1e = formant(te, s.formants, 0);
+        const double f1a = formant(ta, s.formants, 0);
+        const double f2e = formant(te, s.formants, 1);
+        const double f2a = formant(ta, s.formants, 1);
         m.f1Hz = f1a;
         m.f2Hz = f2a;
-        if (f1e > 0.0 && f1a > 0.0) m.f1Prozent = 100.0 * (f1a / f1e - 1.0);
-        if (f2e > 0.0 && f2a > 0.0) m.f2Prozent = 100.0 * (f2a / f2e - 1.0);
-        m.nebenDb = nebengeraeusch(sa, f0Aus);
-        m.nebenEinDb = nebengeraeusch(se, f0Ein);
+        if (f1e > 0.0 && f1a > 0.0) m.f1Percent = 100.0 * (f1a / f1e - 1.0);
+        if (f2e > 0.0 && f2a > 0.0) m.f2Percent = 100.0 * (f2a / f2e - 1.0);
+        m.secondaryDb = sideNoise(sa, f0Out);
+        m.sideInDb = sideNoise(se, f0In);
     }
-    m.pegelDb = db(effektiv(aus, mitteAus, mitteAus + kRate)) - db(effektiv(ein, mitteEin, mitteEin + kRate));
-    if (ausgabe) *ausgabe = std::move(aus);
+    m.levelDb = db(effective(out, centerOut, centerOut + kRate)) - db(effective(in, centerIn, centerIn + kRate));
+    if (output) *output = std::move(out);
     return m;
 }
 
 /// Kurzname einer Umsetzung fuer Dateien und Tabellen.
-std::string kurz(const TimeStretcher& u)
+std::string brief(const TimeStretcher& u)
 {
     if (u.name().rfind("TD-PSOLA", 0) == 0) return "psola";
     return u.keepsFormants() ? "signalsmith_formants" : "signalsmith";
 }
 
-QString zahl(double w, int stellen = 1)
+QString number(double w, int positions = 1)
 {
-    return std::isnan(w) ? QStringLiteral("–") : QString::number(w, 'f', stellen);
+    return std::isnan(w) ? QStringLiteral("–") : QString::number(w, 'f', positions);
 }
 
 }  // namespace
 
-TEST_SUITE("LoopDehnerPruefstein")
+TEST_SUITE("LoopTimeStretcherBenchmark")
 {
-    TEST_CASE("Loop Dehner 15h Marken: je Periode eine, und ohne Aenderung gibt PSOLA den Klang zurueck")
+    TEST_CASE("Loop time stretcher 15h markers: one per period and without a change PSOLA gives the sound back")
     {
-        const Stimme& s = kStimmen[0];
-        const std::vector<float> ein = stimme(s, 2 * kRate);
-        std::vector<double> mono(ein.size() / 2);
-        for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = ein[2 * i];
-        const std::vector<PsolaMarker> marken = psolaMarkers(mono, kRate, measurePitchContour(ein, kRate));
+        const Voice& s = kVoices[0];
+        const std::vector<float> in = voice(s, 2 * kRate);
+        std::vector<double> mono(in.size() / 2);
+        for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = in[2 * i];
+        const std::vector<PsolaMarker> markers = psolaMarkers(mono, kRate, measurePitchContour(in, kRate));
         // in der Mitte gesungen, Abstand eine Periode (auf 3 %) bei 95 % der Marken
-        int gut = 0;
-        int alle = 0;
-        for (std::size_t i = 1; i < marken.size(); ++i)
+        int good = 0;
+        int all = 0;
+        for (std::size_t i = 1; i < markers.size(); ++i)
         {
-            if (marken[i].position < kRate / 2 || marken[i].position > 3 * kRate / 2) continue;
-            ++alle;
-            CHECK(marken[i].sung);
-            const double abstand = static_cast<double>(marken[i].position - marken[i - 1].position);
-            if (std::abs(abstand / (kRate / s.f0) - 1.0) < 0.03) ++gut;
+            if (markers[i].position < kRate / 2 || markers[i].position > 3 * kRate / 2) continue;
+            ++all;
+            CHECK(markers[i].sung);
+            const double distance = static_cast<double>(markers[i].position - markers[i - 1].position);
+            if (std::abs(distance / (kRate / s.f0) - 1.0) < 0.03) ++good;
         }
-        CHECK(alle == doctest::Approx(s.f0).epsilon(0.02));
-        CHECK(gut >= 0.95 * alle);
+        CHECK(all == doctest::Approx(s.f0).epsilon(0.02));
+        CHECK(good >= 0.95 * all);
         // Stille hat Marken alle 5 ms und ist nicht gesungen
         const std::vector<double> still(static_cast<std::size_t>(kRate / 10), 0.0);
-        const std::vector<PsolaMarker> leer = psolaMarkers(still, kRate, measurePitchContour(std::vector<float>(kRate / 5, 0.0f), kRate));
-        REQUIRE(leer.size() == 20);
-        CHECK(leer[1] == PsolaMarker{240, false});
+        const std::vector<PsolaMarker> empty = psolaMarkers(still, kRate, measurePitchContour(std::vector<float>(kRate / 5, 0.0f), kRate));
+        REQUIRE(empty.size() == 20);
+        CHECK(empty[1] == PsolaMarker{240, false});
 
         // ohne Aenderung: die Koerner ergeben den Klang wieder (zwischen der ersten und letzten Marke)
-        const std::vector<float> aus = timeStretcherPsola()->compute(ein, kRate, 2 * kRate, {});
-        double groesste = 0.0;
+        const std::vector<float> out = timeStretcherPsola()->compute(in, kRate, 2 * kRate, {});
+        double largest = 0.0;
         for (std::int64_t i = kRate / 10; i < 2 * kRate - kRate / 10; ++i)
-            groesste = std::max(groesste, static_cast<double>(std::abs(aus[static_cast<std::size_t>(2 * i)] - ein[static_cast<std::size_t>(2 * i)])));
-        CHECK(groesste < 1e-6);
+            largest = std::max(largest, static_cast<double>(std::abs(out[static_cast<std::size_t>(2 * i)] - in[static_cast<std::size_t>(2 * i)])));
+        CHECK(largest < 1e-6);
     }
 
-    TEST_CASE("Loop Dehner 15h Pruefstein: PSOLA haelt Formanten und trifft die Tonhoehe")
+    TEST_CASE("Loop time stretcher 15h benchmark: PSOLA holds formants and hits the pitch")
     {
         const std::unique_ptr<TimeStretcher> psola = timeStretcherPsola();
         const std::unique_ptr<TimeStretcher> signalsmith = std::move(timeStretcherImplementations().front());
-        for (const Stimme* s : {&kStimmen[0], &kStimmen[2]})
+        for (const Voice* s : {&kVoices[0], &kVoices[2]})
         {
             const std::string name = s->name;
             CAPTURE(name);
-            const std::vector<float> ein = stimme(*s, 2 * kRate);
+            const std::vector<float> in = voice(*s, 2 * kRate);
             for (const double ht : {-5.0, 5.0})
             {
                 CAPTURE(ht);
-                const Messung p = miss(*psola, *s, ein, ht, 1.0);
-                MESSAGE("PSOLA " << name << " " << ht << ": " << p.cent << " Cent, Huelle " << p.huelleDb << " dB, F1 "
-                                 << p.f1Prozent << " %, F2 " << p.f2Prozent << " %, Pegel " << p.pegelDb << " dB, Neben "
-                                 << p.nebenDb << " dB (Klang " << p.nebenEinDb << ")");
+                const Measurement p = miss(*psola, *s, in, ht, 1.0);
+                MESSAGE("PSOLA " << name << " " << ht << ": " << p.cent << " cents, envelope " << p.envelopeDb << " dB, F1 "
+                                 << p.f1Percent << " %, F2 " << p.f2Percent << " %, level " << p.levelDb << " dB, beside "
+                                 << p.secondaryDb << " dB (sound " << p.sideInDb << ")");
                 CHECK(p.cent < 5.0);
-                CHECK(p.huelleDb < 3.0);
-                CHECK(std::abs(p.pegelDb) < 3.0);
+                CHECK(p.envelopeDb < 3.0);
+                CHECK(std::abs(p.levelDb) < 3.0);
                 // ohne Formanterhalt wandert die Huelle mit: der Pruefstein muss das sehen
-                const Messung g = miss(*signalsmith, *s, ein, ht, 1.0);
+                const Measurement g = miss(*signalsmith, *s, in, ht, 1.0);
                 CHECK(g.cent < 5.0);
-                CHECK(g.huelleDb > 2.0 * p.huelleDb);
+                CHECK(g.envelopeDb > 2.0 * p.envelopeDb);
             }
         }
     }
 
-    TEST_CASE("Loop Dehner 15h Pruefstein voll (LUMIVIZ_PRUEFSTEIN_15H)")
+    TEST_CASE("Loop time stretcher 15h benchmark in full (LUMIVIZ_PRUEFSTEIN_15H)")
     {
-        const QString ordner = qEnvironmentVariable("LUMIVIZ_PRUEFSTEIN_15H");
-        if (ordner.isEmpty())
+        const QString folder = qEnvironmentVariable("LUMIVIZ_PRUEFSTEIN_15H");
+        if (folder.isEmpty())
         {
-            MESSAGE("LUMIVIZ_PRUEFSTEIN_15H nicht gesetzt — der volle Pruefstein laeuft nicht");
+            MESSAGE("LUMIVIZ_PRUEFSTEIN_15H not set — the full benchmark does not run");
             return;
         }
-        REQUIRE(QDir().mkpath(ordner));
-        std::vector<std::unique_ptr<TimeStretcher>> alle = timeStretcherImplementations();
+        REQUIRE(QDir().mkpath(folder));
+        std::vector<std::unique_ptr<TimeStretcher>> all = timeStretcherImplementations();
         // zum Vergleich: Signalsmith mit Formanterhalt (der Gegenkandidat)
-        alle.insert(alle.begin() + 1, timeStretcherSignalsmithFormants());
-        const std::array<double, 6> tonhoehen{-12.0, -7.0, -3.0, 3.0, 7.0, 12.0};
+        all.insert(all.begin() + 1, timeStretcherSignalsmithFormants());
+        const std::array<double, 6> pitches{-12.0, -7.0, -3.0, 3.0, 7.0, 12.0};
         QString text;
         QTextStream t(&text);
         t << "# Prüfstein 15h — Dehner an gerechneten Stimmen\n\n"
@@ -510,73 +510,73 @@ TEST_SUITE("LoopDehnerPruefstein")
              "Pegel gegen den Klang (dB), Pegel gegen die Hülle des Klangs an den neuen Teiltönen (dB; 0 = der "
              "Pegel folgt allein den Formanten), Nebengeräusch des Ergebnisses (dB, in Klammern der Klang).\n\n";
         std::map<std::string, double> msJe;
-        std::map<std::string, double> sekundenJe;
-        for (const Stimme& s : kStimmen)
+        std::map<std::string, double> secondsPer;
+        for (const Voice& s : kVoices)
         {
-            const std::vector<float> ein = stimme(s, 3 * kRate);
-            REQUIRE(writeWav(QDir(ordner).filePath(QString::fromLatin1(s.name) + QStringLiteral("_0.wav")), ein, kRate));
-            t << "## " << s.name << " (F " << s.formanten[0] << ", " << s.formanten[1] << ", " << s.formanten[2] << " Hz"
+            const std::vector<float> in = voice(s, 3 * kRate);
+            REQUIRE(writeWav(QDir(folder).filePath(QString::fromLatin1(s.name) + QStringLiteral("_0.wav")), in, kRate));
+            t << "## " << s.name << " (F " << s.formants[0] << ", " << s.formants[1] << ", " << s.formants[2] << " Hz"
               << (s.vibratoCent > 0.0 ? ", Vibrato ±40 Cent" : "") << ")\n\n"
-              << "pYIN findet am Klang " << zahl(gesungenProzent(ein)) << " % der Rahmen gesungen (PSOLA verschiebt nur, wo "
+              << "pYIN findet am Klang " << number(sungPercent(in)) << " % der Rahmen gesungen (PSOLA verschiebt nur, wo "
               << "gesungen).\n\n"
               << "| Umsetzung | Halbtöne | Dauer | Cent | Hülle dB | F1 % | F2 % | F1 Hz | F2 Hz | Pegel dB | Pegel gegen Hülle dB | Neben dB |\n"
               << "|---|---|---|---|---|---|---|---|---|---|---|---|\n";
-            std::vector<std::pair<double, double>> faelle;
-            for (const double ht : tonhoehen) faelle.emplace_back(ht, 1.0);
-            faelle.emplace_back(0.0, 1.25);
-            for (const auto& [ht, dehnung] : faelle)
-                for (const auto& u : alle)
+            std::vector<std::pair<double, double>> cases;
+            for (const double ht : pitches) cases.emplace_back(ht, 1.0);
+            cases.emplace_back(0.0, 1.25);
+            for (const auto& [ht, stretch] : cases)
+                for (const auto& u : all)
                 {
-                    std::vector<float> aus;
-                    const Messung m = miss(*u, s, ein, ht, dehnung, &aus);
-                    msJe[kurz(*u)] += m.ms;
-                    sekundenJe[kurz(*u)] += 3.0 * dehnung;
-                    t << "| " << QString::fromStdString(kurz(*u)) << " | " << ht << " | " << dehnung << " | " << zahl(m.cent)
-                      << " | " << (s.vibratoCent > 0.0 ? QStringLiteral("–") : zahl(m.huelleDb)) << " | " << zahl(m.f1Prozent)
-                      << " | " << zahl(m.f2Prozent) << " | " << zahl(m.f1Hz, 0) << " | " << zahl(m.f2Hz, 0) << " | "
-                      << zahl(m.pegelDb) << " | " << zahl(m.pegelHuelleDb) << " | "
-                      << (s.vibratoCent > 0.0 ? QStringLiteral("–") : zahl(m.nebenDb) + QStringLiteral(" (") + zahl(m.nebenEinDb) + QStringLiteral(")"))
+                    std::vector<float> out;
+                    const Measurement m = miss(*u, s, in, ht, stretch, &out);
+                    msJe[brief(*u)] += m.ms;
+                    secondsPer[brief(*u)] += 3.0 * stretch;
+                    t << "| " << QString::fromStdString(brief(*u)) << " | " << ht << " | " << stretch << " | " << number(m.cent)
+                      << " | " << (s.vibratoCent > 0.0 ? QStringLiteral("–") : number(m.envelopeDb)) << " | " << number(m.f1Percent)
+                      << " | " << number(m.f2Percent) << " | " << number(m.f1Hz, 0) << " | " << number(m.f2Hz, 0) << " | "
+                      << number(m.levelDb) << " | " << number(m.levelEnvelopeDb) << " | "
+                      << (s.vibratoCent > 0.0 ? QStringLiteral("–") : number(m.secondaryDb) + QStringLiteral(" (") + number(m.sideInDb) + QStringLiteral(")"))
                       << " |\n";
-                    const QString datei = QStringLiteral("%1_%2%3_%4.wav")
+                    const QString file = QStringLiteral("%1_%2%3_%4.wav")
                                               .arg(QString::fromLatin1(s.name))
                                               .arg(ht > 0.0 ? QStringLiteral("+") : QString())
-                                              .arg(dehnung == 1.0 ? QString::number(ht) : QStringLiteral("stretch125"))
-                                              .arg(QString::fromStdString(kurz(*u)));
-                    REQUIRE(writeWav(QDir(ordner).filePath(datei), aus, kRate));
+                                              .arg(stretch == 1.0 ? QString::number(ht) : QStringLiteral("stretch125"))
+                                              .arg(QString::fromStdString(brief(*u)));
+                    REQUIRE(writeWav(QDir(folder).filePath(file), out, kRate));
                 }
             t << "\n";
         }
         t << "## Rechenzeit (Release oder Testing, wie gebaut)\n\n| Umsetzung | % der Echtzeit |\n|---|---|\n";
-        for (const auto& [name, ms] : msJe) t << "| " << QString::fromStdString(name) << " | " << zahl(ms / 10.0 / sekundenJe[name], 2) << " |\n";
+        for (const auto& [name, ms] : msJe) t << "| " << QString::fromStdString(name) << " | " << number(ms / 10.0 / secondsPer[name], 2) << " |\n";
 
         // echte Stimmen (vocadito, CC BY 4.0) nur als Hoerproben
         const QString vocadito = qEnvironmentVariable("LUMIVIZ_VOCADITO");
         if (!vocadito.isEmpty())
             for (const int nr : {2, 4})
             {
-                const auto inhalt = lumi::audio::readWav(QDir(vocadito).filePath(QStringLiteral("Audio/vocadito_%1.wav").arg(nr)));
-                REQUIRE(inhalt.has_value());
-                std::vector<float> ein = inhalt->stereo;
-                ein.resize(std::min<std::size_t>(ein.size(), static_cast<std::size_t>(2 * 8 * inhalt->rate)));
+                const auto content = lumi::audio::readWav(QDir(vocadito).filePath(QStringLiteral("Audio/vocadito_%1.wav").arg(nr)));
+                REQUIRE(content.has_value());
+                std::vector<float> in = content->stereo;
+                in.resize(std::min<std::size_t>(in.size(), static_cast<std::size_t>(2 * 8 * content->rate)));
                 const QString name = QStringLiteral("vocadito_%1").arg(nr);
-                REQUIRE(writeWav(QDir(ordner).filePath(name + QStringLiteral("_0.wav")), ein, inhalt->rate));
+                REQUIRE(writeWav(QDir(folder).filePath(name + QStringLiteral("_0.wav")), in, content->rate));
                 for (const double ht : {-7.0, -3.0, 3.0, 7.0})
-                    for (const auto& u : alle)
+                    for (const auto& u : all)
                     {
-                        const std::vector<float> aus = u->compute(ein, inhalt->rate, static_cast<std::int64_t>(ein.size() / 2),
+                        const std::vector<float> out = u->compute(in, content->rate, static_cast<std::int64_t>(in.size() / 2),
                                                                  [ht](std::int64_t) { return ht; });
                         const QString probe = QStringLiteral("%1_%2%3_%4.wav")
                                                   .arg(name)
                                                   .arg(ht > 0.0 ? QStringLiteral("+") : QString())
                                                   .arg(ht)
-                                                  .arg(QString::fromStdString(kurz(*u)));
-                        REQUIRE(writeWav(QDir(ordner).filePath(probe), aus, inhalt->rate));
+                                                  .arg(QString::fromStdString(brief(*u)));
+                        REQUIRE(writeWav(QDir(folder).filePath(probe), out, content->rate));
                     }
             }
 
-        QFile datei(QDir(ordner).filePath(QStringLiteral("pruefstein.md")));
-        REQUIRE(datei.open(QIODevice::WriteOnly | QIODevice::Truncate));
-        datei.write(text.toUtf8());
-        MESSAGE("pruefstein.md und Hoerproben unter " << ordner.toStdString());
+        QFile file(QDir(folder).filePath(QStringLiteral("pruefstein.md")));
+        REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(text.toUtf8());
+        MESSAGE("pruefstein.md and listening samples under " << folder.toStdString());
     }
 }

@@ -82,7 +82,7 @@ struct FakeClock
 // Execute / Undo / Redo
 // =============================================================================
 
-TEST_CASE("CommandBus: execute fuehrt aus, undo stellt den alten Wert her, redo wiederholt")
+TEST_CASE("CommandBus: execute runs; undo restores the old value; redo repeats")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -103,7 +103,7 @@ TEST_CASE("CommandBus: execute fuehrt aus, undo stellt den alten Wert her, redo 
     CHECK_FALSE(bus.canRedo());
 }
 
-TEST_CASE("CommandBus: wirkungslose Commands landen nicht in der History")
+TEST_CASE("CommandBus: commands without effect do not enter the history")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -113,7 +113,7 @@ TEST_CASE("CommandBus: wirkungslose Commands landen nicht in der History")
     CHECK_FALSE(bus.canUndo());
 }
 
-TEST_CASE("CommandBus: neues execute invalidiert den Redo-Zweig")
+TEST_CASE("CommandBus: a new execute invalidates the redo branch")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -128,7 +128,7 @@ TEST_CASE("CommandBus: neues execute invalidiert den Redo-Zweig")
     CHECK_FALSE(bus.canRedo());
 }
 
-TEST_CASE("CommandBus: undo/redo auf leerer History liefern false")
+TEST_CASE("CommandBus: undo/redo on an empty history return false")
 {
     CommandBus bus;
     CHECK_FALSE(bus.undo());
@@ -139,7 +139,7 @@ TEST_CASE("CommandBus: undo/redo auf leerer History liefern false")
 // Coalescing (Merge-Fenster)
 // =============================================================================
 
-TEST_CASE("CommandBus: Aenderungen am selben Ziel im Merge-Fenster = EIN Undo-Schritt")
+TEST_CASE("CommandBus: changes to the same target within the merge window = ONE undo step")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -159,7 +159,7 @@ TEST_CASE("CommandBus: Aenderungen am selben Ziel im Merge-Fenster = EIN Undo-Sc
     CHECK(value == 0); // zurueck zum Wert VOR dem Drag
 }
 
-TEST_CASE("CommandBus: ausserhalb des Merge-Fensters entstehen getrennte Undo-Schritte")
+TEST_CASE("CommandBus: outside the merge window separate undo steps arise")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -176,7 +176,7 @@ TEST_CASE("CommandBus: ausserhalb des Merge-Fensters entstehen getrennte Undo-Sc
     CHECK(value == 0);
 }
 
-TEST_CASE("CommandBus: verschiedene Ziele werden nie gemergt")
+TEST_CASE("CommandBus: different targets are never merged")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -193,7 +193,7 @@ TEST_CASE("CommandBus: verschiedene Ziele werden nie gemergt")
 // History-Limit & clear
 // =============================================================================
 
-TEST_CASE("CommandBus: History-Limit verwirft die aeltesten Eintraege")
+TEST_CASE("CommandBus: the history limit discards the oldest entries")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 3, 0, clock.fn()); // Fenster 0 -> kein Merge
@@ -208,7 +208,7 @@ TEST_CASE("CommandBus: History-Limit verwirft die aeltesten Eintraege")
     CHECK(bus.undoCount() == 3);
 }
 
-TEST_CASE("CommandBus: clear leert beide Staecke")
+TEST_CASE("CommandBus: clear empties both stacks")
 {
     CommandBus bus;
     int value = 0;
@@ -225,7 +225,7 @@ TEST_CASE("CommandBus: clear leert beide Staecke")
 // Events & Beschreibungen
 // =============================================================================
 
-TEST_CASE("CommandBus: publiziert CommandHistoryChangedEvent mit korrekter Ursache")
+TEST_CASE("CommandBus: publishes CommandHistoryChangedEvent with the correct cause")
 {
     EventBus eventBus;
     FakeClock clock;
@@ -248,7 +248,7 @@ TEST_CASE("CommandBus: publiziert CommandHistoryChangedEvent mit korrekter Ursac
     CHECK(causes[3] == CommandHistoryChangedEvent::Cause::Cleared);
 }
 
-TEST_CASE("CommandBus: undo-/redoDescription nennen den jeweiligen Command")
+TEST_CASE("CommandBus: undo-/redoDescription name the respective command")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 0, clock.fn());

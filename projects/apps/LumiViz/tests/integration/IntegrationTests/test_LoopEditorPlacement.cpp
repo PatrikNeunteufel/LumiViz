@@ -22,13 +22,13 @@ using namespace lumi::loop;
 namespace
 {
 
-const bool kLageNichtMerken = (DrumEditor::setGeometryRemembered(false), InstrumentEditor::setGeometryRemembered(false), true);
+const bool kDoNotRememberPlacement = (DrumEditor::setGeometryRemembered(false), InstrumentEditor::setGeometryRemembered(false), true);
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopEditorLage"));
@@ -36,7 +36,7 @@ struct EigeneEinstellungen
         DrumEditor::setGeometryRemembered(true);
         InstrumentEditor::setGeometryRemembered(true);
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         DrumEditor::setGeometryRemembered(false);
         InstrumentEditor::setGeometryRemembered(false);
@@ -48,44 +48,44 @@ struct EigeneEinstellungen
 
 }  // namespace
 
-TEST_SUITE("Loop Editoren")
+TEST_SUITE("Loop editors")
 {
-    TEST_CASE("Loop Editoren: Drum- und Instrument-Editor merken Groesse und Lage, jeder fuer sich")
+    TEST_CASE("Loop editors: drum and instrument editor remember size and placement — each on its own")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        CHECK(kLageNichtMerken);
-        EigeneEinstellungen einstellungen;
+        CHECK(kDoNotRememberPlacement);
+        OwnSettings settings;
 
         {
-            DrumEditor zuerst;  // nichts gemerkt: die Vorgabe
-            CHECK(zuerst.size() == QSize(944, 330));
-            InstrumentEditor auchZuerst;
-            CHECK(auchZuerst.size() == QSize(1100, 560));
+            DrumEditor firstOpened;  // nichts gemerkt: die Vorgabe
+            CHECK(firstOpened.size() == QSize(944, 330));
+            InstrumentEditor alsoFirstOpened;
+            CHECK(alsoFirstOpened.size() == QSize(1100, 560));
         }
         {
             DrumEditor drum;
             drum.resize(720, 410);
             drum.rememberGeometry();
-            InstrumentEditor noten;
-            noten.resize(980, 600);
-            noten.rememberGeometry();
+            InstrumentEditor notes;
+            notes.resize(980, 600);
+            notes.rememberGeometry();
         }
         DrumEditor drum;
         CHECK(drum.size() == QSize(720, 410));
-        InstrumentEditor noten;
-        CHECK(noten.size() == QSize(980, 600));
+        InstrumentEditor notes;
+        CHECK(notes.size() == QSize(980, 600));
 
         // abgeschaltet: weder gelesen noch gemerkt
         DrumEditor::setGeometryRemembered(false);
-        DrumEditor ohne;
-        CHECK(ohne.size() == QSize(944, 330));
-        ohne.resize(500, 300);
-        ohne.rememberGeometry();
+        DrumEditor without;
+        CHECK(without.size() == QSize(944, 330));
+        without.resize(500, 300);
+        without.rememberGeometry();
         DrumEditor::setGeometryRemembered(true);
-        DrumEditor wieder;
-        CHECK(wieder.size() == QSize(720, 410));
+        DrumEditor again;
+        CHECK(again.size() == QSize(720, 410));
     }
 }

@@ -96,7 +96,7 @@ void writeAsset(const QString& root, const QString& typeKey, const QString& name
 
 } // namespace
 
-TEST_CASE("NodePresetStore: Roundtrip traegt die EEL-Formeln mit")
+TEST_CASE("NodePresetStore: round trip carries the EEL formulas along")
 {
     ScopedRoot root;
     const EffectParams saved{richScope()};
@@ -129,7 +129,7 @@ TEST_CASE("NodePresetStore: Roundtrip traegt die EEL-Formeln mit")
     CHECK(b->colors[1] == a->colors[1]);
 }
 
-TEST_CASE("NodePresetStore: Rahmen des Knotens bleibt draussen")
+TEST_CASE("NodePresetStore: the frame of the node stays outside")
 {
     ScopedRoot root;
     ListParams list;
@@ -152,7 +152,7 @@ TEST_CASE("NodePresetStore: Rahmen des Knotens bleibt draussen")
     CHECK_FALSE(node.contains(QStringLiteral("children")));  // §8.2
 }
 
-TEST_CASE("NodePresetStore: fremder Typ wird abgelehnt, nicht zum Passthrough")
+TEST_CASE("NodePresetStore: a foreign type is rejected and does not become passthrough")
 {
     ScopedRoot root;
     QString written;
@@ -167,7 +167,7 @@ TEST_CASE("NodePresetStore: fremder Typ wird abgelehnt, nicht zum Passthrough")
     CHECK(std::holds_alternative<ListParams>(out));
 }
 
-TEST_CASE("NodePresetStore: Teil-Preset laesst die uebrigen Felder stehen")
+TEST_CASE("NodePresetStore: a partial preset leaves the other fields as they are")
 {
     ScopedRoot root;
 
@@ -210,7 +210,7 @@ TEST_CASE("NodePresetStore: Teil-Preset laesst die uebrigen Felder stehen")
     CHECK(t->lineWidth == doctest::Approx(7.5f));   // geblieben
 }
 
-TEST_CASE("NodePresetStore: Benutzer schlaegt Asset bei gleichem Namen")
+TEST_CASE("NodePresetStore: user beats asset for the same name")
 {
     ScopedRoot root;
     const EffectParams params{richScope()};
@@ -238,7 +238,7 @@ TEST_CASE("NodePresetStore: Benutzer schlaegt Asset bei gleichem Namen")
     }
 }
 
-TEST_CASE("NodePresetStore: Asset-Voreinstellungen sind nicht loeschbar")
+TEST_CASE("NodePresetStore: asset presets cannot be deleted")
 {
     ScopedRoot root;
     const QString key = QStringLiteral("superScope");
@@ -253,7 +253,7 @@ TEST_CASE("NodePresetStore: Asset-Voreinstellungen sind nicht loeschbar")
     CHECK(QFile::exists(entries[0].path));  // wirklich noch da
 }
 
-TEST_CASE("NodePresetStore: jede MITGELIEFERTE Voreinstellung ist ladbar")
+TEST_CASE("NodePresetStore: every BUNDLED preset can be loaded")
 {
     // Ohne Test-Wurzel: die echte Aufwaertssuche muss `asset/nodepresets` finden,
     // und JEDE Datei darin muss durch `load()` gehen. Sonst wandert eine kaputte
@@ -273,45 +273,45 @@ TEST_CASE("NodePresetStore: jede MITGELIEFERTE Voreinstellung ist ladbar")
         // Milkdrop-Elemente und -Sektionen (S83) sind keine Knoten: JSON-Ebene,
         // jedes Feld muss der Serializer kennen (sonst ist es ein stiller
         // Tippfehler), und jeder Code-Slot muss als MilkDrop-EEL uebersetzbar sein.
-        QStringList bekannt;
+        QStringList known;
         if (typeKey == QLatin1String(np::kMilkWave))
-            bekannt = lumi::milkdrop::waveToJson({}).keys();
+            known = lumi::milkdrop::waveToJson({}).keys();
         else if (typeKey == QLatin1String(np::kMilkShape))
-            bekannt = lumi::milkdrop::shapeToJson({}).keys();
+            known = lumi::milkdrop::shapeToJson({}).keys();
         else if (typeKey == QLatin1String(np::kMilkSprite))
-            bekannt = lumi::milkdrop::spriteToJson({}).keys();
+            known = lumi::milkdrop::spriteToJson({}).keys();
         else if (typeKey == QLatin1String(np::kMilkCode))
-            bekannt = {QStringLiteral("perFrameInit"), QStringLiteral("perFrame"),
+            known = {QStringLiteral("perFrameInit"), QStringLiteral("perFrame"),
                        QStringLiteral("perPixel")};
         else if (typeKey == QLatin1String(np::kMilkParams))
         {
-            bekannt = lumi::milkdrop::presetToJson({})
+            known = lumi::milkdrop::presetToJson({})
                           .value(QStringLiteral("preset"))
                           .toObject()
                           .keys();
             for (const char* k : {"perFrameInit", "perFrame", "perPixel", "warpShader",
                                   "compShader", "waves", "shapes", "sprites", "name",
                                   "generation", "psVersion"})
-                bekannt.removeAll(QLatin1String(k));
+                known.removeAll(QLatin1String(k));
         }
-        const bool element = !bekannt.isEmpty();
+        const bool element = !known.isEmpty();
         for (const np::Entry& e : entries)
         {
             CAPTURE(e.name.toStdString());
             CHECK(e.builtin);  // im Repo gibt es nur Mitgeliefertes
             if (element)
             {
-                QJsonObject felder;
+                QJsonObject fields;
                 QStringList report;
-                REQUIRE(np::loadJson(e.path, typeKey, felder, &report));
-                CHECK_FALSE(felder.contains(QStringLiteral("type")));
-                for (const QString& k : felder.keys())
-                    CHECK_MESSAGE(bekannt.contains(k), "unbekanntes Feld: " << k.toStdString());
+                REQUIRE(np::loadJson(e.path, typeKey, fields, &report));
+                CHECK_FALSE(fields.contains(QStringLiteral("type")));
+                for (const QString& k : fields.keys())
+                    CHECK_MESSAGE(known.contains(k), "unknown field: " << k.toStdString());
                 for (const char* slot : {"initCode", "frameCode", "pointCode", "code",
                                          "perFrameInit", "perFrame", "perPixel"})
                 {
                     const std::string code =
-                        felder.value(QLatin1String(slot)).toString().toStdString();
+                        fields.value(QLatin1String(slot)).toString().toStdString();
                     const auto r = lumi::eel::transpile(code, lumi::eel::Dialect::Milkdrop);
                     CHECK_MESSAGE(r.ok, slot << ": " << r.error);
                 }
@@ -328,7 +328,7 @@ TEST_CASE("NodePresetStore: jede MITGELIEFERTE Voreinstellung ist ladbar")
     CHECK(checked > 0);
 }
 
-TEST_CASE("NodePresetStore: Element-Preset (Custom Wave) — Rahmen bleibt, Teil-Preset mischt")
+TEST_CASE("NodePresetStore: element preset (Custom Wave) — the frame stays; a partial preset mixes")
 {
     // S83, Entscheid Patrik E3a: Waves/Shapes/Sprites tragen Voreinstellungen
     // ueber die JSON-Ebene. `index`/`enabled` sind der Rahmen des Elements
@@ -340,22 +340,22 @@ TEST_CASE("NodePresetStore: Element-Preset (Custom Wave) — Rahmen bleibt, Teil
     w.r = 0.25;
     w.samples = 256;
     w.pointCode = "x = sample; y = 0.5;";
-    QJsonObject felder = lumi::milkdrop::waveToJson(w);
-    felder.remove(QStringLiteral("index"));
-    felder.remove(QStringLiteral("enabled"));
+    QJsonObject fields = lumi::milkdrop::waveToJson(w);
+    fields.remove(QStringLiteral("index"));
+    fields.remove(QStringLiteral("enabled"));
 
     QString written;
-    REQUIRE(np::saveJson(QStringLiteral("Linie"), QString::fromLatin1(np::kMilkWave), felder,
+    REQUIRE(np::saveJson(QStringLiteral("Linie"), QString::fromLatin1(np::kMilkWave), fields,
                          {QStringLiteral("samples"), QStringLiteral("pointCode")}, &written));
     const auto entries = np::list(QString::fromLatin1(np::kMilkWave));
     REQUIRE(entries.size() == 1);
 
     // Laden auf eine ANDERE Wave: nur samples + pointCode wandern, Farbe bleibt.
-    lumi::milkdrop::WaveState ziel;
-    ziel.index = 7;
-    ziel.enabled = false;
-    ziel.r = 0.9;
-    QJsonObject z = lumi::milkdrop::waveToJson(ziel);
+    lumi::milkdrop::WaveState target;
+    target.index = 7;
+    target.enabled = false;
+    target.r = 0.9;
+    QJsonObject z = lumi::milkdrop::waveToJson(target);
     REQUIRE(np::loadJson(entries[0].path, QString::fromLatin1(np::kMilkWave), z, nullptr));
     const lumi::milkdrop::WaveState out = lumi::milkdrop::waveFromJson(z);
     CHECK(out.index == 7);
@@ -366,13 +366,13 @@ TEST_CASE("NodePresetStore: Element-Preset (Custom Wave) — Rahmen bleibt, Teil
 
     // Falscher Typ wird abgelehnt, `inOut` bleibt unberuehrt.
     QJsonObject shape = lumi::milkdrop::shapeToJson({});
-    const QJsonObject vorher = shape;
+    const QJsonObject previous = shape;
     CHECK_FALSE(np::loadJson(entries[0].path, QString::fromLatin1(np::kMilkShape), shape,
                              nullptr));
-    CHECK(shape == vorher);
+    CHECK(shape == previous);
 }
 
-TEST_CASE("NodePresetStore: die SuperScope-Figuren decken die Modul-Bibliothek")
+TEST_CASE("NodePresetStore: the SuperScope figures cover the module library")
 {
     // Etappe 1b (S53): die Figuren liegen als Dateien, das Panel-Dropdown ist
     // weg. Das Modul bleibt aber Quelle fuer den Standalone-Visualizer und ist
@@ -422,146 +422,146 @@ namespace
 {
 
 /// Die Liste bekannter deutscher Namen/Woerter (S83) — neben dieser Datei.
-struct DeutscheWoerter
+struct GermanWords
 {
-    QSet<QString> namen;    ///< alte Preset-/Beispielnamen, klein geschrieben
-    QSet<QString> woerter;  ///< deutsche Woerter ohne englische Doppelgaenger
+    QSet<QString> names;    ///< alte Preset-/Beispielnamen, klein geschrieben
+    QSet<QString> words;  ///< deutsche Woerter ohne englische Doppelgaenger
 };
 
-DeutscheWoerter ladeDeutscheWoerter()
+GermanWords loadGermanWords()
 {
-    DeutscheWoerter d;
-    const std::filesystem::path pfad =
+    GermanWords d;
+    const std::filesystem::path filePath =
         std::filesystem::path(__FILE__).parent_path() / "deutsche_woerter.txt";
-    QFile f(QString::fromStdWString(pfad.wstring()));
+    QFile f(QString::fromStdWString(filePath.wstring()));
     REQUIRE(f.open(QIODevice::ReadOnly | QIODevice::Text));
-    QSet<QString>* ziel = nullptr;
-    for (const QString& roh : QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')))
+    QSet<QString>* target = nullptr;
+    for (const QString& raw : QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')))
     {
-        const QString z = roh.trimmed();
+        const QString z = raw.trimmed();
         if (z.isEmpty() || z.startsWith(QLatin1Char('#'))) continue;
-        if (z == QLatin1String("[namen]")) ziel = &d.namen;
-        else if (z == QLatin1String("[woerter]")) ziel = &d.woerter;
-        else if (ziel != nullptr) ziel->insert(z.toLower());
+        if (z == QLatin1String("[namen]")) target = &d.names;
+        else if (z == QLatin1String("[woerter]")) target = &d.words;
+        else if (target != nullptr) target->insert(z.toLower());
     }
     return d;
 }
 
 /// Kommentar-Anteile eines Codes: alles hinter `//` und in `/* … */`.
-QString kommentareIn(const QString& code)
+QString commentsIn(const QString& code)
 {
     QString out;
     static const QRegularExpression kBlock(QStringLiteral("/\\*.*?\\*/"),
                                            QRegularExpression::DotMatchesEverythingOption);
     for (auto it = kBlock.globalMatch(code); it.hasNext();)
         out += it.next().captured(0) + QLatin1Char('\n');
-    for (const QString& zeile : code.split(QLatin1Char('\n')))
+    for (const QString& row : code.split(QLatin1Char('\n')))
     {
-        const int pos = zeile.indexOf(QStringLiteral("//"));
-        if (pos >= 0) out += zeile.mid(pos + 2) + QLatin1Char('\n');
+        const int pos = row.indexOf(QStringLiteral("//"));
+        if (pos >= 0) out += row.mid(pos + 2) + QLatin1Char('\n');
     }
     return out;
 }
 
 /// Menschenlesbarer Text einer Preset-/Kettendatei: `name`/`description`
 /// ganz, alle anderen Strings nur mit ihren Kommentaren.
-void sammleText(const QJsonValue& v, const QString& schluessel, QString& out)
+void collectText(const QJsonValue& v, const QString& key, QString& out)
 {
     if (v.isObject())
     {
         const QJsonObject o = v.toObject();
         for (auto it = o.constBegin(); it != o.constEnd(); ++it)
-            sammleText(it.value(), it.key(), out);
+            collectText(it.value(), it.key(), out);
     }
     else if (v.isArray())
     {
-        for (const QJsonValue& e : v.toArray()) sammleText(e, schluessel, out);
+        for (const QJsonValue& e : v.toArray()) collectText(e, key, out);
     }
     else if (v.isString())
     {
         const QString s = v.toString();
-        out += (schluessel == QLatin1String("name") || schluessel == QLatin1String("description"))
+        out += (key == QLatin1String("name") || key == QLatin1String("description"))
                    ? s
-                   : kommentareIn(s);
+                   : commentsIn(s);
         out += QLatin1Char('\n');
     }
 }
 
 /// Deutsche Treffer in einem Text: Umlaute/ß und Woerter der Liste.
-QStringList deutschIn(const QString& text, const DeutscheWoerter& d)
+QStringList germanIn(const QString& text, const GermanWords& d)
 {
-    QStringList treffer;
+    QStringList matches;
     for (const QChar c : text)
-        if (QStringLiteral("äöüÄÖÜß").contains(c)) treffer << QString(c);
-    static const QRegularExpression kWort(QStringLiteral("[A-Za-zÄÖÜäöüß]+"));
-    for (auto it = kWort.globalMatch(text); it.hasNext();)
+        if (QStringLiteral("äöüÄÖÜß").contains(c)) matches << QString(c);
+    static const QRegularExpression kWord(QStringLiteral("[A-Za-zÄÖÜäöüß]+"));
+    for (auto it = kWord.globalMatch(text); it.hasNext();)
     {
         const QString w = it.next().captured(0).toLower();
-        if (d.woerter.contains(w)) treffer << w;
+        if (d.words.contains(w)) matches << w;
     }
-    treffer.removeDuplicates();
-    return treffer;
+    matches.removeDuplicates();
+    return matches;
 }
 
 }  // namespace
 
-TEST_CASE("Mitgelieferte Namen und Texte sind englisch (S83, Liste deutscher Woerter)")
+TEST_CASE("Bundled names and texts are English (S83; list of German words)")
 {
     // Entscheid Patrik S83: alle mitgelieferten Presets, Beispiele und
     // Shader-Vorlagen heissen englisch und sind englisch kommentiert. Die
     // Sprache selbst kann ein Test nicht erkennen — dieser prueft gegen eine
     // Liste bekannter deutscher Namen und Woerter (deutsche_woerter.txt) und
     // gegen Umlaute. Neue deutsche Woerter, die auffallen, gehoeren in die Liste.
-    const DeutscheWoerter d = ladeDeutscheWoerter();
-    REQUIRE(d.namen.size() > 100);
-    REQUIRE(d.woerter.size() > 100);
+    const GermanWords d = loadGermanWords();
+    REQUIRE(d.names.size() > 100);
+    REQUIRE(d.words.size() > 100);
 
     const std::filesystem::path asset = repoRoot() / "asset";
-    int dateien = 0;
-    int texte = 0;
-    for (const char* ordner : {"nodepresets", "examples", "shadertemplates"})
+    int files = 0;
+    int texts = 0;
+    for (const char* folder : {"nodepresets", "examples", "shadertemplates"})
     {
-        REQUIRE(std::filesystem::exists(asset / ordner));
-        for (const auto& e : std::filesystem::recursive_directory_iterator(asset / ordner))
+        REQUIRE(std::filesystem::exists(asset / folder));
+        for (const auto& e : std::filesystem::recursive_directory_iterator(asset / folder))
         {
             if (!e.is_regular_file() || e.path().filename() == "README.md") continue;
-            const QString datei = QString::fromStdWString(e.path().filename().wstring());
-            const QString stamm = QString::fromStdWString(e.path().stem().wstring());
-            CAPTURE(datei.toStdString());
+            const QString file = QString::fromStdWString(e.path().filename().wstring());
+            const QString naturalNote = QString::fromStdWString(e.path().stem().wstring());
+            CAPTURE(file.toStdString());
             // (1) Dateiname
-            CHECK_MESSAGE(!d.namen.contains(stamm.toLower()), "alter deutscher Name");
-            const QString nameOhneTyp = stamm.section(QStringLiteral(" - "), -1);
-            CHECK_MESSAGE(!d.namen.contains(nameOhneTyp.toLower()), "alter deutscher Name");
-            const QStringList imNamen = deutschIn(stamm, d);
-            CHECK_MESSAGE(imNamen.isEmpty(), "deutsch im Dateinamen: "
-                                                 << imNamen.join(QLatin1Char(',')).toStdString());
-            ++dateien;
+            CHECK_MESSAGE(!d.names.contains(naturalNote.toLower()), "old German name");
+            const QString nameWithoutType = naturalNote.section(QStringLiteral(" - "), -1);
+            CHECK_MESSAGE(!d.names.contains(nameWithoutType.toLower()), "old German name");
+            const QStringList inName = germanIn(naturalNote, d);
+            CHECK_MESSAGE(inName.isEmpty(), "German in the file name: "
+                                                 << inName.join(QLatin1Char(',')).toStdString());
+            ++files;
 
             // (2)/(3) Inhalt: Kommentare, Beschreibungen, Knotennamen
             const QString ext = QString::fromStdWString(e.path().extension().wstring());
             if (ext == QLatin1String(".avs")) continue;  // binaer
             QFile f(QString::fromStdWString(e.path().wstring()));
             REQUIRE(f.open(QIODevice::ReadOnly));
-            const QByteArray roh = f.readAll();
+            const QByteArray raw = f.readAll();
             QString text;
             if (ext == QLatin1String(".json") || ext == QLatin1String(".lvfx"))
             {
-                const QJsonDocument doc = QJsonDocument::fromJson(roh);
+                const QJsonDocument doc = QJsonDocument::fromJson(raw);
                 REQUIRE(doc.isObject());
-                sammleText(doc.object(), QString(), text);
+                collectText(doc.object(), QString(), text);
             }
             else
             {
-                text = kommentareIn(QString::fromUtf8(roh));
+                text = commentsIn(QString::fromUtf8(raw));
             }
-            const QStringList imText = deutschIn(text, d);
-            CHECK_MESSAGE(imText.isEmpty(), "deutsch im Text: "
+            const QStringList imText = germanIn(text, d);
+            CHECK_MESSAGE(imText.isEmpty(), "German in the text: "
                                                 << imText.join(QLatin1Char(',')).toStdString());
-            ++texte;
+            ++texts;
         }
     }
-    CHECK(dateien > 300);  // Schutz gegen einen Test, der still nichts prueft
-    CHECK(texte > 150);
+    CHECK(files > 300);  // Schutz gegen einen Test, der still nichts prueft
+    CHECK(texts > 150);
 }
 
 namespace
@@ -572,18 +572,18 @@ namespace
 struct Literal
 {
     QString text;
-    QString vorher;
-    int zeile = 0;
+    QString previous;
+    int row = 0;
 };
 
-std::vector<Literal> literaleIn(const QString& s)
+std::vector<Literal> literalsIn(const QString& s)
 {
     std::vector<Literal> out;
-    int zeile = 1;
+    int row = 1;
     for (int i = 0; i < s.size(); ++i)
     {
         const QChar c = s[i];
-        if (c == QLatin1Char('\n')) ++zeile;
+        if (c == QLatin1Char('\n')) ++row;
         if (c == QLatin1Char('/') && i + 1 < s.size() && s[i + 1] == QLatin1Char('/'))
         {
             while (i < s.size() && s[i] != QLatin1Char('\n')) ++i;
@@ -592,10 +592,10 @@ std::vector<Literal> literaleIn(const QString& s)
         }
         if (c == QLatin1Char('/') && i + 1 < s.size() && s[i + 1] == QLatin1Char('*'))
         {
-            const int ende = s.indexOf(QStringLiteral("*/"), i + 2);
-            const int bis = ende < 0 ? s.size() : ende + 2;
-            zeile += s.mid(i, bis - i).count(QLatin1Char('\n'));
-            i = bis - 1;
+            const int end = s.indexOf(QStringLiteral("*/"), i + 2);
+            const int to = end < 0 ? s.size() : end + 2;
+            row += s.mid(i, to - i).count(QLatin1Char('\n'));
+            i = to - 1;
             continue;
         }
         if (c == QLatin1Char('\'') && i + 2 < s.size())
@@ -609,15 +609,15 @@ std::vector<Literal> literaleIn(const QString& s)
             // Rohstring R"(...)" — Inhalt ist Code (GLSL-Wrapper), kein UI-Text
             if (i > 0 && s[i - 1] == QLatin1Char('R'))
             {
-                const int ende = s.indexOf(QStringLiteral(")\""), i);
-                const int bis = ende < 0 ? s.size() : ende + 2;
-                zeile += s.mid(i, bis - i).count(QLatin1Char('\n'));
-                i = bis - 1;
+                const int end = s.indexOf(QStringLiteral(")\""), i);
+                const int to = end < 0 ? s.size() : end + 2;
+                row += s.mid(i, to - i).count(QLatin1Char('\n'));
+                i = to - 1;
                 continue;
             }
             Literal l;
-            l.zeile = zeile;
-            l.vorher = s.mid(std::max(0, i - 60), std::min(60, i));
+            l.row = row;
+            l.previous = s.mid(std::max(0, i - 60), std::min(60, i));
             int j = i + 1;
             while (j < s.size() && s[j] != QLatin1Char('"'))
             {
@@ -634,21 +634,21 @@ std::vector<Literal> literaleIn(const QString& s)
 
 }  // namespace
 
-TEST_CASE("Oberflaechentexte sind englisch (S83, tr() + Referenzseiten)")
+TEST_CASE("Interface texts are English (S83; tr() + reference pages)")
 {
     // Entscheid Patrik S83: die Oberflaeche ist englisch. Geprueft werden alle
     // tr()-Texte der UI-Quellen und die HTML-Referenzseiten (ⓘ) gegen die
     // Liste bekannter deutscher Woerter und gegen Umlaute. Nicht geprueft:
     // Kommentare (bleiben deutsch, Projekt-Konvention), Log-Meldungen und die
     // Feld-Tooltips (FieldDocs.cpp — eigener Test unten, S84).
-    const DeutscheWoerter d = ladeDeutscheWoerter();
+    const GermanWords d = loadGermanWords();
     const std::filesystem::path app = repoRoot() / "projects" / "apps" / "LumiViz";
-    static const QRegularExpression kTrVorher(QStringLiteral("\\btr\\(\\s*(\"[^\"]*\"\\s*)*$"));
+    static const QRegularExpression kTrBefore(QStringLiteral("\\btr\\(\\s*(\"[^\"]*\"\\s*)*$"));
     static const QRegularExpression kHtml(QStringLiteral("<(p|h2|h3|td|th|tr|b|code|table)[ >]"));
-    int geprueft = 0;
-    for (const char* ordner : {"src/UI", "include/UI"})
+    int checked = 0;
+    for (const char* folder : {"src/UI", "include/UI"})
     {
-        for (const auto& e : std::filesystem::recursive_directory_iterator(app / ordner))
+        for (const auto& e : std::filesystem::recursive_directory_iterator(app / folder))
         {
             const auto ext = e.path().extension();
             if (!e.is_regular_file() || (ext != ".cpp" && ext != ".hpp")) continue;
@@ -656,61 +656,61 @@ TEST_CASE("Oberflaechentexte sind englisch (S83, tr() + Referenzseiten)")
             QFile f(QString::fromStdWString(e.path().wstring()));
             REQUIRE(f.open(QIODevice::ReadOnly));
             const QString s = QString::fromUtf8(f.readAll());
-            const QString datei = QString::fromStdWString(e.path().filename().wstring());
+            const QString file = QString::fromStdWString(e.path().filename().wstring());
             // Referenzseiten bestehen aus vielen Teil-Literalen: im Umfeld eines
             // HTML-Literals zaehlen die Nachbarn mit (dieselbe Funktion).
-            const std::vector<Literal> lits = literaleIn(s);
+            const std::vector<Literal> lits = literalsIn(s);
             for (std::size_t k = 0; k < lits.size(); ++k)
             {
                 const Literal& l = lits[k];
-                const bool istTr = kTrVorher.match(l.vorher).hasMatch();
-                bool istHtml = kHtml.match(l.text).hasMatch();
-                for (std::size_t n = (k >= 3 ? k - 3 : 0); !istHtml && n < std::min(lits.size(), k + 4); ++n)
-                    istHtml = kHtml.match(lits[n].text).hasMatch() &&
-                              std::abs(lits[n].zeile - l.zeile) <= 3;
-                if (!istTr && !istHtml) continue;
+                const bool isTr = kTrBefore.match(l.previous).hasMatch();
+                bool isHtml = kHtml.match(l.text).hasMatch();
+                for (std::size_t n = (k >= 3 ? k - 3 : 0); !isHtml && n < std::min(lits.size(), k + 4); ++n)
+                    isHtml = kHtml.match(lits[n].text).hasMatch() &&
+                              std::abs(lits[n].row - l.row) <= 3;
+                if (!isTr && !isHtml) continue;
                 // Log-Meldungen sind keine Oberflaeche, auch neben einer Referenzseite
                 static const QRegularExpression kLog(
                     QStringLiteral("\\b(log(Info|Warning|Error|Debug)|f?printf)\\s*\\([^;]*$"));
-                if (!istTr && kLog.match(l.vorher).hasMatch()) continue;
-                const QStringList treffer = deutschIn(l.text, d);
-                CHECK_MESSAGE(treffer.isEmpty(),
-                              datei.toStdString() << ":" << l.zeile << " deutsch: "
-                                                  << treffer.join(QLatin1Char(',')).toStdString()
+                if (!isTr && kLog.match(l.previous).hasMatch()) continue;
+                const QStringList matches = germanIn(l.text, d);
+                CHECK_MESSAGE(matches.isEmpty(),
+                              file.toStdString() << ":" << l.row << " German: "
+                                                  << matches.join(QLatin1Char(',')).toStdString()
                                                   << " in '" << l.text.left(80).toStdString() << "'");
-                ++geprueft;
+                ++checked;
             }
         }
     }
-    CHECK(geprueft > 1000);  // Schutz gegen einen Test, der still nichts prueft
+    CHECK(checked > 1000);  // Schutz gegen einen Test, der still nichts prueft
 }
 
-TEST_CASE("Feld-Tooltips sind englisch (S84, FieldDocs aus EffectChain.hpp)")
+TEST_CASE("Field tooltips are English (S84; FieldDocs from EffectChain.hpp)")
 {
     // Entscheid Patrik S83 (1a), umgesetzt S84: die Feld-Kommentare in
     // EffectChain.hpp sind englisch — sie sind die Quelle der Tooltips
     // (FieldDocs.cpp, erzeugt). Backtick-Inhalte sind Bezeichner (`farbe`,
     // `Herkunft` …) und bleiben aussen vor.
-    const DeutscheWoerter d = ladeDeutscheWoerter();
+    const GermanWords d = loadGermanWords();
     static const QRegularExpression kBacktick(QStringLiteral("`[^`]*`"));
-    const QStringList schluessel = lumi::multieffect::fielddocs::documentedKeys();
-    REQUIRE(schluessel.size() > 700);  // Schutz gegen einen Test, der still nichts prueft
-    for (const QString& k : schluessel)
+    const QStringList key = lumi::multieffect::fielddocs::documentedKeys();
+    REQUIRE(key.size() > 700);  // Schutz gegen einen Test, der still nichts prueft
+    for (const QString& k : key)
     {
-        const int punkt = k.indexOf(QLatin1Char('.'));
-        REQUIRE(punkt > 0);
-        QString text = lumi::multieffect::fielddocs::tooltip(k.left(punkt), k.mid(punkt + 1));
+        const int point = k.indexOf(QLatin1Char('.'));
+        REQUIRE(point > 0);
+        QString text = lumi::multieffect::fielddocs::tooltip(k.left(point), k.mid(point + 1));
         CHECK_MESSAGE(!text.isEmpty(), k.toStdString());
         text.remove(kBacktick);
-        const QStringList treffer = deutschIn(text, d);
-        CHECK_MESSAGE(treffer.isEmpty(), k.toStdString() << " deutsch: "
-                                                         << treffer.join(QLatin1Char(',')).toStdString()
+        const QStringList matches = germanIn(text, d);
+        CHECK_MESSAGE(matches.isEmpty(), k.toStdString() << " German: "
+                                                         << matches.join(QLatin1Char(',')).toStdString()
                                                          << " in '" << text.left(100).toStdString()
                                                          << "'");
     }
 }
 
-TEST_CASE("NodePresetStore: Dateinamen werden bereinigt")
+TEST_CASE("NodePresetStore: file names are cleaned")
 {
     CHECK(np::sanitize(QStringLiteral("Spiral 2")) == QStringLiteral("Spiral 2"));
     CHECK(np::sanitize(QStringLiteral("a/b:c")) == QStringLiteral("a_b_c"));

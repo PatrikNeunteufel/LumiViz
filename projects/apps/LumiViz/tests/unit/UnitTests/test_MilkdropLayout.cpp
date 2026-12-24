@@ -31,18 +31,18 @@ namespace
 constexpr double kPi = 3.14159265358979323846;
 }
 
-TEST_CASE("Gestaltung: aus = kein Versatz, in keinem Frame")
+TEST_CASE("Layout: off = no offset in any frame")
 {
-    LayoutRun lauf;
+    LayoutRun run;
     for (int i = 0; i < 20; ++i)
     {
-        const auto v = nextOffset(lauf, 0.0, 0.0, 0.0);
+        const auto v = nextOffset(run, 0.0, 0.0, 0.0);
         CHECK(v.u == 0.0);
         CHECK(v.v == 0.0);
     }
 }
 
-TEST_CASE("Gestaltung: Weicher Sog (0,7071 px bei 135° + Weich 1) = je Frame +0,5 px")
+TEST_CASE("Layout: soft pull (0.7071 px at 135° + Soft 1) = +0.5 px per frame")
 {
     // Vor S80 addierte der Mesh u += 0,5/w, v += 0,5/h — Frame fuer Frame. Die
     // Panel-Staerke hat vier Nachkommastellen; polar() muss trotzdem exakt
@@ -50,76 +50,76 @@ TEST_CASE("Gestaltung: Weicher Sog (0,7071 px bei 135° + Weich 1) = je Frame +0
     const auto lin = polar(0.7071, 135.0 * kPi / 180.0);
     CHECK(lin.u == -0.5);
     CHECK(lin.v == 0.5);
-    LayoutRun lauf;
+    LayoutRun run;
     for (int i = 0; i < 50; ++i)
     {
-        const auto v = nextOffset(lauf, lin.u, lin.v, 1.0);
+        const auto v = nextOffset(run, lin.u, lin.v, 1.0);
         CHECK(v.u == doctest::Approx(0.5));
         CHECK(v.v == doctest::Approx(0.5));
     }
 }
 
-TEST_CASE("Gestaltung: Linear-Drift allein ist scharf — nur ganze Pixel, Summe stimmt")
+TEST_CASE("Layout: linear drift alone is sharp — only whole pixels and the sum is right")
 {
-    LayoutRun lauf;
-    double summeU = 0.0;
-    double summeV = 0.0;
+    LayoutRun run;
+    double sumU = 0.0;
+    double sumV = 0.0;
     for (int i = 0; i < 40; ++i)
     {
-        const auto v = nextOffset(lauf, 0.3, -1.25, 0.0);
+        const auto v = nextOffset(run, 0.3, -1.25, 0.0);
         CHECK(v.u == std::floor(v.u));  // ganzzahlig: kein GL_LINEAR-Mischen
         CHECK(v.v == std::floor(v.v));
-        summeU += v.u;
-        summeV += v.v;
+        sumU += v.u;
+        sumV += v.v;
     }
     // Bild nach rechts = Abgriff u −; Bild nach unten (−1,25) = Abgriff v −
-    CHECK(summeU == doctest::Approx(-0.3 * 40).epsilon(0.05));
-    CHECK(summeV == doctest::Approx(-1.25 * 40).epsilon(0.05));
+    CHECK(sumU == doctest::Approx(-0.3 * 40).epsilon(0.05));
+    CHECK(sumV == doctest::Approx(-1.25 * 40).epsilon(0.05));
 }
 
-TEST_CASE("Gestaltung: Richtung — 0° rechts, 90° oben")
+TEST_CASE("Layout: direction — 0° right; 90° up")
 {
-    const auto rechts = polar(1.0, 0.0);
-    CHECK(rechts.u == doctest::Approx(1.0));
-    CHECK(rechts.v == doctest::Approx(0.0));
-    const auto oben = polar(1.0, kPi / 2.0);
-    CHECK(oben.u == doctest::Approx(0.0));
-    CHECK(oben.v == doctest::Approx(1.0));
+    const auto right = polar(1.0, 0.0);
+    CHECK(right.u == doctest::Approx(1.0));
+    CHECK(right.v == doctest::Approx(0.0));
+    const auto top = polar(1.0, kPi / 2.0);
+    CHECK(top.u == doctest::Approx(0.0));
+    CHECK(top.v == doctest::Approx(1.0));
 }
 
-TEST_CASE("Gestaltung: Weichzeichnen allein verschiebt im Mittel nichts")
+TEST_CASE("Layout: softening alone shifts nothing on average")
 {
-    LayoutRun lauf;
-    double summe = 0.0;
+    LayoutRun run;
+    double sum = 0.0;
     for (int i = 0; i < 10; ++i)
     {
-        const auto v = nextOffset(lauf, 0.0, 0.0, 0.6);
+        const auto v = nextOffset(run, 0.0, 0.0, 0.6);
         CHECK(std::abs(v.u) == doctest::Approx(0.3));
-        summe += v.u;
+        sum += v.u;
     }
-    CHECK(summe == doctest::Approx(0.0));
+    CHECK(sum == doctest::Approx(0.0));
 }
 
-TEST_CASE("Gestaltung: Radial-Drift — aussen, Wirbel, innen; Zentrum ruht")
+TEST_CASE("Layout: radial drift — outward; swirl; inward; the center rests")
 {
     // Punkt rechts vom Zentrum (x rechts, y oben). Abgriff: Bild nach rechts = u −.
-    const auto aussen = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, 0.0);
-    CHECK(aussen.u == doctest::Approx(-2.0));  // Bild wandert nach rechts (weg)
-    CHECK(aussen.v == doctest::Approx(0.0));
-    const auto wirbel = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi / 2.0);
-    CHECK(wirbel.u == doctest::Approx(0.0));
-    CHECK(wirbel.v == doctest::Approx(2.0));   // ↺: rechts vom Zentrum geht es nach oben
-    const auto innen = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi);
-    CHECK(innen.u == doctest::Approx(2.0));    // Sog: zurueck zum Zentrum
+    const auto outer = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, 0.0);
+    CHECK(outer.u == doctest::Approx(-2.0));  // Bild wandert nach rechts (weg)
+    CHECK(outer.v == doctest::Approx(0.0));
+    const auto vortex = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi / 2.0);
+    CHECK(vortex.u == doctest::Approx(0.0));
+    CHECK(vortex.v == doctest::Approx(2.0));   // ↺: rechts vom Zentrum geht es nach oben
+    const auto inner = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi);
+    CHECK(inner.u == doctest::Approx(2.0));    // Sog: zurueck zum Zentrum
     // Gleiche Geschwindigkeit unabhaengig vom Abstand (anders als zoom)
-    const auto nah = radialOffset(52.0, 50.0, 50.0, 50.0, 2.0, 0.0);
-    CHECK(nah.u == doctest::Approx(-2.0));
-    const auto mitte = radialOffset(50.0, 50.0, 50.0, 50.0, 2.0, 0.0);
-    CHECK(mitte.u == 0.0);
-    CHECK(mitte.v == 0.0);
+    const auto nearest = radialOffset(52.0, 50.0, 50.0, 50.0, 2.0, 0.0);
+    CHECK(nearest.u == doctest::Approx(-2.0));
+    const auto center = radialOffset(50.0, 50.0, 50.0, 50.0, 2.0, 0.0);
+    CHECK(center.u == 0.0);
+    CHECK(center.v == 0.0);
 }
 
-TEST_CASE("Gestaltung: Speichern/Laden, fehlende Felder = aus, Staerken geklemmt")
+TEST_CASE("Layout: save/load; missing fields = off; strengths clamped")
 {
     lumi::milkdrop::PresetState a;
     a.layoutLinOn = true;
@@ -145,14 +145,14 @@ TEST_CASE("Gestaltung: Speichern/Laden, fehlende Felder = aus, Staerken geklemmt
     CHECK(b.layoutSmooth == doctest::Approx(0.75));
 
     // Altbestand ohne die Felder: original-treu (alles aus)
-    const auto alt =
+    const auto old =
         lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson({}), nullptr);
-    CHECK_FALSE(alt.layoutLinOn);
-    CHECK_FALSE(alt.layoutRadOn);
-    CHECK_FALSE(alt.layoutSmoothOn);
+    CHECK_FALSE(old.layoutLinOn);
+    CHECK_FALSE(old.layoutRadOn);
+    CHECK_FALSE(old.layoutSmoothOn);
 
-    lumi::milkdrop::PresetState zuviel;
-    zuviel.layoutLinStrength = 9.0;
-    CHECK(lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(zuviel), nullptr)
+    lumi::milkdrop::PresetState excessive;
+    excessive.layoutLinStrength = 9.0;
+    CHECK(lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(excessive), nullptr)
               .layoutLinStrength == doctest::Approx(4.0));
 }

@@ -43,21 +43,21 @@ using namespace lumi::loop;
 namespace
 {
 
-constexpr int kKernRate = 44100;
-constexpr std::int64_t kKlein = 88200;  ///< ein Durchlauf des kleinen Loops
+constexpr int kCoreRate = 44100;
+constexpr std::int64_t kSmall = 88200;  ///< ein Durchlauf des kleinen Loops
 
 /// Ein Loop mit einem Kanal, einem Clip und einem Muster von vier Takten zu
 /// je einem Schlag (16 Schritte), mit EINER Spur. `zeile` nennt die ersten
 /// Schritte, der Rest ist aus.
-Loop kleinLoop(std::vector<double> zeile, const QString& klang = QStringLiteral("a.wav"))
+Loop smallLoop(std::vector<double> row, const QString& sound = QStringLiteral("a.wav"))
 {
     Loop loop;
     loop.loudness = 1.0;
     loop.beatsPerBar = 1;
     Pattern m;
     m.name = QStringLiteral("M");
-    m.lanes = {{QStringLiteral("A"), klang, 1.0, 0.0, false}};
-    m.rows = {std::move(zeile)};
+    m.lanes = {{QStringLiteral("A"), sound, 1.0, 0.0, false}};
+    m.rows = {std::move(row)};
     loop.pattern = {m};
     loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
     loop.sanitize();
@@ -91,7 +91,7 @@ Loop drumLoop()
 }
 
 /// Der Loop aus der Datei im Fall „wird so gelesen, wie es dort steht".
-Loop dateiLoop(const QString& clapDatei)
+Loop fileLoop(const QString& clapFile)
 {
     Loop loop;
     loop.bpm = 97.5;
@@ -102,7 +102,7 @@ Loop dateiLoop(const QString& clapDatei)
     m.name = QStringLiteral("A");
     m.lanes = {
         {QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false},
-        {QStringLiteral("My Clap"), clapDatei, 0.8, -0.2, true},
+        {QStringLiteral("My Clap"), clapFile, 0.8, -0.2, true},
     };
     m.rows = {
         {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0},
@@ -117,7 +117,7 @@ Loop dateiLoop(const QString& clapDatei)
     return loop;
 }
 
-const char* const kDateiText = R"json({
+const char* const kFileText = R"json({
   "format": "lumiviz-loop",
   "version": 2,
   "bpm": 97.5,
@@ -148,44 +148,44 @@ const char* const kDateiText = R"json({
   ]
 })json";
 
-Sound gleichKlang(int frames, float wert)
+Sound constantSound(int frames, float value)
 {
     Sound k;
-    k.data.assign(static_cast<std::size_t>(frames) * 2, wert);
+    k.data.assign(static_cast<std::size_t>(frames) * 2, value);
     return k;
 }
 
 /// Ein Klang aus festen, unregelmaessigen Werten (links und rechts verschieden).
-Sound bunterKlang(int frames, std::uint32_t saat)
+Sound variedSound(int frames, std::uint32_t seed)
 {
     Sound k;
     k.data.resize(static_cast<std::size_t>(frames) * 2);
-    for (float& wert : k.data)
+    for (float& value : k.data)
     {
-        saat = saat * 1664525u + 1013904223u;
-        wert = static_cast<float>(saat >> 8) / 8388608.0f - 1.0f;
+        seed = seed * 1664525u + 1013904223u;
+        value = static_cast<float>(seed >> 8) / 8388608.0f - 1.0f;
     }
     return k;
 }
 
 /// Klaenge als Werte geteilt, wie der Rechenkern sie nimmt (Stufe 29b): ein leerer wird `nullptr`.
-Sounds geteilt(const std::vector<Sound>& werte)
+Sounds shared(const std::vector<Sound>& values)
 {
-    Sounds klaenge;
-    for (const Sound& klang : werte) klaenge.push_back(klang.data.empty() ? nullptr : std::make_shared<const Sound>(klang));
-    return klaenge;
+    Sounds sounds;
+    for (const Sound& sound : values) sounds.push_back(sound.data.empty() ? nullptr : std::make_shared<const Sound>(sound));
+    return sounds;
 }
 
-std::vector<float> rechneBereich(const Procedure& ablauf, const std::vector<Sound>& klaenge, std::int64_t von,
+std::vector<float> computeRange(const Procedure& procedure, const std::vector<Sound>& sounds, std::int64_t from,
                                  int frames)
 {
     // mit Unsinn vorbelegt: `rechne` muss den Block ganz ueberschreiben
-    std::vector<float> aus(static_cast<std::size_t>(frames) * 2, 9.0f);
-    compute(ablauf, geteilt(klaenge), von, frames, aus.data());
-    return aus;
+    std::vector<float> out(static_cast<std::size_t>(frames) * 2, 9.0f);
+    compute(procedure, shared(sounds), from, frames, out.data());
+    return out;
 }
 
-float linksBei(const std::vector<float>& block, std::int64_t frame)
+float leftAt(const std::vector<float>& block, std::int64_t frame)
 {
     return block[static_cast<std::size_t>(frame) * 2];
 }
@@ -196,9 +196,9 @@ float linksBei(const std::vector<float>& block, std::int64_t frame)
 // Modell und Datei
 // =============================================================================
 
-TEST_CASE("Loop Modell: Kanaele, Clips und die Laenge eines Durchlaufs")
+TEST_CASE("Loop model: channels; clips and the length of a pass")
 {
-    Loop loop = dateiLoop(QStringLiteral("kit:clap"));
+    Loop loop = fileLoop(QStringLiteral("kit:clap"));
     CHECK(loop.stepsPerBar() == 4);
     REQUIRE(loop.channels.size() == 2u);
     REQUIRE(loop.channels[0].clips.size() == 2u);
@@ -211,34 +211,34 @@ TEST_CASE("Loop Modell: Kanaele, Clips und die Laenge eines Durchlaufs")
     CHECK(loop.passMs() == doctest::Approx(64 * 60000.0 / 97.5 / 4));
     CHECK(loop.soundNames() == QStringList{QStringLiteral("kit:kick"), QStringLiteral("kit:clap")});
 
-    SUBCASE("ein Kanal, der aus ist, zaehlt fuer die Laenge mit")
+    SUBCASE("a channel that is off counts for the length as well")
     {
         loop.channels[1].clips = {{QStringLiteral("A"), 16, 1}};
         CHECK(loop.passBars() == 20);
     }
-    SUBCASE("ein leerer Loop ist ein Takt Stille")
+    SUBCASE("an empty loop is one bar of silence")
     {
-        Loop leer;
-        leer.sanitize();
-        CHECK(leer.passBars() == 1);
-        CHECK(leer.passSteps() == 16);
-        CHECK(leer.passMs() == doctest::Approx(2000.0));
-        CHECK(leer.soundNames().isEmpty());
-        CHECK(leer.loudness == 0.5);  // die Vorgabe laesst Luft nach oben
+        Loop empty;
+        empty.sanitize();
+        CHECK(empty.passBars() == 1);
+        CHECK(empty.passSteps() == 16);
+        CHECK(empty.passMs() == doctest::Approx(2000.0));
+        CHECK(empty.soundNames().isEmpty());
+        CHECK(empty.loudness == 0.5);  // die Vorgabe laesst Luft nach oben
     }
-    SUBCASE("jeder Klang einmal, Spuren ohne Klang zaehlen nicht")
+    SUBCASE("every sound once; tracks without a sound do not count")
     {
-        Pattern zwei = loop.pattern[0];
-        zwei.name = QStringLiteral("B");
-        zwei.lanes[0].sound.clear();
-        zwei.lanes.push_back({QStringLiteral("Tom"), QStringLiteral("kit:tom"), 1.0, 0.0, false});
-        loop.pattern.push_back(zwei);
+        Pattern two = loop.pattern[0];
+        two.name = QStringLiteral("B");
+        two.lanes[0].sound.clear();
+        two.lanes.push_back({QStringLiteral("Tom"), QStringLiteral("kit:tom"), 1.0, 0.0, false});
+        loop.pattern.push_back(two);
         CHECK(loop.soundNames() == QStringList{QStringLiteral("kit:kick"), QStringLiteral("kit:clap"),
                                                QStringLiteral("kit:tom")});
     }
 }
 
-TEST_CASE("Loop Modell: richte bringt Unsinn in Ordnung")
+TEST_CASE("Loop model: sanitize puts nonsense in order")
 {
     Loop loop;
     loop.bpm = 5.0;
@@ -246,22 +246,22 @@ TEST_CASE("Loop Modell: richte bringt Unsinn in Ordnung")
     loop.stepsPerBeat = 99;
     loop.swing = 2.0;
     loop.loudness = -1.0;
-    Pattern ohneName;
-    ohneName.bars = 0;  // kuerzer als die kuerzeste Laenge (seit S124, B1 a: 1 Takt)
-    ohneName.lanes = {{QStringLiteral("A"), QStringLiteral("kit:a"), 7.0, -3.0, false},
+    Pattern withoutName;
+    withoutName.bars = 0;  // kuerzer als die kuerzeste Laenge (seit S124, B1 a: 1 Takt)
+    withoutName.lanes = {{QStringLiteral("A"), QStringLiteral("kit:a"), 7.0, -3.0, false},
                        {QStringLiteral("B"), QStringLiteral("kit:b"), 1.0, 0.0, false}};
-    ohneName.rows = {{3.0, -1.0, 0.5}};  // eine Zeile zu wenig, zu kurz, Werte ausserhalb
-    Pattern doppelt;
-    doppelt.name = QStringLiteral("Pattern 1");
-    doppelt.bars = 999;
-    loop.pattern = {ohneName, doppelt};
+    withoutName.rows = {{3.0, -1.0, 0.5}};  // eine Zeile zu wenig, zu kurz, Werte ausserhalb
+    Pattern doubled;
+    doubled.name = QStringLiteral("Pattern 1");
+    doubled.bars = 999;
+    loop.pattern = {withoutName, doubled};
     loop.channels = {{QStringLiteral("K"),
                      true,
                      {{QStringLiteral("Pattern 1"), 6, 0},      // spaeter, ohne Wiederholung
                       {QStringLiteral("Gibtsnicht"), 2, 1},     // ohne Muster
                       {QStringLiteral("Pattern 1"), -3, 2}}}};  // vor dem Anfang, ueberlappt den ersten
-    QStringList bericht;
-    loop.sanitize(&bericht);
+    QStringList report;
+    loop.sanitize(&report);
 
     CHECK(loop.bpm == kBpmMin);
     CHECK(loop.beatsPerBar == 1);
@@ -287,86 +287,86 @@ TEST_CASE("Loop Modell: richte bringt Unsinn in Ordnung")
     REQUIRE(loop.channels[0].clips.size() == 2u);
     CHECK(loop.channels[0].clips[0] == LoopClip{QStringLiteral("Pattern 1"), 0, 2});
     CHECK(loop.channels[0].clips[1] == LoopClip{QStringLiteral("Pattern 1"), 6, 1});
-    REQUIRE(bericht.size() == 2);
-    CHECK(bericht[0] == QStringLiteral("Pattern name used twice: Pattern 1"));
-    CHECK(bericht[1] == QStringLiteral("Pattern not found: Gibtsnicht"));
+    REQUIRE(report.size() == 2);
+    CHECK(report[0] == QStringLiteral("Pattern name used twice: Pattern 1"));
+    CHECK(report[1] == QStringLiteral("Pattern not found: Gibtsnicht"));
 
     loop.bpm = std::numeric_limits<double>::quiet_NaN();
     loop.sanitize();
     CHECK(loop.bpm == 120.0);
 }
 
-TEST_CASE("Loop Datei: eine Datei wird so gelesen, wie sie dasteht")
+TEST_CASE("Loop file: a file is read as it stands")
 {
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(kDateiText), &fehler);
-    REQUIRE(fehler.error == QJsonParseError::NoError);
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(kFileText), &errorText);
+    REQUIRE(errorText.error == QJsonParseError::NoError);
 
-    Loop gelesen;
-    REQUIRE(fromJson(doc.object(), gelesen));
-    CHECK(gelesen == dateiLoop(QStringLiteral("samples/clap.wav")));
+    Loop loaded;
+    REQUIRE(fromJson(doc.object(), loaded));
+    CHECK(loaded == fileLoop(QStringLiteral("samples/clap.wav")));
 
-    SUBCASE("und kommt aus dem eigenen JSON gleich wieder zurueck")
+    SUBCASE("and comes back the same from its own JSON")
     {
-        Loop nochmal;
-        REQUIRE(fromJson(alsJson(gelesen), nochmal));
-        CHECK(nochmal == gelesen);
+        Loop again;
+        REQUIRE(fromJson(alsJson(loaded), again));
+        CHECK(again == loaded);
     }
-    SUBCASE("ohne das Feld volume gilt die Vorgabe eines neuen Loops: Luft nach oben")
+    SUBCASE("without the field volume the default of a new loop applies: headroom")
     {
-        QJsonObject ohne = doc.object();
-        ohne.remove(QStringLiteral("volume"));
-        Loop leiser;
-        REQUIRE(fromJson(ohne, leiser));
-        CHECK(leiser.loudness == 0.5);
+        QJsonObject without = doc.object();
+        without.remove(QStringLiteral("volume"));
+        Loop softer;
+        REQUIRE(fromJson(without, softer));
+        CHECK(softer.loudness == 0.5);
     }
-    SUBCASE("ein anderes Format oder die Fassung 1 ist kein Loop, der Loop bleibt, wie er war")
+    SUBCASE("another format or version 1 is no loop and the loop stays as it was")
     {
-        Loop bleibt = gelesen;
-        bleibt.bpm = 99.0;
-        QJsonObject fremd = doc.object();
-        fremd[QStringLiteral("format")] = QStringLiteral("lumiviz-composition");
-        CHECK(!fromJson(fremd, bleibt));
-        QJsonObject alt = doc.object();
-        alt[QStringLiteral("version")] = 1;
-        CHECK(!fromJson(alt, bleibt));
-        CHECK(bleibt.bpm == 99.0);
+        Loop stays = loaded;
+        stays.bpm = 99.0;
+        QJsonObject foreign = doc.object();
+        foreign[QStringLiteral("format")] = QStringLiteral("lumiviz-composition");
+        CHECK(!fromJson(foreign, stays));
+        QJsonObject old = doc.object();
+        old[QStringLiteral("version")] = 1;
+        CHECK(!fromJson(old, stays));
+        CHECK(stays.bpm == 99.0);
     }
-    SUBCASE("ein Muster unbekannter Art bleibt weg, seine Clips auch — beides steht im Bericht")
+    SUBCASE("a pattern of unknown kind is left out and so are its clips — both are in the report")
     {
-        QJsonObject neuer = doc.object();
-        QJsonArray muster = neuer.value(QStringLiteral("patterns")).toArray();
-        QJsonObject erstes = muster[0].toObject();
+        QJsonObject newer = doc.object();
+        QJsonArray pattern = newer.value(QStringLiteral("patterns")).toArray();
+        QJsonObject first = pattern[0].toObject();
         // `instrument` kennt das Programm seit S110 (Stufe 9a) — eine Art, die es nicht gibt
-        erstes[QStringLiteral("kind")] = QStringLiteral("vocals");
-        muster[0] = erstes;
-        neuer[QStringLiteral("patterns")] = muster;
-        Loop ohne;
-        QStringList bericht;
-        REQUIRE(fromJson(neuer, ohne, {}, &bericht));
-        CHECK(ohne.pattern.empty());
-        CHECK(ohne.channels[0].clips.empty());
-        REQUIRE(bericht.size() >= 2);
-        CHECK(bericht[0] == QStringLiteral("Unknown pattern kind 'vocals': A"));
-        CHECK(bericht.contains(QStringLiteral("Pattern not found: A")));
+        first[QStringLiteral("kind")] = QStringLiteral("vocals");
+        pattern[0] = first;
+        newer[QStringLiteral("patterns")] = pattern;
+        Loop without;
+        QStringList report;
+        REQUIRE(fromJson(newer, without, {}, &report));
+        CHECK(without.pattern.empty());
+        CHECK(without.channels[0].clips.empty());
+        REQUIRE(report.size() >= 2);
+        CHECK(report[0] == QStringLiteral("Unknown pattern kind 'vocals': A"));
+        CHECK(report.contains(QStringLiteral("Pattern not found: A")));
     }
 }
 
-TEST_CASE("Loop Datei: die Effekte am Clip stehen in Fassung 3, Fassung 2 wird weiter gelesen")
+TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is still read")
 {
     // Entscheide Patrik S113: E2 b (jeder Clip eigene Effekte), F2 a (Feld
     // `effects` am Clip, Fassung 3)
-    Loop loop = dateiLoop(QStringLiteral("samples/clap.wav"));
+    Loop loop = fileLoop(QStringLiteral("samples/clap.wav"));
     REQUIRE(loop.channels[0].clips.size() == 2u);
     CHECK(!loop.channels[0].clips[0].effects.anyOn());
     // das Sample des Loops gibt es hier nicht — das steht im Bericht und
     // gehoert nicht zur Frage; alles andere darin waere ein Befund
-    const auto nurFehlendeDateien = [](const QStringList& bericht) {
-        return std::all_of(bericht.begin(), bericht.end(),
-                           [](const QString& zeile) { return zeile.startsWith(QStringLiteral("File not found: ")); });
+    const auto missingFilesOnly = [](const QStringList& report) {
+        return std::all_of(report.begin(), report.end(),
+                           [](const QString& row) { return row.startsWith(QStringLiteral("File not found: ")); });
     };
 
-    SUBCASE("ein Clip ohne Effekte traegt das Feld nicht; geschrieben wird Fassung 3")
+    SUBCASE("a clip without effects does not carry the field; version 3 is written")
     {
         const QJsonObject json = alsJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // seit S157: Stimme und Versatz je Note (14, test_LoopNotenStimme.cpp); seit S144: frozen am Clip (13, test_LoopFreeze.cpp); seit S140: die Spuren ueber der Zeit (12, test_LoopZeitspur.cpp); seit S139: der Fader je Kanal (11, test_LoopKern.cpp); seit S136: Legato, Slide, Bend (10, test_LoopSpielweise.cpp); S134: Strum, Anschlaege, Artikulationen (9, test_LoopSpielweise.cpp); S132: die Saite einer Note und String choice (8, test_LoopSaiten.cpp); S124: fxOn am Clip (E1 a, 7), Muster ab 1 Takt (B1 a, 6); S118: die Reihe `path` am Clip (test_LoopBausteine.cpp); S115: Drum-Spuren mit eigenem Sample oder Instrument (4)
@@ -375,7 +375,7 @@ TEST_CASE("Loop Datei: die Effekte am Clip stehen in Fassung 3, Fassung 2 wird w
         CHECK(!clip.contains(QStringLiteral("effects")));
         CHECK(!clip.contains(QStringLiteral("path")));
     }
-    SUBCASE("die Effekte eines Clips kommen zurueck, der Nachbar derselben Basis bleibt ohne")
+    SUBCASE("the effects of a clip come back and the neighbor of the same base stays without")
     {
         ClipEffects& e = loop.channels[0].clips[1].effects;
         e.hole<ClipDistortion>() = {true, 0.7, 0.2, 0.5};
@@ -388,42 +388,42 @@ TEST_CASE("Loop Datei: die Effekte am Clip stehen in Fassung 3, Fassung 2 wird w
             json.value(QStringLiteral("channels")).toArray()[0].toObject().value(QStringLiteral("clips")).toArray();
         CHECK(!clips[0].toObject().contains(QStringLiteral("path")));
         // seit Fassung 5 die Reihe `path`: Distortion, Echo, Reverb — in der Folge, in der sie dazukamen
-        const QJsonArray reihe = clips[1].toObject().value(QStringLiteral("path")).toArray();
-        REQUIRE(reihe.size() == 3);
-        CHECK(reihe[0].toObject().value(QStringLiteral("type")).toString() == QStringLiteral("distortion"));
-        CHECK(reihe[1].toObject().value(QStringLiteral("type")).toString() == QStringLiteral("echo"));
-        CHECK(reihe[1].toObject().value(QStringLiteral("time")).toString() == QStringLiteral("1/4"));
-        CHECK(reihe[2].toObject().value(QStringLiteral("type")).toString() == QStringLiteral("reverb"));
-        CHECK(reihe[2].toObject().value(QStringLiteral("on")).toBool(true) == false);
+        const QJsonArray series = clips[1].toObject().value(QStringLiteral("path")).toArray();
+        REQUIRE(series.size() == 3);
+        CHECK(series[0].toObject().value(QStringLiteral("type")).toString() == QStringLiteral("distortion"));
+        CHECK(series[1].toObject().value(QStringLiteral("type")).toString() == QStringLiteral("echo"));
+        CHECK(series[1].toObject().value(QStringLiteral("time")).toString() == QStringLiteral("1/4"));
+        CHECK(series[2].toObject().value(QStringLiteral("type")).toString() == QStringLiteral("reverb"));
+        CHECK(series[2].toObject().value(QStringLiteral("on")).toBool(true) == false);
 
-        Loop nochmal;
-        QStringList bericht;
-        REQUIRE(fromJson(json, nochmal, {}, &bericht));
-        CHECK(nurFehlendeDateien(bericht));
-        CHECK(nochmal == loop);
-        CHECK(nochmal.channels[0].clips[0].effects == ClipEffects{});
-        CHECK(nochmal.channels[0].clips[1].effects.value<ClipHall>().seconds == 3.5);
+        Loop again;
+        QStringList report;
+        REQUIRE(fromJson(json, again, {}, &report));
+        CHECK(missingFilesOnly(report));
+        CHECK(again == loop);
+        CHECK(again.channels[0].clips[0].effects == ClipEffects{});
+        CHECK(again.channels[0].clips[1].effects.value<ClipHall>().seconds == 3.5);
     }
-    SUBCASE("eine Datei der Fassung 2 wird gelesen, ohne Bericht und ohne Effekte")
+    SUBCASE("a file of version 2 is read without a report and without effects")
     {
-        QJsonObject alt = alsJson(loop);
-        alt[QStringLiteral("version")] = 2;
-        Loop gelesen;
-        QStringList bericht;
-        REQUIRE(fromJson(alt, gelesen, {}, &bericht));
-        CHECK(nurFehlendeDateien(bericht));
-        CHECK(gelesen == loop);
+        QJsonObject old = alsJson(loop);
+        old[QStringLiteral("version")] = 2;
+        Loop loaded;
+        QStringList report;
+        REQUIRE(fromJson(old, loaded, {}, &report));
+        CHECK(missingFilesOnly(report));
+        CHECK(loaded == loop);
     }
-    SUBCASE("eine neuere Fassung wird gelesen und gemeldet")
+    SUBCASE("a newer version is read and reported")
     {
-        QJsonObject morgen = alsJson(loop);
-        morgen[QStringLiteral("version")] = morgen.value(QStringLiteral("version")).toInt() + 1;  // eine Fassung von morgen
-        Loop gelesen;
-        QStringList bericht;
-        REQUIRE(fromJson(morgen, gelesen, {}, &bericht));
-        CHECK(bericht.contains(QStringLiteral("File was written by a newer version")));
+        QJsonObject tomorrow = alsJson(loop);
+        tomorrow[QStringLiteral("version")] = tomorrow.value(QStringLiteral("version")).toInt() + 1;  // eine Fassung von morgen
+        Loop loaded;
+        QStringList report;
+        REQUIRE(fromJson(tomorrow, loaded, {}, &report));
+        CHECK(report.contains(QStringLiteral("File was written by a newer version")));
     }
-    SUBCASE("Werte ausserhalb kommen in ihre Grenzen, eine unbekannte Echo-Zeit steht im Bericht")
+    SUBCASE("values outside come into their limits and an unknown echo time is in the report")
     {
         ClipEffects& e = loop.channels[0].clips[0].effects;
         e.hole<ClipEcho>().an = true;
@@ -436,28 +436,28 @@ TEST_CASE("Loop Datei: die Effekte am Clip stehen in Fassung 3, Fassung 2 wird w
         CHECK(loop.channels[0].clips[0].effects.value<ClipDistortion>().mix == 0.0);
 
         QJsonObject json = alsJson(loop);
-        QJsonArray kanaele = json.value(QStringLiteral("channels")).toArray();
-        QJsonObject kanal = kanaele[0].toObject();
-        QJsonArray clips = kanal.value(QStringLiteral("clips")).toArray();
+        QJsonArray channels = json.value(QStringLiteral("channels")).toArray();
+        QJsonObject channel = channels[0].toObject();
+        QJsonArray clips = channel.value(QStringLiteral("clips")).toArray();
         QJsonObject clip = clips[0].toObject();
-        QJsonArray reihe = clip.value(QStringLiteral("path")).toArray();
-        REQUIRE(reihe.size() == 3);  // Distortion, Echo, Reverb
-        QJsonObject echo = reihe[1].toObject();
+        QJsonArray series = clip.value(QStringLiteral("path")).toArray();
+        REQUIRE(series.size() == 3);  // Distortion, Echo, Reverb
+        QJsonObject echo = series[1].toObject();
         REQUIRE(echo.value(QStringLiteral("type")).toString() == QStringLiteral("echo"));
         echo[QStringLiteral("time")] = QStringLiteral("1/3");
-        reihe[1] = echo;
-        clip[QStringLiteral("path")] = reihe;
+        series[1] = echo;
+        clip[QStringLiteral("path")] = series;
         clips[0] = clip;
-        kanal[QStringLiteral("clips")] = clips;
-        kanaele[0] = kanal;
-        json[QStringLiteral("channels")] = kanaele;
-        Loop gelesen;
-        QStringList bericht;
-        REQUIRE(fromJson(json, gelesen, {}, &bericht));
-        CHECK(bericht.contains(QStringLiteral("Unknown echo time '1/3'")));
-        CHECK(gelesen.channels[0].clips[0].effects.value<ClipEcho>().time == EchoTime::DottedEighth);
+        channel[QStringLiteral("clips")] = clips;
+        channels[0] = channel;
+        json[QStringLiteral("channels")] = channels;
+        Loop loaded;
+        QStringList report;
+        REQUIRE(fromJson(json, loaded, {}, &report));
+        CHECK(report.contains(QStringLiteral("Unknown echo time '1/3'")));
+        CHECK(loaded.channels[0].clips[0].effects.value<ClipEcho>().time == EchoTime::DottedEighth);
     }
-    SUBCASE("die Echo-Zeit in Schlaegen")
+    SUBCASE("the echo time in beats")
     {
         CHECK(echoBeats(EchoTime::Sixteenth) == 0.25);
         CHECK(echoBeats(EchoTime::DottedEighth) == 0.75);
@@ -465,85 +465,85 @@ TEST_CASE("Loop Datei: die Effekte am Clip stehen in Fassung 3, Fassung 2 wird w
     }
 }
 
-TEST_CASE("Loop Datei: speichern und laden, Sample-Pfade relativ zur Datei")
+TEST_CASE("Loop file: save and load; sample paths relative to the file")
 {
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    REQUIRE(QDir(ordner.path()).mkpath(QStringLiteral("samples")));
-    const QString clap = ordner.filePath(QStringLiteral("samples/clap.wav"));
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    REQUIRE(QDir(folder.path()).mkpath(QStringLiteral("samples")));
+    const QString clap = folder.filePath(QStringLiteral("samples/clap.wav"));
     {
         QFile f(clap);
         REQUIRE(f.open(QIODevice::WriteOnly));
     }
-    const Loop loop = dateiLoop(clap);
-    const QString pfad = ordner.filePath(QStringLiteral("drums.lvloop"));
-    REQUIRE(saveLoop(loop, pfad));
+    const Loop loop = fileLoop(clap);
+    const QString filePath = folder.filePath(QStringLiteral("drums.lvloop"));
+    REQUIRE(saveLoop(loop, filePath));
 
-    QFile datei(pfad);
-    REQUIRE(datei.open(QIODevice::ReadOnly));
-    const QByteArray inhalt = datei.readAll();
-    datei.close();
-    CHECK(inhalt.contains("\"samples/clap.wav\""));
-    CHECK(inhalt.contains("\"kit:kick\""));
-    CHECK(!inhalt.contains(ordner.path().toUtf8()));
+    QFile file(filePath);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QByteArray content = file.readAll();
+    file.close();
+    CHECK(content.contains("\"samples/clap.wav\""));
+    CHECK(content.contains("\"kit:kick\""));
+    CHECK(!content.contains(folder.path().toUtf8()));
     // die Schritte einer Spur stehen auf EINER Zeile
-    CHECK(inhalt.contains("[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0]"));
+    CHECK(content.contains("[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0]"));
 
-    Loop gelesen;
-    QStringList bericht;
-    REQUIRE(loadLoop(pfad, gelesen, &bericht));
-    CHECK(bericht.isEmpty());
-    CHECK(gelesen == loop);
-    CHECK(gelesen.pattern[0].lanes[1].sound == clap);
+    Loop loaded;
+    QStringList report;
+    REQUIRE(loadLoop(filePath, loaded, &report));
+    CHECK(report.isEmpty());
+    CHECK(loaded == loop);
+    CHECK(loaded.pattern[0].lanes[1].sound == clap);
 
-    SUBCASE("fehlt das Sample, steht es im Bericht — geladen wird trotzdem")
+    SUBCASE("if the sample is missing it is in the report — loading goes on all the same")
     {
         REQUIRE(QFile::remove(clap));
-        REQUIRE(loadLoop(pfad, gelesen, &bericht));
-        REQUIRE(bericht.size() == 1);
-        CHECK(bericht[0].startsWith(QStringLiteral("File not found: ")));
-        CHECK(gelesen == loop);
+        REQUIRE(loadLoop(filePath, loaded, &report));
+        REQUIRE(report.size() == 1);
+        CHECK(report[0].startsWith(QStringLiteral("File not found: ")));
+        CHECK(loaded == loop);
     }
-    SUBCASE("eine Datei, die kein JSON ist, laedt nicht")
+    SUBCASE("a file that is no JSON does not load")
     {
-        const QString kaputt = ordner.filePath(QStringLiteral("kaputt.lvloop"));
-        QFile f(kaputt);
+        const QString broken = folder.filePath(QStringLiteral("kaputt.lvloop"));
+        QFile f(broken);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("kein json");
         f.close();
-        CHECK(!loadLoop(kaputt, gelesen));
-        CHECK(!loadLoop(ordner.filePath(QStringLiteral("gibtsnicht.lvloop")), gelesen));
+        CHECK(!loadLoop(broken, loaded));
+        CHECK(!loadLoop(folder.filePath(QStringLiteral("gibtsnicht.lvloop")), loaded));
     }
 }
 
-TEST_CASE("Loop Datei: das Beispiel in asset/loop laedt ohne Bericht, seine Klaenge liegen im Kit")
+TEST_CASE("Loop file: the example in asset/loop loads without a report and its sounds are in the kit")
 {
     // .../projects/apps/LumiViz/tests/unit/UnitTests -> Wurzel des Repos
-    QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-    for (int i = 0; i < 6; ++i) wurzel.cdUp();
-    const QDir ordner(wurzel.filePath(QStringLiteral("asset/loop")));
-    REQUIRE_MESSAGE(ordner.exists(), ordner.path().toStdString());
+    QDir root = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+    for (int i = 0; i < 6; ++i) root.cdUp();
+    const QDir folder(root.filePath(QStringLiteral("asset/loop")));
+    REQUIRE_MESSAGE(folder.exists(), folder.path().toStdString());
 
     Loop loop;
-    QStringList bericht;
-    REQUIRE(loadLoop(ordner.filePath(QStringLiteral("drums_demo.lvloop")), loop, &bericht));
-    CHECK(bericht.isEmpty());
+    QStringList report;
+    REQUIRE(loadLoop(folder.filePath(QStringLiteral("drums_demo.lvloop")), loop, &report));
+    CHECK(report.isEmpty());
     CHECK(loop.pattern.size() == 4u);
     CHECK(loop.channels.size() == 2u);
     CHECK(loop.passBars() == 16);
-    const QStringList namen = loop.soundNames();
-    CHECK(namen.size() == 6);
-    for (const QString& klang : namen)
+    const QStringList names = loop.soundNames();
+    CHECK(names.size() == 6);
+    for (const QString& sound : names)
     {
-        REQUIRE_MESSAGE(isKitSound(klang), klang.toStdString());
-        const QString datei = QStringLiteral("kit/%1.wav").arg(klang.mid(4));
-        CHECK_MESSAGE(ordner.exists(datei), datei.toStdString());
+        REQUIRE_MESSAGE(isKitSound(sound), sound.toStdString());
+        const QString file = QStringLiteral("kit/%1.wav").arg(sound.mid(4));
+        CHECK_MESSAGE(folder.exists(file), file.toStdString());
     }
     // jeder Klang des Kits kommt im Beispiel vor
-    for (const QString& datei : QDir(ordner.filePath(QStringLiteral("kit"))).entryList({QStringLiteral("*.wav")}))
+    for (const QString& file : QDir(folder.filePath(QStringLiteral("kit"))).entryList({QStringLiteral("*.wav")}))
     {
-        const QString klang = QStringLiteral("kit:") + QFileInfo(datei).completeBaseName();
-        CHECK_MESSAGE(namen.contains(klang), klang.toStdString());
+        const QString sound = QStringLiteral("kit:") + QFileInfo(file).completeBaseName();
+        CHECK_MESSAGE(names.contains(sound), sound.toStdString());
     }
 }
 
@@ -551,24 +551,24 @@ TEST_CASE("Loop Datei: das Beispiel in asset/loop laedt ohne Bericht, seine Klae
 // Rechenkern: der Ablauf
 // =============================================================================
 
-TEST_CASE("Loop Ablauf: Stimmen, Stellen und Lautstaerken der Schlaege")
+TEST_CASE("Loop procedure: voices; positions and volumes of the strikes")
 {
     Loop loop = drumLoop();
-    const Procedure ablauf = plane(loop, kKernRate);
+    const Procedure procedure = plane(loop, kCoreRate);
 
-    CHECK(ablauf.rate == kKernRate);
-    CHECK(ablauf.stepFrames == doctest::Approx(5512.5));
-    CHECK(ablauf.passFrames == 352800);  // vier Takte zu 16 Schritten
-    CHECK(ablauf.soundNames == QStringList{QStringLiteral("kit:kick"), QStringLiteral("kit:snare"),
+    CHECK(procedure.rate == kCoreRate);
+    CHECK(procedure.stepFrames == doctest::Approx(5512.5));
+    CHECK(procedure.passFrames == 352800);  // vier Takte zu 16 Schritten
+    CHECK(procedure.soundNames == QStringList{QStringLiteral("kit:kick"), QStringLiteral("kit:snare"),
                                            QStringLiteral("kit:hat_closed")});
     // je Spur eine Stimme; zwei Spuren teilen sich den Klang, nicht die Stimme
-    REQUIRE(ablauf.voices.size() == 4u);
-    CHECK(ablauf.voices[0].sound == 0);
-    CHECK(ablauf.voices[1].sound == 1);
-    CHECK(ablauf.voices[2].sound == 2);
-    CHECK(ablauf.voices[3].sound == 0);
+    REQUIRE(procedure.voices.size() == 4u);
+    CHECK(procedure.voices[0].sound == 0);
+    CHECK(procedure.voices[1].sound == 1);
+    CHECK(procedure.voices[2].sound == 2);
+    CHECK(procedure.voices[3].sound == 0);
     // Kick auf 1, 5, 9, 13 des ersten Takts
-    const std::vector<Strike>& kick = ablauf.voices[0].strikes;
+    const std::vector<Strike>& kick = procedure.voices[0].strikes;
     REQUIRE(kick.size() == 4u);
     CHECK(kick[0].frame == 0);
     CHECK(kick[1].frame == 22050);
@@ -577,293 +577,293 @@ TEST_CASE("Loop Ablauf: Stimmen, Stellen und Lautstaerken der Schlaege")
     CHECK(kick[0].left == 1.0f);
     CHECK(kick[0].right == 1.0f);
     // Snare: Spur 0.9
-    REQUIRE(ablauf.voices[1].strikes.size() == 2u);
-    CHECK(ablauf.voices[1].strikes[0].left == doctest::Approx(0.9f));
+    REQUIRE(procedure.voices[1].strikes.size() == 2u);
+    CHECK(procedure.voices[1].strikes[0].left == doctest::Approx(0.9f));
     // Hi-Hat: Spur 0.6, Panorama 0.2 nach rechts — links faellt ab, rechts bleibt
-    const std::vector<Strike>& hat = ablauf.voices[2].strikes;
-    REQUIRE(hat.size() == 2u);
-    CHECK(hat[0].left == doctest::Approx(0.48f));
-    CHECK(hat[0].right == doctest::Approx(0.6f));
-    CHECK(hat[1].frame == 11025);  // Schritt 3
-    CHECK(hat[1].left == doctest::Approx(0.24f));
-    CHECK(hat[1].right == doctest::Approx(0.3f));
+    const std::vector<Strike>& hiHat = procedure.voices[2].strikes;
+    REQUIRE(hiHat.size() == 2u);
+    CHECK(hiHat[0].left == doctest::Approx(0.48f));
+    CHECK(hiHat[0].right == doctest::Approx(0.6f));
+    CHECK(hiHat[1].frame == 11025);  // Schritt 3
+    CHECK(hiHat[1].left == doctest::Approx(0.24f));
+    CHECK(hiHat[1].right == doctest::Approx(0.3f));
     // der letzte Schritt des Musters: 63 x 5512,5 = 347287,5
-    REQUIRE(ablauf.voices[3].strikes.size() == 1u);
-    CHECK(ablauf.voices[3].strikes[0].frame == 347288);
+    REQUIRE(procedure.voices[3].strikes.size() == 1u);
+    CHECK(procedure.voices[3].strikes[0].frame == 347288);
 
-    SUBCASE("die Lautstaerke des Loops gilt fuer alle Spuren")
+    SUBCASE("the volume of the loop applies to all tracks")
     {
         loop.loudness = 0.5;
-        const Procedure leiser = plane(loop, kKernRate);
-        CHECK(leiser.voices[0].strikes[0].left == 0.5f);
-        CHECK(leiser.voices[2].strikes[0].right == doctest::Approx(0.3f));
+        const Procedure softer = plane(loop, kCoreRate);
+        CHECK(softer.voices[0].strikes[0].left == 0.5f);
+        CHECK(softer.voices[2].strikes[0].right == doctest::Approx(0.3f));
     }
-    SUBCASE("eine stumme Spur hat keine Stimme")
+    SUBCASE("a muted track has no voice")
     {
         loop.pattern[0].lanes[0].muted = true;
-        const Procedure ohneKick = plane(loop, kKernRate);
-        REQUIRE(ohneKick.voices.size() == 3u);
-        CHECK(ohneKick.voices[0].sound == 1);
-        CHECK(ohneKick.passFrames == 352800);
+        const Procedure withoutKick = plane(loop, kCoreRate);
+        REQUIRE(withoutKick.voices.size() == 3u);
+        CHECK(withoutKick.voices[0].sound == 1);
+        CHECK(withoutKick.passFrames == 352800);
     }
-    SUBCASE("ein Kanal, der aus ist, hat keine Stimmen — der Durchlauf bleibt gleich lang")
+    SUBCASE("a channel that is off has no voices — the pass stays equally long")
     {
         loop.channels[0].an = false;
-        const Procedure still = plane(loop, kKernRate);
+        const Procedure still = plane(loop, kCoreRate);
         CHECK(still.voices.empty());
         CHECK(still.passFrames == 352800);
     }
-    SUBCASE("ein Clip wiederholt sein Muster")
+    SUBCASE("a clip repeats its pattern")
     {
         loop.channels[0].clips[0].repeats = 2;
-        const Procedure doppelt = plane(loop, kKernRate);
-        CHECK(doppelt.passFrames == 2 * 352800);
-        REQUIRE(doppelt.voices.size() == 4u);  // dieselben Stimmen, mehr Schlaege
-        REQUIRE(doppelt.voices[0].strikes.size() == 8u);
-        CHECK(doppelt.voices[0].strikes[4].frame == 352800);
-        CHECK(doppelt.voices[0].strikes[7].frame == 352800 + 66150);
+        const Procedure doubled = plane(loop, kCoreRate);
+        CHECK(doubled.passFrames == 2 * 352800);
+        REQUIRE(doubled.voices.size() == 4u);  // dieselben Stimmen, mehr Schlaege
+        REQUIRE(doubled.voices[0].strikes.size() == 8u);
+        CHECK(doubled.voices[0].strikes[4].frame == 352800);
+        CHECK(doubled.voices[0].strikes[7].frame == 352800 + 66150);
     }
-    SUBCASE("ein Clip beginnt an seinem Takt, davor ist Stille")
+    SUBCASE("a clip starts at its bar and before it there is silence")
     {
         loop.channels[0].clips[0].startBar = 4;
-        const Procedure spaeter = plane(loop, kKernRate);
-        CHECK(spaeter.passFrames == 2 * 352800);
-        CHECK(spaeter.voices[0].strikes[0].frame == 352800);
+        const Procedure later = plane(loop, kCoreRate);
+        CHECK(later.passFrames == 2 * 352800);
+        CHECK(later.voices[0].strikes[0].frame == 352800);
     }
-    SUBCASE("zwei Clips desselben Musters im Kanal sind dieselben Stimmen")
+    SUBCASE("two clips of the same pattern in the channel are the same voices")
     {
         loop.channels[0].clips.push_back({QStringLiteral("Drums"), 8, 1});
-        const Procedure zwei = plane(loop, kKernRate);
-        CHECK(zwei.passFrames == 3 * 352800);
-        REQUIRE(zwei.voices.size() == 4u);
-        REQUIRE(zwei.voices[0].strikes.size() == 8u);
-        CHECK(zwei.voices[0].strikes[4].frame == 2 * 352800);
+        const Procedure two = plane(loop, kCoreRate);
+        CHECK(two.passFrames == 3 * 352800);
+        REQUIRE(two.voices.size() == 4u);
+        REQUIRE(two.voices[0].strikes.size() == 8u);
+        CHECK(two.voices[0].strikes[4].frame == 2 * 352800);
     }
-    SUBCASE("dasselbe Muster in einem zweiten Kanal sind eigene Stimmen")
+    SUBCASE("the same pattern in a second channel makes voices of its own")
     {
         loop.channels.push_back({QStringLiteral("K2"), true, {{QStringLiteral("Drums"), 0, 1}}});
-        const Procedure zwei = plane(loop, kKernRate);
-        CHECK(zwei.voices.size() == 8u);
-        CHECK(zwei.passFrames == 352800);
+        const Procedure two = plane(loop, kCoreRate);
+        CHECK(two.voices.size() == 8u);
+        CHECK(two.passFrames == 352800);
     }
-    SUBCASE("das Tempo und die Abtastrate bestimmen die Stellen")
+    SUBCASE("the tempo and the sample rate determine the positions")
     {
         loop.bpm = 60.0;
-        CHECK(plane(loop, kKernRate).voices[0].strikes[1].frame == 44100);
+        CHECK(plane(loop, kCoreRate).voices[0].strikes[1].frame == 44100);
         CHECK(plane(loop, 48000).voices[0].strikes[1].frame == 48000);
         CHECK(plane(loop, 48000).passFrames == 16 * 48000);
         CHECK(plane(loop, 0).passFrames == 0);
         CHECK(plane(loop, 0).voices.empty());
     }
-    SUBCASE("eine Spur ohne Klang hat eine Stimme, die schweigt")
+    SUBCASE("a track without a sound has a voice that is silent")
     {
         loop.pattern[0].lanes[1].sound.clear();
-        const Procedure ohne = plane(loop, kKernRate);
-        CHECK(ohne.soundNames.size() == 2);
-        CHECK(ohne.voices[1].sound == -1);
+        const Procedure without = plane(loop, kCoreRate);
+        CHECK(without.soundNames.size() == 2);
+        CHECK(without.voices[1].sound == -1);
     }
 }
 
-TEST_CASE("Loop Ablauf: Swing verzoegert jeden zweiten Schritt")
+TEST_CASE("Loop procedure: swing delays every second step")
 {
-    Loop loop = kleinLoop({1, 1, 1, 1});
+    Loop loop = smallLoop({1, 1, 1, 1});
     {
-        const Procedure gerade = plane(loop, kKernRate);
-        REQUIRE(gerade.voices.size() == 1u);
-        const std::vector<Strike>& s = gerade.voices[0].strikes;
+        const Procedure straight = plane(loop, kCoreRate);
+        REQUIRE(straight.voices.size() == 1u);
+        const std::vector<Strike>& s = straight.voices[0].strikes;
         REQUIRE(s.size() == 4u);
-        CHECK(gerade.passFrames == kKlein);
+        CHECK(straight.passFrames == kSmall);
         CHECK(s[1].frame == 5513);   // 5512,5 gerundet
         CHECK(s[2].frame == 11025);
         CHECK(s[3].frame == 16538);  // 16537,5 gerundet
     }
     loop.swing = 1.0;  // ein halber Schritt
     {
-        const Procedure voll = plane(loop, kKernRate);
-        const std::vector<Strike>& s = voll.voices[0].strikes;
-        CHECK(voll.passFrames == kKlein);
+        const Procedure full = plane(loop, kCoreRate);
+        const std::vector<Strike>& s = full.voices[0].strikes;
+        CHECK(full.passFrames == kSmall);
         CHECK(s[0].frame == 0);
         CHECK(s[1].frame == 8269);   // 1,5 Schritte = 8268,75
         CHECK(s[2].frame == 11025);  // der dritte bleibt
         CHECK(s[3].frame == 19294);  // 3,5 Schritte = 19293,75
     }
     loop.swing = 0.5;
-    CHECK(plane(loop, kKernRate).voices[0].strikes[1].frame == 6891);  // 1,25 Schritte = 6890,625
+    CHECK(plane(loop, kCoreRate).voices[0].strikes[1].frame == 6891);  // 1,25 Schritte = 6890,625
 }
 
 // =============================================================================
 // Rechenkern: die Abtastwerte
 // =============================================================================
 
-TEST_CASE("Loop Rechenkern: jeder Schlag liegt auf dem Abtastwert, mit seiner Lautstaerke")
+TEST_CASE("Loop core: every strike lies on the sample with its volume")
 {
-    const Procedure ablauf = plane(kleinLoop({1, 0, 0.5, 0}), kKernRate);
-    Sound klang;
-    klang.data = {0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f};  // drei Abtastwerte, rechts gespiegelt
-    const std::vector<float> block = rechneBereich(ablauf, {klang}, 0, static_cast<int>(2 * kKlein));
+    const Procedure procedure = plane(smallLoop({1, 0, 0.5, 0}), kCoreRate);
+    Sound sound;
+    sound.data = {0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f};  // drei Abtastwerte, rechts gespiegelt
+    const std::vector<float> block = computeRange(procedure, {sound}, 0, static_cast<int>(2 * kSmall));
 
-    int klingt = 0;
+    int isPlaying = 0;
     for (std::size_t i = 0; i < block.size(); i += 2)
-        if (block[i] != 0.0f) ++klingt;
-    CHECK(klingt == 12);  // zwei Schlaege, zwei Durchlaeufe, je drei Abtastwerte
-    CHECK(linksBei(block, 0) == 0.1f);
+        if (block[i] != 0.0f) ++isPlaying;
+    CHECK(isPlaying == 12);  // zwei Schlaege, zwei Durchlaeufe, je drei Abtastwerte
+    CHECK(leftAt(block, 0) == 0.1f);
     CHECK(block[1] == -0.1f);
-    CHECK(linksBei(block, 1) == 0.2f);
-    CHECK(linksBei(block, 2) == 0.3f);
-    CHECK(linksBei(block, 3) == 0.0f);
-    CHECK(linksBei(block, 11024) == 0.0f);
-    CHECK(linksBei(block, 11025) == 0.1f * 0.5f);
-    CHECK(linksBei(block, 11027) == 0.3f * 0.5f);
+    CHECK(leftAt(block, 1) == 0.2f);
+    CHECK(leftAt(block, 2) == 0.3f);
+    CHECK(leftAt(block, 3) == 0.0f);
+    CHECK(leftAt(block, 11024) == 0.0f);
+    CHECK(leftAt(block, 11025) == 0.1f * 0.5f);
+    CHECK(leftAt(block, 11027) == 0.3f * 0.5f);
     // der zweite Durchlauf
-    CHECK(linksBei(block, kKlein - 1) == 0.0f);
-    CHECK(linksBei(block, kKlein) == 0.1f);
-    CHECK(linksBei(block, kKlein + 11026) == 0.2f * 0.5f);
+    CHECK(leftAt(block, kSmall - 1) == 0.0f);
+    CHECK(leftAt(block, kSmall) == 0.1f);
+    CHECK(leftAt(block, kSmall + 11026) == 0.2f * 0.5f);
 }
 
-TEST_CASE("Loop Rechenkern: dieselben Werte, gleich in welchen Bloecken und von wo gerechnet wird")
+TEST_CASE("Loop core: the same values no matter in which blocks and from where it is computed")
 {
     // zwei Kanaele, zwei Muster, ein wiederholter Clip, Swing; drei Klaenge
     Loop loop;
     loop.loudness = 1.0;
     loop.beatsPerBar = 1;
     loop.swing = 0.3;
-    Pattern eins;
-    eins.name = QStringLiteral("P1");
-    eins.lanes = {{QStringLiteral("A"), QStringLiteral("a.wav"), 1.0, 0.0, false},
+    Pattern one;
+    one.name = QStringLiteral("P1");
+    one.lanes = {{QStringLiteral("A"), QStringLiteral("a.wav"), 1.0, 0.0, false},
                    {QStringLiteral("B"), QStringLiteral("b.wav"), 0.8, -0.4, false},
                    {QStringLiteral("C"), QStringLiteral("a.wav"), 0.5, 0.5, false}};
-    eins.rows = {{1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0},
+    one.rows = {{1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0},
                    {0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0.5, 0, 0, 0, 1, 1},
                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
-    Pattern zwei;
-    zwei.name = QStringLiteral("P2");
-    zwei.lanes = {{QStringLiteral("D"), QStringLiteral("c.wav"), 1.0, 0.0, false}};
-    zwei.rows = {{0.7, 0, 0, 0, 0, 0, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, 1}};
-    loop.pattern = {eins, zwei};
+    Pattern two;
+    two.name = QStringLiteral("P2");
+    two.lanes = {{QStringLiteral("D"), QStringLiteral("c.wav"), 1.0, 0.0, false}};
+    two.rows = {{0.7, 0, 0, 0, 0, 0, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, 1}};
+    loop.pattern = {one, two};
     loop.channels = {{QStringLiteral("K1"), true, {{QStringLiteral("P1"), 0, 2}}},
                     {QStringLiteral("K2"), true, {{QStringLiteral("P2"), 4, 1}}}};
     loop.sanitize();
-    const Procedure ablauf = plane(loop, kKernRate);
-    REQUIRE(ablauf.passFrames == 2 * kKlein);
-    REQUIRE(ablauf.soundNames.size() == 3);
-    REQUIRE(ablauf.voices.size() == 4u);
+    const Procedure procedure = plane(loop, kCoreRate);
+    REQUIRE(procedure.passFrames == 2 * kSmall);
+    REQUIRE(procedure.soundNames.size() == 3);
+    REQUIRE(procedure.voices.size() == 4u);
     // Klaenge verschieden lang: kuerzer und laenger als der Abstand der Schlaege
-    const std::vector<Sound> klaenge = {bunterKlang(3000, 1), bunterKlang(9000, 2), bunterKlang(20000, 4)};
-    const int gesamt = static_cast<int>(3 * 2 * kKlein);  // drei Durchlaeufe
-    const std::vector<float> amStueck = rechneBereich(ablauf, klaenge, 0, gesamt);
+    const std::vector<Sound> sounds = {variedSound(3000, 1), variedSound(9000, 2), variedSound(20000, 4)};
+    const int total = static_cast<int>(3 * 2 * kSmall);  // drei Durchlaeufe
+    const std::vector<float> inOnePiece = computeRange(procedure, sounds, 0, total);
 
-    SUBCASE("in ungleichen Bloecken")
+    SUBCASE("in unequal blocks")
     {
-        std::vector<float> gestueckelt(amStueck.size(), 9.0f);
-        const int groessen[] = {1, 7, 441, 220, 8167, 3, 1024};
-        std::int64_t stelle = 0;
-        for (int i = 0; stelle < gesamt; ++i)
+        std::vector<float> inBlocks(inOnePiece.size(), 9.0f);
+        const int sizes[] = {1, 7, 441, 220, 8167, 3, 1024};
+        std::int64_t position = 0;
+        for (int i = 0; position < total; ++i)
         {
-            const int frames = static_cast<int>(std::min<std::int64_t>(groessen[i % 7], gesamt - stelle));
-            compute(ablauf, geteilt(klaenge), stelle, frames, gestueckelt.data() + 2 * stelle);
-            stelle += frames;
+            const int frames = static_cast<int>(std::min<std::int64_t>(sizes[i % 7], total - position));
+            compute(procedure, shared(sounds), position, frames, inBlocks.data() + 2 * position);
+            position += frames;
         }
-        CHECK(std::memcmp(gestueckelt.data(), amStueck.data(), amStueck.size() * sizeof(float)) == 0);
+        CHECK(std::memcmp(inBlocks.data(), inOnePiece.data(), inOnePiece.size() * sizeof(float)) == 0);
     }
-    SUBCASE("mitten hinein, auch ueber die Grenze eines Durchlaufs")
+    SUBCASE("right into the middle and also across the border of a pass")
     {
-        for (const std::int64_t von : {std::int64_t{200000}, 2 * kKlein - 2500, kKlein + 5513})
+        for (const std::int64_t from : {std::int64_t{200000}, 2 * kSmall - 2500, kSmall + 5513})
         {
-            const std::vector<float> teil = rechneBereich(ablauf, klaenge, von, 5000);
-            CHECK(std::memcmp(teil.data(), amStueck.data() + 2 * von, teil.size() * sizeof(float)) == 0);
+            const std::vector<float> part = computeRange(procedure, sounds, from, 5000);
+            CHECK(std::memcmp(part.data(), inOnePiece.data() + 2 * from, part.size() * sizeof(float)) == 0);
         }
     }
-    SUBCASE("vor dem Anfang ist Stille")
+    SUBCASE("before the start there is silence")
     {
-        const std::vector<float> teil = rechneBereich(ablauf, klaenge, -100, 300);
-        for (std::size_t i = 0; i < 200; ++i) CHECK(teil[i] == 0.0f);
-        CHECK(std::memcmp(teil.data() + 200, amStueck.data(), 400 * sizeof(float)) == 0);
-        const std::vector<float> ganzDavor = rechneBereich(ablauf, klaenge, -500, 100);
-        CHECK(std::all_of(ganzDavor.begin(), ganzDavor.end(), [](float w) { return w == 0.0f; }));
+        const std::vector<float> part = computeRange(procedure, sounds, -100, 300);
+        for (std::size_t i = 0; i < 200; ++i) CHECK(part[i] == 0.0f);
+        CHECK(std::memcmp(part.data() + 200, inOnePiece.data(), 400 * sizeof(float)) == 0);
+        const std::vector<float> entirelyBefore = computeRange(procedure, sounds, -500, 100);
+        CHECK(std::all_of(entirelyBefore.begin(), entirelyBefore.end(), [](float w) { return w == 0.0f; }));
     }
-    SUBCASE("es klingt ueberhaupt etwas, in beiden Haelften des Durchlaufs")
+    SUBCASE("something sounds at all in both halves of the pass")
     {
-        const auto klingt = [&](std::int64_t von, std::int64_t bis) {
-            return std::any_of(amStueck.begin() + 2 * von, amStueck.begin() + 2 * bis,
+        const auto isPlaying = [&](std::int64_t from, std::int64_t to) {
+            return std::any_of(inOnePiece.begin() + 2 * from, inOnePiece.begin() + 2 * to,
                                [](float w) { return w != 0.0f; });
         };
-        CHECK(klingt(0, kKlein));
-        CHECK(klingt(kKlein, 2 * kKlein));
+        CHECK(isPlaying(0, kSmall));
+        CHECK(isPlaying(kSmall, 2 * kSmall));
     }
 }
 
-TEST_CASE("Loop Rechenkern: ein neuer Schlag schneidet den klingenden derselben Stimme ab")
+TEST_CASE("Loop core: a new strike cuts off the sounding one of the same voice")
 {
     // zwei Schlaege im Abstand von 5513 Abtastwerten, der Klang ist 10000 lang
-    const Procedure ablauf = plane(kleinLoop({1, 1, 0, 0}), kKernRate);
-    const std::vector<float> block = rechneBereich(ablauf, {gleichKlang(10000, 1.0f)}, 0, 22050);
+    const Procedure procedure = plane(smallLoop({1, 1, 0, 0}), kCoreRate);
+    const std::vector<float> block = computeRange(procedure, {constantSound(10000, 1.0f)}, 0, 22050);
 
-    CHECK(linksBei(block, 5512) == 1.0f);                   // der erste allein
-    CHECK(linksBei(block, 5513) == 2.0f);                   // der zweite setzt ein, der erste noch voll
-    CHECK(linksBei(block, 5513 + 32) == 1.5f);              // der erste auf halbem Weg
-    CHECK(linksBei(block, 5513 + 63) == 1.0f + 1.0f / 64.0f);
-    CHECK(linksBei(block, 5513 + kCutFrames) == 1.0f);  // der erste ist weg
-    CHECK(linksBei(block, 9999) == 1.0f);
-    CHECK(linksBei(block, 10000) == 1.0f);                  // ohne Schnitt endete der erste hier
-    CHECK(linksBei(block, 5513 + 9999) == 1.0f);            // der zweite klingt aus
-    CHECK(linksBei(block, 5513 + 10000) == 0.0f);
+    CHECK(leftAt(block, 5512) == 1.0f);                   // der erste allein
+    CHECK(leftAt(block, 5513) == 2.0f);                   // der zweite setzt ein, der erste noch voll
+    CHECK(leftAt(block, 5513 + 32) == 1.5f);              // der erste auf halbem Weg
+    CHECK(leftAt(block, 5513 + 63) == 1.0f + 1.0f / 64.0f);
+    CHECK(leftAt(block, 5513 + kCutFrames) == 1.0f);  // der erste ist weg
+    CHECK(leftAt(block, 9999) == 1.0f);
+    CHECK(leftAt(block, 10000) == 1.0f);                  // ohne Schnitt endete der erste hier
+    CHECK(leftAt(block, 5513 + 9999) == 1.0f);            // der zweite klingt aus
+    CHECK(leftAt(block, 5513 + 10000) == 0.0f);
 
-    SUBCASE("verschiedene Stimmen schneiden einander nicht — sie addieren sich")
+    SUBCASE("different voices do not cut each other — they add up")
     {
-        Loop loop = kleinLoop({1, 0, 0, 0});
+        Loop loop = smallLoop({1, 0, 0, 0});
         loop.pattern[0].lanes.push_back({QStringLiteral("B"), QStringLiteral("a.wav"), 1.0, 0.0, false});
         loop.pattern[0].rows.push_back({0, 1, 0, 0});
         loop.sanitize();
-        const std::vector<float> beide =
-            rechneBereich(plane(loop, kKernRate), {gleichKlang(10000, 1.0f)}, 0, 22050);
-        CHECK(linksBei(beide, 5513 + 200) == 2.0f);  // weit hinter jeder Blende: beide voll
-        CHECK(linksBei(beide, 9999) == 2.0f);
-        CHECK(linksBei(beide, 10000) == 1.0f);       // der erste ist ausgeklungen
+        const std::vector<float> both =
+            computeRange(plane(loop, kCoreRate), {constantSound(10000, 1.0f)}, 0, 22050);
+        CHECK(leftAt(both, 5513 + 200) == 2.0f);  // weit hinter jeder Blende: beide voll
+        CHECK(leftAt(both, 9999) == 2.0f);
+        CHECK(leftAt(both, 10000) == 1.0f);       // der erste ist ausgeklungen
     }
 }
 
-TEST_CASE("Loop Rechenkern: der Ausklang reicht in den naechsten Durchlauf, vor dem ersten gibt es keinen")
+TEST_CASE("Loop core: the release tail reaches into the next pass and before the first there is none")
 {
     // ein Schlag auf dem letzten Schritt (15 x 5512,5 = 82687,5), der Klang ist 10000 lang
-    std::vector<double> zeile(16, 0.0);
-    zeile[15] = 1.0;
-    const Procedure ablauf = plane(kleinLoop(zeile), kKernRate);
+    std::vector<double> row(16, 0.0);
+    row[15] = 1.0;
+    const Procedure procedure = plane(smallLoop(row), kCoreRate);
     const std::vector<float> block =
-        rechneBereich(ablauf, {gleichKlang(10000, 1.0f)}, 0, static_cast<int>(2 * kKlein));
+        computeRange(procedure, {constantSound(10000, 1.0f)}, 0, static_cast<int>(2 * kSmall));
 
-    CHECK(linksBei(block, 0) == 0.0f);  // kein Ausklang eines Durchlaufs davor
-    CHECK(linksBei(block, 82687) == 0.0f);
-    CHECK(linksBei(block, 82688) == 1.0f);
-    CHECK(linksBei(block, kKlein) == 1.0f);  // ueber die Grenze hinweg
-    CHECK(linksBei(block, 92687) == 1.0f);
-    CHECK(linksBei(block, 92688) == 0.0f);
-    CHECK(linksBei(block, kKlein + 82688) == 1.0f);
+    CHECK(leftAt(block, 0) == 0.0f);  // kein Ausklang eines Durchlaufs davor
+    CHECK(leftAt(block, 82687) == 0.0f);
+    CHECK(leftAt(block, 82688) == 1.0f);
+    CHECK(leftAt(block, kSmall) == 1.0f);  // ueber die Grenze hinweg
+    CHECK(leftAt(block, 92687) == 1.0f);
+    CHECK(leftAt(block, 92688) == 0.0f);
+    CHECK(leftAt(block, kSmall + 82688) == 1.0f);
 }
 
-TEST_CASE("Loop Rechenkern: wo nichts zu spielen ist, ist Stille")
+TEST_CASE("Loop core: where there is nothing to play there is silence")
 {
     const auto still = [](const std::vector<float>& block) {
         return std::all_of(block.begin(), block.end(), [](float w) { return w == 0.0f; });
     };
-    SUBCASE("ein leerer Loop")
+    SUBCASE("an empty loop")
     {
-        Loop leer;
-        leer.sanitize();
-        const Procedure ablauf = plane(leer, kKernRate);
-        CHECK(ablauf.passFrames == kKlein);  // ein Takt zu 16 Schritten
-        CHECK(still(rechneBereich(ablauf, {}, 0, 1000)));
+        Loop empty;
+        empty.sanitize();
+        const Procedure procedure = plane(empty, kCoreRate);
+        CHECK(procedure.passFrames == kSmall);  // ein Takt zu 16 Schritten
+        CHECK(still(computeRange(procedure, {}, 0, 1000)));
     }
-    SUBCASE("eine Stimme ohne Klang")
+    SUBCASE("a voice without a sound")
     {
-        const Procedure ablauf = plane(kleinLoop({1, 1, 1, 1}), kKernRate);
-        CHECK(still(rechneBereich(ablauf, {}, 0, 1000)));
-        CHECK(still(rechneBereich(ablauf, {Sound{}}, 0, 1000)));
-        const Procedure ohneKlang = plane(kleinLoop({1, 1, 1, 1}, QString()), kKernRate);
-        CHECK(still(rechneBereich(ohneKlang, {gleichKlang(100, 1.0f)}, 0, 1000)));
+        const Procedure procedure = plane(smallLoop({1, 1, 1, 1}), kCoreRate);
+        CHECK(still(computeRange(procedure, {}, 0, 1000)));
+        CHECK(still(computeRange(procedure, {Sound{}}, 0, 1000)));
+        const Procedure withoutSound = plane(smallLoop({1, 1, 1, 1}, QString()), kCoreRate);
+        CHECK(still(computeRange(withoutSound, {constantSound(100, 1.0f)}, 0, 1000)));
     }
-    SUBCASE("ein Ablauf ohne Rate")
+    SUBCASE("a procedure without a rate")
     {
-        const Procedure ablauf = plane(kleinLoop({1, 1, 1, 1}), 0);
-        CHECK(still(rechneBereich(ablauf, {gleichKlang(100, 1.0f)}, 0, 1000)));
+        const Procedure procedure = plane(smallLoop({1, 1, 1, 1}), 0);
+        CHECK(still(computeRange(procedure, {constantSound(100, 1.0f)}, 0, 1000)));
     }
 }

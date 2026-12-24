@@ -26,7 +26,7 @@ using namespace lumi::pixelfilter;
 // Fragment-Wrapper
 // =============================================================================
 
-TEST_CASE("PixelFilter: Wrapper traegt #line 1 vor dem Nutzer-Code")
+TEST_CASE("PixelFilter: wrapper carries #line 1 before the user code")
 {
     const std::string userCode =
         "vec4 farbe(vec2 uv, vec4 src) { return vec4(1.0 - src.rgb, 1.0); }";
@@ -42,7 +42,7 @@ TEST_CASE("PixelFilter: Wrapper traegt #line 1 vor dem Nutzer-Code")
     CHECK(wrapped.rfind("#version 330 core", 0) == 0);
 }
 
-TEST_CASE("PixelFilter: leerer Code wird zur Identitaet")
+TEST_CASE("PixelFilter: empty code becomes the identity")
 {
     const std::string wrapped = wrapFragment("");
     CHECK(wrapped.find("vec4 farbe(vec2 uv, vec4 src) { return src; }") !=
@@ -52,7 +52,7 @@ TEST_CASE("PixelFilter: leerer Code wird zur Identitaet")
     CHECK(wrapped.find("filter(") == std::string::npos);
 }
 
-TEST_CASE("PixelFilter: Uniform-Satz im Praeludium (Vertrag der Referenzseite)")
+TEST_CASE("PixelFilter: uniform set in the prelude (contract of the reference page)")
 {
     const std::string wrapped =
         wrapFragment("vec4 farbe(vec2 uv, vec4 src) { return src; }");
@@ -67,7 +67,7 @@ TEST_CASE("PixelFilter: Uniform-Satz im Praeludium (Vertrag der Referenzseite)")
     }
 }
 
-TEST_CASE("PixelFilter: Epilog mischt ueber uMixAmount gegen das Original")
+TEST_CASE("PixelFilter: epilogue mixes against the original by uMixAmount")
 {
     const std::string wrapped = wrapFragment("");
     // Der Mix-Vertrag lebt im Epilog — Beautify/Editoren duerfen sich darauf
@@ -76,7 +76,7 @@ TEST_CASE("PixelFilter: Epilog mischt ueber uMixAmount gegen das Original")
     CHECK(wrapped.find("clamp(uMixAmount, 0.0, 1.0)") != std::string::npos);
 }
 
-TEST_CASE("PixelFilter: Starter definiert farbe() und nutzt Audio + Nachbarn")
+TEST_CASE("PixelFilter: starter defines farbe() and uses audio + neighbors")
 {
     const std::string starter = starterFilter();
     CHECK(starter.find("vec4 farbe(vec2 uv, vec4 src)") != std::string::npos);
@@ -88,7 +88,7 @@ TEST_CASE("PixelFilter: Starter definiert farbe() und nutzt Audio + Nachbarn")
 // Serializer-Roundtrip
 // =============================================================================
 
-TEST_CASE("PixelFilter: ChainSerializer-Roundtrip erhaelt alle Felder")
+TEST_CASE("PixelFilter: ChainSerializer round trip keeps all fields")
 {
     using namespace lumi::multieffect;
     PixelFilterParams p;
@@ -118,7 +118,7 @@ TEST_CASE("PixelFilter: ChainSerializer-Roundtrip erhaelt alle Felder")
     CHECK(effectTypeKey(back.children[0].params) == "pixelFilter");
 }
 
-TEST_CASE("PixelFilter: Leser klemmt den Mix auf 0..1")
+TEST_CASE("PixelFilter: reader clamps the mix to 0..1")
 {
     using namespace lumi::multieffect;
     ChainNode root;

@@ -51,145 +51,145 @@ namespace hoerliste
 {
 
 /// Ein gerechneter Klang der Liste: Stereo, verschraenkt.
-struct Klang
+struct Sound
 {
     QString id;
-    QString datei;  ///< relativ zur Liste, `klaenge/<id>.wav`
-    std::vector<float> daten;
+    QString file;  ///< relativ zur Liste, `klaenge/<id>.wav`
+    std::vector<float> data;
 };
 
 /// Was `gleicheAn` getan hat.
-struct Pegel
+struct Level
 {
-    double ziel = 0.0;       ///< der gemeinsame Pegel in LUFS
-    QStringList stille;      ///< herausgenommen (PN2 a)
-    QStringList aufgefuellt; ///< auf 0,4 s aufgefuellt (KZ1 a)
+    double target = 0.0;       ///< der gemeinsame Pegel in LUFS
+    QStringList muted;      ///< herausgenommen (PN2 a)
+    QStringList padded; ///< auf 0,4 s aufgefuellt (KZ1 a)
 };
 
-inline float spitzeVon(const std::vector<float>& daten)
+inline float peakOf(const std::vector<float>& data)
 {
     float s = 0.0f;
-    for (const float x : daten) s = std::max(s, std::abs(x));
+    for (const float x : data) s = std::max(s, std::abs(x));
     return s;
 }
 
 /// KZ1 a, PN2 a, PN1 a — nimmt die stillen Klaenge aus `klaenge` heraus und regelt die uebrigen auf einen gemeinsamen
 /// Pegel: hoechstens `zielHoechstens`, so tief, dass keine Spitze ueber `spitzeHoechstens` kommt.
-inline Pegel gleicheAn(std::vector<Klang>& klaenge, int rate, double zielHoechstens, double spitzeHoechstens)
+inline Level match(std::vector<Sound>& sounds, int rate, double maxTarget, double maxPeak)
 {
-    Pegel p;
-    const std::size_t kurz = static_cast<std::size_t>(std::lround(0.4 * rate)) * 2;  // Stereo
-    std::vector<Klang> laut;
-    std::vector<double> vorher;
-    for (Klang& k : klaenge)
+    Level p;
+    const std::size_t brief = static_cast<std::size_t>(std::lround(0.4 * rate)) * 2;  // Stereo
+    std::vector<Sound> loudness;
+    std::vector<double> previous;
+    for (Sound& k : sounds)
     {
-        if (k.daten.size() < kurz)
+        if (k.data.size() < brief)
         {
-            k.daten.resize(kurz, 0.0f);
-            p.aufgefuellt << k.id;
+            k.data.resize(brief, 0.0f);
+            p.padded << k.id;
         }
-        const lumi::audio::Loudness l = lumi::audio::measureLoudness(k.daten, rate);
+        const lumi::audio::Loudness l = lumi::audio::measureLoudness(k.data, rate);
         if (l.silence)
         {
-            p.stille << k.id;
+            p.muted << k.id;
             continue;
         }
-        vorher.push_back(l.lufs);
-        laut.push_back(std::move(k));
+        previous.push_back(l.lufs);
+        loudness.push_back(std::move(k));
     }
-    double ziel = zielHoechstens;
-    for (std::size_t i = 0; i < laut.size(); ++i)
+    double target = maxTarget;
+    for (std::size_t i = 0; i < loudness.size(); ++i)
     {
-        const float s = spitzeVon(laut[i].daten);
-        if (s > 0.0f) ziel = std::min(ziel, vorher[i] + 20.0 * std::log10(spitzeHoechstens / s));
+        const float s = peakOf(loudness[i].data);
+        if (s > 0.0f) target = std::min(target, previous[i] + 20.0 * std::log10(maxPeak / s));
     }
-    ziel = std::floor(ziel * 10.0) / 10.0;
-    const std::vector<Klang> roh = laut;
-    for (int versuch = 0; versuch < 6; ++versuch)
+    target = std::floor(target * 10.0) / 10.0;
+    const std::vector<Sound> raw = loudness;
+    for (int attempt = 0; attempt < 6; ++attempt)
     {
-        laut = roh;
-        float hoechste = 0.0f;
-        for (std::size_t i = 0; i < laut.size(); ++i)
+        loudness = raw;
+        float highest = 0.0f;
+        for (std::size_t i = 0; i < loudness.size(); ++i)
         {
-            double ist = vorher[i];
-            for (int runde = 0; runde < 8 && std::abs(ist - ziel) > 0.05; ++runde)
+            double actual = previous[i];
+            for (int round = 0; round < 8 && std::abs(actual - target) > 0.05; ++round)
             {
-                const double faktor = std::pow(10.0, (ziel - ist) / 20.0);
-                for (float& x : laut[i].daten) x = static_cast<float>(x * faktor);
-                ist = lumi::audio::measureLoudness(laut[i].daten, rate).lufs;
+                const double factor = std::pow(10.0, (target - actual) / 20.0);
+                for (float& x : loudness[i].data) x = static_cast<float>(x * factor);
+                actual = lumi::audio::measureLoudness(loudness[i].data, rate).lufs;
             }
-            CHECK_MESSAGE(std::abs(ist - ziel) <= 0.05, laut[i].datei.toStdString() << ": " << ist << " statt " << ziel << " LUFS");
-            hoechste = std::max(hoechste, spitzeVon(laut[i].daten));
+            CHECK_MESSAGE(std::abs(actual - target) <= 0.05, loudness[i].file.toStdString() << ": " << actual << " instead of " << target << " LUFS");
+            highest = std::max(highest, peakOf(loudness[i].data));
         }
-        if (hoechste <= spitzeHoechstens) break;
-        ziel = std::floor((ziel - 20.0 * std::log10(hoechste / spitzeHoechstens)) * 10.0) / 10.0;
+        if (highest <= maxPeak) break;
+        target = std::floor((target - 20.0 * std::log10(highest / maxPeak)) * 10.0) / 10.0;
     }
-    for (const Klang& k : laut)
-        CHECK_MESSAGE(spitzeVon(k.daten) <= spitzeHoechstens, k.datei.toStdString() << ": Spitze " << spitzeVon(k.daten));
-    klaenge = std::move(laut);
-    p.ziel = ziel;
+    for (const Sound& k : loudness)
+        CHECK_MESSAGE(peakOf(k.data) <= maxPeak, k.file.toStdString() << ": peak " << peakOf(k.data));
+    sounds = std::move(loudness);
+    p.target = target;
     return p;
 }
 
 /// PN2 a, LV6-1 a, LV6-3 a: Klaenge aus der Liste — ihr Eintrag, ihr Messwert (gleiche Achsen und Fassung) und jeder
 /// Punkt, der sie nennt (einzel ueber `klang`, paar ueber `klaenge`).
-inline void ohneKlaenge(QJsonArray& klaenge, QJsonArray& messwerte, QJsonArray& punkte, const QStringList& stille)
+inline void withoutSounds(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray& points, const QStringList& muted)
 {
-    if (stille.isEmpty()) return;
+    if (muted.isEmpty()) return;
     QJsonArray k2, m2, p2;
-    std::vector<std::pair<QJsonValue, QJsonValue>> weg;
-    for (const QJsonValue& k : klaenge)
+    std::vector<std::pair<QJsonValue, QJsonValue>> path;
+    for (const QJsonValue& k : sounds)
     {
         const QJsonObject o = k.toObject();
-        if (stille.contains(o.value(QStringLiteral("id")).toString()))
-            weg.emplace_back(o.value(QStringLiteral("achsen")), o.value(QStringLiteral("fassung")));
+        if (muted.contains(o.value(QStringLiteral("id")).toString()))
+            path.emplace_back(o.value(QStringLiteral("achsen")), o.value(QStringLiteral("fassung")));
         else
             k2.append(k);
     }
-    for (const QJsonValue& m : messwerte)
+    for (const QJsonValue& m : measuredValues)
     {
         const QJsonObject o = m.toObject();
-        const bool still = std::any_of(weg.begin(), weg.end(), [&](const auto& w) {
+        const bool still = std::any_of(path.begin(), path.end(), [&](const auto& w) {
             return o.value(QStringLiteral("achsen")) == w.first && o.value(QStringLiteral("fassung")) == w.second;
         });
         if (!still) m2.append(m);
     }
-    for (const QJsonValue& pt : punkte)
+    for (const QJsonValue& pt : points)
     {
         const QJsonObject o = pt.toObject();
-        bool nennt = stille.contains(o.value(QStringLiteral("klang")).toString());
-        for (const QJsonValue& id : o.value(QStringLiteral("klaenge")).toArray()) nennt = nennt || stille.contains(id.toString());
-        if (!nennt) p2.append(pt);
+        bool names = muted.contains(o.value(QStringLiteral("klang")).toString());
+        for (const QJsonValue& id : o.value(QStringLiteral("klaenge")).toArray()) names = names || muted.contains(id.toString());
+        if (!names) p2.append(pt);
     }
-    klaenge = k2;
-    messwerte = m2;
-    punkte = p2;
+    sounds = k2;
+    measuredValues = m2;
+    points = p2;
 }
 
 /// Was `bereinige` herausgenommen hat (LV6-1 a, LV6-3 a).
-struct Bereinigt
+struct Cleaned
 {
-    QStringList ohneTon;    ///< nur ein Puls, danach still (LV6-3 a)
-    QStringList gleich;     ///< klingt nach dem Angleichen wie ein anderer Klang der Liste (LV6-1 a)
-    QStringList vertreter;  ///< bleibt fuer eine Gruppe gleicher Staerken; seine Frage nennt die Staerke nicht mehr
+    QStringList withoutTone;    ///< nur ein Puls, danach still (LV6-3 a)
+    QStringList same;     ///< klingt nach dem Angleichen wie ein anderer Klang der Liste (LV6-1 a)
+    QStringList representatives;  ///< bleibt fuer eine Gruppe gleicher Staerken; seine Frage nennt die Staerke nicht mehr
 };
 
-inline constexpr double kGleichDb = -60.0;    ///< LV6-1 a: Rest der Differenz nach dem Angleichen
-inline constexpr double kOhneTonDb = -80.0;   ///< LV6-3 a: Energie nach `kOhneTonNachS` gegen die ganze
-inline constexpr double kOhneTonNachS = 0.02;
+inline constexpr double kSameDb = -60.0;    ///< LV6-1 a: Rest der Differenz nach dem Angleichen
+inline constexpr double kWithoutToneDb = -80.0;   ///< LV6-3 a: Energie nach `kOhneTonNachS` gegen die ganze
+inline constexpr double kWithoutToneAfterS = 0.02;
 
 /// LV6-3 a: nach den ersten 20 ms weniger als −80 dB der Energie des Klangs (Stereo, verschraenkt).
-inline bool ohneTon(const std::vector<float>& daten, int rate)
+inline bool withoutTone(const std::vector<float>& data, int rate)
 {
-    const std::size_t ab = static_cast<std::size_t>(std::lround(kOhneTonNachS * rate)) * 2;
-    double gesamt = 0.0, danach = 0.0;
-    for (std::size_t i = 0; i < daten.size(); ++i)
+    const std::size_t ab = static_cast<std::size_t>(std::lround(kWithoutToneAfterS * rate)) * 2;
+    double total = 0.0, after = 0.0;
+    for (std::size_t i = 0; i < data.size(); ++i)
     {
-        const double e = static_cast<double>(daten[i]) * daten[i];
-        gesamt += e;
-        if (i >= ab) danach += e;
+        const double e = static_cast<double>(data[i]) * data[i];
+        total += e;
+        if (i >= ab) after += e;
     }
-    return gesamt > 0.0 && danach < gesamt * std::pow(10.0, kOhneTonDb / 10.0);
+    return total > 0.0 && after < total * std::pow(10.0, kWithoutToneDb / 10.0);
 }
 
 /// Der Rest der Differenz zweier Klaenge, beide auf gleiche Energie gebracht, in dB (0 dB, wenn einer still ist).
@@ -214,7 +214,7 @@ inline double restDb(const std::vector<float>& a, const std::vector<float>& b)
 }
 
 /// Die Zahl einer Staerke: `a-30` → −30, `e50` → 50.
-inline int staerkeWert(const QString& s)
+inline int strengthValue(const QString& s)
 {
     qsizetype i = 0;
     while (i < s.size() && !s[i].isDigit() && s[i] != QLatin1Char('-')) ++i;
@@ -224,75 +224,75 @@ inline int staerkeWert(const QString& s)
 /// LV6-3 a, LV6-1 a — vor `gleicheAn`: nimmt die Klaenge ohne Ton und die gleich klingenden aus `gerechnet` und aus der
 /// Liste (Eintrag, Messwert, Punkte); verglichen werden zwei Klaenge gleicher Fassung, deren Achsen sich nur in der
 /// Staerke oder nur im Instrument unterscheiden. Die Frage eines Vertreters gleicher Staerken verliert den Satz zur Staerke.
-inline Bereinigt bereinige(QJsonArray& klaenge, QJsonArray& messwerte, QJsonArray& punkte, std::vector<Klang>& gerechnet, int rate)
+inline Cleaned clean(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray& points, std::vector<Sound>& computed, int rate)
 {
-    Bereinigt b;
-    std::map<QString, const Klang*> daten;
-    for (const Klang& k : gerechnet) daten[k.id] = &k;
-    for (const Klang& k : gerechnet)
-        if (ohneTon(k.daten, rate)) b.ohneTon << k.id;
+    Cleaned b;
+    std::map<QString, const Sound*> data;
+    for (const Sound& k : computed) data[k.id] = &k;
+    for (const Sound& k : computed)
+        if (withoutTone(k.data, rate)) b.withoutTone << k.id;
 
-    struct Eintrag
+    struct Entry
     {
         QString id;
-        QJsonObject achsen;
-        QJsonValue fassung;
+        QJsonObject axes;
+        QJsonValue version;
     };
-    std::vector<Eintrag> e;
-    for (const QJsonValue& v : klaenge)
+    std::vector<Entry> e;
+    for (const QJsonValue& v : sounds)
     {
         const QJsonObject o = v.toObject();
         const QString id = o.value(QStringLiteral("id")).toString();
-        if (!b.ohneTon.contains(id) && daten.count(id) != 0)
+        if (!b.withoutTone.contains(id) && data.count(id) != 0)
             e.push_back({id, o.value(QStringLiteral("achsen")).toObject(), o.value(QStringLiteral("fassung"))});
     }
-    std::vector<std::size_t> wurzel(e.size());
-    for (std::size_t i = 0; i < e.size(); ++i) wurzel[i] = i;
-    const auto finde = [&](std::size_t i) {
-        while (wurzel[i] != i) i = wurzel[i] = wurzel[wurzel[i]];
+    std::vector<std::size_t> root(e.size());
+    for (std::size_t i = 0; i < e.size(); ++i) root[i] = i;
+    const auto find = [&](std::size_t i) {
+        while (root[i] != i) i = root[i] = root[root[i]];
         return i;
     };
     for (std::size_t i = 0; i < e.size(); ++i)
         for (std::size_t j = i + 1; j < e.size(); ++j)
         {
-            if (e[i].fassung != e[j].fassung) continue;
-            QStringList anders;
-            QStringList schluessel = e[i].achsen.keys() + e[j].achsen.keys();
-            schluessel.removeDuplicates();
-            for (const QString& s : schluessel)
-                if (e[i].achsen.value(s) != e[j].achsen.value(s)) anders << s;
-            if (anders != QStringList{QStringLiteral("staerke")} && anders != QStringList{QStringLiteral("instrument")}) continue;
-            if (restDb(daten.at(e[i].id)->daten, daten.at(e[j].id)->daten) < kGleichDb) wurzel[finde(j)] = finde(i);
+            if (e[i].version != e[j].version) continue;
+            QStringList different;
+            QStringList key = e[i].axes.keys() + e[j].axes.keys();
+            key.removeDuplicates();
+            for (const QString& s : key)
+                if (e[i].axes.value(s) != e[j].axes.value(s)) different << s;
+            if (different != QStringList{QStringLiteral("staerke")} && different != QStringList{QStringLiteral("instrument")}) continue;
+            if (restDb(data.at(e[i].id)->data, data.at(e[j].id)->data) < kSameDb) root[find(j)] = find(i);
         }
-    std::map<std::size_t, std::vector<std::size_t>> gruppen;
-    for (std::size_t i = 0; i < e.size(); ++i) gruppen[finde(i)].push_back(i);
-    for (const auto& [_, g] : gruppen)
+    std::map<std::size_t, std::vector<std::size_t>> groups;
+    for (std::size_t i = 0; i < e.size(); ++i) groups[find(i)].push_back(i);
+    for (const auto& [_, g] : groups)
     {
         if (g.size() < 2) continue;
-        const QJsonValue instrument = e[g.front()].achsen.value(QStringLiteral("instrument"));
-        const bool staerken = std::all_of(g.begin(), g.end(), [&](std::size_t i) { return e[i].achsen.value(QStringLiteral("instrument")) == instrument; });
-        std::vector<std::size_t> reihe = g;  // in der Reihenfolge der Liste
-        if (staerken)
-            std::stable_sort(reihe.begin(), reihe.end(), [&](std::size_t x, std::size_t y) {
-                return staerkeWert(e[x].achsen.value(QStringLiteral("staerke")).toString()) <
-                       staerkeWert(e[y].achsen.value(QStringLiteral("staerke")).toString());
+        const QJsonValue instrument = e[g.front()].axes.value(QStringLiteral("instrument"));
+        const bool strengths = std::all_of(g.begin(), g.end(), [&](std::size_t i) { return e[i].axes.value(QStringLiteral("instrument")) == instrument; });
+        std::vector<std::size_t> series = g;  // in der Reihenfolge der Liste
+        if (strengths)
+            std::stable_sort(series.begin(), series.end(), [&](std::size_t x, std::size_t y) {
+                return strengthValue(e[x].axes.value(QStringLiteral("staerke")).toString()) <
+                       strengthValue(e[y].axes.value(QStringLiteral("staerke")).toString());
             });
-        const std::size_t bleibt = staerken ? reihe[(reihe.size() - 1) / 2] : reihe.front();
-        if (staerken) b.vertreter << e[bleibt].id;
-        for (const std::size_t i : reihe)
-            if (i != bleibt) b.gleich << e[i].id;
+        const std::size_t stays = strengths ? series[(series.size() - 1) / 2] : series.front();
+        if (strengths) b.representatives << e[stays].id;
+        for (const std::size_t i : series)
+            if (i != stays) b.same << e[i].id;
     }
 
-    const QStringList weg = b.ohneTon + b.gleich;
-    std::erase_if(gerechnet, [&](const Klang& k) { return weg.contains(k.id); });
-    ohneKlaenge(klaenge, messwerte, punkte, weg);
-    for (QJsonValueRef pt : punkte)
+    const QStringList path = b.withoutTone + b.same;
+    std::erase_if(computed, [&](const Sound& k) { return path.contains(k.id); });
+    withoutSounds(sounds, measuredValues, points, path);
+    for (QJsonValueRef pt : points)
     {
         QJsonObject o = pt.toObject();
-        if (!b.vertreter.contains(o.value(QStringLiteral("klang")).toString())) continue;
-        QString frage = o.value(QStringLiteral("frage")).toString();
-        frage.remove(QStringLiteral(" Farbe ueber die Staerke glaubhaft?"));
-        o[QStringLiteral("frage")] = frage;
+        if (!b.representatives.contains(o.value(QStringLiteral("klang")).toString())) continue;
+        QString prompt = o.value(QStringLiteral("frage")).toString();
+        prompt.remove(QStringLiteral(" Farbe ueber die Staerke glaubhaft?"));
+        o[QStringLiteral("frage")] = prompt;
         pt = o;
     }
     return b;
@@ -300,25 +300,25 @@ inline Bereinigt bereinige(QJsonArray& klaenge, QJsonArray& messwerte, QJsonArra
 
 /// Schreibt die Klaenge als WAV unter `ort` und gibt je Klang die Zeile fuer `klaenge.sha256`. Eine WAV unter
 /// `ort/klaenge`, die nicht mehr in der Liste steht (etwa ein still gewordener Klang), wird entfernt.
-inline QStringList schreibeKlaenge(const QDir& ort, const std::vector<Klang>& klaenge, int rate)
+inline QStringList writeSounds(const QDir& place, const std::vector<Sound>& sounds, int rate)
 {
-    QStringList dateien;
-    for (const Klang& k : klaenge) dateien << QDir::cleanPath(k.datei);
-    const QDir unter(ort.filePath(QStringLiteral("klaenge")));
-    for (const QString& alt : unter.entryList({QStringLiteral("*.wav")}, QDir::Files))
-        if (!dateien.contains(QStringLiteral("klaenge/") + alt)) REQUIRE(QFile::remove(unter.filePath(alt)));
-    QStringList summen;
-    for (const Klang& k : klaenge)
+    QStringList files;
+    for (const Sound& k : sounds) files << QDir::cleanPath(k.file);
+    const QDir below(place.filePath(QStringLiteral("klaenge")));
+    for (const QString& old : below.entryList({QStringLiteral("*.wav")}, QDir::Files))
+        if (!files.contains(QStringLiteral("klaenge/") + old)) REQUIRE(QFile::remove(below.filePath(old)));
+    QStringList sums;
+    for (const Sound& k : sounds)
     {
-        REQUIRE(lumi::loop::writeWav(ort.filePath(k.datei), k.daten, rate));
-        QFile geschrieben(ort.filePath(k.datei));
-        REQUIRE(geschrieben.open(QIODevice::ReadOnly));
-        const QByteArray bytes = geschrieben.readAll();
-        summen << QString::fromStdString(lumi::core_models::sha256(std::span<const std::uint8_t>(
+        REQUIRE(lumi::loop::writeWav(place.filePath(k.file), k.data, rate));
+        QFile written(place.filePath(k.file));
+        REQUIRE(written.open(QIODevice::ReadOnly));
+        const QByteArray bytes = written.readAll();
+        sums << QString::fromStdString(lumi::core_models::sha256(std::span<const std::uint8_t>(
                       reinterpret_cast<const std::uint8_t*>(bytes.constData()), static_cast<std::size_t>(bytes.size())))) +
-                      QStringLiteral("  ") + k.datei;
+                      QStringLiteral("  ") + k.file;
     }
-    return summen;
+    return sums;
 }
 
 }  // namespace hoerliste

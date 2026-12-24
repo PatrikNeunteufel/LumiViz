@@ -30,7 +30,7 @@
 
 using namespace lumi;
 
-TEST_CASE("Loop S128 N1 b: ComposerAbfragen — ohne Anmeldung die Vorgaben, angemeldet die Antworten, leer wieder die Vorgaben")
+TEST_CASE("Loop S128 N1 b: ComposerQueries — without registration the defaults; registered the answers; empty the defaults again")
 {
     loop::setComposerQueries({});
     CHECK_FALSE(loop::composerLeadsAudio());
@@ -38,20 +38,20 @@ TEST_CASE("Loop S128 N1 b: ComposerAbfragen — ohne Anmeldung die Vorgaben, ang
     CHECK(loop::composerLoopPositionsMs(QStringLiteral("a.lvloop")).empty());
     CHECK_FALSE(loop::followPlayheadPageWise());
 
-    bool fuehrt = true;
-    QString gefragt;
-    loop::setComposerQueries({[&fuehrt] { return fuehrt; },
-                                 [&gefragt](const QString& datei) {
-                                     gefragt = datei;
+    bool isLeading = true;
+    QString asked;
+    loop::setComposerQueries({[&isLeading] { return isLeading; },
+                                 [&asked](const QString& file) {
+                                     asked = file;
                                      return std::vector<double>{1250.0, 300.0};  // der lauteste zuerst (S130, W8 a)
                                  },
                                  [] { return true; }});
     CHECK(loop::composerLeadsAudio());
-    fuehrt = false;
+    isLeading = false;
     CHECK_FALSE(loop::composerLeadsAudio());  // gefragt wird jedes Mal, nicht einmal gemerkt
     CHECK(loop::composerLoopPositionMs(QStringLiteral("beat.lvloop")) == 1250.0);
     CHECK(loop::composerLoopPositionsMs(QStringLiteral("beat.lvloop")) == std::vector<double>{1250.0, 300.0});
-    CHECK(gefragt == QStringLiteral("beat.lvloop"));
+    CHECK(asked == QStringLiteral("beat.lvloop"));
     CHECK(loop::followPlayheadPageWise());
 
     // nur eine der drei angemeldet: die anderen geben die Vorgabe
@@ -64,7 +64,7 @@ TEST_CASE("Loop S128 N1 b: ComposerAbfragen — ohne Anmeldung die Vorgaben, ang
     CHECK_FALSE(loop::composerLeadsAudio());
 }
 
-TEST_CASE("Loop S128 N1 b: der Composer meldet an — der Loop bekommt dieselben Antworten wie AppAnbindung")
+TEST_CASE("Loop S128 N1 b: the Composer registers — the loop gets the same answers as AppConnection")
 {
     composer::registerLoopQueries();
     // ohne geladene Komposition fuehrt keine Sitzung den Ton
@@ -75,7 +75,7 @@ TEST_CASE("Loop S128 N1 b: der Composer meldet an — der Loop bekommt dieselben
     loop::setComposerQueries({});  // die anderen Faelle laufen ohne Anmeldung
 }
 
-TEST_CASE("Loop S128 N1 b: die Farbreihen — kuehl und warm, laufen um, der Composer nimmt dieselben")
+TEST_CASE("Loop S128 N1 b: the color series — cool and warm; they wrap around; the Composer takes the same ones")
 {
     CHECK(ui::kSeriesColors == 6);
     CHECK(composer::kSeriesColors == ui::kSeriesColors);
@@ -92,26 +92,26 @@ TEST_CASE("Loop S128 N1 b: die Farbreihen — kuehl und warm, laufen um, der Com
     }
 }
 
-TEST_CASE("Loop S128 N1 b: die Richtung — keine Datei unter loop/ bindet etwas aus composer/ ein")
+TEST_CASE("Loop S128 N1 b: the direction — no file under loop/ includes anything from composer/")
 {
-    const QDir app(looptest::repoWurzel().filePath(QStringLiteral("projects/apps/LumiViz")));
-    const QRegularExpression einbindung(QStringLiteral(R"(^\s*#\s*include\s*[<"]composer/)"),
+    const QDir app(looptest::repoRoot().filePath(QStringLiteral("projects/apps/LumiViz")));
+    const QRegularExpression includeLine(QStringLiteral(R"(^\s*#\s*include\s*[<"]composer/)"),
                                         QRegularExpression::MultilineOption);
-    int gelesen = 0;
-    QStringList verstoesse;
-    for (const QString& ordner : {QStringLiteral("include/loop"), QStringLiteral("src/loop")})
+    int loaded = 0;
+    QStringList violations;
+    for (const QString& folder : {QStringLiteral("include/loop"), QStringLiteral("src/loop")})
     {
-        REQUIRE(app.exists(ordner));
-        QDirIterator lauf(app.filePath(ordner), {QStringLiteral("*.hpp"), QStringLiteral("*.cpp")}, QDir::Files,
+        REQUIRE(app.exists(folder));
+        QDirIterator run(app.filePath(folder), {QStringLiteral("*.hpp"), QStringLiteral("*.cpp")}, QDir::Files,
                           QDirIterator::Subdirectories);
-        while (lauf.hasNext())
+        while (run.hasNext())
         {
-            QFile datei(lauf.next());
-            REQUIRE(datei.open(QIODevice::ReadOnly));
-            ++gelesen;
-            if (einbindung.match(QString::fromUtf8(datei.readAll())).hasMatch()) verstoesse << app.relativeFilePath(datei.fileName());
+            QFile file(run.next());
+            REQUIRE(file.open(QIODevice::ReadOnly));
+            ++loaded;
+            if (includeLine.match(QString::fromUtf8(file.readAll())).hasMatch()) violations << app.relativeFilePath(file.fileName());
         }
     }
-    CHECK(gelesen > 40);
-    CHECK_MESSAGE(verstoesse.isEmpty(), verstoesse.join(QStringLiteral(", ")).toStdString());
+    CHECK(loaded > 40);
+    CHECK_MESSAGE(violations.isEmpty(), violations.join(QStringLiteral(", ")).toStdString());
 }

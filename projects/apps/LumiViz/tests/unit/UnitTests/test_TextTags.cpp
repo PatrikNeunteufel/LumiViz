@@ -17,7 +17,7 @@ using namespace lumi::multieffect::texttags;
 
 namespace
 {
-SongTags voll()
+SongTags full()
 {
     SongTags t;
     t.title = "Blue Monday";
@@ -31,9 +31,9 @@ SongTags voll()
 }
 }  // namespace
 
-TEST_CASE("TextTags: Platzhalter werden eingesetzt, Namen ohne Gross/Klein")
+TEST_CASE("TextTags: placeholders are filled in; names ignore case")
 {
-    const SongTags t = voll();
+    const SongTags t = full();
     CHECK(replaceTags("{title}", t) == "Blue Monday");
     CHECK(replaceTags("{Artist} - {TITLE}", t) == "New Order - Blue Monday");
     CHECK(replaceTags("{track}. {title} ({album}, {year}) [{genre}]", t) ==
@@ -45,9 +45,9 @@ TEST_CASE("TextTags: Platzhalter werden eingesetzt, Namen ohne Gross/Klein")
     CHECK(hasPlaceholder("a {title}"));
 }
 
-TEST_CASE("TextTags: unbekannter Name und offene Klammer bleiben woertlich")
+TEST_CASE("TextTags: an unknown name and an open bracket stay literal")
 {
-    const SongTags t = voll();
+    const SongTags t = full();
     CHECK(replaceTags("{titel}", t) == "{titel}");        // Tippfehler faellt auf
     CHECK(replaceTags("{title", t) == "{title");
     CHECK(replaceTags("a } b", t) == "a } b");
@@ -55,28 +55,28 @@ TEST_CASE("TextTags: unbekannter Name und offene Klammer bleiben woertlich")
     CHECK(replaceTags("[offen {title}", t) == "[offen Blue Monday");
 }
 
-TEST_CASE("TextTags: wahlfreier Abschnitt entfaellt, wenn ein Tag darin leer ist")
+TEST_CASE("TextTags: an optional section is dropped if a tag in it is empty")
 {
-    SongTags t = voll();
-    const char* vorlage = "[{artist} - ]{title}[ ({year})]";
-    CHECK(replaceTags(vorlage, t) == "New Order - Blue Monday (1983)");
+    SongTags t = full();
+    const char* templateValue = "[{artist} - ]{title}[ ({year})]";
+    CHECK(replaceTags(templateValue, t) == "New Order - Blue Monday (1983)");
     t.year.clear();
-    CHECK(replaceTags(vorlage, t) == "New Order - Blue Monday");
+    CHECK(replaceTags(templateValue, t) == "New Order - Blue Monday");
     t.artist.clear();
-    CHECK(replaceTags(vorlage, t) == "Blue Monday");
+    CHECK(replaceTags(templateValue, t) == "Blue Monday");
     // mehrere Platzhalter in einem Abschnitt: einer leer genuegt
-    t = voll();
+    t = full();
     t.album.clear();
     CHECK(replaceTags("{title}[ ({album}, {year})]", t) == "Blue Monday");
     // ausserhalb eines Abschnitts bleibt ein leerer Tag einfach leer
     CHECK(replaceTags("{album}|{title}", t) == "|Blue Monday");
     // nichts geladen: alles leer
-    CHECK(replaceTags(vorlage, SongTags{}) == "");
+    CHECK(replaceTags(templateValue, SongTags{}) == "");
 }
 
-TEST_CASE("TextTags: ein Semikolon im Tag trennt keine Woerter")
+TEST_CASE("TextTags: a semicolon in the tag separates no words")
 {
-    SongTags t = voll();
+    SongTags t = full();
     t.artist = "A; B";
     // das Semikolon der VORLAGE trennt weiter, das im Wert wird zum Komma
     CHECK(replaceTags("{artist};{title}", t) == "A, B;Blue Monday");

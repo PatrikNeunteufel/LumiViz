@@ -36,7 +36,7 @@ std::filesystem::path repoRoot()
 
 } // namespace
 
-TEST_CASE("MilkdropGlSmoke: c1-Shader kompilieren + linken im 3.3-Core-Kontext")
+TEST_CASE("MilkdropGlSmoke: compile + link c1 shaders in the 3.3 core context")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -51,7 +51,7 @@ TEST_CASE("MilkdropGlSmoke: c1-Shader kompilieren + linken im 3.3-Core-Kontext")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -59,7 +59,7 @@ TEST_CASE("MilkdropGlSmoke: c1-Shader kompilieren + linken im 3.3-Core-Kontext")
     surface.create();
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
-    MESSAGE("GL-Kontext: ", ctx.format().majorVersion(), ".", ctx.format().minorVersion(),
+    MESSAGE("GL context: ", ctx.format().majorVersion(), ".", ctx.format().minorVersion(),
             " profile=", static_cast<int>(ctx.format().profile()));
 
     const std::filesystem::path dir =
@@ -76,10 +76,10 @@ TEST_CASE("MilkdropGlSmoke: c1-Shader kompilieren + linken im 3.3-Core-Kontext")
             if (text.empty()) return;
             ++shaders;
             // S130: beide Raeume — Original (Standard, liest ueber lv_tex2D) und bisher
-            for (const bool referenzRaum : {true, false})
+            for (const bool referenceSpace : {true, false})
             {
                 const std::string frag =
-                    MilkdropVisualizer::debugAssembleFragment(text, isWarp, referenzRaum);
+                    MilkdropVisualizer::debugAssembleFragment(text, isWarp, referenceSpace);
                 REQUIRE_MESSAGE(frag.rfind("// TRANSPILE-FEHLER", 0) != 0, frag);
                 QOpenGLShaderProgram program;
                 const bool okVert = program.addShaderFromSourceCode(
@@ -88,14 +88,14 @@ TEST_CASE("MilkdropGlSmoke: c1-Shader kompilieren + linken im 3.3-Core-Kontext")
                                                                     frag.c_str());
                 const bool allOk = okVert && okFrag && program.link();
                 CHECK_MESSAGE(allOk, entry.path().filename().string(), " (",
-                              (isWarp ? "warp" : "comp"), referenzRaum ? ", Referenz" : ", bisher",
+                              (isWarp ? "warp" : "comp"), referenceSpace ? ", reference" : ", previous",
                               "): ", program.log().toStdString());
             }
         };
         compile(parsed.warpShader, true);
         compile(parsed.compShader, false);
     }
-    MESSAGE("GL-Smoke: ", shaders, " Shader kompiliert/gelinkt");
+    MESSAGE("GL-Smoke: ", shaders, " shaders compiled/linked");
     CHECK(shaders == 8);
     ctx.doneCurrent();
 }

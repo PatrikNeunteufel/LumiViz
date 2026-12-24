@@ -38,60 +38,60 @@ namespace
 constexpr double kPi = 3.14159265358979323846;
 
 /// Eigene Samples in einem Wegwerf-Ordner; nach dem Fall ist nichts gemerkt.
-struct Ordner
+struct Folder
 {
     QTemporaryDir tmp;
     QString samples;
-    Ordner()
+    Folder()
     {
         REQUIRE(tmp.isValid());
         samples = QDir(tmp.path()).filePath(QStringLiteral("samples"));
         setOwnSampleFolderForTests(samples);
         forgetSampleData();
     }
-    ~Ordner()
+    ~Folder()
     {
         setOwnSampleFolderForTests(QString());
         forgetSampleData();
     }
-    [[nodiscard]] QString datei(const QString& rel, const QByteArray& inhalt) const
+    [[nodiscard]] QString file(const QString& rel, const QByteArray& content) const
     {
-        const QString pfad = QDir(tmp.path()).filePath(rel);
-        REQUIRE(QDir().mkpath(QFileInfo(pfad).absolutePath()));
-        QFile f(pfad);
+        const QString filePath = QDir(tmp.path()).filePath(rel);
+        REQUIRE(QDir().mkpath(QFileInfo(filePath).absolutePath()));
+        QFile f(filePath);
         REQUIRE(f.open(QIODevice::WriteOnly));
-        f.write(inhalt);
-        return pfad;
+        f.write(content);
+        return filePath;
     }
 };
 
 /// Ein Sinus von einer Sekunde in `rate`, rechts halb so laut.
 std::vector<float> sinus(int rate)
 {
-    std::vector<float> daten(2 * static_cast<std::size_t>(rate));
+    std::vector<float> data(2 * static_cast<std::size_t>(rate));
     for (std::size_t t = 0; t < static_cast<std::size_t>(rate); ++t)
     {
-        const auto wert = static_cast<float>(0.8 * std::sin(2.0 * kPi * 440.0 * static_cast<double>(t) / rate));
-        daten[2 * t] = wert;
-        daten[2 * t + 1] = 0.5f * wert;
+        const auto value = static_cast<float>(0.8 * std::sin(2.0 * kPi * 440.0 * static_cast<double>(t) / rate));
+        data[2 * t] = value;
+        data[2 * t + 1] = 0.5f * value;
     }
-    return daten;
+    return data;
 }
 
 /// Die Engine aus Pappe dekodiert: was es als Datei gibt, ist ein Sinus.
-class DekodierEngine : public papp::PappMischEngine
+class DecodeEngine : public fake::FakeMixEngine
 {
 public:
-    QStringList gefragt;
+    QStringList asked;
     [[nodiscard]] std::vector<float> decodeStereo(const QString& filePath, int sampleRate, double) override
     {
-        gefragt << QFileInfo(filePath).fileName();
+        asked << QFileInfo(filePath).fileName();
         return QFileInfo::exists(filePath) ? sinus(sampleRate) : std::vector<float>{};
     }
 };
 
 /// Ein Drumkit „D" mit drei Spuren: aus dem Kit, ein eigenes Sample, ein Instrument.
-Loop dreiQuellen(const QString& instrument)
+Loop threeSources(const QString& instrument)
 {
     Loop loop;
     loop.loudness = 1.0;
@@ -114,173 +114,173 @@ Loop dreiQuellen(const QString& instrument)
 
 }  // namespace
 
-TEST_SUITE("Loop Drum-Quellen")
+TEST_SUITE("Loop drum sources")
 {
-    TEST_CASE("Loop Drum-Spur: drei Arten von Klang — was sie spielt, die Namen im Ablauf")
+    TEST_CASE("Loop drum track: three kinds of sound — what it plays; the names in the procedure")
     {
         // --- eine Spur spielt ihren Klang, oder den Ton ihres Instruments
-        Track spur;
-        CHECK(spur.instrument.isEmpty());
-        CHECK(spur.height == 60);
-        CHECK(spur.durationMs == 250);
-        CHECK(spur.isPlaying().isEmpty());
-        spur.sound = QStringLiteral("kit:kick");
-        CHECK(spur.isPlaying() == QStringLiteral("kit:kick"));
-        spur.instrument = QStringLiteral("user:kick_2");
-        spur.height = 36;
-        spur.durationMs = 500;
-        CHECK(spur.isPlaying() == QStringLiteral("inst:user:kick_2:36:500"));  // der Klang zaehlt nicht mehr, bleibt aber stehen
-        CHECK(spur.sound == QStringLiteral("kit:kick"));
+        Track lane;
+        CHECK(lane.instrument.isEmpty());
+        CHECK(lane.height == 60);
+        CHECK(lane.durationMs == 250);
+        CHECK(lane.isPlaying().isEmpty());
+        lane.sound = QStringLiteral("kit:kick");
+        CHECK(lane.isPlaying() == QStringLiteral("kit:kick"));
+        lane.instrument = QStringLiteral("user:kick_2");
+        lane.height = 36;
+        lane.durationMs = 500;
+        CHECK(lane.isPlaying() == QStringLiteral("inst:user:kick_2:36:500"));  // der Klang zaehlt nicht mehr, bleibt aber stehen
+        CHECK(lane.sound == QStringLiteral("kit:kick"));
         QString instrument;
-        int hoehe = 0;
-        int dauer = 0;
-        REQUIRE(parseTone(spur.isPlaying(), instrument, hoehe, dauer));
+        int height = 0;
+        int duration = 0;
+        REQUIRE(parseTone(lane.isPlaying(), instrument, height, duration));
         CHECK(instrument == QStringLiteral("user:kick_2"));
-        CHECK(hoehe == 36);
-        CHECK(dauer == 500);
+        CHECK(height == 36);
+        CHECK(duration == 500);
 
         CHECK(isOwnSound(QStringLiteral("user:knock")));
         CHECK_FALSE(isOwnSound(QStringLiteral("kit:kick")));
         CHECK_FALSE(isOwnSound(QStringLiteral("C:/x/knock.wav")));
 
         // --- der Loop nennt je Spur, was sie spielt; der Ablauf bindet die Schlaege daran
-        const Loop loop = dreiQuellen(QStringLiteral("organ"));
+        const Loop loop = threeSources(QStringLiteral("organ"));
         CHECK(loop.soundNames() ==
               QStringList{QStringLiteral("kit:kick"), QStringLiteral("user:knock"), QStringLiteral("inst:organ:36:400")});
-        const Procedure ablauf = plane(loop, 44100);
-        REQUIRE(ablauf.voices.size() == 3);
-        CHECK(ablauf.voices[0].sound == 0);
-        CHECK(ablauf.voices[1].sound == 1);
-        CHECK(ablauf.voices[2].sound == 2);
-        REQUIRE(ablauf.voices[2].strikes.size() == 2);
-        CHECK(ablauf.voices[2].strikes[0].left == doctest::Approx(0.7f));  // die Lautstaerke der Spur gilt auch dem Ton
-        CHECK(ablauf.voices[2].strikes[1].left == doctest::Approx(0.35f));
+        const Procedure procedure = plane(loop, 44100);
+        REQUIRE(procedure.voices.size() == 3);
+        CHECK(procedure.voices[0].sound == 0);
+        CHECK(procedure.voices[1].sound == 1);
+        CHECK(procedure.voices[2].sound == 2);
+        REQUIRE(procedure.voices[2].strikes.size() == 2);
+        CHECK(procedure.voices[2].strikes[0].left == doctest::Approx(0.7f));  // die Lautstaerke der Spur gilt auch dem Ton
+        CHECK(procedure.voices[2].strikes[1].left == doctest::Approx(0.35f));
 
         // eine andere Note oder Laenge ist ein anderer Ton; zwei Spuren mit demselben teilen ihn sich
-        Loop zwei = loop;
-        zwei.pattern[0].lanes[0] = zwei.pattern[0].lanes[2];
-        CHECK(zwei.soundNames() == QStringList{QStringLiteral("inst:organ:36:400"), QStringLiteral("user:knock")});
-        zwei.pattern[0].lanes[0].height = 38;
-        CHECK(zwei.soundNames().size() == 3);
-        CHECK(zwei.soundNames().first() == QStringLiteral("inst:organ:38:400"));
+        Loop two = loop;
+        two.pattern[0].lanes[0] = two.pattern[0].lanes[2];
+        CHECK(two.soundNames() == QStringList{QStringLiteral("inst:organ:36:400"), QStringLiteral("user:knock")});
+        two.pattern[0].lanes[0].height = 38;
+        CHECK(two.soundNames().size() == 3);
+        CHECK(two.soundNames().first() == QStringLiteral("inst:organ:38:400"));
     }
 
-    TEST_CASE("Loop Drum-Spur in der Datei: Fassung 4 — ein eigenes Sample bleibt, wie es heisst; das Instrument mit Note und Laenge")
+    TEST_CASE("Loop drum track in the file: version 4 — an own sample keeps its name; the instrument with note and length")
     {
-        const Ordner u;
-        (void)u.datei(QStringLiteral("samples/knock.wav"), "AAAA");
-        const QString instDatei = u.datei(QStringLiteral("loops/zap.lvinst"), "{}");
+        const Folder u;
+        (void)u.file(QStringLiteral("samples/knock.wav"), "AAAA");
+        const QString instFile = u.file(QStringLiteral("loops/zap.lvinst"), "{}");
         const QString basis = QDir(u.tmp.path()).filePath(QStringLiteral("loops"));
-        const Loop loop = dreiQuellen(instDatei);
+        const Loop loop = threeSources(instFile);
 
         const QJsonObject json = alsJson(loop, basis);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // die Felder gibt es seit Fassung 4; geschrieben wird die juengste
-        const QJsonArray spuren = json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray();
-        REQUIRE(spuren.size() == 3);
-        CHECK(spuren.at(0).toObject().value(QStringLiteral("sound")).toString() == QStringLiteral("kit:kick"));
-        CHECK_FALSE(spuren.at(0).toObject().contains(QStringLiteral("instrument")));
-        CHECK_FALSE(spuren.at(0).toObject().contains(QStringLiteral("note")));
+        const QJsonArray lanes = json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray();
+        REQUIRE(lanes.size() == 3);
+        CHECK(lanes.at(0).toObject().value(QStringLiteral("sound")).toString() == QStringLiteral("kit:kick"));
+        CHECK_FALSE(lanes.at(0).toObject().contains(QStringLiteral("instrument")));
+        CHECK_FALSE(lanes.at(0).toObject().contains(QStringLiteral("note")));
         // ein eigenes Sample ist kein Pfad: es steht da, wie es heisst
-        CHECK(spuren.at(1).toObject().value(QStringLiteral("sound")).toString() == QStringLiteral("user:knock"));
+        CHECK(lanes.at(1).toObject().value(QStringLiteral("sound")).toString() == QStringLiteral("user:knock"));
         // das Instrument: eine Datei unter dem Ordner des Loops steht relativ; der Klang bleibt daneben stehen
-        const QJsonObject zap = spuren.at(2).toObject();
+        const QJsonObject zap = lanes.at(2).toObject();
         CHECK(zap.value(QStringLiteral("instrument")).toString() == QStringLiteral("zap.lvinst"));
         CHECK(zap.value(QStringLiteral("note")).toInt() == 36);
         CHECK(zap.value(QStringLiteral("length")).toInt() == 400);
         CHECK(zap.value(QStringLiteral("sound")).toString() == QStringLiteral("kit:snare"));
 
-        Loop gelesen;
-        QStringList bericht;
-        REQUIRE(fromJson(json, gelesen, basis, &bericht));
-        CHECK(bericht.isEmpty());
-        CHECK(gelesen == loop);
+        Loop loaded;
+        QStringList report;
+        REQUIRE(fromJson(json, loaded, basis, &report));
+        CHECK(report.isEmpty());
+        CHECK(loaded == loop);
 
         // --- ein mitgeliefertes oder eigenes Instrument steht beim Namen
-        Loop benannt = dreiQuellen(QStringLiteral("user:kick_2"));
-        const QJsonObject json2 = alsJson(benannt, basis);
+        Loop named = threeSources(QStringLiteral("user:kick_2"));
+        const QJsonObject json2 = alsJson(named, basis);
         CHECK(json2.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray().at(2).toObject()
                   .value(QStringLiteral("instrument")).toString() == QStringLiteral("user:kick_2"));
-        REQUIRE(fromJson(json2, gelesen, basis, &bericht));
-        CHECK(gelesen == benannt);
-        CHECK(bericht.isEmpty());  // ob es das Instrument gibt, sagt erst das Laden der Klaenge
+        REQUIRE(fromJson(json2, loaded, basis, &report));
+        CHECK(loaded == named);
+        CHECK(report.isEmpty());  // ob es das Instrument gibt, sagt erst das Laden der Klaenge
 
         // --- was fehlt, steht im Bericht: das Sample, die Datei des Instruments
         REQUIRE(deleteOwnSample(QStringLiteral("knock")));
-        QFile::remove(instDatei);
-        REQUIRE(fromJson(json, gelesen, basis, &bericht));
-        CHECK(bericht == QStringList{QStringLiteral("Sample not found: user:knock"),
-                                     QStringLiteral("File not found: ") + QDir::toNativeSeparators(instDatei)});
-        CHECK(gelesen == loop);  // der Loop steht trotzdem da, wie er war
+        QFile::remove(instFile);
+        REQUIRE(fromJson(json, loaded, basis, &report));
+        CHECK(report == QStringList{QStringLiteral("Sample not found: user:knock"),
+                                     QStringLiteral("File not found: ") + QDir::toNativeSeparators(instFile)});
+        CHECK(loaded == loop);  // der Loop steht trotzdem da, wie er war
 
         // --- eine Datei der Fassung 3 kennt das alles nicht: die Spur spielt ihren Klang
-        QJsonObject alt = json;
-        alt[QStringLiteral("version")] = 3;
+        QJsonObject old = json;
+        old[QStringLiteral("version")] = 3;
         {
-            QJsonArray muster = alt.value(QStringLiteral("patterns")).toArray();
-            QJsonObject m = muster.at(0).toObject();
+            QJsonArray pattern = old.value(QStringLiteral("patterns")).toArray();
+            QJsonObject m = pattern.at(0).toObject();
             QJsonArray tracks = m.value(QStringLiteral("tracks")).toArray();
-            QJsonObject dritte = tracks.at(2).toObject();
-            dritte.remove(QStringLiteral("instrument"));
-            dritte.remove(QStringLiteral("note"));
-            dritte.remove(QStringLiteral("length"));
-            tracks[2] = dritte;
+            QJsonObject third = tracks.at(2).toObject();
+            third.remove(QStringLiteral("instrument"));
+            third.remove(QStringLiteral("note"));
+            third.remove(QStringLiteral("length"));
+            tracks[2] = third;
             m[QStringLiteral("tracks")] = tracks;
-            muster[0] = m;
-            alt[QStringLiteral("patterns")] = muster;
+            pattern[0] = m;
+            old[QStringLiteral("patterns")] = pattern;
         }
-        bericht.clear();
-        REQUIRE(fromJson(alt, gelesen, basis, &bericht));
-        const Track& ohne = gelesen.pattern[0].lanes[2];
-        CHECK(ohne.instrument.isEmpty());
-        CHECK(ohne.height == 60);
-        CHECK(ohne.durationMs == 250);
-        CHECK(ohne.isPlaying() == QStringLiteral("kit:snare"));
+        report.clear();
+        REQUIRE(fromJson(old, loaded, basis, &report));
+        const Track& without = loaded.pattern[0].lanes[2];
+        CHECK(without.instrument.isEmpty());
+        CHECK(without.height == 60);
+        CHECK(without.durationMs == 250);
+        CHECK(without.isPlaying() == QStringLiteral("kit:snare"));
 
         // --- Werte in ihren Grenzen; eine Fassung von morgen sagt es
         QJsonObject wild = json;
         {
-            QJsonArray muster = wild.value(QStringLiteral("patterns")).toArray();
-            QJsonObject m = muster.at(0).toObject();
+            QJsonArray pattern = wild.value(QStringLiteral("patterns")).toArray();
+            QJsonObject m = pattern.at(0).toObject();
             QJsonArray tracks = m.value(QStringLiteral("tracks")).toArray();
-            QJsonObject dritte = tracks.at(2).toObject();
-            dritte[QStringLiteral("note")] = 999;
-            dritte[QStringLiteral("length")] = 0;
-            tracks[2] = dritte;
-            QJsonObject erste = tracks.at(0).toObject();
-            erste[QStringLiteral("instrument")] = QStringLiteral("organ");
-            erste[QStringLiteral("length")] = 99999999;
-            tracks[0] = erste;
+            QJsonObject third = tracks.at(2).toObject();
+            third[QStringLiteral("note")] = 999;
+            third[QStringLiteral("length")] = 0;
+            tracks[2] = third;
+            QJsonObject first = tracks.at(0).toObject();
+            first[QStringLiteral("instrument")] = QStringLiteral("organ");
+            first[QStringLiteral("length")] = 99999999;
+            tracks[0] = first;
             m[QStringLiteral("tracks")] = tracks;
-            muster[0] = m;
-            wild[QStringLiteral("patterns")] = muster;
+            pattern[0] = m;
+            wild[QStringLiteral("patterns")] = pattern;
             wild[QStringLiteral("version")] = alsJson(Loop{}).value(QStringLiteral("version")).toInt() + 1;  // von morgen
         }
-        bericht.clear();
-        REQUIRE(fromJson(wild, gelesen, basis, &bericht));
-        CHECK(gelesen.pattern[0].lanes[2].height == 127);
-        CHECK(gelesen.pattern[0].lanes[2].durationMs == 1);
-        CHECK(gelesen.pattern[0].lanes[0].durationMs == 30000);
-        CHECK(bericht.contains(QStringLiteral("File was written by a newer version")));
+        report.clear();
+        REQUIRE(fromJson(wild, loaded, basis, &report));
+        CHECK(loaded.pattern[0].lanes[2].height == 127);
+        CHECK(loaded.pattern[0].lanes[2].durationMs == 1);
+        CHECK(loaded.pattern[0].lanes[0].durationMs == 30000);
+        CHECK(report.contains(QStringLiteral("File was written by a newer version")));
     }
 
-    TEST_CASE("Loop Drum-Spur: ein eigenes Sample wird geladen — und als Instrument gespielt klingt es wie die Datei")
+    TEST_CASE("Loop drum track: an own sample is loaded — and played as an instrument it sounds like the file")
     {
-        const Ordner u;
-        DekodierEngine engine;
-        (void)u.datei(QStringLiteral("samples/knock.wav"), "AAAA");
+        const Folder u;
+        DecodeEngine engine;
+        (void)u.file(QStringLiteral("samples/knock.wav"), "AAAA");
 
         // --- ein eigenes Sample als Klang einer Spur: die Engine dekodiert seine Datei
         CHECK(soundFile(QStringLiteral("user:knock")) == QDir(u.samples).filePath(QStringLiteral("knock.wav")));
         CHECK(soundFile(QStringLiteral("user:gibt_es_nicht")).isEmpty());
         CHECK(soundFile(QStringLiteral("user:../samples/knock")).isEmpty());  // nichts ausserhalb des Ordners
-        QStringList bericht;
-        const Sounds direkt =
-            loadSounds({QStringLiteral("user:knock"), QStringLiteral("user:gibt_es_nicht")}, engine, 48000, &bericht);
-        REQUIRE(direkt.size() == 2);
-        REQUIRE(direkt[0] != nullptr);
-        CHECK(direkt[0]->data == sinus(48000));
-        CHECK(direkt[1] == nullptr);
-        CHECK(bericht == QStringList{QStringLiteral("Sound not loaded: user:gibt_es_nicht")});
+        QStringList report;
+        const Sounds direct =
+            loadSounds({QStringLiteral("user:knock"), QStringLiteral("user:gibt_es_nicht")}, engine, 48000, &report);
+        REQUIRE(direct.size() == 2);
+        REQUIRE(direct[0] != nullptr);
+        CHECK(direct[0]->data == sinus(48000));
+        CHECK(direct[1] == nullptr);
+        CHECK(report == QStringList{QStringLiteral("Sound not loaded: user:gibt_es_nicht")});
 
         // --- dasselbe Sample in einer Sample-Schicht, gespielt bei seinem Grundton und so lang, wie es ist
         //     (das macht „Edit sound..." aus einer Spur): es klingt wie die Datei — nicht halb so laut
@@ -292,29 +292,29 @@ TEST_SUITE("Loop Drum-Quellen")
         s.rootNote = 60;
         s.attackMs = 0.0;
         s.hold = 1.0;
-        const QString pfad = QDir(u.tmp.path()).filePath(QStringLiteral("knock_2.lvinst"));
-        REQUIRE(saveInstrument(instrument, pfad));
-        Track spur;
-        spur.instrument = pfad;
-        spur.height = 60;
-        spur.durationMs = 1000;
-        bericht.clear();
-        const Sounds alsTon = loadSounds({spur.isPlaying()}, engine, 48000, &bericht);
-        REQUIRE(alsTon.size() == 1);
-        CHECK(bericht.isEmpty());
-        REQUIRE(alsTon[0] != nullptr);
-        REQUIRE(alsTon[0]->frames() >= 48000);
-        bool gleich = true;
+        const QString filePath = QDir(u.tmp.path()).filePath(QStringLiteral("knock_2.lvinst"));
+        REQUIRE(saveInstrument(instrument, filePath));
+        Track lane;
+        lane.instrument = filePath;
+        lane.height = 60;
+        lane.durationMs = 1000;
+        report.clear();
+        const Sounds asTone = loadSounds({lane.isPlaying()}, engine, 48000, &report);
+        REQUIRE(asTone.size() == 1);
+        CHECK(report.isEmpty());
+        REQUIRE(asTone[0] != nullptr);
+        REQUIRE(asTone[0]->frames() >= 48000);
+        bool same = true;
         for (std::size_t i = 0; i < 2 * 47999; ++i)
-            if (alsTon[0]->data[i] != direkt[0]->data[i]) gleich = false;
-        CHECK(gleich);
+            if (asTone[0]->data[i] != direct[0]->data[i]) same = false;
+        CHECK(same);
         // dahinter ist nichts mehr: die Aufnahme ist zu Ende
         float rest = 0.0f;
-        for (std::size_t i = 2 * 48000; i < alsTon[0]->data.size(); ++i) rest = std::max(rest, std::abs(alsTon[0]->data[i]));
+        for (std::size_t i = 2 * 48000; i < asTone[0]->data.size(); ++i) rest = std::max(rest, std::abs(asTone[0]->data[i]));
         CHECK(rest == 0.0f);
     }
 
-    TEST_CASE("Loop Drum-Spur: eine Sample-Schicht nennt einen Klang des Kits — und die Art Drums")
+    TEST_CASE("Loop drum track: a sample layer names a sound of the kit — and the kind Drums")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
@@ -331,23 +331,23 @@ TEST_SUITE("Loop Drum-Quellen")
         CHECK_FALSE(isOwnSample(QStringLiteral("kit:kick")));
 
         // --- die neunte Art: zwischen Percussion und Unusual; ein Schlag spielt tief
-        const std::vector<InstrumentArt>& arten = instrumentKinds();
-        REQUIRE(arten.size() == 9);
-        CHECK(QLatin1String(arten[6].key) == QLatin1String("percussion"));
-        CHECK(QLatin1String(arten[7].key) == QLatin1String("drums"));
-        CHECK(QLatin1String(arten[7].title) == QLatin1String("Drums"));
-        CHECK(QLatin1String(arten[8].key) == QLatin1String("unusual"));
+        const std::vector<InstrumentArt>& kinds = instrumentKinds();
+        REQUIRE(kinds.size() == 9);
+        CHECK(QLatin1String(kinds[6].key) == QLatin1String("percussion"));
+        CHECK(QLatin1String(kinds[7].key) == QLatin1String("drums"));
+        CHECK(QLatin1String(kinds[7].title) == QLatin1String("Drums"));
+        CHECK(QLatin1String(kinds[8].key) == QLatin1String("unusual"));
         CHECK(validKind(QStringLiteral("Drums")) == QStringLiteral("drums"));
         CHECK(kindTitle(QStringLiteral("drums")) == QStringLiteral("Drums"));
         CHECK(InstrumentPalette::pitchForKind(QStringLiteral("drums")) == 36);
         CHECK(InstrumentPalette::pitchForKind(QStringLiteral("bass")) == 36);
         CHECK(InstrumentPalette::pitchForKind(QStringLiteral("keys")) == 60);
         // ein Instrument mit dieser Art liest und schreibt sich
-        Instrument schlag;
-        schlag.title = QStringLiteral("Kick 2");
-        schlag.art = QStringLiteral("drums");
-        Instrument gelesen;
-        REQUIRE(fromJson(alsJson(schlag), gelesen));
-        CHECK(gelesen.art == QStringLiteral("drums"));
+        Instrument strike;
+        strike.title = QStringLiteral("Kick 2");
+        strike.art = QStringLiteral("drums");
+        Instrument loaded;
+        REQUIRE(fromJson(alsJson(strike), loaded));
+        CHECK(loaded.art == QStringLiteral("drums"));
     }
 }

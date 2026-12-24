@@ -49,28 +49,28 @@ namespace
 
 constexpr int kRate = 48000;
 
-HammerStrike anschlag(int taste, int stufe = -8)
+HammerStrike strike(int key, int velocityLevel = -8)
 {
     HammerStrike a;
-    a.key = taste;
-    a.hz = 440.0 * std::exp2((taste - 69) / 12.0);
-    a.velocityLevel = stufe;
+    a.key = key;
+    a.hz = 440.0 * std::exp2((key - 69) / 12.0);
+    a.velocityLevel = velocityLevel;
     a.hold = 10 * kRate;
     a.rate = kRate;
     return a;
 }
 
-double pegelDb(const std::vector<float>& x, double vonS, double bisS)
+double levelDb(const std::vector<float>& x, double fromS, double toS)
 {
-    const auto von = static_cast<std::size_t>(vonS * kRate);
-    const auto bis = std::min(x.size(), static_cast<std::size_t>(bisS * kRate));
-    double summe = 0.0;
-    for (std::size_t i = von; i < bis; ++i) summe += static_cast<double>(x[i]) * x[i];
-    return 10.0 * std::log10(summe / static_cast<double>(bis - von) + 1e-30);
+    const auto from = static_cast<std::size_t>(fromS * kRate);
+    const auto to = std::min(x.size(), static_cast<std::size_t>(toS * kRate));
+    double sum = 0.0;
+    for (std::size_t i = from; i < to; ++i) sum += static_cast<double>(x[i]) * x[i];
+    return 10.0 * std::log10(sum / static_cast<double>(to - from) + 1e-30);
 }
 
 /// Ein Takt des Fluegels, 120 BPM: ein Schritt sind 125 ms.
-lumi::loop::Loop fluegelLoop(std::vector<lumi::loop::Note> noten)
+lumi::loop::Loop grandPianoLoop(std::vector<lumi::loop::Note> notes)
 {
     using namespace lumi::loop;
     Loop loop;
@@ -79,31 +79,31 @@ lumi::loop::Loop fluegelLoop(std::vector<lumi::loop::Note> noten)
     m.art = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("probe");
-    m.notes = std::move(noten);
+    m.notes = std::move(notes);
     loop.pattern = {m};
     loop.channels = {Channel{QStringLiteral("K"), true, {LoopClip(QStringLiteral("P"), 0, 1)}}};
     loop.sanitize();
     return loop;
 }
 
-lumi::loop::Instrument fluegel()
+lumi::loop::Instrument grandPiano()
 {
     lumi::loop::Instrument i;
     i.name = QStringLiteral("probe");
-    i.layers = {fluegeltest::fluegelSchicht()};
+    i.layers = {grandpianotest::grandPianoLayer()};
     return i;
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 31f Una corda: der Hammer trifft N - 1 Saiten und sieht ihre Masse (UF11 a)")
+TEST_CASE("InstrumentModels 31f Una corda: the hammer hits N - 1 strings and sees their mass (UF11 a)")
 {
     CHECK(impulseUnaCorda(1, 0.3).empty());
     CHECK(impulseUnaCorda(2, 0.3) == std::vector<double>{0.0, 1.0});
     CHECK(impulseUnaCorda(3, 0.0) == std::vector<double>{0.0, 1.0, 1.0});
     CHECK(impulseUnaCorda(3, 0.25) == std::vector<double>{0.0, 1.0, 0.75});
 
-    const double mitte = 2.0 * std::numbers::pi * 261.6;
+    const double center = 2.0 * std::numbers::pi * 261.6;
     for (const int n : {2, 3})
         for (const double cent : {kUnaCordaCentMin, 0.3, 1.5})
             for (const double gamma : {0.0, 0.4})
@@ -112,317 +112,317 @@ TEST_CASE("InstrumentModels 31f Una corda: der Hammer trifft N - 1 Saiten und si
                 CAPTURE(cent);
                 CAPTURE(gamma);
                 std::vector<double> omega;
-                for (int j = 0; j < n; ++j) omega.push_back(mitte * std::exp2(cent * (static_cast<double>(j) / (n - 1) - 0.5) / 1200.0));
+                for (int j = 0; j < n; ++j) omega.push_back(center * std::exp2(cent * (static_cast<double>(j) / (n - 1) - 0.5) / 1200.0));
                 std::complex<double> hammer(0.0, 0.0);
-                std::complex<double> steg(0.0, 0.0);
+                std::complex<double> bridge(0.0, 0.0);
                 for (const PlaneMode& m : planeModes(omega, 0.2, gamma, 0.4, 0.8, 0.1, impulseUnaCorda(n, 0.0)))
                 {
                     hammer += m.share * struckDisplacement(m, n, gamma);
-                    steg += m.share;
+                    bridge += m.share;
                 }
                 CHECK(std::abs(hammer - 1.0 / (n - 1)) < 1e-3);  // die Masse von N − 1 Saiten
-                CHECK(std::abs(steg - 1.0) < 1e-3);              // die ganze Kraft des Hammers erreicht den Steg
+                CHECK(std::abs(bridge - 1.0) < 1e-3);              // die ganze Kraft des Hammers erreicht den Steg
             }
 }
 
-TEST_CASE("InstrumentModels 31f Una corda am Ton: leiser im Anschlag, staerker im Nachklang")
+TEST_CASE("InstrumentModels 31f Una corda at the tone: softer in the strike and stronger in the tail")
 {
     const HammerString& s = defaultHammerString();
     // eine Einzelsaite: Bit fuer Bit wie ohne
     REQUIRE(courseAt(s, 24) == 1);
-    HammerStrike bass = anschlag(24);
-    std::vector<float> ohne, mit;
-    computeHammerTone(s, bass, ohne, kRate);
+    HammerStrike bass = strike(24);
+    std::vector<float> without, with;
+    computeHammerTone(s, bass, without, kRate);
     bass.unaCorda = true;
-    computeHammerTone(s, bass, mit, kRate);
-    CHECK(ohne == mit);
+    computeHammerTone(s, bass, with, kRate);
+    CHECK(without == with);
 
-    for (const int taste : {55, 60, 72})
+    for (const int key : {55, 60, 72})
     {
-        CAPTURE(taste);
-        REQUIRE(courseAt(s, taste) == 3);
-        HammerStrike a = anschlag(taste);
+        CAPTURE(key);
+        REQUIRE(courseAt(s, key) == 3);
+        HammerStrike a = strike(key);
         HammerMeasurement mo, mu;
-        computeHammerTone(s, a, ohne, 3 * kRate, &mo);
+        computeHammerTone(s, a, without, 3 * kRate, &mo);
         a.unaCorda = true;
-        computeHammerTone(s, a, mit, 3 * kRate, &mu);
-        const double vorn = pegelDb(mit, 0.0, 0.3) - pegelDb(ohne, 0.0, 0.3);
-        const double spaet = pegelDb(mit, 2.0, 3.0) - pegelDb(ohne, 2.0, 3.0);
-        MESSAGE("Taste " << taste << ": Anschlag " << vorn << " dB, 2 bis 3 s " << spaet << " dB, Kontakt " << mo.contactS * 1e3 << " / "
+        computeHammerTone(s, a, with, 3 * kRate, &mu);
+        const double front = levelDb(with, 0.0, 0.3) - levelDb(without, 0.0, 0.3);
+        const double late = levelDb(with, 2.0, 3.0) - levelDb(without, 2.0, 3.0);
+        MESSAGE("Key " << key << ": strike " << front << " dB, 2 to 3 s " << late << " dB, contact " << mo.contactS * 1e3 << " / "
                          << mu.contactS * 1e3 << " ms");
-        CHECK(vorn < -0.5);
-        CHECK(vorn > -5.0);
-        CHECK(spaet > 0.5);
+        CHECK(front < -0.5);
+        CHECK(front > -5.0);
+        CHECK(late > 0.5);
         CHECK(mu.contactS > mo.contactS);
         CHECK(mu.forcePeakN < mo.forcePeakN);
     }
 }
 
-TEST_CASE("InstrumentModels S307 Una corda im Diskant: Messung (LUMIVIZ_UNA_MESSUNG)")
+TEST_CASE("InstrumentModels S307 Una corda in the treble: measurement (LUMIVIZ_UNA_MESSUNG)")
 {
     if (qEnvironmentVariable("LUMIVIZ_UNA_MESSUNG") != QStringLiteral("1"))
     {
-        MESSAGE("LUMIVIZ_UNA_MESSUNG=1 meldet je Taste und Stufe Teiltoene und Kraftspektrum mit und ohne Una corda");
+        MESSAGE("LUMIVIZ_UNA_MESSUNG=1 reports per key and velocity level partials and force spectrum with and without una corda");
         return;
     }
     const HammerString& s = defaultHammerString();
     // Betrag des Spektrums bei f ueber die ersten `n` Werte, dB
-    const auto betrag = [](const auto& x, std::size_t n, double hz, double rate) {
+    const auto magnitude = [](const auto& x, std::size_t n, double hz, double rate) {
         std::complex<double> z(0.0, 0.0);
         n = std::min(n, x.size());
         for (std::size_t i = 0; i < n; ++i) z += static_cast<double>(x[i]) * std::polar(1.0, -2.0 * std::numbers::pi * hz * static_cast<double>(i) / rate);
         return 20.0 * std::log10(std::abs(z) / rate + 1e-30);
     };
-    for (const int taste : {60, 72, 78, 81, 84, 87, 90, 96})
-        for (const int stufe : {-20, -8, 0})
+    for (const int key : {60, 72, 78, 81, 84, 87, 90, 96})
+        for (const int velocityLevel : {-20, -8, 0})
         {
-            HammerStrike a = anschlag(taste, stufe);
+            HammerStrike a = strike(key, velocityLevel);
             HammerMeasurement mo, mu;
             mo.withForceContour = mu.withForceContour = true;
-            std::vector<float> ohne, mit;
-            computeHammerTone(s, a, ohne, kRate / 2, &mo);
+            std::vector<float> without, with;
+            computeHammerTone(s, a, without, kRate / 2, &mo);
             a.unaCorda = true;
-            computeHammerTone(s, a, mit, kRate / 2, &mu);
-            std::string zeile;
+            computeHammerTone(s, a, with, kRate / 2, &mu);
+            std::string row;
             for (const PartialModes& t : hammerPartialModes(s, a))
             {
                 if (t.partial > 4) break;
-                const double fein = static_cast<double>(kRate) * a.oversampling;
+                const double fine = static_cast<double>(kRate) * a.oversampling;
                 const auto z1 = [](double v) { return QString::number(v, 'f', 1).toStdString(); };
-                zeile += " | k" + std::to_string(t.partial) + " Kraft " + z1(betrag(mo.forceN, mo.forceN.size(), t.hz, fein)) + " -> " +
-                         z1(betrag(mu.forceN, mu.forceN.size(), t.hz, fein)) + ", Ton " +
-                         z1(betrag(mit, kRate / 5, t.hz, kRate) - betrag(ohne, kRate / 5, t.hz, kRate));
+                row += " | k" + std::to_string(t.partial) + " Kraft " + z1(magnitude(mo.forceN, mo.forceN.size(), t.hz, fine)) + " -> " +
+                         z1(magnitude(mu.forceN, mu.forceN.size(), t.hz, fine)) + ", Ton " +
+                         z1(magnitude(with, kRate / 5, t.hz, kRate) - magnitude(without, kRate / 5, t.hz, kRate));
             }
-            MESSAGE(taste << " Stufe " << stufe << ": Kontakt x f1 " << mo.contactS * a.hz << " -> " << mu.contactS * a.hz << zeile);
+            MESSAGE(key << " velocity level " << velocityLevel << ": contact x f1 " << mo.contactS * a.hz << " -> " << mu.contactS * a.hz << row);
         }
 }
 
-TEST_CASE("InstrumentModels 31f Una corda ueber die Spur: am Beginn der Note, nicht getreten wie ohne")
+TEST_CASE("InstrumentModels 31f Una corda through the lane: at the start of the note; not pressed as without")
 {
-    const std::shared_ptr<const ToneCore> kern = cores().create(kCoreName, valuesFrom(defaultHammerString()));
-    REQUIRE(kern);
-    const ToneJob ohne = singleNote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
-    std::vector<float> normal, ton;
-    kern->compute(ohne, normal);
-    ToneJob nicht = ohne;
-    nicht.lanes.push_back(Lane{std::string(kLaneUnaCorda), {{0, 0.0}}});
-    kern->compute(nicht, ton);
-    CHECK(ton == normal);
-    ToneJob una = ohne;
+    const std::shared_ptr<const ToneCore> core = cores().create(kCoreName, valuesFrom(defaultHammerString()));
+    REQUIRE(core);
+    const ToneJob without = singleNote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
+    std::vector<float> normal, tone;
+    core->compute(without, normal);
+    ToneJob rejected = without;
+    rejected.lanes.push_back(Lane{std::string(kLaneUnaCorda), {{0, 0.0}}});
+    core->compute(rejected, tone);
+    CHECK(tone == normal);
+    ToneJob una = without;
     una.lanes.push_back(Lane{std::string(kLaneUnaCorda), {{0, 1.0}}});
     CHECK(strokeFrom(una, PedalValues{}).unaCorda);
-    kern->compute(una, ton);
-    CHECK(ton != normal);
+    core->compute(una, tone);
+    CHECK(tone != normal);
 }
 
 namespace
 {
 
 /// Der Pegel je 20 ms ab dem Loslassen in dB gegen die 20 ms davor, ohne Gleichanteil.
-std::vector<double> pegelNachLoslassen(const std::vector<float>& x, std::int64_t los, double dauerS)
+std::vector<double> levelAfterRelease(const std::vector<float>& x, std::int64_t los, double durationS)
 {
-    const auto breite = static_cast<std::size_t>(kRate / 50);
+    const auto width = static_cast<std::size_t>(kRate / 50);
     const auto db = [&](std::size_t ab) {
-        double mittel = 0.0, quadrat = 0.0;
-        for (std::size_t i = ab; i < ab + breite; ++i) mittel += i < x.size() ? x[i] : 0.0;
-        mittel /= static_cast<double>(breite);
-        for (std::size_t i = ab; i < ab + breite; ++i) quadrat += std::pow((i < x.size() ? x[i] : 0.0) - mittel, 2.0);
-        return 10.0 * std::log10(quadrat / static_cast<double>(breite) + 1e-30);
+        double mean = 0.0, square = 0.0;
+        for (std::size_t i = ab; i < ab + width; ++i) mean += i < x.size() ? x[i] : 0.0;
+        mean /= static_cast<double>(width);
+        for (std::size_t i = ab; i < ab + width; ++i) square += std::pow((i < x.size() ? x[i] : 0.0) - mean, 2.0);
+        return 10.0 * std::log10(square / static_cast<double>(width) + 1e-30);
     };
-    const double bezug = db(static_cast<std::size_t>(los) - breite);
-    std::vector<double> pegel;
-    for (std::size_t k = 0; k < static_cast<std::size_t>(dauerS * 50.0); ++k) pegel.push_back(db(static_cast<std::size_t>(los) + k * breite) - bezug);
-    return pegel;
+    const double reference = db(static_cast<std::size_t>(los) - width);
+    std::vector<double> level;
+    for (std::size_t k = 0; k < static_cast<std::size_t>(durationS * 50.0); ++k) level.push_back(db(static_cast<std::size_t>(los) + k * width) - reference);
+    return level;
 }
 
 /// Die Zeit fuer 60 dB aus der Ausgleichsgeraden zwischen `von` und `bis` (s nach dem Loslassen), hoechstens bis `boden` dB.
-double zeitFuer60(const std::vector<double>& pegel, double von, double bis, double boden = -1e9)
+double timeFor60(const std::vector<double>& level, double from, double to, double noiseFloor = -1e9)
 {
     double n = 0.0, st = 0.0, sp = 0.0, stt = 0.0, stp = 0.0;
-    for (std::size_t k = 0; k < pegel.size(); ++k)
+    for (std::size_t k = 0; k < level.size(); ++k)
     {
         const double t = 0.02 * static_cast<double>(k + 1);
-        if (t < von - 1e-9 || t > bis + 1e-9) continue;
+        if (t < from - 1e-9 || t > to + 1e-9) continue;
         n += 1.0;
         st += t;
-        sp += pegel[k];
+        sp += level[k];
         stt += t * t;
-        stp += t * pegel[k];
-        if (pegel[k] < boden) break;
+        stp += t * level[k];
+        if (level[k] < noiseFloor) break;
     }
     REQUIRE(n >= 3.0);
     return -60.0 / ((n * stp - st * sp) / (n * stt - st * st));
 }
 
 /// G3 bei Stufe −8, 1 s gehalten, dann der Daempfer auf `stufe`; 2,5 s danach.
-std::vector<float> halbesPedal(int stufe)
+std::vector<float> halfPedal(int velocityLevel)
 {
-    HammerStrike a = anschlag(55);
+    HammerStrike a = strike(55);
     a.hold = kRate;
-    a.dampers = {{kRate, stufe}};
-    std::vector<float> ton;
-    computeHammerTone(defaultHammerString(), a, ton, 7 * kRate / 2);
-    return ton;
+    a.dampers = {{kRate, velocityLevel}};
+    std::vector<float> tone;
+    computeHammerTone(defaultHammerString(), a, tone, 7 * kRate / 2);
+    return tone;
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentModels S306 halbes Pedal: die Stuecke des Daempfers (HP7-2 a)")
+TEST_CASE("InstrumentModels S306 half pedal: the pieces of the damper (HP7-2 a)")
 {
-    HammerStrike a = anschlag(55);
+    HammerStrike a = strike(55);
     a.hold = 1000;
     const std::int64_t b = std::llround(kTouchS * kRate);
-    const auto stuecke = [&](std::vector<DamperPoint> punkte) {
-        a.dampers = std::move(punkte);
+    const auto pieces = [&](std::vector<DamperPoint> points) {
+        a.dampers = std::move(points);
         return damperPieces(a);
     };
-    const double halb = damperShare(8, false);
-    CHECK(halb == doctest::Approx(std::pow(0.5, 2.5)));
+    const double half = damperShare(8, false);
+    CHECK(half == doctest::Approx(std::pow(0.5, 2.5)));
     CHECK(damperShare(8, true) == 0.5);
     CHECK(damperShare(0, true) == 1.0);
     CHECK(damperShare(0, false) == 1.0);
     CHECK(damperShare(kDamperSteps, true) == 0.0);
 
-    CHECK(stuecke({}) == std::vector<DamperPiece>{{0, 0.0}, {1000, 1.0}});
-    CHECK(stuecke({{1000, 0}}) == stuecke({}));
-    CHECK(stuecke({{1000, 16}}) == std::vector<DamperPiece>{{0, 0.0}});
-    CHECK(stuecke({{1000, 8}}) == std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {1000 + b, halb}});
+    CHECK(pieces({}) == std::vector<DamperPiece>{{0, 0.0}, {1000, 1.0}});
+    CHECK(pieces({{1000, 0}}) == pieces({}));
+    CHECK(pieces({{1000, 16}}) == std::vector<DamperPiece>{{0, 0.0}});
+    CHECK(pieces({{1000, 8}}) == std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {1000 + b, half}});
     // die Stufe von davor gilt ab dem Loslassen
-    CHECK(stuecke({{0, 8}}) == stuecke({{1000, 8}}));
+    CHECK(pieces({{0, 8}}) == pieces({{1000, 8}}));
     // ein Wechsel zwischen zwei Stufen unter frei beginnt keine Beruehrung, einer in ihr aendert ihren Anteil
-    CHECK(stuecke({{1000, 8}, {40000, 4}}).back() == DamperPiece{40000, damperShare(4, false)});
-    CHECK(stuecke({{1000, 8}, {2000, 4}}) ==
+    CHECK(pieces({{1000, 8}, {40000, 4}}).back() == DamperPiece{40000, damperShare(4, false)});
+    CHECK(pieces({{1000, 8}, {2000, 4}}) ==
           std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {2000, 0.75}, {1000 + b, damperShare(4, false)}});
     // frei und wieder darunter: eine neue Beruehrung
-    CHECK(stuecke({{1000, 8}, {40000, 16}, {50000, 8}}) ==
-          std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {1000 + b, halb}, {40000, 0.0}, {50000, 0.5}, {50000 + b, halb}});
+    CHECK(pieces({{1000, 8}, {40000, 16}, {50000, 8}}) ==
+          std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {1000 + b, half}, {40000, 0.0}, {50000, 0.5}, {50000 + b, half}});
     // ohne Daempfer immer frei
     a.damped = false;
-    CHECK(stuecke({{1000, 0}}) == std::vector<DamperPiece>{{0, 0.0}});
+    CHECK(pieces({{1000, 0}}) == std::vector<DamperPiece>{{0, 0.0}});
 }
 
-TEST_CASE("InstrumentModels S306 halbes Pedal am Ton: Stufe 0 und frei Bit fuer Bit wie bisher, auch ueber die Spur")
+TEST_CASE("InstrumentModels S306 half pedal at the tone: step 0 and free bit for bit as so far — also through the lane")
 {
     const HammerString& s = defaultHammerString();
-    for (const int taste : {28, 55, 84})
+    for (const int key : {28, 55, 84})
     {
-        CAPTURE(taste);
-        HammerStrike a = anschlag(taste);
+        CAPTURE(key);
+        HammerStrike a = strike(key);
         a.hold = kRate / 2;
-        std::vector<float> ohne, mit;
-        computeHammerTone(s, a, ohne, 2 * kRate);
-        const std::int64_t nach = hammerTail(s, a, 30LL * kRate);
+        std::vector<float> without, with;
+        computeHammerTone(s, a, without, 2 * kRate);
+        const std::int64_t to = hammerTail(s, a, 30LL * kRate);
         a.dampers = {{kRate / 2, 0}};
-        computeHammerTone(s, a, mit, 2 * kRate);
-        CHECK(ohne == mit);
-        CHECK(hammerTail(s, a, 30LL * kRate) == nach);
+        computeHammerTone(s, a, with, 2 * kRate);
+        CHECK(without == with);
+        CHECK(hammerTail(s, a, 30LL * kRate) == to);
 
         a.dampers = {{kRate / 2, kDamperSteps}};
-        computeHammerTone(s, a, mit, 2 * kRate);
-        const std::int64_t nachFrei = hammerTail(s, a, 30LL * kRate);
+        computeHammerTone(s, a, with, 2 * kRate);
+        const std::int64_t afterFree = hammerTail(s, a, 30LL * kRate);
         a.dampers.clear();
         a.damped = false;
-        computeHammerTone(s, a, ohne, 2 * kRate);
-        CHECK(ohne == mit);
-        CHECK(hammerTail(s, a, 30LL * kRate) == nachFrei);
+        computeHammerTone(s, a, without, 2 * kRate);
+        CHECK(without == with);
+        CHECK(hammerTail(s, a, 30LL * kRate) == afterFree);
     }
 
-    const std::shared_ptr<const ToneCore> kern = cores().create(kCoreName, valuesFrom(s));
-    REQUIRE(kern);
-    ToneJob auftrag = singleNote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
-    std::vector<float> normal, ton;
-    kern->compute(auftrag, normal);
-    const Frames nach = kern->tail(auftrag, 30 * kRate);
-    auftrag.lanes = {Lane{std::string(kLaneMute), {{kRate / 2, 0.0}}}};
-    kern->compute(auftrag, ton);
-    CHECK(ton == normal);
-    CHECK(kern->tail(auftrag, 30 * kRate) == nach);
+    const std::shared_ptr<const ToneCore> core = cores().create(kCoreName, valuesFrom(s));
+    REQUIRE(core);
+    ToneJob job = singleNote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
+    std::vector<float> normal, tone;
+    core->compute(job, normal);
+    const Frames to = core->tail(job, 30 * kRate);
+    job.lanes = {Lane{std::string(kLaneMute), {{kRate / 2, 0.0}}}};
+    core->compute(job, tone);
+    CHECK(tone == normal);
+    CHECK(core->tail(job, 30 * kRate) == to);
     // der erste Punkt ist das Loslassen: vor dem Ende der Note, der Nachklang zaehlt weiter ab ihrem Ende
-    auftrag.lanes = {Lane{std::string(kLaneMute), {{kRate / 4, 0.0}}}};
-    CHECK(strokeFrom(auftrag, PedalValues{}).hold == kRate / 4);
-    CHECK(kern->tail(auftrag, 30 * kRate) == std::max<Frames>(1, nach - kRate / 4));
+    job.lanes = {Lane{std::string(kLaneMute), {{kRate / 4, 0.0}}}};
+    CHECK(strokeFrom(job, PedalValues{}).hold == kRate / 4);
+    CHECK(core->tail(job, 30 * kRate) == std::max<Frames>(1, to - kRate / 4));
     // die Stufe in 16 Schritten; eine Taste ohne Daempfer hoert nicht auf die Spur
-    auftrag.lanes = {Lane{std::string(kLaneMute), {{kRate / 2, 0.51}}}};
-    CHECK(strokeFrom(auftrag, PedalValues{}).dampers == std::vector<DamperPoint>{{kRate / 2, 8}});
-    const DamperLaw gesetz = coreType().damperLawFrom(valuesFrom(s));
-    CHECK(gesetz(kDefaultUndampedFrom, 0) == 0.0);
-    CHECK(gesetz(55, 0) < gesetz(55, 8));
-    CHECK(gesetz(55, 8) < gesetz(55, 16));
+    job.lanes = {Lane{std::string(kLaneMute), {{kRate / 2, 0.51}}}};
+    CHECK(strokeFrom(job, PedalValues{}).dampers == std::vector<DamperPoint>{{kRate / 2, 8}});
+    const DamperLaw law = coreType().damperLawFrom(valuesFrom(s));
+    CHECK(law(kDefaultUndampedFrom, 0) == 0.0);
+    CHECK(law(55, 0) < law(55, 8));
+    CHECK(law(55, 8) < law(55, 16));
 }
 
-TEST_CASE("InstrumentModels S306 halbes Pedal an G3: die Abklingzeiten nach Lehtonen u. a. 2009, Abb. 3")
+TEST_CASE("InstrumentModels S306 half pedal at G3: the decay times after Lehtonen et al. 2009 Fig. 3")
 {
-    double vorige = 0.0;
-    for (const int stufe : {0, 4, 8, 12, 16})
+    double previous = 0.0;
+    for (const int velocityLevel : {0, 4, 8, 12, 16})
     {
-        CAPTURE(stufe);
-        const std::vector<double> pegel = pegelNachLoslassen(halbesPedal(stufe), kRate, 2.4);
-        const double danach = zeitFuer60(pegel, 0.2, 2.4, -50.0);
-        const double beruehrung = zeitFuer60(pegel, 0.02, 0.18);
-        MESSAGE("Stufe " << stufe << ": Beruehrung " << beruehrung << " s, danach " << danach << " s fuer 60 dB");
-        CHECK(danach > vorige);
-        vorige = danach;
-        if (stufe == 8) CHECK(beruehrung < danach);
+        CAPTURE(velocityLevel);
+        const std::vector<double> level = levelAfterRelease(halfPedal(velocityLevel), kRate, 2.4);
+        const double after = timeFor60(level, 0.2, 2.4, -50.0);
+        const double touch = timeFor60(level, 0.02, 0.18);
+        MESSAGE("Step " << velocityLevel << ": touch " << touch << " s, after that " << after << " s for 60 dB");
+        CHECK(after > previous);
+        previous = after;
+        if (velocityLevel == 8) CHECK(touch < after);
     }
-    struct Messung
+    struct Measurement
     {
-        int stufe;
-        double sekunden;
+        int velocityLevel;
+        double seconds;
     };
-    for (const Messung m : {Messung{7, 1.71}, Messung{10, 3.18}, Messung{12, 6.47}})
+    for (const Measurement m : {Measurement{7, 1.71}, Measurement{10, 3.18}, Measurement{12, 6.47}})
     {
-        CAPTURE(m.stufe);
-        const double danach = zeitFuer60(pegelNachLoslassen(halbesPedal(m.stufe), kRate, 2.4), 0.2, 2.4, -50.0);
-        MESSAGE("Stufe " << m.stufe << ": " << danach << " s, gemessen " << m.sekunden << " s");
-        CHECK(danach < 1.5 * m.sekunden);
-        CHECK(danach > m.sekunden / 1.5);
+        CAPTURE(m.velocityLevel);
+        const double after = timeFor60(levelAfterRelease(halfPedal(m.velocityLevel), kRate, 2.4), 0.2, 2.4, -50.0);
+        MESSAGE("Step " << m.velocityLevel << ": " << after << " s, measured " << m.seconds << " s");
+        CHECK(after < 1.5 * m.seconds);
+        CHECK(after > m.seconds / 1.5);
     }
 }
 
-TEST_CASE("Loop 31f Una corda in der Planung: der Zustand je Anschlag, im Namen des Tons")
+TEST_CASE("Loop 31f Una corda in the planning: the state per strike and in the name of the tone")
 {
     using namespace lumi::loop;
-    const InstrumentInfo auskunft = infoOf(fluegel());
-    CHECK(std::any_of(auskunft.switches.begin(), auskunft.switches.end(), [](const CoreSwitch& k) { return k.name == QStringLiteral("unaCorda"); }));
+    const InstrumentInfo info = infoOf(grandPiano());
+    CHECK(std::any_of(info.switches.begin(), info.switches.end(), [](const CoreSwitch& k) { return k.name == QStringLiteral("unaCorda"); }));
     // zwei gleiche Noten, das Pedal ab Schritt 8
-    Loop loop = fluegelLoop({Note{0, 4, 60}, Note{8, 4, 60}});
+    Loop loop = grandPianoLoop({Note{0, 4, 60}, Note{8, 4, 60}});
     loop.pattern.front().timeLanes.switchControl = {SwitchLane{QStringLiteral("unaCorda"), {{8.0, 1.0}}}};
     loop.sanitize();
     const Pattern& m = loop.pattern.front();
-    const QString erster = toneSound(toneInClip(loop, m, 1, 0, 0, auskunft));
-    const QString zweiter = toneSound(toneInClip(loop, m, 1, 0, 1, auskunft));
-    CHECK_FALSE(erster.contains(QStringLiteral("unaCorda")));
-    CHECK(zweiter.contains(QStringLiteral("unaCorda=1")));
+    const QString first = toneSound(toneInClip(loop, m, 1, 0, 0, info));
+    const QString second = toneSound(toneInClip(loop, m, 1, 0, 1, info));
+    CHECK_FALSE(first.contains(QStringLiteral("unaCorda")));
+    CHECK(second.contains(QStringLiteral("unaCorda=1")));
 }
 
-TEST_CASE("Loop 31f Sostenuto am Fluegel: die beim Treten gehaltene Note klingt weiter, die spaetere nicht")
+TEST_CASE("Loop 31f Sostenuto on the grand piano: the note held when the pedal goes down keeps sounding but the later one does not")
 {
     using namespace lumi::loop;
-    const Instrument instrument = fluegel();
-    const InstrumentInfo auskunft = infoOf(instrument);
+    const Instrument instrument = grandPiano();
+    const InstrumentInfo info = infoOf(instrument);
     // C4 klingt beim Treten (Schritt 2), G4 kommt danach; beide 2 Schritte nach ihrem Anfang bzw. bei 4 losgelassen
-    Loop loop = fluegelLoop({Note{0, 4, 60}, Note{4, 2, 67}});
-    std::vector<lumi::loop::LanePoint> tritt{{2.0, 1.0}, {12.0, 0.0}};
-    stepToLine(tritt);
-    loop.pattern.front().timeLanes.from(ControlLane::Sostenuto) = tritt;
+    Loop loop = grandPianoLoop({Note{0, 4, 60}, Note{4, 2, 67}});
+    std::vector<lumi::loop::LanePoint> pedalPress{{2.0, 1.0}, {12.0, 0.0}};
+    stepToLine(pedalPress);
+    loop.pattern.front().timeLanes.from(ControlLane::Sostenuto) = pedalPress;
     loop.sanitize();
     const Pattern& m = loop.pattern.front();
-    const ToneSpec gehalten = toneInClip(loop, m, 1, 0, 0, auskunft);
-    const ToneSpec spaeter = toneInClip(loop, m, 1, 0, 1, auskunft);
-    CHECK(gehalten.durationMs == 1500);
-    CHECK(spaeter.durationMs == 250);
+    const ToneSpec held = toneInClip(loop, m, 1, 0, 0, info);
+    const ToneSpec later = toneInClip(loop, m, 1, 0, 1, info);
+    CHECK(held.durationMs == 1500);
+    CHECK(later.durationMs == 250);
 
     // am Klang: das C4 faellt zwischen 0,6 s und 1,4 s nur wie eine freie Saite, das gedaempfte G4 ist da still
-    const auto links = [&](const ToneSpec& ton) {
-        const Sound k = renderTone(instrument, ton, kRate);
+    const auto left = [&](const ToneSpec& tone) {
+        const Sound k = renderTone(instrument, tone, kRate);
         std::vector<float> x(k.data.size() / 2);
         for (std::size_t i = 0; i < x.size(); ++i) x[i] = k.data[2 * i];
         x.resize(2 * static_cast<std::size_t>(kRate), 0.0f);
         return x;
     };
-    const std::vector<float> c = links(gehalten);
-    const std::vector<float> g = links(spaeter);
-    CHECK(pegelDb(c, 1.2, 1.4) - pegelDb(c, 0.3, 0.5) > -20.0);
-    CHECK(pegelDb(c, 1.85, 1.95) - pegelDb(c, 1.2, 1.4) < -30.0);  // nach dem Loslassen gedaempft
-    CHECK(pegelDb(g, 1.2, 1.4) - pegelDb(g, 0.05, 0.2) < -60.0);
+    const std::vector<float> c = left(held);
+    const std::vector<float> g = left(later);
+    CHECK(levelDb(c, 1.2, 1.4) - levelDb(c, 0.3, 0.5) > -20.0);
+    CHECK(levelDb(c, 1.85, 1.95) - levelDb(c, 1.2, 1.4) < -30.0);  // nach dem Loslassen gedaempft
+    CHECK(levelDb(g, 1.2, 1.4) - levelDb(g, 0.05, 0.2) < -60.0);
 }

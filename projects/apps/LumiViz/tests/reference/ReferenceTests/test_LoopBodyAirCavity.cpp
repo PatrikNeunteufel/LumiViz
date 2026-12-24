@@ -80,18 +80,18 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-std::vector<kp::Point2> vieleck(kp::Point2 mitte, double radius, int ecken)
+std::vector<kp::Point2> polygon(kp::Point2 center, double radius, int corners)
 {
     std::vector<kp::Point2> p;
-    for (int i = 0; i < ecken; ++i)
+    for (int i = 0; i < corners; ++i)
     {
-        const double w = 2.0 * kPi * i / ecken;
-        p.push_back({mitte.x + radius * std::cos(w), mitte.y + radius * std::sin(w)});
+        const double w = 2.0 * kPi * i / corners;
+        p.push_back({center.x + radius * std::cos(w), center.y + radius * std::sin(w)});
     }
     return p;
 }
 
-kp::Material fichte()
+kp::Material spruce()
 {
     kp::Material m;
     m.name = "spruce";
@@ -106,35 +106,35 @@ kp::Material fichte()
 }
 
 /// Eine Decke mit einem Loch: Rechteck 0,4 m × 0,3 m, 3 mm Fichte, Loch Ø 8 cm neben der Mitte.
-kp::BuildPlan decke()
+kp::BuildPlan topPlate()
 {
     kp::BuildPlan plan;
     plan.title = "Decke mit Loch";
-    plan.materials = {fichte()};
+    plan.materials = {spruce()};
     plan.plate.material = "spruce";
     plan.plate.outline = {{0.0, 0.0}, {0.4, 0.0}, {0.4, 0.3}, {0.0, 0.3}};
     plan.plate.thickness = 0.003;
-    plan.plate.holes = {vieleck({0.27, 0.15}, 0.04, 24)};
+    plan.plate.holes = {polygon({0.27, 0.15}, 0.04, 24)};
     plan.bridgePoints = {{60, {0.12, 0.15}, "Test"}};
     plan.listeningPoints = {{"front", {0.2, 0.15}, 0.5, "Test"}};
     return plan;
 }
 
-struct Gerechnet
+struct Computed
 {
     kp::PlateSystem system;
-    std::vector<kp::Mode> moden;  ///< M-orthonormal, aufsteigend
+    std::vector<kp::Mode> modes;  ///< M-orthonormal, aufsteigend
 };
 
 /// Die ersten Moden einer Platte (dicht mit Eigen; nur fuer kleine Systeme).
-Gerechnet rechne(const kp::BuildPlan& plan, const kp::PlateElement& element, double kante, int wieviele)
+Computed compute(const kp::BuildPlan& plan, const kp::PlateElement& element, double edge, int howMany)
 {
-    Gerechnet g;
+    Computed g;
     kp::MeshJob a = kp::meshJob(plan, 1000.0);
-    a.edge = kante;
-    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(a);
-    REQUIRE_MESSAGE(netz.errorText.empty(), netz.errorText);
-    g.system = kp::buildSystem(netz, element, plan);
+    a.edge = edge;
+    const kp::Mesh mesh = kp::MeshProviderCdt().createMesh(a);
+    REQUIRE_MESSAGE(mesh.errorText.empty(), mesh.errorText);
+    g.system = kp::buildSystem(mesh, element, plan);
     REQUIRE_MESSAGE(g.system.errorText.empty(), g.system.errorText);
     const int n = g.system.k.n;
     Eigen::MatrixXd k = Eigen::MatrixXd::Zero(n, n), m = Eigen::MatrixXd::Zero(n, n);
@@ -147,33 +147,33 @@ Gerechnet rechne(const kp::BuildPlan& plan, const kp::PlateElement& element, dou
             m(i, j) = m(j, i) = g.system.m.values[static_cast<std::size_t>(e)];
         }
     }
-    const Eigen::GeneralizedSelfAdjointEigenSolver<Eigen::MatrixXd> loeser(k, m);
-    for (int i = 0; i < std::min(wieviele, n); ++i)
+    const Eigen::GeneralizedSelfAdjointEigenSolver<Eigen::MatrixXd> solver(k, m);
+    for (int i = 0; i < std::min(howMany, n); ++i)
     {
         kp::Mode mode;
-        mode.frequencyHz = std::sqrt(std::max(0.0, loeser.eigenvalues()(i))) / (2.0 * kPi);
-        mode.form.assign(loeser.eigenvectors().col(i).data(), loeser.eigenvectors().col(i).data() + n);
-        g.moden.push_back(std::move(mode));
+        mode.frequencyHz = std::sqrt(std::max(0.0, solver.eigenvalues()(i))) / (2.0 * kPi);
+        mode.form.assign(solver.eigenvectors().col(i).data(), solver.eigenvectors().col(i).data() + n);
+        g.modes.push_back(std::move(mode));
     }
     return g;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum Rang eins gegen Eigen")
+TEST_CASE("Loop body 34k-5 air cavity rank one against Eigen")
 {
     // feste Zufallsfolge (LCG), damit beide Compiler dasselbe rechnen
-    std::uint64_t zustand = 12345;
-    const auto zufall = [&] {
-        zustand = zustand * 6364136223846793005ULL + 1442695040888963407ULL;
-        return static_cast<double>(zustand >> 11) / 9007199254740992.0;
+    std::uint64_t state = 12345;
+    const auto random = [&] {
+        state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+        return static_cast<double>(state >> 11) / 9007199254740992.0;
     };
     const int n = 40;
     std::vector<double> d(n), z(n);
     for (int i = 0; i < n; ++i)
     {
-        d[i] = 1.0e4 + 4.0e6 * zufall();
-        z[i] = 2.0 * zufall() - 1.0;
+        d[i] = 1.0e4 + 4.0e6 * random();
+        z[i] = 2.0 * random() - 1.0;
     }
     d[0] = 0.0;      // die Luft im Loch
     z[7] = 0.0;      // eine Mode ohne Volumen
@@ -186,52 +186,52 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum Rang eins gegen Eigen")
     Eigen::MatrixXd a = Eigen::MatrixXd::Zero(n, n);
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j) a(i, j) = (i == j ? d[i] : 0.0) + alpha * z[i] * z[j];
-    const Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> dicht(a);
-    const double skala = dicht.eigenvalues()(n - 1);
-    double groessterRest = 0.0;
+    const Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> dense(a);
+    const double scale = dense.eigenvalues()(n - 1);
+    double largestResidual = 0.0;
     for (int m = 0; m < n; ++m)
     {
         CAPTURE(m);
-        CHECK(std::abs(e.values[m] - dicht.eigenvalues()(m)) <= 1e-11 * skala);
+        CHECK(std::abs(e.values[m] - dense.eigenvalues()(m)) <= 1e-11 * scale);
         const Eigen::Map<const Eigen::VectorXd> v(e.vectors[m].data(), n);
         CHECK(v.norm() == doctest::Approx(1.0).epsilon(1e-12));
-        groessterRest = std::max(groessterRest, (a * v - e.values[m] * v).norm() / skala);
+        largestResidual = std::max(largestResidual, (a * v - e.values[m] * v).norm() / scale);
         for (int l = 0; l < m; ++l)
         {
             const Eigen::Map<const Eigen::VectorXd> u(e.vectors[l].data(), n);
             CHECK(std::abs(u.dot(v)) < 1e-8);
         }
     }
-    MESSAGE("groesster Rest ", groessterRest);
-    CHECK(groessterRest < 1e-10);
+    MESSAGE("largest rest ", largestResidual);
+    CHECK(largestResidual < 1e-10);
     // die Mode ohne Volumen bleibt, wie sie ist
-    bool gefunden = false;
+    bool found = false;
     for (int m = 0; m < n; ++m)
-        if (e.values[m] == d[7] && std::abs(std::abs(e.vectors[m][7]) - 1.0) < 1e-15) gefunden = true;
-    CHECK(gefunden);
+        if (e.values[m] == d[7] && std::abs(std::abs(e.vectors[m][7]) - 1.0) < 1e-15) found = true;
+    CHECK(found);
     // die Spur: Σλ = Σd + α Σz²
-    double spur = 0.0, soll = 0.0;
+    double lane = 0.0, target = 0.0;
     for (int i = 0; i < n; ++i)
     {
-        spur += e.values[i];
-        soll += d[i] + alpha * z[i] * z[i];
+        lane += e.values[i];
+        target += d[i] + alpha * z[i] * z[i];
     }
-    CHECK(spur == doctest::Approx(soll).epsilon(1e-12));
+    CHECK(lane == doctest::Approx(target).epsilon(1e-12));
 
     // leer und falsche Laengen
     CHECK(kp::eigenRankOne({}, {}, 1.0).values.empty());
     CHECK(kp::eigenRankOne({1.0, 2.0}, {1.0}, 1.0).values.empty());
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum geschlossene Loesungen")
+TEST_CASE("Loop body 34k-5 air cavity closed-form solutions")
 {
     kp::AirCavityQuantities g;
-    const double rho = 1.2, c = 343.0, volumen = 0.012;
-    g.alpha = rho * c * c / volumen;
-    const double flaeche = 5.0e-3, laenge = 0.07;
-    g.acousticMass = rho * laenge / flaeche;
-    g.holes = {{{0.0, 0.0}, flaeche, laenge, 1.0}};
-    const double fh = c / (2.0 * kPi) * std::sqrt(flaeche / (volumen * laenge));
+    const double rho = 1.2, c = 343.0, volumeM3 = 0.012;
+    g.alpha = rho * c * c / volumeM3;
+    const double area = 5.0e-3, length = 0.07;
+    g.acousticMass = rho * length / area;
+    g.holes = {{{0.0, 0.0}, area, length, 1.0}};
+    const double fh = c / (2.0 * kPi) * std::sqrt(area / (volumeM3 * length));
     CHECK(g.helmholtzHz() == doctest::Approx(fh).epsilon(1e-12));
 
     // starre Wand (kein Volumen der Mode): die Luft schwingt bei Helmholtz, die Platte bleibt
@@ -252,8 +252,8 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum geschlossene Loesungen")
         const double a = 0.02;  // m²/√kg
         const auto m = kp::coupleAirCavity({150.0, 300.0}, {a, 0.0}, zu);
         REQUIRE(m.size() == 2);
-        const double soll = std::sqrt(std::pow(2.0 * kPi * 150.0, 2) + zu.alpha * a * a) / (2.0 * kPi);
-        CHECK(m[0].frequencyHz == doctest::Approx(soll).epsilon(1e-10));
+        const double target = std::sqrt(std::pow(2.0 * kPi * 150.0, 2) + zu.alpha * a * a) / (2.0 * kPi);
+        CHECK(m[0].frequencyHz == doctest::Approx(target).epsilon(1e-10));
         CHECK(m[0].opening == 0.0);
         CHECK(m[1].frequencyHz == doctest::Approx(300.0).epsilon(1e-12));
     }
@@ -261,13 +261,13 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum geschlossene Loesungen")
     {
         const double fp = 180.0, a = 0.03;
         const double kp2 = std::pow(2.0 * kPi * fp, 2) + g.alpha * a * a, kh2 = g.alpha / g.acousticMass;
-        const double wurzel = std::sqrt(std::pow(kp2 - kh2, 2) + 4.0 * g.alpha * g.alpha * a * a / g.acousticMass);
-        const double unten = std::sqrt((kp2 + kh2 - wurzel) / 2.0) / (2.0 * kPi), oben = std::sqrt((kp2 + kh2 + wurzel) / 2.0) / (2.0 * kPi);
+        const double root = std::sqrt(std::pow(kp2 - kh2, 2) + 4.0 * g.alpha * g.alpha * a * a / g.acousticMass);
+        const double bottom = std::sqrt((kp2 + kh2 - root) / 2.0) / (2.0 * kPi), top = std::sqrt((kp2 + kh2 + root) / 2.0) / (2.0 * kPi);
         const auto m = kp::coupleAirCavity({fp}, {a}, g);
         REQUIRE(m.size() == 2);
-        CHECK(m[0].frequencyHz == doctest::Approx(unten).epsilon(1e-10));
-        CHECK(m[1].frequencyHz == doctest::Approx(oben).epsilon(1e-10));
-        MESSAGE("Platte ", fp, " Hz, Helmholtz ", fh, " Hz -> gekoppelt ", m[0].frequencyHz, " und ", m[1].frequencyHz, " Hz");
+        CHECK(m[0].frequencyHz == doctest::Approx(bottom).epsilon(1e-10));
+        CHECK(m[1].frequencyHz == doctest::Approx(top).epsilon(1e-10));
+        MESSAGE("Plate ", fp, " Hz, Helmholtz ", fh, " Hz -> coupled ", m[0].frequencyHz, " and ", m[1].frequencyHz, " Hz");
         // die untere liegt unter beiden, die obere ueber beiden
         CHECK(m[0].frequencyHz < std::min(fp, fh));
         CHECK(m[1].frequencyHz > std::max(fp, fh));
@@ -281,9 +281,9 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum geschlossene Loesungen")
     CHECK(kp::coupleAirCavity({100.0}, {0.01}, kp::AirCavityQuantities{}).empty());
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum Bauplan und Datei")
+TEST_CASE("Loop body 34k-5 air cavity build plan and file")
 {
-    kp::BuildPlan plan = decke();
+    kp::BuildPlan plan = topPlate();
     CHECK_FALSE(plan.cavity.an());
     CHECK(kp::airCavityQuantities(plan, 1.2, 343.0).alpha == 0.0);
     plan.cavity = {0.012, 1.7, 25.0, "Test"};
@@ -291,19 +291,19 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum Bauplan und Datei")
 
     const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, 1.2, 343.0);
     REQUIRE(g.holes.size() == 1);
-    const double flaeche = kp::area(plan.plate.holes[0]);
-    const double radius = std::sqrt(flaeche / kPi);
+    const double area = kp::area(plan.plate.holes[0]);
+    const double radius = std::sqrt(area / kPi);
     CHECK(g.holes[0].center.x == doctest::Approx(0.27).epsilon(1e-9));
     CHECK(g.holes[0].center.y == doctest::Approx(0.15).epsilon(1e-9));
     CHECK(g.holes[0].length == doctest::Approx(0.003 + 1.7 * radius).epsilon(1e-12));
     CHECK(g.holes[0].share == doctest::Approx(1.0));
-    CHECK(g.helmholtzHz() == doctest::Approx(343.0 / (2.0 * kPi) * std::sqrt(flaeche / (0.012 * (0.003 + 1.7 * radius)))).epsilon(1e-12));
+    CHECK(g.helmholtzHz() == doctest::Approx(343.0 / (2.0 * kPi) * std::sqrt(area / (0.012 * (0.003 + 1.7 * radius)))).epsilon(1e-12));
 
     // zwei gleiche Loecher liegen parallel: die halbe Masse, Helmholtz um √2 hoeher, der Fluss je zur Haelfte
-    kp::BuildPlan zwei = plan;
-    zwei.plate.holes.push_back(vieleck({0.10, 0.08}, 0.04, 24));
-    REQUIRE(kp::check(zwei).empty());
-    const kp::AirCavityQuantities g2 = kp::airCavityQuantities(zwei, 1.2, 343.0);
+    kp::BuildPlan two = plan;
+    two.plate.holes.push_back(polygon({0.10, 0.08}, 0.04, 24));
+    REQUIRE(kp::check(two).empty());
+    const kp::AirCavityQuantities g2 = kp::airCavityQuantities(two, 1.2, 343.0);
     CHECK(g2.acousticMass == doctest::Approx(g.acousticMass / 2.0).epsilon(1e-9));
     CHECK(g2.helmholtzHz() == doctest::Approx(g.helmholtzHz() * std::sqrt(2.0)).epsilon(1e-9));
     CHECK(g2.holes[0].share == doctest::Approx(0.5).epsilon(1e-9));
@@ -317,70 +317,70 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum Bauplan und Datei")
     // die Datei: `cavity` immer geschrieben, Hin- und Rueckweg, Fassung 3 ohne den Block
     const QJsonObject json = alsJson(plan);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
-    for (const char* feld : {"volume", "endCorrection", "q", "source"}) CHECK_MESSAGE(c.contains(QLatin1String(feld)), feld);
-    kp::BuildPlan zurueck;
-    REQUIRE(fromJson(json, zurueck));
-    CHECK(zurueck == plan);
+    for (const char* field : {"volume", "endCorrection", "q", "source"}) CHECK_MESSAGE(c.contains(QLatin1String(field)), field);
+    kp::BuildPlan restored;
+    REQUIRE(fromJson(json, restored));
+    CHECK(restored == plan);
     CHECK(alsJson(kp::BuildPlan{}).contains(QStringLiteral("cavity")));
-    QJsonObject drei = json;
-    drei.remove(QStringLiteral("cavity"));
-    drei[QStringLiteral("version")] = 3;
-    kp::BuildPlan alt;
-    REQUIRE(fromJson(drei, alt));
-    CHECK_FALSE(alt.cavity.an());
-    CHECK(alt.cavity == kp::Cavity{});
+    QJsonObject three = json;
+    three.remove(QStringLiteral("cavity"));
+    three[QStringLiteral("version")] = 3;
+    kp::BuildPlan old;
+    REQUIRE(fromJson(three, old));
+    CHECK_FALSE(old.cavity.an());
+    CHECK(old.cavity == kp::Cavity{});
 
     // die Pruefung
-    const auto befundMit = [](const kp::BuildPlan& p, const char* stueck) {
+    const auto findingWith = [](const kp::BuildPlan& p, const char* piece) {
         for (const std::string& b : kp::check(p))
-            if (b.find(stueck) != std::string::npos) return true;
+            if (b.find(piece) != std::string::npos) return true;
         return false;
     };
-    kp::BuildPlan falsch = plan;
-    falsch.cavity.volumeM3 = -1.0;
-    CHECK(befundMit(falsch, "cavity: volume"));
-    falsch = plan;
-    falsch.cavity.qFactor = 0.0;
-    CHECK(befundMit(falsch, "cavity: quality"));
-    falsch = plan;
-    falsch.cavity.mouthOpening = -0.1;
-    CHECK(befundMit(falsch, "cavity: end correction"));
+    kp::BuildPlan wrongButton = plan;
+    wrongButton.cavity.volumeM3 = -1.0;
+    CHECK(findingWith(wrongButton, "cavity: volume"));
+    wrongButton = plan;
+    wrongButton.cavity.qFactor = 0.0;
+    CHECK(findingWith(wrongButton, "cavity: quality"));
+    wrongButton = plan;
+    wrongButton.cavity.mouthOpening = -0.1;
+    CHECK(findingWith(wrongButton, "cavity: end correction"));
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum Oeffnungen ausserhalb der Platte (KQ17 a)")
+TEST_CASE("Loop body 34k-5 air cavity openings outside the plate (KQ17 a)")
 {
     // eine Decke ohne Loch: der Hohlraum ist zu, bis er eine Oeffnung in der Schale bekommt
-    kp::BuildPlan plan = decke();
+    kp::BuildPlan plan = topPlate();
     plan.plate.holes.clear();
     plan.cavity = {0.027, 1.7, 25.0, "Test"};
     REQUIRE(kp::check(plan).empty());
     CHECK(kp::airCavityQuantities(plan, 1.2, 343.0).acousticMass == 0.0);
 
-    const double flaeche = 0.0091, lippe = 0.016;
-    plan.cavity.openings.push_back({{0.1, 0.2}, -0.15, flaeche, lippe, "Test"});
+    const double area = 0.0091, lip = 0.016;
+    plan.cavity.openings.push_back({{0.1, 0.2}, -0.15, area, lip, "Test"});
     REQUIRE(kp::check(plan).empty());
     const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, 1.2, 343.0);
     REQUIRE(g.holes.size() == 1);
-    const double radius = std::sqrt(flaeche / kPi);
+    const double radius = std::sqrt(area / kPi);
     // Helmholtz mit einer Oeffnung: f = c/2π · √(A / (V (Lippe + Muendung · Radius)))
-    CHECK(g.holes[0].length == doctest::Approx(lippe + 1.7 * radius).epsilon(1e-12));
+    CHECK(g.holes[0].length == doctest::Approx(lip + 1.7 * radius).epsilon(1e-12));
     CHECK(g.holes[0].free);
     CHECK(g.holes[0].height == doctest::Approx(-0.15));
     CHECK(g.holes[0].share == doctest::Approx(1.0));
-    CHECK(g.helmholtzHz() == doctest::Approx(343.0 / (2.0 * kPi) * std::sqrt(flaeche / (0.027 * (lippe + 1.7 * radius)))).epsilon(1e-12));
+    CHECK(g.helmholtzHz() == doctest::Approx(343.0 / (2.0 * kPi) * std::sqrt(area / (0.027 * (lip + 1.7 * radius)))).epsilon(1e-12));
 
     // zwei gleiche Oeffnungen parallel: halbe Masse; ein Loch der Platte und eine Oeffnung gleicher Flaeche
     // und Laenge teilen sich den Fluss zur Haelfte
-    kp::BuildPlan zwei = plan;
-    zwei.cavity.openings.push_back({{0.3, 0.2}, -0.15, flaeche, lippe, "Test"});
-    const kp::AirCavityQuantities g2 = kp::airCavityQuantities(zwei, 1.2, 343.0);
+    kp::BuildPlan two = plan;
+    two.cavity.openings.push_back({{0.3, 0.2}, -0.15, area, lip, "Test"});
+    const kp::AirCavityQuantities g2 = kp::airCavityQuantities(two, 1.2, 343.0);
     CHECK(g2.acousticMass == doctest::Approx(g.acousticMass / 2.0).epsilon(1e-12));
     CHECK(g2.helmholtzHz() == doctest::Approx(g.helmholtzHz() * std::sqrt(2.0)).epsilon(1e-12));
-    kp::BuildPlan gemischt = decke();
-    gemischt.cavity = {0.012, 1.7, 25.0, "Test"};
-    const double lochFlaeche = kp::area(gemischt.plate.holes[0]);
-    gemischt.cavity.openings.push_back({{0.4, 0.1}, -0.1, lochFlaeche, 0.003, "Test"});  // Lippe = Dicke der Platte
-    const kp::AirCavityQuantities g3 = kp::airCavityQuantities(gemischt, 1.2, 343.0);
+    kp::BuildPlan mixed = topPlate();
+    mixed.cavity = {0.012, 1.7, 25.0, "Test"};
+    const double holeArea = kp::area(mixed.plate.holes[0]);
+    mixed.cavity.openings.push_back({{0.4, 0.1}, -0.1, holeArea, 0.003, "Test"});  // Lippe = Dicke der Platte
+    const kp::AirCavityQuantities g3 = kp::airCavityQuantities(mixed, 1.2, 343.0);
     REQUIRE(g3.holes.size() == 2);
     CHECK_FALSE(g3.holes[0].free);
     CHECK(g3.holes[1].free);
@@ -389,163 +389,163 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum Oeffnungen ausserhalb der Platte (KQ17 a)
 
     // die Abstrahlung: ein Loch der Platte strahlt in den Halbraum (ρ/2π), eine Oeffnung frei (ρ/4π) von
     // ihrem Ort aus — an einem Hoerort gleich weit von beiden die Haelfte
-    std::vector<kp::ListeningPoint> orte{{"vorn", {0.27, 0.15}, 0.5, "Test"}};
-    kp::AirCavityQuantities nurLoch, nurOeffnung;
-    nurLoch.holes.push_back({{0.27, 0.15}, 0.01, 0.05, 1.0, 0.0, false});
-    nurOeffnung.holes.push_back({{0.27, 0.15}, 0.01, 0.05, 1.0, 0.0, true});
-    const auto a = kp::holeRadiation(nurLoch, orte, kp::Air{}, 200.0, 1.0);
-    const auto b = kp::holeRadiation(nurOeffnung, orte, kp::Air{}, 200.0, 1.0);
+    std::vector<kp::ListeningPoint> places{{"vorn", {0.27, 0.15}, 0.5, "Test"}};
+    kp::AirCavityQuantities holeOnly, openingOnly;
+    holeOnly.holes.push_back({{0.27, 0.15}, 0.01, 0.05, 1.0, 0.0, false});
+    openingOnly.holes.push_back({{0.27, 0.15}, 0.01, 0.05, 1.0, 0.0, true});
+    const auto a = kp::holeRadiation(holeOnly, places, kp::Air{}, 200.0, 1.0);
+    const auto b = kp::holeRadiation(openingOnly, places, kp::Air{}, 200.0, 1.0);
     CHECK(std::abs(a[0]) == doctest::Approx(kp::Air{}.density / (2.0 * kPi) / 0.5).epsilon(1e-12));
     CHECK(std::abs(b[0]) == doctest::Approx(std::abs(a[0]) / 2.0).epsilon(1e-12));
     // die Oeffnung 0,15 m hinter der Platte ist vom Hoerort 0,5 m davor 0,65 m entfernt
-    nurOeffnung.holes[0].height = -0.15;
-    const auto hinten = kp::holeRadiation(nurOeffnung, orte, kp::Air{}, 200.0, 1.0);
-    CHECK(std::abs(hinten[0]) == doctest::Approx(kp::Air{}.density / (4.0 * kPi) / 0.65).epsilon(1e-12));
+    openingOnly.holes[0].height = -0.15;
+    const auto back = kp::holeRadiation(openingOnly, places, kp::Air{}, 200.0, 1.0);
+    CHECK(std::abs(back[0]) == doctest::Approx(kp::Air{}.density / (4.0 * kPi) / 0.65).epsilon(1e-12));
 
     // die Datei: `openings` immer geschrieben (seit Fassung 5), Hin- und Rueckweg; Fassung 4 ohne die Liste lesbar
-    const QJsonObject json = alsJson(zwei);
+    const QJsonObject json = alsJson(two);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
     REQUIRE(c.value(QStringLiteral("openings")).toArray().size() == 2);
-    const QJsonObject eins = c.value(QStringLiteral("openings")).toArray()[0].toObject();
-    for (const char* feld : {"x", "y", "z", "area", "lipLength", "source"}) CHECK_MESSAGE(eins.contains(QLatin1String(feld)), feld);
-    kp::BuildPlan zurueck;
-    REQUIRE(fromJson(json, zurueck));
-    CHECK(zurueck == zwei);
+    const QJsonObject one = c.value(QStringLiteral("openings")).toArray()[0].toObject();
+    for (const char* field : {"x", "y", "z", "area", "lipLength", "source"}) CHECK_MESSAGE(one.contains(QLatin1String(field)), field);
+    kp::BuildPlan restored;
+    REQUIRE(fromJson(json, restored));
+    CHECK(restored == two);
     CHECK(alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject().contains(QStringLiteral("openings")));
-    QJsonObject vier = json;
-    QJsonObject cVier = c;
-    cVier.remove(QStringLiteral("openings"));
-    vier[QStringLiteral("cavity")] = cVier;
-    vier[QStringLiteral("version")] = 4;
-    kp::BuildPlan alt;
-    REQUIRE(fromJson(vier, alt));
-    CHECK(alt.cavity.openings.empty());
-    CHECK(alt.cavity.volumeM3 == doctest::Approx(0.027));
+    QJsonObject four = json;
+    QJsonObject cFour = c;
+    cFour.remove(QStringLiteral("openings"));
+    four[QStringLiteral("cavity")] = cFour;
+    four[QStringLiteral("version")] = 4;
+    kp::BuildPlan old;
+    REQUIRE(fromJson(four, old));
+    CHECK(old.cavity.openings.empty());
+    CHECK(old.cavity.volumeM3 == doctest::Approx(0.027));
     // ein Bauplan mit Oeffnung hat einen anderen Abdruck als ohne
-    CHECK(buildPlanFingerprint(zwei) != buildPlanFingerprint(plan));
+    CHECK(buildPlanFingerprint(two) != buildPlanFingerprint(plan));
 
     // die Pruefung
-    const auto befundMit = [](const kp::BuildPlan& p, const char* stueck) {
+    const auto findingWith = [](const kp::BuildPlan& p, const char* piece) {
         for (const std::string& b : kp::check(p))
-            if (b.find(stueck) != std::string::npos) return true;
+            if (b.find(piece) != std::string::npos) return true;
         return false;
     };
-    kp::BuildPlan falsch = plan;
-    falsch.cavity.openings[0].area = 0.0;
-    CHECK(befundMit(falsch, "cavity: the area"));
-    falsch = plan;
-    falsch.cavity.openings[0].lip = -0.01;
-    CHECK(befundMit(falsch, "cavity: the lip length"));
-    falsch = plan;
-    falsch.cavity.volumeM3 = 0.0;
-    CHECK(befundMit(falsch, "cavity: openings need a volume"));
+    kp::BuildPlan wrongButton = plan;
+    wrongButton.cavity.openings[0].area = 0.0;
+    CHECK(findingWith(wrongButton, "cavity: the area"));
+    wrongButton = plan;
+    wrongButton.cavity.openings[0].lip = -0.01;
+    CHECK(findingWith(wrongButton, "cavity: the lip length"));
+    wrongButton = plan;
+    wrongButton.cavity.volumeM3 = 0.0;
+    CHECK(findingWith(wrongButton, "cavity: openings need a volume"));
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum an der gerechneten Platte")
+TEST_CASE("Loop body 34k-5 air cavity on the computed plate")
 {
-    kp::BuildPlan plan = decke();
+    kp::BuildPlan plan = topPlate();
     const kp::LagrangeTriangle element(3);
-    const Gerechnet r = rechne(plan, element, 0.05, 8);
-    REQUIRE(r.moden.size() == 8);
-    const kp::Air luft;
-    const kp::Evaluation auswertung(r.system, element, plan.bridgePoints, plan.listeningPoints, luft, plan.damping);
+    const Computed r = compute(plan, element, 0.05, 8);
+    REQUIRE(r.modes.size() == 8);
+    const kp::Air air;
+    const kp::Evaluation evaluation(r.system, element, plan.bridgePoints, plan.listeningPoints, air, plan.damping);
 
     // das Volumen einer Form: w = 1 an jedem freien Knoten gibt (fast) die Flaeche der Platte — am eingespannten
     // Rand faellt die Form auf 0, also etwas weniger; und es ist linear
-    std::vector<double> eins(static_cast<std::size_t>(r.system.k.n), 0.0);
+    std::vector<double> one(static_cast<std::size_t>(r.system.k.n), 0.0);
     for (std::size_t q = 0; q < r.system.nodes.size(); ++q)
-        if (const int g = r.system.free[3 * q]; g >= 0) eins[static_cast<std::size_t>(g)] = 1.0;
-    const double flaeche = kp::area(plan.plate);
-    CHECK(auswertung.volumeM3(eins) < flaeche);
-    CHECK(auswertung.volumeM3(eins) > 0.7 * flaeche);
-    std::vector<double> summe = r.moden[0].form;
-    for (std::size_t i = 0; i < summe.size(); ++i) summe[i] += 2.0 * r.moden[2].form[i];
-    CHECK(auswertung.volumeM3(summe) ==
-          doctest::Approx(auswertung.volumeM3(r.moden[0].form) + 2.0 * auswertung.volumeM3(r.moden[2].form)).epsilon(1e-10));
+        if (const int g = r.system.free[3 * q]; g >= 0) one[static_cast<std::size_t>(g)] = 1.0;
+    const double area = kp::area(plan.plate);
+    CHECK(evaluation.volumeM3(one) < area);
+    CHECK(evaluation.volumeM3(one) > 0.7 * area);
+    std::vector<double> sum = r.modes[0].form;
+    for (std::size_t i = 0; i < sum.size(); ++i) sum[i] += 2.0 * r.modes[2].form[i];
+    CHECK(evaluation.volumeM3(sum) ==
+          doctest::Approx(evaluation.volumeM3(r.modes[0].form) + 2.0 * evaluation.volumeM3(r.modes[2].form)).epsilon(1e-10));
     // die erste Mode der eingespannten Platte hat einen Bauch: sie verdraengt Volumen
-    CHECK(std::abs(auswertung.volumeM3(r.moden[0].form)) > 1e-3);
+    CHECK(std::abs(evaluation.volumeM3(r.modes[0].form)) > 1e-3);
 
     // ein riesiger Hohlraum: eine Mode der Luft nahe 0 Hz, die Moden der Platte bleiben
     plan.cavity = {1.0e9, 1.7, 30.0, "Test"};
     {
-        const kp::WithAirCavity ml = kp::withAirCavity(auswertung, plan, luft, r.moden);
+        const kp::WithAirCavity ml = kp::withAirCavity(evaluation, plan, air, r.modes);
         REQUIRE(ml.modes.size() == 9);
         CHECK(ml.modes[0].frequencyHz < 0.1);
         CHECK(ml.airShare[0] == doctest::Approx(1.0).epsilon(1e-6));
         CHECK(ml.modes[0].lossFactor == doctest::Approx(1.0 / 30.0).epsilon(1e-6));
-        for (std::size_t k = 0; k < r.moden.size(); ++k)
+        for (std::size_t k = 0; k < r.modes.size(); ++k)
         {
             CAPTURE(k);
-            const kp::ModeInBody allein = auswertung.values(r.moden[k]);
-            const kp::ModeInBody& mit = ml.modes[k + 1];
-            CHECK(mit.frequencyHz == doctest::Approx(allein.frequencyHz).epsilon(1e-6));
-            CHECK(std::abs(mit.atBridgePoint[0]) == doctest::Approx(std::abs(allein.atBridgePoint[0])).epsilon(1e-4));
-            CHECK(std::abs(mit.radiation[0]) == doctest::Approx(std::abs(allein.radiation[0])).epsilon(1e-3));
-            CHECK(mit.lossFactor == doctest::Approx(allein.lossFactor).epsilon(1e-4));
+            const kp::ModeInBody alone = evaluation.values(r.modes[k]);
+            const kp::ModeInBody& with = ml.modes[k + 1];
+            CHECK(with.frequencyHz == doctest::Approx(alone.frequencyHz).epsilon(1e-6));
+            CHECK(std::abs(with.atBridgePoint[0]) == doctest::Approx(std::abs(alone.atBridgePoint[0])).epsilon(1e-4));
+            CHECK(std::abs(with.radiation[0]) == doctest::Approx(std::abs(alone.radiation[0])).epsilon(1e-3));
+            CHECK(with.lossFactor == doctest::Approx(alone.lossFactor).epsilon(1e-4));
         }
     }
 
     // ein Hohlraum von 12 Litern
     plan.cavity = {0.012, 1.7, 30.0, "Test"};
-    const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, luft.density, luft.speedOfSound);
-    const kp::WithAirCavity ml = kp::withAirCavity(auswertung, plan, luft, r.moden);
+    const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, air.density, air.speedOfSound);
+    const kp::WithAirCavity ml = kp::withAirCavity(evaluation, plan, air, r.modes);
     REQUIRE(ml.modes.size() == 9);
-    MESSAGE("Helmholtz starr ", g.helmholtzHz(), " Hz; Platte allein ", r.moden[0].frequencyHz, " / ", r.moden[1].frequencyHz, " / ",
-            r.moden[2].frequencyHz, " Hz; gekoppelt ", ml.modes[0].frequencyHz, " / ", ml.modes[1].frequencyHz, " / ", ml.modes[2].frequencyHz,
+    MESSAGE("Helmholtz starr ", g.helmholtzHz(), " Hz; plate alone ", r.modes[0].frequencyHz, " / ", r.modes[1].frequencyHz, " / ",
+            r.modes[2].frequencyHz, " Hz; coupled ", ml.modes[0].frequencyHz, " / ", ml.modes[1].frequencyHz, " / ", ml.modes[2].frequencyHz,
             " / ", ml.modes[3].frequencyHz, " Hz");
     // die unterste liegt unter Helmholtz und unter der ersten Mode der Platte, aufsteigend
     CHECK(ml.modes[0].frequencyHz < g.helmholtzHz());
-    CHECK(ml.modes[0].frequencyHz < r.moden[0].frequencyHz);
+    CHECK(ml.modes[0].frequencyHz < r.modes[0].frequencyHz);
     for (std::size_t k = 1; k < ml.modes.size(); ++k) CHECK(ml.modes[k].frequencyHz >= ml.modes[k - 1].frequencyHz);
     // Verschachtelung: zwischen zwei Moden der Platte liegt hoechstens eine gekoppelte mehr; keine faellt
-    for (std::size_t k = 0; k < r.moden.size(); ++k) CHECK(ml.modes[k + 1].frequencyHz >= r.moden[k].frequencyHz * (1.0 - 1e-12));
+    for (std::size_t k = 0; k < r.modes.size(); ++k) CHECK(ml.modes[k + 1].frequencyHz >= r.modes[k].frequencyHz * (1.0 - 1e-12));
     // die Spur: Σω² gekoppelt = Σω² Platte + α (Σa² + 1/M_a)
-    double spur = 0.0, soll = g.alpha / g.acousticMass;
-    for (const kp::ModeInBody& m : ml.modes) spur += std::pow(2.0 * kPi * m.frequencyHz, 2);
-    for (const kp::Mode& m : r.moden)
-        soll += std::pow(2.0 * kPi * m.frequencyHz, 2) + g.alpha * std::pow(auswertung.volumeM3(m.form), 2);
-    CHECK(spur == doctest::Approx(soll).epsilon(1e-9));
+    double lane = 0.0, target = g.alpha / g.acousticMass;
+    for (const kp::ModeInBody& m : ml.modes) lane += std::pow(2.0 * kPi * m.frequencyHz, 2);
+    for (const kp::Mode& m : r.modes)
+        target += std::pow(2.0 * kPi * m.frequencyHz, 2) + g.alpha * std::pow(evaluation.volumeM3(m.form), 2);
+    CHECK(lane == doctest::Approx(target).epsilon(1e-9));
     // der Anteil der Luft summiert sich ueber alle Moden zu 1
-    double luftSumme = 0.0;
-    for (const double a : ml.airShare) luftSumme += a;
-    CHECK(luftSumme == doctest::Approx(1.0).epsilon(1e-9));
+    double airSum = 0.0;
+    for (const double a : ml.airShare) airSum += a;
+    CHECK(airSum == doctest::Approx(1.0).epsilon(1e-9));
     // jede gekoppelte Form ist wieder M-normiert bis auf den Anteil der Luft: Σ platte² = 1 − luftAnteil —
     // geprueft ueber die Mode mit dem groessten Anteil der Luft: sie strahlt auch ueber das Loch
-    const std::size_t luftMode = static_cast<std::size_t>(std::max_element(ml.airShare.begin(), ml.airShare.end()) - ml.airShare.begin());
-    CHECK(luftMode == 0);
-    const kp::ModeInBody nurPlatte = auswertung.values(ml.shapes[0]);
-    CHECK(std::abs(ml.modes[0].radiation[0] - nurPlatte.radiation[0]) > 1e-6);
+    const std::size_t airMode = static_cast<std::size_t>(std::max_element(ml.airShare.begin(), ml.airShare.end()) - ml.airShare.begin());
+    CHECK(airMode == 0);
+    const kp::ModeInBody plateOnly = evaluation.values(ml.shapes[0]);
+    CHECK(std::abs(ml.modes[0].radiation[0] - plateOnly.radiation[0]) > 1e-6);
     CHECK(ml.modes[0].lossFactor > 0.0);
     // jede Mode traegt ihren Anteil der Luft (Koerper Fassung 3)
     for (std::size_t k = 0; k < ml.modes.size(); ++k) CHECK(ml.modes[k].airShare == ml.airShare[k]);
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis KQ45 a)")
+TEST_CASE("Loop body 34k-5 air cavity the bundled oud (KQ10 a; KQ42 a to KQ45 a)")
 {
-    const QString stamm = QStringLiteral("asset/loop/instrument_bodies/oud");
+    const QString naturalNote = QStringLiteral("asset/loop/instrument_bodies/oud");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
-    const std::vector<std::string> befunde = kp::check(plan);
-    for (const std::string& b : befunde) MESSAGE(b);
-    CHECK(befunde.empty());
+    REQUIRE_MESSAGE(loadBuildPlan(naturalNote + QLatin1String(kBuildPlanExtension), plan), "start the test exe from the project root");
+    const std::vector<std::string> findings = kp::check(plan);
+    for (const std::string& b : findings) MESSAGE(b);
+    CHECK(findings.empty());
 
     // Abdallah u. a. 2026: Holz Tab. 1, sieben Balken Tab. 2, drei Loecher R 5,3 / 2,0 / 2,0 cm (Abb. 3)
-    const kp::Material* holz = kp::findMaterial(plan, "sitka");
-    REQUIRE(holz);
-    CHECK(holz->density == doctest::Approx(460.0));
-    CHECK(holz->ex == doctest::Approx(10.34e9));
+    const kp::Material* wood = kp::findMaterial(plan, "sitka");
+    REQUIRE(wood);
+    CHECK(wood->density == doctest::Approx(460.0));
+    CHECK(wood->ex == doctest::Approx(10.34e9));
     CHECK(plan.plate.grainAngleDegrees == doctest::Approx(90.0));
     // sieben Balken (Tab. 2) und drei Ringe, die die Masse der Rosetten tragen (KQ44 a)
     REQUIRE(plan.ribs.size() == 10);
     CHECK(plan.plate.thickness == doctest::Approx(0.00223));
     REQUIRE(plan.plate.holes.size() == 3);
-    const double soll[3] = {kPi * 0.053 * 0.053, kPi * 0.02 * 0.02, kPi * 0.02 * 0.02};
-    for (std::size_t j = 0; j < 3; ++j) CHECK(std::abs(kp::area(plan.plate.holes[j])) == doctest::Approx(soll[j]).epsilon(1e-4));
+    const double target[3] = {kPi * 0.053 * 0.053, kPi * 0.02 * 0.02, kPi * 0.02 * 0.02};
+    for (std::size_t j = 0; j < 3; ++j) CHECK(std::abs(kp::area(plan.plate.holes[j])) == doctest::Approx(target[j]).epsilon(1e-4));
     // KQ42 a: die Balken reichen bis 2 mm vor den Rand (Abb. 3 zeichnet 10–16,5 mm; so gebaut liegt der Bauch der
     // strahlenden Mode im Lochfeld statt am Steg), keiner beruehrt den Umriss
-    const auto zumUmriss = [&plan](const kp::Point2& p) {
-        double naechster = 1.0;
+    const auto toOutline = [&plan](const kp::Point2& p) {
+        double next = 1.0;
         const std::size_t n = plan.plate.outline.size();
         for (std::size_t j = 0; j < n; ++j)
         {
@@ -554,20 +554,20 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
             const double dx = b.x - a.x, dy = b.y - a.y;
             const double l2 = dx * dx + dy * dy;
             const double t = l2 > 0.0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0.0, 1.0) : 0.0;
-            naechster = std::min(naechster, std::hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
+            next = std::min(next, std::hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
         }
-        return naechster;
+        return next;
     };
     for (std::size_t j = 0; j < 7; ++j)
     {
         const kp::Rib& r = plan.ribs[j];
         CAPTURE(r.name);
         CHECK(r.material == "sitka");
-        for (const kp::Point2& ende : {r.line.front(), r.line.back()})
+        for (const kp::Point2& end : {r.line.front(), r.line.back()})
         {
-            if (std::abs(ende.x) < 0.08) continue;  // die inneren Enden der Balken 4 und 5 am grossen Loch
-            CHECK(zumUmriss(ende) > 0.0005);
-            CHECK(zumUmriss(ende) < 0.0021);
+            if (std::abs(end.x) < 0.08) continue;  // die inneren Enden der Balken 4 und 5 am grossen Loch
+            CHECK(toOutline(end) > 0.0005);
+            CHECK(toOutline(end) < 0.0021);
         }
     }
     // KQ44 a: die Rosetten als Masse am Lochrand — je Loch ein weicher Ring mit eigenem Werkstoff, 11,4 / 1 / 1 g,
@@ -577,24 +577,24 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
     {
         const kp::Rib& r = plan.ribs[7 + j];
         CAPTURE(r.name);
-        const kp::Material* werkstoff = kp::findMaterial(plan, r.material);
-        REQUIRE(werkstoff);
-        CHECK(werkstoff->ex == doctest::Approx(1.0e7));
-        CHECK_FALSE(werkstoff->source.empty());
-        double laenge = 0.0;
-        for (std::size_t q = 0; q + 1 < r.line.size(); ++q) laenge += std::hypot(r.line[q + 1].x - r.line[q].x, r.line[q + 1].y - r.line[q].y);
-        CHECK(1000.0 * werkstoff->density * laenge * r.width.front() * r.height.front() == doctest::Approx(rosetteGramm[j]).epsilon(0.01));
+        const kp::Material* material = kp::findMaterial(plan, r.material);
+        REQUIRE(material);
+        CHECK(material->ex == doctest::Approx(1.0e7));
+        CHECK_FALSE(material->source.empty());
+        double length = 0.0;
+        for (std::size_t q = 0; q + 1 < r.line.size(); ++q) length += std::hypot(r.line[q + 1].x - r.line[q].x, r.line[q + 1].y - r.line[q].y);
+        CHECK(1000.0 * material->density * length * r.width.front() * r.height.front() == doctest::Approx(rosetteGramm[j]).epsilon(0.01));
     }
     // der Steg: 17 cm lang (Abb. 3), Querschnitt und Holz angenommen und angepasst, 24,5 g
     REQUIRE(plan.bridges.size() == 1);
     {
-        const kp::Rib& steg = plan.bridges[0];
-        const kp::Material* werkstoff = kp::findMaterial(plan, steg.material);
-        REQUIRE(werkstoff);
-        const double laenge = steg.line.back().x - steg.line.front().x;
-        CHECK(laenge == doctest::Approx(0.17));
-        CHECK(steg.line.front().y == doctest::Approx(0.09));
-        CHECK(1000.0 * werkstoff->density * laenge * steg.width.front() * steg.height.front() == doctest::Approx(24.5).epsilon(0.01));
+        const kp::Rib& bridge = plan.bridges[0];
+        const kp::Material* material = kp::findMaterial(plan, bridge.material);
+        REQUIRE(material);
+        const double length = bridge.line.back().x - bridge.line.front().x;
+        CHECK(length == doctest::Approx(0.17));
+        CHECK(bridge.line.front().y == doctest::Approx(0.09));
+        CHECK(1000.0 * material->density * length * bridge.width.front() * bridge.height.front() == doctest::Approx(24.5).epsilon(0.01));
     }
     // der Hohlraum: die Schale 21 cm tief, 20,6 l
     REQUIRE(plan.cavity.an());
@@ -604,10 +604,10 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
     CHECK(g.helmholtzHz() == doctest::Approx(161.4).epsilon(0.01));
     // sechs Choere, arabische Stimmung C2 F2 A2 D3 G3 C4, am Steg 9 cm vom unteren Ende
     REQUIRE(plan.bridgePoints.size() == 6);
-    const int tasten[6] = {36, 41, 45, 50, 55, 60};
+    const int keys[6] = {36, 41, 45, 50, 55, 60};
     for (std::size_t s = 0; s < 6; ++s)
     {
-        CHECK(plan.bridgePoints[s].key == tasten[s]);
+        CHECK(plan.bridgePoints[s].key == keys[s]);
         CHECK(plan.bridgePoints[s].place.y == doctest::Approx(0.09));
         CHECK_FALSE(plan.bridgePoints[s].source.empty());
     }
@@ -621,13 +621,13 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
     // +0,3 / +0,2 / −1,9 / −3,0 / +1,1 %. Die Spitze bei 101 Hz hat kein Gegenstueck (KQ42 a). Hier festgehalten
     // sind die Lagen des Instruments, je auf 1 %.
     kp::Body k;
-    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
+    REQUIRE(loadBody(naturalNote + QLatin1String(kBodyExtension), k));
     REQUIRE(k.modes.size() > 100);
-    const double lagen[5] = {141.1, 214.1, 274.7, 372.5, 389.2};
+    const double placements[5] = {141.1, 214.1, 274.7, 372.5, 389.2};
     for (std::size_t j = 0; j < 5; ++j)
     {
         CAPTURE(j);
-        CHECK(k.modes[j].frequencyHz == doctest::Approx(lagen[j]).epsilon(0.01));
+        CHECK(k.modes[j].frequencyHz == doctest::Approx(placements[j]).epsilon(0.01));
     }
     // KQ42 a: die unterste ist die Mode der Luft (139 Hz gemessen), die zweite die erste Deckenmode (203 Hz); beide
     // bewegen den Steg, alle sechs Stegpunkte gleichsinnig
@@ -651,9 +651,9 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
     // quadratisches Mittel ueber die Stegpunkte der Choere 6, 3 und 1.
     REQUIRE(k.bridgeKeys.size() == 6);
     REQUIRE_FALSE(k.listeningPoints.empty());
-    auto druckDb = [&k](double hz) {
+    auto pressureDb = [&k](double hz) {
         const double om = 2.0 * kPi * hz;
-        double summe = 0.0;
+        double sum = 0.0;
         for (const std::size_t s : {std::size_t{0}, std::size_t{3}, std::size_t{5}})
         {
             std::complex<double> p = 0.0;
@@ -662,60 +662,60 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis
                 const double omn = 2.0 * kPi * m.frequencyHz;
                 p += -om * om * m.atBridgePoint[s] * m.radiation[0] / (omn * omn * std::complex<double>(1.0, m.lossFactor) - om * om);
             }
-            summe += std::norm(p);
+            sum += std::norm(p);
         }
-        return 10.0 * std::log10(summe / 3.0);
+        return 10.0 * std::log10(sum / 3.0);
     };
-    double luftHz = 0.0, luftDb = -1e9, hauptHz = 0.0, hauptDb = -1e9;
+    double airHz = 0.0, airDb = -1e9, mainHz = 0.0, mainDb = -1e9;
     for (double hz = 120.0; hz <= 160.0; hz += 0.5)
-        if (const double d = druckDb(hz); d > luftDb) luftDb = d, luftHz = hz;
+        if (const double d = pressureDb(hz); d > airDb) airDb = d, airHz = hz;
     for (double hz = 170.0; hz <= 400.0; hz += 0.5)
-        if (const double d = druckDb(hz); d > hauptDb) hauptDb = d, hauptHz = hz;
-    CAPTURE(luftHz);
-    CAPTURE(hauptHz);
-    CHECK(hauptHz / luftHz > 1.5);
-    CHECK(hauptHz / luftHz < 2.0);
-    CHECK(hauptDb > luftDb);
+        if (const double d = pressureDb(hz); d > mainDb) mainDb = d, mainHz = hz;
+    CAPTURE(airHz);
+    CAPTURE(mainHz);
+    CHECK(mainHz / airHz > 1.5);
+    CHECK(mainHz / airHz < 2.0);
+    CHECK(mainDb > airDb);
     // Bekannte Abweichungen, die die Koerperdatei nicht traegt und die deshalb im Bericht stehen
     // (`…/2026-11-19_S207_spruenge_je_taste.md` §12, KQ45 a): Ziel 2 von KQ38 a (am Antwortpunkt 3 gewinnt die
     // gegengleiche Mode um 4,4 dB) und die Schwellen von KQ36 a (Spanne 19,9 LU, groesster Sprung 14,3 LU).
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a, LK1 a, LK6 a)")
+TEST_CASE("Loop body 34k-5 air cavity the bundled lute (KQ11 a; KQ12 a; LK1 a; LK6 a)")
 {
-    const QString stamm = QStringLiteral("asset/loop/instrument_bodies/lute");
+    const QString naturalNote = QStringLiteral("asset/loop/instrument_bodies/lute");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
-    const std::vector<std::string> befunde = kp::check(plan);
-    for (const std::string& b : befunde) MESSAGE(b);
-    CHECK(befunde.empty());
+    REQUIRE_MESSAGE(loadBuildPlan(naturalNote + QLatin1String(kBuildPlanExtension), plan), "start the test exe from the project root");
+    const std::vector<std::string> findings = kp::check(plan);
+    for (const std::string& b : findings) MESSAGE(b);
+    CHECK(findings.empty());
 
     // KQ12 a: die Form der Rauwolf-Laute (475 x 326,5 mm, Rose 110 mm, Steg 139 mm), mal 625/677,4
-    const double massstab = 625.0 / 677.4;
-    double laenge = 0.0, breite = 0.0;
+    const double scaleFactor = 625.0 / 677.4;
+    double length = 0.0, width = 0.0;
     for (const kp::Point2& u : plan.plate.outline)
     {
-        laenge = std::max(laenge, u.y);
-        breite = std::max(breite, 2.0 * std::abs(u.x));
+        length = std::max(length, u.y);
+        width = std::max(width, 2.0 * std::abs(u.x));
     }
-    CHECK(laenge == doctest::Approx(0.4748 * massstab).epsilon(0.002));
-    CHECK(breite == doctest::Approx(0.3265 * massstab).epsilon(0.005));
+    CHECK(length == doctest::Approx(0.4748 * scaleFactor).epsilon(0.002));
+    CHECK(width == doctest::Approx(0.3265 * scaleFactor).epsilon(0.005));
     REQUIRE(plan.plate.holes.size() == 1);
     // die Rose zu 84 % offen (LK5 a, aus der Suche S231)
-    CHECK(std::abs(kp::area(plan.plate.holes[0])) == doctest::Approx(0.839032 * kPi * std::pow(0.055 * massstab, 2)).epsilon(1e-3));
+    CHECK(std::abs(kp::area(plan.plate.holes[0])) == doctest::Approx(0.839032 * kPi * std::pow(0.055 * scaleFactor, 2)).epsilon(1e-3));
     REQUIRE(plan.bridges.size() == 1);
-    CHECK(plan.bridges[0].line.back().x - plan.bridges[0].line.front().x == doctest::Approx(0.139 * massstab).epsilon(1e-3));
+    CHECK(plan.bridges[0].line.back().x - plan.bridges[0].line.front().x == doctest::Approx(0.139 * scaleFactor).epsilon(1e-3));
     // sieben Querbalken, der durch die Rose geteilt; jeder reicht bis an die Muschel
     CHECK(plan.ribs.size() == 8);
     // der Hohlraum: 14,0 l der Zeichnung mal Massstab hoch drei
     REQUIRE(plan.cavity.an());
-    CHECK(plan.cavity.volumeM3 == doctest::Approx(0.014 * massstab * massstab * massstab).epsilon(1e-3));
+    CHECK(plan.cavity.volumeM3 == doctest::Approx(0.014 * scaleFactor * scaleFactor * scaleFactor).epsilon(1e-3));
     // acht Choere in G (Woodhouse & Lynch-Aird 2019 Tab. II): D2 F2 G2 C3 F3 A3 D4 G4
     REQUIRE(plan.bridgePoints.size() == 8);
-    const int tasten[8] = {38, 41, 43, 48, 53, 57, 62, 67};
+    const int keys[8] = {38, 41, 43, 48, 53, 57, 62, 67};
     for (std::size_t s = 0; s < 8; ++s)
     {
-        CHECK(plan.bridgePoints[s].key == tasten[s]);
+        CHECK(plan.bridgePoints[s].key == keys[s]);
         CHECK_FALSE(plan.bridgePoints[s].source.empty());
     }
     CHECK_FALSE(plan.damping.source.empty());
@@ -724,7 +724,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a, 
     CHECK(plan.rim.torsionSpring == doctest::Approx(2.58e4).epsilon(0.01));
 
     kp::Body k;
-    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
+    REQUIRE(loadBody(naturalNote + QLatin1String(kBodyExtension), k));
     // die Decke von LK5 a ist steifer als die vorige (2,86 statt 1,8 mm): 87 Moden bis 5 kHz
     REQUIRE(k.modes.size() > 80);
     // die unterste ist die Mode der Luft
@@ -737,8 +737,8 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a, 
     // 6 dB, (3) die Breite bei -3 dB der Spitzen 132 / 341 / 476 Hz auf 30 %. Messkette wie im Suchgeruest
     // `…/gezupfte-saite/proben/2026-12-02_S231_laute_suche.py` (`ziele`). Bekannte Abweichungen mit Wert (LK6 a): rot,
     // wenn eine waechst oder verschwindet.
-    const double saiten = 2.47;
-    auto admittanzDb = [&](double hz) {
+    const double strings = 2.47;
+    auto admittanceDb = [&](double hz) {
         const double om = 2.0 * kPi * hz;
         std::complex<double> y = 0.0;
         for (const kp::ModeInBody& m : k.modes)
@@ -747,112 +747,112 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Laute (KQ11 a, KQ12 a, 
             const double omn = 2.0 * kPi * m.frequencyHz;
             y += std::complex<double>(0.0, om) * phi * phi / (omn * omn * std::complex<double>(1.0, m.lossFactor) - om * om);
         }
-        y /= 1.0 + saiten * y;
+        y /= 1.0 + strings * y;
         return 20.0 * std::log10(std::abs(y));
     };
     // eine Groesse gegen ihre Schranke; eine bekannte Abweichung (wert != 0) liegt ausserhalb und waechst nicht
-    auto pruefe = [](const char* was, double gemessen, double schranke, double bekannt, double spiel) {
+    auto check = [](const char* was, double measured, double bound, double known, double performance) {
         CAPTURE(was);
-        CAPTURE(gemessen);
-        if (bekannt == 0.0)
+        CAPTURE(measured);
+        if (known == 0.0)
         {
-            CHECK(std::abs(gemessen) <= schranke);
+            CHECK(std::abs(measured) <= bound);
             return;
         }
-        CAPTURE(bekannt);
-        CHECK(std::abs(gemessen) > schranke);
-        CHECK(std::abs(gemessen) < std::abs(bekannt) + spiel);
-        CHECK(gemessen * bekannt > 0.0);
+        CAPTURE(known);
+        CHECK(std::abs(measured) > bound);
+        CHECK(std::abs(measured) < std::abs(known) + performance);
+        CHECK(measured * known > 0.0);
     };
 
     // (1) Terzbaender: die Messung aus der Datei der Probe S197 (Hz, dB Linienmitte, dB Oberkante)
     {
-        std::ifstream kurve("projects/apps/LumiViz/docs/modellierung/gezupfte-saite/proben/2026-11-13_S197_laute_abb1_kurve.txt");
-        REQUIRE_MESSAGE(kurve.good(), "die Test-Exe aus dem Projekt-Root starten");
-        constexpr int kBaender = 10;
-        double summe[kBaender] = {}, zahl[kBaender] = {};
-        std::string zeile;
-        while (std::getline(kurve, zeile))
+        std::ifstream curve("projects/apps/LumiViz/docs/modellierung/gezupfte-saite/proben/2026-11-13_S197_laute_abb1_kurve.txt");
+        REQUIRE_MESSAGE(curve.good(), "start the test exe from the project root");
+        constexpr int kBands = 10;
+        double sum[kBands] = {}, count[kBands] = {};
+        std::string row;
+        while (std::getline(curve, row))
         {
-            if (zeile.empty() || zeile[0] == '#') continue;
-            std::istringstream in(zeile);
+            if (row.empty() || row[0] == '#') continue;
+            std::istringstream in(row);
             double hz = 0.0, db = 0.0;
             in >> hz >> db;
             if (hz < 100.0 || hz > 1000.0) continue;
             const int band = static_cast<int>(std::floor(std::log2(hz / 100.0) * 3.0));
             REQUIRE(band >= 0);
-            REQUIRE(band < kBaender);
-            summe[band] += admittanzDb(hz) - db;
-            zahl[band] += 1.0;
+            REQUIRE(band < kBands);
+            sum[band] += admittanceDb(hz) - db;
+            count[band] += 1.0;
         }
         // LK6 a, am Koerper: +1,9 -1,4 +3,7 +1,3 -4,3 -3,8 +2,5 +3,8 +3,6 +2,6 dB
-        const double bekannt[kBaender] = {0.0, 0.0, 3.71, 0.0, -4.28, -3.77, 0.0, 3.78, 3.56, 0.0};
-        for (int b = 0; b < kBaender; ++b)
+        const double known[kBands] = {0.0, 0.0, 3.71, 0.0, -4.28, -3.77, 0.0, 3.78, 3.56, 0.0};
+        for (int b = 0; b < kBands; ++b)
         {
             CAPTURE(b);
-            REQUIRE(zahl[b] > 30.0);
-            pruefe("Terzband", summe[b] / zahl[b], 3.0, bekannt[b], 0.3);
+            REQUIRE(count[b] > 30.0);
+            check("Terzband", sum[b] / count[b], 3.0, known[b], 0.3);
         }
     }
 
     // (2) und (3) Spitzen und Breiten am feinen Raster 110-560 Hz
-    std::vector<double> rasterHz, rasterDb;
+    std::vector<double> gridHz, gridDb;
     for (int i = 0; i < 4500; ++i)
     {
-        rasterHz.push_back(110.0 + 0.1 * i);
-        rasterDb.push_back(admittanzDb(rasterHz.back()));
+        gridHz.push_back(110.0 + 0.1 * i);
+        gridDb.push_back(admittanceDb(gridHz.back()));
     }
-    struct Spitze
+    struct Peak
     {
         double hz, db;
-        double breiteHz;     // gemessen bei -3 dB, 0 = nicht geprueft (277 Hz ist eine Doppelspitze)
-        double bekannteBreite;  // in %, 0 = haelt
+        double widthHz;     // gemessen bei -3 dB, 0 = nicht geprueft (277 Hz ist eine Doppelspitze)
+        double knownWidth;  // in %, 0 = haelt
     };
     // LK6 a, am Koerper: Breiten +12 / -57 / +56 %
-    const Spitze spitzen[4] = {{132.2, -28.0, 5.8, 0.0}, {277.1, -17.4, 0.0, 0.0}, {340.6, -19.6, 20.9, -56.5}, {475.6, -11.8, 14.0, 55.7}};
-    for (const Spitze& z : spitzen)
+    const Peak peaks[4] = {{132.2, -28.0, 5.8, 0.0}, {277.1, -17.4, 0.0, 0.0}, {340.6, -19.6, 20.9, -56.5}, {475.6, -11.8, 14.0, 55.7}};
+    for (const Peak& z : peaks)
     {
         CAPTURE(z.hz);
         // die hoechste Stelle innerhalb von 10 % um das Ziel muss eine Spitze sein, kein Rand des Fensters
-        std::size_t von = rasterHz.size(), bis = 0, spitze = 0;
-        for (std::size_t i = 0; i < rasterHz.size(); ++i)
+        std::size_t from = gridHz.size(), to = 0, peak = 0;
+        for (std::size_t i = 0; i < gridHz.size(); ++i)
         {
-            if (std::abs(rasterHz[i] / z.hz - 1.0) > 0.10) continue;
-            von = std::min(von, i);
-            bis = i;
-            if (rasterDb[i] > rasterDb[spitze] || spitze < von) spitze = i;
+            if (std::abs(gridHz[i] / z.hz - 1.0) > 0.10) continue;
+            from = std::min(from, i);
+            to = i;
+            if (gridDb[i] > gridDb[peak] || peak < from) peak = i;
         }
-        REQUIRE(bis > von);
-        CHECK(spitze > von);
-        CHECK(spitze < bis);
-        pruefe("Lage der Spitze in %", 100.0 * (rasterHz[spitze] / z.hz - 1.0), 5.0, 0.0, 0.0);
-        pruefe("Hoehe der Spitze in dB", rasterDb[spitze] - z.db, 6.0, 0.0, 0.0);
-        if (z.breiteHz == 0.0) continue;
-        std::size_t l = spitze, r = spitze;
-        while (l > 0 && rasterDb[l] > rasterDb[spitze] - 3.0) --l;
-        while (r + 1 < rasterHz.size() && rasterDb[r] > rasterDb[spitze] - 3.0) ++r;
-        pruefe("Breite in %", 100.0 * ((rasterHz[r] - rasterHz[l]) / z.breiteHz - 1.0), 30.0, z.bekannteBreite, 3.0);
+        REQUIRE(to > from);
+        CHECK(peak > from);
+        CHECK(peak < to);
+        check("Lage der Spitze in %", 100.0 * (gridHz[peak] / z.hz - 1.0), 5.0, 0.0, 0.0);
+        check("Hoehe der Spitze in dB", gridDb[peak] - z.db, 6.0, 0.0, 0.0);
+        if (z.widthHz == 0.0) continue;
+        std::size_t l = peak, r = peak;
+        while (l > 0 && gridDb[l] > gridDb[peak] - 3.0) --l;
+        while (r + 1 < gridHz.size() && gridDb[r] > gridDb[peak] - 3.0) ++r;
+        check("Breite in %", 100.0 * ((gridHz[r] - gridHz[l]) / z.widthHz - 1.0), 30.0, z.knownWidth, 3.0);
     }
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum das mitgelieferte Cembalo (KQ13 a, KQ15 a, KQ16 a)")
+TEST_CASE("Loop body 34k-5 air cavity the bundled harpsichord (KQ13 a; KQ15 a; KQ16 a)")
 {
-    const QString stamm = QStringLiteral("asset/loop/instrument_bodies/harpsichord");
+    const QString naturalNote = QStringLiteral("asset/loop/instrument_bodies/harpsichord");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
-    const std::vector<std::string> befunde = kp::check(plan);
-    for (const std::string& b : befunde) MESSAGE(b);
-    CHECK(befunde.empty());
+    REQUIRE_MESSAGE(loadBuildPlan(naturalNote + QLatin1String(kBuildPlanExtension), plan), "start the test exe from the project root");
+    const std::vector<std::string> findings = kp::check(plan);
+    for (const std::string& b : findings) MESSAGE(b);
+    CHECK(findings.empty());
 
     // KQ13 a: der Boden des Dulcken 1755 nach Bader u. a. 2025 — 166,4 x 79,7 cm (Abb. 2, 14 px je cm), Faser laengs
-    double laenge = 0.0, breite = 0.0;
+    double length = 0.0, width = 0.0;
     for (const kp::Point2& u : plan.plate.outline)
     {
-        laenge = std::max(laenge, u.x);
-        breite = std::max(breite, u.y);
+        length = std::max(length, u.x);
+        width = std::max(width, u.y);
     }
-    CHECK(laenge == doctest::Approx(1.664).epsilon(0.002));
-    CHECK(breite == doctest::Approx(0.797).epsilon(0.005));
+    CHECK(length == doctest::Approx(1.664).epsilon(0.002));
+    CHECK(width == doctest::Approx(0.797).epsilon(0.005));
     CHECK(std::abs(kp::area(plan.plate.outline)) == doctest::Approx(0.691).epsilon(0.01));
     CHECK(plan.plate.grainAngleDegrees == doctest::Approx(0.0));
     // KQ14 a: die gemessene Dicke als Raster (Abb. 1, Stufen von 0,5 mm): Bass um 5,7 mm, hinter der
@@ -901,7 +901,7 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum das mitgelieferte Cembalo (KQ13 a, KQ15 a
     }
 
     kp::Body k;
-    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
+    REQUIRE(loadBody(naturalNote + QLatin1String(kBodyExtension), k));
     REQUIRE(k.modes.size() > 100);
     // die unterste ist die Mode der Luft; mit dem nachgiebigen Boden liegt sie unter den gemessenen 37 Hz —
     // die bekannte Abweichung nach KQ15 a (−14 %), hier festgehalten, damit sie nicht unbemerkt wandert
@@ -915,25 +915,25 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum das mitgelieferte Cembalo (KQ13 a, KQ15 a
     // Nachbarn unterscheiden sich
     for (std::size_t s = 6; s <= 57; ++s)
     {
-        double summe = 0.0, anders = 0.0;
+        double sum = 0.0, different = 0.0;
         for (const kp::ModeInBody& m : k.modes)
         {
-            summe += m.atBridgePoint[s] * m.atBridgePoint[s];
-            if (s > 6) anders += std::abs(m.atBridgePoint[s] - m.atBridgePoint[s - 1]);
+            sum += m.atBridgePoint[s] * m.atBridgePoint[s];
+            if (s > 6) different += std::abs(m.atBridgePoint[s] - m.atBridgePoint[s - 1]);
         }
-        CHECK(summe > 0.0);
-        if (s > 6) CHECK(anders > 0.0);
+        CHECK(sum > 0.0);
+        if (s > 6) CHECK(different > 0.0);
     }
 }
 
-TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, KQ46 a, KQ48 a, KQ50 a bis KQ54 a)")
+TEST_CASE("Loop body 34k-5 air cavity the bundled harp (KQ19 a; KQ21 a; KQ46 a; KQ48 a; KQ50 a to KQ54 a)")
 {
-    const QString stamm = QStringLiteral("asset/loop/instrument_bodies/concert_harp");
+    const QString naturalNote = QStringLiteral("asset/loop/instrument_bodies/concert_harp");
     kp::BuildPlan plan;
-    REQUIRE_MESSAGE(loadBuildPlan(stamm + QLatin1String(kBuildPlanExtension), plan), "die Test-Exe aus dem Projekt-Root starten");
-    const std::vector<std::string> befunde = kp::check(plan);
-    for (const std::string& b : befunde) MESSAGE(b);
-    CHECK(befunde.empty());
+    REQUIRE_MESSAGE(loadBuildPlan(naturalNote + QLatin1String(kBuildPlanExtension), plan), "start the test exe from the project root");
+    const std::vector<std::string> findings = kp::check(plan);
+    for (const std::string& b : findings) MESSAGE(b);
+    CHECK(findings.empty());
 
     // der Boden der Salvi „Orchestra“ nach Bell 1988: 131 cm, 41 -> 10 cm; der Umriss mit einer Ecke je Seite bei
     // y = 0,6 m, wo die Drehfeder der Bassseiten endet (KQ50 a, KQ51 a)
@@ -977,11 +977,11 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
     // KQ22 a: je chromatischer Taste 25 ... 104 ein Stegpunkt, 80 Punkte an 46 Orten — die schwarze Taste an der
     // Oese der Saite darunter (Pedal unten), die Taste 25 an der tiefsten Saite (Pedal oben)
     REQUIRE(plan.bridgePoints.size() == 80);
-    const auto weiss = [](int taste) {
-        const int klasse = taste % 12;
-        return klasse == 0 || klasse == 2 || klasse == 4 || klasse == 5 || klasse == 7 || klasse == 9 || klasse == 11;
+    const auto white = [](int key) {
+        const int classIndex = key % 12;
+        return classIndex == 0 || classIndex == 2 || classIndex == 4 || classIndex == 5 || classIndex == 7 || classIndex == 9 || classIndex == 11;
     };
-    std::size_t saiten = 0;
+    std::size_t strings = 0;
     for (std::size_t s = 0; s < plan.bridgePoints.size(); ++s)
     {
         const kp::BridgePoint& p = plan.bridgePoints[s];
@@ -989,9 +989,9 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
         CHECK(p.key == 25 + static_cast<int>(s));
         CHECK(p.place.x == 0.0);
         CHECK_FALSE(p.source.empty());
-        if (weiss(p.key))
+        if (white(p.key))
         {
-            ++saiten;
+            ++strings;
             // jede Saite an ihrem eigenen Ort, zum Diskant hin
             if (s >= 2) CHECK(p.place.y > plan.bridgePoints[s - 1].place.y);
         }
@@ -1000,12 +1000,12 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
         else
             CHECK(p.place == plan.bridgePoints[s - 1].place);
     }
-    CHECK(saiten == 46);
+    CHECK(strings == 46);
     CHECK_FALSE(plan.damping.source.empty());
     // KQ46 a, KQ52 a: der Koerper ist die besaitete Harfe — je Saite eine Feder an ihrer Oese, 0,3 E A / L
     // (Summe 1,80 · 10^6 N/m fuer E A / L), ohne eigenen Verlust (KQ49 a)
     REQUIRE(plan.pointSprings.size() == 46);
-    double summeFedern = 0.0;
+    double sumOfSprings = 0.0;
     for (const kp::PointSpring& f : plan.pointSprings)
     {
         CAPTURE(f.place.y);
@@ -1014,160 +1014,160 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
         CHECK(f.stiffness > 0.0);
         CHECK(f.lossFactor == 0.0);
         CHECK_FALSE(f.source.empty());
-        summeFedern += f.stiffness;
+        sumOfSprings += f.stiffness;
     }
-    CHECK(summeFedern == doctest::Approx(5.394e5).epsilon(1e-3));
+    CHECK(sumOfSprings == doctest::Approx(5.394e5).epsilon(1e-3));
 
     kp::Body k;
-    REQUIRE(loadBody(stamm + QLatin1String(kBodyExtension), k));
+    REQUIRE(loadBody(naturalNote + QLatin1String(kBodyExtension), k));
     REQUIRE(k.modes.size() > 100);
     // KQ31-1 a: Deck- und Zugleiste liegen beidseits des Bodens auf derselben Linie, ihre Hoehen zaehlen zusammen
     CHECK(plan.ribStacking == kp::RibStacking::Add);
 
     // Die Platte eines Bauplans am Netz des Koerpers (5 kHz), bis 1,5 kHz gerechnet wie `InstrumentBodyTool` — S211:
     // dieselben Moden und Profile wie bis 5 kHz, auf 0,1 dB; mit Federn an Punkten auch deren Anteil (KQ49 a)
-    const auto geber = kp::meshProviders();
-    const auto loeser = kp::eigenSolvers();
-    const kp::Mesh netz = geber.front()->createMesh(kp::meshJob(plan, 5000.0));
-    REQUIRE_MESSAGE(netz.errorText.empty(), netz.errorText);
+    const auto provider = kp::meshProviders();
+    const auto solver = kp::eigenSolvers();
+    const kp::Mesh mesh = provider.front()->createMesh(kp::meshJob(plan, 5000.0));
+    REQUIRE_MESSAGE(mesh.errorText.empty(), mesh.errorText);
     const kp::LagrangeTriangle element(3);
-    const auto rechneBis1500 = [&](const kp::BuildPlan& p) {
-        const kp::PlateSystem system = kp::buildSystem(netz, element, p);
+    const auto computeTo1500 = [&](const kp::BuildPlan& p) {
+        const kp::PlateSystem system = kp::buildSystem(mesh, element, p);
         REQUIRE_MESSAGE(system.errorText.empty(), system.errorText);
-        std::vector<double> werkstoffVerlust;
-        for (const kp::Material& m : p.materials) werkstoffVerlust.push_back(m.lossFactor);
-        const kp::DeformationEnergy energie(system, element, [&](kp::Point2 q) { return kp::stiffnessAt(p, q); },
+        std::vector<double> materialLoss;
+        for (const kp::Material& m : p.materials) materialLoss.push_back(m.lossFactor);
+        const kp::DeformationEnergy energy(system, element, [&](kp::Point2 q) { return kp::stiffnessAt(p, q); },
                                              static_cast<int>(p.materials.size()));
-        kp::Evaluation auswertung(system, element, p.bridgePoints, p.listeningPoints, {}, p.damping, &energie, werkstoffVerlust, p.plate.outline,
+        kp::Evaluation evaluation(system, element, p.bridgePoints, p.listeningPoints, {}, p.damping, &energy, materialLoss, p.plate.outline,
                                   p.backSide);
-        if (!p.pointSprings.empty()) auswertung.setPointSprings(system, element, p.pointSprings);
-        std::vector<kp::Mode> plattenModen;
-        kp::EigenJob auftrag;
-        auftrag.k = &system.k;
-        auftrag.m = &system.m;
-        auftrag.toHz = 1500.0;
-        auftrag.jeMode = [&](const kp::Mode& mode) { plattenModen.push_back(mode); };
-        const kp::EigenResult erg = loeser.front()->solve(auftrag);
-        REQUIRE_MESSAGE(erg.errorText.empty(), erg.errorText);
-        std::sort(plattenModen.begin(), plattenModen.end(), [](const kp::Mode& a, const kp::Mode& b) { return a.frequencyHz < b.frequencyHz; });
+        if (!p.pointSprings.empty()) evaluation.setPointSprings(system, element, p.pointSprings);
+        std::vector<kp::Mode> plateModes;
+        kp::EigenJob job;
+        job.k = &system.k;
+        job.m = &system.m;
+        job.toHz = 1500.0;
+        job.jeMode = [&](const kp::Mode& mode) { plateModes.push_back(mode); };
+        const kp::EigenResult result = solver.front()->solve(job);
+        REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
+        std::sort(plateModes.begin(), plateModes.end(), [](const kp::Mode& a, const kp::Mode& b) { return a.frequencyHz < b.frequencyHz; });
         // die Laengsmoden des Rohrs wie im Werkzeug bis 5 kHz (KQ62 a); mit nur bis 1,5 kHz laege das Paar 0,4 % hoeher
-        return kp::withAirCavity(auswertung, p, kp::Air{}, plattenModen, 5000.0).modes;
+        return kp::withAirCavity(evaluation, p, kp::Air{}, plateModes, 5000.0).modes;
     };
     // KQ31-2 a, KQ40 a: die Ziele gelten ohne Saiten — die Platte ohne die Federn
-    kp::BuildPlan ohneSaiten = plan;
-    ohneSaiten.pointSprings.clear();
-    const std::vector<kp::ModeInBody> ohne = rechneBis1500(ohneSaiten);
-    REQUIRE(ohne.size() > 15);
+    kp::BuildPlan withoutStrings = plan;
+    withoutStrings.pointSprings.clear();
+    const std::vector<kp::ModeInBody> without = computeTo1500(withoutStrings);
+    REQUIRE(without.size() > 15);
 
-    const auto naechste = [](const std::vector<kp::ModeInBody>& moden, double hz) {
-        return *std::min_element(moden.begin(), moden.end(), [hz](const kp::ModeInBody& a, const kp::ModeInBody& b) {
+    const auto next = [](const std::vector<kp::ModeInBody>& modes, double hz) {
+        return *std::min_element(modes.begin(), modes.end(), [hz](const kp::ModeInBody& a, const kp::ModeInBody& b) {
             return std::abs(a.frequencyHz - hz) < std::abs(b.frequencyHz - hz);
         });
     };
     // KQ60 a: das Paar 170 / 216 Hz von Kasten G in der Harfe ohne Saiten (Bell Abb. 7.8, 7.9) ist Bericht, keine
     // Schwelle; ausgegeben wird, wo die zwei Moden mit Luft ohne Saiten liegen
     {
-        std::string zeile;
-        for (const kp::ModeInBody& m : ohne)
+        std::string row;
+        for (const kp::ModeInBody& m : without)
             if (m.frequencyHz > 140.0 && m.frequencyHz < 760.0)
-                zeile += " " + std::to_string(std::lround(10.0 * m.frequencyHz) / 10.0).substr(0, 5) + " (Luft " +
+                row += " " + std::to_string(std::lround(10.0 * m.frequencyHz) / 10.0).substr(0, 5) + " (Luft " +
                          std::to_string(std::lround(100.0 * m.airShare)) + " %, Q " + std::to_string(std::lround(1.0 / m.lossFactor)) + ")";
-        MESSAGE("ohne Saiten:", zeile);
-        std::string mit;
+        MESSAGE("without strings:", row);
+        std::string with;
         for (const kp::ModeInBody& m : k.modes)
             if (m.frequencyHz > 140.0 && m.frequencyHz < 760.0)
-                mit += " " + std::to_string(std::lround(10.0 * m.frequencyHz) / 10.0).substr(0, 5) + " (Luft " +
+                with += " " + std::to_string(std::lround(10.0 * m.frequencyHz) / 10.0).substr(0, 5) + " (Luft " +
                        std::to_string(std::lround(100.0 * m.airShare)) + " %, Q " + std::to_string(std::lround(1.0 / m.lossFactor)) + ")";
-        MESSAGE("besaitet (Koerper):", mit);
+        MESSAGE("strung (body):", with);
     }
     // KQ60 a (1): ohne Saiten liegen die Bodenmode bei verschlossenen Oeffnungen und die Helmholtz-Mode (starre Waende,
     // alle Oeffnungen offen) auf 3 % beieinander — Bell S. 115: 191 gegen 187-190 Hz (Kasten A), 196 gegen 194 Hz (F)
     {
-        kp::BuildPlan zu = ohneSaiten;
+        kp::BuildPlan zu = withoutStrings;
         zu.cavity.openings.clear();
-        const std::vector<kp::ModeInBody> moden = rechneBis1500(zu);
-        const kp::ModeInBody* boden = nullptr;
-        for (const kp::ModeInBody& m : moden)
+        const std::vector<kp::ModeInBody> modes = computeTo1500(zu);
+        const kp::ModeInBody* noiseFloor = nullptr;
+        for (const kp::ModeInBody& m : modes)
             if (m.frequencyHz > 150.0 && m.airShare < 0.5)
             {
-                boden = &m;
+                noiseFloor = &m;
                 break;
             }
-        REQUIRE(boden != nullptr);
+        REQUIRE(noiseFloor != nullptr);
         const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, kp::Air{}.density, kp::Air{}.speedOfSound);
         const kp::TubeModes r = kp::tubeModes(plan.cavity.tube, plan.cavity.volumeM3, kp::Air{}.speedOfSound, 1500.0);
-        const std::vector<kp::AirCavityMode> luft = kp::coupleTube({}, {}, g, r, kp::Air{}.density);
-        REQUIRE_FALSE(luft.empty());
-        const double helmholtz = luft.front().frequencyHz;
-        MESSAGE("ohne Saiten, Oeffnungen zu: Bodenmode ", boden->frequencyHz, " Hz (Luft ", boden->airShare, "); Helmholtz ", helmholtz, " Hz");
-        CHECK(std::abs(boden->frequencyHz / helmholtz - 1.0) <= 0.03);
+        const std::vector<kp::AirCavityMode> air = kp::coupleTube({}, {}, g, r, kp::Air{}.density);
+        REQUIRE_FALSE(air.empty());
+        const double helmholtz = air.front().frequencyHz;
+        MESSAGE("without strings, openings closed: soundboard mode ", noiseFloor->frequencyHz, " Hz (air ", noiseFloor->airShare, "); Helmholtz ", helmholtz, " Hz");
+        CHECK(std::abs(noiseFloor->frequencyHz / helmholtz - 1.0) <= 0.03);
     }
     // KQ57 a: die Lagen der besaiteten Harfe gegen Bell besaitet (Abb. 7.10-7.14: S(1,2) 257, S(1,3) 334, S(1,4) 430,
     // S(1,5) 555, S(1,6) 697 Hz) auf 7 % (KQ40 a); das Paar S(1,1) nach KQ74 a weiter unten. Die Mode im Koerper ist mit ihrer Frequenz
     // festgehalten (±1 %): mit dem Rohr liegen Laengsmoden mit Luft dazwischen. Bekannte Abweichungen mit Wert.
     // KQ70 a (S218): dazu die Lagen ohne Saiten gegen Kasten G in der Harfe ohne Saiten (Abb. 7.8-7.13: 170 / 216 / 249 /
     // 316 / 432 / 545 Hz) — die Moden aus der Rechnung ohne Federn oben
-    struct Lage
+    struct Placement
     {
         const char* name;
-        double modell, bell;
-        double bekannt = 0.0;  // in %; 0 = in der Schwelle
+        double model, bell;
+        double known = 0.0;  // in %; 0 = in der Schwelle
     };
-    for (const Lage& l : {Lage{"ohne S(1,1)-", 165.2, 170.0}, Lage{"ohne S(1,1)+", 210.7, 216.0}, Lage{"ohne S(1,2)", 232.9, 249.0},
-                          Lage{"ohne S(1,3)", 319.7, 316.0}, Lage{"ohne S(1,4)", 434.0, 432.0}, Lage{"ohne S(1,5)", 542.7, 545.0}})
+    for (const Placement& l : {Placement{"ohne S(1,1)-", 165.2, 170.0}, Placement{"ohne S(1,1)+", 210.7, 216.0}, Placement{"ohne S(1,2)", 232.9, 249.0},
+                          Placement{"ohne S(1,3)", 319.7, 316.0}, Placement{"ohne S(1,4)", 434.0, 432.0}, Placement{"ohne S(1,5)", 542.7, 545.0}})
     {
-        const kp::ModeInBody m = naechste(ohne, l.modell);
-        const double abw = 100.0 * (m.frequencyHz / l.bell - 1.0);
+        const kp::ModeInBody m = next(without, l.model);
+        const double deviation = 100.0 * (m.frequencyHz / l.bell - 1.0);
         CAPTURE(l.name);
-        CAPTURE(abw);
-        CHECK(m.frequencyHz == doctest::Approx(l.modell).epsilon(0.01));
-        CHECK(std::abs(abw) <= 7.0);
+        CAPTURE(deviation);
+        CHECK(m.frequencyHz == doctest::Approx(l.model).epsilon(0.01));
+        CHECK(std::abs(deviation) <= 7.0);
     }
     // KQ74 a (S219): das Paar S(1,1)- / S(1,1)+ ist besaitet keine Schwelle mehr. Bell liest 187 / 207 Hz an Kurven
     // ohne trennbare Gipfel (Abb. 7.8 / 7.9: flache Profile, Guete "indeterminate"; Abb. 7.6: am Messort 17 zwischen
     // 120 und 250 Hz kein Gipfel; Harfenbericht Par. 27.1). Die Moden des Koerpers bleiben mit ihrer Frequenz
     // festgehalten (±1 %), die Abweichung ist Bericht mit Wert (S218: −6,8 / +5,0 %)
-    for (const Lage& l : {Lage{"S(1,1)-", 174.2, 187.0}, Lage{"S(1,1)+", 217.4, 207.0}})
+    for (const Placement& l : {Placement{"S(1,1)-", 174.2, 187.0}, Placement{"S(1,1)+", 217.4, 207.0}})
     {
-        const kp::ModeInBody m = naechste(k.modes, l.modell);
+        const kp::ModeInBody m = next(k.modes, l.model);
         CAPTURE(l.name);
-        CHECK(m.frequencyHz == doctest::Approx(l.modell).epsilon(0.01));
-        MESSAGE(std::string(l.name), " besaitet ", m.frequencyHz, " Hz, gegen Bells Ablesung ", l.bell, " Hz ",
-                100.0 * (m.frequencyHz / l.bell - 1.0), " % (Bericht, bei Bell ohne trennbare Gipfel)");
+        CHECK(m.frequencyHz == doctest::Approx(l.model).epsilon(0.01));
+        MESSAGE(std::string(l.name), " strung ", m.frequencyHz, " Hz, against Bell's reading ", l.bell, " Hz ",
+                100.0 * (m.frequencyHz / l.bell - 1.0), " % (report, in Bell without separable peaks)");
     }
-    for (const Lage& l : {Lage{"S(1,2)", 249.3, 257.0},
-                          Lage{"S(1,3)", 328.1, 334.0}, Lage{"S(1,4)", 438.2, 430.0}, Lage{"S(1,5)", 607.1, 555.0, 9.4},
-                          Lage{"S(1,6)", 731.0, 697.0}})
+    for (const Placement& l : {Placement{"S(1,2)", 249.3, 257.0},
+                          Placement{"S(1,3)", 328.1, 334.0}, Placement{"S(1,4)", 438.2, 430.0}, Placement{"S(1,5)", 607.1, 555.0, 9.4},
+                          Placement{"S(1,6)", 731.0, 697.0}})
     {
-        const kp::ModeInBody m = naechste(k.modes, l.modell);
-        const double abw = 100.0 * (m.frequencyHz / l.bell - 1.0);
+        const kp::ModeInBody m = next(k.modes, l.model);
+        const double deviation = 100.0 * (m.frequencyHz / l.bell - 1.0);
         CAPTURE(l.name);
-        CAPTURE(abw);
-        CHECK(m.frequencyHz == doctest::Approx(l.modell).epsilon(0.01));
-        if (l.bekannt == 0.0)
-            CHECK(std::abs(abw) <= 7.0);
+        CAPTURE(deviation);
+        CHECK(m.frequencyHz == doctest::Approx(l.model).epsilon(0.01));
+        if (l.known == 0.0)
+            CHECK(std::abs(deviation) <= 7.0);
         else
         {
-            CHECK(std::abs(abw) > 7.0);
-            CHECK(std::abs(abw - l.bekannt) < 1.0);
+            CHECK(std::abs(deviation) > 7.0);
+            CHECK(std::abs(deviation - l.known) < 1.0);
         }
     }
     // KQ52 a: mit den Saiten verschieben sich die Moden wie beim Besaiten — Bell 1988 (Abb. 7.8-7.14): S(1,1)- +10,
     // S(1,2) +3, S(1,3) +5,7, S(1,4) -0,5, S(1,5) +1,8 %. Mit dem Rohr und den Oeffnungen aus ihrer Geometrie (S218) je
     // Paar ohne -> mit Saiten festgehalten (±0,3 Prozentpunkte)
-    struct Verschiebung
+    struct Shift
     {
-        double ohne, mit;
+        double without, with;
     };
-    for (const Verschiebung& v : {Verschiebung{165.2, 174.2}, Verschiebung{232.9, 249.3}, Verschiebung{319.7, 328.1}, Verschiebung{434.0, 438.2},
-                                  Verschiebung{604.0, 607.1}})
+    for (const Shift& v : {Shift{165.2, 174.2}, Shift{232.9, 249.3}, Shift{319.7, 328.1}, Shift{434.0, 438.2},
+                                  Shift{604.0, 607.1}})
     {
-        const double vorher = naechste(ohne, v.ohne).frequencyHz;
-        const double nachher = naechste(k.modes, v.mit).frequencyHz;
-        CAPTURE(vorher);
-        CAPTURE(nachher);
-        CHECK(vorher == doctest::Approx(v.ohne).epsilon(0.01));
-        CHECK(std::abs(100.0 * (nachher / vorher - 1.0) - 100.0 * (v.mit / v.ohne - 1.0)) < 0.3);
+        const double previous = next(without, v.without).frequencyHz;
+        const double after = next(k.modes, v.with).frequencyHz;
+        CAPTURE(previous);
+        CAPTURE(after);
+        CHECK(previous == doctest::Approx(v.without).epsilon(0.01));
+        CHECK(std::abs(100.0 * (after / previous - 1.0) - 100.0 * (v.with / v.without - 1.0)) < 0.3);
     }
 
     // KQ48 a, KQ54 a: die Abstrahlung der besaiteten Harfe an den Saiten 33 ... 22 gegen Bell 1988 Abb. 7.23 (am
@@ -1176,18 +1176,18 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
     // Saite 26 bezogen; eine Saite haelt, wenn sie innerhalb von 6 dB liegt. Wie proben/2026-11-19_S209_harfe_suche.
     // Bekannte Abweichung: 6 von 12 halten (S211), rot, wenn es weniger werden.
     {
-        kp::BuildPlan mitOrten = plan;
+        kp::BuildPlan withPlaces = plan;
         const double z0 = std::sin(10.0 * kPi / 180.0);
         for (int i = 0; i < 16; ++i)
         {
             const double z = z0 + (1.0 - z0) * (i + 0.5) / 16.0;
             const double a = i * kPi * (3.0 - std::sqrt(5.0));
             const double r = std::sqrt(1.0 - z * z);
-            mitOrten.listeningPoints.push_back({"k" + std::to_string(i + 1), {2.06 * r * std::cos(a), 0.655 + 2.06 * r * std::sin(a)}, 2.06 * z,
+            withPlaces.listeningPoints.push_back({"k" + std::to_string(i + 1), {2.06 * r * std::cos(a), 0.655 + 2.06 * r * std::sin(a)}, 2.06 * z,
                                          "KQ36 a"});
         }
-        std::vector<kp::ModeInBody> besaitet = rechneBis1500(mitOrten);
-        REQUIRE(besaitet.size() > 15);
+        std::vector<kp::ModeInBody> strung = computeTo1500(withPlaces);
+        REQUIRE(strung.size() > 15);
         // KQ60 a (2): Bell misst mit stark gedaempften Saiten (S. 147, 163) — je Saite ein Daempfer mit ihrem
         // Wellenwiderstand √(T m′) an der Oese, quer zur Saite (Anteil cos² 35°): Zuwachs des Verlustfaktors je Mode
         // 0,67 Σ Z0 φ² / ω (proben/2026-11-23_S214_harfe_saitendaempfung.py; Saiten vom Bass zum Diskant, kg/s)
@@ -1196,68 +1196,68 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
                                  1.226,  1.124,  1.089,  1.043,  0.9417, 0.8947, 0.8468, 0.7965, 0.6993, 0.6455, 0.594,  0.5261,
                                  0.4966, 0.4613, 0.4291, 0.3763, 0.3274, 0.3084, 0.2678, 0.2494, 0.2291, 0.2143, 0.1932, 0.1848,
                                  0.1533, 0.1552, 0.1563, 0.1451, 0.1361, 0.1298, 0.1111, 0.1154, 0.09827, 0.09551};
-            std::vector<std::size_t> oese;  // je Saite vom Bass (kleines y) zum Diskant der erste Stegpunkt an ihrer Oese
+            std::vector<std::size_t> eyelet;  // je Saite vom Bass (kleines y) zum Diskant der erste Stegpunkt an ihrer Oese
             for (std::size_t s = 0; s < plan.bridgePoints.size(); ++s)
-                if (std::none_of(oese.begin(), oese.end(), [&](std::size_t o) { return plan.bridgePoints[o].place == plan.bridgePoints[s].place; }))
-                    oese.push_back(s);
-            std::sort(oese.begin(), oese.end(), [&](std::size_t a, std::size_t b) { return plan.bridgePoints[a].place.y < plan.bridgePoints[b].place.y; });
-            REQUIRE(oese.size() == std::size(z0));
-            const double anteil = std::cos(35.0 * kPi / 180.0) * std::cos(35.0 * kPi / 180.0);
-            for (kp::ModeInBody& m : besaitet)
+                if (std::none_of(eyelet.begin(), eyelet.end(), [&](std::size_t o) { return plan.bridgePoints[o].place == plan.bridgePoints[s].place; }))
+                    eyelet.push_back(s);
+            std::sort(eyelet.begin(), eyelet.end(), [&](std::size_t a, std::size_t b) { return plan.bridgePoints[a].place.y < plan.bridgePoints[b].place.y; });
+            REQUIRE(eyelet.size() == std::size(z0));
+            const double share = std::cos(35.0 * kPi / 180.0) * std::cos(35.0 * kPi / 180.0);
+            for (kp::ModeInBody& m : strung)
             {
-                double summe = 0.0;
-                for (std::size_t s = 0; s < oese.size(); ++s) summe += z0[s] * m.atBridgePoint[oese[s]] * m.atBridgePoint[oese[s]];
-                m.lossFactor += anteil * summe / (2.0 * kPi * m.frequencyHz);
+                double sum = 0.0;
+                for (std::size_t s = 0; s < eyelet.size(); ++s) sum += z0[s] * m.atBridgePoint[eyelet[s]] * m.atBridgePoint[eyelet[s]];
+                m.lossFactor += share * sum / (2.0 * kPi * m.frequencyHz);
             }
         }
-        CHECK(std::any_of(besaitet.begin(), besaitet.end(), [](const kp::ModeInBody& m) { return m.springShare > 0.1; }));
-        const auto pfDb = [&](int taste, double hz) {
-            const std::size_t punkt = static_cast<std::size_t>(taste - plan.bridgePoints.front().key);
-            REQUIRE(plan.bridgePoints[punkt].key == taste);
+        CHECK(std::any_of(strung.begin(), strung.end(), [](const kp::ModeInBody& m) { return m.springShare > 0.1; }));
+        const auto pfDb = [&](int key, double hz) {
+            const std::size_t point = static_cast<std::size_t>(key - plan.bridgePoints.front().key);
+            REQUIRE(plan.bridgePoints[point].key == key);
             const double om = 2.0 * kPi * hz;
-            double leistung = 0.0;
-            for (std::size_t h = 1; h < mitOrten.listeningPoints.size(); ++h)
+            double power = 0.0;
+            for (std::size_t h = 1; h < withPlaces.listeningPoints.size(); ++h)
             {
                 std::complex<double> p = 0.0;
-                for (const kp::ModeInBody& m : besaitet)
+                for (const kp::ModeInBody& m : strung)
                 {
                     const double omn = 2.0 * kPi * m.frequencyHz;
-                    p += m.atBridgePoint[punkt] * (-om * om) / (omn * omn * std::complex<double>(1.0, m.lossFactor) - om * om) * m.radiation[h];
+                    p += m.atBridgePoint[point] * (-om * om) / (omn * omn * std::complex<double>(1.0, m.lossFactor) - om * om) * m.radiation[h];
                 }
-                leistung += std::norm(p) / 16.0;
+                power += std::norm(p) / 16.0;
             }
-            return 10.0 * std::log10(leistung);
+            return 10.0 * std::log10(power);
         };
-        struct SaiteBell
+        struct StringBell
         {
-            int saite;
+            int stringIndex;
             double hz, db;
         };
-        const SaiteBell bell[] = {{33, 104, -26}, {32, 116, -24}, {31, 123, -31}, {30, 139, -32},   {29, 155, -34}, {28, 165, -28.5},
+        const StringBell bell[] = {{33, 104, -26}, {32, 116, -24}, {31, 123, -31}, {30, 139, -32},   {29, 155, -34}, {28, 165, -28.5},
                                   {27, 185, -10}, {26, 207, -8},  {25, 233, -16}, {24, 247, -12}, {23, 277, -5.5}, {22, 311, -8}};
-        const auto tasteVon = [](double hz) { return static_cast<int>(std::lround(69.0 + 12.0 * std::log2(hz / 440.0))) + 1; };
+        const auto keyOf = [](double hz) { return static_cast<int>(std::lround(69.0 + 12.0 * std::log2(hz / 440.0))) + 1; };
         // KQ60 a (2): bezogen auf den Ausgleich ueber alle zwoelf Saiten — der Median der Abweichungen Modell − Bell
-        std::vector<double> abw;
-        for (const SaiteBell& s : bell) abw.push_back(pfDb(tasteVon(s.hz), s.hz) - s.db);
-        std::vector<double> sortiert = abw;
-        std::sort(sortiert.begin(), sortiert.end());
-        const double median = 0.5 * (sortiert[5] + sortiert[6]);
-        int halten = 0;
-        double groesste = 0.0;
-        std::string zeile;
-        for (std::size_t i = 0; i < abw.size(); ++i)
+        std::vector<double> deviation;
+        for (const StringBell& s : bell) deviation.push_back(pfDb(keyOf(s.hz), s.hz) - s.db);
+        std::vector<double> sorted = deviation;
+        std::sort(sorted.begin(), sorted.end());
+        const double median = 0.5 * (sorted[5] + sorted[6]);
+        int hold = 0;
+        double largest = 0.0;
+        std::string row;
+        for (std::size_t i = 0; i < deviation.size(); ++i)
         {
-            const double a = abw[i] - median;
-            halten += std::abs(a) <= 6.0 ? 1 : 0;
-            groesste = std::max(groesste, std::abs(a));
-            zeile += " " + std::to_string(bell[i].saite) + ":" + std::to_string(std::lround(10.0 * a) / 10.0).substr(0, 5);
+            const double a = deviation[i] - median;
+            hold += std::abs(a) <= 6.0 ? 1 : 0;
+            largest = std::max(largest, std::abs(a));
+            row += " " + std::to_string(bell[i].stringIndex) + ":" + std::to_string(std::lround(10.0 * a) / 10.0).substr(0, 5);
         }
-        MESSAGE("Abstrahlung Saite 33 ... 22 mit den Saiten als Daempfer, Modell - Bell - Median in dB:", zeile, "; halten ", halten,
-                " / 12, groesste ", groesste);
+        MESSAGE("Radiation string 33 ... 22 with the strings as dampers, model - Bell - median in dB:", row, "; hold ", hold,
+                " / 12, largest ", largest);
         // bekannte Abweichung (S218, Oeffnungen aus ihrer Geometrie in der Wand, KQ71 a): 6 / 12 halten, groesste 14,9 dB
         // an Saite 29 (S215 mit Muendung und Gueten: 4 / 12, 11,4 dB) — rot, wenn es weniger werden oder sie waechst
-        CHECK(halten >= 6);
-        CHECK(groesste < 15.5);
+        CHECK(hold >= 6);
+        CHECK(largest < 15.5);
     }
 
     // KQ31-2 a: die Harfe ohne Saiten an den Moden S(1,2) ... S(1,6), gegen Bell 1988 Abb. 7.10-7.14 Feld 2 (Kasten G
@@ -1265,22 +1265,22 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
     // der hoechsten Spitze der Punktadmittanz ueber die Oesen (±12 %), dort das Profil laengs der Deckleiste und
     // darin die Baeuche (Maxima, die ihre Umgebung um 3 dB ueberragen). Messorte nach Abb. 6.3:
     // y = 0,035 (40 - Ort) - 0,057 m. Wie die Probe proben/2026-11-18_S206_harfe_kq31_2.py.
-    std::vector<std::size_t> oesen;  // je Oese (eigener Ort) der erste Stegpunkt
+    std::vector<std::size_t> eyelets;  // je Oese (eigener Ort) der erste Stegpunkt
     for (std::size_t s = 0; s < plan.bridgePoints.size(); ++s)
-        if (oesen.empty() || plan.bridgePoints[s].place.y > plan.bridgePoints[oesen.back()].place.y) oesen.push_back(s);
-    REQUIRE(oesen.size() == 46);
-    std::reverse(oesen.begin(), oesen.end());  // vom Diskant zum Bass: der Messort steigt
-    std::vector<double> ort;
-    for (const std::size_t s : oesen) ort.push_back(40.0 - (plan.bridgePoints[s].place.y + 0.057) / 0.035);
-    const auto profil = [&](double hz) {
+        if (eyelets.empty() || plan.bridgePoints[s].place.y > plan.bridgePoints[eyelets.back()].place.y) eyelets.push_back(s);
+    REQUIRE(eyelets.size() == 46);
+    std::reverse(eyelets.begin(), eyelets.end());  // vom Diskant zum Bass: der Messort steigt
+    std::vector<double> place;
+    for (const std::size_t s : eyelets) place.push_back(40.0 - (plan.bridgePoints[s].place.y + 0.057) / 0.035);
+    const auto profile = [&](double hz) {
         const double om = 2.0 * kPi * hz;
         std::vector<double> v;
-        for (const std::size_t punkt : oesen)
+        for (const std::size_t point : eyelets)
         {
             std::complex<double> y = 0.0;
-            for (const kp::ModeInBody& m : ohne)
+            for (const kp::ModeInBody& m : without)
             {
-                const double phi = m.atBridgePoint[punkt];
+                const double phi = m.atBridgePoint[point];
                 const double omn = 2.0 * kPi * m.frequencyHz;
                 y += std::complex<double>(0.0, om) * phi * phi / (omn * omn * std::complex<double>(1.0, m.lossFactor) - om * om);
             }
@@ -1288,90 +1288,90 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
         }
         return v;
     };
-    const auto spitzeUm = [&](double mitte, double breite) {
-        double beste = 0.0, hoehe = -1e9;
-        for (double hz = mitte * (1.0 - breite); hz < mitte * (1.0 + breite); hz += 0.25)
+    const auto peakAround = [&](double center, double width) {
+        double best = 0.0, height = -1e9;
+        for (double hz = center * (1.0 - width); hz < center * (1.0 + width); hz += 0.25)
         {
-            const std::vector<double> v = profil(hz);
-            if (const double d = *std::max_element(v.begin(), v.end()); d > hoehe)
+            const std::vector<double> v = profile(hz);
+            if (const double d = *std::max_element(v.begin(), v.end()); d > height)
             {
-                beste = hz;
-                hoehe = d;
+                best = hz;
+                height = d;
             }
         }
-        return std::pair<double, double>{beste, hoehe};
+        return std::pair<double, double>{best, height};
     };
-    struct Bauch
+    struct Antinode
     {
-        double ort, db;
+        double place, db;
     };
-    const auto baeucheIn = [&](const std::vector<double>& v) {
-        std::vector<Bauch> aus;
+    const auto antinodesIn = [&](const std::vector<double>& v) {
+        std::vector<Antinode> out;
         const int n = static_cast<int>(v.size());
         for (int i = 0; i < n; ++i)
         {
             if ((i > 0 && v[i - 1] > v[i]) || (i + 1 < n && v[i + 1] > v[i])) continue;
             // je Seite der tiefste Wert, bevor es hoeher geht; laeuft die Seite bis ans Ende der Oesen, begrenzt
             // sie den Bauch nicht
-            bool begrenzt = false;
-            double tal = -1e9;
-            for (const int schritt : {-1, 1})
+            bool limited = false;
+            double valley = -1e9;
+            for (const int step : {-1, 1})
             {
                 double t = v[i];
-                int j = i + schritt;
+                int j = i + step;
                 while (j >= 0 && j < n && v[j] <= v[i])
                 {
                     t = std::min(t, v[j]);
-                    j += schritt;
+                    j += step;
                 }
                 if (j >= 0 && j < n)
                 {
-                    begrenzt = true;
-                    tal = std::max(tal, t);
+                    limited = true;
+                    valley = std::max(valley, t);
                 }
             }
-            if (begrenzt && v[i] - tal < 3.0) continue;
-            Bauch b{ort[i], v[i]};
+            if (limited && v[i] - valley < 3.0) continue;
+            Antinode b{place[i], v[i]};
             if (i > 0 && i + 1 < n)
             {
                 // Scheitel der Parabel durch die drei Oesen (sie liegen ungleich weit)
-                const double x0 = ort[i - 1], x1 = ort[i], x2 = ort[i + 1];
+                const double x0 = place[i - 1], x1 = place[i], x2 = place[i + 1];
                 const double d1 = (v[i] - v[i - 1]) / (x1 - x0), d2 = (v[i + 1] - v[i]) / (x2 - x1);
                 const double a = (d2 - d1) / (x2 - x0);
                 if (a < 0.0)
                 {
-                    b.ort = 0.5 * (x0 + x1) - d1 / (2.0 * a);
-                    b.db = v[i - 1] + d1 * (b.ort - x0) + a * (b.ort - x0) * (b.ort - x1);
+                    b.place = 0.5 * (x0 + x1) - d1 / (2.0 * a);
+                    b.db = v[i - 1] + d1 * (b.place - x0) + a * (b.place - x0) * (b.place - x1);
                 }
             }
-            aus.push_back(b);
+            out.push_back(b);
         }
-        return aus;
+        return out;
     };
     // KQ31-3 a: die Schwellen bleiben; was am Koerper darueber liegt, steht hier als bekannte Abweichung mit ihrem
     // Wert — der Fall wird rot, wenn sie waechst oder wenn sie verschwindet (dann gehoert die Stelle in die Schwelle).
     // Mit der Fassung F4 (KQ51 a) liegen alle Baeuche in der Lage innerhalb von 2 Messorten; ausserhalb bleiben die
     // Hoehe des staerksten Bauchs je Mode und sechs Hoehen an S(1,5) / S(1,6) (Harfenbericht Par. 16, Par. 20).
-    struct BauchZiel
+    struct AntinodeTarget
     {
-        double ort, db;          // Bell
-        double ortBekannt = 0.0; // bekannte Abweichung der Lage in Messorten (0: in der Schwelle 2)
-        double dbBekannt = 0.0;  // bekannte Abweichung der Hoehe gegen den staerksten Bauch in dB (0: in der Schwelle 6)
+        double place, db;          // Bell
+        double placeKnown = 0.0; // bekannte Abweichung der Lage in Messorten (0: in der Schwelle 2)
+        double dbKnown = 0.0;  // bekannte Abweichung der Hoehe gegen den staerksten Bauch in dB (0: in der Schwelle 6)
     };
-    struct ModeZiel
+    struct ModeTarget
     {
         const char* name;
         double hz;
-        double starkBekannt;  // Hoehe des staerksten Bauchs gegen Bell — bekannte Abweichung, ±1,5 dB festgehalten
-        std::vector<BauchZiel> baeuche;  // vom Diskant zum Bass, der erste ist der staerkste
-        double lageBekannt = 0.0;        // bekannte Abweichung der Spitze in % (0: in der Schwelle 7 %)
-        std::size_t baeucheBekannt = 0;  // bekannte Zahl der Baeuche (0: wie Bell); dann nur der staerkste geprueft
+        double strongKnown;  // Hoehe des staerksten Bauchs gegen Bell — bekannte Abweichung, ±1,5 dB festgehalten
+        std::vector<AntinodeTarget> antinodes;  // vom Diskant zum Bass, der erste ist der staerkste
+        double knownPlacementDeviation = 0.0;        // bekannte Abweichung der Spitze in % (0: in der Schwelle 7 %)
+        std::size_t antinodesKnown = 0;  // bekannte Zahl der Baeuche (0: wie Bell); dann nur der staerkste geprueft
     };
     // S215 (Rohr, KQ59 a, KQ63 a): ohne Saiten tragen S(1,2)-S(1,5) 21-60 % Luft, zum groessten Teil in den
     // Oeffnungen, ihre Guete faellt auf 11-21 (Bell 31-45) — die Baeuche liegen 11-23 dB unter Bell, an S(1,4) und S(1,5)
     // fehlen Baeuche zum Bass hin (Harfenbericht §23.5). S218 (KQ71 a): S(1,3) hat drei Baeuche wie Bell, die Hoehen
     // der staerksten 11-24 dB unter Bell (Harfenbericht §26)
-    const std::vector<ModeZiel> ziele = {
+    const std::vector<ModeTarget> targets = {
         {"S(1,2)", 249.0, -13.2, {{13.0, 96.0}, {30.0, 78.0, 0.0, 12.0}}},
         {"S(1,3)", 316.0, -18.0, {{7.5, 104.0}, {18.5, 89.0}, {31.5, 84.0}}},
         {"S(1,4)", 432.0, -23.5, {{6.0, 105.5}, {14.5, 91.0}, {22.5, 85.5}, {32.0, 84.0}}, 0.0, 3},
@@ -1379,62 +1379,62 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
         {"S(1,6)", 709.0, -10.6,
          {{3.5, 101.0}, {8.5, 95.5, 0.0, -6.0}, {14.0, 90.0, 0.0, -8.2}, {20.0, 86.5, 0.0, -10.9}, {27.5, 89.5, 0.0, -18.5}, {34.0, 88.5, 0.0, -20.6}}},
     };
-    for (const ModeZiel& z : ziele)
+    for (const ModeTarget& z : targets)
     {
-        const double hz = spitzeUm(z.hz, 0.12).first;
-        const std::vector<Bauch> ist = baeucheIn(profil(hz));
+        const double hz = peakAround(z.hz, 0.12).first;
+        const std::vector<Antinode> actual = antinodesIn(profile(hz));
         CAPTURE(z.name);
         CAPTURE(hz);
         {
-            std::string zeile;
-            for (const Bauch& b : ist)
-                zeile += " Ort " + std::to_string(std::lround(10.0 * b.ort) / 10.0).substr(0, 4) + " " +
+            std::string row;
+            for (const Antinode& b : actual)
+                row += " Ort " + std::to_string(std::lround(10.0 * b.place) / 10.0).substr(0, 4) + " " +
                          std::to_string(std::lround(10.0 * b.db) / 10.0).substr(0, 5) + " dB;";
-            MESSAGE(z.name, " ohne Saiten bei ", hz, " Hz:", zeile);
+            MESSAGE(z.name, " without strings at ", hz, " Hz:", row);
         }
         // eine Spitze, nicht der Rand des Fensters; Lage innerhalb 7 % (oder die bekannte Abweichung)
-        const double lageProzent = 100.0 * (hz / z.hz - 1.0);
-        if (z.lageBekannt == 0.0)
-            CHECK(std::abs(lageProzent) <= 7.0);
+        const double positionPercent = 100.0 * (hz / z.hz - 1.0);
+        if (z.knownPlacementDeviation == 0.0)
+            CHECK(std::abs(positionPercent) <= 7.0);
         else
         {
-            CHECK(std::abs(lageProzent) > 7.0);
-            CHECK(std::abs(lageProzent - z.lageBekannt) < 1.0);
+            CHECK(std::abs(positionPercent) > 7.0);
+            CHECK(std::abs(positionPercent - z.knownPlacementDeviation) < 1.0);
         }
-        REQUIRE_FALSE(ist.empty());
+        REQUIRE_FALSE(actual.empty());
         // der staerkste Bauch liegt am Diskantende wie bei Bell; seine Hoehe ist bekannte Abweichung
-        for (const Bauch& b : ist) CHECK(b.db <= ist.front().db);
-        CHECK(std::abs(ist.front().db - z.baeuche.front().db - z.starkBekannt) < 1.5);
+        for (const Antinode& b : actual) CHECK(b.db <= actual.front().db);
+        CHECK(std::abs(actual.front().db - z.antinodes.front().db - z.strongKnown) < 1.5);
         // die Zahl der Baeuche (oder die bekannte Abweichung — dann nur der staerkste)
-        if (z.baeucheBekannt != 0)
+        if (z.antinodesKnown != 0)
         {
-            CHECK(ist.size() == z.baeucheBekannt);
-            CHECK(ist.size() != z.baeuche.size());
+            CHECK(actual.size() == z.antinodesKnown);
+            CHECK(actual.size() != z.antinodes.size());
             continue;
         }
-        CHECK(ist.size() == z.baeuche.size());
-        if (ist.size() != z.baeuche.size()) continue;
-        for (std::size_t b = 0; b < ist.size(); ++b)
+        CHECK(actual.size() == z.antinodes.size());
+        if (actual.size() != z.antinodes.size()) continue;
+        for (std::size_t b = 0; b < actual.size(); ++b)
         {
-            const BauchZiel& soll = z.baeuche[b];
-            const double lage = ist[b].ort - soll.ort;
-            const double hoehe = (ist[b].db - ist.front().db) - (soll.db - z.baeuche.front().db);
+            const AntinodeTarget& target = z.antinodes[b];
+            const double placement = actual[b].place - target.place;
+            const double height = (actual[b].db - actual.front().db) - (target.db - z.antinodes.front().db);
             CAPTURE(b);
-            CAPTURE(lage);
-            CAPTURE(hoehe);
-            if (soll.ortBekannt == 0.0)
-                CHECK(std::abs(lage) <= 2.0);
+            CAPTURE(placement);
+            CAPTURE(height);
+            if (target.placeKnown == 0.0)
+                CHECK(std::abs(placement) <= 2.0);
             else
             {
-                CHECK(std::abs(lage) > 2.0);
-                CHECK(std::abs(lage - soll.ortBekannt) < 0.3);
+                CHECK(std::abs(placement) > 2.0);
+                CHECK(std::abs(placement - target.placeKnown) < 0.3);
             }
-            if (soll.dbBekannt == 0.0)
-                CHECK(std::abs(hoehe) <= 6.0);
+            if (target.dbKnown == 0.0)
+                CHECK(std::abs(height) <= 6.0);
             else
             {
-                CHECK(std::abs(hoehe) > 6.0);
-                CHECK(std::abs(hoehe - soll.dbBekannt) < 1.5);
+                CHECK(std::abs(height) > 6.0);
+                CHECK(std::abs(height - target.dbKnown) < 1.5);
             }
         }
     }
@@ -1442,22 +1442,22 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
     // (Ort 25,5) auf zwei Messorte, ein Knoten (tiefstes Minimum) an Ort 14-16. Das Modell hat einen langen Bauch weiter
     // zum Diskant und keinen Knoten — beides bekannte Abweichung mit Wert; die Suche nach der Form steht aus (KQ59 a)
     {
-        const double hz = spitzeUm(164.4, 0.05).first;
-        const std::vector<double> v = profil(hz);
-        const std::size_t oben = static_cast<std::size_t>(std::max_element(v.begin(), v.end()) - v.begin());
-        double tiefst = 1e9, tiefstOrt = 0.0;
+        const double hz = peakAround(164.4, 0.05).first;
+        const std::vector<double> v = profile(hz);
+        const std::size_t top = static_cast<std::size_t>(std::max_element(v.begin(), v.end()) - v.begin());
+        double lowest = 1e9, lowestPlace = 0.0;
         for (std::size_t i = 1; i + 1 < v.size(); ++i)
-            if (v[i] < v[i - 1] && v[i] < v[i + 1] && v[i] < tiefst)
+            if (v[i] < v[i - 1] && v[i] < v[i + 1] && v[i] < lowest)
             {
-                tiefst = v[i];
-                tiefstOrt = ort[i];
+                lowest = v[i];
+                lowestPlace = place[i];
             }
-        MESSAGE("S(1,1)- ohne Saiten bei ", hz, " Hz: Bauch an Ort ", ort[oben], " (Bell 25,5), tiefstes Minimum ",
-                (tiefst < 1e9 ? std::to_string(tiefstOrt) : std::string("keines")), " (Bell Ort 14-16), ",
-                (tiefst < 1e9 ? v[oben] - tiefst : 0.0), " dB unter dem Bauch");
+        MESSAGE("S(1,1)- without strings at ", hz, " Hz: antinode at place ", place[top], " (Bell 25.5), deepest minimum ",
+                (lowest < 1e9 ? std::to_string(lowestPlace) : std::string("none")), " (Bell place 14-16), ",
+                (lowest < 1e9 ? v[top] - lowest : 0.0), " dB below the antinode");
         // der Bauch haelt mit dem Rohr (Ort 23,9); der Knoten fehlt — bekannte Abweichung, rot, wenn er erscheint
-        CHECK(std::abs(ort[oben] - 25.5) <= 2.0);
-        CHECK_FALSE((tiefst < 1e9 && tiefstOrt >= 14.0 && tiefstOrt <= 16.0 && v[oben] - tiefst > 6.0));
+        CHECK(std::abs(place[top] - 25.5) <= 2.0);
+        CHECK_FALSE((lowest < 1e9 && lowestPlace >= 14.0 && lowestPlace <= 16.0 && v[top] - lowest > 6.0));
     }
     // KQ74 a (S219): bekannte Abweichung — besaitet zeigt das Modell am Messort 17 einen Gipfel der Punktadmittanz bei
     // S(1,1)+ (217 Hz), der seine Taeler bei 175-245 Hz um rund 10 dB ueberragt; Bells Kurve dort (Abb. 7.6, dritte
@@ -1465,39 +1465,39 @@ TEST_CASE("Loop Koerper 34k-5 Luftraum die mitgelieferte Harfe (KQ19 a, KQ21 a, 
     // (Probe proben/2026-11-24_S219_harfe_gipfel.py; Harfenbericht Par. 27.2)
     {
         std::size_t i17 = 0;
-        for (std::size_t i = 0; i < ort.size(); ++i)
-            if (std::abs(ort[i] - 17.0) < std::abs(ort[i17] - 17.0)) i17 = i;
-        const auto besaitetDb = [&](double hz) {
+        for (std::size_t i = 0; i < place.size(); ++i)
+            if (std::abs(place[i] - 17.0) < std::abs(place[i17] - 17.0)) i17 = i;
+        const auto strungDb = [&](double hz) {
             const double om = 2.0 * kPi * hz;
             std::complex<double> y = 0.0;
             for (const kp::ModeInBody& m : k.modes)
             {
-                const double phi = m.atBridgePoint[oesen[i17]];
+                const double phi = m.atBridgePoint[eyelets[i17]];
                 const double omn = 2.0 * kPi * m.frequencyHz;
                 y += std::complex<double>(0.0, om) * phi * phi / (omn * omn * std::complex<double>(1.0, m.lossFactor) - om * om);
             }
             return 20.0 * std::log10(std::abs(y)) + 116.0;
         };
-        double gipfelHz = 0.0, gipfel = -1e9;
+        double summitHz = 0.0, isPeak = -1e9;
         for (double hz = 205.0; hz <= 230.0; hz += 0.25)
-            if (const double d = besaitetDb(hz); d > gipfel)
+            if (const double d = strungDb(hz); d > isPeak)
             {
-                gipfel = d;
-                gipfelHz = hz;
+                isPeak = d;
+                summitHz = hz;
             }
-        double talLinks = 1e9, talRechts = 1e9;
-        for (double hz = 175.0; hz < gipfelHz; hz += 0.25) talLinks = std::min(talLinks, besaitetDb(hz));
-        for (double hz = gipfelHz; hz <= 245.0; hz += 0.25) talRechts = std::min(talRechts, besaitetDb(hz));
-        const double ueber = gipfel - std::max(talLinks, talRechts);
-        MESSAGE("besaitet am Messort ", ort[i17], ": Gipfel bei ", gipfelHz, " Hz mit ", gipfel, " dB, ", ueber,
-                " dB ueber dem hoeheren Tal (Bell Abb. 7.6: kein Gipfel)");
-        CHECK(gipfelHz == doctest::Approx(217.4).epsilon(0.015));
-        CHECK(ueber > 6.0);
-        CHECK(ueber < 14.0);
+        double valleyLeft = 1e9, valleyRight = 1e9;
+        for (double hz = 175.0; hz < summitHz; hz += 0.25) valleyLeft = std::min(valleyLeft, strungDb(hz));
+        for (double hz = summitHz; hz <= 245.0; hz += 0.25) valleyRight = std::min(valleyRight, strungDb(hz));
+        const double oversampling = isPeak - std::max(valleyLeft, valleyRight);
+        MESSAGE("strung at the measuring point ", place[i17], ": peak at ", summitHz, " Hz with ", isPeak, " dB, ", oversampling,
+                " dB above the higher valley (Bell Fig. 7.6: no peak)");
+        CHECK(summitHz == doctest::Approx(217.4).epsilon(0.015));
+        CHECK(oversampling > 6.0);
+        CHECK(oversampling < 14.0);
     }
     // bekannte Abweichung: S(1,8) (905 Hz, 102 dB an Ort 4) liegt ohne Saiten 17 dB zu tief — das Diskantende ist
     // auch mit der Feder an der Kante zu steif (Bericht Par. 12)
-    const std::pair<double, double> acht = spitzeUm(905.0, 0.08);
+    const std::pair<double, double> acht = peakAround(905.0, 0.08);
     CAPTURE(acht.first);
     CAPTURE(acht.second);
     CHECK(acht.second - 102.0 < -6.0);

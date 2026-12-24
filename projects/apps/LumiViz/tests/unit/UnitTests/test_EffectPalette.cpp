@@ -23,7 +23,7 @@
 
 using namespace lumi::ui;
 
-TEST_CASE("EffectPalette: beginnt mit einem Kategorie-Kopf")
+TEST_CASE("EffectPalette: starts with a category header")
 {
     const auto& palette = effectPalette();
     REQUIRE_FALSE(palette.empty());
@@ -31,7 +31,7 @@ TEST_CASE("EffectPalette: beginnt mit einem Kategorie-Kopf")
     CHECK(paletteCategoryTitle(palette.front()) == QStringLiteral("Structure & Control"));
 }
 
-TEST_CASE("EffectPalette: jeder Eintrag ist beschrieben und eindeutig")
+TEST_CASE("EffectPalette: every entry is described and unique")
 {
     std::set<std::string> names;
     std::set<std::size_t> variantIndices;
@@ -52,23 +52,23 @@ TEST_CASE("EffectPalette: jeder Eintrag ist beschrieben und eindeutig")
     CHECK(entries >= 85);
 }
 
-TEST_CASE("EffectPalette: Preset as Group / Preset Reference bauen eine Host-Gruppe (S82)")
+TEST_CASE("EffectPalette: Preset as Group / Preset Reference build a host group (S82)")
 {
-    int ausDatei = 0;
-    int verweise = 0;
+    int fromFile = 0;
+    int references = 0;
     for (const EffectType& t : effectPalette())
     {
         if (!t.fromFile) continue;
-        ++ausDatei;
+        ++fromFile;
         INFO(t.name);
         REQUIRE(t.make != nullptr);
         CHECK(std::holds_alternative<lumi::multieffect::HostGroupParams>(t.make()));
         // Herkunft eines Gruppenknotens bleibt die des Host-Group-Eintrags
         CHECK(originForParams(t.make()) == Origin::Native);
-        if (t.asReference) ++verweise;
+        if (t.asReference) ++references;
     }
-    CHECK(ausDatei == 2);  // Kopie + Verweis
-    CHECK(verweise == 1);
+    CHECK(fromFile == 2);  // Kopie + Verweis
+    CHECK(references == 1);
     // asReference nur zusammen mit fromFile
     for (const EffectType& t : effectPalette())
         if (t.asReference) CHECK(t.fromFile);

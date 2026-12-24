@@ -41,7 +41,7 @@ struct Sim
 
 } // namespace
 
-TEST_CASE("BeatEstimator: konstanter 120-BPM-Onset wird gelernt")
+TEST_CASE("BeatEstimator: a constant 120 BPM onset is learned")
 {
     Sim sim;
     sim.run(12000, 500);   // 24 Onsets im 500-ms-Raster
@@ -50,7 +50,7 @@ TEST_CASE("BeatEstimator: konstanter 120-BPM-Onset wird gelernt")
     CHECK(sim.est.confidence() >= 70);
 }
 
-TEST_CASE("BeatEstimator: Vorhersage laeuft ohne Onsets weiter (Fade-out)")
+TEST_CASE("BeatEstimator: the prediction continues without onsets (fade-out)")
 {
     Sim sim;
     sim.run(12000, 500);
@@ -64,7 +64,7 @@ TEST_CASE("BeatEstimator: Vorhersage laeuft ohne Onsets weiter (Fade-out)")
     CHECK(sim.refinedBeats <= 5);
 }
 
-TEST_CASE("BeatEstimator: zu schneller Onset (240 BPM) wird halbiert")
+TEST_CASE("BeatEstimator: an onset that is too fast (240 BPM) is halved")
 {
     Sim sim;
     sim.run(20000, 250);
@@ -72,7 +72,7 @@ TEST_CASE("BeatEstimator: zu schneller Onset (240 BPM) wird halbiert")
     CHECK(sim.est.bpm() <= 130);
 }
 
-TEST_CASE("BeatEstimator: Sticky friert die Vorhersage ein")
+TEST_CASE("BeatEstimator: Sticky freezes the prediction")
 {
     Sim sim;
     sim.est.setConfig({/*sticky=*/true, /*onlySticky=*/false});
@@ -87,7 +87,7 @@ TEST_CASE("BeatEstimator: Sticky friert die Vorhersage ein")
     CHECK(sim.est.bpm() == locked);   // eingerastet: keine Adaption
 }
 
-TEST_CASE("BeatEstimator: Tempowechsel nach Track-Wechsel wird neu gelernt")
+TEST_CASE("BeatEstimator: a tempo change after a track change is learned anew")
 {
     // Harte Tempo-Spruenge INNERHALB eines Tracks adaptiert das Original nur
     // traege (Vorhersage-Guesses verunreinigen die Historie) — dafuer gibt es
@@ -104,7 +104,7 @@ TEST_CASE("BeatEstimator: Tempowechsel nach Track-Wechsel wird neu gelernt")
     CHECK(sim.est.bpm() <= 105);
 }
 
-TEST_CASE("BeatEstimator: onlySticky reicht Onsets unveraendert durch")
+TEST_CASE("BeatEstimator: onlySticky passes onsets through unchanged")
 {
     Sim sim;
     sim.est.setConfig({/*sticky=*/true, /*onlySticky=*/true});
@@ -115,7 +115,7 @@ TEST_CASE("BeatEstimator: onlySticky reicht Onsets unveraendert durch")
     CHECK(sim.refinedBeats == 0);
 }
 
-TEST_CASE("BeatEstimator: Track-Wechsel setzt das Lernen zurueck")
+TEST_CASE("BeatEstimator: a track change resets the learning")
 {
     Sim sim;
     sim.run(12000, 500);
@@ -127,7 +127,7 @@ TEST_CASE("BeatEstimator: Track-Wechsel setzt das Lernen zurueck")
     CHECK(sim.est.confidence() == 0);
 }
 
-TEST_CASE("BeatEstimator: Reset liefert Lernzustand")
+TEST_CASE("BeatEstimator: Reset gives the learning state")
 {
     Sim sim;
     sim.run(12000, 500);
@@ -147,7 +147,7 @@ TEST_CASE("BeatEstimator: Reset liefert Lernzustand")
 
 using lumi::modules::BeatModule;
 
-TEST_CASE("BeatModule AVS-Onset: Stille und Leise unter dem Floor feuern nie")
+TEST_CASE("BeatModule AVS onset: silence and soft sound below the floor never fire")
 {
     BeatModule beat;
     int fired = 0;
@@ -160,7 +160,7 @@ TEST_CASE("BeatModule AVS-Onset: Stille und Leise unter dem Floor feuern nie")
     CHECK(fired == 0);
 }
 
-TEST_CASE("BeatModule AVS-Onset: Puls-Folge feuert diskret pro Puls")
+TEST_CASE("BeatModule AVS onset: a pulse sequence fires discretely per pulse")
 {
     BeatModule beat;
     int fired = 0;
@@ -176,7 +176,7 @@ TEST_CASE("BeatModule AVS-Onset: Puls-Folge feuert diskret pro Puls")
     CHECK(fired == 10);
 }
 
-TEST_CASE("BeatModule AVS-Onset: Dauer-Pegel erzeugt keinen Beat-Burst")
+TEST_CASE("BeatModule AVS onset: a sustained level creates no beat burst")
 {
     BeatModule beat;
     // Einschwingen auf konstant laut: die Schwelle zieht nach wenigen Frames

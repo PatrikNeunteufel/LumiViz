@@ -43,28 +43,28 @@
 namespace
 {
 
-std::atomic<int> g_geloescht{0};
-std::atomic<int> g_aufgeraeumtVorLoeschen{0};
-std::atomic<QThread*> g_loeschThread{nullptr};
+std::atomic<int> g_deleted{0};
+std::atomic<int> g_cleanedUpBeforeDelete{0};
+std::atomic<QThread*> g_deleteThread{nullptr};
 
 /// Visualizer ohne eigenes GL: zaehlt, was der Render-Thread mit ihm tut.
-struct Zaehler : IVisualizer
+struct Counter : IVisualizer
 {
-    std::atomic<bool> angelegt{false};
-    std::atomic<int> anlegen{0};
-    std::atomic<int> bilder{0};
-    std::atomic<int> groessen{0};
-    std::atomic<int> aufraeumen{0};
-    std::atomic<int> spektren{0};
-    std::atomic<QThread*> anlegeThread{nullptr};
-    bool meldeLoeschen = false;
+    std::atomic<bool> created{false};
+    std::atomic<int> creates{0};
+    std::atomic<int> images{0};
+    std::atomic<int> sizes{0};
+    std::atomic<int> cleanUps{0};
+    std::atomic<int> spectra{0};
+    std::atomic<QThread*> createThread{nullptr};
+    bool reportDelete = false;
 
-    ~Zaehler() override
+    ~Counter() override
     {
-        if (!meldeLoeschen) return;
-        g_aufgeraeumtVorLoeschen = aufraeumen.load();
-        g_loeschThread = QThread::currentThread();
-        ++g_geloescht;
+        if (!reportDelete) return;
+        g_cleanedUpBeforeDelete = cleanUps.load();
+        g_deleteThread = QThread::currentThread();
+        ++g_deleted;
     }
 
     [[nodiscard]] QString visualizerId() const override { return QStringLiteral("zaehler"); }
@@ -73,30 +73,30 @@ struct Zaehler : IVisualizer
 
     void initialize() override
     {
-        anlegeThread = QThread::currentThread();
-        ++anlegen;
-        angelegt = true;
+        createThread = QThread::currentThread();
+        ++creates;
+        created = true;
     }
-    void render(float) override { ++bilder; }
-    void resize(const QSize&) override { ++groessen; }
+    void render(float) override { ++images; }
+    void resize(const QSize&) override { ++sizes; }
     void cleanup() override
     {
-        ++aufraeumen;
-        angelegt = false;
+        ++cleanUps;
+        created = false;
     }
-    [[nodiscard]] bool isInitialized() const override { return angelegt; }
-    void updateSpectrum(const float*, int) override { ++spektren; }
+    [[nodiscard]] bool isInitialized() const override { return created; }
+    void updateSpectrum(const float*, int) override { ++spectra; }
 };
 
 /// Warten, bis die Bedingung gilt — die Ereignisschleife laeuft dabei weiter
 /// (das Fenster braucht sie fuer Expose und Resize).
-bool warte(const std::function<bool()>& bedingung, int hoechstensMs = 5000)
+bool wait(const std::function<bool()>& condition, int maxMs = 5000)
 {
-    QElapsedTimer uhr;
-    uhr.start();
-    while (!bedingung())
+    QElapsedTimer clock;
+    clock.start();
+    while (!condition())
     {
-        if (uhr.elapsed() > hoechstensMs) return false;
+        if (clock.elapsed() > maxMs) return false;
         QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         QThread::msleep(2);
     }
@@ -105,127 +105,127 @@ bool warte(const std::function<bool()>& bedingung, int hoechstensMs = 5000)
 
 }  // namespace
 
-TEST_CASE("Composer R3: Bildquelle im Render-Thread — leer wie immer, besetzt rechnet die Quelle")
+TEST_CASE("Composer R3: image source in the render thread — empty as always; occupied the source computes")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QGuiApplication app{argc, argv};
 
-    VisualizerGLWindow fenster;
-    QOpenGLContext kontext;
-    kontext.setFormat(fenster.requestedFormat());
-    if (!kontext.create())
+    VisualizerGLWindow window;
+    QOpenGLContext context;
+    context.setFormat(window.requestedFormat());
+    if (!context.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — uebersprungen");
+        MESSAGE("No GL context possible (headless?) — skipped");
         return;
     }
     QMutex renderMutex;
-    VisualizerRenderThread faden(fenster, kontext, renderMutex);
-    fenster.attachThread(&faden);
-    kontext.moveToThread(&faden);
-    faden.setPacing(RenderPacing::Unlimited, 60);
-    faden.start();
+    VisualizerRenderThread thread(window, context, renderMutex);
+    window.attachThread(&thread);
+    context.moveToThread(&thread);
+    thread.setPacing(RenderPacing::Unlimited, 60);
+    thread.start();
 
-    fenster.resize(160, 120);
-    testfenster::platziere(fenster);
-    fenster.show();
+    window.resize(160, 120);
+    testwindow::placeWindow(window);
+    window.show();
 
-    Zaehler kette;
-    faden.setVisualizer(&kette, nullptr);
-    if (!warte([&] { return kette.bilder >= 3; }))
+    Counter chain;
+    thread.setVisualizer(&chain, nullptr);
+    if (!wait([&] { return chain.images >= 3; }))
     {
-        MESSAGE("Fenster wird nicht sichtbar (Headless?) — uebersprungen");
-        faden.stopAndWait();
-        fenster.attachThread(nullptr);
+        MESSAGE("Window does not become visible (headless?) — skipped");
+        thread.stopAndWait();
+        window.attachThread(nullptr);
         return;
     }
 
-    const float spektrum[4] = {0.1f, 0.2f, 0.3f, 0.4f};
+    const float spectrum[4] = {0.1f, 0.2f, 0.3f, 0.4f};
 
-    SUBCASE("Ablauf")
+    SUBCASE("Procedure")
     {
         // --- Platz leer: der eine Visualizer wie immer -----------------------
-        CHECK(kette.anlegen == 1);
-        CHECK(kette.anlegeThread.load() == &faden);
-        CHECK(kette.aufraeumen == 0);
-        faden.updateAudio(spektrum, 4, nullptr, 0);
-        CHECK(warte([&] { return kette.spektren == 1; }));
+        CHECK(chain.creates == 1);
+        CHECK(chain.createThread.load() == &thread);
+        CHECK(chain.cleanUps == 0);
+        thread.updateAudio(spectrum, 4, nullptr, 0);
+        CHECK(wait([&] { return chain.spectra == 1; }));
         // ein Snapshot wird genau einmal gereicht, nicht je Bild
-        const int bilderVorher = kette.bilder;
-        CHECK(warte([&] { return kette.bilder >= bilderVorher + 5; }));
-        CHECK(kette.spektren == 1);
+        const int framesBefore = chain.images;
+        CHECK(wait([&] { return chain.images >= framesBefore + 5; }));
+        CHECK(chain.spectra == 1);
 
         // --- Platz besetzt: die Bildquelle rechnet, die Kette ruht -----------
-        auto quelle = std::make_unique<Zaehler>();
-        quelle->meldeLoeschen = true;
-        Zaehler* q = quelle.get();
-        faden.setImageSource(q, nullptr);
-        REQUIRE(warte([&] { return q->bilder >= 1; }));
-        CHECK(q->anlegen == 1);
-        CHECK(q->anlegeThread.load() == &faden);
-        CHECK(q->groessen >= 1);  // bekommt beim Anlegen die Fenstergroesse
+        auto source = std::make_unique<Counter>();
+        source->reportDelete = true;
+        Counter* q = source.get();
+        thread.setImageSource(q, nullptr);
+        REQUIRE(wait([&] { return q->images >= 1; }));
+        CHECK(q->creates == 1);
+        CHECK(q->createThread.load() == &thread);
+        CHECK(q->sizes >= 1);  // bekommt beim Anlegen die Fenstergroesse
 
-        const int ketteSteht = kette.bilder;
-        const int quelleVorher = q->bilder;
-        CHECK(warte([&] { return q->bilder >= quelleVorher + 5; }));
-        CHECK(kette.bilder == ketteSteht);
-        CHECK(kette.aufraeumen == 0);  // bleibt angelegt
+        const int chainBefore = chain.images;
+        const int sourceBefore = q->images;
+        CHECK(wait([&] { return q->images >= sourceBefore + 5; }));
+        CHECK(chain.images == chainBefore);
+        CHECK(chain.cleanUps == 0);  // bleibt angelegt
 
         // Audiodaten an beide
-        faden.updateAudio(spektrum, 4, nullptr, 0);
-        CHECK(warte([&] { return q->spektren == 1 && kette.spektren == 2; }));
+        thread.updateAudio(spectrum, 4, nullptr, 0);
+        CHECK(wait([&] { return q->spectra == 1 && chain.spectra == 2; }));
 
         // Groesse an beide
-        const int ketteGroessen = kette.groessen;
-        const int quelleGroessen = q->groessen;
-        fenster.resize(200, 150);
-        CHECK(warte([&] {
-            return kette.groessen > ketteGroessen && q->groessen > quelleGroessen;
+        const int chainResizes = chain.sizes;
+        const int sourceResizes = q->sizes;
+        window.resize(200, 150);
+        CHECK(wait([&] {
+            return chain.sizes > chainResizes && q->sizes > sourceResizes;
         }));
 
         // --- Wegnehmen: aufraeumen und loeschen auf dem Render-Thread --------
-        g_geloescht = 0;
-        faden.setImageSource(nullptr, std::move(quelle));
-        REQUIRE(warte([&] { return g_geloescht == 1; }));
-        CHECK(g_aufgeraeumtVorLoeschen == 1);
-        CHECK(g_loeschThread.load() == &faden);
+        g_deleted = 0;
+        thread.setImageSource(nullptr, std::move(source));
+        REQUIRE(wait([&] { return g_deleted == 1; }));
+        CHECK(g_cleanedUpBeforeDelete == 1);
+        CHECK(g_deleteThread.load() == &thread);
 
-        const int ketteWeiter = kette.bilder;
-        CHECK(warte([&] { return kette.bilder >= ketteWeiter + 5; }));
-        CHECK(kette.anlegen == 1);  // nie neu angelegt
-        CHECK(kette.aufraeumen == 0);
+        const int chainAfter = chain.images;
+        CHECK(wait([&] { return chain.images >= chainAfter + 5; }));
+        CHECK(chain.creates == 1);  // nie neu angelegt
+        CHECK(chain.cleanUps == 0);
 
         // --- Herunterfahren mit besetztem Platz ------------------------------
-        Zaehler zweite;  // gehoert dem Test wie sonst der Fassade
-        faden.setImageSource(&zweite, nullptr);
-        REQUIRE(warte([&] { return zweite.bilder >= 1; }));
-        faden.stopAndWait();
-        CHECK(zweite.aufraeumen == 1);
-        CHECK(kette.aufraeumen == 1);
+        Counter second;  // gehoert dem Test wie sonst der Fassade
+        thread.setImageSource(&second, nullptr);
+        REQUIRE(wait([&] { return second.images >= 1; }));
+        thread.stopAndWait();
+        CHECK(second.cleanUps == 1);
+        CHECK(chain.cleanUps == 1);
     }
 
-    SUBCASE("Setzen und Wegnehmen in einem Zug: nie angelegt, trotzdem geloescht")
+    SUBCASE("Set and take away in one go: never created but still deleted")
     {
-        auto quelle = std::make_unique<Zaehler>();
-        quelle->meldeLoeschen = true;
-        Zaehler* q = quelle.get();
-        g_geloescht = 0;
+        auto source = std::make_unique<Counter>();
+        source->reportDelete = true;
+        Counter* q = source.get();
+        g_deleted = 0;
         {
             // Unter dem Render-Mutex steht der Thread vor dem naechsten Bild —
             // beide Kommandos liegen dann sicher im selben Durchlauf oder das
             // erste wurde noch nicht angefasst.
-            QMutexLocker halt(&renderMutex);
-            faden.setImageSource(q, nullptr);
-            faden.setImageSource(nullptr, std::move(quelle));
+            QMutexLocker support(&renderMutex);
+            thread.setImageSource(q, nullptr);
+            thread.setImageSource(nullptr, std::move(source));
         }
-        CHECK(warte([&] { return g_geloescht == 1; }));
-        const int ketteWeiter = kette.bilder;
-        CHECK(warte([&] { return kette.bilder >= ketteWeiter + 5; }));
-        faden.stopAndWait();
-        CHECK(kette.aufraeumen == 1);
+        CHECK(wait([&] { return g_deleted == 1; }));
+        const int chainAfter = chain.images;
+        CHECK(wait([&] { return chain.images >= chainAfter + 5; }));
+        thread.stopAndWait();
+        CHECK(chain.cleanUps == 1);
     }
 
-    faden.stopAndWait();
-    fenster.attachThread(nullptr);
+    thread.stopAndWait();
+    window.attachThread(nullptr);
 }

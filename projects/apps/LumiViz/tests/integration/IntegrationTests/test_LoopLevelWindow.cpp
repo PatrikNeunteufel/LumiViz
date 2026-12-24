@@ -57,11 +57,11 @@ constexpr int kRate = 44100;
 
 }  // namespace
 
-TEST_SUITE("LoopPegelFenster")
+TEST_SUITE("LoopLevelWindow")
 {
     // Stufe 27f (S139, Entscheid Patrik LL14 a): Match level im Creator und im Fenster Instruments —
     // eigene Instrumente in einem Wegwerf-Ordner, die Rueckfrage ueber `setzeDialogBeobachterFuerTests`
-    TEST_CASE("Loop Pegel 27f: Match im Creator, die Rueckfrage beim Speichern, die Marke im Fenster Instruments")
+    TEST_CASE("Loop level 27f: Match in the Creator; the confirmation when saving; the marker in the window Instruments")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
@@ -70,50 +70,50 @@ TEST_SUITE("LoopPegelFenster")
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         setOwnInstrumentFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
-        struct Zurueck
+        struct Restore
         {
-            ~Zurueck()
+            ~Restore()
             {
                 setOwnInstrumentFolderForTests(QString());
                 lumi::ui::setDialogObserverForTests({});
             }
-        } zurueck;
+        } back;
 
         // --- die Abweichung: ein Instrument doppelt so laut liegt 6,02 dB ueber dem Bezug
-        Instrument orgel = *findInstrument(QStringLiteral("organ"));
-        REQUIRE(distanceToReference(orgel, kRate).has_value());
-        CHECK(std::abs(*distanceToReference(orgel, kRate)) <= 0.05);  // mitgeliefert: auf dem Bezug
-        Instrument laut = orgel;
-        laut.loudness = orgel.loudness * 2.0;
-        CHECK(*distanceToReference(laut, kRate) == doctest::Approx(20.0 * std::log10(2.0)).epsilon(0.01));
-        CHECK(*volumeAtReference(laut, kRate) == doctest::Approx(orgel.loudness).epsilon(0.001));
+        Instrument organ = *findInstrument(QStringLiteral("organ"));
+        REQUIRE(distanceToReference(organ, kRate).has_value());
+        CHECK(std::abs(*distanceToReference(organ, kRate)) <= 0.05);  // mitgeliefert: auf dem Bezug
+        Instrument loudness = organ;
+        loudness.loudness = organ.loudness * 2.0;
+        CHECK(*distanceToReference(loudness, kRate) == doctest::Approx(20.0 * std::log10(2.0)).epsilon(0.01));
+        CHECK(*volumeAtReference(loudness, kRate) == doctest::Approx(organ.loudness).epsilon(0.001));
         CHECK_FALSE(distanceToReference(*findInstrument(QStringLiteral("drum_kick")), kRate).has_value());
 
         // --- im Creator: die Anzeige, Match
         InstrumentCreator creator;  // nicht gezeigt
-        creator.openInstrument(laut);
-        auto* zeile = creator.findChild<QLabel*>(QStringLiteral("creatorLoudness"));
-        auto* angleichen = creator.findChild<QPushButton*>(QStringLiteral("creatorMatch"));
+        creator.openInstrument(loudness);
+        auto* row = creator.findChild<QLabel*>(QStringLiteral("creatorLoudness"));
+        auto* match = creator.findChild<QPushButton*>(QStringLiteral("creatorMatch"));
         auto* save = creator.findChild<QPushButton*>(QStringLiteral("creatorSave"));
         auto* saveAs = creator.findChild<QPushButton*>(QStringLiteral("creatorSaveAs"));
-        REQUIRE(zeile != nullptr);
-        REQUIRE(angleichen != nullptr);
+        REQUIRE(row != nullptr);
+        REQUIRE(match != nullptr);
         REQUIRE(save != nullptr);
         REQUIRE(saveAs != nullptr);
         creator.measureDistance();
         REQUIRE(creator.distance().has_value());
         CHECK(*creator.distance() == doctest::Approx(6.02).epsilon(0.01));
-        CHECK(zeile->text() == QStringLiteral("6.0 dB louder than the other instruments"));
-        CHECK(angleichen->isEnabled());
-        angleichen->click();
+        CHECK(row->text() == QStringLiteral("6.0 dB louder than the other instruments"));
+        CHECK(match->isEnabled());
+        match->click();
         CHECK(std::abs(*creator.distance()) <= 0.05);
-        CHECK(creator.instrument().loudness == doctest::Approx(orgel.loudness).epsilon(0.001));
-        CHECK(zeile->text() == QStringLiteral("as loud as the other instruments"));
-        CHECK_FALSE(angleichen->isEnabled());
+        CHECK(creator.instrument().loudness == doctest::Approx(organ.loudness).epsilon(0.001));
+        CHECK(row->text() == QStringLiteral("as loud as the other instruments"));
+        CHECK_FALSE(match->isEnabled());
         // ueber 1 geht es auch (LL6 a): ein leises wird angehoben
         creator.change([](Instrument& i) { i.loudness = 0.05; });
         creator.measureDistance();
-        CHECK(zeile->text().endsWith(QStringLiteral("dB quieter than the other instruments")));
+        CHECK(row->text().endsWith(QStringLiteral("dB quieter than the other instruments")));
         REQUIRE(creator.match());
         CHECK(std::abs(*creator.distance()) <= 0.05);
 
@@ -121,109 +121,109 @@ TEST_SUITE("LoopPegelFenster")
         creator.openInstrument(*findInstrument(QStringLiteral("drum_kick")));
         creator.measureDistance();
         CHECK_FALSE(creator.distance().has_value());
-        CHECK(zeile->text() == QStringLiteral("Drums follow the kits"));
-        CHECK_FALSE(angleichen->isEnabled());
+        CHECK(row->text() == QStringLiteral("Drums follow the kits"));
+        CHECK_FALSE(match->isEnabled());
 
         // --- beim Speichern: weicht es ab, fragt der Creator — Save as it is, Match and save, Cancel
-        QString antwort;
-        int fragen = 0;
-        QString frageText;
+        QString response;
+        int prompts = 0;
+        QString askText;
         lumi::ui::setDialogObserverForTests([&](QDialog& d) {
             if (d.objectName() == QStringLiteral("creatorLevelQuestion"))
             {
-                ++fragen;
+                ++prompts;
                 auto& box = dynamic_cast<QMessageBox&>(d);
-                frageText = box.text();
+                askText = box.text();
                 // leer = abbrechen (ein leerer Name faende mit findChild jeden Knopf)
-                if (antwort.isEmpty())
+                if (response.isEmpty())
                     box.button(QMessageBox::Cancel)->click();
-                else if (auto* knopf = d.findChild<QPushButton*>(antwort))
-                    knopf->click();
+                else if (auto* button = d.findChild<QPushButton*>(response))
+                    button->click();
                 return static_cast<int>(QDialog::Accepted);
             }
             // der Name der eigenen Kopie: der Vorschlag
-            if (auto* sichern = d.findChildren<QPushButton*>().isEmpty() ? nullptr : d.findChildren<QPushButton*>().last())
-                sichern->click();
+            if (auto* saveButton = d.findChildren<QPushButton*>().isEmpty() ? nullptr : d.findChildren<QPushButton*>().last())
+                saveButton->click();
             return static_cast<int>(QDialog::Accepted);
         });
-        Instrument eigenesLaut = laut;
-        eigenesLaut.title = QStringLiteral("Loud Organ");
-        REQUIRE(saveOwn(eigenesLaut, QStringLiteral("loud_organ")));
-        Instrument eigenes;
-        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), eigenes));
-        creator.openInstrument(eigenes);
+        Instrument ownLoudness = loudness;
+        ownLoudness.title = QStringLiteral("Loud Organ");
+        REQUIRE(saveOwn(ownLoudness, QStringLiteral("loud_organ")));
+        Instrument own;
+        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
+        creator.openInstrument(own);
         creator.change([](Instrument& i) { i.description = QStringLiteral("loud"); });
         // abbrechen: nichts geschrieben
-        antwort.clear();
+        response.clear();
         save->click();
-        CHECK(fragen == 1);
-        CHECK(frageText == QStringLiteral("Loud Organ is 6.0 dB louder than the other instruments. Match its level before saving?"));
+        CHECK(prompts == 1);
+        CHECK(askText == QStringLiteral("Loud Organ is 6.0 dB louder than the other instruments. Match its level before saving?"));
         CHECK(creator.changed());
         // so lassen: geschrieben, wie es ist
-        antwort = QStringLiteral("creatorLevelKeep");
+        response = QStringLiteral("creatorLevelKeep");
         save->click();
-        CHECK(fragen == 2);
+        CHECK(prompts == 2);
         CHECK_FALSE(creator.changed());
-        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), eigenes));
-        CHECK(eigenes.loudness == doctest::Approx(laut.loudness));
+        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
+        CHECK(own.loudness == doctest::Approx(loudness.loudness));
         // im Fenster Instruments: die Marke bei diesem eigenen
         {
-            InstrumentPalette fenster;
-            fenster.reread();
-            fenster.waitForDistances();  // gemessen wird auf einem Thread (IP1 a)
-            REQUIRE(fenster.distanceOf(QStringLiteral("user:loud_organ")).has_value());
-            CHECK(*fenster.distanceOf(QStringLiteral("user:loud_organ")) == doctest::Approx(6.02).epsilon(0.01));
-            CHECK_FALSE(fenster.distanceOf(QStringLiteral("organ")).has_value());  // mitgeliefert: keine
-            const auto* baum = fenster.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
-            REQUIRE(baum != nullptr);
-            const auto treffer = baum->findItems(QStringLiteral("Loud Organ"), Qt::MatchExactly | Qt::MatchRecursive, 0);
-            REQUIRE_FALSE(treffer.isEmpty());
-            CHECK(treffer.front()->text(1) == QStringLiteral("+6.0 dB"));
-            CHECK(treffer.front()->text(0) == QStringLiteral("Loud Organ"));  // der Name bleibt, wie er ist
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !bild.isEmpty())
+            InstrumentPalette window;
+            window.reread();
+            window.waitForDistances();  // gemessen wird auf einem Thread (IP1 a)
+            REQUIRE(window.distanceOf(QStringLiteral("user:loud_organ")).has_value());
+            CHECK(*window.distanceOf(QStringLiteral("user:loud_organ")) == doctest::Approx(6.02).epsilon(0.01));
+            CHECK_FALSE(window.distanceOf(QStringLiteral("organ")).has_value());  // mitgeliefert: keine
+            const auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
+            REQUIRE(tree != nullptr);
+            const auto matches = tree->findItems(QStringLiteral("Loud Organ"), Qt::MatchExactly | Qt::MatchRecursive, 0);
+            REQUIRE_FALSE(matches.isEmpty());
+            CHECK(matches.front()->text(1) == QStringLiteral("+6.0 dB"));
+            CHECK(matches.front()->text(0) == QStringLiteral("Loud Organ"));  // der Name bleibt, wie er ist
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !image.isEmpty())
             {
-                fenster.resize(330, 560);
-                (void)fenster.select(QStringLiteral("user:loud_organ"));
-                CHECK(fenster.grab().save(bild + QStringLiteral(".instruments.png")));
+                window.resize(330, 560);
+                (void)window.select(QStringLiteral("user:loud_organ"));
+                CHECK(window.grab().save(image + QStringLiteral(".instruments.png")));
             }
         }
         // angleichen und speichern: auf dem Bezug; danach fragt Save nicht mehr
         creator.change([](Instrument& i) { i.description = QStringLiteral("matched"); });
-        antwort = QStringLiteral("creatorLevelMatchSave");
+        response = QStringLiteral("creatorLevelMatchSave");
         save->click();
-        CHECK(fragen == 3);
+        CHECK(prompts == 3);
         CHECK_FALSE(creator.changed());
-        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), eigenes));
-        CHECK(eigenes.loudness == doctest::Approx(orgel.loudness).epsilon(0.001));
+        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
+        CHECK(own.loudness == doctest::Approx(organ.loudness).epsilon(0.001));
         creator.change([](Instrument& i) { i.description = QStringLiteral("again"); });
         save->click();
-        CHECK(fragen == 3);
+        CHECK(prompts == 3);
         CHECK_FALSE(creator.changed());
         {
-            InstrumentPalette fenster;
-            fenster.reread();
-            fenster.waitForDistances();
-            CHECK_FALSE(fenster.distanceOf(QStringLiteral("user:loud_organ")).has_value());
+            InstrumentPalette window;
+            window.reread();
+            window.waitForDistances();
+            CHECK_FALSE(window.distanceOf(QStringLiteral("user:loud_organ")).has_value());
         }
         // Save as... fragt ebenso (der Knopf ruft frageNachPegel vor dem Namen; der Name-Dialog
         // laeuft ueber exec und wird hier nicht geoeffnet)
         creator.change([](Instrument& i) { i.loudness *= 4.0; });
-        antwort = QStringLiteral("creatorLevelKeep");
+        response = QStringLiteral("creatorLevelKeep");
         CHECK(creator.askForLevel());
-        CHECK(fragen == 4);
-        antwort.clear();
+        CHECK(prompts == 4);
+        response.clear();
         CHECK_FALSE(creator.askForLevel());  // abgebrochen
         CHECK(saveAs->isEnabled());
 
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !image.isEmpty())
         {
             creator.resize(1500, 1020);
             creator.measureDistance();
-            CHECK(creator.grab().save(bild));
+            CHECK(creator.grab().save(image));
         }
     }
 
-    TEST_CASE("Loop Pegel IP1: das Fenster Instruments misst auf einem Thread und merkt sich die Werte")
+    TEST_CASE("Loop level IP1: the window Instruments measures on a thread and remembers the values")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
@@ -232,107 +232,107 @@ TEST_SUITE("LoopPegelFenster")
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         setOwnInstrumentFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("instruments")));
-        struct Zurueck
+        struct Restore
         {
-            ~Zurueck() { setOwnInstrumentFolderForTests(QString()); }
-        } zurueck;
+            ~Restore() { setOwnInstrumentFolderForTests(QString()); }
+        } back;
 
-        Instrument laut = *findInstrument(QStringLiteral("organ"));
-        laut.loudness *= 2.0;  // 6,02 dB ueber dem Bezug
-        laut.title = QStringLiteral("Loud Organ");
-        REQUIRE(saveOwn(laut, QStringLiteral("loud_organ")));
+        Instrument loudness = *findInstrument(QStringLiteral("organ"));
+        loudness.loudness *= 2.0;  // 6,02 dB ueber dem Bezug
+        loudness.title = QStringLiteral("Loud Organ");
+        REQUIRE(saveOwn(loudness, QStringLiteral("loud_organ")));
         forgetRememberedDistances();
-        const int vorher = measuredDistanceCount();
-        const QString nennung = QStringLiteral("user:loud_organ");
+        const int previous = measuredDistanceCount();
+        const QString soundRef = QStringLiteral("user:loud_organ");
 
         // gebaut: gelesen, nichts gemessen
-        InstrumentPalette fenster;
-        CHECK_FALSE(fenster.isStillMeasuring());
-        CHECK(measuredDistanceCount() == vorher);
+        InstrumentPalette window;
+        CHECK_FALSE(window.isStillMeasuring());
+        CHECK(measuredDistanceCount() == previous);
 
         // gezeigt bzw. neu gelesen: die Oberflaeche kommt sofort zurueck, der Wert noch nicht
-        fenster.reread();
-        CHECK(fenster.isStillMeasuring());
-        CHECK_FALSE(fenster.distanceOf(nennung).has_value());
-        const auto* baum = fenster.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
-        REQUIRE(baum != nullptr);
-        const auto zeile = [baum] {
-            const auto treffer = baum->findItems(QStringLiteral("Loud Organ"), Qt::MatchExactly | Qt::MatchRecursive, 0);
-            return treffer.isEmpty() ? nullptr : treffer.front();
+        window.reread();
+        CHECK(window.isStillMeasuring());
+        CHECK_FALSE(window.distanceOf(soundRef).has_value());
+        const auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
+        REQUIRE(tree != nullptr);
+        const auto row = [tree] {
+            const auto matches = tree->findItems(QStringLiteral("Loud Organ"), Qt::MatchExactly | Qt::MatchRecursive, 0);
+            return matches.isEmpty() ? nullptr : matches.front();
         };
-        REQUIRE(zeile() != nullptr);
-        CHECK(zeile()->text(1).isEmpty());
+        REQUIRE(row() != nullptr);
+        CHECK(row()->text(1).isEmpty());
 
         // der Takt des Fensters sammelt das Ergebnis ein, die Spalte fuellt sich
-        for (int runde = 0; runde < 600 && fenster.isStillMeasuring(); ++runde)
+        for (int round = 0; round < 600 && window.isStillMeasuring(); ++round)
         {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
             QThread::msleep(50);
         }
-        REQUIRE_FALSE(fenster.isStillMeasuring());
-        REQUIRE(fenster.distanceOf(nennung).has_value());
-        CHECK(*fenster.distanceOf(nennung) == doctest::Approx(6.02).epsilon(0.01));
-        CHECK(zeile()->text(1) == QStringLiteral("+6.0 dB"));
-        CHECK(measuredDistanceCount() == vorher + 1);
+        REQUIRE_FALSE(window.isStillMeasuring());
+        REQUIRE(window.distanceOf(soundRef).has_value());
+        CHECK(*window.distanceOf(soundRef) == doctest::Approx(6.02).epsilon(0.01));
+        CHECK(row()->text(1) == QStringLiteral("+6.0 dB"));
+        CHECK(measuredDistanceCount() == previous + 1);
 
         // ein zweites Fenster: gemerkt, sofort da, nicht noch einmal gemessen
         {
-            InstrumentPalette zweites;
-            zweites.reread();
-            CHECK_FALSE(zweites.isStillMeasuring());
-            REQUIRE(zweites.distanceOf(nennung).has_value());
-            CHECK(*zweites.distanceOf(nennung) == doctest::Approx(6.02).epsilon(0.01));
-            CHECK(measuredDistanceCount() == vorher + 1);
+            InstrumentPalette second;
+            second.reread();
+            CHECK_FALSE(second.isStillMeasuring());
+            REQUIRE(second.distanceOf(soundRef).has_value());
+            CHECK(*second.distanceOf(soundRef) == doctest::Approx(6.02).epsilon(0.01));
+            CHECK(measuredDistanceCount() == previous + 1);
         }
 
         // geaendert: ein neuer Abdruck, also neu gemessen
-        laut.loudness *= 2.0;  // 12,04 dB
-        REQUIRE(saveOwn(laut, QStringLiteral("loud_organ")));
-        fenster.reread();
-        CHECK(fenster.isStillMeasuring());
-        fenster.waitForDistances();
-        REQUIRE(fenster.distanceOf(nennung).has_value());
-        CHECK(*fenster.distanceOf(nennung) == doctest::Approx(12.04).epsilon(0.01));
-        CHECK(measuredDistanceCount() == vorher + 2);
+        loudness.loudness *= 2.0;  // 12,04 dB
+        REQUIRE(saveOwn(loudness, QStringLiteral("loud_organ")));
+        window.reread();
+        CHECK(window.isStillMeasuring());
+        window.waitForDistances();
+        REQUIRE(window.distanceOf(soundRef).has_value());
+        CHECK(*window.distanceOf(soundRef) == doctest::Approx(12.04).epsilon(0.01));
+        CHECK(measuredDistanceCount() == previous + 2);
 
         // laeuft noch eine Messung, wenn das Fenster stirbt, bricht es sie ab und wartet
-        laut.loudness *= 1.5;  // ein Wert, der noch nicht gemerkt ist
-        REQUIRE(saveOwn(laut, QStringLiteral("loud_organ")));
+        loudness.loudness *= 1.5;  // ein Wert, der noch nicht gemerkt ist
+        REQUIRE(saveOwn(loudness, QStringLiteral("loud_organ")));
         {
-            InstrumentPalette kurz;
-            kurz.reread();
-            CHECK(kurz.isStillMeasuring());
+            InstrumentPalette brief;
+            brief.reread();
+            CHECK(brief.isStillMeasuring());
         }
         forgetRememberedDistances();
     }
 
-    TEST_CASE("Loop Pegel CR1: der Creator misst nach einer Aenderung auf einem Thread und merkt sich die Werte")
+    TEST_CASE("Loop level CR1: after a change the Creator measures on a thread and remembers the values")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        const Instrument orgel = *findInstrument(QStringLiteral("organ"));
-        Instrument laut = orgel;
-        laut.loudness *= 2.0;  // 6,02 dB ueber dem Bezug
+        const Instrument organ = *findInstrument(QStringLiteral("organ"));
+        Instrument loudness = organ;
+        loudness.loudness *= 2.0;  // 6,02 dB ueber dem Bezug
         forgetRememberedDistances();
-        const int vorher = measuredDistanceCount();
+        const int previous = measuredDistanceCount();
 
         InstrumentCreator creator;  // nicht gezeigt
-        creator.openInstrument(laut);
-        const auto* zeile = creator.findChild<QLabel*>(QStringLiteral("creatorLoudness"));
-        const auto* angleichen = creator.findChild<QPushButton*>(QStringLiteral("creatorMatch"));
-        REQUIRE(zeile != nullptr);
-        REQUIRE(angleichen != nullptr);
+        creator.openInstrument(loudness);
+        const auto* row = creator.findChild<QLabel*>(QStringLiteral("creatorLoudness"));
+        const auto* match = creator.findChild<QPushButton*>(QStringLiteral("creatorMatch"));
+        REQUIRE(row != nullptr);
+        REQUIRE(match != nullptr);
 
         // was der Takt tut: nicht gemerkt, also auf dem Thread — die Oberflaeche kommt sofort zurueck
         creator.startMeasurement();
         CHECK(creator.isStillMeasuring());
         CHECK_FALSE(creator.distance().has_value());
-        CHECK(zeile->text() == QStringLiteral("Measuring loudness..."));
-        CHECK_FALSE(angleichen->isEnabled());
+        CHECK(row->text() == QStringLiteral("Measuring loudness..."));
+        CHECK_FALSE(match->isEnabled());
         // der Takt des Creators sammelt das Ergebnis ein
-        for (int runde = 0; runde < 600 && creator.isStillMeasuring(); ++runde)
+        for (int round = 0; round < 600 && creator.isStillMeasuring(); ++round)
         {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
             QThread::msleep(50);
@@ -340,48 +340,48 @@ TEST_SUITE("LoopPegelFenster")
         REQUIRE_FALSE(creator.isStillMeasuring());
         REQUIRE(creator.distance().has_value());
         CHECK(*creator.distance() == doctest::Approx(6.02).epsilon(0.01));
-        CHECK(zeile->text() == QStringLiteral("6.0 dB louder than the other instruments"));
-        CHECK(angleichen->isEnabled());
-        CHECK(measuredDistanceCount() == vorher + 1);
+        CHECK(row->text() == QStringLiteral("6.0 dB louder than the other instruments"));
+        CHECK(match->isEnabled());
+        CHECK(measuredDistanceCount() == previous + 1);
 
         // gemerkt: ein zweiter Creator mit demselben Instrument zeigt es sofort, misst nicht noch einmal
         {
-            InstrumentCreator zweiter;
-            zweiter.openInstrument(laut);
-            zweiter.startMeasurement();
-            CHECK_FALSE(zweiter.isStillMeasuring());
-            REQUIRE(zweiter.distance().has_value());
-            CHECK(*zweiter.distance() == doctest::Approx(6.02).epsilon(0.01));
-            CHECK(measuredDistanceCount() == vorher + 1);
+            InstrumentCreator second;
+            second.openInstrument(loudness);
+            second.startMeasurement();
+            CHECK_FALSE(second.isStillMeasuring());
+            REQUIRE(second.distance().has_value());
+            CHECK(*second.distance() == doctest::Approx(6.02).epsilon(0.01));
+            CHECK(measuredDistanceCount() == previous + 1);
         }
 
         // waehrend der Messung geaendert: das Ergebnis gilt nicht mehr, gemessen wird das Instrument, wie es jetzt ist
         creator.change([](Instrument& i) { i.loudness *= 0.75; });  // ein Wert, der noch nicht gemerkt ist
         creator.startMeasurement();
         CHECK(creator.isStillMeasuring());
-        creator.change([&orgel](Instrument& i) { i.loudness = orgel.loudness; });  // auf dem Bezug, noch nicht gemerkt
+        creator.change([&organ](Instrument& i) { i.loudness = organ.loudness; });  // auf dem Bezug, noch nicht gemerkt
         creator.startMeasurement();  // laeuft schon: wartet auf die erste
         creator.waitForDistance();
         REQUIRE(creator.distance().has_value());
         CHECK(std::abs(*creator.distance()) <= 0.05);
-        CHECK(zeile->text() == QStringLiteral("as loud as the other instruments"));
-        CHECK(measuredDistanceCount() == vorher + 3);
+        CHECK(row->text() == QStringLiteral("as loud as the other instruments"));
+        CHECK(measuredDistanceCount() == previous + 3);
 
         // nicht messbar (Drums): ohne Thread
         creator.openInstrument(*findInstrument(QStringLiteral("drum_kick")));
         creator.startMeasurement();
         CHECK_FALSE(creator.isStillMeasuring());
         CHECK_FALSE(creator.distance().has_value());
-        CHECK(zeile->text() == QStringLiteral("Drums follow the kits"));
+        CHECK(row->text() == QStringLiteral("Drums follow the kits"));
 
         // laeuft noch eine Messung, wenn der Creator stirbt, wartet er auf sie
         {
-            InstrumentCreator kurz;
-            Instrument neu = orgel;
-            neu.loudness *= 1.25;  // noch nicht gemerkt (1,5 ist es schon: 2 · 0,75 oben)
-            kurz.openInstrument(neu);
-            kurz.startMeasurement();
-            CHECK(kurz.isStillMeasuring());
+            InstrumentCreator brief;
+            Instrument fresh = organ;
+            fresh.loudness *= 1.25;  // noch nicht gemerkt (1,5 ist es schon: 2 · 0,75 oben)
+            brief.openInstrument(fresh);
+            brief.startMeasurement();
+            CHECK(brief.isStillMeasuring());
         }
         forgetRememberedDistances();
     }

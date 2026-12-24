@@ -39,14 +39,14 @@ namespace
 {
 
 /// Ein Wave-Muster mit jedem Feld abseits der Vorgabe.
-Pattern vollesWave(const QString& datei)
+Pattern fullWave(const QString& file)
 {
     Pattern m;
     m.name = QStringLiteral("Voc");
     m.art = PatternKind::Wave;
     m.bars = 8;
     WaveSpec& w = m.wave;
-    w.file = datei;
+    w.file = file;
     w.start = 1.25;
     w.end = 9.5;
     w.offset = -2.5;  // ein Auftakt von zweieinhalb Schritten
@@ -67,7 +67,7 @@ Pattern vollesWave(const QString& datei)
 }
 
 /// Ein Loop mit dem Wave-Muster in einem Kanal, zwei Wiederholungen ab Takt 1.
-Loop loopMit(const Pattern& wave)
+Loop loopWith(const Pattern& wave)
 {
     Loop loop;
     loop.bpm = 100.0;
@@ -80,8 +80,8 @@ Loop loopMit(const Pattern& wave)
 /// Ein Drum-Clip als Herkunft (wie *Bounce* sie ablegt): ein Kanal, ein Clip ab Takt 0.
 Loop drumClip()
 {
-    Loop quelle;
-    quelle.bpm = 100.0;
+    Loop source;
+    source.bpm = 100.0;
     Pattern d;
     d.name = QStringLiteral("Beat");
     d.bars = 1;
@@ -89,35 +89,35 @@ Loop drumClip()
     d.rows = {std::vector<double>(16, 0.0)};
     d.rows[0][0] = 1.0;
     d.rows[0][8] = 0.7;
-    quelle.pattern = {d};
-    quelle.channels = {{QStringLiteral("Drums"), true, {{QStringLiteral("Beat"), 3, 2}}}};
-    quelle.sanitize();
-    const std::optional<Loop> clip = clipFile(quelle, 0, 0);
+    source.pattern = {d};
+    source.channels = {{QStringLiteral("Drums"), true, {{QStringLiteral("Beat"), 3, 2}}}};
+    source.sanitize();
+    const std::optional<Loop> clip = clipFile(source, 0, 0);
     REQUIRE(clip.has_value());
     return *clip;
 }
 
 }  // namespace
 
-TEST_SUITE("LoopWaveMuster")
+TEST_SUITE("LoopWavePattern")
 {
-    TEST_CASE("Loop Wave 15b: Datei — Fassung 16, alle Felder, wieder gelesen")
+    TEST_CASE("Loop Wave 15b: file — version 16; all fields; read again")
     {
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        const QString datei = QDir(ordner.path()).filePath(QStringLiteral("takes/voc.wav"));
-        REQUIRE(QDir(ordner.path()).mkpath(QStringLiteral("takes")));
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        const QString file = QDir(folder.path()).filePath(QStringLiteral("takes/voc.wav"));
+        REQUIRE(QDir(folder.path()).mkpath(QStringLiteral("takes")));
         {
-            QFile f(datei);
+            QFile f(file);
             REQUIRE(f.open(QIODevice::WriteOnly));
         }
-        const Loop loop = loopMit(vollesWave(datei));
+        const Loop loop = loopWith(fullWave(file));
 
-        const QJsonObject json = alsJson(loop, ordner.path());
+        const QJsonObject json = alsJson(loop, folder.path());
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
-        const QJsonArray muster = json.value(QStringLiteral("patterns")).toArray();
-        REQUIRE(muster.size() == 1);
-        const QJsonObject o = muster[0].toObject();
+        const QJsonArray pattern = json.value(QStringLiteral("patterns")).toArray();
+        REQUIRE(pattern.size() == 1);
+        const QJsonObject o = pattern[0].toObject();
         CHECK(o.value(QStringLiteral("kind")).toString() == QStringLiteral("wave"));
         CHECK(o.value(QStringLiteral("file")).toString() == QStringLiteral("takes/voc.wav"));  // relativ zur Datei
         CHECK_FALSE(o.contains(QStringLiteral("swingOffset")));  // RS1-1 a: Wave-Muster haben keinen
@@ -126,36 +126,36 @@ TEST_SUITE("LoopWaveMuster")
         CHECK(autotune.value(QStringLiteral("scale")).toString() == QStringLiteral("minor"));
         CHECK(autotune.value(QStringLiteral("sections")).toArray().size() == 2);
 
-        Loop zurueck;
-        QStringList bericht;
-        REQUIRE(fromJson(json, zurueck, ordner.path(), &bericht));
-        CHECK(bericht.isEmpty());
-        CHECK(zurueck == loop);
-        CHECK(zurueck.pattern[0].art == PatternKind::Wave);
-        CHECK(zurueck.pattern[0].wave.file == QDir::cleanPath(datei));
+        Loop back;
+        QStringList report;
+        REQUIRE(fromJson(json, back, folder.path(), &report));
+        CHECK(report.isEmpty());
+        CHECK(back == loop);
+        CHECK(back.pattern[0].art == PatternKind::Wave);
+        CHECK(back.pattern[0].wave.file == QDir::cleanPath(file));
 
-        SUBCASE("alle Felder immer geschrieben — auch mit den Vorgaben")
+        SUBCASE("all fields always written — even with the defaults")
         {
-            Pattern leer;
-            leer.name = QStringLiteral("Leer");
-            leer.art = PatternKind::Wave;
-            const QJsonObject l = alsJson(loopMit(leer)).value(QStringLiteral("patterns")).toArray()[0].toObject();
-            for (const char* feld : {"name", "bars", "kind", "file", "start", "end", "offset", "gain", "fadeIn",
+            Pattern empty;
+            empty.name = QStringLiteral("Leer");
+            empty.art = PatternKind::Wave;
+            const QJsonObject l = alsJson(loopWith(empty)).value(QStringLiteral("patterns")).toArray()[0].toObject();
+            for (const char* field : {"name", "bars", "kind", "file", "start", "end", "offset", "gain", "fadeIn",
                                      "fadeOut", "referenceBpm", "followTempo", "pitchMethod", "lanes", "autotune",
                                      "origin"})
             {
-                CAPTURE(feld);
-                CHECK(l.contains(QLatin1String(feld)));
+                CAPTURE(field);
+                CHECK(l.contains(QLatin1String(field)));
             }
             CHECK(l.value(QStringLiteral("origin")).toObject().isEmpty());
             const QJsonObject a = l.value(QStringLiteral("autotune")).toObject();
-            for (const char* feld : {"key", "scale", "strength", "speed", "sections"})
+            for (const char* field : {"key", "scale", "strength", "speed", "sections"})
             {
-                CAPTURE(feld);
-                CHECK(a.contains(QLatin1String(feld)));
+                CAPTURE(field);
+                CHECK(a.contains(QLatin1String(field)));
             }
         }
-        SUBCASE("ein eigenes Sample beim Namen; was fehlt, steht im Bericht")
+        SUBCASE("an own sample by name; what is missing is in the report")
         {
             QTemporaryDir samples;
             REQUIRE(samples.isValid());
@@ -164,48 +164,48 @@ TEST_SUITE("LoopWaveMuster")
                 QFile f(QDir(samples.path()).filePath(QStringLiteral("take_1.wav")));
                 REQUIRE(f.open(QIODevice::WriteOnly));
             }
-            Pattern eigen = vollesWave(QStringLiteral("user:take_1"));
-            Pattern fehlt = vollesWave(QStringLiteral("user:take_2"));
-            fehlt.name = QStringLiteral("Voc 2");
-            Pattern pfad = vollesWave(QDir(ordner.path()).filePath(QStringLiteral("weg.wav")));
-            pfad.name = QStringLiteral("Voc 3");
-            Loop drei;
-            drei.pattern = {eigen, fehlt, pfad};
-            drei.sanitize();
-            const QJsonObject j = alsJson(drei, ordner.path());
+            Pattern own = fullWave(QStringLiteral("user:take_1"));
+            Pattern missing = fullWave(QStringLiteral("user:take_2"));
+            missing.name = QStringLiteral("Voc 2");
+            Pattern filePath = fullWave(QDir(folder.path()).filePath(QStringLiteral("weg.wav")));
+            filePath.name = QStringLiteral("Voc 3");
+            Loop three;
+            three.pattern = {own, missing, filePath};
+            three.sanitize();
+            const QJsonObject j = alsJson(three, folder.path());
             CHECK(j.value(QStringLiteral("patterns")).toArray()[0].toObject().value(QStringLiteral("file")).toString() ==
                   QStringLiteral("user:take_1"));
-            Loop gelesen;
-            QStringList zeilen;
-            REQUIRE(fromJson(j, gelesen, ordner.path(), &zeilen));
+            Loop loaded;
+            QStringList rows;
+            REQUIRE(fromJson(j, loaded, folder.path(), &rows));
             setOwnSampleFolderForTests(QString());
-            CHECK(gelesen == drei);
-            REQUIRE(zeilen.size() == 2);
-            CHECK(zeilen[0] == QStringLiteral("Sample not found: user:take_2"));
-            CHECK(zeilen[1].startsWith(QStringLiteral("File not found: ")));
+            CHECK(loaded == three);
+            REQUIRE(rows.size() == 2);
+            CHECK(rows[0] == QStringLiteral("Sample not found: user:take_2"));
+            CHECK(rows[1].startsWith(QStringLiteral("File not found: ")));
         }
-        SUBCASE("Fassung 15 liest weiter; ein Wave-Muster kennt sie nicht")
+        SUBCASE("version 15 still reads; it does not know a Wave pattern")
         {
             // ein Loop ohne Wave-Muster: unveraendert gelesen, wie bisher
-            Loop alt;
+            Loop old;
             Pattern d;
             d.name = QStringLiteral("D");
             d.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false}};
-            alt.pattern = {d};
-            alt.sanitize();
-            QJsonObject j = alsJson(alt);
+            old.pattern = {d};
+            old.sanitize();
+            QJsonObject j = alsJson(old);
             j[QStringLiteral("version")] = 15;
-            Loop gelesen;
-            QStringList zeilen;
-            REQUIRE(fromJson(j, gelesen, {}, &zeilen));
-            CHECK(zeilen.isEmpty());
-            CHECK(gelesen == alt);
+            Loop loaded;
+            QStringList rows;
+            REQUIRE(fromJson(j, loaded, {}, &rows));
+            CHECK(rows.isEmpty());
+            CHECK(loaded == old);
         }
     }
 
-    TEST_CASE("Loop Wave 15b: richte — die Grenzen")
+    TEST_CASE("Loop Wave 15b: sanitize — the limits")
     {
-        Pattern m = vollesWave(QStringLiteral("/irgendwo/voc.wav"));
+        Pattern m = fullWave(QStringLiteral("/irgendwo/voc.wav"));
         m.bars = 600;
         m.swingOffset = 0.4;
         m.instrument = QStringLiteral("piano");
@@ -231,7 +231,7 @@ TEST_SUITE("LoopWaveMuster")
             {5.0, 5.0, 62, 0, 1.0, 0.0},      // ohne Laenge: geht
             {-2.0, 0.5, 64, -80, 1.0, 0.0},   // Anfang ab 0
         };
-        Loop loop = loopMit(m);
+        Loop loop = loopWith(m);
         const Pattern& r = loop.pattern[0];
 
         CHECK(r.bars == kWaveBarsMax);
@@ -261,149 +261,149 @@ TEST_SUITE("LoopWaveMuster")
         CHECK(a.sections[1] == AutotuneSection{1.0, 3.5, 60, 0, 1.0, 0.0});
         CHECK(a.sections[2] == AutotuneSection{3.5, 4.0, 127, kAutotuneCentMax, 1.0, 0.0});
 
-        SUBCASE("ein leerer Ausschnitt reicht bis zum Ende")
+        SUBCASE("an empty excerpt reaches to the end")
         {
-            Pattern k = vollesWave(QStringLiteral("/x.wav"));
+            Pattern k = fullWave(QStringLiteral("/x.wav"));
             k.wave.start = 4.0;
             k.wave.end = 3.0;
-            CHECK(loopMit(k).pattern[0].wave.end == 0.0);
+            CHECK(loopWith(k).pattern[0].wave.end == 0.0);
         }
-        SUBCASE("512 Takte nur fuer Wave-Muster; die anderen tragen keine Wave-Angaben")
+        SUBCASE("512 bars only for Wave patterns; the others carry no Wave specs")
         {
             Pattern d;
             d.name = QStringLiteral("D");
             d.bars = 600;
-            d.wave = vollesWave(QStringLiteral("/x.wav")).wave;
+            d.wave = fullWave(QStringLiteral("/x.wav")).wave;
             Pattern i = d;
             i.name = QStringLiteral("I");
             i.art = PatternKind::Instrument;
-            Loop zwei;
-            zwei.pattern = {d, i};
-            zwei.sanitize();
-            CHECK(zwei.pattern[0].bars == kBarsMax);
-            CHECK(zwei.pattern[1].bars == kBarsMax);
-            CHECK(zwei.pattern[0].wave == WaveSpec{});
-            CHECK(zwei.pattern[1].wave == WaveSpec{});
+            Loop two;
+            two.pattern = {d, i};
+            two.sanitize();
+            CHECK(two.pattern[0].bars == kBarsMax);
+            CHECK(two.pattern[1].bars == kBarsMax);
+            CHECK(two.pattern[0].wave == WaveSpec{});
+            CHECK(two.pattern[1].wave == WaveSpec{});
             CHECK(maxBars(PatternKind::Wave) == 512);
         }
     }
 
-    TEST_CASE("Loop Wave 15b: die Herkunft nach Bounce in der Huelle einer .lvclip")
+    TEST_CASE("Loop Wave 15b: the origin after a bounce in the wrapper of a .lvclip")
     {
-        Pattern m = vollesWave(QStringLiteral("/x.wav"));
+        Pattern m = fullWave(QStringLiteral("/x.wav"));
         m.wave.origin = Origin(drumClip());
-        const Loop loop = loopMit(m);
+        const Loop loop = loopWith(m);
 
         const QJsonObject o = alsJson(loop).value(QStringLiteral("patterns")).toArray()[0].toObject();
-        const QJsonObject huelle = o.value(QStringLiteral("origin")).toObject();
-        CHECK(huelle.value(QStringLiteral("format")).toString() == QStringLiteral("lumiviz-clip"));
-        CHECK(huelle.value(QStringLiteral("version")).toInt() == kExchangeFormatVersion);
-        CHECK(huelle.value(QStringLiteral("loop")).toObject().value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
+        const QJsonObject envelope = o.value(QStringLiteral("origin")).toObject();
+        CHECK(envelope.value(QStringLiteral("format")).toString() == QStringLiteral("lumiviz-clip"));
+        CHECK(envelope.value(QStringLiteral("version")).toInt() == kExchangeFormatVersion);
+        CHECK(envelope.value(QStringLiteral("loop")).toObject().value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
 
         // die Datei gibt es nicht — das meldet der Bericht; was in der Herkunft fehlt, nicht
-        const QString fehlt = QStringLiteral("File not found: %1").arg(QDir::toNativeSeparators(QStringLiteral("/x.wav")));
-        Loop zurueck;
-        QStringList bericht;
-        REQUIRE(fromJson(alsJson(loop), zurueck, {}, &bericht));
-        CHECK(bericht == QStringList{fehlt});
-        CHECK(zurueck == loop);
-        const Origin& h = zurueck.pattern[0].wave.origin;
+        const QString missing = QStringLiteral("File not found: %1").arg(QDir::toNativeSeparators(QStringLiteral("/x.wav")));
+        Loop back;
+        QStringList report;
+        REQUIRE(fromJson(alsJson(loop), back, {}, &report));
+        CHECK(report == QStringList{missing});
+        CHECK(back == loop);
+        const Origin& h = back.pattern[0].wave.origin;
         REQUIRE_FALSE(h.empty());
         CHECK(h.clip().channels.size() == 1);
         CHECK(h.clip().channels[0].clips[0].startBar == 0);
         CHECK(h.clip().channels[0].clips[0].repeats == 2);
 
-        SUBCASE("gleich heisst: der gleiche kleine Loop, nicht derselbe Zeiger")
+        SUBCASE("equal means: the same small loop and not the same pointer")
         {
             CHECK(Origin(drumClip()) == Origin(drumClip()));
-            Loop anders = drumClip();
-            anders.pattern[0].rows[0][4] = 0.5;
-            CHECK_FALSE(Origin(anders) == Origin(drumClip()));
+            Loop different = drumClip();
+            different.pattern[0].rows[0][4] = 0.5;
+            CHECK_FALSE(Origin(different) == Origin(drumClip()));
             CHECK_FALSE(Origin() == Origin(drumClip()));
             CHECK(Origin() == Origin());
         }
-        SUBCASE("eine Herkunft, die keine .lvclip ist: leer, mit Zeile im Bericht")
+        SUBCASE("an origin that is no .lvclip: empty with a line in the report")
         {
             QJsonObject j = alsJson(loop);
-            QJsonArray muster = j.value(QStringLiteral("patterns")).toArray();
-            QJsonObject w = muster[0].toObject();
-            QJsonObject kaputt = w.value(QStringLiteral("origin")).toObject();
-            kaputt[QStringLiteral("format")] = QStringLiteral("lumiviz-track");
-            w[QStringLiteral("origin")] = kaputt;
-            muster[0] = w;
-            j[QStringLiteral("patterns")] = muster;
-            Loop gelesen;
-            QStringList zeilen;
-            REQUIRE(fromJson(j, gelesen, {}, &zeilen));
-            CHECK(gelesen.pattern[0].wave.origin.empty());
-            CHECK(zeilen == QStringList{fehlt, QStringLiteral("Bounce origin not readable: Voc")});
+            QJsonArray pattern = j.value(QStringLiteral("patterns")).toArray();
+            QJsonObject w = pattern[0].toObject();
+            QJsonObject broken = w.value(QStringLiteral("origin")).toObject();
+            broken[QStringLiteral("format")] = QStringLiteral("lumiviz-track");
+            w[QStringLiteral("origin")] = broken;
+            pattern[0] = w;
+            j[QStringLiteral("patterns")] = pattern;
+            Loop loaded;
+            QStringList rows;
+            REQUIRE(fromJson(j, loaded, {}, &rows));
+            CHECK(loaded.pattern[0].wave.origin.empty());
+            CHECK(rows == QStringList{missing, QStringLiteral("Bounce origin not readable: Voc")});
         }
     }
 
-    TEST_CASE("Loop Wave 15b: Huellen aus §4o und rechneUm")
+    TEST_CASE("Loop Wave 15b: wrappers from §4o and convertGrid")
     {
-        const Loop loop = loopMit(vollesWave(QStringLiteral("/x.wav")));
+        const Loop loop = loopWith(fullWave(QStringLiteral("/x.wav")));
 
-        SUBCASE("in .lvpattern, .lvclip und .lvtrack ohne eigene Fassung")
+        SUBCASE("in .lvpattern; .lvclip and .lvtrack without a version of their own")
         {
-            const std::optional<Loop> muster = patternFile(loop, QStringLiteral("Voc"));
+            const std::optional<Loop> pattern = patternFile(loop, QStringLiteral("Voc"));
             const std::optional<Loop> clip = clipFile(loop, 0, 0);
-            const std::optional<Loop> spur = trackFile(loop, 0);
-            REQUIRE(muster.has_value());
+            const std::optional<Loop> lane = trackFile(loop, 0);
+            REQUIRE(pattern.has_value());
             REQUIRE(clip.has_value());
-            REQUIRE(spur.has_value());
-            for (const auto& [art, teil] : {std::pair{ExchangeKind::Pattern, *muster}, std::pair{ExchangeKind::Clip, *clip},
-                                            std::pair{ExchangeKind::Lane, *spur}})
+            REQUIRE(lane.has_value());
+            for (const auto& [art, part] : {std::pair{ExchangeKind::Pattern, *pattern}, std::pair{ExchangeKind::Clip, *clip},
+                                            std::pair{ExchangeKind::Lane, *lane}})
             {
                 CAPTURE(static_cast<int>(art));
-                const QByteArray text = exchangeText(art, teil);
-                Loop gelesen;
-                REQUIRE(exchangeFromText(text, art, gelesen));
-                CHECK(gelesen == teil);
-                CHECK(gelesen.pattern[0].art == PatternKind::Wave);
+                const QByteArray text = exchangeText(art, part);
+                Loop loaded;
+                REQUIRE(exchangeFromText(text, art, loaded));
+                CHECK(loaded == part);
+                CHECK(loaded.pattern[0].art == PatternKind::Wave);
             }
         }
-        SUBCASE("gleiches Raster: Bit fuer Bit; das Muster wird mitbenutzt")
+        SUBCASE("same grid: bit for bit; the pattern is reused")
         {
-            Loop teil = *patternFile(loop, QStringLiteral("Voc"));
-            const Loop vorher = teil;
-            (void)convertGrid(teil, teil.beatsPerBar, teil.stepsPerBeat);
-            CHECK(teil == vorher);
-            Loop ziel = loop;
-            const Insertion e = insertInto(ziel, teil, ExchangeKind::Pattern, 0, 5);
+            Loop part = *patternFile(loop, QStringLiteral("Voc"));
+            const Loop previous = part;
+            (void)convertGrid(part, part.beatsPerBar, part.stepsPerBeat);
+            CHECK(part == previous);
+            Loop target = loop;
+            const Insertion e = insertInto(target, part, ExchangeKind::Pattern, 0, 5);
             CHECK(e.renamed.isEmpty());
-            CHECK(ziel.pattern.size() == 1);
+            CHECK(target.pattern.size() == 1);
         }
-        SUBCASE("anderes Raster: Lage, Takte, Spuren nach Schlaegen; Ausschnitt und Autotune bleiben")
+        SUBCASE("another grid: placement; bars; lanes by beats; excerpt and Autotune stay")
         {
-            Loop teil = *patternFile(loop, QStringLiteral("Voc"));  // 4/4 mit 4 Schritten je Schlag
-            (void)convertGrid(teil, 3, 2);                             // 3/4 mit 2 Schritten je Schlag
-            const Pattern& r = teil.pattern[0];
-            const WaveSpec& vorher = loop.pattern[0].wave;
+            Loop part = *patternFile(loop, QStringLiteral("Voc"));  // 4/4 mit 4 Schritten je Schlag
+            (void)convertGrid(part, 3, 2);                             // 3/4 mit 2 Schritten je Schlag
+            const Pattern& r = part.pattern[0];
+            const WaveSpec& previous = loop.pattern[0].wave;
             CHECK(r.bars == 11);  // 32 Schlaege in Takten zu 3, aufgerundet
             CHECK(r.wave.offset == doctest::Approx(-1.25));
             CHECK(r.timeLanes.from(ControlLane::Pitch)[1].position == doctest::Approx(4.0));
-            CHECK(r.wave.start == vorher.start);
-            CHECK(r.wave.end == vorher.end);
-            CHECK(r.wave.autotune == vorher.autotune);
+            CHECK(r.wave.start == previous.start);
+            CHECK(r.wave.end == previous.end);
+            CHECK(r.wave.autotune == previous.autotune);
         }
-        SUBCASE("ein Wave-Muster mit mehr als 64 Takten bleibt beim Umrechnen lang")
+        SUBCASE("a Wave pattern with more than 64 bars stays long when converted")
         {
-            Pattern lang = vollesWave(QStringLiteral("/x.wav"));
-            lang.bars = 200;
-            Loop teil = *patternFile(loopMit(lang), QStringLiteral("Voc"));
-            (void)convertGrid(teil, 2, 4);
-            CHECK(teil.pattern[0].bars == 400);
+            Pattern longLength = fullWave(QStringLiteral("/x.wav"));
+            longLength.bars = 200;
+            Loop part = *patternFile(loopWith(longLength), QStringLiteral("Voc"));
+            (void)convertGrid(part, 2, 4);
+            CHECK(part.pattern[0].bars == 400);
         }
     }
 
-    TEST_CASE("Loop Wave 15b: ohne Datei klingt es nicht — keine Klaenge, keine Stimmen")
+    TEST_CASE("Loop Wave 15b: without a file it does not sound — no sounds and no voices")
     {
         // mit Datei klingt es seit Stufe 15c (test_LoopWaveKlang.cpp)
-        const Loop loop = loopMit(vollesWave(QString()));
+        const Loop loop = loopWith(fullWave(QString()));
         CHECK(loop.soundNames().isEmpty());
-        const Procedure ablauf = plane(loop, 44100);
-        CHECK(ablauf.voices.empty());
+        const Procedure procedure = plane(loop, 44100);
+        CHECK(procedure.voices.empty());
         CHECK(loop.passBars() == 1 + 2 * 8);  // der Clip zaehlt mit seiner Laenge
     }
 }

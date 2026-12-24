@@ -22,7 +22,7 @@ using lumi::milkdrop::parseSamplerName;
 
 TEST_SUITE("MilkdropSamplerName")
 {
-    TEST_CASE("sampler_ wird nur abgeschnitten, wenn es da steht")
+    TEST_CASE("sampler_ is only cut off if it is there")
     {
         // plugin.cpp:2955 — if (!strncmp(cd.Name,"sampler_",8)) … else Name pur
         CHECK(parseSamplerName("sampler_billy").root == "billy");
@@ -32,7 +32,7 @@ TEST_SUITE("MilkdropSamplerName")
         CHECK(parseSamplerName("MilkDrop3_001").root == "MilkDrop3_001");
     }
 
-    TEST_CASE("Kurze Namen sind kein Absturz")
+    TEST_CASE("Short names are no crash")
     {
         // `sampler tex` steht in 25 Presets des Packs; substr(8) auf drei
         // Zeichen ist std::out_of_range, nicht bloss ein falscher Name.
@@ -42,7 +42,7 @@ TEST_SUITE("MilkdropSamplerName")
         CHECK(parseSamplerName("sampler_").root.empty());
     }
 
-    TEST_CASE("Filter/Wrap-Praefix: beide Schreibweisen, beide Reihenfolgen")
+    TEST_CASE("Filter/wrap prefix: both notations and both orders")
     {
         struct Fall
         {
@@ -51,7 +51,7 @@ TEST_SUITE("MilkdropSamplerName")
             bool wrap;
         };
         // FW = bilinear+wrap, FC = bilinear+clamp, PW = point+wrap, PC = point+clamp
-        const Fall faelle[] = {
+        const Fall cases[] = {
             {"sampler_fw_bild", true, true},   {"sampler_FW_bild", true, true},
             {"sampler_fc_bild", true, false},  {"sampler_FC_bild", true, false},
             {"sampler_pw_bild", false, true},  {"sampler_PW_bild", false, true},
@@ -62,7 +62,7 @@ TEST_SUITE("MilkdropSamplerName")
             // Auch ohne sampler_-Praefix
             {"PC_bild", false, false},
         };
-        for (const Fall& f : faelle)
+        for (const Fall& f : cases)
         {
             CAPTURE(f.name);
             const auto parsed = parseSamplerName(f.name);
@@ -72,7 +72,7 @@ TEST_SUITE("MilkdropSamplerName")
         }
     }
 
-    TEST_CASE("Ein fremdes Zweierpaar bleibt Teil des Namens")
+    TEST_CASE("A foreign pair of two letters stays part of the name")
     {
         // Nur FW/FC/PW/PC (+ Umkehrungen) sind Praefixe — alles andere gehoert
         // zum Dateinamen, sonst suchte `sampler_ab_bild` die Datei `bild`.

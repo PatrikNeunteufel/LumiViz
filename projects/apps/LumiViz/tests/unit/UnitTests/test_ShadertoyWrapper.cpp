@@ -35,7 +35,7 @@ namespace {
 
 } // namespace
 
-TEST_CASE("ShadertoyWrapper: Praelude traegt den vollen Uniform-Satz + #line 1")
+TEST_CASE("ShadertoyWrapper: prelude carries the full uniform set + #line 1")
 {
     const std::string frag = lumi::shadertoy::wrapFragment(
         "void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0); }\n");
@@ -74,7 +74,7 @@ TEST_CASE("ShadertoyWrapper: Praelude traegt den vollen Uniform-Satz + #line 1")
     CHECK(contains(frag, "_lumiPrev"));
 }
 
-TEST_CASE("ShadertoyWrapper: Nutzer-Code ohne Schluss-Newline wird sauber getrennt")
+TEST_CASE("ShadertoyWrapper: user code without a final newline is separated cleanly")
 {
     const std::string frag =
         lumi::shadertoy::wrapFragment("void mainImage(out vec4 c, in vec2 p){c=vec4(0);}");
@@ -82,7 +82,7 @@ TEST_CASE("ShadertoyWrapper: Nutzer-Code ohne Schluss-Newline wird sauber getren
     CHECK(contains(frag, "c=vec4(0);}\n"));
 }
 
-TEST_CASE("ShadertoyWrapper: Starter-Shader ist ein kompletter mainImage-Block")
+TEST_CASE("ShadertoyWrapper: starter shader is a complete mainImage block")
 {
     const std::string starter = lumi::shadertoy::starterShader();
     CHECK(contains(starter, "void mainImage"));
@@ -90,7 +90,7 @@ TEST_CASE("ShadertoyWrapper: Starter-Shader ist ein kompletter mainImage-Block")
     CHECK(contains(starter, "bass"));       // LumiViz-Uniform wird vorgefuehrt
 }
 
-TEST_CASE("ChainSerializer: Shadertoy-Node roundtrippt (inkl. Metadaten)")
+TEST_CASE("ChainSerializer: Shadertoy node makes the round trip (incl. metadata)")
 {
     ShadertoyParams p;
     p.code = "void mainImage(out vec4 c, in vec2 f) { c = vec4(f.x); }";
@@ -140,7 +140,7 @@ TEST_CASE("ChainSerializer: Shadertoy-Node roundtrippt (inkl. Metadaten)")
     CHECK_FALSE(lumi::multieffect::nodeToJson(d).contains("herkunft"));
 }
 
-TEST_CASE("ChainSerializer: die neuen iChannel-Quellen roundtrippen (S72)")
+TEST_CASE("ChainSerializer: the new iChannel sources make the round trip (S72)")
 {
     using namespace lumi::multieffect;
     // Die Kodierung ist SSOT im Header — die Reihenfolge haengt daran, weil
@@ -173,12 +173,12 @@ TEST_CASE("ChainSerializer: die neuen iChannel-Quellen roundtrippen (S72)")
     // Renderer einen Slot, den es nicht gibt.
     QJsonObject o;
     o["type"] = "shadertoy";
-    QJsonArray zuGross;
-    zuGross.append(99);
-    zuGross.append(-7);
-    zuGross.append(kShadertoyInputMax);
-    zuGross.append(0);
-    o["imageInput"] = zuGross;
+    QJsonArray tooLarge;
+    tooLarge.append(99);
+    tooLarge.append(-7);
+    tooLarge.append(kShadertoyInputMax);
+    tooLarge.append(0);
+    o["imageInput"] = tooLarge;
     const ChainNode k = lumi::multieffect::nodeFromJson(o, &report);
     const auto* qk = std::get_if<ShadertoyParams>(&k.params);
     REQUIRE(qk != nullptr);
@@ -186,7 +186,7 @@ TEST_CASE("ChainSerializer: die neuen iChannel-Quellen roundtrippen (S72)")
     CHECK(qk->imageInput[1] == kShadertoyInputNone);
 }
 
-TEST_CASE("ChainSerializer: Herkunft kollidiert nicht mehr mit dem Knotennamen")
+TEST_CASE("ChainSerializer: origin no longer collides with the node name")
 {
     // BEFUND S72: bis S71 schrieb der Shadertoy-Visitor `name` FLACH an den
     // Knoten — dorthin, wo `nodeToJson` schon `o["name"] = displayName` gelegt
@@ -210,20 +210,20 @@ TEST_CASE("ChainSerializer: Herkunft kollidiert nicht mehr mit dem Knotennamen")
     CHECK(q->origin.name == "Seascape");
 }
 
-TEST_CASE("ChainSerializer: Alt-Format der Shadertoy-Metadaten liest weiter")
+TEST_CASE("ChainSerializer: old format of the Shadertoy metadata still reads")
 {
     // Bestehende `.lvfx` tragen die vier Felder flach am Knoten. Sie muessen
     // ohne Zutun in der `Herkunft` landen (Abwaertskompatibilitaet S72).
-    QJsonObject alt;
-    alt["type"] = "shadertoy";
-    alt["code"] = "void mainImage(out vec4 c, in vec2 f) { c = vec4(0.5); }";
-    alt["name"] = "Altes Testbild";
-    alt["author"] = "autorin";
-    alt["url"] = "https://www.shadertoy.com/view/Xds3zN";
-    alt["license"] = "CC BY-NC-SA 3.0";
+    QJsonObject old;
+    old["type"] = "shadertoy";
+    old["code"] = "void mainImage(out vec4 c, in vec2 f) { c = vec4(0.5); }";
+    old["name"] = "Altes Testbild";
+    old["author"] = "autorin";
+    old["url"] = "https://www.shadertoy.com/view/Xds3zN";
+    old["license"] = "CC BY-NC-SA 3.0";
 
     QStringList report;
-    const ChainNode n = lumi::multieffect::nodeFromJson(alt, &report);
+    const ChainNode n = lumi::multieffect::nodeFromJson(old, &report);
     const auto* q = std::get_if<ShadertoyParams>(&n.params);
     REQUIRE(q != nullptr);
     CHECK(q->origin.name == "Altes Testbild");
@@ -234,10 +234,10 @@ TEST_CASE("ChainSerializer: Alt-Format der Shadertoy-Metadaten liest weiter")
     // Gegenprobe: ein Knoten OHNE Herkunftsfelder darf seinen Anzeigenamen
     // nicht als Herkunft missverstehen — sonst bekaeme jeder alte Knoten eine
     // Pseudo-Herkunft aus dem eigenen Namen.
-    QJsonObject schlicht;
-    schlicht["type"] = "isfFilter";
-    schlicht["name"] = "Mein Filter";
-    const ChainNode s = lumi::multieffect::nodeFromJson(schlicht, &report);
+    QJsonObject simple;
+    simple["type"] = "isfFilter";
+    simple["name"] = "Mein Filter";
+    const ChainNode s = lumi::multieffect::nodeFromJson(simple, &report);
     const auto* sf = std::get_if<IsfFilterParams>(&s.params);
     REQUIRE(sf != nullptr);
     CHECK(s.displayName == "Mein Filter");
@@ -249,7 +249,7 @@ TEST_CASE("ChainSerializer: Alt-Format der Shadertoy-Metadaten liest weiter")
 
 // --- Strang S3: URL-/ID-Import (netz-/GL-freie Haelfte) -----------------------
 
-TEST_CASE("ShadertoyImport: extractShaderId erkennt URL-Formen und Roh-IDs")
+TEST_CASE("ShadertoyImport: extractShaderId detects URL forms and raw ids")
 {
     using lumi::shadertoy::extractShaderId;
     CHECK(extractShaderId("https://www.shadertoy.com/view/Xds3zN") == "Xds3zN");
@@ -265,7 +265,7 @@ TEST_CASE("ShadertoyImport: extractShaderId erkennt URL-Formen und Roh-IDs")
           "https://www.shadertoy.com/api/v1/shaders/Xds3zN?key=MEINKEY");
 }
 
-TEST_CASE("ShadertoyImport: parseApiReply uebernimmt image+common, mappt Audio")
+TEST_CASE("ShadertoyImport: parseApiReply takes image+common and maps audio")
 {
     const QByteArray reply = R"({
         "Shader": {
@@ -307,7 +307,7 @@ TEST_CASE("ShadertoyImport: parseApiReply uebernimmt image+common, mappt Audio")
     CHECK(r.report[2].contains("Multipass"));
 }
 
-TEST_CASE("ShadertoyImport: Buffer-Topologie (S4) — Output-Ids werden aufgeloest")
+TEST_CASE("ShadertoyImport: buffer topology (S4) — output ids are resolved")
 {
     const QByteArray reply = R"({
         "Shader": {
@@ -337,7 +337,7 @@ TEST_CASE("ShadertoyImport: Buffer-Topologie (S4) — Output-Ids werden aufgeloe
     CHECK(lumi::multieffect::shadertoyAudioChannel(r.params.imageInput) == 0);
 }
 
-TEST_CASE("ShadertoyWrapper: Buffer-Epilog schreibt roh (kein Blend/Clamp)")
+TEST_CASE("ShadertoyWrapper: buffer epilogue writes raw (no blend/clamp)")
 {
     const std::string frag = lumi::shadertoy::wrapBufferFragment(
         "void mainImage(out vec4 c, in vec2 p) { c = vec4(-2.0); }\n");
@@ -346,7 +346,7 @@ TEST_CASE("ShadertoyWrapper: Buffer-Epilog schreibt roh (kein Blend/Clamp)")
     CHECK(frag.find("_lumiPrevRgb") == std::string::npos);  // kein Blend-Epilog
 }
 
-TEST_CASE("ChainSerializer: Shadertoy-Buffer roundtrippen + Alt-Migration (S4)")
+TEST_CASE("ChainSerializer: Shadertoy buffers make the round trip + old migration (S4)")
 {
     using lumi::multieffect::kShadertoyInputAudio;
     using lumi::multieffect::nodeFromJson;
@@ -373,11 +373,11 @@ TEST_CASE("ChainSerializer: Shadertoy-Buffer roundtrippen + Alt-Migration (S4)")
     CHECK(q->buffers[0].input == buf.input);
 
     // Migration: Bestands-Dokument (S1–S3) kennt nur audioChannel
-    QJsonObject alt;
-    alt["type"] = "shadertoy";
-    alt["code"] = "void mainImage(out vec4 c, in vec2 f){}";
-    alt["audioChannel"] = 2;
-    const ChainNode m = nodeFromJson(alt, &report);
+    QJsonObject old;
+    old["type"] = "shadertoy";
+    old["code"] = "void mainImage(out vec4 c, in vec2 f){}";
+    old["audioChannel"] = 2;
+    const ChainNode m = nodeFromJson(old, &report);
     const auto* qm = std::get_if<ShadertoyParams>(&m.params);
     REQUIRE(qm != nullptr);
     CHECK(qm->imageInput[2] == kShadertoyInputAudio);
@@ -385,7 +385,7 @@ TEST_CASE("ChainSerializer: Shadertoy-Buffer roundtrippen + Alt-Migration (S4)")
     CHECK(qm->buffers.empty());
 }
 
-TEST_CASE("ShadertoyImport: Query-URL + Antwort-Parser (Browser-Panel)")
+TEST_CASE("ShadertoyImport: query URL + reply parser (browser panel)")
 {
     using lumi::shadertoy::parseQueryReply;
     using lumi::shadertoy::queryRequestUrl;
@@ -417,7 +417,7 @@ TEST_CASE("ShadertoyImport: Query-URL + Antwort-Parser (Browser-Panel)")
     CHECK_FALSE(parseQueryReply("<html>").ok);
 }
 
-TEST_CASE("ShadertoyImport: parseApiReply meldet Fehlerfaelle sauber")
+TEST_CASE("ShadertoyImport: parseApiReply reports error cases cleanly")
 {
     // API-Error (nicht gefunden / nicht public+api)
     const auto notFound =

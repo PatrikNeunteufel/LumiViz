@@ -148,13 +148,13 @@ QByteArray renderInventory(const std::vector<QJsonObject>& types)
         fieldCount += o.value(QStringLiteral("felder")).toArray().size();
     }
 
-    QJsonObject summe;
-    summe[QStringLiteral("typen")] = static_cast<int>(types.size());
-    summe[QStringLiteral("felder")] = fieldCount;
+    QJsonObject sum;
+    sum[QStringLiteral("typen")] = static_cast<int>(types.size());
+    sum[QStringLiteral("felder")] = fieldCount;
 
     QJsonObject doc;
     doc[QStringLiteral("schema")] = 1;
-    doc[QStringLiteral("summe")] = summe;
+    doc[QStringLiteral("summe")] = sum;
     doc[QStringLiteral("typen")] = arr;
     return QJsonDocument(doc).toJson(QJsonDocument::Indented);
 }
@@ -168,7 +168,7 @@ QByteArray normalizeEol(QByteArray in)
 
 } // namespace
 
-TEST_CASE("Feld-Inventar: jeder Knotentyp hat einen eigenen, nicht leeren Typschluessel")
+TEST_CASE("Field inventory: every node type has its own type key that is not empty")
 {
     const std::vector<QJsonObject> types = allTypes();
     CHECK(types.size() == std::variant_size_v<EffectParams>);
@@ -178,16 +178,16 @@ TEST_CASE("Feld-Inventar: jeder Knotentyp hat einen eigenen, nicht leeren Typsch
     {
         const QString key = o.value(QStringLiteral("typkey")).toString();
         const QString name = o.value(QStringLiteral("name")).toString();
-        CHECK_MESSAGE(!key.isEmpty(), "Typ ohne Schluessel: " << name.toStdString());
+        CHECK_MESSAGE(!key.isEmpty(), "type without a key: " << name.toStdString());
         // Ein doppelter Schluessel heisst: zwei Typen teilen sich eine Ablage —
         // Voreinstellungen und Feld-Presets landeten im selben Ordner.
         CHECK_MESSAGE(seen.insert(key).second,
-                      "Typschluessel doppelt vergeben: " << key.toStdString()
+                      "type key assigned twice: " << key.toStdString()
                                                          << " (" << name.toStdString() << ")");
     }
 }
 
-TEST_CASE("Feld-Inventar: jedes Feld uebersteht den Roundtrip")
+TEST_CASE("Field inventory: every field survives the round trip")
 {
     // Struct -> JSON -> Struct -> JSON. Weil das erste JSON JEDES Feld nennt,
     // greift kein Alt-Format-Zweig; geprueft wird allein, ob Schreiber und
@@ -201,30 +201,30 @@ TEST_CASE("Feld-Inventar: jedes Feld uebersteht den Roundtrip")
     // wird das statisch im Ernter. Ein Test mit einem LEEREN JSON waere hier
     // sogar irrefuehrend: er loest die Alt-Format-Migrationen aus, und die
     // rechnen dann aus fehlenden Werten (Befund S56).
-    for (const QJsonObject& typ : allTypes())
+    for (const QJsonObject& type : allTypes())
     {
-        const QString key = typ.value(QStringLiteral("typkey")).toString();
+        const QString key = type.value(QStringLiteral("typkey")).toString();
 
-        QJsonObject erst;
-        erst[QStringLiteral("type")] = key;
-        for (const QJsonValue& f : typ.value(QStringLiteral("felder")).toArray())
-            erst[f.toObject().value(QStringLiteral("name")).toString()] =
+        QJsonObject first;
+        first[QStringLiteral("type")] = key;
+        for (const QJsonValue& f : type.value(QStringLiteral("felder")).toArray())
+            first[f.toObject().value(QStringLiteral("name")).toString()] =
                 f.toObject().value(QStringLiteral("default"));
 
         QStringList report;
-        const QJsonObject zweit = nodeToJson(nodeFromJson(erst, &report));
+        const QJsonObject second = nodeToJson(nodeFromJson(first, &report));
 
-        for (const QJsonValue& f : typ.value(QStringLiteral("felder")).toArray())
+        for (const QJsonValue& f : type.value(QStringLiteral("felder")).toArray())
         {
             const QString name = f.toObject().value(QStringLiteral("name")).toString();
-            CHECK_MESSAGE(zweit.value(name) == erst.value(name),
-                          "Feld ueberlebt den Roundtrip nicht: "
+            CHECK_MESSAGE(second.value(name) == first.value(name),
+                          "field does not survive the round trip: "
                               << key.toStdString() << "." << name.toStdString());
         }
     }
 }
 
-TEST_CASE("Feld-Inventar: das Golden ist aktuell")
+TEST_CASE("Field inventory: the golden is up to date")
 {
     const QByteArray now = renderInventory(allTypes());
     const std::filesystem::path path = goldenPath();
@@ -237,20 +237,20 @@ TEST_CASE("Feld-Inventar: das Golden ist aktuell")
         REQUIRE(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
         REQUIRE(out.write(now) == now.size());
         out.close();
-        MESSAGE("Feld-Inventar neu geschrieben: " << pathStr);
+        MESSAGE("Field inventory written anew: " << pathStr);
     }
 
     QFile in(QString::fromStdString(pathStr));
     REQUIRE_MESSAGE(in.open(QIODevice::ReadOnly),
-                    "Feld-Inventar fehlt — einmal mit LUMIVIZ_UPDATE_FIELD_INVENTORY=1 "
-                    "laufen lassen: "
+                    "Field inventory missing — run once with LUMIVIZ_UPDATE_FIELD_INVENTORY=1 "
+                    "to create it: "
                         << pathStr);
     const QByteArray golden = in.readAll();
     in.close();
 
     CHECK_MESSAGE(normalizeEol(golden) == normalizeEol(now),
-                  "Feld-Inventar weicht vom Golden ab. Ist die Aenderung gewollt, einmal "
-                  "mit LUMIVIZ_UPDATE_FIELD_INVENTORY=1 laufen lassen und die Datei "
-                  "mitcommitten: "
+                  "Field inventory deviates from the golden. If the change is intended, run once "
+                  "with LUMIVIZ_UPDATE_FIELD_INVENTORY=1 and commit the file "
+                  "as well: "
                       << pathStr);
 }

@@ -43,43 +43,43 @@ using namespace lumi::loop;
 namespace
 {
 
-void maus(QWidget& ziel, QEvent::Type art, QPoint ort, Qt::MouseButton taste, Qt::MouseButtons tasten,
-          Qt::KeyboardModifiers dazu = Qt::NoModifier)
+void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys,
+          Qt::KeyboardModifiers add = Qt::NoModifier)
 {
-    QMouseEvent ereignis(art, QPointF(ort), QPointF(ziel.mapToGlobal(ort)), taste, tasten, dazu);
-    QCoreApplication::sendEvent(&ziel, &ereignis);
+    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, add);
+    QCoreApplication::sendEvent(&target, &event);
 }
 
-void ziehe(QWidget& ziel, QPoint von, QPoint nach, Qt::KeyboardModifiers dazu = Qt::NoModifier)
+void drag(QWidget& target, QPoint from, QPoint to, Qt::KeyboardModifiers add = Qt::NoModifier)
 {
-    maus(ziel, QEvent::MouseButtonPress, von, Qt::LeftButton, Qt::LeftButton, dazu);
-    maus(ziel, QEvent::MouseMove, (von + nach) / 2, Qt::NoButton, Qt::LeftButton, dazu);
-    maus(ziel, QEvent::MouseMove, nach, Qt::NoButton, Qt::LeftButton, dazu);
-    maus(ziel, QEvent::MouseButtonRelease, nach, Qt::LeftButton, Qt::NoButton, dazu);
+    mouse(target, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton, add);
+    mouse(target, QEvent::MouseMove, (from + to) / 2, Qt::NoButton, Qt::LeftButton, add);
+    mouse(target, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton, add);
+    mouse(target, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton, add);
 }
 
-void klick(QWidget& ziel, QPoint ort, Qt::KeyboardModifiers dazu = Qt::NoModifier)
+void click(QWidget& target, QPoint place, Qt::KeyboardModifiers add = Qt::NoModifier)
 {
-    maus(ziel, QEvent::MouseButtonPress, ort, Qt::LeftButton, Qt::LeftButton, dazu);
-    maus(ziel, QEvent::MouseButtonRelease, ort, Qt::LeftButton, Qt::NoButton, dazu);
+    mouse(target, QEvent::MouseButtonPress, place, Qt::LeftButton, Qt::LeftButton, add);
+    mouse(target, QEvent::MouseButtonRelease, place, Qt::LeftButton, Qt::NoButton, add);
 }
 
 /// Ein Rechtsklick; das Menue beantwortet `waehle` (nullptr = nichts).
-void rechtsklick(QWidget& ziel, QPoint ort, const std::function<QAction*(QMenu&)>& waehle)
+void rightClick(QWidget& target, QPoint place, const std::function<QAction*(QMenu&)>& select)
 {
-    lumi::ui::setMenuObserverForTests(waehle);
-    QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, ziel.mapToGlobal(ort));
-    QCoreApplication::sendEvent(&ziel, &ereignis);
+    lumi::ui::setMenuObserverForTests(select);
+    QContextMenuEvent event(QContextMenuEvent::Mouse, place, target.mapToGlobal(place));
+    QCoreApplication::sendEvent(&target, &event);
     lumi::ui::setMenuObserverForTests({});
 }
 
-QAction* aktionMitText(QMenu& menue, const QString& anfang)
+QAction* actionWithText(QMenu& menu, const QString& start)
 {
-    for (QAction* a : menue.actions())
+    for (QAction* a : menu.actions())
     {
-        if (a->text().startsWith(anfang)) return a;
+        if (a->text().startsWith(start)) return a;
         if (a->menu() != nullptr)
-            if (QAction* innen = aktionMitText(*a->menu(), anfang)) return innen;
+            if (QAction* inner = actionWithText(*a->menu(), start)) return inner;
     }
     return nullptr;
 }
@@ -101,7 +101,7 @@ Loop probe()
 
 }  // namespace
 
-TEST_CASE("SPT-5 Tempo-Zeile: der Wertebereich folgt dem Loop (TP1-3 a)")
+TEST_CASE("SPT-5 Tempo row: the value range follows the loop (TP1-3 a)")
 {
     // ohne Punkte ±20 um das Feld
     CHECK(tempoRange(72.0, {}) == TempoRange{52.0, 92.0});
@@ -111,136 +111,136 @@ TEST_CASE("SPT-5 Tempo-Zeile: der Wertebereich folgt dem Loop (TP1-3 a)")
     CHECK(nocturne.bottom == doctest::Approx(66.0 - 9.9));
     CHECK(nocturne.top == doctest::Approx(132.0 + 20.0));  // ±20 um das Feld ist mehr als 9,9
     // ein Punkt weit darueber: der Rand nach der Spanne
-    const TempoRange weit = tempoRange(100.0, {TempoPoint{0.0, 300.0, 3}});
-    CHECK(weit.bottom == doctest::Approx(70.0));
-    CHECK(weit.top == doctest::Approx(330.0));
+    const TempoRange farEnd = tempoRange(100.0, {TempoPoint{0.0, 300.0, 3}});
+    CHECK(farEnd.bottom == doctest::Approx(70.0));
+    CHECK(farEnd.top == doctest::Approx(330.0));
     // an den Grenzen des Felds BPM
     CHECK(tempoRange(30.0, {}).bottom == kBpmMin);
     CHECK(tempoRange(390.0, {}).top == kBpmMax);
 }
 
-TEST_CASE("SPT-5 Tempo-Zeile: Punkte, Spruenge und q (SV2 a, TP1-1 a)")
+TEST_CASE("SPT-5 Tempo row: points; jumps and q (SV2 a; TP1-1 a)")
 {
-    std::vector<TempoPoint> spur{TempoPoint{0.0, 120.0, 2}, TempoPoint{32.0, 60.0, 2}};
-    const TempoMap vorher(120.0, 4, spur);
-    CHECK(beginsTempoRamp(spur, 0));
-    CHECK_FALSE(beginsTempoRamp(spur, 1));
+    std::vector<TempoPoint> lane{TempoPoint{0.0, 120.0, 2}, TempoPoint{32.0, 60.0, 2}};
+    const TempoMap previous(120.0, 4, lane);
+    CHECK(beginsTempoRamp(lane, 0));
+    CHECK_FALSE(beginsTempoRamp(lane, 1));
 
     // ein Punkt mitten in die Rampe mit dem Tempo dort: q bleibt, die Kurve auch
-    CHECK(placeTempoPoint(spur, TempoPoint{12.0, vorher.bpmAt(12.0), kDefaultTempoQ}) == 1);
-    REQUIRE(spur.size() == 3);
-    CHECK(spur[1].q == 2);
-    const TempoMap nachher(120.0, 4, spur);
+    CHECK(placeTempoPoint(lane, TempoPoint{12.0, previous.bpmAt(12.0), kDefaultTempoQ}) == 1);
+    REQUIRE(lane.size() == 3);
+    CHECK(lane[1].q == 2);
+    const TempoMap after(120.0, 4, lane);
     for (const double s : {4.0, 12.0, 20.0, 31.0, 40.0})
-        CHECK(nachher.msAt(s) == doctest::Approx(vorher.msAt(s)).epsilon(1e-10));
+        CHECK(after.msAt(s) == doctest::Approx(previous.msAt(s)).epsilon(1e-10));
 
     // an einer Stelle mit Punkt nimmt er das Tempo
-    CHECK(placeTempoPoint(spur, TempoPoint{32.0, 66.0, 1}) == 2);
-    CHECK(spur.size() == 3);
-    CHECK(spur[2].bpm == 66.0);
-    CHECK(spur[2].q == 2);
+    CHECK(placeTempoPoint(lane, TempoPoint{32.0, 66.0, 1}) == 2);
+    CHECK(lane.size() == 3);
+    CHECK(lane[2].bpm == 66.0);
+    CHECK(lane[2].q == 2);
     // hinter dem letzten Punkt die Vorgabe
-    CHECK(placeTempoPoint(spur, TempoPoint{48.0, 66.0, kDefaultTempoQ}) == 3);
-    CHECK(spur[3].q == kDefaultTempoQ);
-    CHECK(placeTempoPoint(spur, TempoPoint{-1.0, 66.0, 3}) == -1);
+    CHECK(placeTempoPoint(lane, TempoPoint{48.0, 66.0, kDefaultTempoQ}) == 3);
+    CHECK(lane[3].q == kDefaultTempoQ);
+    CHECK(placeTempoPoint(lane, TempoPoint{-1.0, 66.0, 3}) == -1);
 
     // ein Sprung: zwei Punkte an einer Stelle; ein zweites Mal nicht
-    CHECK(placeTempoJump(spur, 2) == 3);
-    CHECK(spur[3].position == 32.0);
-    CHECK(inTempoJump(spur, 2));
-    CHECK(inTempoJump(spur, 3));
-    CHECK_FALSE(inTempoJump(spur, 1));
-    CHECK(placeTempoJump(spur, 3) == -1);
+    CHECK(placeTempoJump(lane, 2) == 3);
+    CHECK(lane[3].position == 32.0);
+    CHECK(inTempoJump(lane, 2));
+    CHECK(inTempoJump(lane, 3));
+    CHECK_FALSE(inTempoJump(lane, 1));
+    CHECK(placeTempoJump(lane, 3) == -1);
     // an einem Sprung nimmt der zweite das Tempo
-    CHECK(placeTempoPoint(spur, TempoPoint{32.0, 100.0, 3}) == 3);
-    CHECK(spur[2].bpm == 66.0);
-    CHECK(spur[3].bpm == 100.0);
+    CHECK(placeTempoPoint(lane, TempoPoint{32.0, 100.0, 3}) == 3);
+    CHECK(lane[2].bpm == 66.0);
+    CHECK(lane[3].bpm == 100.0);
 }
 
-TEST_CASE("SPT-5 Tempo-Zeile in der Taktachse: Lage, Klick, Ziehen, Sprung, Menue, Doppelklick")
+TEST_CASE("SPT-5 Tempo row in the bar ruler: placement; click; drag; jump; menu; double-click")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    BarRuler achse;  // nicht gezeigt: kein Fenster
-    achse.resize(900, 300);
-    achse.setLoop(probe(), true);
-    int aenderungen = 0;
-    QString zuletzt;
-    QObject::connect(&achse, &BarRuler::edited, &achse, [&](const Loop& neu, const QString& was) {
-        ++aenderungen;
-        zuletzt = was;
-        achse.showEdited(neu);  // wie das Panel
+    BarRuler tempoMap;  // nicht gezeigt: kein Fenster
+    tempoMap.resize(900, 300);
+    tempoMap.setLoop(probe(), true);
+    int changes = 0;
+    QString mostRecent;
+    QObject::connect(&tempoMap, &BarRuler::edited, &tempoMap, [&](const Loop& fresh, const QString& was) {
+        ++changes;
+        mostRecent = was;
+        tempoMap.showEdited(fresh);  // wie das Panel
     });
-    QString hinweis;
-    QObject::connect(&achse, &BarRuler::hint, &achse, [&](const QString& text) { hinweis = text; });
-    const auto tempo = [&] { return achse.loop().tempo; };
+    QString hint;
+    QObject::connect(&tempoMap, &BarRuler::hint, &tempoMap, [&](const QString& text) { hint = text; });
+    const auto tempo = [&] { return tempoMap.loop().tempo; };
 
     // die Zeile direkt unter dem Lineal, ueber allen Kanaelen, zwei Kanalzeilen hoch
-    const QRect zeile = achse.tempoRectangle();
-    CHECK(zeile.top() == BarRuler::kRulerHeight);
-    CHECK(zeile.left() == achse.headerWidth());
-    CHECK(zeile.height() == 2 * BarRuler::kRowHeight);
-    CHECK(achse.channelAt(zeile.center().y()) == -1);
-    CHECK(achse.currentTempoRange() == TempoRange{100.0, 140.0});
-    CHECK(achse.tempoAtY(achse.yOfTempo(110.0)) == 110.0);
-    CHECK(achse.tempoAtY(zeile.top()) == 140.0);
-    CHECK(achse.tempoAtY(zeile.bottom()) == 100.0);
-    CHECK(achse.tempoPositionAt(achse.xOfTempoPosition(32.0), false) == 32.0);
+    const QRect row = tempoMap.tempoRectangle();
+    CHECK(row.top() == BarRuler::kRulerHeight);
+    CHECK(row.left() == tempoMap.headerWidth());
+    CHECK(row.height() == 2 * BarRuler::kRowHeight);
+    CHECK(tempoMap.channelAt(row.center().y()) == -1);
+    CHECK(tempoMap.currentTempoRange() == TempoRange{100.0, 140.0});
+    CHECK(tempoMap.tempoAtY(tempoMap.yOfTempo(110.0)) == 110.0);
+    CHECK(tempoMap.tempoAtY(row.top()) == 140.0);
+    CHECK(tempoMap.tempoAtY(row.bottom()) == 100.0);
+    CHECK(tempoMap.tempoPositionAt(tempoMap.xOfTempoPosition(32.0), false) == 32.0);
 
     // ueber der Zeile ein Hinweis; ein Klick setzt einen Punkt mit dem Tempo der Linie
-    const QPoint bei32(achse.xOfTempoPosition(32.0), zeile.bottom() - 6);
-    maus(achse, QEvent::MouseMove, bei32, Qt::NoButton, Qt::NoButton);
-    CHECK(hinweis.startsWith(QStringLiteral("Click: add a tempo point")));
-    klick(achse, bei32);
-    CHECK(aenderungen == 1);
-    CHECK(zuletzt == QStringLiteral("Add tempo point"));
+    const QPoint at32(tempoMap.xOfTempoPosition(32.0), row.bottom() - 6);
+    mouse(tempoMap, QEvent::MouseMove, at32, Qt::NoButton, Qt::NoButton);
+    CHECK(hint.startsWith(QStringLiteral("Click: add a tempo point")));
+    click(tempoMap, at32);
+    CHECK(changes == 1);
+    CHECK(mostRecent == QStringLiteral("Add tempo point"));
     REQUIRE(tempo().size() == 1);
     CHECK(tempo()[0] == TempoPoint{32.0, 120.0, kDefaultTempoQ});
 
     // den Punkt ziehen: Stelle und Tempo, ein Undo-Schritt
-    ziehe(achse, QPoint(achse.xOfTempoPosition(32.0), achse.yOfTempo(120.0)),
-          QPoint(achse.xOfTempoPosition(48.0), achse.yOfTempo(110.0)));
-    CHECK(aenderungen == 2);
-    CHECK(zuletzt == QStringLiteral("Move tempo point"));
+    drag(tempoMap, QPoint(tempoMap.xOfTempoPosition(32.0), tempoMap.yOfTempo(120.0)),
+          QPoint(tempoMap.xOfTempoPosition(48.0), tempoMap.yOfTempo(110.0)));
+    CHECK(changes == 2);
+    CHECK(mostRecent == QStringLiteral("Move tempo point"));
     REQUIRE(tempo().size() == 1);
     CHECK(tempo()[0].position == 48.0);
     CHECK(tempo()[0].bpm == 110.0);
 
     // mit Alt frei zwischen den Schritten (rund 2,9 Pixel je Schritt)
-    ziehe(achse, QPoint(achse.xOfTempoPosition(48.0), achse.yOfTempo(110.0)),
-          QPoint(achse.xOfTempoPosition(48.0) + 2, achse.yOfTempo(110.0) - 2), Qt::AltModifier);
+    drag(tempoMap, QPoint(tempoMap.xOfTempoPosition(48.0), tempoMap.yOfTempo(110.0)),
+          QPoint(tempoMap.xOfTempoPosition(48.0) + 2, tempoMap.yOfTempo(110.0) - 2), Qt::AltModifier);
     CHECK(tempo()[0].position > 48.0);
     CHECK(tempo()[0].position < 49.0);
     CHECK(tempo()[0].position != std::round(tempo()[0].position));
 
     // Esc bricht einen Zug ab: kein neuer Punkt, keine Meldung
-    maus(achse, QEvent::MouseButtonPress, QPoint(achse.xOfTempoPosition(96.0), zeile.center().y()), Qt::LeftButton,
+    mouse(tempoMap, QEvent::MouseButtonPress, QPoint(tempoMap.xOfTempoPosition(96.0), row.center().y()), Qt::LeftButton,
          Qt::LeftButton);
     QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-    QCoreApplication::sendEvent(&achse, &esc);
-    maus(achse, QEvent::MouseButtonRelease, QPoint(achse.xOfTempoPosition(96.0), zeile.center().y()), Qt::LeftButton,
+    QCoreApplication::sendEvent(&tempoMap, &esc);
+    mouse(tempoMap, QEvent::MouseButtonRelease, QPoint(tempoMap.xOfTempoPosition(96.0), row.center().y()), Qt::LeftButton,
          Qt::NoButton);
-    CHECK(aenderungen == 3);
+    CHECK(changes == 3);
     CHECK(tempo().size() == 1);
 
     // ein Punkt vorn und hinten: eine Rampe 120 -> 110 und zurueck auf das Feld
-    achse.setLoop(probe(), true);
-    aenderungen = 0;
-    CHECK(achse.setTempoPoint(TempoPoint{32.0, 120.0, 3}));
-    CHECK(achse.setTempoPoint(TempoPoint{64.0, 90.0, 3}));
+    tempoMap.setLoop(probe(), true);
+    changes = 0;
+    CHECK(tempoMap.setTempoPoint(TempoPoint{32.0, 120.0, 3}));
+    CHECK(tempoMap.setTempoPoint(TempoPoint{64.0, 90.0, 3}));
     REQUIRE(tempo().size() == 2);
-    CHECK(aenderungen == 2);
-    CHECK(achse.currentTempoRange().bottom < 90.0);
+    CHECK(changes == 2);
+    CHECK(tempoMap.currentTempoRange().bottom < 90.0);
 
     // Shift+Klick auf den hinteren Punkt und nach oben ziehen: ein Sprung (Fermate zurueck, TP1-2 a)
-    const QPoint hinten(achse.xOfTempoPosition(64.0), achse.yOfTempo(90.0));
-    maus(achse, QEvent::MouseMove, hinten, Qt::NoButton, Qt::NoButton);
-    CHECK(hinweis.contains(QStringLiteral("Shift+click")));
-    ziehe(achse, hinten, QPoint(hinten.x() + 40, achse.yOfTempo(120.0)), Qt::ShiftModifier);
-    CHECK(zuletzt == QStringLiteral("Add tempo jump"));
+    const QPoint back(tempoMap.xOfTempoPosition(64.0), tempoMap.yOfTempo(90.0));
+    mouse(tempoMap, QEvent::MouseMove, back, Qt::NoButton, Qt::NoButton);
+    CHECK(hint.contains(QStringLiteral("Shift+click")));
+    drag(tempoMap, back, QPoint(back.x() + 40, tempoMap.yOfTempo(120.0)), Qt::ShiftModifier);
+    CHECK(mostRecent == QStringLiteral("Add tempo jump"));
     REQUIRE(tempo().size() == 3);
     CHECK(tempo()[1].position == 64.0);
     CHECK(tempo()[2].position == 64.0);  // ein Griff des Sprungs nur senkrecht
@@ -248,75 +248,75 @@ TEST_CASE("SPT-5 Tempo-Zeile in der Taktachse: Lage, Klick, Ziehen, Sprung, Menu
     CHECK(tempo()[2].bpm == 120.0);
 
     // den Strich des Sprungs waagrecht ziehen: beide Punkte
-    const int mitte = (achse.yOfTempo(90.0) + achse.yOfTempo(120.0)) / 2;
-    REQUIRE(achse.tempoLineAt(QPoint(hinten.x(), mitte)) == 1);
-    ziehe(achse, QPoint(hinten.x(), mitte), QPoint(achse.xOfTempoPosition(80.0), mitte));
-    CHECK(zuletzt == QStringLiteral("Move tempo jump"));
+    const int center = (tempoMap.yOfTempo(90.0) + tempoMap.yOfTempo(120.0)) / 2;
+    REQUIRE(tempoMap.tempoLineAt(QPoint(back.x(), center)) == 1);
+    drag(tempoMap, QPoint(back.x(), center), QPoint(tempoMap.xOfTempoPosition(80.0), center));
+    CHECK(mostRecent == QStringLiteral("Move tempo jump"));
     CHECK(tempo()[1].position == 80.0);
     CHECK(tempo()[2].position == 80.0);
     CHECK(tempo()[1].bpm == 90.0);
 
     // Doppelklick: das Feld fuer das Tempo
     lumi::ui::setDialogObserverForTests([](QDialog& dialog) {
-        auto* feld = qobject_cast<QInputDialog*>(&dialog);
-        REQUIRE(feld != nullptr);
-        CHECK(feld->objectName() == QStringLiteral("loopTempoValueDialog"));
-        CHECK(feld->doubleValue() == 120.0);
-        feld->setDoubleValue(84.5);
+        auto* field = qobject_cast<QInputDialog*>(&dialog);
+        REQUIRE(field != nullptr);
+        CHECK(field->objectName() == QStringLiteral("loopTempoValueDialog"));
+        CHECK(field->doubleValue() == 120.0);
+        field->setDoubleValue(84.5);
         return static_cast<int>(QDialog::Accepted);
     });
-    const QPoint vorn(achse.xOfTempoPosition(32.0), achse.yOfTempo(120.0));
-    QMouseEvent doppel(QEvent::MouseButtonDblClick, QPointF(vorn), QPointF(achse.mapToGlobal(vorn)), Qt::LeftButton,
+    const QPoint front(tempoMap.xOfTempoPosition(32.0), tempoMap.yOfTempo(120.0));
+    QMouseEvent doubled(QEvent::MouseButtonDblClick, QPointF(front), QPointF(tempoMap.mapToGlobal(front)), Qt::LeftButton,
                        Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&achse, &doppel);
+    QCoreApplication::sendEvent(&tempoMap, &doubled);
     lumi::ui::setDialogObserverForTests({});
-    CHECK(zuletzt == QStringLiteral("Change tempo point"));
+    CHECK(mostRecent == QStringLiteral("Change tempo point"));
     CHECK(tempo()[0].bpm == 84.5);
 
     // im Menue am Punkt, an dem eine Rampe beginnt: ihre Form (TP1-1 a)
-    const QPoint vornNeu(achse.xOfTempoPosition(32.0), achse.yOfTempo(84.5));
+    const QPoint newFront(tempoMap.xOfTempoPosition(32.0), tempoMap.yOfTempo(84.5));
     bool formAn = false;
-    rechtsklick(achse, vornNeu, [&](QMenu& menue) -> QAction* {
-        auto* form = menue.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
+    rightClick(tempoMap, newFront, [&](QMenu& menu) -> QAction* {
+        auto* form = menu.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
         formAn = form != nullptr && form->isEnabled();
-        return aktionMitText(menue, QStringLiteral("2 —"));
+        return actionWithText(menu, QStringLiteral("2 —"));
     });
     CHECK(formAn);
-    CHECK(zuletzt == QStringLiteral("Change ramp shape"));
+    CHECK(mostRecent == QStringLiteral("Change ramp shape"));
     CHECK(tempo()[0].q == 2);
     // am zweiten Punkt des Sprungs beginnt keine Rampe: die Form ist gesperrt
-    bool formAmEnde = true;
-    rechtsklick(achse, QPoint(achse.xOfTempoPosition(80.0), achse.yOfTempo(120.0)), [&](QMenu& menue) -> QAction* {
-        auto* form = menue.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
-        formAmEnde = form != nullptr && form->isEnabled();
+    bool shapeAtEnd = true;
+    rightClick(tempoMap, QPoint(tempoMap.xOfTempoPosition(80.0), tempoMap.yOfTempo(120.0)), [&](QMenu& menu) -> QAction* {
+        auto* form = menu.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
+        shapeAtEnd = form != nullptr && form->isEnabled();
         return nullptr;
     });
-    CHECK_FALSE(formAmEnde);
+    CHECK_FALSE(shapeAtEnd);
 
     // die Zeile zeichnet die Spur: anders als ohne
-    const QImage mit = achse.grab().toImage();
-    if (const QString datei = qEnvironmentVariable("LUMIVIZ_TEMPO_ZEILE_BILD"); !datei.isEmpty())
+    const QImage with = tempoMap.grab().toImage();
+    if (const QString file = qEnvironmentVariable("LUMIVIZ_TEMPO_ZEILE_BILD"); !file.isEmpty())
     {
         // rit. 120 -> 66 ueber vier Takte (q = 3), Fermate als Sprung auf 40 und zurueck, a tempo
-        Loop bild = probe();
-        bild.tempo = {TempoPoint{32.0, 120.0, 3}, TempoPoint{96.0, 66.0, 3},  TempoPoint{104.0, 66.0, 3},
+        Loop image = probe();
+        image.tempo = {TempoPoint{32.0, 120.0, 3}, TempoPoint{96.0, 66.0, 3},  TempoPoint{104.0, 66.0, 3},
                       TempoPoint{104.0, 40.0, 3}, TempoPoint{112.0, 40.0, 3}, TempoPoint{112.0, 120.0, 3}};
-        bild.sanitize();
-        BarRuler zeige;
-        zeige.resize(1100, 260);
-        zeige.setLoop(bild, true);
-        CHECK(zeige.grab().save(datei));
+        image.sanitize();
+        BarRuler showState;
+        showState.resize(1100, 260);
+        showState.setLoop(image, true);
+        CHECK(showState.grab().save(file));
     }
 
     // Delete point im Menue, dann Clear tempo
-    const int vorLoeschen = aenderungen;
-    rechtsklick(achse, QPoint(achse.xOfTempoPosition(32.0), achse.yOfTempo(84.5)),
-                [&](QMenu& menue) { return aktionMitText(menue, QStringLiteral("Delete point")); });
-    CHECK(aenderungen == vorLoeschen + 1);
+    const int beforeDelete = changes;
+    rightClick(tempoMap, QPoint(tempoMap.xOfTempoPosition(32.0), tempoMap.yOfTempo(84.5)),
+                [&](QMenu& menu) { return actionWithText(menu, QStringLiteral("Delete point")); });
+    CHECK(changes == beforeDelete + 1);
     CHECK(tempo().size() == 2);
-    rechtsklick(achse, QPoint(achse.xOfTempoPosition(8.0), zeile.top() + 6),
-                [&](QMenu& menue) { return aktionMitText(menue, QStringLiteral("Clear tempo")); });
-    CHECK(zuletzt == QStringLiteral("Clear tempo"));
+    rightClick(tempoMap, QPoint(tempoMap.xOfTempoPosition(8.0), row.top() + 6),
+                [&](QMenu& menu) { return actionWithText(menu, QStringLiteral("Clear tempo")); });
+    CHECK(mostRecent == QStringLiteral("Clear tempo"));
     CHECK(tempo().empty());
-    CHECK(achse.grab().toImage() != mit);
+    CHECK(tempoMap.grab().toImage() != with);
 }

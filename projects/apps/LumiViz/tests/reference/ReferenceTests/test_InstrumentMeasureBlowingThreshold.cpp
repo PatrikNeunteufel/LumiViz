@@ -47,17 +47,17 @@ namespace
 
 const double kFis1 = 440.0 * std::exp2((30 - 69) / 12.0);
 
-const PeakThreshold* naechste(const std::vector<PeakThreshold>& t, double ziel)
+const PeakThreshold* next(const std::vector<PeakThreshold>& t, double target)
 {
     const PeakThreshold* best = nullptr;
     for (const PeakThreshold& x : t)
-        if (x.threshold.pressurePa > 0.0 && (!best || std::abs(std::log(x.peak.hz / ziel)) < std::abs(std::log(best->peak.hz / ziel)))) best = &x;
+        if (x.threshold.pressurePa > 0.0 && (!best || std::abs(std::log(x.peak.hz / target)) < std::abs(std::log(best->peak.hz / target)))) best = &x;
     return best;
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: Analyse und modaler Resonator am Alphorn (RT3 e)")
+TEST_CASE("InstrumentMeasure 34m-7b blowing threshold: analysis and modal resonator on the alphorn (RT3 e)")
 {
     // Bis S273 gegen die Probe S252 (32 Pole, Bohrung nach LR19 a); seit LR11-2 a und RT3 e (S274) gilt die Probe nicht
     // mehr: geprueft wird, dass die Schwelle des modalen Resonators (B) an jeder Spitze nahe der genauen Analyse (A) liegt.
@@ -69,42 +69,42 @@ TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: Analyse und modaler Resonato
     const std::vector<PeakThreshold> b =
         thresholdPerPeak(gridFrom([&](double hz) { return impedanceInCore(s, 0.0, hz); }, 15.0, 1100.0), l);
     // „B am eigenen Tal / A am eigenen Tal“, Naturtoene 2–18 (BF2 a); Grenze 1,10 wie „Kern gegen die Analyse“ (34m-7b)
-    double kleinste = 1e9, groesste = 0.0;
-    std::ostringstream zeilen;
+    double smallest = 1e9, largest = 0.0;
+    std::ostringstream rows;
     for (int n = 2; n <= 18; ++n)
     {
-        const PeakThreshold *sa = naechste(a, n * kFis1), *sb = naechste(b, n * kFis1);
+        const PeakThreshold *sa = next(a, n * kFis1), *sb = next(b, n * kFis1);
         CAPTURE(n);
         REQUIRE(sa != nullptr);
         REQUIRE(sb != nullptr);
-        const double faktor = sb->threshold.pressurePa / sa->threshold.pressurePa;
-        zeilen << " " << n << ": " << faktor;
-        kleinste = std::min(kleinste, faktor), groesste = std::max(groesste, faktor);
-        CHECK(faktor >= 0.95);
-        CHECK(faktor <= 1.10);
+        const double factor = sb->threshold.pressurePa / sa->threshold.pressurePa;
+        rows << " " << n << ": " << factor;
+        smallest = std::min(smallest, factor), largest = std::max(largest, factor);
+        CHECK(factor >= 0.95);
+        CHECK(factor <= 1.10);
     }
-    MESSAGE("B / A an den Naturtoenen 2-18: " << kleinste << " … " << groesste << "\n" << zeilen.str());
+    MESSAGE("B / A at the natural tones 2-18: " << smallest << " … " << largest << "\n" << rows.str());
 }
 
-TEST_CASE("InstrumentMeasure 34m-7b Anblasschwelle: die Impedanz im Zeitschritt gleich der des Kerns")
+TEST_CASE("InstrumentMeasure 34m-7b blowing threshold: the impedance in the time step equal to that of the core")
 {
     const BrassPerformance p = buildDefaultTrombone();
-    for (const double zusatz : {0.0, 0.53})
+    for (const double extra : {0.0, 0.53})
     {
-        const LoopImpedance z = loopImpedance(p, zusatz);
+        const LoopImpedance z = loopImpedance(p, extra);
         CHECK(z.hasDecayed);
-        double groesste = 0.0;
+        double largest = 0.0;
         for (const double hz : {58.0, 113.0, 175.0, 234.0, 300.0, 413.0, 600.0, 720.0})
-            groesste = std::max(groesste, std::abs(z.at(hz) / impedanceInCore(p, zusatz, hz) - 1.0));
-        MESSAGE("Posaune Zusatz " << zusatz << " m: Zeitschritt gegen Frequenzbereich groesste relative Abweichung " << groesste);
+            largest = std::max(largest, std::abs(z.at(hz) / impedanceInCore(p, extra, hz) - 1.0));
+        MESSAGE("Trombone extra " << extra << " m: time step against frequency domain largest relative deviation " << largest);
         // die gebrochene Laufzeit wird im Zeitschritt linear gelesen (bis 0,9 kHz unter 0,4 % je Umlauf); die Bins liegen
         // 0,09 Hz auseinander
-        CHECK(groesste < 0.05);
+        CHECK(largest < 0.05);
     }
     const BrassPerformance al = buildDefaultAlphorn();
     const LoopImpedance z = loopImpedance(al, 0.0);
-    double groesste = 0.0;
-    for (const double hz : {92.5, 185.0, 370.0, 555.0, 740.0, 1000.0}) groesste = std::max(groesste, std::abs(z.at(hz) / impedanceInCore(al, 0.0, hz) - 1.0));
-    MESSAGE("Alphorn: Zeitschritt gegen Frequenzbereich groesste relative Abweichung " << groesste);
-    CHECK(groesste < 0.01);
+    double largest = 0.0;
+    for (const double hz : {92.5, 185.0, 370.0, 555.0, 740.0, 1000.0}) largest = std::max(largest, std::abs(z.at(hz) / impedanceInCore(al, 0.0, hz) - 1.0));
+    MESSAGE("Alphorn: time step against frequency domain largest relative deviation " << largest);
+    CHECK(largest < 0.01);
 }

@@ -31,19 +31,19 @@
 #include <cstdint>
 #include <vector>
 
-namespace papp
+namespace fake
 {
 
 /// Ein Player aus Pappe: kennt die Laenge seiner „Dateien", schreibt mit, was
 /// er tun soll, und laeuft nur, wenn der Test `vor` ruft.
-class PappPlayer : public IAudioPlayer
+class FakePlayer : public IAudioPlayer
 {
 public:
-    QMap<QString, int> laengen;  ///< was sich laden laesst, und wie lang es ist
-    QStringList protokoll;       ///< die Aufrufe, in ihrer Reihenfolge
+    QMap<QString, int> lengths;  ///< was sich laden laesst, und wie lang es ist
+    QStringList log;       ///< die Aufrufe, in ihrer Reihenfolge
 
     /// Die Zeit weiterdrehen: ein spielender Song rueckt vor und haelt an seinem Ende.
-    void vor(int ms)
+    void before(int ms)
     {
         if (m_state != PlaybackState::Playing) return;
         m_pos += ms;
@@ -53,66 +53,66 @@ public:
             m_state = PlaybackState::Stopped;  // wie der echte Player ohne Playlist
         }
     }
-    [[nodiscard]] int zahl(const QString& anfang) const
+    [[nodiscard]] int number(const QString& start) const
     {
-        return static_cast<int>(std::count_if(protokoll.begin(), protokoll.end(),
-                                              [&](const QString& z) { return z.startsWith(anfang); }));
+        return static_cast<int>(std::count_if(log.begin(), log.end(),
+                                              [&](const QString& z) { return z.startsWith(start); }));
     }
 
     bool load(const QString& filePath) override
     {
-        protokoll << QStringLiteral("load ") + filePath;
-        if (!laengen.contains(filePath)) return false;
+        log << QStringLiteral("load ") + filePath;
+        if (!lengths.contains(filePath)) return false;
         m_track = TrackInfo{};
         m_track.filePath = filePath;
-        m_track.durationMs = laengen.value(filePath);
-        m_hat = true;
+        m_track.durationMs = lengths.value(filePath);
+        m_hasValue = true;
         m_pos = 0;
         m_state = PlaybackState::Stopped;
         return true;
     }
     void play() override
     {
-        protokoll << QStringLiteral("play");
-        if (m_hat) m_state = PlaybackState::Playing;
+        log << QStringLiteral("play");
+        if (m_hasValue) m_state = PlaybackState::Playing;
     }
     void pause() override
     {
-        protokoll << QStringLiteral("pause");
+        log << QStringLiteral("pause");
         if (m_state == PlaybackState::Playing) m_state = PlaybackState::Paused;
     }
-    void togglePlayPause() override { protokoll << QStringLiteral("toggle"); }
+    void togglePlayPause() override { log << QStringLiteral("toggle"); }
     void stop() override
     {
-        protokoll << QStringLiteral("stop");
+        log << QStringLiteral("stop");
         m_state = PlaybackState::Stopped;
         m_pos = 0;
     }
     bool next() override
     {
-        protokoll << QStringLiteral("next");
+        log << QStringLiteral("next");
         return false;
     }
     bool previous() override
     {
-        protokoll << QStringLiteral("previous");
+        log << QStringLiteral("previous");
         return false;
     }
     bool playIndex(int) override { return false; }
     void seek(int positionMs) override
     {
-        protokoll << QStringLiteral("seek %1").arg(positionMs);
+        log << QStringLiteral("seek %1").arg(positionMs);
         m_pos = std::clamp(positionMs, 0, m_track.durationMs);
     }
     void seekFraction(float) override {}
     void seekRelative(int) override {}
-    float laut = 1.0f;   ///< was `volume()` nennt — der Test stellt es
-    bool stumm = false;  ///< was `isMuted()` nennt
-    [[nodiscard]] float volume() const override { return laut; }
-    void setVolume(float) override { protokoll << QStringLiteral("volume"); }
-    [[nodiscard]] bool isMuted() const override { return stumm; }
+    float loudness = 1.0f;   ///< was `volume()` nennt — der Test stellt es
+    bool muted = false;  ///< was `isMuted()` nennt
+    [[nodiscard]] float volume() const override { return loudness; }
+    void setVolume(float) override { log << QStringLiteral("volume"); }
+    [[nodiscard]] bool isMuted() const override { return muted; }
     void setMuted(bool) override {}
-    void toggleMute() override { protokoll << QStringLiteral("mute"); }
+    void toggleMute() override { log << QStringLiteral("mute"); }
     [[nodiscard]] PlaybackState state() const override { return m_state; }
     [[nodiscard]] bool isPlaying() const override { return m_state == PlaybackState::Playing; }
     [[nodiscard]] bool isPaused() const override { return m_state == PlaybackState::Paused; }
@@ -121,7 +121,7 @@ public:
     [[nodiscard]] int durationMs() const override { return m_track.durationMs; }
     [[nodiscard]] float positionFraction() const override { return 0.0f; }
     [[nodiscard]] TrackInfo currentTrack() const override { return m_track; }
-    [[nodiscard]] bool hasTrack() const override { return m_hat; }
+    [[nodiscard]] bool hasTrack() const override { return m_hasValue; }
     void setPlaylist(IPlaylist* playlist) override { m_playlist = playlist; }
     [[nodiscard]] IPlaylist* playlist() const override { return m_playlist; }
     [[nodiscard]] int playlistIndex() const override { return -1; }
@@ -133,7 +133,7 @@ public:
 
 private:
     TrackInfo m_track;
-    bool m_hat = false;
+    bool m_hasValue = false;
     int m_pos = 0;
     PlaybackState m_state = PlaybackState::Stopped;
     IPlaylist* m_playlist = nullptr;
@@ -141,30 +141,30 @@ private:
 
 /// Eine Audio-Engine aus Pappe: jeder Stream ist ein Eintrag mit Stelle,
 /// Lautstaerke und „spielt". `beende` laesst einen Song zu Ende gehen.
-class PappEngine : public IAudioEngine
+class FakeEngine : public IAudioEngine
 {
 public:
-    QMap<QString, int> laengen;  ///< was sich oeffnen laesst, und wie lang es ist
-    QStringList geoeffnet;       ///< die Dateien, in der Reihenfolge von `createStream`
+    QMap<QString, int> lengths;  ///< was sich oeffnen laesst, und wie lang es ist
+    QStringList opened;       ///< die Dateien, in der Reihenfolge von `createStream`
 
     struct Stream
     {
-        QString datei;
-        int dauer = 0;
+        QString file;
+        int duration = 0;
         int pos = 0;
-        float lautstaerke = 1.0f;
-        bool spielt = false;
-        bool haelt = false;
-        bool frei = false;
+        float volume = 1.0f;
+        bool isPlaying = false;
+        bool holds = false;
+        bool free = false;
     };
     [[nodiscard]] const Stream& stream(AudioStreamHandle h) const { return m_streams[h - 1]; }
     /// Der zuletzt geoeffnete Stream.
-    [[nodiscard]] AudioStreamHandle letzter() const { return static_cast<AudioStreamHandle>(m_streams.size()); }
+    [[nodiscard]] AudioStreamHandle last() const { return static_cast<AudioStreamHandle>(m_streams.size()); }
     /// Der Song ist aus: er spielt nicht mehr und steht an seinem Ende.
-    void beende(AudioStreamHandle h)
+    void finish(AudioStreamHandle h)
     {
-        m_streams[h - 1].spielt = false;
-        m_streams[h - 1].pos = m_streams[h - 1].dauer;
+        m_streams[h - 1].isPlaying = false;
+        m_streams[h - 1].pos = m_streams[h - 1].duration;
     }
 
     bool initialize(int, int) override { return true; }
@@ -176,60 +176,60 @@ public:
     [[nodiscard]] int getSampleRate() const override { return 44100; }
     [[nodiscard]] AudioStreamHandle createStream(const QString& filePath) override
     {
-        if (!laengen.contains(filePath)) return INVALID_STREAM;
-        geoeffnet << filePath;
+        if (!lengths.contains(filePath)) return INVALID_STREAM;
+        opened << filePath;
         Stream s;
-        s.datei = filePath;
-        s.dauer = laengen.value(filePath);
+        s.file = filePath;
+        s.duration = lengths.value(filePath);
         m_streams.push_back(s);
-        return letzter();
+        return last();
     }
     [[nodiscard]] AudioStreamHandle createLoopbackStream() override { return INVALID_STREAM; }
     void freeStream(AudioStreamHandle h) override
     {
-        m_streams[h - 1].frei = true;
-        m_streams[h - 1].spielt = false;
+        m_streams[h - 1].free = true;
+        m_streams[h - 1].isPlaying = false;
     }
     bool play(AudioStreamHandle h) override
     {
-        m_streams[h - 1].spielt = true;
-        m_streams[h - 1].haelt = false;
+        m_streams[h - 1].isPlaying = true;
+        m_streams[h - 1].holds = false;
         return true;
     }
     bool pause(AudioStreamHandle h) override
     {
-        m_streams[h - 1].spielt = false;
-        m_streams[h - 1].haelt = true;
+        m_streams[h - 1].isPlaying = false;
+        m_streams[h - 1].holds = true;
         return true;
     }
     bool stop(AudioStreamHandle h) override
     {
-        m_streams[h - 1].spielt = false;
-        m_streams[h - 1].haelt = false;
+        m_streams[h - 1].isPlaying = false;
+        m_streams[h - 1].holds = false;
         m_streams[h - 1].pos = 0;
         return true;
     }
-    [[nodiscard]] bool isPlaying(AudioStreamHandle h) const override { return m_streams[h - 1].spielt; }
-    [[nodiscard]] bool isPaused(AudioStreamHandle h) const override { return m_streams[h - 1].haelt; }
+    [[nodiscard]] bool isPlaying(AudioStreamHandle h) const override { return m_streams[h - 1].isPlaying; }
+    [[nodiscard]] bool isPaused(AudioStreamHandle h) const override { return m_streams[h - 1].holds; }
     [[nodiscard]] int getPositionMs(AudioStreamHandle h) const override { return m_streams[h - 1].pos; }
     bool setPositionMs(AudioStreamHandle h, int positionMs) override
     {
         m_streams[h - 1].pos = positionMs;
         return true;
     }
-    [[nodiscard]] int getDurationMs(AudioStreamHandle h) const override { return m_streams[h - 1].dauer; }
-    [[nodiscard]] int probeDurationMs(const QString& filePath) override { return laengen.value(filePath, 0); }
+    [[nodiscard]] int getDurationMs(AudioStreamHandle h) const override { return m_streams[h - 1].duration; }
+    [[nodiscard]] int probeDurationMs(const QString& filePath) override { return lengths.value(filePath, 0); }
     /// Eine gleichmaessige Huellkurve, halbe Hoehe — genug, um eine Wellenform zu sehen.
     [[nodiscard]] std::vector<float> probePeaks(const QString& filePath, int msPerValue,
                                                 const std::atomic<bool>* = nullptr) override
     {
-        const int dauer = laengen.value(filePath, 0);
-        return std::vector<float>(static_cast<std::size_t>(msPerValue > 0 ? dauer / msPerValue : 0), 0.5f);
+        const int duration = lengths.value(filePath, 0);
+        return std::vector<float>(static_cast<std::size_t>(msPerValue > 0 ? duration / msPerValue : 0), 0.5f);
     }
-    [[nodiscard]] float getVolume(AudioStreamHandle h) const override { return m_streams[h - 1].lautstaerke; }
+    [[nodiscard]] float getVolume(AudioStreamHandle h) const override { return m_streams[h - 1].volume; }
     bool setVolume(AudioStreamHandle h, float volume) override
     {
-        m_streams[h - 1].lautstaerke = volume;
+        m_streams[h - 1].volume = volume;
         return true;
     }
     bool getFFTData(AudioStreamHandle, float*, int) override { return false; }
@@ -244,29 +244,29 @@ public:
     /// mit dieser Spitze in dBFS, beide Kanaele gleich (−23 dBFS misst −23
     /// LUFS). Was hier fehlt, laesst sich nicht dekodieren. Nur vor dem Messen
     /// setzen — gelesen wird auch aus dem Thread des Dialogs.
-    QMap<QString, double> pegelDbfs;
-    std::atomic<int> dekodiert{0};  ///< so oft wurde dekodiert
+    QMap<QString, double> levelDbfs;
+    std::atomic<int> decoded{0};  ///< so oft wurde dekodiert
     bool decodeStereoChunks(const QString& filePath, int sampleRate, std::int64_t startMs, std::int64_t lengthMs,
                             const DecodeChunk& take) override
     {
-        if (!pegelDbfs.contains(filePath) || sampleRate <= 0) return false;
-        ++dekodiert;
-        const double amp = std::pow(10.0, pegelDbfs.value(filePath) / 20.0);
-        const std::int64_t gesamtMs = lengthMs > 0 ? lengthMs : std::max<std::int64_t>(0, laengen.value(filePath, 3000) - startMs);
-        const std::int64_t frames = gesamtMs * sampleRate / 1000;
+        if (!levelDbfs.contains(filePath) || sampleRate <= 0) return false;
+        ++decoded;
+        const double amp = std::pow(10.0, levelDbfs.value(filePath) / 20.0);
+        const std::int64_t totalMs = lengthMs > 0 ? lengthMs : std::max<std::int64_t>(0, lengths.value(filePath, 3000) - startMs);
+        const std::int64_t frames = totalMs * sampleRate / 1000;
         std::vector<float> block(2 * 4096);
         for (std::int64_t n = 0; n < frames;)
         {
-            const auto stueck = static_cast<std::size_t>(std::min<std::int64_t>(4096, frames - n));
-            for (std::size_t i = 0; i < stueck; ++i)
+            const auto piece = static_cast<std::size_t>(std::min<std::int64_t>(4096, frames - n));
+            for (std::size_t i = 0; i < piece; ++i)
             {
                 const auto x = static_cast<float>(amp * std::sin(2.0 * 3.14159265358979323846 * 1000.0 *
                                                                  static_cast<double>(n + static_cast<std::int64_t>(i)) / sampleRate));
                 block[2 * i] = x;
                 block[2 * i + 1] = x;
             }
-            if (!take(block.data(), stueck)) return false;
-            n += static_cast<std::int64_t>(stueck);
+            if (!take(block.data(), piece)) return false;
+            n += static_cast<std::int64_t>(piece);
         }
         return true;
     }
@@ -279,69 +279,69 @@ protected:
 /// Streams, die `haelt` tragen, solange sie angehalten sind. Die Zeit dreht
 /// der Test mit `vor` weiter — nur wenn der Mixer spielt, und nur fuer
 /// Quellen, die laufen. `PappEngine` selbst bleibt ohne Mixer.
-class PappMischEngine : public PappEngine
+class FakeMixEngine : public FakeEngine
 {
 public:
-    QStringList protokoll;  ///< was an Quellen und Mixer geschah, in seiner Reihenfolge
-    [[nodiscard]] int zahl(const QString& anfang) const
+    QStringList log;  ///< was an Quellen und Mixer geschah, in seiner Reihenfolge
+    [[nodiscard]] int number(const QString& start) const
     {
-        return static_cast<int>(std::count_if(protokoll.begin(), protokoll.end(),
-                                              [&](const QString& z) { return z.startsWith(anfang); }));
+        return static_cast<int>(std::count_if(log.begin(), log.end(),
+                                              [&](const QString& z) { return z.startsWith(start); }));
     }
     AudioStreamHandle mixer = INVALID_STREAM;  ///< der zuletzt angelegte Mixer
     /// Die Quelle im Mixer, die diese Datei spielt; INVALID_STREAM = keine.
-    [[nodiscard]] AudioStreamHandle quelle(const QString& datei) const
+    [[nodiscard]] AudioStreamHandle source(const QString& file) const
     {
-        for (const AudioStreamHandle h : m_quellen)
-            if (m_streams[h - 1].datei == datei) return h;
+        for (const AudioStreamHandle h : m_sources)
+            if (m_streams[h - 1].file == file) return h;
         return INVALID_STREAM;
     }
-    [[nodiscard]] int quellenZahl() const { return static_cast<int>(m_quellen.size()); }
+    [[nodiscard]] int sourceCount() const { return static_cast<int>(m_sources.size()); }
     /// Alle Quellen im Mixer, die diese Datei spielen — im Fenster einer
     /// Schleife mit Ueberlappung koennen es zwei sein (S99).
-    [[nodiscard]] std::vector<AudioStreamHandle> quellenVon(const QString& datei) const
+    [[nodiscard]] std::vector<AudioStreamHandle> sourcesOf(const QString& file) const
     {
-        std::vector<AudioStreamHandle> alle;
-        for (const AudioStreamHandle h : m_quellen)
-            if (m_streams[h - 1].datei == datei) alle.push_back(h);
-        return alle;
+        std::vector<AudioStreamHandle> all;
+        for (const AudioStreamHandle h : m_sources)
+            if (m_streams[h - 1].file == file) all.push_back(h);
+        return all;
     }
     /// Die Zeit weiterdrehen: laufende Quellen ruecken vor und halten an ihrem Ende.
-    void vor(int ms)
+    void before(int ms)
     {
-        if (mixer == INVALID_STREAM || !m_streams[mixer - 1].spielt) return;
-        for (const AudioStreamHandle h : m_quellen)
+        if (mixer == INVALID_STREAM || !m_streams[mixer - 1].isPlaying) return;
+        for (const AudioStreamHandle h : m_sources)
         {
             Stream& s = m_streams[h - 1];
-            if (!s.haelt) s.pos = std::min(s.dauer, s.pos + ms);
+            if (!s.holds) s.pos = std::min(s.duration, s.pos + ms);
         }
     }
     /// Eine Quelle laeuft der Uhr davon (oder bleibt zurueck).
-    void verschiebe(AudioStreamHandle h, int ms) { m_streams[h - 1].pos += ms; }
+    void move(AudioStreamHandle h, int ms) { m_streams[h - 1].pos += ms; }
 
     [[nodiscard]] AudioStreamHandle createMixer() override
     {
         Stream s;
-        s.datei = QStringLiteral("<mixer>");
+        s.file = QStringLiteral("<mixer>");
         m_streams.push_back(s);
-        mixer = letzter();
-        protokoll << QStringLiteral("mixer");
+        mixer = last();
+        log << QStringLiteral("mixer");
         return mixer;
     }
     [[nodiscard]] AudioStreamHandle mixerAddSource(AudioStreamHandle, const QString& filePath) override
     {
-        protokoll << QStringLiteral("add ") + filePath;
+        log << QStringLiteral("add ") + filePath;
         const AudioStreamHandle h = createStream(filePath);
         if (h == INVALID_STREAM) return h;
-        m_streams[h - 1].haelt = true;  // kommt angehalten
-        m_quellen.push_back(h);
+        m_streams[h - 1].holds = true;  // kommt angehalten
+        m_sources.push_back(h);
         return h;
     }
     void mixerRemoveSource(AudioStreamHandle source) override
     {
-        protokoll << QStringLiteral("remove ") + m_streams[source - 1].datei;
-        m_quellen.erase(std::remove(m_quellen.begin(), m_quellen.end(), source), m_quellen.end());
-        m_streams[source - 1].frei = true;
+        log << QStringLiteral("remove ") + m_streams[source - 1].file;
+        m_sources.erase(std::remove(m_sources.begin(), m_sources.end(), source), m_sources.end());
+        m_streams[source - 1].free = true;
     }
     [[nodiscard]] int getSourcePositionMs(AudioStreamHandle source) const override
     {
@@ -349,44 +349,44 @@ public:
     }
     bool setSourcePositionMs(AudioStreamHandle source, int positionMs) override
     {
-        protokoll << QStringLiteral("seek %1 %2").arg(m_streams[source - 1].datei).arg(positionMs);
+        log << QStringLiteral("seek %1 %2").arg(m_streams[source - 1].file).arg(positionMs);
         m_streams[source - 1].pos = positionMs;
         return true;
     }
     bool setSourcePaused(AudioStreamHandle source, bool paused) override
     {
-        protokoll << (paused ? QStringLiteral("hold ") : QStringLiteral("run ")) + m_streams[source - 1].datei;
-        m_streams[source - 1].haelt = paused;
+        log << (paused ? QStringLiteral("hold ") : QStringLiteral("run ")) + m_streams[source - 1].file;
+        m_streams[source - 1].holds = paused;
         return true;
     }
     [[nodiscard]] bool isSourcePlaying(AudioStreamHandle source) const override
     {
         const Stream& s = m_streams[source - 1];
-        return !s.haelt && s.pos < s.dauer;
+        return !s.holds && s.pos < s.duration;
     }
     void freeStream(AudioStreamHandle h) override
     {
         if (h == mixer)
         {
-            protokoll << QStringLiteral("free mixer");
+            log << QStringLiteral("free mixer");
             limiterAn = false;  // mit dem Mixer geht sein Limiter
         }
-        PappEngine::freeStream(h);
+        FakeEngine::freeStream(h);
     }
     /// Der Limiter am Mixer (S127): jeder Aufruf in `limiterAufrufe` (nicht im
     /// `protokoll` — Tests vergleichen es teils als Ganzes), der Stand in `limiterAn`.
-    std::vector<bool> limiterAufrufe;
+    std::vector<bool> limiterCalls;
     bool limiterAn = false;
     bool setMixerLimiter(AudioStreamHandle m, bool an) override
     {
         if (m == INVALID_STREAM || m != mixer) return false;
-        limiterAufrufe.push_back(an);
+        limiterCalls.push_back(an);
         limiterAn = an;
         return true;
     }
 
 private:
-    std::vector<AudioStreamHandle> m_quellen;
+    std::vector<AudioStreamHandle> m_sources;
 };
 
 }  // namespace papp

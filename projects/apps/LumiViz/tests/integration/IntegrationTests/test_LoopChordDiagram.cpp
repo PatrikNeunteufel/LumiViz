@@ -39,7 +39,7 @@ using namespace lumi::loop;
 namespace
 {
 
-struct Anwendung
+struct Application
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -47,59 +47,59 @@ struct Anwendung
     QApplication app{argc, argv};
 };
 
-const std::vector<int> kGitarre = {40, 45, 50, 55, 59, 64};
+const std::vector<int> kGuitar = {40, 45, 50, 55, 59, 64};
 
-Chord griff(std::vector<int> buende, std::vector<int> finger = {}, std::vector<int> barre = {})
+Chord grip(std::vector<int> frets, std::vector<int> finger = {}, std::vector<int> barre = {})
 {
     Chord a;
-    a.emptyStrings = kGitarre;
-    a.frets = std::move(buende);
+    a.emptyStrings = kGuitar;
+    a.frets = std::move(frets);
     a.finger = std::move(finger);
     a.barre = std::move(barre);
     sanitizeChord(a);
     return a;
 }
 
-std::vector<int> toeneVon(const Chord& a)
+std::vector<int> tonesOf(const Chord& a)
 {
     StringSet s;
     s.openNote = a.emptyStrings;
     std::vector<int> h;
-    if (const auto toene = tonesOfChordDiagram(a, s))
-        for (const ChordTone& t : *toene) h.push_back(t.pitch);
+    if (const auto tones = tonesOfChordDiagram(a, s))
+        for (const ChordTone& t : *tones) h.push_back(t.pitch);
     return h;
 }
 
-const ChordKind* artNamens(const QString& name)
+const ChordKind* kindNamed(const QString& name)
 {
     for (const ChordKind& art : chordKinds())
         if (art.name == name) return &art;
     return nullptr;
 }
 
-int klassen(const std::vector<int>& stufen, int grundton = 0)
+int pitchClasses(const std::vector<int>& steps, int rootNote = 0)
 {
     int k = 0;
-    for (const int s : stufen) k |= 1 << ((((s - grundton) % 12) + 12) % 12);
+    for (const int s : steps) k |= 1 << ((((s - rootNote) % 12) + 12) % 12);
     return k;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Griffbild 26e-1: der Name aus den Toenen")
+TEST_CASE("Loop chord diagram 26e-1: the name from the tones")
 {
     // C-Dur offen x32010: C3 E3 G3 C4 E4
-    CHECK(detectChord(toeneVon(griff({-1, 3, 2, 0, 1, 0}))) == ChordName{0, QStringLiteral("major"), -1});
+    CHECK(detectChord(tonesOf(grip({-1, 3, 2, 0, 1, 0}))) == ChordName{0, QStringLiteral("major"), -1});
     // E-Dur, Am, G7, Dm7
-    CHECK(detectChord(toeneVon(griff({0, 2, 2, 1, 0, 0}))) == ChordName{4, QStringLiteral("major"), -1});
-    CHECK(detectChord(toeneVon(griff({-1, 0, 2, 2, 1, 0}))) == ChordName{9, QStringLiteral("minor"), -1});
-    CHECK(detectChord(toeneVon(griff({3, 2, 0, 0, 0, 1}))) == ChordName{7, QStringLiteral("7"), -1});
-    CHECK(detectChord(toeneVon(griff({-1, -1, 0, 2, 1, 1}))) == ChordName{2, QStringLiteral("m7"), -1});
+    CHECK(detectChord(tonesOf(grip({0, 2, 2, 1, 0, 0}))) == ChordName{4, QStringLiteral("major"), -1});
+    CHECK(detectChord(tonesOf(grip({-1, 0, 2, 2, 1, 0}))) == ChordName{9, QStringLiteral("minor"), -1});
+    CHECK(detectChord(tonesOf(grip({3, 2, 0, 0, 0, 1}))) == ChordName{7, QStringLiteral("7"), -1});
+    CHECK(detectChord(tonesOf(grip({-1, -1, 0, 2, 1, 1}))) == ChordName{2, QStringLiteral("m7"), -1});
     // C/E: dieselben Toene, E im Bass — und Am/G
-    CHECK(detectChord(toeneVon(griff({0, 3, 2, 0, 1, 0}))) == ChordName{0, QStringLiteral("major"), 4});
-    CHECK(detectChord(toeneVon(griff({3, 0, 2, 2, 1, 0}))) == ChordName{9, QStringLiteral("minor"), 7});
+    CHECK(detectChord(tonesOf(grip({0, 3, 2, 0, 1, 0}))) == ChordName{0, QStringLiteral("major"), 4});
+    CHECK(detectChord(tonesOf(grip({3, 0, 2, 2, 1, 0}))) == ChordName{9, QStringLiteral("minor"), 7});
     // A/G#: der Bass gehoert nicht zum Akkord (chords-db a_over_ab_1, 442255)
-    CHECK(detectChord(toeneVon(griff({4, 4, 2, 2, 5, 5}))) == ChordName{9, QStringLiteral("major"), 8});
+    CHECK(detectChord(tonesOf(grip({4, 4, 2, 2, 5, 5}))) == ChordName{9, QStringLiteral("major"), 8});
     // C6 gegen Am7 — derselbe Klang, der Bass entscheidet
     CHECK(detectChord({48, 52, 55, 57}) == ChordName{0, QStringLiteral("6"), -1});
     CHECK(detectChord({45, 48, 52, 55}) == ChordName{9, QStringLiteral("m7"), -1});
@@ -123,26 +123,26 @@ TEST_CASE("Loop Griffbild 26e-1: der Name aus den Toenen")
     CHECK(chordKindText({0, QStringLiteral("maj7"), -1}) == QStringLiteral("maj7"));
 }
 
-TEST_CASE("Loop Griffbild 26e-1: die Datei der Arten (S-T13 a)")
+TEST_CASE("Loop chord diagram 26e-1: the file of the kinds (S-T13 a)")
 {
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    const auto schreibe = [&](const QByteArray& inhalt) {
-        const QString pfad = QDir(ordner.path()).filePath(QStringLiteral("types.json"));
-        QFile datei(pfad);
-        REQUIRE(datei.open(QIODevice::WriteOnly));
-        datei.write(inhalt);
-        return pfad;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const auto write = [&](const QByteArray& content) {
+        const QString filePath = QDir(folder.path()).filePath(QStringLiteral("types.json"));
+        QFile file(filePath);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        file.write(content);
+        return filePath;
     };
-    std::vector<ChordKind> arten;
-    REQUIRE(loadChordKinds(schreibe(R"({"format": "lumiviz-chord-types", "version": 1, "types": [
+    std::vector<ChordKind> kinds;
+    REQUIRE(loadChordKinds(write(R"({"format": "lumiviz-chord-types", "version": 1, "types": [
         {"name": "major", "steps": [0, 4, 7]}, {"name": "9", "steps": [0, 4, 7, 10, 14]}]})"),
-                            arten));
-    REQUIRE(arten.size() == 2);
-    CHECK(arten[1].name == QStringLiteral("9"));
-    CHECK(arten[1].degrees == std::vector<int>{0, 4, 7, 10, 14});
+                            kinds));
+    REQUIRE(kinds.size() == 2);
+    CHECK(kinds[1].name == QStringLiteral("9"));
+    CHECK(kinds[1].degrees == std::vector<int>{0, 4, 7, 10, 14});
     // nicht gueltig — und dann bleibt, was war
-    for (const char* falsch : {
+    for (const char* wrongButton : {
              R"({"format": "lumiviz-chord", "version": 1, "types": [{"name": "major", "steps": [0, 4, 7]}]})",
              R"({"format": "lumiviz-chord-types", "version": 2, "types": [{"name": "major", "steps": [0, 4, 7]}]})",
              R"({"format": "lumiviz-chord-types", "version": 1, "types": []})",
@@ -154,11 +154,11 @@ TEST_CASE("Loop Griffbild 26e-1: die Datei der Arten (S-T13 a)")
              R"({"format": "lumiviz-chord-types", "version": 1, "types": [{"name": "x", "steps": [0, 4]}, {"name": "x", "steps": [0, 3]}]})",
              "kein JSON"})
     {
-        CAPTURE(falsch);
-        CHECK_FALSE(loadChordKinds(schreibe(falsch), arten));
-        CHECK(arten.size() == 2);
+        CAPTURE(wrongButton);
+        CHECK_FALSE(loadChordKinds(write(wrongButton), kinds));
+        CHECK(kinds.size() == 2);
     }
-    CHECK_FALSE(loadChordKinds(QDir(ordner.path()).filePath(QStringLiteral("fehlt.json")), arten));
+    CHECK_FALSE(loadChordKinds(QDir(folder.path()).filePath(QStringLiteral("fehlt.json")), kinds));
 
     // die mitgelieferte liest das Programm: 45 Arten, Dur und Moll vorn
     REQUIRE(chordKinds().size() == 45);
@@ -166,58 +166,58 @@ TEST_CASE("Loop Griffbild 26e-1: die Datei der Arten (S-T13 a)")
     CHECK(chordKinds()[1].name == QStringLiteral("minor"));
 }
 
-TEST_CASE("Loop Griffbild 26e-1: die Arten gegen die mitgelieferten Vorlagen")
+TEST_CASE("Loop chord diagram 26e-1: the kinds against the bundled templates")
 {
     // jede Art einmal, aufsteigend, mit Grundton
-    std::set<QString> namen;
+    std::set<QString> names;
     for (const ChordKind& art : chordKinds())
     {
         CAPTURE(art.name.toStdString());
-        CHECK(namen.insert(art.name).second);
+        CHECK(names.insert(art.name).second);
         REQUIRE(!art.degrees.empty());
         CHECK(art.degrees.front() == 0);
         CHECK(std::is_sorted(art.degrees.begin(), art.degrees.end()));
     }
 
-    const QDir basis(looptest::repoWurzel().filePath(QStringLiteral("asset/loop/chords")));
+    const QDir basis(looptest::repoRoot().filePath(QStringLiteral("asset/loop/chords")));
     // jede Art der Vorlagen kennt das Programm — bis auf alt und 7sg (ohne gaengige Bedeutung)
-    const auto artOhneBass = [](const QString& art) {
-        const QString vorn = art.section(QLatin1Char('/'), 0, 0);
-        return vorn.isEmpty() ? QStringLiteral("major") : vorn == QLatin1String("m") ? QStringLiteral("minor") : vorn;
+    const auto kindWithoutBass = [](const QString& art) {
+        const QString front = art.section(QLatin1Char('/'), 0, 0);
+        return front.isEmpty() ? QStringLiteral("major") : front == QLatin1String("m") ? QStringLiteral("minor") : front;
     };
-    int gerechnet = 0;
+    int computed = 0;
     int voicings = 0;
     int alsSlash = 0;
-    int vollstaendig = 0;
-    int vollstaendigErkannt = 0;
-    int alle = 0;
-    int alleErkannt = 0;
+    int complete = 0;
+    int completelyDetected = 0;
+    int all = 0;
+    int allDetected = 0;
     for (const char* name : {"guitar", "ukulele", "drop_d", "bass", "violin", "voicings"})
     {
-        ChordCollection sammlung;
-        REQUIRE(loadChordCollection(basis.filePath(QLatin1String(name) + QLatin1String(kChordCollectionExtension)), sammlung));
-        for (const Chord& a : sammlung.chords)
+        ChordCollection collection;
+        REQUIRE(loadChordCollection(basis.filePath(QLatin1String(name) + QLatin1String(kChordCollectionExtension)), collection));
+        for (const Chord& a : collection.chords)
         {
             CAPTURE(a.name.toStdString());
-            const QString art = artOhneBass(a.art);
+            const QString art = kindWithoutBass(a.art);
             if (art == QLatin1String("alt") || art == QLatin1String("7sg")) continue;
-            const ChordKind* bekannt = artNamens(art);
-            CHECK(bekannt != nullptr);
-            if (bekannt == nullptr) continue;
+            const ChordKind* known = kindNamed(art);
+            CHECK(known != nullptr);
+            if (known == nullptr) continue;
 
             std::vector<int> h;
             if (a.isChordDiagram())
-                h = toeneVon(a);
+                h = tonesOf(a);
             else
             {
                 // ein Voicing nennt seine Toene ueber dem tiefsten — welcher Ton der Art unten liegt
                 // (Umkehrung, Drop 2), steht nicht in der Datei: so verschieben, dass die Klassen die Art bilden
-                int unten = -1;
-                for (int o = 0; o < 12 && unten < 0; ++o)
-                    if (klassen(a.intervals, -o) == klassen(bekannt->degrees)) unten = o;
-                REQUIRE(unten >= 0);
-                if (const auto t = tonesOfVoicing(a, 48 + a.rootNote + unten))
-                    for (const ChordTone& ton : *t) h.push_back(ton.pitch);
+                int bottom = -1;
+                for (int o = 0; o < 12 && bottom < 0; ++o)
+                    if (pitchClasses(a.intervals, -o) == pitchClasses(known->degrees)) bottom = o;
+                REQUIRE(bottom >= 0);
+                if (const auto t = tonesOfVoicing(a, 48 + a.rootNote + bottom))
+                    for (const ChordTone& tone : *t) h.push_back(tone.pitch);
             }
             REQUIRE(!h.empty());
             const int bass = *std::min_element(h.begin(), h.end()) % 12;
@@ -228,7 +228,7 @@ TEST_CASE("Loop Griffbild 26e-1: die Arten gegen die mitgelieferten Vorlagen")
                 // gerechnet (S-T4 a) und die Voicings (26b): aus denselben Abstaenden — der Name stimmt
                 if (bass == a.rootNote)
                 {
-                    (a.isChordDiagram() ? gerechnet : voicings) += 1;
+                    (a.isChordDiagram() ? computed : voicings) += 1;
                     REQUIRE(name.has_value());
                     if (name->bass >= 0)
                     {
@@ -245,44 +245,44 @@ TEST_CASE("Loop Griffbild 26e-1: die Arten gegen die mitgelieferten Vorlagen")
             }
             // chords-db: eine vollstaendige Lage mit dem Grundton im Bass heisst wie in der Quelle —
             // ausser eine Art davor bildet dieselben Klassen (7b9#5 und b13b9)
-            ++alle;
-            if (name && name->rootNote == a.rootNote && name->art == art) ++alleErkannt;
-            int imGriff = 0;
-            for (const int ton : h) imGriff |= 1 << (((ton - a.rootNote) % 12 + 12) % 12);
-            if (bass != a.rootNote || imGriff != klassen(bekannt->degrees) || a.art.contains(QLatin1Char('/'))) continue;
-            const ChordKind* erste = nullptr;
-            for (const ChordKind& andere : chordKinds())
-                if (klassen(andere.degrees) == imGriff)
+            ++all;
+            if (name && name->rootNote == a.rootNote && name->art == art) ++allDetected;
+            int inGrip = 0;
+            for (const int tone : h) inGrip |= 1 << (((tone - a.rootNote) % 12 + 12) % 12);
+            if (bass != a.rootNote || inGrip != pitchClasses(known->degrees) || a.art.contains(QLatin1Char('/'))) continue;
+            const ChordKind* first = nullptr;
+            for (const ChordKind& other : chordKinds())
+                if (pitchClasses(other.degrees) == inGrip)
                 {
-                    erste = &andere;
+                    first = &other;
                     break;
                 }
-            if (erste != bekannt) continue;
-            ++vollstaendig;
+            if (first != known) continue;
+            ++complete;
             CHECK(name == ChordName{a.rootNote, art, -1});
-            if (name == ChordName{a.rootNote, art, -1}) ++vollstaendigErkannt;
+            if (name == ChordName{a.rootNote, art, -1}) ++completelyDetected;
         }
     }
-    MESSAGE("gerechnet " << gerechnet << " (davon als Slash gehoert " << alsSlash << "), Voicings " << voicings << "; chords-db vollstaendig mit Grundton im Bass "
-                         << vollstaendigErkannt << " / " << vollstaendig << ", alle Lagen mit ihrem Namen erkannt " << alleErkannt
-                         << " / " << alle);
-    CHECK(gerechnet > 1000);
+    MESSAGE("computed " << computed << " (of these heard as slash " << alsSlash << "), Voicings " << voicings << "; chords-db complete with the root in the bass "
+                         << completelyDetected << " / " << complete << ", all placements recognized with their name " << allDetected
+                         << " / " << all);
+    CHECK(computed > 1000);
     CHECK(voicings >= 19 * 12);
-    CHECK(vollstaendig > 500);
+    CHECK(complete > 500);
 }
 
-TEST_CASE("Loop Griffbild 26e-1: verschoben auf dem Griffbrett")
+TEST_CASE("Loop chord diagram 26e-1: shifted on the fretboard")
 {
     // C-Dur offen x32010, zwei Buende hoeher: x54232 — die leeren Saiten werden gegriffen
-    const Chord c = griff({-1, 3, 2, 0, 1, 0}, {0, 3, 2, 0, 1, 0});
+    const Chord c = grip({-1, 3, 2, 0, 1, 0}, {0, 3, 2, 0, 1, 0});
     const std::optional<Chord> d = shiftedChordDiagram(c, 2);
     REQUIRE(d.has_value());
     CHECK(d->frets == std::vector<int>{-1, 5, 4, 2, 3, 2});
     CHECK(d->finger == c.finger);
-    CHECK(toeneVon(*d) == std::vector<int>{50, 54, 57, 62, 66});  // D-Dur
-    CHECK(detectChord(toeneVon(*d)) == ChordName{2, QStringLiteral("major"), -1});
+    CHECK(tonesOf(*d) == std::vector<int>{50, 54, 57, 62, 66});  // D-Dur
+    CHECK(detectChord(tonesOf(*d)) == ChordName{2, QStringLiteral("major"), -1});
     // das Barre wandert mit; unter den Sattel nicht
-    const Chord f = griff({1, 3, 3, 2, 1, 1}, {1, 3, 4, 2, 1, 1}, {1});
+    const Chord f = grip({1, 3, 3, 2, 1, 1}, {1, 3, 4, 2, 1, 1}, {1});
     CHECK(shiftedChordDiagram(f, 2)->barre == std::vector<int>{3});
     CHECK_FALSE(shiftedChordDiagram(f, -1).has_value());
     CHECK_FALSE(shiftedChordDiagram(c, kFretsMax).has_value());
@@ -291,124 +291,124 @@ TEST_CASE("Loop Griffbild 26e-1: verschoben auf dem Griffbrett")
     CHECK_FALSE(shiftedChordDiagram(v, 1).has_value());
     // dieselbe Regel wie in den Noten
     StringSet s;
-    s.openNote = kGitarre;
+    s.openNote = kGuitar;
     for (int n = 0; n < 6; ++n)
         CHECK(tonesOfChordDiagram(c, s, n).has_value() == shiftedChordDiagram(c, n).has_value());
 }
 
-TEST_CASE("Loop Griffbild 26e-1: welche Buende, wo die Punkte, was ein Klick trifft")
+TEST_CASE("Loop chord diagram 26e-1: which frets; where the dots are; what a click hits")
 {
-    CHECK(chordDiagramWindow(griff({-1, 3, 2, 0, 1, 0})) == ChordDiagramWindow{1, 4});
-    CHECK(chordDiagramWindow(griff({-1, -1, -1, -1, -1, -1})) == ChordDiagramWindow{1, 4});
-    CHECK(chordDiagramWindow(griff({8, 10, 10, 9, 8, 8})) == ChordDiagramWindow{8, 4});
-    CHECK(chordDiagramWindow(griff({-1, 3, 5, 5, 5, 3})) == ChordDiagramWindow{3, 4});
-    CHECK(chordDiagramWindow(griff({-1, 7, 0, 0, 12, 0})) == ChordDiagramWindow{7, 6});  // weit: so viele wie noetig
+    CHECK(chordDiagramWindow(grip({-1, 3, 2, 0, 1, 0})) == ChordDiagramWindow{1, 4});
+    CHECK(chordDiagramWindow(grip({-1, -1, -1, -1, -1, -1})) == ChordDiagramWindow{1, 4});
+    CHECK(chordDiagramWindow(grip({8, 10, 10, 9, 8, 8})) == ChordDiagramWindow{8, 4});
+    CHECK(chordDiagramWindow(grip({-1, 3, 5, 5, 5, 3})) == ChordDiagramWindow{3, 4});
+    CHECK(chordDiagramWindow(grip({-1, 7, 0, 0, 12, 0})) == ChordDiagramWindow{7, 6});  // weit: so viele wie noetig
 
-    const ChordDiagramPlacement lage(QRectF(20, 40, 100, 160), 6, ChordDiagramWindow{1, 4});
-    CHECK(lage.xOfString(0) == doctest::Approx(20));
-    CHECK(lage.xOfString(5) == doctest::Approx(120));
-    CHECK(lage.yOfLine(0) == doctest::Approx(40));   // der Sattel
-    CHECK(lage.yOfLine(4) == doctest::Approx(200));
-    CHECK(lage.point(1, 3).y() == doctest::Approx(140));  // zwischen der Linie unter dem 2. und dem 3. Bund
-    for (int saite = 0; saite < 6; ++saite)
-        for (int bund = 1; bund <= 4; ++bund)
-            CHECK(lage.hits(lage.point(saite, bund)) == ChordDiagramPlacement::Match{saite, bund});
-    CHECK(lage.hits(lage.top(2)) == ChordDiagramPlacement::Match{2, 0});
-    CHECK_FALSE(lage.hits(QPointF(0, 100)).has_value());
-    CHECK_FALSE(lage.hits(QPointF(70, 230)).has_value());
-    const ChordDiagramPlacement hoch(QRectF(0, 0, 100, 100), 6, ChordDiagramWindow{8, 4});
-    CHECK(hoch.hits(hoch.point(0, 8)) == ChordDiagramPlacement::Match{0, 8});
-    CHECK(hoch.hits(hoch.point(5, 11)) == ChordDiagramPlacement::Match{5, 11});
+    const ChordDiagramPlacement placement(QRectF(20, 40, 100, 160), 6, ChordDiagramWindow{1, 4});
+    CHECK(placement.xOfString(0) == doctest::Approx(20));
+    CHECK(placement.xOfString(5) == doctest::Approx(120));
+    CHECK(placement.yOfLine(0) == doctest::Approx(40));   // der Sattel
+    CHECK(placement.yOfLine(4) == doctest::Approx(200));
+    CHECK(placement.point(1, 3).y() == doctest::Approx(140));  // zwischen der Linie unter dem 2. und dem 3. Bund
+    for (int stringIndex = 0; stringIndex < 6; ++stringIndex)
+        for (int fret = 1; fret <= 4; ++fret)
+            CHECK(placement.hits(placement.point(stringIndex, fret)) == ChordDiagramPlacement::Match{stringIndex, fret});
+    CHECK(placement.hits(placement.top(2)) == ChordDiagramPlacement::Match{2, 0});
+    CHECK_FALSE(placement.hits(QPointF(0, 100)).has_value());
+    CHECK_FALSE(placement.hits(QPointF(70, 230)).has_value());
+    const ChordDiagramPlacement high(QRectF(0, 0, 100, 100), 6, ChordDiagramWindow{8, 4});
+    CHECK(high.hits(high.point(0, 8)) == ChordDiagramPlacement::Match{0, 8});
+    CHECK(high.hits(high.point(5, 11)) == ChordDiagramPlacement::Match{5, 11});
 }
 
-TEST_CASE("Loop Griffbild 26e-1: das Bild — Punkte, Barre, × und ○ (LUMIVIZ_GRIFFBILD_BILD)")
+TEST_CASE("Loop chord diagram 26e-1: the image — dots; barre; × and ○ (LUMIVIZ_GRIFFBILD_BILD)")
 {
-    Anwendung anwendung;
+    Application application;
     QPalette palette;
     palette.setColor(QPalette::Base, Qt::white);
     palette.setColor(QPalette::Text, Qt::black);
     palette.setColor(QPalette::Highlight, QColor(0x37, 0x8A, 0xDD));
     palette.setColor(QPalette::HighlightedText, Qt::white);
-    const auto male = [&](const Chord& a, ChordDiagramSize g, QSize groesse) {
-        QImage bild(groesse, QImage::Format_ARGB32);
-        bild.fill(Qt::white);
-        QPainter p(&bild);
-        drawChordDiagram(p, QRectF(QPointF(0, 0), QSizeF(groesse)), a, g, palette);
+    const auto male = [&](const Chord& a, ChordDiagramSize g, QSize size) {
+        QImage image(size, QImage::Format_ARGB32);
+        image.fill(Qt::white);
+        QPainter p(&image);
+        drawChordDiagram(p, QRectF(QPointF(0, 0), QSizeF(size)), a, g, palette);
         p.end();
-        return bild;
+        return image;
     };
-    const auto blau = [](QRgb farbe) { return qBlue(farbe) > 180 && qRed(farbe) < 120; };
+    const auto blue = [](QRgb color) { return qBlue(color) > 180 && qRed(color) < 120; };
 
     // C-Dur offen: Punkte auf A3, D2, B1, sonst nicht
-    const Chord c = griff({-1, 3, 2, 0, 1, 0}, {0, 3, 2, 0, 1, 0});
+    const Chord c = grip({-1, 3, 2, 0, 1, 0}, {0, 3, 2, 0, 1, 0});
     for (const ChordDiagramSize g : {ChordDiagramSize::Small, ChordDiagramSize::Large})
     {
-        const QSize groesse = g == ChordDiagramSize::Small ? QSize(56, 64) : QSize(160, 190);
-        const QImage bild = male(c, g, groesse);
-        const ChordDiagramPlacement lage = chordDiagramPlacementIn(QRectF(QPointF(0, 0), QSizeF(groesse)), c, g);
-        const auto bei = [&](QPointF o) { return bild.pixel(o.toPoint()); };
+        const QSize size = g == ChordDiagramSize::Small ? QSize(56, 64) : QSize(160, 190);
+        const QImage image = male(c, g, size);
+        const ChordDiagramPlacement placement = chordDiagramPlacementIn(QRectF(QPointF(0, 0), QSizeF(size)), c, g);
+        const auto at = [&](QPointF o) { return image.pixel(o.toPoint()); };
         // im Punkt, neben der Mitte (dort steht gross der Finger)
-        const QPointF neben(-lage.radius() * 0.7, 0.0);
-        CHECK(blau(bei(lage.point(1, 3) + neben)));
-        CHECK(blau(bei(lage.point(2, 2) + neben)));
-        CHECK(blau(bei(lage.point(4, 1) + neben)));
-        CHECK_FALSE(blau(bei(lage.point(3, 1) + neben)));
-        CHECK_FALSE(blau(bei(lage.point(0, 3) + neben)));
+        const QPointF beside(-placement.radius() * 0.7, 0.0);
+        CHECK(blue(at(placement.point(1, 3) + beside)));
+        CHECK(blue(at(placement.point(2, 2) + beside)));
+        CHECK(blue(at(placement.point(4, 1) + beside)));
+        CHECK_FALSE(blue(at(placement.point(3, 1) + beside)));
+        CHECK_FALSE(blue(at(placement.point(0, 3) + beside)));
         // × ueber der tiefen E-Saite: in der Mitte dunkel; ○ ueber der G-Saite: in der Mitte hell
-        int dunkel = 255;
+        int dark = 255;
         for (int dx = -1; dx <= 1; ++dx)
-            for (int dy = -1; dy <= 1; ++dy) dunkel = std::min(dunkel, qGray(bei(lage.top(0) + QPointF(dx, dy))));
-        CHECK(dunkel < 128);
-        CHECK(qGray(bei(lage.top(3))) > 200);
+            for (int dy = -1; dy <= 1; ++dy) dark = std::min(dark, qGray(at(placement.top(0) + QPointF(dx, dy))));
+        CHECK(dark < 128);
+        CHECK(qGray(at(placement.top(3))) > 200);
         // der Sattel ist dunkel, zwischen den Saiten
-        CHECK(qGray(bei(QPointF((lage.xOfString(2) + lage.xOfString(3)) / 2.0, lage.yOfLine(0)))) < 100);
+        CHECK(qGray(at(QPointF((placement.xOfString(2) + placement.xOfString(3)) / 2.0, placement.yOfLine(0)))) < 100);
     }
     // F-Dur mit Barre am 1. Bund: der Balken fuellt die Stelle zwischen den Saiten
-    const Chord f = griff({1, 3, 3, 2, 1, 1}, {1, 3, 4, 2, 1, 1}, {1});
+    const Chord f = grip({1, 3, 3, 2, 1, 1}, {1, 3, 4, 2, 1, 1}, {1});
     {
-        const QSize groesse(160, 190);
-        const QImage bild = male(f, ChordDiagramSize::Large, groesse);
-        const ChordDiagramPlacement lage = chordDiagramPlacementIn(QRectF(QPointF(0, 0), QSizeF(groesse)), f, ChordDiagramSize::Large);
-        const QPointF zwischen((lage.xOfString(3) + lage.xOfString(4)) / 2.0, lage.point(0, 1).y());
-        CHECK(blau(bild.pixel(zwischen.toPoint())));
+        const QSize size(160, 190);
+        const QImage image = male(f, ChordDiagramSize::Large, size);
+        const ChordDiagramPlacement placement = chordDiagramPlacementIn(QRectF(QPointF(0, 0), QSizeF(size)), f, ChordDiagramSize::Large);
+        const QPointF between((placement.xOfString(3) + placement.xOfString(4)) / 2.0, placement.point(0, 1).y());
+        CHECK(blue(image.pixel(between.toPoint())));
     }
     // ein Voicing zeichnet nichts
     {
         Chord v;
         v.intervals = {0, 4, 7};
-        const QImage bild = male(v, ChordDiagramSize::Large, QSize(60, 60));
-        CHECK(bild.pixel(30, 30) == qRgb(255, 255, 255));
+        const QImage image = male(v, ChordDiagramSize::Large, QSize(60, 60));
+        CHECK(image.pixel(30, 30) == qRgb(255, 255, 255));
     }
 
-    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_GRIFFBILD_BILD"); !ziel.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_GRIFFBILD_BILD"); !target.isEmpty())
     {
         // ein Bogen: die Lagen von C, Cm, C7, F und Bb der Gitarre — klein und gross
-        std::vector<Chord> zeigen;
+        std::vector<Chord> showWindow;
         for (const Chord& a : bundledChords())
             if (a.name.startsWith(QLatin1String("guitar/")) &&
                 (a.name.startsWith(QLatin1String("guitar/c_major_")) || a.name.startsWith(QLatin1String("guitar/c_minor_")) ||
                  a.name.startsWith(QLatin1String("guitar/c_7_")) || a.name.startsWith(QLatin1String("guitar/f_major_")) ||
                  a.name.startsWith(QLatin1String("guitar/bb_major_"))))
-                zeigen.push_back(a);
-        const int spalten = 5;
-        const QSize klein(64, 74);
-        const QSize gross(170, 200);
-        const int zeilen = (static_cast<int>(zeigen.size()) + spalten - 1) / spalten;
-        QImage bogen(spalten * (klein.width() + 8 + gross.width() + 16), zeilen * (gross.height() + 24), QImage::Format_ARGB32);
-        bogen.fill(Qt::white);
-        QPainter p(&bogen);
-        for (std::size_t i = 0; i < zeigen.size(); ++i)
+                showWindow.push_back(a);
+        const int columns = 5;
+        const QSize tiny(64, 74);
+        const QSize large(170, 200);
+        const int rows = (static_cast<int>(showWindow.size()) + columns - 1) / columns;
+        QImage sheet(columns * (tiny.width() + 8 + large.width() + 16), rows * (large.height() + 24), QImage::Format_ARGB32);
+        sheet.fill(Qt::white);
+        QPainter p(&sheet);
+        for (std::size_t i = 0; i < showWindow.size(); ++i)
         {
-            const int x = static_cast<int>(i % spalten) * (klein.width() + 8 + gross.width() + 16);
-            const int y = static_cast<int>(i / spalten) * (gross.height() + 24);
-            drawChordDiagram(p, QRectF(x, y + 18, klein.width(), klein.height()), zeigen[i], ChordDiagramSize::Small, palette);
-            drawChordDiagram(p, QRectF(x + klein.width() + 8, y + 18, gross.width(), gross.height()), zeigen[i],
+            const int x = static_cast<int>(i % columns) * (tiny.width() + 8 + large.width() + 16);
+            const int y = static_cast<int>(i / columns) * (large.height() + 24);
+            drawChordDiagram(p, QRectF(x, y + 18, tiny.width(), tiny.height()), showWindow[i], ChordDiagramSize::Small, palette);
+            drawChordDiagram(p, QRectF(x + tiny.width() + 8, y + 18, large.width(), large.height()), showWindow[i],
                              ChordDiagramSize::Large, palette);
             p.setPen(Qt::black);
-            p.drawText(QPointF(x + 2, y + 14), zeigen[i].title + QStringLiteral(" · ") + zeigen[i].name.section(QLatin1Char('/'), 1));
+            p.drawText(QPointF(x + 2, y + 14), showWindow[i].title + QStringLiteral(" · ") + showWindow[i].name.section(QLatin1Char('/'), 1));
         }
         p.end();
-        CHECK(bogen.save(ziel));
-        MESSAGE("Griffbilder: " << ziel.toStdString() << " (" << zeigen.size() << ")");
+        CHECK(sheet.save(target));
+        MESSAGE("Chord diagrams: " << target.toStdString() << " (" << showWindow.size() << ")");
     }
 }

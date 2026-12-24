@@ -17,78 +17,78 @@
 #include <cstdint>
 #include <vector>
 
-namespace papp
+namespace fake
 {
 
 /// `aufnahme` ist, was der Eingang liefert; `recordStop` gibt davon heraus,
 /// was bis dahin „angekommen" ist (`angekommen`).
-class AufnahmeEngine : public PappMischEngine
+class RecordingEngine : public FakeMixEngine
 {
 public:
-    std::vector<AudioDeviceInfo> eingaenge;
-    std::vector<float> aufnahme;   ///< Stereo
-    std::int64_t angekommen = 0;   ///< so viele Abtastwerte je Seite sind schon da
-    float pegel = 0.0f;
-    bool laeuft = false;
-    bool oeffnet = true;           ///< false = der Eingang laesst sich nicht oeffnen
-    QStringList rufe;
+    std::vector<AudioDeviceInfo> inputs;
+    std::vector<float> recording;   ///< Stereo
+    std::int64_t arrived = 0;   ///< so viele Abtastwerte je Seite sind schon da
+    float level = 0.0f;
+    bool running = false;
+    bool opens = true;           ///< false = der Eingang laesst sich nicht oeffnen
+    QStringList calls;
     IAudioGenerator* generator = nullptr;
     /// Stufe 15k-1: die Uhr der Aufnahme und ihre Marken — der Test legt Bloecke mit `block` an.
-    std::function<std::int64_t()> uhr;
-    std::vector<RecordClockMark> marken;
+    std::function<std::int64_t()> fakeClock;
+    std::vector<RecordClockMark> markers;
 
-    void setRecordClock(std::function<std::int64_t()> clock) override { uhr = std::move(clock); }
-    [[nodiscard]] std::vector<RecordClockMark> recordClockMarks() const override { return marken; }
+    void setRecordClock(std::function<std::int64_t()> clock) override { fakeClock = std::move(clock); }
+    [[nodiscard]] std::vector<RecordClockMark> recordClockMarks() const override { return markers; }
     /// Ein Block kommt an: `werte` (Stereo) haengen an die Aufnahme, und die Uhr wird gelesen.
-    void block(const std::vector<float>& werte)
+    void block(const std::vector<float>& values)
     {
-        aufnahme.insert(aufnahme.end(), werte.begin(), werte.end());
-        angekommen = static_cast<std::int64_t>(aufnahme.size() / 2);
-        if (uhr) marken.push_back({angekommen, uhr()});
+        recording.insert(recording.end(), values.begin(), values.end());
+        arrived = static_cast<std::int64_t>(recording.size() / 2);
+        if (fakeClock) markers.push_back({arrived, fakeClock()});
     }
 
-    [[nodiscard]] std::vector<AudioDeviceInfo> getRecordDevices() const override { return eingaenge; }
+    [[nodiscard]] std::vector<AudioDeviceInfo> getRecordDevices() const override { return inputs; }
     bool recordStart(int deviceId, int sampleRate, double maxSeconds) override
     {
-        rufe << QStringLiteral("start %1 %2 %3").arg(deviceId).arg(sampleRate).arg(maxSeconds);
-        if (!oeffnet) return false;
-        laeuft = true;
-        angekommen = 0;
-        marken.clear();
+        calls << QStringLiteral("start %1 %2 %3").arg(deviceId).arg(sampleRate).arg(maxSeconds);
+        if (!opens) return false;
+        running = true;
+        arrived = 0;
+        markers.clear();
         return true;
     }
-    [[nodiscard]] bool isRecording() const override { return laeuft; }
-    [[nodiscard]] std::int64_t recordedFrames() const override { return angekommen; }
-    [[nodiscard]] float recordLevel() override { return pegel; }
+    [[nodiscard]] bool isRecording() const override { return running; }
+    [[nodiscard]] std::int64_t recordedFrames() const override { return arrived; }
+    [[nodiscard]] float recordLevel() override { return level; }
     [[nodiscard]] std::vector<float> recordStop() override
     {
-        rufe << QStringLiteral("stop");
-        laeuft = false;
-        const auto zahl = static_cast<std::size_t>(2 * std::min<std::int64_t>(angekommen, static_cast<std::int64_t>(aufnahme.size() / 2)));
-        return std::vector<float>(aufnahme.begin(), aufnahme.begin() + static_cast<std::ptrdiff_t>(zahl));
+        calls << QStringLiteral("stop");
+        running = false;
+        const auto number = static_cast<std::size_t>(2 * std::min<std::int64_t>(arrived, static_cast<std::int64_t>(recording.size() / 2)));
+        return std::vector<float>(recording.begin(), recording.begin() + static_cast<std::ptrdiff_t>(number));
     }
-    [[nodiscard]] AudioStreamHandle mixerAddGenerator(AudioStreamHandle, IAudioGenerator* quelle) override
+    [[nodiscard]] AudioStreamHandle mixerAddGenerator(AudioStreamHandle, IAudioGenerator* source) override
     {
-        generator = quelle;
+        generator = source;
         Stream s;
-        s.datei = QStringLiteral("<generator>");
-        s.dauer = 1000000;
-        s.haelt = true;
+        s.file = QStringLiteral("<generator>");
+        s.duration = 1000000;
+        s.holds = true;
         m_streams.push_back(s);
-        protokoll << QStringLiteral("add generator");
-        return letzter();
+        log << QStringLiteral("add generator");
+        return last();
     }
     [[nodiscard]] int getSampleRate() const override { return 48000; }
 };
 
 /// Ein Eingang fuer `AufnahmeEngine::eingaenge`.
-inline AudioDeviceInfo eingang(int id, const QString& name, bool standard, bool mitschnitt = false)
+inline AudioDeviceInfo input(int id, const QString& name, bool standard, bool loopback = false)
 {
     AudioDeviceInfo info;
     info.id = id;
     info.name = name;
     info.isDefault = standard;
-    info.isLoopback = mitschnitt;
+    info.isLoopback = loopback;
     return info;
 }
 

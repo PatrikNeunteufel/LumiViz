@@ -74,23 +74,23 @@ using kp::eigenSolvers;
 
 /// K und M einer Kette aus `n` linearen Elementen der Laenge h (eingespannt an beiden Enden):
 /// K = tridiag(−1, 2, −1) / h, M = h/6 · tridiag(1, 4, 1). `ketten` gleiche Ketten ohne Kopplung.
-std::pair<kp::SparseMatrix, kp::SparseMatrix> kette(int n, int ketten = 1)
+std::pair<kp::SparseMatrix, kp::SparseMatrix> chain(int n, int chains = 1)
 {
     const double h = 1.0 / (n + 1);
-    const int gesamt = n * ketten;
-    std::vector<std::vector<int>> zeilen(static_cast<std::size_t>(gesamt));
-    for (int c = 0; c < ketten; ++c)
+    const int total = n * chains;
+    std::vector<std::vector<int>> rows(static_cast<std::size_t>(total));
+    for (int c = 0; c < chains; ++c)
         for (int i = 0; i < n; ++i)
         {
             const int g = c * n + i;
-            zeilen[g] = {g};
-            if (i + 1 < n) zeilen[g].push_back(g + 1);
+            rows[g] = {g};
+            if (i + 1 < n) rows[g].push_back(g + 1);
         }
-    auto kopie = zeilen;
+    auto copy = rows;
     kp::SparseMatrix k, m;
-    k.setPattern(gesamt, zeilen);
-    m.setPattern(gesamt, kopie);
-    for (int c = 0; c < ketten; ++c)
+    k.setPattern(total, rows);
+    m.setPattern(total, copy);
+    for (int c = 0; c < chains; ++c)
         for (int i = 0; i < n; ++i)
         {
             const int g = c * n + i;
@@ -106,7 +106,7 @@ std::pair<kp::SparseMatrix, kp::SparseMatrix> kette(int n, int ketten = 1)
 }
 
 /// Die geschlossene Loesung der Kette, aufsteigend, in Hz.
-std::vector<double> ketteFrequenzen(int n)
+std::vector<double> chainFrequencies(int n)
 {
     const double h = 1.0 / (n + 1);
     std::vector<double> f;
@@ -118,36 +118,36 @@ std::vector<double> ketteFrequenzen(int n)
     return f;
 }
 
-struct Lauf
+struct Run
 {
-    kp::EigenResult erg;
-    std::vector<kp::Mode> moden;
+    kp::EigenResult result;
+    std::vector<kp::Mode> modes;
 };
 
-Lauf loese(const kp::EigenSolver& l, const kp::SparseMatrix& k, const kp::SparseMatrix& m, double von, double bis)
+Run solve(const kp::EigenSolver& l, const kp::SparseMatrix& k, const kp::SparseMatrix& m, double from, double to)
 {
-    Lauf lauf;
+    Run run;
     kp::EigenJob a;
     a.k = &k;
     a.m = &m;
-    a.fromHz = von;
-    a.toHz = bis;
-    a.jeMode = [&](const kp::Mode& mode) { lauf.moden.push_back(mode); };
-    lauf.erg = l.solve(a);
-    return lauf;
+    a.fromHz = from;
+    a.toHz = to;
+    a.jeMode = [&](const kp::Mode& mode) { run.modes.push_back(mode); };
+    run.result = l.solve(a);
+    return run;
 }
 
 /// Groesste Abweichung von φiᵀMφj gegen δij.
-double orthoFehler(const std::vector<kp::Mode>& moden, const kp::SparseMatrix& m)
+double orthoError(const std::vector<kp::Mode>& modes, const kp::SparseMatrix& m)
 {
     double e = 0.0;
     std::vector<std::vector<double>> mphi;
-    for (const auto& mode : moden) mphi.push_back(m.times(mode.form));
-    for (std::size_t i = 0; i < moden.size(); ++i)
-        for (std::size_t j = 0; j < moden.size(); ++j)
+    for (const auto& mode : modes) mphi.push_back(m.times(mode.form));
+    for (std::size_t i = 0; i < modes.size(); ++i)
+        for (std::size_t j = 0; j < modes.size(); ++j)
         {
             double s = 0.0;
-            for (std::size_t q = 0; q < mphi[j].size(); ++q) s += moden[i].form[q] * mphi[j][q];
+            for (std::size_t q = 0; q < mphi[j].size(); ++q) s += modes[i].form[q] * mphi[j][q];
             e = std::max(e, std::abs(s - (i == j ? 1.0 : 0.0)));
         }
     return e;
@@ -155,31 +155,31 @@ double orthoFehler(const std::vector<kp::Mode>& moden, const kp::SparseMatrix& m
 
 /// Was jeder Lauf erfuellen muss: kein Fehler, Zahl wie gezaehlt und wie erwartet, aufsteigend,
 /// im Fenster, Formen wie Frequenzen, orthonormal, kleiner Rest.
-void pruefeLauf(const Lauf& lauf, const kp::SparseMatrix& m, double von, double bis, int erwartet)
+void checkRun(const Run& run, const kp::SparseMatrix& m, double from, double to, int expected)
 {
-    REQUIRE_MESSAGE(lauf.erg.errorText.empty(), lauf.erg.errorText);
-    CHECK(lauf.erg.inWindow == erwartet);
-    REQUIRE(static_cast<int>(lauf.erg.frequenciesHz.size()) == erwartet);
-    REQUIRE(lauf.moden.size() == lauf.erg.frequenciesHz.size());
-    CHECK(std::is_sorted(lauf.erg.frequenciesHz.begin(), lauf.erg.frequenciesHz.end()));
-    for (std::size_t i = 0; i < lauf.moden.size(); ++i)
+    REQUIRE_MESSAGE(run.result.errorText.empty(), run.result.errorText);
+    CHECK(run.result.inWindow == expected);
+    REQUIRE(static_cast<int>(run.result.frequenciesHz.size()) == expected);
+    REQUIRE(run.modes.size() == run.result.frequenciesHz.size());
+    CHECK(std::is_sorted(run.result.frequenciesHz.begin(), run.result.frequenciesHz.end()));
+    for (std::size_t i = 0; i < run.modes.size(); ++i)
     {
-        CHECK(lauf.moden[i].frequencyHz == lauf.erg.frequenciesHz[i]);
-        CHECK(lauf.moden[i].frequencyHz >= von);
-        CHECK(lauf.moden[i].frequencyHz < bis);
-        CHECK(static_cast<int>(lauf.moden[i].form.size()) == m.n);
+        CHECK(run.modes[i].frequencyHz == run.result.frequenciesHz[i]);
+        CHECK(run.modes[i].frequencyHz >= from);
+        CHECK(run.modes[i].frequencyHz < to);
+        CHECK(static_cast<int>(run.modes[i].form.size()) == m.n);
     }
-    CHECK(orthoFehler(lauf.moden, m) < 1e-8);
-    CHECK(lauf.erg.largestResidual < 1e-6);
-    CHECK(lauf.erg.factorizations > 0);
+    CHECK(orthoError(run.modes, m) < 1e-8);
+    CHECK(run.result.largestResidual < 1e-6);
+    CHECK(run.result.factorizations > 0);
 }
 
-int zahlIn(const std::vector<double>& f, double von, double bis)
+int countIn(const std::vector<double>& f, double from, double to)
 {
-    return static_cast<int>(std::count_if(f.begin(), f.end(), [&](double x) { return x >= von && x < bis; }));
+    return static_cast<int>(std::count_if(f.begin(), f.end(), [&](double x) { return x >= from && x < to; }));
 }
 
-kp::Material fichte()
+kp::Material spruce()
 {
     kp::Material m;
     m.name = "spruce";
@@ -194,7 +194,7 @@ kp::Material fichte()
 }
 
 /// Zwei gleiche Systeme ohne Kopplung (blockdiagonal): jeder Eigenwert doppelt.
-kp::SparseMatrix zweimal(const kp::SparseMatrix& a)
+kp::SparseMatrix twice(const kp::SparseMatrix& a)
 {
     kp::SparseMatrix b;
     b.n = 2 * a.n;
@@ -208,15 +208,15 @@ kp::SparseMatrix zweimal(const kp::SparseMatrix& a)
 }
 
 /// Die frei aufliegende Pruefplatte aus test_LoopKoerperPlatte: 0,3 × 0,2 m, 8 mm Fichte, k = 3.
-kp::PlateSystem pruefplatte()
+kp::PlateSystem testPlate()
 {
-    kp::MeshJob auftrag;
-    auftrag.outline = {{0.0, 0.0}, {0.3, 0.0}, {0.3, 0.2}, {0.0, 0.2}};
-    auftrag.edge = 0.04;
-    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(auftrag);
-    REQUIRE(netz.errorText.empty());
-    const kp::Material mat = fichte();
-    kp::PlateSystem s = kp::buildSystem(netz, kp::LagrangeTriangle(3),
+    kp::MeshJob job;
+    job.outline = {{0.0, 0.0}, {0.3, 0.0}, {0.3, 0.2}, {0.0, 0.2}};
+    job.edge = 0.04;
+    const kp::Mesh mesh = kp::MeshProviderCdt().createMesh(job);
+    REQUIRE(mesh.errorText.empty());
+    const kp::Material mat = spruce();
+    kp::PlateSystem s = kp::buildSystem(mesh, kp::LagrangeTriangle(3),
                                          [&](kp::Point2) {
                                              kp::Stiffness st = kp::rotated(mat, 0.0);
                                              st.h = 0.008;
@@ -228,7 +228,7 @@ kp::PlateSystem pruefplatte()
 }
 
 /// Alle Eigenfrequenzen dicht (nur fuer kleine Systeme).
-std::vector<double> dichtAlle(const kp::SparseMatrix& ks, const kp::SparseMatrix& ms)
+std::vector<double> denseAll(const kp::SparseMatrix& ks, const kp::SparseMatrix& ms)
 {
     const int n = ks.n;
     Eigen::MatrixXd k = Eigen::MatrixXd::Zero(n, n), m = Eigen::MatrixXd::Zero(n, n);
@@ -246,16 +246,16 @@ std::vector<double> dichtAlle(const kp::SparseMatrix& ks, const kp::SparseMatrix
 }
 
 /// Eine Grenze mitten zwischen zwei Moden.
-double zwischen(const std::vector<double>& f, std::size_t i)
+double interpolate(const std::vector<double>& f, std::size_t i)
 {
     return (f[i] + f[i + 1]) / 2.0;
 }
 
 /// Die Freiheitsgrade w an den Knoten, die den Stuetzpunkten am naechsten liegen.
-std::vector<int> stuetzpunkte(const kp::PlateSystem& s, const std::vector<kp::Point2>& punkte)
+std::vector<int> supportPoints(const kp::PlateSystem& s, const std::vector<kp::Point2>& points)
 {
-    std::vector<int> aus;
-    for (const auto& p : punkte)
+    std::vector<int> out;
+    for (const auto& p : points)
     {
         int best = -1;
         double d = 1e300;
@@ -268,17 +268,17 @@ std::vector<int> stuetzpunkte(const kp::PlateSystem& s, const std::vector<kp::Po
                 best = s.free[3 * q];
             }
         }
-        aus.push_back(best);
+        out.push_back(best);
     }
-    return aus;
+    return out;
 }
 
-QString werteDatei()
+QString valuesFile()
 {
-    return testpfade::qOrdner().filePath(QStringLiteral("werte/eigen_pruefplatte.txt"));
+    return testpaths::qFolder().filePath(QStringLiteral("werte/eigen_pruefplatte.txt"));
 }
 
-double spitzeMB()
+double peakMB()
 {
 #ifdef _WIN32
     PROCESS_MEMORY_COUNTERS pmc{};
@@ -289,82 +289,82 @@ double spitzeMB()
 
 }  // namespace
 
-TEST_CASE("Loop Koerper 31c-4 Eigen Kette")
+TEST_CASE("Loop body 31c-4 Eigen chain")
 {
     const int n = 1500;
-    const auto [k, m] = kette(n);
-    const auto soll = ketteFrequenzen(n);
+    const auto [k, m] = chain(n);
+    const auto target = chainFrequencies(n);
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
         // von unten bis zwischen Mode 200 und 201
         {
-            const double bis = zwischen(soll, 199);
-            const Lauf lauf = loese(*l, k, m, 0.0, bis);
-            pruefeLauf(lauf, m, 0.0, bis, 200);
-            for (std::size_t i = 0; i < lauf.erg.frequenciesHz.size(); ++i)
-                CHECK(lauf.erg.frequenciesHz[i] == doctest::Approx(soll[i]).epsilon(1e-9));
-            MESSAGE(l->name(), ": Kette ", n, ", 200 Moden von unten, ", lauf.erg.factorizations, " Zerlegungen, Rest ",
-                    lauf.erg.largestResidual, ", ", lauf.erg.seconds, " s");
+            const double to = interpolate(target, 199);
+            const Run run = solve(*l, k, m, 0.0, to);
+            checkRun(run, m, 0.0, to, 200);
+            for (std::size_t i = 0; i < run.result.frequenciesHz.size(); ++i)
+                CHECK(run.result.frequenciesHz[i] == doctest::Approx(target[i]).epsilon(1e-9));
+            MESSAGE(l->name(), ": chain ", n, ", 200 modes from the bottom, ", run.result.factorizations, " decompositions, residual ",
+                    run.result.largestResidual, ", ", run.result.seconds, " s");
         }
         // mitten im Spektrum: Mode 701 bis 950
         {
-            const double von = zwischen(soll, 699), bis = zwischen(soll, 949);
-            const Lauf lauf = loese(*l, k, m, von, bis);
-            pruefeLauf(lauf, m, von, bis, 250);
-            for (std::size_t i = 0; i < lauf.erg.frequenciesHz.size(); ++i)
-                CHECK(lauf.erg.frequenciesHz[i] == doctest::Approx(soll[700 + i]).epsilon(1e-9));
+            const double from = interpolate(target, 699), to = interpolate(target, 949);
+            const Run run = solve(*l, k, m, from, to);
+            checkRun(run, m, from, to, 250);
+            for (std::size_t i = 0; i < run.result.frequenciesHz.size(); ++i)
+                CHECK(run.result.frequenciesHz[i] == doctest::Approx(target[700 + i]).epsilon(1e-9));
         }
     }
 }
 
-TEST_CASE("Loop Koerper 31c-4 Eigen doppelt")
+TEST_CASE("Loop body 31c-4 Eigen double")
 {
     // zwei gleiche Ketten: jeder Eigenwert zweimal — eine Grenze zwischen den Paaren, beide kommen
     const int n = 600;
-    const auto [k, m] = kette(n, 2);
-    const auto soll = ketteFrequenzen(n);
+    const auto [k, m] = chain(n, 2);
+    const auto target = chainFrequencies(n);
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
-        const double bis = zwischen(soll, 89);
-        const Lauf lauf = loese(*l, k, m, 0.0, bis);
-        pruefeLauf(lauf, m, 0.0, bis, 180);
-        for (std::size_t i = 0; i < lauf.erg.frequenciesHz.size(); ++i)
-            CHECK(lauf.erg.frequenciesHz[i] == doctest::Approx(soll[i / 2]).epsilon(1e-9));
+        const double to = interpolate(target, 89);
+        const Run run = solve(*l, k, m, 0.0, to);
+        checkRun(run, m, 0.0, to, 180);
+        for (std::size_t i = 0; i < run.result.frequenciesHz.size(); ++i)
+            CHECK(run.result.frequenciesHz[i] == doctest::Approx(target[i / 2]).epsilon(1e-9));
     }
 }
 
-TEST_CASE("Loop Koerper 31c-4 Eigen Pruefplatte")
+TEST_CASE("Loop body 31c-4 Eigen test plate")
 {
-    const kp::PlateSystem s = pruefplatte();
-    const auto dicht = dichtAlle(s.k, s.m);
+    const kp::PlateSystem s = testPlate();
+    const auto dense = denseAll(s.k, s.m);
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
         // die ersten 60 Moden
-        const double bis = zwischen(dicht, 59);
-        const Lauf lauf = loese(*l, s.k, s.m, 0.0, bis);
-        pruefeLauf(lauf, s.m, 0.0, bis, zahlIn(dicht, 0.0, bis));
-        for (std::size_t i = 0; i < lauf.erg.frequenciesHz.size(); ++i)
-            CHECK(lauf.erg.frequenciesHz[i] == doctest::Approx(dicht[i]).epsilon(1e-8));
-        MESSAGE(l->name(), ": Pruefplatte ", s.k.n, " Groessen, ", lauf.erg.frequenciesHz.size(), " Moden bis ", bis, " Hz, ",
-                lauf.erg.factorizations, " Zerlegungen, Rest ", lauf.erg.largestResidual, ", ", lauf.erg.seconds, " s");
+        const double to = interpolate(dense, 59);
+        const Run run = solve(*l, s.k, s.m, 0.0, to);
+        checkRun(run, s.m, 0.0, to, countIn(dense, 0.0, to));
+        for (std::size_t i = 0; i < run.result.frequenciesHz.size(); ++i)
+            CHECK(run.result.frequenciesHz[i] == doctest::Approx(dense[i]).epsilon(1e-8));
+        MESSAGE(l->name(), ": test plate ", s.k.n, " unknowns, ", run.result.frequenciesHz.size(), " modes up to ", to, " Hz, ",
+                run.result.factorizations, " decompositions, residual ", run.result.largestResidual, ", ", run.result.seconds, " s");
         // mitten im Spektrum: Mode 41 bis 120
-        const double von2 = zwischen(dicht, 39), bis2 = zwischen(dicht, 119);
-        const Lauf mitte = loese(*l, s.k, s.m, von2, bis2);
-        pruefeLauf(mitte, s.m, von2, bis2, zahlIn(dicht, von2, bis2));
-        for (std::size_t i = 0; i < mitte.erg.frequenciesHz.size(); ++i)
-            CHECK(mitte.erg.frequenciesHz[i] == doctest::Approx(dicht[40 + i]).epsilon(1e-8));
+        const double from2 = interpolate(dense, 39), to2 = interpolate(dense, 119);
+        const Run center = solve(*l, s.k, s.m, from2, to2);
+        checkRun(center, s.m, from2, to2, countIn(dense, from2, to2));
+        for (std::size_t i = 0; i < center.result.frequenciesHz.size(); ++i)
+            CHECK(center.result.frequenciesHz[i] == doctest::Approx(dense[40 + i]).epsilon(1e-8));
     }
 }
 
-TEST_CASE("Loop Koerper 31c-4 Eigen Bezugswerte")
+TEST_CASE("Loop body 31c-4 Eigen reference values")
 {
     // der Bezug fuer den Vergleich alt gegen neu (BM5-1 a): Frequenzen und Form an Stuetzpunkten
-    const kp::PlateSystem s = pruefplatte();
-    const auto stuetzen = stuetzpunkte(s, {{0.07, 0.05}, {0.15, 0.1}, {0.21, 0.06}, {0.11, 0.15}, {0.26, 0.17}});
-    const int moden = 20;
+    const kp::PlateSystem s = testPlate();
+    const auto samplePoints = supportPoints(s, {{0.07, 0.05}, {0.15, 0.1}, {0.21, 0.06}, {0.11, 0.15}, {0.26, 0.17}});
+    const int modes = 20;
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
@@ -372,63 +372,63 @@ TEST_CASE("Loop Koerper 31c-4 Eigen Bezugswerte")
         a.k = &s.k;
         a.m = &s.m;
         a.toHz = 4000.0;
-        std::vector<std::vector<double>> formen;
+        std::vector<std::vector<double>> shapes;
         a.jeMode = [&](const kp::Mode& mode) {
-            if (static_cast<int>(formen.size()) >= moden) return;
+            if (static_cast<int>(shapes.size()) >= modes) return;
             std::vector<double> w;
-            for (const int q : stuetzen) w.push_back(mode.form[static_cast<std::size_t>(q)]);
+            for (const int q : samplePoints) w.push_back(mode.form[static_cast<std::size_t>(q)]);
             // Vorzeichen: der betragsgroesste Stuetzwert positiv
-            const auto groesster = std::max_element(w.begin(), w.end(), [](double x, double y) { return std::abs(x) < std::abs(y); });
-            if (*groesster < 0.0)
+            const auto largest = std::max_element(w.begin(), w.end(), [](double x, double y) { return std::abs(x) < std::abs(y); });
+            if (*largest < 0.0)
                 for (double& x : w) x = -x;
-            formen.push_back(w);
+            shapes.push_back(w);
         };
-        const kp::EigenResult erg = l->solve(a);
-        REQUIRE_MESSAGE(erg.errorText.empty(), erg.errorText);
-        REQUIRE(static_cast<int>(formen.size()) == moden);
+        const kp::EigenResult result = l->solve(a);
+        REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
+        REQUIRE(static_cast<int>(shapes.size()) == modes);
 
         if (qEnvironmentVariableIntValue("LUMIVIZ_EIGEN_WERTE_SCHREIBEN") == 1)
         {
-            QFile datei(werteDatei());
-            REQUIRE(datei.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
-            QTextStream aus(&datei);
-            aus.setRealNumberPrecision(14);
-            aus << "# Pruefplatte 0,3 x 0,2 m, 8 mm Fichte, frei aufliegend, k = 3 (" << QString::fromStdString(l->name())
+            QFile file(valuesFile());
+            REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
+            QTextStream out(&file);
+            out.setRealNumberPrecision(14);
+            out << "# Pruefplatte 0,3 x 0,2 m, 8 mm Fichte, frei aufliegend, k = 3 (" << QString::fromStdString(l->name())
                 << ") - geschrieben von test_LoopKoerperEigen.cpp (LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1)\n";
-            aus << "# je Mode: Frequenz in Hz, dann w an fuenf Stuetzpunkten (M-normiert, der groesste positiv)\n";
-            for (int i = 0; i < moden; ++i)
+            out << "# je Mode: Frequenz in Hz, dann w an fuenf Stuetzpunkten (M-normiert, der groesste positiv)\n";
+            for (int i = 0; i < modes; ++i)
             {
-                aus << erg.frequenciesHz[static_cast<std::size_t>(i)];
-                for (const double w : formen[static_cast<std::size_t>(i)]) aus << ' ' << w;
-                aus << '\n';
+                out << result.frequenciesHz[static_cast<std::size_t>(i)];
+                for (const double w : shapes[static_cast<std::size_t>(i)]) out << ' ' << w;
+                out << '\n';
             }
-            MESSAGE("eigen_pruefplatte.txt neu geschrieben");
+            MESSAGE("eigen_pruefplatte.txt written anew");
             break;  // nur die erste Umsetzung schreibt
         }
-        QFile datei(werteDatei());
-        REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly | QIODevice::Text),
-                        "werte/eigen_pruefplatte.txt fehlt — mit LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1 schreiben");
+        QFile file(valuesFile());
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly | QIODevice::Text),
+                        "werte/eigen_pruefplatte.txt missing — write it with LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1");
         int i = 0;
-        while (!datei.atEnd() && i < moden)
+        while (!file.atEnd() && i < modes)
         {
-            const QString zeile = QString::fromUtf8(datei.readLine()).trimmed();
-            if (zeile.startsWith(QLatin1Char('#')) || zeile.isEmpty()) continue;
-            const QStringList teile = zeile.split(QLatin1Char(' '));
-            REQUIRE(teile.size() == 1 + static_cast<int>(stuetzen.size()));
+            const QString row = QString::fromUtf8(file.readLine()).trimmed();
+            if (row.startsWith(QLatin1Char('#')) || row.isEmpty()) continue;
+            const QStringList parts = row.split(QLatin1Char(' '));
+            REQUIRE(parts.size() == 1 + static_cast<int>(samplePoints.size()));
             CAPTURE(i);
-            CHECK(erg.frequenciesHz[static_cast<std::size_t>(i)] == doctest::Approx(teile[0].toDouble()).epsilon(1e-7));
-            const auto& w = formen[static_cast<std::size_t>(i)];
-            double skala = 0.0;
-            for (const double x : w) skala = std::max(skala, std::abs(x));
+            CHECK(result.frequenciesHz[static_cast<std::size_t>(i)] == doctest::Approx(parts[0].toDouble()).epsilon(1e-7));
+            const auto& w = shapes[static_cast<std::size_t>(i)];
+            double scale = 0.0;
+            for (const double x : w) scale = std::max(scale, std::abs(x));
             for (std::size_t j = 0; j < w.size(); ++j)
-                CHECK(w[j] == doctest::Approx(teile[static_cast<int>(j) + 1].toDouble()).epsilon(1e-5).scale(skala));
+                CHECK(w[j] == doctest::Approx(parts[static_cast<int>(j) + 1].toDouble()).epsilon(1e-5).scale(scale));
             ++i;
         }
-        CHECK(i == moden);
+        CHECK(i == modes);
     }
 }
 
-TEST_CASE("Loop Koerper 31c-8 Eigen Nachschaerfen (RS1 a)")
+TEST_CASE("Loop body 31c-8 Eigen refinement (RS1 a)")
 {
     // Spectra mit einem Fenster in einem Schritt und einer Grenze des Rests strenger, als Lanczos sie an der
     // Pruefplatte von sich aus trifft (dort bis 6·10⁻¹⁰; die Rundung selbst laesst rund 2,5·10⁻¹⁰) — der Loeser
@@ -438,45 +438,45 @@ TEST_CASE("Loop Koerper 31c-8 Eigen Nachschaerfen (RS1 a)")
     kp::EigenSolverSpectra l;
     l.modesPerStep = 1000;
     l.residualLimit = 4e-10;
-    const kp::PlateSystem s = pruefplatte();
-    const auto dicht = dichtAlle(s.k, s.m);
-    const kp::SparseMatrix k2 = zweimal(s.k), m2 = zweimal(s.m);
-    for (const int kopien : {1, 2})
+    const kp::PlateSystem s = testPlate();
+    const auto dense = denseAll(s.k, s.m);
+    const kp::SparseMatrix k2 = twice(s.k), m2 = twice(s.m);
+    for (const int copies : {1, 2})
     {
-        CAPTURE(kopien);
-        const kp::SparseMatrix& k = kopien == 1 ? s.k : k2;
-        const kp::SparseMatrix& m = kopien == 1 ? s.m : m2;
-        const int zahl = 60 * kopien;
-        Lauf x;
+        CAPTURE(copies);
+        const kp::SparseMatrix& k = copies == 1 ? s.k : k2;
+        const kp::SparseMatrix& m = copies == 1 ? s.m : m2;
+        const int number = 60 * copies;
+        Run x;
         kp::EigenJob a;
         a.k = &k;
         a.m = &m;
-        a.toHz = zwischen(dicht, 59);
-        a.jeMode = [&](const kp::Mode& mode) { x.moden.push_back(mode); };
-        x.erg = l.solve(a);
-        REQUIRE_MESSAGE(x.erg.errorText.empty(), x.erg.errorText);
-        MESSAGE(std::string(kopien == 1 ? "Pruefplatte: " : "zwei Platten: "), x.erg.refinedCount, " von ",
-                x.erg.frequenciesHz.size(), " Moden nachgeschaerft, Rest ", x.erg.largestResidual, ", ", x.erg.factorizations,
-                " Zerlegungen");
-        CHECK(x.erg.refinedCount > 0);
-        CHECK(x.erg.largestResidual <= 4e-10);
-        REQUIRE(static_cast<int>(x.erg.frequenciesHz.size()) == zahl);
-        CHECK(std::is_sorted(x.erg.frequenciesHz.begin(), x.erg.frequenciesHz.end()));
-        for (int i = 0; i < zahl; ++i)
-            CHECK(x.erg.frequenciesHz[static_cast<std::size_t>(i)] == doctest::Approx(dicht[static_cast<std::size_t>(i / kopien)]).epsilon(1e-8));
-        CHECK(orthoFehler(x.moden, m) < 1e-8);
+        a.toHz = interpolate(dense, 59);
+        a.jeMode = [&](const kp::Mode& mode) { x.modes.push_back(mode); };
+        x.result = l.solve(a);
+        REQUIRE_MESSAGE(x.result.errorText.empty(), x.result.errorText);
+        MESSAGE(std::string(copies == 1 ? "test plate: " : "two plates: "), x.result.refinedCount, " of ",
+                x.result.frequenciesHz.size(), " modes refined, residual ", x.result.largestResidual, ", ", x.result.factorizations,
+                " decompositions");
+        CHECK(x.result.refinedCount > 0);
+        CHECK(x.result.largestResidual <= 4e-10);
+        REQUIRE(static_cast<int>(x.result.frequenciesHz.size()) == number);
+        CHECK(std::is_sorted(x.result.frequenciesHz.begin(), x.result.frequenciesHz.end()));
+        for (int i = 0; i < number; ++i)
+            CHECK(x.result.frequenciesHz[static_cast<std::size_t>(i)] == doctest::Approx(dense[static_cast<std::size_t>(i / copies)]).epsilon(1e-8));
+        CHECK(orthoError(x.modes, m) < 1e-8);
     }
     // mit der Grenze aus EG2 a und der Toleranz der Vorgabe schaerft die Pruefplatte nichts nach (bitgleich wie vorher)
     {
-        const Lauf x = loese(kp::EigenSolverSpectra{}, s.k, s.m, 0.0, 4000.0);
-        REQUIRE_MESSAGE(x.erg.errorText.empty(), x.erg.errorText);
-        CHECK(x.erg.refinedCount == 0);
+        const Run x = solve(kp::EigenSolverSpectra{}, s.k, s.m, 0.0, 4000.0);
+        REQUIRE_MESSAGE(x.result.errorText.empty(), x.result.errorText);
+        CHECK(x.result.refinedCount == 0);
     }
 }
 
-TEST_CASE("Loop Koerper 31c-4 Eigen Fehler und Abbruch")
+TEST_CASE("Loop body 31c-4 Eigen error and cancel")
 {
-    const auto [k, m] = kette(300);
+    const auto [k, m] = chain(300);
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
@@ -490,10 +490,10 @@ TEST_CASE("Loop Koerper 31c-4 Eigen Fehler und Abbruch")
         a.k = nullptr;
         CHECK_FALSE(l->solve(a).errorText.empty());  // ohne K
         // anderes Muster
-        auto [k2, m2] = kette(300);
-        std::vector<std::vector<int>> zeilen(300);
-        for (int i = 0; i < 300; ++i) zeilen[static_cast<std::size_t>(i)] = {i};
-        m2.setPattern(300, zeilen);
+        auto [k2, m2] = chain(300);
+        std::vector<std::vector<int>> rows(300);
+        for (int i = 0; i < 300; ++i) rows[static_cast<std::size_t>(i)] = {i};
+        m2.setPattern(300, rows);
         for (int i = 0; i < 300; ++i) m2.add(i, i, 1.0);
         a.k = &k2;
         a.m = &m2;
@@ -501,59 +501,59 @@ TEST_CASE("Loop Koerper 31c-4 Eigen Fehler und Abbruch")
         // abgebrochen
         a.k = &k;
         a.m = &m;
-        a.toHz = ketteFrequenzen(300)[150];
-        int gefragt = 0;
-        a.keepGoing = [&](double) { return ++gefragt < 2; };
-        const kp::EigenResult erg = l->solve(a);
-        CHECK(erg.errorText == "cancelled");
-        CHECK(gefragt == 2);
+        a.toHz = chainFrequencies(300)[150];
+        int asked = 0;
+        a.keepGoing = [&](double) { return ++asked < 2; };
+        const kp::EigenResult result = l->solve(a);
+        CHECK(result.errorText == "cancelled");
+        CHECK(asked == 2);
         // nichts im Fenster: kein Fehler, keine Mode
-        const auto soll = ketteFrequenzen(300);
+        const auto target = chainFrequencies(300);
         a.keepGoing = {};
-        a.fromHz = soll[10] * 1.0000001;
-        a.toHz = soll[11] * 0.9999999;
-        const kp::EigenResult leer = l->solve(a);
-        CHECK(leer.errorText.empty());
-        CHECK(leer.inWindow == 0);
-        CHECK(leer.frequenciesHz.empty());
+        a.fromHz = target[10] * 1.0000001;
+        a.toHz = target[11] * 0.9999999;
+        const kp::EigenResult emptyResult = l->solve(a);
+        CHECK(emptyResult.errorText.empty());
+        CHECK(emptyResult.inWindow == 0);
+        CHECK(emptyResult.frequenciesHz.empty());
     }
 }
 
-TEST_CASE("Loop Koerper 31c-4 Eigen Messung Steinway D")
+TEST_CASE("Loop body 31c-4 Eigen measurement Steinway D")
 {
-    const double bisHz = qEnvironmentVariable("LUMIVIZ_EIGEN_MESSUNG").toDouble();
-    if (!(bisHz > 0.0))
+    const double toHz = qEnvironmentVariable("LUMIVIZ_EIGEN_MESSUNG").toDouble();
+    if (!(toHz > 0.0))
     {
-        MESSAGE("LUMIVIZ_EIGEN_MESSUNG=<Hz> rechnet den Steinway D (Netz bis 5 kHz, k = 3) bis zu dieser Frequenz");
+        MESSAGE("LUMIVIZ_EIGEN_MESSUNG=<Hz> computes the Steinway D (mesh up to 5 kHz, k = 3) up to this frequency");
         return;
     }
     kp::BuildPlan plan;
     REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
-                    "die Test-Exe aus dem Projekt-Root starten");
-    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(kp::meshJob(plan, 5000.0));
-    REQUIRE(netz.errorText.empty());
+                    "start the test exe from the project root");
+    const kp::Mesh mesh = kp::MeshProviderCdt().createMesh(kp::meshJob(plan, 5000.0));
+    REQUIRE(mesh.errorText.empty());
     const kp::PlateSystem s =
-        kp::buildSystem(netz, kp::LagrangeTriangle(3), plan);
+        kp::buildSystem(mesh, kp::LagrangeTriangle(3), plan);
     REQUIRE_MESSAGE(s.errorText.empty(), s.errorText);
-    MESSAGE("Steinway D: ", s.k.n, " Groessen, Spitze vor dem Loeser ", spitzeMB(), " MB");
+    MESSAGE("Steinway D: ", s.k.n, " unknowns, peak before the solver ", peakMB(), " MB");
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
         kp::EigenJob a;
         a.k = &s.k;
         a.m = &s.m;
-        a.toHz = bisHz;
-        std::vector<double> ersteFrequenzen;
+        a.toHz = toHz;
+        std::vector<double> firstFrequencies;
         a.jeMode = [&](const kp::Mode& mode) {
-            if (ersteFrequenzen.size() < 10) ersteFrequenzen.push_back(mode.frequencyHz);
+            if (firstFrequencies.size() < 10) firstFrequencies.push_back(mode.frequencyHz);
         };
-        const kp::EigenResult erg = l->solve(a);
-        REQUIRE_MESSAGE(erg.errorText.empty(), erg.errorText);
-        CHECK(static_cast<int>(erg.frequenciesHz.size()) == erg.inWindow);
-        std::string erste;
-        for (const double f : ersteFrequenzen) erste += std::to_string(f) + " ";
-        MESSAGE(l->name(), ": bis ", bisHz, " Hz ", erg.frequenciesHz.size(), " Moden (gezaehlt ", erg.inWindow, "), ", erg.factorizations,
-                " Zerlegungen (", erg.decompositionSeconds, " s), Rest ", erg.largestResidual, ", ", erg.seconds, " s, Spitze ", spitzeMB(),
-                " MB; erste Frequenzen ", erste);
+        const kp::EigenResult result = l->solve(a);
+        REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
+        CHECK(static_cast<int>(result.frequenciesHz.size()) == result.inWindow);
+        std::string first;
+        for (const double f : firstFrequencies) first += std::to_string(f) + " ";
+        MESSAGE(l->name(), ": up to ", toHz, " Hz ", result.frequenciesHz.size(), " modes (counted ", result.inWindow, "), ", result.factorizations,
+                " decompositions (", result.decompositionSeconds, " s), residual ", result.largestResidual, ", ", result.seconds, " s, peak ", peakMB(),
+                " MB; first frequencies ", first);
     }
 }

@@ -35,9 +35,9 @@ namespace shape = lumi::shape;
 namespace
 {
 
-QByteArray svg(const char* rumpf, const char* viewBox = "0 0 100 100")
+QByteArray svg(const char* svgBody, const char* viewBox = "0 0 100 100")
 {
-    return QByteArray("<svg xmlns='http://www.w3.org/2000/svg' viewBox='") + viewBox + "'>" + rumpf + "</svg>";
+    return QByteArray("<svg xmlns='http://www.w3.org/2000/svg' viewBox='") + viewBox + "'>" + svgBody + "</svg>";
 }
 
 /// Wie potrace schreibt: eine Gruppe mit y nach oben, ein Pfad mit Umriss und Loch.
@@ -46,27 +46,27 @@ const char* const kPotrace =
     "<path d='M100 100 L900 100 L900 900 L100 900 Z M300 300 L700 300 L700 700 L300 700 Z'/></g>";
 
 /// `zahl` Quadrate, jedes groesser als das vorige.
-QByteArray quadrate(int zahl)
+QByteArray squares(int number)
 {
-    std::string rumpf;
-    for (int i = 0; i < zahl; ++i)
-        rumpf += "<rect x='" + std::to_string(i * 14) + "' y='0' width='" + std::to_string(i + 1) + "' height='" +
+    std::string svgBody;
+    for (int i = 0; i < number; ++i)
+        svgBody += "<rect x='" + std::to_string(i * 14) + "' y='0' width='" + std::to_string(i + 1) + "' height='" +
                  std::to_string(i + 1) + "' fill='#ff0000'/>";
-    return svg(rumpf.c_str(), "0 0 1000 100");
+    return svg(svgBody.c_str(), "0 0 1000 100");
 }
 
-QString schreibe(const QTemporaryDir& ordner, const char* name, const QByteArray& inhalt)
+QString write(const QTemporaryDir& folder, const char* name, const QByteArray& content)
 {
-    const QString pfad = QDir(ordner.path()).filePath(QLatin1String(name));
-    QFile datei(pfad);
-    REQUIRE(datei.open(QIODevice::WriteOnly));
-    datei.write(inhalt);
-    return pfad;
+    const QString filePath = QDir(folder.path()).filePath(QLatin1String(name));
+    QFile file(filePath);
+    REQUIRE(file.open(QIODevice::WriteOnly));
+    file.write(content);
+    return filePath;
 }
 
 }  // namespace
 
-TEST_CASE("Shape SVG: Teilpfade werden Konturen — Lage, Loecher, offene Linien, Farbe, unsichtbares faellt weg")
+TEST_CASE("Shape SVG: subpaths become contours — placement; holes; open lines; color; invisible parts drop out")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -74,24 +74,24 @@ TEST_CASE("Shape SVG: Teilpfade werden Konturen — Lage, Loecher, offene Linien
     QApplication app{argc, argv};
 
     // --- ein Pfad mit Kurven (wie shape-heart.svg in asset/shapes): eine Kontur, Kurven bleiben Kurven
-    const shape::SvgContours herz = shape::svgContours(svg(
+    const shape::SvgContours heart = shape::svgContours(svg(
         "<path d='M438.82 41.18c-54.9-54.9-143.92-54.9-198.82 0-54.9-54.9-143.92-54.9-198.82 0-54.9 54.9-54.9 143.92 0 198.82L240 "
         "438.82 438.82 240c54.9-54.9 54.9-143.92 0-198.82Z' fill='#808'></path>",
         "0 0 480 438.82"));
-    REQUIRE(herz.loaded);
-    REQUIRE(herz.parts.size() == 1);
-    CHECK(herz.frame == QRectF(0.0, 0.0, 480.0, 438.82));
-    CHECK(herz.parts[0].color.isEmpty());  // eine Farbe fuer alle: die der Reihe (O3 a)
-    CHECK_FALSE(herz.parts[0].open);
-    CHECK(herz.parts[0].selected);
-    const QRectF lage = herz.parts[0].path.boundingRect();
-    CHECK(lage.left() == doctest::Approx(0.0).epsilon(0.01));
-    CHECK(lage.right() == doctest::Approx(480.0).epsilon(0.01));
-    CHECK(lage.bottom() == doctest::Approx(438.82).epsilon(0.01));
-    bool kurve = false;
-    for (int i = 0; i < herz.parts[0].path.elementCount(); ++i)
-        kurve = kurve || herz.parts[0].path.elementAt(i).type == QPainterPath::CurveToElement;
-    CHECK(kurve);
+    REQUIRE(heart.loaded);
+    REQUIRE(heart.parts.size() == 1);
+    CHECK(heart.frame == QRectF(0.0, 0.0, 480.0, 438.82));
+    CHECK(heart.parts[0].color.isEmpty());  // eine Farbe fuer alle: die der Reihe (O3 a)
+    CHECK_FALSE(heart.parts[0].open);
+    CHECK(heart.parts[0].selected);
+    const QRectF placement = heart.parts[0].path.boundingRect();
+    CHECK(placement.left() == doctest::Approx(0.0).epsilon(0.01));
+    CHECK(placement.right() == doctest::Approx(480.0).epsilon(0.01));
+    CHECK(placement.bottom() == doctest::Approx(438.82).epsilon(0.01));
+    bool curve = false;
+    for (int i = 0; i < heart.parts[0].path.elementCount(); ++i)
+        curve = curve || heart.parts[0].path.elementAt(i).type == QPainterPath::CurveToElement;
+    CHECK(curve);
 
     // --- wie potrace: y nach oben in einer Gruppe, Umriss und Loch in einem Pfad — zwei Konturen, an ihrer Stelle
     const shape::SvgContours potrace = shape::svgContours(svg(kPotrace));
@@ -106,26 +106,26 @@ TEST_CASE("Shape SVG: Teilpfade werden Konturen — Lage, Loecher, offene Linien
     CHECK(potrace.parts[1].color.isEmpty());
 
     // --- eine offene Linie (nur Strich) wird mit einer Strecke geschlossen; Rechteck und Kreis kommen an
-    const shape::SvgContours gemischt = shape::svgContours(svg(
+    const shape::SvgContours mixed = shape::svgContours(svg(
         "<polyline points='10,10 50,10 50,50' fill='none' stroke='#ffff00'/>"
         "<rect x='10' y='60' width='30' height='10' fill='#00ff00'/>"
         "<circle cx='70' cy='70' r='10' fill='#0000ff'/>"
         "<path d='M0 0 L10 0 L10 10 Z' fill='none'/>"));  // unsichtbar: faellt weg
-    REQUIRE(gemischt.parts.size() == 3);
-    CHECK(gemischt.parts[0].open);
-    CHECK(gemischt.parts[0].color == QStringLiteral("#ffff00"));
-    CHECK(gemischt.parts[0].length == doctest::Approx(80.0 + std::sqrt(3200.0)));
-    CHECK(shape::pathAsText(gemischt.parts[0].path).endsWith(QStringLiteral("Z")));
-    CHECK(gemischt.parts[1].path.boundingRect() == QRectF(10.0, 60.0, 30.0, 10.0));
-    CHECK(gemischt.parts[2].path.boundingRect().center().x() == doctest::Approx(70.0));
-    CHECK(gemischt.parts[2].color == QStringLiteral("#0000ff"));
+    REQUIRE(mixed.parts.size() == 3);
+    CHECK(mixed.parts[0].open);
+    CHECK(mixed.parts[0].color == QStringLiteral("#ffff00"));
+    CHECK(mixed.parts[0].length == doctest::Approx(80.0 + std::sqrt(3200.0)));
+    CHECK(shape::pathAsText(mixed.parts[0].path).endsWith(QStringLiteral("Z")));
+    CHECK(mixed.parts[1].path.boundingRect() == QRectF(10.0, 60.0, 30.0, 10.0));
+    CHECK(mixed.parts[2].path.boundingRect().center().x() == doctest::Approx(70.0));
+    CHECK(mixed.parts[2].color == QStringLiteral("#0000ff"));
 
     // --- kein SVG, oder nichts zu sehen
     CHECK_FALSE(shape::svgContours(QByteArray("kein svg")).loaded);
     CHECK_FALSE(shape::svgContours(QByteArray()).loaded);
-    const shape::SvgContours leer = shape::svgContours(svg("<g></g>"));
-    CHECK(leer.loaded);
-    CHECK(leer.parts.empty());
+    const shape::SvgContours emptyDrawing = shape::svgContours(svg("<g></g>"));
+    CHECK(emptyDrawing.loaded);
+    CHECK(emptyDrawing.parts.empty());
     // eine Farbe ueber eine CSS-Variable (wie die Dateien `-raw` unter asset/shapes/2) kennt Qt Svg nicht:
     // der Pfad ist unsichtbar und kommt nicht an
     const shape::SvgContours variable = shape::svgContours(svg("<path d='M0 0 L10 0 L10 10' fill='none' stroke='var(--x, currentColor)'/>"));
@@ -134,194 +134,194 @@ TEST_CASE("Shape SVG: Teilpfade werden Konturen — Lage, Loecher, offene Linien
     CHECK_FALSE(shape::readSvgContours(QStringLiteral("gibt/es/nicht.svg")).loaded);
 }
 
-TEST_CASE("Shape SVG: mehr als 64 — die laengsten bleiben in ihrer Reihenfolge; der Haken bis acht fuer alle, sonst die laengste")
+TEST_CASE("Shape SVG: more than 64 — the longest stay in their order; the check mark for all up to eight or else the longest")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    const shape::SvgContours siebzig = shape::svgContours(quadrate(70));
-    REQUIRE(siebzig.parts.size() == static_cast<std::size_t>(shape::kContoursMax));
-    CHECK(siebzig.dropped == 6);
+    const shape::SvgContours seventy = shape::svgContours(squares(70));
+    REQUIRE(seventy.parts.size() == static_cast<std::size_t>(shape::kContoursMax));
+    CHECK(seventy.dropped == 6);
     // die sechs kleinsten (die ersten sechs der Datei) sind weg, die Reihenfolge bleibt
-    CHECK(siebzig.parts.front().length == doctest::Approx(4.0 * 7.0));
-    CHECK(siebzig.parts.back().length == doctest::Approx(4.0 * 70.0));
-    int mitHaken = 0;
-    for (const shape::SvgPart& t : siebzig.parts) mitHaken += t.selected ? 1 : 0;
-    CHECK(mitHaken == 1);
-    CHECK(siebzig.parts.back().selected);
+    CHECK(seventy.parts.front().length == doctest::Approx(4.0 * 7.0));
+    CHECK(seventy.parts.back().length == doctest::Approx(4.0 * 70.0));
+    int checked = 0;
+    for (const shape::SvgPart& t : seventy.parts) checked += t.selected ? 1 : 0;
+    CHECK(checked == 1);
+    CHECK(seventy.parts.back().selected);
 
-    const shape::SvgContours acht = shape::svgContours(quadrate(8));
+    const shape::SvgContours acht = shape::svgContours(squares(8));
     REQUIRE(acht.parts.size() == 8);
     CHECK(acht.dropped == 0);
     for (const shape::SvgPart& t : acht.parts) CHECK(t.selected);
 
-    const shape::SvgContours neun = shape::svgContours(quadrate(9));
-    REQUIRE(neun.parts.size() == 9);
-    mitHaken = 0;
-    for (const shape::SvgPart& t : neun.parts) mitHaken += t.selected ? 1 : 0;
-    CHECK(mitHaken == 1);
-    CHECK(neun.parts.back().selected);
+    const shape::SvgContours nine = shape::svgContours(squares(9));
+    REQUIRE(nine.parts.size() == 9);
+    checked = 0;
+    for (const shape::SvgPart& t : nine.parts) checked += t.selected ? 1 : 0;
+    CHECK(checked == 1);
+    CHECK(nine.parts.back().selected);
 }
 
-TEST_CASE("Shape SVG im Fenster: Open SVG... ersetzt oder fuegt hinzu — eingepasst, ein Schritt fuer Undo, die Zeile zu den weggefallenen")
+TEST_CASE("Shape SVG in the window: Open SVG... replaces or adds — fitted; one step for Undo; the row about the dropped ones")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    const QString potrace = schreibe(ordner, "potrace.svg", svg(kPotrace));
-    const QString zwei = schreibe(ordner, "zwei.svg",
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString potrace = write(folder, "potrace.svg", svg(kPotrace));
+    const QString two = write(folder, "zwei.svg",
                                   svg("<rect x='0' y='0' width='1000' height='500' fill='#00ff00'/>"
                                       "<circle cx='500' cy='250' r='100' fill='#0000ff'/>",
                                       "0 0 1000 500"));
-    const QString siebzig = schreibe(ordner, "siebzig.svg", quadrate(70));
-    const QString leer = schreibe(ordner, "leer.svg", svg("<g></g>"));
-    const QString kaputt = schreibe(ordner, "kaputt.svg", QByteArray("kein svg"));
+    const QString seventy = write(folder, "siebzig.svg", squares(70));
+    const QString emptyDrawing = write(folder, "leer.svg", svg("<g></g>"));
+    const QString broken = write(folder, "kaputt.svg", QByteArray("kein svg"));
 
-    ShapeWindow fenster;
-    fenster.area()->resize(400, 400);
-    CHECK(fenster.findChild<QPushButton*>(QStringLiteral("shapeOpenSvg"))->isEnabled());
-    CHECK(fenster.findChild<QPushButton*>(QStringLiteral("shapeOpenImage"))->isEnabled());  // seit 20c
+    ShapeWindow window;
+    window.area()->resize(400, 400);
+    CHECK(window.findChild<QPushButton*>(QStringLiteral("shapeOpenSvg"))->isEnabled());
+    CHECK(window.findChild<QPushButton*>(QStringLiteral("shapeOpenImage"))->isEnabled());  // seit 20c
 
     // --- in eine leere Zeichnung: in den eigenen Massen, die Herkunft wird SVG — auch wenn Add verlangt ist
-    REQUIRE(fenster.takeSvg(potrace, ShapeWindow::InsertMode::Add) == 2);
-    const shape::Drawing& z = fenster.drawing();
+    REQUIRE(window.takeSvg(potrace, ShapeWindow::InsertMode::Add) == 2);
+    const shape::Drawing& z = window.drawing();
     CHECK(z.origin.art == shape::OriginKind::Svg);
     CHECK(z.origin.source == QStringLiteral("potrace.svg"));
     CHECK(z.contours[0].path.boundingRect() == QRectF(10.0, 10.0, 80.0, 80.0));
     CHECK(z.contours[0].color == shape::contourColor(z.contours[0].id));  // schwarz in der Datei: die Reihe (O3 a)
     CHECK(z.contours[1].color == shape::contourColor(z.contours[1].id));
     CHECK(z.contours[0].color != z.contours[1].color);
-    CHECK(fenster.area()->view().contains(QRectF(10.0, 10.0, 80.0, 80.0)));
-    CHECK(fenster.current() == 1);
-    CHECK(fenster.form() != nullptr);
+    CHECK(window.area()->view().contains(QRectF(10.0, 10.0, 80.0, 80.0)));
+    CHECK(window.current() == 1);
+    CHECK(window.form() != nullptr);
 
     // --- Add: ans Ende, eingepasst in den Ausschnitt ohne seinen Rand; die Herkunft bleibt
-    const QRectF ansicht = fenster.area()->view();
-    REQUIRE(fenster.takeSvg(zwei, ShapeWindow::InsertMode::Add) == 2);
+    const QRectF view = window.area()->view();
+    REQUIRE(window.takeSvg(two, ShapeWindow::InsertMode::Add) == 2);
     REQUIRE(z.contours.size() == 4);
     CHECK(z.origin.source == QStringLiteral("potrace.svg"));
-    const QRectF rechteck = z.contours[2].path.boundingRect();
-    CHECK(rechteck.width() == doctest::Approx(ansicht.width() / 1.5));
-    CHECK(rechteck.height() == doctest::Approx(ansicht.width() / 1.5 / 2.0));
-    CHECK(rechteck.center().x() == doctest::Approx(ansicht.center().x()));
-    CHECK(rechteck.center().y() == doctest::Approx(ansicht.center().y()));
-    CHECK(z.contours[3].path.boundingRect().center().x() == doctest::Approx(ansicht.center().x()));
-    CHECK(fenster.current() == z.contours[2].id);
+    const QRectF rectangle = z.contours[2].path.boundingRect();
+    CHECK(rectangle.width() == doctest::Approx(view.width() / 1.5));
+    CHECK(rectangle.height() == doctest::Approx(view.width() / 1.5 / 2.0));
+    CHECK(rectangle.center().x() == doctest::Approx(view.center().x()));
+    CHECK(rectangle.center().y() == doctest::Approx(view.center().y()));
+    CHECK(z.contours[3].path.boundingRect().center().x() == doctest::Approx(view.center().x()));
+    CHECK(window.current() == z.contours[2].id);
 
     // --- ein Schritt fuer Undo
-    REQUIRE(fenster.undo());
-    CHECK(fenster.drawing().contours.size() == 2);
+    REQUIRE(window.undo());
+    CHECK(window.drawing().contours.size() == 2);
 
     // --- Replace: die bisherigen fallen weg, die Kennungen laufen weiter
-    REQUIRE(fenster.takeSvg(zwei, ShapeWindow::InsertMode::Replace) == 2);
+    REQUIRE(window.takeSvg(two, ShapeWindow::InsertMode::Replace) == 2);
     REQUIRE(z.contours.size() == 2);
     CHECK(z.contours[0].id > 2);
     CHECK(z.origin.source == QStringLiteral("zwei.svg"));
     CHECK(z.contours[0].path.boundingRect() == QRectF(0.0, 0.0, 1000.0, 500.0));  // in den eigenen Massen
 
     // --- mehr als 64: die Zeile unter der Liste
-    auto* zeile = fenster.findChild<QLabel*>(QStringLiteral("shapeLeftOut"));
-    REQUIRE(zeile != nullptr);
-    CHECK(zeile->text().isEmpty());
-    REQUIRE(fenster.takeSvg(siebzig, ShapeWindow::InsertMode::Replace) == 64);
-    CHECK(fenster.dropped() == 6);
-    CHECK(zeile->text() == QStringLiteral("6 smaller ones left out"));
-    int mitHaken = 0;
-    for (const shape::Contour& k : z.contours) mitHaken += k.selected ? 1 : 0;
-    CHECK(mitHaken == 1);
+    auto* row = window.findChild<QLabel*>(QStringLiteral("shapeLeftOut"));
+    REQUIRE(row != nullptr);
+    CHECK(row->text().isEmpty());
+    REQUIRE(window.takeSvg(seventy, ShapeWindow::InsertMode::Replace) == 64);
+    CHECK(window.dropped() == 6);
+    CHECK(row->text() == QStringLiteral("6 smaller ones left out"));
+    int checked = 0;
+    for (const shape::Contour& k : z.contours) checked += k.selected ? 1 : 0;
+    CHECK(checked == 1);
     // eine volle Zeichnung nimmt nichts mehr — die neuen zaehlen zu den weggefallenen
-    CHECK(fenster.takeSvg(zwei, ShapeWindow::InsertMode::Add) == 0);
+    CHECK(window.takeSvg(two, ShapeWindow::InsertMode::Add) == 0);
     CHECK(z.contours.size() == 64);
-    CHECK(fenster.dropped() == 8);
+    CHECK(window.dropped() == 8);
 
     // --- nichts zu sehen, oder kein SVG: nichts geschieht, auch kein Schritt fuer Undo
-    REQUIRE(fenster.undo());  // zurueck vor das volle Hinzufuegen
-    const std::size_t vorher = fenster.drawing().contours.size();
-    CHECK(fenster.takeSvg(leer, ShapeWindow::InsertMode::Add) == 0);
-    CHECK(fenster.takeSvg(kaputt, ShapeWindow::InsertMode::Add) == -1);
-    CHECK(fenster.takeSvg(QDir(ordner.path()).filePath(QStringLiteral("fehlt.svg")), ShapeWindow::InsertMode::Replace) == -1);
-    CHECK(fenster.drawing().contours.size() == vorher);
-    REQUIRE(fenster.undo());
-    CHECK(fenster.drawing().origin.source == QStringLiteral("zwei.svg"));
+    REQUIRE(window.undo());  // zurueck vor das volle Hinzufuegen
+    const std::size_t previous = window.drawing().contours.size();
+    CHECK(window.takeSvg(emptyDrawing, ShapeWindow::InsertMode::Add) == 0);
+    CHECK(window.takeSvg(broken, ShapeWindow::InsertMode::Add) == -1);
+    CHECK(window.takeSvg(QDir(folder.path()).filePath(QStringLiteral("fehlt.svg")), ShapeWindow::InsertMode::Replace) == -1);
+    CHECK(window.drawing().contours.size() == previous);
+    REQUIRE(window.undo());
+    CHECK(window.drawing().origin.source == QStringLiteral("zwei.svg"));
 
     // --- eine neue Zeichnung beginnt ohne weggefallene
-    fenster.beginNew();
-    CHECK(fenster.dropped() == 0);
-    CHECK(zeile->text().isEmpty());
+    window.beginNew();
+    CHECK(window.dropped() == 0);
+    CHECK(row->text().isEmpty());
 }
 
-TEST_CASE("Shape SVG: Patriks Proben unter asset/shapes — jede gelesen, hoechstens 64, die Messung je Datei")
+TEST_CASE("Shape SVG: Patrik's samples under asset/shapes — each one read; at most 64; the measurement per file")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    const QString wurzel = QDir::current().filePath(QStringLiteral("asset/shapes"));
-    if (!QFileInfo(wurzel).isDir())
+    const QString root = QDir::current().filePath(QStringLiteral("asset/shapes"));
+    if (!QFileInfo(root).isDir())
     {
-        MESSAGE("asset/shapes nicht gefunden (die Test-Exe aus dem Projekt-Root starten) — nichts geprueft");
+        MESSAGE("asset/shapes not found (start the test exe from the project root) — nothing checked");
         return;
     }
-    int dateien = 0;
-    int bisAcht = 0;
-    int mitWeggefallenen = 0;
-    int offene = 0;
-    int ohne = 0;  ///< Dateien ohne Kontur (Farben ueber CSS-Variablen)
-    qint64 langsamsteMs = 0;
-    QString langsamste;
-    QDirIterator suche(wurzel, {QStringLiteral("*.svg")}, QDir::Files, QDirIterator::Subdirectories);
-    while (suche.hasNext())
+    int files = 0;
+    int upToEight = 0;
+    int withDropped = 0;
+    int openContours = 0;
+    int without = 0;  ///< Dateien ohne Kontur (Farben ueber CSS-Variablen)
+    qint64 slowestMs = 0;
+    QString slowest;
+    QDirIterator search(root, {QStringLiteral("*.svg")}, QDir::Files, QDirIterator::Subdirectories);
+    while (search.hasNext())
     {
-        const QString datei = suche.next();
-        QElapsedTimer uhr;
-        uhr.start();
-        const shape::SvgContours svg = shape::readSvgContours(datei);
-        const qint64 ms = uhr.elapsed();
-        if (ms > langsamsteMs)
+        const QString file = search.next();
+        QElapsedTimer clock;
+        clock.start();
+        const shape::SvgContours svg = shape::readSvgContours(file);
+        const qint64 ms = clock.elapsed();
+        if (ms > slowestMs)
         {
-            langsamsteMs = ms;
-            langsamste = QFileInfo(datei).fileName();
+            slowestMs = ms;
+            slowest = QFileInfo(file).fileName();
         }
-        INFO(datei.toStdString());
+        INFO(file.toStdString());
         CHECK(svg.loaded);
         CHECK(svg.parts.size() <= static_cast<std::size_t>(shape::kContoursMax));
-        ++dateien;
+        ++files;
         // leer darf nur sein, was seine Farben ueber CSS-Variablen nennt (Qt Svg kennt sie nicht)
-        QFile roh(datei);
-        REQUIRE(roh.open(QIODevice::ReadOnly));
-        const bool cssVariablen = roh.readAll().contains("var(--");
-        CHECK((!svg.parts.empty() || cssVariablen));
-        if (svg.parts.empty()) ++ohne;
-        if (svg.parts.size() <= static_cast<std::size_t>(shape::kSvgAllSelected) && svg.dropped == 0) ++bisAcht;
-        if (svg.dropped > 0) ++mitWeggefallenen;
-        for (const shape::SvgPart& t : svg.parts) offene += t.open ? 1 : 0;
+        QFile raw(file);
+        REQUIRE(raw.open(QIODevice::ReadOnly));
+        const bool cssVariables = raw.readAll().contains("var(--");
+        CHECK((!svg.parts.empty() || cssVariables));
+        if (svg.parts.empty()) ++without;
+        if (svg.parts.size() <= static_cast<std::size_t>(shape::kSvgAllSelected) && svg.dropped == 0) ++upToEight;
+        if (svg.dropped > 0) ++withDropped;
+        for (const shape::SvgPart& t : svg.parts) openContours += t.open ? 1 : 0;
     }
-    MESSAGE(dateien << " Dateien: " << bisAcht << " mit hoechstens acht Konturen, " << mitWeggefallenen
-                    << " mit mehr als 64, " << ohne << " ohne Kontur (CSS-Variablen); " << offene << " offene Konturen geschlossen; am laengsten " << langsamsteMs
-                    << " ms (" << langsamste.toStdString() << ")");
-    CHECK(dateien > 0);
+    MESSAGE(files << " files: " << upToEight << " with at most eight contours, " << withDropped
+                    << " with more than 64, " << without << " without a contour (CSS variables); " << openContours << " open contours closed; at the longest " << slowestMs
+                    << " ms (" << slowest.toStdString() << ")");
+    CHECK(files > 0);
 
     // `LUMIVIZ_SHAPE_SVG_BILD=<datei.png>`: drei Proben im Fenster, je ein Bild (`_1` bis `_3`)
-    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_SHAPE_SVG_BILD"); !ziel.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_SVG_BILD"); !target.isEmpty())
     {
-        const QStringList proben = {QStringLiteral("1/1299642.svg"), QStringLiteral("1/rocketship8.svg"),
+        const QStringList probes = {QStringLiteral("1/1299642.svg"), QStringLiteral("1/rocketship8.svg"),
                                     QStringLiteral("2/flow-lines-2026-10-13.svg")};
-        for (int i = 0; i < proben.size(); ++i)
+        for (int i = 0; i < probes.size(); ++i)
         {
-            ShapeWindow fenster;
-            fenster.setAttribute(Qt::WA_DontShowOnScreen);
-            fenster.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            ShapeWindow window;
+            window.setAttribute(Qt::WA_DontShowOnScreen);
+            window.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
             QCoreApplication::processEvents();
-            CHECK(fenster.takeSvg(QDir(wurzel).filePath(proben[i]), ShapeWindow::InsertMode::Replace) > 0);
+            CHECK(window.takeSvg(QDir(root).filePath(probes[i]), ShapeWindow::InsertMode::Replace) > 0);
             QCoreApplication::processEvents();
-            const QString datei = QString(ziel).replace(QStringLiteral(".png"), QStringLiteral("_%1.png").arg(i + 1));
-            CHECK(fenster.grab().save(datei));
-            fenster.hide();
+            const QString file = QString(target).replace(QStringLiteral(".png"), QStringLiteral("_%1.png").arg(i + 1));
+            CHECK(window.grab().save(file));
+            window.hide();
         }
     }
 }

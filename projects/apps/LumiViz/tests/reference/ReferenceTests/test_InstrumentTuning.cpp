@@ -52,12 +52,12 @@ namespace
 {
 
 /// Roh hat der Ton die Amplitude 3 — der Bezug wird 6.
-constexpr double kRoh = 3.0;
+constexpr double kRaw = 3.0;
 
-class Gestimmt final : public ToneCore
+class Tuned final : public ToneCore
 {
 public:
-    explicit Gestimmt(const Values& w) : m_t60(w.number("t60")), m_bezug(w.number("outputReference")), m_tonhoehe(w.curve("pitch")) {}
+    explicit Tuned(const Values& w) : m_t60(w.number("t60")), m_reference(w.number("outputReference")), m_pitch(w.curve("pitch")) {}
 
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override
     {
@@ -69,22 +69,22 @@ public:
         tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
         for (const ChainNote& n : job.notes)
         {
-            const double hz = valueAtNote(m_tonhoehe, n.note, Scale::Logarithmic);
+            const double hz = valueAtNote(m_pitch, n.note, Scale::Logarithmic);
             for (Frames f = n.start; f < job.frames; ++f)
             {
                 const double t = static_cast<double>(f - n.start) / job.rate;
                 tone[static_cast<std::size_t>(f)] +=
-                    static_cast<float>(kRoh * std::exp(-kLn1000 * t / m_t60) * std::sin(2.0 * std::numbers::pi * hz * t + 0.5) / m_bezug);
+                    static_cast<float>(kRaw * std::exp(-kLn1000 * t / m_t60) * std::sin(2.0 * std::numbers::pi * hz * t + 0.5) / m_reference);
             }
         }
     }
 
 private:
-    double m_t60, m_bezug;
-    Curve m_tonhoehe;
+    double m_t60, m_reference;
+    Curve m_pitch;
 };
 
-ParameterSpec zahl(std::string name, double von, double bis, double vorgabe, bool klangbestimmend = true)
+ParameterSpec number(std::string name, double from, double to, double defaultValue, bool definesSound = true)
 {
     ParameterSpec a;
     a.name = std::move(name);
@@ -92,16 +92,16 @@ ParameterSpec zahl(std::string name, double von, double bis, double vorgabe, boo
     a.group = "Main";
     a.art = ValueKind::Number;
     a.rendering = Rendering::Control;
-    a.from = von;
-    a.to = bis;
-    a.defaultValue = vorgabe;
+    a.from = from;
+    a.to = to;
+    a.defaultValue = defaultValue;
     a.evidenceLevel = EvidenceLevel::Source;
-    a.definesSound = klangbestimmend;
+    a.definesSound = definesSound;
     a.sources = {"lumiviz"};
     return a;
 }
 
-CoreType pruefTyp()
+CoreType checkType()
 {
     CoreType t;
     t.table.core = "testTuned";
@@ -109,8 +109,8 @@ CoreType pruefTyp()
     t.table.noteMin = 48;
     t.table.noteMax = 72;
     t.table.groups = {"Main"};
-    t.table.values.push_back(zahl("t60", 0.1, 10.0, 2.0));
-    t.table.values.push_back(zahl("outputReference", 1e-6, 1e6, 1.0, false));
+    t.table.values.push_back(number("t60", 0.1, 10.0, 2.0));
+    t.table.values.push_back(number("outputReference", 1e-6, 1e6, 1.0, false));
     ParameterSpec p;
     p.name = "pitch";
     p.title = "Pitch";
@@ -125,15 +125,15 @@ CoreType pruefTyp()
     t.table.values.push_back(p);
     t.table.referenceValue = "outputReference";
     t.info.computePath = ComputePath::Note;
-    t.create = [](const Values& w) { return std::make_shared<const Gestimmt>(w); };
+    t.create = [](const Values& w) { return std::make_shared<const Tuned>(w); };
     return t;
 }
 
 /// Der Stimmer des Pruefkerns: die Tonhoehe je Note gleichstufig, um t60 Cent hoeher (damit sie an t60 haengt).
-Tuner pruefStimmer(int* aufrufe = nullptr)
+Tuner checkTuner(int* calls = nullptr)
 {
-    return Tuner{"testTuned", [aufrufe](const Factory&, const Values& w, const std::vector<std::string>&) {
-                       if (aufrufe != nullptr) ++*aufrufe;
+    return Tuner{"testTuned", [calls](const Factory&, const Values& w, const std::vector<std::string>&) {
+                       if (calls != nullptr) ++*calls;
                        Curve k;
                        k.evidenceLevel = EvidenceLevel::Calculation;
                        k.origin = "tuned by the test tuner";
@@ -143,7 +143,7 @@ Tuner pruefStimmer(int* aufrufe = nullptr)
                    }};
 }
 
-Values anfang()
+Values start()
 {
     Values w;
     w.set("t60", 2.0);
@@ -154,9 +154,9 @@ Values anfang()
 
 }  // namespace
 
-TEST_CASE("Instrument Stimmen 34f: die Tafel mit Bezug ist gueltig, die Probe liegt in der Mitte bei Stufe 0")
+TEST_CASE("Instrument tuning 34f: the table with a reference is valid and the probe lies in the middle at velocity level 0")
 {
-    const CoreType t = pruefTyp();
+    const CoreType t = checkType();
     CHECK(checkTable(t.table).empty());
     const ToneJob p = referenceProbe(t.table);
     REQUIRE(p.notes.size() == 1);
@@ -165,62 +165,62 @@ TEST_CASE("Instrument Stimmen 34f: die Tafel mit Bezug ist gueltig, die Probe li
     CHECK(p.velocityLevel == 0);
     CHECK(p.frames == 48000);
     // ein Bezug, der keine Zahl ist, macht die Tafel ungueltig
-    CoreType falsch = pruefTyp();
-    falsch.table.referenceValue = "pitch";
-    CHECK_FALSE(checkTable(falsch.table).empty());
+    CoreType wrongButton = checkType();
+    wrongButton.table.referenceValue = "pitch";
+    CHECK_FALSE(checkTable(wrongButton.table).empty());
     // der Bezug zaehlt nicht zum Abdruck des gestimmten Werts
-    Values a = anfang(), b = anfang();
+    Values a = start(), b = start();
     b.set("outputReference", 7.0);
     CHECK(inputsFingerprint(t.table, a, "pitch") == inputsFingerprint(t.table, b, "pitch"));
     b.set("t60", 3.0);
     CHECK(inputsFingerprint(t.table, a, "pitch") != inputsFingerprint(t.table, b, "pitch"));
 }
 
-TEST_CASE("Instrument Stimmen 34f: stimmen, Abdruck merken, Bezug setzen — danach nichts veraltet")
+TEST_CASE("Instrument tuning 34f: tune; remember the fingerprint; set the reference — after that nothing is stale")
 {
-    Factory fabrik;
-    REQUIRE(fabrik.registerType(pruefTyp()).empty());
-    int aufrufe = 0;
-    const std::vector<Tuner> liste{pruefStimmer(&aufrufe)};
-    Values w = anfang();
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w) == std::vector<std::string>{"pitch"});
+    Factory factory;
+    REQUIRE(factory.registerType(checkType()).empty());
+    int calls = 0;
+    const std::vector<Tuner> list{checkTuner(&calls)};
+    Values w = start();
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w) == std::vector<std::string>{"pitch"});
 
-    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(fabrik, liste, "testTuned", w, false, true);
+    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(factory, list, "testTuned", w, false, true);
     CHECK(b.errorText.empty());
     CHECK(b.tuned == std::vector<std::string>{"pitch"});
-    CHECK(aufrufe == 1);
+    CHECK(calls == 1);
     REQUIRE(b.withReference);
     CHECK(b.referenceBefore == 1.0);
-    CHECK(b.reference == doctest::Approx(kRoh / kNormPeak).epsilon(0.01));
+    CHECK(b.reference == doctest::Approx(kRaw / kNormPeak).epsilon(0.01));
     CHECK(b.changed());
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w).empty());
-    CHECK_FALSE(lumi::measure::referenceStale(fabrik, "testTuned", w));
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
+    CHECK_FALSE(lumi::measure::referenceStale(factory, "testTuned", w));
 
     // ein zweiter Lauf tut nichts (der Bezug ist derselbe Bit fuer Bit)
-    const lumi::measure::TuningReport zweit = lumi::measure::tuneAndNormalize(fabrik, liste, "testTuned", w, false, true);
-    CHECK(zweit.tuned.empty());
-    CHECK(aufrufe == 1);
-    CHECK_FALSE(zweit.changed());
+    const lumi::measure::TuningReport second = lumi::measure::tuneAndNormalize(factory, list, "testTuned", w, false, true);
+    CHECK(second.tuned.empty());
+    CHECK(calls == 1);
+    CHECK_FALSE(second.changed());
     // mit `alle` stimmt er trotzdem
-    CHECK(lumi::measure::tuneAndNormalize(fabrik, liste, "testTuned", w, true, false).tuned == std::vector<std::string>{"pitch"});
-    CHECK(aufrufe == 2);
+    CHECK(lumi::measure::tuneAndNormalize(factory, list, "testTuned", w, true, false).tuned == std::vector<std::string>{"pitch"});
+    CHECK(calls == 2);
 }
 
-TEST_CASE("Instrument Stimmen 31g: das Signal haelt an — in Pool-Aufgaben, durch catch(std::exception), die Werte bleiben; ohne es Bit fuer Bit gleich")
+TEST_CASE("Instrument tuning 31g: the signal stops it — in pool tasks and through catch(std::exception) and the values stay; without it the same bit for bit")
 {
-    Factory fabrik;
-    REQUIRE(fabrik.registerType(pruefTyp()).empty());
+    Factory factory;
+    REQUIRE(factory.registerType(checkType()).empty());
     // mit einem Signal, das nie steht, dasselbe wie ohne
-    Values ohne = anfang(), mit = anfang();
+    Values without = start(), included = start();
     std::atomic<bool> signal{false};
-    (void)lumi::measure::tuneAndNormalize(fabrik, {pruefStimmer()}, "testTuned", ohne, true, true);
-    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(fabrik, {pruefStimmer()}, "testTuned", mit, true, true, &signal);
+    (void)lumi::measure::tuneAndNormalize(factory, {checkTuner()}, "testTuned", without, true, true);
+    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(factory, {checkTuner()}, "testTuned", included, true, true, &signal);
     CHECK_FALSE(b.cancelled);
     CHECK(b.changed());
-    CHECK(mit == ohne);
+    CHECK(included == without);
     // das Signal kommt mitten im Stimmen, zwei Pools tief; wer std::exception faengt, faengt den Abbruch nicht
-    std::atomic<int> danach{0};
-    const Tuner lang{"testTuned", [&](const Factory&, const Values&, const std::vector<std::string>&) -> TunedValues {
+    std::atomic<int> after{0};
+    const Tuner longLength{"testTuned", [&](const Factory&, const Values&, const std::vector<std::string>&) -> TunedValues {
                            lumi::measure::parallelCancellable(4, [&](std::size_t) {
                                lumi::measure::parallelCancellable(1000, [&](std::size_t i) {
                                    try
@@ -232,25 +232,25 @@ TEST_CASE("Instrument Stimmen 31g: das Signal haelt an — in Pool-Aufgaben, dur
                                    catch (const std::exception&)
                                    {
                                    }
-                                   ++danach;
+                                   ++after;
                                });
                            });
                            return {};
                        }};
-    Values w = mit;
+    Values w = included;
     w.set("t60", 3.0);
-    const Values vorher = w;
-    const lumi::measure::TuningReport ab = lumi::measure::tuneAndNormalize(fabrik, {lang}, "testTuned", w, false, true, &signal);
+    const Values previous = w;
+    const lumi::measure::TuningReport ab = lumi::measure::tuneAndNormalize(factory, {longLength}, "testTuned", w, false, true, &signal);
     CHECK(ab.cancelled);
     CHECK_FALSE(ab.changed());
     CHECK(ab.errorText.empty());
-    CHECK(w == vorher);
-    CHECK(danach < 4000);
+    CHECK(w == previous);
+    CHECK(after < 4000);
     CHECK(lumi::measure::cancelSignal() == nullptr);  // der Bereich ist zu
     CHECK_NOTHROW(lumi::measure::checkCancel());
 }
 
-TEST_CASE("Instrument Stimmen 31g: jeder eingebaute Stimmer endet bald nach dem Signal")
+TEST_CASE("Instrument tuning 31g: every built-in tuner ends soon after the signal")
 {
     // das Vibraphon (gestrichen), das Akkordeon, die Harfe (je Taste), die Laute (je Saite), die Posaune — jedes ganz neu gestimmt
     for (const char* name : {"vibraphone", "accordion", "concert_harp", "lute", "trombone"})
@@ -258,81 +258,81 @@ TEST_CASE("Instrument Stimmen 31g: jeder eingebaute Stimmer endet bald nach dem 
         CAPTURE(name);
         lumi::loop::Instrument inst;
         REQUIRE_MESSAGE(lumi::loop::loadInstrument(QStringLiteral("asset/loop/instruments/%1.lvinst").arg(QLatin1String(name)), inst),
-                        "nicht gefunden — aus dem Projekt-Root starten");
-        const lumi::loop::Layer& schicht = inst.layers.front();
-        Values w = schicht.coreValues;
-        std::atomic<bool> signal{false}, fertig{false};
+                        "not found — start from the project root");
+        const lumi::loop::Layer& layer = inst.layers.front();
+        Values w = layer.coreValues;
+        std::atomic<bool> signal{false}, done{false};
         lumi::measure::TuningReport b;
-        std::thread faden([&] {
-            b = lumi::measure::tuneAndNormalize(cores(), lumi::measure::tuners(), schicht.coreName.toStdString(), w, true, true, &signal);
-            fertig = true;
+        std::thread worker([&] {
+            b = lumi::measure::tuneAndNormalize(cores(), lumi::measure::tuners(), layer.coreName.toStdString(), w, true, true, &signal);
+            done = true;
         });
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-        const bool zuFrueh = fertig;
+        const bool tooEarly = done;
         const auto t0 = std::chrono::steady_clock::now();
         signal = true;
-        faden.join();
+        worker.join();
         const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        CHECK_FALSE(zuFrueh);
+        CHECK_FALSE(tooEarly);
         CHECK(b.cancelled);
-        CHECK(w == schicht.coreValues);
+        CHECK(w == layer.coreValues);
         // geprueft wird je gerechnetem Ton: ein gestrichener Ton des Vibraphons braucht im Testing-Bau (MSVC, Asserts) 4–5 s
 #ifdef NDEBUG
         CHECK(s < 2.0);
 #else
         CHECK(s < 10.0);
 #endif
-        MESSAGE(name << ": angehalten nach " << s << " s");
+        MESSAGE(name << ": stopped after " << s << " s");
     }
 }
 
-TEST_CASE("Instrument Stimmen 34f: der Waechter wird rot bei veralteter Stimmung und veraltetem Bezug")
+TEST_CASE("Instrument tuning 34f: the guard turns red with a stale tuning and a stale reference")
 {
-    Factory fabrik;
-    REQUIRE(fabrik.registerType(pruefTyp()).empty());
-    const std::vector<Tuner> liste{pruefStimmer()};
-    Values w = anfang();
-    (void)lumi::measure::tuneAndNormalize(fabrik, liste, "testTuned", w, false, true);
-    REQUIRE(lumi::measure::staleValues(fabrik, "testTuned", w).empty());
+    Factory factory;
+    REQUIRE(factory.registerType(checkType()).empty());
+    const std::vector<Tuner> list{checkTuner()};
+    Values w = start();
+    (void)lumi::measure::tuneAndNormalize(factory, list, "testTuned", w, false, true);
+    REQUIRE(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
-    Values stimmung = w;
-    stimmung.set("t60", 3.0);  // eine Eingabe der Stimmung geaendert
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", stimmung) == std::vector<std::string>{"pitch"});
+    Values tuning = w;
+    tuning.set("t60", 3.0);  // eine Eingabe der Stimmung geaendert
+    CHECK(lumi::measure::staleValues(factory, "testTuned", tuning) == std::vector<std::string>{"pitch"});
 
-    Values bezug = w;
-    bezug.set("outputReference", w.number("outputReference") * 1.01);
-    double neu = 0.0;
-    CHECK(lumi::measure::referenceStale(fabrik, "testTuned", bezug, 1e-12, &neu));
-    CHECK(neu == doctest::Approx(w.number("outputReference")).epsilon(1e-12));
+    Values reference = w;
+    reference.set("outputReference", w.number("outputReference") * 1.01);
+    double fresh = 0.0;
+    CHECK(lumi::measure::referenceStale(factory, "testTuned", reference, 1e-12, &fresh));
+    CHECK(fresh == doctest::Approx(w.number("outputReference")).epsilon(1e-12));
 
     // ohne Stimmer fuer einen Kern mit gestimmten Werten: ein Fehler, nichts gesetzt
-    Values ohne = anfang();
-    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(fabrik, {}, "testTuned", ohne, false, true);
+    Values without = start();
+    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(factory, {}, "testTuned", without, false, true);
     CHECK_FALSE(b.errorText.empty());
     CHECK(b.tuned.empty());
 }
 
-TEST_CASE("Instrument Stimmen 34g: gestimmte Werte in Reihenfolge — der spaetere wird mit dem frueheren neu gestimmt (KS2 a)")
+TEST_CASE("Instrument tuning 34g: tuned values in order — the later one is retuned with the earlier one (KS2 a)")
 {
     // der Pruefkern mit einem zweiten gestimmten Wert nach `pitch`, der an ihm haengt
-    CoreType t = pruefTyp();
-    ParameterSpec fenster = t.table.values[2];
-    REQUIRE(fenster.name == "pitch");
-    fenster.name = "pitchWindow";
-    fenster.dependsOn = {"pitch"};
-    t.table.values.push_back(fenster);
+    CoreType t = checkType();
+    ParameterSpec window = t.table.values[2];
+    REQUIRE(window.name == "pitch");
+    window.name = "pitchWindow";
+    window.dependsOn = {"pitch"};
+    t.table.values.push_back(window);
     REQUIRE(checkTable(t.table).empty());
-    Factory fabrik;
-    REQUIRE(fabrik.registerType(t).empty());
-    int aufrufe = 0;
-    const Tuner s{"testTuned", [&aufrufe](const Factory&, const Values& w, const std::vector<std::string>& namen) {
-                        ++aufrufe;
+    Factory factory;
+    REQUIRE(factory.registerType(t).empty());
+    int calls = 0;
+    const Tuner s{"testTuned", [&calls](const Factory&, const Values& w, const std::vector<std::string>& names) {
+                        ++calls;
                         // der Stimmer rechnet die Kette selbst: erst `pitch` (oder der, der in den Werten steht), daraus
                         // das Fenster
-                        const bool pitchNeu = std::find(namen.begin(), namen.end(), "pitch") != namen.end();
+                        const bool pitchNew = std::find(names.begin(), names.end(), "pitch") != names.end();
                         Curve p;
                         p.evidenceLevel = EvidenceLevel::Calculation;
-                        if (pitchNeu)
+                        if (pitchNew)
                             for (int n = 48; n <= 72; n += 12) p.points.push_back({n, 440.0 * std::exp2((n - 69 + w.number("t60") / 100.0) / 12.0)});
                         else
                             p = w.curve("pitch");
@@ -340,105 +340,105 @@ TEST_CASE("Instrument Stimmen 34g: gestimmte Werte in Reihenfolge — der spaete
                         f.evidenceLevel = EvidenceLevel::Calculation;
                         for (const NoteValue& q : p.points) f.points.push_back({q.note, 1.01 * q.value});
                         TunedValues g;
-                        if (pitchNeu) g.emplace_back("pitch", p);
+                        if (pitchNew) g.emplace_back("pitch", p);
                         g.emplace_back("pitchWindow", f);
                         return g;
                     }};
-    Values w = anfang();
+    Values w = start();
     w.set("pitchWindow", Curve{});
-    const lumi::measure::TuningReport erst = lumi::measure::tuneAndNormalize(fabrik, {s}, "testTuned", w, false, false);
-    CHECK(erst.errorText.empty());
-    CHECK(erst.tuned == std::vector<std::string>{"pitch", "pitchWindow"});
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w).empty());
+    const lumi::measure::TuningReport first = lumi::measure::tuneAndNormalize(factory, {s}, "testTuned", w, false, false);
+    CHECK(first.errorText.empty());
+    CHECK(first.tuned == std::vector<std::string>{"pitch", "pitchWindow"});
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
     // nur `pitch` veraltet (sein Abdruck passt nicht mehr): das Fenster wird mitgestimmt
     w.rememberFingerprint("pitch", "falsch");
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w) == std::vector<std::string>{"pitch"});
-    const lumi::measure::TuningReport zweit = lumi::measure::tuneAndNormalize(fabrik, {s}, "testTuned", w, false, false);
-    CHECK(zweit.tuned == std::vector<std::string>{"pitch", "pitchWindow"});
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w).empty());
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w) == std::vector<std::string>{"pitch"});
+    const lumi::measure::TuningReport second = lumi::measure::tuneAndNormalize(factory, {s}, "testTuned", w, false, false);
+    CHECK(second.tuned == std::vector<std::string>{"pitch", "pitchWindow"});
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
     // aendert sich `pitch` von Hand, veraltet das Fenster (es haengt an ihm), `pitch` selbst nicht
     Curve hand = w.curve("pitch");
     hand.points.front().value *= 1.001;
     w.set("pitch", hand);
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w) == std::vector<std::string>{"pitchWindow"});
-    const lumi::measure::TuningReport dritt = lumi::measure::tuneAndNormalize(fabrik, {s}, "testTuned", w, false, false);
-    CHECK(dritt.tuned == std::vector<std::string>{"pitchWindow"});
-    CHECK(aufrufe == 3);
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w) == std::vector<std::string>{"pitchWindow"});
+    const lumi::measure::TuningReport third = lumi::measure::tuneAndNormalize(factory, {s}, "testTuned", w, false, false);
+    CHECK(third.tuned == std::vector<std::string>{"pitchWindow"});
+    CHECK(calls == 3);
     // das Fenster folgt dem Wert von Hand
     CHECK(w.curve("pitchWindow").points.front().value == doctest::Approx(1.01 * hand.points.front().value).epsilon(1e-15));
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w).empty());
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 }
 
-TEST_CASE("Instrument Stimmen 34f: der Waechter ueber die mitgelieferten Instrumente")
+TEST_CASE("Instrument tuning 34f: the guard over the bundled instruments")
 {
-    const QStringList dateien = QDir(QStringLiteral("asset/loop/instruments")).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
-    REQUIRE_MESSAGE(!dateien.isEmpty(), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
-    int geprueft = 0, mitStimmung = 0, mitBezug = 0;
-    std::vector<std::string> veraltet;
-    for (const QString& d : dateien)
+    const QStringList files = QDir(QStringLiteral("asset/loop/instruments")).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
+    REQUIRE_MESSAGE(!files.isEmpty(), "asset/loop/instruments not found — start from the project root");
+    int checked = 0, withTuning = 0, withReference = 0;
+    std::vector<std::string> stale;
+    for (const QString& d : files)
     {
         QFile f(QStringLiteral("asset/loop/instruments/") + d);
         REQUIRE(f.open(QIODevice::ReadOnly));
         const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
         for (const QJsonValue& s : o.value(QStringLiteral("layers")).toArray())
         {
-            const QJsonObject schicht = s.toObject();
-            if (!schicht.contains(QStringLiteral("core"))) continue;
-            const std::string kern = schicht.value(QStringLiteral("core")).toString().toStdString();
-            const CoreType* typ = lumi::core_models::cores().type(kern);
-            REQUIRE_MESSAGE(typ != nullptr, d.toStdString() << ": unbekannter Kern " << kern);
-            const Values w = lumi::loop::valuesFromJson(typ->table, schicht.value(QStringLiteral("coreParams")).toObject());
-            ++geprueft;
-            bool gestimmt = false;
-            for (const ParameterSpec& a : typ->table.values) gestimmt = gestimmt || a.tuned;
-            mitStimmung += gestimmt ? 1 : 0;
-            mitBezug += typ->table.referenceValue.empty() ? 0 : 1;
-            for (const std::string& n : lumi::measure::staleValues(lumi::core_models::cores(), kern, w)) veraltet.push_back(d.toStdString() + " " + n);
-            if (lumi::measure::referenceStale(lumi::core_models::cores(), kern, w)) veraltet.push_back(d.toStdString() + " " + typ->table.referenceValue);
+            const QJsonObject layer = s.toObject();
+            if (!layer.contains(QStringLiteral("core"))) continue;
+            const std::string core = layer.value(QStringLiteral("core")).toString().toStdString();
+            const CoreType* type = lumi::core_models::cores().type(core);
+            REQUIRE_MESSAGE(type != nullptr, d.toStdString() << ": unknown core " << core);
+            const Values w = lumi::loop::valuesFromJson(type->table, layer.value(QStringLiteral("coreParams")).toObject());
+            ++checked;
+            bool tuned = false;
+            for (const ParameterSpec& a : type->table.values) tuned = tuned || a.tuned;
+            withTuning += tuned ? 1 : 0;
+            withReference += type->table.referenceValue.empty() ? 0 : 1;
+            for (const std::string& n : lumi::measure::staleValues(lumi::core_models::cores(), core, w)) stale.push_back(d.toStdString() + " " + n);
+            if (lumi::measure::referenceStale(lumi::core_models::cores(), core, w)) stale.push_back(d.toStdString() + " " + type->table.referenceValue);
         }
     }
-    MESSAGE(geprueft << " Kern-Schichten geprueft, " << mitStimmung << " mit gestimmten Werten, " << mitBezug << " mit Bezug");
-    CHECK(geprueft >= 1);  // heute der Fluegel, ohne beides
+    MESSAGE(checked << " core layers checked, " << withTuning << " with tuned values, " << withReference << " with a reference");
+    CHECK(checked >= 1);  // heute der Fluegel, ohne beides
     std::string text;
-    for (const std::string& v : veraltet) text += "\n  " + v;
-    CHECK_MESSAGE(veraltet.empty(), "veraltet — InstrumentTuneTool <datei> --bezug, dann python asset/loop/instrument_katalog.py:" << text);
+    for (const std::string& v : stale) text += "\n  " + v;
+    CHECK_MESSAGE(stale.empty(), "stale — InstrumentTuneTool <file> --bezug, then python asset/loop/instrument_catalog.py:" << text);
 }
 
-TEST_CASE("Instrument Stimmen 34k-7d: eine gestimmte Liste — stimmen, Abdruck, Waechter, Datei (ZK1 a)")
+TEST_CASE("Instrument tuning 34k-7d: a tuned list — tune; fingerprint; guard; file (ZK1 a)")
 {
     // der Pruefkern mit einer gestimmten Liste nach `pitch` (wie die Tafel des Umlauf-Filters: Eintraege je Taste)
-    CoreType t = pruefTyp();
-    ParameterSpec tafel;
-    tafel.name = "loopTable";
-    tafel.title = "Loop table";
-    tafel.group = "Main";
-    tafel.art = ValueKind::List;
-    tafel.rendering = Rendering::Dialog;
-    ParameterSpec taste;
-    taste.name = "key";
-    taste.title = "Key";
-    taste.art = ValueKind::Integer;
-    taste.rendering = Rendering::Control;
-    taste.from = 0.0;
-    taste.to = 127.0;
-    taste.defaultValue = std::int64_t{60};
-    tafel.fields.push_back(taste);
-    tafel.fields.push_back(zahl("radius", 0.0, 1.0, 0.5));
-    tafel.entriesMax = 128;
-    tafel.defaultValue = List{};
-    tafel.tuned = true;
-    tafel.dependsOn = {"t60"};
-    t.table.values.push_back(tafel);
+    CoreType t = checkType();
+    ParameterSpec table;
+    table.name = "loopTable";
+    table.title = "Loop table";
+    table.group = "Main";
+    table.art = ValueKind::List;
+    table.rendering = Rendering::Dialog;
+    ParameterSpec key;
+    key.name = "key";
+    key.title = "Key";
+    key.art = ValueKind::Integer;
+    key.rendering = Rendering::Control;
+    key.from = 0.0;
+    key.to = 127.0;
+    key.defaultValue = std::int64_t{60};
+    table.fields.push_back(key);
+    table.fields.push_back(number("radius", 0.0, 1.0, 0.5));
+    table.entriesMax = 128;
+    table.defaultValue = List{};
+    table.tuned = true;
+    table.dependsOn = {"t60"};
+    t.table.values.push_back(table);
     REQUIRE(checkTable(t.table).empty());
-    Factory fabrik;
-    REQUIRE(fabrik.registerType(t).empty());
+    Factory factory;
+    REQUIRE(factory.registerType(t).empty());
 
-    int aufrufe = 0;
-    const Tuner s{"testTuned", [&aufrufe](const Factory& f, const Values& w, const std::vector<std::string>& namen) {
-                        TunedValues g = pruefStimmer().tune(f, w, namen);
-                        ++aufrufe;
+    int calls = 0;
+    const Tuner s{"testTuned", [&calls](const Factory& f, const Values& w, const std::vector<std::string>& names) {
+                        TunedValues g = checkTuner().tune(f, w, names);
+                        ++calls;
                         List l;
                         for (std::int64_t n = 48; n <= 72; n += 12)
                         {
@@ -450,31 +450,31 @@ TEST_CASE("Instrument Stimmen 34k-7d: eine gestimmte Liste — stimmen, Abdruck,
                         g.emplace_back("loopTable", l);
                         return g;
                     }};
-    Values w = anfang();
+    Values w = start();
     w.set("loopTable", List{});
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w) == std::vector<std::string>{"pitch", "loopTable"});
-    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(fabrik, {s}, "testTuned", w, false, true);
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w) == std::vector<std::string>{"pitch", "loopTable"});
+    const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(factory, {s}, "testTuned", w, false, true);
     CHECK(b.errorText.empty());
     CHECK(b.tuned == std::vector<std::string>{"pitch", "loopTable"});
-    CHECK(aufrufe == 1);
+    CHECK(calls == 1);
     REQUIRE(w.list("loopTable").entries.size() == 3);
     CHECK(w.list("loopTable").entries[1].integer("key") == 60);
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", w).empty());
+    CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
     // durch die Datei (`coreParams` der .lvinst) und zurueck: Werte und Abdruecke gleich, nichts veraltet
     // (die Abdruecke stehen in der Datei als Objekt — sie kommen nach Namen geordnet zurueck, darum je Name verglichen)
-    const Values zurueck = lumi::loop::valuesFromJson(t.table, lumi::loop::valuesToJson(t.table, w));
-    CHECK(zurueck.fields == w.fields);
-    CHECK(zurueck.fingerprintOf("pitch") == w.fingerprintOf("pitch"));
-    CHECK(zurueck.fingerprintOf("loopTable") == w.fingerprintOf("loopTable"));
-    CHECK(zurueck.fingerprintOf("loopTable").size() == 64);
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", zurueck).empty());
+    const Values back = lumi::loop::valuesFromJson(t.table, lumi::loop::valuesToJson(t.table, w));
+    CHECK(back.fields == w.fields);
+    CHECK(back.fingerprintOf("pitch") == w.fingerprintOf("pitch"));
+    CHECK(back.fingerprintOf("loopTable") == w.fingerprintOf("loopTable"));
+    CHECK(back.fingerprintOf("loopTable").size() == 64);
+    CHECK(lumi::measure::staleValues(factory, "testTuned", back).empty());
 
     // eine Eingabe der Stimmung geaendert: beide veraltet, die Liste wird neu gestimmt
-    Values neu = w;
-    neu.set("t60", 3.0);
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", neu) == std::vector<std::string>{"pitch", "loopTable"});
-    (void)lumi::measure::tuneAndNormalize(fabrik, {s}, "testTuned", neu, false, false);
-    CHECK(neu.list("loopTable").entries[0].number("radius") == doctest::Approx(0.87).epsilon(1e-12));
-    CHECK(lumi::measure::staleValues(fabrik, "testTuned", neu).empty());
+    Values fresh = w;
+    fresh.set("t60", 3.0);
+    CHECK(lumi::measure::staleValues(factory, "testTuned", fresh) == std::vector<std::string>{"pitch", "loopTable"});
+    (void)lumi::measure::tuneAndNormalize(factory, {s}, "testTuned", fresh, false, false);
+    CHECK(fresh.list("loopTable").entries[0].number("radius") == doctest::Approx(0.87).epsilon(1e-12));
+    CHECK(lumi::measure::staleValues(factory, "testTuned", fresh).empty());
 }

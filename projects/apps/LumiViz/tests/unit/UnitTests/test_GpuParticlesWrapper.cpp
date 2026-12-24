@@ -27,44 +27,44 @@ using namespace lumi::gpuparticles;
 // Shader-Bausteine
 // =============================================================================
 
-TEST_CASE("GpuParticles: Kraftfeld-Injektion traegt #line 1, leer = Null-Kraft")
+TEST_CASE("GpuParticles: force field injection carries #line 1; empty = zero force")
 {
     const std::string user = "vec2 kraft(vec2 pos, vec2 vel, float alter) { return vec2(0.0, bass); }";
-    const std::string mitUser = updateFragment(user);
-    const std::size_t line1 = mitUser.find("#line 1\n");
-    const std::size_t userPos = mitUser.find(user);
+    const std::string withUser = updateFragment(user);
+    const std::size_t line1 = withUser.find("#line 1\n");
+    const std::size_t userPos = withUser.find(user);
     REQUIRE(line1 != std::string::npos);
     REQUIRE(userPos != std::string::npos);
     CHECK(line1 < userPos);
-    CHECK(userPos < mitUser.find("#line 100000"));
+    CHECK(userPos < withUser.find("#line 100000"));
 
-    const std::string ohne = updateFragment("");
-    CHECK(ohne.find("vec2 kraft(vec2 pos, vec2 vel, float alter) { return vec2(0.0); }") !=
+    const std::string without = updateFragment("");
+    CHECK(without.find("vec2 kraft(vec2 pos, vec2 vel, float alter) { return vec2(0.0); }") !=
           std::string::npos);
-    CHECK(ohne.find("#line 1\n") == std::string::npos);  // kein Nutzer-Code
+    CHECK(without.find("#line 1\n") == std::string::npos);  // kein Nutzer-Code
 }
 
-TEST_CASE("GpuParticles: beide Paesse teilen das Praeludium (Alter-Formeln)")
+TEST_CASE("GpuParticles: both passes share the prelude (age formulas)")
 {
     // Update und Render muessen dieselbe Lebenslauf-Rechnung sehen — sonst
     // springt der Respawn zu einem anderen Zeitpunkt, als der Draw ausblendet.
     const std::string up = updateFragment("");
     const std::string rv = renderVertex();
-    for (const char* baustein : {"_lumiHash(", "_lumiLeben(", "_lumiPhase(",
+    for (const char* effectBlock : {"_lumiHash(", "_lumiLeben(", "_lumiPhase(",
                                  "_lumiZyklus(", "_lumiAlter01(",
                                  "uniform float uLife;",
                                  "uniform float uLifeJitter;",
                                  "uniform float bass;"})
     {
-        CAPTURE(baustein);
-        CHECK(up.find(baustein) != std::string::npos);
-        CHECK(rv.find(baustein) != std::string::npos);
+        CAPTURE(effectBlock);
+        CHECK(up.find(effectBlock) != std::string::npos);
+        CHECK(rv.find(effectBlock) != std::string::npos);
     }
     CHECK(up.rfind("#version 330 core", 0) == 0);
     CHECK(rv.rfind("#version 330 core", 0) == 0);
 }
 
-TEST_CASE("GpuParticles: Render-Vertex nutzt Instanz-Id + Zustands-Fetch")
+TEST_CASE("GpuParticles: render vertex uses instance id + state fetch")
 {
     const std::string rv = renderVertex();
     CHECK(rv.find("gl_InstanceID") != std::string::npos);
@@ -73,7 +73,7 @@ TEST_CASE("GpuParticles: Render-Vertex nutzt Instanz-Id + Zustands-Fetch")
     CHECK(rv.find("layout(location = 0) in vec2 aPos;") != std::string::npos);
 }
 
-TEST_CASE("GpuParticles: Starter definiert kraft() und nutzt Audio")
+TEST_CASE("GpuParticles: the starter defines kraft() and uses audio")
 {
     const std::string starter = starterForce();
     CHECK(starter.find("vec2 kraft(vec2 pos, vec2 vel, float alter)") !=
@@ -85,7 +85,7 @@ TEST_CASE("GpuParticles: Starter definiert kraft() und nutzt Audio")
 // Zustands-Layout
 // =============================================================================
 
-TEST_CASE("GpuParticles: stateRows rundet auf ganze Zeilen")
+TEST_CASE("GpuParticles: stateRows rounds up to whole rows")
 {
     CHECK(stateRows(1) == 1);
     CHECK(stateRows(kStateWidth) == 1);
@@ -97,7 +97,7 @@ TEST_CASE("GpuParticles: stateRows rundet auf ganze Zeilen")
 // Serializer-Roundtrip
 // =============================================================================
 
-TEST_CASE("GpuParticles: ChainSerializer-Roundtrip erhaelt alle Felder")
+TEST_CASE("GpuParticles: ChainSerializer round trip keeps all fields")
 {
     using namespace lumi::multieffect;
     GpuParticlesParams p;
@@ -157,7 +157,7 @@ TEST_CASE("GpuParticles: ChainSerializer-Roundtrip erhaelt alle Felder")
     CHECK(effectTypeKey(back.children[0].params) == "gpuParticles");
 }
 
-TEST_CASE("GpuParticles: Leser klemmt Anzahl und Lebensdauer-Streuung")
+TEST_CASE("GpuParticles: reader clamps count and lifetime spread")
 {
     using namespace lumi::multieffect;
     ChainNode root;

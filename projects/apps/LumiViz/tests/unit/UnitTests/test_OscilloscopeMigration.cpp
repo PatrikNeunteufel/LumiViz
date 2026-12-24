@@ -56,7 +56,7 @@ VisualizerPreset makeLegacyPreset()
 
 } // namespace
 
-TEST_CASE("Oscilloscope 5.4: Alias-Map wird bei Instanziierung registriert")
+TEST_CASE("Oscilloscope 5.4: alias map is registered on instantiation")
 {
     OscilloscopeVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
 
@@ -91,7 +91,7 @@ TEST_CASE("Oscilloscope 5.4: Alias-Map wird bei Instanziierung registriert")
           == "audio.gain");
 }
 
-TEST_CASE("Oscilloscope 5.4: paramDescs nur Soll-Keys, jede Stufe gesetzt")
+TEST_CASE("Oscilloscope 5.4: paramDescs only target keys and every stage set")
 {
     OscilloscopeVisualizer viz;
 
@@ -116,7 +116,7 @@ TEST_CASE("Oscilloscope 5.4: paramDescs nur Soll-Keys, jede Stufe gesetzt")
     CHECK(sawPostFade);
 }
 
-TEST_CASE("Oscilloscope 5.4: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
+TEST_CASE("Oscilloscope 5.4: old preset (formatVersion 1) lands on target keys")
 {
     OscilloscopeVisualizer viz;
     VisualizerPresetManager mgr;
@@ -156,7 +156,7 @@ TEST_CASE("Oscilloscope 5.4: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     CHECK(std::get<float>(v) == doctest::Approx(90.0f));
 }
 
-TEST_CASE("Oscilloscope 5.4: Capture/Save/Load-Roundtrip nur im neuen Schema")
+TEST_CASE("Oscilloscope 5.4: capture/save/load round trip only in the new schema")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());

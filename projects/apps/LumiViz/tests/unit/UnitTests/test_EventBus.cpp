@@ -44,7 +44,7 @@ struct OtherEvent : public Event
 // Publish / Subscribe
 // =============================================================================
 
-TEST_CASE("EventBus: publish erreicht den Subscriber mit den Event-Daten")
+TEST_CASE("EventBus: publish reaches the subscriber with the event data")
 {
     EventBus bus;
     int received = 0;
@@ -55,7 +55,7 @@ TEST_CASE("EventBus: publish erreicht den Subscriber mit den Event-Daten")
     CHECK(received == 42);
 }
 
-TEST_CASE("EventBus: mehrere Subscriber werden alle bedient")
+TEST_CASE("EventBus: several subscribers are all served")
 {
     EventBus bus;
     int calls = 0;
@@ -68,7 +68,7 @@ TEST_CASE("EventBus: mehrere Subscriber werden alle bedient")
     CHECK(calls == 3);
 }
 
-TEST_CASE("EventBus: Events erreichen nur Subscriber ihres Typs")
+TEST_CASE("EventBus: events reach only subscribers of their type")
 {
     EventBus bus;
     int valueCalls = 0;
@@ -85,7 +85,7 @@ TEST_CASE("EventBus: Events erreichen nur Subscriber ihres Typs")
     CHECK(otherCalls == 1);
 }
 
-TEST_CASE("EventBus: Prioritaet — niedrigere Werte werden zuerst bedient")
+TEST_CASE("EventBus: priority — lower values are served first")
 {
     EventBus bus;
     std::vector<std::string> order;
@@ -102,7 +102,7 @@ TEST_CASE("EventBus: Prioritaet — niedrigere Werte werden zuerst bedient")
     CHECK(order[2] == "spaet");
 }
 
-TEST_CASE("EventBus: consume() stoppt die Weitergabe an spaetere Subscriber")
+TEST_CASE("EventBus: consume() stops passing on to later subscribers")
 {
     EventBus bus;
     int afterConsumeCalls = 0;
@@ -123,7 +123,7 @@ TEST_CASE("EventBus: consume() stoppt die Weitergabe an spaetere Subscriber")
 // Unsubscribe
 // =============================================================================
 
-TEST_CASE("EventBus: unsubscribe beendet die Zustellung")
+TEST_CASE("EventBus: unsubscribe ends the delivery")
 {
     EventBus bus;
     int calls = 0;
@@ -137,7 +137,7 @@ TEST_CASE("EventBus: unsubscribe beendet die Zustellung")
     CHECK(calls == 1); // unveraendert
 }
 
-TEST_CASE("EventBus: subscriberCount und clear")
+TEST_CASE("EventBus: subscriberCount and clear")
 {
     EventBus bus;
     CHECK(bus.subscriberCount<ValueEvent>() == 0);
@@ -154,7 +154,7 @@ TEST_CASE("EventBus: subscriberCount und clear")
 // Queue / dispatchQueued
 // =============================================================================
 
-TEST_CASE("EventBus: queue stellt erst bei dispatchQueued zu")
+TEST_CASE("EventBus: queue delivers only at dispatchQueued")
 {
     EventBus bus;
     std::vector<int> received;
@@ -178,7 +178,7 @@ TEST_CASE("EventBus: queue stellt erst bei dispatchQueued zu")
 // RAII-SubscriberHandle (subscribeScoped) - Phase 4 Schritt 1
 // =============================================================================
 
-TEST_CASE("EventBus: SubscriberHandle unsubscribed automatisch bei Zerstoerung")
+TEST_CASE("EventBus: SubscriberHandle unsubscribes automatically on destruction")
 {
     EventBus bus;
     int calls = 0;
@@ -198,7 +198,7 @@ TEST_CASE("EventBus: SubscriberHandle unsubscribed automatisch bei Zerstoerung")
     CHECK(calls == 1); // kein weiterer Aufruf
 }
 
-TEST_CASE("EventBus: SubscriberHandle reset() ist sofort wirksam und idempotent")
+TEST_CASE("EventBus: SubscriberHandle reset() takes effect at once and is idempotent")
 {
     EventBus bus;
     int calls = 0;
@@ -214,7 +214,7 @@ TEST_CASE("EventBus: SubscriberHandle reset() ist sofort wirksam und idempotent"
     CHECK(calls == 0);
 }
 
-TEST_CASE("EventBus: SubscriberHandle ist movable, Abo wandert mit")
+TEST_CASE("EventBus: SubscriberHandle is movable and the subscription moves along")
 {
     EventBus bus;
     int calls = 0;
@@ -242,7 +242,7 @@ namespace
     struct WeakOwner { int lastValue = 0; };
 } // namespace
 
-TEST_CASE("EventBus: subscribeWeak feuert nur solange der Owner lebt")
+TEST_CASE("EventBus: subscribeWeak fires only as long as the owner lives")
 {
     EventBus bus;
     auto owner = std::make_shared<WeakOwner>();
@@ -263,7 +263,7 @@ TEST_CASE("EventBus: subscribeWeak feuert nur solange der Owner lebt")
     CHECK(bus.subscriberCount<ValueEvent>() == 0);
 }
 
-TEST_CASE("EventBus: subscribeScopedWeak - Handle UND Owner begrenzen die Lebensdauer")
+TEST_CASE("EventBus: subscribeScopedWeak - handle AND owner limit the lifetime")
 {
     EventBus bus;
     int calls = 0;

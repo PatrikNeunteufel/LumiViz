@@ -43,7 +43,7 @@ std::filesystem::path repoRoot()
 
 } // namespace
 
-TEST_CASE("MilkdropTranslator: leeres Preset traegt die Original-Defaults")
+TEST_CASE("MilkdropTranslator: an empty preset carries the original defaults")
 {
     const auto r = parse("[preset00]\nfRating=3.0\n");
     REQUIRE(r.ok);
@@ -67,7 +67,7 @@ TEST_CASE("MilkdropTranslator: leeres Preset traegt die Original-Defaults")
     CHECK(s.generation == 1);
 }
 
-TEST_CASE("MilkdropTranslator: Key-Mapping (Datei-Keys -> State-Felder)")
+TEST_CASE("MilkdropTranslator: key mapping (file keys -> state fields)")
 {
     const auto r = parse("MILKDROP_PRESET_VERSION=201\n"
                          "PSVERSION=2\n"
@@ -114,7 +114,7 @@ TEST_CASE("MilkdropTranslator: Key-Mapping (Datei-Keys -> State-Felder)")
     CHECK(s.psVersion == 2);
 }
 
-TEST_CASE("MilkdropTranslator: Waves/Shapes mit Original-Defaults (M4)")
+TEST_CASE("MilkdropTranslator: Waves/Shapes with original defaults (M4)")
 {
     const auto r = parse("[preset00]\n"
                          "wavecode_1_enabled=1\n"
@@ -155,7 +155,7 @@ TEST_CASE("MilkdropTranslator: Waves/Shapes mit Original-Defaults (M4)")
 // Korpus-Smoke: uebersetzen + Transpile-Abdeckung (umgebungsabhaengig)
 // =============================================================================
 
-TEST_CASE("MilkdropTranslator: Korpus uebersetzt + Milk-Code transpiliert")
+TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
 {
     struct Corpus
     {
@@ -174,7 +174,7 @@ TEST_CASE("MilkdropTranslator: Korpus uebersetzt + Milk-Code transpiliert")
     {
         if (!std::filesystem::exists(corpus.dir))
         {
-            MESSAGE("Korpus ", corpus.label, " nicht vorhanden — uebersprungen");
+            MESSAGE("corpus ", corpus.label, " not present — skipped");
             continue;
         }
         int files = 0;
@@ -234,10 +234,10 @@ TEST_CASE("MilkdropTranslator: Korpus uebersetzt + Milk-Code transpiliert")
         {
             kinds += " | " + kind + " x" + std::to_string(count);
         }
-        MESSAGE(std::string(corpus.label), ": ", files, " Presets uebersetzt; per_frame ",
-                frameOk, "/", withFrameCode, " transpilieren ok, per_pixel ", pixelOk, "/",
+        MESSAGE(std::string(corpus.label), ": ", files, " presets translated; per_frame ",
+                frameOk, "/", withFrameCode, " transpile ok, per_pixel ", pixelOk, "/",
                 withPixelCode,
-                (firstError.empty() ? std::string() : "; 1. Fehler: " + firstError), kinds);
+                (firstError.empty() ? std::string() : "; 1st error: " + firstError), kinds);
         // Regressions-Wache: die Milk-Dialekt-Abdeckung darf nicht einbrechen;
         // der committete Kalibrier-Satz muss zu 100 % laufen
         if (std::string(corpus.label) == "calibration")
@@ -258,7 +258,7 @@ TEST_CASE("MilkdropTranslator: Korpus uebersetzt + Milk-Code transpiliert")
 // M5: Blur-Regler-Keys + Blur-Pyramiden-Mathematik (MilkdropBlur.hpp)
 // =============================================================================
 
-TEST_CASE("MilkdropTranslator: Blur-Keys b1n/b1x/../b1ed mit Original-Defaults")
+TEST_CASE("MilkdropTranslator: blur keys b1n/b1x/../b1ed with original defaults")
 {
     const auto defaults = parse("[preset00]\nfRating=3.0\n");
     REQUIRE(defaults.ok);
@@ -283,7 +283,7 @@ TEST_CASE("MilkdropTranslator: Blur-Keys b1n/b1x/../b1ed mit Original-Defaults")
     CHECK(s.blur1EdgeDarken == doctest::Approx(0.5));
 }
 
-TEST_CASE("MilkdropTranslator: Shader-Klassifikation haengt am PresetState")
+TEST_CASE("MilkdropTranslator: shader classification hangs on the PresetState")
 {
     const auto r = parse("[preset00]\n"
                          "warp_1=`shader_body\n"
@@ -307,7 +307,7 @@ TEST_CASE("MilkdropTranslator: Shader-Klassifikation haengt am PresetState")
     CHECK(s.compInfo.highestBlurLevel() == 1);
 }
 
-TEST_CASE("MilkdropBlur: Kernel-Konstanten aus den festen Gewichten w[8]")
+TEST_CASE("MilkdropBlur: kernel constants from the fixed weights w[8]")
 {
     const auto kh = lumi::milkdrop::blurKernelH();
     CHECK(kh.w1 == doctest::Approx(7.8f));
@@ -326,7 +326,7 @@ TEST_CASE("MilkdropBlur: Kernel-Konstanten aus den festen Gewichten w[8]")
     CHECK(kv.wDiv == doctest::Approx(1.0f / ((14.2f + 4.1f) * 2.0f)));
 }
 
-TEST_CASE("MilkdropBlur: sichere Ranges — Monotonie und Kollaps enger Luecken")
+TEST_CASE("MilkdropBlur: safe ranges — monotony and collapse of narrow gaps")
 {
     using lumi::milkdrop::computeSafeBlurRanges;
 
@@ -350,7 +350,7 @@ TEST_CASE("MilkdropBlur: sichere Ranges — Monotonie und Kollaps enger Luecken"
     CHECK(std::isfinite(s.bias[0]));
 }
 
-TEST_CASE("MilkdropBlur: Texturgroessen-Kette (Referenz 1024er-Beispiel)")
+TEST_CASE("MilkdropBlur: chain of texture sizes (reference example 1024)")
 {
     const auto sizes = lumi::milkdrop::blurTextureSizes(1024, 768);
     // main 1024 -> 512, 256 (blur1), 128, 128 (blur2), 64, 64 (blur3)
@@ -371,7 +371,7 @@ TEST_CASE("MilkdropBlur: Texturgroessen-Kette (Referenz 1024er-Beispiel)")
     CHECK(tiny[5][1] % 4 == 0);
 }
 
-TEST_CASE("MilkdropTranslator: Sprite-Sektionen (MilkDrop2077) → SpriteState")
+TEST_CASE("MilkdropTranslator: sprite sections (MilkDrop2077) → SpriteState")
 {
     const auto r = parse("[preset00]\n"
                          "fDecay=0.96\n"
@@ -431,7 +431,7 @@ TEST_CASE("MilkdropTranslator: Sprite-Sektionen (MilkDrop2077) → SpriteState")
 // prepareCustomShaders verloren — die Custom-GLSL-Quellen blieben leer und
 // jedes Preset lief still im MD1-Fallback. Dieses Gate prueft den LADEPFAD
 // (loadMilkFile → applyState → prepareCustomShaders), nicht den Transpiler.
-TEST_CASE("MilkdropVisualizer: c1-Kalibrier-Presets fuellen die Custom-GLSL-Quellen")
+TEST_CASE("MilkdropVisualizer: c1 calibration presets fill the custom GLSL sources")
 {
     const std::filesystem::path dir =
         repoRoot() / "asset" / "calibration" / "milkdrop" / "c1";
@@ -453,13 +453,13 @@ TEST_CASE("MilkdropVisualizer: c1-Kalibrier-Presets fuellen die Custom-GLSL-Quel
         {
             ++customShaders;
             CHECK_MESSAGE(!viz.warpCustomSource().empty(),
-                          name, ": Warp klassifiziert als Custom, aber GLSL-Quelle leer");
+                          name, ": warp classified as Custom but the GLSL source is empty");
         }
         if (s.compInfo.shaderClass == lumi::milk::ShaderClass::Custom)
         {
             ++customShaders;
             CHECK_MESSAGE(!viz.compCustomSource().empty(),
-                          name, ": Comp klassifiziert als Custom, aber GLSL-Quelle leer");
+                          name, ": comp classified as Custom but the GLSL source is empty");
         }
     }
     // c1-Satz: 8 Custom-Shader (Gate identisch zum GL-Smoke-Test)
@@ -468,14 +468,14 @@ TEST_CASE("MilkdropVisualizer: c1-Kalibrier-Presets fuellen die Custom-GLSL-Quel
 
 // Strang R (S65): Betriebsart → wirksame Schalter. Renderer/Transpiler lesen
 // NUR effektiveSchalter() — Legacy/Modern ignorieren die Rohfelder komplett.
-TEST_CASE("MilkdropRegelwerk: Ableitung Betriebsart -> wirksame Schalter")
+TEST_CASE("MilkdropRuleset: derivation operating mode -> effective switches")
 {
     using lumi::milkdrop::effectiveSwitches;
     using lumi::milkdrop::Ruleset;
 
     PresetState s;
 
-    SUBCASE("Import-Default ist Legacy: alle vier Emulationen AN")
+    SUBCASE("import default is Legacy: all four emulations ON")
     {
         CHECK(s.ruleset == Ruleset::Legacy);
         const auto e = effectiveSwitches(s);
@@ -484,7 +484,7 @@ TEST_CASE("MilkdropRegelwerk: Ableitung Betriebsart -> wirksame Schalter")
         CHECK(e.qGarbageEpsilon);
         CHECK(e.uvSanitize);
     }
-    SUBCASE("Legacy ueberstimmt abweichende Rohfelder")
+    SUBCASE("Legacy overrides deviating raw fields")
     {
         s.ruleset = Ruleset::Legacy;
         s.divContractD3d9 = false;
@@ -493,7 +493,7 @@ TEST_CASE("MilkdropRegelwerk: Ableitung Betriebsart -> wirksame Schalter")
         CHECK(e.divContractD3d9);
         CHECK(e.uvSanitize);
     }
-    SUBCASE("Modern schaltet alle vier Emulationen AUS")
+    SUBCASE("Modern switches all four emulations OFF")
     {
         s.ruleset = Ruleset::Modern;
         s.divContractD3d9 = true;  // Rohfeld darf nicht durchschlagen
@@ -503,7 +503,7 @@ TEST_CASE("MilkdropRegelwerk: Ableitung Betriebsart -> wirksame Schalter")
         CHECK_FALSE(e.qGarbageEpsilon);
         CHECK_FALSE(e.uvSanitize);
     }
-    SUBCASE("Benutzerdefiniert reicht die Rohfelder durch")
+    SUBCASE("Custom passes the raw fields through")
     {
         s.ruleset = Ruleset::Custom;
         s.divContractD3d9 = false;
@@ -518,7 +518,7 @@ TEST_CASE("MilkdropRegelwerk: Ableitung Betriebsart -> wirksame Schalter")
     }
 }
 
-TEST_CASE("MilkdropRegelwerk: uebersetzter Import startet Legacy + Auto")
+TEST_CASE("MilkdropRuleset: a translated import starts with Legacy + Auto")
 {
     const auto r = parse("[preset00]\nfDecay=0.96\n");
     REQUIRE(r.ok);

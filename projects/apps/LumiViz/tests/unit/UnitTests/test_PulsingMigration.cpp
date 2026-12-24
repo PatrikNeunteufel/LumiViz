@@ -52,7 +52,7 @@ VisualizerPreset makeLegacyPreset()
 
 } // namespace
 
-TEST_CASE("Pulsing 5.2: Alias-Map wird bei Instanziierung registriert")
+TEST_CASE("Pulsing 5.2: alias map is registered on instantiation")
 {
     PulsingVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
 
@@ -71,7 +71,7 @@ TEST_CASE("Pulsing 5.2: Alias-Map wird bei Instanziierung registriert")
           == "audio.bands");
 }
 
-TEST_CASE("Pulsing 5.2: PulseShapeModule liefert eigene paramDescs")
+TEST_CASE("Pulsing 5.2: PulseShapeModule returns its own paramDescs")
 {
     PulseShapeModule shape;
     auto descs = shape.paramDescs();
@@ -95,7 +95,7 @@ TEST_CASE("Pulsing 5.2: PulseShapeModule liefert eigene paramDescs")
     CHECK(std::get<int>(v) == 12);
 }
 
-TEST_CASE("Pulsing 5.2: paramDescs nur Soll-Keys, jede Stufe gesetzt")
+TEST_CASE("Pulsing 5.2: paramDescs only target keys and every stage set")
 {
     PulsingVisualizer viz;
 
@@ -114,7 +114,7 @@ TEST_CASE("Pulsing 5.2: paramDescs nur Soll-Keys, jede Stufe gesetzt")
     CHECK(sawBeatBrightness);
 }
 
-TEST_CASE("Pulsing 5.2: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
+TEST_CASE("Pulsing 5.2: old preset (formatVersion 1) lands on target keys")
 {
     PulsingVisualizer viz;
     VisualizerPresetManager mgr;
@@ -146,7 +146,7 @@ TEST_CASE("Pulsing 5.2: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     CHECK(std::get<bool>(v) == false);
 }
 
-TEST_CASE("Pulsing 5.2: Capture/Save/Load-Roundtrip nur im neuen Schema")
+TEST_CASE("Pulsing 5.2: capture/save/load round trip only in the new schema")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());

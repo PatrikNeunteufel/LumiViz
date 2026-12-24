@@ -44,9 +44,9 @@ Loop arrangement()
 
 }  // namespace
 
-TEST_SUITE("LoopMitlaufen")
+TEST_SUITE("LoopFollowPlayhead")
 {
-    TEST_CASE("S127 W1 Loop: die Stelle des Arrangements als Stelle im Muster")
+    TEST_CASE("S127 W1 Loop: the position of the arrangement as a position in the pattern")
     {
         const Loop loop = arrangement();
         REQUIRE(loop.stepsPerBar() == 16);
@@ -66,33 +66,33 @@ TEST_SUITE("LoopMitlaufen")
         CHECK(loop.positionInPattern(0.0, QStringLiteral("C")) == -1.0);
 
         // ein eingeschalteter Kanal geht einem ausgeschalteten vor
-        Loop beide = loop;
-        beide.channels[2].clips[0].startBar = 0;  // A auch im ausgeschalteten K3 ab Takt 0, einmal
-        beide.channels[0].clips[0].startBar = 1;  // A in K1 jetzt ab Takt 1
-        beide.sanitize();
-        CHECK(beide.positionInPattern(16.0 + 4.0, QStringLiteral("A")) == doctest::Approx(4.0));  // K1, nicht K3 (dort 20)
+        Loop both = loop;
+        both.channels[2].clips[0].startBar = 0;  // A auch im ausgeschalteten K3 ab Takt 0, einmal
+        both.channels[0].clips[0].startBar = 1;  // A in K1 jetzt ab Takt 1
+        both.sanitize();
+        CHECK(both.positionInPattern(16.0 + 4.0, QStringLiteral("A")) == doctest::Approx(4.0));  // K1, nicht K3 (dort 20)
 
         // S130, W8-2 a: dasselbe Muster zugleich in zwei eingeschalteten Kanaelen — beide Stellen,
         // der zuletzt begonnene zuerst (wie im Sichttest: Drums Grund ab Takt 0, Percussion Grund ab Takt 1)
-        Loop doppelt = loop;
-        doppelt.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 1, 1}}});  // A in K4 ab Takt 1
-        doppelt.sanitize();
-        const std::vector<double> zwei = doppelt.positionsInPattern(16.0 + 5.0, QStringLiteral("A"));
-        REQUIRE(zwei.size() == 2);
-        CHECK(zwei[0] == doctest::Approx(5.0));         // K4, eben begonnen: Takt 0 im Muster
-        CHECK(zwei[1] == doctest::Approx(16.0 + 5.0));  // K1, seit Takt 0: Takt 1 im Muster
-        CHECK(doppelt.positionInPattern(16.0 + 5.0, QStringLiteral("A")) == doctest::Approx(5.0));
+        Loop doubled = loop;
+        doubled.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 1, 1}}});  // A in K4 ab Takt 1
+        doubled.sanitize();
+        const std::vector<double> two = doubled.positionsInPattern(16.0 + 5.0, QStringLiteral("A"));
+        REQUIRE(two.size() == 2);
+        CHECK(two[0] == doctest::Approx(5.0));         // K4, eben begonnen: Takt 0 im Muster
+        CHECK(two[1] == doctest::Approx(16.0 + 5.0));  // K1, seit Takt 0: Takt 1 im Muster
+        CHECK(doubled.positionInPattern(16.0 + 5.0, QStringLiteral("A")) == doctest::Approx(5.0));
         // vor dem Einsatz in K4 nur K1
-        CHECK(doppelt.positionsInPattern(5.0, QStringLiteral("A")) == std::vector<double>{5.0});
+        CHECK(doubled.positionsInPattern(5.0, QStringLiteral("A")) == std::vector<double>{5.0});
         // gleicher Anfang: der obere Kanal vorn — K1 spielt A zweimal, K4 einmal: in Takt 2
         // steht K1 wieder am Anfang des Musters, K4 ist vorbei
-        Loop gleich = loop;
-        gleich.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 0, 1}}});
-        gleich.sanitize();
-        CHECK(gleich.positionsInPattern(3.0, QStringLiteral("A")) == std::vector<double>{3.0, 3.0});
-        CHECK(gleich.positionsInPattern(32.0 + 1.0, QStringLiteral("A")) == std::vector<double>{1.0});
+        Loop same = loop;
+        same.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 0, 1}}});
+        same.sanitize();
+        CHECK(same.positionsInPattern(3.0, QStringLiteral("A")) == std::vector<double>{3.0, 3.0});
+        CHECK(same.positionsInPattern(32.0 + 1.0, QStringLiteral("A")) == std::vector<double>{1.0});
         // ein ausgeschalteter Kanal kommt nur, wenn kein eingeschalteter dort liegt — und dann nur einer
-        CHECK(beide.positionsInPattern(16.0 + 4.0, QStringLiteral("A")) == std::vector<double>{4.0});
+        CHECK(both.positionsInPattern(16.0 + 4.0, QStringLiteral("A")) == std::vector<double>{4.0});
         CHECK(loop.positionsInPattern(64.0 + 3.0, QStringLiteral("A")) == std::vector<double>{3.0});
         CHECK(loop.positionsInPattern(40.0, QStringLiteral("B")).empty());
 
@@ -106,7 +106,7 @@ TEST_SUITE("LoopMitlaufen")
         CHECK(still.stepsFromMs(500.0) == 0.0);
     }
 
-    TEST_CASE("S127 W3 Achse: die Regel des Mitrollens fuer jede rollende Ansicht")
+    TEST_CASE("S127 W3 Axis: the rule of scrolling along for every scrolling view")
     {
         using lumi::ui::Axis;
         // stetig: die Marke in der Mitte (geklemmt wird vom Aufrufer)

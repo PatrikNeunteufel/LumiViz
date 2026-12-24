@@ -55,7 +55,7 @@ VisualizerPreset makeLegacyPreset()
 
 } // namespace
 
-TEST_CASE("Equalizer 5.1: Alias-Map wird bei Instanziierung registriert")
+TEST_CASE("Equalizer 5.1: alias map is registered on instantiation")
 {
     EqualizerVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
 
@@ -82,7 +82,7 @@ TEST_CASE("Equalizer 5.1: Alias-Map wird bei Instanziierung registriert")
           == "peak.enabled");
 }
 
-TEST_CASE("Equalizer 5.1: paramDescs nur Soll-Keys, jede Stufe gesetzt")
+TEST_CASE("Equalizer 5.1: paramDescs only target keys and every stage set")
 {
     EqualizerVisualizer viz;
 
@@ -108,7 +108,7 @@ TEST_CASE("Equalizer 5.1: paramDescs nur Soll-Keys, jede Stufe gesetzt")
     CHECK(sawHeightScale);  // E1: neuer Parameter ohne Alt-Key
 }
 
-TEST_CASE("Equalizer 5.1: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
+TEST_CASE("Equalizer 5.1: old preset (formatVersion 1) lands on target keys")
 {
     EqualizerVisualizer viz;
     VisualizerPresetManager mgr;
@@ -149,7 +149,7 @@ TEST_CASE("Equalizer 5.1: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     CHECK(viz.equalizerModule().bandCount() == 32);
 }
 
-TEST_CASE("Equalizer 5.1: eq.bands gewinnt gegen widerspruechliches audio.bands (§7.1)")
+TEST_CASE("Equalizer 5.1: eq.bands wins against contradicting audio.bands (§7.1)")
 {
     EqualizerVisualizer viz;
     VisualizerPresetManager mgr;
@@ -165,7 +165,7 @@ TEST_CASE("Equalizer 5.1: eq.bands gewinnt gegen widerspruechliches audio.bands 
     CHECK(viz.equalizerModule().bandCount() == 48);
 }
 
-TEST_CASE("Equalizer 5.1: render.heightScale wirkt und ist persistierbar (E1)")
+TEST_CASE("Equalizer 5.1: render.heightScale takes effect and can be persisted (E1)")
 {
     EqualizerVisualizer viz;
 
@@ -177,7 +177,7 @@ TEST_CASE("Equalizer 5.1: render.heightScale wirkt und ist persistierbar (E1)")
     CHECK(viz.equalizerModule().heightScale() == doctest::Approx(2.5f));
 }
 
-TEST_CASE("Equalizer 5.1: Capture/Save/Load-Roundtrip nur im neuen Schema")
+TEST_CASE("Equalizer 5.1: capture/save/load round trip only in the new schema")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());

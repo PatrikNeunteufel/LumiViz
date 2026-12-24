@@ -14,7 +14,7 @@
 
 using namespace lumi::multieffect::lyrics;
 
-TEST_CASE("LyricsModel: Zeitmarken in allen Schreibweisen, Kopfzeilen, Sortierung")
+TEST_CASE("LyricsModel: timestamps in all notations; header lines; sorting")
 {
     const Lyrics s = readLrc("[ar:New Order]\n"
                                "[ti:Blue Monday]\n"
@@ -33,7 +33,7 @@ TEST_CASE("LyricsModel: Zeitmarken in allen Schreibweisen, Kopfzeilen, Sortierun
     CHECK(s.rows[3].text == "vierte");  // \r abgeschnitten
 }
 
-TEST_CASE("LyricsModel: mehrere Marken je Zeile wiederholen sie; leere Zeile bleibt")
+TEST_CASE("LyricsModel: several stamps per line repeat it; an empty line stays")
 {
     const Lyrics s = readLrc("[00:10.00][00:40.00]Refrain\n[00:20.00]\n");
     REQUIRE(s.rows.size() == 3);
@@ -44,7 +44,7 @@ TEST_CASE("LyricsModel: mehrere Marken je Zeile wiederholen sie; leere Zeile ble
     CHECK(s.rows[2].timeMs == 40000);
 }
 
-TEST_CASE("LyricsModel: ohne Zeitmarke unsynchron — auch in einer .lrc")
+TEST_CASE("LyricsModel: without a timestamp unsynced — even in a .lrc")
 {
     const Lyrics s = readLrc("\n\nErste Zeile\nZweite Zeile\n\nNeue Strophe\n[Refrain]\n\n");
     CHECK_FALSE(s.synced);
@@ -56,7 +56,7 @@ TEST_CASE("LyricsModel: ohne Zeitmarke unsynchron — auch in einer .lrc")
     CHECK(lineAt(s, 99999) == -1);
 }
 
-TEST_CASE("LyricsModel: laufende Zeile und Versatz")
+TEST_CASE("LyricsModel: current line and offset")
 {
     Lyrics s = readLrc("[00:10.00]a\n[00:20.00]b\n[00:30.00]c\n");
     CHECK(lineAt(s, 0) == -1);       // vor der ersten Zeile
@@ -76,7 +76,7 @@ TEST_CASE("LyricsModel: laufende Zeile und Versatz")
     CHECK(lineAt(s, 10500) == 0);
 }
 
-TEST_CASE("LyricsModel: Wort-Zeitmarken (erweitertes LRC)")
+TEST_CASE("LyricsModel: word timestamps (extended LRC)")
 {
     const Lyrics s = readLrc("[00:10.00]How <00:10.50>does <00:11.20>it feel\n");
     REQUIRE(s.rows.size() == 1);
@@ -96,7 +96,7 @@ TEST_CASE("LyricsModel: Wort-Zeitmarken (erweitertes LRC)")
     CHECK(readLrc("[00:10.00]a < b\n").rows[0].text == "a < b");
 }
 
-TEST_CASE("LyricsModel: Stimm-Marken fuer Duette gelten bis zur naechsten")
+TEST_CASE("LyricsModel: voice marks for duets apply until the next one")
 {
     const Lyrics s = readLrc("[00:01.00]ohne\n"
                                "[00:02.00]v1: sie\n"
@@ -119,7 +119,7 @@ TEST_CASE("LyricsModel: Stimm-Marken fuer Duette gelten bis zur naechsten")
     CHECK(s.rows[7].voice == Voice::One);
 }
 
-TEST_CASE("LyricsModel: schreiben und wieder lesen ergibt dasselbe")
+TEST_CASE("LyricsModel: writing and reading again gives the same")
 {
     Lyrics s = readLrc("[offset:-250]\n"
                          "[00:10.00]v1: How <00:10.50>does <00:11.20>it feel\n"
@@ -127,38 +127,38 @@ TEST_CASE("LyricsModel: schreiben und wieder lesen ergibt dasselbe")
                          "[00:30.00]\n"
                          "[00:40.00]v1+v2: like you do\n");
     const std::string lrc = writeLrc(s);
-    const Lyrics wieder = readLrc(lrc);
-    CHECK(wieder == s);
+    const Lyrics again = readLrc(lrc);
+    CHECK(again == s);
     CHECK(lrc.find("[offset:-250]") == 0);
 
     // Nachsynchronisieren: ein unsynchroner Text bekommt Zeiten und ist danach synchron
-    Lyrics roh = readLrc("eins\nzwei\n");
-    REQUIRE_FALSE(roh.synced);
-    roh.rows[0].timeMs = 1500;
-    roh.rows[1].timeMs = 4250;
-    const Lyrics fertig = readLrc(writeLrc(roh));
-    CHECK(fertig.synced);
-    CHECK(fertig.rows[1].timeMs == 4250);
-    CHECK(lineAt(fertig, 2000) == 0);
+    Lyrics raw = readLrc("eins\nzwei\n");
+    REQUIRE_FALSE(raw.synced);
+    raw.rows[0].timeMs = 1500;
+    raw.rows[1].timeMs = 4250;
+    const Lyrics done = readLrc(writeLrc(raw));
+    CHECK(done.synced);
+    CHECK(done.rows[1].timeMs == 4250);
+    CHECK(lineAt(done, 2000) == 0);
 }
 
-TEST_CASE("LyricsModel: Herkunftsvermerk steht in der Datei und nicht im Text")
+TEST_CASE("LyricsModel: the origin remark is in the file and not in the text")
 {
     // synchron: Kopfzeilen vorweg, die Zeilen bleiben unberuehrt
     Lyrics s = readLrc("[00:05.00]eins\n[00:09.00]zwei\n");
     s.origin = "LRCLIB id 3396226, fetched 2026-10-01";
     const std::string lrc = writeLrc(s);
     CHECK(lrc.find("[re:LumiViz]\n[source:LRCLIB id 3396226, fetched 2026-10-01]\n") == 0);
-    const Lyrics wieder = readLrc(lrc);
-    CHECK(wieder.origin == "LRCLIB id 3396226, fetched 2026-10-01");
-    REQUIRE(wieder.rows.size() == 2);  // die Kopfzeilen sind KEINE Textzeilen
-    CHECK(wieder.rows[0].text == "eins");
-    CHECK(wieder == s);
+    const Lyrics again = readLrc(lrc);
+    CHECK(again.origin == "LRCLIB id 3396226, fetched 2026-10-01");
+    REQUIRE(again.rows.size() == 2);  // die Kopfzeilen sind KEINE Textzeilen
+    CHECK(again.rows[0].text == "eins");
+    CHECK(again == s);
 
     // unsynchron (.txt): derselbe Vermerk, der Block beginnt weiter mit der ersten Zeile
-    Lyrics roh = readLrc("erste Zeile\nzweite Zeile\n");
-    roh.origin = "LRCLIB id 7, fetched 2026-10-01";
-    const Lyrics txt = readLrc(writeLrc(roh));
+    Lyrics raw = readLrc("erste Zeile\nzweite Zeile\n");
+    raw.origin = "LRCLIB id 7, fetched 2026-10-01";
+    const Lyrics txt = readLrc(writeLrc(raw));
     CHECK_FALSE(txt.synced);
     REQUIRE(txt.rows.size() == 2);
     CHECK(txt.rows[0].text == "erste Zeile");
@@ -168,7 +168,7 @@ TEST_CASE("LyricsModel: Herkunftsvermerk steht in der Datei und nicht im Text")
     CHECK(writeLrc(readLrc("[00:05.00]eins\n")).find("[re:") == std::string::npos);
 }
 
-TEST_CASE("LyricsModel: UTF-8-BOM und kaputte Marken")
+TEST_CASE("LyricsModel: UTF-8 BOM and broken stamps")
 {
     const Lyrics s = readLrc("\xEF\xBB\xBF[00:01.00]mit BOM\n[00:99.00]keine Zeit\n[xx]\n");
     REQUIRE(s.synced);

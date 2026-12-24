@@ -37,30 +37,30 @@ namespace
 {
 
 /// Ein zulaessiger Wert, der sich von der Vorgabe unterscheidet (NaN = keiner).
-double gegenwert(const ft::Field& f, double vorgabe)
+double counterValue(const ft::Field& f, double defaultValue)
 {
     switch (f.art)
     {
     case ft::Art::Switch:
-        return vorgabe >= 0.5 ? 0.0 : 1.0;
+        return defaultValue >= 0.5 ? 0.0 : 1.0;
     case ft::Art::Color:
-        return vorgabe == 0x123456 ? 0x654321 : 0x123456;
+        return defaultValue == 0x123456 ? 0x654321 : 0x123456;
     case ft::Art::Enumeration:
         if (f.hi <= f.lo) return std::nan("");
-        return vorgabe == f.lo ? f.hi : f.lo;
+        return defaultValue == f.lo ? f.hi : f.lo;
     case ft::Art::Integer:
     case ft::Art::Decimal:
     {
-        double v = std::isnan(f.lo) ? vorgabe + 1.0 : f.lo + (f.hi - f.lo) * 0.37;
+        double v = std::isnan(f.lo) ? defaultValue + 1.0 : f.lo + (f.hi - f.lo) * 0.37;
         if (f.art == ft::Art::Integer) v = std::round(v);
-        if (v == vorgabe) v = std::isnan(f.hi) ? vorgabe + 2.0 : (v == f.hi ? f.lo : f.hi);
+        if (v == defaultValue) v = std::isnan(f.hi) ? defaultValue + 2.0 : (v == f.hi ? f.lo : f.hi);
         return v;
     }
     }
     return std::nan("");
 }
 
-double jsonZahl(const QJsonValue& v)
+double jsonNumber(const QJsonValue& v)
 {
     return v.isBool() ? (v.toBool() ? 1.0 : 0.0) : v.toDouble(std::nan(""));
 }
@@ -69,13 +69,13 @@ double jsonZahl(const QJsonValue& v)
 
 TEST_SUITE("FieldBindings")
 {
-    TEST_CASE("Tabelle: Umfang, Index und Typschluessel passen zusammen")
+    TEST_CASE("Table: extent and index and type key match")
     {
-        const auto& alle = ft::all();
-        std::size_t felder = 0;
-        for (const ft::Type* t : alle) felder += t->fields.size();
-        CHECK(alle.size() > 80);   // Schutz gegen eine Tabelle, die still schrumpft
-        CHECK(felder > 450);
+        const auto& all = ft::all();
+        std::size_t fields = 0;
+        for (const ft::Type* t : all) fields += t->fields.size();
+        CHECK(all.size() > 80);   // Schutz gegen eine Tabelle, die still schrumpft
+        CHECK(fields > 450);
         for (std::size_t i = 0; i < std::variant_size_v<EffectParams>; ++i)
         {
             const ft::Type* t = ft::type(i);
@@ -93,25 +93,25 @@ TEST_SUITE("FieldBindings")
         }
     }
 
-    TEST_CASE("Namen: je Typ eindeutig, klein, Alias kollidiert nicht")
+    TEST_CASE("Names: unique per type; lower case; an alias does not collide")
     {
         for (const ft::Type* t : ft::all())
         {
-            std::set<std::string> namen;
+            std::set<std::string> names;
             for (const ft::Field& f : t->fields)
             {
                 CAPTURE(std::string(t->typeKey) + "." + std::string(f.field));
                 const std::string n(f.name);
                 CHECK(QString::fromStdString(n) == QString::fromStdString(n).toLower());
-                CHECK(namen.insert(n).second);
-                if (!f.alias.empty()) CHECK(namen.insert(std::string(f.alias)).second);
+                CHECK(names.insert(n).second);
+                if (!f.alias.empty()) CHECK(names.insert(std::string(f.alias)).second);
             }
         }
     }
 
-    TEST_CASE("Jeder Eintrag schreibt GENAU sein Feld (Gegenwert steht im JSON)")
+    TEST_CASE("Every entry writes EXACTLY its field (the opposite value is in the JSON)")
     {
-        int geprueft = 0;
+        int checked = 0;
         for (std::size_t i = 0; i < std::variant_size_v<EffectParams>; ++i)
         {
             const ft::Type* t = ft::type(i);
@@ -124,34 +124,34 @@ TEST_SUITE("FieldBindings")
                     ((I == i ? (n.params.emplace<I>(), true) : false) || ...);
                 }(std::make_index_sequence<std::variant_size_v<EffectParams>>{});
 
-                const QJsonObject vorher = nodeToJson(n);
+                const QJsonObject previous = nodeToJson(n);
                 const QString key = QString::fromUtf8(f.field.data(),
                                                       static_cast<int>(f.field.size()));
-                REQUIRE(vorher.contains(key));
-                const double vorgabe = f.read(n.params);
-                CHECK(jsonZahl(vorher.value(key)) == doctest::Approx(vorgabe));
+                REQUIRE(previous.contains(key));
+                const double defaultValue = f.read(n.params);
+                CHECK(jsonNumber(previous.value(key)) == doctest::Approx(defaultValue));
 
-                const double soll = gegenwert(f, vorgabe);
-                if (std::isnan(soll)) continue;
-                f.write(n.params, soll);
-                CHECK(f.read(n.params) == doctest::Approx(soll));
-                const QJsonObject nachher = nodeToJson(n);
-                CHECK(jsonZahl(nachher.value(key)) == doctest::Approx(soll));
+                const double target = counterValue(f, defaultValue);
+                if (std::isnan(target)) continue;
+                f.write(n.params, target);
+                CHECK(f.read(n.params) == doctest::Approx(target));
+                const QJsonObject after = nodeToJson(n);
+                CHECK(jsonNumber(after.value(key)) == doctest::Approx(target));
                 // Gegenprobe: kein ANDERES Feld hat sich mitbewegt.
-                for (auto it = vorher.constBegin(); it != vorher.constEnd(); ++it)
+                for (auto it = previous.constBegin(); it != previous.constEnd(); ++it)
                     if (it.key() != key)
-                        CHECK_MESSAGE(nachher.value(it.key()) == it.value(),
-                                      "mitbewegt: " << it.key().toStdString());
-                ++geprueft;
+                        CHECK_MESSAGE(after.value(it.key()) == it.value(),
+                                      "moved along: " << it.key().toStdString());
+                ++checked;
             }
         }
-        CHECK(geprueft > 400);
+        CHECK(checked > 400);
     }
 
     // Entscheid Patrik S85: Ganzzahlen und Aufzaehlungen werden ABGESCHNITTEN
     // (Richtung 0, wie `(int)` in EEL/AVS und wie die Renderer vor der
     // F2-Migration) — bis S85 rundete die Tabelle (2.6 -> 3).
-    TEST_CASE("Typpflege: abschneiden, Schalter-Schwelle, Aufzaehlung als Index")
+    TEST_CASE("Type care: truncating; switch threshold; enumeration as index")
     {
         int i = 0;
         ft::set(i, 2.6);
@@ -177,9 +177,9 @@ TEST_SUITE("FieldBindings")
 
     // F2b (S85): auch die Module mit eigenem Skript-Host — ausser den
     // Renderer-eigenen Namen (ft::rendererEigen), die bewusst kein Feld sind.
-    TEST_CASE("Referenz (F5/F2b): jedes Feld eines skriptbaren Typs steht in scriptVariables")
+    TEST_CASE("Reference (F5/F2b): every field of a scriptable type is in scriptVariables")
     {
-        int typen = 0;
+        int types = 0;
         for (std::size_t i = 0; i < std::variant_size_v<EffectParams>; ++i)
         {
             const ft::Type* t = ft::type(i);
@@ -190,42 +190,42 @@ TEST_SUITE("FieldBindings")
             }(std::make_index_sequence<std::variant_size_v<EffectParams>>{});
             const ScriptVarTable* tab = scriptVariables(p);
             REQUIRE(tab != nullptr);
-            std::set<std::string> namen;
+            std::set<std::string> names;
             for (const ScriptVar& v : tab->vars)
-                for (const std::string& n : splitScriptVarNames(v.names)) namen.insert(n);
+                for (const std::string& n : splitScriptVarNames(v.names)) names.insert(n);
             for (const ft::Field& f : t->fields)
             {
                 if (ft::rendererOwned(t->typeKey, f.name)) continue;
                 const std::string n(f.name);
                 const std::string probe = f.art == ft::Art::Color ? n + "_r" : n;
-                CHECK_MESSAGE(namen.count(probe) == 1,
-                              std::string(t->typeKey) << ": " << probe << " fehlt in der Referenz");
+                CHECK_MESSAGE(names.count(probe) == 1,
+                              std::string(t->typeKey) << ": " << probe << " missing in the reference");
             }
-            ++typen;
+            ++types;
         }
-        CHECK(typen > 45 + 18);  // 54 ParamSkript + 19 eigene Hosts (Stand S85)
+        CHECK(types > 45 + 18);  // 54 ParamSkript + 19 eigene Hosts (Stand S85)
     }
 
-    TEST_CASE("Klassen und Traeger: die Stichproben aus dem Konzept")
+    TEST_CASE("Classes and carriers: the spot checks from the concept")
     {
-        const auto finde = [](std::string_view typKey, std::string_view feld) -> const ft::Field* {
+        const auto find = [](std::string_view typeKey, std::string_view field) -> const ft::Field* {
             for (const ft::Type* t : ft::all())
-                if (t->typeKey == typKey)
+                if (t->typeKey == typeKey)
                     for (const ft::Field& f : t->fields)
-                        if (f.field == feld) return &f;
+                        if (f.field == field) return &f;
             return nullptr;
         };
-        const ft::Field* grid = finde("meshWarp", "gridX");
+        const ft::Field* grid = find("meshWarp", "gridX");
         REQUIRE(grid != nullptr);
         CHECK(grid->fieldClass == ft::FieldClass::Structure);
-        const ft::Field* mix = finde("meshWarp", "mixAmount");
+        const ft::Field* mix = find("meshWarp", "mixAmount");
         REQUIRE(mix != nullptr);
         CHECK(mix->fieldClass == ft::FieldClass::Live);
-        const ft::Field* alphain = finde("list", "inAdjustAlpha");
+        const ft::Field* alphain = find("list", "inAdjustAlpha");
         REQUIRE(alphain != nullptr);
         CHECK(alphain->alias == "alphain");
         CHECK(alphain->aliasScale == doctest::Approx(1.0 / 255.0));
-        const ft::Field* ob = finde("setRenderMode", "overrideBlend");
+        const ft::Field* ob = find("setRenderMode", "overrideBlend");
         REQUIRE(ob != nullptr);
         CHECK(ob->name == "overrideblend");  // bisheriger Skriptname = Schema-Name
     }

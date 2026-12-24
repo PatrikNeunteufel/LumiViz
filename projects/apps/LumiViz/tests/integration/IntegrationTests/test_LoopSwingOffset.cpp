@@ -51,7 +51,7 @@ constexpr int kRate = 44100;
 
 /// Zwei Drum-Muster in zwei Kanaelen, je eine Spur mit Schlaegen auf den ersten vier
 /// Schritten; `offset` an Muster B.
-Loop zweiDrums(double swing, double offset)
+Loop twoDrums(double swing, double offset)
 {
     Loop loop;
     loop.loudness = 1.0;
@@ -73,28 +73,28 @@ Loop zweiDrums(double swing, double offset)
 }
 
 /// Die Schlaege der Stimme, die `klang` spielt.
-const std::vector<Strike>& schlaegeVon(const Procedure& ablauf, const QString& klang)
+const std::vector<Strike>& strikesOf(const Procedure& procedure, const QString& sound)
 {
-    const int nr = static_cast<int>(ablauf.soundNames.indexOf(klang));
+    const int nr = static_cast<int>(procedure.soundNames.indexOf(sound));
     REQUIRE(nr >= 0);
-    for (const Voice& s : ablauf.voices)
+    for (const Voice& s : procedure.voices)
         if (s.sound == nr) return s.strikes;
-    FAIL("keine Stimme fuer " << klang.toStdString());
-    static const std::vector<Strike> kLeer;
-    return kLeer;
+    FAIL("no voice for " << sound.toStdString());
+    static const std::vector<Strike> kEmpty;
+    return kEmpty;
 }
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopSwingOffset"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -106,41 +106,41 @@ struct EigeneEinstellungen
 
 TEST_SUITE("LoopSwingOffset")
 {
-    TEST_CASE("Loop Swing offset 15a: Datei, Grenzen und swingVon")
+    TEST_CASE("Loop Swing offset 15a: file; limits and swingOf")
     {
-        Loop loop = zweiDrums(0.3, -0.1);
+        Loop loop = twoDrums(0.3, -0.1);
 
-        SUBCASE("immer geschrieben, seit Fassung 15, und wieder gelesen")
+        SUBCASE("always written since version 15 and read again")
         {
             const QJsonObject json = alsJson(loop);
             CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
-            const QJsonArray muster = json.value(QStringLiteral("patterns")).toArray();
-            REQUIRE(muster.size() == 2);
-            CHECK(muster[0].toObject().contains(QStringLiteral("swingOffset")));  // auch 0 steht da
-            CHECK(muster[0].toObject().value(QStringLiteral("swingOffset")).toDouble() == 0.0);
-            CHECK(muster[1].toObject().value(QStringLiteral("swingOffset")).toDouble() == doctest::Approx(-0.1));
-            QStringList bericht;
-            Loop zurueck;
-            REQUIRE(fromJson(json, zurueck, {}, &bericht));
-            CHECK(zurueck == loop);
+            const QJsonArray pattern = json.value(QStringLiteral("patterns")).toArray();
+            REQUIRE(pattern.size() == 2);
+            CHECK(pattern[0].toObject().contains(QStringLiteral("swingOffset")));  // auch 0 steht da
+            CHECK(pattern[0].toObject().value(QStringLiteral("swingOffset")).toDouble() == 0.0);
+            CHECK(pattern[1].toObject().value(QStringLiteral("swingOffset")).toDouble() == doctest::Approx(-0.1));
+            QStringList report;
+            Loop back;
+            REQUIRE(fromJson(json, back, {}, &report));
+            CHECK(back == loop);
         }
-        SUBCASE("fehlt das Feld (bis Fassung 14): wie der Loop")
+        SUBCASE("if the field is missing (up to version 14): as the loop")
         {
             QJsonObject json = alsJson(loop);
             json[QStringLiteral("version")] = 14;
-            QJsonArray muster = json.value(QStringLiteral("patterns")).toArray();
-            for (qsizetype i = 0; i < muster.size(); ++i)
+            QJsonArray pattern = json.value(QStringLiteral("patterns")).toArray();
+            for (qsizetype i = 0; i < pattern.size(); ++i)
             {
-                QJsonObject m = muster[i].toObject();
+                QJsonObject m = pattern[i].toObject();
                 m.remove(QStringLiteral("swingOffset"));
-                muster[i] = m;
+                pattern[i] = m;
             }
-            json[QStringLiteral("patterns")] = muster;
-            Loop alt;
-            REQUIRE(fromJson(json, alt));
-            CHECK(alt.pattern[1].swingOffset == 0.0);
+            json[QStringLiteral("patterns")] = pattern;
+            Loop old;
+            REQUIRE(fromJson(json, old));
+            CHECK(old.pattern[1].swingOffset == 0.0);
         }
-        SUBCASE("richte begrenzt auf −1 … 1")
+        SUBCASE("sanitize limits to −1 … 1")
         {
             loop.pattern[0].swingOffset = 3.0;
             loop.pattern[1].swingOffset = -7.0;
@@ -148,7 +148,7 @@ TEST_SUITE("LoopSwingOffset")
             CHECK(loop.pattern[0].swingOffset == 1.0);
             CHECK(loop.pattern[1].swingOffset == -1.0);
         }
-        SUBCASE("swingVon: Loop + Offset auf 0 … 1, ohne Offset genau der Loop")
+        SUBCASE("swingOf: loop + offset to 0 … 1; without an offset exactly the loop")
         {
             CHECK(swingOf(loop, loop.pattern[0]) == loop.swing);
             CHECK(swingOf(loop, loop.pattern[1]) == doctest::Approx(0.2));
@@ -160,7 +160,7 @@ TEST_SUITE("LoopSwingOffset")
             loop.pattern[1].swingOffset = 0.3;
             CHECK(swingOf(loop, loop.pattern[1]) == doctest::Approx(0.3));
         }
-        SUBCASE("setzeSwingOffset: begrenzt, und false ohne Aenderung oder Muster")
+        SUBCASE("setSwingOffset: limited; and false without a change or a pattern")
         {
             CHECK(setSwingOffset(loop, QStringLiteral("A"), 2.0));
             CHECK(loop.pattern[0].swingOffset == 1.0);
@@ -169,13 +169,13 @@ TEST_SUITE("LoopSwingOffset")
         }
     }
 
-    TEST_CASE("Loop Swing offset 15a: der Rechenkern swingt je Muster")
+    TEST_CASE("Loop Swing offset 15a: the loop core swings per pattern")
     {
-        SUBCASE("Drum-Schritte: A mit dem Swing des Loops, B mit Loop + Offset")
+        SUBCASE("Drum steps: A with the swing of the loop; B with loop + offset")
         {
-            const Procedure ablauf = plane(zweiDrums(0.5, 0.5), kRate);
-            const std::vector<Strike>& a = schlaegeVon(ablauf, QStringLiteral("a.wav"));
-            const std::vector<Strike>& b = schlaegeVon(ablauf, QStringLiteral("b.wav"));
+            const Procedure procedure = plane(twoDrums(0.5, 0.5), kRate);
+            const std::vector<Strike>& a = strikesOf(procedure, QStringLiteral("a.wav"));
+            const std::vector<Strike>& b = strikesOf(procedure, QStringLiteral("b.wav"));
             REQUIRE(a.size() == 4u);
             REQUIRE(b.size() == 4u);
             CHECK(a[1].frame == 6891);   // Swing 0,5: 1,25 Schritte = 6890,625
@@ -183,18 +183,18 @@ TEST_SUITE("LoopSwingOffset")
             CHECK(a[2].frame == 11025);  // der dritte bleibt — in beiden
             CHECK(b[2].frame == 11025);
         }
-        SUBCASE("ein Offset, der unter 0 fuehrte, spielt gerade")
+        SUBCASE("an offset that would lead below 0 plays straight")
         {
-            const Procedure ablauf = plane(zweiDrums(0.2, -0.6), kRate);
-            CHECK(schlaegeVon(ablauf, QStringLiteral("b.wav"))[1].frame == 5513);  // 5512,5 gerundet
+            const Procedure procedure = plane(twoDrums(0.2, -0.6), kRate);
+            CHECK(strikesOf(procedure, QStringLiteral("b.wav"))[1].frame == 5513);  // 5512,5 gerundet
         }
-        SUBCASE("Offset 0: Bit fuer Bit wie ohne das Feld")
+        SUBCASE("Offset 0: bit for bit as without the field")
         {
-            const Loop mit = zweiDrums(0.3, 0.0);
-            Loop ohne = mit;
-            for (Pattern& m : ohne.pattern) m.swingOffset = 0.0;
-            const Procedure x = plane(mit, kRate);
-            const Procedure y = plane(ohne, kRate);
+            const Loop with = twoDrums(0.3, 0.0);
+            Loop without = with;
+            for (Pattern& m : without.pattern) m.swingOffset = 0.0;
+            const Procedure x = plane(with, kRate);
+            const Procedure y = plane(without, kRate);
             REQUIRE(x.voices.size() == y.voices.size());
             for (std::size_t i = 0; i < x.voices.size(); ++i)
             {
@@ -203,7 +203,7 @@ TEST_SUITE("LoopSwingOffset")
                     CHECK(x.voices[i].strikes[k].frame == y.voices[i].strikes[k].frame);
             }
         }
-        SUBCASE("Noten eines Instrument-Musters")
+        SUBCASE("Notes of an instrument pattern")
         {
             Loop loop;
             loop.loudness = 1.0;
@@ -218,49 +218,49 @@ TEST_SUITE("LoopSwingOffset")
             loop.pattern = {mel};
             loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("Mel"), 0, 1}}}};
             loop.sanitize();
-            const Procedure ablauf = plane(loop, kRate);
-            REQUIRE(ablauf.voices.size() == 1u);  // derselbe Ton zweimal: eine Stimme
-            const std::vector<Strike>& s = ablauf.voices[0].strikes;
+            const Procedure procedure = plane(loop, kRate);
+            REQUIRE(procedure.voices.size() == 1u);  // derselbe Ton zweimal: eine Stimme
+            const std::vector<Strike>& s = procedure.voices[0].strikes;
             REQUIRE(s.size() == 2u);
             CHECK(s[0].frame == 0);
             CHECK(s[1].frame == 8269);  // 1,5 Schritte
         }
     }
 
-    TEST_CASE("Loop Swing offset 15a: Raster und Swing im Kopf des Panels, die Zeile im Instrument-Editor")
+    TEST_CASE("Loop Swing offset 15a: grid and swing in the header of the panel; the row in the instrument editor")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
-        SUBCASE("Panel: die drei Felder neben BPM, mit Undo")
+        SUBCASE("Panel: the three fields beside BPM with Undo")
         {
-            ServiceContainer dienste;
-            dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-            ICommandBus* bus = dienste.tryResolve<ICommandBus>();
+            ServiceContainer services;
+            services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+            ICommandBus* bus = services.tryResolve<ICommandBus>();
             REQUIRE(bus != nullptr);
-            LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
-            auto* schlaege = panel.findChild<QSpinBox*>(QStringLiteral("loopBeats"));
-            auto* jeSchlag = panel.findChild<QSpinBox*>(QStringLiteral("loopStepsPerBeat"));
+            LoopPanel panel(services);  // nicht gezeigt: kein Fenster
+            auto* beats = panel.findChild<QSpinBox*>(QStringLiteral("loopBeats"));
+            auto* perBeat = panel.findChild<QSpinBox*>(QStringLiteral("loopStepsPerBeat"));
             auto* swing = panel.findChild<QDoubleSpinBox*>(QStringLiteral("loopSwing"));
-            REQUIRE(schlaege != nullptr);
-            REQUIRE(jeSchlag != nullptr);
+            REQUIRE(beats != nullptr);
+            REQUIRE(perBeat != nullptr);
             REQUIRE(swing != nullptr);
-            CHECK_FALSE(schlaege->isEnabled());  // ohne Loop
+            CHECK_FALSE(beats->isEnabled());  // ohne Loop
             CHECK_FALSE(swing->isEnabled());
 
             panel.fresh();
-            CHECK(schlaege->isEnabled());
-            CHECK(schlaege->value() == 4);
-            CHECK(jeSchlag->value() == 4);
+            CHECK(beats->isEnabled());
+            CHECK(beats->value() == 4);
+            CHECK(perBeat->value() == 4);
             CHECK(swing->value() == 0.0);
 
-            schlaege->setValue(3);
+            beats->setValue(3);
             CHECK(panel.loop().beatsPerBar == 3);
             CHECK(bus->undoDescription() == "Change grid");
-            jeSchlag->setValue(3);
+            perBeat->setValue(3);
             CHECK(panel.loop().stepsPerBeat == 3);
             swing->setValue(40.0);
             CHECK(panel.loop().swing == doctest::Approx(0.4));
@@ -272,12 +272,12 @@ TEST_SUITE("LoopSwingOffset")
             CHECK(panel.loop().swing == 0.0);
             CHECK(swing->value() == 0.0);  // das Feld folgt dem Undo
             REQUIRE(bus->undo());
-            CHECK(jeSchlag->value() == 4);
+            CHECK(perBeat->value() == 4);
             REQUIRE(bus->undo());
-            CHECK(schlaege->value() == 4);
+            CHECK(beats->value() == 4);
         }
 
-        SUBCASE("Instrument-Editor: Raster als Text, Swing offset mit „plays“")
+        SUBCASE("Instrument editor: grid as text; Swing offset with \"plays\"")
         {
             Loop loop;
             loop.swing = 0.2;
@@ -290,22 +290,22 @@ TEST_SUITE("LoopSwingOffset")
             loop.sanitize();
 
             InstrumentEditor editor;  // nicht gezeigt: kein Fenster
-            QString zuletzt;
-            QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
-                zuletzt = was;
-                editor.setLoop(neu);  // wie das Panel: die Fassung kommt zurueck
+            QString mostRecent;
+            QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+                mostRecent = was;
+                editor.setLoop(fresh);  // wie das Panel: die Fassung kommt zurueck
             });
             REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
-            GridRow* zeile = editor.gridRow();
-            REQUIRE(zeile != nullptr);
+            GridRow* row = editor.gridRow();
+            REQUIRE(row != nullptr);
             auto* offset = editor.findChild<QDoubleSpinBox*>(QStringLiteral("instrumentSwingOffset"));
             REQUIRE(offset != nullptr);
-            CHECK(zeile->gridText() == QStringLiteral("Grid of the loop: 4 beats per bar · 4 steps per beat · swing 20 %"));
-            CHECK(zeile->playsText() == QStringLiteral("plays 20 %"));
+            CHECK(row->gridText() == QStringLiteral("Grid of the loop: 4 beats per bar · 4 steps per beat · swing 20 %"));
+            CHECK(row->playsText() == QStringLiteral("plays 20 %"));
             offset->setValue(-15.0);
-            CHECK(zuletzt == QStringLiteral("Change swing offset"));
+            CHECK(mostRecent == QStringLiteral("Change swing offset"));
             CHECK(editor.loop().findPattern(QStringLiteral("Mel"))->swingOffset == doctest::Approx(-0.15));
-            CHECK(zeile->playsText() == QStringLiteral("plays 5 %"));
+            CHECK(row->playsText() == QStringLiteral("plays 5 %"));
         }
     }
 }

@@ -56,42 +56,42 @@ namespace
 
 /// `<typkey>.<feld>` fuer jedes Feld jedes Knotentyps — ohne Aufzaehlung von Hand.
 template <std::size_t... I>
-std::set<QString> alleFelderImpl(std::index_sequence<I...>)
+std::set<QString> allFieldsImpl(std::index_sequence<I...>)
 {
     std::set<QString> out;
-    const auto sammle = [&out](const EffectParams& params) {
+    const auto collect = [&out](const EffectParams& params) {
         const QString key = effectTypeKey(params);
         for (const QString& f : np::fieldNames(params)) out.insert(key + QLatin1Char('.') + f);
     };
-    (sammle(EffectParams(std::in_place_index<I>)), ...);
+    (collect(EffectParams(std::in_place_index<I>)), ...);
     return out;
 }
 
-std::set<QString> alleFelder()
+std::set<QString> allFields()
 {
-    return alleFelderImpl(std::make_index_sequence<std::variant_size_v<EffectParams>>{});
+    return allFieldsImpl(std::make_index_sequence<std::variant_size_v<EffectParams>>{});
 }
 
 } // namespace
 
-TEST_CASE("Feld-Tooltips: jedes Feld hat einen Text")
+TEST_CASE("Field tooltips: every field has a text")
 {
-    for (const QString& key : alleFelder())
+    for (const QString& key : allFields())
     {
-        const int punkt = key.indexOf(QLatin1Char('.'));
-        const QString text = fd::tooltip(key.left(punkt), key.mid(punkt + 1));
+        const int point = key.indexOf(QLatin1Char('.'));
+        const QString text = fd::tooltip(key.left(point), key.mid(point + 1));
         CHECK_MESSAGE(!text.isEmpty(),
-                      "Feld ohne Erklaerung: " << key.toStdString()
-                      << " — Doxygen an das Feld in EffectChain.hpp schreiben und "
-                         "harvest_field_docs.py laufen lassen");
+                      "field without an explanation: " << key.toStdString()
+                      << " — write Doxygen at the field in EffectChain.hpp and "
+                         "run harvest_field_docs.py");
     }
 }
 
-TEST_CASE("Feld-Tooltips: die Tabelle nennt kein Feld, das es nicht gibt")
+TEST_CASE("Field tooltips: the table names no field that does not exist")
 {
-    const std::set<QString> felder = alleFelder();
+    const std::set<QString> fields = allFields();
     for (const QString& key : fd::documentedKeys())
-        CHECK_MESSAGE(felder.count(key) == 1,
-                      "FieldDocs.cpp kennt ein unbekanntes Feld: " << key.toStdString()
-                      << " — harvest_field_docs.py neu laufen lassen");
+        CHECK_MESSAGE(fields.count(key) == 1,
+                      "FieldDocs.cpp knows an unknown field: " << key.toStdString()
+                      << " — run harvest_field_docs.py again");
 }

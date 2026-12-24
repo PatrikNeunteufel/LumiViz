@@ -42,27 +42,27 @@ using namespace lumi::loop;
 namespace
 {
 
-struct Anwendung
+struct Application
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    Anwendung()
+    Application()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopAkkordDialog"));
         QSettings().clear();
     }
-    ~Anwendung() { QSettings().clear(); }
+    ~Application() { QSettings().clear(); }
 };
 
 /// Eigene Akkorde in einem Wegwerf-Ordner, solange er lebt.
-struct Wegwerf
+struct Throwaway
 {
-    QTemporaryDir ordner;
-    Wegwerf() { setOwnChordFolderForTests(ordner.path()); }
-    ~Wegwerf() { setOwnChordFolderForTests(QString()); }
+    QTemporaryDir folder;
+    Throwaway() { setOwnChordFolderForTests(folder.path()); }
+    ~Throwaway() { setOwnChordFolderForTests(QString()); }
 };
 
 StringSet standard()
@@ -72,7 +72,7 @@ StringSet standard()
     return s;
 }
 
-Chord leeresGriffbild()
+Chord emptyChordDiagram()
 {
     Chord a;
     a.art = QStringLiteral("major");
@@ -82,19 +82,19 @@ Chord leeresGriffbild()
     return a;
 }
 
-void klicke(QWidget* w, QPointF ort, Qt::MouseButton taste)
+void click(QWidget* w, QPointF place, Qt::MouseButton key)
 {
-    QMouseEvent druck(QEvent::MouseButtonPress, ort, w->mapToGlobal(ort), taste, taste, Qt::NoModifier);
-    QCoreApplication::sendEvent(w, &druck);
-    QMouseEvent los(QEvent::MouseButtonRelease, ort, w->mapToGlobal(ort), taste, Qt::NoButton, Qt::NoModifier);
+    QMouseEvent pressure(QEvent::MouseButtonPress, place, w->mapToGlobal(place), key, key, Qt::NoModifier);
+    QCoreApplication::sendEvent(w, &pressure);
+    QMouseEvent los(QEvent::MouseButtonRelease, place, w->mapToGlobal(place), key, Qt::NoButton, Qt::NoModifier);
     QCoreApplication::sendEvent(w, &los);
 }
 
 }  // namespace
 
-TEST_CASE("Loop Akkord Dialog 26e-3: die Regeln zum Bearbeiten eines Griffbilds, freie Namen")
+TEST_CASE("Loop chord dialog 26e-3: the rules for editing a chord diagram; free names")
 {
-    Chord a = leeresGriffbild();
+    Chord a = emptyChordDiagram();
     // ein Punkt je Saite; derselbe Bund nimmt ihn weg (×), ein anderer versetzt ihn
     togglePoint(a, 1, 3);
     CHECK(a.frets == std::vector<int>{-1, 3, -1, -1, -1, -1});
@@ -125,7 +125,7 @@ TEST_CASE("Loop Akkord Dialog 26e-3: die Regeln zum Bearbeiten eines Griffbilds,
     CHECK(a.finger[2] == 0);
 
     // ein Barre: F-Dur aus E-Dur — erst die Form, dann der Barre am 1. Bund ueber alle Saiten
-    Chord f = leeresGriffbild();
+    Chord f = emptyChordDiagram();
     togglePoint(f, 1, 3);
     togglePoint(f, 2, 3);
     togglePoint(f, 3, 2);
@@ -144,11 +144,11 @@ TEST_CASE("Loop Akkord Dialog 26e-3: die Regeln zum Bearbeiten eines Griffbilds,
     CHECK(f.barre.empty());
 
     // freie Namen und Loeschen, in einem Wegwerf-Ordner
-    Wegwerf wegwerf;
-    REQUIRE(wegwerf.ordner.isValid());
+    Throwaway throwaway;
+    REQUIRE(throwaway.folder.isValid());
     CHECK(freeChordName(QStringLiteral("C/E")) == QStringLiteral("c_e"));
     CHECK(freeChordName(QString()) == QStringLiteral("chord"));
-    Chord c = leeresGriffbild();
+    Chord c = emptyChordDiagram();
     c.title = QStringLiteral("C");
     c.frets = {-1, 3, 2, 0, 1, 0};
     REQUIRE(saveChord(ownChordFile(QStringLiteral("c")), c));
@@ -161,16 +161,16 @@ TEST_CASE("Loop Akkord Dialog 26e-3: die Regeln zum Bearbeiten eines Griffbilds,
     CHECK_FALSE(deleteOwnChord(QStringLiteral("user:gibt_es_nicht")));
 }
 
-TEST_CASE("Loop Akkord Dialog 26e-3: der Dialog Edit chord — Griffbrett mit der Maus, Name, Undo, Save (LUMIVIZ_CHORD_EDIT_BILD)")
+TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the mouse; name; Undo; Save (LUMIVIZ_CHORD_EDIT_BILD)")
 {
-    Anwendung anwendung;
-    Wegwerf wegwerf;
-    REQUIRE(wegwerf.ordner.isValid());
+    Application application;
+    Throwaway throwaway;
+    REQUIRE(throwaway.folder.isValid());
     Strum strum;
-    ChordDialog dialog(leeresGriffbild(), standard(), strum, 4, ChordPlayingStyle::Ab);
+    ChordDialog dialog(emptyChordDiagram(), standard(), strum, 4, ChordPlayingStyle::Ab);
     CHECK(dialog.windowTitle() == QStringLiteral("New chord — your chords"));
-    std::vector<Pattern> gehoert;
-    QObject::connect(&dialog, &ChordDialog::previewRequested, &dialog, [&](const Pattern& m) { gehoert.push_back(m); });
+    std::vector<Pattern> heard;
+    QObject::connect(&dialog, &ChordDialog::previewRequested, &dialog, [&](const Pattern& m) { heard.push_back(m); });
 
     // P: ohne gespielte Saite wird nicht gespeichert, ein Hinweis sagt warum
     CHECK_FALSE(dialog.save());
@@ -180,23 +180,23 @@ TEST_CASE("Loop Akkord Dialog 26e-3: der Dialog Edit chord — Griffbrett mit de
     // N: mit der Maus — x32010
     ChordDiagramInput* brett = dialog.input();
     brett->resize(220, 260);
-    const auto lage = [&] { return brett->placement(); };
-    klicke(brett, lage().point(1, 3), Qt::LeftButton);
-    klicke(brett, lage().point(2, 2), Qt::LeftButton);
-    klicke(brett, lage().point(4, 1), Qt::LeftButton);
-    klicke(brett, lage().top(3), Qt::LeftButton);
-    klicke(brett, lage().top(5), Qt::LeftButton);
+    const auto placement = [&] { return brett->placement(); };
+    click(brett, placement().point(1, 3), Qt::LeftButton);
+    click(brett, placement().point(2, 2), Qt::LeftButton);
+    click(brett, placement().point(4, 1), Qt::LeftButton);
+    click(brett, placement().top(3), Qt::LeftButton);
+    click(brett, placement().top(5), Qt::LeftButton);
     CHECK(dialog.chord().frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
     CHECK(dialog.hint().isEmpty());  // die Aenderung nimmt den Hinweis weg
     // Rechtsklick auf einen Punkt: das Menue der Finger
-    QStringList eintraege;
-    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
-        for (QAction* a : menue.actions()) eintraege << a->text();
-        return menue.actions().at(3);  // Finger 3
+    QStringList entries;
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        for (QAction* a : menu.actions()) entries << a->text();
+        return menu.actions().at(3);  // Finger 3
     });
-    klicke(brett, lage().point(1, 3), Qt::RightButton);
+    click(brett, placement().point(1, 3), Qt::RightButton);
     lumi::ui::setMenuObserverForTests({});
-    CHECK(eintraege == QStringList{QStringLiteral("No finger"), QStringLiteral("Finger 1"), QStringLiteral("Finger 2"),
+    CHECK(entries == QStringList{QStringLiteral("No finger"), QStringLiteral("Finger 1"), QStringLiteral("Finger 2"),
                                    QStringLiteral("Finger 3"), QStringLiteral("Finger 4")});
     CHECK(dialog.chord().finger[1] == 3);
 
@@ -206,14 +206,14 @@ TEST_CASE("Loop Akkord Dialog 26e-3: der Dialog Edit chord — Griffbrett mit de
     REQUIRE(dialog.applySuggestion());
 
     // M: anhoeren, die Spielart wechselt im Dialog und meldet sich
-    std::vector<ChordPlayingStyle> gewaehlt;
-    QObject::connect(&dialog, &ChordDialog::playingStyleSelected, &dialog, [&](ChordPlayingStyle a) { gewaehlt.push_back(a); });
-    auto* zugleich = dialog.findChild<QToolButton*>(QStringLiteral("chordPlayTogether"));
-    REQUIRE(zugleich != nullptr);
-    zugleich->click();
-    CHECK(gewaehlt == std::vector<ChordPlayingStyle>{ChordPlayingStyle::Together});
-    REQUIRE(gehoert.size() == 1);
-    CHECK(gehoert.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Together}});
+    std::vector<ChordPlayingStyle> selected;
+    QObject::connect(&dialog, &ChordDialog::playingStyleSelected, &dialog, [&](ChordPlayingStyle a) { selected.push_back(a); });
+    auto* atOnce = dialog.findChild<QToolButton*>(QStringLiteral("chordPlayTogether"));
+    REQUIRE(atOnce != nullptr);
+    atOnce->click();
+    CHECK(selected == std::vector<ChordPlayingStyle>{ChordPlayingStyle::Together});
+    REQUIRE(heard.size() == 1);
+    CHECK(heard.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Together}});
 
     // O: Undo und Redo — der Finger, dann der letzte Punkt
     REQUIRE(dialog.undo());
@@ -229,32 +229,32 @@ TEST_CASE("Loop Akkord Dialog 26e-3: der Dialog Edit chord — Griffbrett mit de
     dialog.setFirstFret(5);
     CHECK(dialog.firstFret() == 5);
     CHECK(brett->fretWindow() == ChordDiagramWindow{5, ChordDialog::kFretsInDialog});
-    Chord jetzt = dialog.chord();
-    klicke(brett, lage().point(2, 7), Qt::LeftButton);  // die D-Saite auf 7
+    Chord now = dialog.chord();
+    click(brett, placement().point(2, 7), Qt::LeftButton);  // die D-Saite auf 7
     CHECK(dialog.chord().frets[2] == 7);
     {
         // vom Punkt am 7. Bund ueber die G- und die H-Saite gezogen: ein Barre am 7. Bund
-        const QPointF von = lage().point(2, 7);
-        const QPointF bis = lage().point(4, 7);
-        QMouseEvent druck(QEvent::MouseButtonPress, von, brett->mapToGlobal(von), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(brett, &druck);
-        QMouseEvent los(QEvent::MouseButtonRelease, bis, brett->mapToGlobal(bis), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        const QPointF from = placement().point(2, 7);
+        const QPointF to = placement().point(4, 7);
+        QMouseEvent pressure(QEvent::MouseButtonPress, from, brett->mapToGlobal(from), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(brett, &pressure);
+        QMouseEvent los(QEvent::MouseButtonRelease, to, brett->mapToGlobal(to), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
         QCoreApplication::sendEvent(brett, &los);
     }
     CHECK(dialog.chord().frets == std::vector<int>{-1, 3, 7, 7, 7, 0});
     CHECK(dialog.chord().barre == std::vector<int>{7});
     REQUIRE(dialog.undo());
     REQUIRE(dialog.undo());
-    CHECK(dialog.chord().frets == jetzt.frets);
+    CHECK(dialog.chord().frets == now.frets);
     dialog.setFirstFret(1);
 
-    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_CHORD_EDIT_BILD"); !ziel.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CHORD_EDIT_BILD"); !target.isEmpty())
     {
         dialog.setAttribute(Qt::WA_DontShowOnScreen);
         dialog.show();
         QCoreApplication::processEvents();
-        CHECK(dialog.grab().save(ziel));
-        MESSAGE("Dialog Edit chord: " << ziel.toStdString());
+        CHECK(dialog.grab().save(target));
+        MESSAGE("Dialog Edit chord: " << target.toStdString());
         dialog.hide();
     }
 
@@ -263,25 +263,25 @@ TEST_CASE("Loop Akkord Dialog 26e-3: der Dialog Edit chord — Griffbrett mit de
     REQUIRE(dialog.save());
     CHECK(dialog.result() == QDialog::Accepted);
     CHECK(dialog.saved() == QStringLiteral("user:c"));
-    Chord gelesen;
-    REQUIRE(getChord(QStringLiteral("user:c"), gelesen));
-    CHECK(gelesen.title == QStringLiteral("C"));
-    CHECK(gelesen.art == QStringLiteral("major"));
-    CHECK(gelesen.description == QStringLiteral("My open C"));
-    CHECK(gelesen.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
-    CHECK(gelesen.finger == std::vector<int>{0, 3, 0, 0, 0, 0});
-    CHECK(gelesen.origin.isEmpty());
+    Chord loaded;
+    REQUIRE(getChord(QStringLiteral("user:c"), loaded));
+    CHECK(loaded.title == QStringLiteral("C"));
+    CHECK(loaded.art == QStringLiteral("major"));
+    CHECK(loaded.description == QStringLiteral("My open C"));
+    CHECK(loaded.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
+    CHECK(loaded.finger == std::vector<int>{0, 3, 0, 0, 0, 0});
+    CHECK(loaded.origin.isEmpty());
 }
 
-TEST_CASE("Loop Akkord Dialog 26e-3: im Fenster — New, Edit (Vorlage und eigenes), Duplicate, Delete")
+TEST_CASE("Loop chord dialog 26e-3: in the window — New; Edit (template and own); Duplicate; Delete")
 {
-    Anwendung anwendung;
-    Wegwerf wegwerf;
-    REQUIRE(wegwerf.ordner.isValid());
-    ChordWindow fenster;
+    Application application;
+    Throwaway throwaway;
+    REQUIRE(throwaway.folder.isValid());
+    ChordWindow window;
     Strum strum;
-    fenster.setTarget(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
-    fenster.reread();
+    window.setTarget(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
+    window.reread();
 
     // New: der Dialog kommt mit einem leeren Griffbild dieser Stimmung
     lumi::ui::setDialogObserverForTests([](QDialog& d) {
@@ -295,73 +295,73 @@ TEST_CASE("Loop Akkord Dialog 26e-3: im Fenster — New, Edit (Vorlage und eigen
         REQUIRE(dialog.save());
         return dialog.result();
     });
-    REQUIRE(fenster.fresh());
-    CHECK(fenster.selected() == QStringLiteral("user:c"));
-    CHECK(fenster.folder() == QStringLiteral("own"));
-    CHECK(fenster.treeRows().back() == QStringLiteral("Your chords (1)"));
-    CHECK(fenster.galleryRows() == QStringList{QStringLiteral("[C major · 1]"), QStringLiteral("user:c")});
+    REQUIRE(window.fresh());
+    CHECK(window.selected() == QStringLiteral("user:c"));
+    CHECK(window.folder() == QStringLiteral("own"));
+    CHECK(window.treeRows().back() == QStringLiteral("Your chords (1)"));
+    CHECK(window.galleryRows() == QStringList{QStringLiteral("[C major · 1]"), QStringLiteral("user:c")});
 
     // Edit an einer Vorlage, zwei Buende verschoben: eine eigene Kopie (user:c_2) in der verschobenen Lage
-    REQUIRE(fenster.selectFolder(QStringLiteral("root:0:major")));
-    REQUIRE(fenster.select(QStringLiteral("guitar/c_major_1")));
-    REQUIRE(fenster.shiftFrets(2));
-    QString titel;
+    REQUIRE(window.selectFolder(QStringLiteral("root:0:major")));
+    REQUIRE(window.select(QStringLiteral("guitar/c_major_1")));
+    REQUIRE(window.shiftFrets(2));
+    QString title;
     lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         auto& dialog = dynamic_cast<ChordDialog&>(d);
-        titel = dialog.windowTitle();
+        title = dialog.windowTitle();
         CHECK(dialog.chord().frets == std::vector<int>{-1, 5, 4, 2, 3, 2});
         REQUIRE(dialog.save());
         return dialog.result();
     });
-    REQUIRE(fenster.edit());
-    CHECK(titel == QStringLiteral("New chord — your chords"));
-    CHECK(fenster.selected() == QStringLiteral("user:c_2"));
-    Chord vorlage;
-    REQUIRE(getChord(QStringLiteral("guitar/c_major_1"), vorlage));
-    CHECK(vorlage.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});  // die Vorlage bleibt
+    REQUIRE(window.edit());
+    CHECK(title == QStringLiteral("New chord — your chords"));
+    CHECK(window.selected() == QStringLiteral("user:c_2"));
+    Chord chordTemplate;
+    REQUIRE(getChord(QStringLiteral("guitar/c_major_1"), chordTemplate));
+    CHECK(chordTemplate.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});  // die Vorlage bleibt
 
     // Edit an einem eigenen: es ersetzt sich, kein neues
     lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         auto& dialog = dynamic_cast<ChordDialog&>(d);
-        titel = dialog.windowTitle();
+        title = dialog.windowTitle();
         dialog.setTitle(QStringLiteral("D shape"));
         REQUIRE(dialog.save());
         return dialog.result();
     });
-    REQUIRE(fenster.edit());
-    CHECK(titel == QStringLiteral("Edit chord — your chords"));
-    CHECK(fenster.selected() == QStringLiteral("user:c_2"));
-    Chord ersetzt;
-    REQUIRE(getChord(QStringLiteral("user:c_2"), ersetzt));
-    CHECK(ersetzt.title == QStringLiteral("D shape"));
-    CHECK(QDir(wegwerf.ordner.path()).entryList({QStringLiteral("*.lvchord")}).size() == 2);
+    REQUIRE(window.edit());
+    CHECK(title == QStringLiteral("Edit chord — your chords"));
+    CHECK(window.selected() == QStringLiteral("user:c_2"));
+    Chord replaced;
+    REQUIRE(getChord(QStringLiteral("user:c_2"), replaced));
+    CHECK(replaced.title == QStringLiteral("D shape"));
+    CHECK(QDir(throwaway.folder.path()).entryList({QStringLiteral("*.lvchord")}).size() == 2);
     // Cancel speichert nichts
     lumi::ui::setDialogObserverForTests([](QDialog&) { return static_cast<int>(QDialog::Rejected); });
-    CHECK_FALSE(fenster.edit());
-    CHECK_FALSE(fenster.fresh());
+    CHECK_FALSE(window.edit());
+    CHECK_FALSE(window.fresh());
 
     // Duplicate: ohne Dialog, Keep both
-    REQUIRE(fenster.select(QStringLiteral("user:c")));
-    REQUIRE(fenster.duplicate());
-    CHECK(fenster.selected() == QStringLiteral("user:c_3"));
+    REQUIRE(window.select(QStringLiteral("user:c")));
+    REQUIRE(window.duplicate());
+    CHECK(window.selected() == QStringLiteral("user:c_3"));
 
     // Delete: nur ein eigenes, nach Rueckfrage; Favoriten und Zuletzt verlieren es
-    fenster.setFavorite(true);
-    REQUIRE(fenster.favorites().contains(QStringLiteral("user:c_3")));
-    QString frage;
+    window.setFavorite(true);
+    REQUIRE(window.favorites().contains(QStringLiteral("user:c_3")));
+    QString prompt;
     lumi::ui::setDialogObserverForTests([&](QDialog& d) {
-        frage = d.objectName();
+        prompt = d.objectName();
         return static_cast<int>(QMessageBox::No);
     });
-    CHECK_FALSE(fenster.deleteSelected());
-    CHECK(frage == QStringLiteral("chordDeleteQuestion"));
+    CHECK_FALSE(window.deleteSelected());
+    CHECK(prompt == QStringLiteral("chordDeleteQuestion"));
     CHECK(QFileInfo::exists(ownChordFile(QStringLiteral("c_3"))));
     lumi::ui::setDialogObserverForTests([](QDialog&) { return static_cast<int>(QMessageBox::Yes); });
-    REQUIRE(fenster.deleteSelected());
+    REQUIRE(window.deleteSelected());
     lumi::ui::setDialogObserverForTests({});
     CHECK_FALSE(QFileInfo::exists(ownChordFile(QStringLiteral("c_3"))));
-    CHECK_FALSE(fenster.favorites().contains(QStringLiteral("user:c_3")));
-    CHECK(fenster.treeRows().back() == QStringLiteral("Your chords (2)"));
-    REQUIRE(fenster.select(QStringLiteral("guitar/c_major_1")));
-    CHECK_FALSE(fenster.deleteSelected());  // eine Vorlage nicht
+    CHECK_FALSE(window.favorites().contains(QStringLiteral("user:c_3")));
+    CHECK(window.treeRows().back() == QStringLiteral("Your chords (2)"));
+    REQUIRE(window.select(QStringLiteral("guitar/c_major_1")));
+    CHECK_FALSE(window.deleteSelected());  // eine Vorlage nicht
 }

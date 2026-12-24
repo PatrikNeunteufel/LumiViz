@@ -30,7 +30,7 @@ using lumi::scripting::ScriptContext;
 // ScriptGridModule
 // =============================================================================
 
-TEST_CASE("ScriptGridModule: ohne Point-Skript liefert das Feld die Identitaet")
+TEST_CASE("ScriptGridModule: without a Point script the field returns the identity")
 {
     ScriptGridModule grid;
     grid.setGridSize(5, 5);
@@ -46,13 +46,13 @@ TEST_CASE("ScriptGridModule: ohne Point-Skript liefert das Feld die Identitaet")
     CHECK(grid.field().size() == 25);
 }
 
-TEST_CASE("ScriptGridModule: Rect-Modus — Identitaets-Skript und Zoom")
+TEST_CASE("ScriptGridModule: Rect mode — identity script and zoom")
 {
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
     grid.setRectCoords(true);
 
-    SUBCASE("Identitaet: x=x; y=y")
+    SUBCASE("identity: x=x; y=y")
     {
         grid.setPointCode("x=x; y=y");
         grid.execute(100.0f, 100.0f, false, 0.016f);
@@ -62,7 +62,7 @@ TEST_CASE("ScriptGridModule: Rect-Modus — Identitaets-Skript und Zoom")
         CHECK(grid.node(1, 1).u == doctest::Approx(0.0f));
     }
 
-    SUBCASE("Zoom: Quellkoordinate skaliert (x*0.5 = 2x-Zoom)")
+    SUBCASE("zoom: source coordinate scaled (x*0.5 = 2x zoom)")
     {
         grid.setPointCode("x=x*0.5; y=y*0.5");
         grid.execute(100.0f, 100.0f, false, 0.016f);
@@ -72,7 +72,7 @@ TEST_CASE("ScriptGridModule: Rect-Modus — Identitaets-Skript und Zoom")
     }
 }
 
-TEST_CASE("ScriptGridModule: Polar-Modus (AVS-Default) — d-Manipulation")
+TEST_CASE("ScriptGridModule: Polar mode (AVS default) — d manipulation")
 {
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
@@ -90,7 +90,7 @@ TEST_CASE("ScriptGridModule: Polar-Modus (AVS-Default) — d-Manipulation")
     CHECK(grid.node(1, 1).v == doctest::Approx(0.0f));
 }
 
-TEST_CASE("ScriptGridModule: absolutes d nutzt AVS-Normierung (Ecke=1)")
+TEST_CASE("ScriptGridModule: absolute d uses AVS normalization (corner=1)")
 {
     // AVS-Builtin #15 "psychotic beaming": d=0.15 setzt den Radius absolut.
     // Neue Konvention: d ist auf die Ecke (=1) normiert, zurueck * sqrt(2) ->
@@ -106,7 +106,7 @@ TEST_CASE("ScriptGridModule: absolutes d nutzt AVS-Normierung (Ecke=1)")
     CHECK(corner.v == doctest::Approx(-0.15f).epsilon(0.01));
 }
 
-TEST_CASE("ScriptGridModule: Rotation um 90 Grad im Polar-Modus")
+TEST_CASE("ScriptGridModule: rotation by 90 degrees in Polar mode")
 {
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
@@ -121,7 +121,7 @@ TEST_CASE("ScriptGridModule: Rotation um 90 Grad im Polar-Modus")
     CHECK(right.v == doctest::Approx(-1.0f).epsilon(0.001));
 }
 
-TEST_CASE("ScriptGridModule: d/r im PIXEL-Raum auf nicht-quadratischer Flaeche (S2)")
+TEST_CASE("ScriptGridModule: d/r in PIXEL space on a non-square area (S2)")
 {
     // r_dmove.cpp:324-332 / r_trans.cpp:459-464: d = Pixel-Abstand / halbe
     // Diagonale, r = atan2 ueber Pixel-Offsets. Flaeche 200x100: halfW=100,
@@ -131,7 +131,7 @@ TEST_CASE("ScriptGridModule: d/r im PIXEL-Raum auf nicht-quadratischer Flaeche (
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
 
-    SUBCASE("Identitaet bleibt Identitaet")
+    SUBCASE("identity stays identity")
     {
         grid.setPointCode("d=d");
         grid.execute(200.0f, 100.0f, false, 0.016f);
@@ -139,7 +139,7 @@ TEST_CASE("ScriptGridModule: d/r im PIXEL-Raum auf nicht-quadratischer Flaeche (
         CHECK(grid.node(0, 0).v == doctest::Approx(-1.0f).epsilon(0.001));
     }
 
-    SUBCASE("Rotation ist starr in Pixeln: rechts (100 px) -> unten (100 px = 2*halfH)")
+    SUBCASE("rotation is rigid in pixels: right (100 px) -> down (100 px = 2*halfH)")
     {
         grid.setPointCode("r=r+$PI/2");
         grid.execute(200.0f, 100.0f, false, 0.016f);
@@ -150,7 +150,7 @@ TEST_CASE("ScriptGridModule: d/r im PIXEL-Raum auf nicht-quadratischer Flaeche (
         CHECK(right.v == doctest::Approx(-2.0f).epsilon(0.001));
     }
 
-    SUBCASE("absolutes d: 0.5 = halbe Diagonale in Pixeln")
+    SUBCASE("absolute d: 0.5 = half the diagonal in pixels")
     {
         grid.setPointCode("d=0.5");
         grid.execute(200.0f, 100.0f, false, 0.016f);
@@ -161,7 +161,7 @@ TEST_CASE("ScriptGridModule: d/r im PIXEL-Raum auf nicht-quadratischer Flaeche (
     }
 }
 
-TEST_CASE("ScriptGridModule: alpha nur wenn im Skript erwaehnt")
+TEST_CASE("ScriptGridModule: alpha only if mentioned in the script")
 {
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
@@ -171,7 +171,7 @@ TEST_CASE("ScriptGridModule: alpha nur wenn im Skript erwaehnt")
     CHECK(grid.node(1, 1).alpha == doctest::Approx(0.25f));
 }
 
-TEST_CASE("ScriptGridModule: Frame-Skript steuert das Feld ueber Variablen")
+TEST_CASE("ScriptGridModule: Frame script controls the field through variables")
 {
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
@@ -186,7 +186,7 @@ TEST_CASE("ScriptGridModule: Frame-Skript steuert das Feld ueber Variablen")
     CHECK(grid.node(2, 2).u == doctest::Approx(0.25f));
 }
 
-TEST_CASE("ScriptGridModule: geteilter Kontext verbindet Grid und andere Traeger")
+TEST_CASE("ScriptGridModule: a shared context connects the grid and other carriers")
 {
     auto ctx = std::make_shared<ScriptContext>();
     ScriptGridModule grid(ctx);
@@ -198,7 +198,7 @@ TEST_CASE("ScriptGridModule: geteilter Kontext verbindet Grid und andere Traeger
     CHECK(grid.node(2, 2).u == doctest::Approx(0.5f));
 }
 
-TEST_CASE("SuperscopeModule: geteilter Kontext — Scope liest und schreibt reg")
+TEST_CASE("SuperscopeModule: shared context — scope reads and writes reg")
 {
     // AVS haelt reg00..reg99 GLOBAL. Der Scope-Host bekam frueher KEINEN
     // Kontext und damit einen eigenen, isolierten Satz: jedes reg las 0
@@ -235,7 +235,7 @@ TEST_CASE("SuperscopeModule: geteilter Kontext — Scope liest und schreibt reg"
     CHECK(sp[0].x == doctest::Approx(0.0f));
 }
 
-TEST_CASE("ScriptGridModule: Syntaxfehler -> Identitaet + Fehlermeldung")
+TEST_CASE("ScriptGridModule: syntax error -> identity + error message")
 {
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
@@ -245,7 +245,7 @@ TEST_CASE("ScriptGridModule: Syntaxfehler -> Identitaet + Fehlermeldung")
     CHECK(grid.node(0, 0).u == doctest::Approx(-1.0f));   // Identitaet
 }
 
-TEST_CASE("ScriptGridModule: Frame laeuft VOR Beat (r_dmove.cpp:297-298, S47)")
+TEST_CASE("ScriptGridModule: Frame runs BEFORE Beat (r_dmove.cpp:297-298; S47)")
 {
     // AVS-Reihenfolge: Frame-Code rechnet mit den Beat-Werten des VORHERIGEN
     // Frames — Beat-vor-Frame liess jede Beat-Wirkung einen Frame zu frueh los.
@@ -262,7 +262,7 @@ TEST_CASE("ScriptGridModule: Frame laeuft VOR Beat (r_dmove.cpp:297-298, S47)")
     CHECK(grid.node(1, 1).u == doctest::Approx(-0.5f));   // jetzt t = -ti
 }
 
-TEST_CASE("ScriptGridModule: visdata VOR dem Erst-Compile erreicht den Frame-0-Beat (S47)")
+TEST_CASE("ScriptGridModule: visdata BEFORE the first compile reaches the frame 0 beat (S47)")
 {
     // Regressionsgate: setVisData() vor dem ersten execute() verpuffte (kein
     // Skript-Host) — Beat/Init des allerersten Frames sahen Null-Audio und
@@ -284,7 +284,7 @@ TEST_CASE("ScriptGridModule: visdata VOR dem Erst-Compile erreicht den Frame-0-B
 // ScriptLutModule
 // =============================================================================
 
-TEST_CASE("ScriptLutModule: ohne Level-Skript ist die LUT die Identitaet")
+TEST_CASE("ScriptLutModule: without a Level script the LUT is the identity")
 {
     ScriptLutModule lut;
     lut.execute(false, 0.016f);
@@ -293,7 +293,7 @@ TEST_CASE("ScriptLutModule: ohne Level-Skript ist die LUT die Identitaet")
     CHECK(lut.lut(2, 255) == doctest::Approx(1.0f));
 }
 
-TEST_CASE("ScriptLutModule: Invert-Skript spiegelt die LUT")
+TEST_CASE("ScriptLutModule: invert script mirrors the LUT")
 {
     ScriptLutModule lut;
     lut.setLevelCode("red=1-red; green=1-green; blue=1-blue");
@@ -304,7 +304,7 @@ TEST_CASE("ScriptLutModule: Invert-Skript spiegelt die LUT")
     CHECK(lut.lut(1, 128) == doctest::Approx(1.0f - 128.0f / 255.0f));
 }
 
-TEST_CASE("ScriptLutModule: Kanaele unabhaengig, Werte geklemmt")
+TEST_CASE("ScriptLutModule: channels independent and values clamped")
 {
     ScriptLutModule lut;
     lut.setLevelCode("red=red*2; green=0.5; blue=blue-10");
@@ -315,14 +315,14 @@ TEST_CASE("ScriptLutModule: Kanaele unabhaengig, Werte geklemmt")
     CHECK(lut.lut(2, 100) == doctest::Approx(0.0f));    // negativ geklemmt
 }
 
-TEST_CASE("ScriptLutModule: recompute=false rechnet einmal, true jeden Frame")
+TEST_CASE("ScriptLutModule: recompute=false computes once and true every frame")
 {
     ScriptLutModule lut;
     lut.setInitCode("gain=1");
     lut.setFrameCode("gain=gain*0.5");
     lut.setLevelCode("red=red*gain; green=green*gain; blue=blue*gain");
 
-    SUBCASE("einmalig (Default)")
+    SUBCASE("once (default)")
     {
         lut.execute(false, 0.016f);   // gain=0.5, LUT gebaut
         const float first = lut.lut(0, 255);
@@ -341,7 +341,7 @@ TEST_CASE("ScriptLutModule: recompute=false rechnet einmal, true jeden Frame")
     }
 }
 
-TEST_CASE("ScriptLutModule: Beat-Skript wirkt auf die naechste Neuberechnung")
+TEST_CASE("ScriptLutModule: Beat script affects the next recomputation")
 {
     ScriptLutModule lut;
     lut.setRecompute(true);
@@ -355,7 +355,7 @@ TEST_CASE("ScriptLutModule: Beat-Skript wirkt auf die naechste Neuberechnung")
     CHECK(lut.lut(0, 128) == doctest::Approx(1.0f));   // geklemmt bei 2*0.502
 }
 
-TEST_CASE("ScriptLutModule: geteilter Kontext speist das Level-Skript")
+TEST_CASE("ScriptLutModule: a shared context feeds the Level script")
 {
     auto ctx = std::make_shared<ScriptContext>();
     ScriptLutModule lut(ctx);
@@ -369,7 +369,7 @@ TEST_CASE("ScriptLutModule: geteilter Kontext speist das Level-Skript")
 // SuperscopeModule — Basisfarbe wird vor dem Point-Code vorbelegt (AVS r_sscope)
 // =============================================================================
 
-TEST_CASE("SuperscopeModule: Frame VOR Beat + visdata beim Erst-Compile (S47)")
+TEST_CASE("SuperscopeModule: Frame BEFORE Beat + visdata at the first compile (S47)")
 {
     // r_sscope.cpp:271-273: Init einmal, dann FRAME, dann Beat. Und: visdata,
     // das VOR dem ersten execute() gesetzt wurde, muss den Frame-0-Beat
@@ -396,7 +396,7 @@ TEST_CASE("SuperscopeModule: Frame VOR Beat + visdata beim Erst-Compile (S47)")
     CHECK(std::abs(pts[0].y) == doctest::Approx(200.0f / 255.0f).epsilon(0.01));
 }
 
-TEST_CASE("SuperscopeModule: Table-Basisfarbe wird vorbelegt; Code kann modulieren")
+TEST_CASE("SuperscopeModule: the base color of the table is preset; code can modulate it")
 {
     const std::vector<float> silence(576, 0.0f);
     auto run = [&](const char* point) {
@@ -410,7 +410,7 @@ TEST_CASE("SuperscopeModule: Table-Basisfarbe wird vorbelegt; Code kann modulier
                           silence.data(), 576, 100, 100, false, 0.016f);
     };
 
-    SUBCASE("Code ohne Farbe -> behaelt die Basisfarbe")
+    SUBCASE("code without color -> keeps the base color")
     {
         const auto pts = run("x=i*2-1; y=0");
         REQUIRE(!pts.empty());
@@ -418,13 +418,13 @@ TEST_CASE("SuperscopeModule: Table-Basisfarbe wird vorbelegt; Code kann modulier
         CHECK(pts[0].g == doctest::Approx(0.0f));
         CHECK(pts[0].b == doctest::Approx(0.0f));
     }
-    SUBCASE("Code moduliert die Basisfarbe (red=red*0.5)")
+    SUBCASE("code modulates the base color (red=red*0.5)")
     {
         const auto pts = run("x=i*2-1; y=0; red=red*0.5");
         REQUIRE(!pts.empty());
         CHECK(pts[0].r == doctest::Approx(0.5f));
     }
-    SUBCASE("Code ueberschreibt die Basisfarbe absolut")
+    SUBCASE("code overrides the base color absolutely")
     {
         const auto pts = run("x=i*2-1; y=0; blue=1; red=0");
         REQUIRE(!pts.empty());

@@ -35,39 +35,39 @@ inline QDir repo()
 }
 
 /// Der Hoerort einer Liste: `…\cmake\hoerproben\<gruppe>\<liste>`.
-inline QString hoerort(const QString& gruppe, const QString& liste)
+inline QString listeningPoint(const QString& group, const QString& list)
 {
-    return QDir::cleanPath(repo().absoluteFilePath(QStringLiteral("../hoerproben/") + gruppe + QLatin1Char('/') + liste));
+    return QDir::cleanPath(repo().absoluteFilePath(QStringLiteral("../hoerproben/") + group + QLatin1Char('/') + list));
 }
 
 /// Die versionierte Kopie einer Liste im Repo (`hoertest/listen/<liste>`, IC unter `hoertest/listen/ic/<liste>`).
-inline QString imRepo(const QString& gruppe, const QString& liste)
+inline QString imRepo(const QString& group, const QString& list)
 {
-    return repo().absoluteFilePath(QStringLiteral("hoertest/listen/") + (gruppe == QLatin1String("IC") ? QStringLiteral("ic/") : QString()) + liste);
+    return repo().absoluteFilePath(QStringLiteral("hoertest/listen/") + (group == QLatin1String("IC") ? QStringLiteral("ic/") : QString()) + list);
 }
 
 /// Nach dem Schreiben einer Liste am Hoerort: `liste.json` und `klaenge.sha256` ins Repo legen (AU3-1 a). Ein Ordner
 /// innerhalb des Repos ist kein Hoerort (AU3: die Klaenge gehoeren nach `cmake\hoerproben`) — dann rot.
-inline void legeInsRepo(const QDir& ort, const QString& gruppe = QStringLiteral("LumiViz"))
+inline void storeInRepo(const QDir& place, const QString& group = QStringLiteral("LumiViz"))
 {
-    const QString pfad = QDir::cleanPath(ort.absolutePath());
+    const QString filePath = QDir::cleanPath(place.absolutePath());
     const QString root = QDir::cleanPath(repo().absolutePath());
-    if (pfad.startsWith(root + QLatin1Char('/'), Qt::CaseInsensitive))
+    if (filePath.startsWith(root + QLatin1Char('/'), Qt::CaseInsensitive))
     {
-        FAIL_CHECK("Hoerort im Repo: " << pfad.toStdString() << " — die Klaenge gehoeren nach …\\cmake\\hoerproben\\"
-                                         << gruppe.toStdString() << "\\<liste> (AU3, S182)");
+        FAIL_CHECK("Listening point inside the repo: " << filePath.toStdString() << " — the sounds belong in …\\cmake\\hoerproben\\"
+                                         << group.toStdString() << "\\<liste> (AU3, S182)");
         return;
     }
-    const QString ziel = imRepo(gruppe, ort.dirName());
-    REQUIRE(QDir().mkpath(ziel));
+    const QString target = imRepo(group, place.dirName());
+    REQUIRE(QDir().mkpath(target));
     for (const char* name : {"liste.json", "klaenge.sha256"})
     {
-        const QString q = ort.filePath(QLatin1String(name));
-        const QString z = QDir(ziel).filePath(QLatin1String(name));
+        const QString q = place.filePath(QLatin1String(name));
+        const QString z = QDir(target).filePath(QLatin1String(name));
         QFile::remove(z);
         REQUIRE_MESSAGE(QFile::copy(q, z), q.toStdString());
     }
-    MESSAGE("Liste ins Repo gelegt: " << ziel.toStdString());
+    MESSAGE("List placed in the repo: " << target.toStdString());
 }
 
 }  // namespace hoerliste

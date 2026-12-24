@@ -55,17 +55,17 @@ namespace
 {
 
 /// Eigener QSettings-Bereich fuer die Dauer des Tests, danach leer.
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
-        QCoreApplication::setApplicationName(QStringLiteral("ComposerSitzung"));
+        QCoreApplication::setApplicationName(QStringLiteral("ComposerSession"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -73,45 +73,45 @@ struct EigeneEinstellungen
     }
 };
 
-QString farbPreset(const QTemporaryDir& dir, const QString& name, uint32_t farbe)
+QString colorPreset(const QTemporaryDir& dir, const QString& name, uint32_t color)
 {
     ChainNode root;
     root.params = ListParams{};
     ChainNode clear;
     ClearParams cp;
-    cp.color = farbe;
+    cp.color = color;
     clear.params = cp;
     root.children.push_back(std::move(clear));
-    const QString pfad = dir.filePath(name);
-    REQUIRE(saveChainToFile(root, pfad));
-    return pfad;
+    const QString filePath = dir.filePath(name);
+    REQUIRE(saveChainToFile(root, filePath));
+    return filePath;
 }
 
-QString kompositionsDatei(const QTemporaryDir& dir, const QString& name, const QString& preset,
-                          std::int64_t laengeMs)
+QString compositionFile(const QTemporaryDir& dir, const QString& name, const QString& preset,
+                          std::int64_t lengthMs)
 {
     VisualClip c;
     c.file = preset;
     c.startMs = 0;
-    c.endMs = laengeMs;
+    c.endMs = lengthMs;
     Channel k;
     k.art = ChannelKind::Visual;
     k.name = QStringLiteral("CH1");
     k.clips = {c};
-    Composition komposition;
-    komposition.channels.push_back(k);
-    const QString pfad = dir.filePath(name);
-    REQUIRE(saveComposition(komposition, pfad));
-    return pfad;
+    Composition composition;
+    composition.channels.push_back(k);
+    const QString filePath = dir.filePath(name);
+    REQUIRE(saveComposition(composition, filePath));
+    return filePath;
 }
 
-bool warte(const std::function<bool()>& bedingung, int hoechstensMs = 8000)
+bool wait(const std::function<bool()>& condition, int maxMs = 8000)
 {
-    QElapsedTimer uhr;
-    uhr.start();
-    while (!bedingung())
+    QElapsedTimer clock;
+    clock.start();
+    while (!condition())
     {
-        if (uhr.elapsed() > hoechstensMs) return false;
+        if (clock.elapsed() > maxMs) return false;
         QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         QThread::msleep(2);
     }
@@ -120,687 +120,687 @@ bool warte(const std::function<bool()>& bedingung, int hoechstensMs = 8000)
 
 }  // namespace
 
-TEST_SUITE("ComposerSitzung")
+TEST_SUITE("ComposerSession")
 {
-    TEST_CASE("C2b Sitzung: geladen ist nicht an — Composer on, Transport, Ende und Neustart ueber die Fassade")
+    TEST_CASE("C2b Session: loaded is not on — Composer on; transport; end and restart through the facade")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings settings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        const QString lang = kompositionsDatei(dir, QStringLiteral("lang.lvcomp"), rot, 60000);
-        const QString kurz = kompositionsDatei(dir, QStringLiteral("kurz.lvcomp"), rot, 300);
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        const QString longLength = compositionFile(dir, QStringLiteral("lang.lvcomp"), red, 60000);
+        const QString brief = compositionFile(dir, QStringLiteral("kurz.lvcomp"), red, 300);
 
-        ServiceContainer dienste;
-        VisualizerWidget widget(dienste);
+        ServiceContainer services;
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
 
-        QImage aufnahme;
-        int aufnahmen = 0;
+        QImage recording;
+        int captures = 0;
         QObject::connect(&widget, &VisualizerWidget::frameCaptured, &app,
-                         [&](const QImage& bild) {
-                             aufnahme = bild;
-                             ++aufnahmen;
+                         [&](const QImage& image) {
+                             recording = image;
+                             ++captures;
                          });
-        const auto nimmAuf = [&]() {
-            const int vorher = aufnahmen;
+        const auto captureFrame = [&]() {
+            const int previous = captures;
             widget.requestScreenshot();
-            return warte([&] { return aufnahmen > vorher; });
+            return wait([&] { return captures > previous; });
         };
-        const auto mitte = [&]() {
-            return aufnahme.pixelColor(aufnahme.width() / 2, aufnahme.height() / 2);
+        const auto center = [&]() {
+            return recording.pixelColor(recording.width() / 2, recording.height() / 2);
         };
         // sicher ein Bild NACH dem letzten Eingriff
-        const auto bildJetzt = [&]() {
-            REQUIRE(nimmAuf());
-            REQUIRE(nimmAuf());
-            return mitte();
+        const auto imageNow = [&]() {
+            REQUIRE(captureFrame());
+            REQUIRE(captureFrame());
+            return center();
         };
-        if (!widget.hasVisualizer() || !nimmAuf())
+        if (!widget.hasVisualizer() || !captureFrame())
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        const QColor kRot(255, 0, 0);
+        const QColor kRed(255, 0, 0);
 
         CHECK(Session::find(widget) == nullptr);
-        Session& sitzung = Session::forWidget(widget);
-        CHECK(Session::find(widget) == &sitzung);
-        CHECK(&Session::forWidget(widget) == &sitzung);  // eine je Fenster
-        int aenderungen = 0;
-        QObject::connect(&sitzung, &Session::changed, &app, [&] { ++aenderungen; });
+        Session& session = Session::forWidget(widget);
+        CHECK(Session::find(widget) == &session);
+        CHECK(&Session::forWidget(widget) == &session);  // eine je Fenster
+        int changes = 0;
+        QObject::connect(&session, &Session::changed, &app, [&] { ++changes; });
 
-        SUBCASE("geladen ist nicht an; Composer on zeigt die gemerkte Stelle, angehalten")
+        SUBCASE("loaded is not on; Composer on shows the remembered position paused")
         {
             // ohne Komposition tut nichts etwas
-            sitzung.setAn(true);
-            sitzung.play();
-            CHECK_FALSE(sitzung.an());
-            CHECK_FALSE(sitzung.loaded());
-            CHECK(sitzung.lengthMs() == 0);
+            session.setAn(true);
+            session.play();
+            CHECK_FALSE(session.an());
+            CHECK_FALSE(session.loaded());
+            CHECK(session.lengthMs() == 0);
 
-            REQUIRE(sitzung.load(lang));
-            CHECK(aenderungen >= 1);
-            CHECK(sitzung.loaded());
-            CHECK_FALSE(sitzung.an());
+            REQUIRE(session.load(longLength));
+            CHECK(changes >= 1);
+            CHECK(session.loaded());
+            CHECK_FALSE(session.an());
             CHECK_FALSE(isCompositionRunning(widget));
-            CHECK(sitzung.lengthMs() == 60000);
-            CHECK(sitzung.composition().channels.size() == 1);
-            CHECK(bildJetzt() != kRot);  // die Kette liefert das Bild
+            CHECK(session.lengthMs() == 60000);
+            CHECK(session.composition().channels.size() == 1);
+            CHECK(imageNow() != kRed);  // die Kette liefert das Bild
 
             // vorbereiten bei ausgeschaltetem Composer: die Stelle wird gemerkt
-            sitzung.jumpTo(20000);
-            CHECK(sitzung.positionMs() == 20000);
-            sitzung.jumpTo(999999);
-            CHECK(sitzung.positionMs() == 60000);  // geklemmt
-            sitzung.jumpTo(20000);
+            session.jumpTo(20000);
+            CHECK(session.positionMs() == 20000);
+            session.jumpTo(999999);
+            CHECK(session.positionMs() == 60000);  // geklemmt
+            session.jumpTo(20000);
 
-            sitzung.setAn(true);
-            REQUIRE(sitzung.an());
+            session.setAn(true);
+            REQUIRE(session.an());
             CHECK(isCompositionRunning(widget));
-            CHECK_FALSE(sitzung.running());
-            CHECK(sitzung.positionMs() == 20000);
-            CHECK(bildJetzt() == kRot);
-            CHECK(sitzung.positionMs() == 20000);  // steht
+            CHECK_FALSE(session.running());
+            CHECK(session.positionMs() == 20000);
+            CHECK(imageNow() == kRed);
+            CHECK(session.positionMs() == 20000);  // steht
 
             // Play, Pause, Sprung im Lauf, Stopp
-            sitzung.play();
-            CHECK(sitzung.running());  // sofort, nicht erst nach dem naechsten Bild
-            REQUIRE(warte([&] { return sitzung.positionMs() > 20050; }));
-            sitzung.pause();
-            CHECK_FALSE(sitzung.running());
-            const std::int64_t gehalten = sitzung.positionMs();
-            REQUIRE(nimmAuf());
-            CHECK(sitzung.positionMs() == gehalten);
-            sitzung.play();
-            sitzung.jumpTo(40000);
-            CHECK(sitzung.running());
-            CHECK(sitzung.positionMs() >= 40000);
-            sitzung.stop();
-            CHECK_FALSE(sitzung.running());
-            CHECK(sitzung.positionMs() == 0);
-            CHECK(sitzung.an());  // Stopp schaltet nicht aus
+            session.play();
+            CHECK(session.running());  // sofort, nicht erst nach dem naechsten Bild
+            REQUIRE(wait([&] { return session.positionMs() > 20050; }));
+            session.pause();
+            CHECK_FALSE(session.running());
+            const std::int64_t held = session.positionMs();
+            REQUIRE(captureFrame());
+            CHECK(session.positionMs() == held);
+            session.play();
+            session.jumpTo(40000);
+            CHECK(session.running());
+            CHECK(session.positionMs() >= 40000);
+            session.stop();
+            CHECK_FALSE(session.running());
+            CHECK(session.positionMs() == 0);
+            CHECK(session.an());  // Stopp schaltet nicht aus
 
             // Composer aus: die Kette liefert wieder das Bild, die Stelle bleibt
-            sitzung.jumpTo(31000);
-            sitzung.setAn(false);
-            CHECK_FALSE(sitzung.an());
-            CHECK(sitzung.loaded());
-            CHECK(sitzung.positionMs() == 31000);
-            CHECK(bildJetzt() != kRot);
+            session.jumpTo(31000);
+            session.setAn(false);
+            CHECK_FALSE(session.an());
+            CHECK(session.loaded());
+            CHECK(session.positionMs() == 31000);
+            CHECK(imageNow() != kRed);
 
             // Play bei ausgeschaltetem Composer schaltet ihn ein
-            sitzung.play();
-            CHECK(sitzung.an());
-            CHECK(sitzung.running());
-            CHECK(sitzung.positionMs() >= 31000);
+            session.play();
+            CHECK(session.an());
+            CHECK(session.running());
+            CHECK(session.positionMs() >= 31000);
 
-            sitzung.unload();
-            CHECK_FALSE(sitzung.an());
-            CHECK_FALSE(sitzung.loaded());
-            CHECK(sitzung.file().isEmpty());
-            sitzung.unload();  // zweimal schadet nicht
+            session.unload();
+            CHECK_FALSE(session.an());
+            CHECK_FALSE(session.loaded());
+            CHECK(session.file().isEmpty());
+            session.unload();  // zweimal schadet nicht
         }
 
-        SUBCASE("C3a bearbeiten: die geaenderte Fassung laeuft an derselben Stelle weiter; gespeichert wird in die Datei")
+        SUBCASE("C3a edit: the changed version continues at the same position; saving goes to the file")
         {
             // ohne Komposition gibt es nichts zu bearbeiten
-            Composition leer;
-            sitzung.applyComposition(leer);
-            CHECK_FALSE(sitzung.loaded());
-            CHECK_FALSE(sitzung.unsaved());
-            CHECK_FALSE(sitzung.save());
+            Composition empty;
+            session.applyComposition(empty);
+            CHECK_FALSE(session.loaded());
+            CHECK_FALSE(session.unsaved());
+            CHECK_FALSE(session.save());
 
-            REQUIRE(sitzung.openFile(lang));
-            const int ladung = sitzung.loadCount();
-            sitzung.jumpTo(20000);
-            REQUIRE(sitzung.running());
-            int bearbeitet = 0;
-            QObject::connect(&sitzung, &Session::compositionEdited, &app, [&] { ++bearbeitet; });
+            REQUIRE(session.openFile(longLength));
+            const int loadCount = session.loadCount();
+            session.jumpTo(20000);
+            REQUIRE(session.running());
+            int edited = 0;
+            QObject::connect(&session, &Session::compositionEdited, &app, [&] { ++edited; });
 
             // dieselbe Fassung noch einmal: nichts geschieht
-            sitzung.applyComposition(sitzung.composition());
-            CHECK(bearbeitet == 0);
-            CHECK_FALSE(sitzung.unsaved());
+            session.applyComposition(session.composition());
+            CHECK(edited == 0);
+            CHECK_FALSE(session.unsaved());
 
             // der Clip endet frueher: laeuft weiter, die Stelle bleibt, die Laenge folgt
-            Composition kuerzer = sitzung.composition();
-            kuerzer.channels[0].clips[0].endMs = 40000;
-            sitzung.applyComposition(kuerzer);
-            CHECK(bearbeitet == 1);
-            CHECK(sitzung.unsaved());
-            CHECK(sitzung.an());
-            CHECK(sitzung.running());
-            CHECK(sitzung.lengthMs() == 40000);
-            CHECK(sitzung.positionMs() >= 20000);
-            CHECK(sitzung.positionMs() < 30000);
-            CHECK(sitzung.loadCount() == ladung);  // bearbeitet ist nicht neu geladen
-            CHECK(bildJetzt() == kRot);
+            Composition shorter = session.composition();
+            shorter.channels[0].clips[0].endMs = 40000;
+            session.applyComposition(shorter);
+            CHECK(edited == 1);
+            CHECK(session.unsaved());
+            CHECK(session.an());
+            CHECK(session.running());
+            CHECK(session.lengthMs() == 40000);
+            CHECK(session.positionMs() >= 20000);
+            CHECK(session.positionMs() < 30000);
+            CHECK(session.loadCount() == loadCount);  // bearbeitet ist nicht neu geladen
+            CHECK(imageNow() == kRed);
 
             // kuerzer als die Stelle: die Uhr steht am neuen Ende
-            kuerzer.channels[0].clips[0].endMs = 5000;
-            sitzung.applyComposition(kuerzer);
-            CHECK(sitzung.positionMs() == 5000);
-            CHECK_FALSE(sitzung.running());
+            shorter.channels[0].clips[0].endMs = 5000;
+            session.applyComposition(shorter);
+            CHECK(session.positionMs() == 5000);
+            CHECK_FALSE(session.running());
 
             // zurueck auf die Fassung der Datei: nichts mehr offen
-            Composition wieLang;
-            REQUIRE(loadComposition(lang, wieLang));
-            sitzung.applyComposition(wieLang);
-            CHECK_FALSE(sitzung.unsaved());
+            Composition asLong;
+            REQUIRE(loadComposition(longLength, asLong));
+            session.applyComposition(asLong);
+            CHECK_FALSE(session.unsaved());
 
             // speichern unter anderem Namen: das ist danach die geladene Datei
-            sitzung.applyComposition(kuerzer);
-            const QString kopie = dir.filePath(QStringLiteral("kopie.lvcomp"));
-            REQUIRE(sitzung.saveTo(kopie));
-            CHECK_FALSE(sitzung.unsaved());
-            CHECK(sitzung.file() == QFileInfo(kopie).absoluteFilePath());
-            Composition gelesen;
-            REQUIRE(loadComposition(kopie, gelesen));
-            CHECK(gelesen.channels[0].clips[0].endMs == 5000);
-            REQUIRE(loadComposition(lang, gelesen));
-            CHECK(gelesen.channels[0].clips[0].endMs == 60000);  // die alte Datei blieb
+            session.applyComposition(shorter);
+            const QString copy = dir.filePath(QStringLiteral("kopie.lvcomp"));
+            REQUIRE(session.saveTo(copy));
+            CHECK_FALSE(session.unsaved());
+            CHECK(session.file() == QFileInfo(copy).absoluteFilePath());
+            Composition loaded;
+            REQUIRE(loadComposition(copy, loaded));
+            CHECK(loaded.channels[0].clips[0].endMs == 5000);
+            REQUIRE(loadComposition(longLength, loaded));
+            CHECK(loaded.channels[0].clips[0].endMs == 60000);  // die alte Datei blieb
 
             // bei ausgeschaltetem Composer: die gemerkte Stelle bleibt im Clip
-            sitzung.setAn(false);
-            sitzung.jumpTo(4000);
-            kuerzer.channels[0].clips[0].endMs = 2000;
-            sitzung.applyComposition(kuerzer);
-            CHECK(sitzung.positionMs() == 2000);
-            REQUIRE(sitzung.save());
-            CHECK(sitzung.loadCount() == ladung);
+            session.setAn(false);
+            session.jumpTo(4000);
+            shorter.channels[0].clips[0].endMs = 2000;
+            session.applyComposition(shorter);
+            CHECK(session.positionMs() == 2000);
+            REQUIRE(session.save());
+            CHECK(session.loadCount() == loadCount);
         }
 
-        SUBCASE("C3c Sync on Effect Chain: am angeklickten Clip, sonst in Ruhe — und nie an etwas, das es nicht mehr gibt")
+        SUBCASE("C3c Sync on Effect Chain: at the clicked clip or else at rest — and never at something that no longer exists")
         {
             // Der Bus der App: Effect Chain und Visualizer Config folgen diesem Ereignis.
-            struct BusFuerDieDauer
+            struct ScopedBus
             {
                 EventBus bus;
-                BusFuerDieDauer() { Session::setBus(&bus); }
-                ~BusFuerDieDauer() { Session::setBus(nullptr); }
-            } dienst;
-            std::vector<void*> gemeldet;
-            dienst.bus.subscribe<VisualizerChangedEvent>(
-                [&](const VisualizerChangedEvent& e) { gemeldet.push_back(e.visualizerPtr); });
-            void* const kette = static_cast<void*>(widget.visualizer());
-            const auto alsMeldung = [](MultiEffectVisualizer* r) {
+                ScopedBus() { Session::setBus(&bus); }
+                ~ScopedBus() { Session::setBus(nullptr); }
+            } scopedBus;
+            std::vector<void*> reported;
+            scopedBus.bus.subscribe<VisualizerChangedEvent>(
+                [&](const VisualizerChangedEvent& e) { reported.push_back(e.visualizerPtr); });
+            void* const chain = static_cast<void*>(widget.visualizer());
+            const auto asMessage = [](MultiEffectVisualizer* r) {
                 return static_cast<void*>(static_cast<IVisualizer*>(r));
             };
 
             // CH1: Rot 0–30 s, Blau 30–60 s
-            const QString blau = farbPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
+            const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
             Composition k;
-            Channel kanal;
-            kanal.name = QStringLiteral("CH1");
+            Channel channel;
+            channel.name = QStringLiteral("CH1");
             VisualClip a;
-            a.file = rot;
+            a.file = red;
             a.startMs = 0;
             a.endMs = 30000;
             VisualClip b = a;
-            b.file = blau;
+            b.file = blue;
             b.startMs = 30000;
             b.endMs = 60000;
-            kanal.clips = {a, b};
-            k.channels = {kanal};
-            const QString zwei = dir.filePath(QStringLiteral("zwei.lvcomp"));
-            REQUIRE(saveComposition(k, zwei));
+            channel.clips = {a, b};
+            k.channels = {channel};
+            const QString two = dir.filePath(QStringLiteral("zwei.lvcomp"));
+            REQUIRE(saveComposition(k, two));
 
             // geladen, Composer aus: Effect Chain bleibt an der Kette — nichts wird gemeldet
-            REQUIRE(sitzung.load(zwei));
-            CHECK(sitzung.slur() == Session::Slur::Chain);
-            CHECK(gemeldet.empty());
+            REQUIRE(session.load(two));
+            CHECK(session.slur() == Session::Slur::Chain);
+            CHECK(reported.empty());
 
             // Composer an, Sync aus: Effect Chain ruht (zuletzt gemeldet: nichts)
-            CHECK_FALSE(sitzung.sync());
-            sitzung.setAn(true);
-            CHECK(sitzung.slur() == Session::Slur::Idle);
-            REQUIRE(gemeldet.size() == 2);
-            CHECK(gemeldet[0] == kette);  // erst die Kette — Visualizer Config uebergeht „nichts"
-            CHECK(gemeldet[1] == nullptr);
+            CHECK_FALSE(session.sync());
+            session.setAn(true);
+            CHECK(session.slur() == Session::Slur::Idle);
+            REQUIRE(reported.size() == 2);
+            CHECK(reported[0] == chain);  // erst die Kette — Visualizer Config uebergeht „nichts"
+            CHECK(reported[1] == nullptr);
 
             // Sync an, aber kein Clip angeklickt: ruht weiter
-            sitzung.setSync(true);
+            session.setSync(true);
             CHECK(QSettings().value(QStringLiteral("composer/syncEffectChain")).toBool());
-            CHECK(sitzung.slur() == Session::Slur::Idle);
+            CHECK(session.slur() == Session::Slur::Idle);
 
             // ein Clip angeklickt: Effect Chain haengt an seinem Renderer
-            sitzung.selectClip(0, 0);
-            REQUIRE(warte([&] { return sitzung.slur() == Session::Slur::Clip; }));
-            MultiEffectVisualizer* const erster = sitzung.boundRenderer();
-            REQUIRE(erster != nullptr);
-            CHECK(gemeldet.back() == alsMeldung(erster));
-            CHECK(gemeldet.back() != kette);
-            CHECK(bildJetzt() == kRot);
+            session.selectClip(0, 0);
+            REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
+            MultiEffectVisualizer* const first = session.boundRenderer();
+            REQUIRE(first != nullptr);
+            CHECK(reported.back() == asMessage(first));
+            CHECK(reported.back() != chain);
+            CHECK(imageNow() == kRed);
 
             // seine Kette aendern, wie es Effect Chain tut: sofort im Bild — auch bei stehender Uhr
-            CHECK_FALSE(sitzung.running());
-            const QColor kGruen(0, 255, 0);
+            CHECK_FALSE(session.running());
+            const QColor kGreen(0, 255, 0);
             {
-                ChainNode wurzel;
-                wurzel.params = ListParams{};
-                ChainNode fuellen;
+                ChainNode root;
+                root.params = ListParams{};
+                ChainNode fillNode;
                 ClearParams cp;
                 cp.color = 0x00FF00;
-                fuellen.params = cp;
-                wurzel.children.push_back(std::move(fuellen));
-                QMutexLocker halt(&widget.renderMutex());
-                (void)erster->setChain(std::move(wurzel));
+                fillNode.params = cp;
+                root.children.push_back(std::move(fillNode));
+                QMutexLocker support(&widget.renderMutex());
+                (void)first->setChain(std::move(root));
             }
-            CHECK(bildJetzt() == kGruen);
+            CHECK(imageNow() == kGreen);
 
             // die Komposition bearbeiten (der Clip wird kuerzer, der andere rueckt vor):
             // derselbe Renderer, die geaenderte Kette bleibt, nichts wird neu gemeldet
-            const auto meldungen = gemeldet.size();
-            Composition bearbeitet = sitzung.composition();
-            bearbeitet.channels[0].clips[0].endMs = 20000;
-            bearbeitet.channels[0].clips[1].startMs = 20000;
-            sitzung.applyComposition(bearbeitet);
-            REQUIRE(warte([&] { return sitzung.lengthMs() == 60000; }));
+            const auto messages = reported.size();
+            Composition edited = session.composition();
+            edited.channels[0].clips[0].endMs = 20000;
+            edited.channels[0].clips[1].startMs = 20000;
+            session.applyComposition(edited);
+            REQUIRE(wait([&] { return session.lengthMs() == 60000; }));
             for (int i = 0; i < 12; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-            CHECK(bildJetzt() == kGruen);
-            CHECK(sitzung.slur() == Session::Slur::Clip);
-            CHECK(sitzung.boundRenderer() == erster);
-            CHECK(gemeldet.size() == meldungen);
+            CHECK(imageNow() == kGreen);
+            CHECK(session.slur() == Session::Slur::Clip);
+            CHECK(session.boundRenderer() == first);
+            CHECK(reported.size() == messages);
 
             // der Clip zieht an einen anderen Platz (hinter den zweiten): die Auswahl nennt ihn
             // unter seiner neuen Nummer — immer noch derselbe Renderer
-            Composition vertauscht = sitzung.composition();
-            vertauscht.channels[0].clips[0].startMs = 70000;
-            vertauscht.channels[0].clips[0].endMs = 90000;
-            sitzung.selectClip(0, 1);  // wie das Panel: erst die Auswahl,
-            sitzung.applyComposition(vertauscht);  // dann die neue Fassung
+            Composition swapped = session.composition();
+            swapped.channels[0].clips[0].startMs = 70000;
+            swapped.channels[0].clips[0].endMs = 90000;
+            session.selectClip(0, 1);  // wie das Panel: erst die Auswahl,
+            session.applyComposition(swapped);  // dann die neue Fassung
             for (int i = 0; i < 12; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-            REQUIRE(nimmAuf());
-            CHECK(sitzung.composition().channels[0].clips[1].file == rot);
-            CHECK(sitzung.slur() == Session::Slur::Clip);
-            CHECK(sitzung.boundRenderer() == erster);
-            CHECK(gemeldet.size() == meldungen);
+            REQUIRE(captureFrame());
+            CHECK(session.composition().channels[0].clips[1].file == red);
+            CHECK(session.slur() == Session::Slur::Clip);
+            CHECK(session.boundRenderer() == first);
+            CHECK(reported.size() == messages);
 
             // ein anderer Clip angeklickt: erst zurueck an die Kette, dann an den neuen
-            sitzung.selectClip(0, 0);  // Blau
-            REQUIRE(warte([&] {
-                return sitzung.slur() == Session::Slur::Clip && sitzung.boundRenderer() != erster;
+            session.selectClip(0, 0);  // Blau
+            REQUIRE(wait([&] {
+                return session.slur() == Session::Slur::Clip && session.boundRenderer() != first;
             }));
-            MultiEffectVisualizer* const zweiter = sitzung.boundRenderer();
-            REQUIRE(zweiter != nullptr);
-            REQUIRE(gemeldet.size() >= meldungen + 2);
-            CHECK(gemeldet[gemeldet.size() - 2] == kette);
-            CHECK(gemeldet.back() == alsMeldung(zweiter));
+            MultiEffectVisualizer* const second = session.boundRenderer();
+            REQUIRE(second != nullptr);
+            REQUIRE(reported.size() >= messages + 2);
+            CHECK(reported[reported.size() - 2] == chain);
+            CHECK(reported.back() == asMessage(second));
 
             // der angeklickte Clip wird geloescht: Effect Chain ruht — der Zeiger, den sie
             // bis dahin hielt, blieb gueltig (hier: der Lauf endet nicht in einem Absturz)
-            Composition ohne = sitzung.composition();
-            ohne.channels[0].clips.erase(ohne.channels[0].clips.begin());
-            sitzung.selectClip(-1, -1);
-            sitzung.applyComposition(ohne);
-            REQUIRE(warte([&] { return sitzung.slur() == Session::Slur::Idle; }));
-            CHECK(gemeldet.back() == nullptr);
-            CHECK(gemeldet[gemeldet.size() - 2] == kette);
+            Composition without = session.composition();
+            without.channels[0].clips.erase(without.channels[0].clips.begin());
+            session.selectClip(-1, -1);
+            session.applyComposition(without);
+            REQUIRE(wait([&] { return session.slur() == Session::Slur::Idle; }));
+            CHECK(reported.back() == nullptr);
+            CHECK(reported[reported.size() - 2] == chain);
 
             // wieder der verbliebene Clip (Rot mit der geaenderten Kette — sie ging mit dem
             // Abwaehlen verloren: er laedt neu aus seiner Datei)
-            sitzung.selectClip(0, 0);
-            REQUIRE(warte([&] { return sitzung.slur() == Session::Slur::Clip; }));
-            CHECK(sitzung.boundRenderer() != nullptr);
+            session.selectClip(0, 0);
+            REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
+            CHECK(session.boundRenderer() != nullptr);
 
             // Sync aus: ruht; Composer aus: zurueck an die Kette der App
-            sitzung.setSync(false);
-            CHECK(sitzung.slur() == Session::Slur::Idle);
-            CHECK(gemeldet.back() == nullptr);
-            sitzung.setSync(true);
-            REQUIRE(warte([&] { return sitzung.slur() == Session::Slur::Clip; }));
-            sitzung.setAn(false);
-            CHECK(sitzung.slur() == Session::Slur::Chain);
-            CHECK(gemeldet.back() == kette);
-            CHECK(bildJetzt() != kGruen);
+            session.setSync(false);
+            CHECK(session.slur() == Session::Slur::Idle);
+            CHECK(reported.back() == nullptr);
+            session.setSync(true);
+            REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
+            session.setAn(false);
+            CHECK(session.slur() == Session::Slur::Chain);
+            CHECK(reported.back() == chain);
+            CHECK(imageNow() != kGreen);
 
             // ohne Bus (das Composer-Panel gab es nie): nichts wird gemeldet, nichts gebunden
             Session::setBus(nullptr);
-            const auto vorher = gemeldet.size();
-            sitzung.setAn(true);
+            const auto previous = reported.size();
+            session.setAn(true);
             for (int i = 0; i < 6; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-            CHECK(sitzung.slur() == Session::Slur::Chain);
-            CHECK(gemeldet.size() == vorher);
-            sitzung.unload();
+            CHECK(session.slur() == Session::Slur::Chain);
+            CHECK(reported.size() == previous);
+            session.unload();
         }
 
-        SUBCASE("S101 Karaoke-Panel bei laufendem Composer (Befund Patrik): es bleibt an der Ebene der App — und der Composer zieht nach")
+        SUBCASE("S101 Karaoke panel while the Composer runs (finding by Patrik): it stays on the layer of the app — and the Composer follows")
         {
             using lumi::multieffect::LyricsParams;
             MultiEffectVisualizer::setKaraokeStore(dir.filePath(QStringLiteral("karaoke/current.lvkar")));
             MultiEffectVisualizer::setKaraokeLayer(false);
-            struct Aufraeumen
+            struct CleanUp
             {
-                ~Aufraeumen()
+                ~CleanUp()
                 {
                     Session::setBus(nullptr);
                     MultiEffectVisualizer::setKaraokeLayer(false);
                     MultiEffectVisualizer::setKaraokeStore(QString());
                 }
-            } aufraeumen;
+            } cleanUp;
 
             // die Karaoke-Ebene gibt es nur am Multi Effect (das Fenster beginnt mit Pulsing)
             REQUIRE(widget.setVisualizer(QStringLiteral("multieffect")));
-            REQUIRE(nimmAuf());
-            auto* const kette = dynamic_cast<MultiEffectVisualizer*>(widget.visualizer());
-            REQUIRE(kette != nullptr);
-            const auto yShiftVon = [&](const MultiEffectVisualizer* r) {
-                QMutexLocker halt(&widget.renderMutex());
+            REQUIRE(captureFrame());
+            auto* const chain = dynamic_cast<MultiEffectVisualizer*>(widget.visualizer());
+            REQUIRE(chain != nullptr);
+            const auto yShiftOf = [&](const MultiEffectVisualizer* r) {
+                QMutexLocker support(&widget.renderMutex());
                 return std::get<LyricsParams>(r->karaokeChain().children[0].params).yShift;
             };
-            const int vorgabe = yShiftVon(kette);
+            const int defaultValue = yShiftOf(chain);
             // zwei Karaoke-Presets, am Feld „Y shift" zu unterscheiden
-            const auto presetMit = [&](const QString& name, int yShift) {
+            const auto presetWith = [&](const QString& name, int yShift) {
                 MultiEffectVisualizer v;
                 std::get<LyricsParams>(v.karaokeChain().children[0].params).yShift = yShift;
-                const QString pfad = dir.filePath(name);
-                REQUIRE(v.saveKaraokeFile(pfad));
-                return pfad;
+                const QString filePath = dir.filePath(name);
+                REQUIRE(v.saveKaraokeFile(filePath));
+                return filePath;
             };
-            const QString eins = presetMit(QStringLiteral("Eins.lvkar"), vorgabe - 20);
-            const QString zwei = presetMit(QStringLiteral("Zwei.lvkar"), vorgabe - 40);
+            const QString one = presetWith(QStringLiteral("Eins.lvkar"), defaultValue - 20);
+            const QString two = presetWith(QStringLiteral("Zwei.lvkar"), defaultValue - 40);
 
             // ein Bus fuer Panel und Composer, wie in der App
-            ServiceContainer panelDienste;
-            panelDienste.registerInstance<IEventBus>(std::make_unique<EventBus>());
-            IEventBus* const bus = panelDienste.tryResolve<IEventBus>();
+            ServiceContainer panelServices;
+            panelServices.registerInstance<IEventBus>(std::make_unique<EventBus>());
+            IEventBus* const bus = panelServices.tryResolve<IEventBus>();
             Session::setBus(bus);
-            KaraokePanel panel(panelDienste);
+            KaraokePanel panel(panelServices);
             panel.resize(520, 700);
-            testfenster::platziere(panel);
+            testwindow::placeWindow(panel);
             panel.show();
             bus->publish(VisualizerChangedEvent("multieffect", "Multi Effect", widget.visualizer(),
                                                 &widget.renderMutex()));
             QCoreApplication::processEvents();
 
             // Composer aus: laden geht, wie immer
-            REQUIRE(panel.loadFile(eins));
-            CHECK(yShiftVon(kette) == vorgabe - 20);
+            REQUIRE(panel.loadFile(one));
+            CHECK(yShiftOf(chain) == defaultValue - 20);
 
             // Composer an, Sync aus: Effect Chain ruht — das Karaoke-Panel nicht
-            REQUIRE(sitzung.load(lang));
-            sitzung.setAn(true);
-            CHECK(sitzung.slur() == Session::Slur::Idle);
+            REQUIRE(session.load(longLength));
+            session.setAn(true);
+            CHECK(session.slur() == Session::Slur::Idle);
             // die Ebene an: der Composer rechnet sie in einem eigenen Renderer
             // (dem Traeger) — er zeigt die Ebene der App
             MultiEffectVisualizer::setKaraokeLayer(true);
-            const auto yShiftTraeger = [&]() {
-                QMutexLocker halt(&widget.renderMutex());
+            const auto yShiftCarrier = [&]() {
+                QMutexLocker support(&widget.renderMutex());
                 const auto* q = dynamic_cast<const ImageSource*>(widget.imageSource());
                 const MultiEffectVisualizer* t = q != nullptr ? q->karaokeHolderViewOnly() : nullptr;
                 return t != nullptr ? std::get<LyricsParams>(t->karaokeChain().children[0].params).yShift
                                     : INT_MIN;
             };
-            REQUIRE(warte([&] { return yShiftTraeger() == vorgabe - 20; }));
+            REQUIRE(wait([&] { return yShiftCarrier() == defaultValue - 20; }));
 
-            CHECK(panel.loadFile(zwei));
-            CHECK(yShiftVon(kette) == vorgabe - 40);
-            CHECK(warte([&] { return yShiftTraeger() == vorgabe - 40; }));  // der Composer zieht nach
+            CHECK(panel.loadFile(two));
+            CHECK(yShiftOf(chain) == defaultValue - 40);
+            CHECK(wait([&] { return yShiftCarrier() == defaultValue - 40; }));  // der Composer zieht nach
 
             // eine Einstellung, wie sie der Editor des Panels macht — ohne Datei
             {
-                QMutexLocker halt(&widget.renderMutex());
-                std::get<LyricsParams>(kette->karaokeChain().children[0].params).yShift = vorgabe - 60;
-                (void)kette->recompileKaraoke();
-                kette->rememberKaraokeRevision();  // sonst fragt das naechste Laden nach dem Ungespeicherten
+                QMutexLocker support(&widget.renderMutex());
+                std::get<LyricsParams>(chain->karaokeChain().children[0].params).yShift = defaultValue - 60;
+                (void)chain->recompileKaraoke();
+                chain->rememberKaraokeRevision();  // sonst fragt das naechste Laden nach dem Ungespeicherten
             }
-            CHECK(warte([&] { return yShiftTraeger() == vorgabe - 60; }));
+            CHECK(wait([&] { return yShiftCarrier() == defaultValue - 60; }));
 
             // Sync an einem Clip: Effect Chain haengt an seinem Renderer — das
             // Karaoke-Panel weiter an der Ebene der App
-            sitzung.setSync(true);
-            sitzung.selectClip(0, 0);
-            REQUIRE(warte([&] { return sitzung.slur() == Session::Slur::Clip; }));
-            CHECK(panel.loadFile(eins));
-            CHECK(yShiftVon(kette) == vorgabe - 20);
-            CHECK(warte([&] { return yShiftTraeger() == vorgabe - 20; }));
+            session.setSync(true);
+            session.selectClip(0, 0);
+            REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
+            CHECK(panel.loadFile(one));
+            CHECK(yShiftOf(chain) == defaultValue - 20);
+            CHECK(wait([&] { return yShiftCarrier() == defaultValue - 20; }));
 
             // Ebene aus und wieder an: der neue Traeger beginnt mit der Ebene
             // der App, nicht mit dem Stand der Ablage
             {
-                QMutexLocker halt(&widget.renderMutex());
-                std::get<LyricsParams>(kette->karaokeChain().children[0].params).yShift = vorgabe - 80;
-                (void)kette->recompileKaraoke();
+                QMutexLocker support(&widget.renderMutex());
+                std::get<LyricsParams>(chain->karaokeChain().children[0].params).yShift = defaultValue - 80;
+                (void)chain->recompileKaraoke();
             }
             MultiEffectVisualizer::setKaraokeLayer(false);
-            REQUIRE(warte([&] { return yShiftTraeger() == INT_MIN; }));
+            REQUIRE(wait([&] { return yShiftCarrier() == INT_MIN; }));
             MultiEffectVisualizer::setKaraokeLayer(true);
-            CHECK(warte([&] { return yShiftTraeger() == vorgabe - 80; }));
+            CHECK(wait([&] { return yShiftCarrier() == defaultValue - 80; }));
 
-            sitzung.setSync(false);
-            sitzung.setAn(false);
-            sitzung.unload();
+            session.setSync(false);
+            session.setAn(false);
+            session.unload();
         }
 
-        SUBCASE("C3c Speichern: die Kette eines Clips geht unter neuem Namen weg — das Original bleibt, gewaehlte Clips wechseln mit")
+        SUBCASE("C3c Save: the chain of a clip is saved under a new name — the original stays and selected clips change along")
         {
-            struct BusFuerDieDauer
+            struct ScopedBus
             {
                 EventBus bus;
-                BusFuerDieDauer() { Session::setBus(&bus); }
-                ~BusFuerDieDauer() { Session::setBus(nullptr); }
-            } dienst;
-            int gemeldet = 0;
-            dienst.bus.subscribe<VisualizerChangedEvent>([&](const VisualizerChangedEvent&) { ++gemeldet; });
+                ScopedBus() { Session::setBus(&bus); }
+                ~ScopedBus() { Session::setBus(nullptr); }
+            } scopedBus;
+            int reported = 0;
+            scopedBus.bus.subscribe<VisualizerChangedEvent>([&](const VisualizerChangedEvent&) { ++reported; });
 
             // dreimal dasselbe Preset: CH1 0–10 s und 20–30 s, CH2 0–10 s
             Composition k;
-            Channel eins;
-            eins.name = QStringLiteral("CH1");
+            Channel one;
+            one.name = QStringLiteral("CH1");
             VisualClip a;
-            a.file = rot;
+            a.file = red;
             a.startMs = 0;
             a.endMs = 10000;
             VisualClip b = a;
             b.startMs = 20000;
             b.endMs = 30000;
-            eins.clips = {a, b};
-            Channel zwei;
-            zwei.name = QStringLiteral("CH2");
-            zwei.clips = {a};
-            k.channels = {eins, zwei};
-            const QString datei = dir.filePath(QStringLiteral("drei.lvcomp"));
-            REQUIRE(saveComposition(k, datei));
-            REQUIRE(sitzung.load(datei));
+            one.clips = {a, b};
+            Channel two;
+            two.name = QStringLiteral("CH2");
+            two.clips = {a};
+            k.channels = {one, two};
+            const QString file = dir.filePath(QStringLiteral("drei.lvcomp"));
+            REQUIRE(saveComposition(k, file));
+            REQUIRE(session.load(file));
 
             // ohne gebundenen Clip gibt es nichts zu speichern
-            const QString gruenDatei = dir.filePath(QStringLiteral("Gruen.lvfx"));
-            CHECK(sitzung.boundFile().isEmpty());
-            CHECK(sitzung.otherClipsWithFile().empty());
-            CHECK_FALSE(sitzung.saveClipChain(gruenDatei));
+            const QString greenFile = dir.filePath(QStringLiteral("Gruen.lvfx"));
+            CHECK(session.boundFile().isEmpty());
+            CHECK(session.otherClipsWithFile().empty());
+            CHECK_FALSE(session.saveClipChain(greenFile));
             CHECK_FALSE(isClipChainBound(widget));
 
-            sitzung.setSync(true);
-            sitzung.setAn(true);
-            sitzung.selectClip(0, 0);
-            REQUIRE(warte([&] { return sitzung.slur() == Session::Slur::Clip; }));
+            session.setSync(true);
+            session.setAn(true);
+            session.selectClip(0, 0);
+            REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
             CHECK(isClipChainBound(widget));
-            MultiEffectVisualizer* const renderer = sitzung.boundRenderer();
-            CHECK(QFileInfo(sitzung.boundFile()) == QFileInfo(rot));
-            CHECK_FALSE(sitzung.boundChainHasHostGroup());
-            const auto andere = sitzung.otherClipsWithFile();
-            REQUIRE(andere.size() == 2);
-            CHECK(andere[0] == std::pair<int, int>{0, 1});
-            CHECK(andere[1] == std::pair<int, int>{1, 0});
+            MultiEffectVisualizer* const renderer = session.boundRenderer();
+            CHECK(QFileInfo(session.boundFile()) == QFileInfo(red));
+            CHECK_FALSE(session.boundChainHasHostGroup());
+            const auto other = session.otherClipsWithFile();
+            REQUIRE(other.size() == 2);
+            CHECK(other[0] == std::pair<int, int>{0, 1});
+            CHECK(other[1] == std::pair<int, int>{1, 0});
 
             // die Kette gruen machen (wie in Effect Chain)
             {
-                ChainNode wurzel;
-                wurzel.params = ListParams{};
-                ChainNode fuellen;
+                ChainNode root;
+                root.params = ListParams{};
+                ChainNode fillNode;
                 ClearParams cp;
                 cp.color = 0x00FF00;
-                fuellen.params = cp;
-                wurzel.children.push_back(std::move(fuellen));
-                QMutexLocker halt(&widget.renderMutex());
-                (void)renderer->setChain(std::move(wurzel));
+                fillNode.params = cp;
+                root.children.push_back(std::move(fillNode));
+                QMutexLocker support(&widget.renderMutex());
+                (void)renderer->setChain(std::move(root));
                 // (`setChain` merkt den Stand selbst als gespeichert — ob die
                 // Kette als geaendert gilt, prueft dieser Test darum nicht)
             }
 
             // ueber das Original geht es nicht
-            CHECK_FALSE(sitzung.saveClipChain(rot));
-            CHECK(QFileInfo(sitzung.boundFile()) == QFileInfo(rot));
+            CHECK_FALSE(session.saveClipChain(red));
+            CHECK(QFileInfo(session.boundFile()) == QFileInfo(red));
 
             // unter neuem Namen: dieser Clip und der in CH2 wechseln, der zweite in CH1 nicht
-            const int meldungen = gemeldet;
-            REQUIRE(sitzung.saveClipChain(gruenDatei, {{1, 0}}));
-            const auto& kanaele = sitzung.composition().channels;
-            CHECK(QFileInfo(kanaele[0].clips[0].file) == QFileInfo(gruenDatei));
-            CHECK(QFileInfo(kanaele[1].clips[0].file) == QFileInfo(gruenDatei));
-            CHECK(QFileInfo(kanaele[0].clips[1].file) == QFileInfo(rot));
-            CHECK(sitzung.unsaved());  // die Komposition verweist jetzt anders
+            const int messages = reported;
+            REQUIRE(session.saveClipChain(greenFile, {{1, 0}}));
+            const auto& channels = session.composition().channels;
+            CHECK(QFileInfo(channels[0].clips[0].file) == QFileInfo(greenFile));
+            CHECK(QFileInfo(channels[1].clips[0].file) == QFileInfo(greenFile));
+            CHECK(QFileInfo(channels[0].clips[1].file) == QFileInfo(red));
+            CHECK(session.unsaved());  // die Komposition verweist jetzt anders
             {
-                QMutexLocker halt(&widget.renderMutex());
+                QMutexLocker support(&widget.renderMutex());
                 CHECK_FALSE(renderer->chainChanged());  // die Kette gilt als gespeichert
             }
             // die neue Datei traegt die geaenderte Kette, das Original die alte
-            ChainNode gelesen;
-            QStringList bericht;
-            REQUIRE(loadChainFromFile(gruenDatei, gelesen, &bericht));
-            REQUIRE(gelesen.children.size() == 1);
-            CHECK(std::get<ClearParams>(gelesen.children[0].params).color == 0x00FF00);
-            REQUIRE(loadChainFromFile(rot, gelesen, &bericht));
-            CHECK(std::get<ClearParams>(gelesen.children[0].params).color == 0xFF0000);
+            ChainNode loaded;
+            QStringList report;
+            REQUIRE(loadChainFromFile(greenFile, loaded, &report));
+            REQUIRE(loaded.children.size() == 1);
+            CHECK(std::get<ClearParams>(loaded.children[0].params).color == 0x00FF00);
+            REQUIRE(loadChainFromFile(red, loaded, &report));
+            CHECK(std::get<ClearParams>(loaded.children[0].params).color == 0xFF0000);
 
             // Effect Chain haengt weiter am selben Renderer — nichts wurde neu gemeldet
             for (int i = 0; i < 12; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-            CHECK(sitzung.slur() == Session::Slur::Clip);
-            CHECK(sitzung.boundRenderer() == renderer);
-            CHECK(gemeldet == meldungen);
-            CHECK(sitzung.otherClipsWithFile().size() == 1);  // jetzt: der Clip in CH2
+            CHECK(session.slur() == Session::Slur::Clip);
+            CHECK(session.boundRenderer() == renderer);
+            CHECK(reported == messages);
+            CHECK(session.otherClipsWithFile().size() == 1);  // jetzt: der Clip in CH2
             // im Bild: CH1 gruen, darueber CH2 — auch gruen, neu geladen aus der neuen Datei
-            CHECK(bildJetzt() == QColor(0, 255, 0));
+            CHECK(imageNow() == QColor(0, 255, 0));
             // an der Stelle des zweiten CH1-Clips laeuft weiter das Original
-            sitzung.jumpTo(25000);
-            CHECK(bildJetzt() == kRot);
-            sitzung.unload();
+            session.jumpTo(25000);
+            CHECK(imageNow() == kRed);
+            session.unload();
         }
 
-        SUBCASE("Oeffnen von Hand: spielt sofort — oder haelt am Anfang (Einstellung)")
+        SUBCASE("Open by hand: plays at once — or holds at the start (setting)")
         {
             CHECK_FALSE(Session::openHolds());
-            REQUIRE(sitzung.openFile(lang));
-            CHECK(sitzung.an());
-            CHECK(sitzung.running());
+            REQUIRE(session.openFile(longLength));
+            CHECK(session.an());
+            CHECK(session.running());
 
             Session::setOpenHolds(true);
-            REQUIRE(sitzung.openFile(lang));
-            CHECK(sitzung.an());
-            CHECK_FALSE(sitzung.running());
-            CHECK(sitzung.positionMs() == 0);
-            CHECK(bildJetzt() == kRot);
+            REQUIRE(session.openFile(longLength));
+            CHECK(session.an());
+            CHECK_FALSE(session.running());
+            CHECK(session.positionMs() == 0);
+            CHECK(imageNow() == kRed);
 
             // keine Komposition: es bleibt alles, wie es war
-            CHECK_FALSE(sitzung.openFile(rot));
-            CHECK(sitzung.an());
-            CHECK(sitzung.file() == QFileInfo(lang).absoluteFilePath());
+            CHECK_FALSE(session.openFile(red));
+            CHECK(session.an());
+            CHECK(session.file() == QFileInfo(longLength).absoluteFilePath());
         }
 
-        SUBCASE("das Ende: halten, an den Anfang, Composer aus — und die Schleife")
+        SUBCASE("the end: hold; to the start; Composer off — and the loop")
         {
             CHECK(Session::atEnd() == AtEnd::Hold);
-            REQUIRE(sitzung.openFile(kurz));
-            REQUIRE(warte([&] { return !sitzung.running(); }));
-            CHECK(sitzung.an());
-            CHECK(sitzung.positionMs() == 300);
-            REQUIRE(nimmAuf());
-            CHECK(sitzung.an());  // bleibt an
-            sitzung.play();     // am Ende: von vorn
-            CHECK(sitzung.running());
-            CHECK(sitzung.positionMs() < 300);
+            REQUIRE(session.openFile(brief));
+            REQUIRE(wait([&] { return !session.running(); }));
+            CHECK(session.an());
+            CHECK(session.positionMs() == 300);
+            REQUIRE(captureFrame());
+            CHECK(session.an());  // bleibt an
+            session.play();     // am Ende: von vorn
+            CHECK(session.running());
+            CHECK(session.positionMs() < 300);
 
             Session::setAtEnd(AtEnd::ToStart);
             CHECK(Session::atEnd() == AtEnd::ToStart);
-            REQUIRE(warte([&] { return !sitzung.running() && sitzung.positionMs() == 0; }));
-            CHECK(sitzung.an());
+            REQUIRE(wait([&] { return !session.running() && session.positionMs() == 0; }));
+            CHECK(session.an());
 
             Session::setAtEnd(AtEnd::ComposerOff);
-            sitzung.play();
-            REQUIRE(warte([&] { return !sitzung.an(); }));
-            CHECK(sitzung.loaded());  // die Komposition bleibt im Panel
-            CHECK(sitzung.positionMs() == 0);
-            CHECK(bildJetzt() != kRot);
+            session.play();
+            REQUIRE(wait([&] { return !session.an(); }));
+            CHECK(session.loaded());  // die Komposition bleibt im Panel
+            CHECK(session.positionMs() == 0);
+            CHECK(imageNow() != kRed);
 
             // Schleife: laeuft ueber das Ende hinweg weiter, auch bei „Composer aus"
-            sitzung.setLoop(true);
+            session.setLoop(true);
             CHECK(QSettings().value(QStringLiteral("composer/loop")).toBool());
-            sitzung.play();
-            QElapsedTimer uhr;
-            uhr.start();
-            REQUIRE(warte([&] { return uhr.elapsed() > 800; }));
-            CHECK(sitzung.an());
-            CHECK(sitzung.running());
-            CHECK(sitzung.positionMs() < 300);
+            session.play();
+            QElapsedTimer clock;
+            clock.start();
+            REQUIRE(wait([&] { return clock.elapsed() > 800; }));
+            CHECK(session.an());
+            CHECK(session.running());
+            CHECK(session.positionMs() < 300);
             // Schleife aus im Lauf: haelt wieder am Ende — hier: Composer aus
-            sitzung.setLoop(false);
-            REQUIRE(warte([&] { return !sitzung.an(); }));
+            session.setLoop(false);
+            REQUIRE(wait([&] { return !session.an(); }));
         }
 
-        SUBCASE("der Neustart: ohne Resume ins Panel, Composer aus — mit Resume der Stand vom Beenden")
+        SUBCASE("the restart: without Resume into the panel with Composer off — with Resume the status from quitting")
         {
             CHECK_FALSE(Session::resumeAn());
-            CHECK_FALSE(sitzung.redo());  // es gab nie eine
+            CHECK_FALSE(session.redo());  // es gab nie eine
 
-            REQUIRE(sitzung.openFile(lang));
-            sitzung.jumpTo(25000);
-            sitzung.saveState();  // wie bei aboutToQuit
-            sitzung.unload();       // „neu gestartet"
+            REQUIRE(session.openFile(longLength));
+            session.jumpTo(25000);
+            session.saveState();  // wie bei aboutToQuit
+            session.unload();       // „neu gestartet"
 
             // Resume aus: die Komposition liegt im Panel, die Kette laeuft
-            REQUIRE(sitzung.redo());
-            CHECK(sitzung.loaded());
-            CHECK(sitzung.file() == QFileInfo(lang).absoluteFilePath());
-            CHECK_FALSE(sitzung.an());
-            CHECK(sitzung.positionMs() == 0);
-            CHECK(bildJetzt() != kRot);
+            REQUIRE(session.redo());
+            CHECK(session.loaded());
+            CHECK(session.file() == QFileInfo(longLength).absoluteFilePath());
+            CHECK_FALSE(session.an());
+            CHECK(session.positionMs() == 0);
+            CHECK(imageNow() != kRed);
 
             // Resume an: lief sie, laeuft sie von der Stelle an weiter
             Session::setResume(true);
-            sitzung.unload();
-            REQUIRE(sitzung.redo());
-            CHECK(sitzung.an());
-            CHECK(sitzung.running());
-            CHECK(sitzung.positionMs() >= 25000);
-            CHECK(sitzung.positionMs() < 40000);
-            CHECK(bildJetzt() == kRot);
+            session.unload();
+            REQUIRE(session.redo());
+            CHECK(session.an());
+            CHECK(session.running());
+            CHECK(session.positionMs() >= 25000);
+            CHECK(session.positionMs() < 40000);
+            CHECK(imageNow() == kRed);
 
             // angehalten beendet: an der Stelle, angehalten
-            sitzung.pause();
-            sitzung.jumpTo(12000);
-            sitzung.saveState();
-            sitzung.unload();
-            REQUIRE(sitzung.redo());
-            CHECK(sitzung.an());
-            CHECK_FALSE(sitzung.running());
-            CHECK(sitzung.positionMs() == 12000);
+            session.pause();
+            session.jumpTo(12000);
+            session.saveState();
+            session.unload();
+            REQUIRE(session.redo());
+            CHECK(session.an());
+            CHECK_FALSE(session.running());
+            CHECK(session.positionMs() == 12000);
 
             // Composer aus beendet: geladen, aus, die Stelle gemerkt
-            sitzung.setAn(false);
-            sitzung.saveState();
-            sitzung.unload();
-            REQUIRE(sitzung.redo());
-            CHECK_FALSE(sitzung.an());
-            CHECK(sitzung.positionMs() == 12000);
+            session.setAn(false);
+            session.saveState();
+            session.unload();
+            REQUIRE(session.redo());
+            CHECK_FALSE(session.an());
+            CHECK(session.positionMs() == 12000);
 
             // ohne Komposition beendet: der fruehere Stand bleibt nicht stehen
-            sitzung.unload();
-            sitzung.saveState();
-            CHECK_FALSE(sitzung.redo());
+            session.unload();
+            session.saveState();
+            CHECK_FALSE(session.redo());
 
             // der Weg des Starts (Naht N4) ueber die Fassade
-            REQUIRE(sitzung.openFile(lang));
-            sitzung.saveState();
-            sitzung.unload();
+            REQUIRE(session.openFile(longLength));
+            session.saveState();
+            session.unload();
             CHECK(restoreComposition(widget));
             CHECK(isCompositionRunning(widget));
         }

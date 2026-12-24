@@ -92,7 +92,7 @@ TEST_CASE("Playlist: removeTrack/insertTrack/moveTrack/swapTracks")
 // Navigation
 // =============================================================================
 
-TEST_CASE("Playlist: Navigation mit und ohne Wrap")
+TEST_CASE("Playlist: navigation with and without wrap")
 {
     PlaylistFixture fx;
     Playlist pl(fx.bus);
@@ -107,20 +107,20 @@ TEST_CASE("Playlist: Navigation mit und ohne Wrap")
     CHECK(pl.next() == 2);
     CHECK_FALSE(pl.hasNext());
 
-    SUBCASE("ohne Wrap endet am Rand")
+    SUBCASE("without wrap it ends at the edge")
     {
         CHECK(pl.next(false) == -1);
         CHECK(pl.currentIndex() == 2); // unveraendert
     }
 
-    SUBCASE("mit Wrap geht es rundherum")
+    SUBCASE("with wrap it goes around")
     {
         CHECK(pl.next(true) == 0);
         CHECK(pl.previous(true) == 2);
     }
 }
 
-TEST_CASE("Playlist: shuffle erhaelt die Track-Menge")
+TEST_CASE("Playlist: shuffle keeps the set of tracks")
 {
     PlaylistFixture fx;
     Playlist pl(fx.bus);
@@ -140,7 +140,7 @@ TEST_CASE("Playlist: shuffle erhaelt die Track-Menge")
 // EventBus-Anbindung
 // =============================================================================
 
-TEST_CASE("Playlist: addTrack publiziert PlaylistChangedEvent(Added)")
+TEST_CASE("Playlist: addTrack publishes PlaylistChangedEvent(Added)")
 {
     PlaylistFixture fx;
     Playlist pl(fx.bus);
@@ -165,7 +165,7 @@ TEST_CASE("Playlist: addTrack publiziert PlaylistChangedEvent(Added)")
 // Persistenz (M3U)
 // =============================================================================
 
-TEST_CASE("Playlist: M3U speichern und in frische Playlist laden")
+TEST_CASE("Playlist: save M3U and load it into a fresh playlist")
 {
     PlaylistFixture fx;
     Playlist pl(fx.bus);

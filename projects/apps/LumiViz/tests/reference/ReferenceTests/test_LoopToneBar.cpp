@@ -62,13 +62,13 @@ namespace tonebar = lumi::core_models::tonebar;
 namespace
 {
 
-QString dateiVon(const tonebar::Preset& v)
+QString fileOf(const tonebar::Preset& v)
 {
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
 /// Ein Pedal rechts (Sustain) nur fuer Instrumente mit Daempfer (den Umfang traegt seit KL4 a die Tafel).
-Keyboard tastaturVon(const tonebar::ToneBarPerformance& s)
+Keyboard keyboardOf(const tonebar::ToneBarPerformance& s)
 {
     Keyboard t;
     t.left = PedalArt::None;
@@ -80,7 +80,7 @@ Keyboard tastaturVon(const tonebar::ToneBarPerformance& s)
 }
 
 /// Das Instrument einer Vorlage, wie es das Programm schreibt (die gestimmten Werte so, wie die Vorlage sie traegt).
-Instrument instrumentVon(const tonebar::Preset& v)
+Instrument instrumentOf(const tonebar::Preset& v)
 {
     Instrument i;
     i.title = QString::fromStdString(v.title);
@@ -90,39 +90,39 @@ Instrument instrumentVon(const tonebar::Preset& v)
     s.coreValues = tonebar::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     // gerichtet, wie das Programm schreibt (eine leere Kurve bekommt die Vorgabe der Tafel im Umfang des Instruments);
     // die gestimmten sind noch leer — das meldet das Richten, sie stimmt danach das Werkzeug
-    std::vector<std::string> fehler;
-    sanitizeLayer(s, &fehler);
+    std::vector<std::string> errorText;
+    sanitizeLayer(s, &errorText);
     i.layers[0] = s;
-    i.keyboard = tastaturVon(v.performance);
+    i.keyboard = keyboardOf(v.performance);
     return i;
 }
 
 /// Die Bezuege aus IC (`werte/stab_ic.txt`): Abdruecke der Toene und die Fenster des Bogens.
-struct IcBezug
+struct IcReference
 {
-    std::map<std::string, std::string> abdruck;
-    std::map<std::string, std::vector<core_models::NoteValue>> fenster;
+    std::map<std::string, std::string> fingerprint;
+    std::map<std::string, std::vector<core_models::NoteValue>> window;
 };
 
-IcBezug icBezug()
+IcReference icReference()
 {
-    IcBezug r;
-    std::ifstream f(testpfade::ordner() / "werte" / "stab_ic.txt");
-    std::string zeile;
-    while (std::getline(f, zeile))
+    IcReference r;
+    std::ifstream f(testpaths::folder() / "werte" / "stab_ic.txt");
+    std::string row;
+    while (std::getline(f, row))
     {
-        std::istringstream z(zeile);
+        std::istringstream z(row);
         std::string art, name;
         z >> art >> name;
         if (art == "abdruck")
-            z >> r.abdruck[name];
+            z >> r.fingerprint[name];
         else if (art == "fenster")
         {
-            std::string paar;
-            while (z >> paar)
+            std::string pair;
+            while (z >> pair)
             {
-                const auto gleich = paar.find('=');
-                r.fenster[name].push_back({std::stoi(paar.substr(0, gleich)), std::strtod(paar.c_str() + gleich + 1, nullptr)});
+                const auto same = pair.find('=');
+                r.window[name].push_back({std::stoi(pair.substr(0, same)), std::strtod(pair.c_str() + same + 1, nullptr)});
             }
         }
     }
@@ -131,82 +131,82 @@ IcBezug icBezug()
 
 }  // namespace
 
-TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
+TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
 {
     if (qEnvironmentVariableIntValue("LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN") == 1)
         for (const tonebar::Preset& v : tonebar::templates())
         {
             if (!v.shipped) continue;
-            QFile aus(dateiVon(v));
-            REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
-            REQUIRE(aus.write(QJsonDocument(alsJson(instrumentVon(v))).toJson(QJsonDocument::Indented)) > 0);
-            MESSAGE(v.name << ".lvinst geschrieben — danach InstrumentTuneTool <datei> --all --reference, dann instrument_katalog.py");
+            QFile out(fileOf(v));
+            REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
+            REQUIRE(out.write(QJsonDocument(alsJson(instrumentOf(v))).toJson(QJsonDocument::Indented)) > 0);
+            MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --all --reference, then instrument_catalog.py");
         }
 
-    const IcBezug icb = icBezug();
-    const std::map<std::string, std::string>& ic = icb.abdruck;
-    REQUIRE_MESSAGE(ic.size() == 11, "werte/stab_ic.txt fehlt");
-    REQUIRE(icb.fenster.size() == 6);
-    const core_models::ParameterTable& tafel = tonebar::coreType().table;
-    int geprueft = 0;
+    const IcReference icb = icReference();
+    const std::map<std::string, std::string>& ic = icb.fingerprint;
+    REQUIRE_MESSAGE(ic.size() == 11, "werte/stab_ic.txt missing");
+    REQUIRE(icb.window.size() == 6);
+    const core_models::ParameterTable& table = tonebar::coreType().table;
+    int checked = 0;
     for (const tonebar::Preset& v : tonebar::templates())
     {
         CAPTURE(v.name);
-        QFile datei(dateiVon(v));
+        QFile file(fileOf(v));
         if (!v.shipped)
         {
-            CHECK_FALSE(datei.exists());  // KS4 a: die Steeldrum geht nicht mit
+            CHECK_FALSE(file.exists());  // KS4 a: die Steeldrum geht nicht mit
             continue;
         }
-        REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), "nicht gefunden — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, dann InstrumentTuneTool");
-        Instrument ist;
-        REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(datei.readAll()).object(), ist),
-                        "nicht lesbar (nicht gestimmt?) — InstrumentTuneTool <datei> --all --reference");
-        REQUIRE(ist.layers.size() == 1);
-        const Layer& s = ist.layers[0];
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "not found — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
+        Instrument actual;
+        REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
+                        "not readable (not tuned?) — InstrumentTuneTool <file> --all --reference");
+        REQUIRE(actual.layers.size() == 1);
+        const Layer& s = actual.layers[0];
         REQUIRE(isCoreLayer(s));
         CHECK(s.coreName == QStringLiteral("bar"));
         CHECK(s.bodyRef.isEmpty());
-        REQUIRE(ist.keyboard.has_value());
-        CHECK(*ist.keyboard == tastaturVon(v.performance));
-        CHECK(core_models::isUnmeasured(tafel, s.coreValues));
-        ++geprueft;
+        REQUIRE(actual.keyboard.has_value());
+        CHECK(*actual.keyboard == keyboardOf(v.performance));
+        CHECK(core_models::isUnmeasured(table, s.coreValues));
+        ++checked;
 
         // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
-        core_models::Values soll = tonebar::valuesFrom(v.performance);
-        (void)core_models::sanitizeValues(tafel, soll);  // meldet die leeren gestimmten — die stimmt das Werkzeug
-        for (const core_models::ParameterSpec& a : tafel.values)
+        core_models::Values target = tonebar::valuesFrom(v.performance);
+        (void)core_models::sanitizeValues(table, target);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+        for (const core_models::ParameterSpec& a : table.values)
         {
-            if (a.tuned || a.name == tafel.referenceValue) continue;
+            if (a.tuned || a.name == table.referenceValue) continue;
             CAPTURE(a.name);
             const core_models::Value* w = s.coreValues.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
         }
 
         // die Fenster des Bogens, vom Werkzeug am Modell gestimmt, Bit fuer Bit wie IC `Stimmung.inc` (KS3 a)
-        const tonebar::ToneBarPerformance spiel = tonebar::performanceFrom(s.coreValues);
-        if (spiel.bow)
-            for (const auto& [name, punkte] : icb.fenster)
+        const tonebar::ToneBarPerformance performance = tonebar::performanceFrom(s.coreValues);
+        if (performance.bow)
+            for (const auto& [name, points] : icb.window)
             {
                 CAPTURE(name);
-                CHECK(s.coreValues.curve(name).points == punkte);
+                CHECK(s.coreValues.curve(name).points == points);
             }
 
         // der Ton aus den Werten der Datei Bit fuer Bit wie IC (wie test_InstrumentModelsStab: Mitte, Stufe −12)
         tonebar::ToneBarStroke n;
-        n.note = (spiel.noteMin + spiel.noteMax) / 2;
+        n.note = (performance.noteMin + performance.noteMax) / 2;
         n.hz = 440.0 * std::exp2((n.note - 69) / 12.0);
         n.velocityLevel = -12;
-        if (spiel.motor) n.motor = {{0.0, 3.0}};
-        std::vector<float> ton;
-        tonebar::computeToneBarTone(spiel, n, ton, tonebar::toneBarTail(spiel, n, 48000 * 3));
-        CHECK(core_models::fingerprint(ton) == ic.at("stab_" + v.performance.name + "_mitte_a-12"));
+        if (performance.motor) n.motor = {{0.0, 3.0}};
+        std::vector<float> tone;
+        tonebar::computeToneBarTone(performance, n, tone, tonebar::toneBarTail(performance, n, 48000 * 3));
+        CHECK(core_models::fingerprint(tone) == ic.at("stab_" + v.performance.name + "_mitte_a-12"));
     }
-    CHECK(geprueft == 9);
+    CHECK(checked == 9);
 }
 
-TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_Helper: je Instrument drei Lagen und drei Staerken, IC gegen Synth")
+TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; IC against synth")
 {
     // Werkzeug (Teilplan 34g-6): schreibt die Liste der Stabspiele im Format von HoerTest_Helper (dessen Konzept §11,
     // §12, Schema 1; Muster der IC-Liste `hoertest/listen/ic/04_platte_stab`) in den Ordner der Variable — der Hoerort
@@ -216,21 +216,21 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
     // 0,89; BS.1770-4, `AudioCore/Lautheit`;
     // die Lautheit vorher steht als Messwert `lufs_vorher`). Ohne die Variable meldet er das und prueft nichts. Pruefen:
     // `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
-    const QString ordner = qEnvironmentVariable("LUMIVIZ_34G_WAV");
-    if (ordner.isEmpty())
+    const QString folder = qEnvironmentVariable("LUMIVIZ_34G_WAV");
+    if (folder.isEmpty())
     {
-        MESSAGE("LUMIVIZ_34G_WAV nicht gesetzt — keine Hoerproben");
+        MESSAGE("LUMIVIZ_34G_WAV not set — no listening samples");
         return;
     }
-    const QDir dir(ordner);
+    const QDir dir(folder);
     REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
     constexpr int kRate = 48000;
-    constexpr int kHaltenMs = 2000;
+    constexpr int kHoldMs = 2000;
     // der gemeinsame Pegel: hoechstens −23 LUFS (wie pv1), so tief, dass keine Spitze ueber 0,89 kommt (−1 dBFS; kurze
     // Anschlaege haben eine grosse Spitze je Lautheit — IC waehlte deshalb −29,4)
-    constexpr double kZielHoechstens = -23.0;
-    constexpr double kSpitzeHoechstens = 0.89;
-    const auto lies = [](const QString& name) {
+    constexpr double kTargetMax = -23.0;
+    constexpr double kPeakMax = 0.89;
+    const auto read = [](const QString& name) {
         QFile f(QStringLiteral("asset/loop/instruments/") + name + QStringLiteral(".lvinst"));
         Instrument i;
         REQUIRE_MESSAGE(f.open(QIODevice::ReadOnly), name.toStdString());
@@ -238,54 +238,54 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         i.name = name;
         return i;
     };
-    struct Staerke
+    struct Strength
     {
         const char* name;
-        int stufe;
+        int velocityLevel;
     };
-    const Staerke staerken[] = {{"a-30", -30}, {"a-12", -12}, {"a0", 0}};
-    QJsonArray klaenge, messwerte, punkte;
+    const Strength strengths[] = {{"a-30", -30}, {"a-12", -12}, {"a0", 0}};
+    QJsonArray sounds, measuredValues, points;
     QStringList ids;
-    std::vector<hoerliste::Klang> gerechnet;
-    const auto ablegen = [&](const Instrument& inst, const QString& instrument, int hoehe, const Staerke& st, const QString& fassung) {
-        const QString id = inst.name + QStringLiteral("_") + QString::number(hoehe) + QStringLiteral("_") + QString::fromLatin1(st.name);
+    std::vector<hoerliste::Sound> computed;
+    const auto storeLine = [&](const Instrument& inst, const QString& instrument, int height, const Strength& st, const QString& version) {
+        const QString id = inst.name + QStringLiteral("_") + QString::number(height) + QStringLiteral("_") + QString::fromLatin1(st.name);
         if (ids.contains(id)) return id;  // derselbe Klang aus der Reihe der Lagen und aus einem Vergleich
         ids << id;
         ToneSpec t;
         t.instrument = inst.name;
-        t.height = hoehe;
-        t.durationMs = kHaltenMs;
-        t.velocityLevel = st.stufe;
+        t.height = height;
+        t.durationMs = kHoldMs;
+        t.velocityLevel = st.velocityLevel;
         Sound k = renderTone(inst, t, kRate);
-        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(k.data, kRate);
-        const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
-        gerechnet.push_back(hoerliste::Klang{id, datei, std::move(k.data)});
-        const QJsonObject achsen{{QStringLiteral("instrument"), instrument},
-                                 {QStringLiteral("taste"), hoehe},
-                                 {QStringLiteral("ton"), toneName(hoehe)},
+        const lumi::audio::Loudness previous = lumi::audio::measureLoudness(k.data, kRate);
+        const QString file = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
+        computed.push_back(hoerliste::Sound{id, file, std::move(k.data)});
+        const QJsonObject axes{{QStringLiteral("instrument"), instrument},
+                                 {QStringLiteral("taste"), height},
+                                 {QStringLiteral("ton"), toneName(height)},
                                  {QStringLiteral("staerke"), QString::fromLatin1(st.name)}};
-        klaenge.append(QJsonObject{{QStringLiteral("id"), id},
-                                   {QStringLiteral("datei"), datei},
-                                   {QStringLiteral("fassung"), fassung},
-                                   {QStringLiteral("achsen"), achsen}});
-        messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
-                                     {QStringLiteral("fassung"), fassung},
+        sounds.append(QJsonObject{{QStringLiteral("id"), id},
+                                   {QStringLiteral("datei"), file},
+                                   {QStringLiteral("fassung"), version},
+                                   {QStringLiteral("achsen"), axes}});
+        measuredValues.append(QJsonObject{{QStringLiteral("achsen"), axes},
+                                     {QStringLiteral("fassung"), version},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), previous.silence ? -300.0 : std::round(previous.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
         return id;
     };
-    const auto punktId = [&] { return QStringLiteral("p%1").arg(punkte.size() + 1, 3, 10, QLatin1Char('0')); };
+    const auto pointId = [&] { return QStringLiteral("p%1").arg(points.size() + 1, 3, 10, QLatin1Char('0')); };
     // je Instrument drei Lagen und drei Staerken; die Steeldrum geht nicht mit (KS4 a), wird aber gehoert — aus dem Kern
     // von LumiViz, gestimmt wie vom Werkzeug (Deluxe, LG1 a: die Liste von LumiViz loest IC 04 ab). Ihre Punkte kommen
     // ans Ende, damit die Kennungen der uebrigen bleiben, auf die schon Antworten verweisen
-    const auto lagenUndStaerken = [&](const tonebar::Preset& v, const Instrument& inst, const QString& fassung) {
-        const int lagen[] = {v.performance.noteMin + 5, (v.performance.noteMin + v.performance.noteMax) / 2, v.performance.noteMax - 5};
-        for (const int hoehe : lagen)
-            for (const Staerke& st : staerken)
+    const auto placementsAndStrengths = [&](const tonebar::Preset& v, const Instrument& inst, const QString& version) {
+        const int placements[] = {v.performance.noteMin + 5, (v.performance.noteMin + v.performance.noteMax) / 2, v.performance.noteMax - 5};
+        for (const int height : placements)
+            for (const Strength& st : strengths)
             {
-                const QString id = ablegen(inst, inst.title, hoehe, st, fassung);
-                punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
+                const QString id = storeLine(inst, inst.title, height, st, version);
+                points.append(QJsonObject{{QStringLiteral("id"), pointId()},
                                           {QStringLiteral("art"), QStringLiteral("einzel")},
                                           {QStringLiteral("klang"), id},
                                           {QStringLiteral("frage"), QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.title)},
@@ -293,23 +293,23 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
             }
     };
     for (const tonebar::Preset& v : tonebar::templates())
-        if (v.shipped) lagenUndStaerken(v, lies(QString::fromStdString(v.name)), QStringLiteral("ic"));
+        if (v.shipped) placementsAndStrengths(v, read(QString::fromStdString(v.name)), QStringLiteral("ic"));
     // blind: das Modell aus IC gegen die Nachbildung gleichen Namens (IK2-8 a: nach dem Hoeren entscheidet Patrik)
-    int paare = 0;
+    int pairs = 0;
     for (const char* name : {"marimba", "vibraphone", "kalimba"})
     {
-        const Instrument ic = lies(QString::fromLatin1(name));
-        const Instrument synth = lies(QStringLiteral("synth_") + QString::fromLatin1(name));
+        const Instrument ic = read(QString::fromLatin1(name));
+        const Instrument synth = read(QStringLiteral("synth_") + QString::fromLatin1(name));
         const tonebar::ToneBarPerformance s = tonebar::performanceFrom(ic.layers[0].coreValues);
-        for (const int hoehe : {s.noteMin + 12, (s.noteMin + s.noteMax) / 2, s.noteMax - 12})
+        for (const int height : {s.noteMin + 12, (s.noteMin + s.noteMax) / 2, s.noteMax - 12})
         {
-            const QString a = ablegen(ic, ic.title, hoehe, staerken[1], QStringLiteral("ic"));
-            const QString b = ablegen(synth, ic.title, hoehe, staerken[1], QStringLiteral("synth"));
-            punkte.append(QJsonObject{{QStringLiteral("id"), punktId()},
+            const QString a = storeLine(ic, ic.title, height, strengths[1], QStringLiteral("ic"));
+            const QString b = storeLine(synth, ic.title, height, strengths[1], QStringLiteral("synth"));
+            points.append(QJsonObject{{QStringLiteral("id"), pointId()},
                                       {QStringLiteral("art"), QStringLiteral("paar")},
                                       {QStringLiteral("klaenge"), QJsonArray{a, b}},
                                       {QStringLiteral("vorzug"), QStringLiteral("Welcher klingt mehr nach %1?").arg(ic.title)}});
-            ++paare;
+            ++pairs;
         }
     }
     int deluxe = 0;
@@ -317,19 +317,19 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         if (!v.shipped)
         {
             const QString name = QString::fromStdString(v.name);
-            lagenUndStaerken(v, vorlage::wieAusDerDatei(instrumentVon(v), name), QStringLiteral("deluxe"));
+            placementsAndStrengths(v, preset::asFromFile(instrumentOf(v), name), QStringLiteral("deluxe"));
             ++deluxe;
         }
     // der gemeinsame Pegel, jeder Klang nachgeregelt; stille kommen nicht in die Liste (PN2 a, S186 — ein Befund der
     // ungemessenen Vorgaben: in der Hoehe bei kleiner Staerke zu schwacher Anschlag); vorher ohne Ton und gleich
     // klingend heraus (LV6-3 a, LV6-1 a: die Kalimba wird linear gezupft, ihre Staerken klingen gleich)
-    const hoerliste::Bereinigt bereinigt = hoerliste::bereinige(klaenge, messwerte, punkte, gerechnet, kRate);
-    const hoerliste::Pegel pegel = hoerliste::gleicheAn(gerechnet, kRate, kZielHoechstens, kSpitzeHoechstens);
-    const double ziel = pegel.ziel;
-    const QStringList& stille = pegel.stille;
-    hoerliste::ohneKlaenge(klaenge, messwerte, punkte, stille);
-    const QStringList summen = hoerliste::schreibeKlaenge(dir, gerechnet, kRate);
-    const QJsonObject liste{
+    const hoerliste::Cleaned cleaned = hoerliste::clean(sounds, measuredValues, points, computed, kRate);
+    const hoerliste::Level level = hoerliste::match(computed, kRate, kTargetMax, kPeakMax);
+    const double target = level.target;
+    const QStringList& silence = level.muted;
+    hoerliste::withoutSounds(sounds, measuredValues, points, silence);
+    const QStringList sums = hoerliste::writeSounds(dir, computed, kRate);
+    const QJsonObject list{
         {QStringLiteral("schema"), 1},
         {QStringLiteral("titel"), QStringLiteral("LumiViz 34g: die Stabspiele des Kerns bar, gegen die Nachbildungen; Deluxe Steeldrum")},
         {QStringLiteral("ziel"), QStringLiteral("Erstes Hoeren der neun Stabspiele aus IC (ungemessen, Z2 a) und welches den Namen behaelt, IC oder "
@@ -337,39 +337,39 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
                                                 "fuer Deluxe (LG1 a)")},
         {QStringLiteral("katalog"), QJsonValue::Null},
         {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
-        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), ziel}, {QStringLiteral("toleranz_lu"), 1}}},
+        {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), target}, {QStringLiteral("toleranz_lu"), 1}}},
         {QStringLiteral("dauer_s"), QJsonValue::Null},
         {QStringLiteral("gruppe_nach"), QJsonArray{QStringLiteral("instrument")}},
         {QStringLiteral("fassungen"),
          QJsonObject{{QStringLiteral("ic"), QStringLiteral("die Vorgabe des Kerns bar aus InstrumentsCalculation (LumiViz Stufe 34g), ungemessen")},
                      {QStringLiteral("synth"), QStringLiteral("die Nachbildung aus Schichten (synth_<name>)")},
                      {QStringLiteral("deluxe"), QStringLiteral("Vorgabe des Kerns bar ohne mitgelieferte Datei (Deluxe, KS4 a), ungemessen")}}},
-        {QStringLiteral("klaenge"), klaenge},
-        {QStringLiteral("messwerte"), messwerte},
-        {QStringLiteral("punkte"), punkte}};
-    QFile aus(dir.filePath(QStringLiteral("liste.json")));
-    REQUIRE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    REQUIRE(aus.write(QJsonDocument(liste).toJson(QJsonDocument::Indented)) > 0);
-    aus.close();
-    QFile summenDatei(dir.filePath(QStringLiteral("klaenge.sha256")));
-    REQUIRE(summenDatei.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        {QStringLiteral("klaenge"), sounds},
+        {QStringLiteral("messwerte"), measuredValues},
+        {QStringLiteral("punkte"), points}};
+    QFile out(dir.filePath(QStringLiteral("liste.json")));
+    REQUIRE(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(out.write(QJsonDocument(list).toJson(QJsonDocument::Indented)) > 0);
+    out.close();
+    QFile checksumFile(dir.filePath(QStringLiteral("klaenge.sha256")));
+    REQUIRE(checksumFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
     QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_34G_WAV=<dieser Ordner> LumiViz.ReferenceTests "
                       "--test-case=\"Loop Stab 34g Hoerproben*\"\n";
-    for (const QString& z : summen) text += z.toUtf8() + '\n';
-    REQUIRE(summenDatei.write(text) > 0);
-    summenDatei.close();
-    hoerliste::legeInsRepo(dir);  // AU3-1 a: Liste und Abdruecke auch versioniert unter hoertest/listen/<liste>
-    MESSAGE(klaenge.size() << " Klaenge, " << punkte.size() << " Punkte (davon " << paare << " Paare IC gegen Synth) unter " << ordner.toStdString());
-    MESSAGE("Pegel " << ziel << " LUFS; " << stille.size() << " still (unter −70 LUFS, nicht in der Liste, PN2 a): "
-                     << stille.join(QStringLiteral(", ")).toStdString());
-    MESSAGE("ohne Ton (LV6-3 a): " << bereinigt.ohneTon.join(QStringLiteral(", ")).toStdString()
-                                   << "; gleich klingend, nicht in der Liste (LV6-1 a): " << bereinigt.gleich.join(QStringLiteral(", ")).toStdString());
+    for (const QString& z : sums) text += z.toUtf8() + '\n';
+    REQUIRE(checksumFile.write(text) > 0);
+    checksumFile.close();
+    hoerliste::storeInRepo(dir);  // AU3-1 a: Liste und Abdruecke auch versioniert unter hoertest/listen/<liste>
+    MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs IC against synth) under " << folder.toStdString());
+    MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
+                     << silence.join(QStringLiteral(", ")).toStdString());
+    MESSAGE("without a tone (LV6-3 a): " << cleaned.withoutTone.join(QStringLiteral(", ")).toStdString()
+                                   << "; sounding the same, not in the list (LV6-1 a): " << cleaned.same.join(QStringLiteral(", ")).toStdString());
     CHECK(deluxe == 1);
-    CHECK(paare == 9);
+    CHECK(pairs == 9);
     // die mittleren Noten der Paare sind schon in der Reihe der Lagen
-    CHECK(klaenge.size() + stille.size() + bereinigt.ohneTon.size() + bereinigt.gleich.size() == 81 + 9 + 9 + 6);
+    CHECK(sounds.size() + silence.size() + cleaned.withoutTone.size() + cleaned.same.size() == 81 + 9 + 9 + 6);
     // LV6-1 a: von der Kalimba bleibt je Ton a-12 (sie wird linear gezupft, KA1 a — Befund am Modell)
-    CHECK(bereinigt.gleich.size() == 6);
-    CHECK(std::all_of(bereinigt.gleich.begin(), bereinigt.gleich.end(), [](const QString& id) { return id.startsWith(QStringLiteral("kalimba_")); }));
-    CHECK(bereinigt.ohneTon.isEmpty());
+    CHECK(cleaned.same.size() == 6);
+    CHECK(std::all_of(cleaned.same.begin(), cleaned.same.end(), [](const QString& id) { return id.startsWith(QStringLiteral("kalimba_")); }));
+    CHECK(cleaned.withoutTone.isEmpty());
 }

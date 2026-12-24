@@ -438,7 +438,7 @@ int main(int argc, char** argv)
         // build, and the tool is blind at this point. If it computes
         // correctly here and still fails in the preset, the cause lies further up.
         struct FnProbe { const char* expression; double expected; double tolerance; };
-        static const FnProbe proben[] = {
+        static const FnProbe probes[] = {
             {"r=sin(0.5)",    0.479425538604203, 1e-9},
             {"r=cos(0.5)",    0.877582561890373, 1e-9},
             {"r=tan(0.5)",    0.546302489843790, 1e-9},
@@ -489,7 +489,7 @@ int main(int argc, char** argv)
             {"t=3;r=exec2(t,t)",          3.0,   1e-9},   // no calculation in the argument
         };
         int errorText = 0;
-        for (const FnProbe& probe : proben)
+        for (const FnProbe& probe : probes)
         {
             // Print and flush BEFORE the compile: if the JIT runs into
             // 0xCC fill bytes (STATUS_BREAKPOINT), the process dies without any
@@ -522,7 +522,7 @@ int main(int argc, char** argv)
             AVS_EEL_IF_VM_free(fvm);
         }
         fprintf(stderr, "[eel] Funktions-Selbsttest: %d von %d fehlerhaft\n", errorText,
-                (int)(sizeof(proben) / sizeof(proben[0])));
+                (int)(sizeof(probes) / sizeof(probes[0])));
     }
 
     // --- Render loop ----------------------------------------------------------------------

@@ -31,271 +31,271 @@ namespace ds = lumi::core::databackup;
 
 constexpr int kRate = kFreezeRate;
 
-QByteArray liesBytes(const QString& pfad)
+QByteArray readBytes(const QString& filePath)
 {
-    QFile datei(pfad);
-    return datei.open(QIODevice::ReadOnly) ? datei.readAll() : QByteArray("<fehlt>");
+    QFile file(filePath);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("<fehlt>");
 }
 
 /// Das Paket umbauen: Manifest und Eintraege.
-void aenderePaket(const QString& paket, const std::function<void(QJsonObject&, std::vector<lumi::core::ZipEntry>&)>& aendere)
+void changePackage(const QString& package, const std::function<void(QJsonObject&, std::vector<lumi::core::ZipEntry>&)>& change)
 {
-    std::vector<lumi::core::ZipEntry> eintraege;
-    REQUIRE(lumi::core::readZip(paket, eintraege));
+    std::vector<lumi::core::ZipEntry> entries;
+    REQUIRE(lumi::core::readZip(package, entries));
     QJsonObject manifest;
-    for (const auto& e : eintraege)
+    for (const auto& e : entries)
         if (e.name == QStringLiteral("manifest.json")) manifest = QJsonDocument::fromJson(e.data).object();
-    aendere(manifest, eintraege);
-    for (auto& e : eintraege)
+    change(manifest, entries);
+    for (auto& e : entries)
         if (e.name == QStringLiteral("manifest.json")) e.data = QJsonDocument(manifest).toJson();
-    REQUIRE(lumi::core::writeZip(paket, eintraege));
+    REQUIRE(lumi::core::writeZip(package, entries));
 }
 
 }  // namespace
 
 TEST_SUITE("Publish")
 {
-    TEST_CASE("Publish Freeze 30i: die Wellenformen gehen mit und kommen an, wo sie passen (FP1 a, FP3 a)")
+    TEST_CASE("Publish Freeze 30i: the waveforms go along and arrive where they fit (FP1 a; FP3 a)")
     {
         const PublishApp app;
-        const FreezeEinstellungen einstellungen;
-        const FrozenBestand b;
-        const QString& absender = b.absender;
-        const QString& empfaenger = b.empfaenger;
-        const lp::InstrumentLookup saiten = lp::instrumentInfo();
+        const FreezeSettings settings;
+        const FrozenInventory b;
+        const QString& sender = b.sender;
+        const QString& receiver = b.receiver;
+        const lp::InstrumentLookup strings = lp::instrumentInfo();
 
         // beim Absender: zwei Clips mit Marke, die Wellenformen fehlen noch
-        std::vector<pb::FrozenPart> teile;
+        std::vector<pb::FrozenPart> parts;
         {
-            const FrozenOrdner ordner(absender);
-            teile = pb::frozenParts(b.loopDatei, kRate, saiten);
-            REQUIRE(teile.size() == 2);
-            CHECK(teile[0].label == QStringLiteral("Bass · bar 5"));
-            CHECK(teile[0].fingerprint == b.bass);
-            CHECK(teile[0].file.isEmpty());
-            CHECK(teile[1].label == QStringLiteral("Drums · bar 1"));
-            CHECK(teile[1].fingerprint == b.drums);
+            const FrozenFolder folder(sender);
+            parts = pb::frozenParts(b.loopFile, kRate, strings);
+            REQUIRE(parts.size() == 2);
+            CHECK(parts[0].label == QStringLiteral("Bass · bar 5"));
+            CHECK(parts[0].fingerprint == b.bass);
+            CHECK(parts[0].file.isEmpty());
+            CHECK(parts[1].label == QStringLiteral("Drums · bar 1"));
+            CHECK(parts[1].fingerprint == b.drums);
 
-            REQUIRE(lp::storeFrozen(b.bass, welle(0.25f), kRate));
-            REQUIRE(lp::storeFrozen(b.drums, welle(-0.5f, 1500), kRate));
-            teile = pb::frozenParts(b.loopDatei, kRate, saiten);
-            REQUIRE(teile.size() == 2);
-            CHECK(teile[0].file == lp::frozenFile(b.bass));
-            CHECK(teile[0].size == QFileInfo(lp::frozenFile(b.bass)).size());
-            CHECK(teile[1].size > teile[0].size);
+            REQUIRE(lp::storeFrozen(b.bass, waveform(0.25f), kRate));
+            REQUIRE(lp::storeFrozen(b.drums, waveform(-0.5f, 1500), kRate));
+            parts = pb::frozenParts(b.loopFile, kRate, strings);
+            REQUIRE(parts.size() == 2);
+            CHECK(parts[0].file == lp::frozenFile(b.bass));
+            CHECK(parts[0].size == QFileInfo(lp::frozenFile(b.bass)).size());
+            CHECK(parts[1].size > parts[0].size);
             // eine andere Rate: ein anderer Abdruck, keine Datei
-            const std::vector<pb::FrozenPart> anders = pb::frozenParts(b.loopDatei, 48000, saiten);
-            REQUIRE(anders.size() == 2);
-            CHECK(anders[0].fingerprint != b.bass);
-            CHECK(anders[0].file.isEmpty());
+            const std::vector<pb::FrozenPart> different = pb::frozenParts(b.loopFile, 48000, strings);
+            REQUIRE(different.size() == 2);
+            CHECK(different[0].fingerprint != b.bass);
+            CHECK(different[0].file.isEmpty());
         }
 
         // packen: ohne und mit Wellenformen
-        pb::PackResult ohne, mit;
-        (void)packeMit(b, {}, QStringLiteral("ohne.lvloop.lvdata"), &ohne);
-        QString paket;
+        pb::PackResult without, with;
+        (void)packWith(b, {}, QStringLiteral("ohne.lvloop.lvdata"), &without);
+        QString package;
         {
-            const FrozenOrdner ordner(absender);
-            paket = packeMit(b, {b.bass, b.drums, b.bass}, QStringLiteral("titan.lvloop.lvdata"), &mit);
+            const FrozenFolder folder(sender);
+            package = packWith(b, {b.bass, b.drums, b.bass}, QStringLiteral("titan.lvloop.lvdata"), &with);
         }
-        CHECK(ohne.frozen == 0);
-        CHECK(mit.frozen == 2);  // jeder Abdruck einmal
-        CHECK(mit.files == ohne.files + 2);
-        CHECK(mit.size == ohne.size + teile[0].size + teile[1].size);
+        CHECK(without.frozen == 0);
+        CHECK(with.frozen == 2);  // jeder Abdruck einmal
+        CHECK(with.files == without.files + 2);
+        CHECK(with.size == without.size + parts[0].size + parts[1].size);
         CHECK(pb::frozenPath(b.bass) == QStringLiteral("frozen/") + QString::fromLatin1(b.bass) + QStringLiteral(".wav"));
 
-        const Empfaenger e(b.tmp.path());
-        const FrozenOrdner ordner(empfaenger);
-        const pb::PackageContent inhalt = pb::openPackage(paket);
-        REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
-        CHECK(inhalt.frozen == 2);
-        CHECK(inhalt.frozenSize == teile[0].size + teile[1].size);
-        CHECK(inhalt.files.size() == 7);  // die Wellenformen sind keine Dateien des Benutzerordners
+        const Receiver e(b.tmp.path());
+        const FrozenFolder folder(receiver);
+        const pb::PackageContent content = pb::openPackage(package);
+        REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
+        CHECK(content.frozen == 2);
+        CHECK(content.frozenSize == parts[0].size + parts[1].size);
+        CHECK(content.files.size() == 7);  // die Wellenformen sind keine Dateien des Benutzerordners
 
-        const QString loopZiel = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
-        pb::PackageSelection wahl{{}, loopZiel};
-        wahl.rate = kRate;
-        const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-        REQUIRE_MESSAGE(ergebnis.ok, ergebnis.errorText.toStdString());
-        CHECK(ergebnis.frozenClips == 2);
-        CHECK(ergebnis.frozenPlaced == 2);
-        CHECK(ergebnis.frozenReady == 2);
-        CHECK(liesBytes(lp::frozenFile(b.bass)) == liesBytes(QDir(absender).filePath(QString::fromLatin1(b.bass) + ".wav")));
+        const QString loopTarget = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
+        pb::PackageSelection choice{{}, loopTarget};
+        choice.rate = kRate;
+        const pb::PackageResult result = pb::importPackage(package, choice);
+        REQUIRE_MESSAGE(result.ok, result.errorText.toStdString());
+        CHECK(result.frozenClips == 2);
+        CHECK(result.frozenPlaced == 2);
+        CHECK(result.frozenReady == 2);
+        CHECK(readBytes(lp::frozenFile(b.bass)) == readBytes(QDir(sender).filePath(QString::fromLatin1(b.bass) + ".wav")));
         CHECK(lp::holeFrozen(b.drums, kRate).has_value());
 
         // der Loop beim Empfaenger nennt andere Dateien — und ergibt dieselben Abdruecke
         lp::Loop loop;
-        REQUIRE(lp::loadLoop(loopZiel, loop));
+        REQUIRE(lp::loadLoop(loopTarget, loop));
         loop.sanitize();
         CHECK(lp::clipFingerprint(loop, lp::ClipPlace{0, 4}, kRate, lp::instrumentInfo()) == b.bass);
         CHECK(lp::frozenOf(loop, kRate, lp::instrumentInfo()).size() == 2);
 
         // ein zweiter Import: die Dateien liegen schon da und bleiben
-        const pb::PackageResult zweiter = pb::importPackage(paket, wahl);
-        REQUIRE(zweiter.ok);
-        CHECK(zweiter.frozenPlaced == 0);
-        CHECK(zweiter.frozenReady == 2);
+        const pb::PackageResult second = pb::importPackage(package, choice);
+        REQUIRE(second.ok);
+        CHECK(second.frozenPlaced == 0);
+        CHECK(second.frozenReady == 2);
 
         // ohne Rate (0): nichts abgelegt, nichts gezaehlt
-        pb::PackageSelection ohneRate{{}, QDir(e.loops).filePath(QStringLiteral("titan_3.lvloop"))};
-        const pb::PackageResult still = pb::importPackage(paket, ohneRate);
+        pb::PackageSelection withoutRate{{}, QDir(e.loops).filePath(QStringLiteral("titan_3.lvloop"))};
+        const pb::PackageResult still = pb::importPackage(package, withoutRate);
         REQUIRE(still.ok);
         CHECK(still.frozenClips == 0);
         CHECK(still.frozenPlaced == 0);
     }
 
-    TEST_CASE("Publish Freeze 30i: Keep both, Use mine, andere Rate, vorhandene Datei, fremde Wellenform (FP3 a)")
+    TEST_CASE("Publish Freeze 30i: Keep both; Use mine; other rate; present file; foreign waveform (FP3 a)")
     {
         const PublishApp app;
-        const FreezeEinstellungen einstellungen;
-        const FrozenBestand b;
-        const QString& absender = b.absender;
-        const QString& empfaenger = b.empfaenger;
-        QString paket;
+        const FreezeSettings settings;
+        const FrozenInventory b;
+        const QString& sender = b.sender;
+        const QString& receiver = b.receiver;
+        QString package;
         {
-            const FrozenOrdner ordner(absender);
-            REQUIRE(lp::storeFrozen(b.bass, welle(0.25f), kRate));
-            REQUIRE(lp::storeFrozen(b.drums, welle(-0.5f), kRate));
-            paket = packeMit(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"));
+            const FrozenFolder folder(sender);
+            REQUIRE(lp::storeFrozen(b.bass, waveform(0.25f), kRate));
+            REQUIRE(lp::storeFrozen(b.drums, waveform(-0.5f), kRate));
+            package = packWith(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"));
         }
-        const Empfaenger e(b.tmp.path());
-        const FrozenOrdner ordner(empfaenger);
+        const Receiver e(b.tmp.path());
+        const FrozenFolder folder(receiver);
         // beim Empfaenger ein anderer bass: der Name ist vergeben
-        lp::Instrument seiner;
-        seiner.title = QStringLiteral("Empfaenger Bass");
-        REQUIRE(lp::saveInstrument(seiner, QDir(e.instrumente).filePath(QStringLiteral("bass.lvinst"))));
-        const QString loopZiel = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
-        const QString bassPfad = QStringLiteral("data/instruments/bass.lvinst");
+        lp::Instrument theirs;
+        theirs.title = QStringLiteral("Empfaenger Bass");
+        REQUIRE(lp::saveInstrument(theirs, QDir(e.instruments).filePath(QStringLiteral("bass.lvinst"))));
+        const QString loopTarget = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
+        const QString bassPath = QStringLiteral("data/instruments/bass.lvinst");
 
-        SUBCASE("Keep both: bass_2 heisst anders, klingt gleich — beide Wellenformen passen")
+        SUBCASE("Keep both: bass_2 has another name but sounds the same — both waveforms fit")
         {
-            pb::PackageSelection wahl{{}, loopZiel};
-            wahl.rate = kRate;
-            const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-            REQUIRE(ergebnis.ok);
-            CHECK(ergebnis.renamed == 1);
-            CHECK(ergebnis.frozenPlaced == 2);
-            CHECK(ergebnis.frozenReady == 2);
+            pb::PackageSelection choice{{}, loopTarget};
+            choice.rate = kRate;
+            const pb::PackageResult result = pb::importPackage(package, choice);
+            REQUIRE(result.ok);
+            CHECK(result.renamed == 1);
+            CHECK(result.frozenPlaced == 2);
+            CHECK(result.frozenReady == 2);
         }
-        SUBCASE("Use mine: der eigene bass klingt anders — der Clip Bass wird hier gerechnet")
+        SUBCASE("Use mine: the own bass sounds different — the clip Bass is computed here")
         {
-            pb::PackageSelection wahl{{{bassPfad, ds::Choice::Mine}}, loopZiel};
-            wahl.rate = kRate;
-            const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-            REQUIRE(ergebnis.ok);
-            CHECK(ergebnis.ownTaken == 1);
-            CHECK(ergebnis.frozenClips == 2);
-            CHECK(ergebnis.frozenPlaced == 1);
-            CHECK(ergebnis.frozenReady == 1);
+            pb::PackageSelection choice{{{bassPath, ds::Choice::Mine}}, loopTarget};
+            choice.rate = kRate;
+            const pb::PackageResult result = pb::importPackage(package, choice);
+            REQUIRE(result.ok);
+            CHECK(result.ownTaken == 1);
+            CHECK(result.frozenClips == 2);
+            CHECK(result.frozenPlaced == 1);
+            CHECK(result.frozenReady == 1);
             CHECK_FALSE(QFileInfo::exists(lp::frozenFile(b.bass)));
             CHECK(QFileInfo::exists(lp::frozenFile(b.drums)));
         }
-        SUBCASE("eine andere Ausgaberate: kein Abdruck passt, nichts wird abgelegt")
+        SUBCASE("another output rate: no fingerprint fits and nothing is stored")
         {
-            pb::PackageSelection wahl{{}, loopZiel};
-            wahl.rate = 48000;
-            const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-            REQUIRE(ergebnis.ok);
-            CHECK(ergebnis.frozenClips == 2);
-            CHECK(ergebnis.frozenPlaced == 0);
-            CHECK(ergebnis.frozenReady == 0);
+            pb::PackageSelection choice{{}, loopTarget};
+            choice.rate = 48000;
+            const pb::PackageResult result = pb::importPackage(package, choice);
+            REQUIRE(result.ok);
+            CHECK(result.frozenClips == 2);
+            CHECK(result.frozenPlaced == 0);
+            CHECK(result.frozenReady == 0);
             CHECK(lp::frozenStatus().files == 0);
         }
-        SUBCASE("eine eigene Datei gleichen Namens bleibt")
+        SUBCASE("an own file of the same name stays")
         {
-            REQUIRE(lp::storeFrozen(b.drums, welle(0.75f, 3000), kRate));
-            const QByteArray eigene = liesBytes(lp::frozenFile(b.drums));
-            pb::PackageSelection wahl{{}, loopZiel};
-            wahl.rate = kRate;
-            const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-            REQUIRE(ergebnis.ok);
-            CHECK(ergebnis.frozenPlaced == 1);
-            CHECK(ergebnis.frozenReady == 2);
-            CHECK(liesBytes(lp::frozenFile(b.drums)) == eigene);
+            REQUIRE(lp::storeFrozen(b.drums, waveform(0.75f, 3000), kRate));
+            const QByteArray own = readBytes(lp::frozenFile(b.drums));
+            pb::PackageSelection choice{{}, loopTarget};
+            choice.rate = kRate;
+            const pb::PackageResult result = pb::importPackage(package, choice);
+            REQUIRE(result.ok);
+            CHECK(result.frozenPlaced == 1);
+            CHECK(result.frozenReady == 2);
+            CHECK(readBytes(lp::frozenFile(b.drums)) == own);
         }
-        SUBCASE("eine Wellenform, die zu keinem Clip gehoert, bleibt draussen; eine kaputte auch")
+        SUBCASE("a waveform that belongs to no clip stays out; a broken one too")
         {
-            const QByteArray fremd(40, 'a');
-            const QByteArray kaputt = b.drums;
-            aenderePaket(paket, [&](QJsonObject& manifest, std::vector<lumi::core::ZipEntry>& eintraege) {
+            const QByteArray foreign(40, 'a');
+            const QByteArray broken = b.drums;
+            changePackage(package, [&](QJsonObject& manifest, std::vector<lumi::core::ZipEntry>& entries) {
                 QJsonObject p = manifest.value(QStringLiteral("package")).toObject();
                 QJsonArray frozen = p.value(QStringLiteral("frozen")).toArray();
-                frozen.append(QJsonObject{{QStringLiteral("path"), pb::frozenPath(fremd)},
-                                          {QStringLiteral("fingerprint"), QString::fromLatin1(fremd)}});
+                frozen.append(QJsonObject{{QStringLiteral("path"), pb::frozenPath(foreign)},
+                                          {QStringLiteral("fingerprint"), QString::fromLatin1(foreign)}});
                 p.insert(QStringLiteral("frozen"), frozen);
                 manifest.insert(QStringLiteral("package"), p);
                 QByteArray wav;
-                for (const auto& e : eintraege)
+                for (const auto& e : entries)
                     if (e.name == pb::frozenPath(b.bass)) wav = e.data;
-                eintraege.push_back({pb::frozenPath(fremd), wav, QDateTime()});
-                for (auto& e : eintraege)
-                    if (e.name == pb::frozenPath(kaputt)) e.data = "keine WAV";
+                entries.push_back({pb::frozenPath(foreign), wav, QDateTime()});
+                for (auto& e : entries)
+                    if (e.name == pb::frozenPath(broken)) e.data = "keine WAV";
             });
-            const pb::PackageContent inhalt = pb::openPackage(paket);
-            REQUIRE_MESSAGE(inhalt.ok, inhalt.errorText.toStdString());
-            CHECK(inhalt.frozen == 3);
-            pb::PackageSelection wahl{{}, loopZiel};
-            wahl.rate = kRate;
-            const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-            REQUIRE(ergebnis.ok);
-            CHECK(ergebnis.frozenPlaced == 1);  // nur Bass
-            CHECK(ergebnis.frozenReady == 1);
-            CHECK_FALSE(QFileInfo::exists(lp::frozenFile(fremd)));
-            CHECK_FALSE(QFileInfo::exists(lp::frozenFile(kaputt)));
+            const pb::PackageContent content = pb::openPackage(package);
+            REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
+            CHECK(content.frozen == 3);
+            pb::PackageSelection choice{{}, loopTarget};
+            choice.rate = kRate;
+            const pb::PackageResult result = pb::importPackage(package, choice);
+            REQUIRE(result.ok);
+            CHECK(result.frozenPlaced == 1);  // nur Bass
+            CHECK(result.frozenReady == 1);
+            CHECK_FALSE(QFileInfo::exists(lp::frozenFile(foreign)));
+            CHECK_FALSE(QFileInfo::exists(lp::frozenFile(broken)));
             CHECK(lp::frozenStatus().files == 1);
-            CHECK(QDir(empfaenger).entryList(QDir::Files).size() == 1);  // kein `.part` liegt herum
+            CHECK(QDir(receiver).entryList(QDir::Files).size() == 1);  // kein `.part` liegt herum
         }
-        SUBCASE("ein Eintrag, dessen Pfad nicht zum Abdruck passt: das Paket ist beschaedigt")
+        SUBCASE("an entry whose path does not fit the fingerprint: the package is damaged")
         {
-            aenderePaket(paket, [&](QJsonObject& manifest, std::vector<lumi::core::ZipEntry>&) {
+            changePackage(package, [&](QJsonObject& manifest, std::vector<lumi::core::ZipEntry>&) {
                 QJsonObject p = manifest.value(QStringLiteral("package")).toObject();
                 QJsonArray frozen = p.value(QStringLiteral("frozen")).toArray();
-                QJsonObject erster = frozen.at(0).toObject();
-                erster.insert(QStringLiteral("path"), QStringLiteral("data/samples/kick.wav"));
-                frozen.replace(0, erster);
+                QJsonObject first = frozen.at(0).toObject();
+                first.insert(QStringLiteral("path"), QStringLiteral("data/samples/kick.wav"));
+                frozen.replace(0, first);
                 p.insert(QStringLiteral("frozen"), frozen);
                 manifest.insert(QStringLiteral("package"), p);
             });
-            const pb::PackageContent inhalt = pb::openPackage(paket);
-            CHECK_FALSE(inhalt.ok);
-            CHECK(inhalt.errorText.contains(QStringLiteral("damaged")));
+            const pb::PackageContent content = pb::openPackage(package);
+            CHECK_FALSE(content.ok);
+            CHECK(content.errorText.contains(QStringLiteral("damaged")));
         }
-        SUBCASE("ein Paket ohne Wellenformen (wie vor 30i): die Clips werden hier gerechnet")
+        SUBCASE("a package without waveforms (as before 30i): the clips are computed here")
         {
-            aenderePaket(paket, [&](QJsonObject& manifest, std::vector<lumi::core::ZipEntry>&) {
+            changePackage(package, [&](QJsonObject& manifest, std::vector<lumi::core::ZipEntry>&) {
                 QJsonObject p = manifest.value(QStringLiteral("package")).toObject();
                 p.remove(QStringLiteral("frozen"));
                 manifest.insert(QStringLiteral("package"), p);
             });
-            const pb::PackageContent inhalt = pb::openPackage(paket);
-            REQUIRE(inhalt.ok);
-            CHECK(inhalt.frozen == 0);
-            pb::PackageSelection wahl{{}, loopZiel};
-            wahl.rate = kRate;
-            const pb::PackageResult ergebnis = pb::importPackage(paket, wahl);
-            REQUIRE(ergebnis.ok);
-            CHECK(ergebnis.frozenClips == 2);
-            CHECK(ergebnis.frozenPlaced == 0);
-            CHECK(ergebnis.frozenReady == 0);
+            const pb::PackageContent content = pb::openPackage(package);
+            REQUIRE(content.ok);
+            CHECK(content.frozen == 0);
+            pb::PackageSelection choice{{}, loopTarget};
+            choice.rate = kRate;
+            const pb::PackageResult result = pb::importPackage(package, choice);
+            REQUIRE(result.ok);
+            CHECK(result.frozenClips == 2);
+            CHECK(result.frozenPlaced == 0);
+            CHECK(result.frozenReady == 0);
         }
     }
 
-    TEST_CASE("Publish Freeze 30i: eine Wellenform, die beim Packen fehlt, bleibt draussen; nur ein Loop traegt welche")
+    TEST_CASE("Publish Freeze 30i: a waveform that is missing when packing stays out; only a loop carries any")
     {
         const PublishApp app;
-        const FreezeEinstellungen einstellungen;
-        const FrozenBestand b;
-        const FrozenOrdner ordner(b.absender);
-        REQUIRE(lp::storeFrozen(b.drums, welle(-0.5f), kRate));
-        pb::PackResult ergebnis;
-        (void)packeMit(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"), &ergebnis);
-        CHECK(ergebnis.frozen == 1);
+        const FreezeSettings settings;
+        const FrozenInventory b;
+        const FrozenFolder folder(b.sender);
+        REQUIRE(lp::storeFrozen(b.drums, waveform(-0.5f), kRate));
+        pb::PackResult result;
+        (void)packWith(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"), &result);
+        CHECK(result.frozen == 1);
 
         // ein Instrument-Paket nimmt keine Wellenform mit
-        const pb::FoundItem fund = pb::collect(QDir(b.instrumente).filePath(QStringLiteral("bass.lvinst")));
-        REQUIRE(fund.ok);
+        const pb::FoundItem foundItem = pb::collect(QDir(b.instruments).filePath(QStringLiteral("bass.lvinst")));
+        REQUIRE(foundItem.ok);
         const pb::PackResult instrument =
-            pb::pack(fund, QDir(b.tmp.path()).filePath(QStringLiteral("bass.lvinst.lvdata")), QStringLiteral("1.2.3"), {b.drums});
+            pb::pack(foundItem, QDir(b.tmp.path()).filePath(QStringLiteral("bass.lvinst.lvdata")), QStringLiteral("1.2.3"), {b.drums});
         REQUIRE(instrument.ok);
         CHECK(instrument.frozen == 0);
     }

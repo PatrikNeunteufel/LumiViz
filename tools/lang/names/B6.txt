@@ -51,7 +51,6 @@ projects/apps/LumiViz/src/composer/Sitzung.cpp projects/apps/LumiViz/src/compose
 projects/apps/LumiViz/src/composer/Tonfuehrung.cpp projects/apps/LumiViz/src/composer/AudioRouting.cpp
 projects/apps/LumiViz/src/composer/Wiedergabe.cpp projects/apps/LumiViz/src/composer/Playback.cpp
 "karaokeVorgabe" "karaokeVorgabe"
-"starteKomposition" "starteKomposition"
 Abgeloest Replaced
 Abgleich Matching
 AbgleichZeile MatchingRow

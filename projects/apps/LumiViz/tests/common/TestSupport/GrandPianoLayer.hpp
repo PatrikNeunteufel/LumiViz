@@ -17,53 +17,53 @@
 
 #include <QString>
 
-namespace fluegeltest
+namespace grandpianotest
 {
 
 using lumi::core_models::hammer::HammerString;
 using lumi::core_models::hammer::PedalValues;
 
 /// Die Pedalwerte einer Kern-Schicht des Fluegels (Vorgaben, wenn ein Wert fehlt).
-inline PedalValues pedaleVon(const lumi::loop::Layer& s)
+inline PedalValues pedalsOf(const lumi::loop::Layer& s)
 {
     return lumi::core_models::hammer::pedalValuesFrom(s.coreValues);
 }
 
 /// Die Hammer-Saite einer Kern-Schicht des Fluegels.
-inline HammerString saiteVon(const lumi::loop::Layer& s)
+inline HammerString stringOf(const lumi::loop::Layer& s)
 {
     return lumi::core_models::hammer::stringFrom(s.coreValues);
 }
 
 /// Die Hammer-Saite in die Schicht schreiben (die Pedalwerte bleiben), gerichtet.
-inline void setzeSaite(lumi::loop::Layer& s, const HammerString& saite)
+inline void setString(lumi::loop::Layer& s, const HammerString& stringIndex)
 {
     s.coreName = QString::fromUtf8(lumi::core_models::hammer::kCoreName.data(), static_cast<qsizetype>(lumi::core_models::hammer::kCoreName.size()));
-    s.coreValues = lumi::core_models::hammer::valuesFrom(saite, pedaleVon(s));
+    s.coreValues = lumi::core_models::hammer::valuesFrom(stringIndex, pedalsOf(s));
     lumi::loop::sanitizeLayer(s);
 }
 
 /// Die erste Taste ohne Daempfer setzen (bis 34d `Tastatur::ungedaempftAb`, seit FU2 a in der Tafel).
-inline void setzeUngedaempftAb(lumi::loop::Layer& s, int taste)
+inline void setUndampedFrom(lumi::loop::Layer& s, int key)
 {
-    PedalValues p = pedaleVon(s);
-    p.undampedFrom = taste;
-    s.coreValues = lumi::core_models::hammer::valuesFrom(saiteVon(s), p);
+    PedalValues p = pedalsOf(s);
+    p.undampedFrom = key;
+    s.coreValues = lumi::core_models::hammer::valuesFrom(stringOf(s), p);
     lumi::loop::sanitizeLayer(s);
 }
 
 /// Eine Kern-Schicht des Fluegels: die Saite (Vorgabe ohne Angabe), der Koerper (leer = ohne), die erste Taste ohne
 /// Daempfer.
-inline lumi::loop::Layer fluegelSchicht(const HammerString& saite = lumi::core_models::hammer::defaultHammerString(),
-                                          const QString& koerper = {},
-                                          int ungedaempftAb = lumi::core_models::hammer::kDefaultUndampedFrom)
+inline lumi::loop::Layer grandPianoLayer(const HammerString& stringIndex = lumi::core_models::hammer::defaultHammerString(),
+                                          const QString& body = {},
+                                          int undampedFrom = lumi::core_models::hammer::kDefaultUndampedFrom)
 {
     lumi::loop::Layer s;
-    s.bodyRef = koerper;
+    s.bodyRef = body;
     PedalValues p;
-    p.undampedFrom = ungedaempftAb;
+    p.undampedFrom = undampedFrom;
     s.coreName = QString::fromUtf8(lumi::core_models::hammer::kCoreName.data(), static_cast<qsizetype>(lumi::core_models::hammer::kCoreName.size()));
-    s.coreValues = lumi::core_models::hammer::valuesFrom(saite, p);
+    s.coreValues = lumi::core_models::hammer::valuesFrom(stringIndex, p);
     lumi::loop::sanitizeLayer(s);
     return s;
 }

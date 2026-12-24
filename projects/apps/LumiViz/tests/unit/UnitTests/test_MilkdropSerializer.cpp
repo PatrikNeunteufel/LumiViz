@@ -85,7 +85,7 @@ PresetState makeFullState()
 
 } // namespace
 
-TEST_CASE("MilkdropSerializer: Voll-Roundtrip erhaelt alle Felder")
+TEST_CASE("MilkdropSerializer: full round trip keeps all fields")
 {
     const PresetState a = makeFullState();
     const QJsonObject doc = presetToJson(a);
@@ -148,7 +148,7 @@ TEST_CASE("MilkdropSerializer: Voll-Roundtrip erhaelt alle Felder")
     CHECK(b.shapes[0].frameCode == a.shapes[0].frameCode);
 }
 
-TEST_CASE("MilkdropSerializer: fehlende Felder -> CState-Defaults, kein Hard-Fail")
+TEST_CASE("MilkdropSerializer: missing fields -> CState defaults and no hard fail")
 {
     QJsonObject header;
     header["type"] = "milkdrop";
@@ -173,7 +173,7 @@ TEST_CASE("MilkdropSerializer: fehlende Felder -> CState-Defaults, kein Hard-Fai
     CHECK(report2.size() == 1);
 }
 
-TEST_CASE("MilkdropSerializer: Datei-Roundtrip + Typ-Erkennung")
+TEST_CASE("MilkdropSerializer: file round trip + type detection")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -203,12 +203,12 @@ TEST_CASE("MilkdropSerializer: Datei-Roundtrip + Typ-Erkennung")
     CHECK(report2.size() == 1);
 }
 
-TEST_CASE("MilkdropSerializer: Korpus-Roundtrip (falls lokal vorhanden)")
+TEST_CASE("MilkdropSerializer: corpus round trip (if present locally)")
 {
     const std::filesystem::path dir = repoRoot() / "asset" / "calibration" / "milkdrop";
     if (!std::filesystem::exists(dir))
     {
-        MESSAGE("Kalibrier-Korpus nicht vorhanden — Gate uebersprungen");
+        MESSAGE("calibration corpus not present — gate skipped");
         return;
     }
     int files = 0;
@@ -232,12 +232,12 @@ TEST_CASE("MilkdropSerializer: Korpus-Roundtrip (falls lokal vorhanden)")
                           b.compInfo.shaderClass == a.compInfo.shaderClass;
         if (!same) ++mismatches;
     }
-    MESSAGE("Kalibrier-Roundtrip: ", files, " Presets, ", mismatches, " Abweichungen");
+    MESSAGE("calibration round trip: ", files, " Presets, ", mismatches, " deviations");
     CHECK(files >= 26);       // m3 (10) + m4 (8) + m5 (8)
     CHECK(mismatches == 0);
 }
 
-TEST_CASE("MilkdropSerializer: Sprite-Roundtrip (MilkDrop2077-Sektionen)")
+TEST_CASE("MilkdropSerializer: sprite round trip (MilkDrop2077 sections)")
 {
     PresetState s;
     lumi::milkdrop::SpriteState sp;
@@ -285,7 +285,7 @@ TEST_CASE("MilkdropSerializer: Sprite-Roundtrip (MilkDrop2077-Sektionen)")
 // S76: Basis-Welle und Kaltstart-Saat schaltbar (LumiViz-Erweiterungen) —
 // Bestands-Dokumente ohne die Felder laden mit eingeschalteter Welle bzw.
 // Rausch-Saat (= bisheriges Verhalten).
-TEST_CASE("MilkdropSerializer: basicWaveEnabled/kaltstartSaat roundtrippen, fehlt = an")
+TEST_CASE("MilkdropSerializer: basicWaveEnabled/coldStartSeed make the round trip; missing = on")
 {
     PresetState a;
     a.basicWaveEnabled = false;
@@ -299,14 +299,14 @@ TEST_CASE("MilkdropSerializer: basicWaveEnabled/kaltstartSaat roundtrippen, fehl
     p.remove("basicWaveEnabled");
     p.remove("kaltstartSaat");
     doc["preset"] = p;
-    const PresetState alt = presetFromJson(doc, nullptr);
-    CHECK(alt.basicWaveEnabled);
-    CHECK(alt.coldStartSeed);
+    const PresetState old = presetFromJson(doc, nullptr);
+    CHECK(old.basicWaveEnabled);
+    CHECK(old.coldStartSeed);
 }
 
 // Strang R (S65), Waechter R2: Regelwerk-Felder roundtrippen; fehlende Felder
 // migrieren auf Legacy + Auto (alle Bestands-Dokumente laden unveraendert).
-TEST_CASE("MilkdropSerializer: Regelwerk-Roundtrip (gesetzte Felder)")
+TEST_CASE("MilkdropSerializer: ruleset round trip (fields set)")
 {
     using lumi::milkdrop::PsOverride;
     using lumi::milkdrop::Ruleset;
@@ -339,7 +339,7 @@ TEST_CASE("MilkdropSerializer: Regelwerk-Roundtrip (gesetzte Felder)")
     CHECK_FALSE(e.unormTruncation);
 }
 
-TEST_CASE("MilkdropSerializer: Regelwerk-Migration (fehlende/unbekannte Felder)")
+TEST_CASE("MilkdropSerializer: ruleset migration (missing/unknown fields)")
 {
     using lumi::milkdrop::PsOverride;
     using lumi::milkdrop::Ruleset;
@@ -347,7 +347,7 @@ TEST_CASE("MilkdropSerializer: Regelwerk-Migration (fehlende/unbekannte Felder)"
     QJsonObject header;
     header["type"] = "milkdrop";
 
-    SUBCASE("Bestands-Dokument ohne Regelwerk-Felder -> Legacy + Auto")
+    SUBCASE("existing document without ruleset fields -> Legacy + Auto")
     {
         QJsonObject preset;
         preset["decay"] = 0.95;  // ein Alt-Feld, sonst nichts
@@ -365,7 +365,7 @@ TEST_CASE("MilkdropSerializer: Regelwerk-Migration (fehlende/unbekannte Felder)"
         CHECK(e.qGarbageEpsilon);
         CHECK(e.uvSanitize);
     }
-    SUBCASE("unbekannte Enum-Strings fallen auf Legacy/Auto zurueck")
+    SUBCASE("unknown enum strings fall back to Legacy/Auto")
     {
         QJsonObject preset;
         preset["regelwerk"] = "zukunftsmodus";
@@ -380,7 +380,7 @@ TEST_CASE("MilkdropSerializer: Regelwerk-Migration (fehlende/unbekannte Felder)"
     }
 }
 
-TEST_CASE("MilkdropTranslator: s1-Kalibrier-Presets tragen ihre Sprites")
+TEST_CASE("MilkdropTranslator: s1 calibration presets carry their sprites")
 {
     const std::filesystem::path dir =
         repoRoot() / "asset" / "calibration" / "milkdrop" / "s1";

@@ -12,7 +12,7 @@
 
 TEST_SUITE("Publish")
 {
-    TEST_CASE("Publish Sammler: die Art einer Datei")
+    TEST_CASE("Publish collector: the kind of a file")
     {
         CHECK(pb::kindOfFile(QStringLiteral("a/b.lvinst")) == pb::Art::Instrument);
         CHECK(pb::kindOfFile(QStringLiteral("a/b.LVKIT")) == pb::Art::Kit);
@@ -26,25 +26,25 @@ TEST_SUITE("Publish")
         CHECK(pb::artText(pb::Art::Sample) == QStringLiteral("sample"));
     }
 
-    TEST_CASE("Publish Sammler: ein Loop — Eigenes, freie Orte, Mitgeliefertes, Fehlendes, jede Datei einmal")
+    TEST_CASE("Publish collector: a loop — own; free places; bundled; missing; every file once")
     {
         const PublishApp app;
-        const Bestand b;
-        const pb::FoundItem fund = pb::collect(b.loopDatei);
-        REQUIRE_MESSAGE(fund.ok, fund.errorText.toStdString());
-        CHECK(fund.art == pb::Art::Loop);
-        CHECK(fund.title == QStringLiteral("titan"));
-        CHECK(fund.mainName.isEmpty());  // ein Loop kommt dorthin, wo der Empfaenger ihn ablegt
+        const Inventory b;
+        const pb::FoundItem foundItem = pb::collect(b.loopFile);
+        REQUIRE_MESSAGE(foundItem.ok, foundItem.errorText.toStdString());
+        CHECK(foundItem.art == pb::Art::Loop);
+        CHECK(foundItem.title == QStringLiteral("titan"));
+        CHECK(foundItem.mainName.isEmpty());  // ein Loop kommt dorthin, wo der Empfaenger ihn ablegt
 
-        QStringList gefunden;
-        for (const pb::Dependency& z : fund.dependencies) gefunden << pb::artText(z.art) + QLatin1Char(':') + z.name;
+        QStringList found;
+        for (const pb::Dependency& z : foundItem.dependencies) found << pb::artText(z.art) + QLatin1Char(':') + z.name;
         // nach Art, darin nach Name; bass dreimal genannt, kick viermal — je einmal da
-        CHECK(gefunden == QStringList{QStringLiteral("lvinst:bass"), QStringLiteral("lvinst:pump_bass"),
+        CHECK(found == QStringList{QStringLiteral("lvinst:bass"), QStringLiteral("lvinst:pump_bass"),
                                       QStringLiteral("lvkit:mein"), QStringLiteral("lvcontour:herz"),
                                       QStringLiteral("sample:kick"), QStringLiteral("sample:kick_2"),
                                       QStringLiteral("sample:snare_hit")});
 
-        const pb::Dependency* kick = fund.find(pb::Art::Sample, QStringLiteral("kick"));
+        const pb::Dependency* kick = foundItem.find(pb::Art::Sample, QStringLiteral("kick"));
         REQUIRE(kick != nullptr);
         CHECK(kick->origin == pb::Origin::Own);  // die eigene behaelt ihren Namen
         CHECK(kick->refs == QStringList{QStringLiteral("user:kick")});
@@ -52,43 +52,43 @@ TEST_SUITE("Publish")
         CHECK(kick->namedBy.contains(QStringLiteral("Mein Bass")));
         CHECK(kick->namedBy.contains(QStringLiteral("Mein Kit")));
 
-        const pb::Dependency* kick2 = fund.find(pb::Art::Sample, QStringLiteral("kick_2"));
+        const pb::Dependency* kick2 = foundItem.find(pb::Art::Sample, QStringLiteral("kick_2"));
         REQUIRE(kick2 != nullptr);
         CHECK(kick2->origin == pb::Origin::FreePlace);  // auf der Platte, gleicher Dateiname
-        CHECK(QFileInfo(kick2->file) == QFileInfo(b.freiKick));
+        CHECK(QFileInfo(kick2->file) == QFileInfo(b.freeKick));
 
-        const pb::Dependency* pump = fund.find(pb::Art::Instrument, QStringLiteral("pump_bass"));
+        const pb::Dependency* pump = foundItem.find(pb::Art::Instrument, QStringLiteral("pump_bass"));
         REQUIRE(pump != nullptr);
         CHECK(pump->origin == pb::Origin::FreePlace);
         CHECK(pump->namedBy == QStringList{QStringLiteral("titan")});
 
         // was das Instrument neben dem Loop nennt, kommt mit: das Sample von der Platte
-        const pb::Dependency* snare = fund.find(pb::Art::Sample, QStringLiteral("snare_hit"));
+        const pb::Dependency* snare = foundItem.find(pb::Art::Sample, QStringLiteral("snare_hit"));
         REQUIRE(snare != nullptr);
         CHECK(snare->namedBy == QStringList{QStringLiteral("Pump Bass")});
-        CHECK(QFileInfo(snare->refs.value(0)) == QFileInfo(b.snareDatei));
+        CHECK(QFileInfo(snare->refs.value(0)) == QFileInfo(b.snareFile));
 
-        const pb::Dependency* herz = fund.find(pb::Art::Contour, QStringLiteral("herz"));
-        REQUIRE(herz != nullptr);
-        CHECK(herz->namedBy == QStringList{QStringLiteral("Mein Bass")});
+        const pb::Dependency* heart = foundItem.find(pb::Art::Contour, QStringLiteral("herz"));
+        REQUIRE(heart != nullptr);
+        CHECK(heart->namedBy == QStringList{QStringLiteral("Mein Bass")});
 
         // Mitgeliefertes nur beim Namen; kit:snare spielt nicht (das Instrument spielt) und fehlt hier
-        CHECK(fund.bundled == std::vector<pb::Ref>{{pb::Art::Contour, QStringLiteral("heart")},
+        CHECK(foundItem.bundled == std::vector<pb::Ref>{{pb::Art::Contour, QStringLiteral("heart")},
                                                             {pb::Art::Sample, QStringLiteral("kit:hat_closed")},
                                                             {pb::Art::Sample, QStringLiteral("lib:clap_707")},
                                                             {pb::Art::Instrument, QStringLiteral("piano")}});
 
-        REQUIRE(fund.missing.size() == 1);
-        CHECK(fund.missing.front() == pb::MissingItem{pb::Art::Sample, QStringLiteral("user:gibt_es_nicht"),
+        REQUIRE(foundItem.missing.size() == 1);
+        CHECK(foundItem.missing.front() == pb::MissingItem{pb::Art::Sample, QStringLiteral("user:gibt_es_nicht"),
                                                 QStringLiteral("titan")});
     }
 
-    TEST_CASE("Publish Sammler: ein Instrument — sein Name, was es nennt; als Pfad im eigenen Ordner zaehlt eigen")
+    TEST_CASE("Publish collector: an instrument — its name; what it names; as a path in the own folder it counts as own")
     {
         const PublishApp app;
-        const Bestand b;
+        const Inventory b;
 
-        const pb::FoundItem pump = pb::collect(b.pumpDatei);
+        const pb::FoundItem pump = pb::collect(b.pumpFile);
         REQUIRE(pump.ok);
         CHECK(pump.art == pb::Art::Instrument);
         CHECK(pump.title == QStringLiteral("Pump Bass"));
@@ -98,7 +98,7 @@ TEST_SUITE("Publish")
         CHECK(pump.bundled == std::vector<pb::Ref>{{pb::Art::Contour, QStringLiteral("heart")}});
 
         // das eigene Instrument, als Datei gewaehlt: es heisst weiter bass
-        const pb::FoundItem bass = pb::collect(QDir(b.instrumente).filePath(QStringLiteral("bass.lvinst")));
+        const pb::FoundItem bass = pb::collect(QDir(b.instruments).filePath(QStringLiteral("bass.lvinst")));
         REQUIRE(bass.ok);
         CHECK(bass.mainName == QStringLiteral("bass"));
         REQUIRE(bass.dependencies.size() == 2);
@@ -106,46 +106,46 @@ TEST_SUITE("Publish")
         CHECK(bass.dependencies[1].art == pb::Art::Sample);
 
         // ein eigenes Sample, als Pfad genannt, zaehlt als eigen und behaelt seinen Namen
-        lp::Instrument perPfad;
-        perPfad.title = QStringLiteral("Per Pfad");
-        perPfad.layers = {sampleSchicht(QDir(b.samples).filePath(QStringLiteral("kick.wav")))};
-        const QString datei = QDir(b.frei).filePath(QStringLiteral("per_pfad.lvinst"));
-        REQUIRE(lp::saveInstrument(perPfad, datei));
-        const pb::FoundItem fund = pb::collect(datei);
-        REQUIRE(fund.dependencies.size() == 1);
-        CHECK(fund.dependencies.front().origin == pb::Origin::Own);
-        CHECK(fund.dependencies.front().name == QStringLiteral("kick"));
+        lp::Instrument byPath;
+        byPath.title = QStringLiteral("Per Pfad");
+        byPath.layers = {sampleLayer(QDir(b.samples).filePath(QStringLiteral("kick.wav")))};
+        const QString file = QDir(b.free).filePath(QStringLiteral("per_pfad.lvinst"));
+        REQUIRE(lp::saveInstrument(byPath, file));
+        const pb::FoundItem foundItem = pb::collect(file);
+        REQUIRE(foundItem.dependencies.size() == 1);
+        CHECK(foundItem.dependencies.front().origin == pb::Origin::Own);
+        CHECK(foundItem.dependencies.front().name == QStringLiteral("kick"));
     }
 
-    TEST_CASE("Publish Sammler: ein Kit, eine Form, ein Sample; was sich nicht veroeffentlichen laesst")
+    TEST_CASE("Publish collector: a kit; a shape; a sample; what cannot be published")
     {
         const PublishApp app;
-        const Bestand b;
+        const Inventory b;
 
         const pb::FoundItem kit = pb::collect(QDir(b.kits).filePath(QStringLiteral("mein.lvkit")));
         REQUIRE(kit.ok);
         CHECK(kit.title == QStringLiteral("Mein Kit"));
         CHECK(kit.mainName == QStringLiteral("mein"));
-        QStringList namen;
-        for (const pb::Dependency& z : kit.dependencies) namen << z.name;
-        CHECK(namen == QStringList{QStringLiteral("bass"), QStringLiteral("herz"), QStringLiteral("kick")});
+        QStringList names;
+        for (const pb::Dependency& z : kit.dependencies) names << z.name;
+        CHECK(names == QStringList{QStringLiteral("bass"), QStringLiteral("herz"), QStringLiteral("kick")});
 
-        const pb::FoundItem herz = pb::collect(QDir(b.konturen).filePath(QStringLiteral("herz.lvcontour")));
-        REQUIRE(herz.ok);
-        CHECK(herz.title == QStringLiteral("Herz"));
-        CHECK(herz.dependencies.empty());
+        const pb::FoundItem heart = pb::collect(QDir(b.contours).filePath(QStringLiteral("herz.lvcontour")));
+        REQUIRE(heart.ok);
+        CHECK(heart.title == QStringLiteral("Herz"));
+        CHECK(heart.dependencies.empty());
 
-        const pb::FoundItem snare = pb::collect(b.snareDatei);
+        const pb::FoundItem snare = pb::collect(b.snareFile);
         REQUIRE(snare.ok);
         CHECK(snare.art == pb::Art::Sample);
         CHECK(snare.mainName == QStringLiteral("snare_hit"));
 
-        const pb::FoundItem fehlt = pb::collect(QDir(b.frei).filePath(QStringLiteral("gibt_es_nicht.lvloop")));
-        CHECK_FALSE(fehlt.ok);
-        CHECK(fehlt.errorText.contains(QStringLiteral("not found")));
+        const pb::FoundItem missing = pb::collect(QDir(b.free).filePath(QStringLiteral("gibt_es_nicht.lvloop")));
+        CHECK_FALSE(missing.ok);
+        CHECK(missing.errorText.contains(QStringLiteral("not found")));
 
-        const pb::FoundItem fremd = pb::collect(QDir(b.frei).filePath(QStringLiteral("notiz.txt")));
-        CHECK_FALSE(fremd.ok);
-        CHECK_FALSE(fremd.errorText.isEmpty());
+        const pb::FoundItem foreign = pb::collect(QDir(b.free).filePath(QStringLiteral("notiz.txt")));
+        CHECK_FALSE(foreign.ok);
+        CHECK_FALSE(foreign.errorText.isEmpty());
     }
 }

@@ -60,17 +60,17 @@ namespace
 
 constexpr int kRate = 44100;
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopExport"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -80,53 +80,53 @@ struct EigeneEinstellungen
 
 /// Leert den Tonspeicher zu Beginn und am Ende — Klaenge aus diesem Dekodierer sollen
 /// keinem anderen Fall begegnen.
-struct LeererSpeicher
+struct EmptyCache
 {
-    LeererSpeicher() { toneCache().clear(); }
-    ~LeererSpeicher() { toneCache().clear(); }
+    EmptyCache() { toneCache().clear(); }
+    ~EmptyCache() { toneCache().clear(); }
 };
 
 /// Dateien ohne Engine lesen (die Kit-WAVs sind 44,1 kHz).
-Decoder ohneEngine()
+Decoder withoutEngine()
 {
-    return [](const QString& datei, int, double) { return looptest::liesWav(datei).data; };
+    return [](const QString& file, int, double) { return looptest::readWav(file).data; };
 }
 
-QString beispielPfad(const char* datei)
+QString examplePath(const char* file)
 {
-    return looptest::repoWurzel().filePath(QStringLiteral("asset/loop/") + QLatin1String(datei));
+    return looptest::repoRoot().filePath(QStringLiteral("asset/loop/") + QLatin1String(file));
 }
 
-Loop beispiel(const char* datei)
+Loop example(const char* file)
 {
     Loop loop;
-    REQUIRE(loadLoop(beispielPfad(datei), loop));
+    REQUIRE(loadLoop(examplePath(file), loop));
     loop.sanitize();
     return loop;
 }
 
 /// Die Klaenge zu Namen, ohne Engine — wie der Auftrag sie laedt.
-std::shared_ptr<const Sounds> klaengeZu(const QStringList& namen)
+std::shared_ptr<const Sounds> soundsFor(const QStringList& names)
 {
-    ToneJob auftrag(namen, kRate, ohneEngine());
-    auftrag.computeHere();
-    return std::make_shared<const Sounds>(auftrag.sounds());
+    ToneJob job(names, kRate, withoutEngine());
+    job.computeHere();
+    return std::make_shared<const Sounds>(job.sounds());
 }
 
-ExportResult fuehreAus(const ExportRequest& wunsch)
+ExportResult execute(const ExportRequest& request)
 {
-    ExportJob auftrag(wunsch, ohneEngine());
-    auftrag.wait();
-    REQUIRE(auftrag.finished());
-    REQUIRE(auftrag.result().has_value());
-    return *auftrag.result();
+    ExportJob job(request, withoutEngine());
+    job.wait();
+    REQUIRE(job.finished());
+    REQUIRE(job.result().has_value());
+    return *job.result();
 }
 
-int clipIndex(const Loop& loop, int kanal, const QString& muster)
+int clipIndex(const Loop& loop, int channel, const QString& pattern)
 {
-    const auto& clips = loop.channels[static_cast<std::size_t>(kanal)].clips;
+    const auto& clips = loop.channels[static_cast<std::size_t>(channel)].clips;
     for (std::size_t i = 0; i < clips.size(); ++i)
-        if (clips[i].pattern == muster) return static_cast<int>(i);
+        if (clips[i].pattern == pattern) return static_cast<int>(i);
     return -1;
 }
 
@@ -134,396 +134,396 @@ int clipIndex(const Loop& loop, int kanal, const QString& muster)
 
 TEST_SUITE("Loop Export")
 {
-    TEST_CASE("Loop Export 30c Auftrag: ein Clip — die Datei gleicht der Rechnung Bit fuer Bit")
+    TEST_CASE("Loop Export 30c job: one clip — the file equals the calculation bit for bit")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QCoreApplication app{argc, argv};
-        LeererSpeicher speicher;
+        EmptyCache memory;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        const Loop loop = beispiel("effects_demo.lvloop");
+        const Loop loop = example("effects_demo.lvloop");
         const ClipPlace echo{2, 4};  // Keys, Piano stabs mit Echo
 
-        ExportRequest wunsch;
-        wunsch.art = ExportArt::Clip;
-        wunsch.loop = loop;
-        wunsch.clip = echo;
-        wunsch.file = QDir(tmp.path()).filePath(QStringLiteral("clip.wav"));
-        wunsch.rate = kRate;
-        const ExportResult e = fuehreAus(wunsch);
+        ExportRequest request;
+        request.art = ExportArt::Clip;
+        request.loop = loop;
+        request.clip = echo;
+        request.file = QDir(tmp.path()).filePath(QStringLiteral("clip.wav"));
+        request.rate = kRate;
+        const ExportResult e = execute(request);
         REQUIRE(e.errorText.isEmpty());
         CHECK(e.wav.written);
         CHECK(e.frames > e.clipFrames);  // mit Nachklang
         CHECK(e.bytes == 58 + e.frames * 8);
         CHECK(e.report.isEmpty());
 
-        const InstrumentLookup saiten = instrumentInfo();
-        const std::optional<Waveform> welle =
-            computeClip(loop, echo, kRate, klaengeZu(clipVersion(loop, echo, saiten)->soundNames(saiten)), saiten);
-        REQUIRE(welle.has_value());
-        const std::optional<lumi::audio::WavContent> gelesen = lumi::audio::readWav(wunsch.file);
-        REQUIRE(gelesen.has_value());
-        CHECK(gelesen->rate == kRate);
-        CHECK(gelesen->stereo == welle->sound.data);
+        const InstrumentLookup strings = instrumentInfo();
+        const std::optional<Waveform> waveform =
+            computeClip(loop, echo, kRate, soundsFor(clipVersion(loop, echo, strings)->soundNames(strings)), strings);
+        REQUIRE(waveform.has_value());
+        const std::optional<lumi::audio::WavContent> loaded = lumi::audio::readWav(request.file);
+        REQUIRE(loaded.has_value());
+        CHECK(loaded->rate == kRate);
+        CHECK(loaded->stereo == waveform->sound.data);
 
         // ein zweiter Export laedt alles aus dem Tonspeicher
-        wunsch.file = QDir(tmp.path()).filePath(QStringLiteral("clip2.wav"));
-        ExportJob zweiter(wunsch, ohneEngine());
-        zweiter.wait();
-        CHECK(zweiter.status().tonesDone == zweiter.status().tonesTotal);
-        CHECK(lumi::audio::readWav(wunsch.file)->stereo == welle->sound.data);
+        request.file = QDir(tmp.path()).filePath(QStringLiteral("clip2.wav"));
+        ExportJob second(request, withoutEngine());
+        second.wait();
+        CHECK(second.status().tonesDone == second.status().tonesTotal);
+        CHECK(lumi::audio::readWav(request.file)->stereo == waveform->sound.data);
     }
 
-    TEST_CASE("Loop Export 30c, WX9 a: der ganze Loop — nahtlos und mit Nachklang, Passes, Limiter")
+    TEST_CASE("Loop Export 30c WX9 a: the whole loop — seamless and with tail; Passes; Limiter")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QCoreApplication app{argc, argv};
-        LeererSpeicher speicher;
-        const Loop loop = beispiel("effects_demo.lvloop");
+        EmptyCache memory;
+        const Loop loop = example("effects_demo.lvloop");
         REQUIRE(loop.limiter);
-        const InstrumentLookup saiten = instrumentInfo();
-        const std::int64_t durchlauf = plane(loop, kRate, saiten).passFrames;
+        const InstrumentLookup strings = instrumentInfo();
+        const std::int64_t pass = plane(loop, kRate, strings).passFrames;
 
         // --- nahtlos, zwei Durchlaeufe: genau so lang, unter der Decke, beide gleich
-        const auto nahtlosKlaenge = klaengeZu(loopSoundNames(loop, LoopEnd::Seamless, 2, saiten));
-        const std::optional<Waveform> nahtlos = computeLoop(loop, LoopEnd::Seamless, 2, kRate, nahtlosKlaenge, saiten);
-        REQUIRE(nahtlos.has_value());
-        CHECK(nahtlos->sound.frames() == 2 * durchlauf);
-        CHECK(nahtlos->clipFrames == 2 * durchlauf);
-        CHECK_FALSE(nahtlos->tailTruncated);
-        float spitze = 0.0f;
-        for (const float w : nahtlos->sound.data) spitze = std::max(spitze, std::abs(w));
-        CHECK(spitze <= MasterLimiter::kCeiling + 1e-6f);
-        double abstand = 0.0;
-        for (std::int64_t i = 0; i < 2 * durchlauf; ++i)
-            abstand = std::max(abstand, static_cast<double>(std::abs(nahtlos->sound.data[static_cast<std::size_t>(i)] -
-                                                                     nahtlos->sound.data[static_cast<std::size_t>(i + 2 * durchlauf)])));
-        MESSAGE("nahtlos: groesste Abweichung zwischen den beiden Durchlaeufen " << abstand << ", Spitze " << spitze);
-        CHECK(abstand < 1e-3);
+        const auto seamlessSounds = soundsFor(loopSoundNames(loop, LoopEnd::Seamless, 2, strings));
+        const std::optional<Waveform> seamless = computeLoop(loop, LoopEnd::Seamless, 2, kRate, seamlessSounds, strings);
+        REQUIRE(seamless.has_value());
+        CHECK(seamless->sound.frames() == 2 * pass);
+        CHECK(seamless->clipFrames == 2 * pass);
+        CHECK_FALSE(seamless->tailTruncated);
+        float peak = 0.0f;
+        for (const float w : seamless->sound.data) peak = std::max(peak, std::abs(w));
+        CHECK(peak <= MasterLimiter::kCeiling + 1e-6f);
+        double distance = 0.0;
+        for (std::int64_t i = 0; i < 2 * pass; ++i)
+            distance = std::max(distance, static_cast<double>(std::abs(seamless->sound.data[static_cast<std::size_t>(i)] -
+                                                                     seamless->sound.data[static_cast<std::size_t>(i + 2 * pass)])));
+        MESSAGE("seamless: largest deviation between the two passes " << distance << ", peak " << peak);
+        CHECK(distance < 1e-3);
         // der erste Durchlauf eines Exports aus der Stille klingt am Anfang anders: ihm fehlt der Nachklang
-        const std::optional<Waveform> einmal = computeLoop(loop, LoopEnd::Seamless, 1, kRate, nahtlosKlaenge, saiten);
-        REQUIRE(einmal.has_value());
-        CHECK(einmal->sound.frames() == durchlauf);
+        const std::optional<Waveform> single = computeLoop(loop, LoopEnd::Seamless, 1, kRate, seamlessSounds, strings);
+        REQUIRE(single.has_value());
+        CHECK(single->sound.frames() == pass);
 
         // --- mit Nachklang: die Clips dreimal hintereinander, dahinter Platz
-        const std::optional<Loop> fassung = loopVersion(loop, 3);
-        REQUIRE(fassung.has_value());
-        REQUIRE(fassung->channels.size() == loop.channels.size() + 1);
+        const std::optional<Loop> version = loopVersion(loop, 3);
+        REQUIRE(version.has_value());
+        REQUIRE(version->channels.size() == loop.channels.size() + 1);
         for (std::size_t k = 0; k < loop.channels.size(); ++k)
-            CHECK(fassung->channels[k].clips.size() == 3 * loop.channels[k].clips.size());
-        CHECK_FALSE(fassung->channels.back().an);
-        CHECK(fassung->passBars() > 3 * loop.passBars());
-        const std::optional<Waveform> mitNachklang =
-            computeLoop(loop, LoopEnd::Tail, 2, kRate, klaengeZu(loopSoundNames(loop, LoopEnd::Tail, 2, saiten)), saiten);
-        REQUIRE(mitNachklang.has_value());
-        CHECK(mitNachklang->clipFrames == 2 * durchlauf);
-        CHECK(mitNachklang->sound.frames() > mitNachklang->clipFrames);
-        CHECK_FALSE(mitNachklang->tailTruncated);
-        MESSAGE("mit Nachklang: " << (mitNachklang->sound.frames() - mitNachklang->clipFrames) * 1000 / kRate << " ms hinter zwei Durchlaeufen");
+            CHECK(version->channels[k].clips.size() == 3 * loop.channels[k].clips.size());
+        CHECK_FALSE(version->channels.back().an);
+        CHECK(version->passBars() > 3 * loop.passBars());
+        const std::optional<Waveform> withTail =
+            computeLoop(loop, LoopEnd::Tail, 2, kRate, soundsFor(loopSoundNames(loop, LoopEnd::Tail, 2, strings)), strings);
+        REQUIRE(withTail.has_value());
+        CHECK(withTail->clipFrames == 2 * pass);
+        CHECK(withTail->sound.frames() > withTail->clipFrames);
+        CHECK_FALSE(withTail->tailTruncated);
+        MESSAGE("with tail: " << (withTail->sound.frames() - withTail->clipFrames) * 1000 / kRate << " ms after two passes");
 
         // --- der Auftrag schreibt 16 Bit: genau die Durchlaeufe
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        ExportRequest wunsch;
-        wunsch.art = ExportArt::Loop;
-        wunsch.loop = loop;
-        wunsch.end = LoopEnd::Seamless;
-        wunsch.passes = 2;
-        wunsch.depth = lumi::audio::WavDepth::Pcm16;
-        wunsch.file = QDir(tmp.path()).filePath(QStringLiteral("loop.wav"));
-        wunsch.rate = kRate;
-        const ExportResult e = fuehreAus(wunsch);
+        ExportRequest request;
+        request.art = ExportArt::Loop;
+        request.loop = loop;
+        request.end = LoopEnd::Seamless;
+        request.passes = 2;
+        request.depth = lumi::audio::WavDepth::Pcm16;
+        request.file = QDir(tmp.path()).filePath(QStringLiteral("loop.wav"));
+        request.rate = kRate;
+        const ExportResult e = execute(request);
         REQUIRE(e.errorText.isEmpty());
-        CHECK(e.frames == 2 * durchlauf);
+        CHECK(e.frames == 2 * pass);
         CHECK(e.wav.truncated == 0);  // der Limiter hielt alles unter der Decke
-        CHECK(lumi::audio::readWav(wunsch.file)->depth == lumi::audio::WavDepth::Pcm16);
+        CHECK(lumi::audio::readWav(request.file)->depth == lumi::audio::WavDepth::Pcm16);
     }
 
-    TEST_CASE("Loop Export 30c, WX3 a: ein Loop-Clip des Composers — 24 Bit, Versatz und Laenge")
+    TEST_CASE("Loop Export 30c WX3 a: a loop clip of the Composer — 24 bit; offset and length")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QCoreApplication app{argc, argv};
-        LeererSpeicher speicher;
+        EmptyCache memory;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        const Loop loop = beispiel("effects_demo.lvloop");
-        ExportRequest wunsch;
-        wunsch.art = ExportArt::Excerpt;
-        wunsch.loop = loop;
-        wunsch.offsetMs = 3000.0;
-        wunsch.lengthMs = 7500.0;
-        wunsch.depth = lumi::audio::WavDepth::Pcm24;
-        wunsch.file = QDir(tmp.path()).filePath(QStringLiteral("ausschnitt.wav"));
-        wunsch.rate = kRate;
-        const ExportResult e = fuehreAus(wunsch);
+        const Loop loop = example("effects_demo.lvloop");
+        ExportRequest request;
+        request.art = ExportArt::Excerpt;
+        request.loop = loop;
+        request.offsetMs = 3000.0;
+        request.lengthMs = 7500.0;
+        request.depth = lumi::audio::WavDepth::Pcm24;
+        request.file = QDir(tmp.path()).filePath(QStringLiteral("ausschnitt.wav"));
+        request.rate = kRate;
+        const ExportResult e = execute(request);
         REQUIRE(e.errorText.isEmpty());
         CHECK(e.frames == std::llround(7500.0 * kRate / 1000.0));
         CHECK(e.frames == e.clipFrames);
 
-        const InstrumentLookup saiten = instrumentInfo();
-        const std::optional<Waveform> welle =
-            computeExcerpt(loop, 3000.0, 7500.0, kRate, klaengeZu(loop.soundNames(saiten)), saiten);
-        REQUIRE(welle.has_value());
-        const std::vector<float> gelesen = lumi::audio::readWav(wunsch.file)->stereo;
-        REQUIRE(gelesen.size() == welle->sound.data.size());
-        double abweichung = 0.0;
-        for (std::size_t i = 0; i < gelesen.size(); ++i)
-            abweichung = std::max(abweichung, static_cast<double>(std::abs(gelesen[i] - std::clamp(welle->sound.data[i], -1.0f, 1.0f))));
-        CHECK(abweichung <= 0.5 / 8388607.0 + 1e-7);
+        const InstrumentLookup strings = instrumentInfo();
+        const std::optional<Waveform> waveform =
+            computeExcerpt(loop, 3000.0, 7500.0, kRate, soundsFor(loop.soundNames(strings)), strings);
+        REQUIRE(waveform.has_value());
+        const std::vector<float> loaded = lumi::audio::readWav(request.file)->stereo;
+        REQUIRE(loaded.size() == waveform->sound.data.size());
+        double deviation = 0.0;
+        for (std::size_t i = 0; i < loaded.size(); ++i)
+            deviation = std::max(deviation, static_cast<double>(std::abs(loaded[i] - std::clamp(waveform->sound.data[i], -1.0f, 1.0f))));
+        CHECK(deviation <= 0.5 / 8388607.0 + 1e-7);
     }
 
-    TEST_CASE("Loop Export 30c Auftrag: Abbruch schreibt nichts, ein falscher Ort meldet sich")
+    TEST_CASE("Loop Export 30c job: cancelling writes nothing and a wrong place is reported")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QCoreApplication app{argc, argv};
-        LeererSpeicher speicher;
+        EmptyCache memory;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
 
-        ExportRequest wunsch;
-        wunsch.art = ExportArt::Loop;
-        wunsch.loop = beispiel("tabs_demo.lvloop");  // viele Saitentoene: das Laden dauert
-        wunsch.end = LoopEnd::Tail;
-        wunsch.file = QDir(tmp.path()).filePath(QStringLiteral("abgebrochen.wav"));
-        wunsch.rate = kRate;
+        ExportRequest request;
+        request.art = ExportArt::Loop;
+        request.loop = example("tabs_demo.lvloop");  // viele Saitentoene: das Laden dauert
+        request.end = LoopEnd::Tail;
+        request.file = QDir(tmp.path()).filePath(QStringLiteral("abgebrochen.wav"));
+        request.rate = kRate;
         {
-            ExportJob auftrag(wunsch, ohneEngine());
-            auftrag.abort();
-            auftrag.wait();
-            CHECK(auftrag.status().phase == ExportPhase::Cancelled);
-            CHECK(auftrag.finished());
+            ExportJob job(request, withoutEngine());
+            job.abort();
+            job.wait();
+            CHECK(job.status().phase == ExportPhase::Cancelled);
+            CHECK(job.finished());
         }
-        CHECK_FALSE(QFileInfo::exists(wunsch.file));
+        CHECK_FALSE(QFileInfo::exists(request.file));
 
-        wunsch.loop = beispiel("effects_demo.lvloop");
-        wunsch.art = ExportArt::Clip;
-        wunsch.clip = ClipPlace{2, 4};
-        wunsch.file = QDir(tmp.path()).filePath(QStringLiteral("gibt/es/nicht/x.wav"));
-        ExportJob falsch(wunsch, ohneEngine());
-        falsch.wait();
-        CHECK(falsch.status().phase == ExportPhase::Error);
-        CHECK(falsch.result()->errorText == QStringLiteral("The file could not be written."));
+        request.loop = example("effects_demo.lvloop");
+        request.art = ExportArt::Clip;
+        request.clip = ClipPlace{2, 4};
+        request.file = QDir(tmp.path()).filePath(QStringLiteral("gibt/es/nicht/x.wav"));
+        ExportJob wrongButton(request, withoutEngine());
+        wrongButton.wait();
+        CHECK(wrongButton.status().phase == ExportPhase::Error);
+        CHECK(wrongButton.result()->errorText == QStringLiteral("The file could not be written."));
 
-        wunsch.clip = ClipPlace{2, 5};  // dort liegt keiner
-        ExportJob ohneClip(wunsch, ohneEngine());
-        ohneClip.wait();
-        CHECK(ohneClip.status().phase == ExportPhase::Error);
-        CHECK(ohneClip.result()->errorText == QStringLiteral("The clip is not in the loop any more."));
+        request.clip = ClipPlace{2, 5};  // dort liegt keiner
+        ExportJob withoutClip(request, withoutEngine());
+        withoutClip.wait();
+        CHECK(withoutClip.status().phase == ExportPhase::Error);
+        CHECK(withoutClip.result()->errorText == QStringLiteral("The clip is not in the loop any more."));
     }
 
-    TEST_CASE("Loop Export 30c: der Vorschlag fuer den Dateinamen")
+    TEST_CASE("Loop Export 30c: the suggestion for the file name")
     {
-        const Loop loop = beispiel("effects_demo.lvloop");
-        ExportRequest wunsch;
-        wunsch.loop = loop;
-        wunsch.art = ExportArt::Clip;
-        wunsch.clip = ClipPlace{2, 4};
-        CHECK(exportName(QStringLiteral("effects_demo"), wunsch) == QStringLiteral("effects_demo_Piano stabs_bar5.wav"));
-        wunsch.art = ExportArt::Loop;
-        CHECK(exportName(QStringLiteral("effects_demo"), wunsch) == QStringLiteral("effects_demo.wav"));
-        wunsch.art = ExportArt::Excerpt;
-        wunsch.offsetMs = 72500.0;
-        CHECK(exportName(QStringLiteral("effects_demo"), wunsch) == QStringLiteral("effects_demo_1-13.wav"));
-        wunsch.art = ExportArt::Loop;
-        CHECK(exportName(QStringLiteral("a/b:c?"), wunsch) == QStringLiteral("a_b_c_.wav"));
+        const Loop loop = example("effects_demo.lvloop");
+        ExportRequest request;
+        request.loop = loop;
+        request.art = ExportArt::Clip;
+        request.clip = ClipPlace{2, 4};
+        CHECK(exportName(QStringLiteral("effects_demo"), request) == QStringLiteral("effects_demo_Piano stabs_bar5.wav"));
+        request.art = ExportArt::Loop;
+        CHECK(exportName(QStringLiteral("effects_demo"), request) == QStringLiteral("effects_demo.wav"));
+        request.art = ExportArt::Excerpt;
+        request.offsetMs = 72500.0;
+        CHECK(exportName(QStringLiteral("effects_demo"), request) == QStringLiteral("effects_demo_1-13.wav"));
+        request.art = ExportArt::Loop;
+        CHECK(exportName(QStringLiteral("a/b:c?"), request) == QStringLiteral("a_b_c_.wav"));
         CHECK(depthText(lumi::audio::WavDepth::Pcm24) == QStringLiteral("24-bit"));
     }
 
-    TEST_CASE("Loop Export 30c, WX6 a: das Fenster — Wahl, Export, Ergebnis, gemerkt, Abbruch")
+    TEST_CASE("Loop Export 30c WX6 a: the window — selection; Export; result; remembered; cancel")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
-        LeererSpeicher speicher;
+        OwnSettings settings;
+        EmptyCache memory;
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        QStringList gezeigt;
-        ExportWindow::setFolderRevealerForTests([&gezeigt](const QString& datei) { gezeigt << datei; });
+        QStringList shown;
+        ExportWindow::setFolderRevealerForTests([&shown](const QString& file) { shown << file; });
 
         ExportRequest clip;
         clip.art = ExportArt::Clip;
-        clip.loop = beispiel("effects_demo.lvloop");
+        clip.loop = example("effects_demo.lvloop");
         clip.clip = ClipPlace{2, 4};
         clip.rate = kRate;
-        const QString ziel = QDir(tmp.path()).filePath(QStringLiteral("piano.wav"));
+        const QString target = QDir(tmp.path()).filePath(QStringLiteral("piano.wav"));
         {
-            ExportWindow fenster(clip, QStringLiteral("effects_demo"), QStringLiteral("Keys · Piano stabs, bars 5–8"),
-                                  ohneEngine());
-            CHECK(fenster.windowTitle() == QStringLiteral("Export audio"));
-            CHECK(fenster.findChild<QLabel*>(QStringLiteral("exportClip"))->text() == QStringLiteral("Keys · Piano stabs, bars 5–8"));
-            CHECK(fenster.findChild<QLabel*>(QStringLiteral("exportContains"))->text() ==
+            ExportWindow window(clip, QStringLiteral("effects_demo"), QStringLiteral("Keys · Piano stabs, bars 5–8"),
+                                  withoutEngine());
+            CHECK(window.windowTitle() == QStringLiteral("Export audio"));
+            CHECK(window.findChild<QLabel*>(QStringLiteral("exportClip"))->text() == QStringLiteral("Keys · Piano stabs, bars 5–8"));
+            CHECK(window.findChild<QLabel*>(QStringLiteral("exportContains"))->text() ==
                   QStringLiteral("the clip with its effects, expression and tail — without channel fader and loop volume"));
-            CHECK(fenster.findChild<QSpinBox*>(QStringLiteral("exportPasses")) == nullptr);  // nur beim ganzen Loop
-            auto* datei = fenster.findChild<QLineEdit*>(QStringLiteral("exportFile"));
-            REQUIRE(datei != nullptr);
-            CHECK(datei->text().endsWith(QStringLiteral("effects_demo_Piano stabs_bar5.wav")));
-            CHECK(fenster.findChild<QRadioButton*>(QStringLiteral("exportFormatFloat"))->isChecked());
+            CHECK(window.findChild<QSpinBox*>(QStringLiteral("exportPasses")) == nullptr);  // nur beim ganzen Loop
+            auto* file = window.findChild<QLineEdit*>(QStringLiteral("exportFile"));
+            REQUIRE(file != nullptr);
+            CHECK(file->text().endsWith(QStringLiteral("effects_demo_Piano stabs_bar5.wav")));
+            CHECK(window.findChild<QRadioButton*>(QStringLiteral("exportFormatFloat"))->isChecked());
 
-            datei->setText(QDir::toNativeSeparators(ziel));
-            fenster.findChild<QRadioButton*>(QStringLiteral("exportFormat24"))->setChecked(true);
-            REQUIRE(fenster.start());
-            CHECK_FALSE(fenster.start());  // solange der Auftrag da ist, beginnt kein zweiter
-            fenster.waitForEnd();
-            REQUIRE(fenster.exportResult().has_value());
-            CHECK(fenster.exportResult()->errorText.isEmpty());
-            const QString status = fenster.findChild<QLabel*>(QStringLiteral("exportStatus"))->text();
-            MESSAGE("Ergebnis: " << status.toStdString());
+            file->setText(QDir::toNativeSeparators(target));
+            window.findChild<QRadioButton*>(QStringLiteral("exportFormat24"))->setChecked(true);
+            REQUIRE(window.start());
+            CHECK_FALSE(window.start());  // solange der Auftrag da ist, beginnt kein zweiter
+            window.waitForEnd();
+            REQUIRE(window.exportResult().has_value());
+            CHECK(window.exportResult()->errorText.isEmpty());
+            const QString status = window.findChild<QLabel*>(QStringLiteral("exportStatus"))->text();
+            MESSAGE("Result: " << status.toStdString());
             CHECK(status.startsWith(QStringLiteral("Exported ")));
             CHECK(status.contains(QStringLiteral("(tail ")));
             CHECK(status.contains(QStringLiteral("24-bit")));
-            CHECK(QFileInfo::exists(ziel));
-            auto* ordner = fenster.findChild<QPushButton*>(QStringLiteral("exportShowFolder"));
-            REQUIRE(ordner != nullptr);
-            CHECK_FALSE(ordner->isHidden());
-            CHECK(fenster.findChild<QPushButton*>(QStringLiteral("exportStart"))->isHidden());
-            ordner->click();
-            CHECK(gezeigt == QStringList{QDir::toNativeSeparators(ziel)});
+            CHECK(QFileInfo::exists(target));
+            auto* folder = window.findChild<QPushButton*>(QStringLiteral("exportShowFolder"));
+            REQUIRE(folder != nullptr);
+            CHECK_FALSE(folder->isHidden());
+            CHECK(window.findChild<QPushButton*>(QStringLiteral("exportStart"))->isHidden());
+            folder->click();
+            CHECK(shown == QStringList{QDir::toNativeSeparators(target)});
         }
         // --- gemerkt: Format und Ordner; die Datei gibt es schon
         CHECK(QSettings().value(QStringLiteral("loop/exportFormat")).toString() == QStringLiteral("pcm24"));
         {
-            ExportWindow wieder(clip, QStringLiteral("effects_demo"), QString(), ohneEngine());
-            CHECK(wieder.findChild<QRadioButton*>(QStringLiteral("exportFormat24"))->isChecked());
-            auto* datei = wieder.findChild<QLineEdit*>(QStringLiteral("exportFile"));
-            CHECK(QFileInfo(QDir::fromNativeSeparators(datei->text())).absolutePath() == QFileInfo(ziel).absolutePath());
-            datei->setText(QDir::toNativeSeparators(ziel));
-            CHECK(wieder.findChild<QLabel*>(QStringLiteral("exportStatus"))->text() ==
+            ExportWindow again(clip, QStringLiteral("effects_demo"), QString(), withoutEngine());
+            CHECK(again.findChild<QRadioButton*>(QStringLiteral("exportFormat24"))->isChecked());
+            auto* file = again.findChild<QLineEdit*>(QStringLiteral("exportFile"));
+            CHECK(QFileInfo(QDir::fromNativeSeparators(file->text())).absolutePath() == QFileInfo(target).absolutePath());
+            file->setText(QDir::toNativeSeparators(target));
+            CHECK(again.findChild<QLabel*>(QStringLiteral("exportStatus"))->text() ==
                   QStringLiteral("This file exists and will be replaced."));
         }
 
         // --- der ganze Loop: Ending und Passes, mit Nachklang dreimal
-        ExportRequest ganz = clip;
-        ganz.art = ExportArt::Loop;
+        ExportRequest whole = clip;
+        whole.art = ExportArt::Loop;
         {
-            ExportWindow fenster(ganz, QStringLiteral("effects_demo"), QStringLiteral("effects_demo"), ohneEngine());
-            CHECK(fenster.findChild<QLabel*>(QStringLiteral("exportContains"))->text() ==
+            ExportWindow window(whole, QStringLiteral("effects_demo"), QStringLiteral("effects_demo"), withoutEngine());
+            CHECK(window.findChild<QLabel*>(QStringLiteral("exportContains"))->text() ==
                   QStringLiteral("the whole loop as you hear it here — with faders, loop volume and limiter"));
-            auto* nahtlos = fenster.findChild<QRadioButton*>(QStringLiteral("exportSeamless"));
-            auto* nachklang = fenster.findChild<QRadioButton*>(QStringLiteral("exportWithTail"));
-            auto* passes = fenster.findChild<QSpinBox*>(QStringLiteral("exportPasses"));
-            REQUIRE(nahtlos != nullptr);
-            REQUIRE(nachklang != nullptr);
+            auto* seamless = window.findChild<QRadioButton*>(QStringLiteral("exportSeamless"));
+            auto* tail = window.findChild<QRadioButton*>(QStringLiteral("exportWithTail"));
+            auto* passes = window.findChild<QSpinBox*>(QStringLiteral("exportPasses"));
+            REQUIRE(seamless != nullptr);
+            REQUIRE(tail != nullptr);
             REQUIRE(passes != nullptr);
-            CHECK(nahtlos->isChecked());
+            CHECK(seamless->isChecked());
             CHECK(passes->value() == 1);
             CHECK(passes->maximum() == kPassesMax);
-            nachklang->setChecked(true);
+            tail->setChecked(true);
             passes->setValue(3);
-            fenster.findChild<QLineEdit*>(QStringLiteral("exportFile"))
+            window.findChild<QLineEdit*>(QStringLiteral("exportFile"))
                 ->setText(QDir::toNativeSeparators(QDir(tmp.path()).filePath(QStringLiteral("ganz"))));
-            REQUIRE(fenster.start());
-            fenster.waitForEnd();
-            REQUIRE(fenster.exportResult().has_value());
-            CHECK(fenster.exportResult()->errorText.isEmpty());
+            REQUIRE(window.start());
+            window.waitForEnd();
+            REQUIRE(window.exportResult().has_value());
+            CHECK(window.exportResult()->errorText.isEmpty());
             CHECK(QFileInfo::exists(QDir(tmp.path()).filePath(QStringLiteral("ganz.wav"))));  // .wav kommt dazu
-            CHECK(fenster.findChild<QLabel*>(QStringLiteral("exportStatus"))->text().contains(QStringLiteral("(tail ")));
+            CHECK(window.findChild<QLabel*>(QStringLiteral("exportStatus"))->text().contains(QStringLiteral("(tail ")));
         }
         CHECK(QSettings().value(QStringLiteral("loop/exportEnding")).toString() == QStringLiteral("tail"));
         CHECK(QSettings().value(QStringLiteral("loop/exportPasses")).toInt() == 3);
 
         // --- Cancel waehrend des Exports: das Fenster bleibt, geschrieben wird nichts
         toneCache().clear();
-        ExportRequest lang = ganz;
-        lang.loop = beispiel("tabs_demo.lvloop");
+        ExportRequest longLength = whole;
+        longLength.loop = example("tabs_demo.lvloop");
         {
-            ExportWindow fenster(lang, QStringLiteral("tabs_demo"), QStringLiteral("tabs_demo"), ohneEngine());
-            const QString abgebrochen = QDir(tmp.path()).filePath(QStringLiteral("abgebrochen.wav"));
-            fenster.findChild<QLineEdit*>(QStringLiteral("exportFile"))->setText(QDir::toNativeSeparators(abgebrochen));
-            REQUIRE(fenster.start());
-            fenster.findChild<QPushButton*>(QStringLiteral("exportCancel"))->click();
-            fenster.waitForEnd();
-            CHECK(fenster.findChild<QLabel*>(QStringLiteral("exportStatus"))->text() ==
+            ExportWindow window(longLength, QStringLiteral("tabs_demo"), QStringLiteral("tabs_demo"), withoutEngine());
+            const QString cancelled = QDir(tmp.path()).filePath(QStringLiteral("abgebrochen.wav"));
+            window.findChild<QLineEdit*>(QStringLiteral("exportFile"))->setText(QDir::toNativeSeparators(cancelled));
+            REQUIRE(window.start());
+            window.findChild<QPushButton*>(QStringLiteral("exportCancel"))->click();
+            window.waitForEnd();
+            CHECK(window.findChild<QLabel*>(QStringLiteral("exportStatus"))->text() ==
                   QStringLiteral("Export cancelled — nothing was written."));
-            CHECK_FALSE(QFileInfo::exists(abgebrochen));
-            CHECK_FALSE(fenster.findChild<QPushButton*>(QStringLiteral("exportStart"))->isHidden());
+            CHECK_FALSE(QFileInfo::exists(cancelled));
+            CHECK_FALSE(window.findChild<QPushButton*>(QStringLiteral("exportStart"))->isHidden());
         }
         ExportWindow::setFolderRevealerForTests({});
     }
 
-    TEST_CASE("Loop Export 30c, WX6 a, WX8 a: ueber das Loop-Panel und den Composer")
+    TEST_CASE("Loop Export 30c WX6 a and WX8 a: through the Loop panel and the Composer")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
-        LeererSpeicher speicher;
+        OwnSettings settings;
+        EmptyCache memory;
         // jedes Fenster Export audio wird gefangen und nicht gezeigt
         QStringList clips;
-        QStringList enthalten;
+        QStringList contained;
         lumi::ui::setDialogObserverForTests([&](QDialog& d) {
-            if (auto* fenster = qobject_cast<ExportWindow*>(&d))
+            if (auto* window = qobject_cast<ExportWindow*>(&d))
             {
-                clips << fenster->findChild<QLabel*>(QStringLiteral("exportClip"))->text();
-                enthalten << fenster->findChild<QLabel*>(QStringLiteral("exportContains"))->text();
+                clips << window->findChild<QLabel*>(QStringLiteral("exportClip"))->text();
+                contained << window->findChild<QLabel*>(QStringLiteral("exportContains"))->text();
             }
             return static_cast<int>(QDialog::Rejected);
         });
 
         // --- das Loop-Panel: der Knopf in der Datei-Zeile und der Eintrag am Clip
-        ServiceContainer dienste;
+        ServiceContainer services;
         {
-            LoopPanel panel(dienste);  // nicht gezeigt
+            LoopPanel panel(services);  // nicht gezeigt
             panel.resize(900, 300);
-            auto* knopf = panel.findChild<QPushButton*>(QStringLiteral("loopExportAudio"));
-            REQUIRE(knopf != nullptr);
-            CHECK(knopf->text() == QStringLiteral("Export audio..."));
+            auto* button = panel.findChild<QPushButton*>(QStringLiteral("loopExportAudio"));
+            REQUIRE(button != nullptr);
+            CHECK(button->text() == QStringLiteral("Export audio..."));
             CHECK_FALSE(panel.openExport());  // noch kein Loop
-            REQUIRE(panel.load(beispielPfad("effects_demo.lvloop")));
-            knopf->click();
+            REQUIRE(panel.load(examplePath("effects_demo.lvloop")));
+            button->click();
             CHECK(clips == QStringList{QStringLiteral("effects_demo")});
-            CHECK(enthalten.back().startsWith(QStringLiteral("the whole loop")));
+            CHECK(contained.back().startsWith(QStringLiteral("the whole loop")));
 
-            BarRuler& achse = *panel.barRuler();
-            achse.resize(900, 220);
-            const Loop& loop = achse.loop();
+            BarRuler& axis = *panel.barRuler();
+            axis.resize(900, 220);
+            const Loop& loop = axis.loop();
             const int piano = clipIndex(loop, 2, QStringLiteral("Piano stabs"));
             REQUIRE(piano >= 0);
             const LoopClip& c = loop.channels[2].clips[static_cast<std::size_t>(piano)];
-            achse.select(2, piano);
-            REQUIRE(achse.requestExport());
+            axis.select(2, piano);
+            REQUIRE(axis.requestExport());
             CHECK(clips.back() == QStringLiteral("Keys · Piano stabs, bars %1–%2").arg(c.startBar + 1).arg(c.startBar + loop.clipBars(c)));
-            CHECK(enthalten.back().startsWith(QStringLiteral("the clip with its effects")));
+            CHECK(contained.back().startsWith(QStringLiteral("the clip with its effects")));
         }
 
         // --- der Composer: der Eintrag am Loop-Clip, auch ohne Edit, und das Fenster dazu
         using namespace lumi::composer;
         Composition k = newComposition();
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
-        REQUIRE(insertSong(k, 1, beispielPfad("effects_demo.lvloop"), 10000, 20000) == 0);
-        ComposerPanel panel(dienste);
+        REQUIRE(insertSong(k, 1, examplePath("effects_demo.lvloop"), 10000, 20000) == 0);
+        ComposerPanel panel(services);
         panel.timeline()->resize(900, 320);
         panel.timeline()->setComposition(k, true);
         (void)panel.timeline()->grab();
-        QStringList namen;
-        lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
-            QAction* exportEintrag = nullptr;
-            for (QAction* a : menue.actions())
+        QStringList names;
+        lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+            QAction* exportEntry = nullptr;
+            for (QAction* a : menu.actions())
             {
-                namen << a->objectName();
-                if (a->objectName() == QStringLiteral("composerExportLoopAudio")) exportEintrag = a;
+                names << a->objectName();
+                if (a->objectName() == QStringLiteral("composerExportLoopAudio")) exportEntry = a;
             }
-            return exportEintrag;
+            return exportEntry;
         });
-        Timeline& achse = *panel.timeline();
-        REQUIRE_FALSE(achse.edit());
-        const QPoint ort(achse.xOf(20000), achse.yOfRow(1) + 4);
-        QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, achse.mapToGlobal(ort));
-        QCoreApplication::sendEvent(&achse, &ereignis);
-        CHECK(namen.contains(QStringLiteral("composerExportLoopAudio")));
+        Timeline& axis = *panel.timeline();
+        REQUIRE_FALSE(axis.edit());
+        const QPoint place(axis.xOf(20000), axis.yOfRow(1) + 4);
+        QContextMenuEvent event(QContextMenuEvent::Mouse, place, axis.mapToGlobal(place));
+        QCoreApplication::sendEvent(&axis, &event);
+        CHECK(names.contains(QStringLiteral("composerExportLoopAudio")));
         REQUIRE(clips.size() == 3);
         CHECK(clips.back().startsWith(QStringLiteral("effects_demo in ")));
-        CHECK(enthalten.back() ==
+        CHECK(contained.back() ==
               QStringLiteral("the loop from 0:00 for 0:20, with its faders — without the composition's gain, fades and limiter"));
         CHECK_FALSE(panel.openLoopExport(0, 0));  // kein Audio-Kanal
         lumi::ui::setMenuObserverForTests({});

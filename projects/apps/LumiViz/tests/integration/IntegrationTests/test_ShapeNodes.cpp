@@ -56,56 +56,56 @@ namespace
 
 /// Eine feste Rechenarbeit, gegen die sich eine Messung vergleichen laesst:
 /// drosselt der Rechner, dauert auch sie laenger (S106).
-double taktprobeMs()
+double clockProbeMs()
 {
     const auto start = std::chrono::steady_clock::now();
-    volatile double summe = 0.0;
-    for (int i = 1; i <= 4'000'000; ++i) summe = summe + std::sqrt(static_cast<double>(i));
+    volatile double sum = 0.0;
+    for (int i = 1; i <= 4'000'000; ++i) sum = sum + std::sqrt(static_cast<double>(i));
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 }
 
-QPainterPath quadrat(double links = 0.0, double oben = 0.0, double kante = 100.0)
+QPainterPath square(double left = 0.0, double top = 0.0, double edge = 100.0)
 {
-    QPainterPath pfad;
-    pfad.moveTo(links, oben);
-    pfad.lineTo(links + kante, oben);
-    pfad.lineTo(links + kante, oben + kante);
-    pfad.lineTo(links, oben + kante);
-    pfad.closeSubpath();
-    return pfad;
+    QPainterPath filePath;
+    filePath.moveTo(left, top);
+    filePath.lineTo(left + edge, top);
+    filePath.lineTo(left + edge, top + edge);
+    filePath.lineTo(left, top + edge);
+    filePath.closeSubpath();
+    return filePath;
 }
 
 /// Zwei Quadrate nebeneinander: links Kennung 1 (blau), rechts Kennung 2 (rot).
 /// Der Rahmen ist 300 breit und 100 hoch — eingepasst liegt das linke um
 /// x = −2/3, das rechte um x = +2/3, beide mit der Kante 2/3.
-Drawing zweiQuadrate()
+Drawing twoSquares()
 {
     Drawing z;
     z.title = QStringLiteral("Two squares");
-    REQUIRE(z.newContour(quadrat(0.0), QStringLiteral("Left"), QStringLiteral("#0000ff")) == 1);
-    REQUIRE(z.newContour(quadrat(200.0), QStringLiteral("Right"), QStringLiteral("#ff0000")) == 2);
+    REQUIRE(z.newContour(square(0.0), QStringLiteral("Left"), QStringLiteral("#0000ff")) == 1);
+    REQUIRE(z.newContour(square(200.0), QStringLiteral("Right"), QStringLiteral("#ff0000")) == 2);
     return z;
 }
 
 /// Der Ordner der eigenen Zeichnungen fuer einen Fall; danach wieder der echte.
-struct EigenerOrdner
+struct OwnFolder
 {
     QTemporaryDir tmp;
-    EigenerOrdner()
+    OwnFolder()
     {
         REQUIRE(tmp.isValid());
         setOwnContourFolderForTests(QDir(tmp.path()).filePath(QStringLiteral("contours")));
     }
-    ~EigenerOrdner() { setOwnContourFolderForTests(QString()); }
+    ~OwnFolder() { setOwnContourFolderForTests(QString()); }
 };
 
 /// Ein GL-Kontext ohne Fenster; `ok` = false, wo es keinen gibt (dann meldet der Fall es).
-struct GlOhneFenster
+struct GlWithoutWindow
 {
     QOpenGLContext ctx;
     QOffscreenSurface surface;
     bool ok = false;
-    GlOhneFenster()
+    GlWithoutWindow()
     {
         QSurfaceFormat fmt;
         fmt.setVersion(3, 3);
@@ -118,62 +118,62 @@ struct GlOhneFenster
     }
 };
 
-constexpr int kBild = 128;
+constexpr int kImage = 128;
 
-double hell(const QImage& bild, int x, int y)
+double bright(const QImage& image, int x, int y)
 {
-    const QColor c = bild.pixelColor(x, y);
+    const QColor c = image.pixelColor(x, y);
     return std::max({c.redF(), c.greenF(), c.blueF()});
 }
 
 /// Wie viele Pixel des Ausschnitts leuchten.
-int leuchtend(const QImage& bild, int x0, int y0, int x1, int y1)
+int litPixels(const QImage& image, int x0, int y0, int x1, int y1)
 {
-    int zahl = 0;
+    int number = 0;
     for (int y = y0; y < y1; ++y)
         for (int x = x0; x < x1; ++x)
-            if (hell(bild, x, y) > 0.2) ++zahl;
-    return zahl;
+            if (bright(image, x, y) > 0.2) ++number;
+    return number;
 }
-int leuchtend(const QImage& bild) { return leuchtend(bild, 0, 0, bild.width(), bild.height()); }
+int litPixels(const QImage& image) { return litPixels(image, 0, 0, image.width(), image.height()); }
 
 /// Leuchtet es in der Naehe dieser Stelle (ein Pixel Spiel fuer die Linienbreite)?
-bool leuchtetBei(const QImage& bild, int x, int y) { return leuchtend(bild, x - 2, y - 2, x + 3, y + 3) > 0; }
+bool glowsAt(const QImage& image, int x, int y) { return litPixels(image, x - 2, y - 2, x + 3, y + 3) > 0; }
 
 /// Die Kette Clear -> Shape.
-ChainNode kette(const ShapeParams& shape)
+ChainNode chain(const ShapeParams& shape)
 {
     ChainNode root;
     root.params = ListParams{};
     ChainNode clear;
     clear.params = ClearParams{};
-    ChainNode knoten;
-    knoten.params = shape;
+    ChainNode nodes;
+    nodes.params = shape;
     root.children.push_back(std::move(clear));
-    root.children.push_back(std::move(knoten));
+    root.children.push_back(std::move(nodes));
     return root;
 }
 
 /// Die kuerzeste von drei Messungen, mit der laengsten Taktprobe daneben.
-template <typename Arbeit>
-void messe(const std::string& name, Arbeit&& arbeit)
+template <typename Work>
+void measure(const std::string& name, Work&& work)
 {
-    double bester = 1.0e30;
-    double takt = 0.0;
-    for (int lauf = 0; lauf < 3; ++lauf)
+    double best = 1.0e30;
+    double bar = 0.0;
+    for (int run = 0; run < 3; ++run)
     {
-        takt = std::max(takt, taktprobeMs());
+        bar = std::max(bar, clockProbeMs());
         const auto start = std::chrono::steady_clock::now();
-        arbeit();
-        bester = std::min(
-            bester, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        work();
+        best = std::min(
+            best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
     }
-    MESSAGE(name << ": " << bester << " ms je Bild (Taktprobe " << takt << " ms)");
+    MESSAGE(name << ": " << best << " ms per frame (clock probe " << bar << " ms)");
 }
 
 }  // namespace
 
-TEST_CASE("Shape Knoten Messung: Per point und die Form je Bild")
+TEST_CASE("Shape node measurement: Per point and the shape per frame")
 {
     // --- Per point: das Skript von Wave Outline und Rainbow Outline zusammen, je Punkt
     //     vier Werte hinein und sechs heraus — wie es der Knoten taete
@@ -182,11 +182,11 @@ TEST_CASE("Shape Knoten Messung: Per point und die Form je Bild")
                                 "green=0.5+0.5*sin(i*6.283+2.094); blue=0.5+0.5*sin(i*6.283+4.189);");
     REQUIRE_MESSAGE(host.compileAll(), host.lastError());
     auto& engine = host.engine();
-    const auto perPoint = [&](int punkte) {
-        double summe = 0.0;
-        for (int p = 0; p < punkte; ++p)
+    const auto perPoint = [&](int points) {
+        double sum = 0.0;
+        for (int p = 0; p < points; ++p)
         {
-            const double i = static_cast<double>(p) / punkte;
+            const double i = static_cast<double>(p) / points;
             engine.setNumber("i", i);
             engine.setNumber("x", std::cos(i * 6.283));
             engine.setNumber("y", std::sin(i * 6.283));
@@ -197,36 +197,36 @@ TEST_CASE("Shape Knoten Messung: Per point und die Form je Bild")
             engine.setNumber("blue", 1.0);
             engine.setNumber("skip", 0.0);
             host.run(Slot::Point);
-            summe += engine.number("x") + engine.number("y") + engine.number("red") + engine.number("green") +
+            sum += engine.number("x") + engine.number("y") + engine.number("red") + engine.number("green") +
                      engine.number("blue") + engine.number("skip");
         }
-        return summe;
+        return sum;
     };
-    double halt = 0.0;
-    for (const int punkte : {512, 4096, 4 * 4096})
-        messe("Per point, " + std::to_string(punkte) + " Punkte", [&] { halt += perPoint(punkte); });
-    CHECK(std::isfinite(halt));
+    double support = 0.0;
+    for (const int points : {512, 4096, 4 * 4096})
+        measure("Per point, " + std::to_string(points) + " Punkte", [&] { support += perPoint(points); });
+    CHECK(std::isfinite(support));
 
     // --- die Form: umriss rechnet je Punkt jede Harmonische
-    const Series r = series(normalized(sample(quadrat())));
+    const Series r = series(normalized(sample(square())));
     REQUIRE(r.harmonics() == kHarmonicsMax);
-    std::size_t punkteGesamt = 0;
-    for (const int punkte : {512, 4096})
-        for (const double harmonische : {16.0, 64.0, 512.0})
-            messe("umriss, " + std::to_string(punkte) + " Punkte, " + std::to_string(static_cast<int>(harmonische)) +
+    std::size_t pointsTotal = 0;
+    for (const int points : {512, 4096})
+        for (const double harmonics : {16.0, 64.0, 512.0})
+            measure("umriss, " + std::to_string(points) + " Punkte, " + std::to_string(static_cast<int>(harmonics)) +
                       " Harmonics",
-                  [&] { punkteGesamt += outline(r, harmonische, punkte).size(); });
-    CHECK(punkteGesamt > 0);
+                  [&] { pointsTotal += outline(r, harmonics, points).size(); });
+    CHECK(pointsTotal > 0);
 }
 
-TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist — Umriss und Kreise")
+TEST_CASE("Shape draw shape: fitted together — which contour is meant — outline and circles")
 {
-    Drawing zeichnung = zweiQuadrate();
-    DrawShape form = drawShape(zeichnung);
+    Drawing drawing = twoSquares();
+    DrawShape form = drawShape(drawing);
     REQUIRE(form.contours.size() == 2);
 
     // --- alle Konturen liegen gemeinsam in −1 … 1, jede an ihrer Stelle
-    const auto rahmen = [](const DrawContour& k) {
+    const auto frame = [](const DrawContour& k) {
         double l = 9.0, r = -9.0, u = 9.0, o = -9.0;
         for (const Point& p : k.points)
         {
@@ -237,14 +237,14 @@ TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist
         }
         return std::array<double, 4>{l, r, u, o};
     };
-    const auto links = rahmen(form.contours[0]);
-    const auto rechts = rahmen(form.contours[1]);
-    CHECK(links[0] == doctest::Approx(-1.0));
-    CHECK(links[1] == doctest::Approx(-1.0 / 3.0));
-    CHECK(rechts[0] == doctest::Approx(1.0 / 3.0));
-    CHECK(rechts[1] == doctest::Approx(1.0));
-    CHECK(links[2] == doctest::Approx(-1.0 / 3.0));
-    CHECK(links[3] == doctest::Approx(1.0 / 3.0));
+    const auto left = frame(form.contours[0]);
+    const auto right = frame(form.contours[1]);
+    CHECK(left[0] == doctest::Approx(-1.0));
+    CHECK(left[1] == doctest::Approx(-1.0 / 3.0));
+    CHECK(right[0] == doctest::Approx(1.0 / 3.0));
+    CHECK(right[1] == doctest::Approx(1.0));
+    CHECK(left[2] == doctest::Approx(-1.0 / 3.0));
+    CHECK(left[3] == doctest::Approx(1.0 / 3.0));
     // die Farbe kommt aus der Datei
     CHECK(form.contours[0].blue == doctest::Approx(1.0f));
     CHECK(form.contours[0].red == doctest::Approx(0.0f));
@@ -254,21 +254,21 @@ TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist
     CHECK(addressedContours(form, 0) == std::vector<std::size_t>{0, 1});
     CHECK(addressedContours(form, 2) == std::vector<std::size_t>{1});
     CHECK(addressedContours(form, 7).empty());
-    zeichnung.contours[1].selected = false;
-    DrawShape ohneHaken = drawShape(zeichnung);
-    CHECK(addressedContours(ohneHaken, 0) == std::vector<std::size_t>{0});
-    CHECK(addressedContours(ohneHaken, 2) == std::vector<std::size_t>{1});  // beim Namen genannt: auch ohne Haken
+    drawing.contours[1].selected = false;
+    DrawShape withoutCheckBox = drawShape(drawing);
+    CHECK(addressedContours(withoutCheckBox, 0) == std::vector<std::size_t>{0});
+    CHECK(addressedContours(withoutCheckBox, 2) == std::vector<std::size_t>{1});  // beim Namen genannt: auch ohne Haken
     // ohne Haken steht die andere trotzdem, wo sie stand
-    CHECK(rahmen(ohneHaken.contours[0])[0] == doctest::Approx(-1.0));
+    CHECK(frame(withoutCheckBox.contours[0])[0] == doctest::Approx(-1.0));
     // eine leere Zeichnung ergibt eine leere Form
     CHECK(drawShape(Drawing{}).empty());
 
     // --- der Umriss: mit vielen Teiltoenen das Quadrat an seiner Stelle
     DrawContour& k = form.contours[1];
-    const std::vector<Point>& fein = outlineOf(k, 512.0, 256);
-    REQUIRE(fein.size() == 256);
+    const std::vector<Point>& fine = outlineOf(k, 512.0, 256);
+    REQUIRE(fine.size() == 256);
     double l = 9.0, r = -9.0;
-    for (const Point& p : fein)
+    for (const Point& p : fine)
     {
         l = std::min(l, p.real());
         r = std::max(r, p.real());
@@ -276,47 +276,47 @@ TEST_CASE("Shape Zeichenform: gemeinsam eingepasst — welche Kontur gemeint ist
     CHECK(l == doctest::Approx(1.0 / 3.0).epsilon(0.02));
     CHECK(r == doctest::Approx(1.0).epsilon(0.02));
     // gemerkt: dieselben Werte, dieselbe Liste; ein anderer Wert rechnet neu
-    const Point* davor = fein.data();
-    CHECK(outlineOf(k, 512.0, 256).data() == davor);
-    const Point erster = fein.front();
-    CHECK(outlineOf(k, 1.0, 256).front() != erster);
+    const Point* before = fine.data();
+    CHECK(outlineOf(k, 512.0, 256).data() == before);
+    const Point first = fine.front();
+    CHECK(outlineOf(k, 1.0, 256).front() != first);
     CHECK(outlineOf(k, 1.0, 64).size() == 64);
     // mit einem Teilton ist das Quadrat ein Kreis um seine Mitte
-    const std::vector<Point>& kreis = outlineOf(k, 1.0, 64);
-    const Point mitte{2.0 / 3.0, 0.0};
-    const double radius = std::abs(kreis.front() - mitte);
+    const std::vector<Point>& circle = outlineOf(k, 1.0, 64);
+    const Point center{2.0 / 3.0, 0.0};
+    const double radius = std::abs(circle.front() - center);
     CHECK(radius > 0.3);
-    for (const Point& p : kreis) CHECK(std::abs(p - mitte) == doctest::Approx(radius).epsilon(0.001));
+    for (const Point& p : circle) CHECK(std::abs(p - center) == doctest::Approx(radius).epsilon(0.001));
 
     // --- die Kreise: jeder sitzt auf dem vorigen, die Spitze ist der Punkt des Umrisses
-    for (const double umlauf : {0.0, 0.3, 0.77})
+    for (const double roundTrip : {0.0, 0.3, 0.77})
     {
-        const PhasorImage bild = phasorImage(k, umlauf, 8.0);
-        REQUIRE(bild.circles.size() == 16);  // +1, −1, … +8, −8
-        REQUIRE(bild.arms.size() == 17);
-        CHECK(std::abs(bild.arms.front() - mitte) < 1.0e-9);
-        for (std::size_t n = 0; n < bild.circles.size(); ++n)
+        const PhasorImage image = phasorImage(k, roundTrip, 8.0);
+        REQUIRE(image.circles.size() == 16);  // +1, −1, … +8, −8
+        REQUIRE(image.arms.size() == 17);
+        CHECK(std::abs(image.arms.front() - center) < 1.0e-9);
+        for (std::size_t n = 0; n < image.circles.size(); ++n)
         {
-            CHECK(std::abs(bild.circles[n].center - bild.arms[n]) < 1.0e-12);
-            CHECK(bild.circles[n].radius == doctest::Approx(std::abs(bild.arms[n + 1] - bild.arms[n])));
+            CHECK(std::abs(image.circles[n].center - image.arms[n]) < 1.0e-12);
+            CHECK(image.circles[n].radius == doctest::Approx(std::abs(image.arms[n + 1] - image.arms[n])));
         }
-        CHECK(std::abs(bild.arms.back() - value(k.series, umlauf, 8.0, true)) < 1.0e-9);
+        CHECK(std::abs(image.arms.back() - value(k.series, roundTrip, 8.0, true)) < 1.0e-9);
     }
     // Harmonics laeuft weich: bei 2,5 spielt das dritte Paar halb mit
-    const PhasorImage halb = phasorImage(k, 0.1, 2.5);
-    const PhasorImage ganz = phasorImage(k, 0.1, 3.0);
-    REQUIRE(halb.circles.size() == 6);
-    CHECK(halb.circles[4].radius == doctest::Approx(ganz.circles[4].radius * 0.5));
+    const PhasorImage half = phasorImage(k, 0.1, 2.5);
+    const PhasorImage whole = phasorImage(k, 0.1, 3.0);
+    REQUIRE(half.circles.size() == 6);
+    CHECK(half.circles[4].radius == doctest::Approx(whole.circles[4].radius * 0.5));
 }
 
-TEST_CASE("Shape Knoten: die Datei — Vorgaben, Hin und Zurueck, Grenzen, die Feldtabelle")
+TEST_CASE("Shape node: the file — defaults; there and back; limits; the field table")
 {
     CHECK(effectTypeKey(EffectParams{ShapeParams{}}) == "shape");
     CHECK(std::string(effectTypeName(EffectParams{ShapeParams{}})) == "Shape");
 
     ChainNode root;
     root.params = ListParams{};
-    ChainNode blatt;
+    ChainNode leaf;
     ShapeParams sp;
     sp.shape = "user:mein_herz";
     sp.contour = 3;
@@ -336,11 +336,11 @@ TEST_CASE("Shape Knoten: die Datei — Vorgaben, Hin und Zurueck, Grenzen, die F
     sp.frameCode = "t=t+1";
     sp.beatCode = "size=100";
     sp.pointCode = "x=x*2";
-    blatt.params = sp;
-    root.children.push_back(blatt);
-    const ChainNode zurueck = chainFromJson(chainToJson(root), nullptr);
-    REQUIRE(zurueck.children.size() == 1);
-    const auto& p = std::get<ShapeParams>(zurueck.children[0].params);
+    leaf.params = sp;
+    root.children.push_back(leaf);
+    const ChainNode back = chainFromJson(chainToJson(root), nullptr);
+    REQUIRE(back.children.size() == 1);
+    const auto& p = std::get<ShapeParams>(back.children[0].params);
     CHECK(p.shape == "user:mein_herz");
     CHECK(p.contour == 3);
     CHECK(p.harmonics == doctest::Approx(12.5f));
@@ -362,24 +362,24 @@ TEST_CASE("Shape Knoten: die Datei — Vorgaben, Hin und Zurueck, Grenzen, die F
 
     // --- was ausserhalb liegt, kommt in seine Grenzen; was fehlt, ist die Vorgabe
     {
-        QJsonObject datei = chainToJson(root);
-        QJsonObject wurzel = datei.value(QStringLiteral("root")).toObject();
-        QJsonArray kinder = wurzel.value(QStringLiteral("children")).toArray();
-        REQUIRE(kinder.size() == 1);
-        QJsonObject knoten = kinder[0].toObject();
-        knoten[QStringLiteral("harmonics")] = 9999;
-        knoten[QStringLiteral("points")] = 3;
-        knoten[QStringLiteral("size")] = -5;
-        knoten[QStringLiteral("lineBlend")] = 42;
-        knoten[QStringLiteral("contour")] = -4;
-        knoten.remove(QStringLiteral("speed"));
-        knoten.remove(QStringLiteral("shape"));
-        kinder[0] = knoten;
-        wurzel[QStringLiteral("children")] = kinder;
-        datei[QStringLiteral("root")] = wurzel;
-        const ChainNode gelesen = chainFromJson(datei, nullptr);
-        REQUIRE(gelesen.children.size() == 1);
-        const auto& q = std::get<ShapeParams>(gelesen.children[0].params);
+        QJsonObject file = chainToJson(root);
+        QJsonObject rootNode = file.value(QStringLiteral("root")).toObject();
+        QJsonArray children = rootNode.value(QStringLiteral("children")).toArray();
+        REQUIRE(children.size() == 1);
+        QJsonObject nodes = children[0].toObject();
+        nodes[QStringLiteral("harmonics")] = 9999;
+        nodes[QStringLiteral("points")] = 3;
+        nodes[QStringLiteral("size")] = -5;
+        nodes[QStringLiteral("lineBlend")] = 42;
+        nodes[QStringLiteral("contour")] = -4;
+        nodes.remove(QStringLiteral("speed"));
+        nodes.remove(QStringLiteral("shape"));
+        children[0] = nodes;
+        rootNode[QStringLiteral("children")] = children;
+        file[QStringLiteral("root")] = rootNode;
+        const ChainNode loaded = chainFromJson(file, nullptr);
+        REQUIRE(loaded.children.size() == 1);
+        const auto& q = std::get<ShapeParams>(loaded.children[0].params);
         CHECK(q.harmonics == doctest::Approx(512.0f));
         CHECK(q.points == 16);
         CHECK(q.size == doctest::Approx(1.0f));
@@ -390,284 +390,284 @@ TEST_CASE("Shape Knoten: die Datei — Vorgaben, Hin und Zurueck, Grenzen, die F
     }
 
     // --- die Feldtabelle: eigener Skript-Host, jeder Regler ist Skriptvariable
-    const fieldtable::Type* typ = fieldtable::type(EffectParams{ShapeParams{}});
-    REQUIRE(typ != nullptr);
-    CHECK(typ->carrier == fieldtable::Carrier::OwnHost);
+    const fieldtable::Type* type = fieldtable::type(EffectParams{ShapeParams{}});
+    REQUIRE(type != nullptr);
+    CHECK(type->carrier == fieldtable::Carrier::OwnHost);
     for (const char* name : {"contour", "harmonics", "points", "linewidth", "xshift", "yshift", "size", "rotation",
                              "useowncolor", "color", "lineblend", "showcircles", "speed"})
     {
         CAPTURE(name);
-        const bool da = std::any_of(typ->fields.begin(), typ->fields.end(),
+        const bool da = std::any_of(type->fields.begin(), type->fields.end(),
                                     [name](const fieldtable::Field& f) { return f.name == name; });
         CHECK(da);
     }
     // aus dem Feld Frame steuerbar: kein Feld baut etwas Teures neu
-    for (const fieldtable::Field& f : typ->fields) CHECK(f.fieldClass == fieldtable::FieldClass::Live);
+    for (const fieldtable::Field& f : type->fields) CHECK(f.fieldClass == fieldtable::FieldClass::Live);
 }
 
-TEST_CASE("Shape Knoten im Bild: Lage, Groesse, Drehung, Farbe, Contour, die Skriptfelder, Show circles")
+TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; the script fields; Show circles")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
     static char* argv[] = {arg0, nullptr};
     QGuiApplication app(argc, argv);
-    GlOhneFenster gl;
+    GlWithoutWindow gl;
     if (!gl.ok)
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — uebersprungen");
+        MESSAGE("No GL context possible (headless?) — skipped");
         return;
     }
 
     // Zwei eigene Zeichnungen im Wegwerf-Ordner: ein rotes Quadrat, zwei Quadrate nebeneinander
-    EigenerOrdner ordner;
+    OwnFolder folder;
     {
-        Drawing eins;
-        REQUIRE(eins.newContour(quadrat(), QStringLiteral("Square"), QStringLiteral("#ff0000")) == 1);
-        REQUIRE(saveOwnDrawing(eins, QStringLiteral("quadrat")));
-        Drawing zwei = zweiQuadrate();
-        REQUIRE(saveOwnDrawing(zwei, QStringLiteral("zwei")));
+        Drawing one;
+        REQUIRE(one.newContour(square(), QStringLiteral("Square"), QStringLiteral("#ff0000")) == 1);
+        REQUIRE(saveOwnDrawing(one, QStringLiteral("quadrat")));
+        Drawing two = twoSquares();
+        REQUIRE(saveOwnDrawing(two, QStringLiteral("zwei")));
     }
 
     MultiEffectVisualizer vis;
-    vis.setChain(kette(ShapeParams{}));
+    vis.setChain(chain(ShapeParams{}));
     vis.initialize();
-    vis.resize(QSize(kBild, kBild));
-    gl.ctx.functions()->glViewport(0, 0, kBild, kBild);
+    vis.resize(QSize(kImage, kImage));
+    gl.ctx.functions()->glViewport(0, 0, kImage, kImage);
     const float dt = 1.0f / 60.0f;
-    const auto bildVon = [&](const ShapeParams& p, bool skripteAn = true, int bilder = 1) {
-        ChainNode k = kette(p);
-        k.children[1].scriptsActive = skripteAn;
+    const auto imageOf = [&](const ShapeParams& p, bool scriptsOn = true, int images = 1) {
+        ChainNode k = chain(p);
+        k.children[1].scriptsActive = scriptsOn;
         vis.setChain(std::move(k));
-        for (int n = 0; n < bilder; ++n) vis.render(dt);
+        for (int n = 0; n < images; ++n) vis.render(dt);
         return vis.debugGrabRootSurface();
     };
 
     // Das Quadrat fuellt eingepasst −1 … 1; mit Size 50 liegen seine Kanten bei 32 und 96.
-    ShapeParams grund;
-    grund.shape = "user:quadrat";
-    grund.size = 50.0f;
-    grund.harmonics = 512.0f;
-    const QImage bild = bildVon(grund);
-    REQUIRE(!bild.isNull());
-    REQUIRE(bild.width() == kBild);
-    CHECK(leuchtetBei(bild, 96, 64));
-    CHECK(leuchtetBei(bild, 32, 64));
-    CHECK(leuchtetBei(bild, 64, 32));
-    CHECK(leuchtetBei(bild, 64, 96));
-    CHECK(leuchtetBei(bild, 96, 96));  // die Ecke
-    CHECK_FALSE(leuchtetBei(bild, 64, 64));  // ein Umriss, keine Flaeche
-    CHECK_FALSE(leuchtetBei(bild, 10, 10));
+    ShapeParams reason;
+    reason.shape = "user:quadrat";
+    reason.size = 50.0f;
+    reason.harmonics = 512.0f;
+    const QImage image = imageOf(reason);
+    REQUIRE(!image.isNull());
+    REQUIRE(image.width() == kImage);
+    CHECK(glowsAt(image, 96, 64));
+    CHECK(glowsAt(image, 32, 64));
+    CHECK(glowsAt(image, 64, 32));
+    CHECK(glowsAt(image, 64, 96));
+    CHECK(glowsAt(image, 96, 96));  // die Ecke
+    CHECK_FALSE(glowsAt(image, 64, 64));  // ein Umriss, keine Flaeche
+    CHECK_FALSE(glowsAt(image, 10, 10));
     {
         // die Farbe der Kontur aus der Datei: rot
-        double rot = 0.0, blau = 0.0;
+        double rot = 0.0, blue = 0.0;
         for (int x = 92; x <= 100; ++x)
         {
-            rot = std::max(rot, static_cast<double>(bild.pixelColor(x, 64).redF()));
-            blau = std::max(blau, static_cast<double>(bild.pixelColor(x, 64).blueF()));
+            rot = std::max(rot, static_cast<double>(image.pixelColor(x, 64).redF()));
+            blue = std::max(blue, static_cast<double>(image.pixelColor(x, 64).blueF()));
         }
         CHECK(rot > 0.8);
-        CHECK(blau < 0.1);
+        CHECK(blue < 0.1);
     }
 
     // --- Harmonics: mit einem Teilton ein Kreis — die Ecke bleibt dunkel
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.harmonics = 1.0f;
-        const QImage kreis = bildVon(p);
-        CHECK(leuchtend(kreis) > 50);
-        CHECK_FALSE(leuchtetBei(kreis, 96, 96));
+        const QImage circle = imageOf(p);
+        CHECK(litPixels(circle) > 50);
+        CHECK_FALSE(glowsAt(circle, 96, 96));
     }
     // --- Rotation 45°: eine Spitze zeigt nach rechts, die Kantenmitte ist leer
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.rotation = 45.0f;
-        const QImage gedreht = bildVon(p);
-        CHECK(leuchtetBei(gedreht, 109, 64));
-        CHECK_FALSE(leuchtetBei(gedreht, 96, 64));
+        const QImage rotated = imageOf(p);
+        CHECK(glowsAt(rotated, 109, 64));
+        CHECK_FALSE(glowsAt(rotated, 96, 64));
     }
     // --- X shift 10 %: ein Zehntel der Breite nach rechts
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.xShift = 10.0f;
-        const QImage verschoben = bildVon(p);
-        CHECK(leuchtetBei(verschoben, 109, 64));
-        CHECK_FALSE(leuchtetBei(verschoben, 96, 64));
+        const QImage shifted = imageOf(p);
+        CHECK(glowsAt(shifted, 109, 64));
+        CHECK_FALSE(glowsAt(shifted, 96, 64));
     }
     // --- Y shift negativ: nach oben
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.yShift = -20.0f;
-        const QImage oben = bildVon(p);
-        CHECK(leuchtend(oben, 0, 0, kBild, 60) > leuchtend(oben, 0, 68, kBild, kBild));
+        const QImage top = imageOf(p);
+        CHECK(litPixels(top, 0, 0, kImage, 60) > litPixels(top, 0, 68, kImage, kImage));
     }
     // --- Use own color
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.useOwnColor = true;
         p.color = 0x00FF00;
-        const QImage gruen = bildVon(p);
+        const QImage green = imageOf(p);
         double g = 0.0, r = 0.0;
         for (int x = 92; x <= 100; ++x)
         {
-            g = std::max(g, static_cast<double>(gruen.pixelColor(x, 64).greenF()));
-            r = std::max(r, static_cast<double>(gruen.pixelColor(x, 64).redF()));
+            g = std::max(g, static_cast<double>(green.pixelColor(x, 64).greenF()));
+            r = std::max(r, static_cast<double>(green.pixelColor(x, 64).redF()));
         }
         CHECK(g > 0.8);
         CHECK(r < 0.1);
     }
     // --- eine Zeichnung, die es nicht gibt: nichts, und nichts stuerzt
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.shape = "user:gibt_es_nicht";
-        CHECK(leuchtend(bildVon(p)) == 0);
+        CHECK(litPixels(imageOf(p)) == 0);
     }
 
     // --- Contour: 0 zeichnet beide, eine Kennung nur die eine, eine fremde nichts
-    ShapeParams zwei = grund;
-    zwei.shape = "user:zwei";
+    ShapeParams two = reason;
+    two.shape = "user:zwei";
     {
-        const QImage beide = bildVon(zwei);
-        CHECK(leuchtend(beide, 0, 0, 60, kBild) > 20);
-        CHECK(leuchtend(beide, 68, 0, kBild, kBild) > 20);
-        ShapeParams p = zwei;
+        const QImage both = imageOf(two);
+        CHECK(litPixels(both, 0, 0, 60, kImage) > 20);
+        CHECK(litPixels(both, 68, 0, kImage, kImage) > 20);
+        ShapeParams p = two;
         p.contour = 2;
-        const QImage rechts = bildVon(p);
-        CHECK(leuchtend(rechts, 0, 0, 60, kBild) == 0);
-        CHECK(leuchtend(rechts, 68, 0, kBild, kBild) > 20);
+        const QImage right = imageOf(p);
+        CHECK(litPixels(right, 0, 0, 60, kImage) == 0);
+        CHECK(litPixels(right, 68, 0, kImage, kImage) > 20);
         p.contour = 7;
-        CHECK(leuchtend(bildVon(p)) == 0);
+        CHECK(litPixels(imageOf(p)) == 0);
     }
 
     // --- Frame: ein Skript setzt einen Regler
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.frameCode = "size=25";
-        const QImage klein = bildVon(p);
-        CHECK(leuchtetBei(klein, 80, 64));
-        CHECK_FALSE(leuchtetBei(klein, 96, 64));
+        const QImage tiny = imageOf(p);
+        CHECK(glowsAt(tiny, 80, 64));
+        CHECK_FALSE(glowsAt(tiny, 96, 64));
         // Script active aus: der Regler gilt
-        const QImage ohne = bildVon(p, /*skripteAn=*/false);
-        CHECK(leuchtetBei(ohne, 96, 64));
+        const QImage without = imageOf(p, /*skripteAn=*/false);
+        CHECK(glowsAt(without, 96, 64));
     }
     // --- Init laeuft einmal, Frame schreibt fort: Harmonics waechst weich aus dem Kreis
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.initCode = "harmonics=1";
         p.frameCode = "harmonics=harmonics+0.5";
-        CHECK_FALSE(leuchtetBei(bildVon(p, true, 1), 96, 96));
-        CHECK(leuchtetBei(bildVon(p, true, 400), 96, 96));
+        CHECK_FALSE(glowsAt(imageOf(p, true, 1), 96, 96));
+        CHECK(glowsAt(imageOf(p, true, 400), 96, 96));
     }
     // --- Beat
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.beatCode = "rotation=45";
         vis.setBeatPeriodOverride(1);
-        const QImage gedreht = bildVon(p);
+        const QImage rotated = imageOf(p);
         vis.setBeatPeriodOverride(0);
-        CHECK(leuchtetBei(gedreht, 109, 64));
+        CHECK(glowsAt(rotated, 109, 64));
     }
     // --- Point: x und y je Punkt, y nach unten wie bei SuperScope
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.pointCode = "x=x*0.5";
-        const QImage schmal = bildVon(p);
-        CHECK(leuchtetBei(schmal, 80, 64));
-        CHECK(leuchtetBei(schmal, 64, 32));
-        CHECK_FALSE(leuchtetBei(schmal, 96, 64));
+        const QImage narrow = imageOf(p);
+        CHECK(glowsAt(narrow, 80, 64));
+        CHECK(glowsAt(narrow, 64, 32));
+        CHECK_FALSE(glowsAt(narrow, 96, 64));
         p.pointCode = "y=y-0.4";
-        const QImage oben = bildVon(p);
-        CHECK(leuchtend(oben, 0, 0, kBild, 60) > leuchtend(oben, 0, 68, kBild, kBild));
+        const QImage top = imageOf(p);
+        CHECK(litPixels(top, 0, 0, kImage, 60) > litPixels(top, 0, 68, kImage, kImage));
         p.pointCode = "skip=1";
-        CHECK(leuchtend(bildVon(p)) == 0);
+        CHECK(litPixels(imageOf(p)) == 0);
         p.pointCode = "skip = above(i, 0.5);";  // Beispiel im Handbuch §11
-        const int halb = leuchtend(bildVon(p));
-        CHECK(halb > 50);
-        CHECK(halb < leuchtend(bild) * 3 / 4);
+        const int half = litPixels(imageOf(p));
+        CHECK(half > 50);
+        CHECK(half < litPixels(image) * 3 / 4);
     }
     // --- die Beispiele des Handbuchs (§11 Shape), woertlich
     {
         // Beat laesst die Form zusammenfallen, Frame laesst sie wieder scharf werden
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.beatCode = "harmonics = 3;";
         p.frameCode = "harmonics = harmonics + (64 - harmonics) * 0.06;";
         vis.setBeatPeriodOverride(1);
-        CHECK_FALSE(leuchtetBei(bildVon(p, true, 5), 96, 96));  // jeder Beat: drei Teiltoene, die Ecke fehlt
+        CHECK_FALSE(glowsAt(imageOf(p, true, 5), 96, 96));  // jeder Beat: drei Teiltoene, die Ecke fehlt
         vis.setBeatPeriodOverride(0);
-        CHECK(leuchtetBei(bildVon(p, true, 200), 96, 96));  // ohne Beat waechst es auf 64
+        CHECK(glowsAt(imageOf(p, true, 200), 96, 96));  // ohne Beat waechst es auf 64
         // die Wellenform schiebt jeden Punkt nach aussen: mit v = 1 um 35 %
-        ShapeParams q = grund;
+        ShapeParams q = reason;
         q.pointCode = "r = 1 + v * 0.35; x = x * r; y = y * r;";
-        const std::vector<float> spektrum(2 * 512, 0.0f);
-        const std::vector<float> welle(2 * 512, 1.0f);
-        vis.setChain(kette(q));
-        vis.updateAudioStereo(spektrum.data(), 512, welle.data(), 512, 2);
+        const std::vector<float> spectrum(2 * 512, 0.0f);
+        const std::vector<float> waveform(2 * 512, 1.0f);
+        vis.setChain(chain(q));
+        vis.updateAudioStereo(spectrum.data(), 512, waveform.data(), 512, 2);
         vis.render(dt);
-        const QImage weit = vis.debugGrabRootSurface();
-        CHECK(leuchtetBei(weit, 107, 64));  // 64 + 32 * 1,35
-        CHECK_FALSE(leuchtetBei(weit, 96, 64));
+        const QImage farEnd = vis.debugGrabRootSurface();
+        CHECK(glowsAt(farEnd, 107, 64));  // 64 + 32 * 1,35
+        CHECK_FALSE(glowsAt(farEnd, 96, 64));
         const std::vector<float> still(2 * 512, 0.0f);
-        vis.updateAudioStereo(spektrum.data(), 512, still.data(), 512, 2);
+        vis.updateAudioStereo(spectrum.data(), 512, still.data(), 512, 2);
     }
     // --- Point: `contour` nennt die Kontur, die gerade gezeichnet wird — und die Wahl bleibt
     {
-        ShapeParams p = zwei;
+        ShapeParams p = two;
         p.pointCode = "red=if(equal(contour,2),0,1); green=if(equal(contour,2),1,0); blue=0;";
-        const QImage farbig = bildVon(p, true, 3);
-        double linksRot = 0.0, linksGruen = 0.0, rechtsRot = 0.0, rechtsGruen = 0.0;
-        for (int y = 0; y < kBild; ++y)
-            for (int x = 0; x < kBild; ++x)
+        const QImage colored = imageOf(p, true, 3);
+        double leftRed = 0.0, leftGreen = 0.0, rightRed = 0.0, rightGreen = 0.0;
+        for (int y = 0; y < kImage; ++y)
+            for (int x = 0; x < kImage; ++x)
             {
-                const QColor c = farbig.pixelColor(x, y);
-                double& rot = x < 64 ? linksRot : rechtsRot;
-                double& gruen = x < 64 ? linksGruen : rechtsGruen;
+                const QColor c = colored.pixelColor(x, y);
+                double& rot = x < 64 ? leftRed : rightRed;
+                double& green = x < 64 ? leftGreen : rightGreen;
                 rot = std::max(rot, static_cast<double>(c.redF()));
-                gruen = std::max(gruen, static_cast<double>(c.greenF()));
+                green = std::max(green, static_cast<double>(c.greenF()));
             }
-        CHECK(linksRot > 0.8);
-        CHECK(linksGruen < 0.1);
-        CHECK(rechtsGruen > 0.8);
-        CHECK(rechtsRot < 0.1);
+        CHECK(leftRed > 0.8);
+        CHECK(leftGreen < 0.1);
+        CHECK(rightGreen > 0.8);
+        CHECK(rightRed < 0.1);
     }
     // --- Show circles: Kreise und Arme kommen dazu, der erste Arm beginnt in der Mitte
     {
-        ShapeParams p = grund;
+        ShapeParams p = reason;
         p.harmonics = 8.0f;
-        const int ohne = leuchtend(bildVon(p));
+        const int without = litPixels(imageOf(p));
         p.showCircles = true;
         p.speed = 0.0f;
-        const QImage mit = bildVon(p);
-        CHECK(leuchtend(mit) > ohne + 50);
-        CHECK(leuchtetBei(mit, 64, 64));
+        const QImage with = imageOf(p);
+        CHECK(litPixels(with) > without + 50);
+        CHECK(glowsAt(with, 64, 64));
     }
 
     vis.cleanup();
     gl.ctx.doneCurrent();
 }
 
-TEST_CASE("Shape Knoten: die neun mitgelieferten Presets laden, uebersetzen und zeichnen")
+TEST_CASE("Shape node: the nine bundled presets load and compile and draw")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
     static char* argv[] = {arg0, nullptr};
     QGuiApplication app(argc, argv);
 
-    const auto eintraege = nodepresets::list(QStringLiteral("shape"));
+    const auto entries = nodepresets::list(QStringLiteral("shape"));
     // Entscheid V3 a (Patrik S121): Heart, Epicycles, Harmonics Sweep, Beat Harmonics, Beat Pulse,
     // Bass Spin, Wave Outline, Rainbow Outline, Contour Switch — wer eines dazulegt, stellt die Zahl nach
-    REQUIRE(eintraege.size() == 9);
+    REQUIRE(entries.size() == 9);
 
     std::vector<std::pair<QString, ShapeParams>> presets;
-    for (const nodepresets::Entry& e : eintraege)
+    for (const nodepresets::Entry& e : entries)
     {
         CAPTURE(e.name.toStdString());
         EffectParams params{ShapeParams{}};
-        QStringList bericht;
-        REQUIRE(nodepresets::load(e.path, QStringLiteral("shape"), params, &bericht));
+        QStringList report;
+        REQUIRE(nodepresets::load(e.path, QStringLiteral("shape"), params, &report));
         const ShapeParams& p = std::get<ShapeParams>(params);
         // die Form gibt es, und die genannte Kontur auch
-        Drawing zeichnung;
-        REQUIRE(getDrawing(QString::fromStdString(p.shape), zeichnung));
-        if (p.contour != 0) CHECK(zeichnung.find(p.contour) != nullptr);
+        Drawing drawing;
+        REQUIRE(getDrawing(QString::fromStdString(p.shape), drawing));
+        if (p.contour != 0) CHECK(drawing.find(p.contour) != nullptr);
         // jedes Skriptfeld uebersetzt
         ScriptSlotHost host("shape", {}, ScriptSlotHost::Dialect::Avs);
         host.setSource(Slot::Init, p.initCode);
@@ -678,43 +678,43 @@ TEST_CASE("Shape Knoten: die neun mitgelieferten Presets laden, uebersetzen und 
         presets.emplace_back(e.name, p);
     }
 
-    GlOhneFenster gl;
+    GlWithoutWindow gl;
     if (!gl.ok)
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — das Zeichnen uebersprungen");
+        MESSAGE("No GL context possible (headless?) — the drawing skipped");
         return;
     }
-    constexpr int kKachel = 256;
+    constexpr int kTile = 256;
     MultiEffectVisualizer vis;
-    vis.setChain(kette(ShapeParams{}));
+    vis.setChain(chain(ShapeParams{}));
     vis.initialize();
-    vis.resize(QSize(kKachel, kKachel));
-    gl.ctx.functions()->glViewport(0, 0, kKachel, kKachel);
+    vis.resize(QSize(kTile, kTile));
+    gl.ctx.functions()->glViewport(0, 0, kTile, kTile);
     vis.setBeatPeriodOverride(12);  // ein Beat alle zwoelf Bilder
-    QImage blatt(3 * kKachel, 3 * kKachel, QImage::Format_RGB32);
-    blatt.fill(Qt::black);
-    QPainter maler(&blatt);
-    maler.setPen(Qt::white);
-    int platz = 0;
+    QImage leaf(3 * kTile, 3 * kTile, QImage::Format_RGB32);
+    leaf.fill(Qt::black);
+    QPainter painter(&leaf);
+    painter.setPen(Qt::white);
+    int slot = 0;
     for (const auto& [name, p] : presets)
     {
         CAPTURE(name.toStdString());
-        vis.setChain(kette(p));
+        vis.setChain(chain(p));
         for (int n = 0; n < 40; ++n) vis.render(1.0f / 60.0f);
-        const QImage bild = vis.debugGrabRootSurface();
-        REQUIRE(!bild.isNull());
-        CHECK(leuchtend(bild) > 100);
-        const QPoint ecke((platz % 3) * kKachel, (platz / 3) * kKachel);
-        maler.drawImage(ecke, bild);
-        maler.drawText(ecke + QPoint(6, 14), name);
-        ++platz;
+        const QImage image = vis.debugGrabRootSurface();
+        REQUIRE(!image.isNull());
+        CHECK(litPixels(image) > 100);
+        const QPoint corner((slot % 3) * kTile, (slot / 3) * kTile);
+        painter.drawImage(corner, image);
+        painter.drawText(corner + QPoint(6, 14), name);
+        ++slot;
     }
-    maler.end();
-    const QString ziel = qEnvironmentVariable("LUMIVIZ_SHAPE_KNOTEN_BILD");
-    if (!ziel.isEmpty())
+    painter.end();
+    const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_KNOTEN_BILD");
+    if (!target.isEmpty())
     {
-        CHECK(blatt.save(ziel));
-        MESSAGE("Blatt der Presets: " << ziel.toStdString());
+        CHECK(leaf.save(target));
+        MESSAGE("Sheet of the presets: " << target.toStdString());
     }
     vis.cleanup();
     gl.ctx.doneCurrent();

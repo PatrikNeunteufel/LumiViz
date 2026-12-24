@@ -37,32 +37,32 @@ using namespace lumi::composer;
 namespace
 {
 
-struct ClipZusage
+struct ClipGuarantee
 {
-    const char* datei;  ///< Name ohne Ordner und Endung
+    const char* file;  ///< Name ohne Ordner und Endung
     std::int64_t startMs;
-    std::int64_t endeMs;
+    std::int64_t endMs;
 };
 
-struct KanalZusage
+struct ChannelGuarantee
 {
     const char* name;
     ChannelKind art;
-    std::vector<ClipZusage> clips;
+    std::vector<ClipGuarantee> clips;
 };
 
-struct VorlagenZusage
+struct TemplateGuarantee
 {
-    const char* datei;
-    std::int64_t laengeMs;
-    std::vector<KanalZusage> kanaele;
+    const char* file;
+    std::int64_t lengthMs;
+    std::vector<ChannelGuarantee> channels;
 };
 
 constexpr ChannelKind B = ChannelKind::Visual;
 constexpr ChannelKind T = ChannelKind::Audio;
 
 /// Was die Listen `.claude/handover/Sichttest_Composer_*.md` ueber die Vorlagen sagen.
-std::vector<VorlagenZusage> zusagen()
+std::vector<TemplateGuarantee> guarantees()
 {
     return {
         {"composer_A_kurz.lvcomp", 60000,
@@ -134,78 +134,78 @@ std::vector<VorlagenZusage> zusagen()
     };
 }
 
-QString vorlagenOrdner()
+QString templateFolder()
 {
     return QDir::cleanPath(QFileInfo(QString::fromUtf8(__FILE__)).absolutePath() +
                            QStringLiteral("/../../../../../../asset/sichttest"));
 }
 
-Composition lade(const QString& name)
+Composition load(const QString& name)
 {
     Composition k;
-    QStringList bericht;
-    const QString pfad = QDir(vorlagenOrdner()).filePath(name);
-    REQUIRE_MESSAGE(loadComposition(pfad, k, &bericht), pfad.toStdString());
-    CHECK_MESSAGE(bericht.isEmpty(), bericht.join(QStringLiteral(" | ")).toStdString());
+    QStringList report;
+    const QString filePath = QDir(templateFolder()).filePath(name);
+    REQUIRE_MESSAGE(loadComposition(filePath, k, &report), filePath.toStdString());
+    CHECK_MESSAGE(report.isEmpty(), report.join(QStringLiteral(" | ")).toStdString());
     return k;
 }
 
 }  // namespace
 
-TEST_SUITE("ComposerVorlagen")
+TEST_SUITE("ComposerTemplates")
 {
-    TEST_CASE("S103 Vorlagen der Sichttests: laden ohne Meldung und halten die Zusagen der Listen")
+    TEST_CASE("S103 Templates of the sichttests: load without a message and keep the guarantees of the lists")
     {
-        const QDir ordner(vorlagenOrdner());
-        REQUIRE_MESSAGE(ordner.exists(), "asset/sichttest nicht gefunden");
-        const std::vector<VorlagenZusage> alle = zusagen();
+        const QDir folder(templateFolder());
+        REQUIRE_MESSAGE(folder.exists(), "asset/sichttest not found");
+        const std::vector<TemplateGuarantee> all = guarantees();
 
-        SUBCASE("jede Vorlage im Ordner hat eine Zusage, jede Zusage eine Vorlage")
+        SUBCASE("every template in the folder has a guarantee and every guarantee a template")
         {
-            QStringList erwartet;
-            for (const VorlagenZusage& z : alle) erwartet << QString::fromLatin1(z.datei);
-            erwartet.sort();
+            QStringList expected;
+            for (const TemplateGuarantee& z : all) expected << QString::fromLatin1(z.file);
+            expected.sort();
             // nur die Vorlagen: ein Sichttest darf daneben `test_*.lvcomp` ablegen
-            QStringList vorhanden = ordner.entryList({QStringLiteral("composer_*.lvcomp")}, QDir::Files);
-            vorhanden.sort();
-            CHECK(vorhanden == erwartet);
+            QStringList present = folder.entryList({QStringLiteral("composer_*.lvcomp")}, QDir::Files);
+            present.sort();
+            CHECK(present == expected);
         }
 
-        SUBCASE("Laenge, Kanaele und Clips")
+        SUBCASE("length; channels and clips")
         {
-            for (const VorlagenZusage& z : alle)
+            for (const TemplateGuarantee& z : all)
             {
-                CAPTURE(z.datei);
-                const Composition k = lade(QString::fromLatin1(z.datei));
-                CHECK(k.length() == z.laengeMs);
+                CAPTURE(z.file);
+                const Composition k = load(QString::fromLatin1(z.file));
+                CHECK(k.length() == z.lengthMs);
                 CHECK(k.lengthMs == 0);  // kein festes Ende: es folgt dem letzten Clip
-                REQUIRE(k.channels.size() == z.kanaele.size());
-                for (std::size_t i = 0; i < z.kanaele.size(); ++i)
+                REQUIRE(k.channels.size() == z.channels.size());
+                for (std::size_t i = 0; i < z.channels.size(); ++i)
                 {
-                    const Channel& kanal = k.channels[i];
-                    const KanalZusage& kz = z.kanaele[i];
+                    const Channel& channel = k.channels[i];
+                    const ChannelGuarantee& kz = z.channels[i];
                     CAPTURE(kz.name);
-                    CHECK(kanal.name == QString::fromLatin1(kz.name));
-                    CHECK(kanal.art == kz.art);
-                    CHECK(kanal.an);
-                    CHECK(kanal.color == -1);  // keine gespeicherte Farbe
-                    REQUIRE(kanal.clips.size() == kz.clips.size());
+                    CHECK(channel.name == QString::fromLatin1(kz.name));
+                    CHECK(channel.art == kz.art);
+                    CHECK(channel.an);
+                    CHECK(channel.color == -1);  // keine gespeicherte Farbe
+                    REQUIRE(channel.clips.size() == kz.clips.size());
                     for (std::size_t c = 0; c < kz.clips.size(); ++c)
                     {
-                        const Clip& clip = kanal.clips[c];
-                        CAPTURE(kz.clips[c].datei);
-                        CHECK(QFileInfo(clip.file).completeBaseName() == QString::fromLatin1(kz.clips[c].datei));
+                        const Clip& clip = channel.clips[c];
+                        CAPTURE(kz.clips[c].file);
+                        CHECK(QFileInfo(clip.file).completeBaseName() == QString::fromLatin1(kz.clips[c].file));
                         CHECK(QFileInfo::exists(clip.file));
                         CHECK(clip.startMs == kz.clips[c].startMs);
-                        CHECK(clip.endMs == kz.clips[c].endeMs);
+                        CHECK(clip.endMs == kz.clips[c].endMs);
                     }
                 }
             }
         }
 
-        SUBCASE("K loop: der Clip in A1 ist ein Loop mit Tags, 32 s je Durchlauf, er blendet aus, waehrend der Song einblendet")
+        SUBCASE("K loop: the clip in A1 is a loop with tags and 32 s per pass; it fades out while the song fades in")
         {
-            const Composition k = lade(QStringLiteral("composer_K_loop.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_K_loop.lvcomp"));
             const Clip& loopClip = k.channels[1].clips[0];
             CHECK(isLoop(loopClip.file));
             CHECK(loopClip.quellMs == 0);  // ein Loop hat kein Ende
@@ -213,9 +213,9 @@ TEST_SUITE("ComposerVorlagen")
             CHECK(k.channels[2].clips[0].in.durationMs == 10000);
             CHECK_FALSE(isLoop(k.channels[2].clips[0].file));
             lumi::loop::Loop loop;
-            QStringList bericht;
-            REQUIRE(lumi::loop::loadLoop(loopClip.file, loop, &bericht));
-            CHECK(bericht.isEmpty());
+            QStringList report;
+            REQUIRE(lumi::loop::loadLoop(loopClip.file, loop, &report));
+            CHECK(report.isEmpty());
             CHECK(loop.tags.title == QStringLiteral("Sichttest Beat"));
             CHECK(loop.tags.artist == QStringLiteral("LumiViz"));
             CHECK(loop.passBars() == 16);
@@ -224,12 +224,12 @@ TEST_SUITE("ComposerVorlagen")
             CHECK(loopClip.durationMs() > static_cast<std::int64_t>(loop.passMs()));
         }
 
-        SUBCASE("L Lautstaerke: kein Gain, keine Blende, der Limiter an, alles an — der Sichttest beginnt bei 0 dB")
+        SUBCASE("L volume: no gain; no fade; the limiter on; everything on — the sichttest starts at 0 dB")
         {
-            const Composition k = lade(QStringLiteral("composer_L_lautstaerke.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_L_lautstaerke.lvcomp"));
             CHECK(k.limiter);
-            for (const Channel& kanal : k.channels)
-                for (const Clip& clip : kanal.clips)
+            for (const Channel& channel : k.channels)
+                for (const Clip& clip : channel.clips)
                 {
                     CHECK(clip.gainDb == 0.0);
                     CHECK(clip.an);
@@ -238,9 +238,9 @@ TEST_SUITE("ComposerVorlagen")
             CHECK(isLoop(k.channels[2].clips[0].file));
         }
 
-        SUBCASE("A kurz: nur CH1 reicht bis ans Ende, CH2 blendet je 5 s, keine Master-Kurve")
+        SUBCASE("A short: only CH1 reaches the end; CH2 fades 5 s each; no master curve")
         {
-            const Composition k = lade(QStringLiteral("composer_A_kurz.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_A_kurz.lvcomp"));
             CHECK(k.channels[0].clips[0].isFullLevel());
             const Clip& ch2 = k.channels[1].clips[0];
             CHECK(ch2.in.durationMs == 5000);
@@ -250,9 +250,9 @@ TEST_SUITE("ComposerVorlagen")
                 CHECK_FALSE(k.hasCurve(art));
         }
 
-        SUBCASE("A master: ein shape der Zeile MASTER, Mitte 0:30, Weite 10 s")
+        SUBCASE("A master: one shape in the row MASTER; center 0:30; extent 10 s")
         {
-            const Composition k = lade(QStringLiteral("composer_A_master.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_A_master.lvcomp"));
             REQUIRE(k.totalSegments.size() == 1);
             CHECK(k.totalSegments[0].centerMs == 30000);
             CHECK(k.totalSegments[0].extentMs == 10000);
@@ -265,9 +265,9 @@ TEST_SUITE("ComposerVorlagen")
             CHECK_FALSE(k.hasCurve(MasterArt::Audio));
         }
 
-        SUBCASE("B viele: CH1 und CH2 ueberdecken sich voll, die unteren Songs sind leiser")
+        SUBCASE("B many: CH1 and CH2 overlap fully and the lower songs are softer")
         {
-            const Composition k = lade(QStringLiteral("composer_B_viele.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_B_viele.lvcomp"));
             CHECK(k.channels[0].clips[0].mixMode == MixMode::Normal);
             CHECK(k.channels[1].clips[0].mixMode == MixMode::Normal);
             const Clip& ch3 = k.channels[3].clips[0];
@@ -277,9 +277,9 @@ TEST_SUITE("ComposerVorlagen")
                 CHECK(k.channels[i].clips[0].baseLevel == doctest::Approx(0.3));
         }
 
-        SUBCASE("C Songwechsel: Ueberlagerung 0:30 bis 0:40, Kreuzung bei 0:35, Luecke 1:00 bis 1:10")
+        SUBCASE("C song change: overlap 0:30 to 0:40; crossing at 0:35; gap 1:00 to 1:10")
         {
-            const Composition k = lade(QStringLiteral("composer_C_songwechsel.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_C_songwechsel.lvcomp"));
             const Clip& sinus = k.channels[1].clips[0];
             const Clip& kick = k.channels[2].clips[0];
             CHECK(sinus.out.durationMs == 10000);
@@ -293,9 +293,9 @@ TEST_SUITE("ComposerVorlagen")
             CHECK(k.audioClipsAt(110000).empty());  // Bild laeuft ueber den letzten Song hinaus
         }
 
-        SUBCASE("D Schleife: Loop overlap 5 s, Songs doppelt, Bilder nicht")
+        SUBCASE("D loop: Loop overlap 5 s; songs doubled but images not")
         {
-            const Composition k = lade(QStringLiteral("composer_D_schleife.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_D_schleife.lvcomp"));
             CHECK(k.overlapMs == 5000);
             CHECK(k.overlap() == 5000);
             CHECK(k.songsOverlap);
@@ -304,68 +304,68 @@ TEST_SUITE("ComposerVorlagen")
             CHECK(k.channels[0].clips[0].out.durationMs == 5000);
         }
 
-        SUBCASE("F Kurven: Clips von 20 s, mit und ohne Blenden")
+        SUBCASE("F curves: clips of 20 s with and without fades")
         {
-            const Composition k = lade(QStringLiteral("composer_F_kurven.lvcomp"));
-            const Clip& stern = k.channels[0].clips[0];
-            CHECK(stern.in.durationMs == 5000);
-            CHECK(stern.out.durationMs == 5000);
+            const Composition k = load(QStringLiteral("composer_F_kurven.lvcomp"));
+            const Clip& star = k.channels[0].clips[0];
+            CHECK(star.in.durationMs == 5000);
+            CHECK(star.out.durationMs == 5000);
             // Liste 8, B1: auf 6 s gekuerzt treffen sich die zwei Blenden bei 0:03
-            Clip kurz = stern;
-            kurz.endMs = 6000;
-            CHECK(kurz.levelAt(3000) == doctest::Approx(1.0).epsilon(0.02));
-            CHECK(kurz.levelAt(1500) == doctest::Approx(0.5).epsilon(0.02));
-            CHECK(kurz.levelAt(4500) == doctest::Approx(0.5).epsilon(0.02));
+            Clip brief = star;
+            brief.endMs = 6000;
+            CHECK(brief.levelAt(3000) == doctest::Approx(1.0).epsilon(0.02));
+            CHECK(brief.levelAt(1500) == doctest::Approx(0.5).epsilon(0.02));
+            CHECK(brief.levelAt(4500) == doctest::Approx(0.5).epsilon(0.02));
             CHECK(k.channels[0].clips[1].isFullLevel());  // Ring: keine Blende, kein Stueck
-            const Clip& feld = k.channels[1].clips[0];
-            CHECK(feld.in.durationMs == 5000);
-            CHECK(feld.out.durationMs == 0);
+            const Clip& field = k.channels[1].clips[0];
+            CHECK(field.in.durationMs == 5000);
+            CHECK(field.out.durationMs == 0);
             CHECK(k.channels[1].clips[1].isFullLevel());
         }
 
-        SUBCASE("G altes Format: die Punktliste wird zu Blenden — 3 s / 5 s, 5 s / 3 s, 5 s / 5 s")
+        SUBCASE("G old format: the point list becomes fades — 3 s / 5 s; 5 s / 3 s; 5 s / 5 s")
         {
-            const Composition k = lade(QStringLiteral("composer_G_altformat.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_G_altformat.lvcomp"));
             CHECK(k.channels[0].clips[0].in.durationMs == 3000);
             CHECK(k.channels[0].clips[0].out.durationMs == 5000);
             CHECK(k.channels[0].clips[1].in.durationMs == 5000);
             CHECK(k.channels[0].clips[1].out.durationMs == 3000);
             CHECK(k.channels[1].clips[0].in.durationMs == 5000);
             CHECK(k.channels[1].clips[0].out.durationMs == 5000);
-            for (const Channel& kanal : k.channels)
-                for (const Clip& c : kanal.clips) CHECK(c.pieces.empty());
+            for (const Channel& channel : k.channels)
+                for (const Clip& c : channel.clips) CHECK(c.pieces.empty());
         }
 
-        SUBCASE("H dreimal: dasselbe Preset in drei Clips, ein anderes im vierten")
+        SUBCASE("H three times: the same preset in three clips and another one in the fourth")
         {
-            const Composition k = lade(QStringLiteral("composer_H_dreimal.lvcomp"));
-            const QString stern = k.channels[0].clips[0].file;
-            CHECK(k.channels[0].clips[1].file == stern);
-            CHECK(k.channels[1].clips[0].file == stern);
-            CHECK(k.channels[1].clips[1].file != stern);
+            const Composition k = load(QStringLiteral("composer_H_dreimal.lvcomp"));
+            const QString star = k.channels[0].clips[0].file;
+            CHECK(k.channels[0].clips[1].file == star);
+            CHECK(k.channels[1].clips[0].file == star);
+            CHECK(k.channels[1].clips[1].file != star);
         }
 
-        SUBCASE("die Datei mit dem fehlenden Preset meldet genau dieses")
+        SUBCASE("the file with the missing preset reports exactly this one")
         {
             Composition k;
-            QStringList bericht;
-            REQUIRE(loadComposition(ordner.filePath(QStringLiteral("fehlt_ein_preset.lvcomp")), k, &bericht));
-            REQUIRE(bericht.size() == 1);
-            CHECK(bericht.first().startsWith(QStringLiteral("File not found: ")));
-            CHECK(bericht.first().contains(QStringLiteral("Gibt_es_nicht.lvfx")));
+            QStringList report;
+            REQUIRE(loadComposition(folder.filePath(QStringLiteral("fehlt_ein_preset.lvcomp")), k, &report));
+            REQUIRE(report.size() == 1);
+            CHECK(report.first().startsWith(QStringLiteral("File not found: ")));
+            CHECK(report.first().contains(QStringLiteral("Gibt_es_nicht.lvfx")));
             CHECK(k.channels.size() == 2);
         }
 
-        SUBCASE("E Karaoke: der Songtext liegt neben dem Song, elf Zeilen im Abstand von 5 s")
+        SUBCASE("E karaoke: the lyrics lie next to the song; eleven lines at a distance of 5 s")
         {
-            const Composition k = lade(QStringLiteral("composer_E_karaoke.lvcomp"));
+            const Composition k = load(QStringLiteral("composer_E_karaoke.lvcomp"));
             const QFileInfo song(k.channels[1].clips[0].file);
             QFile lrc(song.absolutePath() + QLatin1Char('/') + song.completeBaseName() + QStringLiteral(".lrc"));
             REQUIRE(lrc.open(QIODevice::ReadOnly | QIODevice::Text));
-            const QStringList zeilen = QString::fromUtf8(lrc.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-            REQUIRE(zeilen.size() == 11);
-            CHECK(zeilen.first() == QStringLiteral("[00:05.00]Zeile 1 beginnt bei 0:05"));
-            CHECK(zeilen.last() == QStringLiteral("[00:55.00]Zeile 11 beginnt bei 0:55"));
+            const QStringList rows = QString::fromUtf8(lrc.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            REQUIRE(rows.size() == 11);
+            CHECK(rows.first() == QStringLiteral("[00:05.00]Zeile 1 beginnt bei 0:05"));
+            CHECK(rows.last() == QStringLiteral("[00:55.00]Zeile 11 beginnt bei 0:55"));
             CHECK_FALSE(k.hasCurve(MasterArt::Karaoke));
         }
     }

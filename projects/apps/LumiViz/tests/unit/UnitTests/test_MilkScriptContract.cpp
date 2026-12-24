@@ -56,7 +56,7 @@ double evalMilk(const std::string& src, const char* resultVar = "r")
 // Funktions-Deltas (Korpus-Messung Session 39: int() = 1153 Aufrufstellen)
 // =============================================================================
 
-TEST_CASE("MilkVertrag: int() ist floor-Alias (nseel-eval.c:284) — KEIN trunc/round")
+TEST_CASE("MilkContract: int() is a floor alias (nseel-eval.c:284) — NO trunc/round")
 {
     CHECK(evalMilk("r=int(3.7);") == doctest::Approx(3.0));
     CHECK(evalMilk("r=int(3.2);") == doctest::Approx(3.0));
@@ -66,14 +66,14 @@ TEST_CASE("MilkVertrag: int() ist floor-Alias (nseel-eval.c:284) — KEIN trunc/
     CHECK(evalMilk("r=int(5);") == doctest::Approx(5.0));
 }
 
-TEST_CASE("MilkVertrag: $pi/$e/$phi-Literale (EEL2)")
+TEST_CASE("MilkContract: $pi/$e/$phi literals (EEL2)")
 {
     CHECK(evalMilk("r=$pi;") == doctest::Approx(3.14159265).epsilon(1e-6));
     CHECK(evalMilk("r=$e;") == doctest::Approx(2.71828183).epsilon(1e-6));
     CHECK(evalMilk("r=$phi;") == doctest::Approx(1.61803399).epsilon(1e-6));
 }
 
-TEST_CASE("MilkVertrag: Statement-Sequenzen in Funktionsargumenten (colorwall-Muster)")
+TEST_CASE("MilkContract: statement sequences in function arguments (colorwall pattern)")
 {
     // ';'-Sequenz als if-Zweig, inkl. Leer-Statement vor dem Komma (`o9=0;,0`)
     auto result = transpile("bt=1; if(bt, t0=5; pk=4+2, 0); r=t0+pk;"
@@ -100,7 +100,7 @@ TEST_CASE("MilkVertrag: Statement-Sequenzen in Funktionsargumenten (colorwall-Mu
 // Reale Preset-Snippets end-to-end (Milk-Dialekt)
 // =============================================================================
 
-TEST_CASE("MilkVertrag: per_frame-Snippet aus 'Dragon Science' laeuft (Beat-Gate)")
+TEST_CASE("MilkContract: per_frame snippet from 'Dragon Science' runs (beat gate)")
 {
     // Konkateniert wie vom MilkParser geliefert (Zeilen ohne Backtick nahtlos)
     const std::string perFrame =
@@ -128,7 +128,7 @@ TEST_CASE("MilkVertrag: per_frame-Snippet aus 'Dragon Science' laeuft (Beat-Gate
     CHECK((q1 == doctest::Approx(0.0) || q1 == doctest::Approx(1.0)));
 }
 
-TEST_CASE("MilkVertrag: per_pixel-Snippet (zoom/rot auf Vertex-Inputs) laeuft")
+TEST_CASE("MilkContract: per_pixel snippet (zoom/rot on vertex inputs) runs")
 {
     const std::string perPixel =
         "zoom = zoom + 0.01 * ( sin(2*cos(3*(sqrt(2)-rad)*ang)) + 1 );"
@@ -151,7 +151,7 @@ TEST_CASE("MilkVertrag: per_pixel-Snippet (zoom/rot auf Vertex-Inputs) laeuft")
 // q1-q64-Snapshot-Fluss (MilkDrop-Frame-Modell, milkdropfs.cpp:491-493, 673-674)
 // =============================================================================
 
-TEST_CASE("MilkVertrag: q-Fluss init -> frame -> wave ueber ScriptContext-Snapshots")
+TEST_CASE("MilkContract: q flow init -> frame -> wave through ScriptContext snapshots")
 {
     auto ctx = std::make_shared<ScriptContext>();
     ScriptSlotHost preset("preset", ctx, ScriptSlotHost::Dialect::Milkdrop);
@@ -196,7 +196,7 @@ TEST_CASE("MilkVertrag: q-Fluss init -> frame -> wave ueber ScriptContext-Snapsh
 // t1-t8: wave-/shape-lokale Snapshots (milkdropfs.cpp:2278-2285, 2415)
 // =============================================================================
 
-TEST_CASE("MilkVertrag: t1-t8-Restore-Muster auf Engine-Ebene (M3-Mechanik)")
+TEST_CASE("MilkContract: t1-t8 restore pattern at engine level (M3 mechanics)")
 {
     ScriptSlotHost wave("wave0", nullptr, ScriptSlotHost::Dialect::Milkdrop);
     wave.setSource(Slot::Init, "t1=3; t2=0.5;");
@@ -226,7 +226,7 @@ TEST_CASE("MilkVertrag: t1-t8-Restore-Muster auf Engine-Ebene (M3-Mechanik)")
 // MilkLoudness: bass/mid/treb (imm_rel) + *_att (avg_rel), plugin.cpp:8749-8779
 // =============================================================================
 
-TEST_CASE("MilkLoudness: stationaeres Signal pendelt auf 1.0 ein")
+TEST_CASE("MilkLoudness: a stationary signal settles at 1.0")
 {
     MilkLoudness loud;
     for (int i = 0; i < 300; ++i) loud.update(0.4, 0.3, 0.2, 30.0);
@@ -237,7 +237,7 @@ TEST_CASE("MilkLoudness: stationaeres Signal pendelt auf 1.0 ein")
     CHECK(loud.trebAtt() == doctest::Approx(1.0).epsilon(0.02));
 }
 
-TEST_CASE("MilkLoudness: Beat-Spike — bass springt sofort, bass_att gedaempft")
+TEST_CASE("MilkLoudness: beat spike — bass jumps at once and bass_att is damped")
 {
     MilkLoudness loud;
     for (int i = 0; i < 300; ++i) loud.update(0.4, 0.3, 0.2, 30.0);
@@ -254,7 +254,7 @@ TEST_CASE("MilkLoudness: Beat-Spike — bass springt sofort, bass_att gedaempft"
     CHECK(loud.bassAtt() > loud.bass() + 0.05);
 }
 
-TEST_CASE("MilkLoudness: Stille liest sich als 1.0 (Guard), nicht inf/NaN")
+TEST_CASE("MilkLoudness: silence reads as 1.0 (guard) and not inf/NaN")
 {
     MilkLoudness loud;
     for (int i = 0; i < 200; ++i) loud.update(0.0, 0.0, 0.0, 30.0);
@@ -263,7 +263,7 @@ TEST_CASE("MilkLoudness: Stille liest sich als 1.0 (Guard), nicht inf/NaN")
     CHECK(std::isfinite(loud.trebAtt()));
 }
 
-TEST_CASE("MilkLoudness: fps-Korrektur — 60fps-Doppelschritte ~ 30fps-Schritte")
+TEST_CASE("MilkLoudness: fps correction — 60fps double steps ~ 30fps steps")
 {
     MilkLoudness at30;
     MilkLoudness at60;
@@ -276,7 +276,7 @@ TEST_CASE("MilkLoudness: fps-Korrektur — 60fps-Doppelschritte ~ 30fps-Schritte
     CHECK(at30.bass() == doctest::Approx(at60.bass()).epsilon(0.05));
 }
 
-TEST_CASE("MilkLoudness: reset() setzt auf Kaltstart zurueck")
+TEST_CASE("MilkLoudness: reset() goes back to the cold start")
 {
     MilkLoudness loud;
     for (int i = 0; i < 100; ++i) loud.update(0.4, 0.3, 0.2, 30.0);
@@ -288,7 +288,7 @@ TEST_CASE("MilkLoudness: reset() setzt auf Kaltstart zurueck")
     CHECK(loud.bass() == doctest::Approx(10.0).epsilon(0.01));
 }
 
-TEST_CASE("MilkLoudness: Kaltstart-Ramp — Fruehwerte spiken wie das Original (S64)")
+TEST_CASE("MilkLoudness: cold start ramp — early values spike like the original (S64)")
 {
     // Die alte Erste-Wert-Saat lieferte fuer ALLE Baender exakt 1.0 — Presets,
     // die durch Band-Differenzen teilen (gb003: (bb-mn)/(mx-mn)), liefen damit

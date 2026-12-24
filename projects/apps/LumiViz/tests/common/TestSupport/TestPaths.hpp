@@ -20,17 +20,17 @@
 
 #include <filesystem>
 
-namespace testpfade
+namespace testpaths
 {
 
 /// `projects/apps/LumiViz/tests/common/TestSupport`
-inline std::filesystem::path ordner()
+inline std::filesystem::path folder()
 {
     return std::filesystem::path(__FILE__).parent_path();
 }
 
 /// Derselbe Ordner fuer Qt.
-inline QDir qOrdner()
+inline QDir qFolder()
 {
     return QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
 }

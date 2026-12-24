@@ -63,7 +63,7 @@ namespace
 // --- BASSmix, zur Laufzeit geladen (Werte und Signaturen aus bassmix.h) -------
 constexpr DWORD kMixNoRampIn = 0x800000;  // BASS_MIXER_CHAN_NORAMPIN
 constexpr DWORD kMixEnvVol = 2;           // BASS_MIXER_ENV_VOL
-struct MixKnoten                          // BASS_MIXER_NODE
+struct MixNode                          // BASS_MIXER_NODE
 {
     QWORD pos;
     float value;
@@ -76,17 +76,17 @@ struct Mix
     BOOL(WINAPI* StreamAddChannel)(HSTREAM, DWORD, DWORD) = nullptr;
     BOOL(WINAPI* ChannelSetPosition)(DWORD, QWORD, DWORD) = nullptr;
     QWORD(WINAPI* ChannelGetPosition)(DWORD, DWORD) = nullptr;
-    BOOL(WINAPI* ChannelSetEnvelope)(DWORD, DWORD, const MixKnoten*, DWORD) = nullptr;
-    bool gut = false;
-    QString pfad;
+    BOOL(WINAPI* ChannelSetEnvelope)(DWORD, DWORD, const MixNode*, DWORD) = nullptr;
+    bool good = false;
+    QString filePath;
 
     Mix()
     {
         // .../projects/apps/LumiViz/tests/integration/IntegrationTests -> Wurzel des Repos
-        QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-        for (int i = 0; i < 6; ++i) wurzel.cdUp();
-        pfad = wurzel.filePath(QStringLiteral("externals/bass/bassmix24/win/x64/bassmix.dll"));
-        lib.setFileName(pfad);
+        QDir rootNode = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+        for (int i = 0; i < 6; ++i) rootNode.cdUp();
+        filePath = rootNode.filePath(QStringLiteral("externals/bass/bassmix24/win/x64/bassmix.dll"));
+        lib.setFileName(filePath);
         if (!lib.load()) return;
         StreamCreate = reinterpret_cast<decltype(StreamCreate)>(lib.resolve("BASS_Mixer_StreamCreate"));
         StreamAddChannel =
@@ -97,7 +97,7 @@ struct Mix
             reinterpret_cast<decltype(ChannelGetPosition)>(lib.resolve("BASS_Mixer_ChannelGetPosition"));
         ChannelSetEnvelope =
             reinterpret_cast<decltype(ChannelSetEnvelope)>(lib.resolve("BASS_Mixer_ChannelSetEnvelope"));
-        gut = StreamCreate != nullptr && StreamAddChannel != nullptr && ChannelSetPosition != nullptr &&
+        good = StreamCreate != nullptr && StreamAddChannel != nullptr && ChannelSetPosition != nullptr &&
               ChannelGetPosition != nullptr && ChannelSetEnvelope != nullptr;
     }
 };
@@ -108,32 +108,32 @@ constexpr float kFreqA = 1000.0f;
 constexpr float kFreqB = 3000.0f;
 constexpr float kAmpA = 0.5f;
 constexpr float kAmpB = 0.25f;
-constexpr float kLeise = 0.03f;  ///< Lautstaerke der Faelle mit Geraet
+constexpr float kSoft = 0.03f;  ///< Lautstaerke der Faelle mit Geraet
 constexpr int kFft = 2048;
 
 /// Der Wert, den die Sinus-Datei am Abtastwert `n` traegt (16 Bit, wie BASS ihn liest).
-float sinusWert(float freq, float amp, int n)
+float sineValue(float freq, float amp, int n)
 {
     const double v = amp * std::sin(2.0 * kPi * freq * n / kRate);
     return static_cast<float>(std::lround(v * 32767.0)) / 32768.0f;
 }
 
 /// Sinus als WAV: 16 Bit, Stereo, beide Kanaele gleich.
-bool schreibeSinus(const QString& datei, float freq, float amp, int sekunden)
+bool writeSine(const QString& file, float freq, float amp, int seconds)
 {
-    QFile f(datei);
+    QFile f(file);
     if (!f.open(QIODevice::WriteOnly)) return false;
-    const quint32 frames = static_cast<quint32>(kRate * sekunden);
-    const quint32 datenBytes = frames * 4;
+    const quint32 frames = static_cast<quint32>(kRate * seconds);
+    const quint32 dataBytes = frames * 4;
     QDataStream s(&f);
     s.setByteOrder(QDataStream::LittleEndian);
     f.write("RIFF", 4);
-    s << quint32(36 + datenBytes);
+    s << quint32(36 + dataBytes);
     f.write("WAVEfmt ", 8);
     s << quint32(16) << quint16(1) << quint16(2) << quint32(kRate) << quint32(kRate * 4) << quint16(4)
       << quint16(16);
     f.write("data", 4);
-    s << datenBytes;
+    s << dataBytes;
     for (quint32 n = 0; n < frames; ++n)
     {
         const auto w = static_cast<qint16>(
@@ -144,17 +144,17 @@ bool schreibeSinus(const QString& datei, float freq, float amp, int sekunden)
 }
 
 /// Die zwei Sinus-Dateien eines Falls.
-struct Dateien
+struct Files
 {
-    QTemporaryDir ordner;
+    QTemporaryDir folder;
     QString a, b;
-    bool gut = false;
-    Dateien()
+    bool good = false;
+    Files()
     {
-        if (!ordner.isValid()) return;
-        a = ordner.filePath(QStringLiteral("a_1000.wav"));
-        b = ordner.filePath(QStringLiteral("b_3000.wav"));
-        gut = schreibeSinus(a, kFreqA, kAmpA, 3) && schreibeSinus(b, kFreqB, kAmpB, 3);
+        if (!folder.isValid()) return;
+        a = folder.filePath(QStringLiteral("a_1000.wav"));
+        b = folder.filePath(QStringLiteral("b_3000.wav"));
+        good = writeSine(a, kFreqA, kAmpA, 3) && writeSine(b, kFreqB, kAmpB, 3);
     }
 };
 
@@ -172,29 +172,29 @@ struct App
 };
 
 /// Groesster Wert des Spektrums um `freq` (zwei Linien links und rechts).
-float spitzeBei(const std::vector<float>& fft, float freq)
+float peakAt(const std::vector<float>& fft, float freq)
 {
-    const int mitte = static_cast<int>(std::lround(freq * kFft / kRate));
-    float spitze = 0.0f;
-    for (int i = std::max(0, mitte - 2); i <= mitte + 2 && i < static_cast<int>(fft.size()); ++i)
-        spitze = std::max(spitze, fft[static_cast<std::size_t>(i)]);
-    return spitze;
+    const int center = static_cast<int>(std::lround(freq * kFft / kRate));
+    float peak = 0.0f;
+    for (int i = std::max(0, center - 2); i <= center + 2 && i < static_cast<int>(fft.size()); ++i)
+        peak = std::max(peak, fft[static_cast<std::size_t>(i)]);
+    return peak;
 }
 
-std::vector<float> spektrum(DWORD kanal)
+std::vector<float> spectrum(DWORD channel)
 {
     std::vector<float> fft(kFft / 2);
-    if (BASS_ChannelGetData(kanal, fft.data(), BASS_DATA_FFT2048) == static_cast<DWORD>(-1)) fft.clear();
+    if (BASS_ChannelGetData(channel, fft.data(), BASS_DATA_FFT2048) == static_cast<DWORD>(-1)) fft.clear();
     return fft;
 }
 
-DWORD dekodierQuelle(const QString& datei)
+DWORD decodeSource(const QString& file)
 {
-    const std::string pfad = datei.toLocal8Bit().constData();
-    return BASS_StreamCreateFile(FALSE, pfad.c_str(), 0, 0, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT);
+    const std::string filePath = file.toLocal8Bit().constData();
+    return BASS_StreamCreateFile(FALSE, filePath.c_str(), 0, 0, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT);
 }
 
-std::string zahl(double v)
+std::string number(double v)
 {
     return std::to_string(v);
 }
@@ -205,30 +205,30 @@ std::string zahl(double v)
 // Teil 1 — zwei Streams an der echten Engine
 // =============================================================================
 
-TEST_CASE("Beleg Ton 1: zwei Streams der BassEngine spielen zugleich")
+TEST_CASE("Evidence audio 1: two streams of the BassEngine play at the same time")
 {
     App app;
-    Dateien dateien;
-    REQUIRE(dateien.gut);
+    Files files;
+    REQUIRE(files.good);
     BassEngine engine;
     if (!engine.initialize())
     {
-        MESSAGE("kein Ausgabegeraet: nichts geprueft (" << engine.getLastError().toStdString() << ")");
+        MESSAGE("no output device: nothing checked (" << engine.getLastError().toStdString() << ")");
         return;
     }
 
-    const AudioStreamHandle a = engine.createStream(dateien.a);
-    const AudioStreamHandle b = engine.createStream(dateien.b);
+    const AudioStreamHandle a = engine.createStream(files.a);
+    const AudioStreamHandle b = engine.createStream(files.b);
     REQUIRE(a != INVALID_STREAM);
     REQUIRE(b != INVALID_STREAM);
     REQUIRE(a != b);
-    engine.setVolume(a, kLeise);
-    engine.setVolume(b, kLeise);
+    engine.setVolume(a, kSoft);
+    engine.setVolume(b, kSoft);
     REQUIRE(engine.play(a));
     REQUIRE(engine.play(b));
     QThread::msleep(300);
 
-    SUBCASE("beide laufen, jeder mit seiner Stelle")
+    SUBCASE("both run and each has its own position")
     {
         CHECK(engine.isPlaying(a));
         CHECK(engine.isPlaying(b));
@@ -248,52 +248,52 @@ TEST_CASE("Beleg Ton 1: zwei Streams der BassEngine spielen zugleich")
         CHECK(engine.isPlaying(b));
     }
 
-    SUBCASE("das Spektrum eines Streams kennt nur ihn — keine Summe")
+    SUBCASE("the spectrum of a stream knows only that stream — no sum")
     {
-        const std::vector<float> fftA = spektrum(a);
-        const std::vector<float> fftB = spektrum(b);
+        const std::vector<float> fftA = spectrum(a);
+        const std::vector<float> fftB = spectrum(b);
         REQUIRE(!fftA.empty());
         REQUIRE(!fftB.empty());
-        MESSAGE("Stream A: 1000 Hz " << zahl(spitzeBei(fftA, kFreqA)) << ", 3000 Hz "
-                                     << zahl(spitzeBei(fftA, kFreqB)));
-        MESSAGE("Stream B: 1000 Hz " << zahl(spitzeBei(fftB, kFreqA)) << ", 3000 Hz "
-                                     << zahl(spitzeBei(fftB, kFreqB)));
-        CHECK(spitzeBei(fftA, kFreqA) > 20.0f * spitzeBei(fftA, kFreqB));
-        CHECK(spitzeBei(fftB, kFreqB) > 20.0f * spitzeBei(fftB, kFreqA));
+        MESSAGE("Stream A: 1000 Hz " << number(peakAt(fftA, kFreqA)) << ", 3000 Hz "
+                                     << number(peakAt(fftA, kFreqB)));
+        MESSAGE("Stream B: 1000 Hz " << number(peakAt(fftB, kFreqA)) << ", 3000 Hz "
+                                     << number(peakAt(fftB, kFreqB)));
+        CHECK(peakAt(fftA, kFreqA) > 20.0f * peakAt(fftA, kFreqB));
+        CHECK(peakAt(fftB, kFreqB) > 20.0f * peakAt(fftB, kFreqA));
     }
 
-    SUBCASE("Spektrum und Pegel eines Streams: was sie von der Lautstaerke merken")
+    SUBCASE("Spectrum and level of a stream: what they notice of the volume")
     {
-        const float beiLeise = spitzeBei(spektrum(a), kFreqA);
-        float lLeise = 0.0f, rLeise = 0.0f;
-        engine.getChannelLevels(a, lLeise, rLeise);
-        engine.setVolume(a, kLeise / 10.0f);
+        const float atSoft = peakAt(spectrum(a), kFreqA);
+        float lSoft = 0.0f, rSoft = 0.0f;
+        engine.getChannelLevels(a, lSoft, rSoft);
+        engine.setVolume(a, kSoft / 10.0f);
         QThread::msleep(200);
-        const float beiLeiser = spitzeBei(spektrum(a), kFreqA);
-        float lLeiser = 0.0f, rLeiser = 0.0f;
-        engine.getChannelLevels(a, lLeiser, rLeiser);
-        MESSAGE("Spektrum 1000 Hz bei Lautstaerke " << zahl(kLeise) << ": " << zahl(beiLeise) << ", bei "
-                                                    << zahl(kLeise / 10.0f) << ": " << zahl(beiLeiser));
-        MESSAGE("Pegel links bei " << zahl(kLeise) << ": " << zahl(lLeise) << ", bei " << zahl(kLeise / 10.0f)
-                                   << ": " << zahl(lLeiser));
+        const float atSofter = peakAt(spectrum(a), kFreqA);
+        float lSofter = 0.0f, rSofter = 0.0f;
+        engine.getChannelLevels(a, lSofter, rSofter);
+        MESSAGE("Spectrum 1000 Hz at volume " << number(kSoft) << ": " << number(atSoft) << ", at "
+                                                    << number(kSoft / 10.0f) << ": " << number(atSofter));
+        MESSAGE("Level left at " << number(kSoft) << ": " << number(lSoft) << ", at " << number(kSoft / 10.0f)
+                                   << ": " << number(lSofter));
         // LUECKE fuer „die Visuals sehen die Summe mit den Pegeln": Spektrum und
         // Pegel eines Streams sind die der Datei — seine Lautstaerke aendert nichts.
-        CHECK(beiLeise > 0.1f);
-        CHECK(beiLeiser == doctest::Approx(beiLeise).epsilon(0.01));
-        CHECK(lLeise > 0.1f);
-        CHECK(lLeiser == doctest::Approx(lLeise).epsilon(0.01));
+        CHECK(atSoft > 0.1f);
+        CHECK(atSofter == doctest::Approx(atSoft).epsilon(0.01));
+        CHECK(lSoft > 0.1f);
+        CHECK(lSofter == doctest::Approx(lSoft).epsilon(0.01));
     }
 
-    SUBCASE("gleitende Lautstaerke: BASS kann sie, die Engine reicht sie nicht durch")
+    SUBCASE("sliding volume: BASS can do it but the engine does not pass it on")
     {
         REQUIRE(BASS_ChannelSlideAttribute(a, BASS_ATTRIB_VOL, 0.0f, 200) != 0);
         CHECK(BASS_ChannelIsSliding(a, BASS_ATTRIB_VOL) != 0);
         QThread::msleep(80);
-        const float unterwegs = engine.getVolume(a);
+        const float onTheWay = engine.getVolume(a);
         QThread::msleep(250);
-        MESSAGE("Lautstaerke unterwegs: " << zahl(unterwegs) << ", am Ende: " << zahl(engine.getVolume(a)));
-        CHECK(unterwegs > 0.0f);
-        CHECK(unterwegs < kLeise);
+        MESSAGE("Volume on the way: " << number(onTheWay) << ", at the end: " << number(engine.getVolume(a)));
+        CHECK(onTheWay > 0.0f);
+        CHECK(onTheWay < kSoft);
         CHECK(engine.getVolume(a) == doctest::Approx(0.0f));
         CHECK(BASS_ChannelIsSliding(a, BASS_ATTRIB_VOL) == 0);
     }
@@ -306,110 +306,110 @@ TEST_CASE("Beleg Ton 1: zwei Streams der BassEngine spielen zugleich")
 // Teil 2 — der Mixer (BASSmix)
 // =============================================================================
 
-TEST_CASE("Beleg Ton 2a: der dekodierende Mixer liefert die Summe mit den Pegeln, abgezaehlt")
+TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the levels — sample-exact")
 {
-    Dateien dateien;
-    REQUIRE(dateien.gut);
+    Files files;
+    REQUIRE(files.good);
     // Geraet 0 = kein Ton: dekodieren geht ohne Ausgabegeraet
     REQUIRE(BASS_Init(0, kRate, 0, nullptr, nullptr) != 0);
     Mix mix;
-    REQUIRE_MESSAGE(mix.gut, "bassmix.dll nicht geladen: " << mix.pfad.toStdString());
+    REQUIRE_MESSAGE(mix.good, "bassmix.dll not loaded: " << mix.filePath.toStdString());
 
-    const DWORD a = dekodierQuelle(dateien.a);
-    const DWORD b = dekodierQuelle(dateien.b);
+    const DWORD a = decodeSource(files.a);
+    const DWORD b = decodeSource(files.b);
     REQUIRE(a != 0);
     REQUIRE(b != 0);
     const HSTREAM mixer = mix.StreamCreate(kRate, 2, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT);
     REQUIRE(mixer != 0);
-    const auto lies = [mixer](int frames) {
-        std::vector<float> puffer(static_cast<std::size_t>(frames) * 2);
-        const DWORD bytes = static_cast<DWORD>(puffer.size() * sizeof(float));
-        const DWORD gelesen = BASS_ChannelGetData(mixer, puffer.data(), bytes | BASS_DATA_FLOAT);
-        puffer.resize(gelesen == static_cast<DWORD>(-1) ? 0 : gelesen / sizeof(float));
-        return puffer;
+    const auto read = [mixer](int frames) {
+        std::vector<float> buffer(static_cast<std::size_t>(frames) * 2);
+        const DWORD bytes = static_cast<DWORD>(buffer.size() * sizeof(float));
+        const DWORD loaded = BASS_ChannelGetData(mixer, buffer.data(), bytes | BASS_DATA_FLOAT);
+        buffer.resize(loaded == static_cast<DWORD>(-1) ? 0 : loaded / sizeof(float));
+        return buffer;
     };
     /// Groesste Abweichung des Mixes von `pegelA * A + pegelB * B` ab Abtastwert `ab`.
-    const auto abweichung = [](const std::vector<float>& mix, int ab, float pegelA, float pegelB) {
-        float groesste = 0.0f;
+    const auto deviation = [](const std::vector<float>& mix, int ab, float levelA, float levelB) {
+        float largest = 0.0f;
         for (std::size_t i = 0; i + 1 < mix.size(); i += 2)
         {
             const int n = ab + static_cast<int>(i / 2);
-            const float soll = pegelA * sinusWert(kFreqA, kAmpA, n) + pegelB * sinusWert(kFreqB, kAmpB, n);
-            groesste = std::max(groesste, std::abs(mix[i] - soll));
-            groesste = std::max(groesste, std::abs(mix[i + 1] - soll));
+            const float expected = levelA * sineValue(kFreqA, kAmpA, n) + levelB * sineValue(kFreqB, kAmpB, n);
+            largest = std::max(largest, std::abs(mix[i] - expected));
+            largest = std::max(largest, std::abs(mix[i + 1] - expected));
         }
-        return groesste;
+        return largest;
     };
 
-    SUBCASE("Summe mit festem Pegel je Quelle")
+    SUBCASE("Sum with a fixed level per source")
     {
         REQUIRE(BASS_ChannelSetAttribute(b, BASS_ATTRIB_VOL, 0.5f) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, a, kMixNoRampIn) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, b, kMixNoRampIn) != 0);
-        const std::vector<float> summe = lies(4096);
-        REQUIRE(summe.size() == 4096u * 2u);
-        const float fehler = abweichung(summe, 0, 1.0f, 0.5f);
-        MESSAGE("groesste Abweichung von A + 0.5 * B: " << zahl(fehler));
-        CHECK(fehler < 2e-3f);
+        const std::vector<float> sum = read(4096);
+        REQUIRE(sum.size() == 4096u * 2u);
+        const float errorText = deviation(sum, 0, 1.0f, 0.5f);
+        MESSAGE("largest deviation from A + 0.5 * B: " << number(errorText));
+        CHECK(errorText < 2e-3f);
         // und die Gegenprobe: ohne den Pegel von B stimmt es nicht
-        CHECK(abweichung(summe, 0, 1.0f, 1.0f) > 0.05f);
+        CHECK(deviation(sum, 0, 1.0f, 1.0f) > 0.05f);
     }
 
-    SUBCASE("das Spektrum des Mixers zeigt beide Quellen im Verhaeltnis ihrer Pegel")
+    SUBCASE("the spectrum of the mixer shows both sources in the ratio of their levels")
     {
         REQUIRE(BASS_ChannelSetAttribute(b, BASS_ATTRIB_VOL, 0.5f) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, a, kMixNoRampIn) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, b, kMixNoRampIn) != 0);
-        const std::vector<float> fft = spektrum(mixer);
+        const std::vector<float> fft = spectrum(mixer);
         REQUIRE(!fft.empty());
-        const float beiA = spitzeBei(fft, kFreqA);
-        const float beiB = spitzeBei(fft, kFreqB);
-        MESSAGE("Mixer: 1000 Hz " << zahl(beiA) << ", 3000 Hz " << zahl(beiB) << ", Verhaeltnis "
-                                  << zahl(beiA / beiB));
+        const float atA = peakAt(fft, kFreqA);
+        const float atB = peakAt(fft, kFreqB);
+        MESSAGE("Mixer: 1000 Hz " << number(atA) << ", 3000 Hz " << number(atB) << ", ratio "
+                                  << number(atA / atB));
         // A traegt 0.5, B traegt 0.25 * 0.5: Verhaeltnis 4
-        CHECK(beiA / beiB == doctest::Approx(4.0f).epsilon(0.15));
+        CHECK(atA / atB == doctest::Approx(4.0f).epsilon(0.15));
     }
 
-    SUBCASE("Pegelkurve je Quelle: eine Huellkurve blendet A aus, B bleibt")
+    SUBCASE("Level curve per source: an envelope fades A out while B stays")
     {
         REQUIRE(mix.StreamAddChannel(mixer, a, kMixNoRampIn) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, b, kMixNoRampIn) != 0);
         // von 1 auf 0 in den ersten 8192 Abtastwerten
-        const MixKnoten knoten[2] = {{0, 1.0f}, {8192u * 2u * sizeof(float), 0.0f}};
-        REQUIRE(mix.ChannelSetEnvelope(a, kMixEnvVol, knoten, 2) != 0);
-        const std::vector<float> anfang = lies(4096);  // mitten in der Blende
-        const std::vector<float> danach = lies(8192);  // 4096 … 12288: die Blende endet darin
-        const std::vector<float> spaet = lies(4096);   // 12288 …: A ist aus
-        REQUIRE(spaet.size() == 4096u * 2u);
+        const MixNode nodes[2] = {{0, 1.0f}, {8192u * 2u * sizeof(float), 0.0f}};
+        REQUIRE(mix.ChannelSetEnvelope(a, kMixEnvVol, nodes, 2) != 0);
+        const std::vector<float> start = read(4096);  // mitten in der Blende
+        const std::vector<float> after = read(8192);  // 4096 … 12288: die Blende endet darin
+        const std::vector<float> late = read(4096);   // 12288 …: A ist aus
+        REQUIRE(late.size() == 4096u * 2u);
         // in der Mitte der Blende (Abtastwert 4096) steht A auf halbem Pegel
-        const std::vector<float> mitte(danach.begin(), danach.begin() + 64);
-        MESSAGE("Abweichung am Anfang von A + B: " << zahl(abweichung({anfang.begin(), anfang.begin() + 64}, 0, 1.0f, 1.0f))
-                << ", in der Mitte von 0.5 * A + B: " << zahl(abweichung(mitte, 4096, 0.5f, 1.0f))
-                << ", danach von B allein: " << zahl(abweichung(spaet, 12288, 0.0f, 1.0f)));
-        CHECK(abweichung(mitte, 4096, 0.5f, 1.0f) < 1e-2f);
-        CHECK(abweichung(spaet, 12288, 0.0f, 1.0f) < 2e-3f);
+        const std::vector<float> center(after.begin(), after.begin() + 64);
+        MESSAGE("Deviation at the start from A + B: " << number(deviation({start.begin(), start.begin() + 64}, 0, 1.0f, 1.0f))
+                << ", in the middle from 0.5 * A + B: " << number(deviation(center, 4096, 0.5f, 1.0f))
+                << ", then from B alone: " << number(deviation(late, 12288, 0.0f, 1.0f)));
+        CHECK(deviation(center, 4096, 0.5f, 1.0f) < 1e-2f);
+        CHECK(deviation(late, 12288, 0.0f, 1.0f) < 2e-3f);
     }
 
-    SUBCASE("jede Quelle hat ihre Stelle und laesst sich fuer sich setzen")
+    SUBCASE("every source has its position and can be set on its own")
     {
         REQUIRE(mix.StreamAddChannel(mixer, a, kMixNoRampIn) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, b, kMixNoRampIn) != 0);
-        (void)lies(4096);
+        (void)read(4096);
         // B eine Sekunde vor, A bleibt
-        const QWORD ziel = BASS_ChannelSeconds2Bytes(b, 1.0);
-        REQUIRE(mix.ChannelSetPosition(b, ziel, BASS_POS_BYTE) != 0);
-        const std::vector<float> summe = lies(4096);
-        REQUIRE(summe.size() == 4096u * 2u);
+        const QWORD target = BASS_ChannelSeconds2Bytes(b, 1.0);
+        REQUIRE(mix.ChannelSetPosition(b, target, BASS_POS_BYTE) != 0);
+        const std::vector<float> sum = read(4096);
+        REQUIRE(sum.size() == 4096u * 2u);
         // A steht bei 4096, B bei 44100
-        float groesste = 0.0f;
-        for (std::size_t i = 512; i + 1 < summe.size(); i += 2)
+        float largest = 0.0f;
+        for (std::size_t i = 512; i + 1 < sum.size(); i += 2)
         {
             const int n = static_cast<int>(i / 2);
-            const float soll = sinusWert(kFreqA, kAmpA, 4096 + n) + sinusWert(kFreqB, kAmpB, kRate + n);
-            groesste = std::max(groesste, std::abs(summe[i] - soll));
+            const float expected = sineValue(kFreqA, kAmpA, 4096 + n) + sineValue(kFreqB, kAmpB, kRate + n);
+            largest = std::max(largest, std::abs(sum[i] - expected));
         }
-        MESSAGE("Abweichung nach dem Sprung von B: " << zahl(groesste));
-        CHECK(groesste < 2e-3f);
+        MESSAGE("Deviation after the jump of B: " << number(largest));
+        CHECK(largest < 2e-3f);
     }
 
     BASS_StreamFree(mixer);
@@ -418,22 +418,22 @@ TEST_CASE("Beleg Ton 2a: der dekodierende Mixer liefert die Summe mit den Pegeln
     BASS_Free();
 }
 
-TEST_CASE("Beleg Ton 2b: der spielende Mixer — sein Spektrum ist die Summe, die zu hoeren ist")
+TEST_CASE("Evidence audio 2b: the playing mixer — its spectrum is the sum that is heard")
 {
     App app;
-    Dateien dateien;
-    REQUIRE(dateien.gut);
+    Files files;
+    REQUIRE(files.good);
     BassEngine engine;
     if (!engine.initialize())
     {
-        MESSAGE("kein Ausgabegeraet: nichts geprueft (" << engine.getLastError().toStdString() << ")");
+        MESSAGE("no output device: nothing checked (" << engine.getLastError().toStdString() << ")");
         return;
     }
     Mix mix;
-    REQUIRE_MESSAGE(mix.gut, "bassmix.dll nicht geladen: " << mix.pfad.toStdString());
+    REQUIRE_MESSAGE(mix.good, "bassmix.dll not loaded: " << mix.filePath.toStdString());
 
-    const DWORD a = dekodierQuelle(dateien.a);
-    const DWORD b = dekodierQuelle(dateien.b);
+    const DWORD a = decodeSource(files.a);
+    const DWORD b = decodeSource(files.b);
     REQUIRE(a != 0);
     REQUIRE(b != 0);
     const HSTREAM mixer = mix.StreamCreate(kRate, 2, BASS_SAMPLE_FLOAT);
@@ -441,96 +441,96 @@ TEST_CASE("Beleg Ton 2b: der spielende Mixer — sein Spektrum ist die Summe, di
     REQUIRE(mix.StreamAddChannel(mixer, a, 0) != 0);
     REQUIRE(mix.StreamAddChannel(mixer, b, 0) != 0);
     // der Mixer ist fuer die Engine ein Stream wie jeder andere
-    const auto griff = static_cast<AudioStreamHandle>(mixer);
-    engine.setVolume(griff, kLeise);
-    REQUIRE(engine.play(griff));
+    const auto grip = static_cast<AudioStreamHandle>(mixer);
+    engine.setVolume(grip, kSoft);
+    REQUIRE(engine.play(grip));
     QThread::msleep(300);
-    CHECK(engine.isPlaying(griff));
+    CHECK(engine.isPlaying(grip));
 
     std::vector<float> fft(kFft / 2);
-    REQUIRE(engine.getFFTData(griff, fft.data(), kFft));
-    const float beiA = spitzeBei(fft, kFreqA);
-    const float beiB = spitzeBei(fft, kFreqB);
-    MESSAGE("spielender Mixer, beide voll: 1000 Hz " << zahl(beiA) << ", 3000 Hz " << zahl(beiB));
-    CHECK(beiA > 0.01f);
-    CHECK(beiB > 0.01f);
+    REQUIRE(engine.getFFTData(grip, fft.data(), kFft));
+    const float atA = peakAt(fft, kFreqA);
+    const float atB = peakAt(fft, kFreqB);
+    MESSAGE("playing mixer, both full: 1000 Hz " << number(atA) << ", 3000 Hz " << number(atB));
+    CHECK(atA > 0.01f);
+    CHECK(atB > 0.01f);
 
     // B auf null: nach dem Puffer des Mixers ist B aus dem Spektrum
     REQUIRE(BASS_ChannelSetAttribute(b, BASS_ATTRIB_VOL, 0.0f) != 0);
     // wie lange es dauert, bis die Aenderung im Spektrum (also am Ohr) ankommt:
     // der Mixer rechnet voraus, ein neuer Pegel gilt erst hinter seinem Puffer
-    int verzugMs = -1;
+    int delayMs = -1;
     for (int ms = 0; ms <= 700; ms += 10)
     {
-        REQUIRE(engine.getFFTData(griff, fft.data(), kFft));
-        if (spitzeBei(fft, kFreqB) < beiB / 20.0f)
+        REQUIRE(engine.getFFTData(grip, fft.data(), kFft));
+        if (peakAt(fft, kFreqB) < atB / 20.0f)
         {
-            verzugMs = ms;
+            delayMs = ms;
             break;
         }
         QThread::msleep(10);
     }
-    float pufferSek = 0.0f;
-    BASS_ChannelGetAttribute(mixer, BASS_ATTRIB_BUFFER, &pufferSek);
-    MESSAGE("Pegelwechsel einer Quelle kommt nach etwa " << verzugMs << " ms an; Puffer des Mixers "
-            << zahl(pufferSek) << " s, BASS_CONFIG_BUFFER " << BASS_GetConfig(BASS_CONFIG_BUFFER) << " ms");
-    CHECK(verzugMs >= 0);
-    QThread::msleep(static_cast<unsigned long>(std::max(0, 700 - verzugMs)));
-    REQUIRE(engine.getFFTData(griff, fft.data(), kFft));
-    MESSAGE("spielender Mixer, B auf null: 1000 Hz " << zahl(spitzeBei(fft, kFreqA)) << ", 3000 Hz "
-                                                     << zahl(spitzeBei(fft, kFreqB)));
-    CHECK(spitzeBei(fft, kFreqA) > 0.01f);
-    CHECK(spitzeBei(fft, kFreqB) < beiB / 20.0f);
+    float bufferSec = 0.0f;
+    BASS_ChannelGetAttribute(mixer, BASS_ATTRIB_BUFFER, &bufferSec);
+    MESSAGE("Level change of a source arrives after about " << delayMs << " ms; buffer of the mixer "
+            << number(bufferSec) << " s, BASS_CONFIG_BUFFER " << BASS_GetConfig(BASS_CONFIG_BUFFER) << " ms");
+    CHECK(delayMs >= 0);
+    QThread::msleep(static_cast<unsigned long>(std::max(0, 700 - delayMs)));
+    REQUIRE(engine.getFFTData(grip, fft.data(), kFft));
+    MESSAGE("playing mixer, B at zero: 1000 Hz " << number(peakAt(fft, kFreqA)) << ", 3000 Hz "
+                                                     << number(peakAt(fft, kFreqB)));
+    CHECK(peakAt(fft, kFreqA) > 0.01f);
+    CHECK(peakAt(fft, kFreqB) < atB / 20.0f);
 
     // die Stelle jeder Quelle, wie sie zu hoeren ist
-    const double stelleA = BASS_ChannelBytes2Seconds(a, mix.ChannelGetPosition(a, BASS_POS_BYTE));
-    MESSAGE("Stelle von A im Mixer nach etwa 1 s: " << zahl(stelleA) << " s; Stelle des dekodierten Kanals: "
-            << zahl(BASS_ChannelBytes2Seconds(a, BASS_ChannelGetPosition(a, BASS_POS_BYTE))) << " s");
-    CHECK(stelleA > 0.7);
-    CHECK(stelleA < 1.4);
+    const double positionA = BASS_ChannelBytes2Seconds(a, mix.ChannelGetPosition(a, BASS_POS_BYTE));
+    MESSAGE("Position of A in the mixer after about 1 s: " << number(positionA) << " s; position of the decoded channel: "
+            << number(BASS_ChannelBytes2Seconds(a, BASS_ChannelGetPosition(a, BASS_POS_BYTE))) << " s");
+    CHECK(positionA > 0.7);
+    CHECK(positionA < 1.4);
 
     BASS_StreamFree(mixer);
     BASS_StreamFree(a);
     BASS_StreamFree(b);
 }
 
-TEST_CASE("Beleg Ton 2c: der Verzug des spielenden Mixers haengt an seinem Puffer")
+TEST_CASE("Evidence audio 2c: the delay of the playing mixer depends on its buffer")
 {
     App app;
-    Dateien dateien;
-    REQUIRE(dateien.gut);
+    Files files;
+    REQUIRE(files.good);
     BassEngine engine;
     if (!engine.initialize())
     {
-        MESSAGE("kein Ausgabegeraet: nichts geprueft (" << engine.getLastError().toStdString() << ")");
+        MESSAGE("no output device: nothing checked (" << engine.getLastError().toStdString() << ")");
         return;
     }
     Mix mix;
-    REQUIRE_MESSAGE(mix.gut, "bassmix.dll nicht geladen: " << mix.pfad.toStdString());
+    REQUIRE_MESSAGE(mix.good, "bassmix.dll not loaded: " << mix.filePath.toStdString());
 
     /// Zeit, bis ein Pegelwechsel von B im Spektrum des Mixers ankommt; -1 = nie.
-    const auto verzug = [&](float pufferSek) {
-        const DWORD a = dekodierQuelle(dateien.a);
-        const DWORD b = dekodierQuelle(dateien.b);
+    const auto delay = [&](float bufferSec) {
+        const DWORD a = decodeSource(files.a);
+        const DWORD b = decodeSource(files.b);
         const HSTREAM mixer = mix.StreamCreate(kRate, 2, BASS_SAMPLE_FLOAT);
         REQUIRE(mixer != 0);
-        REQUIRE(BASS_ChannelSetAttribute(mixer, BASS_ATTRIB_BUFFER, pufferSek) != 0);
+        REQUIRE(BASS_ChannelSetAttribute(mixer, BASS_ATTRIB_BUFFER, bufferSec) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, a, 0) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, b, 0) != 0);
-        const auto griff = static_cast<AudioStreamHandle>(mixer);
-        engine.setVolume(griff, kLeise);
-        REQUIRE(engine.play(griff));
+        const auto grip = static_cast<AudioStreamHandle>(mixer);
+        engine.setVolume(grip, kSoft);
+        REQUIRE(engine.play(grip));
         QThread::msleep(400);
         std::vector<float> fft(kFft / 2);
-        REQUIRE(engine.getFFTData(griff, fft.data(), kFft));
-        const float beiB = spitzeBei(fft, kFreqB);
-        REQUIRE(beiB > 0.01f);
+        REQUIRE(engine.getFFTData(grip, fft.data(), kFft));
+        const float atB = peakAt(fft, kFreqB);
+        REQUIRE(atB > 0.01f);
         REQUIRE(BASS_ChannelSetAttribute(b, BASS_ATTRIB_VOL, 0.0f) != 0);
         int ms = -1;
         for (int t = 0; t <= 800; t += 5)
         {
-            REQUIRE(engine.getFFTData(griff, fft.data(), kFft));
-            if (spitzeBei(fft, kFreqB) < beiB / 20.0f)
+            REQUIRE(engine.getFFTData(grip, fft.data(), kFft));
+            if (peakAt(fft, kFreqB) < atB / 20.0f)
             {
                 ms = t;
                 break;
@@ -543,14 +543,14 @@ TEST_CASE("Beleg Ton 2c: der Verzug des spielenden Mixers haengt an seinem Puffe
         return ms;
     };
 
-    const int beiHalb = verzug(0.5f);
-    const int beiZehntel = verzug(0.1f);
-    const int beiNull = verzug(0.0f);
-    MESSAGE("Verzug eines Pegelwechsels: Puffer 0.5 s -> " << beiHalb << " ms, 0.1 s -> " << beiZehntel
-            << " ms, 0 s -> " << beiNull << " ms");
-    CHECK(beiHalb > 300);
-    CHECK(beiZehntel >= 0);
-    CHECK(beiZehntel < beiHalb);
-    CHECK(beiNull >= 0);
-    CHECK(beiNull < 150);
+    const int atHalf = delay(0.5f);
+    const int atTenth = delay(0.1f);
+    const int atZero = delay(0.0f);
+    MESSAGE("Delay of a level change: buffer 0.5 s -> " << atHalf << " ms, 0.1 s -> " << atTenth
+            << " ms, 0 s -> " << atZero << " ms");
+    CHECK(atHalf > 300);
+    CHECK(atTenth >= 0);
+    CHECK(atTenth < atHalf);
+    CHECK(atZero >= 0);
+    CHECK(atZero < 150);
 }

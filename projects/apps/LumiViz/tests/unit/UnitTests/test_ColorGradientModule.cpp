@@ -31,7 +31,7 @@ Color4f blue() { return Color4f{0.0f, 0.0f, 1.0f, 1.0f}; }
 // Solid & Sampling
 // =============================================================================
 
-TEST_CASE("ColorGradientModule: Solid-Modus liefert die Solid-Farbe fuer jedes t")
+TEST_CASE("ColorGradientModule: Solid mode returns the solid color for every t")
 {
     ColorGradientModule g;
     g.setMode(GradientMode::Solid);
@@ -47,7 +47,7 @@ TEST_CASE("ColorGradientModule: Solid-Modus liefert die Solid-Farbe fuer jedes t
     }
 }
 
-TEST_CASE("ColorGradientModule: clearStops haelt die Mindest-Stops-Invariante (>= 2)")
+TEST_CASE("ColorGradientModule: clearStops holds the minimum stops invariant (>= 2)")
 {
     ColorGradientModule g;
     g.clearStops();
@@ -55,7 +55,7 @@ TEST_CASE("ColorGradientModule: clearStops haelt die Mindest-Stops-Invariante (>
     CHECK(g.stopCount() == 2);
 }
 
-TEST_CASE("ColorGradientModule: Linear-Gradient interpoliert zwischen den Stops")
+TEST_CASE("ColorGradientModule: linear gradient interpolates between the stops")
 {
     ColorGradientModule g;
     g.setMode(GradientMode::Linear);
@@ -77,7 +77,7 @@ TEST_CASE("ColorGradientModule: Linear-Gradient interpoliert zwischen den Stops"
     CHECK(mid[2] == Approx(0.5f).epsilon(0.05));
 }
 
-TEST_CASE("ColorGradientModule: Stops werden nach Position sortiert gehalten")
+TEST_CASE("ColorGradientModule: stops are kept sorted by position")
 {
     ColorGradientModule g;
     g.clearStops(); // 2 Default-Stops an 0.0 und 1.0
@@ -90,7 +90,7 @@ TEST_CASE("ColorGradientModule: Stops werden nach Position sortiert gehalten")
     CHECK(stops[2].position == Approx(1.0f));
 }
 
-TEST_CASE("ColorGradientModule: Midpoint-Roundtrip (set/get)")
+TEST_CASE("ColorGradientModule: midpoint round trip (set/get)")
 {
     ColorGradientModule g;
     g.clearStops();
@@ -105,7 +105,7 @@ TEST_CASE("ColorGradientModule: Midpoint-Roundtrip (set/get)")
 // Serialisierung — das Herzstueck fuer Phase 4
 // =============================================================================
 
-TEST_CASE("ColorGradientModule: toJson/fromJson-Roundtrip erhaelt die Konfiguration")
+TEST_CASE("ColorGradientModule: toJson/fromJson round trip keeps the configuration")
 {
     ColorGradientModule original;
     original.setMode(GradientMode::Linear);
@@ -140,7 +140,7 @@ TEST_CASE("ColorGradientModule: toJson/fromJson-Roundtrip erhaelt die Konfigurat
     }
 }
 
-TEST_CASE("ColorGradientModule: getParam liefert fuer jeden deklarierten Parameter einen Wert")
+TEST_CASE("ColorGradientModule: getParam returns a value for every declared parameter")
 {
     ColorGradientModule g;
 
@@ -158,7 +158,7 @@ TEST_CASE("ColorGradientModule: getParam liefert fuer jeden deklarierten Paramet
 // Presets (User-Preset-Verzeichnis auf Temp umgebogen!)
 // =============================================================================
 
-TEST_CASE("ColorGradientModule: User-Preset speichern/laden/loeschen")
+TEST_CASE("ColorGradientModule: save/load/delete a user preset")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());

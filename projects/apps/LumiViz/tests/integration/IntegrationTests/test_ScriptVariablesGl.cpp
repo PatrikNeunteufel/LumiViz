@@ -121,7 +121,7 @@ std::vector<std::string> missingNames(const ScriptVarTable& table,
 
 }  // namespace
 
-TEST_CASE("ScriptVariables: splitScriptVarNames zerlegt an ' / '")
+TEST_CASE("ScriptVariables: splitScriptVarNames splits at ' / '")
 {
     const auto v = splitScriptVarNames("red / green / blue");
     REQUIRE(v.size() == 3);
@@ -130,7 +130,7 @@ TEST_CASE("ScriptVariables: splitScriptVarNames zerlegt an ' / '")
     CHECK(splitScriptVarNames("wave_a/r/g/b").size() == 1);  // kein Leerzeichen = ein Name
 }
 
-TEST_CASE("ScriptVariables: jede Tabellenvariable wird von der Laufzeit gebunden")
+TEST_CASE("ScriptVariables: every table variable is bound by the runtime")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -144,7 +144,7 @@ TEST_CASE("ScriptVariables: jede Tabellenvariable wird von der Laufzeit gebunden
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Test uebersprungen");
+        MESSAGE("No GL context possible (headless?) — test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -166,7 +166,7 @@ TEST_CASE("ScriptVariables: jede Tabellenvariable wird von der Laufzeit gebunden
         std::ostringstream list;
         for (const std::string& n : missing) list << ' ' << n;
         CHECK_MESSAGE(missing.empty(), std::string(effectTypeName(params))
-                                           << ": in der Tabelle, aber nie gebunden:"
+                                           << ": in the table but never bound:"
                                            << list.str());
         ++checked;
     }
@@ -174,7 +174,7 @@ TEST_CASE("ScriptVariables: jede Tabellenvariable wird von der Laufzeit gebunden
     CHECK(checked > 60);
 }
 
-TEST_CASE("Song-Slot (S82): laeuft bei JEDEM Knoten mit Frame-Slot genau einmal je Songwechsel")
+TEST_CASE("Song slot (S82): runs on EVERY node with a frame slot exactly once per song change")
 {
     // Der Song-Slot ist ein Feld am Knoten, nicht je Typ — und rund 25
     // Skriptstellen im Renderer muessen ihn einzeln setzen und ausfuehren.
@@ -191,7 +191,7 @@ TEST_CASE("Song-Slot (S82): laeuft bei JEDEM Knoten mit Frame-Slot genau einmal 
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Test uebersprungen");
+        MESSAGE("No GL context possible (headless?) — test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -220,19 +220,19 @@ TEST_CASE("Song-Slot (S82): laeuft bei JEDEM Knoten mit Frame-Slot genau einmal 
         vis.resize(QSize(kSize, kSize));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, kSize, kSize);
         vis.render(1.0f / 60.0f);  // kein Songwechsel: Song-Slot ruht
-        const std::uint64_t vorher = LuaScriptEngine::songRunCount();
+        const std::uint64_t previous = LuaScriptEngine::songRunCount();
         MultiEffectVisualizer::notifySongChanged();
         vis.render(1.0f / 60.0f);  // hier genau einmal
         vis.render(1.0f / 60.0f);  // und nicht wieder
-        const std::uint64_t laeufe = LuaScriptEngine::songRunCount() - vorher;
-        CHECK_MESSAGE(laeufe == 1, std::string(effectTypeName(params))
-                                       << ": Song-Slot lief " << laeufe << "-mal statt einmal");
+        const std::uint64_t runs = LuaScriptEngine::songRunCount() - previous;
+        CHECK_MESSAGE(runs == 1, std::string(effectTypeName(params))
+                                       << ": song slot ran " << runs << "x instead of once");
         ++checked;
     }
     CHECK(checked > 70);  // Schutz gegen einen Test, der still nichts prueft
 }
 
-TEST_CASE("ScriptVariables: ISF-Regler lassen sich unter ihrem key per Skript setzen")
+TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
 {
     // Block E (S79). Die Sonde oben kann die Regler nicht pruefen — ihre Namen
     // stehen erst im Preset. Deshalb hier die Wirkung: der Shader gibt seine
@@ -249,7 +249,7 @@ TEST_CASE("ScriptVariables: ISF-Regler lassen sich unter ihrem key per Skript se
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Test uebersprungen");
+        MESSAGE("No GL context possible (headless?) — test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -287,29 +287,29 @@ TEST_CASE("ScriptVariables: ISF-Regler lassen sich unter ihrem key per Skript se
     };
 
     // Ohne Skript: alle Regler 0 -> schwarz.
-    const QColor ohne = renderCenter(isf);
-    CHECK(ohne.redF() < 0.05);
-    CHECK(ohne.greenF() < 0.05);
+    const QColor without = renderCenter(isf);
+    CHECK(without.redF() < 0.05);
+    CHECK(without.greenF() < 0.05);
 
     // Mit Skript: gain und die x-Komponente des Punkts auf 1.
     isf.frameCode = "gain = 1; pos_x = 1; pos_y = 0;";
-    const QColor mit = renderCenter(isf);
-    CHECK(mit.redF() > 0.95);
-    CHECK(mit.greenF() > 0.95);
-    CHECK(mit.blueF() < 0.05);
+    const QColor with = renderCenter(isf);
+    CHECK(with.redF() > 0.95);
+    CHECK(with.greenF() > 0.95);
+    CHECK(with.blueF() < 0.05);
 
     // S85: ein ISF-Regler, der wie ein Feld des Knotens heisst (`gridx`),
     // weicht auf `in_gridx` aus — sonst baende das Skript Feld und Regler
     // unter einem Namen (bis S85 zaehlten nur `blend`/`mixamount`).
-    IsfFilterParams kollision;
-    kollision.fragCode = "void main() { gl_FragColor = vec4(gridx, 0.0, 0.0, 1.0); }";
+    IsfFilterParams collision;
+    collision.fragCode = "void main() { gl_FragColor = vec4(gridx, 0.0, 0.0, 1.0); }";
     ParamValue gridx;
     gridx.key = "gridx";
     gridx.type = ParamType::Number;
     gridx.number = 0.0;
-    kollision.parameter.values = {gridx};
-    kollision.frameCode = "in_gridx = 1;";
-    CHECK(renderCenter(kollision).redF() > 0.95);
+    collision.parameter.values = {gridx};
+    collision.frameCode = "in_gridx = 1;";
+    CHECK(renderCenter(collision).redF() > 0.95);
 
     // Block E, Entscheid 1a: eigene Uniforms in Shadertoy und Pixel Filter —
     // was der Code mit `uniform` deklariert, setzt das Skript unter dem Namen.
@@ -337,10 +337,10 @@ TEST_CASE("ScriptVariables: ISF-Regler lassen sich unter ihrem key per Skript se
         "void mainImage(out vec4 c, in vec2 p) { c = vec4(wobble, tint.x, tint.y, 1.0); }\n";
     CHECK(renderNode(st).redF() < 0.05);  // ohne Skript: 0
     st.frameCode = "wobble = 1; tint_x = 1;";
-    const QColor stMit = renderNode(st);
-    CHECK(stMit.redF() > 0.95);
-    CHECK(stMit.greenF() > 0.95);
-    CHECK(stMit.blueF() < 0.05);
+    const QColor stWith = renderNode(st);
+    CHECK(stWith.redF() > 0.95);
+    CHECK(stWith.greenF() > 0.95);
+    CHECK(stWith.blueF() < 0.05);
 
     PixelFilterParams pf;
     pf.code =
@@ -360,7 +360,7 @@ TEST_CASE("ScriptVariables: ISF-Regler lassen sich unter ihrem key per Skript se
     CHECK(renderNode(stKoll).redF() > 0.95);
 }
 
-TEST_CASE("Script active (S83): aus = kein Slot laeuft, auch der Song-Slot nicht")
+TEST_CASE("Script active (S83): off = no slot runs and neither does the song slot")
 {
     // Der Schalter greift zentral in renderNode (Kopie der params mit leeren
     // EEL-Slots). Dieser Test haelt fest, dass das fuer JEDEN Typ mit Schalter
@@ -377,7 +377,7 @@ TEST_CASE("Script active (S83): aus = kein Slot laeuft, auch der Song-Slot nicht
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Test uebersprungen");
+        MESSAGE("No GL context possible (headless?) — test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -389,13 +389,13 @@ TEST_CASE("Script active (S83): aus = kein Slot laeuft, auch der Song-Slot nicht
     // Laeuft der Knoten zwei Frames samt Songwechsel: wie oft liefen Slots,
     // wie oft der Song-Slot? (Die Namens-Sonde taugt hier nicht — sie sieht nur
     // Namen, die die LAUFZEIT bindet, nie skriptinterne wie zz_probe.)
-    const auto lauf = [](const EffectParams& params, bool aktiv) {
+    const auto run = [](const EffectParams& params, bool active) {
         ChainNode root;
         root.params = ListParams{};
         ChainNode leaf;
         leaf.params = params;
         leaf.songCode = "zz_song=1;";
-        leaf.scriptsActive = aktiv;
+        leaf.scriptsActive = active;
         root.children.push_back(std::move(leaf));
 
         MultiEffectVisualizer vis;
@@ -403,17 +403,17 @@ TEST_CASE("Script active (S83): aus = kein Slot laeuft, auch der Song-Slot nicht
         vis.initialize();
         vis.resize(QSize(kSize, kSize));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, kSize, kSize);
-        const std::uint64_t slotsVorher = LuaScriptEngine::slotRunCount();
-        const std::uint64_t songsVorher = LuaScriptEngine::songRunCount();
+        const std::uint64_t slotsBefore = LuaScriptEngine::slotRunCount();
+        const std::uint64_t songsBefore = LuaScriptEngine::songRunCount();
         vis.render(1.0f / 60.0f);
         MultiEffectVisualizer::notifySongChanged();
         vis.render(1.0f / 60.0f);
-        return std::pair{LuaScriptEngine::slotRunCount() - slotsVorher,
-                         LuaScriptEngine::songRunCount() - songsVorher};
+        return std::pair{LuaScriptEngine::slotRunCount() - slotsBefore,
+                         LuaScriptEngine::songRunCount() - songsBefore};
     };
 
     int checked = 0;
-    int gegenprobe = 0;  // Schalter an: das Skript laeuft wirklich
+    int crossCheck = 0;  // Schalter an: das Skript laeuft wirklich
     for (EffectParams params :
          allAlternatives(std::make_index_sequence<std::variant_size_v<EffectParams>>{}))
     {
@@ -422,22 +422,22 @@ TEST_CASE("Script active (S83): aus = kein Slot laeuft, auch der Song-Slot nicht
         if (auto* m = std::get_if<MovementParams>(&params)) m->code = kProbeCode;
 
         // Nicht `slots`: das ist in Qt ein Makro.
-        const auto [slotLaeufe, songLaeufe] = lauf(params, false);
-        CHECK_MESSAGE(slotLaeufe == 0,
-                      std::string(effectTypeName(params)) << ": " << slotLaeufe
-                                                          << " Slot-Laeufe trotz Schalter aus");
-        CHECK_MESSAGE(songLaeufe == 0,
-                      std::string(effectTypeName(params)) << ": Song-Slot lief trotz Schalter aus");
-        const auto [slotsAn, songsAn] = lauf(params, true);
-        if (slotsAn > 0 && songsAn == 1) ++gegenprobe;
+        const auto [slotRuns, songRuns] = run(params, false);
+        CHECK_MESSAGE(slotRuns == 0,
+                      std::string(effectTypeName(params)) << ": " << slotRuns
+                                                          << " slot runs despite the switch being off");
+        CHECK_MESSAGE(songRuns == 0,
+                      std::string(effectTypeName(params)) << ": song slot ran despite the switch being off");
+        const auto [slotsAn, songsAn] = run(params, true);
+        if (slotsAn > 0 && songsAn == 1) ++crossCheck;
         ++checked;
     }
     CHECK(checked > 70);  // Schutz gegen einen Test, der still nichts prueft
-    MESSAGE("Script active: " << checked << " Typen, Gegenprobe (an) lief bei " << gegenprobe);
-    CHECK(gegenprobe > 60);
+    MESSAGE("Script active: " << checked << " types, cross-check (on) ran for " << crossCheck);
+    CHECK(crossCheck > 60);
 }
 
-TEST_CASE("Script active (S83): nur 'aus' steht in der Datei, nie in einer Voreinstellung")
+TEST_CASE("Script active (S83): only 'off' is in the file and never in a preset")
 {
     ChainNode n;
     n.params = SuperScopeParams{};

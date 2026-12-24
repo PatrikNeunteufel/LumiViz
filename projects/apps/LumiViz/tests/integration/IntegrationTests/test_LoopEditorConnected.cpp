@@ -42,7 +42,7 @@ using namespace lumi::loop;
 namespace
 {
 
-struct Anwendung
+struct Application
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -50,7 +50,7 @@ struct Anwendung
     QApplication app{argc, argv};
 };
 
-Instrument gitarre()
+Instrument guitar()
 {
     Instrument i;
     i.title = QStringLiteral("Steel");
@@ -74,28 +74,28 @@ Loop probe(const QString& instrument)
     return loop;
 }
 
-int platzVon(const Pattern& m, int schritt)
+int slotOf(const Pattern& m, int step)
 {
     for (std::size_t i = 0; i < m.notes.size(); ++i)
-        if (m.notes[i].step == schritt) return static_cast<int>(i);
+        if (m.notes[i].step == step) return static_cast<int>(i);
     return -1;
 }
 
 /// Im Menue (und seinen Untermenues) die Aktion mit diesem Text.
-QAction* finde(QMenu& menue, const QString& text)
+QAction* find(QMenu& menu, const QString& text)
 {
-    for (QAction* a : menue.actions())
+    for (QAction* a : menu.actions())
     {
         if (a->text() == text) return a;
         if (a->menu() != nullptr)
-            if (QAction* tiefer = finde(*a->menu(), text)) return tiefer;
+            if (QAction* lower = find(*a->menu(), text)) return lower;
     }
     return nullptr;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Editor Verbunden 26d: Vorlagen des Bends und die Schrift seiner Hoehe")
+TEST_CASE("Loop editor connected 26d: templates of the bend and the font of its height")
 {
     CHECK(bendText(1.0) == QStringLiteral("½"));
     CHECK(bendText(2.0) == QStringLiteral("full"));
@@ -120,164 +120,164 @@ TEST_CASE("Loop Editor Verbunden 26d: Vorlagen des Bends und die Schrift seiner 
     CHECK(bendHeight({{0.0, 0.5}, {0.5, 2.5}}) == 2.5);
 }
 
-TEST_CASE("Loop Editor Verbunden 26d: ueber den Editor — Legato und Slide im Menue, Bend mit Vorlage, Hoehe, Edit bend...")
+TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in the menu; Bend with template; height; Edit bend...")
 {
-    Anwendung anwendung;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    const QString datei = QDir(ordner.path()).filePath(QStringLiteral("steel.lvinst"));
-    REQUIRE(saveInstrument(gitarre(), datei));
+    Application application;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString file = QDir(folder.path()).filePath(QStringLiteral("steel.lvinst"));
+    REQUIRE(saveInstrument(guitar(), file));
     InstrumentEditor editor;
-    Loop loop = probe(datei);
-    QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& neu, const QString& was) {
-        gemeldet << was;
-        loop = neu;
+    Loop loop = probe(file);
+    QStringList reported;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
+        reported << was;
+        loop = fresh;
         editor.setLoop(loop);
     });
     REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
-    NoteGrid* raster = editor.grid();
-    raster->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
-    raster->showPitch(58);
+    NoteGrid* grid = editor.grid();
+    grid->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
+    grid->showPitch(58);
     const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
-    const auto rechtsklickAuf = [&](int schritt) {
-        const Note& note = raster->pattern().notes[static_cast<std::size_t>(platzVon(raster->pattern(), schritt))];
-        const QPoint ort(raster->xFromStep(schritt) + 6, raster->yOfPitch(note.height) + NoteGrid::kRowHeight / 2);
-        raster->mark({NotePlace{note.step, note.height}});
-        QContextMenuEvent rechts(QContextMenuEvent::Mouse, ort, raster->mapToGlobal(ort));
-        QCoreApplication::sendEvent(raster, &rechts);
+    const auto rightClickOn = [&](int step) {
+        const Note& note = grid->pattern().notes[static_cast<std::size_t>(slotOf(grid->pattern(), step))];
+        const QPoint place(grid->xFromStep(step) + 6, grid->yOfPitch(note.height) + NoteGrid::kRowHeight / 2);
+        grid->mark({NotePlace{note.step, note.height}});
+        QContextMenuEvent right(QContextMenuEvent::Mouse, place, grid->mapToGlobal(place));
+        QCoreApplication::sendEvent(grid, &right);
     };
-    const auto waehle = [&](const QString& text) {
-        lumi::ui::setMenuObserverForTests([text](QMenu& menue) -> QAction* { return finde(menue, text); });
+    const auto select = [&](const QString& text) {
+        lumi::ui::setMenuObserverForTests([text](QMenu& menu) -> QAction* { return find(menu, text); });
     };
 
     // E: unter den vier Haken zwei neue — Legato und Slide
-    QStringList haken;
-    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
-        for (QAction* a : menue.actions())
-            if (a->isCheckable()) haken << a->text();
+    QStringList checkBox;
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        for (QAction* a : menu.actions())
+            if (a->isCheckable()) checkBox << a->text();
         return nullptr;
     });
-    rechtsklickAuf(2);
-    CHECK(haken == QStringList{QStringLiteral("Palm mute"), QStringLiteral("Let ring"), QStringLiteral("Tapping"),
+    rightClickOn(2);
+    CHECK(checkBox == QStringList{QStringLiteral("Palm mute"), QStringLiteral("Let ring"), QStringLiteral("Tapping"),
                                QStringLiteral("Harmonic"), QStringLiteral("Legato (hammer-on / pull-off)"), QStringLiteral("Slide")});
 
     // B3 auf 2 per Legato von A3: ein Hammer-on — im Loop, und die Planung kennt die vorige Note
-    waehle(QStringLiteral("Legato (hammer-on / pull-off)"));
-    rechtsklickAuf(2);
-    REQUIRE(!gemeldet.isEmpty());
-    CHECK(gemeldet.back() == QStringLiteral("Legato (hammer-on / pull-off) on"));
-    CHECK((mel().notes[static_cast<std::size_t>(platzVon(mel(), 2))].articulations & kLegato) != 0);
-    CHECK(raster->grips()[static_cast<std::size_t>(platzVon(raster->pattern(), 2))].previous == platzVon(raster->pattern(), 0));
+    select(QStringLiteral("Legato (hammer-on / pull-off)"));
+    rightClickOn(2);
+    REQUIRE(!reported.isEmpty());
+    CHECK(reported.back() == QStringLiteral("Legato (hammer-on / pull-off) on"));
+    CHECK((mel().notes[static_cast<std::size_t>(slotOf(mel(), 2))].articulations & kLegato) != 0);
+    CHECK(grid->grips()[static_cast<std::size_t>(slotOf(grid->pattern(), 2))].previous == slotOf(grid->pattern(), 0));
     // Slide schliesst Legato aus
-    waehle(QStringLiteral("Slide"));
-    rechtsklickAuf(2);
-    const int b3 = platzVon(mel(), 2);
+    select(QStringLiteral("Slide"));
+    rightClickOn(2);
+    const int b3 = slotOf(mel(), 2);
     CHECK((mel().notes[static_cast<std::size_t>(b3)].articulations & kSlide) != 0);
     CHECK((mel().notes[static_cast<std::size_t>(b3)].articulations & kLegato) == 0);
     // G3 auf 8 per Legato: ein Pull-off von der vorigen Note auf der G-Saite — das ist B3 (4. Bund);
     // C4 dazwischen liegt nach Per chord auf der H-Saite (1. Bund)
-    waehle(QStringLiteral("Legato (hammer-on / pull-off)"));
-    rechtsklickAuf(8);
-    CHECK((mel().notes[static_cast<std::size_t>(platzVon(mel(), 8))].articulations & kLegato) != 0);
-    CHECK(raster->grips()[static_cast<std::size_t>(platzVon(raster->pattern(), 8))].previous == platzVon(raster->pattern(), 2));
-    CHECK_FALSE(raster->grips()[static_cast<std::size_t>(platzVon(raster->pattern(), 8))].connectionMissing);
+    select(QStringLiteral("Legato (hammer-on / pull-off)"));
+    rightClickOn(8);
+    CHECK((mel().notes[static_cast<std::size_t>(slotOf(mel(), 8))].articulations & kLegato) != 0);
+    CHECK(grid->grips()[static_cast<std::size_t>(slotOf(grid->pattern(), 8))].previous == slotOf(grid->pattern(), 2));
+    CHECK_FALSE(grid->grips()[static_cast<std::size_t>(slotOf(grid->pattern(), 8))].connectionMissing);
 
     // F: Bend and release an A3, dann die Hoehe 1½, dann keiner
-    waehle(QStringLiteral("Bend and release"));
-    rechtsklickAuf(0);
-    CHECK(gemeldet.back() == QStringLiteral("Bend: Bend and release"));
-    CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 2.0));
-    waehle(QStringLiteral("Height 1½"));
-    rechtsklickAuf(0);
-    CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 3.0));
+    select(QStringLiteral("Bend and release"));
+    rightClickOn(0);
+    CHECK(reported.back() == QStringLiteral("Bend: Bend and release"));
+    CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 2.0));
+    select(QStringLiteral("Height 1½"));
+    rightClickOn(0);
+    CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 3.0));
     // das Menue zeigt, was gilt
-    QStringList bendEintraege;
-    lumi::ui::setMenuObserverForTests([&](QMenu& menue) -> QAction* {
-        auto* bend = menue.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
+    QStringList bendEntries;
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        auto* bend = menu.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
         REQUIRE(bend != nullptr);
         for (QAction* a : bend->actions())
-            if (!a->isSeparator()) bendEintraege << a->text() + (a->isChecked() ? QStringLiteral(" [x]") : QString());
+            if (!a->isSeparator()) bendEntries << a->text() + (a->isChecked() ? QStringLiteral(" [x]") : QString());
         return nullptr;
     });
-    rechtsklickAuf(0);
-    CHECK(bendEintraege == QStringList{QStringLiteral("None"), QStringLiteral("Bend"), QStringLiteral("Bend and release [x]"),
+    rightClickOn(0);
+    CHECK(bendEntries == QStringList{QStringLiteral("None"), QStringLiteral("Bend"), QStringLiteral("Bend and release [x]"),
                                        QStringLiteral("Pre-bend"), QStringLiteral("Pre-bend and release"),
                                        QStringLiteral("Height ½"), QStringLiteral("Height full"),
                                        QStringLiteral("Height 1½ [x]"), QStringLiteral("Height 2"), QStringLiteral("Edit bend...")});
     // S-L15 b: die Hoehe 2 (zwei Ganztoene) ueber das Menue
-    waehle(QStringLiteral("Height 2"));
-    rechtsklickAuf(0);
-    CHECK(gemeldet.back() == QStringLiteral("Bend: 2"));
-    CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 4.0));
+    select(QStringLiteral("Height 2"));
+    rightClickOn(0);
+    CHECK(reported.back() == QStringLiteral("Bend: 2"));
+    CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 4.0));
     // „None" steht auch im Untermenue Voice (31g)
-    lumi::ui::setMenuObserverForTests([](QMenu& menue) -> QAction* {
-        return finde(*menue.findChild<QMenu*>(QStringLiteral("instrumentBendMenu")), QStringLiteral("None"));
+    lumi::ui::setMenuObserverForTests([](QMenu& menu) -> QAction* {
+        return find(*menu.findChild<QMenu*>(QStringLiteral("instrumentBendMenu")), QStringLiteral("None"));
     });
-    rechtsklickAuf(0);
-    CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend.empty());
-    CHECK(gemeldet.back() == QStringLiteral("No bend"));
+    rightClickOn(0);
+    CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend.empty());
+    CHECK(reported.back() == QStringLiteral("No bend"));
 
     // G: Edit bend... — Pre-bend aus der Vorlage, dazu per Doppelklick ein Punkt in der Mitte
-    waehle(QStringLiteral("Edit bend..."));
-    bool gesehen = false;
+    select(QStringLiteral("Edit bend..."));
+    bool seen = false;
     lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
-        gesehen = dialog.objectName() == QStringLiteral("bendDialog");
-        auto* kurve = dialog.findChild<BendCurve*>(QStringLiteral("bendCurve"));
-        auto* vorlage = dialog.findChild<QComboBox*>(QStringLiteral("bendTemplate"));
-        auto* hoehe = dialog.findChild<QComboBox*>(QStringLiteral("bendHeight"));
-        REQUIRE(kurve != nullptr);
-        REQUIRE(vorlage != nullptr);
-        REQUIRE(hoehe != nullptr);
-        CHECK(vorlage->currentText() == QStringLiteral("None"));  // ohne Bend
-        CHECK(hoehe->currentText() == QStringLiteral("full"));
-        REQUIRE(hoehe->count() == 4);  // bis 2 Ganztoene (S-L15 b)
-        CHECK(hoehe->itemText(3) == QStringLiteral("2"));
-        vorlage->setCurrentIndex(vorlage->findText(QStringLiteral("Pre-bend")));
-        Q_EMIT vorlage->activated(vorlage->currentIndex());
-        CHECK(kurve->points() == bendTemplate(BendTemplate::PreBend, 2.0));
-        kurve->resize(400, 200);
-        const QPointF mitte = kurve->placeOf({0.5, 1.0});
-        QMouseEvent doppelt(QEvent::MouseButtonDblClick, mitte, kurve->mapToGlobal(mitte), Qt::LeftButton, Qt::LeftButton,
+        seen = dialog.objectName() == QStringLiteral("bendDialog");
+        auto* curve = dialog.findChild<BendCurve*>(QStringLiteral("bendCurve"));
+        auto* templateValue = dialog.findChild<QComboBox*>(QStringLiteral("bendTemplate"));
+        auto* height = dialog.findChild<QComboBox*>(QStringLiteral("bendHeight"));
+        REQUIRE(curve != nullptr);
+        REQUIRE(templateValue != nullptr);
+        REQUIRE(height != nullptr);
+        CHECK(templateValue->currentText() == QStringLiteral("None"));  // ohne Bend
+        CHECK(height->currentText() == QStringLiteral("full"));
+        REQUIRE(height->count() == 4);  // bis 2 Ganztoene (S-L15 b)
+        CHECK(height->itemText(3) == QStringLiteral("2"));
+        templateValue->setCurrentIndex(templateValue->findText(QStringLiteral("Pre-bend")));
+        Q_EMIT templateValue->activated(templateValue->currentIndex());
+        CHECK(curve->points() == bendTemplate(BendTemplate::PreBend, 2.0));
+        curve->resize(400, 200);
+        const QPointF center = curve->placeOf({0.5, 1.0});
+        QMouseEvent doubled(QEvent::MouseButtonDblClick, center, curve->mapToGlobal(center), Qt::LeftButton, Qt::LeftButton,
                             Qt::NoModifier);
-        QCoreApplication::sendEvent(kurve, &doppelt);
-        CHECK(kurve->points().size() == 2);
-        CHECK(vorlage->currentIndex() == -1);  // eine eigene Form: keine Vorlage mehr
+        QCoreApplication::sendEvent(curve, &doubled);
+        CHECK(curve->points().size() == 2);
+        CHECK(templateValue->currentIndex() == -1);  // eine eigene Form: keine Vorlage mehr
         return static_cast<int>(QDialog::Accepted);
     });
-    rechtsklickAuf(0);
+    rightClickOn(0);
     lumi::ui::setDialogObserverForTests({});
     lumi::ui::setMenuObserverForTests({});
-    CHECK(gesehen);
-    const std::vector<BendPoint> gesetzt = mel().notes[static_cast<std::size_t>(platzVon(mel(), 0))].bend;
-    REQUIRE(gesetzt.size() == 2);
-    CHECK(gesetzt[0] == BendPoint{0.0, 2.0});
-    CHECK(gesetzt[1].time == doctest::Approx(0.5).epsilon(0.02));
-    CHECK(gesetzt[1].semitones == 1.0);
-    CHECK(gemeldet.back() == QStringLiteral("Edit bend"));
+    CHECK(seen);
+    const std::vector<BendPoint> isSet = mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend;
+    REQUIRE(isSet.size() == 2);
+    CHECK(isSet[0] == BendPoint{0.0, 2.0});
+    CHECK(isSet[1].time == doctest::Approx(0.5).epsilon(0.02));
+    CHECK(isSet[1].semitones == 1.0);
+    CHECK(reported.back() == QStringLiteral("Edit bend"));
 
     // in den Tab-Linien: ein Rechtsklick auf eine Zahl markiert ihre Note und oeffnet dasselbe Menue
-    lumi::ui::setMenuObserverForTests([](QMenu& menue) -> QAction* {
+    lumi::ui::setMenuObserverForTests([](QMenu& menu) -> QAction* {
         // die Vorlage „Bend" im Untermenue (das Untermenue selbst heisst auch so)
-        auto* bend = menue.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
-        return bend != nullptr ? finde(*bend, QStringLiteral("Bend")) : nullptr;
+        auto* bend = menu.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
+        return bend != nullptr ? find(*bend, QStringLiteral("Bend")) : nullptr;
     });
-    raster->mark({});
-    const int g3 = platzVon(raster->pattern(), 8);
-    const QPoint zahl(raster->xFromStep(8) + 4, raster->tabLineY(raster->grips()[static_cast<std::size_t>(g3)].stringIndex));
-    REQUIRE(raster->tabNoteAt(zahl) == g3);
-    QContextMenuEvent rechts(QContextMenuEvent::Mouse, zahl, raster->mapToGlobal(zahl));
-    QCoreApplication::sendEvent(raster, &rechts);
+    grid->mark({});
+    const int g3 = slotOf(grid->pattern(), 8);
+    const QPoint number(grid->xFromStep(8) + 4, grid->tabLineY(grid->grips()[static_cast<std::size_t>(g3)].stringIndex));
+    REQUIRE(grid->tabNoteAt(number) == g3);
+    QContextMenuEvent right(QContextMenuEvent::Mouse, number, grid->mapToGlobal(number));
+    QCoreApplication::sendEvent(grid, &right);
     lumi::ui::setMenuObserverForTests({});
-    CHECK(mel().notes[static_cast<std::size_t>(platzVon(mel(), 8))].bend == bendTemplate(BendTemplate::Bend, 2.0));
+    CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 8))].bend == bendTemplate(BendTemplate::Bend, 2.0));
 
-    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_EDITOR_VERBUNDEN_BILD"); !ziel.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_VERBUNDEN_BILD"); !target.isEmpty())
     {
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1280, 820);
         editor.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
-        raster->showPitch(59);
+        grid->showPitch(59);
         QCoreApplication::processEvents();
-        CHECK(editor.grab().save(ziel));
+        CHECK(editor.grab().save(target));
     }
 }

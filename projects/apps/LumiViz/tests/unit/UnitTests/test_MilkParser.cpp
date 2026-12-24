@@ -50,7 +50,7 @@ std::filesystem::path winampCorpusDir()
 // Grundgeruest: Scalars, Sektionen, Versionen
 // =============================================================================
 
-TEST_CASE("MilkParser: MD1-Preset — Scalars + Code, keine Versions-Header")
+TEST_CASE("MilkParser: MD1 preset — scalars + code; no version headers")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "fRating=3.000000\n"
@@ -73,7 +73,7 @@ TEST_CASE("MilkParser: MD1-Preset — Scalars + Code, keine Versions-Header")
     CHECK(r.warnings.empty());
 }
 
-TEST_CASE("MilkParser: MD2/MD3-Versions-Header vor [preset00]")
+TEST_CASE("MilkParser: MD2/MD3 version header before [preset00]")
 {
     const ParseResult md2 = parse("MILKDROP_PRESET_VERSION=201\n"
                                   "PSVERSION=2\n"
@@ -98,7 +98,7 @@ TEST_CASE("MilkParser: MD2/MD3-Versions-Header vor [preset00]")
     CHECK(ps.generation() == 2);
 }
 
-TEST_CASE("MilkParser: Lookup case-insensitiv, Erst-Treffer gewinnt bei Duplikaten")
+TEST_CASE("MilkParser: lookup is case-insensitive and the first match wins for duplicates")
 {
     const ParseResult r = parse("[preset00]\nfGammaAdj=2.5\nfGammaAdj=9.9\n");
     REQUIRE(r.ok);
@@ -112,7 +112,7 @@ TEST_CASE("MilkParser: Lookup case-insensitiv, Erst-Treffer gewinnt bei Duplikat
 // Code-Konkatenation (Original-ReadCode-Verhalten)
 // =============================================================================
 
-TEST_CASE("MilkParser: mehrzeiliger Ausdruck wird OHNE Zeilenumbruch konkateniert")
+TEST_CASE("MilkParser: a multi-line expression is concatenated WITHOUT a line break")
 {
     // Original-Verhalten: per_frame-Zeilen duerfen mitten im Ausdruck umbrechen
     const ParseResult r = parse("[preset00]\n"
@@ -125,7 +125,7 @@ TEST_CASE("MilkParser: mehrzeiliger Ausdruck wird OHNE Zeilenumbruch konkatenier
                             "bth+bth*.07/(bth-12));q1=bth;");
 }
 
-TEST_CASE("MilkParser: Luecken-Abbruch mit Warnung fuer verwaiste Zeilen")
+TEST_CASE("MilkParser: stops at a gap with a warning for orphaned lines")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "per_frame_1=a=1;\n"
@@ -138,7 +138,7 @@ TEST_CASE("MilkParser: Luecken-Abbruch mit Warnung fuer verwaiste Zeilen")
     CHECK(r.warnings[0].find("Index 3") != std::string::npos);
 }
 
-TEST_CASE("MilkParser: doppelte Code-Zeile — erste gewinnt, Warnung")
+TEST_CASE("MilkParser: duplicate code line — the first wins; warning")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "per_pixel_1=zoom=1;\n"
@@ -149,7 +149,7 @@ TEST_CASE("MilkParser: doppelte Code-Zeile — erste gewinnt, Warnung")
     CHECK(r.warnings[0].find("doppelte Code-Zeile") != std::string::npos);
 }
 
-TEST_CASE("MilkParser: Backtick-Zeilen behalten Zeilenumbrueche (Shader)")
+TEST_CASE("MilkParser: backtick lines keep line breaks (shader)")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "warp_1=`shader_body\n"
@@ -164,7 +164,7 @@ TEST_CASE("MilkParser: Backtick-Zeilen behalten Zeilenumbrueche (Shader)")
     CHECK(r.warnings.empty());
 }
 
-TEST_CASE("MilkParser: Inline-Kommentare enden am ORIGINAL-Zeilenende (state.cpp:1525)")
+TEST_CASE("MilkParser: inline comments end at the ORIGINAL line end (state.cpp:1525)")
 {
     // Ohne zeilenweises Strippen wuerde '//rad' beim Konkatenieren den ganzen
     // Rest-Code auffressen (18 Milkdrop3-Presets, Befund Session 39)
@@ -183,7 +183,7 @@ TEST_CASE("MilkParser: Inline-Kommentare enden am ORIGINAL-Zeilenende (state.cpp
     CHECK(shader.warpShader == "ret = a; // comment\nret += b;\n");
 }
 
-TEST_CASE("MilkParser: per_frame_init_ wird nicht von per_frame_ geschluckt")
+TEST_CASE("MilkParser: per_frame_init_ is not swallowed by per_frame_")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "per_frame_init_1=n=0;\n"
@@ -197,7 +197,7 @@ TEST_CASE("MilkParser: per_frame_init_ wird nicht von per_frame_ geschluckt")
 // Custom Waves / Shapes (inkl. MD3-Superset)
 // =============================================================================
 
-TEST_CASE("MilkParser: Wave-Params + Code-Slots je Index")
+TEST_CASE("MilkParser: wave params + code slots per index")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "wavecode_0_enabled=1\n"
@@ -226,7 +226,7 @@ TEST_CASE("MilkParser: Wave-Params + Code-Slots je Index")
     CHECK(r.wave(1) == nullptr);
 }
 
-TEST_CASE("MilkParser: Shape-Params + Code (kein per_point)")
+TEST_CASE("MilkParser: shape params + code (no per_point)")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "shapecode_1_enabled=1\n"
@@ -243,7 +243,7 @@ TEST_CASE("MilkParser: Shape-Params + Code (kein per_point)")
     CHECK(s1->frameCode == "ang=time;r=0.5+0.1*sin(t);");
 }
 
-TEST_CASE("MilkParser: MD3-Superset — Wave-Index 15 ok, 16 ignoriert mit Warnung")
+TEST_CASE("MilkParser: MD3 superset — wave index 15 ok; 16 ignored with a warning")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "wavecode_15_enabled=1\n"
@@ -259,7 +259,7 @@ TEST_CASE("MilkParser: MD3-Superset — Wave-Index 15 ok, 16 ignoriert mit Warnu
 // MD3-Sprites
 // =============================================================================
 
-TEST_CASE("MilkParser: Sprite-Sektion [SPRITE1_BEGIN]..[SPRITE1_END]")
+TEST_CASE("MilkParser: sprite section [SPRITE1_BEGIN]..[SPRITE1_END]")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "fRating=1.0\n"
@@ -283,7 +283,7 @@ TEST_CASE("MilkParser: Sprite-Sektion [SPRITE1_BEGIN]..[SPRITE1_END]")
     CHECK(r.value("fGammaAdj", 0.0) == doctest::Approx(2.0));
 }
 
-TEST_CASE("MilkParser: Sprite-Kurzform [SPRITE1] (Korpus-Variante)")
+TEST_CASE("MilkParser: sprite short form [SPRITE1] (corpus variant)")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "fRating=1.0\n"
@@ -299,7 +299,7 @@ TEST_CASE("MilkParser: Sprite-Kurzform [SPRITE1] (Korpus-Variante)")
 // Fehlertoleranz (Import-Analyse §4.3: nie hart scheitern)
 // =============================================================================
 
-TEST_CASE("MilkParser: handgeschriebene Datei ohne [preset00] + //-Kommentare")
+TEST_CASE("MilkParser: handwritten file without [preset00] + // comments")
 {
     const ParseResult r = parse("// Per Frame\n"
                                 "per_frame_1=cx=0.5; // Zentrum\n"
@@ -314,7 +314,7 @@ TEST_CASE("MilkParser: handgeschriebene Datei ohne [preset00] + //-Kommentare")
     CHECK(r.warnings[0].find("[preset00]") != std::string::npos);
 }
 
-TEST_CASE("MilkParser: leere Datei / reiner Muell -> ok=false")
+TEST_CASE("MilkParser: empty file / pure garbage -> ok=false")
 {
     const ParseResult empty = parse("");
     CHECK_FALSE(empty.ok);
@@ -324,7 +324,7 @@ TEST_CASE("MilkParser: leere Datei / reiner Muell -> ok=false")
     CHECK_FALSE(junk.ok);
 }
 
-TEST_CASE("MilkParser: Zeilen ohne '=' werden gezaehlt gemeldet, Rest parst weiter")
+TEST_CASE("MilkParser: lines without '=' are counted and reported; the rest parses on")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "kaputte zeile eins\n"
@@ -336,7 +336,7 @@ TEST_CASE("MilkParser: Zeilen ohne '=' werden gezaehlt gemeldet, Rest parst weit
     CHECK(r.warnings[0].find("2 Zeile(n) ohne '='") != std::string::npos);
 }
 
-TEST_CASE("MilkParser: unbekannte Sektion wird uebersprungen, danach geht es weiter")
+TEST_CASE("MilkParser: an unknown section is skipped and parsing goes on after it")
 {
     const ParseResult r = parse("[preset00]\n"
                                 "fRating=1.0\n"
@@ -351,7 +351,7 @@ TEST_CASE("MilkParser: unbekannte Sektion wird uebersprungen, danach geht es wei
     CHECK(r.warnings[0].find("unbekannter Abschnitt") != std::string::npos);
 }
 
-TEST_CASE("MilkParser: CRLF und UTF-8-BOM")
+TEST_CASE("MilkParser: CRLF and UTF-8 BOM")
 {
     const ParseResult r = parse("\xEF\xBB\xBFMILKDROP_PRESET_VERSION=201\r\n"
                                 "[preset00]\r\n"
@@ -364,7 +364,7 @@ TEST_CASE("MilkParser: CRLF und UTF-8-BOM")
     CHECK(r.warnings.empty());
 }
 
-TEST_CASE("MilkParser: parseFile auf nicht existierende Datei -> ok=false")
+TEST_CASE("MilkParser: parseFile on a file that does not exist -> ok=false")
 {
     const ParseResult r = parseFile("Z:/gibts/nicht/nie.milk");
     CHECK_FALSE(r.ok);
@@ -420,36 +420,36 @@ CorpusStats runCorpus(const std::filesystem::path& dir)
 
 } // namespace
 
-TEST_CASE("MilkParser: Korpus asset/Milkdrop3 parst ohne Fehler")
+TEST_CASE("MilkParser: corpus asset/Milkdrop3 parses without errors")
 {
     const std::filesystem::path dir = milkdrop3CorpusDir();
     if (!std::filesystem::exists(dir))
     {
-        MESSAGE("Korpus nicht vorhanden (", dir.string(),
-                ") — Smoke-Teil uebersprungen, synthetische Tests decken das Format");
+        MESSAGE("corpus not present (", dir.string(),
+                ") — smoke part skipped, synthetic tests cover the format");
         return;
     }
     const CorpusStats s = runCorpus(dir);
     CHECK(s.files >= 352); // Bestand Session 39; darf wachsen
     CHECK(s.failed == 0);
     CHECK(s.gen3 > 0);     // der MD3-Anteil ist der Grund fuer dieses Pack
-    MESSAGE("Milkdrop3-Korpus: ", s.files, " Dateien, Generationen 1/2/3 = ", s.gen1, "/", s.gen2,
-            "/", s.gen3, ", ", s.withWarnings, " mit Warnungen (", s.totalWarnings, " gesamt)");
+    MESSAGE("Milkdrop3 corpus: ", s.files, " files, generations 1/2/3 = ", s.gen1, "/", s.gen2,
+            "/", s.gen3, ", ", s.withWarnings, " with warnings (", s.totalWarnings, " in total)");
 }
 
-TEST_CASE("MilkParser: Korpus winamp_orig (MD2-Pack) parst ohne Fehler")
+TEST_CASE("MilkParser: corpus winamp_orig (MD2 pack) parses without errors")
 {
     const std::filesystem::path dir = winampCorpusDir();
     if (!std::filesystem::exists(dir))
     {
-        MESSAGE("Korpus nicht vorhanden (", dir.string(),
-                ") — Smoke-Teil uebersprungen, synthetische Tests decken das Format");
+        MESSAGE("corpus not present (", dir.string(),
+                ") — smoke part skipped, synthetic tests cover the format");
         return;
     }
     const CorpusStats s = runCorpus(dir);
     CHECK(s.files == 558); // fixer Referenzbestand
     CHECK(s.failed == 0);
     CHECK(s.gen1 > 0);     // der MD1-Anteil ist der Grund fuer dieses Pack
-    MESSAGE("Winamp-Korpus: ", s.files, " Dateien, Generationen 1/2/3 = ", s.gen1, "/", s.gen2,
-            "/", s.gen3, ", ", s.withWarnings, " mit Warnungen (", s.totalWarnings, " gesamt)");
+    MESSAGE("Winamp corpus: ", s.files, " files, generations 1/2/3 = ", s.gen1, "/", s.gen2,
+            "/", s.gen3, ", ", s.withWarnings, " with warnings (", s.totalWarnings, " in total)");
 }

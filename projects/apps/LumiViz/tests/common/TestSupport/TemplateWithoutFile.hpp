@@ -26,13 +26,13 @@
 
 #include <string>
 
-namespace vorlage
+namespace preset
 {
 
 /// Das Instrument gestimmt und mit Bezug, wie aus einer Datei gelesen; `name` wird sein Name (Kennung der Klaenge).
-inline lumi::loop::Instrument wieAusDerDatei(lumi::loop::Instrument roh, const QString& name)
+inline lumi::loop::Instrument asFromFile(lumi::loop::Instrument raw, const QString& name)
 {
-    for (lumi::loop::Layer& s : roh.layers)
+    for (lumi::loop::Layer& s : raw.layers)
     {
         if (!lumi::loop::isCoreLayer(s)) continue;
         const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(lumi::core_models::cores(), lumi::measure::tuners(),
@@ -40,7 +40,7 @@ inline lumi::loop::Instrument wieAusDerDatei(lumi::loop::Instrument roh, const Q
         for (const std::string& e : b.errorText) FAIL_CHECK(name.toStdString() << ": " << e);
     }
     lumi::loop::Instrument i;
-    REQUIRE_MESSAGE(lumi::loop::fromJson(lumi::loop::alsJson(roh), i), name.toStdString() << " nach dem Stimmen nicht lesbar");
+    REQUIRE_MESSAGE(lumi::loop::fromJson(lumi::loop::alsJson(raw), i), name.toStdString() << " not readable after tuning");
     i.name = name;
     return i;
 }

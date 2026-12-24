@@ -40,55 +40,55 @@
 
 using namespace lumi::loop;
 
-TEST_SUITE("LoopSpurenBeispiel")
+TEST_SUITE("LoopLanesExample")
 {
-    TEST_CASE("Loop Spuren 28f: das Beispiel lanes_demo — Datei, Spuren, Planung")
+    TEST_CASE("Loop lanes 28f: the example lanes_demo — file; lanes; planning")
     {
-        QString pfad;
-        for (const QString& p : looptest::mitgelieferteLoops())
-            if (QFileInfo(p).fileName() == QStringLiteral("lanes_demo.lvloop")) pfad = p;
-        REQUIRE_FALSE(pfad.isEmpty());  // mitgeliefert: es steht in asset/Asset.cmake (*_demo)
+        QString filePath;
+        for (const QString& p : looptest::bundledLoops())
+            if (QFileInfo(p).fileName() == QStringLiteral("lanes_demo.lvloop")) filePath = p;
+        REQUIRE_FALSE(filePath.isEmpty());  // mitgeliefert: es steht in asset/Asset.cmake (*_demo)
 
         // --- die Datei: Fassung 12 mit allen Feldern, die das Programm in dieser Fassung immer schreibt
-        QFile datei(pfad);
-        REQUIRE(datei.open(QIODevice::ReadOnly));
-        const QJsonObject wurzel = QJsonDocument::fromJson(datei.readAll()).object();
-        CHECK(wurzel.value(QStringLiteral("version")).toInt() == 12);
-        CHECK(wurzel.contains(QStringLiteral("limiter")));
-        for (const QJsonValue m : wurzel.value(QStringLiteral("patterns")).toArray())
+        QFile file(filePath);
+        REQUIRE(file.open(QIODevice::ReadOnly));
+        const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+        CHECK(root.value(QStringLiteral("version")).toInt() == 12);
+        CHECK(root.contains(QStringLiteral("limiter")));
+        for (const QJsonValue m : root.value(QStringLiteral("patterns")).toArray())
             if (m.toObject().value(QStringLiteral("kind")).toString() == QStringLiteral("instrument"))
                 CHECK(m.toObject().contains(QStringLiteral("lanes")));
-        for (const QJsonValue k : wurzel.value(QStringLiteral("channels")).toArray())
+        for (const QJsonValue k : root.value(QStringLiteral("channels")).toArray())
         {
             CHECK(k.toObject().contains(QStringLiteral("gain")));
             for (const QJsonValue c : k.toObject().value(QStringLiteral("clips")).toArray())
                 CHECK(c.toObject().contains(QStringLiteral("expression")));
         }
         Loop loop;
-        QStringList bericht;
-        REQUIRE(loadLoop(pfad, loop, &bericht));
-        CHECK(bericht.isEmpty());
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        const QString kopie = ordner.filePath(QStringLiteral("lanes_demo.lvloop"));
-        REQUIRE(saveLoop(loop, kopie));
-        Loop wieder;
-        REQUIRE(loadLoop(kopie, wieder));
-        CHECK(wieder == loop);
+        QStringList report;
+        REQUIRE(loadLoop(filePath, loop, &report));
+        CHECK(report.isEmpty());
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        const QString copy = folder.filePath(QStringLiteral("lanes_demo.lvloop"));
+        REQUIRE(saveLoop(loop, copy));
+        Loop again;
+        REQUIRE(loadLoop(copy, again));
+        CHECK(again == loop);
 
         // --- jede Spur tut etwas
-        const auto spur = [&loop](const char* muster, ControlLane s) -> const std::vector<LanePoint>& {
-            const Pattern* m = loop.findPattern(QString::fromLatin1(muster));
+        const auto lane = [&loop](const char* pattern, ControlLane s) -> const std::vector<LanePoint>& {
+            const Pattern* m = loop.findPattern(QString::fromLatin1(pattern));
             REQUIRE(m != nullptr);
             return m->timeLanes.from(s);
         };
         // acht Stufen in der Datei (Fassung 12); seit Fassung 19 als Linie gelesen: sieben Spruenge, 15 Punkte (SPT-1)
-        CHECK(spur("Keys", ControlLane::Sustain).size() == 15);
-        CHECK_FALSE(spur("Pad", ControlLane::Expression).empty());
-        CHECK_FALSE(spur("Lead", ControlLane::Vibrato).empty());
-        CHECK_FALSE(spur("Lead", ControlLane::Pitch).empty());
-        CHECK_FALSE(spur("Guitar", ControlLane::Expression).empty());
-        CHECK_FALSE(spur("Bass", ControlLane::Pitch).empty());
+        CHECK(lane("Keys", ControlLane::Sustain).size() == 15);
+        CHECK_FALSE(lane("Pad", ControlLane::Expression).empty());
+        CHECK_FALSE(lane("Lead", ControlLane::Vibrato).empty());
+        CHECK_FALSE(lane("Lead", ControlLane::Pitch).empty());
+        CHECK_FALSE(lane("Guitar", ControlLane::Expression).empty());
+        CHECK_FALSE(lane("Bass", ControlLane::Pitch).empty());
         const Channel* pad = nullptr;
         for (const Channel& k : loop.channels)
             if (k.name == QStringLiteral("Pad")) pad = &k;
@@ -97,29 +97,29 @@ TEST_SUITE("LoopSpurenBeispiel")
         CHECK(pad->clips.front().expression == std::vector<LanePoint>{{0.0, 0.2}, {2.0, 1.0}});
 
         // --- jedes Instrument traegt die Spuren, die es bekommt (SF6 a, SF7 a)
-        const auto traegt = [](const char* name, ControlLane s) {
+        const auto carries = [](const char* name, ControlLane s) {
             Instrument instrument;
             REQUIRE(holeInstrument(QString::fromLatin1(name), instrument));
             return carriesLane(instrument, s);
         };
-        CHECK(traegt("piano", ControlLane::Sustain));
-        CHECK(traegt("warm_pad", ControlLane::Expression));
-        CHECK(traegt("lead", ControlLane::Vibrato));
-        CHECK(traegt("clean_guitar", ControlLane::Expression));  // ueber den Tonabnehmer
-        CHECK(traegt("round_bass", ControlLane::Pitch));
+        CHECK(carries("piano", ControlLane::Sustain));
+        CHECK(carries("warm_pad", ControlLane::Expression));
+        CHECK(carries("lead", ControlLane::Vibrato));
+        CHECK(carries("clean_guitar", ControlLane::Expression));  // ueber den Tonabnehmer
+        CHECK(carries("round_bass", ControlLane::Pitch));
 
         // --- die Planung wie im Programm
-        const InstrumentLookup saiten = instrumentInfo();
+        const InstrumentLookup strings = instrumentInfo();
         const Pattern* keys = loop.findPattern(QStringLiteral("Keys"));
         REQUIRE(keys != nullptr);
         CHECK(heldMs(loop, *keys, 2, 0, 0) > loop.noteMs(keys->notes.front()));  // das Pedal haelt
-        const QStringList namen = loop.soundNames(saiten);
-        bool gitarreMitExpression = false;
-        for (const QString& name : namen)
-            if (name.contains(QStringLiteral("clean_guitar")) && name.contains(QStringLiteral(":x"))) gitarreMitExpression = true;
-        CHECK(gitarreMitExpression);
-        const Procedure ablauf = plane(loop, 44100, saiten);
-        CHECK_FALSE(ablauf.expressions.empty());  // das Pad (und die Keys, der Lead) im Rechenkern
-        for (const Voice& stimme : ablauf.voices) CHECK(stimme.sound >= 0);
+        const QStringList names = loop.soundNames(strings);
+        bool guitarWithExpression = false;
+        for (const QString& name : names)
+            if (name.contains(QStringLiteral("clean_guitar")) && name.contains(QStringLiteral(":x"))) guitarWithExpression = true;
+        CHECK(guitarWithExpression);
+        const Procedure procedure = plane(loop, 44100, strings);
+        CHECK_FALSE(procedure.expressions.empty());  // das Pad (und die Keys, der Lead) im Rechenkern
+        for (const Voice& voice : procedure.voices) CHECK(voice.sound >= 0);
     }
 }
