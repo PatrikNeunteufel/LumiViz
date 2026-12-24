@@ -168,7 +168,7 @@ TEST_CASE("HlslTranspiler: referenzRaum liest ueber die Hilfsfunktionen des Host
     const std::string code = body("ret = tex2D(sampler_main, uv).xyz;\n"
                                   "ret += tex2Dlod(sampler_blur1, float4(uv, 0, 0)).xyz;");
     // aus (Standard): unveraendert texture / textureLod — die Goldens bleiben gueltig
-    CHECK_FALSE(lumi::hlsl::TranspileOptions{}.referenzRaum);
+    CHECK_FALSE(lumi::hlsl::TranspileOptions{}.referenceSpace);
     const HlslResult bisher = transpile(code, ShaderKind::Warp);
     INFO(bisher.error);
     REQUIRE(bisher.ok);
@@ -177,7 +177,7 @@ TEST_CASE("HlslTranspiler: referenzRaum liest ueber die Hilfsfunktionen des Host
     CHECK_FALSE(contains(bisher.glslBody, "lv_tex2D"));
     // an: lv_tex2D / lv_tex2Dlod, kein direktes texture mehr
     lumi::hlsl::TranspileOptions opts;
-    opts.referenzRaum = true;
+    opts.referenceSpace = true;
     const HlslResult neu = transpile(code, ShaderKind::Warp, opts);
     INFO(neu.error);
     REQUIRE(neu.ok);
@@ -303,14 +303,14 @@ TEST_CASE("HlslTranspiler: quadratische Matrizen zeilenweise wie HLSL (LumiViz S
                                   "float2x2 k = float2x2(m);\n"
                                   "ret = float3(mul(uv, m) + mul(z, uv), mul(float3(uv, 1), d).x);");
     // aus (Standard): unveraendert — der Look bis S129
-    CHECK_FALSE(lumi::hlsl::TranspileOptions{}.quadratMatrixZeilenweise);
+    CHECK_FALSE(lumi::hlsl::TranspileOptions{}.squareMatrixRowWise);
     const HlslResult bisher = transpile(code, ShaderKind::Comp);
     INFO(bisher.error);
     REQUIRE(bisher.ok);
     CHECK(contains(bisher.glslBody, "mat2(0.1, 0.2, 0.3, 0.4)"));
     // an: Spalte fuer Spalte aus den HLSL-Zeilen
     lumi::hlsl::TranspileOptions opts;
-    opts.quadratMatrixZeilenweise = true;
+    opts.squareMatrixRowWise = true;
     const HlslResult neu = transpile(code, ShaderKind::Comp, opts);
     INFO(neu.error);
     REQUIRE(neu.ok);

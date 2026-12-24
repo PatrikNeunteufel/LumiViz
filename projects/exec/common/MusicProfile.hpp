@@ -18,8 +18,8 @@
  ****************************************************************************************
  */
 
-#ifndef LUMI_MUSIK_PROFIL_HPP
-#define LUMI_MUSIK_PROFIL_HPP
+#ifndef LUMI_MUSIC_PROFILE_HPP
+#define LUMI_MUSIC_PROFILE_HPP
 
 #include "SynthAudio.hpp"
 
@@ -28,11 +28,11 @@ namespace lumi
 namespace synth
 {
 
-inline const MusikProfil& eingebautesProfil()
+inline const MusicProfile& builtInProfile()
 {
-    static const float mitten[] = {58.2f, 123.0f, 260.1f, 550.1f, 1163.4f, 2460.2f, 5202.8f, 11002.5f};
+    static const float centers[] = {58.2f, 123.0f, 260.1f, 550.1f, 1163.4f, 2460.2f, 5202.8f, 11002.5f};
 
-    static const unsigned char huellen[] = {
+    static const unsigned char envelopes[] = {
         18,83,127,145,41,33,17,7,
         6,77,130,143,37,30,12,7,
         151,80,209,157,27,25,13,9,
@@ -1247,9 +1247,9 @@ inline const MusikProfil& eingebautesProfil()
         0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,
     };
 
-    static const MusikProfil profil = {8, 1189, mitten, huellen, beats,
+    static const MusicProfile profile = {8, 1189, centers, envelopes, beats,
                                         "05. One Love (feat. Estelle).mp3 ab 45.0 s"};
-    return profil;
+    return profile;
 }
 
 }  // namespace synth

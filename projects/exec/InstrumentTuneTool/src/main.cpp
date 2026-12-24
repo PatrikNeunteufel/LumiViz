@@ -45,15 +45,15 @@ int main(int argc, char* argv[])
     parser.setApplicationDescription(QStringLiteral("Tunes the tuned values of an instrument (.lvinst) and sets its output reference."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("instrument"), QStringLiteral("The instrument (.lvinst)."));
-    const QCommandLineOption alleOpt(QStringLiteral("all"), QStringLiteral("Tune every tuned value, not only the outdated ones."));
-    const QCommandLineOption bezugOpt(QStringLiteral("reference"), QStringLiteral("Set the output reference anew (normiere)."));
-    const QCommandLineOption pruefOpt(QStringLiteral("check"), QStringLiteral("Write nothing; exit 1 if anything is outdated."));
+    const QCommandLineOption allOpt(QStringLiteral("all"), QStringLiteral("Tune every tuned value, not only the outdated ones."));
+    const QCommandLineOption referenceOpt(QStringLiteral("reference"), QStringLiteral("Set the output reference anew (normiere)."));
+    const QCommandLineOption checkOpt(QStringLiteral("check"), QStringLiteral("Write nothing; exit 1 if anything is outdated."));
     const QCommandLineOption threadsOpt(QStringLiteral("threads"), QStringLiteral("At most this many threads (default: as many as the pool allows)."),
                                         QStringLiteral("n"));
-    parser.addOptions({alleOpt, bezugOpt, pruefOpt, threadsOpt});
+    parser.addOptions({allOpt, referenceOpt, checkOpt, threadsOpt});
     parser.process(app);
-    QTextStream aus(stdout);
-    QTextStream fehlerAus(stderr);
+    QTextStream out(stdout);
+    QTextStream errorOut(stderr);
     if (parser.positionalArguments().size() != 1)
     {
         parser.showHelp(2);
@@ -61,94 +61,94 @@ int main(int argc, char* argv[])
     if (parser.isSet(threadsOpt))
     {
         // S243 (34k-9, TH1 a): lange Laeufe auf CCD2 mit weniger Threads; das Ergebnis haengt nicht an der Zahl
-        bool zahl = false;
-        const int n = parser.value(threadsOpt).toInt(&zahl);
-        if (!zahl || n < 1)
+        bool number = false;
+        const int n = parser.value(threadsOpt).toInt(&number);
+        if (!number || n < 1)
         {
-            fehlerAus << "--threads needs a number of at least 1\n";
+            errorOut << "--threads needs a number of at least 1\n";
             return 2;
         }
         lumi::core_models::setPoolMax(static_cast<unsigned>(n));
     }
-    const QString pfad = parser.positionalArguments().front();
-    QFile f(pfad);
+    const QString filePath = parser.positionalArguments().front();
+    QFile f(filePath);
     if (!f.open(QIODevice::ReadOnly))
     {
-        fehlerAus << "cannot read " << pfad << "\n";
+        errorOut << "cannot read " << filePath << "\n";
         return 2;
     }
-    QJsonParseError leseFehler{};
-    QJsonObject instrument = QJsonDocument::fromJson(f.readAll(), &leseFehler).object();
+    QJsonParseError readError{};
+    QJsonObject instrument = QJsonDocument::fromJson(f.readAll(), &readError).object();
     f.close();
-    if (leseFehler.error != QJsonParseError::NoError)
+    if (readError.error != QJsonParseError::NoError)
     {
-        fehlerAus << pfad << ": " << leseFehler.errorString() << "\n";
+        errorOut << filePath << ": " << readError.errorString() << "\n";
         return 2;
     }
 
-    const lumi::core_models::Factory& fabrik = lumi::core_models::cores();
-    bool geaendert = false, veraltet = false, fehler = false;
-    QJsonArray schichten = instrument.value(QStringLiteral("layers")).toArray();
-    for (qsizetype i = 0; i < schichten.size(); ++i)
+    const lumi::core_models::Factory& factory = lumi::core_models::cores();
+    bool changed = false, stale = false, errorText = false;
+    QJsonArray layers = instrument.value(QStringLiteral("layers")).toArray();
+    for (qsizetype i = 0; i < layers.size(); ++i)
     {
-        QJsonObject schicht = schichten[i].toObject();
-        if (!schicht.contains(QStringLiteral("core"))) continue;
-        const std::string kern = schicht.value(QStringLiteral("core")).toString().toStdString();
-        const lumi::core_models::CoreType* typ = fabrik.type(kern);
-        if (typ == nullptr)
+        QJsonObject layer = layers[i].toObject();
+        if (!layer.contains(QStringLiteral("core"))) continue;
+        const std::string core = layer.value(QStringLiteral("core")).toString().toStdString();
+        const lumi::core_models::CoreType* type = factory.type(core);
+        if (type == nullptr)
         {
-            fehlerAus << "layer " << i << ": unknown core " << QString::fromStdString(kern) << "\n";
-            fehler = true;
+            errorOut << "layer " << i << ": unknown core " << QString::fromStdString(core) << "\n";
+            errorText = true;
             continue;
         }
-        lumi::core_models::Values werte = lumi::loop::werteAusJson(typ->table, schicht.value(QStringLiteral("coreParams")).toObject());
-        if (parser.isSet(pruefOpt))
+        lumi::core_models::Values values = lumi::loop::werteAusJson(type->table, layer.value(QStringLiteral("coreParams")).toObject());
+        if (parser.isSet(checkOpt))
         {
-            for (const std::string& n : lumi::measure::staleValues(fabrik, kern, werte))
+            for (const std::string& n : lumi::measure::staleValues(factory, core, values))
             {
-                aus << "layer " << i << ": " << QString::fromStdString(n) << " outdated\n";
-                veraltet = true;
+                out << "layer " << i << ": " << QString::fromStdString(n) << " outdated\n";
+                stale = true;
             }
-            if (lumi::measure::referenceStale(fabrik, kern, werte))
+            if (lumi::measure::referenceStale(factory, core, values))
             {
-                aus << "layer " << i << ": " << QString::fromStdString(typ->table.referenceValue) << " outdated\n";
-                veraltet = true;
+                out << "layer " << i << ": " << QString::fromStdString(type->table.referenceValue) << " outdated\n";
+                stale = true;
             }
             continue;
         }
         const lumi::measure::TuningReport b =
-            lumi::measure::tuneAndNormalize(fabrik, lumi::measure::tuners(), kern, werte, parser.isSet(alleOpt), parser.isSet(bezugOpt));
+            lumi::measure::tuneAndNormalize(factory, lumi::measure::tuners(), core, values, parser.isSet(allOpt), parser.isSet(referenceOpt));
         for (const std::string& e : b.errorText)
         {
-            fehlerAus << "layer " << i << ": " << QString::fromStdString(e) << "\n";
-            fehler = true;
+            errorOut << "layer " << i << ": " << QString::fromStdString(e) << "\n";
+            errorText = true;
         }
-        for (const std::string& n : b.tuned) aus << "layer " << i << ": tuned " << QString::fromStdString(n) << "\n";
-        if (b.withReference && parser.isSet(bezugOpt))
-            aus << "layer " << i << ": " << QString::fromStdString(typ->table.referenceValue) << " " << b.referenceBefore << " -> " << b.reference << "\n";
+        for (const std::string& n : b.tuned) out << "layer " << i << ": tuned " << QString::fromStdString(n) << "\n";
+        if (b.withReference && parser.isSet(referenceOpt))
+            out << "layer " << i << ": " << QString::fromStdString(type->table.referenceValue) << " " << b.referenceBefore << " -> " << b.reference << "\n";
         if (!b.changed()) continue;
-        schicht[QStringLiteral("coreParams")] = lumi::loop::werteAlsJson(typ->table, werte);
-        schichten[i] = schicht;
-        geaendert = true;
+        layer[QStringLiteral("coreParams")] = lumi::loop::werteAlsJson(type->table, values);
+        layers[i] = layer;
+        changed = true;
     }
-    if (parser.isSet(pruefOpt))
+    if (parser.isSet(checkOpt))
     {
-        aus << (veraltet ? "outdated\n" : "up to date\n");
-        return fehler ? 2 : (veraltet ? 1 : 0);
+        out << (stale ? "outdated\n" : "up to date\n");
+        return errorText ? 2 : (stale ? 1 : 0);
     }
-    if (fehler) return 2;
-    if (!geaendert)
+    if (errorText) return 2;
+    if (!changed)
     {
-        aus << "nothing to do\n";
+        out << "nothing to do\n";
         return 0;
     }
-    instrument[QStringLiteral("layers")] = schichten;
-    QSaveFile s(pfad);
+    instrument[QStringLiteral("layers")] = layers;
+    QSaveFile s(filePath);
     if (!s.open(QIODevice::WriteOnly) || s.write(QJsonDocument(instrument).toJson(QJsonDocument::Indented)) < 0 || !s.commit())
     {
-        fehlerAus << "cannot write " << pfad << "\n";
+        errorOut << "cannot write " << filePath << "\n";
         return 2;
     }
-    aus << "written " << pfad << "\n";
+    out << "written " << filePath << "\n";
     return 0;
 }

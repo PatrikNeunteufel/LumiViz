@@ -49,12 +49,12 @@ namespace detail {
  *
  * @param anweisung true, wenn @p node an einer Anweisungsstelle steht
  */
-inline void findeUnzulaessigeZuweisungen(const Node& node, bool anweisung,
-                                         std::vector<std::string>& warnungen)
+inline void findInvalidAssignments(const Node& node, bool statement,
+                                         std::vector<std::string>& warnings)
 {
-    if (node.kind == NodeKind::Assign && !anweisung)
+    if (node.kind == NodeKind::Assign && !statement)
     {
-        warnungen.push_back(
+        warnings.push_back(
             "Zeile " + std::to_string(node.line) +
             ": Zuweisung innerhalb eines Ausdrucks (z. B. als Funktionsargument"
             " oder im Rumpf von loop). AVS laesst das NICHT zu — dort scheitert"
@@ -67,10 +67,10 @@ inline void findeUnzulaessigeZuweisungen(const Node& node, bool anweisung,
     // Nur die Kinder einer Anweisungsliste stehen wieder an einer
     // Anweisungsstelle; alles andere (Argumente, Operanden, Klammern,
     // Zuweisungswert) ist Ausdruckstelle.
-    const bool kindAnweisung = node.kind == NodeKind::StmtList;
+    const bool childStatement = node.kind == NodeKind::StmtList;
     for (const NodePtr& kid : node.kids)
     {
-        if (kid != nullptr) findeUnzulaessigeZuweisungen(*kid, kindAnweisung, warnungen);
+        if (kid != nullptr) findInvalidAssignments(*kid, childStatement, warnings);
     }
 }
 
@@ -119,7 +119,7 @@ inline TranspileResult transpile(std::string_view source, Dialect dialect)
     // Codegen laeuft, damit die Zeile vor den Codegen-Warnungen steht.
     if (dialect == Dialect::Avs)
     {
-        detail::findeUnzulaessigeZuweisungen(*program, true, result.warnings);
+        detail::findInvalidAssignments(*program, true, result.warnings);
     }
 
     detail::CodeGen codegen(dialect, result.warnings);

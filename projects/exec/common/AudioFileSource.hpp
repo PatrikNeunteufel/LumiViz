@@ -47,45 +47,45 @@
 #include <cstdint>
 #include <vector>
 
-namespace lumi::werkzeug
+namespace lumi::tool
 {
 
 /**
  * @brief Dekodierte Audiodatei als bild-indizierte Wellenform-/Spektrum-Quelle
  */
-class AudioDateiQuelle
+class AudioFileSource
 {
 public:
     /// Arbeits-Abtastrate — die Bandgrenzen von MilkLoudness rechnen gegen
     /// 22050 Hz Nyquist, also bleibt es bei 44,1 kHz.
-    static constexpr int kAbtastrate = 44100;
-    static constexpr int kKanaele = 2;
+    static constexpr int kSampleRate = 44100;
+    static constexpr int kChannels = 2;
     /// Rahmen je Bild in der Wellenform (Vertrag der Standalones)
     static constexpr int kWaveFrames = 576;
     /// FFT-Laenge; die halbe Laenge ist die Bandzahl (wie BASS_DATA_FFT1024)
-    static constexpr int kFftGroesse = 1024;
-    static constexpr int kBins = kFftGroesse / 2;
+    static constexpr int kFftSize = 1024;
+    static constexpr int kBins = kFftSize / 2;
     /// Bildrate, gegen die der Bild-Index in Sekunden umgerechnet wird. Die
     /// Standalones rendern mit festem dt = 1/60 — hier steht dieselbe Zahl.
-    static constexpr double kBildrate = 60.0;
+    static constexpr double kFrameRate = 60.0;
 
     /// Datei dekodieren (blockierend, mit eigener Ereignisschleife).
     /// @return false samt Text in @p fehler, wenn nichts dekodiert werden konnte
-    bool laden(const QString& pfad, QString* fehler = nullptr);
+    bool load(const QString& filePath, QString* errorText = nullptr);
 
     /// Startversatz in Sekunden — damit man eine interessante Stelle trifft
     /// statt der Einleitung. Wirkt auf Bild-Zufuhr UND hoerbare Ausgabe.
-    void setStartSekunden(double sekunden);
+    void setStartSeconds(double seconds);
 
     /// Faktor auf Wellenform und Spektrum (Vorgabe 1,0). Echte Musik ist
     /// deutlich leiser als das synthetische Signal (dort ~0,8 Spitzenwert im
     /// Spektrum); wer Presets vergleichbar „heiss" fahren will, dreht hier auf.
     /// Die HOERBARE Ausgabe bleibt unveraendert — sonst uebersteuert sie.
-    void setVerstaerkung(double faktor);
+    void setGain(double factor);
 
-    [[nodiscard]] bool bereit() const { return m_frames > 0; }
-    [[nodiscard]] double dauerSekunden() const;
-    [[nodiscard]] QString quelle() const { return m_quelle; }
+    [[nodiscard]] bool ready() const { return m_frames > 0; }
+    [[nodiscard]] double durationSeconds() const;
+    [[nodiscard]] QString source() const { return m_source; }
 
     /**
      * @brief Puffer fuer ein Bild fuellen
@@ -93,12 +93,12 @@ public:
      * @param wave      Ziel, @c kWaveFrames*2 Werte (interleaved L,R)
      * @param spec      Ziel, @c kBins*2 Werte (interleaved L,R)
      */
-    void frameFuellen(std::int64_t bildIndex, float* wave, float* spec) const;
+    void fillFrame(std::int64_t frameIndex, float* wave, float* spec) const;
 
     /// Rohes PCM (interleaved Stereo, @c kAbtastrate) — fuer die hoerbare Ausgabe
     [[nodiscard]] const std::vector<float>& pcm() const { return m_pcm; }
     /// Startversatz in Rahmen (nicht in Samples)
-    [[nodiscard]] std::int64_t startRahmen() const { return m_startRahmen; }
+    [[nodiscard]] std::int64_t startFrame() const { return m_startFrame; }
 
     /**
      * @brief Musik-Profil rechnen und als C++-Kopf schreiben (S74)
@@ -120,15 +120,15 @@ public:
      * Band; die absolute Klangbalance geht dabei verloren. Fuer ein
      * Pruefsignal ist das der richtige Tausch.
      */
-    bool profilSchreiben(const QString& zielDatei, double sekunden,
-                         QString* fehler = nullptr) const;
+    bool writeProfile(const QString& targetFile, double seconds,
+                         QString* errorText = nullptr) const;
 
 private:
     std::vector<float> m_pcm;        ///< interleaved Stereo @ kAbtastrate
     std::int64_t m_frames = 0;       ///< Rahmen (nicht Samples)
-    std::int64_t m_startRahmen = 0;
-    double m_verstaerkung = 1.0;
-    QString m_quelle;
+    std::int64_t m_startFrame = 0;
+    double m_gain = 1.0;
+    QString m_source;
 };
 
 /**
@@ -140,19 +140,19 @@ private:
  * Laeuft die Datei aus, beginnt sie am Startversatz von vorn (wie die
  * Bild-Zufuhr).
  */
-class PcmGeber : public QIODevice
+class PcmProvider : public QIODevice
 {
 public:
-    explicit PcmGeber(const AudioDateiQuelle& quelle);
+    explicit PcmProvider(const AudioFileSource& source);
 
     [[nodiscard]] bool isSequential() const override { return true; }
 
 protected:
-    qint64 readData(char* daten, qint64 maxGroesse) override;
+    qint64 readData(char* data, qint64 maxSize) override;
     qint64 writeData(const char*, qint64) override { return -1; }
 
 private:
-    const AudioDateiQuelle* m_quelle;
+    const AudioFileSource* m_source;
     std::int64_t m_pos = 0;  ///< Leseposition in Samples (interleaved)
 };
 

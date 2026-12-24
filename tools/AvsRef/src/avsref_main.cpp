@@ -268,7 +268,7 @@ int main(int argc, char** argv)
     // aus einer Aufnahme abgeleitete Huellkurven samt Beat-Spur. Beides kommt
     // aus SynthAudio.hpp, die LumiViz genauso einbindet — deshalb bleiben die
     // Vergleiche in BEIDEN Mustern gueltig.
-    lumi::synth::Muster pattern = lumi::synth::Muster::Klassisch;
+    lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -282,7 +282,7 @@ int main(int argc, char** argv)
         else if (a == "--ape-dir" && i + 1 < argc) apeDir = argv[++i];
         else if (a == "--audio-muster" && i + 1 < argc)
         {
-            if (!lumi::synth::musterAusText(argv[++i], pattern))
+            if (!lumi::synth::patternFromText(argv[++i], pattern))
             {
                 fprintf(stderr, "FEHLER: --audio-muster erwartet klassisch|musik\n");
                 return 2;
@@ -355,10 +355,10 @@ int main(int argc, char** argv)
     // steht als Literal: RefBildschirm.hpp braucht C++17 (inline-Variable),
     // dieses Alt-Projekt baut mit dem MSVC-Default.
     {
-        const char* refBildschirm = getenv("LUMIVIZ_REF_BILDSCHIRM");
-        if (refBildschirm != NULL && *refBildschirm != '\0')
+        const char* refScreen = getenv("LUMIVIZ_REF_BILDSCHIRM");
+        if (refScreen != NULL && *refScreen != '\0')
             printf("[AvsRef] LUMIVIZ_REF_BILDSCHIRM=%s ohne Wirkung: AvsRef "
-                   "rendert fensterlos\n", refBildschirm);
+                   "rendert fensterlos\n", refScreen);
     }
 
     CreateDirectoryA(outDir.c_str(), NULL);
@@ -574,9 +574,9 @@ int main(int argc, char** argv)
                 extern int g_avsref_tick_ms;
                 g_avsref_tick_ms = (int)((long long)frame * 1000 / tickHz);
             }
-            lumi::synth::Optionen synthOpt;
+            lumi::synth::Options synthOpt;
             synthOpt.pattern = pattern;
-            synthOpt.geschmack = lumi::synth::Geschmack::Avs;
+            synthOpt.flavor = lumi::synth::Flavor::Avs;
             synthOpt.silence = silence;
             SyntheticFrame synth;
             lumi::synth::create(frame, synthOpt, synth);
@@ -589,10 +589,10 @@ int main(int argc, char** argv)
             int isBeat;
             if (beatPeriod > 0)
                 isBeat = (frame % beatPeriod) == 0 ? 1 : 0;
-            else if (pattern == lumi::synth::Muster::Musik)
+            else if (pattern == lumi::synth::Pattern::Music)
                 // Beat-SPUR der Vorlage — dieselben Flags, die LumiViz per
                 // setBeatTrackOverride bekommt (S74)
-                isBeat = lumi::synth::istBeat(frame, synthOpt) ? 1 : 0;
+                isBeat = lumi::synth::isBeat(frame, synthOpt) ? 1 : 0;
             else
                 isBeat = refineBeat(beatState.onset(visdata));
 

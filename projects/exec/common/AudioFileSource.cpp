@@ -22,7 +22,7 @@
 #include <cstdio>
 #include <cstring>
 
-namespace lumi::werkzeug
+namespace lumi::tool
 {
 
 namespace
@@ -30,12 +30,12 @@ namespace
 
 constexpr double kPi = 3.14159265358979323846;
 /// Notbremse: ein kaputter Dekoder darf den Standalone nicht aufhaengen
-constexpr int kDekodierZeitlimitMs = 120000;
+constexpr int kDecodeTimeoutMs = 120000;
 
 /// Cooley-Tukey in-place, Laenge muss Zweierpotenz sein. Die Drehfaktoren
 /// werden direkt gerechnet (kein Rekurrenz-Fehler) — bei 1024 Punkten
 /// vernachlaessigbar teuer und dafuer bitgleich reproduzierbar.
-void fftAmOrt(double* re, double* im, int n)
+void fftInPlace(double* re, double* im, int n)
 {
     for (int i = 1, j = 0; i < n; ++i)
     {
@@ -50,40 +50,40 @@ void fftAmOrt(double* re, double* im, int n)
     }
     for (int len = 2; len <= n; len <<= 1)
     {
-        const int halb = len / 2;
+        const int half = len / 2;
         for (int i = 0; i < n; i += len)
         {
-            for (int k = 0; k < halb; ++k)
+            for (int k = 0; k < half; ++k)
             {
-                const double winkel = -2.0 * kPi * k / len;
-                const double cr = std::cos(winkel);
-                const double ci = std::sin(winkel);
+                const double angle = -2.0 * kPi * k / len;
+                const double cr = std::cos(angle);
+                const double ci = std::sin(angle);
                 const double ur = re[i + k];
                 const double ui = im[i + k];
-                const double vr = re[i + k + halb] * cr - im[i + k + halb] * ci;
-                const double vi = re[i + k + halb] * ci + im[i + k + halb] * cr;
+                const double vr = re[i + k + half] * cr - im[i + k + half] * ci;
+                const double vi = re[i + k + half] * ci + im[i + k + half] * cr;
                 re[i + k] = ur + vr;
                 im[i + k] = ui + vi;
-                re[i + k + halb] = ur - vr;
-                im[i + k + halb] = ui - vi;
+                re[i + k + half] = ur - vr;
+                im[i + k + half] = ui - vi;
             }
         }
     }
 }
 
 /// Hann-Fenster, einmal gerechnet (die FFT laeuft je Bild zweimal)
-const std::vector<double>& hannFenster()
+const std::vector<double>& hannWindow()
 {
-    static const std::vector<double> fenster = [] {
-        std::vector<double> f(AudioDateiQuelle::kFftGroesse);
-        for (int i = 0; i < AudioDateiQuelle::kFftGroesse; ++i)
+    static const std::vector<double> window = [] {
+        std::vector<double> f(AudioFileSource::kFftSize);
+        for (int i = 0; i < AudioFileSource::kFftSize; ++i)
         {
             f[static_cast<std::size_t>(i)] =
-                0.5 - 0.5 * std::cos(2.0 * kPi * i / (AudioDateiQuelle::kFftGroesse - 1));
+                0.5 - 0.5 * std::cos(2.0 * kPi * i / (AudioFileSource::kFftSize - 1));
         }
         return f;
     }();
-    return fenster;
+    return window;
 }
 
 /// Einen dekodierten Block als interleaved Stereo-Float anhaengen.
@@ -94,74 +94,74 @@ const std::vector<double>& hannFenster()
 /// Sample-Schleife. Mit `constData<T>()` je Sample brauchte eine Vier-Minuten-
 /// Datei ~68 s zum Einlesen (~21 Mio. Aufrufe) — der Standalone sah dabei aus,
 /// als haenge er beim Start.
-void blockAnhaengen(std::vector<float>& ziel, const QAudioBuffer& puffer)
+void appendBlock(std::vector<float>& target, const QAudioBuffer& buffer)
 {
-    const QAudioFormat fmt = puffer.format();
-    const int kanaele = std::max(1, fmt.channelCount());
-    const int rahmen = puffer.frameCount();
-    if (rahmen <= 0) return;
+    const QAudioFormat fmt = buffer.format();
+    const int channels = std::max(1, fmt.channelCount());
+    const int frameCount = buffer.frameCount();
+    if (frameCount <= 0) return;
 
-    const std::size_t alt = ziel.size();
-    ziel.resize(alt + static_cast<std::size_t>(rahmen) * 2);
-    float* aus = ziel.data() + alt;
-    const int rechts = (kanaele > 1) ? 1 : 0;
+    const std::size_t old = target.size();
+    target.resize(old + static_cast<std::size_t>(frameCount) * 2);
+    float* out = target.data() + old;
+    const int right = (channels > 1) ? 1 : 0;
 
-    const auto uebertragen = [&](const auto* quelle, auto normieren) {
-        for (int f = 0; f < rahmen; ++f)
+    const auto transfer = [&](const auto* source, auto normalize) {
+        for (int f = 0; f < frameCount; ++f)
         {
-            const int basis = f * kanaele;
-            aus[f * 2 + 0] = normieren(quelle[basis]);
-            aus[f * 2 + 1] = normieren(quelle[basis + rechts]);
+            const int basis = f * channels;
+            out[f * 2 + 0] = normalize(source[basis]);
+            out[f * 2 + 1] = normalize(source[basis + right]);
         }
     };
 
     switch (fmt.sampleFormat())
     {
     case QAudioFormat::Float:
-        uebertragen(puffer.constData<float>(), [](float v) { return v; });
+        transfer(buffer.constData<float>(), [](float v) { return v; });
         break;
     case QAudioFormat::Int16:
-        uebertragen(puffer.constData<qint16>(),
+        transfer(buffer.constData<qint16>(),
                     [](qint16 v) { return v / 32768.0f; });
         break;
     case QAudioFormat::Int32:
-        uebertragen(puffer.constData<qint32>(),
+        transfer(buffer.constData<qint32>(),
                     [](qint32 v) { return static_cast<float>(v / 2147483648.0); });
         break;
     case QAudioFormat::UInt8:
-        uebertragen(puffer.constData<quint8>(),
+        transfer(buffer.constData<quint8>(),
                     [](quint8 v) { return (static_cast<int>(v) - 128) / 128.0f; });
         break;
     default:
-        std::fill(aus, aus + static_cast<std::size_t>(rahmen) * 2, 0.0f);
+        std::fill(out, out + static_cast<std::size_t>(frameCount) * 2, 0.0f);
         break;
     }
 }
 
 /// Lineare Umtastung auf kAbtastrate (nur noetig, wenn der Backend die
 /// gewuenschte Rate ignoriert hat)
-std::vector<float> umtasten(const std::vector<float>& quelle, int vonRate)
+std::vector<float> resample(const std::vector<float>& source, int fromRate)
 {
-    if (vonRate == AudioDateiQuelle::kAbtastrate || vonRate <= 0) return quelle;
-    const std::size_t rahmenQ = quelle.size() / 2;
-    if (rahmenQ < 2) return quelle;
-    const double verhaeltnis =
-        static_cast<double>(AudioDateiQuelle::kAbtastrate) / vonRate;
-    const std::size_t rahmenZ = static_cast<std::size_t>(rahmenQ * verhaeltnis);
-    std::vector<float> ziel(rahmenZ * 2, 0.0f);
-    for (std::size_t i = 0; i < rahmenZ; ++i)
+    if (fromRate == AudioFileSource::kSampleRate || fromRate <= 0) return source;
+    const std::size_t sourceFrames = source.size() / 2;
+    if (sourceFrames < 2) return source;
+    const double ratio =
+        static_cast<double>(AudioFileSource::kSampleRate) / fromRate;
+    const std::size_t targetFrames = static_cast<std::size_t>(sourceFrames * ratio);
+    std::vector<float> target(targetFrames * 2, 0.0f);
+    for (std::size_t i = 0; i < targetFrames; ++i)
     {
-        const double pos = i / verhaeltnis;
+        const double pos = i / ratio;
         const std::size_t a = static_cast<std::size_t>(pos);
-        const std::size_t b = std::min(a + 1, rahmenQ - 1);
+        const std::size_t b = std::min(a + 1, sourceFrames - 1);
         const double t = pos - a;
         for (int k = 0; k < 2; ++k)
         {
-            ziel[i * 2 + k] = static_cast<float>(
-                quelle[a * 2 + k] * (1.0 - t) + quelle[b * 2 + k] * t);
+            target[i * 2 + k] = static_cast<float>(
+                source[a * 2 + k] * (1.0 - t) + source[b * 2 + k] * t);
         }
     }
-    return ziel;
+    return target;
 }
 
 }  // namespace
@@ -170,106 +170,106 @@ std::vector<float> umtasten(const std::vector<float>& quelle, int vonRate)
 // AudioDateiQuelle
 // =============================================================================================
 
-bool AudioDateiQuelle::laden(const QString& pfad, QString* fehler)
+bool AudioFileSource::load(const QString& filePath, QString* errorText)
 {
-    const auto scheitern = [&](const QString& text) {
-        if (fehler != nullptr) *fehler = text;
+    const auto fail = [&](const QString& text) {
+        if (errorText != nullptr) *errorText = text;
         m_pcm.clear();
         m_frames = 0;
         return false;
     };
 
-    const QFileInfo info(pfad);
-    if (!info.isFile()) return scheitern(QStringLiteral("Datei nicht gefunden: %1").arg(pfad));
+    const QFileInfo info(filePath);
+    if (!info.isFile()) return fail(QStringLiteral("Datei nicht gefunden: %1").arg(filePath));
 
-    QAudioFormat wunsch;
-    wunsch.setSampleRate(kAbtastrate);
-    wunsch.setChannelCount(kKanaele);
-    wunsch.setSampleFormat(QAudioFormat::Float);
+    QAudioFormat request;
+    request.setSampleRate(kSampleRate);
+    request.setChannelCount(kChannels);
+    request.setSampleFormat(QAudioFormat::Float);
 
-    QAudioDecoder dekoder;
-    dekoder.setAudioFormat(wunsch);
-    dekoder.setSource(QUrl::fromLocalFile(info.absoluteFilePath()));
+    QAudioDecoder decoder;
+    decoder.setAudioFormat(request);
+    decoder.setSource(QUrl::fromLocalFile(info.absoluteFilePath()));
 
-    std::vector<float> roh;
-    int rohRate = kAbtastrate;
-    bool rateGesehen = false;
-    QString dekoderFehler;
+    std::vector<float> raw;
+    int rawRate = kSampleRate;
+    bool rateSeen = false;
+    QString decoderError;
 
-    QEventLoop schleife;
-    QObject::connect(&dekoder, &QAudioDecoder::bufferReady, &dekoder, [&] {
-        const QAudioBuffer puffer = dekoder.read();
-        if (!puffer.isValid()) return;
-        if (!rateGesehen)
+    QEventLoop eventLoop;
+    QObject::connect(&decoder, &QAudioDecoder::bufferReady, &decoder, [&] {
+        const QAudioBuffer buffer = decoder.read();
+        if (!buffer.isValid()) return;
+        if (!rateSeen)
         {
-            rohRate = puffer.format().sampleRate();
-            rateGesehen = true;
+            rawRate = buffer.format().sampleRate();
+            rateSeen = true;
         }
-        blockAnhaengen(roh, puffer);
+        appendBlock(raw, buffer);
     });
-    QObject::connect(&dekoder, &QAudioDecoder::finished, &schleife, &QEventLoop::quit);
+    QObject::connect(&decoder, &QAudioDecoder::finished, &eventLoop, &QEventLoop::quit);
     // Das Fehlersignal heisst in Qt6 `error` wie der gleichnamige Getter —
     // qOverload loest die Mehrdeutigkeit auf
-    QObject::connect(&dekoder, qOverload<QAudioDecoder::Error>(&QAudioDecoder::error),
-                     &dekoder, [&](QAudioDecoder::Error) {
-                         dekoderFehler = dekoder.errorString();
-                         schleife.quit();
+    QObject::connect(&decoder, qOverload<QAudioDecoder::Error>(&QAudioDecoder::error),
+                     &decoder, [&](QAudioDecoder::Error) {
+                         decoderError = decoder.errorString();
+                         eventLoop.quit();
                      });
-    QTimer::singleShot(kDekodierZeitlimitMs, &schleife, &QEventLoop::quit);
+    QTimer::singleShot(kDecodeTimeoutMs, &eventLoop, &QEventLoop::quit);
 
-    dekoder.start();
-    schleife.exec();
-    dekoder.stop();
+    decoder.start();
+    eventLoop.exec();
+    decoder.stop();
 
-    if (roh.empty())
+    if (raw.empty())
     {
-        return scheitern(dekoderFehler.isEmpty()
-                             ? QStringLiteral("keine Audiodaten dekodiert: %1").arg(pfad)
-                             : dekoderFehler);
+        return fail(decoderError.isEmpty()
+                             ? QStringLiteral("keine Audiodaten dekodiert: %1").arg(filePath)
+                             : decoderError);
     }
 
-    m_pcm = umtasten(roh, rateGesehen ? rohRate : kAbtastrate);
+    m_pcm = resample(raw, rateSeen ? rawRate : kSampleRate);
     m_frames = static_cast<std::int64_t>(m_pcm.size() / 2);
-    m_quelle = info.fileName();
+    m_source = info.fileName();
     // Startversatz erneut klemmen — setStartSekunden() kann vor laden() gerufen
     // worden sein, als die Laenge noch unbekannt war
-    m_startRahmen = std::clamp<std::int64_t>(m_startRahmen, 0, std::max<std::int64_t>(0, m_frames - 1));
+    m_startFrame = std::clamp<std::int64_t>(m_startFrame, 0, std::max<std::int64_t>(0, m_frames - 1));
     return true;
 }
 
-void AudioDateiQuelle::setStartSekunden(double sekunden)
+void AudioFileSource::setStartSeconds(double seconds)
 {
-    const std::int64_t rahmen =
-        static_cast<std::int64_t>(std::llround(std::max(0.0, sekunden) * kAbtastrate));
-    m_startRahmen = (m_frames > 0) ? std::clamp<std::int64_t>(rahmen, 0, m_frames - 1) : rahmen;
+    const std::int64_t frameCount =
+        static_cast<std::int64_t>(std::llround(std::max(0.0, seconds) * kSampleRate));
+    m_startFrame = (m_frames > 0) ? std::clamp<std::int64_t>(frameCount, 0, m_frames - 1) : frameCount;
 }
 
-void AudioDateiQuelle::setVerstaerkung(double faktor)
+void AudioFileSource::setGain(double factor)
 {
-    m_verstaerkung = (faktor > 0.0) ? faktor : 1.0;
+    m_gain = (factor > 0.0) ? factor : 1.0;
 }
 
-double AudioDateiQuelle::dauerSekunden() const
+double AudioFileSource::durationSeconds() const
 {
-    return static_cast<double>(m_frames) / kAbtastrate;
+    return static_cast<double>(m_frames) / kSampleRate;
 }
 
-void AudioDateiQuelle::frameFuellen(std::int64_t bildIndex, float* wave, float* spec) const
+void AudioFileSource::fillFrame(std::int64_t frameIndex, float* wave, float* spec) const
 {
     if (wave != nullptr) std::memset(wave, 0, sizeof(float) * kWaveFrames * 2);
     if (spec != nullptr) std::memset(spec, 0, sizeof(float) * kBins * 2);
     if (m_frames <= 0) return;
 
     // Leseposition ALLEIN aus dem Bild-Index — das ist der Determinismus-Vertrag
-    const std::int64_t versatz =
-        static_cast<std::int64_t>(std::llround(bildIndex * kAbtastrate / kBildrate));
-    const std::int64_t basis = m_startRahmen + versatz;
+    const std::int64_t offset =
+        static_cast<std::int64_t>(std::llround(frameIndex * kSampleRate / kFrameRate));
+    const std::int64_t basis = m_startFrame + offset;
 
     // Umlaufend lesen: laeuft die Datei aus, geht es am Anfang weiter
-    const auto probe = [&](std::int64_t rahmen, int kanal) -> double {
-        std::int64_t r = rahmen % m_frames;
+    const auto probe = [&](std::int64_t frameCount, int channel) -> double {
+        std::int64_t r = frameCount % m_frames;
         if (r < 0) r += m_frames;
-        return m_pcm[static_cast<std::size_t>(r) * 2 + static_cast<std::size_t>(kanal)];
+        return m_pcm[static_cast<std::size_t>(r) * 2 + static_cast<std::size_t>(channel)];
     };
 
     if (wave != nullptr)
@@ -277,9 +277,9 @@ void AudioDateiQuelle::frameFuellen(std::int64_t bildIndex, float* wave, float* 
         for (int i = 0; i < kWaveFrames; ++i)
         {
             wave[static_cast<std::size_t>(i) * 2 + 0] =
-                static_cast<float>(probe(basis + i, 0) * m_verstaerkung);
+                static_cast<float>(probe(basis + i, 0) * m_gain);
             wave[static_cast<std::size_t>(i) * 2 + 1] =
-                static_cast<float>(probe(basis + i, 1) * m_verstaerkung);
+                static_cast<float>(probe(basis + i, 1) * m_gain);
         }
     }
 
@@ -289,26 +289,26 @@ void AudioDateiQuelle::frameFuellen(std::int64_t bildIndex, float* wave, float* 
     // Position wie die Wellenform. Normiert auf n/4 (Hann-Kohaerenzgewinn 0,5),
     // damit ein Vollausschlag-Sinus rund 1,0 ergibt — dieselbe Groessenordnung
     // wie die BASS-Baender der App.
-    const std::vector<double>& fenster = hannFenster();
-    std::vector<double> re(kFftGroesse);
-    std::vector<double> im(kFftGroesse);
-    for (int kanal = 0; kanal < 2; ++kanal)
+    const std::vector<double>& window = hannWindow();
+    std::vector<double> re(kFftSize);
+    std::vector<double> im(kFftSize);
+    for (int channel = 0; channel < 2; ++channel)
     {
-        for (int i = 0; i < kFftGroesse; ++i)
+        for (int i = 0; i < kFftSize; ++i)
         {
             re[static_cast<std::size_t>(i)] =
-                probe(basis + i, kanal) * fenster[static_cast<std::size_t>(i)];
+                probe(basis + i, channel) * window[static_cast<std::size_t>(i)];
             im[static_cast<std::size_t>(i)] = 0.0;
         }
-        fftAmOrt(re.data(), im.data(), kFftGroesse);
-        const double norm = 4.0 / kFftGroesse;
+        fftInPlace(re.data(), im.data(), kFftSize);
+        const double norm = 4.0 / kFftSize;
         for (int b = 0; b < kBins; ++b)
         {
-            const double betrag = std::hypot(re[static_cast<std::size_t>(b)],
+            const double magnitude = std::hypot(re[static_cast<std::size_t>(b)],
                                              im[static_cast<std::size_t>(b)]) *
-                                  norm * m_verstaerkung;
-            spec[static_cast<std::size_t>(b) * 2 + static_cast<std::size_t>(kanal)] =
-                static_cast<float>(betrag);
+                                  norm * m_gain;
+            spec[static_cast<std::size_t>(b) * 2 + static_cast<std::size_t>(channel)] =
+                static_cast<float>(magnitude);
         }
     }
 }
@@ -320,127 +320,127 @@ void AudioDateiQuelle::frameFuellen(std::int64_t bildIndex, float* wave, float* 
 namespace
 {
 
-constexpr int kProfilBaender = 8;
-constexpr double kBandUnten = 40.0;
-constexpr double kBandOben = 16000.0;
+constexpr int kProfileBands = 8;
+constexpr double kBandBottom = 40.0;
+constexpr double kBandTop = 16000.0;
 
 }  // namespace
 
-bool AudioDateiQuelle::profilSchreiben(const QString& zielDatei, double sekunden,
-                                       QString* fehler) const
+bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
+                                       QString* errorText) const
 {
-    const auto scheitern = [&](const QString& text) {
-        if (fehler != nullptr) *fehler = text;
+    const auto fail = [&](const QString& text) {
+        if (errorText != nullptr) *errorText = text;
         return false;
     };
-    if (m_frames <= 0) return scheitern(QStringLiteral("keine Audiodaten geladen"));
+    if (m_frames <= 0) return fail(QStringLiteral("keine Audiodaten geladen"));
 
-    const int bilder = static_cast<int>(std::llround(std::max(1.0, sekunden) * kBildrate));
+    const int frames = static_cast<int>(std::llround(std::max(1.0, seconds) * kFrameRate));
 
     // --- Bandgrenzen, log-verteilt ------------------------------------------------------
-    std::vector<double> kanten(kProfilBaender + 1);
-    const double schritt = std::pow(kBandOben / kBandUnten, 1.0 / kProfilBaender);
-    kanten[0] = kBandUnten;
-    for (int k = 1; k <= kProfilBaender; ++k) kanten[static_cast<std::size_t>(k)] =
-        kanten[static_cast<std::size_t>(k) - 1] * schritt;
-    std::vector<double> mitten(kProfilBaender);
-    for (int k = 0; k < kProfilBaender; ++k)
+    std::vector<double> edges(kProfileBands + 1);
+    const double step = std::pow(kBandTop / kBandBottom, 1.0 / kProfileBands);
+    edges[0] = kBandBottom;
+    for (int k = 1; k <= kProfileBands; ++k) edges[static_cast<std::size_t>(k)] =
+        edges[static_cast<std::size_t>(k) - 1] * step;
+    std::vector<double> centers(kProfileBands);
+    for (int k = 0; k < kProfileBands; ++k)
     {
-        mitten[static_cast<std::size_t>(k)] =
-            std::sqrt(kanten[static_cast<std::size_t>(k)] *
-                      kanten[static_cast<std::size_t>(k) + 1]);
+        centers[static_cast<std::size_t>(k)] =
+            std::sqrt(edges[static_cast<std::size_t>(k)] *
+                      edges[static_cast<std::size_t>(k) + 1]);
     }
 
     // --- Je Bild eine FFT, daraus die Bandenergien --------------------------------------
-    const std::vector<double>& fenster = hannFenster();
-    std::vector<double> re(kFftGroesse);
-    std::vector<double> im(kFftGroesse);
-    std::vector<double> roh(static_cast<std::size_t>(bilder) * kProfilBaender, 0.0);
+    const std::vector<double>& window = hannWindow();
+    std::vector<double> re(kFftSize);
+    std::vector<double> im(kFftSize);
+    std::vector<double> raw(static_cast<std::size_t>(frames) * kProfileBands, 0.0);
 
-    for (int f = 0; f < bilder; ++f)
+    for (int f = 0; f < frames; ++f)
     {
         const std::int64_t basis =
-            m_startRahmen + static_cast<std::int64_t>(std::llround(f * kAbtastrate / kBildrate));
-        for (int i = 0; i < kFftGroesse; ++i)
+            m_startFrame + static_cast<std::int64_t>(std::llround(f * kSampleRate / kFrameRate));
+        for (int i = 0; i < kFftSize; ++i)
         {
             std::int64_t r = (basis + i) % m_frames;
             if (r < 0) r += m_frames;
             const double mono = 0.5 * (m_pcm[static_cast<std::size_t>(r) * 2 + 0] +
                                        m_pcm[static_cast<std::size_t>(r) * 2 + 1]);
-            re[static_cast<std::size_t>(i)] = mono * fenster[static_cast<std::size_t>(i)];
+            re[static_cast<std::size_t>(i)] = mono * window[static_cast<std::size_t>(i)];
             im[static_cast<std::size_t>(i)] = 0.0;
         }
-        fftAmOrt(re.data(), im.data(), kFftGroesse);
+        fftInPlace(re.data(), im.data(), kFftSize);
 
-        for (int k = 0; k < kProfilBaender; ++k)
+        for (int k = 0; k < kProfileBands; ++k)
         {
-            const int von = std::clamp(
-                static_cast<int>(kanten[static_cast<std::size_t>(k)] / (kAbtastrate * 0.5) * kBins),
+            const int from = std::clamp(
+                static_cast<int>(edges[static_cast<std::size_t>(k)] / (kSampleRate * 0.5) * kBins),
                 0, kBins - 1);
-            const int bis = std::clamp(
-                static_cast<int>(kanten[static_cast<std::size_t>(k) + 1] / (kAbtastrate * 0.5) *
+            const int to = std::clamp(
+                static_cast<int>(edges[static_cast<std::size_t>(k) + 1] / (kSampleRate * 0.5) *
                                  kBins),
-                von + 1, kBins);
-            double summe = 0.0;
-            for (int b = von; b < bis; ++b)
+                from + 1, kBins);
+            double sum = 0.0;
+            for (int b = from; b < to; ++b)
             {
-                summe += std::hypot(re[static_cast<std::size_t>(b)],
+                sum += std::hypot(re[static_cast<std::size_t>(b)],
                                     im[static_cast<std::size_t>(b)]);
             }
-            roh[static_cast<std::size_t>(f) * kProfilBaender + k] = summe / (bis - von);
+            raw[static_cast<std::size_t>(f) * kProfileBands + k] = sum / (to - from);
         }
     }
 
     // --- Je Band auf sein eigenes 95er-Perzentil normieren (s. Kopfkommentar) ------------
-    std::vector<double> norm(kProfilBaender, 1.0);
-    for (int k = 0; k < kProfilBaender; ++k)
+    std::vector<double> norm(kProfileBands, 1.0);
+    for (int k = 0; k < kProfileBands; ++k)
     {
-        std::vector<double> werte(static_cast<std::size_t>(bilder));
-        for (int f = 0; f < bilder; ++f)
-            werte[static_cast<std::size_t>(f)] = roh[static_cast<std::size_t>(f) * kProfilBaender + k];
-        std::sort(werte.begin(), werte.end());
-        const double p95 = werte[static_cast<std::size_t>(bilder * 95 / 100)];
+        std::vector<double> values(static_cast<std::size_t>(frames));
+        for (int f = 0; f < frames; ++f)
+            values[static_cast<std::size_t>(f)] = raw[static_cast<std::size_t>(f) * kProfileBands + k];
+        std::sort(values.begin(), values.end());
+        const double p95 = values[static_cast<std::size_t>(frames * 95 / 100)];
         norm[static_cast<std::size_t>(k)] = (p95 > 1e-9) ? 1.0 / p95 : 0.0;
     }
 
-    std::vector<unsigned char> huellen(static_cast<std::size_t>(bilder) * kProfilBaender, 0);
-    for (std::size_t i = 0; i < huellen.size(); ++i)
+    std::vector<unsigned char> envelopes(static_cast<std::size_t>(frames) * kProfileBands, 0);
+    for (std::size_t i = 0; i < envelopes.size(); ++i)
     {
-        const double v = roh[i] * norm[i % kProfilBaender];
-        huellen[i] = static_cast<unsigned char>(std::clamp(v, 0.0, 1.0) * 255.0 + 0.5);
+        const double v = raw[i] * norm[i % kProfileBands];
+        envelopes[i] = static_cast<unsigned char>(std::clamp(v, 0.0, 1.0) * 255.0 + 0.5);
     }
 
     // --- Beat-Spur: Spektralfluss der drei unteren Baender -------------------------------
-    std::vector<double> fluss(static_cast<std::size_t>(bilder), 0.0);
-    for (int f = 1; f < bilder; ++f)
+    std::vector<double> flow(static_cast<std::size_t>(frames), 0.0);
+    for (int f = 1; f < frames; ++f)
     {
         double s = 0.0;
         for (int k = 0; k < 3; ++k)
         {
-            const double d = huellen[static_cast<std::size_t>(f) * kProfilBaender + k] -
-                             huellen[static_cast<std::size_t>(f - 1) * kProfilBaender + k];
+            const double d = envelopes[static_cast<std::size_t>(f) * kProfileBands + k] -
+                             envelopes[static_cast<std::size_t>(f - 1) * kProfileBands + k];
             if (d > 0.0) s += d;
         }
-        fluss[static_cast<std::size_t>(f)] = s;
+        flow[static_cast<std::size_t>(f)] = s;
     }
     // Rohe Anschlaege: lokale Spitzen ueber dem gleitenden Mittel (±0,5 s).
     // Eine feste Schwelle taugt nicht — laute und leise Passagen unterscheiden
     // sich um Groessenordnungen.
-    std::vector<unsigned char> anschlaege(static_cast<std::size_t>(bilder), 0);
-    for (int f = 1; f < bilder; ++f)
+    std::vector<unsigned char> onsets(static_cast<std::size_t>(frames), 0);
+    for (int f = 1; f < frames; ++f)
     {
-        const int von = std::max(0, f - 30);
-        const int bis = std::min(bilder, f + 31);
-        double mittel = 0.0;
-        for (int i = von; i < bis; ++i) mittel += fluss[static_cast<std::size_t>(i)];
-        mittel /= (bis - von);
-        const bool spitze =
-            fluss[static_cast<std::size_t>(f)] >= fluss[static_cast<std::size_t>(f - 1)] &&
-            (f + 1 >= bilder ||
-             fluss[static_cast<std::size_t>(f)] >= fluss[static_cast<std::size_t>(f + 1)]);
-        if (spitze && fluss[static_cast<std::size_t>(f)] > mittel * 1.5 && mittel > 0.5)
+        const int from = std::max(0, f - 30);
+        const int to = std::min(frames, f + 31);
+        double mean = 0.0;
+        for (int i = from; i < to; ++i) mean += flow[static_cast<std::size_t>(i)];
+        mean /= (to - from);
+        const bool peak =
+            flow[static_cast<std::size_t>(f)] >= flow[static_cast<std::size_t>(f - 1)] &&
+            (f + 1 >= frames ||
+             flow[static_cast<std::size_t>(f)] >= flow[static_cast<std::size_t>(f + 1)]);
+        if (peak && flow[static_cast<std::size_t>(f)] > mean * 1.5 && mean > 0.5)
         {
-            anschlaege[static_cast<std::size_t>(f)] = 1;
+            onsets[static_cast<std::size_t>(f)] = 1;
         }
     }
 
@@ -452,10 +452,10 @@ bool AudioDateiQuelle::profilSchreiben(const QString& zielDatei, double sekunden
     // legen — was daneben liegt, ist eine Unterteilung und faellt weg.
     const int pMin = 18;  // 200 BPM
     const int pMax = 60;  // 60 BPM
-    int periode = 0;
+    int period = 0;
     int phase = 0;
-    double bestes = -1.0;
-    for (int p = pMin; p <= pMax && p < bilder; ++p)
+    double best = -1.0;
+    for (int p = pMin; p <= pMax && p < frames; ++p)
     {
         // Tempo-Prior um 120 BPM (Sigma 0,7 Oktaven). OHNE ihn gewinnt
         // zuverlaessig eine Oktave daneben: das mittlere Raster-Mittel steigt,
@@ -463,24 +463,24 @@ bool AudioDateiQuelle::profilSchreiben(const QString& zielDatei, double sekunden
         // ein Onset-Detektor liefert zusaetzlich Achtel. Erster Lauf ohne
         // Prior: 257 BPM, danach mit reiner Mittelung: 63 BPM — beides
         // Oktavfehler zum tatsaechlichen ~129er-Takt.
-        const double bpmP = 60.0 * kBildrate / p;
-        const double oktaven = std::log2(bpmP / 120.0);
-        const double prior = std::exp(-0.5 * (oktaven / 0.7) * (oktaven / 0.7));
+        const double bpmP = 60.0 * kFrameRate / p;
+        const double octaves = std::log2(bpmP / 120.0);
+        const double prior = std::exp(-0.5 * (octaves / 0.7) * (octaves / 0.7));
         for (int ph = 0; ph < p; ++ph)
         {
-            double summe = 0.0;
-            int zahl = 0;
-            for (int f = ph; f < bilder; f += p)
+            double sum = 0.0;
+            int number = 0;
+            for (int f = ph; f < frames; f += p)
             {
-                summe += fluss[static_cast<std::size_t>(f)];
-                ++zahl;
+                sum += flow[static_cast<std::size_t>(f)];
+                ++number;
             }
-            if (zahl < 4) continue;
-            const double wert = (summe / zahl) * prior;
-            if (wert > bestes)
+            if (number < 4) continue;
+            const double value = (sum / number) * prior;
+            if (value > best)
             {
-                bestes = wert;
-                periode = p;
+                best = value;
+                period = p;
                 phase = ph;
             }
         }
@@ -490,15 +490,15 @@ bool AudioDateiQuelle::profilSchreiben(const QString& zielDatei, double sekunden
     // Reines Raster waere nur ein schoeneres --beat-period. Die Kopplung an die
     // Anschlaege haelt die Struktur der Vorlage: waehrend eines Breaks bleiben
     // Rasterstellen leer, im Refrain sitzt jede.
-    std::vector<unsigned char> beats(static_cast<std::size_t>(bilder), 0);
-    if (periode > 0)
+    std::vector<unsigned char> beats(static_cast<std::size_t>(frames), 0);
+    if (period > 0)
     {
-        for (int f = phase; f < bilder; f += periode)
+        for (int f = phase; f < frames; f += period)
         {
             for (int d = -3; d <= 3; ++d)
             {
                 const int i = f + d;
-                if (i >= 0 && i < bilder && anschlaege[static_cast<std::size_t>(i)] != 0)
+                if (i >= 0 && i < frames && onsets[static_cast<std::size_t>(i)] != 0)
                 {
                     beats[static_cast<std::size_t>(f)] = 1;
                     break;
@@ -508,85 +508,85 @@ bool AudioDateiQuelle::profilSchreiben(const QString& zielDatei, double sekunden
     }
 
     // --- Schleifenlaenge auf ein Vielfaches der Periode runden ---------------------------
-    int schleife = bilder;
-    if (periode > 0) schleife = std::max(periode, (bilder / periode) * periode);
+    int eventLoop = frames;
+    if (period > 0) eventLoop = std::max(period, (frames / period) * period);
 
     // --- Schreiben ----------------------------------------------------------------------
-    QFile datei(zielDatei);
-    if (!datei.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
-        return scheitern(QStringLiteral("nicht schreibbar: %1").arg(zielDatei));
+    QFile file(targetFile);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+        return fail(QStringLiteral("nicht schreibbar: %1").arg(targetFile));
 
-    const double bpm = (periode > 0) ? 60.0 * kBildrate / periode : 0.0;
-    int beatZahl = 0;
-    for (int f = 0; f < schleife; ++f) beatZahl += beats[static_cast<std::size_t>(f)];
+    const double bpm = (period > 0) ? 60.0 * kFrameRate / period : 0.0;
+    int beatCount = 0;
+    for (int f = 0; f < eventLoop; ++f) beatCount += beats[static_cast<std::size_t>(f)];
 
-    QTextStream aus(&datei);
-    aus.setEncoding(QStringConverter::Utf8);
-    aus << "/**\n"
+    QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+    out << "/**\n"
         << " ****************************************************************************************\n"
-        << " * @file   MusikProfil.hpp\n"
-        << " * @brief  ERZEUGTE DATEI — Huellkurven-Profil fuer das Musik-Muster (S74)\n"
+        << " * @file   MusicProfile.hpp\n"
+        << " * @brief  GENERATED FILE — envelope profile for the music pattern (S74)\n"
         << " *\n"
         << " * @details\n"
-        << " * Nicht von Hand aendern. Neu erzeugen mit:\n"
-        << " *   AvsStandalone --audio-datei <datei> --audio-start <sek>\n"
-        << " *                 --audio-profil-schreiben <ziel.hpp> --audio-profil-dauer <sek>\n"
+        << " * Do not edit by hand. Regenerate with:\n"
+        << " *   AvsStandalone --audio-datei <file> --audio-start <sec>\n"
+        << " *                 --audio-profil-schreiben <target.hpp> --audio-profil-dauer <sec>\n"
         << " *\n"
-        << " * Diese Datei enthaelt KEINE Aufnahme — nur " << kProfilBaender
-        << " Bandhuellkurven je Bild und\n"
-        << " * eine Beat-Spur. Daraus synthetisiert SynthAudio.hpp ein Pruefsignal mit der\n"
-        << " * Dynamik der Vorlage. Zurueckrechnen laesst sich die Vorlage daraus nicht.\n"
+        << " * This file contains NO recording — only " << kProfileBands
+        << " band envelopes per frame and\n"
+        << " * a beat track. From these SynthAudio.hpp synthesizes a test signal with the\n"
+        << " * dynamics of the template. The template cannot be reconstructed from it.\n"
         << " *\n"
-        << " * Quelle:      " << m_quelle << "\n"
-        << " * Ausschnitt:  ab " << QString::number(m_startRahmen / kAbtastrate, 'f', 1)
-        << " s, " << QString::number(schleife / kBildrate, 'f', 2) << " s Schleife ("
-        << schleife << " Bilder)\n"
-        << " * Schlaege:    " << beatZahl << " (~" << QString::number(bpm, 'f', 1) << " BPM)\n"
+        << " * Source:      " << m_source << "\n"
+        << " * Excerpt:     from " << QString::number(m_startFrame / kSampleRate, 'f', 1)
+        << " s, " << QString::number(eventLoop / kFrameRate, 'f', 2) << " s loop ("
+        << eventLoop << " frames)\n"
+        << " * Beats:       " << beatCount << " (~" << QString::number(bpm, 'f', 1) << " BPM)\n"
         << " ****************************************************************************************\n"
         << " */\n\n"
-        << "#ifndef LUMI_MUSIK_PROFIL_HPP\n"
-        << "#define LUMI_MUSIK_PROFIL_HPP\n\n"
+        << "#ifndef LUMI_MUSIC_PROFILE_HPP\n"
+        << "#define LUMI_MUSIC_PROFILE_HPP\n\n"
         << "#include \"SynthAudio.hpp\"\n\n"
         << "namespace lumi\n{\nnamespace synth\n{\n\n"
-        << "inline const MusikProfil& eingebautesProfil()\n{\n"
-        << "    static const float mitten[] = {";
-    for (int k = 0; k < kProfilBaender; ++k)
+        << "inline const MusicProfile& builtInProfile()\n{\n"
+        << "    static const float centers[] = {";
+    for (int k = 0; k < kProfileBands; ++k)
     {
-        aus << (k > 0 ? ", " : "")
-            << QString::number(mitten[static_cast<std::size_t>(k)], 'f', 1) << "f";
+        out << (k > 0 ? ", " : "")
+            << QString::number(centers[static_cast<std::size_t>(k)], 'f', 1) << "f";
     }
-    aus << "};\n\n    static const unsigned char huellen[] = {\n";
-    for (int f = 0; f < schleife; ++f)
+    out << "};\n\n    static const unsigned char envelopes[] = {\n";
+    for (int f = 0; f < eventLoop; ++f)
     {
-        aus << "        ";
-        for (int k = 0; k < kProfilBaender; ++k)
+        out << "        ";
+        for (int k = 0; k < kProfileBands; ++k)
         {
-            aus << huellen[static_cast<std::size_t>(f) * kProfilBaender + k] << ",";
+            out << envelopes[static_cast<std::size_t>(f) * kProfileBands + k] << ",";
         }
-        aus << "\n";
+        out << "\n";
     }
-    aus << "    };\n\n    static const unsigned char beats[] = {\n";
-    for (int f = 0; f < schleife; ++f)
+    out << "    };\n\n    static const unsigned char beats[] = {\n";
+    for (int f = 0; f < eventLoop; ++f)
     {
-        if (f % 60 == 0) aus << "        ";
-        aus << beats[static_cast<std::size_t>(f)] << ",";
-        if (f % 60 == 59) aus << "\n";
+        if (f % 60 == 0) out << "        ";
+        out << beats[static_cast<std::size_t>(f)] << ",";
+        if (f % 60 == 59) out << "\n";
     }
-    if (schleife % 60 != 0) aus << "\n";
-    aus << "    };\n\n"
-        << "    static const MusikProfil profil = {" << kProfilBaender << ", " << schleife
-        << ", mitten, huellen, beats,\n"
-        << "                                        \"" << m_quelle << " ab "
-        << QString::number(m_startRahmen / kAbtastrate, 'f', 1) << " s\"};\n"
-        << "    return profil;\n}\n\n"
+    if (eventLoop % 60 != 0) out << "\n";
+    out << "    };\n\n"
+        << "    static const MusicProfile profile = {" << kProfileBands << ", " << eventLoop
+        << ", centers, envelopes, beats,\n"
+        << "                                        \"" << m_source << " ab "
+        << QString::number(m_startFrame / kSampleRate, 'f', 1) << " s\"};\n"
+        << "    return profile;\n}\n\n"
         << "}  // namespace synth\n}  // namespace lumi\n\n"
-        << "#endif  // LUMI_MUSIK_PROFIL_HPP\n";
-    aus.flush();
-    datei.close();
+        << "#endif  // LUMI_MUSIC_PROFILE_HPP\n";
+    out.flush();
+    file.close();
 
     std::printf("[Profil] %s: %d Bilder (%.2f s), %d Schlaege (~%.1f BPM), %d Baender\n",
-                qPrintable(QFileInfo(zielDatei).fileName()), schleife, schleife / kBildrate,
-                beatZahl, bpm, kProfilBaender);
+                qPrintable(QFileInfo(targetFile).fileName()), eventLoop, eventLoop / kFrameRate,
+                beatCount, bpm, kProfileBands);
     std::fflush(stdout);
     return true;
 }
@@ -595,29 +595,29 @@ bool AudioDateiQuelle::profilSchreiben(const QString& zielDatei, double sekunden
 // PcmGeber
 // =============================================================================================
 
-PcmGeber::PcmGeber(const AudioDateiQuelle& quelle)
-    : m_quelle(&quelle)
-    , m_pos(quelle.startRahmen() * 2)
+PcmProvider::PcmProvider(const AudioFileSource& source)
+    : m_source(&source)
+    , m_pos(source.startFrame() * 2)
 {
 }
 
-qint64 PcmGeber::readData(char* daten, qint64 maxGroesse)
+qint64 PcmProvider::readData(char* data, qint64 maxSize)
 {
-    const std::vector<float>& pcm = m_quelle->pcm();
-    if (pcm.empty() || maxGroesse <= 0) return 0;
+    const std::vector<float>& pcm = m_source->pcm();
+    if (pcm.empty() || maxSize <= 0) return 0;
 
-    const qint64 samples = std::min<qint64>(maxGroesse / static_cast<qint64>(sizeof(float)),
+    const qint64 samples = std::min<qint64>(maxSize / static_cast<qint64>(sizeof(float)),
                                             static_cast<qint64>(pcm.size()));
     if (samples <= 0) return 0;
 
-    auto* ziel = reinterpret_cast<float*>(daten);
+    auto* target = reinterpret_cast<float*>(data);
     for (qint64 i = 0; i < samples; ++i)
     {
         if (m_pos >= static_cast<std::int64_t>(pcm.size()))
         {
-            m_pos = m_quelle->startRahmen() * 2;  // umlaufend, wie die Bild-Zufuhr
+            m_pos = m_source->startFrame() * 2;  // umlaufend, wie die Bild-Zufuhr
         }
-        ziel[i] = pcm[static_cast<std::size_t>(m_pos++)];
+        target[i] = pcm[static_cast<std::size_t>(m_pos++)];
     }
     return samples * static_cast<qint64>(sizeof(float));
 }

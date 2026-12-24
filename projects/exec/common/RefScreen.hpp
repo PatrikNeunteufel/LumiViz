@@ -58,12 +58,12 @@
 #include <string>
 #include <vector>
 
-namespace lumi::werkzeug
+namespace lumi::tool
 {
 
 /// Name der Umgebungsvariable (eine Stelle für die Werkzeuge und die Doku;
 /// einzige Kopie als Literal: tools/AvsRef/src/avsref_main.cpp, C++14)
-inline constexpr const char* kRefBildschirmVar = "LUMIVIZ_REF_BILDSCHIRM";
+inline constexpr const char* kRefScreenVar = "LUMIVIZ_REF_BILDSCHIRM";
 
 /// Ein Monitor, wie ihn `EnumDisplayMonitors` liefert
 struct RefMonitor
@@ -71,12 +71,12 @@ struct RefMonitor
     std::string name;  ///< Gerätename ohne `\\.\`, z. B. "DISPLAY2"
     RECT monitor{};    ///< ganzer Monitor (virtuelle Desktop-Koordinaten)
     RECT arbeit{};     ///< Arbeitsbereich (ohne Taskleiste)
-    bool primaer = false;
+    bool primary = false;
 };
 
 namespace detail
 {
-inline BOOL CALLBACK refMonitorSammeln(HMONITOR mon, HDC, LPRECT, LPARAM target)
+inline BOOL CALLBACK collectRefMonitor(HMONITOR mon, HDC, LPRECT, LPARAM target)
 {
     MONITORINFOEXA info;
     ZeroMemory(&info, sizeof(info));
@@ -88,13 +88,13 @@ inline BOOL CALLBACK refMonitorSammeln(HMONITOR mon, HDC, LPRECT, LPARAM target)
         if (m.name.rfind("\\\\.\\", 0) == 0) m.name.erase(0, 4);
         m.monitor = info.rcMonitor;
         m.arbeit = info.rcWork;
-        m.primaer = (info.dwFlags & MONITORINFOF_PRIMARY) != 0;
+        m.primary = (info.dwFlags & MONITORINFOF_PRIMARY) != 0;
         reinterpret_cast<std::vector<RefMonitor>*>(target)->push_back(m);
     }
     return TRUE;
 }
 
-inline std::string refGross(std::string s)
+inline std::string refUpper(std::string s)
 {
     for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     if (s.rfind("\\\\.\\", 0) == 0) s.erase(0, 4);
@@ -103,10 +103,10 @@ inline std::string refGross(std::string s)
 }  // namespace detail
 
 /// Alle Monitore in Aufzählungsreihenfolge
-inline std::vector<RefMonitor> refMonitore()
+inline std::vector<RefMonitor> refMonitors()
 {
     std::vector<RefMonitor> list;
-    EnumDisplayMonitors(nullptr, nullptr, detail::refMonitorSammeln,
+    EnumDisplayMonitors(nullptr, nullptr, detail::collectRefMonitor,
                         reinterpret_cast<LPARAM>(&list));
     return list;
 }
@@ -117,19 +117,19 @@ inline std::vector<RefMonitor> refMonitore()
  * @param werkzeug Präfix für die Konsolenmeldung, z. B. "[MilkdropRef]"
  * @return true, wenn die Variable gesetzt ist UND ein Monitor passt
  */
-inline bool refBildschirmSuchen(RefMonitor& matchedMonitor, const char* werkzeug)
+inline bool findRefScreen(RefMonitor& matchedMonitor, const char* tool)
 {
-    const char* raw = std::getenv(kRefBildschirmVar);
+    const char* raw = std::getenv(kRefScreenVar);
     if (raw == nullptr || *raw == '\0') return false;
 
-    const std::string wunsch = detail::refGross(raw);
-    const std::vector<RefMonitor> list = refMonitore();
+    const std::string request = detail::refUpper(raw);
+    const std::vector<RefMonitor> list = refMonitors();
     for (const RefMonitor& m : list)
-        if (detail::refGross(m.name) == wunsch)
+        if (detail::refUpper(m.name) == request)
         {
             matchedMonitor = m;
-            std::printf("%s Bildschirm %s (%s=%s)\n", werkzeug, m.name.c_str(),
-                        kRefBildschirmVar, raw);
+            std::printf("%s Bildschirm %s (%s=%s)\n", tool, m.name.c_str(),
+                        kRefScreenVar, raw);
             return true;
         }
     // Rückfall Index — nur wenn der Wert ganz aus Ziffern besteht
@@ -138,15 +138,15 @@ inline bool refBildschirmSuchen(RefMonitor& matchedMonitor, const char* werkzeug
     if (end != raw && *end == '\0' && idx >= 0 && idx < static_cast<long>(list.size()))
     {
         matchedMonitor = list[static_cast<size_t>(idx)];
-        std::printf("%s Bildschirm %s (%s=%s, Index)\n", werkzeug, matchedMonitor.name.c_str(),
-                    kRefBildschirmVar, raw);
+        std::printf("%s Bildschirm %s (%s=%s, Index)\n", tool, matchedMonitor.name.c_str(),
+                    kRefScreenVar, raw);
         return true;
     }
     std::fprintf(stderr, "%s WARNUNG: %s=%s passt auf keinen Monitor — Standardort. "
-                         "Vorhanden:\n", werkzeug, kRefBildschirmVar, raw);
+                         "Vorhanden:\n", tool, kRefScreenVar, raw);
     for (size_t i = 0; i < list.size(); ++i)
         std::fprintf(stderr, "  [%d] %s%s\n", static_cast<int>(i), list[i].name.c_str(),
-                     list[i].primaer ? " (primaer)" : "");
+                     list[i].primary ? " (primaer)" : "");
     return false;
 }
 

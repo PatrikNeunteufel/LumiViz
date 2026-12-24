@@ -656,12 +656,12 @@ std::string MilkdropVisualizer::debugAssembleFragment(const std::string& hlslTex
                                                       bool isWarp, bool referenzRaum)
 {
     lumi::hlsl::TranspileOptions opts;
-    opts.referenzRaum = referenzRaum;              // S130
-    opts.quadratMatrixZeilenweise = referenzRaum;  // S131, S2 a: derselbe Schalter
+    opts.referenceSpace = referenzRaum;              // S130
+    opts.squareMatrixRowWise = referenzRaum;  // S131, S2 a: derselbe Schalter
     const lumi::hlsl::HlslResult r = lumi::hlsl::transpile(
         hlslText, isWarp ? lumi::hlsl::ShaderKind::Warp : lumi::hlsl::ShaderKind::Comp, opts);
     if (!r.ok) return "// TRANSPILE-FEHLER: " + r.error;
-    return assembleCustomFragment(r, isWarp, isWarp, opts.referenzRaum);
+    return assembleCustomFragment(r, isWarp, isWarp, opts.referenceSpace);
 }
 
 const char* MilkdropVisualizer::debugCustomVertexShader()
@@ -1931,12 +1931,12 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
         // S130 (Entscheide WP1/WP2): je Pass ein Schalter, Original = Raum der Referenz;
         // S131 (S2 a): derselbe Schalter baut quadratische Matrizen zeilenweise wie HLSL
         const bool warp = kind == lumi::hlsl::ShaderKind::Warp;
-        opts.referenzRaum = warp ? m_state.warpYOriginal : m_state.compYOriginal;
-        opts.quadratMatrixZeilenweise = opts.referenzRaum;
+        opts.referenceSpace = warp ? m_state.warpYOriginal : m_state.compYOriginal;
+        opts.squareMatrixRowWise = opts.referenceSpace;
         const lumi::hlsl::HlslResult r = lumi::hlsl::transpile(text, kind, opts);
         if (r.ok)
         {
-            outSrc = assembleCustomFragment(r, warp, warp && schalter.unormTrunkierung, opts.referenzRaum);
+            outSrc = assembleCustomFragment(r, warp, warp && schalter.unormTrunkierung, opts.referenceSpace);
             trace::log(QStringLiteral("prepareCustomShaders: %1 → GLSL ok "
                                       "(%2 Zeichen, %3 Custom-Sampler)")
                            .arg(QLatin1String(which))

@@ -129,7 +129,7 @@ bool initD3d(HWND hwnd, int width, int height)
 /// vor. Im Muster `musik` faellt das weniger ins Gewicht als im klassischen:
 /// dort stammen Wellenform und Spektrum aus denselben Bandhuellkurven, eine
 /// FFT ueber die Wellenform ergibt also dasselbe Bild.
-void buildPcm(int frame, const lumi::synth::Optionen& opt, unsigned char* left,
+void buildPcm(int frame, const lumi::synth::Options& opt, unsigned char* left,
               unsigned char* right)
 {
     if (opt.silence)
@@ -140,8 +140,8 @@ void buildPcm(int frame, const lumi::synth::Optionen& opt, unsigned char* left,
         std::memset(right, 0, kSamples);
         return;
     }
-    static lumi::synth::Frame klang;
-    lumi::synth::create(frame, opt, klang);
+    static lumi::synth::Frame sound;
+    lumi::synth::create(frame, opt, sound);
     // BEFUND S80: Winamp liefert VORZEICHENBEHAFTETE 8-bit-Werte (das obere
     // Byte der 16-bit-Samples, `VIS.cpp:766/774`), und der Kern wandelt mit
     // `(pcm ^ 128) - 128` (pluginshell.cpp:1668) — er erwartet Zweierkomplement.
@@ -156,8 +156,8 @@ void buildPcm(int frame, const lumi::synth::Optionen& opt, unsigned char* left,
     };
     for (int i = 0; i < kSamples; ++i)
     {
-        left[i] = zuByte(klang.wave[i * 2 + 0]);
-        right[i] = zuByte(klang.wave[i * 2 + 1]);
+        left[i] = zuByte(sound.wave[i * 2 + 0]);
+        right[i] = zuByte(sound.wave[i * 2 + 1]);
     }
 }
 
@@ -292,7 +292,7 @@ void pumpMessages()
  *        jedes rueckgekoppelte Preset meldet einen Scheinbefund (Frage Patrik,
  *        S75) — der Vergleich ist dann im Saat-Modus ungueltig.
  */
-static bool saatEinspeisen(unsigned int seed, int& outW, int& outH)
+static bool injectSeed(unsigned int seed, int& outW, int& outH)
 {
     outW = outH = 0;
     // g_device statt g_plugin.GetDevice() — letzteres ist protected in
@@ -310,7 +310,7 @@ static bool saatEinspeisen(unsigned int seed, int& outW, int& outH)
         if (tex->GetLevelDesc(0, &desc) != D3D_OK) { ok = false; continue; }
         outW = static_cast<int>(desc.Width);
         outH = static_cast<int>(desc.Height);
-        if (seed == lumi::saat::kSeedAus) continue;  // nur vermessen
+        if (seed == lumi::seed::kSeedAus) continue;  // nur vermessen
 
         IDirect3DSurface9* src = nullptr;
         if (dev->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format,
@@ -324,7 +324,7 @@ static bool saatEinspeisen(unsigned int seed, int& outW, int& outH)
         if (src->LockRect(&lr, nullptr, 0) == D3D_OK)
         {
             const std::vector<unsigned char> noise =
-                lumi::saat::basis(static_cast<int>(desc.Width),
+                lumi::seed::basis(static_cast<int>(desc.Width),
                                   static_cast<int>(desc.Height), seed);
             // Saat liegt als RGBA vor, D3DFMT_A8R8G8B8/X8R8G8B8 als BGRA.
             for (UINT y = 0; y < desc.Height; ++y)
@@ -384,18 +384,18 @@ extern "C" void lumi_rand_reset(void);
 
 /// Rausch-Texturen des Kerns mit den LumiViz-Bytes ueberschreiben.
 /// Liefert die Zahl der ersetzten Texturen (erwartet: 6).
-static int zufallTexturenSchreiben()
+static int writeRandomTextures()
 {
     static const wchar_t* kNames[6] = {L"noise_lq", L"noise_lq_lite", L"noise_mq",
                                        L"noise_hq", L"noisevol_lq", L"noisevol_hq"};
-    const auto images = lumi::zufall::rauschbilder();
+    const auto images = lumi::randomness::rauschbilder();
     int ersetzt = 0;
     for (TexInfo& t : g_plugin.m_textures)
     {
         for (int i = 0; i < 6; ++i)
         {
             if (wcscmp(t.texname, kNames[i]) != 0 || t.texptr == nullptr) continue;
-            const lumi::zufall::Rauschbild& b = images[static_cast<size_t>(i)];
+            const lumi::randomness::Rauschbild& b = images[static_cast<size_t>(i)];
             const int n = b.size;
             // RGBA (LumiViz, Byte 0 = R) -> A8R8G8B8 im Speicher: B, G, R, A
             const auto kopiere = [&](unsigned char* dst, const unsigned char* src,
@@ -440,13 +440,13 @@ static int zufallTexturenSchreiben()
 /// rand_preset und rot_*-Parameter des aktuellen Zustands auf die LumiViz-Werte
 /// setzen. Vor JEDEM Frame gerufen: LoadPreset laedt verzoegert (Shader-Compile
 /// ueber mehrere Frames) und wuerfelt erst beim Umschalten des Zustands.
-static void zufallZustandSetzen(unsigned int ladungsSeed)
+static void setRandomState(unsigned int loadSeed)
 {
     CState* s = g_plugin.m_pState;
     if (s == nullptr) return;
-    const auto rp = lumi::zufall::randPreset(ladungsSeed);
+    const auto rp = lumi::randomness::randPreset(loadSeed);
     s->m_rand_preset = D3DXVECTOR4(rp[0], rp[1], rp[2], rp[3]);
-    const auto rot = lumi::zufall::rotWerte(ladungsSeed);
+    const auto rot = lumi::randomness::rotWerte(loadSeed);
     for (int k = 0; k < 20; ++k)
     {
         s->m_xlate[k] = D3DXVECTOR3(rot[k].xlate[0], rot[k].xlate[1], rot[k].xlate[2]);
@@ -465,14 +465,14 @@ int main(int argc, char** argv)
     int width = 640, height = 480;
     bool silence = false;
     bool show = false;
-    unsigned int seed = lumi::saat::kSeedAus;  // Vorgabe: wie bisher ohne Saat
-    bool zufallLumiviz = false;  // S80: Zufallsdaten wie LumiViz (s. oben)
+    unsigned int seed = lumi::seed::kSeedAus;  // Vorgabe: wie bisher ohne Saat
+    bool randomLumiviz = false;  // S80: Zufallsdaten wie LumiViz (s. oben)
     int meshX = 0;               // S80: 0 = Kern-Vorgabe (64x64)
     int meshY = 0;
     // --audio-muster (S74): klassisch = Sinus+Beat-Puls wie bisher, musik =
     // aus einer Aufnahme abgeleitete Huellkurven. Beides aus SynthAudio.hpp,
     // die MilkdropStandalone genauso einbindet.
-    lumi::synth::Muster pattern = lumi::synth::Muster::Klassisch;
+    lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
 
     for (int i = 1; i < argc; ++i)
     {
@@ -481,7 +481,7 @@ int main(int argc, char** argv)
         else if (arg == "--out" && i + 1 < argc) outDir = argv[++i];
         else if (arg == "--silence") silence = true;
         else if (arg == "--show") show = true;
-        else if (arg == "--zufall-lumiviz") zufallLumiviz = true;
+        else if (arg == "--zufall-lumiviz") randomLumiviz = true;
         else if (arg == "--mesh" && i + 1 < argc)
         {
             // Warp-Mesh (S80): MilkDrop3 legt 64x64 fest im Code fest
@@ -504,7 +504,7 @@ int main(int argc, char** argv)
         }
         else if (arg == "--audio-muster" && i + 1 < argc)
         {
-            if (!lumi::synth::musterAusText(argv[++i], pattern))
+            if (!lumi::synth::patternFromText(argv[++i], pattern))
             {
                 std::fprintf(stderr,
                              "FEHLER: --audio-muster erwartet klassisch|musik\n");
@@ -581,8 +581,8 @@ int main(int argc, char** argv)
     // Arbeitsbereich; ohne Variable der Standardort wie bisher
     int posX = CW_USEDEFAULT;
     int posY = CW_USEDEFAULT;
-    lumi::werkzeug::RefMonitor refMon;
-    if (lumi::werkzeug::refBildschirmSuchen(refMon, "[MilkdropRef]"))
+    lumi::tool::RefMonitor refMon;
+    if (lumi::tool::findRefScreen(refMon, "[MilkdropRef]"))
     {
         posX = refMon.arbeit.left;
         posY = refMon.arbeit.top;
@@ -647,16 +647,16 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "FEHLER: PluginInitialize\n");
         return 3;
     }
-    if (zufallLumiviz)
+    if (randomLumiviz)
     {
-        const int n = zufallTexturenSchreiben();
+        const int n = writeRandomTextures();
         std::printf("[MilkdropRef] Zufall wie LumiViz: %d von 6 Rausch-Texturen "
                     "ersetzt\n", n);
         std::fflush(stdout);
         if (n != 6) return 7;  // Messgeraet nicht im zugesagten Zustand
     }
     // Ladungs-Seed wie LumiViz: je Ladung ein LCG-Schritt ab kRandSeedInit
-    unsigned int ladungsSeed = lumi::zufall::kRandSeedInit;
+    unsigned int loadSeed = lumi::randomness::kRandSeedInit;
 
     // --- Batch -------------------------------------------------------------------------
     unsigned char pcmL[kSamples];
@@ -671,15 +671,15 @@ int main(int argc, char** argv)
         std::printf("[MilkdropRef] EEL-rand: %u Zuege vor LoadPreset\n", lumi_rand_zaehler);
         // Strom auf den Prozessstart: „frischer Prozess, dieses Preset zuerst"
         // (das Startpreset beim Hochfahren hat schon gezogen, S80)
-        if (zufallLumiviz) lumi_rand_reset();
+        if (randomLumiviz) lumi_rand_reset();
         g_plugin.LoadPreset(preset.wstring().c_str(), 0.0f);
         std::printf("[MilkdropRef] EEL-rand: %u Zuege nach LoadPreset\n", lumi_rand_zaehler);
-        ladungsSeed = lumi::zufall::lcg(ladungsSeed);
-        if (zufallLumiviz)
+        loadSeed = lumi::randomness::lcg(loadSeed);
+        if (randomLumiviz)
         {
-            const auto rp = lumi::zufall::randPreset(ladungsSeed);
+            const auto rp = lumi::randomness::randPreset(loadSeed);
             std::printf("[MilkdropRef] Zufall: Ladungs-Seed 0x%08x, rand_preset "
-                        "%.6f %.6f %.6f %.6f\n", ladungsSeed, rp[0], rp[1], rp[2], rp[3]);
+                        "%.6f %.6f %.6f %.6f\n", loadSeed, rp[0], rp[1], rp[2], rp[3]);
             std::fflush(stdout);
         }
 
@@ -705,8 +705,8 @@ int main(int argc, char** argv)
         // sie POSITIONSBASIERT definiert ist — ein sequentieller Rauschstrom
         // ergaebe bei anderer Breite ein voellig anderes Startbild und damit
         // einen Scheinbefund ueber jedes rueckgekoppelte Preset (Frage Patrik).
-        int saatW = 0;
-        int saatH = 0;
+        int seedW = 0;
+        int seedH = 0;
         // Saat VOR dem ersten Frame (S81; bis dahin nach Frame 0, einen Frame
         // spaeter als LumiViz). Der Kern loescht VS0 im ersten Frame nach einem
         // Resize selbst, MITTEN in RenderFrame und direkt vor dem Warp
@@ -715,10 +715,10 @@ int main(int argc, char** argv)
         // liest die Saat wie bei LumiViz. Sonst haengt am Zaehler nur
         // ClearErrors in LoadPreset (> 4, plugin.cpp:7206) — kein Einfluss aufs
         // Bild.
-        const bool saatOk = saatEinspeisen(seed, saatW, saatH);
-        if (seed != lumi::saat::kSeedAus)
+        const bool seedOk = injectSeed(seed, seedW, seedH);
+        if (seed != lumi::seed::kSeedAus)
         {
-            if (!saatOk)
+            if (!seedOk)
             {
                 std::fprintf(stderr, "[MilkdropRef] FEHLER: Saat nicht eingespeist\n");
                 return 8;  // Messgeraet nicht im zugesagten Zustand
@@ -726,11 +726,11 @@ int main(int argc, char** argv)
             g_plugin.m_nFramesSinceResize = 1;
         }
         std::printf("[MilkdropRef] Feedback-Puffer: %dx%d (Fenster %dx%d), "
-                    "Saat 0x%X%s\n", saatW, saatH, width, height, seed,
-                    seed != lumi::saat::kSeedAus ? " eingespeist" : "");
+                    "Saat 0x%X%s\n", seedW, seedH, width, height, seed,
+                    seed != lumi::seed::kSeedAus ? " eingespeist" : "");
         std::fflush(stdout);
 
-        int uiKipp = 0;
+        int uiToggles = 0;
         for (int f = 0; f < frames; ++f)
         {
             // Der Kern kippt auch MITTEN im Lauf in den Preset-Browser (S75:
@@ -739,16 +739,16 @@ int main(int argc, char** argv)
             // Schein-OK). Deshalb je Frame zuruecksetzen und zaehlen.
             if (g_plugin.m_UI_mode != UI_REGULAR)
             {
-                ++uiKipp;
+                ++uiToggles;
                 g_plugin.m_UI_mode = UI_REGULAR;
             }
-            lumi::synth::Optionen synthOpt;
+            lumi::synth::Options synthOpt;
             synthOpt.pattern = pattern;
-            synthOpt.geschmack = lumi::synth::Geschmack::Milkdrop;
+            synthOpt.flavor = lumi::synth::Flavor::Milkdrop;
             synthOpt.silence = silence;
             buildPcm(f, synthOpt, pcmL, pcmR);
-            if (zufallLumiviz) zufallZustandSetzen(ladungsSeed);
-            const unsigned int zuegeVorher = lumi_rand_zaehler;
+            if (randomLumiviz) setRandomState(loadSeed);
+            const unsigned int drawsBefore = lumi_rand_zaehler;
             if (g_plugin.PluginRender(pcmL, pcmR) == 0)
             {
                 std::fprintf(stderr, "[MilkdropRef] RENDER-ABBRUCH bei Frame %d\n", f);
@@ -757,7 +757,7 @@ int main(int argc, char** argv)
             }
             if (f < 5)
                 std::printf("[MilkdropRef] EEL-rand: Frame %d zog %u (Stand %u)\n", f,
-                            lumi_rand_zaehler - zuegeVorher, lumi_rand_zaehler);
+                            lumi_rand_zaehler - drawsBefore, lumi_rand_zaehler);
             // Audio-Folge (S80): PCM aller Frames < N, im letzten zusaetzlich die
             // ausgerichtete Welle (AlignWaves) und mysound.imm — Sollwerte fuer
             // MilkdropAudio (Ausrichtung haengt am Vorframe, darum eine FOLGE)
@@ -836,10 +836,10 @@ int main(int argc, char** argv)
             pumpMessages();
         }
 
-        if (uiKipp)
+        if (uiToggles)
         {
             std::printf("[MilkdropRef] UI-MENUE-KIPP in %d von %d Frames "
-                        "(zurueckgesetzt)\n", uiKipp, frames);
+                        "(zurueckgesetzt)\n", uiToggles, frames);
             std::fflush(stdout);
         }
 

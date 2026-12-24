@@ -209,6 +209,29 @@ projects/libs/InstrumentModels/src/zupf/ZupfKern.cpp projects/libs/InstrumentMod
 "unormTrunkierung" "unormTrunkierung"
 "verstimmungCent" "verstimmungCent"
 "waagrechtVerhaeltnis" "waagrechtVerhaeltnis"
+"    return profil;\n}\n\n" "    return profile;\n}\n\n"
+"    static const MusikProfil profil = {" "    static const MusicProfile profile = {"
+"    static const float mitten[] = {" "    static const float centers[] = {"
+" *                 --audio-profil-schreiben <ziel.hpp> --audio-profil-dauer <sek>\n" " *                 --audio-profil-schreiben <target.hpp> --audio-profil-dauer <sec>\n"
+" *   AvsStandalone --audio-datei <datei> --audio-start <sek>\n" " *   AvsStandalone --audio-datei <file> --audio-start <sec>\n"
+" * @brief  ERZEUGTE DATEI — Huellkurven-Profil fuer das Musik-Muster (S74)\n" " * @brief  GENERATED FILE — envelope profile for the music pattern (S74)\n"
+" * @file   MusikProfil.hpp\n" " * @file   MusicProfile.hpp\n"
+" * Ausschnitt:  ab " " * Excerpt:     from "
+" * Diese Datei enthaelt KEINE Aufnahme — nur " " * This file contains NO recording — only "
+" * Dynamik der Vorlage. Zurueckrechnen laesst sich die Vorlage daraus nicht.\n" " * dynamics of the template. The template cannot be reconstructed from it.\n"
+" * Nicht von Hand aendern. Neu erzeugen mit:\n" " * Do not edit by hand. Regenerate with:\n"
+" * Quelle:      " " * Source:      "
+" * Schlaege:    " " * Beats:       "
+" * eine Beat-Spur. Daraus synthetisiert SynthAudio.hpp ein Pruefsignal mit der\n" " * a beat track. From these SynthAudio.hpp synthesizes a test signal with the\n"
+" Bandhuellkurven je Bild und\n" " band envelopes per frame and\n"
+" Bilder)\n" " frames)\n"
+" s Schleife (" " s loop ("
+"#define LUMI_MUSIK_PROFIL_HPP\n\n" "#define LUMI_MUSIC_PROFILE_HPP\n\n"
+"#endif  // LUMI_MUSIK_PROFIL_HPP\n" "#endif  // LUMI_MUSIC_PROFILE_HPP\n"
+"#ifndef LUMI_MUSIK_PROFIL_HPP\n" "#ifndef LUMI_MUSIC_PROFILE_HPP\n"
+", mitten, huellen, beats,\n" ", centers, envelopes, beats,\n"
+"inline const MusikProfil& eingebautesProfil()\n{\n" "inline const MusicProfile& builtInProfile()\n{\n"
+"};\n\n    static const unsigned char huellen[] = {\n" "};\n\n    static const unsigned char envelopes[] = {\n"
 AbbruchBereich CancelScope
 Abklingen Decay
 Abklingkurve DecayCurve
@@ -221,6 +244,7 @@ AdmittanzRaster AdmittanceGrid
 Akustisch Acoustic
 AnStufe AtLevel
 Anschlagrichtung StrokeDirection
+AudioDateiQuelle AudioFileSource
 AufLeiste OnRib
 Auflager SupportType
 Ausgang Output!
@@ -316,6 +340,7 @@ Gerade StraightLine
 Geraden StraightLines
 GeraeuschImKamm NoiseInComb
 Geschlossen Closed
+Geschmack Flavor
 Geschwindigkeit Velocity
 GestimmtFeld TunedField
 GestimmteWerte TunedValues
@@ -378,6 +403,7 @@ KurvenAbstand CurveDistance
 KurvenAngabe CurveSpec
 KurvenBezug CurveReference
 KurvenSchluessel CurveKey
+LUMI_MUSIK_PROFIL_HPP LUMI_MUSIC_PROFILE_HPP
 Laengs Longitudinal
 LaengsMode LongitudinalMode
 Lagelauf PlacementRun
@@ -427,6 +453,8 @@ ModenWeg ModePath
 Modensumme ModeSum
 MotorStelle MotorPoint
 Muendung MouthOpening
+Musik Music
+MusikProfil MusicProfile
 Netz Mesh
 NetzAuftrag MeshJob
 Netzgeber MeshProvider
@@ -442,10 +470,12 @@ Offen Open
 OffeneSaiten OpenStrings
 OffeneStrecke OpenStretch
 OktavenQuintenQuarten OctavesFifthsFourths
+Optionen Options
 Ordnung Order
 Orthotrop Orthotropic
 ParameterAngabe ParameterSpec
 Parametertafel ParameterTable
+PcmGeber PcmProvider
 PedalStelle PedalPoint
 Pedale Pedals
 Pedalwerte PedalValues
@@ -659,12 +689,16 @@ achtHinten eightBack
 achtVorn eightFront
 achtelBewertung eighthRating
 addiere add!
+addieren addUp
 admittanz admittance
 aenderungM changeM
 agWert agValue
 aktivIndex activeIndex
 akustischeMasse acousticMass
+alleDb allDb
 alleKlingen allSounding
+alleOpt allOpt
+allePunkte allPoints
 alleStabSpiele allToneBarPerformances
 alsRohr asTube
 alsTasten asKeys
@@ -704,7 +738,10 @@ anstiegS riseS
 antwortLaengeS responseLengthS
 antwortSpektrum responseSpectrum
 antwortSpektrumExakt responseSpectrumExact
+anweisung statement
 atemSpur breathLane
+audioNeustart audioRestart
+audioQuelle audioSource!
 aufEins toUnitNorm
 aufKante onEdge
 aufLeiste onRib
@@ -713,6 +750,7 @@ aufZiel onTarget
 aufZwangskanten onConstraintEdges
 aufloesung resolution!
 ausGeometrie fromGeometry
+ausOpt outOpt
 ausSkala fromScale!
 ausU fromU
 ausV fromV
@@ -742,6 +780,7 @@ bandBisHz bandToHz
 bandDichte bandDensity
 bandMobilitaetDb bandMobilityDb
 bandModen bandModes
+bandVon bandFrom
 bandVonHz bandFromHz
 basisBis basisUpTo
 bassChoere bassCourses
@@ -789,6 +828,8 @@ baueVorgabeWurlitzer buildDefaultWurlitzer
 baueVorgabeXylophon buildDefaultXylophone
 baueZupfClip buildPluckClip
 bauplan buildPlan
+beatZahl beatCount
+beendeKlangausgabe finishSoundOutput
 beginneAmSteg beginAtBridge
 beiC atC
 beiHz atHz
@@ -808,6 +849,7 @@ bendUeberVentil bendByValve
 bendet isBending
 bereichBis rangeTo
 bereiteBei prepareAt
+berichtOpt reportOpt
 berichte formatReport
 beruehrt touched!
 beruehrtBis touchedUntil
@@ -825,6 +867,7 @@ besteL bestL!
 besteZahl bestCount
 besterA bestA!
 besterRest bestResidual
+bestes best!
 betaMit betaWith
 betaWirksam effectiveBeta
 betraege magnitudes
@@ -832,6 +875,7 @@ betragA2 magnitudeA2
 betragF magnitudeF
 betragG magnitudeG
 bewertung rating
+bezugOpt referenceOpt
 bezugRunden referenceRounds
 bezugVeraltet referenceStale
 bezugVorher referenceBefore
@@ -839,11 +883,13 @@ bezugsProbe referenceProbe
 biegeModen bendingModes
 biegesteife bendingStiffness
 biegungBei bendAt
+bildIndex frameIndex
 binLeistung binPower
 bindeGlieder slurMembers
 bisAnfang toStart!
 bisGueltig validEnd
 bisN toN
+bisOpt toOpt
 bisPa toPa
 bisStill untilSilent
 blasdruck blowingPressure
@@ -853,6 +899,7 @@ blechStimmer brassTuner
 blechStimmung brassTuning
 blendeAuf fadeTo
 blepTafel blepTable
+blockAnhaengen appendBlock
 blockVon blockOf
 bodenAbziehen subtractFloor
 bodenDb floorDb!
@@ -916,6 +963,8 @@ darstellungZu renderingFor
 dauertonKammBaender sustainedToneCombBands
 dauertonOktaven sustainedToneOctaves
 dauertonPegel sustainedToneLevel
+dekoder decoder
+dekoderFehler decoderError
 diagonaleJtJ diagonalJtJ
 diagrammAus diagramFrom
 dichteBei densityAt
@@ -929,6 +978,7 @@ direktDb directDb
 direkteDft directDft
 direktschallDb directSoundDb
 diskantD3 trebleD3
+diskantDb trebleDb
 drauf isOnRib
 drehfeder torsionSpring
 drehfederAmRand torsionSpringAtRim
@@ -985,6 +1035,7 @@ eingabenAbdruck inputsFingerprint
 eingangsImpedanz inputImpedance
 eingangsglied inputTerm
 eingebaut builtIn
+eingebautesProfil builtInProfile
 einschwingen attackTransient
 einstellbar adjustable!
 eintraegeAus entriesFrom
@@ -1039,7 +1090,10 @@ falte convolve
 faserWinkelGrad grainAngleDegrees
 fbVoll fbFull
 federAnteil springShare
+federEndeOpt springEndOpt
+federOpt springOpt
 federn springs
+fehlerAus errorOut
 fehlerBlech errorsBrass
 fehlerSaite errorsString
 fehlerStab errorsToneBar
@@ -1061,6 +1115,7 @@ festeRate fixedRate
 festeVerhaeltnisse fixedRatios
 festesPotential fixedPotential
 ffFaktor ffFactor
+fftAmOrt fftInPlace
 fftUmsetzungen fftImplementations
 filzAbstand feltDistance
 filzWiderstand feltResistance
@@ -1068,6 +1123,7 @@ findeAngabe findSpec
 findeMaterial findMaterial
 findeSchwebung findBeating
 findeSpur findLane
+findeUnzulaessigeZuweisungen findInvalidAssignments
 firAntwort firResponse
 firFest fixedFir
 firTakte firTaps
@@ -1088,9 +1144,13 @@ flussPosaune tromboneFlow
 flussStaerkeBeiPegel flowStrengthAtLevel
 folgeVon sequenceOf
 formQuadrat shapeSquare
+formenHz shapesHz
+formenOpt shapesOpt
+frameFuellen fillFrame
 freiBisStille freeToSilence
 freiFreiVerhaeltnisse freeFreeRatios
 freiNoetig freeRequired
+freiOpt freeOpt
 freiS freeS
 freieGroessen freeQuantities
 freieSaiten freeStrings
@@ -1107,6 +1167,8 @@ ganzJeKlingend wholePerSounding
 ganzeBohrung wholeBore
 garnT60S yarnT60S
 gaussAufStrecke gaussOnStretch
+geberListe providerList
+geberOpt providerOpt
 geblaseneSpielweise blownArticulation
 gedaechtnis memory!
 gedeckt covered
@@ -1121,6 +1183,7 @@ genug enough
 geraden straightLines
 geraeuschImKamm noiseInComb
 geschaerft refined!
+geschmack flavor
 geschwindigkeit setVelocity
 gespielteHarfensaite playedHarpString
 gespielterStamm playedNaturalNote
@@ -1129,6 +1192,7 @@ gestimmtAus tunedFrom
 gestimmtFelder tunedFields
 gestimmteAngabe tunedSpec
 gestreckt stretched
+gestuetztOpt supportedOpt
 getestet tested
 getroffeneAuslenkung struckDisplacement
 gewichtAus weightOut
@@ -1205,6 +1269,7 @@ handBeschleunigung handAcceleration
 handGanz handWhole
 handRuhig handSteady
 handZeitS handTimeS
+hannFenster hannWindow
 harfenSaite harpString
 harfenSaiten harpStrings
 harfensaiteDerTaste harpStringOfKey
@@ -1267,6 +1332,7 @@ integralEinsDurchD integralOneOverD
 integrationsPunkte integrationPoints
 integriert integrated
 invertiere invert!
+istBeat isBeat!
 istDiagonal isDiagonal
 istKennung isId
 istSaiteDerTaste isStringOfKey
@@ -1293,6 +1359,7 @@ kAbklingenUnten kDecayLowerLimit
 kAbnehmerStellen kPickupPositions
 kAbschnitte kSections
 kAbstrahlungTakte kRadiationTaps
+kAbtastrate kSampleRate!
 kAlleVentileM kAllValvesM
 kAlphornBecher kAlphornBell
 kAlphornKegel1M kAlphornCone1M
@@ -1310,7 +1377,9 @@ kAusklangBisS kReleaseTailEndS
 kAussenFreiGegenWand kOuterFreeVersusWall
 kBandBodenDb kBandFloorDb
 kBandDurchlass kBandPass
+kBandOben kBandTop
 kBandSperre kBandStop
+kBandUnten kBandBottom
 kBassChoere kBassRanks
 kBauplanFassung kBuildPlanVersion
 kBendGrenzeCent kBendLimitCent
@@ -1320,6 +1389,7 @@ kBendVentil kBendValve
 kBeruehrungS kTouchS
 kBezug kReference
 kBiegeModenMax kBendingModesMax
+kBildrate kFrameRate
 kBisAnteil kUpToShare
 kBisEnde kToEnd
 kBogenAb kBowFrom
@@ -1345,6 +1415,7 @@ kDaempferStufen kDamperSteps
 kDaempferVerlust kDamperLoss
 kDaempfungDb kAttenuationDb
 kDauertonS kSustainedToneS
+kDekodierZeitlimitMs kDecodeTimeoutMs
 kDiskantAb kTrebleFrom
 kDruckUebergangS kPressureTransitionS
 kDynamik kDynamics
@@ -1362,6 +1433,7 @@ kFenster2Bis kWindow2To
 kFenster2Von kWindow2From
 kFestFft kFixedFft
 kFesteVerhaeltnisse kFixedRatios
+kFftGroesse kFftSize
 kFitFassung kFitVersion
 kFluss kFlow
 kFormatErweitert kFormatExtended
@@ -1455,6 +1527,7 @@ kPedalNamen kPedalNames
 kPedalTitel kPedalTitles
 kPhantomBis kPhantomTo
 kPoolHoechstens kPoolMax
+kProfilBaender kProfileBands
 kPruefraster kCheckGrid
 kQuelleLaenge kSourceLength
 kQuelleS0 kSourceS0
@@ -1462,6 +1535,7 @@ kRandPegelS kMarginLevelS
 kRandTonS kMarginToneS
 kRasterLaufzeit kGridTravelTime
 kRechenFassung kAlgorithmVersion
+kRefBildschirmVar kRefScreenVar
 kReflexionTakte kReflectionTaps
 kRegisterNamen kRegisterNames
 kRegisterWahl kRegisterChoice
@@ -1625,6 +1699,7 @@ kettenPegel chainLevel
 kettenWeg chainPath!
 kettenlauf chainRun
 kettenmatrix chainMatrix
+kindAnweisung childStatement
 kleinsteQuadrate leastSquares
 kleinsterAbstand smallestDistance
 kleinsterRealteil smallestRealPart
@@ -1692,6 +1767,7 @@ kurzN shortN
 kurzzeitMaxLufs shortTermMaxLufs
 lFrei64 lFree64
 laVor laPrevious
+ladungsSeed loadSeed
 laengeAn lengthAt
 laengeZoll lengthInch
 laengenFaktor lengthFactor
@@ -1721,6 +1797,7 @@ legatoStossTiefe legatoTonguingDepth
 leistenUebereinander ribStacking
 leitwert conductance
 leitwertFuerAbklingen conductanceForDecay
+leseFehler readError
 letzteEnergie lastEnergy
 letzteGut lastGood
 letzteLage lastPlacement
@@ -1780,6 +1857,7 @@ lippenHz lipHzAt
 lippenMasse lipMass
 listeAus listFrom
 listeIn listIn
+listeOpt listOpt
 listeVon listOf
 listenDerGruppe listsOfGroup
 lmSchritt lmStep
@@ -1793,20 +1871,28 @@ loeseKlein solveTiny
 loeseKomplex solveComplex
 loesePassiv solvePassive
 loeseReell solveReal
+loeserListe solverList
+loeserOpt solverOpt
 logBetrag logMagnitude
 luftAnteil airShare
 luftBei airAt
 luftBisHz airToHz
 luftraumGroessen airCavityQuantities
 mZunge mReed
+m_abAudioNeustart m_abAudioRestart
+m_abLoeschen m_abClearBuffers
 m_abgestrahlt m_radiated
 m_abschnitte m_sections
 m_abstandRueck m_distanceBack
 m_amEnde m_atEnd
 m_anregung m_excitation
 m_ansatz m_shapeValues
+m_audioBild m_audioFrame
+m_audioHoerbar m_audioAudible
+m_audioQuelle m_audioSource!
 m_beitraege m_contributions
 m_biegung m_bend
+m_blende m_fade
 m_blendeSchritte m_fadeSteps
 m_bohrung m_bore
 m_bremsung m_braking
@@ -1814,11 +1900,15 @@ m_daempferS m_damperS
 m_dauerVor m_previousDuration
 m_durchgriff m_passThrough
 m_echt m_real
+m_editGetan m_editDone
+m_editNach m_editAfter
 m_elemente m_elements
 m_energie m_energy
 m_faktorisierungen m_factorizations
 m_federn m_springs
 m_fluss m_flow
+m_fpsGrenze m_fpsLimit
+m_frameTakt m_frameTimer
 m_frei m_spectrum!
 m_fuelle m_fillIndex
 m_gelaufen m_elapsed
@@ -1842,6 +1932,7 @@ m_imPuffer m_inBuffer
 m_imStueck m_inPiece
 m_kette m_chain
 m_ketteS m_chainS
+m_klangfarbe m_timbre
 m_klingS m_ringS
 m_koerperS m_bodyS
 m_koerperTakte m_bodyTicks
@@ -1871,14 +1962,17 @@ m_ruheTakte m_restTicks
 m_sLetzt m_lastS
 m_saite m_string
 m_sekunden m_seconds
+m_senke m_sink
 m_spannung m_tension
 m_spiel m_performance
 m_spurTon m_pitchLane
 m_spurVibrato m_vibratoLane
+m_startRahmen m_startFrame!
 m_statisch m_static
 m_steg m_bridge
 m_steigVor m_previousSlope
 m_stellen m_slots
+m_stereoSpektrum m_stereoSpectrum
 m_stoesse m_shocks
 m_stueckFrames m_pieceFrames
 m_tafel m_table
@@ -1911,6 +2005,7 @@ massen masses
 matrizen matrices
 maxAuswertungen maxEvaluations
 maxBetrag maxMagnitude
+maxGroesse maxSize!
 medianWert medianValue
 merk remembered
 merkeAbdruck rememberFingerprint
@@ -1944,7 +2039,9 @@ mitAbschnitt withSection
 mitDynamik withDynamics
 mitF0 withF0
 mitFluss withFlow
+mitFormen withShapes
 mitGrenzen withLimits
+mitHohlraum withCavity
 mitIndex selectedIndex
 mitKraftVerlauf withForceContour
 mitLage withPlacement
@@ -1995,6 +2092,7 @@ muldeDb dipDb
 mundC mouthC
 mundM3 mouthM3
 mundstueckM mouthpieceM
+musterAusText patternFromText
 nFrei freeCount
 nRausch nNoise
 nachDemZug afterSlide
@@ -2023,8 +2121,11 @@ nennFrequenz nominalFrequency
 nennerP denominatorP
 nennerQ denominatorQ
 netzFuerHz meshForHz
+netzHz meshHz
+netzOpt meshOption
 neuBezogen rereferenced
 neuImStueck newInPiece
+neuSchreibenOpt rewriteOpt
 neuerRadius newRadius
 nfftVon nfftFor
 nichtErreichbar notReachable
@@ -2034,6 +2135,7 @@ nichtGlatt notSmooth
 normalgleichungen normalEquations
 normiere normalize!
 normiereNachTafel normalizeByTable
+normieren normalize!
 noteDruck pressureNote
 noteVonZupf noteOfPluck
 nuGut nuGood
@@ -2065,6 +2167,21 @@ ohneTeppich withoutSnares
 ohneWirkung withoutEffect
 oktavenUeberBodenDb octavesAboveFloorDb
 omegaVon omegaOf
+optAudioDatei optAudioFile
+optAudioNeustart optAudioRestart
+optAudioStumm optAudioMuted
+optBlende optFade
+optEditNach optEditAfter
+optFeedZeit optFeedTime
+optFpsGrenze optFpsLimit
+optKamera optCamera
+optKlangfarbe optTimbre
+optMuster optPattern
+optProfilDauer optProfileDuration
+optProfilSchreiben optWriteProfile
+optStereoSpektrum optStereoSpectrum
+optWechsel optChange
+ordnungOpt orderOpt
 ortAufTon placeOnTone
 pLeser pReader
 pLippe pLip
@@ -2129,9 +2246,13 @@ poolHoechstens poolMax
 posauneConn88H tromboneConn88H
 ppFaktor ppFactor
 prellen bounces
+primaer primary
 proKante perEdge
 proWelle perWave
+probeRand probeRim
+profilSchreiben writeProfile
 protokollDatei logFile
+pruefOpt checkOpt
 pruefeAbbruch checkCancel
 pruefeAngaben checkSpecs
 pruefeAuftrag checkJob
@@ -2144,6 +2265,7 @@ pullOffWinkel pullOffAngle
 punktVon pointOf
 punktZu pointFor
 qtMal qtTimes
+quadratMatrixZeilenweise squareMatrixRowWise
 quadratischeKopplung quadraticCoupling
 quadratsumme sumOfSquares
 quelleBei sourceAt
@@ -2178,6 +2300,8 @@ radiusEinM radiusInM
 radiusReihe radiusSeries
 radiusZoll radiusInch
 rahmenFaktor frameFactor
+rahmenQ sourceFrames
+rahmenZ targetFrames
 randFrueh marginEarly
 randKanten rimEdges
 randS marginS
@@ -2191,6 +2315,7 @@ rasterAus gridFrom
 rasterDerBohrung gridOfBore
 rasterF gridF
 rasterS gridS
+rateGesehen rateSeen
 rateKern coreRate
 rauschBinMittel noiseBinMean
 rauschGrenze noiseLimit
@@ -2214,6 +2339,12 @@ rechneTrommelTon computeDrumTone
 rechneZungenTon computeReedTone
 rechneZupfClip computePluckClip
 reell realRoots
+refBildschirm refScreen
+refBildschirmAnwenden applyRefScreen
+refBildschirmSuchen findRefScreen
+refGross refUpper
+refMonitorSammeln collectRefMonitor
+refMonitore refMonitors
 referenzHz referenceHz
 reflexion reflection
 reflexionTakte reflectionTaps
@@ -2253,6 +2384,7 @@ richteWerte sanitizeValues
 richtungGrad directionDegrees
 richtungNachScherrer directionByScherrer
 rohDesRests rawOfRemainder
+rohRate rawRate
 rohrAnteil tubeShare
 rohrGroessen tubeQuantities
 rohrGrundHz tubeFundamentalHz
@@ -2273,6 +2405,10 @@ rundung rounding
 sFrueh sEarly
 sSpaet sLate
 sTaste sKey
+saatEinspeisen injectSeed
+saatH seedH
+saatOk seedOk
+saatW seedW
 saiteDerTaste stringOfKey
 saitenAlsPlatzhalter stringsAsPlaceholder
 saitenAn stringsAt
@@ -2299,6 +2435,7 @@ saitensatzOud oudStringSet
 saitensatzVon stringSetOf
 salamanderDatei salamanderFile
 salamanderTasten salamanderKeys
+samenOpt seedOpt
 samplesWurzel samplesRoot
 samplesWurzelAus samplesRootFrom
 samtFluss includingFlow
@@ -2312,6 +2449,7 @@ satzFelder setFields
 sch beatingFound
 schaetzHz estimateHz
 schattenHz shadowHz
+scheitern fail!
 schieberT60S sliderT60S
 schlaegel mallet
 schlaegelZahl malletNumber
@@ -2323,6 +2461,7 @@ schleifenImpedanz loopImpedance
 schmalAb narrowFrom
 schmetternEckHz brassinessCornerHz
 schneidenSich intersect
+schreibeBericht writeReport
 schreibeKurven writeCurves
 schreibeProtokoll writeLog
 schreibeStruktur writeStructure
@@ -2357,10 +2496,20 @@ sechste sixth
 seitenspaltM sideGapM
 sekundenAbleitungen secondsDerivatives
 sekundenAnpassung secondsFitting
+sekundenAuswertung evaluationSeconds
 sekundenGesamt secondsTotal
 sekundenResiduen secondsResiduals
 sekundenZerlegung decompositionSeconds
 senkrechtAm verticalAt
+setAudioHoerbar setAudioAudible
+setAudioQuelle setAudioSource!
+setBlende setFade
+setEditNach setEditAfter
+setFpsGrenze setFpsLimit
+setKlangfarbe setTimbre
+setStartSekunden setStartSeconds
+setStereoSpektrum setStereoSpectrum
+setVerstaerkung setGain!
 setzGroessen fitQuantities
 setzeBeiwerte setCoefficients
 setzeHand setHand
@@ -2442,11 +2591,15 @@ staerker stronger
 staerkste strongest
 stammIndex naturalIndex
 starrerSteg rigidBridge
+startRahmen startFrame
 startVon startFrom
+starteKlangausgabe startSoundOutput
 startvektor startVector
+statBis statTo
 statisch staticPart
 statistik statistics!
 stegAus bridgeFrom
+stegMittel bridgeMean
 stegNummern bridgeIndices
 stegStreuung bridgeSpread
 stegTasten bridgeKeys
@@ -2462,6 +2615,7 @@ steifeBei stiffnessAt
 steifeFaktor stiffnessFactor
 steigungen slopes
 stelleOffset positionOffset
+stereoSpektrum stereoSpectrum
 steuerungAus controllerFrom
 stimmbar tunable
 stimmeAmGrundton tuneAtFundamental
@@ -2511,6 +2665,7 @@ stulovHammerHysterese stulovHammerHysteresis
 stulovHammerMasseG stulovHammerMassG
 stulovHammerSteife stulovHammerStiffness
 sucheSchwelle searchThreshold
+summeDb sumDb
 summeHer sumBackward
 summeHin sumForward
 summeTt sumTt
@@ -2591,7 +2746,10 @@ ueberWechsel acrossChange
 ueberabtastung oversampling
 uebergangS transitionS
 ueberlagerungen overlays
+uebernehmeParams applyParams
+uebertragen transfer
 uebertragungZumEnde transferToEnd
+uiKipp uiToggles
 umfangAusSatz keyRangeFromSet
 umfangBis keyRangeTo
 umfangDb rangeDb!
@@ -2602,6 +2760,7 @@ umlaufTafelAngabe roundTripTableSpec
 umlaufTafelEintraege roundTripTableEntries
 umlaufTafelListe roundTripTableList
 umsponnen wound
+umtasten resample
 unter10Ms below10Ms
 unter20Ms below20Ms
 unterDb belowDb
@@ -2695,7 +2854,9 @@ volumenM3 volumeM3
 vomCembalo fromHarpsichord
 vomFluegel fromGrandPiano
 vomSattel fromNut
+vonOpt fromOpt
 vonPa fromPa
+vonRate fromRate
 vonUnten fromBelow
 vorAvx forwardAvx
 vorDemZiel beforeTarget
@@ -2738,6 +2899,7 @@ wellenzahlOhneDispersion wavenumberWithoutDispersion
 wellenzahlVerlustfrei wavenumberLossless
 wellig wavy
 welligkeit waviness
+wendeEditAn applyEdit
 werkstoffAnteil materialShare
 werkstoffPlatz materialSlot
 wertAlsText valueAsText
@@ -2783,7 +2945,11 @@ zielVon targetOf
 zieltonHz targetToneHz
 ziffern digits!
 zuStimmen toTune
+zuegeVorher drawsBefore
 zufallJeVorkommenAus randomPerOccurrenceFrom
+zufallLumiviz randomLumiviz
+zufallTexturenSchreiben writeRandomTextures
+zufallZustandSetzen setRandomState
 zugBewegungS slideMotionS
 zugBis slideTo
 zugFaktor tensionFactor
@@ -3169,6 +3335,8 @@ Ergebnis Result|Ergebnis
 jetzt now!
 neu fresh!
 takt pollTimer
+[projects/apps/LumiViz/src/visualizers/MilkdropVisualizer.cpp]
+referenzRaum referenceSpace|referenzRaum
 [projects/apps/LumiViz/tests/*]
 Fabrik Factory!
 Gruppe Group!
@@ -4520,6 +4688,8 @@ ziehe drawModes
 ergebnis result!
 spitzeDb peakDb
 stille silence!
+[projects/apps/LumiViz/tests/unit/UnitTests/test_HlslTranspiler.cpp]
+referenzRaum referenceSpace
 [projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentCore.cpp]
 Auf Up
 Auswahl Selection
@@ -4900,40 +5070,104 @@ teilton partial
 tiefeDb depthDb
 vonS fromS
 [projects/exec/*]
+Klassisch Classic
+Muster Pattern!
+aus out!
+bereit ready!
+bilder frames!
+datei file!
+daten data!
+dauerSekunden durationSeconds
 ecke corner!
+erzeuge create!
+faktor factor!
+fehler errorText
+geraet device!
+herkunft origin!
+hoerbar audible
+huellen envelopes
+kKanaele kChannels
+klang sound!
+klangfarbe timbre
+laden load!
+liste list!
+m_geber m_provider
+m_muster m_pattern
+m_quelle m_source
+m_verstaerkung m_gain!
+mitten centers
+muster pattern!
+pfad filePath!
+quelle source!
+rechts right!
+roh raw!
+sekunden seconds!
+setMuster setPattern
+stille silence!
+summe sum!
+werkzeug tool!
+wert value!
+werte values!
+wunsch request!
+zahl number!
+ziel target!
+zielDatei targetFile
+[projects/exec/AvsStandalone/src/main.cpp]
+neu fresh!
+uhr clock!
 [projects/exec/InstrumentBodyTool/src/main.cpp]
 Auswertung Evaluation
 Frei Free
 Koerper Body!
+Liste List
 abschnitte sections!
+alle all!
 anstieg rise
+anteil share!
+auftrag job!
+ausserhalb outside
+auswertung evaluation
 bauplanAbdruck buildPlanFingerprint|bauplanAbdruck
+beginn start!
 beschreibung description!
-bisHz toHz|bisHz
+bisHz toHz
 daempfung damping!
-dichte density!|dichte
+dichte density!
+diskant treble!
 eintraege entries!
-fehler errorText
+energie energy!
+erg result!
+feder spring!
 flaeche area!
-formen shapes!|formen
+folge sequence!
+formen shapes!
 frei free!
+geber provider
+gemeldet reported
+gezogen drawn!
 groessterRest largestResidual
 hoerorte listeningPoints
 imFenster inWindow
 imNetz inMesh
 innen inner!
 knoten nodes!
-koerper body!|koerper
+koerper body!
 loecher holes
 loese solve!
+loeser solver
 masse mass!
 materialien materials
-moden modes|moden
+mitVerlust withLoss
+moden modes
+netz mesh
 netzAuftrag meshJob
 netzgeber meshProviders
+neuer newer
 oben top!
-ordnung order!|ordnung
+ordnung order!
 platte plate
+plattenModen plateModes
+prozent percent
 punkte points!
 punktfedern pointSprings
 rand rim!
@@ -4941,7 +5175,8 @@ rechnung calculation
 samen seed!
 schaetze estimate
 schall speedOfSound
-sekunden seconds!
+seit since
+spitzeMB peakMB
 steg bridge
 steife stiffness!
 taste key!
@@ -4950,32 +5185,73 @@ umgebung environment
 umriss outline!
 unten bottom!
 volumen volumeM3
-vonHz fromHz|vonHz
+vonHz fromHz
+waehle select!
 weiter keepGoing
-werkstoffVerlust materialLoss|werkstoffVerlust
+werkstoffVerlust materialLoss
 werkstoffe materialNames
-werte values!
 ziehe drawModes
+zuNeu tooNew!
 [projects/exec/InstrumentTuneTool/src/main.cpp]
 Fabrik Factory!
 Werte Values
 bezug reference!
 bezugWert referenceValue
-fehler errorText|fehler
-geaendert changed!|geaendert
+fabrik factory!
+geaendert changed!
 gestimmt tuned
-kern core_models|kern
+kern core!|core_models
 kerne cores!
 messung measure!
 mitBezug withReference
+schicht layer!
+schichten layers!
 tafel table!
-typ type!|typ
+typ type!
+veraltet stale!
+[projects/exec/MilkdropStandalone/src/main.cpp]
+loeschen clearBuffers
+modus mode!
+stapel batch
+[projects/exec/common/AudioDateiQuelle.cpp]
+alt old!
+anschlaege onsets
+betrag magnitude
+bis to!
+fenster window!
+fluss flow
+halb half!
+kanaele channels!
+kanal channel!
+kanten edges!
+mittel mean!
+oktaven octaves!
+periode period!
+puffer buffer!
+rahmen frameCount!
+schleife eventLoop
+schritt step!
+spitze peak!
+verhaeltnis ratio!
+versatz offset!
+von from!
+winkel angle!
+[projects/exec/common/MusikProfil.hpp]
+profil profile!
 [projects/exec/common/RefBildschirm.hpp]
 ende end!
-liste list!
-roh raw!
 treffer matchedMonitor
-ziel target!
+[projects/exec/common/SynthAudio.hpp]
+abfall falloff!
+baender bands!
+bild frameIndex
+gewicht weight!
+huelle envelope!
+kipp tilt
+klassisch classic!
+links left!
+musik music
+zeit time!
 [projects/libs/*]
 Abgebrochen Cancelled
 Abnahme PickupPoint
@@ -5328,7 +5604,6 @@ luft air
 luftC airC
 luftVerlust airLoss
 m_aus m_out!
-m_blende m_fade
 m_bundlos m_fretless
 m_ein m_in
 m_eingang m_input
@@ -5579,7 +5854,6 @@ volumen volumeM3
 von from!
 vonHz fromHz
 vonPunkt fromPoint
-vonRate fromRate
 vonS fromS
 vor before!
 vorbereitet prepared
@@ -5637,6 +5911,11 @@ drei three
 inhalt content!
 kennung id!
 kopf header!
+[projects/libs/EelTranspiler/include/EelTranspiler.hpp]
+warnungen warnings!
+[projects/libs/HlslTranspiler/include/HlslTranspiler.hpp]
+quadratisch isSquare
+referenzRaum referenceSpace
 [projects/libs/InstrumentBody/*]
 Leiste Rib
 fehler errorText
@@ -5711,7 +5990,6 @@ vektor vector!
 zahl count!
 [projects/libs/InstrumentBody/include/InstrumentBody/Mobilitaet.hpp]
 baender bands!
-summeDb sumDb
 zahl number!
 [projects/libs/InstrumentBody/include/InstrumentBody/Netz.hpp]
 aktuell current!
@@ -5725,7 +6003,6 @@ kurz shortLength
 schon seen!
 zug addPolyline
 [projects/libs/InstrumentBody/include/InstrumentBody/Platte.hpp]
-addieren addUp
 amRand atRim
 auflager supportType
 dreh rotation!
@@ -5746,7 +6023,6 @@ zelle cellArea
 [projects/libs/InstrumentBody/include/InstrumentBody/Saitenlast.hpp]
 kern core_models
 [projects/libs/InstrumentBody/include/InstrumentBody/Statistik.hpp]
-bandVon bandFrom
 kStuecke kPieces
 schaetze estimate
 zahl number!
@@ -6176,7 +6452,6 @@ Uhr Clock
 Ziel Target
 ableitung derivative
 achtel eighth
-bestes best!
 bew rating
 bisZurGrenze stepToLimit
 ende solutions
@@ -6669,6 +6944,8 @@ umlauf roundTrip
 vorlage templateValue
 vorlagen templates
 [tools/*]
+Klassisch Classic
+Muster Pattern!
 erzeuge create!
 muster pattern!
 stille silence!
@@ -6680,4 +6957,7 @@ toleranz tolerance!
 bilder images!
 groesse size!
 kNamen kNames
-saat seed!|saat
+klang sound!
+saat seed!
+werkzeug tool!
+zufall randomness

@@ -205,3 +205,28 @@ kipp tilt
 arbeit workArea
 [namespace]
 werkzeug tool
+# Literals of this step.
+[projects/exec/common/AudioDateiQuelle.cpp]
+" * @file   MusikProfil.hpp\n" " * @file   MusicProfile.hpp\n"
+" * @brief  ERZEUGTE DATEI — Huellkurven-Profil fuer das Musik-Muster (S74)\n" " * @brief  GENERATED FILE — envelope profile for the music pattern (S74)\n"
+" * Nicht von Hand aendern. Neu erzeugen mit:\n" " * Do not edit by hand. Regenerate with:\n"
+" *   AvsStandalone --audio-datei <datei> --audio-start <sek>\n" " *   AvsStandalone --audio-datei <file> --audio-start <sec>\n"
+" *                 --audio-profil-schreiben <ziel.hpp> --audio-profil-dauer <sek>\n" " *                 --audio-profil-schreiben <target.hpp> --audio-profil-dauer <sec>\n"
+" * Diese Datei enthaelt KEINE Aufnahme — nur " " * This file contains NO recording — only "
+" Bandhuellkurven je Bild und\n" " band envelopes per frame and\n"
+" * eine Beat-Spur. Daraus synthetisiert SynthAudio.hpp ein Pruefsignal mit der\n" " * a beat track. From these SynthAudio.hpp synthesizes a test signal with the\n"
+" * Dynamik der Vorlage. Zurueckrechnen laesst sich die Vorlage daraus nicht.\n" " * dynamics of the template. The template cannot be reconstructed from it.\n"
+" * Quelle:      " " * Source:      "
+" * Ausschnitt:  ab " " * Excerpt:     from "
+" s Schleife (" " s loop ("
+" Bilder)\n" " frames)\n"
+" * Schlaege:    " " * Beats:       "
+"#ifndef LUMI_MUSIK_PROFIL_HPP\n" "#ifndef LUMI_MUSIC_PROFILE_HPP\n"
+"#define LUMI_MUSIK_PROFIL_HPP\n\n" "#define LUMI_MUSIC_PROFILE_HPP\n\n"
+"inline const MusikProfil& eingebautesProfil()\n{\n" "inline const MusicProfile& builtInProfile()\n{\n"
+"    static const float mitten[] = {" "    static const float centers[] = {"
+"};\n\n    static const unsigned char huellen[] = {\n" "};\n\n    static const unsigned char envelopes[] = {\n"
+"    static const MusikProfil profil = {" "    static const MusicProfile profile = {"
+", mitten, huellen, beats,\n" ", centers, envelopes, beats,\n"
+"    return profil;\n}\n\n" "    return profile;\n}\n\n"
+"#endif  // LUMI_MUSIK_PROFIL_HPP\n" "#endif  // LUMI_MUSIC_PROFILE_HPP\n"
